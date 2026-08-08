@@ -101,6 +101,29 @@ estrangeira é apenas uma `FinancialAccount` com país e moeda próprios.
 
 ---
 
+## F-QG — Quality gate, testes, lint, segurança e hardening
+
+**Estado:** em fila — a executar depois de a implementação funcional estar a correr.
+
+Âmbito: pirâmide de testes adequada à arquitetura real, com prioridade em regras de
+negócio financeiras; property-based testing onde compense — soma das parcelas igual ao
+total, transferência que não altera o património consolidado, ida e volta de conversão
+cambial; testes de integração contra base real em vez de mocks; testes de constraints e
+de migrations desde base vazia; testes de API incluindo autorização e paginação; testes
+de frontend por comportamento observável; poucos E2E mas dos fluxos críticos; smoke
+test rápido; lint e formatter configurados **e a passar**; typecheck; build limpo;
+auditoria de dependências analisada caso a caso; SAST; secret scanning em pre-commit;
+revisão de CORS, cookies, headers, rate limiting, upload e logs; hooks de pre-commit e
+pre-push; scripts `check:quick` e `check:full`; testes de fuso horário e de fim de mês
+com relógio controlado; idempotência e fronteiras transacionais com teste de rollback
+forçado; mutation testing apenas nos módulos financeiros críticos.
+
+**Regra explícita do mandato:** testar comportamento e regra de negócio, **não**
+percentagem de cobertura. Nada é dado como concluído por a ferramenta estar instalada —
+só por ter sido executada e os problemas reais corrigidos.
+
+---
+
 ## F-DS — Design System e Storybook
 
 **Estado:** em fila — a executar **depois** de o frontend financeiro estar funcional e

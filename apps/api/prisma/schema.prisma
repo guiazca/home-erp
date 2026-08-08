@@ -1,0 +1,1208 @@
+// Home ERP — schema financeiro
+//
+// Decisões estruturais que este schema materializa:
+//   - Partida dobrada simplificada: Transaction + Posting[], soma sempre zero.
+//     Ver docs/plans/05-financial-vertical-study.md secção 10.
+//   - Multimoeda e multipaís como cenário normal, nunca exceção.
+//     Ver docs/plans/05-financial-vertical-study.md secção 18-B.
+//   - Dinheiro em Decimal(20,6); taxas em Decimal(24,12). ADR-0013.
+//   - Identificadores UUIDv7 gerados pela aplicação. ADR-0012.
+//   - Isolamento por householdId em toda a entidade privada. Invariante I1.
+//   - Proveniência explícita em todo o dado derivado.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===========================================================================
+// Enums
+// ===========================================================================
+
+/// Natureza contabilística de uma conta real.
+enum AccountKind {
+  ASSET // conta corrente, poupança, dinheiro, carteira digital
+  LIABILITY // cartão de crédito, empréstimo, financiamento
+}
+
+enum AccountType {
+  CHECKING
+  SAVINGS
+  CASH
+  WALLET
+  DIGITAL
+  CREDIT_CARD
+  LOAN
+  MORTGAGE
+  OTHER
+}
+
+enum AccountStatus {
+  ACTIVE
+  ARCHIVED
+  CLOSED
+}
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+}
+
+/// Tipo do evento económico. Determina a semântica das linhas, nunca o cálculo:
+/// o cálculo vem sempre das Postings.
+enum TransactionKind {
+  EXPENSE
+  INCOME
+  TRANSFER // entre contas próprias — nunca receita nem despesa
+  CARD_PAYMENT // liquidação de fatura — nunca segunda despesa
+  ADJUSTMENT // acerto de saldo, com motivo obrigatório
+  OPENING_BALANCE
+}
+
+enum TransactionStatus {
+  PLANNED // previsto, ainda não ocorreu
+  PENDING // lançado, ainda não liquidado
+  CLEARED // liquidado
+  RECONCILED // conciliado contra extrato
+  CANCELLED
+}
+
+/// Nível de proveniência. Nunca misturar em silêncio.
+/// Precedência: USER_CORRECTED > RULE_DERIVED > AI_DERIVED > NORMALIZED > RAW.
+enum Provenance {
+  MANUAL // introduzido por um humano de raiz
+  RAW // tal como veio da fonte, imutável
+  NORMALIZED // derivado do RAW por regra versionada
+  USER_CORRECTED
+  RULE_DERIVED
+  AI_DERIVED
+}
+
+enum ActorType {
+  HUMAN
+  SYSTEM
+  RULE
+  AI
+  INTEGRATION
+}
+
+enum RateSource {
+  MANUAL
+  IMPORTED // veio no próprio documento da instituição
+  PROVIDER // obtido de um serviço de câmbio
+}
+
+enum Frequency {
+  DAILY
+  WEEKLY
+  BIWEEKLY
+  MONTHLY
+  BIMONTHLY
+  QUARTERLY
+  SEMIANNUAL
+  ANNUAL
+}
+
+enum StatementStatus {
+  OPEN // ciclo a decorrer
+  CLOSED // fechado, à espera de pagamento
+  PAID
+  PARTIALLY_PAID
+  OVERDUE
+}
+
+enum InstallmentStatus {
+  SCHEDULED
+  BILLED // já entrou numa fatura
+  PAID
+  CANCELLED
+}
+
+enum ExpectedChargeStatus {
+  EXPECTED
+  MATCHED // encontrado o Actual correspondente
+  MISSING // passou a tolerância sem aparecer
+  DISMISSED
+}
+
+enum DiscrepancyType {
+  AMOUNT_INCREASE
+  AMOUNT_DECREASE
+  TARIFF_INCREASE
+  CONSUMPTION_INCREASE
+  NEW_CHARGE
+  DISCOUNT_DISAPPEARED
+  POSSIBLE_DUPLICATE
+  MISSING_CHARGE
+  OUT_OF_CYCLE
+  PAYMENT_MISMATCH // banco != fatura
+  CONTRACT_MISMATCH // fatura != contrato
+  UNMATCHED_PAYMENT
+}
+
+enum Severity {
+  INFO
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ReviewItemStatus {
+  OPEN
+  SNOOZED
+  RESOLVED
+  DISMISSED
+}
+
+enum ImportStatus {
+  UPLOADED
+  PARSED
+  PREVIEWED
+  CONFIRMED
+  FAILED
+  ABANDONED
+}
+
+enum MatchState {
+  MATCHED
+  PROBABLE
+  UNMATCHED
+  DIVERGENT
+}
+
+// ===========================================================================
+// Identidade e isolamento
+// ===========================================================================
+
+model Household {
+  id   String @id @db.Uuid
+  name String
+
+  /// Moeda de consolidação para dashboards e relatórios. Configurável.
+  baseCurrency String @default("EUR") @db.Char(3)
+  timezone     String @default("Europe/Lisbon")
+  locale       String @default("pt-PT")
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  memberships   HouseholdMembership[]
+  institutions  Institution[]
+  accounts      FinancialAccount[]
+  categories    Category[]
+  merchants     Merchant[]
+  transactions  Transaction[]
+  cards         Card[]
+  plans         InstallmentPlan[]
+  recurring     RecurringRule[]
+  providers     Provider[]
+  contracts     Contract[]
+  bills         Bill[]
+  importBatches ImportBatch[]
+  budgets       Budget[]
+  discrepancies Discrepancy[]
+  reviewItems   ReviewItem[]
+  files         FileObject[]
+  auditEvents   AuditEvent[]
+
+  @@map("households")
+}
+
+model User {
+  id           String  @id @db.Uuid
+  email        String  @unique
+  passwordHash String
+  displayName  String
+  /// Versão dos parâmetros de hashing, para permitir rehash sem perder sessões.
+  hashVersion  Int     @default(1)
+  isActive     Boolean @default(true)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  memberships HouseholdMembership[]
+  sessions    Session[]
+
+  @@map("users")
+}
+
+model HouseholdMembership {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+  userId      String @db.Uuid
+  /// OWNER, ADMIN, MEMBER, VIEWER — papéis pendentes de decisão do proprietário.
+  role        String @default("OWNER")
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, userId])
+  @@index([userId])
+  @@map("household_memberships")
+}
+
+model Session {
+  id     String @id @db.Uuid
+  userId String @db.Uuid
+  /// Apenas o HASH do token. O token opaco nunca é persistido. Invariante I3.
+  tokenHash String @unique
+  userAgent String?
+  ipAddress String?
+
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+  lastSeenAt     DateTime  @default(now()) @db.Timestamptz(6)
+  /// Expiração absoluta. A expiração por inatividade deriva de lastSeenAt.
+  expiresAt      DateTime  @db.Timestamptz(6)
+  revokedAt      DateTime? @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// ===========================================================================
+// Instituições, contas e câmbio
+// ===========================================================================
+
+model Institution {
+  id          String  @id @db.Uuid
+  householdId String  @db.Uuid
+  name        String
+  /// ISO 3166-1 alpha-2. Contas internacionais são o cenário normal.
+  country     String  @db.Char(2)
+  bic         String?
+  /// Timezone da instituição. Uma data vinda de um banco estrangeiro NÃO
+  /// pertence necessariamente ao timezone do utilizador.
+  timezone    String?
+  website     String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household Household          @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  accounts  FinancialAccount[]
+  cards     Card[]
+
+  @@index([householdId])
+  @@map("institutions")
+}
+
+model FinancialAccount {
+  id            String  @id @db.Uuid
+  householdId   String  @db.Uuid
+  institutionId String? @db.Uuid
+
+  name String
+  kind AccountKind
+  type AccountType
+
+  /// Moeda base DESTA conta. Não existe moeda implícita nem
+  /// `is_foreign_account` — uma conta estrangeira é apenas uma conta.
+  currency String  @db.Char(3)
+  country  String? @db.Char(2)
+  timezone String?
+  locale   String?
+
+  /// Identificadores bancários variam por país. Nenhum é globalmente
+  /// obrigatório. Dados sensíveis de nível 3 — mascarar na interface.
+  iban          String?
+  accountNumber String?
+  branchCode    String?
+  routingNumber String?
+  /// Identificadores específicos de país que não cabem nos campos acima.
+  extraIdentifiers Json?
+
+  openingBalance     Decimal  @default(0) @db.Decimal(20, 6)
+  openingBalanceDate DateTime @db.Date
+
+  status AccountStatus @default(ACTIVE)
+  notes  String?
+
+  /// Ordem de apresentação escolhida pelo utilizador.
+  sortOrder Int @default(0)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  institution  Institution?  @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  postings     Posting[]
+  cards        Card[]
+  cardsPaidFrom Card[]       @relation("CardPaymentAccount")
+  recurring    RecurringRule[]
+  importBatches ImportBatch[]
+
+  @@index([householdId, status])
+  @@index([institutionId])
+  @@map("financial_accounts")
+}
+
+model ExchangeRate {
+  id           String     @id @db.Uuid
+  fromCurrency String     @db.Char(3)
+  toCurrency   String     @db.Char(3)
+  /// Precisão superior à dos montantes. ADR-0013.
+  rate         Decimal    @db.Decimal(24, 12)
+  /// Data a que a taxa se refere. Taxas históricas são preservadas e NUNCA
+  /// recalculadas com a cotação atual.
+  rateDate     DateTime   @db.Date
+  source       RateSource @default(MANUAL)
+  sourceRef    String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  postings Posting[]
+
+  @@unique([fromCurrency, toCurrency, rateDate, source])
+  @@index([fromCurrency, toCurrency, rateDate])
+  @@map("exchange_rates")
+}
+
+// ===========================================================================
+// Categorias e beneficiários
+// ===========================================================================
+
+model Category {
+  id          String       @id @db.Uuid
+  householdId String       @db.Uuid
+  parentId    String?      @db.Uuid
+  name        String
+  type        CategoryType
+  icon        String?
+  color       String?
+  isArchived  Boolean      @default(false)
+  sortOrder   Int          @default(0)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household   Household    @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  parent      Category?    @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children    Category[]   @relation("CategoryTree")
+  postings    Posting[]
+  budgetLines BudgetLine[]
+  recurring   RecurringRule[]
+  rules       CategorizationRule[]
+
+  @@unique([householdId, parentId, name])
+  @@index([householdId, type])
+  @@map("categories")
+}
+
+model Merchant {
+  id          String  @id @db.Uuid
+  householdId String  @db.Uuid
+  name        String
+  /// Nome canónico usado para correspondência aproximada na conciliação.
+  normalizedName String
+  notes       String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@unique([householdId, normalizedName])
+  @@index([householdId])
+  @@map("merchants")
+}
+
+// ===========================================================================
+// Núcleo contabilístico — Transaction + Posting
+// ===========================================================================
+
+/// Um evento económico. O valor NUNCA é lido daqui: é sempre derivado das
+/// Postings, cuja soma é obrigatoriamente zero.
+model Transaction {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+
+  kind        TransactionKind
+  status      TransactionStatus @default(CLEARED)
+  description String
+  notes       String?
+
+  /// Data do evento económico (data civil, sem instante).
+  date DateTime @db.Date
+  /// Data contabilística, quando difere da data do evento.
+  bookedDate DateTime? @db.Date
+  /// Instante original comunicado pela instituição, quando conhecido.
+  originalTimestamp DateTime? @db.Timestamptz(6)
+  originalTimezone  String?
+
+  merchantId String? @db.Uuid
+  tags       String[] @default([])
+
+  provenance Provenance @default(MANUAL)
+
+  /// Ligações de contexto. Todas opcionais.
+  installmentId   String? @db.Uuid @unique
+  cardStatementId String? @db.Uuid
+  expectedChargeId String? @db.Uuid @unique
+  importedRecordId String? @db.Uuid @unique
+  billId          String? @db.Uuid
+
+  /// Chave de idempotência para importações e mutações repetíveis.
+  idempotencyKey String? @unique
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household       Household        @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  merchant        Merchant?        @relation(fields: [merchantId], references: [id], onDelete: SetNull)
+  installment     Installment?     @relation(fields: [installmentId], references: [id], onDelete: SetNull)
+  cardStatement   CardStatement?   @relation(fields: [cardStatementId], references: [id], onDelete: SetNull)
+  expectedCharge  ExpectedCharge?  @relation(fields: [expectedChargeId], references: [id], onDelete: SetNull)
+  importedRecord  ImportedRecord?  @relation(fields: [importedRecordId], references: [id], onDelete: SetNull)
+  bill            Bill?            @relation(fields: [billId], references: [id], onDelete: SetNull)
+
+  postings    Posting[]
+  revisions   TransactionRevision[]
+  attachments Attachment[]
+  matches     ReconciliationMatch[]
+
+  @@index([householdId, date(sort: Desc)])
+  @@index([householdId, kind])
+  @@index([householdId, status])
+  @@index([cardStatementId])
+  @@map("transactions")
+}
+
+/// Uma linha de movimento. Positivo entra, negativo sai.
+/// Exatamente uma de accountId / categoryId tem de estar preenchida —
+/// garantido por CHECK constraint na migration.
+model Posting {
+  id            String  @id @db.Uuid
+  transactionId String  @db.Uuid
+  accountId     String? @db.Uuid
+  categoryId    String? @db.Uuid
+
+  /// Montante e moeda ORIGINAIS. Nunca substituídos por uma conversão.
+  amount   Decimal @db.Decimal(20, 6)
+  currency String  @db.Char(3)
+
+  /// Conversão para a moeda de consolidação. Adicional, nunca substituição.
+  baseAmount     Decimal? @db.Decimal(20, 6)
+  baseCurrency   String?  @db.Char(3)
+  exchangeRateId String?  @db.Uuid
+
+  memo String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  transaction  Transaction       @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  account      FinancialAccount? @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  category     Category?         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  exchangeRate ExchangeRate?     @relation(fields: [exchangeRateId], references: [id], onDelete: SetNull)
+
+  @@index([transactionId])
+  @@index([accountId])
+  @@index([categoryId])
+  @@map("postings")
+}
+
+/// Histórico de alterações de uma transação. Um lançamento contabilizado não é
+/// reescrito silenciosamente. Invariante I8.
+model TransactionRevision {
+  id            String  @id @db.Uuid
+  transactionId String  @db.Uuid
+  revision      Int
+  /// Estado anterior completo, para reconstrução histórica.
+  previousState Json
+  reason        String?
+  actorType     ActorType @default(HUMAN)
+  actorId       String?   @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@unique([transactionId, revision])
+  @@map("transaction_revisions")
+}
+
+// ===========================================================================
+// Cartões e faturas
+// ===========================================================================
+
+model Card {
+  id            String  @id @db.Uuid
+  householdId   String  @db.Uuid
+  /// Conta de passivo que representa a dívida do cartão.
+  accountId     String  @db.Uuid
+  institutionId String? @db.Uuid
+  /// Conta de onde sai o pagamento da fatura.
+  paymentAccountId String? @db.Uuid
+
+  name       String
+  lastFour   String? @db.Char(4)
+  creditLimit Decimal? @db.Decimal(20, 6)
+
+  /// Moeda de FATURAÇÃO. Uma compra pode ocorrer noutra moeda.
+  currency      String  @db.Char(3)
+  issuerCountry String? @db.Char(2)
+
+  /// Dia de fecho e de vencimento. 29-31 são normalizados para o último dia
+  /// do mês quando não existirem.
+  closingDay Int
+  dueDay     Int
+
+  status AccountStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household      Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  account        FinancialAccount  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  institution    Institution?      @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  paymentAccount FinancialAccount? @relation("CardPaymentAccount", fields: [paymentAccountId], references: [id], onDelete: SetNull)
+  statements     CardStatement[]
+  plans          InstallmentPlan[]
+
+  @@index([householdId, status])
+  @@map("cards")
+}
+
+model CardStatement {
+  id     String @id @db.Uuid
+  cardId String @db.Uuid
+
+  /// Período coberto pelo ciclo.
+  periodStart DateTime @db.Date
+  periodEnd   DateTime @db.Date
+  closingDate DateTime @db.Date
+  dueDate     DateTime @db.Date
+
+  /// Total calculado a partir das transações alocadas. Materializado para
+  /// desempenho, sempre recalculável a partir das Postings.
+  totalAmount Decimal @default(0) @db.Decimal(20, 6)
+  paidAmount  Decimal @default(0) @db.Decimal(20, 6)
+  currency    String  @db.Char(3)
+
+  status StatementStatus @default(OPEN)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  card         Card          @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  installments Installment[]
+
+  @@unique([cardId, closingDate])
+  @@index([cardId, status])
+  @@map("card_statements")
+}
+
+// ===========================================================================
+// Parcelamentos
+// ===========================================================================
+
+/// A compra parcelada, registada UMA vez. As parcelas derivam daqui e nunca
+/// se tornam compras independentes sem relação.
+model InstallmentPlan {
+  id          String  @id @db.Uuid
+  householdId String  @db.Uuid
+  cardId      String? @db.Uuid
+
+  description String
+  merchantName String?
+
+  /// Valor da compra, antes de encargos.
+  principalAmount Decimal @db.Decimal(20, 6)
+  /// Total efetivamente financiado. A diferença face ao principal é encargo,
+  /// não consumo.
+  financedAmount  Decimal @db.Decimal(20, 6)
+  currency        String  @db.Char(3)
+
+  installmentCount Int
+  frequency        Frequency @default(MONTHLY)
+  firstDueDate     DateTime  @db.Date
+
+  purchaseDate DateTime @db.Date
+  isCancelled  Boolean  @default(false)
+  notes        String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  card         Card?         @relation(fields: [cardId], references: [id], onDelete: SetNull)
+  installments Installment[]
+
+  @@index([householdId])
+  @@map("installment_plans")
+}
+
+model Installment {
+  id     String @id @db.Uuid
+  planId String @db.Uuid
+
+  /// 1-based. A parcela 3 de 10 tem sequence = 3.
+  sequence Int
+  amount   Decimal @db.Decimal(20, 6)
+  currency String  @db.Char(3)
+  dueDate  DateTime @db.Date
+
+  status          InstallmentStatus @default(SCHEDULED)
+  cardStatementId String?           @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  plan          InstallmentPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  cardStatement CardStatement?  @relation(fields: [cardStatementId], references: [id], onDelete: SetNull)
+  transaction   Transaction?
+
+  @@unique([planId, sequence])
+  @@index([dueDate, status])
+  @@map("installments")
+}
+
+// ===========================================================================
+// Expected — recorrências e cobranças esperadas
+// ===========================================================================
+
+/// A dimensão Expected. Sem isto não há "diferença" para calcular.
+model RecurringRule {
+  id          String  @id @db.Uuid
+  householdId String  @db.Uuid
+  accountId   String? @db.Uuid
+  categoryId  String? @db.Uuid
+  contractId  String? @db.Uuid
+
+  name        String
+  description String?
+
+  /// Valor esperado. Nulo quando é variável (contas de consumo).
+  expectedAmount Decimal? @db.Decimal(20, 6)
+  currency       String   @db.Char(3)
+  isVariable     Boolean  @default(false)
+
+  frequency  Frequency
+  /// Dia do mês em que costuma ocorrer, quando aplicável.
+  dayOfMonth Int?
+  startDate  DateTime  @db.Date
+  endDate    DateTime? @db.Date
+
+  /// Dias de tolerância antes de marcar como MISSING.
+  toleranceDays Int @default(5)
+  /// Variação percentual acima da qual se sinaliza divergência.
+  variancePercent Decimal @default(10) @db.Decimal(6, 2)
+
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  account   FinancialAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  category  Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  contract  Contract?         @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  charges   ExpectedCharge[]
+
+  @@index([householdId, isActive])
+  @@map("recurring_rules")
+}
+
+model ExpectedCharge {
+  id     String @id @db.Uuid
+  ruleId String @db.Uuid
+
+  dueDate        DateTime @db.Date
+  expectedAmount Decimal? @db.Decimal(20, 6)
+  currency       String   @db.Char(3)
+
+  status ExpectedChargeStatus @default(EXPECTED)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  rule        RecurringRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  transaction Transaction?
+
+  @@unique([ruleId, dueDate])
+  @@index([dueDate, status])
+  @@map("expected_charges")
+}
+
+// ===========================================================================
+// Fornecedores, contratos e faturas de consumo
+// ===========================================================================
+
+model Provider {
+  id          String  @id @db.Uuid
+  householdId String  @db.Uuid
+  name        String
+  /// electricity, water, gas, telecom, insurance, school, other
+  serviceType String?
+  country     String? @db.Char(2)
+  notes       String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household Household  @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  contracts Contract[]
+  bills     Bill[]
+
+  @@unique([householdId, name])
+  @@map("providers")
+}
+
+model Contract {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+  providerId  String @db.Uuid
+
+  name        String
+  /// Referência do cliente junto do fornecedor. Dado sensível — mascarar.
+  customerRef String?
+
+  /// O valor CONTRATADO. É o nível 1 da auditoria a três níveis.
+  contractedAmount Decimal? @db.Decimal(20, 6)
+  currency         String   @db.Char(3)
+  frequency        Frequency @default(MONTHLY)
+
+  startDate       DateTime  @db.Date
+  endDate         DateTime? @db.Date
+  /// Fim do período de fidelização.
+  lockInUntil     DateTime? @db.Date
+  /// Fim do desconto promocional — origem clássica de aumentos silenciosos.
+  promoEndsOn     DateTime? @db.Date
+  autoRenew       Boolean   @default(false)
+  noticePeriodDays Int?
+
+  isActive Boolean @default(true)
+  notes    String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household   Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  provider    Provider        @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  bills       Bill[]
+  recurring   RecurringRule[]
+  attachments Attachment[]
+
+  @@index([householdId, isActive])
+  @@map("contracts")
+}
+
+/// Uma fatura. NÃO é uma transação: tem estrutura interna, e é essa estrutura
+/// que permite separar efeito de tarifa de efeito de consumo.
+model Bill {
+  id          String  @id @db.Uuid
+  householdId String  @db.Uuid
+  providerId  String  @db.Uuid
+  contractId  String? @db.Uuid
+
+  billNumber String?
+  /// Período faturado.
+  periodStart DateTime @db.Date
+  periodEnd   DateTime @db.Date
+  issueDate   DateTime @db.Date
+  dueDate     DateTime @db.Date
+
+  /// Nível 2 da auditoria a três níveis.
+  totalAmount Decimal @db.Decimal(20, 6)
+  currency    String  @db.Char(3)
+
+  /// Leituras de contador, quando a fatura as traz. Nulas em faturas parciais —
+  /// o sistema degrada a análise em vez de inventar.
+  previousReading Decimal? @db.Decimal(20, 6)
+  currentReading  Decimal? @db.Decimal(20, 6)
+  consumption     Decimal? @db.Decimal(20, 6)
+  consumptionUnit String?
+
+  isPaid Boolean @default(false)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household     Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  provider      Provider      @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  contract      Contract?     @relation(fields: [contractId], references: [id], onDelete: SetNull)
+  lines         BillLine[]
+  transactions  Transaction[]
+  attachments   Attachment[]
+  discrepancies Discrepancy[]
+
+  @@index([householdId, periodEnd(sort: Desc)])
+  @@index([providerId, periodEnd(sort: Desc)])
+  @@map("bills")
+}
+
+/// Uma linha de fatura. Guardar quantidade e preço unitário em separado é o que
+/// torna possível dizer "subiu por tarifa" em vez de "subiu".
+model BillLine {
+  id     String @id @db.Uuid
+  billId String @db.Uuid
+
+  description String
+  /// ENERGY, POWER, FIXED_FEE, TAX, DISCOUNT, OTHER
+  lineType    String  @default("OTHER")
+
+  quantity  Decimal? @db.Decimal(20, 6)
+  unit      String?
+  /// Preço por unidade. Precisão superior — tarifas têm muitas casas.
+  unitPrice Decimal? @db.Decimal(24, 12)
+  amount    Decimal  @db.Decimal(20, 6)
+  currency  String   @db.Char(3)
+
+  sortOrder Int @default(0)
+
+  bill Bill @relation(fields: [billId], references: [id], onDelete: Cascade)
+
+  @@index([billId])
+  @@map("bill_lines")
+}
+
+// ===========================================================================
+// Importação, deduplicação e conciliação
+// ===========================================================================
+
+model ImportBatch {
+  id          String  @id @db.Uuid
+  householdId String  @db.Uuid
+  accountId   String? @db.Uuid
+  fileId      String? @db.Uuid
+
+  /// csv, ofx, xlsx, camt053, mt940
+  format   String
+  /// Adapter usado. Permite acrescentar bancos sem tocar no domínio.
+  adapter  String @default("generic-csv")
+  status   ImportStatus @default(UPLOADED)
+
+  totalRecords     Int @default(0)
+  duplicateRecords Int @default(0)
+  importedRecords  Int @default(0)
+
+  /// Mapeamento de colunas escolhido pelo utilizador, para reutilização.
+  columnMapping Json?
+  errorMessage  String?
+
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  confirmedAt DateTime? @db.Timestamptz(6)
+
+  household Household         @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  account   FinancialAccount? @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  file      FileObject?       @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  records   ImportedRecord[]
+
+  @@index([householdId, createdAt(sort: Desc)])
+  @@map("import_batches")
+}
+
+/// O registo tal como veio da fonte. IMUTÁVEL. Nunca alterado, em nenhuma
+/// circunstância. Invariante I8.
+model ImportedRecord {
+  id      String @id @db.Uuid
+  batchId String @db.Uuid
+
+  /// Linha original, preservada integralmente.
+  rawData Json
+  /// Posição no ficheiro — parte do sinal de deduplicação.
+  lineNumber Int
+
+  /// Identificador único da instituição (FITID no OFX). Quando existe,
+  /// decide a deduplicação sozinho.
+  externalId String?
+
+  /// Campos normalizados. Derivados, versionados, reproduzíveis.
+  parsedDate        DateTime? @db.Date
+  parsedAmount      Decimal?  @db.Decimal(20, 6)
+  parsedCurrency    String?   @db.Char(3)
+  parsedDescription String?
+
+  /// Impressão digital para deteção de duplicados sem externalId.
+  fingerprint String?
+
+  isDuplicate   Boolean @default(false)
+  duplicateOfId String? @db.Uuid
+  isImported    Boolean @default(false)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  batch       ImportBatch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  transaction Transaction?
+
+  @@index([batchId])
+  @@index([fingerprint])
+  @@index([externalId])
+  @@map("imported_records")
+}
+
+model ReconciliationMatch {
+  id            String @id @db.Uuid
+  transactionId String @db.Uuid
+
+  /// Pontuação 0-100. >=90 forte, 60-89 possível, <60 não encontrado.
+  score      Int
+  state      MatchState
+  /// Contribuição de cada critério, para explicar a sugestão.
+  scoreDetail Json?
+
+  isConfirmed Boolean   @default(false)
+  confirmedAt DateTime? @db.Timestamptz(6)
+  confirmedBy String?   @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId])
+  @@map("reconciliation_matches")
+}
+
+model CategorizationRule {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+  categoryId  String @db.Uuid
+
+  name     String
+  /// CONTAINS, EQUALS, STARTS_WITH, REGEX, AMOUNT_RANGE
+  matchType String @default("CONTAINS")
+  pattern   String
+  /// Campo sobre o qual a regra actua: description, merchant, reference.
+  matchField String @default("description")
+
+  priority Int     @default(100)
+  isActive Boolean @default(true)
+  /// Versão da regra. Um resultado derivado guarda a versão que o produziu.
+  version  Int     @default(1)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([householdId, isActive, priority])
+  @@map("categorization_rules")
+}
+
+// ===========================================================================
+// Orçamento
+// ===========================================================================
+
+model Budget {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+
+  name       String
+  /// Primeiro dia do mês orçamentado.
+  periodStart DateTime @db.Date
+  periodEnd   DateTime @db.Date
+  currency    String   @db.Char(3)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household Household    @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  lines     BudgetLine[]
+
+  @@unique([householdId, periodStart])
+  @@map("budgets")
+}
+
+model BudgetLine {
+  id         String @id @db.Uuid
+  budgetId   String @db.Uuid
+  categoryId String @db.Uuid
+
+  plannedAmount Decimal @db.Decimal(20, 6)
+  currency      String  @db.Char(3)
+
+  budget   Budget   @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([budgetId, categoryId])
+  @@map("budget_lines")
+}
+
+// ===========================================================================
+// Divergências e fila de revisão
+// ===========================================================================
+
+model Discrepancy {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+  billId      String? @db.Uuid
+
+  type     DiscrepancyType
+  severity Severity        @default(MEDIUM)
+
+  title       String
+  explanation String
+  /// Evidência que sustenta a conclusão. Um alerta sem evidência não é
+  /// entregue.
+  evidence Json?
+
+  expectedAmount Decimal? @db.Decimal(20, 6)
+  actualAmount   Decimal? @db.Decimal(20, 6)
+  deltaAmount    Decimal? @db.Decimal(20, 6)
+  deltaPercent   Decimal? @db.Decimal(10, 4)
+  currency       String?  @db.Char(3)
+
+  /// Regra determinística que detetou. Nunca IA nesta fase.
+  detectedByRule String?
+  ruleVersion    Int?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  household  Household   @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  bill       Bill?       @relation(fields: [billId], references: [id], onDelete: Cascade)
+  reviewItem ReviewItem?
+
+  @@index([householdId, createdAt(sort: Desc)])
+  @@map("discrepancies")
+}
+
+/// A Financial Inbox. Tudo o que precisa de atenção humana entra aqui.
+model ReviewItem {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+
+  /// UNCATEGORIZED, PENDING_RECONCILIATION, POSSIBLE_DUPLICATE,
+  /// DISCREPANCY, MISSING_CHARGE, CONTRACT_EXPIRING, NEW_SUBSCRIPTION
+  kind     String
+  severity Severity @default(MEDIUM)
+
+  title       String
+  description String?
+  /// Impacto financeiro estimado, quando quantificável.
+  financialImpact Decimal? @db.Decimal(20, 6)
+  currency        String?  @db.Char(3)
+
+  /// Referência polimórfica à entidade em causa.
+  subjectType String?
+  subjectId   String? @db.Uuid
+
+  discrepancyId String? @db.Uuid @unique
+
+  status      ReviewItemStatus @default(OPEN)
+  snoozedUntil DateTime?       @db.Date
+  resolvedAt  DateTime?        @db.Timestamptz(6)
+  resolvedBy  String?          @db.Uuid
+  resolution  String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household   Household    @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  discrepancy Discrepancy? @relation(fields: [discrepancyId], references: [id], onDelete: Cascade)
+
+  @@index([householdId, status, severity])
+  @@map("review_items")
+}
+
+// ===========================================================================
+// Ficheiros, auditoria e outbox
+// ===========================================================================
+
+model FileObject {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+
+  /// Nome físico NUNCA derivado do nome enviado. Invariante I10.
+  storageKey   String @unique
+  originalName String
+  mimeDeclared String
+  mimeDetected String?
+  sizeBytes    Int
+  /// SHA-256 para deduplicação e integridade.
+  sha256       String
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  household     Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  attachments   Attachment[]
+  importBatches ImportBatch[]
+
+  @@index([householdId])
+  @@index([sha256])
+  @@map("file_objects")
+}
+
+model Attachment {
+  id     String @id @db.Uuid
+  fileId String @db.Uuid
+
+  transactionId String? @db.Uuid
+  billId        String? @db.Uuid
+  contractId    String? @db.Uuid
+
+  label String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  file        FileObject   @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  bill        Bill?        @relation(fields: [billId], references: [id], onDelete: Cascade)
+  contract    Contract?    @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId])
+  @@index([billId])
+  @@index([contractId])
+  @@map("attachments")
+}
+
+/// Trilha append-only. Nunca alterada, nunca apagada.
+model AuditEvent {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+
+  actorType ActorType
+  actorId   String?   @db.Uuid
+
+  action     String
+  entityType String
+  entityId   String  @db.Uuid
+
+  /// Nomes dos campos alterados. Valores sensíveis REDIGIDOS. Invariante I6.
+  changedFields String[] @default([])
+  reason        String?
+
+  correlationId  String? @db.Uuid
+  idempotencyKey String?
+
+  occurredAt DateTime @default(now()) @db.Timestamptz(6)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([householdId, occurredAt(sort: Desc)])
+  @@index([entityType, entityId])
+  @@map("audit_events")
+}
+
+/// Outbox transacional. O evento é escrito na MESMA transação do facto de
+/// negócio; a execução acontece depois. ADR-0011.
+model OutboxEvent {
+  id          String @id @db.Uuid
+  householdId String @db.Uuid
+
+  eventType String
+  payload   Json
+
+  attempts     Int       @default(0)
+  maxAttempts  Int       @default(5)
+  processedAt  DateTime? @db.Timestamptz(6)
+  failedAt     DateTime? @db.Timestamptz(6)
+  lastError    String?
+  nextAttemptAt DateTime @default(now()) @db.Timestamptz(6)
+
+  correlationId String? @db.Uuid
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([processedAt, nextAttemptAt])
+  @@map("outbox_events")
+}

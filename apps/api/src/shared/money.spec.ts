@@ -1,0 +1,128 @@
+import { describe, it, expect } from 'vitest';
+import { Decimal } from 'decimal.js';
+import {
+  add,
+  convert,
+  minorUnits,
+  roundToCurrency,
+  splitIntoInstallments,
+  subtract,
+  sumsToZero,
+  toMoneyString,
+} from './money';
+
+describe('money', () => {
+  describe('precisão decimal', () => {
+    it('não sofre do erro clássico do ponto flutuante', () => {
+      // 0.1 + 0.2 !== 0.3 em ponto flutuante binário.
+      expect(add('0.1', '0.2').equals(new Decimal('0.3'))).toBe(true);
+    });
+
+    it('mantém exatidão ao somar muitos valores pequenos', () => {
+      const cents = Array.from({ length: 1000 }, () => '0.01');
+      expect(add(...cents).toFixed(2)).toBe('10.00');
+    });
+
+    it('serializa sempre com a escala de persistência', () => {
+      expect(toMoneyString('12.5')).toBe('12.500000');
+    });
+  });
+
+  describe('casas decimais por moeda', () => {
+    it('assume duas casas por omissão', () => {
+      expect(minorUnits('EUR')).toBe(2);
+      expect(minorUnits('BRL')).toBe(2);
+    });
+
+    it('reconhece moedas sem casas decimais', () => {
+      expect(minorUnits('JPY')).toBe(0);
+    });
+
+    it('reconhece moedas com três casas decimais', () => {
+      expect(minorUnits('TND')).toBe(3);
+    });
+
+    it('arredonda de acordo com a moeda, não com um valor fixo', () => {
+      expect(roundToCurrency('1234.567', 'EUR').toString()).toBe('1234.57');
+      expect(roundToCurrency('1234.567', 'JPY').toString()).toBe('1235');
+      expect(roundToCurrency('1234.5678', 'TND').toString()).toBe('1234.568');
+    });
+  });
+
+  describe('splitIntoInstallments', () => {
+    it('divide exatamente quando o valor é divisível', () => {
+      const parts = splitIntoInstallments('6000.00', 10, 'EUR');
+      expect(parts).toHaveLength(10);
+      expect(parts.every((p) => p.toFixed(2) === '600.00')).toBe(true);
+    });
+
+    it('não perde cêntimos quando o valor não é divisível', () => {
+      const parts = splitIntoInstallments('1000.00', 3, 'EUR');
+      expect(parts.map((p) => p.toFixed(2))).toEqual(['333.33', '333.33', '333.34']);
+      expect(add(...parts).toFixed(2)).toBe('1000.00');
+    });
+
+    it('coloca a diferença na última parcela', () => {
+      const parts = splitIntoInstallments('100.00', 7, 'EUR');
+      expect(add(...parts).toFixed(2)).toBe('100.00');
+      const last = parts[parts.length - 1]!;
+      expect(last.greaterThan(parts[0]!)).toBe(true);
+    });
+
+    it('funciona com moedas sem casas decimais', () => {
+      const parts = splitIntoInstallments('1000', 3, 'JPY');
+      expect(parts.map((p) => p.toString())).toEqual(['333', '333', '334']);
+      expect(add(...parts).toString()).toBe('1000');
+    });
+
+    it('aceita uma única parcela', () => {
+      const parts = splitIntoInstallments('599.99', 1, 'EUR');
+      expect(parts.map((p) => p.toFixed(2))).toEqual(['599.99']);
+    });
+
+    it('rejeita contagens inválidas', () => {
+      expect(() => splitIntoInstallments('100', 0, 'EUR')).toThrow();
+      expect(() => splitIntoInstallments('100', -3, 'EUR')).toThrow();
+      expect(() => splitIntoInstallments('100', 2.5, 'EUR')).toThrow();
+    });
+  });
+
+  describe('sumsToZero — invariante da partida dobrada', () => {
+    it('aceita uma transferência equilibrada', () => {
+      expect(sumsToZero(['-500.00', '500.00'])).toBe(true);
+    });
+
+    it('aceita uma transação com várias linhas', () => {
+      expect(sumsToZero(['-1000.00', '6180.00', '-12.00', '-68.00', '-5100.00'])).toBe(true);
+    });
+
+    it('rejeita linhas desequilibradas', () => {
+      expect(sumsToZero(['-500.00', '499.99'])).toBe(false);
+    });
+
+    it('deteta desequilíbrios de um único cêntimo', () => {
+      expect(sumsToZero(['-0.01', '0.02'])).toBe(false);
+    });
+  });
+
+  describe('conversão de moeda', () => {
+    it('converte e arredonda para a moeda de destino', () => {
+      expect(convert('100.00', '0.9215', 'EUR').toFixed(2)).toBe('92.15');
+    });
+
+    it('arredonda para zero casas em JPY', () => {
+      expect(convert('100.00', '157.8342', 'JPY').toString()).toBe('15783');
+    });
+
+    it('preserva precisão da taxa antes de arredondar', () => {
+      // A taxa tem 12 casas; o arredondamento só acontece no fim.
+      expect(convert('1000.00', '6.180123456789', 'BRL').toFixed(2)).toBe('6180.12');
+    });
+  });
+
+  describe('subtração', () => {
+    it('calcula diferenças exatas', () => {
+      expect(subtract('47.99', '39.99').toFixed(2)).toBe('8.00');
+    });
+  });
+});

@@ -1,0 +1,133 @@
+import { Decimal } from 'decimal.js';
+
+/**
+ * Aritmética monetária.
+ *
+ * O tipo `number` NUNCA entra num caminho de cálculo monetário — apenas na
+ * formatação final para apresentação. Ver ADR-0013.
+ *
+ * Persistência em Decimal(20,6); taxas de câmbio em Decimal(24,12).
+ */
+
+// 28 dígitos significativos chegam com folga para montantes domésticos e
+// preservam precisão em cadeias de multiplicação de tarifas.
+Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_EVEN });
+
+export const MONEY_SCALE = 6;
+export const RATE_SCALE = 12;
+
+/** Número de casas decimais em que a moeda é efetivamente cotada. */
+const CURRENCY_MINOR_UNITS: Record<string, number> = {
+  JPY: 0,
+  KRW: 0,
+  CLP: 0,
+  ISK: 0,
+  VND: 0,
+  BHD: 3,
+  IQD: 3,
+  JOD: 3,
+  KWD: 3,
+  OMR: 3,
+  TND: 3,
+};
+
+export function minorUnits(currency: string): number {
+  return CURRENCY_MINOR_UNITS[currency.toUpperCase()] ?? 2;
+}
+
+export type MoneyInput = string | number | Decimal;
+
+/**
+ * Converte para Decimal. Aceita `number` apenas na fronteira de entrada — por
+ * exemplo, um valor vindo de JSON — e nunca em cálculo intermédio.
+ */
+export function toDecimal(value: MoneyInput): Decimal {
+  if (value instanceof Decimal) return value;
+  const d = new Decimal(value);
+  if (!d.isFinite()) {
+    throw new Error(`Valor monetário inválido: ${String(value)}`);
+  }
+  return d;
+}
+
+/** Serializa para persistência e para o contrato da API, sempre como string. */
+export function toMoneyString(value: MoneyInput): string {
+  return toDecimal(value).toFixed(MONEY_SCALE);
+}
+
+export function toRateString(value: MoneyInput): string {
+  return toDecimal(value).toFixed(RATE_SCALE);
+}
+
+export function add(...values: MoneyInput[]): Decimal {
+  return values.reduce<Decimal>((acc, v) => acc.plus(toDecimal(v)), new Decimal(0));
+}
+
+export function subtract(a: MoneyInput, b: MoneyInput): Decimal {
+  return toDecimal(a).minus(toDecimal(b));
+}
+
+export function multiply(a: MoneyInput, b: MoneyInput): Decimal {
+  return toDecimal(a).times(toDecimal(b));
+}
+
+export function negate(a: MoneyInput): Decimal {
+  return toDecimal(a).negated();
+}
+
+export function isZero(a: MoneyInput): boolean {
+  return toDecimal(a).isZero();
+}
+
+/**
+ * Arredonda para as casas decimais da moeda. O arredondamento é sempre
+ * explícito — nunca deixado ao comportamento por omissão da linguagem.
+ */
+export function roundToCurrency(value: MoneyInput, currency: string): Decimal {
+  return toDecimal(value).toDecimalPlaces(minorUnits(currency), Decimal.ROUND_HALF_EVEN);
+}
+
+/**
+ * Converte um montante usando uma taxa, arredondando para a moeda de destino.
+ * A taxa é sempre `1 unidade de origem = rate unidades de destino`.
+ */
+export function convert(amount: MoneyInput, rate: MoneyInput, toCurrency: string): Decimal {
+  return roundToCurrency(multiply(amount, rate), toCurrency);
+}
+
+/**
+ * Divide um montante em N parcelas sem perder cêntimos.
+ *
+ * €1.000 em 3 não dá três valores iguais. A diferença acumulada vai para a
+ * ÚLTIMA parcela, de forma explícita e testada — não desaparece.
+ */
+export function splitIntoInstallments(
+  total: MoneyInput,
+  count: number,
+  currency: string,
+): Decimal[] {
+  if (!Number.isInteger(count) || count < 1) {
+    throw new Error(`Número de parcelas inválido: ${count}`);
+  }
+
+  const totalDec = roundToCurrency(total, currency);
+  const scale = minorUnits(currency);
+  const base = totalDec.dividedBy(count).toDecimalPlaces(scale, Decimal.ROUND_DOWN);
+
+  const parts: Decimal[] = Array.from({ length: count - 1 }, () => base);
+  const allocated = base.times(count - 1);
+  parts.push(totalDec.minus(allocated));
+
+  return parts;
+}
+
+/**
+ * Invariante da partida dobrada: a soma das linhas de uma transação é zero.
+ *
+ * Só é verificável dentro de uma mesma moeda. Transações multimoeda equilibram
+ * por moeda — uma transferência EUR→BRL tem duas moedas e cada uma tem de
+ * fechar contra a sua contrapartida de conversão.
+ */
+export function sumsToZero(amounts: MoneyInput[]): boolean {
+  return add(...amounts).isZero();
+}

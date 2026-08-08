@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: home-erp-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-homeerp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-homeerp_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-homeerp}
+      # Determinismo em testes e migrations: o servidor fala UTC.
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      # Exposto apenas em loopback — nunca em 0.0.0.0. Ver invariante I11.
+      - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-homeerp} -d ${POSTGRES_DB:-homeerp}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres-data:
+    name: home-erp-postgres-data

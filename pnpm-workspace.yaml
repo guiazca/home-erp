@@ -1,0 +1,12 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Scripts de build permitidos explicitamente. Tudo o resto não corre scripts na
+# instalação — reduz a superfície da cadeia de fornecimento.
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - argon2
+  - esbuild
+  - prisma
