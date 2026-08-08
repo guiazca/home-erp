@@ -82,8 +82,8 @@ Variação de julho para agosto: +23,50 (+24,53%)
 - Orçamentos
 - Contratos com auditoria a três níveis (contrato × fatura × banco)
 - Anexos e ficheiros
-- Deduplicação
-- Regras de categorização automática
+- Interface de importação no frontend — a API existe, o ecrã não
+- Regras de categorização automática — o motor lê as regras, falta criá-las na interface
 - Outbox worker a correr — a tabela existe, o consumidor não
 - Exportação
 - Backup e restore
