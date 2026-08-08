@@ -12,6 +12,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { RecurringModule } from './recurring/recurring.module';
 import { BillsModule } from './bills/bills.module';
 import { InboxModule } from './inbox/inbox.module';
+import { ImportsModule } from './imports/imports.module';
 import { SessionGuard } from './auth/session.guard';
 import { CorrelationMiddleware } from './shared/correlation.middleware';
 
@@ -29,6 +30,7 @@ import { CorrelationMiddleware } from './shared/correlation.middleware';
     RecurringModule,
     BillsModule,
     InboxModule,
+    ImportsModule,
   ],
   providers: [
     // Guard GLOBAL: uma rota nova fica protegida por omissão. Expor exige um

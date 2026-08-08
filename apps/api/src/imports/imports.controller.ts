@@ -1,0 +1,86 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  IsArray,
+  IsEnum,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+import { ImportsService } from './imports.service';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
+
+export class ColumnMappingDto {
+  @IsString() @Length(1, 100) date!: string;
+  @IsString() @Length(1, 100) description!: string;
+  @IsOptional() @IsString() @Length(1, 100) amount?: string;
+  @IsOptional() @IsString() @Length(1, 100) debit?: string;
+  @IsOptional() @IsString() @Length(1, 100) credit?: string;
+  @IsOptional() @IsString() @Length(1, 100) currency?: string;
+  @IsOptional() @IsString() @Length(1, 100) externalId?: string;
+  @IsOptional() @IsString() @Length(1, 100) reference?: string;
+  @IsOptional() @IsEnum(['ISO', 'DMY', 'MDY'] as const) dateFormat?: 'ISO' | 'DMY' | 'MDY';
+  @IsOptional() @IsEnum([',', '.'] as const) decimalSeparator?: ',' | '.';
+}
+
+export class CreateImportDto {
+  @IsUUID() accountId!: string;
+  @IsString() @Length(1, 255) filename!: string;
+  /** Conteúdo do ficheiro. Limitado a 1 MB pelo limite global de payload. */
+  @IsString() @Length(1, 1_000_000) content!: string;
+
+  @ValidateNested()
+  @Type(() => ColumnMappingDto)
+  mapping!: ColumnMappingDto;
+
+  @IsOptional() @IsString() @Length(1, 60) adapter?: string;
+}
+
+export class SelectionDto {
+  @IsUUID() recordId!: string;
+  @IsUUID() categoryId!: string;
+}
+
+export class ConfirmImportDto {
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SelectionDto)
+  selections!: SelectionDto[];
+}
+
+@Controller('imports')
+export class ImportsController {
+  constructor(private readonly imports: ImportsService) {}
+
+  @Get()
+  list(@HouseholdId() householdId: string) {
+    return this.imports.list(householdId);
+  }
+
+  /**
+   * Analisa o ficheiro e devolve a pré-visualização.
+   * NÃO cria transações — isso só acontece na confirmação.
+   */
+  @Post()
+  create(@HouseholdId() householdId: string, @Body() dto: CreateImportDto) {
+    return this.imports.createBatch(householdId, dto);
+  }
+
+  @Get(':id/preview')
+  preview(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.imports.getPreview(householdId, id);
+  }
+
+  @Post(':id/confirm')
+  confirm(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ConfirmImportDto,
+  ) {
+    return this.imports.confirm(householdId, id, dto.selections, auth.userId);
+  }
+}

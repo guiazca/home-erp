@@ -22,7 +22,7 @@
     "db:seed": "pnpm --filter @home-erp/api db:seed",
     "db:studio": "pnpm --filter @home-erp/api db:studio",
     "secret-scan": "bash scripts/secret-scan.sh",
-    "smoke": "bash scripts/smoke-test.sh",
+    "smoke": "bash scripts/smoke-test.sh && bash scripts/smoke-test-analysis.sh && bash scripts/smoke-test-import.sh",
     "check:quick": "pnpm secret-scan && pnpm typecheck && pnpm test",
     "check:full": "pnpm check:quick && pnpm build && pnpm smoke",
     "setup": "pnpm install && pnpm db:up && pnpm db:migrate && pnpm db:seed"
