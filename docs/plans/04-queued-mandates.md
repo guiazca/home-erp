@@ -82,6 +82,52 @@ completa de património — sem criar decisões que impeçam a sua integração 
 
 ---
 
+## F-MULTI — Multipaís, multimoeda e múltiplas instituições
+
+**Estado:** **não adiável** — incorporado no desenho antes da primeira migration
+**Razão:** o mandato exige que multimoeda faça parte do domínio desde o início.
+Acrescentá-la depois obrigaria a migrar todos os dados financeiros existentes.
+
+Requisitos absorvidos em
+[05-financial-vertical-study.md, secção 18-B](05-financial-vertical-study.md#18-b-multimoeda-e-multipaís):
+conta com país, instituição, moeda base, identificadores bancários opcionais por país,
+timezone e locale; valor e moeda originais **nunca** descartados; `ExchangeRate` com
+taxas históricas preservadas; moeda de consolidação configurável; transferências
+internacionais com tarifa e spread como custos próprios; cartões com país emissor e
+moeda de faturação; importadores como adapters por formato e instituição.
+
+**Proibido:** campos como `is_foreign_account` ou `foreign_currency`. Uma conta
+estrangeira é apenas uma `FinancialAccount` com país e moeda próprios.
+
+---
+
+## F-DS — Design System e Storybook
+
+**Estado:** em fila — a executar **depois** de o frontend financeiro estar funcional e
+integrado ao backend.
+**Razão da ordem:** o mandato é explícito em que a decisão deve basear-se no código
+real e nos padrões que emergirem da implementação, não em preferência anterior.
+
+Âmbito: análise do frontend implementado, identificação de duplicação e
+inconsistências, pesquisa comparativa de bibliotecas, escolha explícita entre
+biblioteca completa, abordagem híbrida ou design system próprio, ADR curto a registar
+a decisão, tokens semânticos, arquitetura de temas, camada própria de componentes,
+Storybook local com stories reais dos componentes que a aplicação usa de facto —
+incluindo estados de erro, vazio, carregamento e casos-limite monetários — verificações
+de acessibilidade, comportamento responsivo, densidade adequada a ERP e migração
+incremental sem parar a aplicação.
+
+**Restrições:** sem Chromatic, sem alojamento externo, sem publicação pública. Apenas
+infraestrutura local dentro do repositório.
+
+**Nota de coerência.** O [ADR-0003](../decisions/ADR-0003-react-vite-frontend.md) e a
+[estratégia de frontend](../architecture/04-frontend-strategy.md) apontam MUI como
+design system. Esse mandato reabre explicitamente a decisão com base no código real.
+Se a conclusão divergir, produz-se um ADR que substitui a parte relevante — não se
+altera silenciosamente a decisão registada.
+
+---
+
 ## F2-INV — Património, investimentos e inteligência financeira
 
 **Estado:** em fila, por pedido explícito do proprietário — *"executar depois"*
