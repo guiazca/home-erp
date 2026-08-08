@@ -37,15 +37,18 @@ pnpm setup && pnpm dev
 | Divergências | Determinísticas, com evidência e regra versionada |
 | Financial Inbox | Fila unificada com resolver, adiar e ignorar |
 | Dashboard | Saldos por moeda, fluxo do mês, compromissos, cartões |
+| Importação CSV | Pré-visualização, deduplicação, confirmação humana |
+| Deduplicação | Identificador externo, impressão digital, sinal fraco por janela |
 | Auditoria | Escrita na mesma transação do facto de negócio |
 
 ## Evidência
 
 | Verificação | Resultado |
 | --- | --- |
-| Testes unitários | **109 passam** |
+| Testes unitários | **145 passam** |
 | Smoke do fluxo financeiro | **29 verificações, 0 falhas** |
 | Smoke de análise e Inbox | **27 verificações, 0 falhas** |
+| Smoke de importação | **21 verificações, 0 falhas** |
 | Typecheck (API e web) | Limpo |
 | Build (API e web) | Limpo |
 | Secret scan | Limpo |
@@ -74,7 +77,8 @@ Variação de julho para agosto: +23,50 (+24,53%)
 
 ## O que NÃO existe
 
-- Importação de extratos (CSV, OFX) e conciliação bancária
+- Importação OFX, XLSX, CAMT ou MT940 — só CSV existe
+- Conciliação de movimentos importados contra lançamentos já existentes
 - Orçamentos
 - Contratos com auditoria a três níveis (contrato × fatura × banco)
 - Anexos e ficheiros

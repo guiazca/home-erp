@@ -46,7 +46,7 @@ real entra em seeds ou testes.
 | `pnpm build` | Build de produção de tudo |
 | `pnpm typecheck` | Verificação de tipos |
 | `pnpm test` | Testes unitários |
-| `pnpm smoke` | Fluxo financeiro completo contra a API a correr |
+| `pnpm smoke` | Três suites de fluxo completo contra a API a correr |
 | `pnpm check:quick` | Secret scan, typecheck e testes |
 | `pnpm check:full` | O acima, mais build e smoke test |
 | `pnpm secret-scan` | Procura segredos antes de commit |
@@ -70,13 +70,18 @@ ocupada nesta máquina).
 - Compras parceladas como série ligada a uma origem única
 - Pagamento de fatura sem duplicar a despesa
 - Dashboard com saldos, fluxo do mês, compromissos e maiores categorias
+- Recorrências com cobranças esperadas e deteção de ausência
+- Faturas de consumo com leituras, mapa histórico e decomposição de variação
+- Financial Inbox com evidência por item
+- Importação de extratos CSV com deduplicação e confirmação humana
 
 ## O que ainda não existe
 
-Importação de extratos, conciliação bancária, contas de consumo com linhas e
-leituras, deteção de divergências, Financial Inbox, orçamentos, contratos,
-anexos, recorrências geradas automaticamente, e CI. Ver
-[mandatos em fila](docs/plans/04-queued-mandates.md).
+Importação OFX e outros formatos, conciliação de importados contra lançamentos
+existentes, orçamentos, contratos com auditoria a três níveis, anexos, exportação,
+backup e restore, CI e lint. Ver
+[mandatos em fila](docs/plans/04-queued-mandates.md) e o
+[estado atual](docs/operations/01-current-state.md).
 
 ## Arquitetura
 
