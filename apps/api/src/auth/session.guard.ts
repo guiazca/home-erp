@@ -1,0 +1,79 @@
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+  createParamDecorator,
+  SetMetadata,
+} from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import type { Request } from 'express';
+import { AuthService, type AuthenticatedContext } from './auth.service';
+
+export const SESSION_COOKIE = 'home_erp_session';
+export const IS_PUBLIC_KEY = 'isPublic';
+
+/** Marca uma rota como acessível sem sessão. Tudo o resto exige autenticação. */
+export const Public = (): MethodDecorator & ClassDecorator => SetMetadata(IS_PUBLIC_KEY, true);
+
+export type RequestWithAuth = Request & { auth?: AuthenticatedContext };
+
+/**
+ * Guard global. A autorização é SEMPRE decidida no servidor. Invariante I2.
+ *
+ * Aplicado globalmente, não rota a rota: uma rota nova fica protegida por
+ * omissão, e expor uma rota exige um `@Public()` explícito e visível na revisão.
+ */
+@Injectable()
+export class SessionGuard implements CanActivate {
+  constructor(
+    private readonly authService: AuthService,
+    private readonly reflector: Reflector,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (isPublic) return true;
+
+    const request = context.switchToHttp().getRequest<RequestWithAuth>();
+    const token = extractToken(request);
+    if (!token) throw new UnauthorizedException('Sessão necessária.');
+
+    const auth = await this.authService.validateSession(token);
+    if (!auth) throw new UnauthorizedException('Sessão inválida ou expirada.');
+
+    request.auth = auth;
+    return true;
+  }
+}
+
+function extractToken(request: Request): string | undefined {
+  const cookies = (request as Request & { cookies?: Record<string, string> }).cookies;
+  return cookies?.[SESSION_COOKIE];
+}
+
+/** Contexto autenticado do pedido. */
+export const Auth = createParamDecorator(
+  (_data: unknown, ctx: ExecutionContext): AuthenticatedContext => {
+    const request = ctx.switchToHttp().getRequest<RequestWithAuth>();
+    if (!request.auth) {
+      throw new UnauthorizedException('Sessão necessária.');
+    }
+    return request.auth;
+  },
+);
+
+/**
+ * O household do pedido. Toda a consulta a dados privados filtra por este
+ * valor — nunca por um id vindo do cliente. Invariante I1.
+ */
+export const HouseholdId = createParamDecorator((_data: unknown, ctx: ExecutionContext): string => {
+  const request = ctx.switchToHttp().getRequest<RequestWithAuth>();
+  if (!request.auth) {
+    throw new UnauthorizedException('Sessão necessária.');
+  }
+  return request.auth.householdId;
+});

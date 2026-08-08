@@ -1,0 +1,224 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, type TransactionKind, type TransactionStatus, type Provenance } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { newId } from '../shared/id';
+import { add, toDecimal, toMoneyString } from '../shared/money';
+
+/**
+ * O primitivo contabilístico.
+ *
+ * TODA a escrita no livro passa por aqui. É o único sítio onde uma Posting é
+ * criada, e é aqui que os invariantes são verificados antes de chegarem à base
+ * de dados:
+ *
+ *   - a soma das linhas é zero, por moeda;
+ *   - cada linha toca exatamente uma conta ou uma categoria;
+ *   - contas e categorias pertencem ao household do pedido (invariante I1).
+ *
+ * A base de dados tem CHECK constraints equivalentes. A duplicação é
+ * deliberada: a aplicação dá mensagens úteis, a base de dados garante que nada
+ * passa mesmo que um caminho novo se esqueça de validar.
+ */
+
+export interface PostingInput {
+  accountId?: string;
+  categoryId?: string;
+  /** String decimal. `number` nunca entra num caminho de cálculo. ADR-0013. */
+  amount: string;
+  currency: string;
+  baseAmount?: string;
+  baseCurrency?: string;
+  exchangeRateId?: string;
+  memo?: string;
+}
+
+export interface CreateTransactionInput {
+  householdId: string;
+  kind: TransactionKind;
+  description: string;
+  date: Date;
+  postings: PostingInput[];
+  status?: TransactionStatus;
+  provenance?: Provenance;
+  notes?: string;
+  merchantId?: string;
+  tags?: string[];
+  cardStatementId?: string;
+  installmentId?: string;
+  expectedChargeId?: string;
+  importedRecordId?: string;
+  billId?: string;
+  idempotencyKey?: string;
+  actorId?: string;
+}
+
+@Injectable()
+export class LedgerService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Cria uma transação com as suas linhas, numa única transação de base de
+   * dados. Ou existe o evento completo, ou não existe nada.
+   */
+  async createTransaction(
+    input: CreateTransactionInput,
+    tx?: Prisma.TransactionClient,
+  ): Promise<string> {
+    this.assertBalanced(input.postings);
+
+    const run = async (client: Prisma.TransactionClient): Promise<string> => {
+      await this.assertOwnership(client, input.householdId, input.postings);
+
+      const transactionId = newId();
+
+      await client.transaction.create({
+        data: {
+          id: transactionId,
+          householdId: input.householdId,
+          kind: input.kind,
+          status: input.status ?? 'CLEARED',
+          description: input.description,
+          notes: input.notes,
+          date: input.date,
+          merchantId: input.merchantId,
+          tags: input.tags ?? [],
+          provenance: input.provenance ?? 'MANUAL',
+          cardStatementId: input.cardStatementId,
+          installmentId: input.installmentId,
+          expectedChargeId: input.expectedChargeId,
+          importedRecordId: input.importedRecordId,
+          billId: input.billId,
+          idempotencyKey: input.idempotencyKey,
+          postings: {
+            create: input.postings.map((p) => ({
+              id: newId(),
+              accountId: p.accountId,
+              categoryId: p.categoryId,
+              amount: new Prisma.Decimal(toDecimal(p.amount).toString()),
+              currency: p.currency.toUpperCase(),
+              baseAmount:
+                p.baseAmount !== undefined
+                  ? new Prisma.Decimal(toDecimal(p.baseAmount).toString())
+                  : undefined,
+              baseCurrency: p.baseCurrency?.toUpperCase(),
+              exchangeRateId: p.exchangeRateId,
+              memo: p.memo,
+            })),
+          },
+        },
+      });
+
+      // Auditoria escrita na MESMA transação do facto de negócio.
+      await client.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId: input.householdId,
+          actorType: 'HUMAN',
+          actorId: input.actorId,
+          action: `transaction.created.${input.kind.toLowerCase()}`,
+          entityType: 'Transaction',
+          entityId: transactionId,
+          idempotencyKey: input.idempotencyKey,
+        },
+      });
+
+      return transactionId;
+    };
+
+    return tx ? run(tx) : this.prisma.$transaction(run);
+  }
+
+  /**
+   * A soma das linhas tem de ser zero — por moeda.
+   *
+   * Uma transferência internacional tem duas moedas, e cada uma fecha contra a
+   * sua contrapartida. Somar EUR com BRL não teria significado.
+   */
+  private assertBalanced(postings: PostingInput[]): void {
+    if (postings.length < 2) {
+      throw new BadRequestException(
+        'Uma transação precisa de pelo menos duas linhas. A partida dobrada não é opcional.',
+      );
+    }
+
+    const byCurrency = new Map<string, string[]>();
+    for (const posting of postings) {
+      const hasAccount = Boolean(posting.accountId);
+      const hasCategory = Boolean(posting.categoryId);
+      if (hasAccount === hasCategory) {
+        throw new BadRequestException(
+          'Cada linha tem de referir exatamente uma conta ou uma categoria.',
+        );
+      }
+      if (toDecimal(posting.amount).isZero()) {
+        throw new BadRequestException('Uma linha não pode ter montante zero.');
+      }
+
+      const currency = posting.currency.toUpperCase();
+      const list = byCurrency.get(currency) ?? [];
+      list.push(posting.amount);
+      byCurrency.set(currency, list);
+    }
+
+    for (const [currency, amounts] of byCurrency) {
+      const total = add(...amounts);
+      if (!total.isZero()) {
+        throw new BadRequestException(
+          `As linhas em ${currency} não somam zero (diferença de ${toMoneyString(total)}). ` +
+            'Numa operação multimoeda cada moeda tem de fechar contra a sua contrapartida.',
+        );
+      }
+    }
+  }
+
+  /**
+   * Confirma que todas as contas e categorias referidas pertencem ao household.
+   *
+   * Sem isto, bastaria conhecer o id de uma conta de outra família para lhe
+   * escrever movimentos. A posse de um identificador nunca é autorização.
+   */
+  private async assertOwnership(
+    client: Prisma.TransactionClient,
+    householdId: string,
+    postings: PostingInput[],
+  ): Promise<void> {
+    const accountIds = [...new Set(postings.map((p) => p.accountId).filter(Boolean))] as string[];
+    const categoryIds = [...new Set(postings.map((p) => p.categoryId).filter(Boolean))] as string[];
+
+    if (accountIds.length > 0) {
+      const count = await client.financialAccount.count({
+        where: { id: { in: accountIds }, householdId },
+      });
+      if (count !== accountIds.length) {
+        throw new NotFoundException('Conta não encontrada.');
+      }
+    }
+
+    if (categoryIds.length > 0) {
+      const count = await client.category.count({
+        where: { id: { in: categoryIds }, householdId },
+      });
+      if (count !== categoryIds.length) {
+        throw new NotFoundException('Categoria não encontrada.');
+      }
+    }
+  }
+
+  /** Saldo de uma conta: saldo inicial mais a soma dos movimentos não cancelados. */
+  async accountBalance(householdId: string, accountId: string): Promise<string> {
+    const account = await this.prisma.financialAccount.findFirst({
+      where: { id: accountId, householdId },
+      select: { openingBalance: true },
+    });
+    if (!account) throw new NotFoundException('Conta não encontrada.');
+
+    const sum = await this.prisma.posting.aggregate({
+      where: { accountId, transaction: { status: { not: 'CANCELLED' } } },
+      _sum: { amount: true },
+    });
+
+    return toMoneyString(
+      add(account.openingBalance.toString(), (sum._sum.amount ?? new Prisma.Decimal(0)).toString()),
+    );
+  }
+}

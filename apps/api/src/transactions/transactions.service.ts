@@ -1,0 +1,681 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { LedgerService, type PostingInput } from '../ledger/ledger.service';
+import { CardsService } from '../cards/cards.service';
+import { newId } from '../shared/id';
+import { formatIso, installmentDueDates } from '../shared/dates';
+import { negate, splitIntoInstallments, toMoneyString } from '../shared/money';
+
+/**
+ * Operações financeiras de alto nível.
+ *
+ * Cada operação traduz-se em linhas de livro. As convenções de sinal:
+ *
+ *   entrada num contentor = positivo    saída = negativo
+ *
+ *   Despesa        conta   −100   categoria de despesa   +100
+ *   Receita        conta  +2000   categoria de receita   −2000
+ *   Transferência  conta A −500   conta B                +500
+ *   Compra cartão  cartão   −85   categoria de despesa    +85
+ *   Pagamento      cartão  +420   conta                  −420
+ *
+ * Repare no pagamento de fatura: as duas linhas são contas, NENHUMA é
+ * categoria. Por isso não pode aparecer em nenhum relatório de despesa. Não é
+ * uma regra que alguém tenha de lembrar — é uma consequência da estrutura.
+ */
+@Injectable()
+export class TransactionsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ledger: LedgerService,
+    private readonly cards: CardsService,
+  ) {}
+
+  // -------------------------------------------------------------------------
+  // Despesa e receita
+  // -------------------------------------------------------------------------
+
+  async createExpense(
+    householdId: string,
+    input: {
+      accountId?: string;
+      cardId?: string;
+      categoryId: string;
+      amount: string;
+      currency: string;
+      date: Date;
+      description: string;
+      merchantName?: string;
+      notes?: string;
+      tags?: string[];
+    },
+    actorId?: string,
+  ): Promise<{ id: string; cardStatementId?: string }> {
+    if (!input.accountId && !input.cardId) {
+      throw new BadRequestException('Indique uma conta ou um cartão.');
+    }
+    if (input.accountId && input.cardId) {
+      throw new BadRequestException('Indique apenas uma conta ou um cartão, não ambos.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      let payingAccountId = input.accountId;
+      let cardStatementId: string | undefined;
+
+      if (input.cardId) {
+        const card = await tx.card.findFirst({
+          where: { id: input.cardId, householdId },
+          select: { accountId: true },
+        });
+        if (!card) throw new NotFoundException('Cartão não encontrado.');
+        payingAccountId = card.accountId;
+        // A alocação à fatura acontece no domínio.
+        cardStatementId = await this.cards.resolveStatement(input.cardId, input.date, tx);
+      }
+
+      const merchantId = input.merchantName
+        ? await this.upsertMerchant(tx, householdId, input.merchantName)
+        : undefined;
+
+      const id = await this.ledger.createTransaction(
+        {
+          householdId,
+          kind: 'EXPENSE',
+          description: input.description,
+          date: input.date,
+          notes: input.notes,
+          tags: input.tags,
+          merchantId,
+          cardStatementId,
+          actorId,
+          postings: [
+            {
+              accountId: payingAccountId,
+              amount: negate(input.amount).toString(),
+              currency: input.currency,
+            },
+            { categoryId: input.categoryId, amount: input.amount, currency: input.currency },
+          ],
+        },
+        tx,
+      );
+
+      if (cardStatementId) {
+        await this.cards.recalculateStatement(cardStatementId, tx);
+      }
+
+      return { id, cardStatementId };
+    });
+  }
+
+  async createIncome(
+    householdId: string,
+    input: {
+      accountId: string;
+      categoryId: string;
+      amount: string;
+      currency: string;
+      date: Date;
+      description: string;
+      merchantName?: string;
+      notes?: string;
+    },
+    actorId?: string,
+  ): Promise<{ id: string }> {
+    return this.prisma.$transaction(async (tx) => {
+      const merchantId = input.merchantName
+        ? await this.upsertMerchant(tx, householdId, input.merchantName)
+        : undefined;
+
+      const id = await this.ledger.createTransaction(
+        {
+          householdId,
+          kind: 'INCOME',
+          description: input.description,
+          date: input.date,
+          notes: input.notes,
+          merchantId,
+          actorId,
+          postings: [
+            { accountId: input.accountId, amount: input.amount, currency: input.currency },
+            {
+              categoryId: input.categoryId,
+              amount: negate(input.amount).toString(),
+              currency: input.currency,
+            },
+          ],
+        },
+        tx,
+      );
+      return { id };
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Transferência entre contas próprias
+  // -------------------------------------------------------------------------
+
+  /**
+   * Uma transferência NÃO é receita nem despesa.
+   *
+   * Ambas as linhas tocam contas; nenhuma toca categoria. Por isso é invisível
+   * em qualquer relatório de gastos, sem exceções no código de relatórios.
+   *
+   * Em transferências internacionais as moedas diferem: cada moeda fecha contra
+   * a sua contrapartida, e a tarifa é uma despesa real e separada.
+   */
+  async createTransfer(
+    householdId: string,
+    input: {
+      fromAccountId: string;
+      toAccountId: string;
+      amount: string;
+      currency: string;
+      /** Preenchido apenas quando as moedas diferem. */
+      receivedAmount?: string;
+      receivedCurrency?: string;
+      exchangeRate?: string;
+      feeAmount?: string;
+      feeCategoryId?: string;
+      date: Date;
+      description: string;
+      notes?: string;
+    },
+    actorId?: string,
+  ): Promise<{ id: string }> {
+    if (input.fromAccountId === input.toAccountId) {
+      throw new BadRequestException('A conta de origem e a de destino têm de ser diferentes.');
+    }
+
+    const isCrossCurrency =
+      Boolean(input.receivedCurrency) && input.receivedCurrency !== input.currency;
+
+    if (isCrossCurrency && !input.receivedAmount) {
+      throw new BadRequestException(
+        'Numa transferência entre moedas diferentes é obrigatório indicar o valor recebido.',
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      let exchangeRateId: string | undefined;
+
+      if (isCrossCurrency && input.exchangeRate) {
+        // A taxa fica registada com a sua data. Movimentos históricos nunca são
+        // recalculados com a cotação de hoje.
+        const rate = await tx.exchangeRate.create({
+          data: {
+            id: newId(),
+            fromCurrency: input.currency.toUpperCase(),
+            toCurrency: input.receivedCurrency!.toUpperCase(),
+            rate: new Prisma.Decimal(input.exchangeRate),
+            rateDate: input.date,
+            source: 'MANUAL',
+          },
+        });
+        exchangeRateId = rate.id;
+      }
+
+      const postings: PostingInput[] = [
+        {
+          accountId: input.fromAccountId,
+          amount: negate(input.amount).toString(),
+          currency: input.currency,
+        },
+        isCrossCurrency
+          ? {
+              accountId: input.toAccountId,
+              amount: input.receivedAmount!,
+              currency: input.receivedCurrency!,
+              exchangeRateId,
+            }
+          : { accountId: input.toAccountId, amount: input.amount, currency: input.currency },
+      ];
+
+      // Numa transferência entre moedas diferentes cada moeda tem de fechar.
+      // A contrapartida é a linha simétrica na mesma moeda.
+      if (isCrossCurrency) {
+        postings.push(
+          { accountId: input.toAccountId, amount: input.amount, currency: input.currency },
+          {
+            accountId: input.fromAccountId,
+            amount: negate(input.receivedAmount!).toString(),
+            currency: input.receivedCurrency!,
+          },
+        );
+      }
+
+      // A tarifa é um custo real, com categoria própria.
+      if (input.feeAmount && input.feeCategoryId) {
+        postings.push(
+          {
+            accountId: input.fromAccountId,
+            amount: negate(input.feeAmount).toString(),
+            currency: input.currency,
+          },
+          { categoryId: input.feeCategoryId, amount: input.feeAmount, currency: input.currency },
+        );
+      }
+
+      const id = await this.ledger.createTransaction(
+        {
+          householdId,
+          kind: 'TRANSFER',
+          description: input.description,
+          date: input.date,
+          notes: input.notes,
+          actorId,
+          postings,
+        },
+        tx,
+      );
+      return { id };
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Pagamento de fatura de cartão
+  // -------------------------------------------------------------------------
+
+  /**
+   * Liquida a dívida do cartão. NÃO é uma despesa.
+   *
+   * A despesa já aconteceu na compra. Isto move dinheiro da conta para o
+   * passivo, reduzindo-o.
+   */
+  async payCardStatement(
+    householdId: string,
+    input: {
+      cardId: string;
+      fromAccountId: string;
+      amount: string;
+      date: Date;
+      statementId?: string;
+      notes?: string;
+    },
+    actorId?: string,
+  ): Promise<{ id: string }> {
+    return this.prisma.$transaction(async (tx) => {
+      const card = await tx.card.findFirst({
+        where: { id: input.cardId, householdId },
+        select: { accountId: true, currency: true, name: true },
+      });
+      if (!card) throw new NotFoundException('Cartão não encontrado.');
+
+      const statementId =
+        input.statementId ?? (await this.cards.resolveStatement(input.cardId, input.date, tx));
+
+      const id = await this.ledger.createTransaction(
+        {
+          householdId,
+          kind: 'CARD_PAYMENT',
+          description: `Pagamento de fatura — ${card.name}`,
+          date: input.date,
+          notes: input.notes,
+          cardStatementId: statementId,
+          actorId,
+          postings: [
+            // Reduz a dívida do cartão.
+            { accountId: card.accountId, amount: input.amount, currency: card.currency },
+            // Sai da conta de pagamento.
+            {
+              accountId: input.fromAccountId,
+              amount: negate(input.amount).toString(),
+              currency: card.currency,
+            },
+          ],
+        },
+        tx,
+      );
+
+      await this.cards.recalculateStatement(statementId, tx);
+      return { id };
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Compra parcelada
+  // -------------------------------------------------------------------------
+
+  /**
+   * Regista a compra UMA vez e deriva a série de parcelas.
+   *
+   * Cada parcela é alocada à fatura do seu vencimento. As parcelas futuras
+   * existem como Expected e entram no fluxo previsto, mas ainda não são gasto
+   * realizado.
+   */
+  async createInstallmentPurchase(
+    householdId: string,
+    input: {
+      cardId: string;
+      categoryId: string;
+      totalAmount: string;
+      installmentCount: number;
+      currency: string;
+      purchaseDate: Date;
+      firstDueDate?: Date;
+      description: string;
+      merchantName?: string;
+      financedAmount?: string;
+    },
+    actorId?: string,
+  ): Promise<{ planId: string; installments: number }> {
+    if (input.installmentCount < 1 || input.installmentCount > 120) {
+      throw new BadRequestException('O número de parcelas tem de estar entre 1 e 120.');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const card = await tx.card.findFirst({
+        where: { id: input.cardId, householdId },
+        select: { accountId: true, closingDay: true, dueDay: true },
+      });
+      if (!card) throw new NotFoundException('Cartão não encontrado.');
+
+      const financed = input.financedAmount ?? input.totalAmount;
+
+      // A divisão coloca os cêntimos residuais na última parcela.
+      const amounts = splitIntoInstallments(financed, input.installmentCount, input.currency);
+
+      const firstDue =
+        input.firstDueDate ??
+        (await (async () => {
+          const statementId = await this.cards.resolveStatement(
+            input.cardId,
+            input.purchaseDate,
+            tx,
+          );
+          const statement = await tx.cardStatement.findUniqueOrThrow({
+            where: { id: statementId },
+            select: { dueDate: true },
+          });
+          return statement.dueDate;
+        })());
+
+      const dueDates = installmentDueDates(firstDue, input.installmentCount, 'MONTHLY');
+
+      const planId = newId();
+      const merchantId = input.merchantName
+        ? await this.upsertMerchant(tx, householdId, input.merchantName)
+        : undefined;
+
+      await tx.installmentPlan.create({
+        data: {
+          id: planId,
+          householdId,
+          cardId: input.cardId,
+          description: input.description,
+          merchantName: input.merchantName,
+          principalAmount: new Prisma.Decimal(input.totalAmount),
+          financedAmount: new Prisma.Decimal(financed),
+          currency: input.currency.toUpperCase(),
+          installmentCount: input.installmentCount,
+          firstDueDate: firstDue,
+          purchaseDate: input.purchaseDate,
+        },
+      });
+
+      for (const [index, amount] of amounts.entries()) {
+        const dueDate = dueDates[index]!;
+        const installmentId = newId();
+        const statementId = await this.cards.resolveStatement(input.cardId, dueDate, tx);
+
+        await tx.installment.create({
+          data: {
+            id: installmentId,
+            planId,
+            sequence: index + 1,
+            amount: new Prisma.Decimal(amount.toString()),
+            currency: input.currency.toUpperCase(),
+            dueDate,
+            status: 'BILLED',
+            cardStatementId: statementId,
+          },
+        });
+
+        // Cada parcela é um evento no livro, ligado à sua origem única.
+        await this.ledger.createTransaction(
+          {
+            householdId,
+            kind: 'EXPENSE',
+            description: `${input.description} (${index + 1}/${input.installmentCount})`,
+            date: dueDate,
+            merchantId,
+            cardStatementId: statementId,
+            installmentId,
+            actorId,
+            postings: [
+              {
+                accountId: card.accountId,
+                amount: negate(amount.toString()).toString(),
+                currency: input.currency,
+              },
+              {
+                categoryId: input.categoryId,
+                amount: amount.toString(),
+                currency: input.currency,
+              },
+            ],
+          },
+          tx,
+        );
+
+        await this.cards.recalculateStatement(statementId, tx);
+      }
+
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'installment_plan.created',
+          entityType: 'InstallmentPlan',
+          entityId: planId,
+        },
+      });
+
+      return { planId, installments: input.installmentCount };
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Consultas
+  // -------------------------------------------------------------------------
+
+  async list(
+    householdId: string,
+    filters: {
+      from?: Date;
+      to?: Date;
+      accountId?: string;
+      categoryId?: string;
+      kind?: string;
+      search?: string;
+      limit?: number;
+      cursor?: string;
+    },
+  ) {
+    const limit = Math.min(filters.limit ?? 50, 200);
+
+    const where: Prisma.TransactionWhereInput = {
+      householdId,
+      status: { not: 'CANCELLED' },
+      ...(filters.from || filters.to
+        ? { date: { ...(filters.from ? { gte: filters.from } : {}), ...(filters.to ? { lte: filters.to } : {}) } }
+        : {}),
+      ...(filters.kind ? { kind: filters.kind as Prisma.EnumTransactionKindFilter } : {}),
+      ...(filters.search
+        ? { description: { contains: filters.search, mode: 'insensitive' } }
+        : {}),
+      ...(filters.accountId || filters.categoryId
+        ? {
+            postings: {
+              some: {
+                ...(filters.accountId ? { accountId: filters.accountId } : {}),
+                ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
+              },
+            },
+          }
+        : {}),
+    };
+
+    const rows = await this.prisma.transaction.findMany({
+      where,
+      include: {
+        postings: {
+          include: {
+            account: { select: { id: true, name: true, kind: true } },
+            category: { select: { id: true, name: true, type: true } },
+          },
+        },
+        merchant: { select: { name: true } },
+        installment: {
+          include: { plan: { select: { installmentCount: true, description: true } } },
+        },
+      },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      take: limit + 1,
+      ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
+    });
+
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+
+    return {
+      items: page.map((t) => this.presentTransaction(t)),
+      nextCursor: hasMore ? page[page.length - 1]!.id : null,
+    };
+  }
+
+  private presentTransaction(t: {
+    id: string;
+    kind: string;
+    status: string;
+    description: string;
+    date: Date;
+    merchant: { name: string } | null;
+    installment: { sequence: number; plan: { installmentCount: number; description: string } } | null;
+    postings: Array<{
+      amount: Prisma.Decimal;
+      currency: string;
+      account: { id: string; name: string; kind: string } | null;
+      category: { id: string; name: string; type: string } | null;
+    }>;
+  }) {
+    const categoryPosting = t.postings.find((p) => p.category);
+    const accountPostings = t.postings.filter((p) => p.account);
+
+    // O valor apresentado é o da linha de categoria quando existe; numa
+    // transferência não existe, e usa-se a linha de saída.
+    const signedAmount = categoryPosting
+      ? categoryPosting.amount
+      : (accountPostings.find((p) => p.amount.isNegative())?.amount ?? new Prisma.Decimal(0));
+
+    return {
+      id: t.id,
+      kind: t.kind,
+      status: t.status,
+      description: t.description,
+      date: formatIso(t.date),
+      merchant: t.merchant?.name ?? null,
+      category: categoryPosting?.category
+        ? { id: categoryPosting.category.id, name: categoryPosting.category.name, type: categoryPosting.category.type }
+        : null,
+      accounts: accountPostings.map((p) => ({
+        id: p.account!.id,
+        name: p.account!.name,
+        kind: p.account!.kind,
+        amount: toMoneyString(p.amount.toString()),
+      })),
+      amount: toMoneyString(signedAmount.abs().toString()),
+      currency: categoryPosting?.currency ?? accountPostings[0]?.currency ?? 'EUR',
+      installment: t.installment
+        ? {
+            sequence: t.installment.sequence,
+            total: t.installment.plan.installmentCount,
+            planDescription: t.installment.plan.description,
+          }
+        : null,
+    };
+  }
+
+  /** Cancela uma transação. Não apaga — preserva o histórico. Invariante I8. */
+  async cancel(householdId: string, id: string, reason: string, actorId?: string) {
+    const existing = await this.prisma.transaction.findFirst({
+      where: { id, householdId },
+      include: { postings: true },
+    });
+    if (!existing) throw new NotFoundException('Transação não encontrada.');
+
+    return this.prisma.$transaction(async (tx) => {
+      const revisionCount = await tx.transactionRevision.count({ where: { transactionId: id } });
+
+      await tx.transactionRevision.create({
+        data: {
+          id: newId(),
+          transactionId: id,
+          revision: revisionCount + 1,
+          previousState: JSON.parse(
+            JSON.stringify({
+              status: existing.status,
+              description: existing.description,
+              postings: existing.postings.map((p) => ({
+                accountId: p.accountId,
+                categoryId: p.categoryId,
+                amount: p.amount.toString(),
+                currency: p.currency,
+              })),
+            }),
+          ) as Prisma.InputJsonValue,
+          reason,
+          actorType: 'HUMAN',
+          actorId,
+        },
+      });
+
+      const updated = await tx.transaction.update({
+        where: { id },
+        data: { status: 'CANCELLED' },
+      });
+
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'transaction.cancelled',
+          entityType: 'Transaction',
+          entityId: id,
+          reason,
+          changedFields: ['status'],
+        },
+      });
+
+      if (existing.cardStatementId) {
+        await this.cards.recalculateStatement(existing.cardStatementId, tx);
+      }
+
+      return updated;
+    });
+  }
+
+  private async upsertMerchant(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    name: string,
+  ): Promise<string> {
+    const normalized = name.trim().toLowerCase().replace(/\s+/g, ' ');
+    const existing = await tx.merchant.findUnique({
+      where: { householdId_normalizedName: { householdId, normalizedName: normalized } },
+      select: { id: true },
+    });
+    if (existing) return existing.id;
+
+    const created = await tx.merchant.create({
+      data: { id: newId(), householdId, name: name.trim(), normalizedName: normalized },
+      select: { id: true },
+    });
+    return created.id;
+  }
+}

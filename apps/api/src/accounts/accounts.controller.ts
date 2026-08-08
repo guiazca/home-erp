@@ -1,0 +1,80 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { IsEnum, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { AccountsService } from './accounts.service';
+import { HouseholdId } from '../auth/session.guard';
+
+const ACCOUNT_KINDS = ['ASSET', 'LIABILITY'] as const;
+const ACCOUNT_TYPES = [
+  'CHECKING',
+  'SAVINGS',
+  'CASH',
+  'WALLET',
+  'DIGITAL',
+  'CREDIT_CARD',
+  'LOAN',
+  'MORTGAGE',
+  'OTHER',
+] as const;
+
+export class CreateAccountDto {
+  @IsString() @Length(1, 100) name!: string;
+  @IsEnum(ACCOUNT_KINDS) kind!: (typeof ACCOUNT_KINDS)[number];
+  @IsEnum(ACCOUNT_TYPES) type!: (typeof ACCOUNT_TYPES)[number];
+
+  @Matches(/^[A-Za-z]{3}$/, { message: 'currency tem de ser um código ISO 4217' })
+  currency!: string;
+
+  @IsOptional() @Matches(/^[A-Za-z]{2}$/) country?: string;
+  @IsOptional() @IsUUID() institutionId?: string;
+
+  /** String, nunca number — a precisão não sobrevive a JSON como número. */
+  @IsOptional() @Matches(/^-?\d+(\.\d{1,6})?$/, { message: 'openingBalance inválido' })
+  openingBalance?: string;
+
+  @IsOptional() @IsISO8601() openingBalanceDate?: string;
+  @IsOptional() @IsString() @Length(1, 40) iban?: string;
+  @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+}
+
+export class UpdateAccountDto {
+  @IsOptional() @IsString() @Length(1, 100) name?: string;
+  @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+  @IsOptional() @IsEnum(['ACTIVE', 'ARCHIVED', 'CLOSED'] as const) status?: 'ACTIVE' | 'ARCHIVED' | 'CLOSED';
+}
+
+@Controller('accounts')
+export class AccountsController {
+  constructor(private readonly accounts: AccountsService) {}
+
+  @Get()
+  list(@HouseholdId() householdId: string) {
+    return this.accounts.listWithBalances(householdId);
+  }
+
+  @Get('totals')
+  totals(@HouseholdId() householdId: string) {
+    return this.accounts.totalsByCurrency(householdId);
+  }
+
+  @Get(':id')
+  findOne(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.accounts.findOne(householdId, id);
+  }
+
+  @Post()
+  create(@HouseholdId() householdId: string, @Body() dto: CreateAccountDto) {
+    return this.accounts.create(householdId, {
+      ...dto,
+      openingBalanceDate: dto.openingBalanceDate ? new Date(dto.openingBalanceDate) : undefined,
+    });
+  }
+
+  @Patch(':id')
+  update(
+    @HouseholdId() householdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateAccountDto,
+  ) {
+    return this.accounts.update(householdId, id, dto);
+  }
+}

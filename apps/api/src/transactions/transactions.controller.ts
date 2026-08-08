@@ -1,0 +1,193 @@
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import {
+  IsEnum,
+  IsISO8601,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+import { TransactionsService } from './transactions.service';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
+
+/** Montantes viajam como string. Um decimal não sobrevive a JSON como número. */
+const MONEY = /^\d+(\.\d{1,6})?$/;
+
+export class CreateExpenseDto {
+  @IsOptional() @IsUUID() accountId?: string;
+  @IsOptional() @IsUUID() cardId?: string;
+  @IsUUID() categoryId!: string;
+  @Matches(MONEY, { message: 'amount tem de ser um decimal positivo em string' }) amount!: string;
+  @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @IsISO8601() date!: string;
+  @IsString() @Length(1, 200) description!: string;
+  @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
+  @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+}
+
+export class CreateIncomeDto {
+  @IsUUID() accountId!: string;
+  @IsUUID() categoryId!: string;
+  @Matches(MONEY) amount!: string;
+  @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @IsISO8601() date!: string;
+  @IsString() @Length(1, 200) description!: string;
+  @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
+  @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+}
+
+export class CreateTransferDto {
+  @IsUUID() fromAccountId!: string;
+  @IsUUID() toAccountId!: string;
+  @Matches(MONEY) amount!: string;
+  @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @IsOptional() @Matches(MONEY) receivedAmount?: string;
+  @IsOptional() @Matches(/^[A-Za-z]{3}$/) receivedCurrency?: string;
+  @IsOptional() @Matches(/^\d+(\.\d{1,12})?$/) exchangeRate?: string;
+  @IsOptional() @Matches(MONEY) feeAmount?: string;
+  @IsOptional() @IsUUID() feeCategoryId?: string;
+  @IsISO8601() date!: string;
+  @IsString() @Length(1, 200) description!: string;
+  @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+}
+
+export class PayCardDto {
+  @IsUUID() cardId!: string;
+  @IsUUID() fromAccountId!: string;
+  @Matches(MONEY) amount!: string;
+  @IsISO8601() date!: string;
+  @IsOptional() @IsUUID() statementId?: string;
+  @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+}
+
+export class CreateInstallmentDto {
+  @IsUUID() cardId!: string;
+  @IsUUID() categoryId!: string;
+  @Matches(MONEY) totalAmount!: string;
+  @Type(() => Number) @IsInt() @Min(1) @Max(120) installmentCount!: number;
+  @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @IsISO8601() purchaseDate!: string;
+  @IsOptional() @IsISO8601() firstDueDate?: string;
+  @IsString() @Length(1, 200) description!: string;
+  @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
+  @IsOptional() @Matches(MONEY) financedAmount?: string;
+}
+
+export class ListTransactionsQuery {
+  @IsOptional() @IsISO8601() from?: string;
+  @IsOptional() @IsISO8601() to?: string;
+  @IsOptional() @IsUUID() accountId?: string;
+  @IsOptional() @IsUUID() categoryId?: string;
+  @IsOptional() @IsEnum(['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT'] as const) kind?: string;
+  @IsOptional() @IsString() @Length(1, 100) search?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
+  @IsOptional() @IsUUID() cursor?: string;
+}
+
+export class CancelDto {
+  @IsString() @Length(3, 500) reason!: string;
+}
+
+@Controller('transactions')
+export class TransactionsController {
+  constructor(private readonly transactions: TransactionsService) {}
+
+  @Get()
+  list(@HouseholdId() householdId: string, @Query() query: ListTransactionsQuery) {
+    return this.transactions.list(householdId, {
+      from: query.from ? new Date(query.from) : undefined,
+      to: query.to ? new Date(query.to) : undefined,
+      accountId: query.accountId,
+      categoryId: query.categoryId,
+      kind: query.kind,
+      search: query.search,
+      limit: query.limit,
+      cursor: query.cursor,
+    });
+  }
+
+  @Post('expense')
+  createExpense(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Body() dto: CreateExpenseDto,
+  ) {
+    return this.transactions.createExpense(
+      householdId,
+      { ...dto, date: new Date(dto.date) },
+      auth.userId,
+    );
+  }
+
+  @Post('income')
+  createIncome(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Body() dto: CreateIncomeDto,
+  ) {
+    return this.transactions.createIncome(
+      householdId,
+      { ...dto, date: new Date(dto.date) },
+      auth.userId,
+    );
+  }
+
+  @Post('transfer')
+  createTransfer(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Body() dto: CreateTransferDto,
+  ) {
+    return this.transactions.createTransfer(
+      householdId,
+      { ...dto, date: new Date(dto.date) },
+      auth.userId,
+    );
+  }
+
+  @Post('card-payment')
+  payCard(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Body() dto: PayCardDto,
+  ) {
+    return this.transactions.payCardStatement(
+      householdId,
+      { ...dto, date: new Date(dto.date) },
+      auth.userId,
+    );
+  }
+
+  @Post('installment-purchase')
+  createInstallment(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Body() dto: CreateInstallmentDto,
+  ) {
+    return this.transactions.createInstallmentPurchase(
+      householdId,
+      {
+        ...dto,
+        purchaseDate: new Date(dto.purchaseDate),
+        firstDueDate: dto.firstDueDate ? new Date(dto.firstDueDate) : undefined,
+      },
+      auth.userId,
+    );
+  }
+
+  @Delete(':id')
+  cancel(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CancelDto,
+  ) {
+    return this.transactions.cancel(householdId, id, dto.reason, auth.userId);
+  }
+}

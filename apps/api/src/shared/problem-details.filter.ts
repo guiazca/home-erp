@@ -1,0 +1,197 @@
+import {
+  ArgumentsHost,
+  Catch,
+  ExceptionFilter,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
+import type { Request, Response } from 'express';
+import { Prisma } from '@prisma/client';
+
+/**
+ * Erros no formato Problem Details (RFC 9457).
+ *
+ * Em produção NENHUMA stack trace chega ao cliente. O detalhe fica no log do
+ * servidor, ligado pelo correlation id. Ver invariante I7.
+ */
+
+interface ProblemDetails {
+  type: string;
+  title: string;
+  status: number;
+  detail?: string;
+  instance?: string;
+  correlationId?: string;
+  errors?: Record<string, string[]>;
+}
+
+@Catch()
+export class ProblemDetailsFilter implements ExceptionFilter {
+  private readonly logger = new Logger('HTTP');
+
+  constructor(private readonly isProduction: boolean) {}
+
+  catch(exception: unknown, host: ArgumentsHost): void {
+    const ctx = host.switchToHttp();
+    const response = ctx.getResponse<Response>();
+    const request = ctx.getRequest<Request>();
+    const correlationId = (request as Request & { correlationId?: string }).correlationId;
+
+    const problem = this.toProblem(exception, request, correlationId);
+
+    if (problem.status >= 500) {
+      // Detalhe completo apenas no servidor.
+      this.logger.error(
+        JSON.stringify({
+          msg: 'unhandled_error',
+          correlationId,
+          path: request.url,
+          method: request.method,
+          error: exception instanceof Error ? exception.message : String(exception),
+          stack: exception instanceof Error ? exception.stack : undefined,
+        }),
+      );
+    } else {
+      this.logger.warn(
+        JSON.stringify({
+          msg: 'request_failed',
+          correlationId,
+          path: request.url,
+          status: problem.status,
+          title: problem.title,
+        }),
+      );
+    }
+
+    response.status(problem.status).type('application/problem+json').json(problem);
+  }
+
+  private toProblem(
+    exception: unknown,
+    request: Request,
+    correlationId?: string,
+  ): ProblemDetails {
+    const instance = request.url;
+
+    if (exception instanceof HttpException) {
+      const status = exception.getStatus();
+      const body = exception.getResponse();
+
+      let detail: string | undefined;
+      let errors: Record<string, string[]> | undefined;
+
+      if (typeof body === 'string') {
+        detail = body;
+      } else if (typeof body === 'object' && body !== null) {
+        const b = body as { message?: unknown; error?: unknown };
+        if (Array.isArray(b.message)) {
+          // Saída do ValidationPipe.
+          errors = groupValidationMessages(b.message as string[]);
+          detail = 'Um ou mais campos são inválidos.';
+        } else if (typeof b.message === 'string') {
+          detail = b.message;
+        }
+      }
+
+      return {
+        type: `https://home-erp.local/problems/${slug(HttpStatus[status] ?? 'error')}`,
+        title: titleFor(status),
+        status,
+        detail,
+        instance,
+        correlationId,
+        errors,
+      };
+    }
+
+    if (exception instanceof Prisma.PrismaClientKnownRequestError) {
+      return this.fromPrisma(exception, instance, correlationId);
+    }
+
+    return {
+      type: 'https://home-erp.local/problems/internal-server-error',
+      title: 'Erro interno',
+      status: 500,
+      // Mensagem genérica. Nunca a mensagem original em produção.
+      detail: this.isProduction
+        ? 'Ocorreu um erro inesperado.'
+        : exception instanceof Error
+          ? exception.message
+          : String(exception),
+      instance,
+      correlationId,
+    };
+  }
+
+  private fromPrisma(
+    error: Prisma.PrismaClientKnownRequestError,
+    instance: string,
+    correlationId?: string,
+  ): ProblemDetails {
+    switch (error.code) {
+      case 'P2002':
+        return {
+          type: 'https://home-erp.local/problems/conflict',
+          title: 'Conflito',
+          status: 409,
+          detail: 'Já existe um registo com estes valores.',
+          instance,
+          correlationId,
+        };
+      case 'P2025':
+        return {
+          type: 'https://home-erp.local/problems/not-found',
+          title: 'Não encontrado',
+          status: 404,
+          detail: 'O registo pedido não existe.',
+          instance,
+          correlationId,
+        };
+      case 'P2003':
+        return {
+          type: 'https://home-erp.local/problems/conflict',
+          title: 'Conflito',
+          status: 409,
+          detail: 'A operação viola uma referência existente.',
+          instance,
+          correlationId,
+        };
+      default:
+        return {
+          type: 'https://home-erp.local/problems/internal-server-error',
+          title: 'Erro interno',
+          status: 500,
+          detail: this.isProduction ? 'Ocorreu um erro inesperado.' : `Prisma ${error.code}`,
+          instance,
+          correlationId,
+        };
+    }
+  }
+}
+
+function groupValidationMessages(messages: string[]): Record<string, string[]> {
+  const grouped: Record<string, string[]> = {};
+  for (const message of messages) {
+    const field = message.split(' ')[0] ?? '_';
+    (grouped[field] ??= []).push(message);
+  }
+  return grouped;
+}
+
+function titleFor(status: number): string {
+  const titles: Record<number, string> = {
+    400: 'Pedido inválido',
+    401: 'Não autenticado',
+    403: 'Sem permissão',
+    404: 'Não encontrado',
+    409: 'Conflito',
+    422: 'Entidade não processável',
+    429: 'Demasiados pedidos',
+  };
+  return titles[status] ?? 'Erro';
+}
+
+function slug(value: string): string {
+  return value.toLowerCase().replace(/_/g, '-');
+}

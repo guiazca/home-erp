@@ -1,0 +1,37 @@
+import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { PrismaModule } from './prisma/prisma.module';
+import { AuthModule } from './auth/auth.module';
+import { HealthModule } from './health/health.module';
+import { AccountsModule } from './accounts/accounts.module';
+import { CategoriesModule } from './categories/categories.module';
+import { LedgerModule } from './ledger/ledger.module';
+import { CardsModule } from './cards/cards.module';
+import { TransactionsModule } from './transactions/transactions.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { SessionGuard } from './auth/session.guard';
+import { CorrelationMiddleware } from './shared/correlation.middleware';
+
+@Module({
+  imports: [
+    PrismaModule,
+    AuthModule,
+    HealthModule,
+    AccountsModule,
+    CategoriesModule,
+    LedgerModule,
+    CardsModule,
+    TransactionsModule,
+    DashboardModule,
+  ],
+  providers: [
+    // Guard GLOBAL: uma rota nova fica protegida por omissão. Expor exige um
+    // @Public() explícito e visível na revisão. Invariante I2.
+    { provide: APP_GUARD, useClass: SessionGuard },
+  ],
+})
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(CorrelationMiddleware).forRoutes('*');
+  }
+}

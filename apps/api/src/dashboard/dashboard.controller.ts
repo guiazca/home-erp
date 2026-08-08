@@ -1,0 +1,250 @@
+import { Controller, Get, Injectable, Query } from '@nestjs/common';
+import { IsISO8601, IsOptional } from 'class-validator';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { AccountsService } from '../accounts/accounts.service';
+import { HouseholdId } from '../auth/session.guard';
+import { add, subtract, toMoneyString } from '../shared/money';
+import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
+
+/**
+ * Dashboard.
+ *
+ * Cada valor aqui responde a uma pergunta concreta. Nada é decorativo.
+ * Ver secção 20 do estudo financeiro.
+ */
+@Injectable()
+export class DashboardService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly accounts: AccountsService,
+  ) {}
+
+  async summary(householdId: string, reference?: Date) {
+    const now = reference ?? new Date();
+    const monthStart = startOfMonth(now);
+    const monthEnd = endOfMonth(now);
+
+    const household = await this.prisma.household.findUniqueOrThrow({
+      where: { id: householdId },
+      select: { baseCurrency: true, locale: true },
+    });
+
+    const [balances, monthFlows, upcoming, cards, topCategories] = await Promise.all([
+      this.accounts.listWithBalances(householdId),
+      this.monthFlows(householdId, monthStart, monthEnd),
+      this.upcomingCommitments(householdId, now),
+      this.cardSummary(householdId),
+      this.topCategories(householdId, monthStart, monthEnd),
+    ]);
+
+    // Saldos agregados por moeda. NUNCA somados entre moedas sem conversão.
+    const byCurrency: Record<string, string> = {};
+    for (const account of balances) {
+      if (account.kind !== 'ASSET') continue;
+      byCurrency[account.currency] = toMoneyString(
+        add(byCurrency[account.currency] ?? '0', account.balance),
+      );
+    }
+
+    return {
+      baseCurrency: household.baseCurrency,
+      locale: household.locale,
+      period: { from: formatIso(monthStart), to: formatIso(monthEnd) },
+      balancesByCurrency: byCurrency,
+      accounts: balances,
+      month: monthFlows,
+      upcoming,
+      cards,
+      topCategories,
+    };
+  }
+
+  /** Receitas e despesas do mês, a partir das linhas de categoria. */
+  private async monthFlows(householdId: string, from: Date, to: Date) {
+    const rows = await this.prisma.posting.findMany({
+      where: {
+        categoryId: { not: null },
+        transaction: {
+          householdId,
+          status: { not: 'CANCELLED' },
+          date: { gte: from, lte: to },
+        },
+      },
+      select: { amount: true, currency: true, category: { select: { type: true } } },
+    });
+
+    let income = '0';
+    let expense = '0';
+    for (const row of rows) {
+      if (row.category?.type === 'INCOME') {
+        // Linhas de receita são negativas na categoria.
+        income = toMoneyString(add(income, row.amount.negated().toString()));
+      } else if (row.category?.type === 'EXPENSE') {
+        expense = toMoneyString(add(expense, row.amount.toString()));
+      }
+    }
+
+    return {
+      income,
+      expense,
+      net: toMoneyString(subtract(income, expense)),
+    };
+  }
+
+  /**
+   * Compromissos dos próximos 30 dias.
+   *
+   * Junta parcelas agendadas e cobranças esperadas de recorrências — a dimensão
+   * Expected. É isto que permite dizer "já está comprometido".
+   */
+  private async upcomingCommitments(householdId: string, now: Date) {
+    const horizon = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+    const [installments, expected, statements] = await Promise.all([
+      this.prisma.installment.findMany({
+        where: {
+          plan: { householdId, isCancelled: false },
+          status: { in: ['SCHEDULED', 'BILLED'] },
+          dueDate: { gte: now, lte: horizon },
+        },
+        include: { plan: { select: { description: true, installmentCount: true, currency: true } } },
+        orderBy: { dueDate: 'asc' },
+      }),
+      this.prisma.expectedCharge.findMany({
+        where: {
+          rule: { householdId, isActive: true },
+          status: 'EXPECTED',
+          dueDate: { gte: now, lte: horizon },
+        },
+        include: { rule: { select: { name: true, currency: true } } },
+        orderBy: { dueDate: 'asc' },
+      }),
+      this.prisma.cardStatement.findMany({
+        where: {
+          card: { householdId },
+          status: { in: ['OPEN', 'CLOSED', 'PARTIALLY_PAID'] },
+          dueDate: { gte: now, lte: horizon },
+        },
+        include: { card: { select: { name: true } } },
+        orderBy: { dueDate: 'asc' },
+      }),
+    ]);
+
+    const items = [
+      ...installments.map((i) => ({
+        kind: 'INSTALLMENT' as const,
+        label: `${i.plan.description} (${i.sequence}/${i.plan.installmentCount})`,
+        dueDate: formatIso(i.dueDate),
+        amount: toMoneyString(i.amount.toString()),
+        currency: i.currency,
+      })),
+      ...expected.map((e) => ({
+        kind: 'RECURRING' as const,
+        label: e.rule.name,
+        dueDate: formatIso(e.dueDate),
+        amount: e.expectedAmount ? toMoneyString(e.expectedAmount.toString()) : null,
+        currency: e.currency,
+      })),
+      ...statements
+        .filter((s) => s.totalAmount.greaterThan(s.paidAmount))
+        .map((s) => ({
+          kind: 'CARD_STATEMENT' as const,
+          label: `Fatura — ${s.card.name}`,
+          dueDate: formatIso(s.dueDate),
+          amount: toMoneyString(subtract(s.totalAmount.toString(), s.paidAmount.toString())),
+          currency: s.currency,
+        })),
+    ].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
+    const totalByCurrency: Record<string, string> = {};
+    for (const item of items) {
+      if (!item.amount) continue;
+      totalByCurrency[item.currency] = toMoneyString(
+        add(totalByCurrency[item.currency] ?? '0', item.amount),
+      );
+    }
+
+    return { items, totalByCurrency };
+  }
+
+  private async cardSummary(householdId: string) {
+    const cards = await this.prisma.card.findMany({
+      where: { householdId, status: 'ACTIVE' },
+      include: {
+        statements: {
+          where: { status: { in: ['OPEN', 'CLOSED', 'PARTIALLY_PAID'] } },
+          orderBy: { closingDate: 'asc' },
+          take: 1,
+        },
+      },
+    });
+
+    return cards.map((card) => {
+      const statement = card.statements[0];
+      return {
+        id: card.id,
+        name: card.name,
+        currency: card.currency,
+        creditLimit: card.creditLimit ? toMoneyString(card.creditLimit.toString()) : null,
+        currentStatement: statement
+          ? {
+              id: statement.id,
+              closingDate: formatIso(statement.closingDate),
+              dueDate: formatIso(statement.dueDate),
+              total: toMoneyString(statement.totalAmount.toString()),
+              outstanding: toMoneyString(
+                subtract(statement.totalAmount.toString(), statement.paidAmount.toString()),
+              ),
+              status: statement.status,
+            }
+          : null,
+      };
+    });
+  }
+
+  private async topCategories(householdId: string, from: Date, to: Date) {
+    const rows = await this.prisma.posting.groupBy({
+      by: ['categoryId'],
+      where: {
+        categoryId: { not: null },
+        category: { type: 'EXPENSE' },
+        transaction: { householdId, status: { not: 'CANCELLED' }, date: { gte: from, lte: to } },
+      },
+      _sum: { amount: true },
+      orderBy: { _sum: { amount: 'desc' } },
+      take: 8,
+    });
+
+    if (rows.length === 0) return [];
+
+    const categories = await this.prisma.category.findMany({
+      where: { id: { in: rows.map((r) => r.categoryId!) } },
+      select: { id: true, name: true, parent: { select: { name: true } } },
+    });
+    const byId = new Map(categories.map((c) => [c.id, c]));
+
+    return rows.map((r) => {
+      const category = byId.get(r.categoryId!);
+      return {
+        categoryId: r.categoryId!,
+        name: category?.parent ? `${category.parent.name} / ${category.name}` : (category?.name ?? '—'),
+        amount: toMoneyString((r._sum.amount ?? new Prisma.Decimal(0)).toString()),
+      };
+    });
+  }
+}
+
+export class SummaryQuery {
+  @IsOptional() @IsISO8601() month?: string;
+}
+
+@Controller('dashboard')
+export class DashboardController {
+  constructor(private readonly dashboard: DashboardService) {}
+
+  @Get('summary')
+  summary(@HouseholdId() householdId: string, @Query() query: SummaryQuery) {
+    return this.dashboard.summary(householdId, query.month ? new Date(query.month) : undefined);
+  }
+}

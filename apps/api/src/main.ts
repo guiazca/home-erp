@@ -1,0 +1,71 @@
+import 'reflect-metadata';
+import { NestFactory } from '@nestjs/core';
+import { ValidationPipe, Logger } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import { AppModule } from './app.module';
+import { ProblemDetailsFilter } from './shared/problem-details.filter';
+import { loadConfig } from './config/env';
+
+async function bootstrap(): Promise<void> {
+  const config = loadConfig();
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: config.isProduction
+      ? ['log', 'warn', 'error']
+      : ['debug', 'log', 'warn', 'error'],
+  });
+
+  // Limite de payload. Uploads terão limite próprio no módulo de ficheiros.
+  app.useBodyParser('json', { limit: '1mb' });
+  app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
+
+  // Confia apenas no proxy local. Sem isto, `req.ip` seria falsificável por
+  // cabeçalho quando houver reverse proxy à frente.
+  app.set('trust proxy', 'loopback');
+
+  app.setGlobalPrefix('api/v1', { exclude: ['health/live', 'health/ready'] });
+
+  app.use(cookieParser());
+
+  // CORS restrito às origens declaradas. Credenciais necessárias para o cookie
+  // de sessão.
+  app.enableCors({
+    origin: config.corsOrigins,
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+  });
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      // Campos desconhecidos são erro, não são ignorados em silêncio.
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: { enableImplicitConversion: false },
+    }),
+  );
+
+  app.useGlobalFilters(new ProblemDetailsFilter(config.isProduction));
+
+  if (!config.isProduction) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Home ERP API')
+      .setDescription('API privada do Home ERP. Ver docs/architecture/03-api-strategy.md')
+      .setVersion('0.1.0')
+      .build();
+    const document = SwaggerModule.createDocument(app, swaggerConfig);
+    SwaggerModule.setup('api/docs', app, document);
+  }
+
+  await app.listen(config.port, '127.0.0.1');
+
+  const logger = new Logger('Bootstrap');
+  logger.log(`API em http://127.0.0.1:${config.port}/api/v1`);
+  logger.log(`Health em http://127.0.0.1:${config.port}/health/ready`);
+  if (!config.isProduction) {
+    logger.log(`OpenAPI em http://127.0.0.1:${config.port}/api/docs`);
+  }
+}
+
+void bootstrap();
