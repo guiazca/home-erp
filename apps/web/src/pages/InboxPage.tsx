@@ -1,0 +1,225 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, type InboxItem, type Me } from '../lib/api';
+import { formatMoney } from '../lib/format';
+
+/**
+ * Financial Inbox.
+ *
+ * O utilizador não procura problemas espalhados pelo sistema — o sistema traz
+ * os problemas até ele, cada um com a sua evidência e uma ação possível.
+ *
+ * O estado nunca é comunicado só por cor: cada severidade tem texto e forma.
+ */
+
+const SEVERITY: Record<string, { label: string; className: string }> = {
+  HIGH: { label: 'Atenção', className: 'badge--negative' },
+  MEDIUM: { label: 'A rever', className: 'badge--warning' },
+  LOW: { label: 'Informativo', className: 'badge--info' },
+  INFO: { label: 'Nota', className: 'badge--neutral' },
+};
+
+const KIND_LABELS: Record<string, string> = {
+  DISCREPANCY: 'Divergência',
+  MISSING_CHARGE: 'Cobrança em falta',
+  UNCATEGORIZED: 'Por categorizar',
+  POSSIBLE_DUPLICATE: 'Possível duplicado',
+  PENDING_RECONCILIATION: 'Conciliação pendente',
+  CONTRACT_EXPIRING: 'Contrato a expirar',
+  NEW_SUBSCRIPTION: 'Nova subscrição',
+};
+
+export function InboxPage({ me }: { me: Me }) {
+  const locale = me.household.locale;
+  const queryClient = useQueryClient();
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const { data: items, isLoading } = useQuery<InboxItem[]>({
+    queryKey: ['inbox'],
+    queryFn: () => api.get<InboxItem[]>('/inbox'),
+  });
+
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ['inbox'] });
+    void queryClient.invalidateQueries({ queryKey: ['inbox-counts'] });
+  };
+
+  const runChecks = useMutation({
+    mutationFn: () => api.post('/inbox/run-checks', {}),
+    onSuccess: invalidate,
+  });
+
+  const resolve = useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'RESOLVED' | 'DISMISSED' }) =>
+      api.patch(`/inbox/${id}/resolve`, { action }),
+    onSuccess: invalidate,
+  });
+
+  const snooze = useMutation({
+    mutationFn: (id: string) => {
+      const until = new Date();
+      until.setDate(until.getDate() + 7);
+      return api.patch(`/inbox/${id}/snooze`, { until: until.toISOString().slice(0, 10) });
+    },
+    onSuccess: invalidate,
+  });
+
+  if (isLoading) return <div className="empty">A carregar…</div>;
+
+  return (
+    <>
+      <div className="page-header">
+        <div>
+          <h1>Precisa de atenção</h1>
+          <p className="muted small" style={{ margin: 0 }}>
+            O que o sistema encontrou e ainda não foi resolvido.
+          </p>
+        </div>
+        <button
+          className="secondary"
+          onClick={() => runChecks.mutate()}
+          disabled={runChecks.isPending}
+        >
+          {runChecks.isPending ? 'A verificar…' : 'Verificar agora'}
+        </button>
+      </div>
+
+      {!items || items.length === 0 ? (
+        <div className="card empty">
+          <p>Nada precisa da sua atenção.</p>
+          <p className="small">
+            Quando o sistema encontrar uma divergência, uma cobrança em falta ou algo por
+            categorizar, aparece aqui — sempre com a evidência que sustenta a conclusão.
+          </p>
+        </div>
+      ) : (
+        <div className="stack">
+          {items.map((item) => {
+            const severity = SEVERITY[item.severity] ?? SEVERITY.INFO!;
+            const isOpen = expanded === item.id;
+
+            return (
+              <article className="card" key={item.id}>
+                <div className="spread">
+                  <div style={{ minWidth: 0 }}>
+                    <div className="row" style={{ marginBottom: 'var(--space-1)' }}>
+                      <span className={`badge ${severity.className}`}>{severity.label}</span>
+                      <span className="badge badge--neutral">
+                        {KIND_LABELS[item.kind] ?? item.kind}
+                      </span>
+                      {item.financialImpact && item.currency && (
+                        <span className="small muted">
+                          impacto {formatMoney(item.financialImpact, item.currency, locale)}
+                        </span>
+                      )}
+                    </div>
+                    <h2 style={{ margin: 0 }}>{item.title}</h2>
+                    {item.description && (
+                      <p className="small muted" style={{ margin: 'var(--space-1) 0 0' }}>
+                        {item.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {item.evidence && (
+                  <div style={{ marginTop: 'var(--space-3)' }}>
+                    <button
+                      className="secondary"
+                      style={{ padding: '2px 8px' }}
+                      onClick={() => setExpanded(isOpen ? null : item.id)}
+                      aria-expanded={isOpen}
+                    >
+                      {isOpen ? 'Esconder evidência' : 'Ver evidência'}
+                    </button>
+
+                    {isOpen && (
+                      <div
+                        className="card"
+                        style={{
+                          marginTop: 'var(--space-3)',
+                          background: 'var(--color-surface-sunken)',
+                        }}
+                      >
+                        <p style={{ marginTop: 0 }}>{item.evidence.explanation}</p>
+
+                        <div className="table-wrap">
+                          <table>
+                            <tbody>
+                              {item.evidence.expectedAmount && item.currency && (
+                                <tr>
+                                  <td className="muted">Esperado</td>
+                                  <td className="num">
+                                    {formatMoney(item.evidence.expectedAmount, item.currency, locale)}
+                                  </td>
+                                </tr>
+                              )}
+                              {item.evidence.actualAmount && item.currency && (
+                                <tr>
+                                  <td className="muted">Real</td>
+                                  <td className="num">
+                                    {formatMoney(item.evidence.actualAmount, item.currency, locale)}
+                                  </td>
+                                </tr>
+                              )}
+                              {item.evidence.deltaAmount && item.currency && (
+                                <tr>
+                                  <td className="muted">Diferença</td>
+                                  <td className="num">
+                                    {formatMoney(item.evidence.deltaAmount, item.currency, locale)}
+                                    {item.evidence.deltaPercent &&
+                                      ` (${Number(item.evidence.deltaPercent).toFixed(1)}%)`}
+                                  </td>
+                                </tr>
+                              )}
+                              <tr>
+                                <td className="muted">Detetado por</td>
+                                <td className="num small">
+                                  {item.evidence.detectedByRule ?? '—'}
+                                  {item.evidence.ruleVersion !== null &&
+                                    ` v${item.evidence.ruleVersion}`}
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+
+                        <p className="small muted" style={{ marginBottom: 0 }}>
+                          Regra determinística e versionada. O resultado é reproduzível — não
+                          vem de um modelo.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="row" style={{ marginTop: 'var(--space-4)' }}>
+                  <button
+                    onClick={() => resolve.mutate({ id: item.id, action: 'RESOLVED' })}
+                    disabled={resolve.isPending}
+                  >
+                    Resolvido
+                  </button>
+                  <button
+                    className="secondary"
+                    onClick={() => snooze.mutate(item.id)}
+                    disabled={snooze.isPending}
+                  >
+                    Adiar 7 dias
+                  </button>
+                  <button
+                    className="secondary"
+                    onClick={() => resolve.mutate({ id: item.id, action: 'DISMISSED' })}
+                    disabled={resolve.isPending}
+                  >
+                    Ignorar
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}

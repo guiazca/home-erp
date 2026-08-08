@@ -1,17 +1,24 @@
 import { useQuery } from '@tanstack/react-query';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
-import { api, type Me } from './lib/api';
+import { api, type InboxCounts, type Me } from './lib/api';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AccountsPage } from './pages/AccountsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { CardsPage } from './pages/CardsPage';
+import { InboxPage } from './pages/InboxPage';
 
 export function App() {
   const { data: me, isLoading, isError } = useQuery<Me>({
     queryKey: ['me'],
     queryFn: () => api.get<Me>('/auth/me'),
     retry: false,
+  });
+
+  const { data: counts } = useQuery<InboxCounts>({
+    queryKey: ['inbox-counts'],
+    queryFn: () => api.get<InboxCounts>('/inbox/counts'),
+    enabled: Boolean(me),
   });
 
   if (isLoading) {
@@ -33,6 +40,19 @@ export function App() {
           <NavLink to="/" end>
             Dashboard
           </NavLink>
+          <NavLink to="/atencao">
+            <span className="spread">
+              <span>Precisa de atenção</span>
+              {counts && counts.open > 0 && (
+                <span
+                  className={`badge ${counts.high > 0 ? 'badge--negative' : 'badge--warning'}`}
+                  aria-label={`${counts.open} itens por rever`}
+                >
+                  {counts.open}
+                </span>
+              )}
+            </span>
+          </NavLink>
           <NavLink to="/transacoes">Transações</NavLink>
           <NavLink to="/contas">Contas</NavLink>
           <NavLink to="/cartoes">Cartões</NavLink>
@@ -42,6 +62,7 @@ export function App() {
       <main className="main">
         <Routes>
           <Route path="/" element={<DashboardPage me={me} />} />
+          <Route path="/atencao" element={<InboxPage me={me} />} />
           <Route path="/transacoes" element={<TransactionsPage me={me} />} />
           <Route path="/contas" element={<AccountsPage me={me} />} />
           <Route path="/cartoes" element={<CardsPage me={me} />} />

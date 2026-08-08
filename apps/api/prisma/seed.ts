@@ -452,6 +452,100 @@ async function main(): Promise<void> {
     },
   });
 
+  // --- Faturas de eletricidade com leituras ---------------------------------
+  // Três meses com tarifa a subir a partir de maio: é o material que torna a
+  // decomposição consumo-versus-preço demonstrável.
+  const electricityBills: Array<{
+    period: [string, string];
+    issue: string;
+    due: string;
+    total: string;
+    prevReading: string;
+    curReading: string;
+    energy: string;
+    unitPrice: string;
+    taxes: string;
+  }> = [
+    {
+      period: ['2026-06-01', '2026-06-30'],
+      issue: '2026-07-02',
+      due: '2026-07-14',
+      total: '82.10',
+      prevReading: '11968',
+      curReading: '12209',
+      energy: '70.10',
+      unitPrice: '0.290871',
+      taxes: '12.00',
+    },
+    {
+      period: ['2026-07-01', '2026-07-31'],
+      issue: '2026-08-02',
+      due: '2026-08-14',
+      total: '95.80',
+      prevReading: '12209',
+      curReading: '12480',
+      energy: '83.80',
+      unitPrice: '0.309225',
+      taxes: '12.00',
+    },
+    {
+      period: ['2026-08-01', '2026-08-31'],
+      issue: '2026-09-02',
+      due: '2026-09-14',
+      total: '119.30',
+      prevReading: '12480',
+      curReading: '12769',
+      energy: '106.30',
+      unitPrice: '0.367820',
+      taxes: '13.00',
+    },
+  ];
+
+  for (const bill of electricityBills) {
+    const billId = id();
+    await prisma.bill.create({
+      data: {
+        id: billId,
+        householdId,
+        providerId: providerEdp,
+        contractId,
+        periodStart: d(bill.period[0]),
+        periodEnd: d(bill.period[1]),
+        issueDate: d(bill.issue),
+        dueDate: d(bill.due),
+        totalAmount: dec(bill.total),
+        currency: 'EUR',
+        previousReading: dec(bill.prevReading),
+        currentReading: dec(bill.curReading),
+        consumption: dec(String(Number(bill.curReading) - Number(bill.prevReading))),
+        consumptionUnit: 'kWh',
+        lines: {
+          create: [
+            {
+              id: id(),
+              description: 'Energia consumida',
+              lineType: 'ENERGY',
+              quantity: dec(String(Number(bill.curReading) - Number(bill.prevReading))),
+              unit: 'kWh',
+              unitPrice: dec(bill.unitPrice),
+              amount: dec(bill.energy),
+              currency: 'EUR',
+              sortOrder: 0,
+            },
+            {
+              id: id(),
+              description: 'Taxas e impostos',
+              lineType: 'TAX',
+              amount: dec(bill.taxes),
+              currency: 'EUR',
+              sortOrder: 1,
+            },
+          ],
+        },
+      },
+    });
+  }
+
   const ruleInternet = id();
   await prisma.recurringRule.create({
     data: {

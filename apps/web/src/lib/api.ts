@@ -158,3 +158,33 @@ export interface DashboardSummary {
   }>;
   topCategories: Array<{ categoryId: string; name: string; amount: string }>;
 }
+
+export interface InboxItem {
+  id: string;
+  kind: string;
+  severity: 'INFO' | 'LOW' | 'MEDIUM' | 'HIGH';
+  title: string;
+  description: string | null;
+  financialImpact: string | null;
+  currency: string | null;
+  status: string;
+  snoozedUntil: string | null;
+  createdAt: string;
+  subject: { type: string; id: string | null } | null;
+  /** Um item sem evidência não deve existir. Ver secção 17 do estudo. */
+  evidence: {
+    explanation: string;
+    detectedByRule: string | null;
+    ruleVersion: number | null;
+    expectedAmount: string | null;
+    actualAmount: string | null;
+    deltaAmount: string | null;
+    deltaPercent: string | null;
+    detail: unknown;
+  } | null;
+}
+
+export interface InboxCounts {
+  open: number;
+  high: number;
+}
