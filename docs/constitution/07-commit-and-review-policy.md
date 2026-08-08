@@ -17,16 +17,37 @@ enquanto o projeto tiver um único mantenedor.
 
 ## Proteção de `main`
 
-| Regra | Estado |
-| --- | --- |
-| Alterações apenas por pull request | Obrigatório |
-| Status checks obrigatórios | A partir do Gate 1 (quando existir CI) |
-| Resolução de conversas antes do merge | Obrigatório |
-| Proibição de `push --force` | Obrigatório |
-| Proibição de eliminar a branch | Obrigatório |
-| Squash merge | Método único |
-| Aprovação de segunda pessoa | Não exigido com um mantenedor |
-| Administrador contornar checks | Apenas com registo explícito do motivo |
+| Regra | Estado | Aplicação |
+| --- | --- | --- |
+| Alterações apenas por pull request | Obrigatório | **Disciplina** — ver limitação abaixo |
+| Status checks obrigatórios | A partir do Gate 1 (quando existir CI) | Disciplina |
+| Resolução de conversas antes do merge | Obrigatório | Disciplina |
+| Proibição de `push --force` | Obrigatório | Disciplina |
+| Proibição de eliminar a branch | Obrigatório | Disciplina |
+| Squash merge | Método único | **Aplicado no GitHub** |
+| Eliminar branch após merge | Sim | **Aplicado no GitHub** |
+| Aprovação de segunda pessoa | Não exigido com um mantenedor | — |
+| Administrador contornar checks | Apenas com registo explícito do motivo | — |
+
+### Limitação conhecida
+
+**A proteção de branch não está ativa do lado do GitHub.** Tanto a branch protection
+clássica como os repository rulesets exigem GitHub Pro em repositórios privados; o
+plano atual da conta `guiazca` devolve `403 Upgrade to GitHub Pro` em ambos.
+
+O que ficou efetivamente aplicado no GitHub: squash merge como único método, com
+merge commit e rebase desativados, e eliminação automática da branch após merge.
+
+O resto das regras acima permanece vinculativo, mas é hoje **política, não
+mecanismo**. As opções para o resolver, por ordem de custo:
+
+1. Subscrever GitHub Pro e ativar um ruleset em `main`.
+2. Instalar um hook local `pre-push` que recuse push direto para `main`. Protege
+   esta máquina, não o repositório.
+3. Manter apenas a disciplina, aceitando o risco.
+
+Decisão pendente do proprietário. Enquanto não for resolvida, **um `git push`
+direto para `main` é tecnicamente possível** — a única barreira é este documento.
 
 ## Checklist de revisão
 
