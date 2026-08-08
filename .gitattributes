@@ -1,0 +1,21 @@
+# Normalização de fins de linha
+* text=auto eol=lf
+
+# Ficheiros que devem manter fins de linha nativos
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binários — nunca aplicar diff textual
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.gz binary
+
+# Lockfiles — gerados, colapsar no diff das pull requests
+pnpm-lock.yaml linguist-generated=true -diff

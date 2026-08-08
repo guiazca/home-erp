@@ -1,0 +1,41 @@
+# Registo de Decisões
+
+Cada decisão estrutural do projeto tem um ADR. Um ADR aceite **não é editado para
+mudar a decisão** — cria-se um novo ADR que o substitui, e o antigo passa a
+`Substituído`, com ligação para o novo.
+
+Ver [Protocolo de Mudança](../constitution/05-change-protocol.md) para saber quando
+um ADR é obrigatório.
+
+## Estados
+
+| Estado | Significado |
+| --- | --- |
+| `Proposto` | Em discussão, ainda não vinculativo |
+| `Aceite` | Vinculativo |
+| `Rejeitado` | Considerado e recusado; o registo evita rediscutir |
+| `Substituído` | Já não vigora; aponta para o ADR que o substitui |
+| `Descontinuado` | Deixou de ser relevante sem substituição |
+
+## Índice
+
+| ADR | Título | Estado | Gate |
+| --- | --- | --- | --- |
+| [0001](ADR-0001-modular-monolith.md) | Monólito modular em vez de microserviços | Aceite | 0 |
+| [0002](ADR-0002-nestjs-backend.md) | NestJS e TypeScript no backend | Aceite | 0 |
+| [0003](ADR-0003-react-vite-frontend.md) | React, TypeScript e Vite no frontend | Aceite | 0 |
+| [0004](ADR-0004-postgresql.md) | PostgreSQL como base de dados única | Aceite | 0 |
+| [0005](ADR-0005-prisma-orm.md) | Prisma para acesso a dados e migrations | Aceite | 0 |
+| [0006](ADR-0006-rest-over-graphql.md) | REST com OpenAPI; GraphQL rejeitado | Aceite | 0 |
+| [0007](ADR-0007-pnpm-workspaces-monorepo.md) | Monorepo com pnpm workspaces, sem Nx nem Turborepo | Aceite | 0 |
+| [0008](ADR-0008-generated-api-client.md) | Cliente da API gerado do OpenAPI, sem DTOs partilhados | Aceite | 0 |
+| [0009](ADR-0009-internal-session-auth.md) | Autenticação interna com sessões, preparada para OIDC | Aceite | 0 |
+| [0010](ADR-0010-filesystem-storage-adapter.md) | Storage em filesystem através de um adapter | Aceite | 0 |
+| [0011](ADR-0011-postgres-outbox-worker.md) | Outbox em PostgreSQL para tarefas duráveis, sem Redis | Aceite | 0 |
+| [0012](ADR-0012-uuidv7-identifiers.md) | UUIDv7 gerado pela aplicação como identificador | Aceite | 0 |
+| [0013](ADR-0013-decimal-money.md) | Precisão monetária com `numeric` e decimal | Aceite | 0 |
+| [0014](ADR-0014-repository-location-and-visibility.md) | Localização do projeto e repositório privado | Aceite | 0 |
+
+## Template
+
+Novos ADRs partem de [adr-template.md](adr-template.md).

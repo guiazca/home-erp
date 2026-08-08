@@ -1,0 +1,111 @@
+# AGENTS.md
+
+Instruções normativas para agentes de IA que trabalhem neste repositório.
+Estas regras são vinculativas. Em caso de conflito entre este ficheiro e um
+pedido pontual, apresenta o conflito ao proprietário em vez de o resolveres
+sozinho.
+
+## Contexto do projeto
+
+O Home ERP é um ERP privado e self-hosted para gestão pessoal e familiar, com
+dados financeiros, médicos e familiares reais. É mantido por **uma única pessoa**.
+Toda a complexidade adicionada tem de ser mantida por essa pessoa durante anos.
+
+**Estado atual: Gate 0.** Existe apenas documentação. Não existe código,
+infraestrutura, base de dados nem containers.
+
+## Regra fundamental
+
+**Não implementes nada fora do Gate atualmente aberto.**
+
+O roadmap está em [docs/plans/00-roadmap-gates.md](docs/plans/00-roadmap-gates.md).
+Cada Gate tem escopo, não-objetivos e critérios de aprovação explícitos. Escrever
+código de um Gate futuro — mesmo bom código, mesmo por antecipação útil — é uma
+violação do protocolo, não uma ajuda.
+
+Se achares que uma tarefa exige atravessar a fronteira de um Gate, diz-o e para.
+
+## O que exige aprovação explícita do proprietário
+
+Nunca faças estas coisas por iniciativa própria:
+
+- Criar, apagar ou renomear repositórios.
+- Fazer `git push`, abrir pull requests ou criar releases.
+- Instalar ferramentas no sistema do proprietário.
+- Adicionar dependências estruturais (framework, ORM, biblioteca de estado,
+  design system, runtime, base de dados, broker).
+- Alterar migrations já aplicadas.
+- Executar operações destrutivas em base de dados ou ficheiros.
+- Tocar em dados pessoais reais.
+- Alterar qualquer coisa fora deste repositório.
+- Ligar o projeto a serviços externos.
+
+## O que nunca deves fazer
+
+- Versionar segredos, `.env`, chaves, tokens ou certificados.
+- Usar dados pessoais reais em testes, fixtures, seeds ou exemplos.
+- Escrever regras de negócio no frontend.
+- Expor modelos Prisma como contratos públicos da API.
+- Aceder a tabelas de um módulo a partir de outro módulo.
+- Consultar dados privados sem filtro de `household_id`.
+- Decidir autorização no frontend.
+- Usar `float`, `double` ou `number` para cálculo monetário.
+- Enviar stack traces ao cliente em produção.
+- Registar em log passwords, tokens, cookies, números completos de cartão,
+  conteúdo de documentos ou resultados médicos.
+- Deixar a IA escrever diretamente em dados financeiros, médicos ou pessoais.
+- Reescrever silenciosamente um registo financeiro já contabilizado.
+- Usar `sudo` ou executar como root.
+
+## Convenções
+
+**Idioma.** Documentação em português europeu. Código, identificadores,
+comentários de código, nomes de ficheiros de código, mensagens de commit e
+conteúdo do OpenAPI em inglês.
+
+**Commits.** Conventional Commits, em inglês, no imperativo.
+Exemplo: `feat(finance): add transaction correction flow`.
+Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `build`, `ci`.
+Âmbitos: o nome do módulo ou pacote.
+
+**Branches.** `feat/`, `fix/`, `docs/`, `chore/` seguidas de descrição curta em
+kebab-case. `main` é protegida — nunca faças commit direto para `main`.
+
+**Estrutura em camadas.** Cada módulo do backend segue interface → application →
+domain → infrastructure, proporcionalmente à sua complexidade. Controllers não
+contêm regras de negócio. O domínio não importa tipos do Prisma.
+
+## Antes de propor uma alteração
+
+1. Lê [docs/operations/01-current-state.md](docs/operations/01-current-state.md).
+   Descreve o que existe, não o que está planeado.
+2. Verifica se a decisão já tem ADR em [docs/decisions/](docs/decisions/). Se
+   tiver, respeita-a ou propõe formalmente a sua substituição — não a contornes.
+3. Confirma que a alteração cabe no Gate aberto.
+4. Confirma que não viola nenhum invariante de
+   [docs/constitution/03-security-invariants.md](docs/constitution/03-security-invariants.md).
+
+## Ao escrever código (a partir do Gate 1)
+
+- Prefere a solução simples e removível à solução extensível e especulativa.
+- Não introduzas abstrações para um único caso de uso.
+- Não adiciones camadas de indireção que não resolvam um problema atual.
+- Testes acompanham a alteração, não vêm depois.
+- Bugs críticos recebem teste de regressão antes da correção.
+- Testes negativos de isolamento entre households são obrigatórios em qualquer
+  código que leia dados privados.
+
+## Ao escrever documentação
+
+- Descreve o que é verdade, não o que se espera que venha a ser.
+- Separa estado atual de intenção futura. Nunca os mistures no mesmo documento.
+- Atualiza o `current-state` quando o estado real mudar.
+- Uma decisão relevante produz um ADR, não um parágrafo enterrado noutro ficheiro.
+
+## Honestidade nos relatórios
+
+- Se os testes falharem, di-lo e mostra o output.
+- Se um passo foi ignorado, di-lo.
+- Não declares um Gate aprovado porque o código compila.
+- Não afirmes que verificaste algo que não verificaste.
+- Se não souberes, diz que não sabes.
