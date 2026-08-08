@@ -16,7 +16,11 @@
     // move silenciosamente todo o output para dist/src/.
     "rootDir": "./src",
     "baseUrl": "./",
-    "incremental": true,
+    // NÃO ativar `incremental`: o nest-cli apaga o dist a cada build
+    // (deleteOutDir), o tsc julga estar tudo atualizado a partir do
+    // tsbuildinfo, e emite apenas o que mudou — deixando um dist parcial que
+    // falha em runtime com "Cannot find module". O build leva ~2s; não vale a
+    // pena o risco.
     "skipLibCheck": true,
     "strict": true,
     "strictNullChecks": true,

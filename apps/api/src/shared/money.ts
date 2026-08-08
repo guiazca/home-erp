@@ -148,6 +148,18 @@ export function splitIntoInstallments(
 }
 
 /**
+ * Formata com casas fixas, sem produzir zero negativo.
+ *
+ * Um resíduo de cálculo da ordem de 1e-9 formatado a seis casas produz
+ * "-0.000000". É matematicamente defensável e, mostrado a um utilizador, é
+ * simplesmente errado: não existe menos zero euros.
+ */
+export function toFixedNoNegativeZero(value: MoneyInput, decimalPlaces: number): string {
+  const formatted = toDecimal(value).toFixed(decimalPlaces);
+  return /^-0(\.0+)?$/.test(formatted) ? formatted.slice(1) : formatted;
+}
+
+/**
  * Invariante da partida dobrada: a soma das linhas de uma transação é zero.
  *
  * Só é verificável dentro de uma mesma moeda. Transações multimoeda equilibram

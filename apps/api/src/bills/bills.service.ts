@@ -1,0 +1,491 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { newId } from '../shared/id';
+import { formatIso } from '../shared/dates';
+import { add, subtract, toDecimal, toFixedNoNegativeZero, toMoneyString } from '../shared/money';
+
+/**
+ * Faturas de consumo.
+ *
+ * Uma fatura de eletricidade de €119,30 não é um número: é quantidade, preço
+ * unitário, taxas e descontos. Guardar essa estrutura é o que permite responder
+ * à pergunta que interessa — "subiu porque consumimos mais ou porque a tarifa
+ * aumentou?" — em vez de apenas assinalar que subiu.
+ *
+ * Ver secção 13 do estudo financeiro.
+ */
+
+export interface VarianceBreakdown {
+  totalDelta: string;
+  totalDeltaPercent: string;
+  /** Quanto da variação vem de consumir mais ou menos, a preço constante. */
+  consumptionEffect: string | null;
+  /** Quanto vem de o preço unitário ter mudado, a consumo constante. */
+  priceEffect: string | null;
+  /** Quanto vem de impostos e taxas. */
+  taxEffect: string | null;
+  /** O que não foi possível atribuir — normalmente linhas novas ou removidas. */
+  unexplained: string | null;
+  /** Explicação em texto, para o utilizador ler. */
+  narrative: string;
+  /** O que não foi possível concluir e porquê. Nunca inventar. */
+  limitations: string[];
+}
+
+@Injectable()
+export class BillsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(
+    householdId: string,
+    input: {
+      providerId: string;
+      contractId?: string;
+      billNumber?: string;
+      periodStart: Date;
+      periodEnd: Date;
+      issueDate: Date;
+      dueDate: Date;
+      totalAmount: string;
+      currency: string;
+      previousReading?: string;
+      currentReading?: string;
+      consumption?: string;
+      consumptionUnit?: string;
+      lines?: Array<{
+        description: string;
+        lineType?: string;
+        quantity?: string;
+        unit?: string;
+        unitPrice?: string;
+        amount: string;
+      }>;
+    },
+  ) {
+    const provider = await this.prisma.provider.findFirst({
+      where: { id: input.providerId, householdId },
+    });
+    if (!provider) throw new NotFoundException('Fornecedor não encontrado.');
+
+    const billId = newId();
+
+    // O consumo deriva das leituras quando ambas existem.
+    const consumption =
+      input.consumption ??
+      (input.previousReading && input.currentReading
+        ? subtract(input.currentReading, input.previousReading).toString()
+        : undefined);
+
+    return this.prisma.$transaction(async (tx) => {
+      const bill = await tx.bill.create({
+        data: {
+          id: billId,
+          householdId,
+          providerId: input.providerId,
+          contractId: input.contractId,
+          billNumber: input.billNumber,
+          periodStart: input.periodStart,
+          periodEnd: input.periodEnd,
+          issueDate: input.issueDate,
+          dueDate: input.dueDate,
+          totalAmount: new Prisma.Decimal(input.totalAmount),
+          currency: input.currency.toUpperCase(),
+          previousReading: input.previousReading ? new Prisma.Decimal(input.previousReading) : null,
+          currentReading: input.currentReading ? new Prisma.Decimal(input.currentReading) : null,
+          consumption: consumption ? new Prisma.Decimal(consumption) : null,
+          consumptionUnit: input.consumptionUnit,
+          lines: input.lines
+            ? {
+                create: input.lines.map((line, index) => ({
+                  id: newId(),
+                  description: line.description,
+                  lineType: line.lineType ?? 'OTHER',
+                  quantity: line.quantity ? new Prisma.Decimal(line.quantity) : null,
+                  unit: line.unit,
+                  unitPrice: line.unitPrice ? new Prisma.Decimal(line.unitPrice) : null,
+                  amount: new Prisma.Decimal(line.amount),
+                  currency: input.currency.toUpperCase(),
+                  sortOrder: index,
+                })),
+              }
+            : undefined,
+        },
+      });
+
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          action: 'bill.created',
+          entityType: 'Bill',
+          entityId: billId,
+        },
+      });
+
+      return bill;
+    });
+  }
+
+  /** Mapa histórico de um fornecedor: valor, consumo e preço por unidade. */
+  async history(householdId: string, providerId: string) {
+    const bills = await this.prisma.bill.findMany({
+      where: { householdId, providerId },
+      include: { lines: true },
+      orderBy: { periodEnd: 'asc' },
+      take: 36,
+    });
+
+    return bills.map((bill) => {
+      const unitPrice =
+        bill.consumption && bill.consumption.greaterThan(0)
+          ? bill.totalAmount.dividedBy(bill.consumption)
+          : null;
+
+      return {
+        id: bill.id,
+        periodStart: formatIso(bill.periodStart),
+        periodEnd: formatIso(bill.periodEnd),
+        totalAmount: toMoneyString(bill.totalAmount.toString()),
+        currency: bill.currency,
+        consumption: bill.consumption ? bill.consumption.toString() : null,
+        consumptionUnit: bill.consumptionUnit,
+        /** Preço médio por unidade — total dividido pelo consumo. */
+        averageUnitPrice: unitPrice ? unitPrice.toFixed(6) : null,
+        lineCount: bill.lines.length,
+      };
+    });
+  }
+
+  /**
+   * Decompõe a variação entre duas faturas.
+   *
+   * Com quantidade `q`, preço `p` e impostos `t`:
+   *
+   *   Δ total   = (q₁p₁ + t₁) − (q₀p₀ + t₀)
+   *   Δ consumo = (q₁ − q₀) × p₀     quanto seria se o preço não mudasse
+   *   Δ preço   = (p₁ − p₀) × q₁     quanto seria se o consumo não mudasse
+   *   Δ impostos= t₁ − t₀
+   *
+   * Quando faltam dados, a análise DEGRADA e diz o que não conseguiu concluir.
+   * Nunca inventa uma causa.
+   */
+  async compareBills(
+    householdId: string,
+    currentBillId: string,
+    previousBillId?: string,
+  ): Promise<VarianceBreakdown & { current: unknown; previous: unknown }> {
+    const current = await this.prisma.bill.findFirst({
+      where: { id: currentBillId, householdId },
+      include: { lines: true, provider: { select: { name: true } } },
+    });
+    if (!current) throw new NotFoundException('Fatura não encontrada.');
+
+    const previous = previousBillId
+      ? await this.prisma.bill.findFirst({
+          where: { id: previousBillId, householdId },
+          include: { lines: true, provider: { select: { name: true } } },
+        })
+      : await this.prisma.bill.findFirst({
+          where: {
+            householdId,
+            providerId: current.providerId,
+            periodEnd: { lt: current.periodEnd },
+          },
+          include: { lines: true, provider: { select: { name: true } } },
+          orderBy: { periodEnd: 'desc' },
+        });
+
+    const limitations: string[] = [];
+
+    if (!previous) {
+      return {
+        totalDelta: '0',
+        totalDeltaPercent: '0',
+        consumptionEffect: null,
+        priceEffect: null,
+        taxEffect: null,
+        unexplained: null,
+        narrative: 'Não há fatura anterior deste fornecedor para comparar.',
+        limitations: ['Sem histórico: esta é a primeira fatura registada.'],
+        current: this.presentBill(current),
+        previous: null,
+      };
+    }
+
+    const totalDelta = subtract(current.totalAmount.toString(), previous.totalAmount.toString());
+    const totalDeltaPercent = previous.totalAmount.greaterThan(0)
+      ? totalDelta.dividedBy(toDecimal(previous.totalAmount.toString())).times(100)
+      : toDecimal('0');
+
+    // Impostos e taxas: somatório das linhas desses tipos.
+    const taxOf = (lines: Array<{ lineType: string; amount: Prisma.Decimal }>): string =>
+      add(
+        ...lines
+          .filter((l) => l.lineType === 'TAX' || l.lineType === 'FIXED_FEE')
+          .map((l) => l.amount.toString()),
+      ).toString();
+
+    const hasLines = current.lines.length > 0 && previous.lines.length > 0;
+    const taxCurrent = hasLines ? taxOf(current.lines) : null;
+    const taxPrevious = hasLines ? taxOf(previous.lines) : null;
+    const taxEffect = taxCurrent !== null && taxPrevious !== null
+      ? subtract(taxCurrent, taxPrevious)
+      : null;
+
+    if (!hasLines) {
+      limitations.push(
+        'Faturas sem linhas detalhadas: não é possível separar impostos e taxas do resto.',
+      );
+    }
+
+    // Consumo e preço unitário.
+    const canDecompose =
+      current.consumption !== null &&
+      previous.consumption !== null &&
+      previous.consumption.greaterThan(0) &&
+      current.consumption.greaterThan(0);
+
+    let consumptionEffect: string | null = null;
+    let priceEffect: string | null = null;
+    let unexplained: string | null = null;
+
+    if (canDecompose) {
+      // Base energética: total menos impostos e taxas, quando conhecidos.
+      const energyCurrent =
+        taxCurrent !== null
+          ? subtract(current.totalAmount.toString(), taxCurrent)
+          : toDecimal(current.totalAmount.toString());
+      const energyPrevious =
+        taxPrevious !== null
+          ? subtract(previous.totalAmount.toString(), taxPrevious)
+          : toDecimal(previous.totalAmount.toString());
+
+      const q1 = toDecimal(current.consumption!.toString());
+      const q0 = toDecimal(previous.consumption!.toString());
+      const p1 = energyCurrent.dividedBy(q1);
+      const p0 = energyPrevious.dividedBy(q0);
+
+      const consumptionDelta = q1.minus(q0).times(p0);
+      const priceDelta = p1.minus(p0).times(q1);
+
+      consumptionEffect = toFixedNoNegativeZero(consumptionDelta, 6);
+      priceEffect = toFixedNoNegativeZero(priceDelta, 6);
+
+      const attributed = add(
+        consumptionDelta.toString(),
+        priceDelta.toString(),
+        (taxEffect ?? toDecimal('0')).toString(),
+      );
+      unexplained = toFixedNoNegativeZero(subtract(totalDelta.toString(), attributed.toString()), 6);
+    } else {
+      limitations.push(
+        current.consumption === null || previous.consumption === null
+          ? 'Sem leituras de consumo: só é possível comparar valores, não separar preço de consumo.'
+          : 'Consumo nulo numa das faturas: a decomposição por preço não é calculável.',
+      );
+    }
+
+    return {
+      totalDelta: toFixedNoNegativeZero(totalDelta, 6),
+      totalDeltaPercent: toFixedNoNegativeZero(totalDeltaPercent, 2),
+      consumptionEffect,
+      priceEffect,
+      taxEffect: taxEffect ? toFixedNoNegativeZero(taxEffect, 6) : null,
+      unexplained,
+      narrative: this.buildNarrative({
+        providerName: current.provider.name,
+        totalDelta: totalDelta.toString(),
+        totalDeltaPercent: totalDeltaPercent.toString(),
+        consumptionEffect,
+        priceEffect,
+        taxEffect: taxEffect ? taxEffect.toString() : null,
+        currency: current.currency,
+        previousTotal: previous.totalAmount.toString(),
+      }),
+      limitations,
+      current: this.presentBill(current),
+      previous: this.presentBill(previous),
+    };
+  }
+
+  /**
+   * Constrói a explicação em texto.
+   *
+   * A regra é dizer o que os dados suportam e mais nada. Sem leituras, o texto
+   * diz que subiu e admite que não sabe porquê.
+   */
+  private buildNarrative(input: {
+    providerName: string;
+    totalDelta: string;
+    totalDeltaPercent: string;
+    consumptionEffect: string | null;
+    priceEffect: string | null;
+    taxEffect: string | null;
+    currency: string;
+    previousTotal: string;
+  }): string {
+    const delta = toDecimal(input.totalDelta);
+    const percent = toDecimal(input.totalDeltaPercent);
+
+    if (delta.isZero()) {
+      return `A fatura de ${input.providerName} manteve-se igual à anterior.`;
+    }
+
+    const direction = delta.greaterThan(0) ? 'subiu' : 'desceu';
+    const parts = [
+      `A fatura de ${input.providerName} ${direction} ${toMoneyString(delta.abs().toString())} ` +
+        `${input.currency} (${percent.abs().toFixed(1)}%) face à anterior.`,
+    ];
+
+    if (input.consumptionEffect !== null && input.priceEffect !== null) {
+      const base = toDecimal(input.previousTotal);
+      const pp = (value: string): string =>
+        base.greaterThan(0)
+          ? `${toDecimal(value).dividedBy(base).times(100).toFixed(1)} pontos`
+          : '—';
+
+      const consumption = toDecimal(input.consumptionEffect);
+      const price = toDecimal(input.priceEffect);
+
+      parts.push(
+        `Cerca de ${pp(input.consumptionEffect)} vêm de ${
+          consumption.greaterThan(0) ? 'maior' : 'menor'
+        } consumo, e ${pp(input.priceEffect)} de ${
+          price.greaterThan(0) ? 'tarifa mais alta' : 'tarifa mais baixa'
+        }.`,
+      );
+
+      if (input.taxEffect && !toDecimal(input.taxEffect).isZero()) {
+        parts.push(`Impostos e taxas contribuíram com ${pp(input.taxEffect)}.`);
+      }
+    } else {
+      parts.push(
+        'Não é possível dizer se a causa foi o consumo ou a tarifa: a fatura não traz ' +
+          'leituras de contador.',
+      );
+    }
+
+    return parts.join(' ');
+  }
+
+  private presentBill(bill: {
+    id: string;
+    periodStart: Date;
+    periodEnd: Date;
+    totalAmount: Prisma.Decimal;
+    currency: string;
+    consumption: Prisma.Decimal | null;
+    consumptionUnit: string | null;
+    lines: Array<{
+      description: string;
+      lineType: string;
+      quantity: Prisma.Decimal | null;
+      unit: string | null;
+      unitPrice: Prisma.Decimal | null;
+      amount: Prisma.Decimal;
+    }>;
+  }) {
+    return {
+      id: bill.id,
+      periodStart: formatIso(bill.periodStart),
+      periodEnd: formatIso(bill.periodEnd),
+      totalAmount: toMoneyString(bill.totalAmount.toString()),
+      currency: bill.currency,
+      consumption: bill.consumption?.toString() ?? null,
+      consumptionUnit: bill.consumptionUnit,
+      lines: bill.lines.map((l) => ({
+        description: l.description,
+        lineType: l.lineType,
+        quantity: l.quantity?.toString() ?? null,
+        unit: l.unit,
+        unitPrice: l.unitPrice?.toFixed(6) ?? null,
+        amount: toMoneyString(l.amount.toString()),
+      })),
+    };
+  }
+
+  /**
+   * Analisa uma fatura contra o histórico e regista divergências.
+   *
+   * Determinístico e explicável. Sem IA — ver secção 16 do estudo.
+   */
+  async analyseBill(householdId: string, billId: string): Promise<{ discrepancies: number }> {
+    const comparison = await this.compareBills(householdId, billId);
+    const bill = await this.prisma.bill.findFirstOrThrow({
+      where: { id: billId, householdId },
+      include: { provider: { select: { name: true } } },
+    });
+
+    const percent = toDecimal(comparison.totalDeltaPercent);
+    // Limiar por omissão. Configurável por categoria numa fase posterior.
+    const threshold = toDecimal('15');
+
+    if (percent.abs().lessThanOrEqualTo(threshold)) {
+      return { discrepancies: 0 };
+    }
+
+    const increased = percent.greaterThan(0);
+    const priceDriven =
+      comparison.priceEffect !== null &&
+      comparison.consumptionEffect !== null &&
+      toDecimal(comparison.priceEffect).abs().greaterThan(
+        toDecimal(comparison.consumptionEffect).abs(),
+      );
+
+    const discrepancyId = newId();
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.discrepancy.create({
+        data: {
+          id: discrepancyId,
+          householdId,
+          billId,
+          type: increased
+            ? priceDriven
+              ? 'TARIFF_INCREASE'
+              : 'CONSUMPTION_INCREASE'
+            : 'AMOUNT_DECREASE',
+          severity: increased ? 'HIGH' : 'LOW',
+          title: `${bill.provider.name} — ${increased ? 'aumento' : 'redução'} de ${percent.abs().toFixed(0)}%`,
+          explanation: comparison.narrative,
+          evidence: {
+            billId,
+            totalDelta: comparison.totalDelta,
+            consumptionEffect: comparison.consumptionEffect,
+            priceEffect: comparison.priceEffect,
+            taxEffect: comparison.taxEffect,
+            unexplained: comparison.unexplained,
+            limitations: comparison.limitations,
+            thresholdPercent: threshold.toString(),
+          } as Prisma.InputJsonValue,
+          actualAmount: bill.totalAmount,
+          deltaAmount: new Prisma.Decimal(comparison.totalDelta),
+          deltaPercent: new Prisma.Decimal(comparison.totalDeltaPercent),
+          currency: bill.currency,
+          detectedByRule: 'bill-variance-decomposition',
+          ruleVersion: 1,
+        },
+      });
+
+      await tx.reviewItem.create({
+        data: {
+          id: newId(),
+          householdId,
+          kind: 'DISCREPANCY',
+          severity: increased ? 'HIGH' : 'LOW',
+          title: `${bill.provider.name} ${increased ? 'subiu' : 'desceu'} ${percent.abs().toFixed(0)}%`,
+          description: comparison.narrative,
+          financialImpact: new Prisma.Decimal(comparison.totalDelta).abs(),
+          currency: bill.currency,
+          subjectType: 'Bill',
+          subjectId: billId,
+          discrepancyId,
+        },
+      });
+    });
+
+    return { discrepancies: 1 };
+  }
+}
