@@ -1,0 +1,11 @@
+{
+  // Verificação de tipos mais abrangente do que a compilação: cobre também o
+  // seed e os testes, que não são emitidos mas têm de estar corretos.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // Nada é emitido aqui, portanto a raiz pode abranger o pacote inteiro.
+    "rootDir": "."
+  },
+  "include": ["src/**/*", "prisma/**/*", "test/**/*"]
+}

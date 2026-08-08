@@ -12,6 +12,9 @@
     "esModuleInterop": true,
     "sourceMap": true,
     "outDir": "./dist",
+    // Explícito: sem isto, acrescentar um ficheiro fora de `src` ao `include`
+    // move silenciosamente todo o output para dist/src/.
+    "rootDir": "./src",
     "baseUrl": "./",
     "incremental": true,
     "skipLibCheck": true,
@@ -27,6 +30,9 @@
       "@/*": ["src/*"]
     }
   },
-  "include": ["src/**/*", "prisma/**/*", "test/**/*"],
+  // Apenas `src` entra na compilação: incluir `prisma` mudaria a raiz comum e
+  // o build passaria a emitir dist/src/main.js. O seed é verificado à parte,
+  // por tsconfig.typecheck.json.
+  "include": ["src/**/*"],
   "exclude": ["node_modules", "dist"]
 }

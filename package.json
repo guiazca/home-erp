@@ -21,7 +21,11 @@
     "db:reset": "pnpm --filter @home-erp/api db:reset",
     "db:seed": "pnpm --filter @home-erp/api db:seed",
     "db:studio": "pnpm --filter @home-erp/api db:studio",
-    "secret-scan": "bash scripts/secret-scan.sh"
+    "secret-scan": "bash scripts/secret-scan.sh",
+    "smoke": "bash scripts/smoke-test.sh",
+    "check:quick": "pnpm secret-scan && pnpm typecheck && pnpm test",
+    "check:full": "pnpm check:quick && pnpm build && pnpm smoke",
+    "setup": "pnpm install && pnpm db:up && pnpm db:migrate && pnpm db:seed"
   },
   "devDependencies": {
     "typescript": "^5.7.3"

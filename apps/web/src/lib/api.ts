@@ -1,0 +1,160 @@
+/**
+ * Cliente da API.
+ *
+ * Provisório: escrito à mão para desbloquear o frontend. O ADR-0008 decide que
+ * o cliente definitivo é GERADO a partir do OpenAPI publicado pelo backend —
+ * está por fazer, e é dívida técnica registada, não uma mudança de decisão.
+ */
+
+export interface ProblemDetails {
+  type: string;
+  title: string;
+  status: number;
+  detail?: string;
+  errors?: Record<string, string[]>;
+  correlationId?: string;
+}
+
+export class ApiError extends Error {
+  constructor(
+    readonly problem: ProblemDetails,
+    readonly status: number,
+  ) {
+    super(problem.detail ?? problem.title);
+    this.name = 'ApiError';
+  }
+}
+
+const BASE = '/api/v1';
+
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`${BASE}${path}`, {
+    method,
+    // O cookie de sessão é HttpOnly; o browser envia-o, o JS nunca lhe toca.
+    credentials: 'include',
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  if (response.status === 204) return undefined as T;
+
+  const text = await response.text();
+  const data: unknown = text ? JSON.parse(text) : null;
+
+  if (!response.ok) {
+    throw new ApiError(data as ProblemDetails, response.status);
+  }
+  return data as T;
+}
+
+export const api = {
+  get: <T>(path: string) => request<T>('GET', path),
+  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
+  patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
+  del: <T>(path: string, body?: unknown) => request<T>('DELETE', path, body),
+};
+
+// ---------------------------------------------------------------------------
+// Tipos do contrato
+// ---------------------------------------------------------------------------
+
+export interface Me {
+  user: { id: string; email: string; displayName: string };
+  household: { id: string; name: string; baseCurrency: string; timezone: string; locale: string };
+  role: string;
+}
+
+export interface Account {
+  id: string;
+  name: string;
+  kind: 'ASSET' | 'LIABILITY';
+  type: string;
+  currency: string;
+  country: string | null;
+  institutionName: string | null;
+  /** String decimal. Nunca converter para number antes de formatar. */
+  balance: string;
+  status: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  type: 'INCOME' | 'EXPENSE';
+  parentId: string | null;
+  path: string;
+}
+
+export interface Transaction {
+  id: string;
+  kind: string;
+  status: string;
+  description: string;
+  date: string;
+  merchant: string | null;
+  category: { id: string; name: string; type: string } | null;
+  accounts: Array<{ id: string; name: string; kind: string; amount: string }>;
+  amount: string;
+  currency: string;
+  installment: { sequence: number; total: number; planDescription: string } | null;
+}
+
+export interface CardSummary {
+  id: string;
+  name: string;
+  lastFour: string | null;
+  currency: string;
+  institutionName: string | null;
+  creditLimit: string | null;
+  currentDebt: string;
+  availableLimit: string | null;
+  closingDay: number;
+  dueDay: number;
+}
+
+export interface Statement {
+  id: string;
+  periodStart: string;
+  periodEnd: string;
+  closingDate: string;
+  dueDate: string;
+  totalAmount: string;
+  paidAmount: string;
+  outstanding: string;
+  currency: string;
+  status: string;
+}
+
+export interface DashboardSummary {
+  baseCurrency: string;
+  locale: string;
+  period: { from: string; to: string };
+  balancesByCurrency: Record<string, string>;
+  accounts: Account[];
+  month: { income: string; expense: string; net: string };
+  upcoming: {
+    items: Array<{
+      kind: string;
+      label: string;
+      dueDate: string;
+      amount: string | null;
+      currency: string;
+    }>;
+    totalByCurrency: Record<string, string>;
+  };
+  cards: Array<{
+    id: string;
+    name: string;
+    currency: string;
+    creditLimit: string | null;
+    currentStatement: {
+      id: string;
+      closingDate: string;
+      dueDate: string;
+      total: string;
+      outstanding: string;
+      status: string;
+    } | null;
+  }>;
+  topCategories: Array<{ categoryId: string; name: string; amount: string }>;
+}

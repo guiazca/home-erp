@@ -98,8 +98,18 @@ export function convert(amount: MoneyInput, rate: MoneyInput, toCurrency: string
 /**
  * Divide um montante em N parcelas sem perder cêntimos.
  *
- * €1.000 em 3 não dá três valores iguais. A diferença acumulada vai para a
- * ÚLTIMA parcela, de forma explícita e testada — não desaparece.
+ * €1.000 em 3 não dá três valores iguais. O resíduo é distribuído uma unidade
+ * mínima de cada vez pelas ÚLTIMAS parcelas, de forma explícita e testada.
+ *
+ * Porquê distribuir em vez de somar tudo na última: acumular o resíduo numa só
+ * parcela funciona para 1000/3, onde o resíduo é um cêntimo, mas degrada-se
+ * depressa. €100 em 7 daria uma última parcela quatro cêntimos acima das
+ * outras, e a diferença cresce com o número de parcelas. Distribuindo, a
+ * diferença entre a maior e a menor parcela é sempre, no máximo, uma unidade
+ * mínima da moeda.
+ *
+ *   1000,00 em 3  →  333,33 · 333,33 · 333,34
+ *    100,00 em 7  →  14,28 · 14,28 · 14,28 · 14,29 · 14,29 · 14,29 · 14,29
  */
 export function splitIntoInstallments(
   total: MoneyInput,
@@ -112,13 +122,29 @@ export function splitIntoInstallments(
 
   const totalDec = roundToCurrency(total, currency);
   const scale = minorUnits(currency);
-  const base = totalDec.dividedBy(count).toDecimalPlaces(scale, Decimal.ROUND_DOWN);
+  const unit = new Decimal(10).toPower(-scale); // 0.01 em EUR, 1 em JPY
 
-  const parts: Decimal[] = Array.from({ length: count - 1 }, () => base);
-  const allocated = base.times(count - 1);
-  parts.push(totalDec.minus(allocated));
+  // Trabalhar em unidades mínimas inteiras evita qualquer ambiguidade de
+  // arredondamento na distribuição.
+  const totalMinor = totalDec.dividedBy(unit).toDecimalPlaces(0, Decimal.ROUND_HALF_EVEN);
 
-  return parts;
+  if (totalMinor.lessThan(count)) {
+    throw new Error(
+      `Não é possível dividir ${totalDec.toFixed(scale)} ${currency} em ${count} parcelas: ` +
+        'algumas ficariam a zero.',
+    );
+  }
+
+  const baseMinor = totalMinor.dividedBy(count).toDecimalPlaces(0, Decimal.ROUND_DOWN);
+  const remainder = totalMinor.minus(baseMinor.times(count)).toNumber();
+
+  // As `remainder` últimas parcelas levam uma unidade mínima a mais.
+  const firstIndexWithExtra = count - remainder;
+
+  return Array.from({ length: count }, (_, index) => {
+    const minor = index >= firstIndexWithExtra ? baseMinor.plus(1) : baseMinor;
+    return minor.times(unit).toDecimalPlaces(scale, Decimal.ROUND_HALF_EVEN);
+  });
 }
 
 /**

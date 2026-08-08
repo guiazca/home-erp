@@ -429,8 +429,23 @@ InstallmentPlan                    ← a compra, registada UMA vez
 
 ### Detalhes que o desenho tem de resolver
 
-- **Arredondamento.** €1.000 em 3 parcelas não dá três valores iguais. A diferença de
-  cêntimos vai para a última parcela, de forma explícita e testada.
+- **Arredondamento.** €1.000 em 3 parcelas não dá três valores iguais. O resíduo é
+  distribuído uma unidade mínima de cada vez pelas **últimas** parcelas.
+
+  A primeira implementação somava todo o resíduo na última parcela. Um teste de
+  propriedade mostrou que isso se degrada: €100 em 7 dava uma última parcela quatro
+  cêntimos acima das outras, e a diferença cresce com o número de parcelas.
+  Distribuindo, a diferença entre a maior e a menor parcela é sempre, no máximo, uma
+  unidade mínima da moeda.
+
+  ```
+  1000,00 em 3  →  333,33 · 333,33 · 333,34
+   100,00 em 7  →  14,28 · 14,28 · 14,28 · 14,29 · 14,29 · 14,29 · 14,29
+  ```
+
+  Divisões impossíveis são **recusadas**: €0,03 em 24 parcelas produziria vinte e três
+  parcelas de zero, e uma linha de valor zero é rejeitada pela base de dados. Falhar
+  cedo, com mensagem, é melhor do que falhar na constraint.
 - **Juros.** Guardar valor original e total financiado em separado; a diferença é
   encargo, não consumo.
 - **As parcelas futuras são Expected**, não Actual. Contam para o fluxo previsto e

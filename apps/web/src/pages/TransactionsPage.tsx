@@ -1,0 +1,661 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  api,
+  ApiError,
+  type Account,
+  type CardSummary,
+  type Category,
+  type Me,
+  type Transaction,
+} from '../lib/api';
+import { KIND_LABELS, formatDate, formatMoney, todayIso } from '../lib/format';
+
+type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
+
+/**
+ * Divulgação progressiva: os campos comuns aparecem primeiro. Uma despesa
+ * simples exige valor, descrição e categoria — não quinze campos.
+ */
+export function TransactionsPage({ me }: { me: Me }) {
+  const locale = me.household.locale;
+  const queryClient = useQueryClient();
+  const [mode, setMode] = useState<FormMode | null>(null);
+  const [search, setSearch] = useState('');
+  const [kindFilter, setKindFilter] = useState('');
+
+  const { data: accounts } = useQuery<Account[]>({
+    queryKey: ['accounts'],
+    queryFn: () => api.get<Account[]>('/accounts'),
+  });
+  const { data: categories } = useQuery<Category[]>({
+    queryKey: ['categories'],
+    queryFn: () => api.get<Category[]>('/categories/flat'),
+  });
+  const { data: cards } = useQuery<CardSummary[]>({
+    queryKey: ['cards'],
+    queryFn: () => api.get<CardSummary[]>('/cards'),
+  });
+
+  const query = new URLSearchParams();
+  if (search) query.set('search', search);
+  if (kindFilter) query.set('kind', kindFilter);
+  query.set('limit', '100');
+
+  const { data, isLoading } = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
+    queryKey: ['transactions', search, kindFilter],
+    queryFn: () => api.get(`/transactions?${query.toString()}`),
+  });
+
+  const assetAccounts = accounts?.filter((a) => a.kind === 'ASSET') ?? [];
+  const expenseCategories = categories?.filter((c) => c.type === 'EXPENSE' && c.parentId) ?? [];
+  const incomeCategories = categories?.filter((c) => c.type === 'INCOME' && c.parentId) ?? [];
+
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ['transactions'] });
+    void queryClient.invalidateQueries({ queryKey: ['accounts'] });
+    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    void queryClient.invalidateQueries({ queryKey: ['cards'] });
+    setMode(null);
+  };
+
+  return (
+    <>
+      <div className="page-header">
+        <h1>Transações</h1>
+        <div className="row">
+          <button onClick={() => setMode(mode === 'expense' ? null : 'expense')}>Despesa</button>
+          <button className="secondary" onClick={() => setMode(mode === 'income' ? null : 'income')}>
+            Receita
+          </button>
+          <button
+            className="secondary"
+            onClick={() => setMode(mode === 'transfer' ? null : 'transfer')}
+          >
+            Transferência
+          </button>
+          <button
+            className="secondary"
+            onClick={() => setMode(mode === 'installment' ? null : 'installment')}
+          >
+            Parcelado
+          </button>
+        </div>
+      </div>
+
+      {mode === 'expense' && (
+        <ExpenseForm
+          accounts={assetAccounts}
+          cards={cards ?? []}
+          categories={expenseCategories}
+          defaultCurrency={me.household.baseCurrency}
+          onDone={invalidate}
+        />
+      )}
+      {mode === 'income' && (
+        <IncomeForm
+          accounts={assetAccounts}
+          categories={incomeCategories}
+          defaultCurrency={me.household.baseCurrency}
+          onDone={invalidate}
+        />
+      )}
+      {mode === 'transfer' && (
+        <TransferForm accounts={assetAccounts} onDone={invalidate} />
+      )}
+      {mode === 'installment' && (
+        <InstallmentForm
+          cards={cards ?? []}
+          categories={expenseCategories}
+          defaultCurrency={me.household.baseCurrency}
+          onDone={invalidate}
+        />
+      )}
+
+      <div className="card" style={{ marginBottom: 'var(--space-4)' }}>
+        <div className="form-row">
+          <div className="field" style={{ margin: 0 }}>
+            <label htmlFor="search">Pesquisar</label>
+            <input
+              id="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Descrição…"
+            />
+          </div>
+          <div className="field" style={{ margin: 0 }}>
+            <label htmlFor="kind">Tipo</label>
+            <select id="kind" value={kindFilter} onChange={(e) => setKindFilter(e.target.value)}>
+              <option value="">Todos</option>
+              <option value="EXPENSE">Despesa</option>
+              <option value="INCOME">Receita</option>
+              <option value="TRANSFER">Transferência</option>
+              <option value="CARD_PAYMENT">Pagamento de fatura</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="empty">A carregar…</div>
+      ) : !data || data.items.length === 0 ? (
+        <div className="card empty">
+          <p>Sem transações.</p>
+          <p className="small">Registe a primeira com os botões acima.</p>
+        </div>
+      ) : (
+        <div className="card">
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Descrição</th>
+                  <th>Categoria</th>
+                  <th>Conta</th>
+                  <th>Tipo</th>
+                  <th className="num">Valor</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((t) => (
+                  <tr key={t.id}>
+                    <td className="muted">{formatDate(t.date, locale)}</td>
+                    <td>
+                      {t.description}
+                      {t.installment && (
+                        <>
+                          {' '}
+                          <span className="badge badge--info">
+                            {t.installment.sequence}/{t.installment.total}
+                          </span>
+                        </>
+                      )}
+                      {t.merchant && <div className="small muted">{t.merchant}</div>}
+                    </td>
+                    <td className="muted">{t.category?.name ?? '—'}</td>
+                    <td className="muted">
+                      {t.accounts.map((a) => a.name).join(' → ')}
+                    </td>
+                    <td>
+                      <span
+                        className={`badge ${
+                          t.kind === 'INCOME'
+                            ? 'badge--positive'
+                            : t.kind === 'TRANSFER' || t.kind === 'CARD_PAYMENT'
+                              ? 'badge--neutral'
+                              : 'badge--negative'
+                        }`}
+                      >
+                        {KIND_LABELS[t.kind] ?? t.kind}
+                      </span>
+                    </td>
+                    <td
+                      className={`num ${
+                        t.kind === 'INCOME' ? 'positive' : t.kind === 'EXPENSE' ? 'negative' : ''
+                      }`}
+                    >
+                      {t.kind === 'INCOME' ? '+' : t.kind === 'EXPENSE' ? '−' : ''}
+                      {formatMoney(t.amount, t.currency, locale)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function FormShell({
+  title,
+  hint,
+  children,
+  onSubmit,
+  pending,
+  error,
+}: {
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+  onSubmit: () => void;
+  pending: boolean;
+  error: { title: string; detail?: string } | null;
+}) {
+  return (
+    <form
+      className="card"
+      style={{ marginBottom: 'var(--space-5)' }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit();
+      }}
+    >
+      <h2>{title}</h2>
+      {hint && (
+        <p className="small muted" style={{ marginTop: 0 }}>
+          {hint}
+        </p>
+      )}
+      {error && (
+        <div className="alert alert--error" role="alert">
+          {error.detail ?? error.title}
+        </div>
+      )}
+      {children}
+      <button type="submit" disabled={pending}>
+        {pending ? 'A guardar…' : 'Guardar'}
+      </button>
+    </form>
+  );
+}
+
+function ExpenseForm({
+  accounts,
+  cards,
+  categories,
+  defaultCurrency,
+  onDone,
+}: {
+  accounts: Account[];
+  cards: CardSummary[];
+  categories: Category[];
+  defaultCurrency: string;
+  onDone: () => void;
+}) {
+  const [amount, setAmount] = useState('');
+  const [description, setDescription] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [source, setSource] = useState('');
+  const [date, setDate] = useState(todayIso());
+  const [merchantName, setMerchantName] = useState('');
+
+  const mutation = useMutation({
+    mutationFn: () => {
+      const isCard = source.startsWith('card:');
+      return api.post('/transactions/expense', {
+        ...(isCard ? { cardId: source.slice(5) } : { accountId: source }),
+        categoryId,
+        amount,
+        currency: defaultCurrency,
+        date,
+        description,
+        merchantName: merchantName || undefined,
+      });
+    },
+    onSuccess: onDone,
+  });
+
+  return (
+    <FormShell
+      title="Nova despesa"
+      onSubmit={() => mutation.mutate()}
+      pending={mutation.isPending}
+      error={mutation.error instanceof ApiError ? mutation.error.problem : null}
+    >
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor="e-amount">Valor</label>
+          <input
+            id="e-amount"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            inputMode="decimal"
+            pattern="\d+(\.\d{1,2})?"
+            placeholder="0.00"
+            required
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="e-desc">Descrição</label>
+          <input
+            id="e-desc"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            required
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="e-cat">Categoria</label>
+          <select id="e-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
+            <option value="">Escolher…</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.path}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="e-source">Pago com</label>
+          <select id="e-source" value={source} onChange={(e) => setSource(e.target.value)} required>
+            <option value="">Escolher…</option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+            {cards.map((c) => (
+              <option key={c.id} value={`card:${c.id}`}>
+                {c.name} (cartão)
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="e-date">Data</label>
+          <input id="e-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        </div>
+        <div className="field">
+          <label htmlFor="e-merchant">Estabelecimento</label>
+          <input
+            id="e-merchant"
+            value={merchantName}
+            onChange={(e) => setMerchantName(e.target.value)}
+            placeholder="Opcional"
+          />
+        </div>
+      </div>
+    </FormShell>
+  );
+}
+
+function IncomeForm({
+  accounts,
+  categories,
+  defaultCurrency,
+  onDone,
+}: {
+  accounts: Account[];
+  categories: Category[];
+  defaultCurrency: string;
+  onDone: () => void;
+}) {
+  const [amount, setAmount] = useState('');
+  const [description, setDescription] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [accountId, setAccountId] = useState('');
+  const [date, setDate] = useState(todayIso());
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      api.post('/transactions/income', {
+        accountId,
+        categoryId,
+        amount,
+        currency: defaultCurrency,
+        date,
+        description,
+      }),
+    onSuccess: onDone,
+  });
+
+  return (
+    <FormShell
+      title="Nova receita"
+      onSubmit={() => mutation.mutate()}
+      pending={mutation.isPending}
+      error={mutation.error instanceof ApiError ? mutation.error.problem : null}
+    >
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor="i-amount">Valor</label>
+          <input
+            id="i-amount"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            inputMode="decimal"
+            pattern="\d+(\.\d{1,2})?"
+            required
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="i-desc">Descrição</label>
+          <input id="i-desc" value={description} onChange={(e) => setDescription(e.target.value)} required />
+        </div>
+        <div className="field">
+          <label htmlFor="i-cat">Categoria</label>
+          <select id="i-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
+            <option value="">Escolher…</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.path}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="i-acc">Conta</label>
+          <select id="i-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
+            <option value="">Escolher…</option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="i-date">Data</label>
+          <input id="i-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        </div>
+      </div>
+    </FormShell>
+  );
+}
+
+function TransferForm({ accounts, onDone }: { accounts: Account[]; onDone: () => void }) {
+  const [fromAccountId, setFrom] = useState('');
+  const [toAccountId, setTo] = useState('');
+  const [amount, setAmount] = useState('');
+  const [date, setDate] = useState(todayIso());
+  const [description, setDescription] = useState('Transferência');
+
+  const fromAccount = accounts.find((a) => a.id === fromAccountId);
+  const toAccount = accounts.find((a) => a.id === toAccountId);
+  const crossCurrency =
+    fromAccount && toAccount && fromAccount.currency !== toAccount.currency;
+  const [receivedAmount, setReceivedAmount] = useState('');
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      api.post('/transactions/transfer', {
+        fromAccountId,
+        toAccountId,
+        amount,
+        currency: fromAccount?.currency ?? 'EUR',
+        ...(crossCurrency
+          ? { receivedAmount, receivedCurrency: toAccount?.currency }
+          : {}),
+        date,
+        description,
+      }),
+    onSuccess: onDone,
+  });
+
+  return (
+    <FormShell
+      title="Transferência entre contas"
+      hint="Uma transferência entre contas próprias não é receita nem despesa."
+      onSubmit={() => mutation.mutate()}
+      pending={mutation.isPending}
+      error={mutation.error instanceof ApiError ? mutation.error.problem : null}
+    >
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor="t-from">De</label>
+          <select id="t-from" value={fromAccountId} onChange={(e) => setFrom(e.target.value)} required>
+            <option value="">Escolher…</option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name} ({a.currency})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="t-to">Para</label>
+          <select id="t-to" value={toAccountId} onChange={(e) => setTo(e.target.value)} required>
+            <option value="">Escolher…</option>
+            {accounts
+              .filter((a) => a.id !== fromAccountId)
+              .map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({a.currency})
+                </option>
+              ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="t-amount">Valor enviado {fromAccount ? `(${fromAccount.currency})` : ''}</label>
+          <input
+            id="t-amount"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            inputMode="decimal"
+            pattern="\d+(\.\d{1,2})?"
+            required
+          />
+        </div>
+        {crossCurrency && (
+          <div className="field">
+            <label htmlFor="t-received">Valor recebido ({toAccount?.currency})</label>
+            <input
+              id="t-received"
+              value={receivedAmount}
+              onChange={(e) => setReceivedAmount(e.target.value)}
+              inputMode="decimal"
+              pattern="\d+(\.\d{1,2})?"
+              required
+            />
+          </div>
+        )}
+        <div className="field">
+          <label htmlFor="t-date">Data</label>
+          <input id="t-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        </div>
+        <div className="field">
+          <label htmlFor="t-desc">Descrição</label>
+          <input id="t-desc" value={description} onChange={(e) => setDescription(e.target.value)} required />
+        </div>
+      </div>
+    </FormShell>
+  );
+}
+
+function InstallmentForm({
+  cards,
+  categories,
+  defaultCurrency,
+  onDone,
+}: {
+  cards: CardSummary[];
+  categories: Category[];
+  defaultCurrency: string;
+  onDone: () => void;
+}) {
+  const [cardId, setCardId] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [totalAmount, setTotal] = useState('');
+  const [installmentCount, setCount] = useState('10');
+  const [description, setDescription] = useState('');
+  const [purchaseDate, setDate] = useState(todayIso());
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      api.post('/transactions/installment-purchase', {
+        cardId,
+        categoryId,
+        totalAmount,
+        installmentCount: Number(installmentCount),
+        currency: defaultCurrency,
+        purchaseDate,
+        description,
+      }),
+    onSuccess: onDone,
+  });
+
+  const preview =
+    totalAmount && Number(installmentCount) > 0
+      ? (Number(totalAmount) / Number(installmentCount)).toFixed(2)
+      : null;
+
+  return (
+    <FormShell
+      title="Compra parcelada"
+      hint="Registada uma vez. As parcelas são geradas e entram nas faturas correspondentes."
+      onSubmit={() => mutation.mutate()}
+      pending={mutation.isPending}
+      error={mutation.error instanceof ApiError ? mutation.error.problem : null}
+    >
+      {cards.length === 0 && (
+        <div className="alert alert--error">Crie primeiro um cartão em “Cartões”.</div>
+      )}
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor="p-card">Cartão</label>
+          <select id="p-card" value={cardId} onChange={(e) => setCardId(e.target.value)} required>
+            <option value="">Escolher…</option>
+            {cards.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="p-total">Valor total</label>
+          <input
+            id="p-total"
+            value={totalAmount}
+            onChange={(e) => setTotal(e.target.value)}
+            inputMode="decimal"
+            pattern="\d+(\.\d{1,2})?"
+            required
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="p-count">Parcelas</label>
+          <input
+            id="p-count"
+            type="number"
+            min={1}
+            max={120}
+            value={installmentCount}
+            onChange={(e) => setCount(e.target.value)}
+            required
+            aria-describedby="p-preview"
+          />
+          {preview && (
+            <span id="p-preview" className="small muted">
+              ≈ {preview} por parcela
+            </span>
+          )}
+        </div>
+        <div className="field">
+          <label htmlFor="p-cat">Categoria</label>
+          <select id="p-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
+            <option value="">Escolher…</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.path}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="p-desc">Descrição</label>
+          <input id="p-desc" value={description} onChange={(e) => setDescription(e.target.value)} required />
+        </div>
+        <div className="field">
+          <label htmlFor="p-date">Data da compra</label>
+          <input id="p-date" type="date" value={purchaseDate} onChange={(e) => setDate(e.target.value)} required />
+        </div>
+      </div>
+    </FormShell>
+  );
+}
