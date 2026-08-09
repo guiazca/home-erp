@@ -118,7 +118,7 @@ export class ImportsService {
             ...input.mapping,
             filename: input.filename,
             fileHash,
-          } as Prisma.InputJsonValue,
+          },
         },
       });
 
@@ -128,7 +128,7 @@ export class ImportsService {
             id: newId(),
             batchId,
             // A linha original, preservada integralmente. Imutável.
-            rawData: record.raw as Prisma.InputJsonValue,
+            rawData: record.raw,
             lineNumber: record.lineNumber,
             externalId: record.externalId,
             parsedDate: record.date,
@@ -435,7 +435,7 @@ export class ImportsService {
               source: 'import',
               importedRecordId: record.id,
               reason: 'Criado diretamente a partir do extrato bancário.',
-            } as Prisma.InputJsonValue,
+            },
             isConfirmed: true,
             confirmedAt: new Date(),
             confirmedBy: actorId,

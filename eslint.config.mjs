@@ -1,0 +1,186 @@
+// @ts-check
+import eslint from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
+
+/**
+ * Lint do Home ERP.
+ *
+ * Poucas regras, todas com uma razão. Não estão aqui centenas de regras
+ * opinativas — o objetivo é apanhar defeitos reais, não gerar ruído que se
+ * aprende a silenciar.
+ *
+ * As regras de fronteira entre módulos são a razão principal deste ficheiro
+ * existir: sem elas, as fronteiras do monólito modular dependem apenas de
+ * disciplina humana e acabam violadas.
+ */
+export default tseslint.config(
+  {
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/*.js',
+      '**/*.mjs',
+      '**/vite.config.ts',
+      '**/vitest.config.ts',
+      // O seed é verificado por `pnpm typecheck` com tsconfig.typecheck.json.
+      // Deixá-lo cair no projeto por omissão do ESLint seria pior do que não o
+      // analisar: esse projeto não herda `noUncheckedIndexedAccess`, e o --fix
+      // chegou a remover uma asserção que o compilador real exige.
+      'apps/api/prisma/seed.ts',
+      'apps/api/prisma/migrations/**',
+    ],
+  },
+
+  eslint.configs.recommended,
+  ...tseslint.configs.recommendedTypeChecked,
+
+  {
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      // --- Defeitos reais ---------------------------------------------------
+
+      // Promise esquecida é a fonte silenciosa de erros por apanhar num
+      // backend com transações de base de dados.
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@typescript-eslint/await-thenable': 'error',
+      '@typescript-eslint/require-await': 'error',
+
+      // `any` derrota o motivo de existir TypeScript num sistema financeiro.
+      '@typescript-eslint/no-explicit-any': 'error',
+      '@typescript-eslint/no-unsafe-assignment': 'warn',
+      '@typescript-eslint/no-unsafe-member-access': 'warn',
+      '@typescript-eslint/no-unsafe-call': 'warn',
+
+      // Silenciar o compilador exige justificação escrita.
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        { 'ts-expect-error': 'allow-with-description', 'ts-ignore': true },
+      ],
+
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+
+      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      eqeqeq: ['error', 'always', { null: 'ignore' }],
+      'no-unreachable': 'error',
+      'no-constant-condition': 'error',
+
+      // --- Regras próprias do domínio financeiro ---------------------------
+
+      // `parseFloat` e `Number()` sobre valores monetários reintroduzem o erro
+      // de ponto flutuante que o ADR-0013 existe para eliminar.
+      'no-restricted-globals': [
+        'error',
+        {
+          name: 'parseFloat',
+          message:
+            'parseFloat não entra em cálculo monetário. Usar toDecimal de shared/money. Ver ADR-0013.',
+        },
+      ],
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'round',
+          message:
+            'Math.round não arredonda dinheiro corretamente. Usar roundToCurrency de shared/money.',
+        },
+      ],
+    },
+  },
+
+  // --- Backend --------------------------------------------------------------
+  {
+    files: ['apps/api/src/**/*.ts'],
+    languageOptions: {
+      globals: { ...globals.node },
+    },
+    rules: {
+      // Fronteiras entre módulos. Um módulo fala com outro pela sua interface
+      // pública, nunca alcançando o interior. Ver ADR-0001 e
+      // docs/architecture/01-module-boundaries.md.
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['../*/*/*'],
+              message:
+                'Importação para dentro de outro módulo. Usar a interface pública que o módulo exporta.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // O domínio não conhece o ORM. A infraestrutura implementa portas do
+  // domínio, nunca o inverso.
+  {
+    files: ['apps/api/src/shared/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@prisma/client',
+              message:
+                'shared/ é código de domínio e não pode depender do Prisma. Ver ADR-0005.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // --- Frontend -------------------------------------------------------------
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    languageOptions: {
+      globals: { ...globals.browser },
+    },
+    plugins: { 'react-hooks': reactHooks },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+
+      // Regras de negócio vivem no servidor. Ver invariante I2.
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@prisma/client', '**/apps/api/**'],
+              message:
+                'O frontend fala com o backend pelo contrato da API, nunca importando o seu código. Ver ADR-0008.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // --- Testes e seed --------------------------------------------------------
+  {
+    files: ['**/*.spec.ts', '**/*.test.ts', 'apps/api/prisma/seed.ts'],
+    languageOptions: {
+      globals: { ...globals.node },
+    },
+    rules: {
+      // Seeds e testes imprimem progresso deliberadamente.
+      'no-console': 'off',
+      '@typescript-eslint/no-unsafe-assignment': 'off',
+      '@typescript-eslint/no-unsafe-member-access': 'off',
+    },
+  },
+);

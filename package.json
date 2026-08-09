@@ -12,7 +12,7 @@
     "dev:api": "pnpm --filter @home-erp/api dev",
     "dev:web": "pnpm --filter @home-erp/web dev",
     "build": "pnpm -r build",
-    "lint": "pnpm -r lint",
+    "lint": "eslint apps",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "db:up": "docker compose up -d postgres",
@@ -23,11 +23,17 @@
     "db:studio": "pnpm --filter @home-erp/api db:studio",
     "secret-scan": "bash scripts/secret-scan.sh",
     "smoke": "bash scripts/smoke-test.sh && bash scripts/smoke-test-analysis.sh && bash scripts/smoke-test-import.sh",
-    "check:quick": "pnpm secret-scan && pnpm typecheck && pnpm test",
+    "check:quick": "pnpm secret-scan && pnpm lint && pnpm typecheck && pnpm test",
     "check:full": "pnpm check:quick && pnpm build && pnpm smoke",
-    "setup": "pnpm install && pnpm db:up && pnpm db:migrate && pnpm db:seed"
+    "setup": "pnpm install && pnpm db:up && pnpm db:migrate && pnpm db:seed",
+    "lint:fix": "eslint apps --fix"
   },
   "devDependencies": {
-    "typescript": "^5.7.3"
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.15.0",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.66.0"
   }
 }

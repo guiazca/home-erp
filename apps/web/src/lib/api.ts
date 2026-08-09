@@ -188,3 +188,57 @@ export interface InboxCounts {
   open: number;
   high: number;
 }
+
+export interface ColumnMapping {
+  date: string;
+  description: string;
+  amount?: string;
+  debit?: string;
+  credit?: string;
+  currency?: string;
+  externalId?: string;
+  dateFormat?: 'ISO' | 'DMY' | 'MDY';
+  decimalSeparator?: ',' | '.';
+}
+
+export interface PreviewRecord {
+  id: string;
+  lineNumber: number;
+  date: string | null;
+  amount: string | null;
+  currency: string | null;
+  description: string | null;
+  externalId: string | null;
+  verdict: 'EXACT' | 'PROBABLE' | 'NEW';
+  duplicateReason: string | null;
+  duplicateOfId: string | null;
+  errors: string[];
+  suggestedCategoryId: string | null;
+  suggestedCategoryName: string | null;
+}
+
+export interface ImportPreview {
+  batchId: string;
+  headers: string[];
+  records: PreviewRecord[];
+  summary: {
+    total: number;
+    exactDuplicates: number;
+    probableDuplicates: number;
+    withErrors: number;
+    importable: number;
+  };
+}
+
+export interface ImportBatchSummary {
+  id: string;
+  account: string | null;
+  format: string;
+  adapter: string;
+  status: string;
+  totalRecords: number;
+  duplicateRecords: number;
+  importedRecords: number;
+  createdAt: string;
+  confirmedAt: string | null;
+}

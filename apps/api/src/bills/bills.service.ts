@@ -459,7 +459,7 @@ export class BillsService {
             unexplained: comparison.unexplained,
             limitations: comparison.limitations,
             thresholdPercent: threshold.toString(),
-          } as Prisma.InputJsonValue,
+          },
           actualAmount: bill.totalAmount,
           deltaAmount: new Prisma.Decimal(comparison.totalDelta),
           deltaPercent: new Prisma.Decimal(comparison.totalDeltaPercent),

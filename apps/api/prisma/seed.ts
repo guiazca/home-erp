@@ -254,7 +254,7 @@ async function main(): Promise<void> {
         postings: {
           create: [
             { id: id(), accountId, amount: dec(`-${amount}`), currency: 'EUR' },
-            { id: id(), categoryId: categoryIds[category]!, amount: dec(amount), currency: 'EUR' },
+            { id: id(), categoryId: categoryIds[category], amount: dec(amount), currency: 'EUR' },
           ],
         },
       },
@@ -280,7 +280,7 @@ async function main(): Promise<void> {
         postings: {
           create: [
             { id: id(), accountId, amount: dec(amount), currency: 'EUR' },
-            { id: id(), categoryId: categoryIds[category]!, amount: dec(`-${amount}`), currency: 'EUR' },
+            { id: id(), categoryId: categoryIds[category], amount: dec(`-${amount}`), currency: 'EUR' },
           ],
         },
       },
@@ -423,7 +423,7 @@ async function main(): Promise<void> {
         postings: {
           create: [
             { id: id(), accountId: cardAccountId, amount: dec('-200.00'), currency: 'EUR' },
-            { id: id(), categoryId: categoryIds['Eletrónica']!, amount: dec('200.00'), currency: 'EUR' },
+            { id: id(), categoryId: categoryIds['Eletrónica'], amount: dec('200.00'), currency: 'EUR' },
           ],
         },
       },
@@ -552,7 +552,7 @@ async function main(): Promise<void> {
       id: ruleInternet,
       householdId,
       accountId: accCorrente,
-      categoryId: categoryIds['Internet']!,
+      categoryId: categoryIds['Internet'],
       name: 'Internet e TV',
       expectedAmount: dec('39.99'),
       currency: 'EUR',
@@ -569,7 +569,7 @@ async function main(): Promise<void> {
       id: ruleElectricity,
       householdId,
       accountId: accCorrente,
-      categoryId: categoryIds['Eletricidade']!,
+      categoryId: categoryIds['Eletricidade'],
       contractId,
       name: 'Eletricidade',
       // Variável: o valor muda todos os meses. Sem valor esperado fixo.

@@ -1,0 +1,653 @@
+import { useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  api,
+  ApiError,
+  type Account,
+  type Category,
+  type ColumnMapping,
+  type ImportBatchSummary,
+  type ImportPreview,
+  type Me,
+  type PreviewRecord,
+} from '../lib/api';
+import { formatDate, formatMoney, isNegative } from '../lib/format';
+
+/**
+ * Importação de extratos.
+ *
+ * O ecrã segue o pipeline do domínio e não o encurta:
+ *   ficheiro → mapear colunas → PRÉ-VISUALIZAR → escolher → confirmar
+ *
+ * Nada é gravado antes da confirmação, e isso é dito ao utilizador em vez de
+ * ser deixado implícito.
+ */
+
+type Step = 'upload' | 'mapping' | 'preview';
+
+const VERDICT: Record<PreviewRecord['verdict'], { label: string; className: string }> = {
+  NEW: { label: 'Novo', className: 'badge--positive' },
+  PROBABLE: { label: 'Talvez duplicado', className: 'badge--warning' },
+  EXACT: { label: 'Duplicado', className: 'badge--negative' },
+};
+
+export function ImportPage({ me }: { me: Me }) {
+  const locale = me.household.locale;
+  const queryClient = useQueryClient();
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const [step, setStep] = useState<Step>('upload');
+  const [accountId, setAccountId] = useState('');
+  const [filename, setFilename] = useState('');
+  const [content, setContent] = useState('');
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [mapping, setMapping] = useState<ColumnMapping>({
+    date: '',
+    description: '',
+    dateFormat: 'DMY',
+    decimalSeparator: ',',
+  });
+  const [amountMode, setAmountMode] = useState<'single' | 'split'>('split');
+  const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [selected, setSelected] = useState<Record<string, string>>({});
+  const [readError, setReadError] = useState<string | null>(null);
+
+  const { data: accounts } = useQuery<Account[]>({
+    queryKey: ['accounts'],
+    queryFn: () => api.get<Account[]>('/accounts'),
+  });
+  const { data: categories } = useQuery<Category[]>({
+    queryKey: ['categories'],
+    queryFn: () => api.get<Category[]>('/categories/flat'),
+  });
+  const { data: batches } = useQuery<ImportBatchSummary[]>({
+    queryKey: ['imports'],
+    queryFn: () => api.get<ImportBatchSummary[]>('/imports'),
+  });
+
+  const leafCategories = useMemo(
+    () => (categories ?? []).filter((c) => c.parentId),
+    [categories],
+  );
+
+  const analyse = useMutation({
+    mutationFn: () =>
+      api.post<ImportPreview>('/imports', {
+        accountId,
+        filename,
+        content,
+        mapping: {
+          ...mapping,
+          ...(amountMode === 'single'
+            ? { debit: undefined, credit: undefined }
+            : { amount: undefined }),
+        },
+      }),
+    onSuccess: (data) => {
+      setPreview(data);
+      // Pré-seleciona o que é novo, sem erros e já com categoria sugerida.
+      const initial: Record<string, string> = {};
+      for (const record of data.records) {
+        if (record.verdict === 'NEW' && record.errors.length === 0 && record.suggestedCategoryId) {
+          initial[record.id] = record.suggestedCategoryId;
+        }
+      }
+      setSelected(initial);
+      setStep('preview');
+    },
+  });
+
+  const confirm = useMutation({
+    mutationFn: () =>
+      api.post<{ imported: number; skipped: number }>(`/imports/${preview!.batchId}/confirm`, {
+        selections: Object.entries(selected).map(([recordId, categoryId]) => ({
+          recordId,
+          categoryId,
+        })),
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      void queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      void queryClient.invalidateQueries({ queryKey: ['imports'] });
+      reset();
+    },
+  });
+
+  const reset = (): void => {
+    setStep('upload');
+    setFilename('');
+    setContent('');
+    setHeaders([]);
+    setPreview(null);
+    setSelected({});
+    setReadError(null);
+    if (fileInput.current) fileInput.current.value = '';
+  };
+
+  const readFile = (file: File): void => {
+    setReadError(null);
+
+    if (file.size > 1_000_000) {
+      setReadError('Ficheiro demasiado grande. O limite é 1 MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      // readAsText devolve string, mas o tipo admite ArrayBuffer. Verificar em
+      // vez de forçar evita "[object Object]" como conteúdo do extrato.
+      if (typeof reader.result !== 'string') {
+        setReadError('Não foi possível ler o ficheiro como texto.');
+        return;
+      }
+      const text = reader.result;
+      const firstLine = text.split('\n')[0] ?? '';
+      // Deteta o separador da mesma forma que o servidor, para o mapeamento
+      // mostrar as colunas certas antes de enviar o que quer que seja.
+      const delimiter = [';', ',', '\t', '|']
+        .map((d) => ({ d, count: firstLine.split(d).length - 1 }))
+        .sort((a, b) => b.count - a.count)[0];
+
+      const cols = firstLine
+        .replace(/^\uFEFF/, '')
+        .split(delimiter && delimiter.count > 0 ? delimiter.d : ',')
+        .map((h) => h.replace(/^"|"$/g, '').trim())
+        .filter(Boolean);
+
+      if (cols.length < 2) {
+        setReadError('Não foi possível reconhecer colunas neste ficheiro.');
+        return;
+      }
+
+      setContent(text);
+      setFilename(file.name);
+      setHeaders(cols);
+      setMapping((current) => ({
+        ...current,
+        date: guess(cols, ['data', 'date', 'dt']) ?? '',
+        description: guess(cols, ['desc', 'histor', 'movimento', 'memo']) ?? '',
+        debit: guess(cols, ['debit', 'débito', 'debito', 'saida', 'saída']),
+        credit: guess(cols, ['credit', 'crédito', 'credito', 'entrada']),
+        amount: guess(cols, ['valor', 'amount', 'montante', 'importe']),
+      }));
+      setStep('mapping');
+    };
+    reader.onerror = () => setReadError('Não foi possível ler o ficheiro.');
+    reader.readAsText(file, 'utf-8');
+  };
+
+  const selectedCount = Object.keys(selected).length;
+  const error =
+    analyse.error instanceof ApiError
+      ? analyse.error.problem
+      : confirm.error instanceof ApiError
+        ? confirm.error.problem
+        : null;
+
+  return (
+    <>
+      <div className="page-header">
+        <div>
+          <h1>Importar extrato</h1>
+          <p className="muted small" style={{ margin: 0 }}>
+            Nada é gravado antes de confirmar.
+          </p>
+        </div>
+        {step !== 'upload' && (
+          <button className="secondary" onClick={reset}>
+            Recomeçar
+          </button>
+        )}
+      </div>
+
+      {error && (
+        <div className="alert alert--error" role="alert">
+          {error.detail ?? error.title}
+        </div>
+      )}
+      {readError && (
+        <div className="alert alert--error" role="alert">
+          {readError}
+        </div>
+      )}
+
+      {/* --- Passo 1: ficheiro --- */}
+      {step === 'upload' && (
+        <div className="card">
+          <h2>1. Escolher conta e ficheiro</h2>
+          <div className="form-row">
+            <div className="field">
+              <label htmlFor="imp-account">Conta</label>
+              <select
+                id="imp-account"
+                value={accountId}
+                onChange={(e) => setAccountId(e.target.value)}
+                required
+              >
+                <option value="">Escolher…</option>
+                {accounts
+                  ?.filter((a) => a.kind === 'ASSET')
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name} ({a.currency})
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="imp-file">Ficheiro CSV</label>
+              <input
+                id="imp-file"
+                type="file"
+                accept=".csv,text/csv,text/plain"
+                ref={fileInput}
+                disabled={!accountId}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) readFile(file);
+                }}
+                aria-describedby="imp-file-hint"
+              />
+              <span id="imp-file-hint" className="small muted">
+                Até 1 MB. O ficheiro é lido no seu browser antes de ser enviado.
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* --- Passo 2: mapeamento --- */}
+      {step === 'mapping' && (
+        <form
+          className="card"
+          onSubmit={(e) => {
+            e.preventDefault();
+            analyse.mutate();
+          }}
+        >
+          <h2>2. Indicar o que é cada coluna</h2>
+          <p className="small muted" style={{ marginTop: 0 }}>
+            <strong>{filename}</strong> · {headers.length} colunas detetadas
+          </p>
+
+          <div className="form-row">
+            <div className="field">
+              <label htmlFor="map-date">Data</label>
+              <select
+                id="map-date"
+                value={mapping.date}
+                onChange={(e) => setMapping({ ...mapping, date: e.target.value })}
+                required
+              >
+                <option value="">Escolher…</option>
+                {headers.map((h) => (
+                  <option key={h} value={h}>
+                    {h}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="map-dateformat">Formato da data</label>
+              <select
+                id="map-dateformat"
+                value={mapping.dateFormat}
+                onChange={(e) =>
+                  setMapping({ ...mapping, dateFormat: e.target.value as ColumnMapping['dateFormat'] })
+                }
+                aria-describedby="map-dateformat-hint"
+              >
+                <option value="DMY">Dia/Mês/Ano — 15/08/2026</option>
+                <option value="MDY">Mês/Dia/Ano — 08/15/2026</option>
+                <option value="ISO">Ano-Mês-Dia — 2026-08-15</option>
+              </select>
+              <span id="map-dateformat-hint" className="small muted">
+                Tem de ser indicado: 03/04 é 3 de abril ou 4 de março consoante o formato.
+              </span>
+            </div>
+
+            <div className="field">
+              <label htmlFor="map-desc">Descrição</label>
+              <select
+                id="map-desc"
+                value={mapping.description}
+                onChange={(e) => setMapping({ ...mapping, description: e.target.value })}
+                required
+              >
+                <option value="">Escolher…</option>
+                {headers.map((h) => (
+                  <option key={h} value={h}>
+                    {h}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="field">
+              <label htmlFor="map-decimal">Separador decimal</label>
+              <select
+                id="map-decimal"
+                value={mapping.decimalSeparator}
+                onChange={(e) =>
+                  setMapping({
+                    ...mapping,
+                    decimalSeparator: e.target.value as ColumnMapping['decimalSeparator'],
+                  })
+                }
+              >
+                <option value=",">Vírgula — 1.234,56</option>
+                <option value=".">Ponto — 1,234.56</option>
+              </select>
+            </div>
+          </div>
+
+          <fieldset
+            style={{
+              border: '1px solid var(--color-border)',
+              borderRadius: 'var(--radius-sm)',
+              padding: 'var(--space-3)',
+              marginBottom: 'var(--space-3)',
+            }}
+          >
+            <legend className="small muted">Como vêm os valores</legend>
+            <div className="row" style={{ marginBottom: 'var(--space-3)' }}>
+              <label className="row small" style={{ gap: 'var(--space-1)' }}>
+                <input
+                  type="radio"
+                  name="amountMode"
+                  checked={amountMode === 'split'}
+                  onChange={() => setAmountMode('split')}
+                  style={{ width: 'auto' }}
+                />
+                Colunas separadas de débito e crédito
+              </label>
+              <label className="row small" style={{ gap: 'var(--space-1)' }}>
+                <input
+                  type="radio"
+                  name="amountMode"
+                  checked={amountMode === 'single'}
+                  onChange={() => setAmountMode('single')}
+                  style={{ width: 'auto' }}
+                />
+                Uma coluna com sinal
+              </label>
+            </div>
+
+            <div className="form-row">
+              {amountMode === 'single' ? (
+                <div className="field">
+                  <label htmlFor="map-amount">Valor</label>
+                  <select
+                    id="map-amount"
+                    value={mapping.amount ?? ''}
+                    onChange={(e) => setMapping({ ...mapping, amount: e.target.value })}
+                    required
+                  >
+                    <option value="">Escolher…</option>
+                    {headers.map((h) => (
+                      <option key={h} value={h}>
+                        {h}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <>
+                  <div className="field">
+                    <label htmlFor="map-debit">Débito (saídas)</label>
+                    <select
+                      id="map-debit"
+                      value={mapping.debit ?? ''}
+                      onChange={(e) => setMapping({ ...mapping, debit: e.target.value })}
+                    >
+                      <option value="">Nenhuma</option>
+                      {headers.map((h) => (
+                        <option key={h} value={h}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="map-credit">Crédito (entradas)</label>
+                    <select
+                      id="map-credit"
+                      value={mapping.credit ?? ''}
+                      onChange={(e) => setMapping({ ...mapping, credit: e.target.value })}
+                    >
+                      <option value="">Nenhuma</option>
+                      {headers.map((h) => (
+                        <option key={h} value={h}>
+                          {h}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </>
+              )}
+              <div className="field">
+                <label htmlFor="map-extid">Identificador do banco (opcional)</label>
+                <select
+                  id="map-extid"
+                  value={mapping.externalId ?? ''}
+                  onChange={(e) => setMapping({ ...mapping, externalId: e.target.value })}
+                  aria-describedby="map-extid-hint"
+                >
+                  <option value="">Nenhuma</option>
+                  {headers.map((h) => (
+                    <option key={h} value={h}>
+                      {h}
+                    </option>
+                  ))}
+                </select>
+                <span id="map-extid-hint" className="small muted">
+                  Se existir, é o sinal mais forte contra duplicados.
+                </span>
+              </div>
+            </div>
+          </fieldset>
+
+          <button type="submit" disabled={analyse.isPending}>
+            {analyse.isPending ? 'A analisar…' : 'Analisar ficheiro'}
+          </button>
+        </form>
+      )}
+
+      {/* --- Passo 3: pré-visualização --- */}
+      {step === 'preview' && preview && (
+        <div className="stack">
+          <section className="card">
+            <h2>3. Rever antes de gravar</h2>
+            <div className="grid grid--stats">
+              <div>
+                <div className="stat__label">Linhas lidas</div>
+                <div className="stat__value">{preview.summary.total}</div>
+              </div>
+              <div>
+                <div className="stat__label">Novas</div>
+                <div className="stat__value positive">{preview.summary.importable}</div>
+              </div>
+              <div>
+                <div className="stat__label">Duplicados</div>
+                <div className="stat__value">
+                  {preview.summary.exactDuplicates + preview.summary.probableDuplicates}
+                </div>
+              </div>
+              <div>
+                <div className="stat__label">Com erro</div>
+                <div className="stat__value negative">{preview.summary.withErrors}</div>
+              </div>
+            </div>
+          </section>
+
+          <section className="card">
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Importar</th>
+                    <th>Linha</th>
+                    <th>Data</th>
+                    <th>Descrição</th>
+                    <th className="num">Valor</th>
+                    <th>Estado</th>
+                    <th>Categoria</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preview.records.map((record) => {
+                    const verdict = VERDICT[record.verdict];
+                    const blocked = record.errors.length > 0;
+                    const checked = record.id in selected;
+
+                    return (
+                      <tr key={record.id}>
+                        <td>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={blocked}
+                            style={{ width: 'auto' }}
+                            aria-label={`Importar linha ${record.lineNumber}`}
+                            onChange={(e) => {
+                              setSelected((current) => {
+                                const next = { ...current };
+                                if (e.target.checked) {
+                                  next[record.id] =
+                                    record.suggestedCategoryId ?? leafCategories[0]?.id ?? '';
+                                } else {
+                                  delete next[record.id];
+                                }
+                                return next;
+                              });
+                            }}
+                          />
+                        </td>
+                        <td className="muted small">{record.lineNumber}</td>
+                        <td className="muted">
+                          {record.date ? formatDate(record.date, locale) : '—'}
+                        </td>
+                        <td>
+                          {record.description ?? '—'}
+                          {record.duplicateReason && (
+                            <div className="small muted">{record.duplicateReason}</div>
+                          )}
+                          {record.errors.map((err) => (
+                            <div key={err} className="small negative">
+                              {err}
+                            </div>
+                          ))}
+                        </td>
+                        <td
+                          className={`num ${
+                            record.amount && isNegative(record.amount) ? 'negative' : 'positive'
+                          }`}
+                        >
+                          {record.amount
+                            ? formatMoney(record.amount, record.currency ?? 'EUR', locale)
+                            : '—'}
+                        </td>
+                        <td>
+                          <span className={`badge ${verdict.className}`}>{verdict.label}</span>
+                        </td>
+                        <td>
+                          <select
+                            value={selected[record.id] ?? ''}
+                            disabled={!checked}
+                            aria-label={`Categoria da linha ${record.lineNumber}`}
+                            onChange={(e) =>
+                              setSelected((current) => ({
+                                ...current,
+                                [record.id]: e.target.value,
+                              }))
+                            }
+                          >
+                            <option value="">Escolher…</option>
+                            {leafCategories.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.path}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <div className="card spread">
+            <span className="small muted">
+              {selectedCount} de {preview.summary.total} linhas selecionadas.
+            </span>
+            <button
+              onClick={() => confirm.mutate()}
+              disabled={
+                confirm.isPending ||
+                selectedCount === 0 ||
+                Object.values(selected).some((v) => !v)
+              }
+            >
+              {confirm.isPending ? 'A importar…' : `Importar ${selectedCount} lançamentos`}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* --- Histórico --- */}
+      {step === 'upload' && batches && batches.length > 0 && (
+        <section className="card" style={{ marginTop: 'var(--space-5)' }}>
+          <h2>Importações anteriores</h2>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Conta</th>
+                  <th className="num">Linhas</th>
+                  <th className="num">Duplicados</th>
+                  <th className="num">Importadas</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {batches.map((batch) => (
+                  <tr key={batch.id}>
+                    <td className="muted">
+                      {formatDate(batch.createdAt.slice(0, 10), locale)}
+                    </td>
+                    <td>{batch.account ?? '—'}</td>
+                    <td className="num">{batch.totalRecords}</td>
+                    <td className="num">{batch.duplicateRecords}</td>
+                    <td className="num">{batch.importedRecords}</td>
+                    <td>
+                      <span
+                        className={`badge ${
+                          batch.status === 'CONFIRMED' ? 'badge--positive' : 'badge--neutral'
+                        }`}
+                      >
+                        {batch.status === 'CONFIRMED' ? 'Confirmada' : 'Por confirmar'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
+/** Adivinha a coluna pelo nome. É só uma sugestão — o utilizador confirma. */
+function guess(headers: string[], needles: string[]): string | undefined {
+  return headers.find((header) => {
+    const normalized = header.toLowerCase();
+    return needles.some((needle) => normalized.includes(needle));
+  });
+}

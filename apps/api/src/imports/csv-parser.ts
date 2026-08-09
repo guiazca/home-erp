@@ -48,7 +48,7 @@ export interface NormalizedRecord {
 
 /** Divide o texto em linhas de campos, respeitando aspas. */
 export function parseCsv(content: string, delimiter?: string): string[][] {
-  const text = content.replace(/^﻿/, ''); // remove BOM
+  const text = content.replace(/^\uFEFF/, ''); // remove BOM
   const sep = delimiter ?? detectDelimiter(text);
 
   const rows: string[][] = [];
@@ -218,7 +218,7 @@ export function normalizeDescription(value: string): string {
   return value
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036F]/g, '')
     .replace(/[^a-z0-9 ]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();

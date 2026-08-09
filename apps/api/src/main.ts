@@ -5,7 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
-import { ProblemDetailsFilter } from './shared/problem-details.filter';
+import { ProblemDetailsFilter } from './http/problem-details.filter';
 import { loadConfig } from './config/env';
 
 async function bootstrap(): Promise<void> {

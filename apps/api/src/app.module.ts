@@ -14,7 +14,7 @@ import { BillsModule } from './bills/bills.module';
 import { InboxModule } from './inbox/inbox.module';
 import { ImportsModule } from './imports/imports.module';
 import { SessionGuard } from './auth/session.guard';
-import { CorrelationMiddleware } from './shared/correlation.middleware';
+import { CorrelationMiddleware } from './http/correlation.middleware';
 
 @Module({
   imports: [

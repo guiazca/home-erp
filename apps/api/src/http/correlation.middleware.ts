@@ -1,6 +1,6 @@
 import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
-import { newId } from './id';
+import { newId } from '../shared/id';
 
 /**
  * Correlation id gerado ou propagado, presente em logs e em respostas de erro.
@@ -32,6 +32,8 @@ export class CorrelationMiddleware implements NestMiddleware {
           // valores; não é registada.
           path: req.path,
           status: res.statusCode,
+          // Duração em ms — não é dinheiro; o arredondamento nativo serve.
+          // eslint-disable-next-line no-restricted-properties
           durationMs: Math.round(durationMs),
         }),
       );

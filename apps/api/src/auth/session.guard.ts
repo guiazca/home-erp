@@ -51,8 +51,11 @@ export class SessionGuard implements CanActivate {
 }
 
 function extractToken(request: Request): string | undefined {
-  const cookies = (request as Request & { cookies?: Record<string, string> }).cookies;
-  return cookies?.[SESSION_COOKIE];
+  const cookies: Record<string, unknown> | undefined = (
+    request as Request & { cookies?: Record<string, unknown> }
+  ).cookies;
+  const token = cookies?.[SESSION_COOKIE];
+  return typeof token === 'string' ? token : undefined;
 }
 
 /** Contexto autenticado do pedido. */
