@@ -242,3 +242,30 @@ export interface ImportBatchSummary {
   createdAt: string;
   confirmedAt: string | null;
 }
+
+export interface BudgetLineStatus {
+  categoryId: string;
+  categoryName: string;
+  planned: string;
+  spent: string;
+  committed: string;
+  available: string;
+  usedPercent: string;
+  status: 'OK' | 'TIGHT' | 'OVER';
+}
+
+export interface BudgetStatus {
+  exists: boolean;
+  budgetId: string | null;
+  period: { from: string; to: string };
+  currency: string;
+  lines: BudgetLineStatus[];
+  totals: {
+    planned: string;
+    spent: string;
+    committed: string;
+    available: string;
+    unbudgetedSpend: string;
+    committedInstallments: string;
+  };
+}

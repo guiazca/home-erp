@@ -8,6 +8,7 @@ import { TransactionsPage } from './pages/TransactionsPage';
 import { CardsPage } from './pages/CardsPage';
 import { InboxPage } from './pages/InboxPage';
 import { ImportPage } from './pages/ImportPage';
+import { BudgetPage } from './pages/BudgetPage';
 
 export function App() {
   const { data: me, isLoading, isError } = useQuery<Me>({
@@ -56,6 +57,7 @@ export function App() {
           </NavLink>
           <NavLink to="/transacoes">Transações</NavLink>
           <NavLink to="/contas">Contas</NavLink>
+          <NavLink to="/orcamento">Orçamento</NavLink>
           <NavLink to="/cartoes">Cartões</NavLink>
           <NavLink to="/importar">Importar</NavLink>
         </nav>
@@ -67,6 +69,7 @@ export function App() {
           <Route path="/atencao" element={<InboxPage me={me} />} />
           <Route path="/transacoes" element={<TransactionsPage me={me} />} />
           <Route path="/contas" element={<AccountsPage me={me} />} />
+          <Route path="/orcamento" element={<BudgetPage me={me} />} />
           <Route path="/cartoes" element={<CardsPage me={me} />} />
           <Route path="/importar" element={<ImportPage me={me} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
