@@ -13,6 +13,7 @@ import { RecurringModule } from './recurring/recurring.module';
 import { BillsModule } from './bills/bills.module';
 import { InboxModule } from './inbox/inbox.module';
 import { ImportsModule } from './imports/imports.module';
+import { BudgetsModule } from './budgets/budgets.module';
 import { SessionGuard } from './auth/session.guard';
 import { CorrelationMiddleware } from './http/correlation.middleware';
 
@@ -31,6 +32,7 @@ import { CorrelationMiddleware } from './http/correlation.middleware';
     BillsModule,
     InboxModule,
     ImportsModule,
+    BudgetsModule,
   ],
   providers: [
     // Guard GLOBAL: uma rota nova fica protegida por omissão. Expor exige um
