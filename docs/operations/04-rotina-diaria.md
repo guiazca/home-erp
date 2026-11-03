@@ -1,24 +1,20 @@
 # Rotina diária na cloud
 
-**Estado (3 de novembro de 2026):** ainda **não criada**. A API de rotinas
-recusou a criação com `github_token_missing`: a conta GitHub não está ligada ao
-Claude. Sem isso a rotina não consegue clonar o repositório.
+**Estado (3 de novembro de 2026):** criada e ativa. Identificador
+`trig_01D7oELh4ZrpzNu63KAXKz4V`, gestão em https://claude.ai/code/routines.
+Primeira execução prevista: 4 de novembro de 2026, por volta das 03:00 em
+Lisboa. Ainda não houve nenhuma execução; o funcionamento de ponta a ponta
+(clonar, testar, fazer push) só fica confirmado depois da primeira.
 
-## Configuração mínima necessária
-
-1. Ligar o GitHub ao Claude em https://claude.ai/connect-github (ou `/web-setup`
-   no Claude Code) com a conta `guiazca`, dando acesso ao repositório
-   `guiazca/home-erp`.
-2. Pedir ao Claude Code: «cria a rotina diária descrita em
-   docs/operations/04-rotina-diaria.md». A rotina fica visível em
-   https://claude.ai/code/routines.
+Para alterar horário, modelo ou prompt, atualizar a rotina na página acima e
+refletir a mudança neste ficheiro.
 
 ## Parâmetros
 
 | Campo | Valor |
 | --- | --- |
 | Nome | Home ERP — microtarefa diária |
-| Horário | `CRON_TZ=Europe/Lisbon 0 8 * * 1-5` (08:00 em Lisboa, dias úteis; para todos os dias usar `0 8 * * *`) |
+| Horário | `CRON_TZ=Europe/Lisbon 0 3 * * *` (03:00 em Lisboa, todos os dias, por decisão do proprietário) |
 | Modelo | `claude-sonnet-5-5` (económico) |
 | Ambiente | Default (`env_01JEkafGH5z27W9FJX7QiH8V`) |
 | Repositório | https://github.com/guiazca/home-erp |
@@ -36,12 +32,12 @@ impõe limites rígidos para manter cada execução pequena e previsível:
 | Ficheiros lidos | o registo diário mais, no máximo, 3 ficheiros de código, por intervalos de linhas |
 | Saída de comandos | sempre truncada (`tail`, `--reporter=dot`, `--reporter=silent`) |
 | Pesquisa na web, exploração do repositório, leitura de `docs/` | proibidas |
-| Dias de execução | dias úteis (5 por semana) |
+| Dias de execução | todos os dias (por decisão do proprietário) |
 
 Estimativa honesta: entre 20 e 40 mil tokens de contexto por execução com
 `claude-sonnet-5-5`, dominados pela saída de `pnpm install` e dos testes. Em
 caso de aperto no plano, as alavancas por ordem de impacto são: reduzir a
-frequência (por exemplo segunda, quarta e sexta: `0 8 * * 1,3,5`), trocar o
+frequência (por exemplo dias úteis: `0 3 * * 1-5`, ou segunda, quarta e sexta: `0 3 * * 1,3,5`), trocar o
 modelo para `claude-haiku-5-5` nas tarefas de leitura e mapeamento, e baixar o
 limite de chamadas para 15. Verificar o consumo real nas primeiras execuções
 em https://claude.ai/settings/usage antes de ajustar.
