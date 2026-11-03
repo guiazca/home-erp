@@ -1,6 +1,6 @@
 # Estado Atual
 
-**Última atualização:** 8 de agosto de 2026
+**Última atualização:** 3 de novembro de 2026
 **Estado:** vertical financeiro funcional em desenvolvimento local
 
 > Este documento descreve **apenas o que existe**. Intenção futura vive em
@@ -37,7 +37,9 @@ pnpm setup && pnpm dev
 | Divergências | Determinísticas, com evidência e regra versionada |
 | Financial Inbox | Fila unificada com resolver, adiar e ignorar |
 | Dashboard | Saldos por moeda, fluxo do mês, compromissos, cartões |
-| Importação CSV | Pré-visualização, deduplicação, confirmação humana |
+| Importação CSV | Pré-visualização, deduplicação, confirmação humana; API e ecrã |
+| Orçamentos | Por categoria e mês, com planeado, realizado, comprometido e disponível; API e ecrã |
+| Lint | Regras de fronteira entre módulos aplicadas por ESLint |
 | Deduplicação | Identificador externo, impressão digital, sinal fraco por janela |
 | Auditoria | Escrita na mesma transação do facto de negócio |
 
@@ -50,6 +52,7 @@ pnpm setup && pnpm dev
 | Smoke de análise e Inbox | **27 verificações, 0 falhas** |
 | Smoke de importação | **21 verificações, 0 falhas** |
 | Typecheck (API e web) | Limpo |
+| Lint | Limpo |
 | Build (API e web) | Limpo |
 | Secret scan | Limpo |
 | Migrations desde base vazia | Aplicam |
@@ -79,25 +82,29 @@ Variação de julho para agosto: +23,50 (+24,53%)
 
 - Importação OFX, XLSX, CAMT ou MT940 — só CSV existe
 - Conciliação de movimentos importados contra lançamentos já existentes
-- Orçamentos
 - Contratos com auditoria a três níveis (contrato × fatura × banco)
 - Anexos e ficheiros
-- Interface de importação no frontend — a API existe, o ecrã não
 - Regras de categorização automática — o motor lê as regras, falta criá-las na interface
+- Titularidade por pessoa e consolidação familiar sem dupla contagem
+- Alertas com pergunta ao utilizador e explicação registada
+- Histórico de consumo mensal/anual normalizado e gráficos
 - Outbox worker a correr — a tabela existe, o consumidor não
 - Exportação
 - Backup e restore
 - CI — **bloqueado** pelo scope `workflow` em falta no token GitHub
-- Lint configurado
 - Testes end-to-end de browser
 - Storybook e design system formal
+
+## Desenvolvimento diário autónomo
+
+Uma rotina na cloud executa uma microtarefa por dia a partir de
+[03-registo-diario.md](03-registo-diario.md), que é também o registo de progresso.
 
 ## Dívida técnica registada
 
 | Item | Detalhe |
 | --- | --- |
 | Cliente da API escrito à mão | O [ADR-0008](../decisions/ADR-0008-generated-api-client.md) exige cliente **gerado** do OpenAPI. O atual é provisório |
-| Sem lint | Nenhuma regra de fronteira entre módulos está a ser aplicada |
 | Papéis de membership não usados | O campo existe; a autorização por papel ainda não distingue |
 | Worker do outbox | Eventos podem ser escritos; nada os consome |
 

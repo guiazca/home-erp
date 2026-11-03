@@ -11,8 +11,16 @@ O Home ERP é um ERP privado e self-hosted para gestão pessoal e familiar, com
 dados financeiros, médicos e familiares reais. É mantido por **uma única pessoa**.
 Toda a complexidade adicionada tem de ser mantida por essa pessoa durante anos.
 
-**Estado atual: Gate 0.** Existe apenas documentação. Não existe código,
-infraestrutura, base de dados nem containers.
+**Estado atual:** vertical financeiro em desenvolvimento (API NestJS, frontend
+React, PostgreSQL em Docker). O estado real está em
+[docs/operations/01-current-state.md](docs/operations/01-current-state.md).
+O desenvolvimento diário autónomo segue
+[docs/operations/03-registo-diario.md](docs/operations/03-registo-diario.md).
+
+**Autorização permanente (3 de novembro de 2026):** o proprietário autorizou o
+agente diário a fazer commits em branches isoladas e merge na `main` depois de
+lint, typecheck e testes unitários passarem. As restantes regras deste ficheiro
+mantêm-se.
 
 ## Regra fundamental
 

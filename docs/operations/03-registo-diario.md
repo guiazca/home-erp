@@ -1,0 +1,113 @@
+# Registo diário do desenvolvimento autónomo
+
+**Função deste ficheiro:** memória compacta do agente diário. É o **único**
+documento que o agente lê por omissão em cada execução. Manter curto. Quando
+o histórico passar de 30 linhas, mover as mais antigas para
+[docs/history/](../history/).
+
+**Objetivo:** módulo financeiro familiar completo, integrado e testado até
+**2026-12-31**, para utilização pela família a partir de janeiro de 2027.
+Requisitos detalhados: issue #1 do GitHub (`guiazca/home-erp`). Não reler
+diariamente; só quando uma tarefa o exigir.
+
+**Autorizações do proprietário (2026-11-03):** commits em branches isoladas e
+**merge automático na `main`** depois de lint, typecheck e testes verdes.
+Sem dados reais, sem operações destrutivas, sem dependências estruturais novas
+sem registo prévio em «Dúvidas para o proprietário».
+
+## Como verificar
+
+```
+pnpm install --frozen-lockfile && pnpm db:generate
+pnpm lint && pnpm typecheck && pnpm test      # sem base de dados
+pnpm smoke                                    # exige PostgreSQL em Docker; só localmente
+```
+
+## Estado resumido
+
+**Existe e está verificado** (detalhe em [01-current-state.md](01-current-state.md)):
+autenticação e sessões; isolamento por household; contas multimoeda; categorias
+hierárquicas; receitas, despesas e transferências; cartões, ciclos e faturas;
+parcelas; recorrências com cobranças esperadas; faturas de consumo com leituras
+e decomposição de variação; divergências; Financial Inbox; dashboard;
+importação CSV com pré-visualização e deduplicação (API e ecrã); orçamentos com
+coluna de comprometido (API e ecrã); lint com regras de fronteira.
+
+**Não existe:** titularidade por pessoa e consolidação sem dupla contagem;
+importação OFX/PDF; conciliação de importados com lançamentos existentes;
+preservação de documentos originais; CRUD de regras de categorização e
+aprendizagem por correção; contratos e trilha contrato → fatura → banco;
+alertas com pergunta ao utilizador; histórico de consumo mensal/anual
+normalizado; gráficos; exportação; backup/restore; CI.
+
+**Testes:** 145 unitários (API). O pacote web não tem testes.
+
+## Fila de microtarefas (executar por ordem; uma por dia; dividir se for grande)
+
+### A — Titularidade e consolidação do casal
+- [ ] A1. Mapear, só leitura, `FinancialAccount`, `Household`, `HouseholdMembership` e `Transaction` no `schema.prisma`: que campos existem para titular, quem pagou, beneficiário e pessoal/familiar. Registar o resultado em 10 linhas nesta secção. Sem código.
+- [ ] A2. Titularidade da conta: `ownerMembershipId` opcional (nulo = conjunta); migration nova; validação no serviço; teste de isolamento.
+- [ ] A3. Transações: `paidByMembershipId` e `scope` (`PERSONAL` | `FAMILY`), reaproveitando o beneficiário existente; migration; testes.
+- [ ] A4. Endpoint de relatório por pessoa e consolidado sem dupla contagem (transferências e pagamentos de cartão excluídos). Cenários de teste: compra pessoal com conta conjunta; compra familiar paga por um; reembolso entre cônjuges; pagamento de cartão e estorno.
+- [ ] A5. Ecrã: filtro por pessoa nas transações e vista consolidada/por pessoa no dashboard.
+
+### B — Importação de extratos
+- [ ] B1. Parser OFX (SGML 1.x e XML 2.x) puro, sem dependências, em `apps/api/src/imports/ofx-parser.ts`, com a mesma forma de saída do `csv-parser.ts`; testes com ficheiros sintéticos.
+- [ ] B2. Ligar OFX ao fluxo preview/confirm existente (deteção por extensão e conteúdo); teste.
+- [ ] B3. Conciliação: na pré-visualização, procurar lançamento existente equivalente (mesma conta, mesmo montante, data ± 2 dias) e propor «ligar» em vez de «criar»; testes.
+- [ ] B4. Preservar o ficheiro original: hash SHA-256 e armazenamento pelo adaptador de ficheiros (ADR-0010), isolado por household; migration; testes.
+- [ ] B5. Ecrã de importação: OFX e ação «ligar a existente».
+
+### C — Categorização
+- [ ] C1. Verificar o que o motor de regras já lê e expor CRUD de regras na API; testes de isolamento.
+- [ ] C2. Aprendizagem por correção: ao recategorizar uma transação importada, propor regra (descritivo contém/prefixo) para confirmação humana; testes.
+- [ ] C3. Categorias por omissão: supermercado, farmácia, eletricidade, água, gás, telecomunicações, ginásio, seguros, restaurantes, transportes, saúde, educação, lazer, viagens.
+- [ ] C4. Ecrã de regras e correção inline.
+
+### D — Contratos e trilha contrato → fatura → banco
+- [ ] D1. Modelo `Contract` (fornecedor, serviço, categoria, valor esperado, fixo/variável, periodicidade, vigência, fidelização, descontos com validade, tolerância); migration; CRUD; testes de isolamento.
+- [ ] D2. Ligação contrato ↔ recorrência existente e contrato ↔ fatura de consumo.
+- [ ] D3. Correspondência fatura ↔ movimento bancário (1:N, parcial, agregado); testes.
+- [ ] D4. Divergência contrato × fatura × banco com esperado, faturado, debitado e diferença; cenário de teste €39,90 contratado vs €49,90 debitado.
+- [ ] D5. Ecrã de contratos.
+
+### E — Alertas com pergunta ao utilizador
+- [ ] E1. Mapear, só leitura, que tipos a Inbox já cobre face a: duplicado, não identificado, em falta, acima do esperado, aumento, desconto expirado, recorrente desconhecido. 10 linhas aqui.
+- [ ] E2. Explicação do utilizador: motivo enumerado (alteração contratual, consumo maior, cobrança indevida, acerto de período, despesa excecional, não sei) + texto livre + estado + evidências; auditoria; nunca alterar valores originais; testes.
+- [ ] E3. Anti-ruído: severidade, tolerância configurável, snooze, agrupamento, não reabrir sem facto novo.
+- [ ] E4. Ecrã Inbox: pergunta «qual o motivo?» com opções.
+
+### F — Histórico de consumo
+- [ ] F1. Agregação mensal e anual por serviço (kWh, m³, €, €/unidade, impostos) normalizada por dias; endpoint; testes.
+- [ ] F2. Comparativo de períodos equivalentes e resposta explícita «não é possível concluir».
+- [ ] F3. Gráficos no frontend.
+
+### G — Documentos PDF
+- [ ] G1. Extração de texto de PDF digital. Exige biblioteca nova: registar em dúvidas e esperar autorização. Definir estados de extração; nunca inventar valores.
+- [ ] G2. Extração de campos de fatura com nível de confiança e revisão humana.
+- [ ] G3. OCR para digitalizados (depois de G1 e G2).
+
+### H — Planeamento
+- [ ] H1. Despesas fixas vs variáveis no orçamento; previsão de pagamentos do mês; orçamento vs real por pessoa e categoria.
+- [ ] H2. Oportunidades de poupança com regras simples e explicáveis.
+
+### I — Prontidão para 2027
+- [ ] I1. Exportação CSV/JSON por household.
+- [ ] I2. Backup e restore documentados e testados.
+- [ ] I3. Teste de aceitação com um mês sintético completo da família.
+
+## Dúvidas para o proprietário (não bloqueiam; o agente avança noutra tarefa)
+
+1. Ligar a conta GitHub ao Claude (https://claude.ai/connect-github) — sem isto a rotina na cloud não clona o repositório.
+2. Autorizar biblioteca de extração de PDF (`pdf-parse` ou `pdfjs-dist`) para o épico G; e, mais tarde, motor de OCR.
+3. Moeda principal e tratamento multimoeda na interface.
+4. Formato real do extrato bancário (CSV do banco? OFX?) — determina a prioridade de B1.
+5. Limiares de alerta por categoria e tolerância para «conta em falta».
+6. Visibilidade de contas pessoais dentro do household.
+7. Gates 1–4 têm código sem relatório formal de aprovação; o roadmap ainda diz «aprovado no Gate 0». Assume-se que o mandato de 2026-11-03 autoriza o trabalho financeiro (Gates 3–4).
+
+## Histórico (mais recente primeiro)
+
+| Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-03 | Arranque: levantamento do estado, criação deste registo, correção de divergências em AGENTS.md e current-state, `pnpm test` passa sem testes web, `pnpm db:generate` na raiz, rotina diária criada | Baseline verde | 145 unitários, typecheck, lint | A1 | GitHub não ligado ao Claude (rotina não corre até ligar) |

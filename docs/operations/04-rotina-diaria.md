@@ -1,0 +1,51 @@
+# Rotina diária na cloud
+
+**Estado (3 de novembro de 2026):** ainda **não criada**. A API de rotinas
+recusou a criação com `github_token_missing`: a conta GitHub não está ligada ao
+Claude. Sem isso a rotina não consegue clonar o repositório.
+
+## Configuração mínima necessária
+
+1. Ligar o GitHub ao Claude em https://claude.ai/connect-github (ou `/web-setup`
+   no Claude Code) com a conta `guiazca`, dando acesso ao repositório
+   `guiazca/home-erp`.
+2. Pedir ao Claude Code: «cria a rotina diária descrita em
+   docs/operations/04-rotina-diaria.md». A rotina fica visível em
+   https://claude.ai/code/routines.
+
+## Parâmetros
+
+| Campo | Valor |
+| --- | --- |
+| Nome | Home ERP — microtarefa diária |
+| Horário | `CRON_TZ=Europe/Lisbon 0 8 * * *` (08:00 em Lisboa, todos os dias) |
+| Modelo | `claude-sonnet-5-5` (económico) |
+| Ambiente | Default (`env_01JEkafGH5z27W9FJX7QiH8V`) |
+| Repositório | https://github.com/guiazca/home-erp |
+| Ferramentas | Bash, Read, Write, Edit, Glob, Grep |
+
+Sobre o consumo: a meta de 5.000 tokens por execução não é controlável na
+rotina e é inferior ao custo de clonar, instalar e correr os testes. O prompt
+limita a leitura a um ficheiro e a uma tarefa; o consumo real esperado é de
+algumas dezenas de milhares de tokens por dia com o modelo económico.
+
+## Prompt da rotina
+
+```
+És o agente de desenvolvimento diário do Home ERP (repositório guiazca/home-erp, já clonado no diretório de trabalho). Objetivo global: módulo financeiro familiar completo, integrado e testado até 2026-12-31. Executa EXATAMENTE UMA microtarefa nesta execução, com o mínimo de contexto e de chamadas a ferramentas. Prioridade absoluta: economia de tokens. Não faças análises completas do projeto, não releias documentação extensa, não cries documentação além da indicada.
+
+PROTOCOLO, por ordem:
+1. `git fetch origin && git checkout main && git pull --ff-only origin main`.
+2. Lê APENAS `docs/operations/03-registo-diario.md`. É a tua memória: estado, fila de microtarefas, dúvidas e histórico. Só lê outros ficheiros quando a tarefa escolhida o exigir, e só os ficheiros diretamente envolvidos.
+3. Escolhe a primeira microtarefa da fila que não esteja concluída nem bloqueada por uma dúvida pendente do proprietário. Se for grande demais para uma execução, faz só a primeira fatia útil (com teste) e reescreve o resto como novas linhas da fila.
+4. Prepara: `pnpm install --frozen-lockfile && pnpm db:generate`. Não há PostgreSQL nem Docker na cloud: não corras `pnpm smoke`, `db:migrate`, `db:seed` nem `db:reset`. Se criares uma migration, escreve o SQL à mão em `apps/api/prisma/migrations/<timestamp>_<slug>/migration.sql` coerente com o `schema.prisma` e regista que não foi aplicada.
+5. `git checkout -b daily/$(date +%F)-<slug-curto>`.
+6. Implementa com testes vitest (sem base de dados; lógica pura e serviços com Prisma simulado). Regras vinculativas do repositório: código, identificadores, comentários e commits em inglês; documentação em português europeu; dinheiro só com Decimal/strings, nunca float ou number; toda a leitura de dados privados filtrada por household_id, com teste negativo de isolamento quando o código lê dados privados; nada de regras de negócio nem autorização no frontend; não expor modelos Prisma como contratos públicos; um módulo não acede às tabelas de outro; nunca alterar migrations já existentes; nunca reescrever silenciosamente registos financeiros já contabilizados; nunca dados pessoais reais (usar dados sintéticos); nunca segredos no repositório; não adicionar dependências estruturais (framework, ORM, biblioteca grande) sem registar como dúvida; não antecipar o módulo de viagens; preferir a solução simples e removível.
+7. Verifica: `pnpm lint && pnpm typecheck && pnpm test`. Corrige o que falhar dentro do âmbito da tarefa.
+8. Atualiza `docs/operations/03-registo-diario.md`: marca a tarefa concluída, ajusta a fila, acrescenta uma linha no topo do histórico com Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios. Se alteraste funcionalidades, atualiza só a linha correspondente em `docs/operations/01-current-state.md` e a data de atualização. Dúvidas que só o proprietário pode responder vão para a secção «Dúvidas para o proprietário»; não pares por causa delas.
+9. Commit em Conventional Commits, inglês, imperativo, âmbito = módulo (ex.: `feat(imports): add OFX parser`), com a linha final `Co-Authored-By: Claude <noreply@anthropic.com>`.
+10. Se lint, typecheck e testes passaram: `git checkout main && git merge --ff-only <branch> && git push origin main` (autorizado pelo proprietário em 2026-11-03). Se algo falhou e não conseguiste corrigir: não faças merge; `git push origin <branch>`, e faz um commit só do registo diário na `main` com o bloqueio descrito, e `git push origin main`.
+11. Se `gh` existir e estiver autenticado, comenta na issue 1: `gh issue comment 1 --repo guiazca/home-erp --body "YYYY-MM-DD | feito: ... | evidência: ... | próximo: ..."`. Se não existir, ignora sem tentar alternativas.
+
+Termina com um resumo de 6 linhas: Data, Tarefa executada, Resultado, Testes, Próximo passo, Bloqueios. Sê honesto: se não correste algo, di-lo; nunca declares testes executados que não correste.
+```

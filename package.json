@@ -20,10 +20,11 @@
     "db:migrate": "pnpm --filter @home-erp/api db:migrate",
     "db:reset": "pnpm --filter @home-erp/api db:reset",
     "db:seed": "pnpm --filter @home-erp/api db:seed",
+    "db:generate": "pnpm --filter @home-erp/api db:generate",
     "db:studio": "pnpm --filter @home-erp/api db:studio",
     "secret-scan": "bash scripts/secret-scan.sh",
     "smoke": "bash scripts/smoke-test.sh && bash scripts/smoke-test-analysis.sh && bash scripts/smoke-test-import.sh",
-    "check:quick": "pnpm secret-scan && pnpm lint && pnpm typecheck && pnpm test",
+    "check:quick": "pnpm db:generate && pnpm secret-scan && pnpm lint && pnpm typecheck && pnpm test",
     "check:full": "pnpm check:quick && pnpm build && pnpm smoke",
     "setup": "pnpm install && pnpm db:up && pnpm db:migrate && pnpm db:seed",
     "lint:fix": "eslint apps --fix"
