@@ -101,7 +101,7 @@ seguinte não ter de reler código.
 
 ### I — Prontidão para 2027
 - [ ] I1. Exportação CSV/JSON por household.
-- [ ] I2. Backup e restore documentados e testados.
+- [ ] I2. Listar no guia, em 10 linhas, o que o proprietário tem de guardar (dump da base com `pg_dump` e volume dos ficheiros) e como restaurar. O agente não implementa nem agenda backups.
 - [ ] I3. Teste de aceitação com um mês sintético completo da família.
 
 ### J — Dockerização (tarefa final, só depois de I)
@@ -111,8 +111,8 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 - [ ] J1. Dockerfile da API: multi-stage, `pnpm install --frozen-lockfile`, `prisma generate`, utilizador não-root, sem segredos na imagem, `HEALTHCHECK` no endpoint de saúde existente.
 - [ ] J2. Dockerfile do frontend: build estático servido por servidor web mínimo, API em proxy no mesmo domínio. Se a escolha do servidor for relevante, registar um ADR curto.
 - [ ] J0. Antes de J1: pedir ao proprietário, na secção de dúvidas, os dados do home server (SO, arquitetura, Docker instalado, forma de acesso). Imagens multi-arquitetura se for ARM. Não instalar nada no servidor sem aprovação.
-- [ ] J3. `compose.prod.yaml`: PostgreSQL, API e web; volumes nomeados para dados e ficheiros; `prisma migrate deploy` no arranque da API; variáveis por `.env` com `.env.example` sem segredos; sem portas da base de dados expostas; API e web só na rede local (HTTPS por proxy reverso é decisão futura); `restart: unless-stopped`; backup da base e dos ficheiros para destino a definir pelo proprietário.
-- [ ] J4. Guia em português europeu: instalação, atualização, rollback, backup e restore da base e dos ficheiros. Os passos de build e arranque só podem ser **validados localmente pelo proprietário** (a cloud não tem Docker); o agente escreve e revê, e regista que não foi executado.
+- [ ] J3. `compose.prod.yaml`: PostgreSQL, API e web; volumes nomeados para dados e ficheiros; `prisma migrate deploy` no arranque da API; variáveis por `.env` com `.env.example` sem segredos; sem portas da base de dados expostas; API e web só na rede local (HTTPS por proxy reverso é decisão futura); `restart: unless-stopped`; sem rotinas de backup (o backup é responsabilidade do proprietário).
+- [ ] J4. Guia em português europeu: instalação, atualização e rollback. O que guardar e como restaurar fica descrito em I2; os backups em si são do proprietário. Os passos de build e arranque só podem ser **validados localmente pelo proprietário** (a cloud não tem Docker); o agente escreve e revê, e regista que não foi executado.
 
 ## Dúvidas para o proprietário (não bloqueiam; o agente avança noutra tarefa)
 
@@ -122,7 +122,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 4. Formato real do extrato bancário (CSV do banco? OFX?) — determina a prioridade de B1.
 5. Limiares de alerta por categoria e tolerância para «conta em falta».
 6. Visibilidade de contas pessoais dentro do household.
-7. (respondido em 2026-11-03) Produção: home server Debian 13 x86_64 (X99), rede local, Docker gerido pelo proprietário. Resta definir só o destino do backup e se haverá acesso fora de casa (VPN ou domínio); não bloqueia.
+7. (respondido em 2026-11-03) Produção: home server Debian 13 x86_64 (X99), rede local, Docker gerido pelo proprietário. Backups: responsabilidade do proprietário. Resta saber se haverá acesso fora de casa (VPN ou domínio); não bloqueia.
 8. Gates 1–4 têm código sem relatório formal de aprovação; o roadmap ainda diz «aprovado no Gate 0». Assume-se que o mandato de 2026-11-03 autoriza o trabalho financeiro (Gates 3–4).
 
 ## Histórico (mais recente primeiro)
