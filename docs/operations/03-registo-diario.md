@@ -98,7 +98,7 @@ normalizado; gráficos; exportação; backup/restore; CI.
 
 ## Dúvidas para o proprietário (não bloqueiam; o agente avança noutra tarefa)
 
-1. Ligar a conta GitHub ao Claude (https://claude.ai/connect-github) — sem isto a rotina na cloud não clona o repositório.
+1. (resolvido em 2026-11-03) GitHub ligado ao Claude; rotina diária criada. Confirmar após a primeira execução (2026-11-04) que clonou, testou e fez push.
 2. Autorizar biblioteca de extração de PDF (`pdf-parse` ou `pdfjs-dist`) para o épico G; e, mais tarde, motor de OCR.
 3. Moeda principal e tratamento multimoeda na interface.
 4. Formato real do extrato bancário (CSV do banco? OFX?) — determina a prioridade de B1.
@@ -110,4 +110,4 @@ normalizado; gráficos; exportação; backup/restore; CI.
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
-| 2026-11-03 | Arranque: levantamento do estado, criação deste registo, correção de divergências em AGENTS.md e current-state, `pnpm test` passa sem testes web, `pnpm db:generate` na raiz, rotina diária criada | Baseline verde | 145 unitários, typecheck, lint | A1 | GitHub não ligado ao Claude (rotina não corre até ligar) |
+| 2026-11-03 | Arranque: levantamento do estado, criação deste registo, correção de divergências em AGENTS.md e current-state, `pnpm test` passa sem testes web, `pnpm db:generate` na raiz, rotina diária criada | Baseline verde | 145 unitários, typecheck, lint | A1 | Primeira execução da rotina por confirmar |
