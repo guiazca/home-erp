@@ -105,6 +105,9 @@ seguinte não ter de reler código.
 - [ ] I3. Teste de aceitação com um mês sintético completo da família.
 
 ### J — Dockerização (tarefa final, só depois de I)
+Destino: home server Linux x86_64 (CPU de servidor antiga), na rede local. O proprietário instala e corre o Docker; o agente só escreve e revê os ficheiros e o guia. Uma só arquitetura (linux/amd64), sem imagens multi-arquitetura. Evitar instruções CPU modernas ou imagens que exijam AVX2 ou superior.
+- [ ] J1. Dockerfile da API: multi-stage, `pnpm install --frozen-lockfile`, `prisma generate`, utilizador não-root, sem segredos na imagem, `HEALTHCHECK` no endpoint de saúde existente.
+- [ ] J2. Dockerfile do frontend: build estático servido por servidor web mínimo, API em proxy no mesmo domínio. Se a escolha do servidor for relevante, registar um ADR curto.
 - [ ] J1. Dockerfile da API: multi-stage, `pnpm install --frozen-lockfile`, `prisma generate`, utilizador não-root, sem segredos na imagem, `HEALTHCHECK` no endpoint de saúde existente.
 - [ ] J2. Dockerfile do frontend: build estático servido por servidor web mínimo, API em proxy no mesmo domínio. Se a escolha do servidor for relevante, registar um ADR curto.
 - [ ] J0. Antes de J1: pedir ao proprietário, na secção de dúvidas, os dados do home server (SO, arquitetura, Docker instalado, forma de acesso). Imagens multi-arquitetura se for ARM. Não instalar nada no servidor sem aprovação.
@@ -119,7 +122,7 @@ seguinte não ter de reler código.
 4. Formato real do extrato bancário (CSV do banco? OFX?) — determina a prioridade de B1.
 5. Limiares de alerta por categoria e tolerância para «conta em falta».
 6. Visibilidade de contas pessoais dentro do household.
-7. (respondido em 2026-11-03) Produção corre num home server do proprietário, na rede local. Falta saber: sistema operativo, arquitetura (x86_64 ou ARM), se já tem Docker e Compose, e como será acedido (só rede local, VPN ou domínio). Não bloqueia; J assume Linux com Docker Compose v2 e acesso só pela rede local.
+7. (respondido em 2026-11-03) Produção: home server Linux x86_64, rede local, Docker gerido pelo proprietário. Resta definir só o destino do backup e se haverá acesso fora de casa (VPN ou domínio); não bloqueia.
 8. Gates 1–4 têm código sem relatório formal de aprovação; o roadmap ainda diz «aprovado no Gate 0». Assume-se que o mandato de 2026-11-03 autoriza o trabalho financeiro (Gates 3–4).
 
 ## Histórico (mais recente primeiro)
