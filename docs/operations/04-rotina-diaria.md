@@ -18,21 +18,40 @@ Claude. Sem isso a rotina não consegue clonar o repositório.
 | Campo | Valor |
 | --- | --- |
 | Nome | Home ERP — microtarefa diária |
-| Horário | `CRON_TZ=Europe/Lisbon 0 8 * * *` (08:00 em Lisboa, todos os dias) |
+| Horário | `CRON_TZ=Europe/Lisbon 0 8 * * 1-5` (08:00 em Lisboa, dias úteis; para todos os dias usar `0 8 * * *`) |
 | Modelo | `claude-sonnet-5-5` (económico) |
 | Ambiente | Default (`env_01JEkafGH5z27W9FJX7QiH8V`) |
 | Repositório | https://github.com/guiazca/home-erp |
 | Ferramentas | Bash, Read, Write, Edit, Glob, Grep |
 
-Sobre o consumo: a meta de 5.000 tokens por execução não é controlável na
-rotina e é inferior ao custo de clonar, instalar e correr os testes. O prompt
-limita a leitura a um ficheiro e a uma tarefa; o consumo real esperado é de
-algumas dezenas de milhares de tokens por dia com o modelo económico.
+## Consumo de tokens
+
+A meta de 5.000 tokens por execução não é atingível: só clonar, instalar e
+correr os testes produz mais do que isso em saída de ferramentas. O prompt
+impõe limites rígidos para manter cada execução pequena e previsível:
+
+| Limite | Valor |
+| --- | --- |
+| Chamadas a ferramentas | máximo 25 por execução |
+| Ficheiros lidos | o registo diário mais, no máximo, 3 ficheiros de código, por intervalos de linhas |
+| Saída de comandos | sempre truncada (`tail`, `--reporter=dot`, `--reporter=silent`) |
+| Pesquisa na web, exploração do repositório, leitura de `docs/` | proibidas |
+| Dias de execução | dias úteis (5 por semana) |
+
+Estimativa honesta: entre 20 e 40 mil tokens de contexto por execução com
+`claude-sonnet-5-5`, dominados pela saída de `pnpm install` e dos testes. Em
+caso de aperto no plano, as alavancas por ordem de impacto são: reduzir a
+frequência (por exemplo segunda, quarta e sexta: `0 8 * * 1,3,5`), trocar o
+modelo para `claude-haiku-5-5` nas tarefas de leitura e mapeamento, e baixar o
+limite de chamadas para 15. Verificar o consumo real nas primeiras execuções
+em https://claude.ai/settings/usage antes de ajustar.
 
 ## Prompt da rotina
 
 ```
-És o agente de desenvolvimento diário do Home ERP (repositório guiazca/home-erp, já clonado no diretório de trabalho). Objetivo global: módulo financeiro familiar completo, integrado e testado até 2026-12-31. Executa EXATAMENTE UMA microtarefa nesta execução, com o mínimo de contexto e de chamadas a ferramentas. Prioridade absoluta: economia de tokens. Não faças análises completas do projeto, não releias documentação extensa, não cries documentação além da indicada.
+És o agente de desenvolvimento diário do Home ERP (repositório guiazca/home-erp, já clonado no diretório de trabalho). Objetivo global: módulo financeiro familiar completo, integrado e testado até 2026-12-31. Executa EXATAMENTE UMA microtarefa nesta execução, com o mínimo de contexto e de chamadas a ferramentas. Prioridade absoluta: economia de tokens.
+
+LIMITES RÍGIDOS: no máximo 25 chamadas a ferramentas nesta execução. Lê o registo diário e, no máximo, mais 3 ficheiros de código, e só os intervalos de linhas necessários (`sed -n`, `grep -n`), nunca ficheiros inteiros com mais de 150 linhas. Trunca sempre a saída dos comandos: `pnpm install --frozen-lockfile --reporter=silent`, `pnpm db:generate | tail -2`, `pnpm lint 2>&1 | tail -15`, `pnpm typecheck 2>&1 | tail -15`, `pnpm test -- --reporter=dot 2>&1 | tail -15`. Proibido: pesquisar na web, explorar o repositório (`find`, `ls -R`, `cat` de pastas), ler `docs/` além do registo diário, fazer análises do projeto, criar documentação além da indicada, reescrever ficheiros que não a tarefa exige. Se chegares a 20 chamadas sem terminar, fecha: commit do que está verde, ou push da branch com o bloqueio registado, e termina.
 
 PROTOCOLO, por ordem:
 1. `git fetch origin && git checkout main && git pull --ff-only origin main`.
