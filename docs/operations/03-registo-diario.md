@@ -60,8 +60,10 @@ seguinte não ter de reler código.
 - [ ] A5. Ecrã: filtro por pessoa nas transações e vista consolidada/por pessoa no dashboard.
 
 ### B — Importação de extratos
-- [ ] B1. Parser OFX (SGML 1.x e XML 2.x) puro, sem dependências, em `apps/api/src/imports/ofx-parser.ts`, com a mesma forma de saída do `csv-parser.ts`; testes com ficheiros sintéticos.
-- [ ] B2. Ligar OFX ao fluxo preview/confirm existente (deteção por extensão e conteúdo); teste.
+O banco do proprietário exporta **CSV e PDF**, não OFX. O CSV é o caminho principal; o OFX (B1, B2) passa a baixa prioridade e só se faz quando o resto da fila o permitir.
+- [ ] B0. Ajustar o parser CSV ao formato real do banco, a partir de um exemplo **sintético** que o proprietário forneça (cabeçalho, separador, formato de data e de números, colunas de débito/crédito; sem valores reais). Enquanto não existir, testar o parser com variações sintéticas comuns (separador `;`, vírgula decimal, datas `dd-mm-aaaa`, colunas débito/crédito separadas).
+- [ ] B1. (baixa prioridade) Parser OFX (SGML 1.x e XML 2.x) puro, sem dependências, em `apps/api/src/imports/ofx-parser.ts`, com a mesma forma de saída do `csv-parser.ts`; testes com ficheiros sintéticos.
+- [ ] B2. (baixa prioridade) Ligar OFX ao fluxo preview/confirm existente (deteção por extensão e conteúdo); teste.
 - [ ] B3. Conciliação: na pré-visualização, procurar lançamento existente equivalente (mesma conta, mesmo montante, data ± 2 dias) e propor «ligar» em vez de «criar»; testes.
 - [ ] B4. Preservar o ficheiro original: hash SHA-256 e armazenamento pelo adaptador de ficheiros (ADR-0010), isolado por household; migration; testes.
 - [ ] B5. Ecrã de importação: OFX e ação «ligar a existente».
@@ -119,7 +121,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 1. (resolvido em 2026-11-03) GitHub ligado ao Claude; rotina diária criada. Confirmar após a primeira execução (2026-11-04) que clonou, testou e fez push.
 2. Autorizar biblioteca de extração de PDF (`pdf-parse` ou `pdfjs-dist`) para o épico G; e, mais tarde, motor de OCR.
 3. Moeda principal e tratamento multimoeda na interface.
-4. Formato real do extrato bancário (CSV do banco? OFX?) — determina a prioridade de B1.
+4. (parcialmente respondido em 2026-11-03: o banco dá CSV e PDF) Falta o nome do banco e um exemplo sintético do CSV: cabeçalho, separador, formato de data e de números, débito/crédito. Ver B0. O PDF de extrato fica abaixo do CSV, porque os movimentos já vêm no CSV; o PDF importa sobretudo para faturas e contratos (épico G).
 5. Limiares de alerta por categoria e tolerância para «conta em falta».
 6. Visibilidade de contas pessoais dentro do household.
 7. (respondido em 2026-11-03) Produção: home server Debian 13 x86_64 (X99), rede local, Docker gerido pelo proprietário. Backups: responsabilidade do proprietário. Resta saber se haverá acesso fora de casa (VPN ou domínio); não bloqueia.
