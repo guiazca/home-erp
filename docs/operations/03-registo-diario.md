@@ -42,6 +42,14 @@ normalizado; gráficos; exportação; backup/restore; CI.
 
 **Testes:** 145 unitários (API). O pacote web não tem testes.
 
+## Regra de alternância
+
+Tarefas de **mapeamento/pesquisa** (A1, E1, pesquisa de formatos) e de
+**implementação** alternam: depois de um dia de mapeamento, o dia seguinte
+implementa; nunca dois dias seguidos só de pesquisa. O resultado do
+mapeamento fica em 10 linhas na própria tarefa, para a implementação do dia
+seguinte não ter de reler código.
+
 ## Fila de microtarefas (executar por ordem; uma por dia; dividir se for grande)
 
 ### A — Titularidade e consolidação do casal
@@ -96,6 +104,12 @@ normalizado; gráficos; exportação; backup/restore; CI.
 - [ ] I2. Backup e restore documentados e testados.
 - [ ] I3. Teste de aceitação com um mês sintético completo da família.
 
+### J — Dockerização (tarefa final, só depois de I)
+- [ ] J1. Dockerfile da API: multi-stage, `pnpm install --frozen-lockfile`, `prisma generate`, utilizador não-root, sem segredos na imagem, `HEALTHCHECK` no endpoint de saúde existente.
+- [ ] J2. Dockerfile do frontend: build estático servido por servidor web mínimo, API em proxy no mesmo domínio. Se a escolha do servidor for relevante, registar um ADR curto.
+- [ ] J3. `compose.prod.yaml`: PostgreSQL, API e web; volumes nomeados para dados e ficheiros; `prisma migrate deploy` no arranque da API; variáveis por `.env` com `.env.example` sem segredos; sem portas da base de dados expostas ao exterior.
+- [ ] J4. Guia em português europeu: instalação, atualização, rollback, backup e restore da base e dos ficheiros. Os passos de build e arranque só podem ser **validados localmente pelo proprietário** (a cloud não tem Docker); o agente escreve e revê, e regista que não foi executado.
+
 ## Dúvidas para o proprietário (não bloqueiam; o agente avança noutra tarefa)
 
 1. (resolvido em 2026-11-03) GitHub ligado ao Claude; rotina diária criada. Confirmar após a primeira execução (2026-11-04) que clonou, testou e fez push.
@@ -104,7 +118,8 @@ normalizado; gráficos; exportação; backup/restore; CI.
 4. Formato real do extrato bancário (CSV do banco? OFX?) — determina a prioridade de B1.
 5. Limiares de alerta por categoria e tolerância para «conta em falta».
 6. Visibilidade de contas pessoais dentro do household.
-7. Gates 1–4 têm código sem relatório formal de aprovação; o roadmap ainda diz «aprovado no Gate 0». Assume-se que o mandato de 2026-11-03 autoriza o trabalho financeiro (Gates 3–4).
+7. Onde vai correr em produção (máquina própria, NAS, VPS)? Condiciona o J. Validar localmente as imagens quando o épico J chegar.
+8. Gates 1–4 têm código sem relatório formal de aprovação; o roadmap ainda diz «aprovado no Gate 0». Assume-se que o mandato de 2026-11-03 autoriza o trabalho financeiro (Gates 3–4).
 
 ## Histórico (mais recente primeiro)
 
