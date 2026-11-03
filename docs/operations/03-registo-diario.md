@@ -107,7 +107,8 @@ seguinte não ter de reler código.
 ### J — Dockerização (tarefa final, só depois de I)
 - [ ] J1. Dockerfile da API: multi-stage, `pnpm install --frozen-lockfile`, `prisma generate`, utilizador não-root, sem segredos na imagem, `HEALTHCHECK` no endpoint de saúde existente.
 - [ ] J2. Dockerfile do frontend: build estático servido por servidor web mínimo, API em proxy no mesmo domínio. Se a escolha do servidor for relevante, registar um ADR curto.
-- [ ] J3. `compose.prod.yaml`: PostgreSQL, API e web; volumes nomeados para dados e ficheiros; `prisma migrate deploy` no arranque da API; variáveis por `.env` com `.env.example` sem segredos; sem portas da base de dados expostas ao exterior.
+- [ ] J0. Antes de J1: pedir ao proprietário, na secção de dúvidas, os dados do home server (SO, arquitetura, Docker instalado, forma de acesso). Imagens multi-arquitetura se for ARM. Não instalar nada no servidor sem aprovação.
+- [ ] J3. `compose.prod.yaml`: PostgreSQL, API e web; volumes nomeados para dados e ficheiros; `prisma migrate deploy` no arranque da API; variáveis por `.env` com `.env.example` sem segredos; sem portas da base de dados expostas; API e web só na rede local (HTTPS por proxy reverso é decisão futura); `restart: unless-stopped`; backup da base e dos ficheiros para destino a definir pelo proprietário.
 - [ ] J4. Guia em português europeu: instalação, atualização, rollback, backup e restore da base e dos ficheiros. Os passos de build e arranque só podem ser **validados localmente pelo proprietário** (a cloud não tem Docker); o agente escreve e revê, e regista que não foi executado.
 
 ## Dúvidas para o proprietário (não bloqueiam; o agente avança noutra tarefa)
@@ -118,7 +119,7 @@ seguinte não ter de reler código.
 4. Formato real do extrato bancário (CSV do banco? OFX?) — determina a prioridade de B1.
 5. Limiares de alerta por categoria e tolerância para «conta em falta».
 6. Visibilidade de contas pessoais dentro do household.
-7. Onde vai correr em produção (máquina própria, NAS, VPS)? Condiciona o J. Validar localmente as imagens quando o épico J chegar.
+7. (respondido em 2026-11-03) Produção corre num home server do proprietário, na rede local. Falta saber: sistema operativo, arquitetura (x86_64 ou ARM), se já tem Docker e Compose, e como será acedido (só rede local, VPN ou domínio). Não bloqueia; J assume Linux com Docker Compose v2 e acesso só pela rede local.
 8. Gates 1–4 têm código sem relatório formal de aprovação; o roadmap ainda diz «aprovado no Gate 0». Assume-se que o mandato de 2026-11-03 autoriza o trabalho financeiro (Gates 3–4).
 
 ## Histórico (mais recente primeiro)
