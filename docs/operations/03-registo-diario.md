@@ -57,8 +57,9 @@ Situação real (2026-11-03): o casal tem **contas separadas**, cada pessoa com 
 - [ ] A1. Mapear, só leitura, `FinancialAccount`, `Household`, `HouseholdMembership` e `Transaction` no `schema.prisma`: que campos existem para titular, quem pagou, beneficiário e pessoal/familiar. Registar o resultado em 10 linhas nesta secção. Sem código.
 - [ ] A2. Titularidade da conta: `ownerMembershipId` opcional (nulo = conjunta); migration nova; validação no serviço; teste de isolamento.
 - [ ] A3. Transações: `paidByMembershipId` e `scope` (`PERSONAL` | `FAMILY`), reaproveitando o beneficiário existente; migration; testes.
-- [ ] A4. Endpoint de relatório por pessoa e consolidado sem dupla contagem (transferências e pagamentos de cartão excluídos). Cenários de teste: compra pessoal com conta conjunta; compra familiar paga por um; reembolso entre cônjuges; pagamento de cartão e estorno.
-- [ ] A5. Ecrã: filtro por pessoa nas transações e vista consolidada/por pessoa no dashboard.
+- [ ] A4. **Relatório consolidado (prioridade máxima do proprietário).** Endpoint mensal por household com: receitas e despesas totais; despesas por categoria; despesas por pessoa (quem pagou) e por beneficiário; parte familiar vs pessoal; saldo e património somados das contas de ambos; fluxo do mês. Sem dupla contagem: transferências entre contas próprias, pagamentos de cartão e estornos não entram como despesa. Cenários de teste: compra pessoal paga com a conta do outro; compra familiar paga por um; reembolso entre cônjuges; pagamento de cartão e estorno; transferência entre as contas do casal; o total consolidado é igual à soma das partes por pessoa.
+- [ ] A5. Ecrã do relatório consolidado (mensal, com escolha de mês) e filtro por pessoa: filtro por pessoa nas transações e vista consolidada/por pessoa no dashboard.
+- [ ] A6. Relatório consolidado anual: totais por mês e por categoria, acumulado do ano, comparação com o mesmo mês do ano anterior quando existir histórico; exportável (CSV) quando I1 existir.
 
 ### B — Importação de extratos
 O banco do proprietário exporta **CSV e PDF**, não OFX. O CSV é o caminho principal; o OFX (B1, B2) passa a baixa prioridade e só se faz quando o resto da fila o permitir.
@@ -105,7 +106,7 @@ O banco do proprietário exporta **CSV e PDF**, não OFX. O CSV é o caminho pri
 ### I — Prontidão para 2027
 - [ ] I1. Exportação CSV/JSON por household.
 - [ ] I2. Listar no guia, em 10 linhas, o que o proprietário tem de guardar (dump da base com `pg_dump` e volume dos ficheiros) e como restaurar. O agente não implementa nem agenda backups.
-- [ ] I3. Teste de aceitação com um mês sintético completo da família.
+- [ ] I3. Teste de aceitação com um mês sintético completo da família, incluindo a conferência do relatório consolidado: cada total tem de bater com a soma das partes.
 
 ### J — Dockerização (tarefa final, só depois de I)
 Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-E/Broadwell-E ou Xeon E5 v3/v4: tem AVX2, não tem AVX-512), na rede local. O proprietário instala e corre o Docker; o agente só escreve e revê os ficheiros e o guia. Imagens linux/amd64 (multi-arquitetura é opcional e não é necessário). Usar imagens base Debian ou slim em vez de Alpine, para coincidir com o servidor; não usar imagens que exijam AVX-512.
