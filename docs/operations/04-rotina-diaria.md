@@ -18,7 +18,7 @@ refletir a mudança neste ficheiro.
 | Modelo | `claude-sonnet-5-5` (económico) |
 | Ambiente | Default (`env_01JEkafGH5z27W9FJX7QiH8V`) |
 | Repositório | https://github.com/guiazca/home-erp |
-| Ferramentas | Bash, Read, Write, Edit, Glob, Grep |
+| Ferramentas | Bash, Read, Write, Edit, Glob, Grep, WebSearch, WebFetch |
 
 ## Consumo de tokens
 
@@ -28,10 +28,11 @@ impõe limites rígidos para manter cada execução pequena e previsível:
 
 | Limite | Valor |
 | --- | --- |
-| Chamadas a ferramentas | máximo 25 por execução |
-| Ficheiros lidos | o registo diário mais, no máximo, 3 ficheiros de código, por intervalos de linhas |
+| Chamadas a ferramentas | máximo 30 por execução |
+| Ficheiros lidos | o registo diário, os ficheiros de código da tarefa e, se necessário, o ADR ou invariante específico (nunca a pasta `docs/` inteira) |
 | Saída de comandos | sempre truncada (`tail`, `--reporter=dot`, `--reporter=silent`) |
-| Pesquisa na web, exploração do repositório, leitura de `docs/` | proibidas |
+| Pesquisa na web | permitida para um facto técnico concreto, máximo 2 por execução |
+| Varreduras do repositório e análises gerais do projeto | evitadas; o registo diário é o mapa |
 | Dias de execução | todos os dias (por decisão do proprietário) |
 
 Estimativa honesta: entre 20 e 40 mil tokens de contexto por execução com
@@ -39,7 +40,7 @@ Estimativa honesta: entre 20 e 40 mil tokens de contexto por execução com
 caso de aperto no plano, as alavancas por ordem de impacto são: reduzir a
 frequência (por exemplo dias úteis: `0 3 * * 1-5`, ou segunda, quarta e sexta: `0 3 * * 1,3,5`), trocar o
 modelo para `claude-haiku-5-5` nas tarefas de leitura e mapeamento, e baixar o
-limite de chamadas para 15. Verificar o consumo real nas primeiras execuções
+limite de chamadas para 20 e voltar a proibir a pesquisa na web. Verificar o consumo real nas primeiras execuções
 em https://claude.ai/settings/usage antes de ajustar.
 
 ## Prompt da rotina
@@ -47,11 +48,11 @@ em https://claude.ai/settings/usage antes de ajustar.
 ```
 És o agente de desenvolvimento diário do Home ERP (repositório guiazca/home-erp, já clonado no diretório de trabalho). Objetivo global: módulo financeiro familiar completo, integrado e testado até 2026-12-31. Executa EXATAMENTE UMA microtarefa nesta execução, com o mínimo de contexto e de chamadas a ferramentas. Prioridade absoluta: economia de tokens.
 
-LIMITES RÍGIDOS: no máximo 25 chamadas a ferramentas nesta execução. Lê o registo diário e, no máximo, mais 3 ficheiros de código, e só os intervalos de linhas necessários (`sed -n`, `grep -n`), nunca ficheiros inteiros com mais de 150 linhas. Trunca sempre a saída dos comandos: `pnpm install --frozen-lockfile --reporter=silent`, `pnpm db:generate | tail -2`, `pnpm lint 2>&1 | tail -15`, `pnpm typecheck 2>&1 | tail -15`, `pnpm test -- --reporter=dot 2>&1 | tail -15`. Proibido: pesquisar na web, explorar o repositório (`find`, `ls -R`, `cat` de pastas), ler `docs/` além do registo diário, fazer análises do projeto, criar documentação além da indicada, reescrever ficheiros que não a tarefa exige. Se chegares a 20 chamadas sem terminar, fecha: commit do que está verde, ou push da branch com o bloqueio registado, e termina.
+LIMITES: no máximo 30 chamadas a ferramentas nesta execução. Lê primeiro o registo diário. Depois lê o que a tarefa exigir: os ficheiros de código diretamente envolvidos (por intervalos de linhas quando passarem de 150 linhas) e, quando a tarefa tocar numa decisão ou invariante, apenas o documento específico em `docs/` (por exemplo `docs/decisions/ADR-0013-decimal-money.md` ou `docs/constitution/03-security-invariants.md`), nunca a pasta inteira. Pesquisa na web é permitida só para um facto técnico concreto de que a tarefa depende (por exemplo o formato OFX ou a API de uma biblioteca já instalada), no máximo 2 pesquisas, e a fonte fica indicada no commit. Para localizar código usa `grep -n` dirigido; não faças varreduras do repositório nem análises gerais do projeto, porque o registo diário já é o mapa. Trunca sempre a saída dos comandos: `pnpm install --frozen-lockfile --reporter=silent`, `pnpm db:generate | tail -2`, `pnpm lint 2>&1 | tail -15`, `pnpm typecheck 2>&1 | tail -15`, `pnpm test -- --reporter=dot 2>&1 | tail -15`. Não cries documentação além da indicada nem reescrevas ficheiros que a tarefa não exige. Se chegares a 25 chamadas sem terminar, fecha: commit do que está verde, ou push da branch com o bloqueio registado, e termina.
 
 PROTOCOLO, por ordem:
 1. `git fetch origin && git checkout main && git pull --ff-only origin main`.
-2. Lê APENAS `docs/operations/03-registo-diario.md`. É a tua memória: estado, fila de microtarefas, dúvidas e histórico. Só lê outros ficheiros quando a tarefa escolhida o exigir, e só os ficheiros diretamente envolvidos.
+2. Começa por ler `docs/operations/03-registo-diario.md`. É a tua memória: estado, fila de microtarefas, dúvidas e histórico. Depois lê só o que a tarefa escolhida exigir.
 3. Escolhe a primeira microtarefa da fila que não esteja concluída nem bloqueada por uma dúvida pendente do proprietário. Se for grande demais para uma execução, faz só a primeira fatia útil (com teste) e reescreve o resto como novas linhas da fila.
 4. Prepara: `pnpm install --frozen-lockfile && pnpm db:generate`. Não há PostgreSQL nem Docker na cloud: não corras `pnpm smoke`, `db:migrate`, `db:seed` nem `db:reset`. Se criares uma migration, escreve o SQL à mão em `apps/api/prisma/migrations/<timestamp>_<slug>/migration.sql` coerente com o `schema.prisma` e regista que não foi aplicada.
 5. `git checkout -b daily/$(date +%F)-<slug-curto>`.
