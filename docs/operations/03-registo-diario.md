@@ -53,6 +53,7 @@ seguinte não ter de reler código.
 ## Fila de microtarefas (executar por ordem; uma por dia; dividir se for grande)
 
 ### A — Titularidade e consolidação do casal
+Situação real (2026-11-03): o casal tem **contas separadas**, cada pessoa com a sua; não há conta conjunta por agora. Cada conta tem um titular; o titular nulo (conta conjunta) fica suportado no modelo, mas não é o caso principal. O que mais importa: gastos por pessoa, gastos familiares pagos por uma só pessoa, reembolsos entre os dois e transferências entre as contas de ambos sem contarem como despesa. Pressuposto até o proprietário dizer o contrário: ambos veem todas as contas do household; a vista por pessoa é um filtro, não uma restrição de acesso.
 - [ ] A1. Mapear, só leitura, `FinancialAccount`, `Household`, `HouseholdMembership` e `Transaction` no `schema.prisma`: que campos existem para titular, quem pagou, beneficiário e pessoal/familiar. Registar o resultado em 10 linhas nesta secção. Sem código.
 - [ ] A2. Titularidade da conta: `ownerMembershipId` opcional (nulo = conjunta); migration nova; validação no serviço; teste de isolamento.
 - [ ] A3. Transações: `paidByMembershipId` e `scope` (`PERSONAL` | `FAMILY`), reaproveitando o beneficiário existente; migration; testes.
@@ -123,7 +124,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 3. Moeda principal e tratamento multimoeda na interface.
 4. (parcialmente respondido em 2026-11-03: o banco dá CSV e PDF) Banco: Millennium BCP, CSV com `;` (descrito em B0). Resta apenas, ao testar com um extrato real, o proprietário confirmar que a importação funciona. O PDF de extrato fica abaixo do CSV, porque os movimentos já vêm no CSV; o PDF importa sobretudo para faturas e contratos (épico G).
 5. Limiares de alerta por categoria e tolerância para «conta em falta».
-6. Visibilidade de contas pessoais dentro do household.
+6. Visibilidade de contas pessoais dentro do household. Pressuposto em vigor: ambos veem tudo; a separação por pessoa é só filtro. Confirmar antes de A5.
 7. (respondido em 2026-11-03) Produção: home server Debian 13 x86_64 (X99), rede local, Docker gerido pelo proprietário. Backups: responsabilidade do proprietário. Resta saber se haverá acesso fora de casa (VPN ou domínio); não bloqueia.
 8. Gates 1–4 têm código sem relatório formal de aprovação; o roadmap ainda diz «aprovado no Gate 0». Assume-se que o mandato de 2026-11-03 autoriza o trabalho financeiro (Gates 3–4).
 
