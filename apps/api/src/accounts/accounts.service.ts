@@ -12,6 +12,8 @@ export interface AccountBalance {
   currency: string;
   country: string | null;
   institutionName: string | null;
+  /** Titular da conta; null = conta conjunta. */
+  ownerMembershipId: string | null;
   /** Saldo = saldo inicial + soma dos movimentos. Sempre recalculado. */
   balance: string;
   status: string;
@@ -57,6 +59,7 @@ export class AccountsService {
       currency: a.currency,
       country: a.country,
       institutionName: a.institution?.name ?? null,
+      ownerMembershipId: a.ownerMembershipId,
       balance: toMoneyString(
         add(a.openingBalance.toString(), (sumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString()),
       ),
@@ -91,6 +94,15 @@ export class AccountsService {
     return account;
   }
 
+  /** The owner must be a member of the same household (invariant I1). */
+  private async assertMembership(householdId: string, membershipId: string) {
+    const membership = await this.prisma.householdMembership.findFirst({
+      where: { id: membershipId, householdId },
+      select: { id: true },
+    });
+    if (!membership) throw new NotFoundException('Membro do agregado não encontrado.');
+  }
+
   async create(
     householdId: string,
     input: {
@@ -100,6 +112,7 @@ export class AccountsService {
       currency: string;
       country?: string;
       institutionId?: string;
+      ownerMembershipId?: string | null;
       openingBalance?: string;
       openingBalanceDate?: Date;
       iban?: string;
@@ -112,6 +125,8 @@ export class AccountsService {
       });
       if (!institution) throw new NotFoundException('Instituição não encontrada.');
     }
+
+    if (input.ownerMembershipId) await this.assertMembership(householdId, input.ownerMembershipId);
 
     const id = newId();
     const maxOrder = await this.prisma.financialAccount.aggregate({
@@ -130,6 +145,7 @@ export class AccountsService {
           currency: input.currency.toUpperCase(),
           country: input.country?.toUpperCase(),
           institutionId: input.institutionId,
+          ownerMembershipId: input.ownerMembershipId ?? null,
           openingBalance: new Prisma.Decimal(toDecimal(input.openingBalance ?? '0').toString()),
           openingBalanceDate: input.openingBalanceDate ?? new Date(),
           iban: input.iban,
@@ -157,14 +173,26 @@ export class AccountsService {
   async update(
     householdId: string,
     id: string,
-    input: { name?: string; notes?: string; status?: 'ACTIVE' | 'ARCHIVED' | 'CLOSED' },
+    input: {
+      name?: string;
+      notes?: string;
+      status?: 'ACTIVE' | 'ARCHIVED' | 'CLOSED';
+      /** undefined = unchanged; null = joint account. */
+      ownerMembershipId?: string | null;
+    },
   ) {
     await this.findOne(householdId, id);
+    if (input.ownerMembershipId) await this.assertMembership(householdId, input.ownerMembershipId);
 
     return this.prisma.$transaction(async (tx) => {
       const account = await tx.financialAccount.update({
         where: { id },
-        data: { name: input.name, notes: input.notes, status: input.status },
+        data: {
+          name: input.name,
+          notes: input.notes,
+          status: input.status,
+          ownerMembershipId: input.ownerMembershipId,
+        },
       });
       await tx.auditEvent.create({
         data: {

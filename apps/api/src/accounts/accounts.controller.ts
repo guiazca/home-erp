@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { IsEnum, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { IsEnum, ValidateIf, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 import { AccountsService } from './accounts.service';
 import { HouseholdId } from '../auth/session.guard';
 
@@ -26,6 +26,7 @@ export class CreateAccountDto {
 
   @IsOptional() @Matches(/^[A-Za-z]{2}$/) country?: string;
   @IsOptional() @IsUUID() institutionId?: string;
+  @IsOptional() @IsUUID() ownerMembershipId?: string;
 
   /** String, nunca number — a precisão não sobrevive a JSON como número. */
   @IsOptional() @Matches(/^-?\d+(\.\d{1,6})?$/, { message: 'openingBalance inválido' })
@@ -39,6 +40,8 @@ export class CreateAccountDto {
 export class UpdateAccountDto {
   @IsOptional() @IsString() @Length(1, 100) name?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+  /** null = joint account (no owner). */
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() ownerMembershipId?: string | null;
   @IsOptional() @IsEnum(['ACTIVE', 'ARCHIVED', 'CLOSED'] as const) status?: 'ACTIVE' | 'ARCHIVED' | 'CLOSED';
 }
 

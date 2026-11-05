@@ -241,6 +241,7 @@ model HouseholdMembership {
 
   household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ownedAccounts FinancialAccount[]
 
   @@unique([householdId, userId])
   @@index([userId])
@@ -299,6 +300,8 @@ model FinancialAccount {
   id            String  @id @db.Uuid
   householdId   String  @db.Uuid
   institutionId String? @db.Uuid
+  /// Titular da conta (pessoa do household). Nulo = conta conjunta.
+  ownerMembershipId String? @db.Uuid
 
   name String
   kind AccountKind
@@ -334,6 +337,7 @@ model FinancialAccount {
 
   household    Household     @relation(fields: [householdId], references: [id], onDelete: Cascade)
   institution  Institution?  @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  ownerMembership HouseholdMembership? @relation(fields: [ownerMembershipId], references: [id], onDelete: SetNull)
   postings     Posting[]
   cards        Card[]
   cardsPaidFrom Card[]       @relation("CardPaymentAccount")
@@ -342,6 +346,7 @@ model FinancialAccount {
 
   @@index([householdId, status])
   @@index([institutionId])
+  @@index([ownerMembershipId])
   @@map("financial_accounts")
 }
 

@@ -1,6 +1,6 @@
 # Estado Atual
 
-**Última atualização:** 3 de novembro de 2026
+**Última atualização:** 5 de novembro de 2026
 **Estado:** vertical financeiro funcional em desenvolvimento local
 
 > Este documento descreve **apenas o que existe**. Intenção futura vive em
@@ -24,7 +24,7 @@ pnpm setup && pnpm dev
 | --- | --- |
 | Registo, sessões, logout | Argon2id, token opaco com apenas o hash persistido |
 | Isolamento por household | Verificado por testes negativos |
-| Contas multimoeda e multipaís | Saldos derivados, nunca materializados |
+| Contas multimoeda e multipaís | Saldos derivados, nunca materializados; titular opcional por conta (migration não aplicada) |
 | Categorias hierárquicas | Criadas por omissão no registo |
 | Receitas e despesas | Com beneficiário e etiquetas |
 | Transferências | Incluindo entre moedas diferentes |

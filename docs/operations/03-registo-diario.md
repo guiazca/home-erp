@@ -40,7 +40,7 @@ aprendizagem por correção; contratos e trilha contrato → fatura → banco;
 alertas com pergunta ao utilizador; histórico de consumo mensal/anual
 normalizado; gráficos; exportação; backup/restore; CI.
 
-**Testes:** 145 unitários (API). O pacote web não tem testes.
+**Testes:** 148 unitários (API). O pacote web não tem testes.
 
 ## Regra de alternância
 
@@ -64,7 +64,7 @@ Situação real (2026-11-03): o casal tem **contas separadas**, cada pessoa com 
   6. Já excluídos por tipo: TRANSFER e CARD_PAYMENT «nunca receita nem despesa» (comentário no enum); isto sustenta A4 sem dupla contagem, sendo a lacuna só o emparelhamento de transferências importadas (A3b).
   7. Consequência para A4: «quem pagou» = titular da conta do posting (A2); consolidar com `baseAmount` quando existir, senão `amount` só se `currency` = `baseCurrency`.
   8. Não existe campo de pessoal/familiar nem pagador; A3 continua opcional.
-- [ ] A2. Titularidade da conta: `ownerMembershipId` opcional (nulo = conjunta); migration nova; validação no serviço; teste de isolamento.
+- [x] A2. (concluída 2026-11-05) Titularidade da conta: `ownerMembershipId` opcional (nulo = conjunta); migration `20261105090000_account_owner` (escrita à mão, **não aplicada**); validação no serviço (membro tem de ser do mesmo household); teste de isolamento. Exposto em `POST/PATCH /accounts` e na listagem.
 - [ ] A3. (opcional, baixa prioridade) Campos `paidByMembershipId` e `scope` (`PERSONAL` | `FAMILY`) nas transações. Só fazer depois de A4 e A5, e só se o proprietário sentir falta. Por omissão, «quem pagou» é o titular da conta (A2), sem campo novo.
 - [ ] A4. **Relatório consolidado (prioridade máxima do proprietário).** Endpoint mensal por household com: receitas e despesas totais; despesas por categoria; a **vista principal é por categoria, somando as contas de todos**: a luz é luz, pague quem pagar; como vista secundária, despesas por pessoa, derivadas do titular da conta (A2), sem campos novos; saldo e património somados das contas de ambos; fluxo do mês. Sem dupla contagem: transferências entre contas próprias, pagamentos de cartão e estornos não entram como despesa. Cenários de teste: a mesma categoria paga por um mês por um e no mês seguinte pelo outro (o total da categoria é igual, independentemente de quem pagou); reembolso entre cônjuges tratado como transferência entre contas próprias; pagamento de cartão e estorno; transferência entre as contas do casal; o total consolidado é igual à soma das partes por pessoa. O relatório mostra, de forma discreta, o número de movimentos candidatos a transferência ainda por emparelhar, porque afetam receitas e despesas (não o saldo total).
 - [ ] A5. Ecrã do relatório consolidado (mensal, com escolha de mês) e filtro por pessoa: filtro por pessoa nas transações e vista consolidada/por pessoa no dashboard.
@@ -143,5 +143,6 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-05 | A2: titular opcional da conta (schema, migration à mão, serviço, DTOs) | Branch `daily/2026-11-05-account-owner` integrada na main | 148 unitários, lint, typecheck verdes (migration não aplicada, `pnpm smoke` não corrido) | A4 (relatório consolidado; A3 é opcional) | Nenhum |
 | 2026-11-04 | A1: mapeamento só leitura de titularidade no schema | Resultado em 8 pontos na tarefa A1; conta sem titular, A2 é o passo seguinte | Nenhum (só docs; não corridos) | A2 (ownerMembershipId + migration à mão) | Nenhum |
 | 2026-11-03 | Arranque: levantamento do estado, criação deste registo, correção de divergências em AGENTS.md e current-state, `pnpm test` passa sem testes web, `pnpm db:generate` na raiz, rotina diária criada | Baseline verde | 145 unitários, typecheck, lint | A1 | Primeira execução da rotina por confirmar |
