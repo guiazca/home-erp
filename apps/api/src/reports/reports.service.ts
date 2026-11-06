@@ -1,0 +1,53 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { endOfMonth, startOfMonth } from '../shared/dates';
+import { buildConsolidatedReport, type ReportTransaction } from './consolidated-report';
+
+@Injectable()
+export class ReportsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async monthly(householdId: string, month: Date) {
+    const household = await this.prisma.household.findUniqueOrThrow({
+      where: { id: householdId },
+      select: { baseCurrency: true },
+    });
+    const rows = await this.prisma.transaction.findMany({
+      where: {
+        householdId,
+        kind: { in: ['EXPENSE', 'INCOME'] },
+        status: { not: 'CANCELLED' },
+        date: { gte: startOfMonth(month), lte: endOfMonth(month) },
+      },
+      select: {
+        kind: true,
+        status: true,
+        postings: {
+          select: {
+            accountId: true,
+            categoryId: true,
+            amount: true,
+            currency: true,
+            baseAmount: true,
+            account: { select: { ownerMembershipId: true } },
+            category: { select: { name: true } },
+          },
+        },
+      },
+    });
+    const transactions: ReportTransaction[] = rows.map((t) => ({
+      kind: t.kind,
+      status: t.status,
+      postings: t.postings.map((p) => ({
+        accountId: p.accountId,
+        accountOwnerId: p.account?.ownerMembershipId ?? null,
+        categoryId: p.categoryId,
+        categoryName: p.category?.name ?? null,
+        amount: p.amount.toString(),
+        currency: p.currency,
+        baseAmount: p.baseAmount?.toString() ?? null,
+      })),
+    }));
+    return buildConsolidatedReport(transactions, household.baseCurrency);
+  }
+}
