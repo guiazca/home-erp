@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { endOfMonth, startOfMonth } from '../shared/dates';
+import { buildBalanceSummary, countTransferCandidates } from './balances';
 import { buildConsolidatedReport, type ReportTransaction } from './consolidated-report';
 
 @Injectable()
@@ -49,5 +50,52 @@ export class ReportsService {
       })),
     }));
     return buildConsolidatedReport(transactions, household.baseCurrency);
+  }
+
+  /** Balances per account and net worth up to the end of the month, plus unpaired transfer candidates. */
+  async balances(householdId: string, month: Date) {
+    const household = await this.prisma.household.findUniqueOrThrow({
+      where: { id: householdId },
+      select: { baseCurrency: true },
+    });
+    const rows = await this.prisma.posting.findMany({
+      where: {
+        accountId: { not: null },
+        transaction: { householdId, status: { not: 'CANCELLED' }, date: { lte: endOfMonth(month) } },
+      },
+      select: {
+        id: true,
+        accountId: true,
+        amount: true,
+        currency: true,
+        baseAmount: true,
+        account: { select: { name: true, currency: true } },
+        transaction: { select: { kind: true, date: true } },
+      },
+    });
+    const summary = buildBalanceSummary(
+      rows.map((p) => ({
+        accountId: p.accountId!,
+        accountName: p.account?.name ?? '',
+        accountCurrency: p.account?.currency ?? p.currency,
+        amount: p.amount.toString(),
+        currency: p.currency,
+        baseAmount: p.baseAmount?.toString() ?? null,
+      })),
+      household.baseCurrency,
+    );
+    const from = startOfMonth(month);
+    const transferCandidateCount = countTransferCandidates(
+      rows
+        .filter((p) => ['EXPENSE', 'INCOME'].includes(p.transaction.kind) && p.transaction.date >= from)
+        .map((p) => ({
+          id: p.id,
+          accountId: p.accountId!,
+          date: p.transaction.date,
+          amount: p.amount.toString(),
+          currency: p.currency,
+        })),
+    );
+    return { baseCurrency: household.baseCurrency, ...summary, transferCandidateCount };
   }
 }

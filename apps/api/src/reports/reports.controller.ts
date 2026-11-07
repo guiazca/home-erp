@@ -16,4 +16,9 @@ export class ReportsController {
   monthly(@HouseholdId() householdId: string, @Query() query: MonthlyReportQuery) {
     return this.reports.monthly(householdId, query.month ? new Date(query.month) : new Date());
   }
+
+  @Get('balances')
+  balances(@HouseholdId() householdId: string, @Query() query: MonthlyReportQuery) {
+    return this.reports.balances(householdId, query.month ? new Date(query.month) : new Date());
+  }
 }
