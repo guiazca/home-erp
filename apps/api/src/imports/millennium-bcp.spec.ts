@@ -1,0 +1,44 @@
+import { describe, it, expect } from 'vitest';
+import { detectDelimiter, normalizeRows, parseCsv, toRows } from './csv-parser';
+import { MILLENNIUM_BCP_MAPPING, locateMillenniumTable } from './millennium-bcp';
+
+// Entirely synthetic fixture: no real account numbers or descriptions.
+const FIXTURE = [
+  'Extrato de movimentos',
+  'Conta:;000-000000-00',
+  'Moeda:;EUR',
+  'Data de:;01-10-2026',
+  'Data até:;31-10-2026',
+  '',
+  'Data lançamento;Data valor;Descrição;Montante;Tipo;Saldo',
+  '02-10-2026;02-10-2026;COMPRA LOJA EXEMPLO;-3.29;Débito;996.71',
+  '05-10-2026;05-10-2026;ORDENADO FICTICIO;1500.00;Crédito;2496.71',
+].join('\r\n');
+
+describe('millennium-bcp', () => {
+  it('locates the table below the metadata block', () => {
+    const table = locateMillenniumTable(parseCsv(FIXTURE, ';'))!;
+    expect(table.headerLineNumber).toBe(6);
+    expect(table.metadata['Moeda']).toBe('EUR');
+    expect(table.metadata['Data de']).toBe('01-10-2026');
+    expect(table.cells[0]![0]).toBe('Data lançamento');
+  });
+
+  it('normalizes movements with the default mapping', () => {
+    const table = locateMillenniumTable(parseCsv(FIXTURE, ';'))!;
+    const { rows } = toRows(table.cells, table.headerLineNumber);
+    const records = normalizeRows(rows, MILLENNIUM_BCP_MAPPING, 'acc-1', 'EUR');
+    expect(records.map((r) => r.amount)).toEqual(['-3.29', '1500.00']);
+    expect(records[0]!.date?.toISOString().slice(0, 10)).toBe('2026-10-02');
+    expect(records[0]!.lineNumber).toBe(7);
+    expect(records.every((r) => r.errors.length === 0)).toBe(true);
+  });
+
+  it('detects the delimiter despite a metadata block', () => {
+    expect(detectDelimiter(FIXTURE)).toBe(';');
+  });
+
+  it('returns null for files without the Millennium header', () => {
+    expect(locateMillenniumTable(parseCsv('a;b\n1;2', ';'))).toBeNull();
+  });
+});

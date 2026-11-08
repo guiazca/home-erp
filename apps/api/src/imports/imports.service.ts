@@ -14,6 +14,7 @@ import {
   type ColumnMapping,
   type NormalizedRecord,
 } from './csv-parser';
+import { locateMillenniumTable } from './millennium-bcp';
 
 /**
  * Importação de extratos.
@@ -73,8 +74,12 @@ export class ImportsService {
     });
     if (!account) throw new NotFoundException('Conta não encontrada.');
 
-    const cells = parseCsv(input.content);
-    const { headers, rows } = toRows(cells);
+    const allCells = parseCsv(input.content);
+    // Bank exports with a metadata block above the table (Millennium BCP).
+    const table = locateMillenniumTable(allCells);
+    const { headers, rows } = table
+      ? toRows(table.cells, table.headerLineNumber)
+      : toRows(allCells);
 
     if (rows.length === 0) {
       throw new BadRequestException('O ficheiro não contém linhas de dados.');

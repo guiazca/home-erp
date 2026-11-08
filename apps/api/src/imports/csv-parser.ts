@@ -98,7 +98,8 @@ export function parseCsv(content: string, delimiter?: string): string[][] {
 
 /** Deteta o separador mais provável pela contagem na linha de cabeçalho. */
 export function detectDelimiter(text: string): string {
-  const firstLine = text.split('\n')[0] ?? '';
+  // Several lines, because exports may start with a metadata block.
+  const firstLine = text.split('\n').slice(0, 15).join('\n');
   const candidates = [';', ',', '\t', '|'];
   let best = ',';
   let bestCount = 0;
@@ -113,7 +114,10 @@ export function detectDelimiter(text: string): string {
 }
 
 /** Converte linhas em objetos com as chaves do cabeçalho. */
-export function toRows(cells: string[][]): { headers: string[]; rows: ParsedRow[] } {
+export function toRows(
+  cells: string[][],
+  headerLineNumber = 1,
+): { headers: string[]; rows: ParsedRow[] } {
   const [headerRow, ...rest] = cells;
   if (!headerRow) return { headers: [], rows: [] };
 
@@ -123,8 +127,7 @@ export function toRows(cells: string[][]): { headers: string[]; rows: ParsedRow[
     headers.forEach((header, columnIndex) => {
       raw[header] = (cellRow[columnIndex] ?? '').trim();
     });
-    // +2 porque a linha 1 é o cabeçalho e a contagem é 1-based.
-    return { lineNumber: index + 2, raw };
+    return { lineNumber: headerLineNumber + index + 1, raw };
   });
 
   return { headers, rows };
