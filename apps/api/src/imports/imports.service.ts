@@ -14,7 +14,7 @@ import {
   type ColumnMapping,
   type NormalizedRecord,
 } from './csv-parser';
-import { locateMillenniumTable } from './millennium-bcp';
+import { checkStatement, locateMillenniumTable } from './millennium-bcp';
 
 /**
  * Importação de extratos.
@@ -67,7 +67,7 @@ export class ImportsService {
       mapping: ColumnMapping;
       adapter?: string;
     },
-  ): Promise<{ batchId: string; headers: string[]; records: PreviewRecord[]; summary: unknown }> {
+  ): Promise<{ batchId: string; headers: string[]; records: PreviewRecord[]; summary: unknown; warnings: string[] }> {
     const account = await this.prisma.financialAccount.findFirst({
       where: { id: input.accountId, householdId },
       select: { id: true, currency: true },
@@ -159,6 +159,7 @@ export class ImportsService {
     return {
       batchId,
       headers,
+      warnings: table ? checkStatement(table, account.currency) : [],
       records: preview,
       summary: {
         total: preview.length,

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { detectDelimiter, normalizeRows, parseCsv, toRows } from './csv-parser';
-import { MILLENNIUM_BCP_MAPPING, locateMillenniumTable } from './millennium-bcp';
+import { MILLENNIUM_BCP_MAPPING, checkStatement, locateMillenniumTable } from './millennium-bcp';
 
 // Entirely synthetic fixture: no real account numbers or descriptions.
 const FIXTURE = [
@@ -40,5 +40,24 @@ describe('millennium-bcp', () => {
 
   it('returns null for files without the Millennium header', () => {
     expect(locateMillenniumTable(parseCsv('a;b\n1;2', ';'))).toBeNull();
+  });
+
+  it('accepts a consistent balance and flags a mismatch or currency', () => {
+    const table = locateMillenniumTable(parseCsv(FIXTURE, ';'))!;
+    expect(checkStatement(table, 'EUR')).toEqual([]);
+    expect(checkStatement(table, 'USD')).toHaveLength(1);
+    const broken = parseCsv(FIXTURE.replace('2496.71', '2400.00'), ';');
+    expect(checkStatement(locateMillenniumTable(broken)!, 'EUR')).toHaveLength(1);
+  });
+
+  it('accepts newest-first statements', () => {
+    const reversed = [
+      'Moeda:;EUR',
+      '',
+      'Data lançamento;Data valor;Descrição;Montante;Tipo;Saldo',
+      '05-10-2026;05-10-2026;B;1500.00;Crédito;2496.71',
+      '02-10-2026;02-10-2026;A;-3.29;Débito;996.71',
+    ].join('\n');
+    expect(checkStatement(locateMillenniumTable(parseCsv(reversed, ';'))!, 'EUR')).toEqual([]);
   });
 });
