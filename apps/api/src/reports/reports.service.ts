@@ -23,6 +23,7 @@ export class ReportsService {
       select: {
         kind: true,
         status: true,
+        date: true,
         postings: {
           select: {
             accountId: true,
@@ -37,6 +38,7 @@ export class ReportsService {
       },
     });
     const transactions: ReportTransaction[] = rows.map((t) => ({
+      date: t.date,
       kind: t.kind,
       status: t.status,
       postings: t.postings.map((p) => ({

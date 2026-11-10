@@ -53,6 +53,21 @@ describe('buildConsolidatedReport', () => {
     expect(r.net).toBe('800.000000');
   });
 
+  it('nets a refund against its category and reports it', () => {
+    const r = buildConsolidatedReport([expense(ALICE, 'a', '100'), expense(BOB, 'a', '-30')], 'EUR');
+    expect(r.expensesByCategory[0]?.total).toBe('70.000000');
+    expect(r.expenses).toBe('70.000000');
+    expect(r.refunds).toBe('30.000000');
+  });
+
+  it('builds the daily flow with a running net, ordered by date', () => {
+    const d1 = { ...expense(ALICE, 'a', '40'), date: new Date('2026-11-05T10:00:00Z') };
+    const d2 = { ...expense(BOB, 'a', '10'), date: new Date('2026-11-02T10:00:00Z') };
+    const r = buildConsolidatedReport([d1, d2], 'EUR');
+    expect(r.dailyFlow.map((d) => d.date)).toEqual(['2026-11-02', '2026-11-05']);
+    expect(r.dailyFlow[1]?.cumulativeNet).toBe('-50.000000');
+  });
+
   it('skips foreign-currency movements without a base amount and reports them', () => {
     const usd = expense(ALICE, 'a', '10');
     usd.postings[1]!.currency = 'USD';

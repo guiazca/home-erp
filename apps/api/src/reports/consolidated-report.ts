@@ -13,6 +13,8 @@ export interface ReportPosting {
 }
 
 export interface ReportTransaction {
+  /** Transaction date; used for the daily flow of the month. */
+  date?: Date;
   kind: string;
   status: string;
   postings: ReportPosting[];
@@ -26,6 +28,10 @@ export interface ConsolidatedReport {
   expensesByCategory: { categoryId: string; name: string; total: string }[];
   /** Secondary view, derived from the owner of the paying account. */
   expensesByPerson: { ownerMembershipId: string | null; total: string }[];
+  /** Refunds: negative EXPENSE amounts, already netted out of `expenses` (shown as a positive value). */
+  refunds: string;
+  /** Per-day income/expenses with the running net, ordered by date (YYYY-MM-DD). */
+  dailyFlow: { date: string; income: string; expenses: string; cumulativeNet: string }[];
   /** Movements skipped because no base-currency value is available. */
   unconvertedCount: number;
 }
@@ -50,6 +56,8 @@ export function buildConsolidatedReport(
   let income = toDecimal('0');
   let expenses = toDecimal('0');
   let unconvertedCount = 0;
+  let refunds = toDecimal('0');
+  const byDay = new Map<string, { income: string; expenses: string }>();
   const byCategory = new Map<string, { name: string; total: string }>();
   const byPerson = new Map<string | null, string>();
 
@@ -63,11 +71,20 @@ export function buildConsolidatedReport(
       unconvertedCount += 1;
       continue;
     }
+    const day = tx.date ? tx.date.toISOString().slice(0, 10) : null;
+    const dayTotals = day ? (byDay.get(day) ?? { income: '0', expenses: '0' }) : null;
     if (tx.kind === 'INCOME') {
+      if (day && dayTotals) {
+        byDay.set(day, { ...dayTotals, income: toMoneyString(add(dayTotals.income, negate(value))) });
+      }
       income = add(income, negate(value));
       continue;
     }
     expenses = add(expenses, value);
+    if (toDecimal(value).isNegative()) refunds = add(refunds, negate(value));
+    if (day && dayTotals) {
+      byDay.set(day, { ...dayTotals, expenses: toMoneyString(add(dayTotals.expenses, value)) });
+    }
     const key = categoryPosting.categoryId!;
     const prev = byCategory.get(key);
     byCategory.set(key, {
@@ -77,6 +94,14 @@ export function buildConsolidatedReport(
     const owner = accountPosting?.accountOwnerId ?? null;
     byPerson.set(owner, toMoneyString(add(byPerson.get(owner) ?? '0', value)));
   }
+
+  let running = toDecimal('0');
+  const dailyFlow = [...byDay.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, d]) => {
+      running = running.plus(d.income).minus(d.expenses);
+      return { date, ...d, cumulativeNet: toMoneyString(running) };
+    });
 
   return {
     baseCurrency,
@@ -90,6 +115,8 @@ export function buildConsolidatedReport(
       ownerMembershipId,
       total,
     })),
+    refunds: toMoneyString(refunds),
+    dailyFlow,
     unconvertedCount,
   };
 }
