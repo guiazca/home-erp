@@ -220,6 +220,7 @@ export interface PreviewRecord {
 export interface ImportPreview {
   batchId: string;
   headers: string[];
+  warnings: string[];
   records: PreviewRecord[];
   summary: {
     total: number;

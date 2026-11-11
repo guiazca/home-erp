@@ -402,6 +402,11 @@ textarea {
   color: var(--color-negative);
 }
 
+.alert--warning {
+  background: var(--color-warning-subtle, var(--color-surface-muted, #fff7e0));
+  color: var(--color-warning, #8a5a00);
+}
+
 .empty {
   text-align: center;
   padding: var(--space-8) var(--space-4);

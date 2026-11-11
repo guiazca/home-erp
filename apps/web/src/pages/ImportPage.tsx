@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMemo, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   api,
   ApiError,
@@ -10,8 +10,8 @@ import {
   type ImportPreview,
   type Me,
   type PreviewRecord,
-} from '../lib/api';
-import { formatDate, formatMoney, isNegative } from '../lib/format';
+} from "../lib/api";
+import { formatDate, formatMoney, isNegative } from "../lib/format";
 
 /**
  * Importação de extratos.
@@ -23,12 +23,15 @@ import { formatDate, formatMoney, isNegative } from '../lib/format';
  * ser deixado implícito.
  */
 
-type Step = 'upload' | 'mapping' | 'preview';
+type Step = "upload" | "mapping" | "preview";
 
-const VERDICT: Record<PreviewRecord['verdict'], { label: string; className: string }> = {
-  NEW: { label: 'Novo', className: 'badge--positive' },
-  PROBABLE: { label: 'Talvez duplicado', className: 'badge--warning' },
-  EXACT: { label: 'Duplicado', className: 'badge--negative' },
+const VERDICT: Record<
+  PreviewRecord["verdict"],
+  { label: string; className: string }
+> = {
+  NEW: { label: "Novo", className: "badge--positive" },
+  PROBABLE: { label: "Talvez duplicado", className: "badge--warning" },
+  EXACT: { label: "Duplicado", className: "badge--negative" },
 };
 
 export function ImportPage({ me }: { me: Me }) {
@@ -36,33 +39,33 @@ export function ImportPage({ me }: { me: Me }) {
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const [step, setStep] = useState<Step>('upload');
-  const [accountId, setAccountId] = useState('');
-  const [filename, setFilename] = useState('');
-  const [content, setContent] = useState('');
+  const [step, setStep] = useState<Step>("upload");
+  const [accountId, setAccountId] = useState("");
+  const [filename, setFilename] = useState("");
+  const [content, setContent] = useState("");
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState<ColumnMapping>({
-    date: '',
-    description: '',
-    dateFormat: 'DMY',
-    decimalSeparator: ',',
+    date: "",
+    description: "",
+    dateFormat: "DMY",
+    decimalSeparator: ",",
   });
-  const [amountMode, setAmountMode] = useState<'single' | 'split'>('split');
+  const [amountMode, setAmountMode] = useState<"single" | "split">("split");
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [readError, setReadError] = useState<string | null>(null);
 
   const { data: accounts } = useQuery<Account[]>({
-    queryKey: ['accounts'],
-    queryFn: () => api.get<Account[]>('/accounts'),
+    queryKey: ["accounts"],
+    queryFn: () => api.get<Account[]>("/accounts"),
   });
   const { data: categories } = useQuery<Category[]>({
-    queryKey: ['categories'],
-    queryFn: () => api.get<Category[]>('/categories/flat'),
+    queryKey: ["categories"],
+    queryFn: () => api.get<Category[]>("/categories/flat"),
   });
   const { data: batches } = useQuery<ImportBatchSummary[]>({
-    queryKey: ['imports'],
-    queryFn: () => api.get<ImportBatchSummary[]>('/imports'),
+    queryKey: ["imports"],
+    queryFn: () => api.get<ImportBatchSummary[]>("/imports"),
   });
 
   const leafCategories = useMemo(
@@ -72,13 +75,13 @@ export function ImportPage({ me }: { me: Me }) {
 
   const analyse = useMutation({
     mutationFn: () =>
-      api.post<ImportPreview>('/imports', {
+      api.post<ImportPreview>("/imports", {
         accountId,
         filename,
         content,
         mapping: {
           ...mapping,
-          ...(amountMode === 'single'
+          ...(amountMode === "single"
             ? { debit: undefined, credit: undefined }
             : { amount: undefined }),
         },
@@ -88,48 +91,57 @@ export function ImportPage({ me }: { me: Me }) {
       // Pré-seleciona o que é novo, sem erros e já com categoria sugerida.
       const initial: Record<string, string> = {};
       for (const record of data.records) {
-        if (record.verdict === 'NEW' && record.errors.length === 0 && record.suggestedCategoryId) {
+        if (
+          record.verdict === "NEW" &&
+          record.errors.length === 0 &&
+          record.suggestedCategoryId
+        ) {
           initial[record.id] = record.suggestedCategoryId;
         }
       }
       setSelected(initial);
-      setStep('preview');
+      setStep("preview");
     },
   });
 
   const confirm = useMutation({
     mutationFn: () =>
-      api.post<{ imported: number; skipped: number }>(`/imports/${preview!.batchId}/confirm`, {
-        selections: Object.entries(selected).map(([recordId, categoryId]) => ({
-          recordId,
-          categoryId,
-        })),
-      }),
+      api.post<{ imported: number; skipped: number }>(
+        `/imports/${preview!.batchId}/confirm`,
+        {
+          selections: Object.entries(selected).map(
+            ([recordId, categoryId]) => ({
+              recordId,
+              categoryId,
+            }),
+          ),
+        },
+      ),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      void queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      void queryClient.invalidateQueries({ queryKey: ['imports'] });
+      void queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      void queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      void queryClient.invalidateQueries({ queryKey: ["imports"] });
       reset();
     },
   });
 
   const reset = (): void => {
-    setStep('upload');
-    setFilename('');
-    setContent('');
+    setStep("upload");
+    setFilename("");
+    setContent("");
     setHeaders([]);
     setPreview(null);
     setSelected({});
     setReadError(null);
-    if (fileInput.current) fileInput.current.value = '';
+    if (fileInput.current) fileInput.current.value = "";
   };
 
   const readFile = (file: File): void => {
     setReadError(null);
 
     if (file.size > 1_000_000) {
-      setReadError('Ficheiro demasiado grande. O limite é 1 MB.');
+      setReadError("Ficheiro demasiado grande. O limite é 1 MB.");
       return;
     }
 
@@ -137,44 +149,71 @@ export function ImportPage({ me }: { me: Me }) {
     reader.onload = () => {
       // readAsText devolve string, mas o tipo admite ArrayBuffer. Verificar em
       // vez de forçar evita "[object Object]" como conteúdo do extrato.
-      if (typeof reader.result !== 'string') {
-        setReadError('Não foi possível ler o ficheiro como texto.');
+      if (typeof reader.result !== "string") {
+        setReadError("Não foi possível ler o ficheiro como texto.");
         return;
       }
       const text = reader.result;
-      const firstLine = text.split('\n')[0] ?? '';
+      const lines = text.split("\n");
+      // Extratos com bloco de metadados (ex.: Millennium BCP): o cabeçalho é a
+      // linha com «Data lançamento» e «Montante», não a primeira do ficheiro.
+      const headerIdx = lines.findIndex(
+        (l) => l.includes("Data lançamento") && l.includes("Montante"),
+      );
+      const firstLine = lines[headerIdx >= 0 ? headerIdx : 0] ?? "";
       // Deteta o separador da mesma forma que o servidor, para o mapeamento
       // mostrar as colunas certas antes de enviar o que quer que seja.
-      const delimiter = [';', ',', '\t', '|']
+      const delimiter = [";", ",", "\t", "|"]
         .map((d) => ({ d, count: firstLine.split(d).length - 1 }))
         .sort((a, b) => b.count - a.count)[0];
 
       const cols = firstLine
-        .replace(/^\uFEFF/, '')
-        .split(delimiter && delimiter.count > 0 ? delimiter.d : ',')
-        .map((h) => h.replace(/^"|"$/g, '').trim())
+        .replace(/^\uFEFF/, "")
+        .split(delimiter && delimiter.count > 0 ? delimiter.d : ",")
+        .map((h) => h.replace(/^"|"$/g, "").trim())
         .filter(Boolean);
 
       if (cols.length < 2) {
-        setReadError('Não foi possível reconhecer colunas neste ficheiro.');
+        setReadError("Não foi possível reconhecer colunas neste ficheiro.");
         return;
       }
 
       setContent(text);
       setFilename(file.name);
       setHeaders(cols);
-      setMapping((current) => ({
-        ...current,
-        date: guess(cols, ['data', 'date', 'dt']) ?? '',
-        description: guess(cols, ['desc', 'histor', 'movimento', 'memo']) ?? '',
-        debit: guess(cols, ['debit', 'débito', 'debito', 'saida', 'saída']),
-        credit: guess(cols, ['credit', 'crédito', 'credito', 'entrada']),
-        amount: guess(cols, ['valor', 'amount', 'montante', 'importe']),
-      }));
-      setStep('mapping');
+      setMapping((current) =>
+        headerIdx >= 0
+          ? {
+              ...current,
+              date: "Data lançamento",
+              description: "Descrição",
+              amount: "Montante",
+              debit: undefined,
+              credit: undefined,
+              dateFormat: "DMY",
+              decimalSeparator: ".",
+            }
+          : {
+              ...current,
+              date: guess(cols, ["data", "date", "dt"]) ?? "",
+              description:
+                guess(cols, ["desc", "histor", "movimento", "memo"]) ?? "",
+              debit: guess(cols, [
+                "debit",
+                "débito",
+                "debito",
+                "saida",
+                "saída",
+              ]),
+              credit: guess(cols, ["credit", "crédito", "credito", "entrada"]),
+              amount: guess(cols, ["valor", "amount", "montante", "importe"]),
+            },
+      );
+      if (headerIdx >= 0) setAmountMode("single");
+      setStep("mapping");
     };
-    reader.onerror = () => setReadError('Não foi possível ler o ficheiro.');
-    reader.readAsText(file, 'utf-8');
+    reader.onerror = () => setReadError("Não foi possível ler o ficheiro.");
+    reader.readAsText(file, "utf-8");
   };
 
   const selectedCount = Object.keys(selected).length;
@@ -194,7 +233,7 @@ export function ImportPage({ me }: { me: Me }) {
             Nada é gravado antes de confirmar.
           </p>
         </div>
-        {step !== 'upload' && (
+        {step !== "upload" && (
           <button className="secondary" onClick={reset}>
             Recomeçar
           </button>
@@ -213,7 +252,7 @@ export function ImportPage({ me }: { me: Me }) {
       )}
 
       {/* --- Passo 1: ficheiro --- */}
-      {step === 'upload' && (
+      {step === "upload" && (
         <div className="card">
           <h2>1. Escolher conta e ficheiro</h2>
           <div className="form-row">
@@ -227,7 +266,7 @@ export function ImportPage({ me }: { me: Me }) {
               >
                 <option value="">Escolher…</option>
                 {accounts
-                  ?.filter((a) => a.kind === 'ASSET')
+                  ?.filter((a) => a.kind === "ASSET")
                   .map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name} ({a.currency})
@@ -258,7 +297,7 @@ export function ImportPage({ me }: { me: Me }) {
       )}
 
       {/* --- Passo 2: mapeamento --- */}
-      {step === 'mapping' && (
+      {step === "mapping" && (
         <form
           className="card"
           onSubmit={(e) => {
@@ -277,7 +316,9 @@ export function ImportPage({ me }: { me: Me }) {
               <select
                 id="map-date"
                 value={mapping.date}
-                onChange={(e) => setMapping({ ...mapping, date: e.target.value })}
+                onChange={(e) =>
+                  setMapping({ ...mapping, date: e.target.value })
+                }
                 required
               >
                 <option value="">Escolher…</option>
@@ -295,7 +336,10 @@ export function ImportPage({ me }: { me: Me }) {
                 id="map-dateformat"
                 value={mapping.dateFormat}
                 onChange={(e) =>
-                  setMapping({ ...mapping, dateFormat: e.target.value as ColumnMapping['dateFormat'] })
+                  setMapping({
+                    ...mapping,
+                    dateFormat: e.target.value as ColumnMapping["dateFormat"],
+                  })
                 }
                 aria-describedby="map-dateformat-hint"
               >
@@ -304,7 +348,8 @@ export function ImportPage({ me }: { me: Me }) {
                 <option value="ISO">Ano-Mês-Dia — 2026-08-15</option>
               </select>
               <span id="map-dateformat-hint" className="small muted">
-                Tem de ser indicado: 03/04 é 3 de abril ou 4 de março consoante o formato.
+                Tem de ser indicado: 03/04 é 3 de abril ou 4 de março consoante
+                o formato.
               </span>
             </div>
 
@@ -313,7 +358,9 @@ export function ImportPage({ me }: { me: Me }) {
               <select
                 id="map-desc"
                 value={mapping.description}
-                onChange={(e) => setMapping({ ...mapping, description: e.target.value })}
+                onChange={(e) =>
+                  setMapping({ ...mapping, description: e.target.value })
+                }
                 required
               >
                 <option value="">Escolher…</option>
@@ -333,7 +380,8 @@ export function ImportPage({ me }: { me: Me }) {
                 onChange={(e) =>
                   setMapping({
                     ...mapping,
-                    decimalSeparator: e.target.value as ColumnMapping['decimalSeparator'],
+                    decimalSeparator: e.target
+                      .value as ColumnMapping["decimalSeparator"],
                   })
                 }
               >
@@ -345,44 +393,46 @@ export function ImportPage({ me }: { me: Me }) {
 
           <fieldset
             style={{
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-sm)',
-              padding: 'var(--space-3)',
-              marginBottom: 'var(--space-3)',
+              border: "1px solid var(--color-border)",
+              borderRadius: "var(--radius-sm)",
+              padding: "var(--space-3)",
+              marginBottom: "var(--space-3)",
             }}
           >
             <legend className="small muted">Como vêm os valores</legend>
-            <div className="row" style={{ marginBottom: 'var(--space-3)' }}>
-              <label className="row small" style={{ gap: 'var(--space-1)' }}>
+            <div className="row" style={{ marginBottom: "var(--space-3)" }}>
+              <label className="row small" style={{ gap: "var(--space-1)" }}>
                 <input
                   type="radio"
                   name="amountMode"
-                  checked={amountMode === 'split'}
-                  onChange={() => setAmountMode('split')}
-                  style={{ width: 'auto' }}
+                  checked={amountMode === "split"}
+                  onChange={() => setAmountMode("split")}
+                  style={{ width: "auto" }}
                 />
                 Colunas separadas de débito e crédito
               </label>
-              <label className="row small" style={{ gap: 'var(--space-1)' }}>
+              <label className="row small" style={{ gap: "var(--space-1)" }}>
                 <input
                   type="radio"
                   name="amountMode"
-                  checked={amountMode === 'single'}
-                  onChange={() => setAmountMode('single')}
-                  style={{ width: 'auto' }}
+                  checked={amountMode === "single"}
+                  onChange={() => setAmountMode("single")}
+                  style={{ width: "auto" }}
                 />
                 Uma coluna com sinal
               </label>
             </div>
 
             <div className="form-row">
-              {amountMode === 'single' ? (
+              {amountMode === "single" ? (
                 <div className="field">
                   <label htmlFor="map-amount">Valor</label>
                   <select
                     id="map-amount"
-                    value={mapping.amount ?? ''}
-                    onChange={(e) => setMapping({ ...mapping, amount: e.target.value })}
+                    value={mapping.amount ?? ""}
+                    onChange={(e) =>
+                      setMapping({ ...mapping, amount: e.target.value })
+                    }
                     required
                   >
                     <option value="">Escolher…</option>
@@ -399,8 +449,10 @@ export function ImportPage({ me }: { me: Me }) {
                     <label htmlFor="map-debit">Débito (saídas)</label>
                     <select
                       id="map-debit"
-                      value={mapping.debit ?? ''}
-                      onChange={(e) => setMapping({ ...mapping, debit: e.target.value })}
+                      value={mapping.debit ?? ""}
+                      onChange={(e) =>
+                        setMapping({ ...mapping, debit: e.target.value })
+                      }
                     >
                       <option value="">Nenhuma</option>
                       {headers.map((h) => (
@@ -414,8 +466,10 @@ export function ImportPage({ me }: { me: Me }) {
                     <label htmlFor="map-credit">Crédito (entradas)</label>
                     <select
                       id="map-credit"
-                      value={mapping.credit ?? ''}
-                      onChange={(e) => setMapping({ ...mapping, credit: e.target.value })}
+                      value={mapping.credit ?? ""}
+                      onChange={(e) =>
+                        setMapping({ ...mapping, credit: e.target.value })
+                      }
                     >
                       <option value="">Nenhuma</option>
                       {headers.map((h) => (
@@ -428,11 +482,15 @@ export function ImportPage({ me }: { me: Me }) {
                 </>
               )}
               <div className="field">
-                <label htmlFor="map-extid">Identificador do banco (opcional)</label>
+                <label htmlFor="map-extid">
+                  Identificador do banco (opcional)
+                </label>
                 <select
                   id="map-extid"
-                  value={mapping.externalId ?? ''}
-                  onChange={(e) => setMapping({ ...mapping, externalId: e.target.value })}
+                  value={mapping.externalId ?? ""}
+                  onChange={(e) =>
+                    setMapping({ ...mapping, externalId: e.target.value })
+                  }
                   aria-describedby="map-extid-hint"
                 >
                   <option value="">Nenhuma</option>
@@ -450,16 +508,23 @@ export function ImportPage({ me }: { me: Me }) {
           </fieldset>
 
           <button type="submit" disabled={analyse.isPending}>
-            {analyse.isPending ? 'A analisar…' : 'Analisar ficheiro'}
+            {analyse.isPending ? "A analisar…" : "Analisar ficheiro"}
           </button>
         </form>
       )}
 
       {/* --- Passo 3: pré-visualização --- */}
-      {step === 'preview' && preview && (
+      {step === "preview" && preview && (
         <div className="stack">
           <section className="card">
             <h2>3. Rever antes de gravar</h2>
+            {preview.warnings.length > 0 && (
+              <div className="alert alert--warning" role="alert">
+                {preview.warnings.map((w) => (
+                  <p key={w}>{w}</p>
+                ))}
+              </div>
+            )}
             <div className="grid grid--stats">
               <div>
                 <div className="stat__label">Linhas lidas</div>
@@ -467,17 +532,22 @@ export function ImportPage({ me }: { me: Me }) {
               </div>
               <div>
                 <div className="stat__label">Novas</div>
-                <div className="stat__value positive">{preview.summary.importable}</div>
+                <div className="stat__value positive">
+                  {preview.summary.importable}
+                </div>
               </div>
               <div>
                 <div className="stat__label">Duplicados</div>
                 <div className="stat__value">
-                  {preview.summary.exactDuplicates + preview.summary.probableDuplicates}
+                  {preview.summary.exactDuplicates +
+                    preview.summary.probableDuplicates}
                 </div>
               </div>
               <div>
                 <div className="stat__label">Com erro</div>
-                <div className="stat__value negative">{preview.summary.withErrors}</div>
+                <div className="stat__value negative">
+                  {preview.summary.withErrors}
+                </div>
               </div>
             </div>
           </section>
@@ -509,14 +579,16 @@ export function ImportPage({ me }: { me: Me }) {
                             type="checkbox"
                             checked={checked}
                             disabled={blocked}
-                            style={{ width: 'auto' }}
+                            style={{ width: "auto" }}
                             aria-label={`Importar linha ${record.lineNumber}`}
                             onChange={(e) => {
                               setSelected((current) => {
                                 const next = { ...current };
                                 if (e.target.checked) {
                                   next[record.id] =
-                                    record.suggestedCategoryId ?? leafCategories[0]?.id ?? '';
+                                    record.suggestedCategoryId ??
+                                    leafCategories[0]?.id ??
+                                    "";
                                 } else {
                                   delete next[record.id];
                                 }
@@ -527,12 +599,14 @@ export function ImportPage({ me }: { me: Me }) {
                         </td>
                         <td className="muted small">{record.lineNumber}</td>
                         <td className="muted">
-                          {record.date ? formatDate(record.date, locale) : '—'}
+                          {record.date ? formatDate(record.date, locale) : "—"}
                         </td>
                         <td>
-                          {record.description ?? '—'}
+                          {record.description ?? "—"}
                           {record.duplicateReason && (
-                            <div className="small muted">{record.duplicateReason}</div>
+                            <div className="small muted">
+                              {record.duplicateReason}
+                            </div>
                           )}
                           {record.errors.map((err) => (
                             <div key={err} className="small negative">
@@ -542,19 +616,27 @@ export function ImportPage({ me }: { me: Me }) {
                         </td>
                         <td
                           className={`num ${
-                            record.amount && isNegative(record.amount) ? 'negative' : 'positive'
+                            record.amount && isNegative(record.amount)
+                              ? "negative"
+                              : "positive"
                           }`}
                         >
                           {record.amount
-                            ? formatMoney(record.amount, record.currency ?? 'EUR', locale)
-                            : '—'}
+                            ? formatMoney(
+                                record.amount,
+                                record.currency ?? "EUR",
+                                locale,
+                              )
+                            : "—"}
                         </td>
                         <td>
-                          <span className={`badge ${verdict.className}`}>{verdict.label}</span>
+                          <span className={`badge ${verdict.className}`}>
+                            {verdict.label}
+                          </span>
                         </td>
                         <td>
                           <select
-                            value={selected[record.id] ?? ''}
+                            value={selected[record.id] ?? ""}
                             disabled={!checked}
                             aria-label={`Categoria da linha ${record.lineNumber}`}
                             onChange={(e) =>
@@ -592,15 +674,17 @@ export function ImportPage({ me }: { me: Me }) {
                 Object.values(selected).some((v) => !v)
               }
             >
-              {confirm.isPending ? 'A importar…' : `Importar ${selectedCount} lançamentos`}
+              {confirm.isPending
+                ? "A importar…"
+                : `Importar ${selectedCount} lançamentos`}
             </button>
           </div>
         </div>
       )}
 
       {/* --- Histórico --- */}
-      {step === 'upload' && batches && batches.length > 0 && (
-        <section className="card" style={{ marginTop: 'var(--space-5)' }}>
+      {step === "upload" && batches && batches.length > 0 && (
+        <section className="card" style={{ marginTop: "var(--space-5)" }}>
           <h2>Importações anteriores</h2>
           <div className="table-wrap">
             <table>
@@ -620,17 +704,21 @@ export function ImportPage({ me }: { me: Me }) {
                     <td className="muted">
                       {formatDate(batch.createdAt.slice(0, 10), locale)}
                     </td>
-                    <td>{batch.account ?? '—'}</td>
+                    <td>{batch.account ?? "—"}</td>
                     <td className="num">{batch.totalRecords}</td>
                     <td className="num">{batch.duplicateRecords}</td>
                     <td className="num">{batch.importedRecords}</td>
                     <td>
                       <span
                         className={`badge ${
-                          batch.status === 'CONFIRMED' ? 'badge--positive' : 'badge--neutral'
+                          batch.status === "CONFIRMED"
+                            ? "badge--positive"
+                            : "badge--neutral"
                         }`}
                       >
-                        {batch.status === 'CONFIRMED' ? 'Confirmada' : 'Por confirmar'}
+                        {batch.status === "CONFIRMED"
+                          ? "Confirmada"
+                          : "Por confirmar"}
                       </span>
                     </td>
                   </tr>
