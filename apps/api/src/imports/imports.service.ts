@@ -15,6 +15,7 @@ import {
   type NormalizedRecord,
 } from './csv-parser';
 import { checkStatement, locateMillenniumTable } from './millennium-bcp';
+import { pickLinkCandidate, type LinkCandidate } from './reconciliation';
 
 /**
  * Importação de extratos.
@@ -45,6 +46,8 @@ export interface PreviewRecord {
   errors: string[];
   suggestedCategoryId: string | null;
   suggestedCategoryName: string | null;
+  /** Existing ledger movement proposed for "link" instead of "create". */
+  linkCandidate: LinkCandidate | null;
 }
 
 @Injectable()
@@ -201,6 +204,7 @@ export class ImportsService {
       let verdict: DuplicateVerdict = 'NEW';
       let reason: string | null = null;
       let duplicateOfId: string | null = null;
+      let linkCandidate: LinkCandidate | null = null;
 
       // 1. Identificador da instituição — quando existe, decide sozinho.
       if (record.externalId) {
@@ -254,7 +258,7 @@ export class ImportsService {
         const from = new Date(record.parsedDate.getTime() - 3 * 86_400_000);
         const to = new Date(record.parsedDate.getTime() + 3 * 86_400_000);
 
-        const similar = await this.prisma.posting.findFirst({
+        const similar = await this.prisma.posting.findMany({
           where: {
             accountId,
             amount: record.parsedAmount,
@@ -264,9 +268,13 @@ export class ImportsService {
               date: { gte: from, lte: to },
             },
           },
-          select: { id: true },
+          select: { id: true, transactionId: true, transaction: { select: { date: true } } },
         });
-        if (similar) {
+        if (similar.length > 0) {
+          linkCandidate = pickLinkCandidate(
+            record.parsedDate,
+            similar.map((p) => ({ transactionId: p.transactionId, date: p.transaction.date })),
+          );
           verdict = 'PROBABLE';
           reason = 'Existe um movimento do mesmo valor nesta conta em ±3 dias.';
         }
@@ -305,6 +313,7 @@ export class ImportsService {
         errors: source?.errors ?? [],
         suggestedCategoryId,
         suggestedCategoryName,
+        linkCandidate,
       });
     }
 
