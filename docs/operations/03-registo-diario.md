@@ -40,7 +40,7 @@ aprendizagem por correção; contratos e trilha contrato → fatura → banco;
 alertas com pergunta ao utilizador; histórico de consumo mensal/anual
 normalizado; gráficos; exportação; backup/restore; CI.
 
-**Testes:** 171 unitários (API). O pacote web não tem testes.
+**Testes:** 176 unitários (API). O pacote web não tem testes.
 
 ## Regra de alternância
 
@@ -76,7 +76,7 @@ O banco do proprietário exporta **CSV e PDF**, não OFX. O CSV é o caminho pri
 - [ ] B0. (fatia 1 concluída 2026-11-08: `millennium-bcp.ts` localiza o cabeçalho, lê metadados e dá o mapeamento por omissão; fatia 2 concluída 2026-11-09: `checkStatement` avisa se a moeda difere ou se a soma dos movimentos não bate com o saldo, devolvido em `warnings` na pré-visualização; fatia 3 concluída 2026-11-11: ecrã deteta o cabeçalho Millennium, aplica o mapeamento por omissão e mostra os `warnings`; **B0 concluída**) Suportar o extrato Millennium BCP. Estrutura observada num exemplo do proprietário (2026-11-03; nada do conteúdo real foi copiado para o repositório): cerca de 11 linhas de metadados antes da tabela (título, conta, rede, moeda base, quatro saldos, período «Data de/até», linha em branco); cabeçalho `Data lançamento | Data valor | Descrição | Montante | Tipo | Saldo`; datas `dd-mm-aaaa`; montante com ponto decimal e sinal negativo para débitos (`-3.29`); `Tipo` = Débito/Crédito; `Saldo` por linha. **Lacuna do parser atual:** `toRows` assume o cabeçalho na primeira linha, por isso falha com o bloco de metadados. Fatia 1: localizar a linha de cabeçalho (primeira linha que contenha «Data lançamento» e «Montante»), ler o período e a moeda dos metadados, ignorar o resto acima; mapeamento por omissão para este banco; fixture **inventada** (nunca copiar números de conta nem descrições reais); testes. Fatia 2: usar o saldo da última linha para validar a soma dos movimentos. **Confirmado em 2026-11-03:** o ficheiro descarregado é CSV (`MOVS_0_AAAA.csv`), separador `;`, 12 linhas antes do cabeçalho (a 12.ª em branco), cabeçalho na linha 13, metadados no formato `Rótulo:;valor`. Não é preciso nenhuma dependência nova. O agente nunca lê o ficheiro real do proprietário; usa só esta descrição e fixtures inventadas.
 - [ ] B1. (baixa prioridade) Parser OFX (SGML 1.x e XML 2.x) puro, sem dependências, em `apps/api/src/imports/ofx-parser.ts`, com a mesma forma de saída do `csv-parser.ts`; testes com ficheiros sintéticos.
 - [ ] B2. (baixa prioridade) Ligar OFX ao fluxo preview/confirm existente (deteção por extensão e conteúdo); teste.
-- [ ] B3. (fatia 1 concluída 2026-11-12: `reconciliation.ts` escolhe o candidato mais próximo (±2 dias) e a pré-visualização devolve `linkCandidate` com `ambiguous`; falta a ação «ligar» no confirm, e o ecrã em B5) Conciliação: na pré-visualização, procurar lançamento existente equivalente (mesma conta, mesmo montante, data ± 2 dias) e propor «ligar» em vez de «criar»; testes.
+- [ ] B3. (fatia 1 concluída 2026-11-12: `reconciliation.ts` escolhe o candidato mais próximo (±2 dias) e a pré-visualização devolve `linkCandidate` com `ambiguous`; fatia 2 concluída 2026-11-13: `confirm` aceita `linkToTransactionId` em vez de `categoryId` e liga sem criar lançamento nem alterar valores; falta só o ecrã, em B5) Conciliação: na pré-visualização, procurar lançamento existente equivalente (mesma conta, mesmo montante, data ± 2 dias) e propor «ligar» em vez de «criar»; testes.
 - [ ] B4. Preservar o ficheiro original: hash SHA-256 e armazenamento pelo adaptador de ficheiros (ADR-0010), isolado por household; migration; testes.
 - [ ] B5. Ecrã de importação: OFX e ação «ligar a existente».
 
@@ -143,6 +143,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-13 | B3 fatia 2: ação «ligar» no confirm da importação (`linkToTransactionId`) | Branch `daily/2026-11-13-import-link-confirm` integrada na main; só liga lançamento do mesmo household e conta, com o mesmo montante e ainda sem ligação; valores nunca alterados | 176 unitários, lint, typecheck verdes | A5 (confirmar dúvida 6) ou B4 | Nenhum |
 | 2026-11-12 | B3 fatia 1: candidato de ligação (`linkCandidate`) na pré-visualização de importação | Branch `daily/2026-11-12-import-link-candidate` integrada na main; ação «ligar» ainda não existe | 171 unitários, lint, typecheck verdes | B3 fatia 2 (ligar no confirm, sem duplicar lançamento) ou A5 (confirmar dúvida 6) | Nenhum |
 | 2026-11-11 | B0 fatia 3: ecrã de importação com mapeamento Millennium por omissão e avisos do extrato | Branch `daily/2026-11-11-import-screen-warnings` integrada na main; sem testes web (pacote não os tem), estilo `alert--warning` não verificado visualmente | 167 unitários, lint, typecheck verdes | A5 (confirmar dúvida 6) ou B3 | Nenhum |
 | 2026-11-10 | A4 fatia 3: estornos explícitos e fluxo diário no relatório mensal | Branch `daily/2026-11-10-report-flow` integrada na main | 167 unitários, lint, typecheck verdes | A5 (confirmar dúvida 6) ou B0 ecrã | Nenhum |

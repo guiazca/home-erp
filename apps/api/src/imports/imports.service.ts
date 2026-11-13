@@ -362,7 +362,7 @@ export class ImportsService {
   async confirm(
     householdId: string,
     batchId: string,
-    selections: Array<{ recordId: string; categoryId: string }>,
+    selections: Array<{ recordId: string; categoryId?: string; linkToTransactionId?: string }>,
     actorId?: string,
   ): Promise<{ imported: number; skipped: number }> {
     const batch = await this.prisma.importBatch.findFirst({
@@ -387,6 +387,25 @@ export class ImportsService {
         skipped += 1;
         continue;
       }
+
+      if (selection.linkToTransactionId) {
+        const linked = await this.linkRecord(
+          householdId,
+          batch.accountId,
+          record,
+          selection.linkToTransactionId,
+          actorId,
+        );
+        if (linked) imported += 1;
+        else skipped += 1;
+        continue;
+      }
+
+      if (!selection.categoryId) {
+        skipped += 1;
+        continue;
+      }
+      const categoryId = selection.categoryId;
 
       const amount = record.parsedAmount;
       const isExpense = amount.isNegative();
@@ -413,7 +432,7 @@ export class ImportsService {
                     currency: record.parsedCurrency ?? 'EUR',
                   },
                   {
-                    categoryId: selection.categoryId,
+                    categoryId,
                     amount: absolute,
                     currency: record.parsedCurrency ?? 'EUR',
                   },
@@ -425,7 +444,7 @@ export class ImportsService {
                     currency: record.parsedCurrency ?? 'EUR',
                   },
                   {
-                    categoryId: selection.categoryId,
+                    categoryId,
                     amount: negate(absolute).toString(),
                     currency: record.parsedCurrency ?? 'EUR',
                   },
@@ -484,6 +503,57 @@ export class ImportsService {
     });
 
     return { imported, skipped };
+  }
+
+  /**
+   * Links an imported record to an EXISTING ledger transaction instead of
+   * creating a new one. The transaction's values are never changed: only the
+   * link and a confirmed reconciliation match are written. Returns false
+   * (nothing written) when the target is not an equivalent, unlinked
+   * movement of this household and account.
+   */
+  private async linkRecord(
+    householdId: string,
+    accountId: string,
+    record: { id: string; parsedAmount: { equals(v: unknown): boolean } | null },
+    transactionId: string,
+    actorId?: string,
+  ): Promise<boolean> {
+    const posting = await this.prisma.posting.findFirst({
+      where: {
+        accountId,
+        amount: record.parsedAmount as never,
+        transactionId,
+        transaction: { householdId, status: { not: 'CANCELLED' }, importedRecordId: null },
+      },
+      select: { id: true },
+    });
+    if (!posting) return false;
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.transaction.update({
+        where: { id: transactionId },
+        data: { importedRecordId: record.id },
+      });
+      await tx.importedRecord.update({ where: { id: record.id }, data: { isImported: true } });
+      await tx.reconciliationMatch.create({
+        data: {
+          id: newId(),
+          transactionId,
+          score: 100,
+          state: 'MATCHED',
+          scoreDetail: {
+            source: 'import-link',
+            importedRecordId: record.id,
+            reason: 'Ligado manualmente a um lançamento existente.',
+          },
+          isConfirmed: true,
+          confirmedAt: new Date(),
+          confirmedBy: actorId,
+        },
+      });
+    });
+    return true;
   }
 
   async list(householdId: string) {

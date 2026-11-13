@@ -41,7 +41,10 @@ export class CreateImportDto {
 
 export class SelectionDto {
   @IsUUID() recordId!: string;
-  @IsUUID() categoryId!: string;
+  /** Required unless linkToTransactionId is given. */
+  @IsOptional() @IsUUID() categoryId?: string;
+  /** Link to an existing transaction instead of creating one. */
+  @IsOptional() @IsUUID() linkToTransactionId?: string;
 }
 
 export class ConfirmImportDto {

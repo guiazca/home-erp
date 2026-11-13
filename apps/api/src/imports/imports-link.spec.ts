@@ -1,0 +1,102 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ImportsService } from './imports.service';
+
+const HOUSEHOLD = 'h1';
+const OTHER_HOUSEHOLD = 'h2';
+const ACCOUNT = 'acc1';
+const TX = 'tx1';
+const REC = 'rec1';
+
+function build(existing: { householdId: string; linked?: boolean }) {
+  const amount = { isNegative: () => true, abs: () => ({ toString: () => '5' }), equals: () => true };
+  const tx = {
+    transaction: { update: vi.fn() },
+    importedRecord: { update: vi.fn() },
+    reconciliationMatch: { create: vi.fn() },
+  };
+  const prisma = {
+    importBatch: {
+      findFirst: vi.fn(({ where }: { where: { householdId: string } }) =>
+        Promise.resolve(
+          where.householdId === HOUSEHOLD
+            ? { id: 'b1', accountId: ACCOUNT, status: 'PREVIEW' }
+            : null,
+        ),
+      ),
+      update: vi.fn(),
+    },
+    importedRecord: {
+      findFirst: vi.fn(() =>
+        Promise.resolve({
+          id: REC,
+          isImported: false,
+          parsedAmount: amount,
+          parsedDate: new Date('2026-11-01'),
+        }),
+      ),
+    },
+    // Mirrors the household / unlinked filters of the real query.
+    posting: {
+      findFirst: vi.fn(({ where }: { where: { transaction: { householdId: string } } }) =>
+        Promise.resolve(
+          where.transaction.householdId === existing.householdId && !existing.linked
+            ? { id: 'p1' }
+            : null,
+        ),
+      ),
+    },
+    auditEvent: { create: vi.fn() },
+    $transaction: vi.fn((fn: (t: typeof tx) => Promise<void>) => fn(tx)),
+  };
+  const ledger = { createTransaction: vi.fn() };
+  const service = new ImportsService(prisma as never, ledger as never);
+  return { service, prisma, tx, ledger };
+}
+
+describe('ImportsService.confirm link action', () => {
+  it('links to an existing transaction without creating a new one', async () => {
+    const { service, tx, ledger } = build({ householdId: HOUSEHOLD });
+    const result = await service.confirm(HOUSEHOLD, 'b1', [
+      { recordId: REC, linkToTransactionId: TX },
+    ]);
+    expect(result).toEqual({ imported: 1, skipped: 0 });
+    expect(ledger.createTransaction).not.toHaveBeenCalled();
+    expect(tx.transaction.update).toHaveBeenCalledWith({
+      where: { id: TX },
+      data: { importedRecordId: REC },
+    });
+    expect(tx.reconciliationMatch.create).toHaveBeenCalledOnce();
+  });
+
+  it('skips when the target transaction belongs to another household', async () => {
+    const { service, tx } = build({ householdId: OTHER_HOUSEHOLD });
+    const result = await service.confirm(HOUSEHOLD, 'b1', [
+      { recordId: REC, linkToTransactionId: TX },
+    ]);
+    expect(result).toEqual({ imported: 0, skipped: 1 });
+    expect(tx.transaction.update).not.toHaveBeenCalled();
+  });
+
+  it('skips when the target is already linked to another record', async () => {
+    const { service, tx } = build({ householdId: HOUSEHOLD, linked: true });
+    const result = await service.confirm(HOUSEHOLD, 'b1', [
+      { recordId: REC, linkToTransactionId: TX },
+    ]);
+    expect(result).toEqual({ imported: 0, skipped: 1 });
+    expect(tx.reconciliationMatch.create).not.toHaveBeenCalled();
+  });
+
+  it('skips a selection with neither category nor link', async () => {
+    const { service, ledger } = build({ householdId: HOUSEHOLD });
+    const result = await service.confirm(HOUSEHOLD, 'b1', [{ recordId: REC }]);
+    expect(result).toEqual({ imported: 0, skipped: 1 });
+    expect(ledger.createTransaction).not.toHaveBeenCalled();
+  });
+
+  it('does not find a batch of another household', async () => {
+    const { service } = build({ householdId: HOUSEHOLD });
+    await expect(
+      service.confirm(OTHER_HOUSEHOLD, 'b1', [{ recordId: REC, linkToTransactionId: TX }]),
+    ).rejects.toThrow();
+  });
+});
