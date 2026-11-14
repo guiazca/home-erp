@@ -1,24 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { endOfMonth, startOfMonth } from '../shared/dates';
+import { civilDate, endOfMonth, startOfMonth } from '../shared/dates';
 import { buildBalanceSummary, countTransferCandidates } from './balances';
+import { buildAnnualReport } from './annual-report';
 import { buildConsolidatedReport, type ReportTransaction } from './consolidated-report';
 
 @Injectable()
 export class ReportsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async monthly(householdId: string, month: Date) {
-    const household = await this.prisma.household.findUniqueOrThrow({
-      where: { id: householdId },
-      select: { baseCurrency: true },
-    });
+  private async loadTransactions(householdId: string, from: Date, to: Date): Promise<ReportTransaction[]> {
     const rows = await this.prisma.transaction.findMany({
       where: {
         householdId,
         kind: { in: ['EXPENSE', 'INCOME'] },
         status: { not: 'CANCELLED' },
-        date: { gte: startOfMonth(month), lte: endOfMonth(month) },
+        date: { gte: from, lte: to },
       },
       select: {
         kind: true,
@@ -37,7 +34,7 @@ export class ReportsService {
         },
       },
     });
-    const transactions: ReportTransaction[] = rows.map((t) => ({
+    return rows.map((t) => ({
       date: t.date,
       kind: t.kind,
       status: t.status,
@@ -51,7 +48,29 @@ export class ReportsService {
         baseAmount: p.baseAmount?.toString() ?? null,
       })),
     }));
+  }
+
+  async monthly(householdId: string, month: Date) {
+    const household = await this.prisma.household.findUniqueOrThrow({
+      where: { id: householdId },
+      select: { baseCurrency: true },
+    });
+    const transactions = await this.loadTransactions(householdId, startOfMonth(month), endOfMonth(month));
     return buildConsolidatedReport(transactions, household.baseCurrency);
+  }
+
+  /** Yearly report plus the previous year for comparison (one query over both years). */
+  async annual(householdId: string, year: number) {
+    const household = await this.prisma.household.findUniqueOrThrow({
+      where: { id: householdId },
+      select: { baseCurrency: true },
+    });
+    const transactions = await this.loadTransactions(
+      householdId,
+      civilDate(year - 1, 1, 1),
+      civilDate(year, 12, 31),
+    );
+    return buildAnnualReport(transactions, year, household.baseCurrency);
   }
 
   /** Balances per account and net worth up to the end of the month, plus unpaired transfer candidates. */

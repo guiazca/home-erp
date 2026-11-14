@@ -30,7 +30,7 @@ autenticação e sessões; isolamento por household; contas multimoeda; categori
 hierárquicas; receitas, despesas e transferências; cartões, ciclos e faturas;
 parcelas; recorrências com cobranças esperadas; faturas de consumo com leituras
 e decomposição de variação; divergências; Financial Inbox; dashboard;
-importação CSV com pré-visualização e deduplicação (API e ecrã); relatório mensal consolidado (API); orçamentos com
+importação CSV com pré-visualização e deduplicação (API e ecrã); relatório mensal e anual consolidados (API); orçamentos com
 coluna de comprometido (API e ecrã); lint com regras de fronteira.
 
 **Não existe:** titularidade por pessoa e consolidação sem dupla contagem;
@@ -40,7 +40,7 @@ aprendizagem por correção; contratos e trilha contrato → fatura → banco;
 alertas com pergunta ao utilizador; histórico de consumo mensal/anual
 normalizado; gráficos; exportação; backup/restore; CI.
 
-**Testes:** 176 unitários (API). O pacote web não tem testes.
+**Testes:** 180 unitários (API). O pacote web não tem testes.
 
 ## Regra de alternância
 
@@ -68,7 +68,7 @@ Situação real (2026-11-03): o casal tem **contas separadas**, cada pessoa com 
 - [ ] A3. (opcional, baixa prioridade) Campos `paidByMembershipId` e `scope` (`PERSONAL` | `FAMILY`) nas transações. Só fazer depois de A4 e A5, e só se o proprietário sentir falta. Por omissão, «quem pagou» é o titular da conta (A2), sem campo novo.
 - [ ] A4. (fatia 1 concluída 2026-11-06: `GET /reports/monthly` com receitas, despesas, líquido, despesas por categoria e por pessoa, sem dupla contagem, `reports/consolidated-report.ts`; fatia 2 concluída 2026-11-07: `GET /reports/balances` com saldo por conta, património na moeda base e contagem de candidatos a transferência por emparelhar, `reports/balances.ts`; fatia 3 concluída 2026-11-10: estornos explícitos (`refunds`) e fluxo diário com líquido acumulado (`dailyFlow`) no relatório mensal; **A4 concluída**) **Relatório consolidado (prioridade máxima do proprietário).** Endpoint mensal por household com: receitas e despesas totais; despesas por categoria; a **vista principal é por categoria, somando as contas de todos**: a luz é luz, pague quem pagar; como vista secundária, despesas por pessoa, derivadas do titular da conta (A2), sem campos novos; saldo e património somados das contas de ambos; fluxo do mês. Sem dupla contagem: transferências entre contas próprias, pagamentos de cartão e estornos não entram como despesa. Cenários de teste: a mesma categoria paga por um mês por um e no mês seguinte pelo outro (o total da categoria é igual, independentemente de quem pagou); reembolso entre cônjuges tratado como transferência entre contas próprias; pagamento de cartão e estorno; transferência entre as contas do casal; o total consolidado é igual à soma das partes por pessoa. O relatório mostra, de forma discreta, o número de movimentos candidatos a transferência ainda por emparelhar, porque afetam receitas e despesas (não o saldo total).
 - [ ] A5. Ecrã do relatório consolidado (mensal, com escolha de mês) e filtro por pessoa: filtro por pessoa nas transações e vista consolidada/por pessoa no dashboard.
-- [ ] A6. Relatório consolidado anual: totais por mês e por categoria, acumulado do ano, comparação com o mesmo mês do ano anterior quando existir histórico; exportável (CSV) quando I1 existir.
+- [ ] A6. (fatia 1 concluída 2026-11-14: `GET /reports/annual?year=` com totais por mês, acumulado do ano, por categoria e ano anterior, `reports/annual-report.ts`; falta a exportação CSV, depois de I1) Relatório consolidado anual: totais por mês e por categoria, acumulado do ano, comparação com o mesmo mês do ano anterior quando existir histórico; exportável (CSV) quando I1 existir.
 - [ ] A3b. (baixa prioridade; decisão do proprietário em 2026-11-03: transferências entre os dois são raras e o saldo total não muda) **Emparelhar transferências entre contas do casal vindas de importações separadas.** Cada pessoa importa o extrato da sua conta (importação por conta, relatório único). Uma transferência de um para o outro aparece como débito num extrato e crédito no outro, e sem emparelhamento contaria como despesa e como receita no consolidado. Regra: na pré-visualização e depois da importação, propor emparelhar um débito e um crédito em contas diferentes do mesmo household com o mesmo montante, sinais opostos e datas a menos de 3 dias; **a ligação só se faz com confirmação humana** e passa a ser uma transferência (não entra em despesas nem receitas). Mesmo critério para reembolsos entre os dois. Testes: par claro, dois candidatos ambíguos (pede escolha), montante igual em household diferente (nunca emparelha), isolamento por household.
 
 ### B — Importação de extratos
@@ -143,6 +143,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-14 | A6 fatia 1: relatório anual consolidado (`GET /reports/annual`) | Branch `daily/2026-11-14-annual-report` integrada na main; reutiliza o relatório mensal (sem dupla contagem); comparação com ano anterior só se houver movimentos; A5 não feita por causa da dúvida 6 pendente | 180 unitários, lint, typecheck verdes | B4 (hash e armazenamento do original) ou A5 se a dúvida 6 for respondida | Nenhum |
 | 2026-11-13 | B3 fatia 2: ação «ligar» no confirm da importação (`linkToTransactionId`) | Branch `daily/2026-11-13-import-link-confirm` integrada na main; só liga lançamento do mesmo household e conta, com o mesmo montante e ainda sem ligação; valores nunca alterados | 176 unitários, lint, typecheck verdes | A5 (confirmar dúvida 6) ou B4 | Nenhum |
 | 2026-11-12 | B3 fatia 1: candidato de ligação (`linkCandidate`) na pré-visualização de importação | Branch `daily/2026-11-12-import-link-candidate` integrada na main; ação «ligar» ainda não existe | 171 unitários, lint, typecheck verdes | B3 fatia 2 (ligar no confirm, sem duplicar lançamento) ou A5 (confirmar dúvida 6) | Nenhum |
 | 2026-11-11 | B0 fatia 3: ecrã de importação com mapeamento Millennium por omissão e avisos do extrato | Branch `daily/2026-11-11-import-screen-warnings` integrada na main; sem testes web (pacote não os tem), estilo `alert--warning` não verificado visualmente | 167 unitários, lint, typecheck verdes | A5 (confirmar dúvida 6) ou B3 | Nenhum |

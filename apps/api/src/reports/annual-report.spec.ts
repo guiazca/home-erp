@@ -1,0 +1,75 @@
+import { describe, expect, it, vi } from 'vitest';
+import { buildAnnualReport } from './annual-report';
+import type { ReportTransaction } from './consolidated-report';
+import { ReportsService } from './reports.service';
+import type { PrismaService } from '../prisma/prisma.service';
+
+function expense(date: string, owner: string, cat: string, amount: string, kind = 'EXPENSE'): ReportTransaction {
+  return {
+    date: new Date(`${date}T10:00:00Z`),
+    kind,
+    status: 'CLEARED',
+    postings: [
+      { accountId: `acc-${owner}`, accountOwnerId: owner, categoryId: null, categoryName: null, amount: `-${amount}`, currency: 'EUR', baseAmount: null },
+      { accountId: null, accountOwnerId: null, categoryId: cat, categoryName: cat, amount, currency: 'EUR', baseAmount: null },
+    ],
+  };
+}
+
+function income(date: string, amount: string): ReportTransaction {
+  return {
+    date: new Date(`${date}T10:00:00Z`),
+    kind: 'INCOME',
+    status: 'CLEARED',
+    postings: [
+      { accountId: 'x', accountOwnerId: 'a', categoryId: null, categoryName: null, amount, currency: 'EUR', baseAmount: null },
+      { accountId: null, accountOwnerId: null, categoryId: 'pay', categoryName: 'pay', amount: `-${amount}`, currency: 'EUR', baseAmount: null },
+    ],
+  };
+}
+
+describe('buildAnnualReport', () => {
+  const txs = [
+    income('2026-01-31', '1000'),
+    expense('2026-01-10', 'a', 'power', '40'),
+    expense('2026-02-10', 'b', 'power', '35.50'),
+    expense('2026-02-11', 'a', 'x', '100', 'TRANSFER'),
+    expense('2025-02-10', 'a', 'power', '30'),
+  ];
+
+  it('totals equal the sum of the months and ignore transfers', () => {
+    const r = buildAnnualReport(txs, 2026, 'EUR');
+    expect(r.months).toHaveLength(12);
+    expect(r.months[0]?.net).toBe('960.000000');
+    expect(r.months[1]?.expenses).toBe('35.500000');
+    expect(r.expenses).toBe('75.500000');
+    expect(r.income).toBe('1000.000000');
+    expect(r.expensesByCategory).toEqual([{ categoryId: 'power', name: 'power', total: '75.500000' }]);
+  });
+
+  it('accumulates the net through the year', () => {
+    const r = buildAnnualReport(txs, 2026, 'EUR');
+    expect(r.months[1]?.cumulativeNet).toBe('924.500000');
+    expect(r.months[11]?.cumulativeNet).toBe('924.500000');
+  });
+
+  it('includes the previous year only when it has movements', () => {
+    expect(buildAnnualReport(txs, 2026, 'EUR').previousYear?.expenses).toBe('30.000000');
+    expect(buildAnnualReport(txs, 2025, 'EUR').previousYear).toBeNull();
+  });
+});
+
+describe('ReportsService.annual household isolation', () => {
+  it('filters the query by household and by the two-year window', async () => {
+    const findMany = vi.fn(() => []);
+    const prisma = {
+      household: { findUniqueOrThrow: vi.fn(() => ({ baseCurrency: 'EUR' })) },
+      transaction: { findMany },
+    };
+    await new ReportsService(prisma as unknown as PrismaService).annual('hh-1', 2026);
+    const args = findMany.mock.calls[0] as unknown as [{ where: { householdId: string; date: { gte: Date; lte: Date } } }];
+    expect(args[0].where.householdId).toBe('hh-1');
+    expect(args[0].where.date.gte.toISOString().slice(0, 10)).toBe('2025-01-01');
+    expect(args[0].where.date.lte.toISOString().slice(0, 10)).toBe('2026-12-31');
+  });
+});

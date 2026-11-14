@@ -1,11 +1,17 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { IsISO8601, IsOptional } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsInt, IsISO8601, IsOptional, Max, Min } from 'class-validator';
 import { ReportsService } from './reports.service';
 import { HouseholdId } from '../auth/session.guard';
 
 export class MonthlyReportQuery {
   /** Any day of the wanted month. Defaults to the current month. */
   @IsOptional() @IsISO8601() month?: string;
+}
+
+export class AnnualReportQuery {
+  /** Wanted year. Defaults to the current year. */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(2000) @Max(2100) year?: number;
 }
 
 @Controller('reports')
@@ -20,5 +26,10 @@ export class ReportsController {
   @Get('balances')
   balances(@HouseholdId() householdId: string, @Query() query: MonthlyReportQuery) {
     return this.reports.balances(householdId, query.month ? new Date(query.month) : new Date());
+  }
+
+  @Get('annual')
+  annual(@HouseholdId() householdId: string, @Query() query: AnnualReportQuery) {
+    return this.reports.annual(householdId, query.year ?? new Date().getUTCFullYear());
   }
 }
