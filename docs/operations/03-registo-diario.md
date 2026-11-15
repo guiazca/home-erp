@@ -80,6 +80,13 @@ O banco do proprietário exporta **CSV e PDF**, não OFX. O CSV é o caminho pri
 - [ ] B4. (fatia 1 concluída 2026-11-15: `StoragePort` + `FilesystemStorage` em `apps/api/src/storage/` e `createBatch` guarda o original, cria `FileObject` com SHA-256 e liga `ImportBatch.fileId`; sem migration, o schema já tinha os modelos; falta deteção de reimportação pelo hash e MIME detetado) Preservar o ficheiro original: hash SHA-256 e armazenamento pelo adaptador de ficheiros (ADR-0010), isolado por household; migration; testes.
 - [ ] B5. Ecrã de importação: OFX e ação «ligar a existente».
 
+### B-BR — Extratos brasileiros (prioridade para 01/01/2027)
+Decisão do proprietário (2026-11-15): além do Millennium BCP (Portugal), **Banco do Brasil e Bradesco** são indispensáveis para começar a controlar as finanças familiares em janeiro de 2027. Importação por conta, mantendo BRL como moeda original e consolidação familiar em EUR somente com taxa de câmbio explícita/justificável; nunca somar BRL e EUR diretamente.
+- [ ] BR1. Mapear formatos de exportação realmente disponíveis no Banco do Brasil e no Bradesco (CSV, OFX, XLSX, PDF, conforme canal e tipo de conta). Não presumir layout; obter confirmação ou exemplos anonimizados antes de implementar parser específico. Não copiar dados bancários reais para o repositório.
+- [ ] BR2. Implementar importação para ambos os bancos pelo formato viável, reutilizando preview, deduplicação, conciliação e confirmação; testes com fixtures sintéticas de datas, separadores, sinais, vírgula decimal, acentos e BRL.
+- [ ] BR3. Disponibilizar seleção/mapeamento no ecrã, validar extratos de ambos e testar a coexistência de contas BRL e EUR, sem dupla contagem. Incluir no teste de aceitação antes de 01/01/2027.
+Priorizar BR1–BR3 frente a OFX genérico, PDF avançado e funcionalidades não essenciais para o arranque, sem interromper correções críticas e segurança.
+
 ### C — Categorização
 - [ ] C1. Verificar o que o motor de regras já lê e expor CRUD de regras na API; testes de isolamento.
 - [ ] C2. Aprendizagem por correção: ao recategorizar uma transação importada, propor regra (descritivo contém/prefixo) para confirmação humana; testes.
