@@ -1,11 +1,16 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { createHash } from 'node:crypto';
-import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
-import { LedgerService } from '../ledger/ledger.service';
-import { newId } from '../shared/id';
-import { formatIso } from '../shared/dates';
-import { negate, toMoneyString } from '../shared/money';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { createHash } from "node:crypto";
+import { Prisma } from "@prisma/client";
+import { PrismaService } from "../prisma/prisma.service";
+import { LedgerService } from "../ledger/ledger.service";
+import { newId } from "../shared/id";
+import { formatIso } from "../shared/dates";
+import { negate, toMoneyString } from "../shared/money";
 import {
   normalizeDescription,
   normalizeRows,
@@ -13,9 +18,10 @@ import {
   toRows,
   type ColumnMapping,
   type NormalizedRecord,
-} from './csv-parser';
-import { checkStatement, locateMillenniumTable } from './millennium-bcp';
-import { pickLinkCandidate, type LinkCandidate } from './reconciliation';
+} from "./csv-parser";
+import { checkStatement, locateMillenniumTable } from "./millennium-bcp";
+import { STORAGE_PORT, type StoragePort } from "../storage/storage.port";
+import { pickLinkCandidate, type LinkCandidate } from "./reconciliation";
 
 /**
  * Importação de extratos.
@@ -30,7 +36,7 @@ import { pickLinkCandidate, type LinkCandidate } from './reconciliation';
  * permite reconstruir e reprocessar mais tarde sem voltar ao banco.
  */
 
-export type DuplicateVerdict = 'EXACT' | 'PROBABLE' | 'NEW';
+export type DuplicateVerdict = "EXACT" | "PROBABLE" | "NEW";
 
 export interface PreviewRecord {
   id: string;
@@ -55,6 +61,7 @@ export class ImportsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly ledger: LedgerService,
+    @Inject(STORAGE_PORT) private readonly storage: StoragePort,
   ) {}
 
   /**
@@ -70,12 +77,18 @@ export class ImportsService {
       mapping: ColumnMapping;
       adapter?: string;
     },
-  ): Promise<{ batchId: string; headers: string[]; records: PreviewRecord[]; summary: unknown; warnings: string[] }> {
+  ): Promise<{
+    batchId: string;
+    headers: string[];
+    records: PreviewRecord[];
+    summary: unknown;
+    warnings: string[];
+  }> {
     const account = await this.prisma.financialAccount.findFirst({
       where: { id: input.accountId, householdId },
       select: { id: true, currency: true },
     });
-    if (!account) throw new NotFoundException('Conta não encontrada.');
+    if (!account) throw new NotFoundException("Conta não encontrada.");
 
     const allCells = parseCsv(input.content);
     // Bank exports with a metadata block above the table (Millennium BCP).
@@ -85,77 +98,120 @@ export class ImportsService {
       : toRows(allCells);
 
     if (rows.length === 0) {
-      throw new BadRequestException('O ficheiro não contém linhas de dados.');
+      throw new BadRequestException("O ficheiro não contém linhas de dados.");
     }
     if (rows.length > 5000) {
-      throw new BadRequestException('Ficheiro demasiado grande: máximo de 5000 linhas por importação.');
-    }
-
-    for (const required of ['date', 'description'] as const) {
-      const column = input.mapping[required];
-      if (!column || !headers.includes(column)) {
-        throw new BadRequestException(
-          `A coluna indicada para "${required}" não existe no ficheiro. Colunas disponíveis: ${headers.join(', ')}.`,
-        );
-      }
-    }
-    if (!input.mapping.amount && !input.mapping.debit && !input.mapping.credit) {
       throw new BadRequestException(
-        'Indique a coluna de montante, ou as colunas de débito e crédito.',
+        "Ficheiro demasiado grande: máximo de 5000 linhas por importação.",
       );
     }
 
-    const normalized = normalizeRows(rows, input.mapping, account.id, account.currency);
+    for (const required of ["date", "description"] as const) {
+      const column = input.mapping[required];
+      if (!column || !headers.includes(column)) {
+        throw new BadRequestException(
+          `A coluna indicada para "${required}" não existe no ficheiro. Colunas disponíveis: ${headers.join(", ")}.`,
+        );
+      }
+    }
+    if (
+      !input.mapping.amount &&
+      !input.mapping.debit &&
+      !input.mapping.credit
+    ) {
+      throw new BadRequestException(
+        "Indique a coluna de montante, ou as colunas de débito e crédito.",
+      );
+    }
+
+    const normalized = normalizeRows(
+      rows,
+      input.mapping,
+      account.id,
+      account.currency,
+    );
 
     // Hash do ficheiro: reimportar o mesmo ficheiro é detetável de imediato.
-    const fileHash = createHash('sha256').update(input.content).digest('hex');
+    const fileHash = createHash("sha256").update(input.content).digest("hex");
 
     const batchId = newId();
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.importBatch.create({
-        data: {
-          id: batchId,
-          householdId,
-          accountId: account.id,
-          format: 'csv',
-          adapter: input.adapter ?? 'generic-csv',
-          status: 'PARSED',
-          totalRecords: normalized.length,
-          columnMapping: {
-            ...input.mapping,
-            filename: input.filename,
-            fileHash,
-          },
-        },
-      });
+    // Preserve the original file (ADR-0010). The physical key is generated
+    // here, never derived from the uploaded name (invariant I10).
+    const original = Buffer.from(input.content, "utf8");
+    const fileId = newId();
+    const storageKey = newId();
+    await this.storage.put(householdId, storageKey, original);
 
-      for (const record of normalized) {
-        await tx.importedRecord.create({
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.fileObject.create({
           data: {
-            id: newId(),
-            batchId,
-            // A linha original, preservada integralmente. Imutável.
-            rawData: record.raw,
-            lineNumber: record.lineNumber,
-            externalId: record.externalId,
-            parsedDate: record.date,
-            parsedAmount: record.amount ? new Prisma.Decimal(record.amount) : null,
-            parsedCurrency: record.currency,
-            parsedDescription: record.description,
-            fingerprint: record.fingerprint,
+            id: fileId,
+            householdId,
+            storageKey,
+            originalName: input.filename,
+            mimeDeclared: "text/csv",
+            sizeBytes: original.length,
+            sha256: fileHash,
           },
         });
-      }
-    });
+        await tx.importBatch.create({
+          data: {
+            id: batchId,
+            householdId,
+            accountId: account.id,
+            fileId,
+            format: "csv",
+            adapter: input.adapter ?? "generic-csv",
+            status: "PARSED",
+            totalRecords: normalized.length,
+            columnMapping: {
+              ...input.mapping,
+              filename: input.filename,
+              fileHash,
+            },
+          },
+        });
 
-    const preview = await this.buildPreview(householdId, batchId, account.id, normalized);
+        for (const record of normalized) {
+          await tx.importedRecord.create({
+            data: {
+              id: newId(),
+              batchId,
+              // A linha original, preservada integralmente. Imutável.
+              rawData: record.raw,
+              lineNumber: record.lineNumber,
+              externalId: record.externalId,
+              parsedDate: record.date,
+              parsedAmount: record.amount
+                ? new Prisma.Decimal(record.amount)
+                : null,
+              parsedCurrency: record.currency,
+              parsedDescription: record.description,
+              fingerprint: record.fingerprint,
+            },
+          });
+        }
+      });
+    } catch (error) {
+      // Do not leave an orphan blob when the database write fails.
+      await this.storage.delete(householdId, storageKey);
+      throw error;
+    }
+
+    const preview = await this.buildPreview(
+      householdId,
+      batchId,
+      account.id,
+      normalized,
+    );
 
     await this.prisma.importBatch.update({
       where: { id: batchId },
       data: {
-        status: 'PREVIEWED',
-        duplicateRecords: preview.filter((r) => r.verdict !== 'NEW').length,
+        status: "PREVIEWED",
+        duplicateRecords: preview.filter((r) => r.verdict !== "NEW").length,
       },
     });
 
@@ -166,10 +222,13 @@ export class ImportsService {
       records: preview,
       summary: {
         total: preview.length,
-        exactDuplicates: preview.filter((r) => r.verdict === 'EXACT').length,
-        probableDuplicates: preview.filter((r) => r.verdict === 'PROBABLE').length,
+        exactDuplicates: preview.filter((r) => r.verdict === "EXACT").length,
+        probableDuplicates: preview.filter((r) => r.verdict === "PROBABLE")
+          .length,
         withErrors: preview.filter((r) => r.errors.length > 0).length,
-        importable: preview.filter((r) => r.verdict === 'NEW' && r.errors.length === 0).length,
+        importable: preview.filter(
+          (r) => r.verdict === "NEW" && r.errors.length === 0,
+        ).length,
       },
     };
   }
@@ -186,13 +245,13 @@ export class ImportsService {
   ): Promise<PreviewRecord[]> {
     const stored = await this.prisma.importedRecord.findMany({
       where: { batchId },
-      orderBy: { lineNumber: 'asc' },
+      orderBy: { lineNumber: "asc" },
     });
 
     const rules = await this.prisma.categorizationRule.findMany({
       where: { householdId, isActive: true },
       include: { category: { select: { id: true, name: true } } },
-      orderBy: { priority: 'asc' },
+      orderBy: { priority: "asc" },
     });
 
     const results: PreviewRecord[] = [];
@@ -201,7 +260,7 @@ export class ImportsService {
 
     for (const record of stored) {
       const source = normalized.find((n) => n.lineNumber === record.lineNumber);
-      let verdict: DuplicateVerdict = 'NEW';
+      let verdict: DuplicateVerdict = "NEW";
       let reason: string | null = null;
       let duplicateOfId: string | null = null;
       let linkCandidate: LinkCandidate | null = null;
@@ -218,14 +277,14 @@ export class ImportsService {
           select: { id: true },
         });
         if (previous) {
-          verdict = 'EXACT';
+          verdict = "EXACT";
           reason = `Identificador ${record.externalId} já importado.`;
           duplicateOfId = previous.id;
         }
       }
 
       // 2. Impressão digital de conta + data + valor + descrição.
-      if (verdict === 'NEW' && record.fingerprint) {
+      if (verdict === "NEW" && record.fingerprint) {
         const previous = await this.prisma.importedRecord.findFirst({
           where: {
             fingerprint: record.fingerprint,
@@ -236,14 +295,15 @@ export class ImportsService {
           select: { id: true },
         });
         if (previous) {
-          verdict = 'EXACT';
-          reason = 'Movimento idêntico já importado (mesma data, valor e descrição).';
+          verdict = "EXACT";
+          reason =
+            "Movimento idêntico já importado (mesma data, valor e descrição).";
           duplicateOfId = previous.id;
         } else {
           const inBatch = seenInBatch.get(record.fingerprint);
           if (inBatch) {
-            verdict = 'EXACT';
-            reason = 'Linha repetida dentro do próprio ficheiro.';
+            verdict = "EXACT";
+            reason = "Linha repetida dentro do próprio ficheiro.";
             duplicateOfId = inBatch;
           } else {
             seenInBatch.set(record.fingerprint, record.id);
@@ -254,7 +314,7 @@ export class ImportsService {
       // 3. Sinal fraco: mesmo valor na mesma conta numa janela de 3 dias.
       //    Só sugere; nunca decide. Dois cafés de 2,50 no mesmo dia são
       //    legítimos e não podem ser apagados por heurística.
-      if (verdict === 'NEW' && record.parsedAmount && record.parsedDate) {
+      if (verdict === "NEW" && record.parsedAmount && record.parsedDate) {
         const from = new Date(record.parsedDate.getTime() - 3 * 86_400_000);
         const to = new Date(record.parsedDate.getTime() + 3 * 86_400_000);
 
@@ -264,32 +324,39 @@ export class ImportsService {
             amount: record.parsedAmount,
             transaction: {
               householdId,
-              status: { not: 'CANCELLED' },
+              status: { not: "CANCELLED" },
               date: { gte: from, lte: to },
             },
           },
-          select: { id: true, transactionId: true, transaction: { select: { date: true } } },
+          select: {
+            id: true,
+            transactionId: true,
+            transaction: { select: { date: true } },
+          },
         });
         if (similar.length > 0) {
           linkCandidate = pickLinkCandidate(
             record.parsedDate,
-            similar.map((p) => ({ transactionId: p.transactionId, date: p.transaction.date })),
+            similar.map((p) => ({
+              transactionId: p.transactionId,
+              date: p.transaction.date,
+            })),
           );
-          verdict = 'PROBABLE';
-          reason = 'Existe um movimento do mesmo valor nesta conta em ±3 dias.';
+          verdict = "PROBABLE";
+          reason = "Existe um movimento do mesmo valor nesta conta em ±3 dias.";
         }
       }
 
       // Sugestão de categoria por regra determinística.
       let suggestedCategoryId: string | null = null;
       let suggestedCategoryName: string | null = null;
-      const haystack = normalizeDescription(record.parsedDescription ?? '');
+      const haystack = normalizeDescription(record.parsedDescription ?? "");
       for (const rule of rules) {
         const needle = normalizeDescription(rule.pattern);
         const matched =
-          rule.matchType === 'EQUALS'
+          rule.matchType === "EQUALS"
             ? haystack === needle
-            : rule.matchType === 'STARTS_WITH'
+            : rule.matchType === "STARTS_WITH"
               ? haystack.startsWith(needle)
               : haystack.includes(needle);
         if (matched) {
@@ -303,7 +370,9 @@ export class ImportsService {
         id: record.id,
         lineNumber: record.lineNumber,
         date: record.parsedDate ? formatIso(record.parsedDate) : null,
-        amount: record.parsedAmount ? toMoneyString(record.parsedAmount.toString()) : null,
+        amount: record.parsedAmount
+          ? toMoneyString(record.parsedAmount.toString())
+          : null,
         currency: record.parsedCurrency,
         description: record.parsedDescription,
         externalId: record.externalId,
@@ -323,14 +392,17 @@ export class ImportsService {
   async getPreview(householdId: string, batchId: string) {
     const batch = await this.prisma.importBatch.findFirst({
       where: { id: batchId, householdId },
-      include: { account: { select: { id: true, name: true, currency: true } } },
+      include: {
+        account: { select: { id: true, name: true, currency: true } },
+      },
     });
-    if (!batch) throw new NotFoundException('Importação não encontrada.');
-    if (!batch.accountId) throw new BadRequestException('Importação sem conta associada.');
+    if (!batch) throw new NotFoundException("Importação não encontrada.");
+    if (!batch.accountId)
+      throw new BadRequestException("Importação sem conta associada.");
 
     const records = await this.prisma.importedRecord.findMany({
       where: { batchId },
-      orderBy: { lineNumber: 'asc' },
+      orderBy: { lineNumber: "asc" },
     });
 
     const normalized: NormalizedRecord[] = records.map((r) => ({
@@ -341,7 +413,7 @@ export class ImportsService {
       currency: r.parsedCurrency,
       description: r.parsedDescription,
       externalId: r.externalId,
-      fingerprint: r.fingerprint ?? '',
+      fingerprint: r.fingerprint ?? "",
       errors: [],
     }));
 
@@ -349,7 +421,12 @@ export class ImportsService {
       batchId,
       account: batch.account,
       status: batch.status,
-      records: await this.buildPreview(householdId, batchId, batch.accountId, normalized),
+      records: await this.buildPreview(
+        householdId,
+        batchId,
+        batch.accountId,
+        normalized,
+      ),
     };
   }
 
@@ -362,17 +439,22 @@ export class ImportsService {
   async confirm(
     householdId: string,
     batchId: string,
-    selections: Array<{ recordId: string; categoryId?: string; linkToTransactionId?: string }>,
+    selections: Array<{
+      recordId: string;
+      categoryId?: string;
+      linkToTransactionId?: string;
+    }>,
     actorId?: string,
   ): Promise<{ imported: number; skipped: number }> {
     const batch = await this.prisma.importBatch.findFirst({
       where: { id: batchId, householdId },
       select: { id: true, accountId: true, status: true },
     });
-    if (!batch) throw new NotFoundException('Importação não encontrada.');
-    if (!batch.accountId) throw new BadRequestException('Importação sem conta associada.');
-    if (batch.status === 'CONFIRMED') {
-      throw new BadRequestException('Esta importação já foi confirmada.');
+    if (!batch) throw new NotFoundException("Importação não encontrada.");
+    if (!batch.accountId)
+      throw new BadRequestException("Importação sem conta associada.");
+    if (batch.status === "CONFIRMED") {
+      throw new BadRequestException("Esta importação já foi confirmada.");
     }
 
     let imported = 0;
@@ -383,7 +465,12 @@ export class ImportsService {
         where: { id: selection.recordId, batchId },
       });
 
-      if (!record || record.isImported || !record.parsedAmount || !record.parsedDate) {
+      if (
+        !record ||
+        record.isImported ||
+        !record.parsedAmount ||
+        !record.parsedDate
+      ) {
         skipped += 1;
         continue;
       }
@@ -415,11 +502,11 @@ export class ImportsService {
         const transactionId = await this.ledger.createTransaction(
           {
             householdId,
-            kind: isExpense ? 'EXPENSE' : 'INCOME',
-            description: record.parsedDescription ?? 'Movimento importado',
+            kind: isExpense ? "EXPENSE" : "INCOME",
+            description: record.parsedDescription ?? "Movimento importado",
             date: record.parsedDate!,
             // Derivado de um original imutável, não introduzido à mão.
-            provenance: 'NORMALIZED',
+            provenance: "NORMALIZED",
             importedRecordId: record.id,
             // Reprocessar o mesmo registo não duplica.
             idempotencyKey: `import:${record.id}`,
@@ -429,24 +516,24 @@ export class ImportsService {
                   {
                     accountId: batch.accountId!,
                     amount: negate(absolute).toString(),
-                    currency: record.parsedCurrency ?? 'EUR',
+                    currency: record.parsedCurrency ?? "EUR",
                   },
                   {
                     categoryId,
                     amount: absolute,
-                    currency: record.parsedCurrency ?? 'EUR',
+                    currency: record.parsedCurrency ?? "EUR",
                   },
                 ]
               : [
                   {
                     accountId: batch.accountId!,
                     amount: absolute,
-                    currency: record.parsedCurrency ?? 'EUR',
+                    currency: record.parsedCurrency ?? "EUR",
                   },
                   {
                     categoryId,
                     amount: negate(absolute).toString(),
-                    currency: record.parsedCurrency ?? 'EUR',
+                    currency: record.parsedCurrency ?? "EUR",
                   },
                 ],
           },
@@ -464,11 +551,11 @@ export class ImportsService {
             id: newId(),
             transactionId,
             score: 100,
-            state: 'MATCHED',
+            state: "MATCHED",
             scoreDetail: {
-              source: 'import',
+              source: "import",
               importedRecordId: record.id,
-              reason: 'Criado diretamente a partir do extrato bancário.',
+              reason: "Criado diretamente a partir do extrato bancário.",
             },
             isConfirmed: true,
             confirmedAt: new Date(),
@@ -483,7 +570,7 @@ export class ImportsService {
     await this.prisma.importBatch.update({
       where: { id: batchId },
       data: {
-        status: 'CONFIRMED',
+        status: "CONFIRMED",
         importedRecords: imported,
         confirmedAt: new Date(),
       },
@@ -493,12 +580,12 @@ export class ImportsService {
       data: {
         id: newId(),
         householdId,
-        actorType: 'HUMAN',
+        actorType: "HUMAN",
         actorId,
-        action: 'import.confirmed',
-        entityType: 'ImportBatch',
+        action: "import.confirmed",
+        entityType: "ImportBatch",
         entityId: batchId,
-        changedFields: ['status', 'importedRecords'],
+        changedFields: ["status", "importedRecords"],
       },
     });
 
@@ -515,7 +602,10 @@ export class ImportsService {
   private async linkRecord(
     householdId: string,
     accountId: string,
-    record: { id: string; parsedAmount: { equals(v: unknown): boolean } | null },
+    record: {
+      id: string;
+      parsedAmount: { equals(v: unknown): boolean } | null;
+    },
     transactionId: string,
     actorId?: string,
   ): Promise<boolean> {
@@ -524,7 +614,11 @@ export class ImportsService {
         accountId,
         amount: record.parsedAmount as never,
         transactionId,
-        transaction: { householdId, status: { not: 'CANCELLED' }, importedRecordId: null },
+        transaction: {
+          householdId,
+          status: { not: "CANCELLED" },
+          importedRecordId: null,
+        },
       },
       select: { id: true },
     });
@@ -535,17 +629,20 @@ export class ImportsService {
         where: { id: transactionId },
         data: { importedRecordId: record.id },
       });
-      await tx.importedRecord.update({ where: { id: record.id }, data: { isImported: true } });
+      await tx.importedRecord.update({
+        where: { id: record.id },
+        data: { isImported: true },
+      });
       await tx.reconciliationMatch.create({
         data: {
           id: newId(),
           transactionId,
           score: 100,
-          state: 'MATCHED',
+          state: "MATCHED",
           scoreDetail: {
-            source: 'import-link',
+            source: "import-link",
             importedRecordId: record.id,
-            reason: 'Ligado manualmente a um lançamento existente.',
+            reason: "Ligado manualmente a um lançamento existente.",
           },
           isConfirmed: true,
           confirmedAt: new Date(),
@@ -560,7 +657,7 @@ export class ImportsService {
     const batches = await this.prisma.importBatch.findMany({
       where: { householdId },
       include: { account: { select: { name: true } } },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
       take: 50,
     });
 

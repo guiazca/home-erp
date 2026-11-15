@@ -1,0 +1,15 @@
+/**
+ * Storage port (ADR-0010). The domain never touches file paths directly;
+ * blobs live behind this interface so the adapter can be replaced.
+ */
+export const STORAGE_PORT = Symbol("STORAGE_PORT");
+
+export interface StoragePort {
+  /** Stores a blob under a household-scoped key. Never overwrites. */
+  put(householdId: string, key: string, data: Buffer): Promise<void>;
+  get(householdId: string, key: string): Promise<Buffer>;
+  delete(householdId: string, key: string): Promise<void>;
+  exists(householdId: string, key: string): Promise<boolean>;
+  /** SHA-256 hex digest of the stored blob. */
+  checksum(householdId: string, key: string): Promise<string>;
+}

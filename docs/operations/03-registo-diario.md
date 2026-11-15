@@ -40,7 +40,7 @@ aprendizagem por correção; contratos e trilha contrato → fatura → banco;
 alertas com pergunta ao utilizador; histórico de consumo mensal/anual
 normalizado; gráficos; exportação; backup/restore; CI.
 
-**Testes:** 180 unitários (API). O pacote web não tem testes.
+**Testes:** 184 unitários (API). O pacote web não tem testes.
 
 ## Regra de alternância
 
@@ -77,7 +77,7 @@ O banco do proprietário exporta **CSV e PDF**, não OFX. O CSV é o caminho pri
 - [ ] B1. (baixa prioridade) Parser OFX (SGML 1.x e XML 2.x) puro, sem dependências, em `apps/api/src/imports/ofx-parser.ts`, com a mesma forma de saída do `csv-parser.ts`; testes com ficheiros sintéticos.
 - [ ] B2. (baixa prioridade) Ligar OFX ao fluxo preview/confirm existente (deteção por extensão e conteúdo); teste.
 - [ ] B3. (fatia 1 concluída 2026-11-12: `reconciliation.ts` escolhe o candidato mais próximo (±2 dias) e a pré-visualização devolve `linkCandidate` com `ambiguous`; fatia 2 concluída 2026-11-13: `confirm` aceita `linkToTransactionId` em vez de `categoryId` e liga sem criar lançamento nem alterar valores; falta só o ecrã, em B5) Conciliação: na pré-visualização, procurar lançamento existente equivalente (mesma conta, mesmo montante, data ± 2 dias) e propor «ligar» em vez de «criar»; testes.
-- [ ] B4. Preservar o ficheiro original: hash SHA-256 e armazenamento pelo adaptador de ficheiros (ADR-0010), isolado por household; migration; testes.
+- [ ] B4. (fatia 1 concluída 2026-11-15: `StoragePort` + `FilesystemStorage` em `apps/api/src/storage/` e `createBatch` guarda o original, cria `FileObject` com SHA-256 e liga `ImportBatch.fileId`; sem migration, o schema já tinha os modelos; falta deteção de reimportação pelo hash e MIME detetado) Preservar o ficheiro original: hash SHA-256 e armazenamento pelo adaptador de ficheiros (ADR-0010), isolado por household; migration; testes.
 - [ ] B5. Ecrã de importação: OFX e ação «ligar a existente».
 
 ### C — Categorização
@@ -143,6 +143,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-15 | B4 fatia 1: porta de storage em filesystem e preservação do original na importação | Branch `daily/2026-11-15-import-original-file` integrada na main; diretório por `STORAGE_DIR` (omissão `data/files`, ignorado pelo git); chave física UUID por household, nunca sobrescreve; blob apagado se a transação falhar; não testado contra disco real da app nem PostgreSQL | 184 unitários, lint, typecheck verdes | B4 fatia 2 (avisar reimportação do mesmo hash) ou A5 se a dúvida 6 for respondida | Nenhum |
 | 2026-11-14 | A6 fatia 1: relatório anual consolidado (`GET /reports/annual`) | Branch `daily/2026-11-14-annual-report` integrada na main; reutiliza o relatório mensal (sem dupla contagem); comparação com ano anterior só se houver movimentos; A5 não feita por causa da dúvida 6 pendente | 180 unitários, lint, typecheck verdes | B4 (hash e armazenamento do original) ou A5 se a dúvida 6 for respondida | Nenhum |
 | 2026-11-13 | B3 fatia 2: ação «ligar» no confirm da importação (`linkToTransactionId`) | Branch `daily/2026-11-13-import-link-confirm` integrada na main; só liga lançamento do mesmo household e conta, com o mesmo montante e ainda sem ligação; valores nunca alterados | 176 unitários, lint, typecheck verdes | A5 (confirmar dúvida 6) ou B4 | Nenhum |
 | 2026-11-12 | B3 fatia 1: candidato de ligação (`linkCandidate`) na pré-visualização de importação | Branch `daily/2026-11-12-import-link-candidate` integrada na main; ação «ligar» ainda não existe | 171 unitários, lint, typecheck verdes | B3 fatia 2 (ligar no confirm, sem duplicar lançamento) ou A5 (confirmar dúvida 6) | Nenhum |
