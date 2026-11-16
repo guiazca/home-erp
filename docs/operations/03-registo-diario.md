@@ -40,7 +40,7 @@ aprendizagem por correção; contratos e trilha contrato → fatura → banco;
 alertas com pergunta ao utilizador; histórico de consumo mensal/anual
 normalizado; gráficos; exportação; backup/restore; CI.
 
-**Testes:** 184 unitários (API). O pacote web não tem testes.
+**Testes:** 187 unitários (API). O pacote web não tem testes.
 
 ## Regra de alternância
 
@@ -82,7 +82,7 @@ O banco do proprietário exporta **CSV e PDF**, não OFX. O CSV é o caminho pri
 
 ### B-BR — Extratos brasileiros (prioridade para 01/01/2027)
 Decisão do proprietário (2026-11-15): além do Millennium BCP (Portugal), **Banco do Brasil e Bradesco** são indispensáveis para começar a controlar as finanças familiares em janeiro de 2027. Importação por conta, mantendo BRL como moeda original e consolidação familiar em EUR somente com taxa de câmbio explícita/justificável; nunca somar BRL e EUR diretamente.
-- [ ] BR1. Mapear formatos de exportação realmente disponíveis no Banco do Brasil e no Bradesco (CSV, OFX, XLSX, PDF, conforme canal e tipo de conta). Não presumir layout; obter confirmação ou exemplos anonimizados antes de implementar parser específico. Não copiar dados bancários reais para o repositório.
+- [ ] BR1. (2026-11-16: o parser genérico já cobre vírgula decimal, milhares com ponto, dd/mm/aaaa, colunas débito/crédito e BRL, provado em `brazil-csv.spec.ts` com fixtures inventadas; falta só o layout real de cada banco, que exige exemplos anonimizados do proprietário) Mapear formatos de exportação realmente disponíveis no Banco do Brasil e no Bradesco (CSV, OFX, XLSX, PDF, conforme canal e tipo de conta). Não presumir layout; obter confirmação ou exemplos anonimizados antes de implementar parser específico. Não copiar dados bancários reais para o repositório.
 - [ ] BR2. Implementar importação para ambos os bancos pelo formato viável, reutilizando preview, deduplicação, conciliação e confirmação; testes com fixtures sintéticas de datas, separadores, sinais, vírgula decimal, acentos e BRL.
 - [ ] BR3. Disponibilizar seleção/mapeamento no ecrã, validar extratos de ambos e testar a coexistência de contas BRL e EUR, sem dupla contagem. Incluir no teste de aceitação antes de 01/01/2027.
 Priorizar BR1–BR3 frente a OFX genérico, PDF avançado e funcionalidades não essenciais para o arranque, sem interromper correções críticas e segurança.
@@ -150,6 +150,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-16 | BR2 (prova de viabilidade): testes do parser CSV com fixtures sintéticas em estilo brasileiro (BRL, vírgula decimal, dd/mm/aaaa, débito/crédito) | Branch `daily/2026-11-16-brazil-csv-fixtures` integrada na main; nenhum código de produção alterado; layouts reais de BB e Bradesco continuam por confirmar | 187 unitários, lint, typecheck verdes (ver abaixo) | A5 (ecrã do relatório) ou BR1 se o proprietário fornecer exemplos anonimizados | BR1 depende de exemplos do proprietário |
 | 2026-11-15 | B4 fatia 1: porta de storage em filesystem e preservação do original na importação | Branch `daily/2026-11-15-import-original-file` integrada na main; diretório por `STORAGE_DIR` (omissão `data/files`, ignorado pelo git); chave física UUID por household, nunca sobrescreve; blob apagado se a transação falhar; não testado contra disco real da app nem PostgreSQL | 184 unitários, lint, typecheck verdes | B4 fatia 2 (avisar reimportação do mesmo hash) ou A5 se a dúvida 6 for respondida | Nenhum |
 | 2026-11-14 | A6 fatia 1: relatório anual consolidado (`GET /reports/annual`) | Branch `daily/2026-11-14-annual-report` integrada na main; reutiliza o relatório mensal (sem dupla contagem); comparação com ano anterior só se houver movimentos; A5 não feita por causa da dúvida 6 pendente | 180 unitários, lint, typecheck verdes | B4 (hash e armazenamento do original) ou A5 se a dúvida 6 for respondida | Nenhum |
 | 2026-11-13 | B3 fatia 2: ação «ligar» no confirm da importação (`linkToTransactionId`) | Branch `daily/2026-11-13-import-link-confirm` integrada na main; só liga lançamento do mesmo household e conta, com o mesmo montante e ainda sem ligação; valores nunca alterados | 176 unitários, lint, typecheck verdes | A5 (dúvida 6 resolvida em 2026-11-15) ou B4 | Nenhum |
