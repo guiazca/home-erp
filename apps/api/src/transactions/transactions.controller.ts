@@ -84,6 +84,7 @@ export class ListTransactionsQuery {
   @IsOptional() @IsISO8601() to?: string;
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() categoryId?: string;
+  @IsOptional() @IsUUID() ownerMembershipId?: string;
   @IsOptional() @IsEnum(['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT'] as const) kind?: string;
   @IsOptional() @IsString() @Length(1, 100) search?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
@@ -105,6 +106,7 @@ export class TransactionsController {
       to: query.to ? new Date(query.to) : undefined,
       accountId: query.accountId,
       categoryId: query.categoryId,
+      ownerMembershipId: query.ownerMembershipId,
       kind: query.kind,
       search: query.search,
       limit: query.limit,

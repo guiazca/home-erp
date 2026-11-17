@@ -489,6 +489,7 @@ export class TransactionsService {
       to?: Date;
       accountId?: string;
       categoryId?: string;
+      ownerMembershipId?: string;
       kind?: string;
       search?: string;
       limit?: number;
@@ -507,11 +508,15 @@ export class TransactionsService {
       ...(filters.search
         ? { description: { contains: filters.search, mode: 'insensitive' } }
         : {}),
-      ...(filters.accountId || filters.categoryId
+      ...(filters.accountId || filters.categoryId || filters.ownerMembershipId
         ? {
             postings: {
               some: {
                 ...(filters.accountId ? { accountId: filters.accountId } : {}),
+                // Person filter is a view filter only: the account owner (never access control).
+                ...(filters.ownerMembershipId
+                  ? { account: { ownerMembershipId: filters.ownerMembershipId } }
+                  : {}),
                 ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
               },
             },
