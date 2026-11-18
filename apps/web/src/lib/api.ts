@@ -270,3 +270,15 @@ export interface BudgetStatus {
     committedInstallments: string;
   };
 }
+
+export interface MonthlyReport {
+  baseCurrency: string;
+  income: string;
+  expenses: string;
+  net: string;
+  expensesByCategory: { categoryId: string; name: string; total: string }[];
+  expensesByPerson: { ownerMembershipId: string | null; total: string }[];
+  refunds: string;
+  dailyFlow: { date: string; income: string; expenses: string; cumulativeNet: string }[];
+  unconvertedCount: number;
+}
