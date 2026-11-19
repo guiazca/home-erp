@@ -40,7 +40,7 @@ aprendizagem por correção; contratos e trilha contrato → fatura → banco;
 alertas com pergunta ao utilizador; histórico de consumo mensal/anual
 normalizado; gráficos; exportação; backup/restore; CI.
 
-**Testes:** 190 unitários (API). O pacote web não tem testes.
+**Testes:** 193 unitários (API). O pacote web não tem testes.
 
 ## Regra de alternância
 
@@ -77,7 +77,7 @@ O banco do proprietário exporta **CSV e PDF**, não OFX. O CSV é o caminho pri
 - [ ] B1. (baixa prioridade) Parser OFX (SGML 1.x e XML 2.x) puro, sem dependências, em `apps/api/src/imports/ofx-parser.ts`, com a mesma forma de saída do `csv-parser.ts`; testes com ficheiros sintéticos.
 - [ ] B2. (baixa prioridade) Ligar OFX ao fluxo preview/confirm existente (deteção por extensão e conteúdo); teste.
 - [ ] B3. (fatia 1 concluída 2026-11-12: `reconciliation.ts` escolhe o candidato mais próximo (±2 dias) e a pré-visualização devolve `linkCandidate` com `ambiguous`; fatia 2 concluída 2026-11-13: `confirm` aceita `linkToTransactionId` em vez de `categoryId` e liga sem criar lançamento nem alterar valores; falta só o ecrã, em B5) Conciliação: na pré-visualização, procurar lançamento existente equivalente (mesma conta, mesmo montante, data ± 2 dias) e propor «ligar» em vez de «criar»; testes.
-- [ ] B4. (fatia 1 concluída 2026-11-15: `StoragePort` + `FilesystemStorage` em `apps/api/src/storage/` e `createBatch` guarda o original, cria `FileObject` com SHA-256 e liga `ImportBatch.fileId`; sem migration, o schema já tinha os modelos; falta deteção de reimportação pelo hash e MIME detetado) Preservar o ficheiro original: hash SHA-256 e armazenamento pelo adaptador de ficheiros (ADR-0010), isolado por household; migration; testes.
+- [ ] B4. (fatia 1 concluída 2026-11-15: `StoragePort` + `FilesystemStorage` em `apps/api/src/storage/` e `createBatch` guarda o original, cria `FileObject` com SHA-256 e liga `ImportBatch.fileId`; sem migration, o schema já tinha os modelos; fatia 2 concluída 2026-11-19: aviso na pré-visualização quando o mesmo SHA-256 já foi importado para a conta; falta só o MIME detetado) Preservar o ficheiro original: hash SHA-256 e armazenamento pelo adaptador de ficheiros (ADR-0010), isolado por household; migration; testes.
 - [ ] B5. Ecrã de importação: OFX e ação «ligar a existente».
 
 ### B-BR — Extratos brasileiros (prioridade para 01/01/2027)
@@ -150,6 +150,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-19 | B4 fatia 2: aviso de reimportação do mesmo ficheiro (SHA-256 por household e conta) na pré-visualização | Branch `daily/2026-11-19-reimport-hash-warning` integrada na main; só avisa, não bloqueia (os fingerprints por registo continuam a marcar duplicados); sem migration | 193 unitários, lint, typecheck verdes | A5 fatia 3 (seletor de pessoa) ou C1; BR1 continua a aguardar exemplos anonimizados | Nenhum |
 | 2026-11-18 | A5 fatia 2: ecrã do relatório mensal consolidado (`/relatorio`, `ReportPage`) | Branch `daily/2026-11-18-report-screen` integrada na main; só apresenta valores da API; pessoas rotuladas «Pessoa N» por falta de nomes na API; não verificado visualmente | 190 unitários, lint, typecheck verdes (web sem testes) | A5 fatia 3 (seletor de pessoa, dashboard) ou B4 fatia 2 | Nenhum |
 | 2026-11-17 | A5 fatia 1: filtro por pessoa (`ownerMembershipId`, titular da conta) na listagem de transações | Branch `daily/2026-11-17-transactions-owner-filter` integrada na main; filtro de vista, sem restringir acesso; scoping por household mantido | 190 unitários, lint, typecheck verdes | A5 fatia 2: ecrã do relatório mensal com seletor de mês e pessoa | Nenhum |
 | 2026-11-16 | BR2 (prova de viabilidade): testes do parser CSV com fixtures sintéticas em estilo brasileiro (BRL, vírgula decimal, dd/mm/aaaa, débito/crédito) | Branch `daily/2026-11-16-brazil-csv-fixtures` integrada na main; nenhum código de produção alterado; layouts reais de BB e Bradesco continuam por confirmar | 187 unitários, lint, typecheck verdes (ver abaixo) | A5 (ecrã do relatório) ou BR1 se o proprietário fornecer exemplos anonimizados | BR1 depende de exemplos do proprietário |

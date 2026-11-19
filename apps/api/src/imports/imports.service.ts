@@ -134,6 +134,18 @@ export class ImportsService {
     // Hash do ficheiro: reimportar o mesmo ficheiro é detetável de imediato.
     const fileHash = createHash("sha256").update(input.content).digest("hex");
 
+    // Same file already imported into this account? Warn, never block: the
+    // per-record fingerprints still protect against duplicate transactions.
+    const previous = await this.prisma.importBatch.findFirst({
+      where: {
+        householdId,
+        accountId: account.id,
+        file: { is: { householdId, sha256: fileHash } },
+      },
+      select: { createdAt: true },
+      orderBy: { createdAt: "desc" },
+    });
+
     const batchId = newId();
 
     // Preserve the original file (ADR-0010). The physical key is generated
@@ -218,7 +230,14 @@ export class ImportsService {
     return {
       batchId,
       headers,
-      warnings: table ? checkStatement(table, account.currency) : [],
+      warnings: [
+        ...(previous
+          ? [
+              `Este ficheiro já foi carregado para esta conta em ${previous.createdAt.toISOString().slice(0, 10)}. Os movimentos repetidos são marcados como duplicados.`,
+            ]
+          : []),
+        ...(table ? checkStatement(table, account.currency) : []),
+      ],
       records: preview,
       summary: {
         total: preview.length,
