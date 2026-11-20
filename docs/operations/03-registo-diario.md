@@ -54,6 +54,12 @@ normalizado; gráficos; exportação; backup/restore; CI.
 
 **Importante — este ficheiro NÃO agenda nem inicia execuções:** o operador/serviço que invoca Claude Code tem de criar/disparar as sessões extra na plataforma onde o agente roda. Não declarar que estão agendadas até haver confirmação de configuração. Caso não seja possível iniciar a sessão extra de hoje, não inventar execução retroativa. Para cada sessão, trabalhar até ~5h apenas se útil e permitido, com tarefas incrementais, testes e paragem segura. Prioridades: parsers BB/Bradesco e interface, validação de saldos, fluxo ponta a ponta, relatório por pessoa, testes e backup. Manter commits isolados e não sacrificar qualidade para consumir quota.
 
+## Decisão do proprietário — relatórios multimoeda (20/11/2026)
+
+**Decisão após execução local intensiva:** o relatório mensal deve apresentar **totais separados por moeda original (EUR e BRL)** mesmo quando não há câmbio. Não somar moedas diferentes. A consolidação em EUR é **adicional**, só quando existir taxa de câmbio explícita, identificada por data/fonte e política de conversão; não inventar taxas nem apresentar total parcial como total completo. Indicar claramente valores não convertidos. Uma taxa efetiva de transferência internacional não deve ser aplicada automaticamente a despesas não relacionadas. Preferir implementação incremental: (1) API e ecrã com receitas/despesas/saldos por moeda, por categoria quando possível, testes; (2) modelo de taxas manuais auditáveis e consolidação convertida, com tratamento explícito de ausência de taxa. Preservar exclusão de transferências próprias, pagamentos de cartão e estornos das despesas.
+
+**Relatório da sessão local recebido:** alterações de importação BB/Bradesco e smoke test PostgreSQL foram concluídos localmente com 209 testes unitários e 14/14 verificações de importação, mas commits `4a38db0`, `b58635c`, `6ec9252` estão **apenas na main local, três commits à frente de origin; ainda não houve push**. Não assumir que o agente remoto já os vê. Antes de trabalho remoto sobre estes ficheiros, sincronizar com segurança; evitar sobrescrever branches ou perder alterações. Os testes reportados não incluem verificação visual nem extratos reais.
+
 ## Regra de alternância
 
 Tarefas de **mapeamento/pesquisa** (A1, E1, pesquisa de formatos) e de
