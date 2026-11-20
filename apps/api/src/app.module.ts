@@ -15,6 +15,7 @@ import { InboxModule } from './inbox/inbox.module';
 import { ImportsModule } from './imports/imports.module';
 import { BudgetsModule } from './budgets/budgets.module';
 import { ReportsModule } from './reports/reports.module';
+import { ExchangeRatesModule } from './exchange-rates/exchange-rates.module';
 import { SessionGuard } from './auth/session.guard';
 import { CorrelationMiddleware } from './http/correlation.middleware';
 
@@ -35,6 +36,7 @@ import { CorrelationMiddleware } from './http/correlation.middleware';
     ImportsModule,
     BudgetsModule,
     ReportsModule,
+    ExchangeRatesModule,
   ],
   providers: [
     // Guard GLOBAL: uma rota nova fica protegida por omissão. Expor exige um

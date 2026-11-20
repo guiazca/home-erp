@@ -204,6 +204,7 @@ model Household {
   bills         Bill[]
   importBatches ImportBatch[]
   budgets       Budget[]
+  reportingRates ReportingRate[]
   discrepancies Discrepancy[]
   reviewItems   ReviewItem[]
   files         FileObject[]
@@ -1210,4 +1211,30 @@ model OutboxEvent {
 
   @@index([processedAt, nextAttemptAt])
   @@map("outbox_events")
+}
+
+// ===========================================================================
+// Taxas de câmbio de RELATÓRIO
+// ===========================================================================
+
+/// Taxa manual usada apenas para converter valores nos relatórios. Append-only:
+/// uma correção é um novo registo. NÃO é a taxa efetiva de uma operação de
+/// câmbio Brasil–Portugal, que é um facto de outra natureza e nunca entra aqui.
+model ReportingRate {
+  id            String   @id @db.Uuid
+  householdId   String   @db.Uuid
+  fromCurrency  String   @db.Char(3)
+  toCurrency    String   @db.Char(3)
+  /// Unidades de `toCurrency` por 1 unidade de `fromCurrency`.
+  rate          Decimal  @db.Decimal(24, 12)
+  referenceDate DateTime @db.Date
+  /// Origem da informação (ex.: «BCB PTAX», «consulta manual em ...»).
+  source        String
+  note          String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([householdId, fromCurrency, toCurrency, referenceDate])
+  @@map("reporting_rates")
 }

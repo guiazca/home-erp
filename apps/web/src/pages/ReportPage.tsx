@@ -122,6 +122,19 @@ export function ReportPage({ me }: { me: Me }) {
                 . Este total não é completo.
               </p>
             )}
+            {report.ratesUsed.length > 0 && (
+              <div className="small muted">
+                <p>Conversões com taxas manuais ({report.conversionPolicy}):</p>
+                <ul>
+                  {report.ratesUsed.map((r) => (
+                    <li key={`${r.fromCurrency}-${r.referenceDate}-${r.rate}`}>
+                      1 {r.fromCurrency} = {r.rate} {r.toCurrency} (de {r.referenceDate}; fonte: {r.source};{' '}
+                      {r.movements} movimento(s))
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
 
           <section>

@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import { applyReportingRates, convertAmount, pickRate, type RateRow } from './rate-policy';
+
+const rate = (id: string, ref: string, value: string, created = '2026-11-01T00:00:00Z', from = 'BRL'): RateRow => ({
+  id,
+  fromCurrency: from,
+  toCurrency: 'EUR',
+  rate: value,
+  referenceDate: new Date(ref),
+  source: 'synthetic test source',
+  createdAt: new Date(created),
+});
+
+describe('pickRate', () => {
+  const rates = [rate('a', '2026-10-01', '0.16'), rate('b', '2026-10-20', '0.17')];
+
+  it('uses the latest rate not after the movement date', () => {
+    expect(pickRate(rates, 'BRL', 'EUR', new Date('2026-10-25'))?.id).toBe('b');
+    expect(pickRate(rates, 'BRL', 'EUR', new Date('2026-10-10'))?.id).toBe('a');
+  });
+
+  it('never uses a rate dated after the movement', () => {
+    expect(pickRate(rates, 'BRL', 'EUR', new Date('2026-09-30'))).toBeNull();
+  });
+
+  it('ignores rates older than 31 days', () => {
+    expect(pickRate(rates, 'BRL', 'EUR', new Date('2026-11-20'))?.id).toBe('b');
+    expect(pickRate(rates, 'BRL', 'EUR', new Date('2026-12-25'))).toBeNull();
+  });
+
+  it('does not invert or chain rates', () => {
+    expect(pickRate([rate('x', '2026-10-01', '6.2', undefined, 'EUR')], 'BRL', 'EUR', new Date('2026-10-02'))).toBeNull();
+  });
+
+  it('prefers the later correction for the same reference date', () => {
+    const r = [rate('old', '2026-10-01', '0.16', '2026-10-02T00:00:00Z'), rate('new', '2026-10-01', '0.15', '2026-10-03T00:00:00Z')];
+    expect(pickRate(r, 'BRL', 'EUR', new Date('2026-10-05'))?.id).toBe('new');
+  });
+});
+
+describe('applyReportingRates', () => {
+  const tx = (date: string, currency: string, baseAmount: string | null = null) => ({
+    date: new Date(date),
+    postings: [{ amount: '100.00', currency, baseAmount }],
+  });
+
+  it('converts only where a valid rate exists and reports the rate used', () => {
+    const { transactions, usage } = applyReportingRates(
+      [tx('2026-10-25', 'BRL'), tx('2026-09-01', 'BRL'), tx('2026-10-25', 'EUR')],
+      [rate('b', '2026-10-20', '0.17')],
+      'EUR',
+    );
+    expect(Number(transactions[0]!.postings[0]!.baseAmount)).toBe(17);
+    expect(transactions[1]!.postings[0]!.baseAmount).toBeNull();
+    expect(transactions[2]!.postings[0]!.baseAmount).toBeNull();
+    expect(usage).toHaveLength(1);
+    expect(usage[0]).toMatchObject({ rate: '0.17', movements: 1, referenceDate: '2026-10-20' });
+  });
+
+  it('keeps an existing base amount', () => {
+    const { transactions, usage } = applyReportingRates([tx('2026-10-25', 'BRL', '99.00')], [rate('b', '2026-10-20', '0.17')], 'EUR');
+    expect(Number(transactions[0]!.postings[0]!.baseAmount)).toBe(99);
+    expect(usage).toEqual([]);
+  });
+
+  it('converts with decimal arithmetic', () => {
+    expect(convertAmount('0.10', '3')).toBe('0.300000');
+  });
+});

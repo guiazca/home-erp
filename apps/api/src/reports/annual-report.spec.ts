@@ -66,7 +66,7 @@ describe('ReportsService.annual household isolation', () => {
       household: { findUniqueOrThrow: vi.fn(() => ({ baseCurrency: 'EUR' })) },
       transaction: { findMany },
     };
-    await new ReportsService(prisma as unknown as PrismaService).annual('hh-1', 2026);
+    await new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never).annual('hh-1', 2026);
     const args = findMany.mock.calls[0] as unknown as [{ where: { householdId: string; date: { gte: Date; lte: Date } } }];
     expect(args[0].where.householdId).toBe('hh-1');
     expect(args[0].where.date.gte.toISOString().slice(0, 10)).toBe('2025-01-01');

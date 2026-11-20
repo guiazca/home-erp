@@ -290,8 +290,30 @@ export interface BalanceReport {
   transferCandidateCount: number;
 }
 
+export interface ReportingRate {
+  id: string;
+  fromCurrency: string;
+  toCurrency: string;
+  rate: string;
+  referenceDate: string;
+  source: string;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface RateUsage {
+  fromCurrency: string;
+  toCurrency: string;
+  rate: string;
+  referenceDate: string;
+  source: string;
+  movements: number;
+}
+
 export interface MonthlyReport {
   baseCurrency: string;
+  ratesUsed: RateUsage[];
+  conversionPolicy: string;
   byCurrency: CurrencyReport[];
   unconverted: { currency: string; income: string; expenses: string }[];
   income: string;
