@@ -37,7 +37,7 @@ pnpm setup && pnpm dev
 | Divergências | Determinísticas, com evidência e regra versionada |
 | Financial Inbox | Fila unificada com resolver, adiar e ignorar |
 | Dashboard | Saldos por moeda, fluxo do mês, compromissos, cartões |
-| Importação CSV | Pré-visualização, deduplicação, confirmação humana; API e ecrã; deteção automática de Millennium BCP, Banco do Brasil e Bradesco (só testado com fixtures sintéticas) |
+| Importação CSV | Pré-visualização, deduplicação, confirmação humana; API e ecrã; deteção automática de Millennium BCP, Banco do Brasil e Bradesco, com validação de saldos dos extratos brasileiros e passo dedicado no ecrã (escolha da conta; só testado com fixtures sintéticas e com `scripts/smoke-test-import-brazil.sh` contra PostgreSQL local) |
 | Orçamentos | Por categoria e mês, com planeado, realizado, comprometido e disponível; API e ecrã |
 | Lint | Regras de fronteira entre módulos aplicadas por ESLint |
 | Deduplicação | Identificador externo, impressão digital, sinal fraco por janela |

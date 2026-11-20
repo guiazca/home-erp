@@ -221,6 +221,8 @@ export interface ImportPreview {
   batchId: string;
   headers: string[];
   warnings: string[];
+  /** Bank layout recognised by the server (Banco do Brasil, Bradesco), if any. */
+  detectedBank?: { code: string; label: string } | null;
   records: PreviewRecord[];
   summary: {
     total: number;
