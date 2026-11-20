@@ -9,6 +9,12 @@ export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
   isProduction: boolean;
   port: number;
+  /** Interface de escuta. Omissão: loopback; em contentor, 0.0.0.0 (a rede Docker isola a API). */
+  host: string;
+  /** Cookie de sessão só por HTTPS. Omissão: igual a isProduction; false para HTTP na LAN. */
+  cookieSecure: boolean;
+  /** Valor de `trust proxy` do Express (nomes, CIDRs ou lista separada por vírgulas). */
+  trustProxy: string;
   databaseUrl: string;
   sessionSecret: string;
   logLevel: 'debug' | 'info' | 'warn' | 'error';
@@ -45,6 +51,11 @@ export function loadConfig(): AppConfig {
     nodeEnv,
     isProduction,
     port: Number(process.env.API_PORT ?? 3333),
+    host: process.env.API_HOST?.trim() || '127.0.0.1',
+    cookieSecure: process.env.COOKIE_SECURE
+      ? process.env.COOKIE_SECURE.trim().toLowerCase() === 'true'
+      : isProduction,
+    trustProxy: process.env.TRUST_PROXY?.trim() || 'loopback',
     databaseUrl: required('DATABASE_URL'),
     sessionSecret,
     logLevel: (process.env.API_LOG_LEVEL ?? 'info') as AppConfig['logLevel'],

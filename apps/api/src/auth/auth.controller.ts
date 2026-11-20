@@ -100,7 +100,7 @@ export class AuthController {
   private setSessionCookie(res: Response, token: string): void {
     res.cookie(SESSION_COOKIE, token, {
       httpOnly: true,
-      secure: this.config.isProduction,
+      secure: this.config.cookieSecure,
       sameSite: 'lax',
       path: '/',
       maxAge: this.config.sessionMaxAgeMs,

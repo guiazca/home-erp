@@ -1,0 +1,118 @@
+# Instalação em produção (Docker)
+
+Alvo: servidor doméstico Debian 13, linux/amd64 (plataforma X99, sem AVX-512), rede local. **Não é preciso Node.js nem pnpm no servidor**: o build corre dentro do Docker.
+Ficheiros em [`deploy/`](../../deploy/). O estado verificado de cada parte está no fim.
+
+## Visão geral
+
+```
+Browser ──HTTP──> web (nginx, :8080) ──/api──> api (NestJS) ──> postgres
+                     rede `frontend`            rede `backend` (interna, sem saída)
+```
+
+- A base de dados **não** publica nenhuma porta; a API também não (só o nginx, por omissão em `127.0.0.1`).
+- Volumes persistentes: `<projeto>-pgdata` (PostgreSQL) e `<projeto>-files` (extratos originais importados).
+- A API aplica `prisma migrate deploy` no arranque: só migrations já escritas, nunca reset, nunca apaga dados. Se falhar, não arranca.
+- Contentor da API: utilizador não-root, sistema de ficheiros só de leitura, sem capacidades Linux, `no-new-privileges`.
+
+## Requisitos
+
+Docker Engine com o plugin Compose v2 (`docker compose version`) e `openssl`. Nada mais.
+
+## 1. Obter o código
+
+```bash
+git clone <repositório> home-erp && cd home-erp/deploy
+```
+
+(Alternativa sem Git no servidor: construir noutra máquina, `docker save home-erp-api:local home-erp-web:local | gzip > home-erp-images.tgz`, copiar e `docker load`; neste caso omitir `--build` no passo 3.)
+
+## 2. Segredos
+
+**Sem Infisical** (arranque simples e recuperação):
+
+```bash
+./scripts/gen-secrets.sh          # cria deploy/.env (0600) com segredos aleatórios; recusa sobrescrever
+```
+
+Guarde uma cópia desse ficheiro fora do servidor (gestor de palavras-passe). **Sem estes segredos não há acesso à base de dados.**
+
+**Com Infisical** (padrão do OnPromise): ver [`deploy/infisical/README.md`](../../deploy/infisical/README.md). O Agent escreve `/srv/homelab/secrets/home-erp/.env` e arranca-se com `ENV_FILE=/srv/homelab/secrets/home-erp/.env`.
+
+Definições relevantes (em `.env.example`):
+
+| Variável | Notas |
+| --- | --- |
+| `COOKIE_SECURE` | `false` enquanto o acesso for por HTTP na LAN (um cookie seguro não é enviado por HTTP e o login falharia). `true` atrás de HTTPS. |
+| `WEB_BIND` | IP em que o nginx escuta. Omissão `127.0.0.1`. Para a LAN, o IP do servidor, não `0.0.0.0` se houver interface pública. |
+| `WEB_PORT` | Omissão `8080`. |
+
+## 3. Arrancar
+
+```bash
+docker compose -f compose.prod.yaml up -d --build
+docker compose -f compose.prod.yaml ps          # api, postgres e web em "healthy"
+```
+
+Abrir `http://<WEB_BIND>:<WEB_PORT>` e criar a conta do agregado. HTTPS por proxy reverso (Traefik do OnPromise) é uma decisão futura; quando existir, ligar o serviço `web` à rede `proxy` num ficheiro de override e pôr `COOKIE_SECURE=true`.
+
+## 4. Atualizar
+
+```bash
+./scripts/backup.sh                      # SEMPRE antes de atualizar
+git pull
+docker compose -f compose.prod.yaml up -d --build
+docker compose -f compose.prod.yaml logs api | grep -i -E "migrat|error"
+```
+
+**Rollback:** voltar ao commit anterior (`git checkout <commit>`) e `up -d --build`. Migrations já aplicadas **não** são revertidas automaticamente: se uma migration nova alterou dados ou o esquema de forma incompatível, o caminho seguro é restaurar o backup feito antes da atualização (secção Restauro).
+
+## 5. Backup
+
+```bash
+BACKUP_DIR=/srv/backups/home-erp ./scripts/backup.sh            # cria home-erp-<data>/ e verifica-o
+BACKUP_DIR=/srv/backups/home-erp ./scripts/backup.sh --prune    # idem + mantém só os 14 mais recentes
+```
+
+Cada conjunto tem `db.dump` (pg_dump formato custom), `files.tar.gz`, `counts.txt` (contagens de referência) e `SHA256SUMS`.
+
+Periodicidade recomendada: **diária** (um `cron` do proprietário; o projeto não agenda nada) e sempre antes de atualizar. Retenção: 14 conjuntos diários, mais um conjunto mensal guardado à parte. **Copie os backups para outro disco ou máquina**; um backup no mesmo disco não protege contra a falha do disco. Os backups contêm dados financeiros reais: permissões `0700`, nunca no Git.
+
+Verificar a integridade a qualquer momento: `./scripts/verify-backup.sh <conjunto>`.
+
+## 6. Restauro
+
+**Ensaio isolado (recomendado, periodicamente):** restaura tudo num PostgreSQL temporário sem rede e num volume temporário, sem tocar na produção:
+
+```bash
+./scripts/restore-isolated.sh /srv/backups/home-erp/home-erp-<data>
+```
+
+Confirma que o dump restaura sem erros, que as contagens batem com as do backup e que cada ficheiro restaurado tem o SHA-256 guardado na base.
+
+**Restauro real** (perda da base ou do servidor; manual e deliberado, nunca automático):
+
+1. Instalar a stack (passos 1–2, com os **mesmos** segredos) e arrancar só o PostgreSQL: `docker compose -f compose.prod.yaml up -d postgres`.
+2. Parar a API se estiver a correr: `docker compose -f compose.prod.yaml stop api web`.
+3. A base tem de estar vazia (instalação nova). Se não estiver, **não continuar**: restaurar para um projeto novo (`COMPOSE_PROJECT_NAME=home-erp-novo`) e só depois trocar.
+4. `docker compose -f compose.prod.yaml exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' < <conjunto>/db.dump`
+5. Ficheiros: `docker run --rm -v <projeto>-files:/data -v <conjunto>:/in:ro postgres:17-bookworm tar xzf /in/files.tar.gz -C /data`
+6. `docker compose -f compose.prod.yaml up -d` e confirmar o acesso e as contagens.
+
+## 7. Recuperar sem o Infisical
+
+O ficheiro `.env` já renderizado continua válido enquanto existir em disco; a aplicação não consulta o Infisical em tempo de execução. Se o Agent ou o Infisical estiverem em baixo, arrancar normalmente com `ENV_FILE`. Se o `.env` se perdeu, repor a partir da cópia dos segredos. Gerar segredos novos (`gen-secrets.sh`) só serve numa instalação nova: a palavra-passe do PostgreSQL só é aplicada na criação do volume. Trocar `SESSION_SECRET` apenas termina as sessões abertas.
+
+## Estado verificado (2026-11-20)
+
+| Item | Estado |
+| --- | --- |
+| Build das imagens da API e do web (linux/arm64, nesta máquina) | verificado |
+| Stack completa (postgres + api + web), healthchecks, migrations no arranque | verificado |
+| Smoke tests (29 + 21 + 14 + 43 verificações) através do nginx contra a stack Docker | verificado |
+| Persistência de base e de ficheiros após `down`/`up` | verificado |
+| PostgreSQL sem portas publicadas | verificado (`docker port`) |
+| Backup, verificação e deteção de backup corrompido | verificado |
+| Restauro isolado completo (contagens + SHA-256 de 15 ficheiros) | verificado |
+| Build linux/amd64 | ver nota abaixo |
+| Instalação num Debian 13 real, Infisical Agent real, HTTPS | **não verificado** (sem acesso ao servidor) |

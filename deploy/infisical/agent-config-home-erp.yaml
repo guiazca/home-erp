@@ -1,0 +1,16 @@
+# MODELO — adaptar às convenções do Agent dedicado em serviço no OnPromise.
+infisical:
+  address: "https://<URL-INTERNO-DO-INFISICAL>"
+  exit-after-auth: false
+auth:
+  type: "universal-auth"
+  config:
+    # Credenciais da identidade `home-erp`, guardadas só no host (0600), fora do Git.
+    client-id: "/run/secrets/home-erp-agent/client-id"
+    client-secret: "/run/secrets/home-erp-agent/client-secret"
+    remove_client_secret_on_read: false
+templates:
+  - source-path: "/agent-config/home-erp.env.tmpl"
+    destination-path: "/secrets/home-erp/.env"
+    config:
+      polling-interval: "60s"

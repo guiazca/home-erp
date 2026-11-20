@@ -22,7 +22,7 @@ async function bootstrap(): Promise<void> {
 
   // Confia apenas no proxy local. Sem isto, `req.ip` seria falsificável por
   // cabeçalho quando houver reverse proxy à frente.
-  app.set('trust proxy', 'loopback');
+  app.set('trust proxy', config.trustProxy.includes(',') ? config.trustProxy.split(',').map((v) => v.trim()) : config.trustProxy);
 
   app.setGlobalPrefix('api/v1', { exclude: ['health/live', 'health/ready'] });
 
@@ -58,13 +58,13 @@ async function bootstrap(): Promise<void> {
     SwaggerModule.setup('api/docs', app, document);
   }
 
-  await app.listen(config.port, '127.0.0.1');
+  await app.listen(config.port, config.host);
 
   const logger = new Logger('Bootstrap');
-  logger.log(`API em http://127.0.0.1:${config.port}/api/v1`);
+  logger.log(`API em http://${config.host}:${config.port}/api/v1`);
   logger.log(`Health em http://127.0.0.1:${config.port}/health/ready`);
   if (!config.isProduction) {
-    logger.log(`OpenAPI em http://127.0.0.1:${config.port}/api/docs`);
+    logger.log(`OpenAPI em http://${config.host}:${config.port}/api/docs`);
   }
 }
 

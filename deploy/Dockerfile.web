@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1
+# Frontend React/Vite: build estático servido por nginx sem privilégios, com
+# a API em proxy no mesmo domínio. Contexto de build: a raiz do repositório.
+#   docker build -f deploy/Dockerfile.web -t home-erp-web:local .
+
+ARG NODE_IMAGE=node:22-bookworm-slim
+ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.28-bookworm
+
+FROM ${NODE_IMAGE} AS build
+WORKDIR /app
+ENV CI=true
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/web/package.json apps/web/package.json
+RUN pnpm install --frozen-lockfile --filter @home-erp/web...
+COPY apps/web apps/web
+RUN pnpm --filter @home-erp/web build
+
+FROM ${NGINX_IMAGE} AS runtime
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/apps/web/dist /usr/share/nginx/html
+EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=5 \
+  CMD curl -fsS http://127.0.0.1:8080/healthz || exit 1

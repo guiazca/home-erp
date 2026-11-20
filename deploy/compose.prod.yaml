@@ -1,0 +1,84 @@
+# Home ERP — produção (Debian 13, linux/amd64, servidor doméstico).
+#
+#   cd deploy
+#   ./scripts/gen-secrets.sh            # cria .env (0600) com segredos aleatórios
+#   docker compose -f compose.prod.yaml up -d --build
+#
+# Com Infisical Agent (ver docs/operations/06-instalacao-producao.md):
+#   ENV_FILE=/srv/homelab/secrets/home-erp/.env docker compose -f compose.prod.yaml up -d
+#
+# Regras: a base de dados nunca é publicada; a API só é acessível pela rede
+# interna (via o nginx do contentor `web`); sem segredos neste ficheiro.
+
+name: home-erp
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env}
+    environment:
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    image: home-erp-api:${HOME_ERP_VERSION:-local}
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env}
+    environment:
+      NODE_ENV: production
+      API_HOST: 0.0.0.0
+      # O nginx está noutro contentor da rede privada, não em loopback.
+      TRUST_PROXY: loopback,uniquelocal
+      STORAGE_DIR: /data/files
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - files:/data/files
+    networks: [backend, frontend]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    image: home-erp-web:${HOME_ERP_VERSION:-local}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      # Loopback por omissão. Para a LAN, definir WEB_BIND com o IP do servidor
+      # (nunca 0.0.0.0 num servidor com interface pública).
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:8080"
+    networks: [frontend]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  # `internal`: sem saída para a Internet; a base de dados e a API não precisam.
+  backend:
+    internal: true
+  frontend: {}
+
+volumes:
+  pgdata:
+    name: ${COMPOSE_PROJECT_NAME:-home-erp}-pgdata
+  files:
+    name: ${COMPOSE_PROJECT_NAME:-home-erp}-files

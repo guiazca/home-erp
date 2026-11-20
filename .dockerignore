@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.env
+.env.*
+!.env.example
+data/
+backups/
+docs/
+*.md
+!apps/**/README.md
+.vscode
+.claude
