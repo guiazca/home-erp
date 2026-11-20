@@ -1,0 +1,53 @@
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import { CategorizationService } from './categorization.service';
+import { MATCH_TYPES } from './rule-matcher';
+import { HouseholdId } from '../auth/session.guard';
+
+export class CreateRuleDto {
+  @IsOptional() @IsString() @Length(1, 120) name?: string;
+  @IsOptional() @IsIn(MATCH_TYPES) matchType?: string;
+  @IsString() @Length(3, 200) pattern!: string;
+  @IsUUID() categoryId!: string;
+  @IsOptional() @IsInt() @Min(1) @Max(10000) priority?: number;
+}
+
+export class UpdateRuleDto {
+  @IsOptional() @IsString() @Length(1, 120) name?: string;
+  @IsOptional() @IsIn(MATCH_TYPES) matchType?: string;
+  @IsOptional() @IsString() @Length(3, 200) pattern?: string;
+  @IsOptional() @IsUUID() categoryId?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(10000) priority?: number;
+  @IsOptional() @IsBoolean() isActive?: boolean;
+}
+
+@Controller('categorization/rules')
+export class CategorizationController {
+  constructor(private readonly rules: CategorizationService) {}
+
+  @Get()
+  list(@HouseholdId() householdId: string) {
+    return this.rules.list(householdId);
+  }
+
+  @Post()
+  create(@HouseholdId() householdId: string, @Body() dto: CreateRuleDto) {
+    return this.rules.create(householdId, dto);
+  }
+
+  @Patch(':id')
+  @HttpCode(204)
+  async update(
+    @HouseholdId() householdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateRuleDto,
+  ) {
+    await this.rules.update(householdId, id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  async remove(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    await this.rules.remove(householdId, id);
+  }
+}

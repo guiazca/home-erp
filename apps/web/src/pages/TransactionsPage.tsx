@@ -7,6 +7,7 @@ import {
   type CardSummary,
   type Category,
   type Me,
+  type RuleProposal,
   type Transaction,
 } from '../lib/api';
 import { KIND_LABELS, formatDate, formatMoney, todayIso } from '../lib/format';
@@ -50,6 +51,33 @@ export function TransactionsPage({ me }: { me: Me }) {
   const assetAccounts = accounts?.filter((a) => a.kind === 'ASSET') ?? [];
   const expenseCategories = categories?.filter((c) => c.type === 'EXPENSE' && c.parentId) ?? [];
   const incomeCategories = categories?.filter((c) => c.type === 'INCOME' && c.parentId) ?? [];
+
+  // Proposta de regra depois de corrigir uma categoria: só cria com confirmação.
+  const [proposal, setProposal] = useState<NonNullable<RuleProposal['proposal']> | null>(null);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+
+  const recategorize = useMutation({
+    mutationFn: async (v: { id: string; categoryId: string }) => {
+      await api.patch(`/transactions/${v.id}/category`, { categoryId: v.categoryId });
+      return api.get<RuleProposal>(`/transactions/${v.id}/rule-proposal`);
+    },
+    onSuccess: (r) => {
+      setCategoryError(null);
+      setProposal(r.proposal);
+      void queryClient.invalidateQueries({ queryKey: ['transactions'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+    onError: (e) => setCategoryError(e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : 'Erro ao mudar a categoria.'),
+  });
+
+  const createRule = useMutation({
+    mutationFn: (p: NonNullable<RuleProposal['proposal']>) =>
+      api.post('/categorization/rules', { matchType: p.matchType, pattern: p.pattern, categoryId: p.categoryId }),
+    onSuccess: () => {
+      setProposal(null);
+      void queryClient.invalidateQueries({ queryKey: ['rules'] });
+    },
+  });
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['transactions'] });
@@ -136,6 +164,34 @@ export function TransactionsPage({ me }: { me: Me }) {
         </div>
       </div>
 
+      {categoryError && (
+        <div className="alert alert--error" role="alert">
+          {categoryError}
+        </div>
+      )}
+      {proposal && (
+        <div className="card" role="status" style={{ marginBottom: 'var(--space-4)' }}>
+          <h2>Criar regra para o futuro?</h2>
+          <p className="small" style={{ marginTop: 0 }}>
+            Descrições que começam por <strong>«{proposal.pattern}»</strong> passariam a sugerir a categoria{' '}
+            <strong>{categories?.find((c) => c.id === proposal.categoryId)?.path ?? ''}</strong> nas próximas
+            importações. {proposal.similarCount} movimento(s) já registados parecem-se com este e{' '}
+            <strong>não serão alterados</strong>.
+          </p>
+          {proposal.conflictsWith && (
+            <p className="small muted">Atenção: já existe a regra «{proposal.conflictsWith.name}» com outra categoria.</p>
+          )}
+          <div className="row">
+            <button onClick={() => createRule.mutate(proposal)} disabled={createRule.isPending}>
+              Criar regra
+            </button>
+            <button className="secondary" onClick={() => setProposal(null)}>
+              Agora não
+            </button>
+          </div>
+        </div>
+      )}
+
       {isLoading ? (
         <div className="empty">A carregar…</div>
       ) : !data || data.items.length === 0 ? (
@@ -173,7 +229,25 @@ export function TransactionsPage({ me }: { me: Me }) {
                       )}
                       {t.merchant && <div className="small muted">{t.merchant}</div>}
                     </td>
-                    <td className="muted">{t.category?.name ?? '—'}</td>
+                    <td className={t.kind === 'EXPENSE' || t.kind === 'INCOME' ? '' : 'muted'}>
+                      {t.kind === 'EXPENSE' || t.kind === 'INCOME' ? (
+                        <select
+                          aria-label={`Categoria de ${t.description}`}
+                          value={t.category?.id ?? ''}
+                          disabled={recategorize.isPending}
+                          onChange={(e) => e.target.value && recategorize.mutate({ id: t.id, categoryId: e.target.value })}
+                        >
+                          {!t.category && <option value="">Sem categoria</option>}
+                          {(t.kind === 'EXPENSE' ? expenseCategories : incomeCategories).map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.path}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        (t.category?.name ?? '—')
+                      )}
+                    </td>
                     <td className="muted">
                       {t.accounts.map((a) => a.name).join(' → ')}
                     </td>

@@ -325,3 +325,24 @@ export interface MonthlyReport {
   dailyFlow: { date: string; income: string; expenses: string; cumulativeNet: string }[];
   unconvertedCount: number;
 }
+
+export interface CategorizationRule {
+  id: string;
+  name: string;
+  matchType: 'CONTAINS' | 'STARTS_WITH' | 'EQUALS';
+  pattern: string;
+  priority: number;
+  isActive: boolean;
+  version: number;
+  category: { id: string; path: string };
+}
+
+export interface RuleProposal {
+  proposal: {
+    matchType: 'STARTS_WITH';
+    pattern: string;
+    categoryId: string;
+    similarCount: number;
+    conflictsWith: { id: string; name: string } | null;
+  } | null;
+}

@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService, type PostingInput } from '../ledger/ledger.service';
 import { CardsService } from '../cards/cards.service';
 import { newId } from '../shared/id';
+import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
 import { formatIso, installmentDueDates } from '../shared/dates';
 import { negate, splitIntoInstallments, toMoneyString } from '../shared/money';
 
@@ -701,5 +702,117 @@ export class TransactionsService {
       select: { id: true },
     });
     return created.id;
+  }
+
+  // -------------------------------------------------------------------------
+  // Classificação
+  // -------------------------------------------------------------------------
+
+  /**
+   * Muda a categoria de UMA despesa/receita, por ação explícita do utilizador.
+   * Não toca em montantes, datas nem contas, e fica registada em auditoria com a
+   * categoria anterior e a nova. Nunca é aplicada em massa nem retroativamente.
+   */
+  async recategorize(
+    householdId: string,
+    transactionId: string,
+    categoryId: string,
+    actorId?: string,
+  ): Promise<{ id: string; categoryId: string; changed: boolean }> {
+    const transaction = await this.prisma.transaction.findFirst({
+      where: { id: transactionId, householdId },
+      select: {
+        id: true,
+        kind: true,
+        postings: { select: { id: true, categoryId: true, category: { select: { name: true } } } },
+      },
+    });
+    if (!transaction) throw new NotFoundException('Transação não encontrada.');
+    if (transaction.kind !== 'EXPENSE' && transaction.kind !== 'INCOME') {
+      throw new BadRequestException('Só despesas e receitas têm categoria.');
+    }
+    const posting = transaction.postings.find((p) => p.categoryId !== null);
+    if (!posting) throw new BadRequestException('A transação não tem lançamento de categoria.');
+
+    const category = await this.prisma.category.findFirst({
+      where: { id: categoryId, householdId },
+      select: { id: true, name: true, type: true },
+    });
+    if (!category) throw new NotFoundException('Categoria não encontrada.');
+    if (category.type !== transaction.kind) {
+      throw new BadRequestException(
+        transaction.kind === 'EXPENSE'
+          ? 'Uma despesa só pode ter uma categoria de despesa.'
+          : 'Uma receita só pode ter uma categoria de receita.',
+      );
+    }
+    if (posting.categoryId === category.id) return { id: transactionId, categoryId, changed: false };
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.posting.update({ where: { id: posting.id }, data: { categoryId: category.id } });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'transaction.recategorized',
+          entityType: 'Transaction',
+          entityId: transactionId,
+          changedFields: ['categoryId'],
+          reason: `Categoria: ${posting.category?.name ?? '—'} → ${category.name}`,
+        },
+      });
+    });
+    return { id: transactionId, categoryId, changed: true };
+  }
+
+  /**
+   * Propõe uma regra de categorização a partir de uma transação já categorizada.
+   * Só calcula a proposta: criar a regra exige confirmação humana
+   * (POST /categorization/rules) e nunca altera transações existentes.
+   */
+  async proposeRule(householdId: string, transactionId: string) {
+    const transaction = await this.prisma.transaction.findFirst({
+      where: { id: transactionId, householdId },
+      select: {
+        id: true,
+        kind: true,
+        description: true,
+        postings: { select: { categoryId: true } },
+      },
+    });
+    if (!transaction) throw new NotFoundException('Transação não encontrada.');
+    const categoryId = transaction.postings.find((p) => p.categoryId !== null)?.categoryId ?? null;
+    const pattern = proposePattern(transaction.description);
+    if (!categoryId || !pattern) return { proposal: null };
+
+    const rules = await this.prisma.categorizationRule.findMany({
+      where: { householdId, isActive: true },
+      orderBy: { priority: 'asc' },
+      select: { id: true, name: true, matchType: true, pattern: true, categoryId: true },
+    });
+    const covering = firstMatchingRule(rules, transaction.description);
+    if (covering && covering.categoryId === categoryId) {
+      return { proposal: null, alreadyCoveredBy: { id: covering.id, name: covering.name } };
+    }
+
+    const rule = { matchType: 'STARTS_WITH', pattern };
+    const recent = await this.prisma.transaction.findMany({
+      where: { householdId, kind: transaction.kind, status: { not: 'CANCELLED' }, id: { not: transactionId } },
+      orderBy: { date: 'desc' },
+      take: 2000,
+      select: { description: true },
+    });
+    const similarCount = recent.filter((t) => matchesRule(rule, t.description)).length;
+    return {
+      proposal: {
+        matchType: 'STARTS_WITH',
+        pattern,
+        categoryId,
+        similarCount,
+        conflictsWith: covering ? { id: covering.id, name: covering.name } : null,
+      },
+    };
   }
 }

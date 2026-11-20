@@ -12,13 +12,13 @@ import { newId } from "../shared/id";
 import { formatIso } from "../shared/dates";
 import { negate, toMoneyString } from "../shared/money";
 import {
-  normalizeDescription,
   normalizeRows,
   parseCsv,
   toRows,
   type ColumnMapping,
   type NormalizedRecord,
 } from "./csv-parser";
+import { firstMatchingRule } from "../categorization/rule-matcher";
 import { checkStatement, locateMillenniumTable } from "./millennium-bcp";
 import {
   BRAZIL_BANK_LABEL,
@@ -385,20 +385,13 @@ export class ImportsService {
       // Sugestão de categoria por regra determinística.
       let suggestedCategoryId: string | null = null;
       let suggestedCategoryName: string | null = null;
-      const haystack = normalizeDescription(record.parsedDescription ?? "");
-      for (const rule of rules) {
-        const needle = normalizeDescription(rule.pattern);
-        const matched =
-          rule.matchType === "EQUALS"
-            ? haystack === needle
-            : rule.matchType === "STARTS_WITH"
-              ? haystack.startsWith(needle)
-              : haystack.includes(needle);
-        if (matched) {
-          suggestedCategoryId = rule.category.id;
-          suggestedCategoryName = rule.category.name;
-          break;
-        }
+      const matchedRule = firstMatchingRule(
+        rules,
+        record.parsedDescription ?? "",
+      );
+      if (matchedRule) {
+        suggestedCategoryId = matchedRule.category.id;
+        suggestedCategoryName = matchedRule.category.name;
       }
 
       results.push({

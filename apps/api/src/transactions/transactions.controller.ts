@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
   IsEnum,
   IsISO8601,
@@ -95,6 +95,10 @@ export class CancelDto {
   @IsString() @Length(3, 500) reason!: string;
 }
 
+export class RecategorizeDto {
+  @IsUUID() categoryId!: string;
+}
+
 @Controller('transactions')
 export class TransactionsController {
   constructor(private readonly transactions: TransactionsService) {}
@@ -112,6 +116,21 @@ export class TransactionsController {
       limit: query.limit,
       cursor: query.cursor,
     });
+  }
+
+  @Patch(':id/category')
+  recategorize(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RecategorizeDto,
+  ) {
+    return this.transactions.recategorize(householdId, id, dto.categoryId, auth.userId);
+  }
+
+  @Get(':id/rule-proposal')
+  ruleProposal(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.transactions.proposeRule(householdId, id);
   }
 
   @Post('expense')
