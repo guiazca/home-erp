@@ -1,0 +1,179 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { TransactionsService } from '../transactions/transactions.service';
+import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
+import { pickRate } from '../exchange-rates/rate-policy';
+import { negate, toDecimal, toMoneyString } from '../shared/money';
+import { newId } from '../shared/id';
+import { findTransferCandidates, isPairable, type PairItem } from './transfer-pairing';
+
+const DAY_MS = 86_400_000;
+
+@Injectable()
+export class TransferPairingService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly transactions: TransactionsService,
+    private readonly rates: ExchangeRatesService,
+  ) {}
+
+  /** Despesas/receitas ainda não canceladas que têm um único lançamento de conta. */
+  private async loadItems(householdId: string, from: Date, to: Date): Promise<PairItem[]> {
+    const rows = await this.prisma.transaction.findMany({
+      where: {
+        householdId,
+        kind: { in: ['EXPENSE', 'INCOME'] },
+        status: { not: 'CANCELLED' },
+        date: { gte: from, lte: to },
+      },
+      orderBy: { date: 'desc' },
+      take: 2000,
+      select: {
+        id: true,
+        date: true,
+        description: true,
+        postings: {
+          where: { accountId: { not: null } },
+          select: { amount: true, currency: true, account: { select: { id: true, name: true } } },
+        },
+      },
+    });
+    return rows.flatMap((t) => {
+      const p = t.postings[0];
+      if (t.postings.length !== 1 || !p?.account) return [];
+      return [
+        {
+          transactionId: t.id,
+          accountId: p.account.id,
+          accountName: p.account.name,
+          date: t.date,
+          amount: toMoneyString(p.amount.toString()),
+          currency: p.currency,
+          description: t.description,
+        },
+      ];
+    });
+  }
+
+  async candidates(householdId: string, from?: Date, to?: Date) {
+    const end = to ?? new Date();
+    const start = from ?? new Date(end.getTime() - 60 * DAY_MS);
+    const [items, rates] = await Promise.all([
+      this.loadItems(householdId, start, end),
+      this.rates.forPeriod(householdId, start, end),
+    ]);
+    const rateFor = (a: string, b: string, date: Date) => pickRate(rates, a, b, date)?.rate ?? null;
+    const found = findTransferCandidates(items, rateFor);
+    return {
+      candidates: found.map((c) => ({
+        ...c,
+        debit: { ...c.debit, date: c.debit.date.toISOString().slice(0, 10) },
+        credit: { ...c.credit, date: c.credit.date.toISOString().slice(0, 10) },
+      })),
+      // Câmbio só é proposto com taxa de relatório registada (nunca inventada).
+      crossCurrencyNote:
+        'Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par.',
+    };
+  }
+
+  /**
+   * Confirma um par: cria UMA transferência e cancela as duas transações
+   * originais (com revisão e auditoria; nada é apagado). Tudo numa só transação
+   * de base de dados.
+   */
+  async pair(householdId: string, debitId: string, creditId: string, actorId?: string) {
+    if (debitId === creditId) throw new BadRequestException('Escolha duas transações diferentes.');
+    const rows = await this.prisma.transaction.findMany({
+      where: { id: { in: [debitId, creditId] }, householdId },
+      include: { postings: true },
+    });
+    const debit = rows.find((r) => r.id === debitId);
+    const credit = rows.find((r) => r.id === creditId);
+    if (!debit || !credit) throw new NotFoundException('Transação não encontrada.');
+
+    const toItem = async (t: (typeof rows)[number]): Promise<PairItem> => {
+      if (t.status === 'CANCELLED' || (t.kind !== 'EXPENSE' && t.kind !== 'INCOME')) {
+        throw new BadRequestException('Só despesas e receitas ativas podem ser emparelhadas.');
+      }
+      const accountPostings = t.postings.filter((p) => p.accountId !== null);
+      if (accountPostings.length !== 1) throw new BadRequestException('Transação com lançamentos inesperados.');
+      const p = accountPostings[0]!;
+      const account = await this.prisma.financialAccount.findFirst({
+        where: { id: p.accountId!, householdId },
+        select: { id: true, name: true },
+      });
+      if (!account) throw new NotFoundException('Conta não encontrada.');
+      return {
+        transactionId: t.id,
+        accountId: account.id,
+        accountName: account.name,
+        date: t.date,
+        amount: toMoneyString(p.amount.toString()),
+        currency: p.currency,
+        description: t.description,
+      };
+    };
+    const d = await toItem(debit);
+    const c = await toItem(credit);
+
+    // Em câmbio o humano confirma o par; a taxa de relatório não é exigida
+    // aqui (só para propor), mas as restantes regras mantêm-se.
+    const cross = d.currency !== c.currency;
+    const pairable = cross
+      ? toDecimal(d.amount).isNegative() &&
+        toDecimal(c.amount).isPositive() &&
+        d.accountId !== c.accountId &&
+        Math.abs(d.date.getTime() - c.date.getTime()) <= 5 * DAY_MS
+      : isPairable(d, c);
+    if (!pairable) {
+      throw new BadRequestException(
+        'Estas transações não cumprem as regras de emparelhamento (contas diferentes, sinais opostos, mesmo montante na mesma moeda, datas próximas).',
+      );
+    }
+
+    const amount = negate(d.amount).toString();
+    const reason = `Emparelhadas como transferência (${debitId} / ${creditId})`;
+    const transferId = await this.prisma.$transaction(async (tx) => {
+      const created = await this.transactions.createTransferInTx(
+        tx,
+        householdId,
+        {
+          fromAccountId: d.accountId,
+          toAccountId: c.accountId,
+          amount: toMoneyString(amount),
+          currency: d.currency,
+          ...(cross
+            ? {
+                receivedAmount: c.amount,
+                receivedCurrency: c.currency,
+                // Taxa efetiva implícita (já inclui eventuais comissões).
+                exchangeRate: toDecimal(c.amount).div(toDecimal(amount)).toFixed(12),
+              }
+            : {}),
+          date: d.date,
+          description: `Transferência: ${d.description}`,
+          notes: reason,
+        },
+        actorId,
+        cross,
+      );
+      await this.transactions.cancelInTx(tx, householdId, debit, reason, actorId);
+      await this.transactions.cancelInTx(tx, householdId, credit, reason, actorId);
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'transfer.paired',
+          entityType: 'Transaction',
+          entityId: created.id,
+          reason,
+          changedFields: ['kind'],
+        },
+      });
+      return created.id;
+    });
+    return { transferId };
+  }
+}

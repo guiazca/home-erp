@@ -198,95 +198,106 @@ export class TransactionsService {
       );
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      let exchangeRateId: string | undefined;
+    return this.prisma.$transaction((tx) =>
+      this.createTransferInTx(tx, householdId, input, actorId, isCrossCurrency),
+    );
+  }
 
-      if (isCrossCurrency && input.exchangeRate) {
-        // A taxa fica registada com a sua data. Movimentos históricos nunca são
-        // recalculados com a cotação de hoje.
-        // Upsert: a repeated pair/date/rate reuses the row, a different rate on
-        // the same day creates its own (was: unique violation → HTTP 409).
-        const fromCurrency = input.currency.toUpperCase();
-        const toCurrency = input.receivedCurrency!.toUpperCase();
-        const effective = new Prisma.Decimal(input.exchangeRate);
-        const rate = await tx.exchangeRate.upsert({
-          where: {
-            fromCurrency_toCurrency_rateDate_source_rate: {
-              fromCurrency,
-              toCurrency,
-              rateDate: input.date,
-              source: 'MANUAL',
-              rate: effective,
-            },
-          },
-          create: {
-            id: newId(),
+  /** Corpo da transferência, reutilizável dentro de outra transação (emparelhamento). */
+  async createTransferInTx(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    input: Parameters<TransactionsService['createTransfer']>[1],
+    actorId: string | undefined,
+    isCrossCurrency: boolean,
+  ): Promise<{ id: string }> {
+    let exchangeRateId: string | undefined;
+
+    if (isCrossCurrency && input.exchangeRate) {
+      // A taxa fica registada com a sua data. Movimentos históricos nunca são
+      // recalculados com a cotação de hoje.
+      // Upsert: a repeated pair/date/rate reuses the row, a different rate on
+      // the same day creates its own (was: unique violation → HTTP 409).
+      const fromCurrency = input.currency.toUpperCase();
+      const toCurrency = input.receivedCurrency!.toUpperCase();
+      const effective = new Prisma.Decimal(input.exchangeRate);
+      const rate = await tx.exchangeRate.upsert({
+        where: {
+          fromCurrency_toCurrency_rateDate_source_rate: {
             fromCurrency,
             toCurrency,
-            rate: effective,
             rateDate: input.date,
             source: 'MANUAL',
+            rate: effective,
           },
-          update: {},
-        });
-        exchangeRateId = rate.id;
-      }
+        },
+        create: {
+          id: newId(),
+          fromCurrency,
+          toCurrency,
+          rate: effective,
+          rateDate: input.date,
+          source: 'MANUAL',
+        },
+        update: {},
+      });
+      exchangeRateId = rate.id;
+    }
 
-      const postings: PostingInput[] = [
+    const postings: PostingInput[] = [
+      {
+        accountId: input.fromAccountId,
+        amount: negate(input.amount).toString(),
+        currency: input.currency,
+      },
+      isCrossCurrency
+        ? {
+            accountId: input.toAccountId,
+            amount: input.receivedAmount!,
+            currency: input.receivedCurrency!,
+            exchangeRateId,
+          }
+        : { accountId: input.toAccountId, amount: input.amount, currency: input.currency },
+    ];
+
+    // Numa transferência entre moedas diferentes cada moeda tem de fechar.
+    // A contrapartida é a linha simétrica na mesma moeda.
+    if (isCrossCurrency) {
+      postings.push(
+        { accountId: input.toAccountId, amount: input.amount, currency: input.currency },
         {
           accountId: input.fromAccountId,
-          amount: negate(input.amount).toString(),
+          amount: negate(input.receivedAmount!).toString(),
+          currency: input.receivedCurrency!,
+        },
+      );
+    }
+
+    // A tarifa é um custo real, com categoria própria.
+    if (input.feeAmount && input.feeCategoryId) {
+      postings.push(
+        {
+          accountId: input.fromAccountId,
+          amount: negate(input.feeAmount).toString(),
           currency: input.currency,
         },
-        isCrossCurrency
-          ? {
-              accountId: input.toAccountId,
-              amount: input.receivedAmount!,
-              currency: input.receivedCurrency!,
-              exchangeRateId,
-            }
-          : { accountId: input.toAccountId, amount: input.amount, currency: input.currency },
-      ];
-
-      // Numa transferência entre moedas diferentes cada moeda tem de fechar.
-      // A contrapartida é a linha simétrica na mesma moeda.
-      if (isCrossCurrency) {
-        postings.push(
-          { accountId: input.toAccountId, amount: input.amount, currency: input.currency },
-          {
-            accountId: input.fromAccountId,
-            amount: negate(input.receivedAmount!).toString(),
-            currency: input.receivedCurrency!,
-          },
-        );
-      }
-
-      // A tarifa é um custo real, com categoria própria.
-      if (input.feeAmount && input.feeCategoryId) {
-        postings.push(
-          {
-            accountId: input.fromAccountId,
-            amount: negate(input.feeAmount).toString(),
-            currency: input.currency,
-          },
-          { categoryId: input.feeCategoryId, amount: input.feeAmount, currency: input.currency },
-        );
-      }
-
-      const id = await this.ledger.createTransaction(
-        {
-          householdId,
-          kind: 'TRANSFER',
-          description: input.description,
-          date: input.date,
-          notes: input.notes,
-          actorId,
-          postings,
-        },
-        tx,
+        { categoryId: input.feeCategoryId, amount: input.feeAmount, currency: input.currency },
       );
-      return { id };
-    });
+    }
+
+    const id = await this.ledger.createTransaction(
+      {
+        householdId,
+        kind: 'TRANSFER',
+        description: input.description,
+        date: input.date,
+        notes: input.notes,
+        actorId,
+        postings,
+      },
+      tx,
+    );
+    return { id };
   }
 
   // -------------------------------------------------------------------------
@@ -632,57 +643,67 @@ export class TransactionsService {
     });
     if (!existing) throw new NotFoundException('Transação não encontrada.');
 
-    return this.prisma.$transaction(async (tx) => {
-      const revisionCount = await tx.transactionRevision.count({ where: { transactionId: id } });
+    return this.prisma.$transaction((tx) => this.cancelInTx(tx, householdId, existing, reason, actorId));
+  }
 
-      await tx.transactionRevision.create({
-        data: {
-          id: newId(),
-          transactionId: id,
-          revision: revisionCount + 1,
-          previousState: JSON.parse(
-            JSON.stringify({
-              status: existing.status,
-              description: existing.description,
-              postings: existing.postings.map((p) => ({
-                accountId: p.accountId,
-                categoryId: p.categoryId,
-                amount: p.amount.toString(),
-                currency: p.currency,
-              })),
-            }),
-          ) as Prisma.InputJsonValue,
-          reason,
-          actorType: 'HUMAN',
-          actorId,
-        },
-      });
+  /** Cancela dentro de uma transação existente. Guarda revisão e auditoria; não apaga nada. */
+  async cancelInTx(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    existing: Prisma.TransactionGetPayload<{ include: { postings: true } }>,
+    reason: string,
+    actorId?: string,
+  ) {
+    const id = existing.id;
+    const revisionCount = await tx.transactionRevision.count({ where: { transactionId: id } });
 
-      const updated = await tx.transaction.update({
-        where: { id },
-        data: { status: 'CANCELLED' },
-      });
-
-      await tx.auditEvent.create({
-        data: {
-          id: newId(),
-          householdId,
-          actorType: 'HUMAN',
-          actorId,
-          action: 'transaction.cancelled',
-          entityType: 'Transaction',
-          entityId: id,
-          reason,
-          changedFields: ['status'],
-        },
-      });
-
-      if (existing.cardStatementId) {
-        await this.cards.recalculateStatement(existing.cardStatementId, tx);
-      }
-
-      return updated;
+    await tx.transactionRevision.create({
+      data: {
+        id: newId(),
+        transactionId: id,
+        revision: revisionCount + 1,
+        previousState: JSON.parse(
+          JSON.stringify({
+            status: existing.status,
+            description: existing.description,
+            postings: existing.postings.map((p) => ({
+              accountId: p.accountId,
+              categoryId: p.categoryId,
+              amount: p.amount.toString(),
+              currency: p.currency,
+            })),
+          }),
+        ) as Prisma.InputJsonValue,
+        reason,
+        actorType: 'HUMAN',
+        actorId,
+      },
     });
+
+    const updated = await tx.transaction.update({
+      where: { id },
+      data: { status: 'CANCELLED' },
+    });
+
+    await tx.auditEvent.create({
+      data: {
+        id: newId(),
+        householdId,
+        actorType: 'HUMAN',
+        actorId,
+        action: 'transaction.cancelled',
+        entityType: 'Transaction',
+        entityId: id,
+        reason,
+        changedFields: ['status'],
+      },
+    });
+
+    if (existing.cardStatementId) {
+      await this.cards.recalculateStatement(existing.cardStatementId, tx);
+    }
+
+    return updated;
   }
 
   private async upsertMerchant(

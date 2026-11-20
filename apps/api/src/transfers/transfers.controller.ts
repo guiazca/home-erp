@@ -1,0 +1,30 @@
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { IsISO8601, IsOptional, IsUUID } from 'class-validator';
+import { TransferPairingService } from './transfer-pairing.service';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
+
+export class CandidatesQuery {
+  @IsOptional() @IsISO8601() from?: string;
+  @IsOptional() @IsISO8601() to?: string;
+}
+
+export class PairDto {
+  @IsUUID() debitTransactionId!: string;
+  @IsUUID() creditTransactionId!: string;
+}
+
+@Controller('transfers')
+export class TransfersController {
+  constructor(private readonly pairing: TransferPairingService) {}
+
+  @Get('candidates')
+  candidates(@HouseholdId() householdId: string, @Query() q: CandidatesQuery) {
+    return this.pairing.candidates(householdId, q.from ? new Date(q.from) : undefined, q.to ? new Date(q.to) : undefined);
+  }
+
+  @Post('pair')
+  pair(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: PairDto) {
+    return this.pairing.pair(householdId, dto.debitTransactionId, dto.creditTransactionId, auth.userId);
+  }
+}

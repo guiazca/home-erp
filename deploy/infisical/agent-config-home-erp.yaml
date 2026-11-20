@@ -6,8 +6,8 @@ auth:
   type: "universal-auth"
   config:
     # Credenciais da identidade `home-erp`, guardadas só no host (0600), fora do Git.
-    client-id: "/run/secrets/home-erp-agent/client-id"
-    client-secret: "/run/secrets/home-erp-agent/client-secret"
+    client-id: "<CAMINHO-DO-FICHEIRO-COM-O-CLIENT-ID>"
+    client-secret: "<CAMINHO-DO-FICHEIRO-COM-O-CLIENT-SECRET>"
     remove_client_secret_on_read: false
 templates:
   - source-path: "/agent-config/home-erp.env.tmpl"

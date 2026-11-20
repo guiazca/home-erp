@@ -346,3 +346,24 @@ export interface RuleProposal {
     conflictsWith: { id: string; name: string } | null;
   } | null;
 }
+
+export interface PairSide {
+  transactionId: string;
+  accountId: string;
+  accountName: string;
+  date: string;
+  amount: string;
+  currency: string;
+  description: string;
+}
+
+export interface TransferCandidates {
+  candidates: Array<{
+    debit: PairSide;
+    credit: PairSide;
+    crossCurrency: boolean;
+    impliedRate: string | null;
+    ambiguous: boolean;
+  }>;
+  crossCurrencyNote: string;
+}
