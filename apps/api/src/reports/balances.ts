@@ -11,6 +11,8 @@ export interface BalancePosting {
 
 export interface BalanceSummary {
   accounts: { accountId: string; name: string; currency: string; balance: string }[];
+  /** Balance totals per account currency; currencies are never added together. */
+  byCurrency: { currency: string; balance: string }[];
   /** Sum of all accounts in the household base currency. */
   netWorth: string;
   /** Postings skipped because no base-currency value is available. */
@@ -38,7 +40,14 @@ export function buildBalanceSummary(postings: BalancePosting[], baseCurrency: st
     if (base === null) unconvertedCount += 1;
     else netWorth = add(netWorth, base);
   }
+  const totals = new Map<string, string>();
+  for (const a of accounts.values()) {
+    totals.set(a.currency, toMoneyString(add(totals.get(a.currency) ?? '0', a.balance)));
+  }
   return {
+    byCurrency: [...totals.entries()]
+      .sort(([x], [y]) => x.localeCompare(y))
+      .map(([currency, balance]) => ({ currency, balance })),
     accounts: [...accounts.entries()].map(([accountId, v]) => ({ accountId, ...v })),
     netWorth: toMoneyString(netWorth),
     unconvertedCount,

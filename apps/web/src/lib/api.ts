@@ -273,8 +273,49 @@ export interface BudgetStatus {
   };
 }
 
+export interface CurrencyReport {
+  currency: string;
+  income: string;
+  expenses: string;
+  net: string;
+  refunds: string;
+  expensesByCategory: { categoryId: string; name: string; total: string }[];
+}
+
+export interface BalanceReport {
+  baseCurrency: string;
+  byCurrency: { currency: string; balance: string }[];
+  accounts: { accountId: string; name: string; currency: string; balance: string }[];
+  unconvertedCount: number;
+  transferCandidateCount: number;
+}
+
+export interface ReportingRate {
+  id: string;
+  fromCurrency: string;
+  toCurrency: string;
+  rate: string;
+  referenceDate: string;
+  source: string;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface RateUsage {
+  fromCurrency: string;
+  toCurrency: string;
+  rate: string;
+  referenceDate: string;
+  source: string;
+  movements: number;
+}
+
 export interface MonthlyReport {
   baseCurrency: string;
+  ratesUsed: RateUsage[];
+  conversionPolicy: string;
+  byCurrency: CurrencyReport[];
+  unconverted: { currency: string; income: string; expenses: string }[];
   income: string;
   expenses: string;
   net: string;

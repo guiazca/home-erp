@@ -55,9 +55,19 @@ describe('ReportsService.balances household isolation', () => {
       household: { findUniqueOrThrow: vi.fn(() => ({ baseCurrency: 'EUR' })) },
       posting: { findMany },
     };
-    const r = await new ReportsService(prisma as unknown as PrismaService).balances('hh-1', new Date('2026-11-10'));
+    const r = await new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never).balances('hh-1', new Date('2026-11-10'));
     const args = findMany.mock.calls[0] as unknown as [{ where: { transaction: { householdId: string } } }];
     expect(args[0].where.transaction.householdId).toBe('hh-1');
     expect(r.netWorth).toBe('0.000000');
+  });
+});
+
+describe('buildBalanceSummary per currency', () => {
+  it('totals balances per account currency without mixing them', () => {
+    const p = (accountId: string, currency: string, amount: string) => ({
+      accountId, accountName: accountId, accountCurrency: currency, amount, currency, baseAmount: null,
+    });
+    const s = buildBalanceSummary([p('a', 'EUR', '100'), p('b', 'BRL', '500'), p('c', 'BRL', '-50')], 'EUR');
+    expect(s.byCurrency.map((c) => [c.currency, Number(c.balance)])).toEqual([['BRL', 450], ['EUR', 100]]);
   });
 });

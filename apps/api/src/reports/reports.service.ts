@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
+import { applyReportingRates, RATE_MAX_AGE_DAYS } from '../exchange-rates/rate-policy';
 import { civilDate, endOfMonth, startOfMonth } from '../shared/dates';
 import { buildBalanceSummary, countTransferCandidates } from './balances';
 import { buildAnnualReport } from './annual-report';
@@ -7,7 +9,10 @@ import { buildConsolidatedReport, type ReportTransaction } from './consolidated-
 
 @Injectable()
 export class ReportsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly rates: ExchangeRatesService,
+  ) {}
 
   private async loadTransactions(householdId: string, from: Date, to: Date): Promise<ReportTransaction[]> {
     const rows = await this.prisma.transaction.findMany({
@@ -50,13 +55,24 @@ export class ReportsService {
     }));
   }
 
-  async monthly(householdId: string, month: Date) {
+  async monthly(householdId: string, month: Date, ownerMembershipId?: string) {
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
       select: { baseCurrency: true },
     });
-    const transactions = await this.loadTransactions(householdId, startOfMonth(month), endOfMonth(month));
-    return buildConsolidatedReport(transactions, household.baseCurrency);
+    const all = await this.loadTransactions(householdId, startOfMonth(month), endOfMonth(month));
+    // Person view: transactions paid from accounts owned by that membership.
+    const transactions = ownerMembershipId
+      ? all.filter((t) => t.postings.some((p) => p.accountId !== null && p.accountOwnerId === ownerMembershipId))
+      : all;
+    // Optional EUR consolidation: only where a valid manual rate exists.
+    const rates = await this.rates.forPeriod(householdId, startOfMonth(month), endOfMonth(month));
+    const converted = applyReportingRates(transactions, rates, household.baseCurrency);
+    return {
+      ...buildConsolidatedReport(converted.transactions, household.baseCurrency),
+      ratesUsed: converted.usage,
+      conversionPolicy: `Taxa direta mais recente não posterior ao movimento e com no máximo ${RATE_MAX_AGE_DAYS} dias; sem taxa, o valor fica por converter.`,
+    };
   }
 
   /** Yearly report plus the previous year for comparison (one query over both years). */
@@ -74,7 +90,7 @@ export class ReportsService {
   }
 
   /** Balances per account and net worth up to the end of the month, plus unpaired transfer candidates. */
-  async balances(householdId: string, month: Date) {
+  async balances(householdId: string, month: Date, ownerMembershipId?: string) {
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
       select: { baseCurrency: true },
@@ -82,6 +98,7 @@ export class ReportsService {
     const rows = await this.prisma.posting.findMany({
       where: {
         accountId: { not: null },
+        ...(ownerMembershipId ? { account: { ownerMembershipId } } : {}),
         transaction: { householdId, status: { not: 'CANCELLED' }, date: { lte: endOfMonth(month) } },
       },
       select: {

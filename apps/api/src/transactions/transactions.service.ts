@@ -203,15 +203,30 @@ export class TransactionsService {
       if (isCrossCurrency && input.exchangeRate) {
         // A taxa fica registada com a sua data. Movimentos históricos nunca são
         // recalculados com a cotação de hoje.
-        const rate = await tx.exchangeRate.create({
-          data: {
+        // Upsert: a repeated pair/date/rate reuses the row, a different rate on
+        // the same day creates its own (was: unique violation → HTTP 409).
+        const fromCurrency = input.currency.toUpperCase();
+        const toCurrency = input.receivedCurrency!.toUpperCase();
+        const effective = new Prisma.Decimal(input.exchangeRate);
+        const rate = await tx.exchangeRate.upsert({
+          where: {
+            fromCurrency_toCurrency_rateDate_source_rate: {
+              fromCurrency,
+              toCurrency,
+              rateDate: input.date,
+              source: 'MANUAL',
+              rate: effective,
+            },
+          },
+          create: {
             id: newId(),
-            fromCurrency: input.currency.toUpperCase(),
-            toCurrency: input.receivedCurrency!.toUpperCase(),
-            rate: new Prisma.Decimal(input.exchangeRate),
+            fromCurrency,
+            toCurrency,
+            rate: effective,
             rateDate: input.date,
             source: 'MANUAL',
           },
+          update: {},
         });
         exchangeRateId = rate.id;
       }
