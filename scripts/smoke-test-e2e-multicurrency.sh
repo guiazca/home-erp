@@ -130,6 +130,16 @@ check "totais por moeda inalterados" "2515.0200" "$(num "$(cur BRL expenses)")"
 R=$(api GET '/reports/monthly?month=2026-12-15')
 check "mês sem taxa válida (>31 dias) não converte" "0" "$(echo "$R" | jqv "o.ratesUsed.length")"
 
+echo "5b. Relatório anual por moeda"
+Y=$(api GET '/reports/annual?year=2026')
+ycur() { echo "$Y" | jqv "(o.byCurrency.find(c=>c.currency==='$1')||{}).$2"; }
+check "anual EUR receitas" "1500.0000" "$(num "$(ycur EUR income)")"
+check "anual BRL despesas" "2515.0200" "$(num "$(ycur BRL expenses)")"
+check "anual BRL outubro" "2515.0200" "$(num "$(echo "$Y" | jqv "o.byCurrency.find(c=>c.currency==='BRL').months[9].expenses")")"
+check "anual convertido com a taxa manual" "405.6932" "$(num "$(echo "$Y" | jqv "o.expenses")")"
+check "anual: taxa usada indicada" "1" "$(echo "$Y" | jqv "o.ratesUsed.length")"
+check "membros: nome sem email" "1" "$(api GET /auth/members | jqv "o.length===1&&!('email' in o[0])?1:0")"
+
 echo "6. Filtro por pessoa"
 R=$(api GET "/reports/monthly?month=2026-10-15&ownerMembershipId=$(uuidgen | tr A-Z a-z)")
 check "titular sem contas: totais a zero" "0" "$(echo "$R" | jqv "o.byCurrency.length")"

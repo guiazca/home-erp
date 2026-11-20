@@ -11,8 +11,24 @@ export interface AnnualMonth {
   cumulativeNet: string;
 }
 
+/** Yearly totals in ONE original currency. Currencies are never added together. */
+export interface CurrencyAnnual {
+  currency: string;
+  income: string;
+  expenses: string;
+  net: string;
+  months: { month: number; income: string; expenses: string; net: string }[];
+  expensesByCategory: { categoryId: string; name: string; total: string }[];
+  /** Same figures for the previous year, or null when this currency had no movements then. */
+  previousYear: { income: string; expenses: string; net: string } | null;
+}
+
 export interface AnnualReport {
   baseCurrency: string;
+  /** Per original currency, always complete whatever the exchange rates. */
+  byCurrency: CurrencyAnnual[];
+  /** Original-currency totals of movements without a base-currency value. */
+  unconverted: { currency: string; income: string; expenses: string }[];
   year: number;
   months: AnnualMonth[];
   income: string;
@@ -37,6 +53,44 @@ function monthsOf(transactions: ReportTransaction[], year: number, baseCurrency:
   });
 }
 
+function byCurrencyOf(
+  inYear: ReportTransaction[],
+  previous: ReportTransaction[],
+  year: number,
+  baseCurrency: string,
+): CurrencyAnnual[] {
+  const total = buildConsolidatedReport(inYear, baseCurrency);
+  const prevTotal = buildConsolidatedReport(previous, baseCurrency);
+  const months = Array.from({ length: 12 }, (_, i) =>
+    buildConsolidatedReport(
+      inYear.filter((t) => t.date && t.date.getUTCFullYear() === year && t.date.getUTCMonth() === i),
+      baseCurrency,
+    ),
+  );
+  const currencies = new Set([...total.byCurrency, ...prevTotal.byCurrency].map((c) => c.currency));
+  return [...currencies].sort().map((currency) => {
+    const cur = total.byCurrency.find((c) => c.currency === currency);
+    const prev = prevTotal.byCurrency.find((c) => c.currency === currency);
+    return {
+      currency,
+      income: cur?.income ?? toMoneyString('0'),
+      expenses: cur?.expenses ?? toMoneyString('0'),
+      net: cur?.net ?? toMoneyString('0'),
+      months: months.map((m, i) => {
+        const c = m.byCurrency.find((x) => x.currency === currency);
+        return {
+          month: i + 1,
+          income: c?.income ?? toMoneyString('0'),
+          expenses: c?.expenses ?? toMoneyString('0'),
+          net: c?.net ?? toMoneyString('0'),
+        };
+      }),
+      expensesByCategory: cur?.expensesByCategory ?? [],
+      previousYear: prev ? { income: prev.income, expenses: prev.expenses, net: prev.net } : null,
+    };
+  });
+}
+
 /**
  * Pure yearly aggregation built on the monthly report, so annual totals always
  * equal the sum of the months and use the same no-double-counting rules.
@@ -54,6 +108,8 @@ export function buildAnnualReport(
   const hasPrevious = prevTotal.income !== '0.000000' || prevTotal.expenses !== '0.000000';
   return {
     baseCurrency,
+    byCurrency: byCurrencyOf(inYear, previous, year, baseCurrency),
+    unconverted: total.unconverted,
     year,
     months: monthsOf(inYear, year, baseCurrency),
     income: total.income,

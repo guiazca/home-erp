@@ -83,6 +83,11 @@ export class AuthController {
     return this.meResponse(auth);
   }
 
+  @Get('members')
+  members(@Auth() auth: AuthenticatedContext) {
+    return this.authService.listMembers(auth.householdId);
+  }
+
   private async meResponse(auth: AuthenticatedContext) {
     const [user, household] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({

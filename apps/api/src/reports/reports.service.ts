@@ -81,12 +81,17 @@ export class ReportsService {
       where: { id: householdId },
       select: { baseCurrency: true },
     });
-    const transactions = await this.loadTransactions(
-      householdId,
-      civilDate(year - 1, 1, 1),
-      civilDate(year, 12, 31),
-    );
-    return buildAnnualReport(transactions, year, household.baseCurrency);
+    const from = civilDate(year - 1, 1, 1);
+    const to = civilDate(year, 12, 31);
+    const loaded = await this.loadTransactions(householdId, from, to);
+    // Same policy as the monthly report: convert only where a valid manual rate exists.
+    const rates = await this.rates.forPeriod(householdId, from, to);
+    const converted = applyReportingRates(loaded, rates, household.baseCurrency);
+    return {
+      ...buildAnnualReport(converted.transactions, year, household.baseCurrency),
+      ratesUsed: converted.usage,
+      conversionPolicy: `Taxa direta mais recente não posterior ao movimento e com no máximo ${RATE_MAX_AGE_DAYS} dias; sem taxa, o valor fica por converter.`,
+    };
   }
 
   /** Balances per account and net worth up to the end of the month, plus unpaired transfer candidates. */

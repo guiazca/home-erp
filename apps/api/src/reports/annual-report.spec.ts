@@ -73,3 +73,42 @@ describe('ReportsService.annual household isolation', () => {
     expect(args[0].where.date.lte.toISOString().slice(0, 10)).toBe('2026-12-31');
   });
 });
+
+describe('buildAnnualReport per currency', () => {
+  const t = (date: string, kind: string, amount: string, currency: string, baseAmount: string | null = null) => ({
+    date: new Date(date),
+    kind,
+    status: 'CLEARED',
+    postings: [
+      { accountId: 'a', accountOwnerId: null, categoryId: null, categoryName: null, amount: kind === 'INCOME' ? amount : `-${amount}`, currency, baseAmount: null },
+      { accountId: null, accountOwnerId: null, categoryId: 'c1', categoryName: 'Luz', amount: kind === 'INCOME' ? `-${amount}` : amount, currency, baseAmount },
+    ],
+  });
+
+  it('keeps EUR and BRL apart per month and per year, with the previous year, and lists unconverted values', () => {
+    const r = buildAnnualReport(
+      [
+        t('2026-01-10', 'EXPENSE', '100.00', 'EUR'),
+        t('2026-02-10', 'INCOME', '2000.00', 'EUR'),
+        t('2026-02-11', 'EXPENSE', '300.00', 'BRL'),
+        t('2026-03-01', 'EXPENSE', '50.00', 'BRL', '8.00'),
+        t('2025-12-01', 'EXPENSE', '70.00', 'BRL'),
+      ],
+      2026,
+      'EUR',
+    );
+    const eur = r.byCurrency.find((c) => c.currency === 'EUR')!;
+    const brl = r.byCurrency.find((c) => c.currency === 'BRL')!;
+    expect(Number(eur.expenses)).toBe(100);
+    expect(Number(eur.income)).toBe(2000);
+    expect(Number(brl.expenses)).toBe(350);
+    expect(Number(brl.months[1]!.expenses)).toBe(300);
+    expect(Number(brl.months[2]!.expenses)).toBe(50);
+    expect(Number(brl.previousYear!.expenses)).toBe(70);
+    expect(eur.previousYear).toBeNull();
+    // Base totals: only the movement with a base amount (8.00) + EUR ones.
+    expect(Number(r.expenses)).toBe(108);
+    expect(r.unconvertedCount).toBe(1);
+    expect(Number(r.unconverted[0]!.expenses)).toBe(300);
+  });
+});

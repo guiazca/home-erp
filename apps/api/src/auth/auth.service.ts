@@ -250,6 +250,16 @@ export class AuthService {
     };
   }
 
+  /** Membros do household (só nome e papel; nunca emails). Usado para rotular titulares. */
+  async listMembers(householdId: string): Promise<{ membershipId: string; displayName: string; role: string }[]> {
+    const rows = await this.prisma.householdMembership.findMany({
+      where: { householdId },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, role: true, user: { select: { displayName: true } } },
+    });
+    return rows.map((r) => ({ membershipId: r.id, displayName: r.user.displayName, role: r.role }));
+  }
+
   async logout(sessionId: string): Promise<void> {
     await this.prisma.session
       .update({ where: { id: sessionId }, data: { revokedAt: new Date() } })

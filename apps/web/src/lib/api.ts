@@ -367,3 +367,33 @@ export interface TransferCandidates {
   }>;
   crossCurrencyNote: string;
 }
+
+export interface Member {
+  membershipId: string;
+  displayName: string;
+  role: string;
+}
+
+export interface CurrencyAnnual {
+  currency: string;
+  income: string;
+  expenses: string;
+  net: string;
+  months: { month: number; income: string; expenses: string; net: string }[];
+  expensesByCategory: { categoryId: string; name: string; total: string }[];
+  previousYear: { income: string; expenses: string; net: string } | null;
+}
+
+export interface AnnualReport {
+  baseCurrency: string;
+  year: number;
+  byCurrency: CurrencyAnnual[];
+  unconverted: { currency: string; income: string; expenses: string }[];
+  ratesUsed: RateUsage[];
+  conversionPolicy: string;
+  income: string;
+  expenses: string;
+  net: string;
+  unconvertedCount: number;
+  expensesByCategory: { categoryId: string; name: string; total: string }[];
+}

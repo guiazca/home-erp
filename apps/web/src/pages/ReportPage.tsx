@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api, type BalanceReport, type Me, type MonthlyReport } from '../lib/api';
+import { api, type BalanceReport, type Me, type Member, type MonthlyReport } from '../lib/api';
 import { formatMoney } from '../lib/format';
 
 /**
@@ -33,6 +33,14 @@ export function ReportPage({ me }: { me: Me }) {
     queryFn: () =>
       api.get<BalanceReport>(`/reports/balances?month=${month}-15${person ? `&ownerMembershipId=${person}` : ''}`),
   });
+  const members = useQuery<Member[]>({
+    queryKey: ['members'],
+    queryFn: () => api.get<Member[]>('/auth/members'),
+  });
+  const nameOf = (membershipId: string | null) =>
+    membershipId
+      ? (members.data?.find((m) => m.membershipId === membershipId)?.displayName ?? 'Outra pessoa')
+      : 'Conta conjunta';
   const report = person ? filtered.data : everyone.data;
   const isLoading = person ? filtered.isLoading : everyone.isLoading;
   const isError = person ? filtered.isError : everyone.isError;
@@ -61,9 +69,9 @@ export function ReportPage({ me }: { me: Me }) {
             <label htmlFor="rep-person">Pessoa</label>
             <select id="rep-person" value={person} onChange={(e) => setPerson(e.target.value)}>
               <option value="">Todos (consolidado)</option>
-              {owners.map((p, i) => (
+              {owners.map((p) => (
                 <option key={p.ownerMembershipId} value={p.ownerMembershipId!}>
-                  Pessoa {i + 1}
+                  {nameOf(p.ownerMembershipId)}
                 </option>
               ))}
             </select>
@@ -210,9 +218,9 @@ export function ReportPage({ me }: { me: Me }) {
               <div className="table-wrap">
                 <table>
                   <tbody>
-                    {report.expensesByPerson.map((p, i) => (
+                    {report.expensesByPerson.map((p) => (
                       <tr key={p.ownerMembershipId ?? 'joint'}>
-                        <td>{p.ownerMembershipId ? `Pessoa ${i + 1}` : 'Conta conjunta'}</td>
+                        <td>{nameOf(p.ownerMembershipId)}</td>
                         <td className="num">{money(p.total)}</td>
                       </tr>
                     ))}
