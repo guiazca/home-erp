@@ -1,7 +1,7 @@
 import { toDecimal, toMoneyString } from '../shared/money';
 
 /**
- * Política de conversão dos RELATÓRIOS (documentada em docs/operations/04-politica-cambio-relatorios.md).
+ * Política de conversão dos RELATÓRIOS (documentada em docs/operations/05-politica-cambio-relatorios.md).
  *
  * Para um movimento em `from` na data D, converte-se para `to` com a taxa
  * DIRETA (from→to) de data de referência mais recente que não seja posterior a

@@ -367,7 +367,8 @@ model ExchangeRate {
 
   postings Posting[]
 
-  @@unique([fromCurrency, toCurrency, rateDate, source])
+  /// Inclui a taxa: duas operações no mesmo dia com taxas diferentes não colidem.
+  @@unique([fromCurrency, toCurrency, rateDate, source, rate])
   @@index([fromCurrency, toCurrency, rateDate])
   @@map("exchange_rates")
 }

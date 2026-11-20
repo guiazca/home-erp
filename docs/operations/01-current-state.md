@@ -37,6 +37,7 @@ pnpm setup && pnpm dev
 | Divergências | Determinísticas, com evidência e regra versionada |
 | Financial Inbox | Fila unificada com resolver, adiar e ignorar |
 | Dashboard | Saldos por moeda, fluxo do mês, compromissos, cartões |
+| Relatórios multimoeda | `GET /reports/monthly` devolve totais por moeda original (EUR e BRL separados), valores por converter e, quando há taxa manual válida, resumo convertido com as taxas usadas; `GET /reports/balances` tem saldos por moeda; filtro por pessoa (`ownerMembershipId`) no mensal e nos saldos; taxas manuais em `/exchange-rates` e ecrã `/cambio` ([política](05-politica-cambio-relatorios.md)); relatório anual ainda sem multimoeda; ecrãs não verificados visualmente |
 | Importação CSV | Pré-visualização, deduplicação, confirmação humana; API e ecrã; deteção automática de Millennium BCP, Banco do Brasil e Bradesco, com validação de saldos dos extratos brasileiros e passo dedicado no ecrã (escolha da conta; só testado com fixtures sintéticas e com `scripts/smoke-test-import-brazil.sh` contra PostgreSQL local) |
 | Orçamentos | Por categoria e mês, com planeado, realizado, comprometido e disponível; API e ecrã |
 | Lint | Regras de fronteira entre módulos aplicadas por ESLint |

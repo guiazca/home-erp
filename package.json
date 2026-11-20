@@ -23,7 +23,7 @@
     "db:generate": "pnpm --filter @home-erp/api db:generate",
     "db:studio": "pnpm --filter @home-erp/api db:studio",
     "secret-scan": "bash scripts/secret-scan.sh",
-    "smoke": "bash scripts/smoke-test.sh && bash scripts/smoke-test-analysis.sh && bash scripts/smoke-test-import.sh",
+    "smoke": "bash scripts/smoke-test.sh && bash scripts/smoke-test-analysis.sh && bash scripts/smoke-test-import.sh && bash scripts/smoke-test-import-brazil.sh && bash scripts/smoke-test-e2e-multicurrency.sh",
     "check:quick": "pnpm db:generate && pnpm secret-scan && pnpm lint && pnpm typecheck && pnpm test",
     "check:full": "pnpm check:quick && pnpm build && pnpm smoke",
     "setup": "pnpm install && pnpm db:up && pnpm db:migrate && pnpm db:seed",
