@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { normalizeRows, parseCsv } from './csv-parser';
-import { brazilWarnings, detectBrazilStatement } from './brazil-banks';
+import { brazilWarnings, brlToCents, checkBalances, detectBrazilStatement } from './brazil-banks';
 
 // Entirely synthetic fixtures.
 const BB = [
@@ -9,8 +9,8 @@ const BB = [
   '02/10/2026,Pix - Enviado,LOJA EXEMPLO,111,"-1.234,56",Saída',
   '02/10/2026,Pix - Enviado,LOJA EXEMPLO,112,"-1.234,56",Saída',
   '03/10/2026,Depósito,SALARIO FICTICIO,0,"2.500,00",Entrada',
-  '03/10/2026,Saldo do dia,,0,"2.265,44",',
-  '03/10/2026,S A L D O,,0,"2.265,44",',
+  '03/10/2026,Saldo do dia,,0,"1.030,88",',
+  '03/10/2026,S A L D O,,0,"1.030,88",',
 ].join('\n');
 
 const BRADESCO = [
@@ -61,5 +61,75 @@ describe('brazil-banks', () => {
     const { s } = run(BB);
     expect(brazilWarnings(s, 'EUR')).toHaveLength(1);
     expect(brazilWarnings(s, 'BRL')).toEqual([]);
+  });
+
+  it('validates Banco do Brasil balances (opening + movements = closing)', () => {
+    const { s } = run(BB);
+    expect(s.balanceWarnings).toEqual([]);
+    const wrong = BB.replace('S A L D O,,0,"1.030,88"', 'S A L D O,,0,"1.030,89"').replace(
+      'Saldo do dia,,0,"1.030,88"',
+      'Saldo do dia,,0,"1.030,89"',
+    );
+    const warnings = brazilWarnings(run(wrong).s, 'BRL');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain('diferença 0,01');
+  });
+
+  it('validates Bradesco running balances and flags a missing movement', () => {
+    expect(run(BRADESCO).s.balanceWarnings).toEqual([]);
+    const missing = BRADESCO.replace('02/10/2026;COMPRA EXEMPLO;123;;45,90;1.000,00\n', '');
+    // Without the first row there is a single balance: nothing to compare.
+    expect(run(missing).s.balanceWarnings).toEqual([]);
+    const wrong = BRADESCO.replace('4.000,00', '4.100,00');
+    expect(run(wrong).s.balanceWarnings[0]).toContain('diferença 100,00');
+  });
+
+  it('uses Bradesco opening-balance rows as anchors without importing them', () => {
+    const text = [
+      'Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)',
+      '01/10/2026;SALDO ANTERIOR;;;;500,00',
+      '02/10/2026;TARIFA EXEMPLO;1;;10,00;',
+      '03/10/2026;RENDIMENTO EXEMPLO;2;0,50;;490,50',
+    ].join('\n');
+    const { s, records } = run(text);
+    expect(records).toHaveLength(2);
+    expect(s.balanceWarnings).toEqual([]);
+  });
+
+  it('detects Bradesco and BB headers despite replacement characters', () => {
+    const bradesco = BRADESCO.replace('Histórico', 'Hist\uFFFDrico')
+      .replace('Crédito', 'Cr\uFFFDdito')
+      .replace('Débito', 'D\uFFFDbito');
+    expect(detectBrazilStatement(parseCsv(bradesco))?.bank).toBe('BRADESCO');
+    const bb = BB.replace('Lançamento', 'Lan\uFFFDamento').replace('Saída', 'Sa\uFFFDda');
+    const { s, records } = run(bb);
+    expect(s.bank).toBe('BANCO_DO_BRASIL');
+    expect(records.map((r) => r.amount)).toEqual(['-1234.56', '-1234.56', '2500.00']);
+  });
+
+  it('keeps unsigned BB amounts negative for Saída (tarifa, TED) and positive for rendimentos', () => {
+    const text = [
+      'Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento',
+      '02/10/2026,Tarifa Pacote de Serviços,,9,"39,90",Saída',
+      '02/10/2026,TED Enviada,FULANO EXEMPLO,10,"1.000,00",Saída',
+      '03/10/2026,BB Rende Fácil,Rendimentos,0,"0,12",Entrada',
+    ].join('\n');
+    expect(run(text).records.map((r) => r.amount)).toEqual(['-39.90', '-1000.00', '0.12']);
+  });
+
+  it('never imports totals, footers or balance rows as movements', () => {
+    const { records } = run(BRADESCO);
+    expect(records).toHaveLength(2);
+    expect(run(BB).records).toHaveLength(3);
+  });
+
+  it('parses BRL cents and balance edge cases', () => {
+    expect(brlToCents('1.234,56')).toBe(123456n);
+    expect(brlToCents('-0,5')).toBe(-50n);
+    expect(brlToCents('(10,00)')).toBe(-1000n);
+    expect(brlToCents('10,00 D')).toBe(-1000n);
+    expect(brlToCents('R$ 3,00')).toBe(300n);
+    expect(brlToCents('abc')).toBeNull();
+    expect(checkBalances([{ kind: 'balance', cents: 1n, line: 1 }])).toEqual([]);
   });
 });

@@ -20,7 +20,11 @@ import {
   type NormalizedRecord,
 } from "./csv-parser";
 import { checkStatement, locateMillenniumTable } from "./millennium-bcp";
-import { brazilWarnings, detectBrazilStatement } from "./brazil-banks";
+import {
+  BRAZIL_BANK_LABEL,
+  brazilWarnings,
+  detectBrazilStatement,
+} from "./brazil-banks";
 import { STORAGE_PORT, type StoragePort } from "../storage/storage.port";
 import { pickLinkCandidate, type LinkCandidate } from "./reconciliation";
 
@@ -84,6 +88,8 @@ export class ImportsService {
     records: PreviewRecord[];
     summary: unknown;
     warnings: string[];
+    /** Recognised bank layout, or null for generic/Millennium files. */
+    detectedBank: { code: string; label: string } | null;
   }> {
     const account = await this.prisma.financialAccount.findFirst({
       where: { id: input.accountId, householdId },
@@ -236,6 +242,9 @@ export class ImportsService {
     return {
       batchId,
       headers,
+      detectedBank: brazil
+        ? { code: brazil.bank, label: BRAZIL_BANK_LABEL[brazil.bank] }
+        : null,
       warnings: [
         ...(previous
           ? [

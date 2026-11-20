@@ -23,7 +23,36 @@ import { formatDate, formatMoney, isNegative } from "../lib/format";
  * ser deixado implícito.
  */
 
-type Step = "upload" | "mapping" | "preview";
+type Step = "upload" | "detected" | "mapping" | "preview";
+
+/**
+ * Pista de apresentação sobre o layout dos extratos brasileiros, só para saltar
+ * o passo de mapeamento. Quem decide, e valida, é o servidor (`detectedBank`).
+ */
+function hintBrazilBank(text: string): string | null {
+  for (const line of text.split(/\r?\n/).slice(0, 40)) {
+    if (/^"?Data"?[,;]/i.test(line) && /Detalhes/i.test(line) && /Valor/i.test(line)) {
+      return "Banco do Brasil";
+    }
+    if (
+      /^"?Data"?;/i.test(line) &&
+      /Hist.{0,3}rico/i.test(line) &&
+      /Cr.{0,3}dito/i.test(line)
+    ) {
+      return "Bradesco";
+    }
+  }
+  return null;
+}
+
+/** UTF-8 estrito; se falhar (exportações Windows-1252 do Bradesco/BB), Windows-1252. */
+function decodeText(buffer: ArrayBuffer): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+  } catch {
+    return new TextDecoder("windows-1252").decode(buffer);
+  }
+}
 
 const VERDICT: Record<
   PreviewRecord["verdict"],
@@ -54,6 +83,7 @@ export function ImportPage({ me }: { me: Me }) {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [readError, setReadError] = useState<string | null>(null);
+  const [hintedBank, setHintedBank] = useState<string | null>(null);
 
   const { data: accounts } = useQuery<Account[]>({
     queryKey: ["accounts"],
@@ -81,6 +111,10 @@ export function ImportPage({ me }: { me: Me }) {
         content,
         mapping: {
           ...mapping,
+          // Extratos reconhecidos: o servidor usa o mapeamento do próprio banco.
+          ...(hintedBank
+            ? { date: "Data", description: "Descrição", amount: "Montante" }
+            : {}),
           ...(amountMode === "single"
             ? { debit: undefined, credit: undefined }
             : { amount: undefined }),
@@ -134,6 +168,7 @@ export function ImportPage({ me }: { me: Me }) {
     setPreview(null);
     setSelected({});
     setReadError(null);
+    setHintedBank(null);
     if (fileInput.current) fileInput.current.value = "";
   };
 
@@ -147,13 +182,21 @@ export function ImportPage({ me }: { me: Me }) {
 
     const reader = new FileReader();
     reader.onload = () => {
-      // readAsText devolve string, mas o tipo admite ArrayBuffer. Verificar em
-      // vez de forçar evita "[object Object]" como conteúdo do extrato.
-      if (typeof reader.result !== "string") {
+      // readAsArrayBuffer devolve ArrayBuffer; verificar em vez de forçar evita
+      // "[object Object]" como conteúdo do extrato.
+      if (!(reader.result instanceof ArrayBuffer)) {
         setReadError("Não foi possível ler o ficheiro como texto.");
         return;
       }
-      const text = reader.result;
+      const text = decodeText(reader.result);
+      const bank = hintBrazilBank(text);
+      if (bank) {
+        setContent(text);
+        setFilename(file.name);
+        setHintedBank(bank);
+        setStep("detected");
+        return;
+      }
       const lines = text.split("\n");
       // Extratos com bloco de metadados (ex.: Millennium BCP): o cabeçalho é a
       // linha com «Data lançamento» e «Montante», não a primeira do ficheiro.
@@ -213,7 +256,7 @@ export function ImportPage({ me }: { me: Me }) {
       setStep("mapping");
     };
     reader.onerror = () => setReadError("Não foi possível ler o ficheiro.");
-    reader.readAsText(file, "utf-8");
+    reader.readAsArrayBuffer(file);
   };
 
   const selectedCount = Object.keys(selected).length;
@@ -294,6 +337,49 @@ export function ImportPage({ me }: { me: Me }) {
             </div>
           </div>
         </div>
+      )}
+
+      {/* --- Passo 2 (extratos reconhecidos): confirmar banco e conta --- */}
+      {step === "detected" && hintedBank && (
+        <form
+          className="card"
+          onSubmit={(e) => {
+            e.preventDefault();
+            analyse.mutate();
+          }}
+        >
+          <h2>2. Extrato reconhecido: {hintedBank}</h2>
+          <p className="small muted" style={{ marginTop: 0 }}>
+            <strong>{filename}</strong> · as colunas, datas e valores em reais
+            são lidos automaticamente; não precisa de mapear nada.
+          </p>
+          <div className="field">
+            <label htmlFor="det-account">Conta de destino</label>
+            <select
+              id="det-account"
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+              required
+            >
+              {accounts
+                ?.filter((a) => a.kind === "ASSET")
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} ({a.currency})
+                  </option>
+                ))}
+            </select>
+          </div>
+          {accounts?.find((a) => a.id === accountId)?.currency !== "BRL" && (
+            <div className="alert alert--warning" role="alert">
+              Este extrato está em BRL e a conta escolhida não. Escolha uma
+              conta em BRL; BRL e EUR nunca são somados diretamente.
+            </div>
+          )}
+          <button type="submit" disabled={analyse.isPending || !accountId}>
+            {analyse.isPending ? "A analisar…" : "Analisar ficheiro"}
+          </button>
+        </form>
       )}
 
       {/* --- Passo 2: mapeamento --- */}
@@ -518,6 +604,13 @@ export function ImportPage({ me }: { me: Me }) {
         <div className="stack">
           <section className="card">
             <h2>3. Rever antes de gravar</h2>
+            {preview.detectedBank && (
+              <p className="small muted" style={{ marginTop: 0 }}>
+                Banco reconhecido: <strong>{preview.detectedBank.label}</strong>
+                . Linhas de saldo, totais e rodapés não são movimentos e
+                ficam de fora.
+              </p>
+            )}
             {preview.warnings.length > 0 && (
               <div className="alert alert--warning" role="alert">
                 {preview.warnings.map((w) => (
