@@ -114,5 +114,5 @@ O ficheiro `.env` já renderizado continua válido enquanto existir em disco; a 
 | PostgreSQL sem portas publicadas | verificado (`docker port`) |
 | Backup, verificação e deteção de backup corrompido | verificado |
 | Restauro isolado completo (contagens + SHA-256 de 15 ficheiros) | verificado |
-| Build linux/amd64 | ver nota abaixo |
+| Build linux/amd64 (imagens construídas sob emulação; motor Prisma `debian-openssl-3.0.x`, `argon2` carrega, `uname -m` = x86_64) | verificado. A stack completa **não** foi executada em amd64 |
 | Instalação num Debian 13 real, Infisical Agent real, HTTPS | **não verificado** (sem acesso ao servidor) |
