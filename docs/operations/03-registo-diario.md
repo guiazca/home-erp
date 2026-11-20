@@ -60,6 +60,18 @@ normalizado; gráficos; exportação; backup/restore; CI.
 
 **Relatório da sessão local recebido:** alterações de importação BB/Bradesco e smoke test PostgreSQL foram concluídos localmente com 209 testes unitários e 14/14 verificações de importação, mas commits `4a38db0`, `b58635c`, `6ec9252` estão **apenas na main local, três commits à frente de origin; ainda não houve push**. Não assumir que o agente remoto já os vê. Antes de trabalho remoto sobre estes ficheiros, sincronizar com segurança; evitar sobrescrever branches ou perder alterações. Os testes reportados não incluem verificação visual nem extratos reais.
 
+## Entrega obrigatória de pacote Docker — 20/12/2026
+
+**Decisão do proprietário (20/11):** entregar até **20/12/2026** um **pacote Docker de produção instalável e testado** para servidor doméstico Debian 13 linux/amd64; não apenas Dockerfiles. Antecipar trabalho em dezembro, em paralelo com MVP financeiro, e reservar 21–31/12 para instalação, validação e correções. Esta decisão substitui a regra antiga de dockerização apenas após todas as tarefas I.
+
+**Aceitação:** Compose com web/API/PostgreSQL, DB sem porta externa, volumes persistentes para DB e documentos, healthchecks, ordem de arranque; Dockerfiles multi-stage compatíveis com CPU X99 sem AVX-512; frontend estático com proxy da API; .env.example e geração segura de segredos; Prisma migrate deploy sem reset; backups e restauro de DB + ficheiros testados em ambiente isolado; guia de instalação, atualização, rollback, logs e portas. Após configuração, arranque com `docker compose up -d --build` sem pnpm/Node no servidor. Smoke test real em Docker de login, importação CSV e relatório com dados sintéticos; não declarar pronto sem testes. Não publicar dados bancários reais ou segredos. O proprietário instala no servidor; o agente prepara e testa o pacote.
+
+## Integração Docker com OnPromise / Infisical — decisão de arquitetura (20/11/2026)
+
+O proprietário já possui homelab Proxmox/OnPromise e Infisical para gestão de segredos. No histórico OnPromise foi documentado o padrão **Infisical Agent dedicado → ficheiro .env root:root 0600 fora do Git → Docker Compose env_file**, com diretório em /srv/homelab/secrets/, agente com identidade de privilégio mínimo e serviços na rede Docker `proxy` quando necessário. **Adaptar ao Home ERP**, sem presumir que caminhos, domínios, redes ou agentes estejam ativos na máquina de destino: confirmar a configuração real antes da entrega.
+
+Para o pacote de 20/12: fornecer Dockerfiles multi-stage de web/API e Compose de produção, mais integração **opcional** com o Infisical existente via identidade/agent específicos do Home ERP e ficheiro dedicado `/srv/homelab/secrets/home-erp/.env` (permissões restritas); documentar bootstrap e recuperação quando Infisical estiver indisponível. Segredos do próprio Infisical nunca são guardados no Infisical. API e PostgreSQL recebem apenas variáveis necessárias, frontend nunca recebe segredos, DB sem porta pública, não partilhar credenciais de outros serviços. Considerar rede proxy existente para acesso web, mas não assumir domínio/TLS já configurados. Nunca copiar valores secretos para logs, repositório, imagens ou comandos. **O utilizador quer um pacote completo, não apenas um Dockerfile.** Não alterar stacks existentes OnPromise sem autorização explícita.
+
 ## Regra de alternância
 
 Tarefas de **mapeamento/pesquisa** (A1, E1, pesquisa de formatos) e de
@@ -147,7 +159,7 @@ Priorizar BR1–BR3 frente a OFX genérico, PDF avançado e funcionalidades não
 - [ ] I2. Listar no guia, em 10 linhas, o que o proprietário tem de guardar (dump da base com `pg_dump` e volume dos ficheiros) e como restaurar. O agente não implementa nem agenda backups.
 - [ ] I3. Teste de aceitação com um mês sintético completo da família, incluindo a conferência do relatório consolidado: cada total tem de bater com a soma das partes.
 
-### J — Dockerização (tarefa final, só depois de I)
+### J — Pacote Docker de produção (entrega obrigatória até 20/12/2026; começar antes, em paralelo com I)
 Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-E/Broadwell-E ou Xeon E5 v3/v4: tem AVX2, não tem AVX-512), na rede local. O proprietário instala e corre o Docker; o agente só escreve e revê os ficheiros e o guia. Imagens linux/amd64 (multi-arquitetura é opcional e não é necessário). Usar imagens base Debian ou slim em vez de Alpine, para coincidir com o servidor; não usar imagens que exijam AVX-512.
 - [ ] J1. Dockerfile da API: multi-stage, `pnpm install --frozen-lockfile`, `prisma generate`, utilizador não-root, sem segredos na imagem, `HEALTHCHECK` no endpoint de saúde existente.
 - [ ] J2. Dockerfile do frontend: build estático servido por servidor web mínimo, API em proxy no mesmo domínio. Se a escolha do servidor for relevante, registar um ADR curto.
