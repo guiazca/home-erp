@@ -31,88 +31,133 @@ export function ReportPage({ me }: { me: Me }) {
   const balances = useQuery<BalanceReport>({
     queryKey: ['report-balances', month, person],
     queryFn: () =>
-      api.get<BalanceReport>(
-        `/reports/balances?month=${month}-15${person ? `&ownerMembershipId=${person}` : ''}`,
-      ),
+      api.get<BalanceReport>(`/reports/balances?month=${month}-15${person ? `&ownerMembershipId=${person}` : ''}`),
   });
   const report = person ? filtered.data : everyone.data;
   const isLoading = person ? filtered.isLoading : everyone.isLoading;
   const isError = person ? filtered.isError : everyone.isError;
 
   const money = (value: string) => formatMoney(value, report?.baseCurrency ?? me.household.baseCurrency, locale);
+  const owners = (everyone.data?.expensesByPerson ?? []).filter((p) => p.ownerMembershipId);
 
   return (
-    <div>
-      <h1>Relatório mensal</h1>
-      <label>
-        Mês{' '}
-        <input type="month" value={month} onChange={(e) => e.target.value && setMonth(e.target.value)} />
-      </label>{' '}
-      <label>
-        Pessoa{' '}
-        <select value={person} onChange={(e) => setPerson(e.target.value)}>
-          <option value="">Todos (consolidado)</option>
-          {(everyone.data?.expensesByPerson ?? [])
-            .filter((p) => p.ownerMembershipId)
-            .map((p, i) => (
-              <option key={p.ownerMembershipId} value={p.ownerMembershipId!}>
-                Pessoa {i + 1}
-              </option>
-            ))}
-        </select>
-      </label>
+    <>
+      <div className="page-header">
+        <h1>Relatório mensal</h1>
+      </div>
+
+      <div className="card">
+        <div className="form-row">
+          <div className="field">
+            <label htmlFor="rep-month">Mês</label>
+            <input
+              id="rep-month"
+              type="month"
+              value={month}
+              onChange={(e) => e.target.value && setMonth(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="rep-person">Pessoa</label>
+            <select id="rep-person" value={person} onChange={(e) => setPerson(e.target.value)}>
+              <option value="">Todos (consolidado)</option>
+              {owners.map((p, i) => (
+                <option key={p.ownerMembershipId} value={p.ownerMembershipId!}>
+                  Pessoa {i + 1}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
 
       {isLoading && <div className="empty">A carregar…</div>}
-      {isError && <div className="alert alert--warning">Não foi possível carregar o relatório.</div>}
+      {isError && (
+        <div className="alert alert--error" role="alert">
+          Não foi possível carregar o relatório.
+        </div>
+      )}
 
       {report && (
-        <>
-          <section>
+        <div className="stack" style={{ marginTop: 'var(--space-4)' }}>
+          <section className="card">
             <h2>Totais por moeda</h2>
-            <p className="muted small">Cada moeda é apresentada separadamente; nunca se somam euros e reais.</p>
+            <p className="muted small" style={{ marginTop: 0 }}>
+              Cada moeda é apresentada separadamente; nunca se somam euros e reais.
+            </p>
             {report.byCurrency.length === 0 ? (
               <div className="empty">Sem movimentos neste mês.</div>
             ) : (
               report.byCurrency.map((c) => (
-                <div key={c.currency} data-testid={`currency-${c.currency}`}>
+                <div key={c.currency} data-testid={`currency-${c.currency}`} style={{ marginBottom: 'var(--space-4)' }}>
                   <h3>{c.currency}</h3>
-                  <p>Receitas: {formatMoney(c.income, c.currency, locale)}</p>
-                  <p>Despesas: {formatMoney(c.expenses, c.currency, locale)}</p>
-                  <p>Líquido: {formatMoney(c.net, c.currency, locale)}</p>
-                  <p>Estornos já descontados: {formatMoney(c.refunds, c.currency, locale)}</p>
-                  <table>
-                    <tbody>
-                      {c.expensesByCategory.map((cat) => (
-                        <tr key={cat.categoryId}>
-                          <td>{cat.name}</td>
-                          <td>{formatMoney(cat.total, c.currency, locale)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div className="grid grid--stats">
+                    <div>
+                      <div className="stat__label">Receitas</div>
+                      <div className="stat__value positive">{formatMoney(c.income, c.currency, locale)}</div>
+                    </div>
+                    <div>
+                      <div className="stat__label">Despesas</div>
+                      <div className="stat__value negative">{formatMoney(c.expenses, c.currency, locale)}</div>
+                    </div>
+                    <div>
+                      <div className="stat__label">Líquido</div>
+                      <div className="stat__value">{formatMoney(c.net, c.currency, locale)}</div>
+                      <div className="stat__hint">Estornos já descontados: {formatMoney(c.refunds, c.currency, locale)}</div>
+                    </div>
+                  </div>
+                  <div className="table-wrap">
+                    <table>
+                      <tbody>
+                        {c.expensesByCategory.map((cat) => (
+                          <tr key={cat.categoryId}>
+                            <td>{cat.name}</td>
+                            <td className="num">{formatMoney(cat.total, c.currency, locale)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               ))
             )}
-            {balances.data && balances.data.byCurrency.length > 0 && (
-              <>
-                <h3>Saldos por moeda (até ao fim do mês)</h3>
-                {balances.data.byCurrency.map((b) => (
-                  <p key={b.currency}>{formatMoney(b.balance, b.currency, locale)}</p>
-                ))}
-              </>
-            )}
           </section>
 
-          <section>
+          {balances.data && balances.data.byCurrency.length > 0 && (
+            <section className="card">
+              <h2>Saldos por moeda (até ao fim do mês)</h2>
+              <div className="grid grid--stats">
+                {balances.data.byCurrency.map((b) => (
+                  <div key={b.currency}>
+                    <div className="stat__label">{b.currency}</div>
+                    <div className="stat__value">{formatMoney(b.balance, b.currency, locale)}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <section className="card">
             <h2>Resumo na moeda base ({report.baseCurrency})</h2>
-            <p>Receitas: {money(report.income)}</p>
-            <p>Despesas: {money(report.expenses)}</p>
-            <p>Líquido: {money(report.net)}</p>
-            <p>Estornos já descontados nas despesas: {money(report.refunds)}</p>
+            <div className="grid grid--stats">
+              <div>
+                <div className="stat__label">Receitas</div>
+                <div className="stat__value positive">{money(report.income)}</div>
+              </div>
+              <div>
+                <div className="stat__label">Despesas</div>
+                <div className="stat__value negative">{money(report.expenses)}</div>
+              </div>
+              <div>
+                <div className="stat__label">Líquido</div>
+                <div className="stat__value">{money(report.net)}</div>
+                <div className="stat__hint">Estornos já descontados: {money(report.refunds)}</div>
+              </div>
+            </div>
             {report.unconvertedCount > 0 && (
-              <p className="alert alert--warning">
-                {report.unconvertedCount} movimento(s) sem valor na moeda base ficaram de fora destes totais (sem
-                taxa de câmbio):{' '}
+              <div className="alert alert--warning" role="alert">
+                {report.unconvertedCount} movimento(s) sem valor na moeda base ficaram de fora destes totais (sem taxa
+                de câmbio):{' '}
                 {report.unconverted
                   .map(
                     (u) =>
@@ -120,7 +165,7 @@ export function ReportPage({ me }: { me: Me }) {
                   )
                   .join('; ')}
                 . Este total não é completo.
-              </p>
+              </div>
             )}
             {report.ratesUsed.length > 0 && (
               <div className="small muted">
@@ -137,63 +182,77 @@ export function ReportPage({ me }: { me: Me }) {
             )}
           </section>
 
-          <section>
-            <h2>Despesas por categoria</h2>
+          <section className="card">
+            <h2>Despesas por categoria ({report.baseCurrency})</h2>
             {report.expensesByCategory.length === 0 ? (
-              <div className="empty">Sem despesas neste mês.</div>
+              <div className="empty">Sem despesas convertidas neste mês.</div>
             ) : (
-              <table>
-                <tbody>
-                  {report.expensesByCategory.map((c) => (
-                    <tr key={c.categoryId}>
-                      <td>{c.name}</td>
-                      <td>{money(c.total)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="table-wrap">
+                <table>
+                  <tbody>
+                    {report.expensesByCategory.map((c) => (
+                      <tr key={c.categoryId}>
+                        <td>{c.name}</td>
+                        <td className="num">{money(c.total)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </section>
 
-          <section>
+          <section className="card">
             <h2>Por pessoa (titular da conta)</h2>
-            <table>
-              <tbody>
-                {report.expensesByPerson.map((p, i) => (
-                  <tr key={p.ownerMembershipId ?? 'joint'}>
-                    <td>{p.ownerMembershipId ? `Pessoa ${i + 1}` : 'Conta conjunta'}</td>
-                    <td>{money(p.total)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {report.expensesByPerson.length === 0 ? (
+              <div className="empty">Sem despesas neste mês.</div>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <tbody>
+                    {report.expensesByPerson.map((p, i) => (
+                      <tr key={p.ownerMembershipId ?? 'joint'}>
+                        <td>{p.ownerMembershipId ? `Pessoa ${i + 1}` : 'Conta conjunta'}</td>
+                        <td className="num">{money(p.total)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
 
-          <section>
+          <section className="card">
             <h2>Fluxo diário</h2>
-            <table>
-              <thead>
-                <tr>
-                  <th>Dia</th>
-                  <th>Receitas</th>
-                  <th>Despesas</th>
-                  <th>Líquido acumulado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.dailyFlow.map((d) => (
-                  <tr key={d.date}>
-                    <td>{d.date}</td>
-                    <td>{money(d.income)}</td>
-                    <td>{money(d.expenses)}</td>
-                    <td>{money(d.cumulativeNet)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {report.dailyFlow.length === 0 ? (
+              <div className="empty">Sem movimentos convertidos neste mês.</div>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Dia</th>
+                      <th className="num">Receitas</th>
+                      <th className="num">Despesas</th>
+                      <th className="num">Líquido acumulado</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.dailyFlow.map((d) => (
+                      <tr key={d.date}>
+                        <td>{d.date}</td>
+                        <td className="num">{money(d.income)}</td>
+                        <td className="num">{money(d.expenses)}</td>
+                        <td className="num">{money(d.cumulativeNet)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
-        </>
+        </div>
       )}
-    </div>
+    </>
   );
 }

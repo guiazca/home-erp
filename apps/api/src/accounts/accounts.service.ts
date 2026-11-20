@@ -39,8 +39,12 @@ export class AccountsService {
 
     if (accounts.length === 0) return [];
 
+    // Cross-currency transfers also leave a counterpart posting in the OTHER
+    // currency on each account (so every currency closes to zero). Those legs
+    // are not money in the account: only postings in the account's own
+    // currency count towards its balance.
     const sums = await this.prisma.posting.groupBy({
-      by: ['accountId'],
+      by: ['accountId', 'currency'],
       where: {
         accountId: { in: accounts.map((a) => a.id) },
         // Transações canceladas não contam para o saldo.
@@ -49,7 +53,12 @@ export class AccountsService {
       _sum: { amount: true },
     });
 
-    const sumByAccount = new Map(sums.map((s) => [s.accountId!, s._sum.amount ?? new Prisma.Decimal(0)]));
+    const currencyOf = new Map(accounts.map((a) => [a.id, a.currency]));
+    const sumByAccount = new Map(
+      sums
+        .filter((s) => s.currency === currencyOf.get(s.accountId!))
+        .map((s) => [s.accountId!, s._sum.amount ?? new Prisma.Decimal(0)]),
+    );
 
     return accounts.map((a) => ({
       id: a.id,

@@ -71,3 +71,18 @@ describe('buildBalanceSummary per currency', () => {
     expect(s.byCurrency.map((c) => [c.currency, Number(c.balance)])).toEqual([['BRL', 450], ['EUR', 100]]);
   });
 });
+
+describe('buildBalanceSummary cross-currency transfer legs', () => {
+  it('does not count the foreign-currency counterpart legs as account money or as unconverted', () => {
+    const p = (accountId: string, accountCurrency: string, currency: string, amount: string) => ({
+      accountId, accountName: accountId, accountCurrency, amount, currency, baseAmount: null,
+    });
+    const s = buildBalanceSummary(
+      [p('bb', 'BRL', 'BRL', '-600'), p('bb', 'BRL', 'EUR', '-100'), p('mil', 'EUR', 'EUR', '100'), p('mil', 'EUR', 'BRL', '600')],
+      'EUR',
+    );
+    const bal = Object.fromEntries(s.accounts.map((a) => [a.accountId, Number(a.balance)]));
+    expect(bal).toEqual({ bb: -600, mil: 100 });
+    expect(s.unconvertedCount).toBe(1);
+  });
+});

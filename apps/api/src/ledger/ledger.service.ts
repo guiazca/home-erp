@@ -208,12 +208,13 @@ export class LedgerService {
   async accountBalance(householdId: string, accountId: string): Promise<string> {
     const account = await this.prisma.financialAccount.findFirst({
       where: { id: accountId, householdId },
-      select: { openingBalance: true },
+      select: { openingBalance: true, currency: true },
     });
     if (!account) throw new NotFoundException('Conta não encontrada.');
 
+    // Only postings in the account's own currency (see AccountsService).
     const sum = await this.prisma.posting.aggregate({
-      where: { accountId, transaction: { status: { not: 'CANCELLED' } } },
+      where: { accountId, currency: account.currency, transaction: { status: { not: 'CANCELLED' } } },
       _sum: { amount: true },
     });
 

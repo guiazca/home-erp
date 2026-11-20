@@ -156,7 +156,7 @@ export interface DashboardSummary {
       status: string;
     } | null;
   }>;
-  topCategories: Array<{ categoryId: string; name: string; amount: string }>;
+  topCategories: Array<{ categoryId: string; name: string; currency: string; amount: string }>;
 }
 
 export interface InboxItem {

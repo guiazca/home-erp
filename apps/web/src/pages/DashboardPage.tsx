@@ -130,10 +130,10 @@ export function DashboardPage({ me }: { me: Me }) {
                   <table>
                     <tbody>
                       {data.topCategories.map((category) => (
-                        <tr key={category.categoryId}>
+                        <tr key={`${category.categoryId}-${category.currency}`}>
                           <td>{category.name}</td>
                           <td className="num">
-                            {formatMoney(category.amount, data.baseCurrency, locale)}
+                            {formatMoney(category.amount, category.currency, locale)}
                           </td>
                         </tr>
                       ))}
