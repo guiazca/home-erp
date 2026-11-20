@@ -42,6 +42,12 @@ normalizado; gráficos; exportação; backup/restore; CI.
 
 **Testes:** 198 unitários (API). O pacote web não tem testes.
 
+## Autorização excecional de maior esforço — 20 e 21/11/2026
+
+**Pedido expresso do proprietário (20/11):** nestes dois dias, o agente pode usar substancialmente mais tempo e tokens do que o habitual, até cerca de **5 horas por execução**, se os limites reais da plataforma o permitirem. O proprietário indicou aproximadamente 57% de quota restante; **isto não é quota verificada pelo agente nem autorização para gastar sem critério**. Não é necessário esgotar o limite: parar quando o trabalho útil estiver concluído, perante bloqueios, ou quando os testes falharem sem solução segura. **Esta exceção termina após 21/11/2026; não altera a rotina permanente.**
+
+**Exceção temporária à regra de uma microtarefa/dia:** executar várias fatias completas e testáveis por sessão, preferindo (1) integração do Banco do Brasil e Bradesco no ecrã de importação, validação de saldos e testes com fixtures totalmente sintéticas; (2) fluxo ponta-a-ponta da importação, confirmação, conciliação e relatório mensal; (3) seletor por pessoa no relatório; (4) preparação de smoke test com PostgreSQL e estratégia de backup/restore. Priorizar utilidade em janeiro de 2027 sobre funcionalidades avançadas. Trabalhar em incrementos pequenos, com lint/typecheck/testes, commits rastreáveis e merge na main apenas após verificações verdes. Não inventar resultados de testes de integração ou execução em Docker. Não adicionar dados bancários reais ao GitHub, nem fazer operações destrutivas. Se a execução de 20/11 já tiver ocorrido quando esta nota for lida, **não assumir que houve uma segunda execução nesse dia**: aplicar o esforço extra na próxima execução disponível, sem criar uma agenda nova nem alterar o horário automaticamente.
+
 ## Regra de alternância
 
 Tarefas de **mapeamento/pesquisa** (A1, E1, pesquisa de formatos) e de
