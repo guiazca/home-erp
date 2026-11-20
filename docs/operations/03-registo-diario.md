@@ -48,6 +48,12 @@ normalizado; gráficos; exportação; backup/restore; CI.
 
 **Exceção temporária à regra de uma microtarefa/dia:** executar várias fatias completas e testáveis por sessão, preferindo (1) integração do Banco do Brasil e Bradesco no ecrã de importação, validação de saldos e testes com fixtures totalmente sintéticas; (2) fluxo ponta-a-ponta da importação, confirmação, conciliação e relatório mensal; (3) seletor por pessoa no relatório; (4) preparação de smoke test com PostgreSQL e estratégia de backup/restore. Priorizar utilidade em janeiro de 2027 sobre funcionalidades avançadas. Trabalhar em incrementos pequenos, com lint/typecheck/testes, commits rastreáveis e merge na main apenas após verificações verdes. Não inventar resultados de testes de integração ou execução em Docker. Não adicionar dados bancários reais ao GitHub, nem fazer operações destrutivas. Se a execução de 20/11 já tiver ocorrido quando esta nota for lida, **não assumir que houve uma segunda execução nesse dia**: aplicar o esforço extra na próxima execução disponível, sem criar uma agenda nova nem alterar o horário automaticamente.
 
+## Pedido de sessões adicionais — 20 e 21/11/2026
+
+**Pedido explícito do proprietário em 20/11 à noite:** além da execução diária habitual, realizar **mais uma sessão em 20/11** e **duas sessões em 21/11**, com esforço maior, dentro dos limites efetivamente disponíveis do Claude Code. Captura de ecrã do utilizador: Session (5hr) 1%, Weekly (7 day) 57%, Weekly Fable 17%; percentagens de uso apresentadas pela interface, **não uma garantia de tempo/tokens disponíveis para qualquer modelo**. A quota semanal reinicia em 22/11 às 18:59 conforme captura; a sessão reinicia às 23:59. Atenção: o painel mostra *utilização*, não saldo restante — 57% semanal é quota usada, não 57% restante.
+
+**Importante — este ficheiro NÃO agenda nem inicia execuções:** o operador/serviço que invoca Claude Code tem de criar/disparar as sessões extra na plataforma onde o agente roda. Não declarar que estão agendadas até haver confirmação de configuração. Caso não seja possível iniciar a sessão extra de hoje, não inventar execução retroativa. Para cada sessão, trabalhar até ~5h apenas se útil e permitido, com tarefas incrementais, testes e paragem segura. Prioridades: parsers BB/Bradesco e interface, validação de saldos, fluxo ponta a ponta, relatório por pessoa, testes e backup. Manter commits isolados e não sacrificar qualidade para consumir quota.
+
 ## Regra de alternância
 
 Tarefas de **mapeamento/pesquisa** (A1, E1, pesquisa de formatos) e de
