@@ -37,7 +37,7 @@ pnpm setup && pnpm dev
 | Divergências | Determinísticas, com evidência e regra versionada |
 | Financial Inbox | Fila unificada com resolver, adiar e ignorar |
 | Dashboard | Saldos por moeda, fluxo do mês, compromissos, cartões |
-| Importação CSV | Pré-visualização, deduplicação, confirmação humana; API e ecrã |
+| Importação CSV | Pré-visualização, deduplicação, confirmação humana; API e ecrã; deteção automática de Millennium BCP, Banco do Brasil e Bradesco (só testado com fixtures sintéticas) |
 | Orçamentos | Por categoria e mês, com planeado, realizado, comprometido e disponível; API e ecrã |
 | Lint | Regras de fronteira entre módulos aplicadas por ESLint |
 | Deduplicação | Identificador externo, impressão digital, sinal fraco por janela |

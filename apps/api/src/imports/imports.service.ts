@@ -20,6 +20,7 @@ import {
   type NormalizedRecord,
 } from "./csv-parser";
 import { checkStatement, locateMillenniumTable } from "./millennium-bcp";
+import { brazilWarnings, detectBrazilStatement } from "./brazil-banks";
 import { STORAGE_PORT, type StoragePort } from "../storage/storage.port";
 import { pickLinkCandidate, type LinkCandidate } from "./reconciliation";
 
@@ -93,9 +94,14 @@ export class ImportsService {
     const allCells = parseCsv(input.content);
     // Bank exports with a metadata block above the table (Millennium BCP).
     const table = locateMillenniumTable(allCells);
-    const { headers, rows } = table
-      ? toRows(table.cells, table.headerLineNumber)
-      : toRows(allCells);
+    // Banco do Brasil / Bradesco exports: fixed layout, so their mapping wins.
+    const brazil = table ? null : detectBrazilStatement(allCells);
+    const { headers, rows } = brazil
+      ? { headers: brazil.headers, rows: brazil.rows }
+      : table
+        ? toRows(table.cells, table.headerLineNumber)
+        : toRows(allCells);
+    const mapping = brazil ? brazil.mapping : input.mapping;
 
     if (rows.length === 0) {
       throw new BadRequestException("O ficheiro não contém linhas de dados.");
@@ -107,7 +113,7 @@ export class ImportsService {
     }
 
     for (const required of ["date", "description"] as const) {
-      const column = input.mapping[required];
+      const column = mapping[required];
       if (!column || !headers.includes(column)) {
         throw new BadRequestException(
           `A coluna indicada para "${required}" não existe no ficheiro. Colunas disponíveis: ${headers.join(", ")}.`,
@@ -115,9 +121,9 @@ export class ImportsService {
       }
     }
     if (
-      !input.mapping.amount &&
-      !input.mapping.debit &&
-      !input.mapping.credit
+      !mapping.amount &&
+      !mapping.debit &&
+      !mapping.credit
     ) {
       throw new BadRequestException(
         "Indique a coluna de montante, ou as colunas de débito e crédito.",
@@ -126,7 +132,7 @@ export class ImportsService {
 
     const normalized = normalizeRows(
       rows,
-      input.mapping,
+      mapping,
       account.id,
       account.currency,
     );
@@ -179,7 +185,7 @@ export class ImportsService {
             status: "PARSED",
             totalRecords: normalized.length,
             columnMapping: {
-              ...input.mapping,
+              ...mapping,
               filename: input.filename,
               fileHash,
             },
@@ -237,6 +243,7 @@ export class ImportsService {
             ]
           : []),
         ...(table ? checkStatement(table, account.currency) : []),
+        ...(brazil ? brazilWarnings(brazil, account.currency) : []),
       ],
       records: preview,
       summary: {

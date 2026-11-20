@@ -40,7 +40,7 @@ aprendizagem por correção; contratos e trilha contrato → fatura → banco;
 alertas com pergunta ao utilizador; histórico de consumo mensal/anual
 normalizado; gráficos; exportação; backup/restore; CI.
 
-**Testes:** 193 unitários (API). O pacote web não tem testes.
+**Testes:** 198 unitários (API). O pacote web não tem testes.
 
 ## Regra de alternância
 
@@ -87,7 +87,7 @@ Decisão do proprietário (2026-11-15): além do Millennium BCP (Portugal), **Ba
 **Amostra de layout Bradesco confirmada pelo proprietário em 2026-11-19:** CSV delimitado por `;`, primeira linha informativa `Extrato de: Ag: ... | Conta: ...` (não é cabeçalho nem movimento); cabeçalho de movimentos `Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)`; datas `dd/mm/aaaa`, decimal `,`, milhares `.`, créditos e débitos em colunas separadas, débitos positivos convertidos em saída negativa, saldo usado para conferência. Ignorar linhas `;;;;;`, rodapé `Os dados acima têm como base ...`, secção `Lançamentos periódicos` e seu segundo cabeçalho, `Não há lançamentos disponíveis`, e `Total` (não importar como movimentos). Cabeçalho de movimentos pode ter menos colunas do que linhas vazias ou secções de rodapé; parser deve localizar e delimitar a tabela correta. Não copiar números de agência, conta, documentos ou valores reais para o repositório; criar fixtures sintéticas. **BR1: layouts de Banco do Brasil e Bradesco agora fornecidos; falta implementar e validar parsers específicos.**
 
 - [ ] BR1. (2026-11-16: o parser genérico já cobre vírgula decimal, milhares com ponto, dd/mm/aaaa, colunas débito/crédito e BRL, provado em `brazil-csv.spec.ts` com fixtures inventadas; falta só o layout real de cada banco, que exige exemplos anonimizados do proprietário) Mapear formatos de exportação realmente disponíveis no Banco do Brasil e no Bradesco (CSV, OFX, XLSX, PDF, conforme canal e tipo de conta). Não presumir layout; obter confirmação ou exemplos anonimizados antes de implementar parser específico. Não copiar dados bancários reais para o repositório.
-- [ ] BR2. Implementar importação para ambos os bancos pelo formato viável, reutilizando preview, deduplicação, conciliação e confirmação; testes com fixtures sintéticas de datas, separadores, sinais, vírgula decimal, acentos e BRL.
+- [ ] BR2. (fatia 1 concluída 2026-11-20: `brazil-banks.ts` com deteção/parsers BB e Bradesco ligados ao preview; falta validação de saldo e testar com extratos reais) Implementar importação para ambos os bancos pelo formato viável, reutilizando preview, deduplicação, conciliação e confirmação; testes com fixtures sintéticas de datas, separadores, sinais, vírgula decimal, acentos e BRL.
 - [ ] BR3. Disponibilizar seleção/mapeamento no ecrã, validar extratos de ambos e testar a coexistência de contas BRL e EUR, sem dupla contagem. Incluir no teste de aceitação antes de 01/01/2027.
 Priorizar BR1–BR3 frente a OFX genérico, PDF avançado e funcionalidades não essenciais para o arranque, sem interromper correções críticas e segurança.
 
@@ -154,6 +154,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-20 | BR2 fatia 1: deteção e parsers de Banco do Brasil e Bradesco (`imports/brazil-banks.ts`), integrados no preview; ignora linhas de saldo, rodapé e secção de lançamentos periódicos; aviso se a conta não for BRL | Branch `daily/2026-11-20-br-bank-parsers` integrada na main; o mapeamento do banco prevalece sobre o enviado; documento do BB entra na descrição para não colapsar transferências repetidas | 198 unitários, lint, typecheck verdes | BR2 fatia 2 (validação de saldo BB/Bradesco) e BR3 (ecrã); A5 fatia 3 | Nenhum; não testado com extratos reais |
 | 2026-11-19 | B4 fatia 2: aviso de reimportação do mesmo ficheiro (SHA-256 por household e conta) na pré-visualização | Branch `daily/2026-11-19-reimport-hash-warning` integrada na main; só avisa, não bloqueia (os fingerprints por registo continuam a marcar duplicados); sem migration | 193 unitários, lint, typecheck verdes | A5 fatia 3 (seletor de pessoa) ou C1; BR1 recebeu amostras de layout de ambos os bancos em 2026-11-19 | Nenhum |
 | 2026-11-18 | A5 fatia 2: ecrã do relatório mensal consolidado (`/relatorio`, `ReportPage`) | Branch `daily/2026-11-18-report-screen` integrada na main; só apresenta valores da API; pessoas rotuladas «Pessoa N» por falta de nomes na API; não verificado visualmente | 190 unitários, lint, typecheck verdes (web sem testes) | A5 fatia 3 (seletor de pessoa, dashboard) ou B4 fatia 2 | Nenhum |
 | 2026-11-17 | A5 fatia 1: filtro por pessoa (`ownerMembershipId`, titular da conta) na listagem de transações | Branch `daily/2026-11-17-transactions-owner-filter` integrada na main; filtro de vista, sem restringir acesso; scoping por household mantido | 190 unitários, lint, typecheck verdes | A5 fatia 2: ecrã do relatório mensal com seletor de mês e pessoa | Nenhum |
