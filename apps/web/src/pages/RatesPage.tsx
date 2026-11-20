@@ -34,8 +34,10 @@ export function RatesPage({ me }: { me: Me }) {
 
   return (
     <>
-      <h1>Taxas de câmbio (relatórios)</h1>
-      <p className="muted small">
+      <div className="page-header">
+        <h1>Taxas de câmbio (relatórios)</h1>
+      </div>
+      <p className="muted small" style={{ marginTop: 0 }}>
         Usadas apenas para converter valores nos relatórios, nunca para registar uma operação de câmbio. Uma taxa
         serve movimentos até 31 dias depois da sua data. Sem taxa, os valores ficam por converter.
       </p>
@@ -74,19 +76,25 @@ export function RatesPage({ me }: { me: Me }) {
           </div>
         </div>
         <button type="submit" disabled={create.isPending}>
-          Registar taxa
+          {create.isPending ? 'A registar…' : 'Registar taxa'}
         </button>
       </form>
 
       {isLoading ? (
         <div className="empty">A carregar…</div>
+      ) : (rates ?? []).length === 0 ? (
+        <div className="card empty" style={{ marginTop: 'var(--space-4)' }}>
+          <p>Ainda não há taxas registadas.</p>
+          <p className="small">Sem taxa, os valores em BRL ficam por converter nos relatórios.</p>
+        </div>
       ) : (
+        <div className="card table-wrap" style={{ marginTop: 'var(--space-4)' }}>
         <table>
           <thead>
             <tr>
               <th>Data</th>
               <th>Par</th>
-              <th>Taxa</th>
+              <th className="num">Taxa</th>
               <th>Fonte</th>
             </tr>
           </thead>
@@ -97,12 +105,13 @@ export function RatesPage({ me }: { me: Me }) {
                 <td>
                   {r.fromCurrency} → {r.toCurrency}
                 </td>
-                <td>{r.rate}</td>
+                <td className="num">{r.rate}</td>
                 <td>{r.source}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </>
   );

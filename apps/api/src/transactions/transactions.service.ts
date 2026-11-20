@@ -601,7 +601,11 @@ export class TransactionsService {
       category: categoryPosting?.category
         ? { id: categoryPosting.category.id, name: categoryPosting.category.name, type: categoryPosting.category.type }
         : null,
-      accounts: accountPostings.map((p) => ({
+      // A cross-currency transfer has two postings per account (own currency
+      // first, then the counterpart leg): list each account once.
+      accounts: accountPostings
+        .filter((p, i, all) => all.findIndex((q) => q.account!.id === p.account!.id) === i)
+        .map((p) => ({
         id: p.account!.id,
         name: p.account!.name,
         kind: p.account!.kind,

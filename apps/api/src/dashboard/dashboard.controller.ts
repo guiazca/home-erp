@@ -204,8 +204,9 @@ export class DashboardService {
   }
 
   private async topCategories(householdId: string, from: Date, to: Date) {
+    // Per currency: BRL and EUR are never added together.
     const rows = await this.prisma.posting.groupBy({
-      by: ['categoryId'],
+      by: ['categoryId', 'currency'],
       where: {
         categoryId: { not: null },
         category: { type: 'EXPENSE' },
@@ -229,6 +230,7 @@ export class DashboardService {
       return {
         categoryId: r.categoryId!,
         name: category?.parent ? `${category.parent.name} / ${category.name}` : (category?.name ?? '—'),
+        currency: r.currency,
         amount: toMoneyString((r._sum.amount ?? new Prisma.Decimal(0)).toString()),
       };
     });

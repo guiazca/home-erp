@@ -23,8 +23,10 @@ code() { curl -s -o /dev/null -w '%{http_code}' -b "$JAR" -X "$1" "$API$2" -H 'C
 jqv() { node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{const o=JSON.parse(s);const v=$1;console.log(v===undefined||v===null?'':v)}catch(e){console.log('ERRO_JSON')}})"; }
 num() { node -e "console.log(Number(process.argv[1]).toFixed(4))" "$1"; }
 
-register() { curl -s -c "$1" -X POST "$API/auth/register" -H 'Content-Type: application/json' \
-  -d "{\"email\":\"$2-$(date +%s)-$RANDOM@exemplo.local\",\"password\":\"palavra-passe-de-teste-123\",\"displayName\":\"$2\"}" >/dev/null; }
+# SMOKE_EMAIL fixa o utilizador principal (útil para inspecionar os dados no browser).
+register() { local email="$2-$(date +%s)-$RANDOM@exemplo.local"; [[ "$2" == "e2e" && -n "${SMOKE_EMAIL:-}" ]] && email="$SMOKE_EMAIL"
+  curl -s -c "$1" -X POST "$API/auth/register" -H 'Content-Type: application/json' \
+  -d "{\"email\":\"$email\",\"password\":\"palavra-passe-de-teste-123\",\"displayName\":\"$2\"}" >/dev/null; }
 register "$JAR" e2e; register "$JAR2" outro
 
 mkacc() { api POST /accounts "{\"name\":\"$1\",\"kind\":\"ASSET\",\"type\":\"CHECKING\",\"currency\":\"$2\",\"openingBalance\":\"$3\",\"openingBalanceDate\":\"2026-09-30\"}" | jqv "o.id"; }
@@ -92,6 +94,14 @@ TR1=$(code POST /transactions/transfer "{\"fromAccountId\":\"$EUR_ACC\",\"toAcco
 check "transferência EUR→EUR" "201" "$TR1"
 TR2=$(code POST /transactions/transfer "{\"fromAccountId\":\"$BB_ACC\",\"toAccountId\":\"$EUR_ACC\",\"amount\":\"600.00\",\"currency\":\"BRL\",\"receivedAmount\":\"100.00\",\"receivedCurrency\":\"EUR\",\"exchangeRate\":\"0.166667\",\"date\":\"2026-10-11\",\"description\":\"Câmbio BR-PT\"}")
 check "transferência BRL→EUR (taxa efetiva da operação)" "201" "$TR2"
+
+ACCS=$(api GET /accounts)
+check "saldo Millennium após transferências (2496.71 − 200 + 100)" "2396.7100" "$(num "$(bal "$EUR_ACC")")"
+check "saldo BB após câmbio (1030.88 − 600)" "430.8800" "$(num "$(bal "$BB_ACC")")"
+check "saldo Poupança EUR" "200.0000" "$(num "$(bal "$EUR2_ACC")")"
+TXS=$(api GET '/transactions?limit=100')
+check "transferência BRL→EUR lista 2 contas (sem repetições)" "2" "$(echo "$TXS" | jqv "o.items.find(t=>t.description==='Câmbio BR-PT').accounts.length")"
+check "dashboard: maiores categorias com moeda própria" "BRL,EUR" "$(api GET '/dashboard/summary?month=2026-10-15' | jqv "o.topCategories.map(c=>c.currency).sort().join(',')")"
 
 echo "4. Relatório de outubro por moeda (sem taxa de câmbio)"
 R=$(api GET '/reports/monthly?month=2026-10-15')

@@ -30,6 +30,8 @@ export function buildBalanceSummary(postings: BalancePosting[], baseCurrency: st
   let netWorth = toDecimal('0');
   let unconvertedCount = 0;
   for (const p of postings) {
+    // Counterpart legs of cross-currency transfers are not money in the account.
+    if (p.currency !== p.accountCurrency) continue;
     const prev = accounts.get(p.accountId);
     accounts.set(p.accountId, {
       name: p.accountName,

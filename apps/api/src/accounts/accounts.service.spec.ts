@@ -55,3 +55,30 @@ describe('AccountsService owner', () => {
     expect(accountUpdate.mock.calls[0]![0].data.ownerMembershipId).toBeNull();
   });
 });
+
+describe('AccountsService balances with cross-currency transfers', () => {
+  it('ignores counterpart postings in a currency other than the account currency', async () => {
+    const dec = (v: string) => ({ toString: () => v });
+    const prisma = {
+      financialAccount: {
+        findMany: vi.fn(() =>
+          Promise.resolve([
+            { id: 'bb', name: 'BB', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', country: null, institution: null, ownerMembershipId: null, openingBalance: dec('1000.00'), status: 'ACTIVE', sortOrder: 0 },
+          ]),
+        ),
+      },
+      posting: {
+        groupBy: vi.fn(() =>
+          Promise.resolve([
+            { accountId: 'bb', currency: 'BRL', _sum: { amount: dec('-600.00') } },
+            // Counterpart leg of a BRL→EUR transfer: not money in the BRL account.
+            { accountId: 'bb', currency: 'EUR', _sum: { amount: dec('-100.00') } },
+          ]),
+        ),
+      },
+    };
+    const service = new AccountsService(prisma as unknown as PrismaService);
+    const [bb] = await service.listWithBalances('h1');
+    expect(Number(bb!.balance)).toBe(400);
+  });
+});
