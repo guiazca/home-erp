@@ -20,8 +20,22 @@ export interface ReportTransaction {
   postings: ReportPosting[];
 }
 
+/** Totals in one original currency. Currencies are never added together. */
+export interface CurrencyReport {
+  currency: string;
+  income: string;
+  expenses: string;
+  net: string;
+  refunds: string;
+  expensesByCategory: { categoryId: string; name: string; total: string }[];
+}
+
 export interface ConsolidatedReport {
   baseCurrency: string;
+  /** Totals per original currency; includes movements without any base-currency value. */
+  byCurrency: CurrencyReport[];
+  /** Original-currency totals of the movements counted in `unconvertedCount`. */
+  unconverted: { currency: string; income: string; expenses: string }[];
   income: string;
   expenses: string;
   net: string;
@@ -60,15 +74,45 @@ export function buildConsolidatedReport(
   const byDay = new Map<string, { income: string; expenses: string }>();
   const byCategory = new Map<string, { name: string; total: string }>();
   const byPerson = new Map<string | null, string>();
+  type Bucket = {
+    income: string;
+    expenses: string;
+    refunds: string;
+    cats: Map<string, { name: string; total: string }>;
+  };
+  const cur = new Map<string, Bucket>();
+  const unconv = new Map<string, { income: string; expenses: string }>();
 
   for (const tx of transactions) {
     if (!COUNTED_KINDS.has(tx.kind) || tx.status === 'CANCELLED') continue;
     const categoryPosting = tx.postings.find((p) => p.categoryId !== null);
     const accountPosting = tx.postings.find((p) => p.accountId !== null);
     if (!categoryPosting) continue;
+    // Original-currency totals: always computed, whatever the exchange rates.
+    const ccy = categoryPosting.currency;
+    const bucket: Bucket = cur.get(ccy) ?? { income: '0', expenses: '0', refunds: '0', cats: new Map() };
+    if (tx.kind === 'INCOME') {
+      bucket.income = toMoneyString(add(bucket.income, negate(categoryPosting.amount)));
+    } else {
+      bucket.expenses = toMoneyString(add(bucket.expenses, categoryPosting.amount));
+      if (toDecimal(categoryPosting.amount).isNegative()) {
+        bucket.refunds = toMoneyString(add(bucket.refunds, negate(categoryPosting.amount)));
+      }
+      const c = bucket.cats.get(categoryPosting.categoryId!);
+      bucket.cats.set(categoryPosting.categoryId!, {
+        name: categoryPosting.categoryName ?? '',
+        total: toMoneyString(add(c?.total ?? '0', categoryPosting.amount)),
+      });
+    }
+    cur.set(ccy, bucket);
+
     const value = inBase(categoryPosting, baseCurrency);
     if (value === null) {
       unconvertedCount += 1;
+      const u = unconv.get(ccy) ?? { income: '0', expenses: '0' };
+      if (tx.kind === 'INCOME') u.income = toMoneyString(add(u.income, negate(categoryPosting.amount)));
+      else u.expenses = toMoneyString(add(u.expenses, categoryPosting.amount));
+      unconv.set(ccy, u);
       continue;
     }
     const day = tx.date ? tx.date.toISOString().slice(0, 10) : null;
@@ -103,8 +147,25 @@ export function buildConsolidatedReport(
       return { date, ...d, cumulativeNet: toMoneyString(running) };
     });
 
+  const byCurrency: CurrencyReport[] = [...cur.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([currency, b]) => ({
+      currency,
+      income: b.income,
+      expenses: b.expenses,
+      net: toMoneyString(toDecimal(b.income).minus(b.expenses)),
+      refunds: b.refunds,
+      expensesByCategory: [...b.cats.entries()]
+        .map(([categoryId, v]) => ({ categoryId, ...v }))
+        .sort((x, y) => toDecimal(y.total).comparedTo(toDecimal(x.total))),
+    }));
+
   return {
     baseCurrency,
+    byCurrency,
+    unconverted: [...unconv.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([currency, u]) => ({ currency, ...u })),
     income: toMoneyString(income),
     expenses: toMoneyString(expenses),
     net: toMoneyString(income.minus(expenses)),

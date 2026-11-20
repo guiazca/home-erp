@@ -61,3 +61,13 @@ describe('ReportsService.balances household isolation', () => {
     expect(r.netWorth).toBe('0.000000');
   });
 });
+
+describe('buildBalanceSummary per currency', () => {
+  it('totals balances per account currency without mixing them', () => {
+    const p = (accountId: string, currency: string, amount: string) => ({
+      accountId, accountName: accountId, accountCurrency: currency, amount, currency, baseAmount: null,
+    });
+    const s = buildBalanceSummary([p('a', 'EUR', '100'), p('b', 'BRL', '500'), p('c', 'BRL', '-50')], 'EUR');
+    expect(s.byCurrency.map((c) => [c.currency, Number(c.balance)])).toEqual([['BRL', 450], ['EUR', 100]]);
+  });
+});

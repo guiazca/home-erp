@@ -92,3 +92,80 @@ describe('ReportsService household isolation', () => {
     ]);
   });
 });
+
+describe('buildConsolidatedReport per currency', () => {
+  const tx = (kind: string, amount: string, currency: string, cat: string, baseAmount: string | null = null) => ({
+    kind,
+    status: 'POSTED',
+    postings: [
+      { accountId: 'a', accountOwnerId: null, categoryId: null, categoryName: null, amount: kind === 'INCOME' ? amount : `-${amount}`, currency, baseAmount: null },
+      { accountId: null, accountOwnerId: null, categoryId: cat, categoryName: cat, amount: kind === 'INCOME' ? `-${amount}` : amount, currency, baseAmount },
+    ],
+  });
+
+  it('keeps EUR and BRL totals apart and never adds them', () => {
+    const r = buildConsolidatedReport(
+      [
+        tx('INCOME', '2000.00', 'EUR', 'Salário'),
+        tx('EXPENSE', '100.00', 'EUR', 'Luz'),
+        tx('INCOME', '5000.00', 'BRL', 'Salário'),
+        tx('EXPENSE', '300.00', 'BRL', 'Luz'),
+        tx('EXPENSE', '50.00', 'BRL', 'Luz'),
+        tx('EXPENSE', '-20.00', 'BRL', 'Luz'),
+      ],
+      'EUR',
+    );
+    const eur = r.byCurrency.find((c) => c.currency === 'EUR')!;
+    const brl = r.byCurrency.find((c) => c.currency === 'BRL')!;
+    expect(Number(eur.income)).toBe(2000);
+    expect(Number(eur.expenses)).toBe(100);
+    expect(Number(brl.income)).toBe(5000);
+    expect(Number(brl.expenses)).toBe(330);
+    expect(Number(brl.refunds)).toBe(20);
+    expect(brl.expensesByCategory).toHaveLength(1);
+    expect(Number(brl.expensesByCategory[0]!.total)).toBe(330);
+    // Base totals ignore BRL without a rate and say so.
+    expect(Number(r.expenses)).toBe(100);
+    expect(r.unconvertedCount).toBe(4);
+    expect(r.unconverted).toHaveLength(1);
+    expect(r.unconverted[0]!.currency).toBe('BRL');
+    expect(Number(r.unconverted[0]!.expenses)).toBe(330);
+  });
+
+  it('keeps per-currency totals when a base amount exists', () => {
+    const r = buildConsolidatedReport([tx('EXPENSE', '100.00', 'BRL', 'Luz', '16.00')], 'EUR');
+    expect(Number(r.expenses)).toBe(16);
+    expect(Number(r.byCurrency[0]!.expenses)).toBe(100);
+    expect(r.unconverted).toEqual([]);
+  });
+});
+
+describe('ReportsService person filter', () => {
+  it('only counts movements of accounts owned by the selected membership', async () => {
+    const posting = (owner: string | null, amount: string, cat: boolean) => ({
+      accountId: cat ? null : 'acc',
+      categoryId: cat ? 'c1' : null,
+      amount,
+      currency: 'EUR',
+      baseAmount: null,
+      account: cat ? null : { ownerMembershipId: owner },
+      category: cat ? { name: 'Luz' } : null,
+    });
+    const row = (owner: string, v: string) => ({
+      kind: 'EXPENSE',
+      status: 'CLEARED',
+      date: new Date('2026-11-10T00:00:00Z'),
+      postings: [posting(owner, `-${v}`, false), posting(null, v, true)],
+    });
+    const prisma = {
+      household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ baseCurrency: 'EUR' })) },
+      transaction: { findMany: vi.fn(() => Promise.resolve([row('m1', '10'), row('m2', '30')])) },
+    };
+    const service = new ReportsService(prisma as unknown as PrismaService);
+    const all = await service.monthly('h', new Date('2026-11-15'));
+    const m1 = await service.monthly('h', new Date('2026-11-15'), 'm1');
+    expect(Number(all.expenses)).toBe(40);
+    expect(Number(m1.expenses)).toBe(10);
+    expect(prisma.transaction.findMany.mock.calls[0]).toBeDefined();
+  });
+});

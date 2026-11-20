@@ -50,12 +50,16 @@ export class ReportsService {
     }));
   }
 
-  async monthly(householdId: string, month: Date) {
+  async monthly(householdId: string, month: Date, ownerMembershipId?: string) {
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
       select: { baseCurrency: true },
     });
-    const transactions = await this.loadTransactions(householdId, startOfMonth(month), endOfMonth(month));
+    const all = await this.loadTransactions(householdId, startOfMonth(month), endOfMonth(month));
+    // Person view: transactions paid from accounts owned by that membership.
+    const transactions = ownerMembershipId
+      ? all.filter((t) => t.postings.some((p) => p.accountId !== null && p.accountOwnerId === ownerMembershipId))
+      : all;
     return buildConsolidatedReport(transactions, household.baseCurrency);
   }
 
@@ -74,7 +78,7 @@ export class ReportsService {
   }
 
   /** Balances per account and net worth up to the end of the month, plus unpaired transfer candidates. */
-  async balances(householdId: string, month: Date) {
+  async balances(householdId: string, month: Date, ownerMembershipId?: string) {
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
       select: { baseCurrency: true },
@@ -82,6 +86,7 @@ export class ReportsService {
     const rows = await this.prisma.posting.findMany({
       where: {
         accountId: { not: null },
+        ...(ownerMembershipId ? { account: { ownerMembershipId } } : {}),
         transaction: { householdId, status: { not: 'CANCELLED' }, date: { lte: endOfMonth(month) } },
       },
       select: {
