@@ -1,7 +1,8 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Header, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import { IsInt, IsISO8601, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { ReportsService } from './reports.service';
+import { endOfMonth, startOfMonth } from '../shared/dates';
 import { HouseholdId } from '../auth/session.guard';
 
 export class MonthlyReportQuery {
@@ -9,6 +10,11 @@ export class MonthlyReportQuery {
   @IsOptional() @IsISO8601() month?: string;
   /** View filter: only movements of accounts owned by this membership. Never restricts access. */
   @IsOptional() @IsUUID() ownerMembershipId?: string;
+}
+
+export class ExportQuery {
+  /** Any day of the wanted month. Defaults to the current month. */
+  @IsOptional() @IsISO8601() month?: string;
 }
 
 export class AnnualReportQuery {
@@ -33,5 +39,13 @@ export class ReportsController {
   @Get('annual')
   annual(@HouseholdId() householdId: string, @Query() query: AnnualReportQuery) {
     return this.reports.annual(householdId, query.year ?? new Date().getUTCFullYear());
+  }
+
+  @Get('export/transactions')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header('Content-Disposition', 'attachment; filename="transactions.csv"')
+  exportTransactions(@HouseholdId() householdId: string, @Query() query: ExportQuery) {
+    const day = query.month ? new Date(query.month) : new Date();
+    return this.reports.exportTransactionsCsv(householdId, startOfMonth(day), endOfMonth(day));
   }
 }

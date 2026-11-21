@@ -5,6 +5,7 @@ import { applyReportingRates, RATE_MAX_AGE_DAYS } from '../exchange-rates/rate-p
 import { civilDate, endOfMonth, startOfMonth } from '../shared/dates';
 import { buildBalanceSummary, countTransferCandidates } from './balances';
 import { buildAnnualReport } from './annual-report';
+import { buildTransactionsCsv } from './export-csv';
 import { buildConsolidatedReport, type ReportTransaction } from './consolidated-report';
 
 @Injectable()
@@ -53,6 +54,42 @@ export class ReportsService {
         baseAmount: p.baseAmount?.toString() ?? null,
       })),
     }));
+  }
+
+  /** CSV export of all non-cancelled postings in a period, scoped to one household. */
+  async exportTransactionsCsv(householdId: string, from: Date, to: Date): Promise<string> {
+    const rows = await this.prisma.transaction.findMany({
+      where: { householdId, status: { not: 'CANCELLED' }, date: { gte: from, lte: to } },
+      orderBy: { date: 'asc' },
+      select: {
+        date: true,
+        kind: true,
+        status: true,
+        description: true,
+        postings: {
+          select: {
+            amount: true,
+            currency: true,
+            account: { select: { name: true } },
+            category: { select: { name: true } },
+          },
+        },
+      },
+    });
+    return buildTransactionsCsv(
+      rows.flatMap((t) =>
+        t.postings.map((p) => ({
+          date: t.date.toISOString().slice(0, 10),
+          kind: t.kind,
+          status: t.status,
+          description: t.description,
+          account: p.account?.name ?? '',
+          category: p.category?.name ?? '',
+          amount: p.amount.toString(),
+          currency: p.currency,
+        })),
+      ),
+    );
   }
 
   async monthly(householdId: string, month: Date, ownerMembershipId?: string) {
