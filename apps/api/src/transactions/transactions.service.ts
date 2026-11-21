@@ -64,12 +64,22 @@ export class TransactionsService {
       let payingAccountId = input.accountId;
       let cardStatementId: string | undefined;
 
+      await this.assertCategoryType(tx, householdId, input.categoryId, 'EXPENSE');
+      if (input.accountId) {
+        await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
+      }
+
       if (input.cardId) {
         const card = await tx.card.findFirst({
           where: { id: input.cardId, householdId },
-          select: { accountId: true },
+          select: { accountId: true, currency: true },
         });
         if (!card) throw new NotFoundException('Cartão não encontrado.');
+        if (card.currency.toUpperCase() !== input.currency.toUpperCase()) {
+          throw new BadRequestException(
+            `A moeda da compra (${input.currency.toUpperCase()}) tem de ser a do cartão (${card.currency}).`,
+          );
+        }
         payingAccountId = card.accountId;
         // A alocação à fatura acontece no domínio.
         cardStatementId = await this.cards.resolveStatement(input.cardId, input.date, tx);
@@ -125,6 +135,8 @@ export class TransactionsService {
     actorId?: string,
   ): Promise<{ id: string }> {
     return this.prisma.$transaction(async (tx) => {
+      await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
+      await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
       const merchantId = input.merchantName
         ? await this.upsertMerchant(tx, householdId, input.merchantName)
         : undefined;
@@ -211,6 +223,14 @@ export class TransactionsService {
     actorId: string | undefined,
     isCrossCurrency: boolean,
   ): Promise<{ id: string }> {
+    // Cada conta só recebe/envia na sua própria moeda.
+    await this.assertAccountCurrency(tx, householdId, input.fromAccountId, input.currency);
+    await this.assertAccountCurrency(
+      tx,
+      householdId,
+      input.toAccountId,
+      isCrossCurrency ? input.receivedCurrency! : input.currency,
+    );
     let exchangeRateId: string | undefined;
 
     if (isCrossCurrency && input.exchangeRate) {
@@ -328,6 +348,22 @@ export class TransactionsService {
         select: { accountId: true, currency: true, name: true },
       });
       if (!card) throw new NotFoundException('Cartão não encontrado.');
+      // O pagamento sai de uma conta na moeda do cartão.
+      await this.assertAccountCurrency(tx, householdId, input.fromAccountId, card.currency);
+
+      if (input.statementId) {
+        const statement = await tx.cardStatement.findFirst({
+          where: { id: input.statementId, cardId: input.cardId, card: { householdId } },
+          select: { totalAmount: true, paidAmount: true },
+        });
+        if (!statement) throw new NotFoundException('Fatura não encontrada.');
+        const outstanding = new Prisma.Decimal(statement.totalAmount).minus(statement.paidAmount);
+        if (new Prisma.Decimal(input.amount).greaterThan(outstanding)) {
+          throw new BadRequestException(
+            `O pagamento (${input.amount}) excede o valor em dívida da fatura (${outstanding.toFixed(2)}).`,
+          );
+        }
+      }
 
       const statementId =
         input.statementId ?? (await this.cards.resolveStatement(input.cardId, input.date, tx));
@@ -394,9 +430,15 @@ export class TransactionsService {
     return this.prisma.$transaction(async (tx) => {
       const card = await tx.card.findFirst({
         where: { id: input.cardId, householdId },
-        select: { accountId: true, closingDay: true, dueDay: true },
+        select: { accountId: true, closingDay: true, dueDay: true, currency: true },
       });
       if (!card) throw new NotFoundException('Cartão não encontrado.');
+      if (card.currency.toUpperCase() !== input.currency.toUpperCase()) {
+        throw new BadRequestException(
+          `A moeda da compra (${input.currency.toUpperCase()}) tem de ser a do cartão (${card.currency}).`,
+        );
+      }
+      await this.assertCategoryType(tx, householdId, input.categoryId, 'EXPENSE');
 
       const financed = input.financedAmount ?? input.totalAmount;
 
@@ -704,6 +746,46 @@ export class TransactionsService {
     }
 
     return updated;
+  }
+
+  /** O movimento tem de ser na moeda da conta onde é lançado (nunca uma moeda diferente em silêncio). */
+  private async assertAccountCurrency(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    accountId: string,
+    currency: string,
+  ): Promise<void> {
+    const account = await tx.financialAccount.findFirst({
+      where: { id: accountId, householdId },
+      select: { currency: true },
+    });
+    if (!account) throw new NotFoundException('Conta não encontrada.');
+    if (account.currency.toUpperCase() !== currency.toUpperCase()) {
+      throw new BadRequestException(
+        `A moeda do movimento (${currency.toUpperCase()}) tem de ser a da conta (${account.currency}).`,
+      );
+    }
+  }
+
+  /** Despesas só aceitam categorias de despesa; receitas, categorias de receita. */
+  private async assertCategoryType(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    categoryId: string,
+    type: 'EXPENSE' | 'INCOME',
+  ): Promise<void> {
+    const category = await tx.category.findFirst({
+      where: { id: categoryId, householdId },
+      select: { type: true },
+    });
+    if (!category) throw new NotFoundException('Categoria não encontrada.');
+    if (category.type !== type) {
+      throw new BadRequestException(
+        type === 'EXPENSE'
+          ? 'Uma despesa só pode ter uma categoria de despesa.'
+          : 'Uma receita só pode ter uma categoria de receita.',
+      );
+    }
   }
 
   private async upsertMerchant(

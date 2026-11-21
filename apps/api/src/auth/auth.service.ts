@@ -1,4 +1,6 @@
 import {
+  HttpException,
+  HttpStatus,
   Injectable,
   UnauthorizedException,
   ConflictException,
@@ -10,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { loadConfig } from '../config/env';
 import { DEFAULT_CATEGORIES } from './default-categories';
+import { LoginThrottle } from './login-throttle';
 
 /**
  * Autenticação interna com sessões. ADR-0009.
@@ -41,6 +44,7 @@ export interface AuthenticatedContext {
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly config = loadConfig();
+  private readonly throttle = new LoginThrottle();
 
   constructor(private readonly prisma: PrismaService) {}
 
@@ -149,6 +153,14 @@ export class AuthService {
     meta: { userAgent?: string; ipAddress?: string },
   ): Promise<{ token: string; context: AuthenticatedContext }> {
     const normalized = email.trim().toLowerCase();
+    const throttleKey = `${meta.ipAddress ?? 'unknown'}|${normalized}`;
+    const wait = this.throttle.blockedFor(throttleKey);
+    if (wait > 0) {
+      throw new HttpException(
+        `Demasiadas tentativas falhadas. Tente novamente dentro de ${Math.ceil(wait / 60)} minuto(s).`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
     const user = await this.prisma.user.findUnique({
       where: { email: normalized },
       include: { memberships: { take: 1, orderBy: { createdAt: 'asc' } } },
@@ -168,6 +180,7 @@ export class AuthService {
     }
 
     if (!user || !valid || !user.isActive) {
+      this.throttle.recordFailure(throttleKey);
       // Mensagem única. Nunca "email não existe" ou "password errada".
       throw new UnauthorizedException('Credenciais inválidas.');
     }
@@ -176,6 +189,7 @@ export class AuthService {
     if (!membership) {
       throw new UnauthorizedException('Credenciais inválidas.');
     }
+    this.throttle.clear(throttleKey);
 
     // Rehash transparente se os parâmetros mudaram.
     if (user.hashVersion !== CURRENT_HASH_VERSION) {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type CardSummary, type Me, type Statement } from '../lib/api';
-import { STATEMENT_STATUS_LABELS, formatDate, formatMoney, todayIso } from '../lib/format';
+import { STATEMENT_STATUS_LABELS, formatDate, formatMoney, todayIso, dec } from '../lib/format';
 
 export function CardsPage({ me }: { me: Me }) {
   const locale = me.household.locale;
@@ -31,7 +31,7 @@ export function CardsPage({ me }: { me: Me }) {
         currency: me.household.baseCurrency,
         closingDay: Number(closingDay),
         dueDay: Number(dueDay),
-        creditLimit: creditLimit || undefined,
+        creditLimit: creditLimit ? dec(creditLimit) : undefined,
         paymentAccountId: paymentAccountId || undefined,
       }),
     onSuccess: () => {
@@ -106,7 +106,7 @@ export function CardsPage({ me }: { me: Me }) {
                 value={creditLimit}
                 onChange={(e) => setCreditLimit(e.target.value)}
                 inputMode="decimal"
-                pattern="\d+(\.\d{1,2})?"
+                pattern="\d+([.,]\d{1,2})?"
                 placeholder="Opcional"
               />
             </div>

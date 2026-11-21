@@ -26,6 +26,9 @@ async function bootstrap(): Promise<void> {
 
   app.setGlobalPrefix('api/v1', { exclude: ['health/live', 'health/ready'] });
 
+  // Não anunciar a framework.
+  app.disable('x-powered-by');
+
   app.use(cookieParser());
 
   // CORS restrito às origens declaradas. Credenciais necessárias para o cookie

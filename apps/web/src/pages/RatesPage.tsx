@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me, type ReportingRate } from '../lib/api';
-import { todayIso } from '../lib/format';
+import { todayIso, dec } from '../lib/format';
 
 /**
  * Taxas de câmbio manuais, usadas SÓ para converter valores nos relatórios.
@@ -22,7 +22,7 @@ export function RatesPage({ me }: { me: Me }) {
   const [source, setSource] = useState('');
 
   const create = useMutation({
-    mutationFn: () => api.post('/exchange-rates', { fromCurrency, toCurrency, rate, referenceDate, source }),
+    mutationFn: () => api.post('/exchange-rates', { fromCurrency, toCurrency, rate: dec(rate), referenceDate, source }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['exchange-rates'] });
       void queryClient.invalidateQueries({ queryKey: ['report-monthly'] });

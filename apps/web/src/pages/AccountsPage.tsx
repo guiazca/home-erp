@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type Me } from '../lib/api';
-import { formatMoney, isNegative, todayIso } from '../lib/format';
+import { formatMoney, isNegative, todayIso, dec } from '../lib/format';
 
 const ACCOUNT_TYPES = [
   { value: 'CHECKING', label: 'Conta corrente', kind: 'ASSET' },
@@ -35,7 +35,7 @@ export function AccountsPage({ me }: { me: Me }) {
         type,
         currency,
         country: country || undefined,
-        openingBalance,
+        openingBalance: dec(openingBalance),
         openingBalanceDate: todayIso(),
       }),
     onSuccess: () => {
@@ -127,7 +127,7 @@ export function AccountsPage({ me }: { me: Me }) {
                 value={openingBalance}
                 onChange={(e) => setOpeningBalance(e.target.value)}
                 inputMode="decimal"
-                pattern="-?\d+(\.\d{1,2})?"
+                pattern="-?\d+([.,]\d{1,2})?"
                 required
               />
             </div>

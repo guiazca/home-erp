@@ -1,0 +1,63 @@
+import { BadRequestException } from '@nestjs/common';
+import { describe, expect, it, vi } from 'vitest';
+import { TransactionsService } from './transactions.service';
+import type { PrismaService } from '../prisma/prisma.service';
+import type { LedgerService } from '../ledger/ledger.service';
+import type { CardsService } from '../cards/cards.service';
+
+/**
+ * Regressões da auditoria de 2026-11-21: o servidor aceitava despesas numa
+ * moeda diferente da conta, categorias de tipo errado e pagamentos de fatura
+ * acima da dívida. Um lançamento em moeda diferente da conta desaparecia do
+ * saldo; as validações têm de recusar antes de gravar.
+ */
+function build(opts: { accountCurrency?: string; categoryType?: string; cardCurrency?: string; outstanding?: [string, string] } = {}) {
+  const createTransaction = vi.fn(() => Promise.resolve('t1'));
+  const tx = {
+    financialAccount: { findFirst: vi.fn(() => Promise.resolve({ currency: opts.accountCurrency ?? 'EUR' })) },
+    category: { findFirst: vi.fn(() => Promise.resolve({ type: opts.categoryType ?? 'EXPENSE' })) },
+    card: { findFirst: vi.fn(() => Promise.resolve({ accountId: 'cacc', currency: opts.cardCurrency ?? 'EUR', name: 'Visa' })) },
+    cardStatement: {
+      findFirst: vi.fn(() => Promise.resolve({ totalAmount: opts.outstanding?.[0] ?? '100', paidAmount: opts.outstanding?.[1] ?? '0' })),
+    },
+  };
+  const prisma = { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) };
+  const cards = { resolveStatement: vi.fn(() => Promise.resolve('st1')), recalculateStatement: vi.fn() };
+  const service = new TransactionsService(prisma as unknown as PrismaService, { createTransaction } as unknown as LedgerService, cards as unknown as CardsService);
+  return { service, createTransaction };
+}
+
+const expense = { accountId: 'a', categoryId: 'c', amount: '10.00', currency: 'EUR', date: new Date('2026-10-01'), description: 'x' };
+
+describe('transaction validation (audit 2026-11-21)', () => {
+  it('rejects an expense in a currency different from the account', async () => {
+    const { service, createTransaction } = build({ accountCurrency: 'BRL' });
+    await expect(service.createExpense('h', expense)).rejects.toBeInstanceOf(BadRequestException);
+    expect(createTransaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects an expense with an income category and an income with an expense category', async () => {
+    await expect(build({ categoryType: 'INCOME' }).service.createExpense('h', expense)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(build({ categoryType: 'EXPENSE' }).service.createIncome('h', { accountId: 'a', categoryId: 'c', amount: '1.00', currency: 'EUR', date: new Date(), description: 'x' })).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('accepts a valid expense', async () => {
+    const { service, createTransaction } = build();
+    await service.createExpense('h', expense);
+    expect(createTransaction).toHaveBeenCalledOnce();
+  });
+
+  it('rejects a card purchase in another currency', async () => {
+    const { service } = build({ cardCurrency: 'BRL' });
+    await expect(service.createExpense('h', { ...expense, accountId: undefined, cardId: 'card' })).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('rejects a card payment above the statement balance and from an account in another currency', async () => {
+    const pay = { cardId: 'card', fromAccountId: 'a', amount: '70.00', date: new Date('2026-10-20'), statementId: 'st1' };
+    await expect(build({ outstanding: ['100', '40'] }).service.payCardStatement('h', pay)).rejects.toBeInstanceOf(BadRequestException);
+    await expect(build({ accountCurrency: 'BRL' }).service.payCardStatement('h', { ...pay, amount: '10.00' })).rejects.toBeInstanceOf(BadRequestException);
+    const ok = build({ outstanding: ['100', '40'] });
+    await ok.service.payCardStatement('h', { ...pay, amount: '60.00' });
+    expect(ok.createTransaction).toHaveBeenCalledOnce();
+  });
+});

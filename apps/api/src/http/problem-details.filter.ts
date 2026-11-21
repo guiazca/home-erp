@@ -109,6 +109,20 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       return this.fromPrisma(exception, instance, correlationId);
     }
 
+    // Erros do parser de pedidos (payload demasiado grande, JSON malformado):
+    // têm `status` 4xx e não são HttpException.
+    const parserStatus = (exception as { status?: unknown; type?: unknown } | null)?.status;
+    if (typeof parserStatus === 'number' && parserStatus >= 400 && parserStatus < 500) {
+      return {
+        type: `https://home-erp.local/problems/${slug(HttpStatus[parserStatus] ?? 'bad-request')}`,
+        title: titleFor(parserStatus),
+        status: parserStatus,
+        detail: parserStatus === 413 ? 'O pedido é demasiado grande.' : 'Pedido inválido.',
+        instance,
+        correlationId,
+      };
+    }
+
     return {
       type: 'https://home-erp.local/problems/internal-server-error',
       title: 'Erro interno',

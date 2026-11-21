@@ -10,7 +10,7 @@ import {
   type RuleProposal,
   type Transaction,
 } from '../lib/api';
-import { KIND_LABELS, formatDate, formatMoney, todayIso } from '../lib/format';
+import { KIND_LABELS, formatDate, formatMoney, todayIso, dec } from '../lib/format';
 
 type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
 
@@ -233,6 +233,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                       {t.kind === 'EXPENSE' || t.kind === 'INCOME' ? (
                         <select
                           aria-label={`Categoria de ${t.description}`}
+                          style={{ minWidth: '13rem' }}
                           value={t.category?.id ?? ''}
                           disabled={recategorize.isPending}
                           onChange={(e) => e.target.value && recategorize.mutate({ id: t.id, categoryId: e.target.value })}
@@ -348,14 +349,19 @@ function ExpenseForm({
   const [date, setDate] = useState(todayIso());
   const [merchantName, setMerchantName] = useState('');
 
+  // A moeda é a da conta ou do cartão escolhido (nunca a moeda base por omissão).
+  const sourceCurrency = source.startsWith('card:')
+    ? cards.find((c) => c.id === source.slice(5))?.currency
+    : accounts.find((a) => a.id === source)?.currency;
+
   const mutation = useMutation({
     mutationFn: () => {
       const isCard = source.startsWith('card:');
       return api.post('/transactions/expense', {
         ...(isCard ? { cardId: source.slice(5) } : { accountId: source }),
         categoryId,
-        amount,
-        currency: defaultCurrency,
+        amount: dec(amount),
+        currency: sourceCurrency ?? defaultCurrency,
         date,
         description,
         merchantName: merchantName || undefined,
@@ -373,13 +379,13 @@ function ExpenseForm({
     >
       <div className="form-row">
         <div className="field">
-          <label htmlFor="e-amount">Valor</label>
+          <label htmlFor="e-amount">Valor{sourceCurrency ? ` (${sourceCurrency})` : ''}</label>
           <input
             id="e-amount"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             inputMode="decimal"
-            pattern="\d+(\.\d{1,2})?"
+            pattern="\d+([.,]\d{1,2})?"
             placeholder="0.00"
             required
           />
@@ -455,13 +461,15 @@ function IncomeForm({
   const [accountId, setAccountId] = useState('');
   const [date, setDate] = useState(todayIso());
 
+  const accountCurrency = accounts.find((a) => a.id === accountId)?.currency;
+
   const mutation = useMutation({
     mutationFn: () =>
       api.post('/transactions/income', {
         accountId,
         categoryId,
-        amount,
-        currency: defaultCurrency,
+        amount: dec(amount),
+        currency: accountCurrency ?? defaultCurrency,
         date,
         description,
       }),
@@ -483,7 +491,7 @@ function IncomeForm({
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             inputMode="decimal"
-            pattern="\d+(\.\d{1,2})?"
+            pattern="\d+([.,]\d{1,2})?"
             required
           />
         </div>
@@ -540,10 +548,10 @@ function TransferForm({ accounts, onDone }: { accounts: Account[]; onDone: () =>
       api.post('/transactions/transfer', {
         fromAccountId,
         toAccountId,
-        amount,
+        amount: dec(amount),
         currency: fromAccount?.currency ?? 'EUR',
         ...(crossCurrency
-          ? { receivedAmount, receivedCurrency: toAccount?.currency }
+          ? { receivedAmount: dec(receivedAmount), receivedCurrency: toAccount?.currency }
           : {}),
         date,
         description,
@@ -591,7 +599,7 @@ function TransferForm({ accounts, onDone }: { accounts: Account[]; onDone: () =>
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             inputMode="decimal"
-            pattern="\d+(\.\d{1,2})?"
+            pattern="\d+([.,]\d{1,2})?"
             required
           />
         </div>
@@ -603,7 +611,7 @@ function TransferForm({ accounts, onDone }: { accounts: Account[]; onDone: () =>
               value={receivedAmount}
               onChange={(e) => setReceivedAmount(e.target.value)}
               inputMode="decimal"
-              pattern="\d+(\.\d{1,2})?"
+              pattern="\d+([.,]\d{1,2})?"
               required
             />
           </div>
@@ -639,14 +647,16 @@ function InstallmentForm({
   const [description, setDescription] = useState('');
   const [purchaseDate, setDate] = useState(todayIso());
 
+  const cardCurrency = cards.find((c) => c.id === cardId)?.currency;
+
   const mutation = useMutation({
     mutationFn: () =>
       api.post('/transactions/installment-purchase', {
         cardId,
         categoryId,
-        totalAmount,
+        totalAmount: dec(totalAmount),
         installmentCount: Number(installmentCount),
-        currency: defaultCurrency,
+        currency: cardCurrency ?? defaultCurrency,
         purchaseDate,
         description,
       }),
@@ -655,7 +665,7 @@ function InstallmentForm({
 
   const preview =
     totalAmount && Number(installmentCount) > 0
-      ? (Number(totalAmount) / Number(installmentCount)).toFixed(2)
+      ? (Number(dec(totalAmount)) / Number(installmentCount)).toFixed(2)
       : null;
 
   return (
@@ -688,7 +698,7 @@ function InstallmentForm({
             value={totalAmount}
             onChange={(e) => setTotal(e.target.value)}
             inputMode="decimal"
-            pattern="\d+(\.\d{1,2})?"
+            pattern="\d+([.,]\d{1,2})?"
             required
           />
         </div>

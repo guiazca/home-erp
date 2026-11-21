@@ -7,7 +7,7 @@ import {
   type Category,
   type Me,
 } from '../lib/api';
-import { formatMoney } from '../lib/format';
+import { formatMoney, dec } from '../lib/format';
 
 /**
  * Orçamento mensal.
@@ -64,7 +64,7 @@ export function BudgetPage({ me }: { me: Me }) {
         currency: me.household.baseCurrency,
         lines: Object.entries(draft)
           .filter(([, value]) => value && Number(value) > 0)
-          .map(([categoryId, plannedAmount]) => ({ categoryId, plannedAmount })),
+          .map(([categoryId, plannedAmount]) => ({ categoryId, plannedAmount: dec(plannedAmount) })),
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['budget'] });
@@ -139,7 +139,7 @@ export function BudgetPage({ me }: { me: Me }) {
                           setDraft({ ...draft, [category.id]: e.target.value })
                         }
                         inputMode="decimal"
-                        pattern="\d*(\.\d{1,2})?"
+                        pattern="\d*([.,]\d{1,2})?"
                         placeholder="0.00"
                         aria-label={`Planeado para ${category.path}`}
                         style={{ maxWidth: 120, textAlign: 'right' }}

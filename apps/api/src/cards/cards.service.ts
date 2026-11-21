@@ -99,6 +99,22 @@ export class CardsService {
     const cardId = newId();
     const accountId = newId();
 
+    // Conta de pagamento e instituição têm de ser do mesmo household (invariante I1).
+    if (input.paymentAccountId) {
+      const pay = await this.prisma.financialAccount.findFirst({
+        where: { id: input.paymentAccountId, householdId },
+        select: { id: true },
+      });
+      if (!pay) throw new NotFoundException('Conta de pagamento não encontrada.');
+    }
+    if (input.institutionId) {
+      const inst = await this.prisma.institution.findFirst({
+        where: { id: input.institutionId, householdId },
+        select: { id: true },
+      });
+      if (!inst) throw new NotFoundException('Instituição não encontrada.');
+    }
+
     return this.prisma.$transaction(async (tx) => {
       await tx.financialAccount.create({
         data: {

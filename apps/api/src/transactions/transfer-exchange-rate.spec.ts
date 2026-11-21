@@ -13,7 +13,12 @@ describe('TransactionsService.createTransfer effective exchange rate', () => {
   it('upserts the effective rate keyed by pair, date, source and rate', async () => {
     const upsert = vi.fn(() => Promise.resolve({ id: 'rate-1' }));
     const create = vi.fn();
-    const tx = { exchangeRate: { upsert, create } };
+    const tx = {
+      exchangeRate: { upsert, create },
+      financialAccount: {
+        findFirst: vi.fn(({ where }: { where: { id: string } }) => Promise.resolve({ currency: where.id === 'a' ? 'BRL' : 'EUR' })),
+      },
+    };
     const prisma = { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) };
     const createTransaction = vi.fn(() => Promise.resolve('tr-1'));
     const service = new TransactionsService(

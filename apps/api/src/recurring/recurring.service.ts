@@ -2,7 +2,8 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Frequency } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
-import { addDays, addMonths, formatIso, resolveDayInMonth, toCivil } from '../shared/dates';
+import { addDays, formatIso, toCivil } from '../shared/dates';
+import { nextDueDates } from './due-dates';
 import { toMoneyString } from '../shared/money';
 
 /**
@@ -77,6 +78,14 @@ export class RecurringService {
       if (!category) throw new NotFoundException('Categoria não encontrada.');
     }
 
+    if (input.accountId) {
+      const account = await this.prisma.financialAccount.findFirst({
+        where: { id: input.accountId, householdId },
+        select: { id: true },
+      });
+      if (!account) throw new NotFoundException('Conta não encontrada.');
+    }
+
     const ruleId = newId();
     const rule = await this.prisma.recurringRule.create({
       data: {
@@ -139,50 +148,13 @@ export class RecurringService {
     return created;
   }
 
-  /** Datas futuras a partir de hoje, respeitando o dia nominal da recorrência. */
   private nextDueDates(
     startDate: Date,
     frequency: Frequency,
     dayOfMonth: number | null,
     count: number,
   ): Date[] {
-    const today = new Date();
-    const dates: Date[] = [];
-
-    if (frequency === 'WEEKLY' || frequency === 'BIWEEKLY') {
-      const step = frequency === 'WEEKLY' ? 7 : 14;
-      let cursor = startDate;
-      while (cursor < today) cursor = addDays(cursor, step);
-      for (let i = 0; i < count; i++) {
-        dates.push(cursor);
-        cursor = addDays(cursor, step);
-      }
-      return dates;
-    }
-
-    const monthStep =
-      frequency === 'MONTHLY'
-        ? 1
-        : frequency === 'BIMONTHLY'
-          ? 2
-          : frequency === 'QUARTERLY'
-            ? 3
-            : frequency === 'SEMIANNUAL'
-              ? 6
-              : frequency === 'ANNUAL'
-                ? 12
-                : 1;
-
-    const nominalDay = dayOfMonth ?? toCivil(startDate).day;
-    let cursor = startDate;
-    while (cursor < today) cursor = addMonths(cursor, monthStep);
-
-    for (let i = 0; i < count; i++) {
-      const civil = toCivil(cursor);
-      dates.push(resolveDayInMonth(civil.year, civil.month, nominalDay));
-      cursor = addMonths(cursor, monthStep);
-    }
-    return dates;
+    return nextDueDates(startDate, frequency, dayOfMonth, count, new Date());
   }
 
   /**
