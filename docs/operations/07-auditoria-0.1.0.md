@@ -23,7 +23,7 @@ Reprodução: `node scripts/audit-functional.mjs [url]` (135 verificações) e `
 | Relatórios | mensal e anual por moeda; conversão só com taxa válida; soma das categorias = despesas; líquido = receitas − despesas; dashboard = relatório |
 | Câmbio | taxas manuais auditáveis, política de 31 dias documentada |
 | CSV | tipo/anexo corretos, vírgulas e aspas escapadas, fórmulas neutralizadas, isolamento |
-| Isolamento | 12 leituras/escritas cruzadas entre households recusadas e 9 criações com recursos alheios recusadas |
+| Isolamento | leituras, alterações, anulações e criações cruzadas entre households recusadas em todas as áreas testadas (contas, cartões, faturas, fornecedores, regras, recorrências, transações) |
 
 ## Problemas encontrados e corrigidos
 
