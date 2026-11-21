@@ -2,7 +2,13 @@
 #
 #   cd deploy
 #   ./scripts/gen-secrets.sh            # cria .env (0600) com segredos aleatórios
-#   docker compose -f compose.prod.yaml up -d --build
+#   docker login                        # o repositório do Docker Hub é privado
+#   HOME_ERP_VERSION=0.1.0 docker compose -f compose.prod.yaml up -d
+#
+# Imagens publicadas pelo workflow «Publish Docker images»:
+#   guiazca/home-erp:api-<versão>  e  guiazca/home-erp:web-<versão>
+# Para construir localmente em vez de descarregar, juntar compose.build.yaml:
+#   docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build
 #
 # Com Infisical Agent (ver docs/operations/06-instalacao-producao.md):
 #   ENV_FILE=/srv/homelab/secrets/home-erp/.env docker compose -f compose.prod.yaml up -d
@@ -31,10 +37,7 @@ services:
       start_period: 20s
 
   api:
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile.api
-    image: home-erp-api:${HOME_ERP_VERSION:-local}
+    image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:api-${HOME_ERP_VERSION:-0.1.0}
     restart: unless-stopped
     env_file: ${ENV_FILE:-.env}
     environment:
@@ -55,10 +58,7 @@ services:
     security_opt: ["no-new-privileges:true"]
 
   web:
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile.web
-    image: home-erp-web:${HOME_ERP_VERSION:-local}
+    image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:web-${HOME_ERP_VERSION:-0.1.0}
     restart: unless-stopped
     depends_on:
       api:

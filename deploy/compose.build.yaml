@@ -1,0 +1,10 @@
+# Override opcional: construir as imagens localmente em vez de as descarregar.
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web

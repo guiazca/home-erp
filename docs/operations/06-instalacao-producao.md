@@ -50,9 +50,12 @@ Definições relevantes (em `.env.example`):
 ## 3. Arrancar
 
 ```bash
-docker compose -f compose.prod.yaml up -d --build
-docker compose -f compose.prod.yaml ps          # api, postgres e web em "healthy"
+docker login                                         # repositório privado guiazca/home-erp no Docker Hub
+HOME_ERP_VERSION=0.1.0 docker compose -f compose.prod.yaml up -d
+docker compose -f compose.prod.yaml ps               # api, postgres e web em "healthy"
 ```
+
+As imagens (`guiazca/home-erp:api-<versão>` e `web-<versão>`, linux/amd64) são publicadas pelo workflow manual **Publish Docker images** (GitHub Actions → Run workflow, a partir da `main`; corre lint, typecheck, testes e secret-scan antes de publicar; recusa sobrescrever uma versão existente). Cada publicação cria também tags imutáveis `api-<sha completo>` e `web-<sha completo>`. Para construir no servidor em vez de descarregar: `docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build`. Defina `HOME_ERP_VERSION` no `.env` para não o repetir.
 
 Abrir `http://<WEB_BIND>:<WEB_PORT>` e criar a conta do agregado. HTTPS por proxy reverso (Traefik do OnPromise) é uma decisão futura; quando existir, ligar o serviço `web` à rede `proxy` num ficheiro de override e pôr `COOKIE_SECURE=true`.
 
@@ -61,11 +64,12 @@ Abrir `http://<WEB_BIND>:<WEB_PORT>` e criar a conta do agregado. HTTPS por prox
 ```bash
 ./scripts/backup.sh                      # SEMPRE antes de atualizar
 git pull
-docker compose -f compose.prod.yaml up -d --build
+# defina HOME_ERP_VERSION para a nova versão publicada
+docker compose -f compose.prod.yaml pull && docker compose -f compose.prod.yaml up -d
 docker compose -f compose.prod.yaml logs api | grep -i -E "migrat|error"
 ```
 
-**Rollback:** voltar ao commit anterior (`git checkout <commit>`) e `up -d --build`. Migrations já aplicadas **não** são revertidas automaticamente: se uma migration nova alterou dados ou o esquema de forma incompatível, o caminho seguro é restaurar o backup feito antes da atualização (secção Restauro).
+**Rollback:** voltar a `HOME_ERP_VERSION` anterior (ou a uma tag `api-<sha>`/`web-<sha>`) e `up -d`. Migrations já aplicadas **não** são revertidas automaticamente: se uma migration nova alterou dados ou o esquema de forma incompatível, o caminho seguro é restaurar o backup feito antes da atualização (secção Restauro).
 
 ## 5. Backup
 
