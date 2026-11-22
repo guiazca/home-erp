@@ -223,6 +223,15 @@ export class TransactionsService {
     actorId: string | undefined,
     isCrossCurrency: boolean,
   ): Promise<{ id: string }> {
+    // Uma tarifa sem categoria era aceite e ignorada em silêncio (o dinheiro
+    // da tarifa nunca saía da conta). Recusa-se; e a categoria tem de ser de despesa.
+    if (input.feeAmount) {
+      if (!input.feeCategoryId) {
+        throw new BadRequestException('Indique a categoria da tarifa de transferência.');
+      }
+      await this.assertCategoryType(tx, householdId, input.feeCategoryId, 'EXPENSE');
+    }
+
     // Cada conta só recebe/envia na sua própria moeda.
     await this.assertAccountCurrency(tx, householdId, input.fromAccountId, input.currency);
     await this.assertAccountCurrency(
@@ -754,6 +763,12 @@ export class TransactionsService {
       where: { id },
       data: { status: 'CANCELLED' },
     });
+
+    // Uma parcela cuja transação foi cancelada deixa de ser um compromisso: sem
+    // isto continuava «faturada» e aparecia nos compromissos do dashboard.
+    if (existing.installmentId) {
+      await tx.installment.update({ where: { id: existing.installmentId }, data: { status: 'CANCELLED' } });
+    }
 
     await tx.auditEvent.create({
       data: {
