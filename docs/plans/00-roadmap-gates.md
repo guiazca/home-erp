@@ -159,3 +159,19 @@ de mercado. Entrada: pipeline de ficheiros maduro.
 | **Aprovação** | Avaliação de precisão, privacidade, custo e explicabilidade |
 | **Testes** | Regressão de prompts e modelos, falsos positivos, isolamento |
 | **Rollback** | Desativar modelos preservando os dados originais |
+
+---
+
+## Planeamento de releases — atualização de 22/11/2026
+
+> **Nota:** as versões abaixo são metas de desenvolvimento, não equivalem à aprovação formal dos Gates. Os critérios de entrada/saída de cada Gate acima mantêm-se vinculativos. O estado de implementação é documentado em `docs/operations/01-current-state.md` e nos respetivos PRs.
+
+| Versão / período | Estado | Objetivo | Referência |
+| --- | --- | --- | --- |
+| **0.2.0** | PR aberto, sem merge nem publicação | Parcelamentos, backup/restauro e ecrãs de recorrências, serviços e CSV; correções de segurança | [PR #6](https://github.com/guiazca/home-erp/pull/6), [#3](https://github.com/guiazca/home-erp/issues/3) |
+| **0.3.0 — até dezembro de 2026 (meta)** | Planeada | Gestão financeira completa: edição/arquivo, orçamentos, dashboard, relatórios, fornecedores, recorrências e convites | [#7](https://github.com/guiazca/home-erp/issues/7) |
+| **Janeiro de 2027 (meta)** | Planeado; dependente de autorização | Validação operacional e preparação para uso real no OnPromise, incluindo recuperação demonstrada num ambiente limpo | Gate 5, [#7](https://github.com/guiazca/home-erp/issues/7) |
+| **Design System / Storybook** | Planeado; posterior à prioridade financeira | Auditoria e ADR primeiro; implementação apenas com aprovação explícita de dependências estruturais | [#5](https://github.com/guiazca/home-erp/issues/5) |
+| **Central de E-mails (múltiplas contas)** | Planeada; sem urgência | Microetapas com OAuth individual, consentimento e isolamento; UI futura alinhada com Design System | [#4](https://github.com/guiazca/home-erp/issues/4) |
+
+**Dependências:** concluir a revisão e o merge do PR #6 antes de iniciar a 0.3.0; encerrar #3 somente após a conclusão efetiva do PR. A meta de janeiro não autoriza instalação, publicação, dados reais nem dispensa o restauro validado exigido pelo Gate 5. A ordem de releases não altera a sequência nem as aprovações dos Gates.
