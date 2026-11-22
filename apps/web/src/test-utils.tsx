@@ -1,0 +1,46 @@
+import type { ReactElement } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render } from '@testing-library/react';
+import { vi } from 'vitest';
+import type { Me } from './lib/api';
+
+/** Utilizador fictício para os testes de componentes. */
+export const ME: Me = {
+  user: { id: 'u1', email: 'teste@exemplo.local', displayName: 'Teste' },
+  household: { id: 'h1', name: 'Casa Teste', baseCurrency: 'EUR', timezone: 'Europe/Lisbon', locale: 'pt-PT' },
+  role: 'OWNER',
+};
+
+export interface FetchCall {
+  method: string;
+  path: string;
+  body: unknown;
+}
+
+/**
+ * Substitui o `fetch` global por um servidor falso. `routes` mapeia
+ * «MÉTODO /caminho» para a resposta (`status` + `body`). Devolve as chamadas
+ * feitas, para os testes verificarem o que o ecrã enviou.
+ */
+export function mockApi(routes: Record<string, { status?: number; body?: unknown } | (() => { status?: number; body?: unknown })>) {
+  const calls: FetchCall[] = [];
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string, init?: { method?: string; body?: string }) => {
+      const method = init?.method ?? 'GET';
+      const path = url.replace('/api/v1', '');
+      calls.push({ method, path, body: init?.body ? JSON.parse(init.body) : undefined });
+      const route = routes[`${method} ${path}`];
+      if (!route) return Promise.resolve(new Response(JSON.stringify({ title: `sem rota ${method} ${path}`, status: 404 }), { status: 404 }));
+      const { status = 200, body = null } = typeof route === 'function' ? route() : route;
+      return Promise.resolve(new Response(body === null ? '' : JSON.stringify(body), { status }));
+    }),
+  );
+  return calls;
+}
+
+/** Renderiza com um QueryClient novo e sem repetições (falhas aparecem logo). */
+export function renderWithClient(ui: ReactElement) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+}
