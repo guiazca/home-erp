@@ -176,18 +176,38 @@ let card;
   check('pagamento com conta de outra moeda', true, (await A.post('/transactions/card-payment', { cardId: card, fromAccountId: brl, amount: '10.00', date: '2026-10-21' })).status >= 400);
 
   const inst = (n, total, over = {}) => A.post('/transactions/installment-purchase', { cardId: card, categoryId: EXP[1].id, totalAmount: total, installmentCount: n, currency: 'EUR', purchaseDate: '2026-10-12', description: `Parcelado ${n}x`, ...over });
-  const i3 = await inst(3, '100.00');
+  const i3 = await inst(3, '100.00', { purchaseDate: '2027-08-20' });
   check('compra parcelada 3x', 3, i3.json?.installments);
   const all = (await A.get(`/cards/${card}/statements`)).json;
-  const parcels = all.filter((s) => ['2026-12-10', '2027-01-10', '2027-02-10'].includes(s.closingDate)).map((s) => Number(s.totalAmount));
+  const parcels = all.filter((s) => ['2027-09-10', '2027-10-10', '2027-11-10'].includes(s.closingDate)).map((s) => Number(s.totalAmount));
   check('parcelas de 100/3 somam exatamente 100.00', '100.00', money(parcels.reduce((a, b) => a + b, 0)));
   check('parcelas 33.34 + 33.33 + 33.33', [33.33, 33.33, 33.34], parcels.sort());
+  // 0.2.0: a 1.ª parcela entra na fatura do ciclo da compra (fecho a dia 10).
+  const closesOf = async (purchaseDate, n = 2) => {
+    const r = await inst(n, '60.00', { purchaseDate, description: `Ciclo ${purchaseDate}` });
+    if (r.status !== 201) return [`HTTP ${r.status}`];
+    const sts = (await A.get(`/cards/${card}/statements`)).json;
+    const det = await Promise.all(sts.map((s) => A.get(`/cards/statements/${s.id}`)));
+    return det.filter((d) => d.json.transactions.some((t) => t.installment?.planDescription === `Ciclo ${purchaseDate}`)).map((d) => d.json.closingDate).sort();
+  };
+  check('compra antes do fecho (08/01): 1.ª parcela na fatura de janeiro', ['2027-01-10', '2027-02-10'], await closesOf('2027-01-08'));
+  check('compra no dia do fecho (10/03): 1.ª parcela na fatura de março', ['2027-03-10', '2027-04-10'], await closesOf('2027-03-10'));
+  check('compra depois do fecho (11/12/2027): 1.ª parcela em janeiro do ano seguinte', ['2028-01-10', '2028-02-10'], await closesOf('2027-12-11'));
+  check('ajuste explícito da 1.ª fatura', ['2027-06-10', '2027-07-10'], await (async () => {
+    const r = await inst(2, '60.00', { purchaseDate: '2027-05-02', firstStatementMonth: '2027-06', description: 'Ciclo ajustado' });
+    if (r.status !== 201) return [`HTTP ${r.status}`];
+    const sts = (await A.get(`/cards/${card}/statements`)).json;
+    const det = await Promise.all(sts.map((s) => A.get(`/cards/statements/${s.id}`)));
+    return det.filter((d) => d.json.transactions.some((t) => t.installment?.planDescription === 'Ciclo ajustado')).map((d) => d.json.closingDate).sort();
+  })());
+  check('mês de ajuste inválido recusado', 400, (await inst(2, '60.00', { firstStatementMonth: '2027-13' })).status);
+  check('pagamento sem fatura acima da dívida recusado', 400, (await A.post('/transactions/card-payment', { cardId: card, fromAccountId: eur, amount: '99999.00', date: '2026-10-21' })).status);
   check('parcelas = 0 recusadas', 400, (await inst(0, '100.00')).status);
   check('parcelas = 121 recusadas', 400, (await inst(121, '100.00')).status);
   check('1 parcela', true, (await inst(1, '10.00')).status === 201);
   check('parcelado: valor inválido', 400, (await inst(3, 'abc')).status);
   const lim = (await A.get('/cards')).json.find((x) => x.id === card);
-  check('dívida do cartão = compras 150 − pago 40 + parcelas 110', '220.00', money(lim.currentDebt));
+  check('dívida do cartão = compras 150 − pago 40 + parcelas 110 + 3 ciclos de 60 + ajuste de 60', '460.00', money(lim.currentDebt));
 }
 
 // ---------------------------------------------------------------------------

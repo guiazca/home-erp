@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
-import { formatIso, resolveStatementCycle } from '../shared/dates';
+import { formatIso, resolveStatementCycle, type StatementCycle } from '../shared/dates';
 
 /**
  * Cartões de crédito.
@@ -182,6 +182,17 @@ export class CardsService {
     });
 
     const cycle = resolveStatementCycle(purchaseDate, card.closingDay, card.dueDay);
+    return this.resolveStatementForCycle(cardId, cycle, card.currency, db);
+  }
+
+  /** Encontra — ou cria — a fatura de um ciclo já calculado. Idempotente. */
+  async resolveStatementForCycle(
+    cardId: string,
+    cycle: StatementCycle,
+    currency: string,
+    client?: Prisma.TransactionClient,
+  ): Promise<string> {
+    const db = client ?? this.prisma;
 
     const existing = await db.cardStatement.findUnique({
       where: { cardId_closingDate: { cardId, closingDate: cycle.closingDate } },
@@ -197,7 +208,7 @@ export class CardsService {
         periodEnd: cycle.periodEnd,
         closingDate: cycle.closingDate,
         dueDate: cycle.dueDate,
-        currency: card.currency,
+        currency,
         status: 'OPEN',
       },
       select: { id: true },

@@ -5,7 +5,7 @@ import { LedgerService, type PostingInput } from '../ledger/ledger.service';
 import { CardsService } from '../cards/cards.service';
 import { newId } from '../shared/id';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
-import { formatIso, installmentDueDates } from '../shared/dates';
+import { formatIso, installmentCycles } from '../shared/dates';
 import { negate, splitIntoInstallments, toMoneyString } from '../shared/money';
 
 /**
@@ -351,22 +351,34 @@ export class TransactionsService {
       // O pagamento sai de uma conta na moeda do cartão.
       await this.assertAccountCurrency(tx, householdId, input.fromAccountId, card.currency);
 
-      if (input.statementId) {
+      // Sem fatura indicada, o pagamento vai para a fatura mais antiga com
+      // valor em dívida (nunca para a do ciclo da data de pagamento).
+      let statementId = input.statementId;
+      let outstanding: Prisma.Decimal;
+      if (statementId) {
         const statement = await tx.cardStatement.findFirst({
-          where: { id: input.statementId, cardId: input.cardId, card: { householdId } },
+          where: { id: statementId, cardId: input.cardId, card: { householdId } },
           select: { totalAmount: true, paidAmount: true },
         });
         if (!statement) throw new NotFoundException('Fatura não encontrada.');
-        const outstanding = new Prisma.Decimal(statement.totalAmount).minus(statement.paidAmount);
-        if (new Prisma.Decimal(input.amount).greaterThan(outstanding)) {
-          throw new BadRequestException(
-            `O pagamento (${input.amount}) excede o valor em dívida da fatura (${outstanding.toFixed(2)}).`,
-          );
-        }
+        outstanding = new Prisma.Decimal(statement.totalAmount).minus(statement.paidAmount);
+      } else {
+        const open = await tx.cardStatement.findMany({
+          where: { cardId: input.cardId, card: { householdId }, status: { not: 'PAID' } },
+          orderBy: { closingDate: 'asc' },
+          select: { id: true, totalAmount: true, paidAmount: true },
+        });
+        const target = open.find((s) => new Prisma.Decimal(s.totalAmount).greaterThan(s.paidAmount));
+        if (!target) throw new BadRequestException('Este cartão não tem valor em dívida.');
+        statementId = target.id;
+        outstanding = new Prisma.Decimal(target.totalAmount).minus(target.paidAmount);
       }
-
-      const statementId =
-        input.statementId ?? (await this.cards.resolveStatement(input.cardId, input.date, tx));
+      if (new Prisma.Decimal(input.amount).greaterThan(outstanding)) {
+        throw new BadRequestException(
+          `O pagamento (${input.amount}) excede o valor em dívida da fatura (${outstanding.toFixed(2)}).` +
+            (input.statementId ? '' : ' Indique a fatura ou pague em partes.'),
+        );
+      }
 
       const id = await this.ledger.createTransaction(
         {
@@ -416,7 +428,8 @@ export class TransactionsService {
       installmentCount: number;
       currency: string;
       purchaseDate: Date;
-      firstDueDate?: Date;
+      /** Mês ('YYYY-MM') em que fecha a fatura da 1.ª parcela; por omissão, o ciclo da compra. */
+      firstStatementMonth?: string;
       description: string;
       merchantName?: string;
       financedAmount?: string;
@@ -445,22 +458,16 @@ export class TransactionsService {
       // A divisão coloca os cêntimos residuais na última parcela.
       const amounts = splitIntoInstallments(financed, input.installmentCount, input.currency);
 
-      const firstDue =
-        input.firstDueDate ??
-        (await (async () => {
-          const statementId = await this.cards.resolveStatement(
-            input.cardId,
-            input.purchaseDate,
-            tx,
-          );
-          const statement = await tx.cardStatement.findUniqueOrThrow({
-            where: { id: statementId },
-            select: { dueDate: true },
-          });
-          return statement.dueDate;
-        })());
-
-      const dueDates = installmentDueDates(firstDue, input.installmentCount, 'MONTHLY');
+      // A 1.ª parcela entra na fatura do ciclo da compra (ou na indicada
+      // explicitamente); as seguintes, uma fatura por mês.
+      const cycles = installmentCycles(
+        input.purchaseDate,
+        input.installmentCount,
+        card.closingDay,
+        card.dueDay,
+        input.firstStatementMonth,
+      );
+      const firstDue = cycles[0]!.dueDate;
 
       const planId = newId();
       const merchantId = input.merchantName
@@ -484,9 +491,15 @@ export class TransactionsService {
       });
 
       for (const [index, amount] of amounts.entries()) {
-        const dueDate = dueDates[index]!;
+        const cycle = cycles[index]!;
+        const dueDate = cycle.dueDate;
         const installmentId = newId();
-        const statementId = await this.cards.resolveStatement(input.cardId, dueDate, tx);
+        const statementId = await this.cards.resolveStatementForCycle(
+          input.cardId,
+          cycle,
+          card.currency,
+          tx,
+        );
 
         await tx.installment.create({
           data: {

@@ -3,6 +3,7 @@ import {
   addMonths,
   daysInMonth,
   formatIso,
+  installmentCycles,
   installmentDueDates,
   parseIso,
   resolveDayInMonth,
@@ -118,6 +119,44 @@ describe('dates', () => {
     it('não transborda quando a primeira parcela é a 31', () => {
       const dates = installmentDueDates(parseIso('2026-01-31'), 3);
       expect(dates.map(formatIso)).toEqual(['2026-01-31', '2026-02-28', '2026-03-31']);
+    });
+  });
+
+  describe('installmentCycles (1.ª parcela no ciclo da compra)', () => {
+    const closings = (purchase: string, n: number, cl = 20, due = 28, first?: string) =>
+      installmentCycles(parseIso(purchase), n, cl, due, first).map((c) => formatIso(c.closingDate));
+
+    it('compra antes do fecho: 1.ª parcela na fatura que fecha nesse mês', () => {
+      expect(closings('2026-11-10', 3)).toEqual(['2026-11-20', '2026-12-20', '2027-01-20']);
+    });
+
+    it('compra no próprio dia do fecho: ainda entra na fatura que fecha', () => {
+      expect(closings('2026-11-20', 2)).toEqual(['2026-11-20', '2026-12-20']);
+    });
+
+    it('compra depois do fecho: 1.ª parcela na fatura do mês seguinte', () => {
+      expect(closings('2026-11-25', 2)).toEqual(['2026-12-20', '2027-01-20']);
+    });
+
+    it('atravessa a mudança de ano', () => {
+      expect(closings('2026-12-25', 2)).toEqual(['2027-01-20', '2027-02-20']);
+    });
+
+    it('fecho a 31 resolve para o último dia de cada mês', () => {
+      expect(closings('2027-01-31', 3, 31, 10)).toEqual(['2027-01-31', '2027-02-28', '2027-03-31']);
+    });
+
+    it('vencimento acompanha o ciclo (vence no mês seguinte ao fecho quando dueDay <= closingDay)', () => {
+      const [c] = installmentCycles(parseIso('2026-11-10'), 1, 20, 5);
+      expect(formatIso(c!.dueDate)).toBe('2026-12-05');
+    });
+
+    it('permite ajustar explicitamente o mês da 1.ª fatura', () => {
+      expect(closings('2026-11-10', 2, 20, 28, '2026-12')).toEqual(['2026-12-20', '2027-01-20']);
+    });
+
+    it('recusa mês de ajuste inválido', () => {
+      expect(() => closings('2026-11-10', 1, 20, 28, '2026-13')).toThrow();
     });
   });
 });
