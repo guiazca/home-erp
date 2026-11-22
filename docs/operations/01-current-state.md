@@ -1,7 +1,7 @@
 # Estado Atual
 
 **Última atualização:** 22 de novembro de 2026
-**Estado:** vertical financeiro funcional em desenvolvimento local (0.2.0 na `main`, tag `v0.2.0`; pendências em [11](11-pendente-validacao-0.2.0.md))
+**Estado:** vertical financeiro funcional em desenvolvimento local. A `main` contém a versão `v0.2.0` e as duas primeiras entregas da 0.3.0 ([PR #9](https://github.com/guiazca/home-erp/pull/9) e [PR #13](https://github.com/guiazca/home-erp/pull/13), integrados). A 0.3.0 ainda não foi lançada e a validação operacional continua pendente ([11](11-pendente-validacao-0.2.0.md)).
 
 > Este documento descreve **apenas o que existe**. Intenção futura vive em
 > [docs/plans/](../plans/) e nos [ADRs](../decisions/). Nunca misturar os dois.
@@ -46,8 +46,9 @@ pnpm setup && pnpm dev
 | 0.2.0 — Backup e restauro | Configurações → Backup e restauração; serviço `backup-agent` sem socket Docker, destinos autorizados, agendamento, retenção, verificação, ensaio isolado, restauro com bloqueio e rollback, `recover.sh`. Testado em Docker local; **não validado no OnPromise**: [09](09-backup-e-restauracao.md) |
 | 0.2.0 — Ecrãs | Recorrências (criar/editar/pausar/reativar), Contas de serviços (fornecedores, faturas, histórico, comparação), botão de exportação CSV (simples ou contabilística) |
 | 0.2.0 — Instância | Administrador da instância (`instance_settings`, distinto dos papéis de household) e cadastro público abrir/fechar, persistente; backups só para o administrador da instância: [10](10-registo-de-utilizadores.md) |
-| 0.3.0 — Contas e cartões (1.ª entrega, branch `feat/finance-account-card-management`, PR por rever) | Editar, arquivar e reativar contas e cartões (API e ecrãs), com confirmação e auditoria. Contas/cartões arquivados mantêm saldo, movimentos, faturas e parcelas, mas não aceitam novos movimentos (verificação central no livro); um cartão arquivado continua a poder ser pago. Moeda e dias de fecho/vencimento do cartão não são editáveis. Verificado com PostgreSQL real (testes de integração `pnpm --filter @home-erp/api test:integration`, base descartável `*_it`), smoke HTTP com dois households (`scripts/smoke-test-account-card-management.sh`) e no browser (desktop e móvel). Corrigida uma corrida entre arquivar e um movimento em curso (`SELECT … FOR SHARE` no livro). Autorização por papel continua por fazer |
-| Orçamentos mensais (0.3.0, 2.ª entrega, branch `feat/finance-monthly-budgets`, PR por rever) | Limite por mês, categoria e moeda; gasto efetivo, disponível e percentagem por moeda (nunca soma EUR e BRL); alertas aos 80% e 100%; criar, editar e eliminar limites com auditoria; navegação de meses. Verificado com PostgreSQL real (testes de integração), auditoria funcional HTTP e browser (desktop e móvel). Regras e limitações: [12](12-orcamentos-mensais.md) |
+| 0.3.0 — Contas e cartões (1.ª entrega, [PR #9](https://github.com/guiazca/home-erp/pull/9) integrado) | Editar, arquivar e reativar contas e cartões (API e ecrãs), com confirmação e auditoria. Contas/cartões arquivados mantêm saldo, movimentos, faturas e parcelas, mas não aceitam novos movimentos (verificação central no livro); um cartão arquivado continua a poder ser pago. Moeda e dias de fecho/vencimento do cartão não são editáveis. Verificado com PostgreSQL real (testes de integração `pnpm --filter @home-erp/api test:integration`, base descartável `*_it`), smoke HTTP com dois households (`scripts/smoke-test-account-card-management.sh`) e no browser (desktop e móvel). Corrigida uma corrida entre arquivar e um movimento em curso (`SELECT … FOR SHARE` no livro). Autorização por papel continua por fazer |
+| Orçamentos mensais (0.3.0, 2.ª entrega, [PR #13](https://github.com/guiazca/home-erp/pull/13) integrado) | Limite por mês, categoria e moeda; gasto efetivo, disponível e percentagem por moeda (nunca soma EUR e BRL); alertas aos 80% e 100%; criar, editar e eliminar limites com auditoria; navegação de meses. Verificado com PostgreSQL real (testes de integração), auditoria funcional HTTP e browser (desktop e móvel). Regras e limitações: [12](12-orcamentos-mensais.md) |
+| 0.3.0 — Correções de integridade ([#16](https://github.com/guiazca/home-erp/pull/16), [#17](https://github.com/guiazca/home-erp/pull/17), [#18](https://github.com/guiazca/home-erp/pull/18) integrados) | Tratamento de concorrência em faturas e cancelamentos, confirmação atómica de registos importados, validação de tarifas de transferência e estado de parcelas canceladas. Testes de regressão adicionados; verificação consolidada da nova `main` ainda não executada |
 | Lint | Regras de fronteira entre módulos aplicadas por ESLint |
 | Deduplicação | Identificador externo, impressão digital, sinal fraco por janela |
 | Auditoria | Escrita na mesma transação do facto de negócio |
@@ -56,8 +57,8 @@ pnpm setup && pnpm dev
 
 | Verificação | Resultado |
 | --- | --- |
-| Testes unitários | **356 passam** (API) e 88 (backup-agent); o frontend não tem testes automáticos |
-| Testes de integração PostgreSQL | **32 passam** (`pnpm --filter @home-erp/api test:integration`, base descartável `*_it`): contas, cartões, importação em conta arquivada, orçamentos |
+| Testes unitários | **356 passaram** (API) e 88 (backup-agent) na última verificação consolidada anterior aos PRs #16–#19. O [PR #19](https://github.com/guiazca/home-erp/pull/19), agora integrado, acrescentou 17 testes do web; nova execução consolidada da `main` pendente |
+| Testes de integração PostgreSQL | **32 passaram** na versão consolidada anterior às correções #16–#18. Estes PRs acrescentaram testes de concorrência, integridade de importação e cancelamento; ainda falta executar a suíte consolidada sobre a `main` atual |
 | Smoke de contas e cartões | **39 verificações, 0 falhas** (dois households) |
 | Auditoria funcional | **172 verificações, 0 falhas** |
 | Smoke do fluxo financeiro | **29 verificações, 0 falhas** |
@@ -96,13 +97,11 @@ Variação de julho para agosto: +23,50 (+24,53%)
 - Conciliação de movimentos importados contra lançamentos já existentes
 - Contratos com auditoria a três níveis (contrato × fatura × banco)
 - Anexos e ficheiros
-- Regras de categorização automática — o motor lê as regras, falta criá-las na interface
 - Titularidade por pessoa e consolidação familiar sem dupla contagem
 - Alertas com pergunta ao utilizador e explicação registada
 - Histórico de consumo mensal/anual normalizado e gráficos
 - Outbox worker a correr — a tabela existe, o consumidor não
-- Exportação
-- Backup e restore
+- Validação operacional de backup e restauro no servidor definitivo (não realizada)
 - CI — **bloqueado** pelo scope `workflow` em falta no token GitHub
 - Testes end-to-end de browser
 - Storybook e design system formal
@@ -119,8 +118,8 @@ Uma rotina na cloud executa uma microtarefa por dia a partir de
 | Cliente da API escrito à mão | O [ADR-0008](../decisions/ADR-0008-generated-api-client.md) exige cliente **gerado** do OpenAPI. O atual é provisório |
 | Papéis de membership não usados | O campo existe; a autorização por papel ainda não distingue |
 | Worker do outbox | Eventos podem ser escritos; nada os consome |
-| Frontend sem testes automáticos | Só typecheck, lint, build e verificação manual em browser. Aceite para a 0.3.0; fica por resolver |
-| Orçamentos: melhorias futuras | Reembolsos importados a abater o gasto, taxas de transferência, limites em categorias principais (agregação). Ver [12](12-orcamentos-mensais.md) |
+| Cobertura automatizada do frontend ainda parcial | O [PR #19](https://github.com/guiazca/home-erp/pull/19) integrou 17 testes de formatação, login e contas; permanecem por cobrir outros componentes, páginas e fluxos reais de browser |
+| Orçamentos: melhorias futuras | Reembolsos importados a abater o gasto (desenho e cenários pendentes integrados no [PR #21](https://github.com/guiazca/home-erp/pull/21), ainda sem implementação), limites em categorias principais (agregação). A validação da tarifa de transferência foi corrigida no #18, mas a integração analítica dessa tarifa nos orçamentos continua por definir. Ver [12](12-orcamentos-mensais.md) |
 
 ## Repositório
 

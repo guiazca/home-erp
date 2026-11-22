@@ -223,6 +223,15 @@ export class TransactionsService {
     actorId: string | undefined,
     isCrossCurrency: boolean,
   ): Promise<{ id: string }> {
+    // Uma tarifa sem categoria era aceite e ignorada em silêncio (o dinheiro
+    // da tarifa nunca saía da conta). Recusa-se; e a categoria tem de ser de despesa.
+    if (input.feeAmount) {
+      if (!input.feeCategoryId) {
+        throw new BadRequestException('Indique a categoria da tarifa de transferência.');
+      }
+      await this.assertCategoryType(tx, householdId, input.feeCategoryId, 'EXPENSE');
+    }
+
     // Cada conta só recebe/envia na sua própria moeda.
     await this.assertAccountCurrency(tx, householdId, input.fromAccountId, input.currency);
     await this.assertAccountCurrency(
@@ -356,6 +365,9 @@ export class TransactionsService {
       let statementId = input.statementId;
       let outstanding: Prisma.Decimal;
       if (statementId) {
+        // Bloqueia a fatura antes de ler a dívida: dois pagamentos simultâneos
+        // não podem ambos caber na mesma dívida e, juntos, exceder-na.
+        await this.cards.lockStatement(statementId, tx);
         const statement = await tx.cardStatement.findFirst({
           where: { id: statementId, cardId: input.cardId, card: { householdId } },
           select: { totalAmount: true, paidAmount: true },
@@ -371,7 +383,12 @@ export class TransactionsService {
         const target = open.find((s) => new Prisma.Decimal(s.totalAmount).greaterThan(s.paidAmount));
         if (!target) throw new BadRequestException('Este cartão não tem valor em dívida.');
         statementId = target.id;
-        outstanding = new Prisma.Decimal(target.totalAmount).minus(target.paidAmount);
+        await this.cards.lockStatement(statementId, tx);
+        const fresh = await tx.cardStatement.findUniqueOrThrow({
+          where: { id: statementId },
+          select: { totalAmount: true, paidAmount: true },
+        });
+        outstanding = new Prisma.Decimal(fresh.totalAmount).minus(fresh.paidAmount);
       }
       if (new Prisma.Decimal(input.amount).greaterThan(outstanding)) {
         throw new BadRequestException(
@@ -692,13 +709,17 @@ export class TransactionsService {
 
   /** Cancela uma transação. Não apaga — preserva o histórico. Invariante I8. */
   async cancel(householdId: string, id: string, reason: string, actorId?: string) {
-    const existing = await this.prisma.transaction.findFirst({
-      where: { id, householdId },
-      include: { postings: true },
+    return this.prisma.$transaction(async (tx) => {
+      // Bloqueia a transação: dois cancelamentos simultâneos não podem ambos
+      // passar a verificação de estado.
+      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const existing = await tx.transaction.findFirst({
+        where: { id, householdId },
+        include: { postings: true },
+      });
+      if (!existing) throw new NotFoundException('Transação não encontrada.');
+      return this.cancelInTx(tx, householdId, existing, reason, actorId);
     });
-    if (!existing) throw new NotFoundException('Transação não encontrada.');
-
-    return this.prisma.$transaction((tx) => this.cancelInTx(tx, householdId, existing, reason, actorId));
   }
 
   /** Cancela dentro de uma transação existente. Guarda revisão e auditoria; não apaga nada. */
@@ -710,6 +731,9 @@ export class TransactionsService {
     actorId?: string,
   ) {
     const id = existing.id;
+    if (existing.status === 'CANCELLED') {
+      throw new BadRequestException('A transação já está cancelada.');
+    }
     const revisionCount = await tx.transactionRevision.count({ where: { transactionId: id } });
 
     await tx.transactionRevision.create({
@@ -739,6 +763,12 @@ export class TransactionsService {
       where: { id },
       data: { status: 'CANCELLED' },
     });
+
+    // Uma parcela cuja transação foi cancelada deixa de ser um compromisso: sem
+    // isto continuava «faturada» e aparecia nos compromissos do dashboard.
+    if (existing.installmentId) {
+      await tx.installment.update({ where: { id: existing.installmentId }, data: { status: 'CANCELLED' } });
+    }
 
     await tx.auditEvent.create({
       data: {
