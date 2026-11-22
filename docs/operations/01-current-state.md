@@ -1,7 +1,7 @@
 # Estado Atual
 
 **Última atualização:** 22 de novembro de 2026
-**Estado:** vertical financeiro funcional em desenvolvimento local (ramo `release/0.2.0` em revisão)
+**Estado:** vertical financeiro funcional em desenvolvimento local (0.2.0 na `main`, tag `v0.2.0`; pendências em [11](11-pendente-validacao-0.2.0.md))
 
 > Este documento descreve **apenas o que existe**. Intenção futura vive em
 > [docs/plans/](../plans/) e nos [ADRs](../decisions/). Nunca misturar os dois.

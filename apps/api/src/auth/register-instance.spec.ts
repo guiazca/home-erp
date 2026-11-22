@@ -35,7 +35,7 @@ function build(opts: { users: number; registrationOpen: boolean; emailTaken?: bo
   const instance = new InstanceService(prisma);
   return { service: new AuthService(prisma, instance), tx, order };
 }
-const input = { email: 'novo@exemplo.local', password: 'uma-palavra-passe-longa', displayName: 'Novo' };
+const input = { email: 'novo@exemplo.local', password: 'dummy-palavra-passe-longa', displayName: 'Novo' };
 
 describe('AuthService.register com cadastro controlado', () => {
   it('o primeiro utilizador é o administrador da instância e o lock vem antes de qualquer leitura/escrita', async () => {
