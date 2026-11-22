@@ -1,0 +1,141 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { newId } from '../shared/id';
+
+const CURRENCY = 'BRL';
+
+/**
+ * Carteiras de investimento (Gate 5B, incremento 1: só cadastro).
+ *
+ * Pertencem ao household e seguem as permissões existentes (D10): sem
+ * titularidade. Não tocam no ledger: nenhum movimento nem saldo.
+ * Todas as consultas filtram por `householdId`; um recurso de outro household
+ * responde 404, nunca 403.
+ */
+@Injectable()
+export class PortfoliosService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  list(householdId: string, status?: 'ACTIVE' | 'ARCHIVED') {
+    return this.prisma.investmentPortfolio.findMany({
+      where: { householdId, ...(status ? { status } : {}) },
+      include: { institution: { select: { id: true, name: true } } },
+      orderBy: [{ status: 'asc' }, { name: 'asc' }],
+    });
+  }
+
+  async findOne(householdId: string, id: string) {
+    const portfolio = await this.prisma.investmentPortfolio.findFirst({
+      where: { id, householdId },
+      include: { institution: { select: { id: true, name: true } } },
+    });
+    if (!portfolio) throw new NotFoundException('Carteira não encontrada.');
+    return portfolio;
+  }
+
+  async create(householdId: string, input: { name: string; institutionId?: string }) {
+    const name = this.cleanName(input.name);
+    if (input.institutionId) await this.assertInstitution(householdId, input.institutionId);
+
+    const id = newId();
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const portfolio = await tx.investmentPortfolio.create({
+          data: { id, householdId, name, institutionId: input.institutionId, currency: CURRENCY },
+        });
+        await this.audit(tx, householdId, 'investment.portfolio.created', id, ['name', 'institutionId']);
+        return portfolio;
+      });
+    } catch (e) {
+      throw this.translate(e);
+    }
+  }
+
+  async update(householdId: string, id: string, input: { name?: string; institutionId?: string | null }) {
+    await this.findOne(householdId, id);
+    const data: Prisma.InvestmentPortfolioUncheckedUpdateInput = {};
+    if (input.name !== undefined) data.name = this.cleanName(input.name);
+    if (input.institutionId !== undefined) {
+      if (input.institutionId) await this.assertInstitution(householdId, input.institutionId);
+      data.institutionId = input.institutionId;
+    }
+    const changed = Object.keys(data);
+    if (changed.length === 0) return this.findOne(householdId, id);
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        // updateMany com householdId no WHERE: nunca altera uma carteira alheia.
+        const { count } = await tx.investmentPortfolio.updateMany({ where: { id, householdId }, data });
+        if (count !== 1) throw new NotFoundException('Carteira não encontrada.');
+        await this.audit(tx, householdId, 'investment.portfolio.updated', id, changed);
+      });
+    } catch (e) {
+      throw this.translate(e);
+    }
+    return this.findOne(householdId, id);
+  }
+
+  archive(householdId: string, id: string) {
+    return this.changeStatus(householdId, id, 'ACTIVE', 'ARCHIVED', 'investment.portfolio.archived');
+  }
+
+  reactivate(householdId: string, id: string) {
+    return this.changeStatus(householdId, id, 'ARCHIVED', 'ACTIVE', 'investment.portfolio.reactivated');
+  }
+
+  private async changeStatus(
+    householdId: string,
+    id: string,
+    from: 'ACTIVE' | 'ARCHIVED',
+    to: 'ACTIVE' | 'ARCHIVED',
+    action: string,
+  ) {
+    const portfolio = await this.findOne(householdId, id);
+    if (portfolio.status !== from) {
+      throw new BadRequestException(
+        to === 'ARCHIVED' ? 'Só uma carteira ativa pode ser arquivada.' : 'Só uma carteira arquivada pode ser reativada.',
+      );
+    }
+    return this.prisma.$transaction(async (tx) => {
+      // Condição no WHERE: dois pedidos simultâneos não duplicam a auditoria.
+      const { count } = await tx.investmentPortfolio.updateMany({ where: { id, householdId, status: from }, data: { status: to } });
+      if (count !== 1) throw new ConflictException('A carteira foi alterada entretanto. Atualize e tente de novo.');
+      await this.audit(tx, householdId, action, id, ['status']);
+      return { id, status: to };
+    });
+  }
+
+  /** Instituições do household, para escolher na carteira (só leitura). */
+  listInstitutions(householdId: string) {
+    return this.prisma.institution.findMany({
+      where: { householdId },
+      select: { id: true, name: true, country: true },
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  private cleanName(raw: string): string {
+    const name = raw.trim();
+    if (!name) throw new BadRequestException('O nome não pode estar vazio.');
+    return name;
+  }
+
+  private async assertInstitution(householdId: string, institutionId: string) {
+    const found = await this.prisma.institution.findFirst({ where: { id: institutionId, householdId }, select: { id: true } });
+    if (!found) throw new NotFoundException('Instituição não encontrada.');
+  }
+
+  private translate(e: unknown): unknown {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+      return new ConflictException('Já existe uma carteira com esse nome.');
+    }
+    return e;
+  }
+
+  private audit(tx: Prisma.TransactionClient, householdId: string, action: string, entityId: string, changedFields: string[]) {
+    return tx.auditEvent.create({
+      data: { id: newId(), householdId, actorType: 'HUMAN', action, entityType: 'InvestmentPortfolio', entityId, changedFields },
+    });
+  }
+}

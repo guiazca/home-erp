@@ -14,6 +14,7 @@ import { BillsModule } from './bills/bills.module';
 import { InboxModule } from './inbox/inbox.module';
 import { ImportsModule } from './imports/imports.module';
 import { BudgetsModule } from './budgets/budgets.module';
+import { InvestmentsModule } from './investments/investments.module';
 import { ReportsModule } from './reports/reports.module';
 import { ExchangeRatesModule } from './exchange-rates/exchange-rates.module';
 import { CategorizationModule } from './categorization/categorization.module';
@@ -41,6 +42,7 @@ import { CorrelationMiddleware } from './http/correlation.middleware';
     InboxModule,
     ImportsModule,
     BudgetsModule,
+    InvestmentsModule,
     ReportsModule,
     ExchangeRatesModule,
     CategorizationModule,

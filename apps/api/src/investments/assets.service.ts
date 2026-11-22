@@ -1,0 +1,157 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, type InvestmentAssetClass } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { newId } from '../shared/id';
+import { normalizeCode, validateAssetFields } from './asset-rules';
+
+const CURRENCY = 'BRL';
+
+export interface CreateAssetInput {
+  assetClass: InvestmentAssetClass;
+  code?: string;
+  name: string;
+  issuer?: string;
+  maturityDate?: string;
+  indexer?: string;
+  rateNote?: string;
+}
+
+/**
+ * Cadastro de ativos brasileiros (Gate 5B, incremento 1).
+ *
+ * Classe, código e moeda são imutáveis: são a identidade do ativo. O `indexer` e
+ * o `rateNote` são texto descritivo — nada aqui calcula rendimento.
+ */
+@Injectable()
+export class AssetsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  list(householdId: string, filters: { assetClass?: InvestmentAssetClass; status?: 'ACTIVE' | 'ARCHIVED'; q?: string } = {}) {
+    const q = filters.q?.trim();
+    return this.prisma.investmentAsset.findMany({
+      where: {
+        householdId,
+        ...(filters.assetClass ? { assetClass: filters.assetClass } : {}),
+        ...(filters.status ? { status: filters.status } : {}),
+        ...(q ? { OR: [{ name: { contains: q, mode: 'insensitive' } }, { code: { contains: q, mode: 'insensitive' } }] } : {}),
+      },
+      orderBy: [{ status: 'asc' }, { assetClass: 'asc' }, { name: 'asc' }],
+    });
+  }
+
+  async findOne(householdId: string, id: string) {
+    const asset = await this.prisma.investmentAsset.findFirst({ where: { id, householdId } });
+    if (!asset) throw new NotFoundException('Ativo não encontrado.');
+    return asset;
+  }
+
+  async create(householdId: string, input: CreateAssetInput) {
+    const name = input.name.trim();
+    if (!name) throw new BadRequestException('O nome não pode estar vazio.');
+    const errors = validateAssetFields(input);
+    if (errors.length > 0) throw new BadRequestException(errors.join(' '));
+
+    const id = newId();
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const asset = await tx.investmentAsset.create({
+          data: {
+            id,
+            householdId,
+            assetClass: input.assetClass,
+            code: normalizeCode(input.assetClass, input.code),
+            name,
+            currency: CURRENCY,
+            issuer: input.issuer?.trim() || null,
+            maturityDate: input.maturityDate ? new Date(input.maturityDate) : null,
+            indexer: input.indexer?.trim() || null,
+            rateNote: input.rateNote?.trim() || null,
+          },
+        });
+        await this.audit(tx, householdId, 'investment.asset.created', id, ['assetClass', 'code', 'name']);
+        return asset;
+      });
+    } catch (e) {
+      throw this.translate(e);
+    }
+  }
+
+  async update(
+    householdId: string,
+    id: string,
+    input: { name?: string; issuer?: string | null; maturityDate?: string | null; indexer?: string | null; rateNote?: string | null },
+  ) {
+    const existing = await this.findOne(householdId, id);
+
+    const merged = {
+      assetClass: existing.assetClass,
+      code: existing.code,
+      issuer: input.issuer !== undefined ? input.issuer : existing.issuer,
+      maturityDate: input.maturityDate !== undefined ? input.maturityDate : existing.maturityDate?.toISOString().slice(0, 10),
+      indexer: input.indexer !== undefined ? input.indexer : existing.indexer,
+      rateNote: input.rateNote !== undefined ? input.rateNote : existing.rateNote,
+    };
+    const errors = validateAssetFields(merged);
+    if (errors.length > 0) throw new BadRequestException(errors.join(' '));
+
+    const data: Prisma.InvestmentAssetUncheckedUpdateInput = {};
+    if (input.name !== undefined) {
+      const name = input.name.trim();
+      if (!name) throw new BadRequestException('O nome não pode estar vazio.');
+      data.name = name;
+    }
+    if (input.issuer !== undefined) data.issuer = input.issuer?.trim() || null;
+    if (input.maturityDate !== undefined) data.maturityDate = input.maturityDate ? new Date(input.maturityDate) : null;
+    if (input.indexer !== undefined) data.indexer = input.indexer?.trim() || null;
+    if (input.rateNote !== undefined) data.rateNote = input.rateNote?.trim() || null;
+    const changed = Object.keys(data);
+    if (changed.length === 0) return existing;
+
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.investmentAsset.updateMany({ where: { id, householdId }, data });
+      if (count !== 1) throw new NotFoundException('Ativo não encontrado.');
+      await this.audit(tx, householdId, 'investment.asset.updated', id, changed);
+    });
+    return this.findOne(householdId, id);
+  }
+
+  archive(householdId: string, id: string) {
+    return this.changeStatus(householdId, id, 'ACTIVE', 'ARCHIVED', 'investment.asset.archived');
+  }
+
+  reactivate(householdId: string, id: string) {
+    return this.changeStatus(householdId, id, 'ARCHIVED', 'ACTIVE', 'investment.asset.reactivated');
+  }
+
+  private async changeStatus(
+    householdId: string,
+    id: string,
+    from: 'ACTIVE' | 'ARCHIVED',
+    to: 'ACTIVE' | 'ARCHIVED',
+    action: string,
+  ) {
+    const asset = await this.findOne(householdId, id);
+    if (asset.status !== from) {
+      throw new BadRequestException(to === 'ARCHIVED' ? 'Só um ativo ativo pode ser arquivado.' : 'Só um ativo arquivado pode ser reativado.');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.investmentAsset.updateMany({ where: { id, householdId, status: from }, data: { status: to } });
+      if (count !== 1) throw new ConflictException('O ativo foi alterado entretanto. Atualize e tente de novo.');
+      await this.audit(tx, householdId, action, id, ['status']);
+      return { id, status: to };
+    });
+  }
+
+  private translate(e: unknown): unknown {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+      return new ConflictException('Já existe um ativo desta classe com esse código.');
+    }
+    return e;
+  }
+
+  private audit(tx: Prisma.TransactionClient, householdId: string, action: string, entityId: string, changedFields: string[]) {
+    return tx.auditEvent.create({
+      data: { id: newId(), householdId, actorType: 'HUMAN', action, entityType: 'InvestmentAsset', entityId, changedFields },
+    });
+  }
+}

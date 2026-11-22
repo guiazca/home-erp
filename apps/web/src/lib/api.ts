@@ -69,6 +69,45 @@ export interface Me {
   role: string;
 }
 
+// Investimentos (Gate 5B, incremento 1: só cadastro; sem valores nem posições).
+export type InvestmentAssetClass =
+  | 'TESOURO_DIRETO'
+  | 'CDB'
+  | 'LCI'
+  | 'LCA'
+  | 'ACAO'
+  | 'FII'
+  | 'ETF'
+  | 'FUNDO'
+  | 'OUTRO';
+
+export interface InvestmentPortfolio {
+  id: string;
+  name: string;
+  currency: string;
+  status: 'ACTIVE' | 'ARCHIVED';
+  institution: { id: string; name: string } | null;
+}
+
+export interface InvestmentAsset {
+  id: string;
+  assetClass: InvestmentAssetClass;
+  code: string | null;
+  name: string;
+  currency: string;
+  issuer: string | null;
+  maturityDate: string | null;
+  indexer: string | null;
+  rateNote: string | null;
+  status: 'ACTIVE' | 'ARCHIVED';
+}
+
+export interface InstitutionOption {
+  id: string;
+  name: string;
+  country: string;
+}
+
 export interface Account {
   id: string;
   name: string;
