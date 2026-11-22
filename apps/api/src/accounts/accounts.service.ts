@@ -17,6 +17,7 @@ export interface AccountBalance {
   /** Saldo = saldo inicial + soma dos movimentos. Sempre recalculado. */
   balance: string;
   status: string;
+  notes: string | null;
   sortOrder: number;
 }
 
@@ -73,6 +74,7 @@ export class AccountsService {
         add(a.openingBalance.toString(), (sumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString()),
       ),
       status: a.status,
+      notes: a.notes,
       sortOrder: a.sortOrder,
     }));
   }

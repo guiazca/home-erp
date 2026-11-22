@@ -29,6 +29,8 @@ export function TransactionsPage({ me }: { me: Me }) {
   const { data: accounts } = useQuery<Account[]>({
     queryKey: ['accounts'],
     queryFn: () => api.get<Account[]>('/accounts'),
+    // Contas arquivadas não aceitam movimentos: não são oferecidas nos formulários.
+    select: (list) => list.filter((a) => a.status === 'ACTIVE'),
   });
   const { data: categories } = useQuery<Category[]>({
     queryKey: ['categories'],
@@ -37,6 +39,7 @@ export function TransactionsPage({ me }: { me: Me }) {
   const { data: cards } = useQuery<CardSummary[]>({
     queryKey: ['cards'],
     queryFn: () => api.get<CardSummary[]>('/cards'),
+    select: (list) => list.filter((c) => c.status === 'ACTIVE'),
   });
 
   const query = new URLSearchParams();

@@ -79,7 +79,8 @@ export interface Account {
   institutionName: string | null;
   /** String decimal. Nunca converter para number antes de formatar. */
   balance: string;
-  status: string;
+  status: 'ACTIVE' | 'ARCHIVED' | 'CLOSED';
+  notes?: string | null;
 }
 
 export interface Category {
@@ -110,11 +111,13 @@ export interface CardSummary {
   lastFour: string | null;
   currency: string;
   institutionName: string | null;
+  paymentAccount: { id: string; name: string } | null;
   creditLimit: string | null;
   currentDebt: string;
   availableLimit: string | null;
   closingDay: number;
   dueDay: number;
+  status: 'ACTIVE' | 'ARCHIVED' | 'CLOSED';
 }
 
 export interface Statement {

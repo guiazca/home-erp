@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type CardSummary, type Me, type Statement } from '../lib/api';
+import { StatusBadge } from '../lib/StatusBadge';
 import { STATEMENT_STATUS_LABELS, formatDate, formatMoney, todayIso, dec } from '../lib/format';
 
 export function CardsPage({ me }: { me: Me }) {
@@ -16,6 +17,7 @@ export function CardsPage({ me }: { me: Me }) {
   const { data: accounts } = useQuery<Account[]>({
     queryKey: ['accounts'],
     queryFn: () => api.get<Account[]>('/accounts'),
+    select: (list) => list.filter((a) => a.status === 'ACTIVE'),
   });
 
   const [name, setName] = useState('');
@@ -142,10 +144,12 @@ export function CardsPage({ me }: { me: Me }) {
       ) : (
         <div className="stack">
           {cards.map((card) => (
-            <section className="card" key={card.id}>
+            <section className={`card${card.status !== 'ACTIVE' ? ' card--archived' : ''}`} key={card.id}>
               <div className="spread">
                 <div>
-                  <h2 style={{ margin: 0 }}>{card.name}</h2>
+                  <h2 style={{ margin: 0 }}>
+                    {card.name} <StatusBadge status={card.status} masculine />
+                  </h2>
                   <span className="small muted">
                     Fecha dia {card.closingDay} · vence dia {card.dueDay} · {card.currency}
                   </span>
@@ -158,6 +162,8 @@ export function CardsPage({ me }: { me: Me }) {
                   {openCardId === card.id ? 'Fechar faturas' : 'Ver faturas'}
                 </button>
               </div>
+
+              <CardActions card={card} accounts={accounts ?? []} />
 
               <div className="grid grid--stats" style={{ marginTop: 'var(--space-4)' }}>
                 <div>
@@ -332,6 +338,115 @@ function StatementList({
             {pay.isPending ? 'A pagar…' : 'Confirmar pagamento'}
           </button>
         </div>
+      )}
+    </div>
+  );
+}
+
+function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[] }) {
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(card.name);
+  const [limit, setLimit] = useState(card.creditLimit ?? '');
+  const [paymentAccountId, setPaymentAccountId] = useState(card.paymentAccount?.id ?? '');
+  const archived = card.status !== 'ACTIVE';
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['cards'] });
+    void queryClient.invalidateQueries({ queryKey: ['accounts'] });
+    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  };
+
+  const save = useMutation({
+    mutationFn: () =>
+      api.patch(`/cards/${card.id}`, {
+        name: name.trim(),
+        creditLimit: limit.trim() ? dec(limit) : null,
+        paymentAccountId: paymentAccountId || null,
+      }),
+    onSuccess: () => {
+      refresh();
+      setEditing(false);
+    },
+  });
+  const toggle = useMutation({
+    mutationFn: () => api.post(`/cards/${card.id}/${archived ? 'reactivate' : 'archive'}`),
+    onSuccess: refresh,
+  });
+
+  const onToggle = () => {
+    const question = archived
+      ? `Reativar o cartão "${card.name}"? Volta a aceitar compras.`
+      : `Arquivar o cartão "${card.name}"?\n\nDeixa de aceitar novas compras. Faturas, parcelas e pagamentos mantêm-se e a dívida em aberto continua a poder ser paga; pode reativá-lo quando quiser.`;
+    if (window.confirm(question)) toggle.mutate();
+  };
+
+  const err = save.error ?? toggle.error;
+  const problem = err instanceof ApiError ? err.problem : null;
+
+  return (
+    <div style={{ marginTop: 'var(--space-3)' }}>
+      {problem && (
+        <div className="alert alert--error" role="alert">
+          {problem.detail ?? problem.title}
+        </div>
+      )}
+      <button className="secondary" onClick={() => setEditing(!editing)} aria-expanded={editing}>
+        {editing ? 'Cancelar edição' : 'Editar'}
+      </button>{' '}
+      <button className="secondary" onClick={onToggle} disabled={toggle.isPending}>
+        {archived ? 'Reativar' : 'Arquivar'}
+      </button>
+
+      {editing && (
+        <form
+          style={{ marginTop: 'var(--space-3)' }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate();
+          }}
+        >
+          <div className="form-row">
+            <div className="field">
+              <label htmlFor={`cn-${card.id}`}>Nome</label>
+              <input id={`cn-${card.id}`} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
+            </div>
+            <div className="field">
+              <label htmlFor={`cl-${card.id}`}>Limite</label>
+              <input
+                id={`cl-${card.id}`}
+                value={limit}
+                onChange={(e) => setLimit(e.target.value)}
+                inputMode="decimal"
+                pattern="\d+([.,]\d{1,2})?"
+                placeholder="Sem limite"
+              />
+            </div>
+            <div className="field">
+              <label htmlFor={`cp-${card.id}`}>Conta de pagamento</label>
+              <select id={`cp-${card.id}`} value={paymentAccountId} onChange={(e) => setPaymentAccountId(e.target.value)}>
+                <option value="">Nenhuma</option>
+                {card.paymentAccount && !accounts.some((a) => a.id === card.paymentAccount?.id) && (
+                  <option value={card.paymentAccount.id}>{card.paymentAccount.name} (arquivada)</option>
+                )}
+                {accounts
+                  .filter((a) => a.kind === 'ASSET')
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          </div>
+          <p className="small muted">
+            Moeda e dias de fecho/vencimento não se alteram: as faturas e compras já registadas
+            mantêm as suas datas e valores. O limite só afeta o disponível.
+          </p>
+          <button type="submit" disabled={save.isPending || !name.trim()}>
+            {save.isPending ? 'A guardar…' : 'Guardar'}
+          </button>
+        </form>
       )}
     </div>
   );

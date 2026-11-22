@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type Me } from '../lib/api';
 import { formatMoney, isNegative, todayIso, dec } from '../lib/format';
+import { StatusBadge } from '../lib/StatusBadge';
 
 const ACCOUNT_TYPES = [
   { value: 'CHECKING', label: 'Conta corrente', kind: 'ASSET' },
@@ -157,19 +158,12 @@ export function AccountsPage({ me }: { me: Me }) {
                     <th>País</th>
                     <th>Moeda</th>
                     <th className="num">Saldo</th>
+                    <th />
                   </tr>
                 </thead>
                 <tbody>
                   {assets.map((account) => (
-                    <tr key={account.id}>
-                      <td>{account.name}</td>
-                      <td className="muted">{account.institutionName ?? '—'}</td>
-                      <td className="muted">{account.country ?? '—'}</td>
-                      <td className="muted">{account.currency}</td>
-                      <td className={`num ${isNegative(account.balance) ? 'negative' : ''}`}>
-                        {formatMoney(account.balance, account.currency, locale)}
-                      </td>
-                    </tr>
+                    <AccountRow key={account.id} account={account} locale={locale} />
                   ))}
                 </tbody>
               </table>
@@ -194,7 +188,9 @@ export function AccountsPage({ me }: { me: Me }) {
                   <tbody>
                     {liabilities.map((account) => (
                       <tr key={account.id}>
-                        <td>{account.name}</td>
+                        <td>
+                          {account.name} <StatusBadge status={account.status} />
+                        </td>
                         <td className="muted">{account.currency}</td>
                         <td className={`num ${isNegative(account.balance) ? 'negative' : ''}`}>
                           {formatMoney(account.balance, account.currency, locale)}
@@ -207,6 +203,99 @@ export function AccountsPage({ me }: { me: Me }) {
             </section>
           )}
         </div>
+      )}
+    </>
+  );
+}
+
+function AccountRow({ account, locale }: { account: Account; locale: string }) {
+  const queryClient = useQueryClient();
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState(account.name);
+  const [notes, setNotes] = useState(account.notes ?? '');
+  const archived = account.status !== 'ACTIVE';
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['accounts'] });
+    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  };
+
+  const save = useMutation({
+    mutationFn: () => api.patch(`/accounts/${account.id}`, { name: name.trim(), notes }),
+    onSuccess: () => {
+      refresh();
+      setEditing(false);
+    },
+  });
+  const toggle = useMutation({
+    mutationFn: () => api.post(`/accounts/${account.id}/${archived ? 'reactivate' : 'archive'}`),
+    onSuccess: refresh,
+  });
+
+  const onToggle = () => {
+    const question = archived
+      ? `Reativar a conta "${account.name}"? Volta a aceitar movimentos.`
+      : `Arquivar a conta "${account.name}"?\n\nDeixa de aceitar novos movimentos. O saldo e o histórico mantêm-se e podem ser consultados; pode reativá-la quando quiser.`;
+    if (window.confirm(question)) toggle.mutate();
+  };
+
+  const err = save.error ?? toggle.error;
+  const problem = err instanceof ApiError ? err.problem : null;
+
+  return (
+    <>
+      <tr className={archived ? 'row--archived' : undefined}>
+        <td>
+          {account.name} <StatusBadge status={account.status} />
+        </td>
+        <td className="muted">{account.institutionName ?? '—'}</td>
+        <td className="muted">{account.country ?? '—'}</td>
+        <td className="muted">{account.currency}</td>
+        <td className={`num ${isNegative(account.balance) ? 'negative' : ''}`}>
+          {formatMoney(account.balance, account.currency, locale)}
+        </td>
+        <td style={{ whiteSpace: 'nowrap' }}>
+          <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => setEditing(!editing)}>
+            {editing ? 'Cancelar' : 'Editar'}
+          </button>{' '}
+          <button className="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
+            {archived ? 'Reativar' : 'Arquivar'}
+          </button>
+        </td>
+      </tr>
+      {(editing || problem) && (
+        <tr>
+          <td colSpan={6}>
+            {problem && (
+              <div className="alert alert--error" role="alert">
+                {problem.detail ?? problem.title}
+              </div>
+            )}
+            {editing && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  save.mutate();
+                }}
+              >
+                <div className="form-row">
+                  <div className="field">
+                    <label htmlFor={`an-${account.id}`}>Nome</label>
+                    <input id={`an-${account.id}`} value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
+                  </div>
+                  <div className="field">
+                    <label htmlFor={`ao-${account.id}`}>Notas</label>
+                    <input id={`ao-${account.id}`} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
+                  </div>
+                </div>
+                <p className="small muted">A moeda, o tipo e o saldo inicial não se alteram: reescreveriam o histórico.</p>
+                <button type="submit" disabled={save.isPending || !name.trim()}>
+                  {save.isPending ? 'A guardar…' : 'Guardar'}
+                </button>
+              </form>
+            )}
+          </td>
+        </tr>
       )}
     </>
   );

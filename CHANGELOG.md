@@ -6,6 +6,19 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 projeto adere a [Semantic Versioning](https://semver.org/lang/pt-BR/). Enquanto o
 MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instável.
 
+## [Não lançado] — 0.3.0 em desenvolvimento (issue #7)
+
+### Adicionado
+
+- **Contas:** `PATCH /accounts/:id` (nome, notas, IBAN, instituição, titular), `POST /accounts/:id/archive` e `/reactivate`, com auditoria. Ecrã de contas com editar, arquivar e reativar (com confirmação) e etiqueta «Arquivada».
+- **Cartões:** `PATCH /cards/:id` (nome, limite, últimos quatro dígitos, conta de pagamento), `POST /cards/:id/archive` e `/reactivate`. O cartão e a sua conta de passivo mudam de estado na mesma transação.
+- **Contas arquivadas:** o livro (`LedgerService`) recusa novos movimentos em contas arquivadas ou encerradas; a importação CSV também. Exceção: um cartão arquivado continua a poder ser pago. Os formulários deixam de oferecer contas e cartões arquivados.
+
+### Alterado
+
+- `PATCH /accounts/:id` deixa de aceitar `status` (usar `archive`/`reactivate`) e recusa contas de cartão (editam-se no cartão).
+- Moeda, dias de fecho/vencimento, tipo e saldo inicial não são editáveis, para não reescrever dívida ou alocação histórica.
+
 ## [0.2.0] — 2026-11-22 (PR #6; imagens não publicadas)
 
 Pendente de validação na instalação definitiva: ver `docs/operations/11-pendente-validacao-0.2.0.md`.
