@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dec, formatDate, formatMoney, isNegative } from './format';
 
 // O Intl usa espaços não separáveis; normalizam-se para comparar texto legível.
-const plain = (s: string) => s.replace(/[  ]/g, ' ');
+const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
 
 describe('formatMoney', () => {
   it('formats EUR and BRL with two decimals in the requested locale', () => {
