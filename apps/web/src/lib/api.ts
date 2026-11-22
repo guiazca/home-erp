@@ -42,6 +42,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const data: unknown = text ? JSON.parse(text) : null;
 
   if (!response.ok) {
+    // Restauro em curso: a aplicação mostra o ecrã de manutenção (ver App.tsx).
+    if (response.status === 503 && (data as ProblemDetails | null)?.type?.endsWith('/maintenance')) {
+      window.dispatchEvent(new Event('home-erp:maintenance'));
+    }
     throw new ApiError(data as ProblemDetails, response.status);
   }
   return data as T;
@@ -51,6 +55,7 @@ export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
+  put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
   del: <T>(path: string, body?: unknown) => request<T>('DELETE', path, body),
 };
 
@@ -396,4 +401,66 @@ export interface AnnualReport {
   net: string;
   unconvertedCount: number;
   expensesByCategory: { categoryId: string; name: string; total: string }[];
+}
+
+// ---------------------------------------------------------------------------
+// Backup e restauração (Configurações)
+// ---------------------------------------------------------------------------
+
+export interface BackupSchedule {
+  kind: 'off' | 'daily' | 'weekly';
+  hour: number;
+  minute: number;
+  /** 0 = domingo … 6 = sábado */
+  weekday: number;
+}
+
+export interface BackupDestination {
+  id: string;
+  ok: boolean;
+  problem: string | null;
+  freeBytes: number | null;
+  totalBytes: number | null;
+}
+
+export type BackupJobStatus = 'running' | 'succeeded' | 'failed' | 'interrupted' | 'skipped' | 'needs_attention';
+
+export interface BackupJob {
+  id: string;
+  kind: 'backup' | 'verify' | 'rehearse' | 'restore';
+  trigger: 'manual' | 'schedule';
+  status: BackupJobStatus;
+  phase: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+  destinationId: string;
+  backupName: string | null;
+  sizeBytes: number | null;
+  error: string | null;
+  log?: string;
+}
+
+export interface BackupStatus {
+  config: { destinationId: string; schedule: BackupSchedule; retention: { keepLast: number }; nextRun: string | null };
+  destinations: BackupDestination[];
+  running: BackupJob | null;
+  maintenance: { since: string; phase: string; jobId: string } | null;
+  timezone: string;
+}
+
+export interface BackupSet {
+  name: string;
+  kind: 'scheduled-or-manual' | 'prerestore';
+  createdAt: string;
+  sizeBytes: number;
+  complete: boolean;
+  appVersion: string | null;
+  retentionCandidate: boolean;
+  lastVerify: { at: string | null; ok: boolean } | null;
+}
+
+export interface MaintenanceInfo {
+  active: boolean;
+  since?: string;
+  phase?: string;
 }
