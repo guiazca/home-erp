@@ -93,9 +93,12 @@ export class ImportsService {
   }> {
     const account = await this.prisma.financialAccount.findFirst({
       where: { id: input.accountId, householdId },
-      select: { id: true, currency: true },
+      select: { id: true, currency: true, status: true },
     });
     if (!account) throw new NotFoundException("Conta não encontrada.");
+    if (account.status !== 'ACTIVE') {
+      throw new BadRequestException('A conta está arquivada e não aceita importações. Reative-a para continuar.');
+    }
 
     const allCells = parseCsv(input.content);
     // Bank exports with a metadata block above the table (Millennium BCP).

@@ -68,6 +68,7 @@ export class LedgerService {
 
     const run = async (client: Prisma.TransactionClient): Promise<string> => {
       await this.assertOwnership(client, input.householdId, input.postings);
+      await this.assertAccountsOpen(client, input);
 
       const transactionId = newId();
 
@@ -168,6 +169,35 @@ export class LedgerService {
             'Numa operação multimoeda cada moeda tem de fechar contra a sua contrapartida.',
         );
       }
+    }
+  }
+
+  /**
+   * Contas arquivadas (ou encerradas) não recebem novos movimentos. O histórico
+   * mantém-se e continua consultável; só a escrita é recusada.
+   *
+   * Exceção: o pagamento de um cartão arquivado pode liquidar a sua dívida na
+   * conta do próprio cartão — arquivar não pode impedir que se pague o que se deve.
+   * A conta de onde sai o dinheiro continua a ter de estar ativa.
+   */
+  private async assertAccountsOpen(
+    client: Prisma.TransactionClient,
+    input: CreateTransactionInput,
+  ): Promise<void> {
+    const accountIds = [...new Set(input.postings.map((p) => p.accountId).filter(Boolean))] as string[];
+    if (accountIds.length === 0) return;
+
+    const accounts = await client.financialAccount.findMany({
+      where: { id: { in: accountIds }, householdId: input.householdId },
+      select: { id: true, name: true, status: true, type: true },
+    });
+
+    for (const account of accounts) {
+      if (account.status === 'ACTIVE') continue;
+      if (input.kind === 'CARD_PAYMENT' && account.type === 'CREDIT_CARD') continue;
+      throw new BadRequestException(
+        `A conta "${account.name}" está ${account.status === 'ARCHIVED' ? 'arquivada' : 'encerrada'} e não aceita novos movimentos. Reative-a para continuar.`,
+      );
     }
   }
 
