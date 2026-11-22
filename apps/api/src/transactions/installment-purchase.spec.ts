@@ -17,14 +17,16 @@ function build(closingDay = 20, dueDay = 28) {
     card: { findFirst: vi.fn(() => Promise.resolve({ accountId: 'cacc', closingDay, dueDay, currency: 'EUR' })) },
     category: { findFirst: vi.fn(() => Promise.resolve({ type: 'EXPENSE' })) },
     cardStatement: {
-      findUnique: vi.fn(({ where }: { where: { cardId_closingDate: { closingDate: Date } } }) =>
-        Promise.resolve(statements.get(formatIso(where.cardId_closingDate.closingDate)) ?? null),
-      ),
-      create: vi.fn(({ data }: { data: { id: string; closingDate: Date } }) => {
-        statements.set(formatIso(data.closingDate), { id: data.id });
-        return Promise.resolve({ id: data.id });
+      findUniqueOrThrow: vi.fn(({ where }: { where: { cardId_closingDate: { closingDate: Date } } }) => {
+        const found = statements.get(formatIso(where.cardId_closingDate.closingDate));
+        return found ? Promise.resolve(found) : Promise.reject(new Error('not found'));
       }),
     },
+    // INSERT ... ON CONFLICT DO NOTHING: valores na ordem (id, cardId, início, fim, fecho, vencimento, moeda).
+    $executeRaw: vi.fn((_sql: unknown, id: string, _card: string, _start: Date, _end: Date, closing: Date) => {
+      if (!statements.has(formatIso(closing))) statements.set(formatIso(closing), { id });
+      return Promise.resolve(1);
+    }),
     installmentPlan: { create: vi.fn(() => Promise.resolve({})) },
     installment: { create: vi.fn(() => Promise.resolve({})) },
     auditEvent: { create: vi.fn(() => Promise.resolve({})) },

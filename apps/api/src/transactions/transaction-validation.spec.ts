@@ -19,6 +19,7 @@ function build(opts: { accountCurrency?: string; categoryType?: string; cardCurr
     card: { findFirst: vi.fn(() => Promise.resolve({ accountId: 'cacc', currency: opts.cardCurrency ?? 'EUR', name: 'Visa' })) },
     cardStatement: {
       findFirst: vi.fn(() => Promise.resolve({ totalAmount: opts.outstanding?.[0] ?? '100', paidAmount: opts.outstanding?.[1] ?? '0' })),
+      findUniqueOrThrow: vi.fn(() => Promise.resolve({ totalAmount: opts.outstanding?.[0] ?? '100', paidAmount: opts.outstanding?.[1] ?? '0' })),
       findMany: vi.fn(() =>
         Promise.resolve(
           opts.noStatements ? [] : [
@@ -30,7 +31,7 @@ function build(opts: { accountCurrency?: string; categoryType?: string; cardCurr
     },
   };
   const prisma = { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) };
-  const cards = { resolveStatement: vi.fn(() => Promise.resolve('st1')), recalculateStatement: vi.fn() };
+  const cards = { resolveStatement: vi.fn(() => Promise.resolve('st1')), recalculateStatement: vi.fn(), lockStatement: vi.fn() };
   const service = new TransactionsService(prisma as unknown as PrismaService, { createTransaction } as unknown as LedgerService, cards as unknown as CardsService);
   return { service, createTransaction, cards };
 }

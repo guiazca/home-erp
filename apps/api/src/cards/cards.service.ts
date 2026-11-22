@@ -307,26 +307,36 @@ export class CardsService {
   ): Promise<string> {
     const db = client ?? this.prisma;
 
-    const existing = await db.cardStatement.findUnique({
+    // INSERT ... ON CONFLICT DO NOTHING: duas compras simultâneas no primeiro dia
+    // de um ciclo não podem falhar com violação de unicidade. A segunda espera
+    // pelo commit da primeira e lê a fatura que esta criou.
+    const newStatementId = newId();
+    await db.$executeRaw`
+      INSERT INTO card_statements
+        (id, "cardId", "periodStart", "periodEnd", "closingDate", "dueDate", currency, status, "updatedAt")
+      VALUES
+        (${newStatementId}::uuid, ${cardId}::uuid, ${cycle.periodStart}::date, ${cycle.periodEnd}::date,
+         ${cycle.closingDate}::date, ${cycle.dueDate}::date, ${currency}, 'OPEN', now())
+      ON CONFLICT ("cardId", "closingDate") DO NOTHING`;
+
+    const statement = await db.cardStatement.findUniqueOrThrow({
       where: { cardId_closingDate: { cardId, closingDate: cycle.closingDate } },
       select: { id: true },
     });
-    if (existing) return existing.id;
-
-    const statement = await db.cardStatement.create({
-      data: {
-        id: newId(),
-        cardId,
-        periodStart: cycle.periodStart,
-        periodEnd: cycle.periodEnd,
-        closingDate: cycle.closingDate,
-        dueDate: cycle.dueDate,
-        currency,
-        status: 'OPEN',
-      },
-      select: { id: true },
-    });
     return statement.id;
+  }
+
+  /**
+   * Bloqueia a linha da fatura até ao fim da transação. Serializa tudo o que
+   * altera ou lê o seu total (compras, pagamentos, cancelamentos), para que o
+   * valor materializado nunca fique desatualizado por escritas simultâneas.
+   *
+   * FOR NO KEY UPDATE (e não FOR UPDATE): o INSERT de uma transação que aponta para
+   * a fatura já tem um bloqueio FOR KEY SHARE sobre ela, e FOR UPDATE entraria em
+   * deadlock com o de outra transação. NO KEY UPDATE serializa sem esse conflito.
+   */
+  async lockStatement(statementId: string, client: Prisma.TransactionClient): Promise<void> {
+    await client.$queryRaw`SELECT id FROM card_statements WHERE id = ${statementId}::uuid FOR NO KEY UPDATE`;
   }
 
   /**
@@ -337,6 +347,7 @@ export class CardsService {
    */
   async recalculateStatement(statementId: string, client?: Prisma.TransactionClient): Promise<void> {
     const db = client ?? this.prisma;
+    if (client) await this.lockStatement(statementId, client);
 
     const statement = await db.cardStatement.findUniqueOrThrow({
       where: { id: statementId },

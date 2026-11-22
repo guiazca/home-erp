@@ -541,7 +541,16 @@ export class ImportsService {
       const isExpense = amount.isNegative();
       const absolute = amount.abs().toString();
 
-      await this.prisma.$transaction(async (tx) => {
+      const claimed = await this.prisma.$transaction(async (tx) => {
+        // Reivindica o registo de forma atómica: numa confirmação simultânea só
+        // uma transação passa daqui; a outra salta o registo em vez de duplicar
+        // ou rebentar na chave de idempotência.
+        const claim = await tx.importedRecord.updateMany({
+          where: { id: record.id, isImported: false },
+          data: { isImported: true },
+        });
+        if (claim.count !== 1) return false;
+
         const transactionId = await this.ledger.createTransaction(
           {
             householdId,
@@ -583,11 +592,6 @@ export class ImportsService {
           tx,
         );
 
-        await tx.importedRecord.update({
-          where: { id: record.id },
-          data: { isImported: true },
-        });
-
         // A conciliação fica registada: veio do banco, logo está conciliado.
         await tx.reconciliationMatch.create({
           data: {
@@ -605,9 +609,11 @@ export class ImportsService {
             confirmedBy: actorId,
           },
         });
+        return true;
       });
 
-      imported += 1;
+      if (claimed) imported += 1;
+      else skipped += 1;
     }
 
     await this.prisma.importBatch.update({
