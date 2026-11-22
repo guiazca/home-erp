@@ -1,6 +1,6 @@
 # Estado Atual
 
-**Última atualização:** 11 de novembro de 2026
+**Última atualização:** 22 de novembro de 2026
 **Estado:** vertical financeiro funcional em desenvolvimento local
 
 > Este documento descreve **apenas o que existe**. Intenção futura vive em

@@ -33,3 +33,46 @@ export function buildTransactionsCsv(rows: ExportRow[]): string {
   }
   return lines.join('\r\n') + '\r\n';
 }
+
+export const ANNUAL_EXPORT_COLUMNS = ['section', 'period', 'currency', 'income', 'expenses', 'net', 'cumulative_net'] as const;
+
+const AMOUNT_COLUMNS = new Set<string>(['income', 'expenses', 'net', 'cumulative_net']);
+
+/**
+ * CSV of the yearly consolidated report (base currency figures only, as
+ * computed by the report): one `month` row per month and one `category` row
+ * per expense category. Amounts stay exact strings.
+ */
+export function buildAnnualCsv(report: {
+  year: number;
+  baseCurrency: string;
+  months: { month: number; income: string; expenses: string; net: string; cumulativeNet: string }[];
+  expensesByCategory: { name: string; total: string }[];
+}): string {
+  const lines: string[] = [ANNUAL_EXPORT_COLUMNS.join(',')];
+  const push = (cells: Record<(typeof ANNUAL_EXPORT_COLUMNS)[number], string>) =>
+    lines.push(ANNUAL_EXPORT_COLUMNS.map((c) => escapeCsv(safeCell(cells[c], AMOUNT_COLUMNS.has(c)))).join(','));
+  for (const m of report.months) {
+    push({
+      section: 'month',
+      period: `${report.year}-${String(m.month).padStart(2, '0')}`,
+      currency: report.baseCurrency,
+      income: m.income,
+      expenses: m.expenses,
+      net: m.net,
+      cumulative_net: m.cumulativeNet,
+    });
+  }
+  for (const c of report.expensesByCategory) {
+    push({
+      section: 'category',
+      period: c.name,
+      currency: report.baseCurrency,
+      income: '',
+      expenses: c.total,
+      net: '',
+      cumulative_net: '',
+    });
+  }
+  return lines.join('\r\n') + '\r\n';
+}

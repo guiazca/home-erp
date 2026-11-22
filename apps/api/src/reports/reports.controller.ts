@@ -48,4 +48,11 @@ export class ReportsController {
     const day = query.month ? new Date(query.month) : new Date();
     return this.reports.exportTransactionsCsv(householdId, startOfMonth(day), endOfMonth(day));
   }
+
+  @Get('export/annual')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @Header('Content-Disposition', 'attachment; filename="annual-report.csv"')
+  exportAnnual(@HouseholdId() householdId: string, @Query() query: AnnualReportQuery) {
+    return this.reports.exportAnnualCsv(householdId, query.year ?? new Date().getUTCFullYear());
+  }
 }

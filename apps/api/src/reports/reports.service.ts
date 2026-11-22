@@ -5,7 +5,7 @@ import { applyReportingRates, RATE_MAX_AGE_DAYS } from '../exchange-rates/rate-p
 import { civilDate, endOfMonth, startOfMonth } from '../shared/dates';
 import { buildBalanceSummary, countTransferCandidates } from './balances';
 import { buildAnnualReport } from './annual-report';
-import { buildTransactionsCsv } from './export-csv';
+import { buildAnnualCsv, buildTransactionsCsv } from './export-csv';
 import { buildConsolidatedReport, type ReportTransaction } from './consolidated-report';
 
 @Injectable()
@@ -110,6 +110,11 @@ export class ReportsService {
       ratesUsed: converted.usage,
       conversionPolicy: `Taxa direta mais recente não posterior ao movimento e com no máximo ${RATE_MAX_AGE_DAYS} dias; sem taxa, o valor fica por converter.`,
     };
+  }
+
+  /** CSV of the yearly consolidated report; same figures and policy as `annual`. */
+  async exportAnnualCsv(householdId: string, year: number): Promise<string> {
+    return buildAnnualCsv(await this.annual(householdId, year));
   }
 
   /** Yearly report plus the previous year for comparison (one query over both years). */

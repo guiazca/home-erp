@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildTransactionsCsv, type ExportRow } from './export-csv';
+import { buildAnnualCsv, buildTransactionsCsv, type ExportRow } from './export-csv';
 import { ReportsService } from './reports.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -42,5 +42,36 @@ describe('ReportsService.exportTransactionsCsv', () => {
     expect(csv.split('\r\n').length).toBe(4); // header + 2 rows + trailing
     expect(csv).toContain('Checking,,-40.000000,EUR');
     expect(csv).toContain(',,Electricity,40.000000,EUR');
+  });
+});
+
+describe('buildAnnualCsv', () => {
+  const report = {
+    year: 2026,
+    baseCurrency: 'EUR',
+    months: [
+      { month: 1, income: '100.000000', expenses: '40.000000', net: '60.000000', cumulativeNet: '60.000000' },
+      { month: 2, income: '0.000000', expenses: '70.500000', net: '-70.500000', cumulativeNet: '-10.500000' },
+    ],
+    expensesByCategory: [{ name: '=Food, "bulk"', total: '110.500000' }],
+  };
+  it('writes month and category rows with exact string amounts', () => {
+    const lines = buildAnnualCsv(report).split('\r\n');
+    expect(lines[0]).toBe('section,period,currency,income,expenses,net,cumulative_net');
+    expect(lines[1]).toBe('month,2026-01,EUR,100.000000,40.000000,60.000000,60.000000');
+    expect(lines[2]).toBe('month,2026-02,EUR,0.000000,70.500000,-70.500000,-10.500000');
+  });
+  it('neutralises formulas and quotes category names', () => {
+    expect(buildAnnualCsv(report)).toContain(`category,"'=Food, ""bulk""",EUR,,110.500000,,`);
+  });
+});
+
+describe('ReportsService.exportAnnualCsv', () => {
+  it('delegates to the household-scoped annual report', async () => {
+    const svc = new ReportsService({} as PrismaService, {} as never);
+    const spy = vi.spyOn(svc, 'annual').mockResolvedValue({ ...({} as object), year: 2026, baseCurrency: 'EUR', months: [], expensesByCategory: [] } as never);
+    const csv = await svc.exportAnnualCsv('h1', 2026);
+    expect(spy).toHaveBeenCalledWith('h1', 2026);
+    expect(csv).toBe('section,period,currency,income,expenses,net,cumulative_net\r\n');
   });
 });
