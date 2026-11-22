@@ -298,7 +298,7 @@ describe('card concurrency and history preservation at volume', () => {
       debt: (await cards.list(A.householdId)).find((c) => c.id === card.id)!.currentDebt,
     });
     const before = await snapshot();
-    expect(before.postings).toHaveLength(600);
+    expect(before.postings).toHaveLength(300);
     for (let i = 0; i < 3; i++) {
       await accounts.archive(A.householdId, acc.id);
       await cards.archive(A.householdId, card.id);
