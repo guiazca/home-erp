@@ -1,7 +1,7 @@
 # Estado Atual
 
 **Última atualização:** 22 de novembro de 2026
-**Estado:** vertical financeiro funcional em desenvolvimento local
+**Estado:** vertical financeiro funcional em desenvolvimento local (0.2.0 na `main`, tag `v0.2.0`; pendências em [11](11-pendente-validacao-0.2.0.md))
 
 > Este documento descreve **apenas o que existe**. Intenção futura vive em
 > [docs/plans/](../plans/) e nos [ADRs](../decisions/). Nunca misturar os dois.
@@ -42,6 +42,10 @@ pnpm setup && pnpm dev
 | Categorização | Regras determinísticas (contém / começa por / igual) com CRUD (`/categorization/rules`, ecrã `/regras`), usadas na sugestão da importação; categoria alterável diretamente na lista de transações (`PATCH /transactions/:id/category`, auditado, uma transação de cada vez); proposta de regra após a correção, só criada com confirmação; nunca altera transações já registadas em massa |
 | Emparelhamento de transferências | `GET /transfers/candidates` e `POST /transfers/pair` (ecrã `/conciliacao`): pares entre contas do mesmo household (mesmo montante e moeda, ≤3 dias; BRL/EUR só com taxa de relatório registada, ≤5 dias, ±10% da taxa), ambiguidades sinalizadas; confirmar cria uma transferência e cancela as duas originais (revisão + auditoria, numa só transação) |
 | Importação CSV | Pré-visualização, deduplicação, confirmação humana; API e ecrã; deteção automática de Millennium BCP, Banco do Brasil e Bradesco, com validação de saldos dos extratos brasileiros e passo dedicado no ecrã (escolha da conta; só testado com fixtures sintéticas e com `scripts/smoke-test-import-brazil.sh` contra PostgreSQL local) |
+| 0.2.0 — Parcelamentos | 1.ª parcela na fatura do ciclo da compra (`firstStatementMonth` para ajustar); pagamento sem fatura limitado; [regra e impacto nos dados antigos](08-regra-parcelamentos.md) |
+| 0.2.0 — Backup e restauro | Configurações → Backup e restauração; serviço `backup-agent` sem socket Docker, destinos autorizados, agendamento, retenção, verificação, ensaio isolado, restauro com bloqueio e rollback, `recover.sh`. Testado em Docker local; **não validado no OnPromise**: [09](09-backup-e-restauracao.md) |
+| 0.2.0 — Ecrãs | Recorrências (criar/editar/pausar/reativar), Contas de serviços (fornecedores, faturas, histórico, comparação), botão de exportação CSV (simples ou contabilística) |
+| 0.2.0 — Instância | Administrador da instância (`instance_settings`, distinto dos papéis de household) e cadastro público abrir/fechar, persistente; backups só para o administrador da instância: [10](10-registo-de-utilizadores.md) |
 | Orçamentos | Por categoria e mês, com planeado, realizado, comprometido e disponível; API e ecrã |
 | Lint | Regras de fronteira entre módulos aplicadas por ESLint |
 | Deduplicação | Identificador externo, impressão digital, sinal fraco por janela |

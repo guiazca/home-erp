@@ -117,24 +117,66 @@ export function resolveStatementCycle(
     ? closingThisMonth
     : addMonths(closingThisMonth, 1);
 
-  const closingCivil = toCivil(closingDate);
+  return cycleClosingIn(toCivil(closingDate).year, toCivil(closingDate).month, closingDay, dueDay);
+}
+
+/** Ciclo cuja fatura FECHA no mês indicado (ano e mês civis). */
+export function cycleClosingIn(
+  year: number,
+  month: number,
+  closingDay: number,
+  dueDay: number,
+): StatementCycle {
+  const closingDate = resolveDayInMonth(year, month, closingDay);
 
   // O período começa no dia seguinte ao fecho anterior.
-  const previousClosing = addMonths(closingDate, -1);
-  const periodStart = addDays(previousClosing, 1);
+  const previousClosing = addMonths(startOfMonth(closingDate), -1);
+  const prevCivil = toCivil(previousClosing);
+  const periodStart = addDays(resolveDayInMonth(prevCivil.year, prevCivil.month, closingDay), 1);
 
   // Vencimento: se o dia de vencimento é posterior ao de fecho, cai no mesmo
   // mês; caso contrário, no mês seguinte.
   const dueDate =
     dueDay > closingDay
-      ? resolveDayInMonth(closingCivil.year, closingCivil.month, dueDay)
+      ? resolveDayInMonth(year, month, dueDay)
       : (() => {
-          const next = addMonths(closingDate, 1);
-          const nc = toCivil(next);
+          const nc = toCivil(addMonths(startOfMonth(closingDate), 1));
           return resolveDayInMonth(nc.year, nc.month, dueDay);
         })();
 
   return { periodStart, periodEnd: closingDate, closingDate, dueDate };
+}
+
+/**
+ * Ciclos (faturas) de uma compra parcelada: a 1.ª parcela entra na fatura do
+ * ciclo da compra (ou na que fecha em `firstClosingMonth`, 'YYYY-MM', quando o
+ * utilizador a ajusta) e cada parcela seguinte na fatura do mês a seguir.
+ */
+export function installmentCycles(
+  purchaseDate: Date,
+  count: number,
+  closingDay: number,
+  dueDay: number,
+  firstClosingMonth?: string,
+): StatementCycle[] {
+  let year: number;
+  let month: number;
+  if (firstClosingMonth) {
+    const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(firstClosingMonth);
+    if (!m) throw new Error(`Mês inválido: ${firstClosingMonth}`);
+    year = Number(m[1]);
+    month = Number(m[2]);
+  } else {
+    const first = toCivil(resolveStatementCycle(purchaseDate, closingDay, dueDay).closingDate);
+    year = first.year;
+    month = first.month;
+  }
+  const cycles: StatementCycle[] = [];
+  for (let i = 0; i < count; i++) {
+    const total = year * 12 + (month - 1) + i;
+    cycles.push(cycleClosingIn(Math.floor(total / 12), (total % 12) + 1, closingDay, dueDay));
+  }
+  return cycles;
 }
 
 /** Gera as datas de vencimento de uma série de parcelas. */

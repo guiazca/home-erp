@@ -1,11 +1,12 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { IsBoolean, IsEnum, IsISO8601, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurringService } from './recurring.service';
-import { HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
 
+// DAILY não é suportado pelo cálculo de vencimentos (cairia num calendário mensal): recusado.
 const FREQUENCIES = [
-  'DAILY',
   'WEEKLY',
   'BIWEEKLY',
   'MONTHLY',
@@ -29,6 +30,20 @@ export class CreateRecurringDto {
   @IsOptional() @Matches(/^\d+(\.\d{1,2})?$/) variancePercent?: string;
 }
 
+export class UpdateRecurringDto {
+  @IsOptional() @IsString() @Length(1, 120) name?: string;
+  /** `null` remove a categoria/conta. */
+  @IsOptional() @IsUUID() categoryId?: string | null;
+  @IsOptional() @IsUUID() accountId?: string | null;
+  @IsOptional() @Matches(/^\d+(\.\d{1,6})?$/) expectedAmount?: string | null;
+  @IsOptional() @IsBoolean() isVariable?: boolean;
+  @IsOptional() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(31) dayOfMonth?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(60) toleranceDays?: number;
+  @IsOptional() @Matches(/^\d+(\.\d{1,2})?$/) variancePercent?: string;
+  @IsOptional() @IsBoolean() isActive?: boolean;
+}
+
 export class MatchChargeDto {
   @IsUUID() transactionId!: string;
 }
@@ -48,6 +63,16 @@ export class RecurringController {
       ...dto,
       startDate: new Date(dto.startDate),
     });
+  }
+
+  @Patch(':id')
+  update(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateRecurringDto,
+  ) {
+    return this.recurring.update(householdId, id, dto, auth.userId);
   }
 
   @Post(':id/generate')

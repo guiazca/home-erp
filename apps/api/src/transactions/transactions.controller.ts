@@ -73,7 +73,7 @@ export class CreateInstallmentDto {
   @Type(() => Number) @IsInt() @Min(1) @Max(120) installmentCount!: number;
   @Matches(/^[A-Za-z]{3}$/) currency!: string;
   @IsISO8601() purchaseDate!: string;
-  @IsOptional() @IsISO8601() firstDueDate?: string;
+  @IsOptional() @Matches(/^\d{4}-(0[1-9]|1[0-2])$/) firstStatementMonth?: string;
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
   @IsOptional() @Matches(MONEY) financedAmount?: string;
@@ -196,7 +196,6 @@ export class TransactionsController {
       {
         ...dto,
         purchaseDate: new Date(dto.purchaseDate),
-        firstDueDate: dto.firstDueDate ? new Date(dto.firstDueDate) : undefined,
       },
       auth.userId,
     );

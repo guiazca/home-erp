@@ -5,7 +5,7 @@ import { applyReportingRates, RATE_MAX_AGE_DAYS } from '../exchange-rates/rate-p
 import { civilDate, endOfMonth, startOfMonth } from '../shared/dates';
 import { buildBalanceSummary, countTransferCandidates } from './balances';
 import { buildAnnualReport } from './annual-report';
-import { buildAnnualCsv, buildTransactionsCsv } from './export-csv';
+import { buildAnnualCsv, buildSimpleTransactionsCsv, buildTransactionsCsv, toSimpleRow } from './export-csv';
 import { buildConsolidatedReport, type ReportTransaction } from './consolidated-report';
 
 @Injectable()
@@ -56,11 +56,46 @@ export class ReportsService {
     }));
   }
 
-  /** CSV export of all non-cancelled postings in a period, scoped to one household. */
-  async exportTransactionsCsv(householdId: string, from: Date, to: Date): Promise<string> {
+  /**
+   * CSV export of non-cancelled transactions in a period, always scoped to one
+   * household. `ledger` (default) writes one row per posting (accounting view);
+   * `simple` writes one row per transaction. Filters mirror the transaction list.
+   */
+  async exportTransactionsCsv(
+    householdId: string,
+    from: Date,
+    to: Date,
+    options: {
+      mode?: 'ledger' | 'simple';
+      accountId?: string;
+      categoryId?: string;
+      ownerMembershipId?: string;
+      kind?: string;
+      search?: string;
+    } = {},
+  ): Promise<string> {
+    const postingFilter =
+      options.accountId || options.categoryId || options.ownerMembershipId
+        ? {
+            postings: {
+              some: {
+                ...(options.accountId ? { accountId: options.accountId } : {}),
+                ...(options.ownerMembershipId ? { account: { ownerMembershipId: options.ownerMembershipId } } : {}),
+                ...(options.categoryId ? { categoryId: options.categoryId } : {}),
+              },
+            },
+          }
+        : {};
     const rows = await this.prisma.transaction.findMany({
-      where: { householdId, status: { not: 'CANCELLED' }, date: { gte: from, lte: to } },
-      orderBy: { date: 'asc' },
+      where: {
+        householdId,
+        status: { not: 'CANCELLED' },
+        date: { gte: from, lte: to },
+        ...(options.kind ? { kind: options.kind as 'EXPENSE' } : {}),
+        ...(options.search ? { description: { contains: options.search, mode: 'insensitive' as const } } : {}),
+        ...postingFilter,
+      },
+      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
       select: {
         date: true,
         kind: true,
@@ -76,6 +111,7 @@ export class ReportsService {
         },
       },
     });
+    if (options.mode === 'simple') return buildSimpleTransactionsCsv(rows.map(toSimpleRow));
     return buildTransactionsCsv(
       rows.flatMap((t) =>
         t.postings.map((p) => ({

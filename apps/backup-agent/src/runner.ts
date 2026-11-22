@@ -1,0 +1,94 @@
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import type { AgentConfig } from './config';
+
+/** Únicos programas que o serviço executa. Nunca vêm do cliente. */
+export const SCRIPTS = ['backup.sh', 'verify-backup.sh', 'restore-isolated.sh', 'restore-live.sh'] as const;
+export type ScriptName = (typeof SCRIPTS)[number];
+
+export interface RunResult {
+  code: number;
+  /** Última linha `RESULT k=v …` emitida pelo script, se existir. */
+  result: Record<string, string> | null;
+}
+
+export function scriptEnv(cfg: AgentConfig, extra: Record<string, string>): NodeJS.ProcessEnv {
+  return {
+    PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/postgresql/17/bin',
+    LANG: 'C.UTF-8',
+    TZ: process.env.TZ ?? 'UTC',
+    HOME_ERP_MODE: 'direct',
+    PGHOST: cfg.pg.host,
+    PGPORT: cfg.pg.port,
+    PGUSER: cfg.pg.user,
+    PGPASSWORD: cfg.pg.password,
+    PGDATABASE: cfg.pg.database,
+    FILES_DIR: cfg.filesDir,
+    OPERATION_LOCK: path.join(cfg.stateDir, 'operation.lock'),
+    HOME_ERP_VERSION: cfg.appVersion,
+    ...extra,
+  };
+}
+
+export type Runner = (
+  script: ScriptName,
+  args: string[],
+  env: NodeJS.ProcessEnv,
+  onLine: (line: string) => void,
+  timeoutMs: number,
+) => Promise<RunResult>;
+
+/** Executa um script da lista fixa, sem shell, com argumentos em vetor. */
+export function makeRunner(scriptsDir: string): Runner {
+  return (script, args, env, onLine, timeoutMs) =>
+    new Promise<RunResult>((resolve) => {
+      if (!SCRIPTS.includes(script)) {
+        resolve({ code: 126, result: null });
+        return;
+      }
+      const child = spawn('bash', [path.join(scriptsDir, script), ...args], {
+        env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        detached: true,
+      });
+      let result: Record<string, string> | null = null;
+      const timer = setTimeout(() => {
+        onLine(`Tempo limite excedido (${(timeoutMs / 1000).toFixed(0)} s); a terminar o processo.`);
+        try {
+          if (child.pid) process.kill(-child.pid, 'SIGKILL');
+        } catch {
+          /* já terminou */
+        }
+      }, timeoutMs);
+      const feed = (buf: Buffer, tail: { v: string }): void => {
+        tail.v += buf.toString('utf8');
+        let nl: number;
+        while ((nl = tail.v.indexOf('\n')) >= 0) {
+          const line = tail.v.slice(0, nl);
+          tail.v = tail.v.slice(nl + 1);
+          if (line.startsWith('RESULT ')) {
+            result = Object.fromEntries(
+              line
+                .slice(7)
+                .split(' ')
+                .map((kv) => kv.split('=') as [string, string])
+                .filter((kv) => kv.length === 2),
+            );
+          } else if (line.trim()) onLine(line);
+        }
+      };
+      const out = { v: '' };
+      const err = { v: '' };
+      child.stdout.on('data', (b: Buffer) => feed(b, out));
+      child.stderr.on('data', (b: Buffer) => feed(b, err));
+      child.on('error', (e) => {
+        clearTimeout(timer);
+        onLine(`Falha ao iniciar o script: ${e.message}`);
+        resolve({ code: 127, result });
+      });
+      child.on('close', (code) => {
+        clearTimeout(timer);
+        resolve({ code: code ?? 1, result });
+      });
+    });
+}

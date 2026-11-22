@@ -42,6 +42,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const data: unknown = text ? JSON.parse(text) : null;
 
   if (!response.ok) {
+    // Restauro em curso: a aplicação mostra o ecrã de manutenção (ver App.tsx).
+    if (response.status === 503 && (data as ProblemDetails | null)?.type?.endsWith('/maintenance')) {
+      window.dispatchEvent(new Event('home-erp:maintenance'));
+    }
     throw new ApiError(data as ProblemDetails, response.status);
   }
   return data as T;
@@ -51,6 +55,7 @@ export const api = {
   get: <T>(path: string) => request<T>('GET', path),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
+  put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
   del: <T>(path: string, body?: unknown) => request<T>('DELETE', path, body),
 };
 
@@ -396,4 +401,141 @@ export interface AnnualReport {
   net: string;
   unconvertedCount: number;
   expensesByCategory: { categoryId: string; name: string; total: string }[];
+}
+
+// ---------------------------------------------------------------------------
+// Backup e restauração (Configurações)
+// ---------------------------------------------------------------------------
+
+export interface BackupSchedule {
+  kind: 'off' | 'daily' | 'weekly';
+  hour: number;
+  minute: number;
+  /** 0 = domingo … 6 = sábado */
+  weekday: number;
+}
+
+export interface BackupDestination {
+  id: string;
+  ok: boolean;
+  problem: string | null;
+  freeBytes: number | null;
+  totalBytes: number | null;
+}
+
+export type BackupJobStatus = 'running' | 'succeeded' | 'failed' | 'interrupted' | 'skipped' | 'needs_attention';
+
+export interface BackupJob {
+  id: string;
+  kind: 'backup' | 'verify' | 'rehearse' | 'restore';
+  trigger: 'manual' | 'schedule';
+  status: BackupJobStatus;
+  phase: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+  destinationId: string;
+  backupName: string | null;
+  sizeBytes: number | null;
+  error: string | null;
+  log?: string;
+}
+
+export interface BackupStatus {
+  config: { destinationId: string; schedule: BackupSchedule; retention: { keepLast: number }; nextRun: string | null };
+  destinations: BackupDestination[];
+  running: BackupJob | null;
+  maintenance: { since: string; phase: string; jobId: string } | null;
+  timezone: string;
+  appVersion: string;
+}
+
+export interface BackupSet {
+  name: string;
+  kind: 'scheduled-or-manual' | 'prerestore';
+  createdAt: string;
+  sizeBytes: number;
+  complete: boolean;
+  appVersion: string | null;
+  legacy: boolean;
+  schemaLatest: string | null;
+  retentionCandidate: boolean;
+  lastVerify: { at: string | null; ok: boolean } | null;
+}
+
+export interface MaintenanceInfo {
+  active: boolean;
+  since?: string;
+  phase?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Recorrências e contas de serviços
+// ---------------------------------------------------------------------------
+
+export type RecurringFrequency = 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'BIMONTHLY' | 'QUARTERLY' | 'SEMIANNUAL' | 'ANNUAL';
+
+export interface RecurringCharge {
+  id: string;
+  dueDate: string;
+  expectedAmount: string | null;
+  status: 'EXPECTED' | 'MISSING' | 'MATCHED' | 'DISMISSED';
+}
+
+export interface RecurringRule {
+  id: string;
+  name: string;
+  expectedAmount: string | null;
+  isVariable: boolean;
+  currency: string;
+  frequency: RecurringFrequency;
+  dayOfMonth: number | null;
+  categoryId: string | null;
+  accountId: string | null;
+  startDate: string;
+  toleranceDays: number;
+  variancePercent: string;
+  isActive: boolean;
+  category: string | null;
+  account: string | null;
+  nextCharges: RecurringCharge[];
+}
+
+export interface Provider {
+  id: string;
+  name: string;
+  serviceType: string | null;
+  country: string | null;
+}
+
+export interface BillHistoryItem {
+  id: string;
+  periodStart: string;
+  periodEnd: string;
+  totalAmount: string;
+  currency: string;
+  consumption: string | null;
+  consumptionUnit: string | null;
+  averageUnitPrice: string | null;
+  lineCount: number;
+}
+
+export interface BillVariance {
+  totalDelta: string;
+  totalDeltaPercent: string;
+  consumptionDelta: string | null;
+  consumptionDeltaPercent: string | null;
+  consumptionEffect: string | null;
+  priceEffect: string | null;
+  taxEffect: string | null;
+  unexplained: string | null;
+  narrative: string;
+  limitations: string[];
+  current: { id: string; periodStart: string; periodEnd: string; totalAmount: string; currency: string; consumption: string | null; consumptionUnit: string | null } | null;
+  previous: { id: string; periodStart: string; periodEnd: string; totalAmount: string; currency: string; consumption: string | null; consumptionUnit: string | null } | null;
+}
+
+export interface InstanceInfo {
+  registrationOpen: boolean;
+  /** Administrador da INSTÂNCIA (distinto dos papéis de household). */
+  isInstanceAdmin: boolean;
 }

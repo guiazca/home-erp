@@ -37,7 +37,7 @@ git clone <repositório> home-erp && cd home-erp/deploy
 
 Guarde uma cópia desse ficheiro fora do servidor (gestor de palavras-passe). **Sem estes segredos não há acesso à base de dados.**
 
-**Com Infisical** (padrão do OnPromise): ver [`deploy/infisical/README.md`](../../deploy/infisical/README.md). O Agent escreve `/srv/homelab/secrets/home-erp/.env` e arranca-se com `ENV_FILE=/srv/homelab/secrets/home-erp/.env`.
+**Com Infisical** (padrão do OnPromise): ver [`deploy/infisical/README.md`](../../deploy/infisical/README.md). O Agent escreve `/srv/homelab/secrets/home-erp/.env` e (serviço de backup, menor privilégio) `backup-agent.env`; arranca-se com `ENV_FILE=…/.env BACKUP_AGENT_ENV_FILE=…/backup-agent.env`.
 
 Definições relevantes (em `.env.example`):
 

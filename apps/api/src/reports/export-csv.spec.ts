@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildAnnualCsv, buildTransactionsCsv, type ExportRow } from './export-csv';
+import { buildAnnualCsv, buildSimpleTransactionsCsv, buildTransactionsCsv, toSimpleRow, type ExportRow } from './export-csv';
 import { ReportsService } from './reports.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -73,5 +73,47 @@ describe('ReportsService.exportAnnualCsv', () => {
     const csv = await svc.exportAnnualCsv('h1', 2026);
     expect(spy).toHaveBeenCalledWith('h1', 2026);
     expect(csv).toBe('section,period,currency,income,expenses,net,cumulative_net\r\n');
+  });
+});
+
+describe('simple export (one row per transaction)', () => {
+  const dec = (v: string) => ({ toString: () => v });
+  const post = (amount: string, currency: string, account: string | null, category: string | null = null) => ({
+    amount: dec(amount), currency, account: account ? { name: account } : null, category: category ? { name: category } : null,
+  });
+
+  it('an expense is a single row: account posting amount (negative) and the category', () => {
+    const row = toSimpleRow({ date: new Date('2026-11-10'), kind: 'EXPENSE', status: 'CLEARED', description: 'Power', postings: [post('-40.000000', 'EUR', 'Checking'), post('40.000000', 'EUR', null, 'Electricity')] });
+    expect(row).toMatchObject({ account: 'Checking', category: 'Electricity', amount: '-40.000000', currency: 'EUR', to_account: '', to_amount: '' });
+  });
+
+  it('an income keeps its positive sign', () => {
+    const row = toSimpleRow({ date: new Date('2026-11-10'), kind: 'INCOME', status: 'CLEARED', description: 'Salary', postings: [post('1000.000000', 'EUR', 'Checking'), post('-1000.000000', 'EUR', null, 'Salary')] });
+    expect(row).toMatchObject({ account: 'Checking', amount: '1000.000000', category: 'Salary' });
+  });
+
+  it('a cross-currency transfer is one row with source and destination amounts, never mixed', () => {
+    const row = toSimpleRow({ date: new Date('2026-11-10'), kind: 'TRANSFER', status: 'CLEARED', description: 'Send', postings: [post('-100.000000', 'EUR', 'Millennium'), post('590.000000', 'BRL', 'Banco do Brasil')] });
+    expect(row).toMatchObject({ account: 'Millennium', amount: '-100.000000', currency: 'EUR', to_account: 'Banco do Brasil', to_amount: '590.000000', to_currency: 'BRL', category: '' });
+  });
+
+  it('writes the header, exact string amounts and neutralises formulas', () => {
+    const csv = buildSimpleTransactionsCsv([toSimpleRow({ date: new Date('2026-11-10'), kind: 'EXPENSE', status: 'CLEARED', description: '=1+1', postings: [post('-1.500000', 'EUR', 'A'), post('1.500000', 'EUR', null, 'C')] })]);
+    const [header, line] = csv.split('\r\n');
+    expect(header).toBe('date,kind,status,description,account,category,amount,currency,to_account,to_amount,to_currency');
+    expect(line).toBe("2026-11-10,EXPENSE,CLEARED,'=1+1,A,C,-1.500000,EUR,,,");
+  });
+});
+
+describe('ReportsService.exportTransactionsCsv filters', () => {
+  it('household scope is always present; filters and simple mode are applied', async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const svc = new ReportsService({ transaction: { findMany } } as unknown as PrismaService, {} as never);
+    await svc.exportTransactionsCsv('hh-9', new Date('2026-01-01'), new Date('2026-01-31'), { mode: 'simple', accountId: 'a1', kind: 'EXPENSE', search: 'luz' });
+    const where = (findMany.mock.calls[0]![0] as { where: Record<string, unknown> }).where;
+    expect(where.householdId).toBe('hh-9');
+    expect(where.kind).toBe('EXPENSE');
+    expect(JSON.stringify(where.postings)).toContain('a1');
+    expect(JSON.stringify(where.description)).toContain('luz');
   });
 });

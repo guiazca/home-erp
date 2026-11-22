@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# Restauro REAL de um backup sobre a stack em execução. Só corre no contentor
+# `backup-agent` (HOME_ERP_MODE=direct). DESTRUTIVO: substitui a base e os
+# ficheiros atuais — por isso o chamador (serviço ou restore-full.sh) já
+# verificou o backup, ensaiou o restauro isolado e fez um backup de segurança.
+#
+#   restore-live.sh <diretório do backup> [--maintenance]
+#
+# Estratégia sem janela de meia-restauração:
+#   1. cria uma base NOVA (`<db>_restore_<data>`) e restaura lá; confere contagens;
+#   2. extrai os ficheiros para uma pasta de preparação e confere os SHA-256;
+#   3. só então troca: a base atual passa a `<db>_pre_restore_<data>` e a nova
+#      ocupa o nome original; os ficheiros atuais vão para `.pre-restore-<data>`;
+#   4. confere a stack restaurada; se falhar, DESFAZ a troca (rollback).
+#
+# Códigos de saída: 0 ok · 1 falhou ANTES de alterar o que quer que fosse ·
+# 2 falhou depois da troca e o estado anterior foi reposto · 3 falhou e o
+# estado é incerto (intervenção manual) · 75 outra operação em curso.
+#
+# --maintenance: este script cria/remove o ficheiro-bandeira que bloqueia as
+# escritas na API (o serviço faz isso por si quando é ele a chamar).
+source "$(dirname "$0")/lib.sh"
+[[ "$MODE" == direct ]] || die "restore-live.sh só corre dentro do backup-agent (HOME_ERP_MODE=direct)."
+
+DIR="$(cd "${1:?Uso: restore-live.sh <diretório do backup> [--maintenance]}" && pwd)"
+OWN_MAINT=0; [[ "${2:-}" == "--maintenance" ]] && OWN_MAINT=1
+MAINT_FILE="${MAINTENANCE_FILE:-}"
+
+lock_operation
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+DB="$PGDATABASE"
+[[ "$DB" =~ ^[A-Za-z0-9_]+$ ]] || die "nome de base inválido"
+NEWDB="${DB}_restore_${STAMP}"; OLDDB="${DB}_pre_restore_${STAMP}"
+STAGE="$FILES_DIR/.restore-staging-$STAMP"; OLDF="$FILES_DIR/.pre-restore-$STAMP"
+WORK="$(mktemp -d)"
+adm() { psql -X -q -At -v ON_ERROR_STOP=1 -d postgres "$@"; }
+app_psql() { psql -X -q -At -F' ' -v ON_ERROR_STOP=1 -d "$1" "${@:2}"; }
+
+SWAPPED=0; OLD_MOVING=0; STAGED_MOVING=0; DONE=0
+set_maint() { [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]] && echo "{\"since\":\"$(date -u +%FT%TZ)\",\"phase\":\"Restauro\",\"jobId\":\"cli\"}" > "$MAINT_FILE" || true; }
+# Folga antes de remover a bandeira: a API observa-a de 500 em 500 ms e reinicia as ligações à base de dados.
+clear_maint() { if [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]]; then sleep "${MAINTENANCE_SETTLE_S:-3}"; rm -f "$MAINT_FILE"; fi; }
+
+db_exists() { [[ "$(adm -c "select 1 from pg_database where datname='$1'")" == "1" ]]; }
+kill_sessions() { adm -c "ALTER DATABASE \"$1\" WITH ALLOW_CONNECTIONS false" -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='$1' AND pid<>pg_backend_pid()" >/dev/null; }
+
+# Desfaz o que a troca já fez, passo a passo e só com o que realmente existe.
+rollback() {
+  echo "[restore-live] ROLLBACK: a repor o estado anterior" >&2
+  local ok=1
+  if [[ "$SWAPPED" == 1 ]] && db_exists "$OLDDB"; then
+    { if db_exists "$DB"; then kill_sessions "$DB" && adm -c "ALTER DATABASE \"$DB\" RENAME TO \"${DB}_failed_${STAMP}\""; fi \
+      && adm -c "ALTER DATABASE \"$OLDDB\" RENAME TO \"$DB\"" \
+      && adm -c "ALTER DATABASE \"$DB\" WITH ALLOW_CONNECTIONS true"; } || ok=0
+  fi
+  if [[ "$STAGED_MOVING" == 1 && -f "$WORK/staged.list" ]]; then
+    while IFS= read -r name; do [[ -n "$name" ]] && rm -rf -- "${FILES_DIR:?}/$name"; done < "$WORK/staged.list" || ok=0
+  fi
+  if [[ "$OLD_MOVING" == 1 && -d "$OLDF" ]]; then
+    find "$OLDF" -mindepth 1 -maxdepth 1 -exec mv -t "$FILES_DIR" {} + || ok=0
+  fi
+  if [[ "$SWAPPED" == 1 ]]; then
+    db_exists "$DB" && { adm -c "ALTER DATABASE \"$DB\" WITH ALLOW_CONNECTIONS true" || ok=0; }
+    # A base que falhou a verificação não tem valor: a fonte de verdade é o backup.
+    [[ "$ok" == 1 ]] && db_exists "${DB}_failed_${STAMP}" && { adm -c "DROP DATABASE \"${DB}_failed_${STAMP}\" WITH (FORCE)" || true; }
+    db_exists "$NEWDB" && { adm -c "DROP DATABASE \"$NEWDB\" WITH (FORCE)" || true; }
+  fi
+  [[ "$ok" == 1 ]]
+}
+
+finish() {
+  local rc=$?
+  trap - EXIT
+  # O WORK só é apagado no fim: o rollback precisa da lista das entradas preparadas.
+  if [[ "$DONE" == 1 ]]; then rm -rf -- "$WORK"; exit 0; fi
+  if [[ "$SWAPPED" == 0 && "$OLD_MOVING" == 0 ]]; then
+    adm -c "DROP DATABASE IF EXISTS \"$NEWDB\" WITH (FORCE)" >/dev/null 2>&1 || true
+    rm -rf -- "$STAGE" "$WORK"
+    clear_maint
+    echo "[restore-live] falhou antes de alterar o estado; nada foi alterado." >&2
+    exit 1
+  fi
+  if rollback; then
+    rm -rf -- "$STAGE" "$OLDF" "$WORK"
+    clear_maint
+    echo "[restore-live] falhou; estado anterior reposto." >&2
+    exit 2
+  fi
+  rm -rf -- "$WORK"
+  echo "[restore-live] falhou (código $rc) e o rollback também falhou: INTERVENÇÃO MANUAL (ver docs/operations/09-backup-e-restauracao.md)." >&2
+  exit 3
+}
+trap finish EXIT
+
+set_maint
+"$DEPLOY_DIR/scripts/verify-backup.sh" "$DIR"
+
+echo "[restore-live] 1/5 restaurar para a base nova $NEWDB"
+adm -c "CREATE DATABASE \"$NEWDB\""
+pg_restore -d "$NEWDB" --no-owner --exit-on-error < "$DIR/db.dump"
+app_psql "$NEWDB" -c "$COUNT_SQL" > "$WORK/counts.new"
+diff -u "$DIR/counts.txt" "$WORK/counts.new" || die "contagens da base restaurada diferentes das do backup"
+
+app_psql "$NEWDB" -c "$MIG_SQL" > "$WORK/backup.mig"
+run_compat "$DIR" "$WORK/backup.mig" "$(app_psql "$NEWDB" -c "$UNFIN_SQL")" "$WORK" || die "backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
+
+echo "[restore-live] 2/5 preparar e conferir os ficheiros"
+mkdir -p "$STAGE"
+tar xzf "$DIR/files.tar.gz" -C "$STAGE"
+app_psql "$NEWDB" -c "$FILES_SQL" > "$WORK/files.list"
+BAD="$(check_files_sha "$STAGE" "$WORK/files.list")"
+[[ "$BAD" == "0" ]] || die "$BAD ficheiro(s) preparados com SHA-256 diferente ou em falta"
+
+echo "[restore-live] 3/5 trocar a base (a atual fica em $OLDDB)"
+kill_sessions "$DB"
+SWAPPED=1
+adm -c "ALTER DATABASE \"$DB\" RENAME TO \"$OLDDB\""
+adm -c "ALTER DATABASE \"$NEWDB\" RENAME TO \"$DB\""
+adm -c "ALTER DATABASE \"$DB\" WITH ALLOW_CONNECTIONS true"
+adm -c "ALTER DATABASE \"$OLDDB\" WITH ALLOW_CONNECTIONS true"
+
+echo "[restore-live] 4/5 trocar os ficheiros (os atuais ficam em .pre-restore-$STAMP)"
+mkdir -p "$OLDF"
+ls -A "$STAGE" > "$WORK/staged.list"
+OLD_MOVING=1
+find "$FILES_DIR" -mindepth 1 -maxdepth 1 ! -name '.*' -exec mv -t "$OLDF" {} +
+STAGED_MOVING=1
+find "$STAGE" -mindepth 1 -maxdepth 1 -exec mv -t "$FILES_DIR" {} +
+rmdir "$STAGE"
+
+# Gancho de teste (nunca definido em produção): prova o rollback depois da troca.
+[[ -z "${RESTORE_TEST_FAIL_AFTER_SWAP:-}" ]] || die "falha simulada após a troca (teste do rollback)"
+
+echo "[restore-live] 5/5 verificação final da stack restaurada"
+app_psql "$DB" -c "$COUNT_SQL" > "$WORK/counts.live"
+diff -u "$DIR/counts.txt" "$WORK/counts.live" || die "contagens finais diferentes"
+app_psql "$DB" -c "$FILES_SQL" > "$WORK/files.live"
+BAD="$(check_files_sha "$FILES_DIR" "$WORK/files.live")"
+[[ "$BAD" == "0" ]] || die "$BAD ficheiro(s) finais com SHA-256 diferente ou em falta"
+
+# Limpeza: mantém só a cópia anterior mais recente (a deste restauro).
+while read -r old; do
+  [[ "$old" == "$OLDDB" || ! "$old" =~ ^${DB}_(pre_restore|failed)_[0-9]{8}T[0-9]{6}Z$ ]] && continue
+  adm -c "DROP DATABASE IF EXISTS \"$old\" WITH (FORCE)" >/dev/null || true
+done < <(adm -c "select datname from pg_database where datname like '${DB}\_pre\_restore\_%' or datname like '${DB}\_failed\_%'")
+for d in "$FILES_DIR"/.pre-restore-*; do [[ -e "$d" && "$d" != "$OLDF" ]] && rm -rf -- "$d"; done
+
+DONE=1
+clear_maint
+echo "[restore-live] RESTAURO CONCLUÍDO E VERIFICADO (estado anterior guardado em $OLDDB e .pre-restore-$STAMP)"

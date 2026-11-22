@@ -1,45 +1,82 @@
 #!/usr/bin/env bash
-# Backup consistente do Home ERP: base PostgreSQL (pg_dump -Fc) + ficheiros
-# importados (tar) + manifesto SHA-256 + contagens para conferir no restauro.
+# Backup consistente do Home ERP: ficheiros importados (tar) + base PostgreSQL
+# (pg_dump -Fc) + contagens de referência + manifesto SHA-256.
 #
-#   BACKUP_DIR=/srv/backups/home-erp ./scripts/backup.sh [--prune]
+#   BACKUP_DIR=/srv/backups/home-erp ./scripts/backup.sh [--prune] [--label prerestore]
 #
 # Não pára a aplicação (pg_dump é consistente). Os backups vão para um diretório
 # FORA do repositório; copie-os também para outro disco/máquina.
-# --prune apaga apenas conjuntos antigos com o nome home-erp-<data>, mantendo
-# os ${KEEP_LAST:-14} mais recentes. Sem --prune nada é apagado.
+#
+# Correspondência entre base e ficheiros: os ficheiros são copiados ANTES da
+# base. Um ficheiro importado entre os dois passos fica no arquivo sem linha na
+# base (inofensivo); nunca o contrário (linha na base sem ficheiro).
+#
+# O conjunto é construído em `.partial-<nome>`, verificado e só então renomeado;
+# um backup interrompido nunca aparece como válido.
+# --prune apaga apenas conjuntos antigos `home-erp-<data>`, mantendo os
+# ${KEEP_LAST:-14} mais recentes (os `prerestore` nunca são apagados aqui).
 source "$(dirname "$0")/lib.sh"
+
+PRUNE=0; LABEL=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --prune) PRUNE=1 ;;
+    --label) shift; LABEL="${1:-}"; [[ "$LABEL" == "prerestore" ]] || die "etiqueta inválida (só «prerestore»)" ;;
+    *) die "argumento desconhecido: $1" ;;
+  esac
+  shift
+done
 
 BACKUP_DIR="${BACKUP_DIR:-$DEPLOY_DIR/../backups}"
 KEEP_LAST="${KEEP_LAST:-14}"
-STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-DEST="$BACKUP_DIR/home-erp-$STAMP"
-
+[[ "$KEEP_LAST" =~ ^[0-9]+$ && "$KEEP_LAST" -ge 1 ]] || die "KEEP_LAST inválido"
+lock_operation
 umask 077
-mkdir -p "$DEST"
+mkdir -p "$BACKUP_DIR"
+# Dois backups no mesmo segundo teriam o mesmo nome: espera pelo segundo seguinte.
+for _ in 1 2 3 4 5; do
+  STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+  NAME="home-erp-${LABEL:+$LABEL-}$STAMP"
+  DEST="$BACKUP_DIR/$NAME"
+  TMP="$BACKUP_DIR/.partial-$NAME"
+  [[ ! -e "$DEST" && ! -e "$TMP" ]] && break
+  sleep 1
+done
+[[ ! -e "$DEST" && ! -e "$TMP" ]] || die "$NAME já existe"
+mkdir "$TMP"
+trap 'rm -rf -- "$TMP"' EXIT
 echo "[backup] destino: $DEST"
 
-echo "[backup] base de dados (pg_dump -Fc)"
-"${COMPOSE[@]}" exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --no-owner' > "$DEST/db.dump"
-
 echo "[backup] ficheiros importados"
-docker run --rm -v "${PROJECT}-files:/data:ro" -v "$DEST:/out" "$TOOLS_IMAGE" \
-  tar czf /out/files.tar.gz -C /data .
+files_pack "$TMP/files.tar.gz"
+
+echo "[backup] base de dados (pg_dump -Fc)"
+db_dump > "$TMP/db.dump"
 
 echo "[backup] contagens de referência"
-"${COMPOSE[@]}" exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -F" " -c "'"$COUNT_SQL"'"' > "$DEST/counts.txt"
+db_counts > "$TMP/counts.txt"
 
-(cd "$DEST" && for f in db.dump files.tar.gz counts.txt; do echo "$(sha256_of "$f")  $f"; done > SHA256SUMS)
-echo "created_utc=$STAMP project=$PROJECT" > "$DEST/INFO.txt"
+echo "[backup] esquema (migrations Prisma aplicadas)"
+db_migrations > "$TMP/migrations.txt"
+[[ -s "$TMP/migrations.txt" ]] || die "não foi possível ler as migrations da base (_prisma_migrations vazia)"
 
-"$DEPLOY_DIR/scripts/verify-backup.sh" "$DEST"
+(cd "$TMP" && for f in db.dump files.tar.gz counts.txt migrations.txt; do echo "$(sha256_of "$f")  $f"; done > SHA256SUMS)
+# meta=2: metadados de compatibilidade presentes (versão da aplicação e esquema).
+echo "created_utc=$STAMP project=$PROJECT app_version=${HOME_ERP_VERSION:-unknown} kind=${LABEL:-regular} meta=2 schema_count=$(wc -l < "$TMP/migrations.txt" | tr -d ' ') schema_latest=$(tail -1 "$TMP/migrations.txt")" > "$TMP/INFO.txt"
 
-if [[ "${1:-}" == "--prune" ]]; then
+"$DEPLOY_DIR/scripts/verify-backup.sh" "$TMP"
+
+mv -- "$TMP" "$DEST"
+trap - EXIT
+BYTES=0; for f in db.dump files.tar.gz counts.txt migrations.txt SHA256SUMS INFO.txt; do BYTES=$((BYTES + $(size_of "$DEST/$f"))); done
+
+if [[ "$PRUNE" == 1 && -z "$LABEL" ]]; then
   echo "[backup] retenção: a manter os $KEEP_LAST mais recentes"
   # shellcheck disable=SC2012
   ls -1d "$BACKUP_DIR"/home-erp-????????T??????Z 2>/dev/null | sort | head -n "-$KEEP_LAST" | while read -r old; do
-    echo "[backup] a apagar conjunto antigo: $old"
+    echo "[backup] a apagar conjunto antigo: $(basename "$old")"
     rm -rf -- "$old"
   done
 fi
-echo "[backup] concluído: $DEST"
+echo "[backup] concluído: $NAME"
+echo "RESULT name=$NAME bytes=$BYTES"

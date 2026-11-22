@@ -4,11 +4,13 @@ import {
   Injectable,
   UnauthorizedException,
   ConflictException,
+  ForbiddenException,
   Logger,
 } from '@nestjs/common';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
+import { InstanceService } from '../instance/instance.service';
 import { newId } from '../shared/id';
 import { loadConfig } from '../config/env';
 import { DEFAULT_CATEGORIES } from './default-categories';
@@ -46,7 +48,10 @@ export class AuthService {
   private readonly config = loadConfig();
   private readonly throttle = new LoginThrottle();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly instance: InstanceService,
+  ) {}
 
   /**
    * Regista um utilizador e cria o seu household com as categorias por omissão.
@@ -61,13 +66,6 @@ export class AuthService {
   }): Promise<{ userId: string; householdId: string }> {
     const email = input.email.trim().toLowerCase();
 
-    const existing = await this.prisma.user.findUnique({ where: { email } });
-    if (existing) {
-      // Numa aplicação familiar o registo é fechado; aqui é seguro ser
-      // explícito. O login continua a não revelar existência de conta.
-      throw new ConflictException('Já existe uma conta com este email.');
-    }
-
     if (input.password.length < 12) {
       throw new ConflictException('A palavra-passe tem de ter pelo menos 12 caracteres.');
     }
@@ -77,6 +75,25 @@ export class AuthService {
     const householdId = newId();
 
     await this.prisma.$transaction(async (tx) => {
+      // Serializa TODOS os registos: sem isto, dois pedidos simultâneos numa
+      // instância vazia veriam ambos «0 utilizadores» e o administrador da
+      // instância seria decidido por sorte. O lock cai no fim da transação.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('home-erp:register'))`;
+
+      const settings = await this.instance.settings(tx);
+      const userCount = await tx.user.count();
+      const firstUser = userCount === 0;
+      if (!firstUser && !settings.registrationOpen) {
+        // Mensagem neutra: não diz quem é o administrador.
+        throw new ForbiddenException('O registo de novos utilizadores está fechado. Peça ao administrador da instância.');
+      }
+
+      // Numa aplicação familiar o registo é fechado; aqui é seguro ser
+      // explícito. O login continua a não revelar existência de conta.
+      if (await tx.user.findUnique({ where: { email }, select: { id: true } })) {
+        throw new ConflictException('Já existe uma conta com este email.');
+      }
+
       await tx.user.create({
         data: {
           id: userId,
@@ -86,6 +103,8 @@ export class AuthService {
           hashVersion: CURRENT_HASH_VERSION,
         },
       });
+      // O primeiro utilizador é o administrador da instância (atribuído sob o lock).
+      if (firstUser) await tx.instanceSettings.update({ where: { id: 1 }, data: { adminUserId: userId } });
 
       await tx.household.create({
         data: {
@@ -223,6 +242,27 @@ export class AuthService {
         sessionId,
       },
     };
+  }
+
+  /**
+   * Reconfirma a palavra-passe do utilizador autenticado antes de uma ação
+   * destrutiva (restauro). Partilha o limite de tentativas do login.
+   */
+  async confirmPassword(userId: string, password: string, ipAddress?: string): Promise<boolean> {
+    const key = `confirm|${ipAddress ?? 'unknown'}|${userId}`;
+    if (this.throttle.blockedFor(key) > 0) {
+      throw new HttpException('Demasiadas tentativas falhadas. Tente mais tarde.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    let valid = false;
+    try {
+      valid = Boolean(user?.isActive) && (await argon2.verify(user!.passwordHash, password));
+    } catch {
+      valid = false;
+    }
+    if (valid) this.throttle.clear(key);
+    else this.throttle.recordFailure(key);
+    return valid;
   }
 
   /** Valida um token de sessão. Devolve null em qualquer falha — fail-closed. */

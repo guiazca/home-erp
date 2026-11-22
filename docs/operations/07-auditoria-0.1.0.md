@@ -50,7 +50,7 @@ Testes de regressão: `transaction-validation.spec.ts`, `due-dates.spec.ts`, `pr
 - Nomes das pessoas só existem para membros com login.
 - Relatório mensal sem filtro por categoria; sem gráficos.
 
-## Decisões em aberto (não alteradas)
+## Decisões em aberto (resolvidas na 0.2.0: ver `08-regra-parcelamentos.md`)
 
 - **1.ª parcela de uma compra parcelada:** hoje vai para a fatura *seguinte* à da compra (a data da 1.ª parcela é o vencimento da fatura da compra, que cai na fatura posterior). Pelo uso comum no Brasil, a 1.ª parcela costuma ficar na fatura em que a compra cai. Precisa de decisão do proprietário antes de mudar, porque altera a dívida prevista.
 - Pagamento de fatura sem `statementId` não tem teto (só se limita quando a fatura é indicada).

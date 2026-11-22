@@ -1,6 +1,6 @@
-import { Controller, Get, Header, Query } from '@nestjs/common';
+import { BadRequestException, Controller, Get, Header, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import { IsInt, IsISO8601, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 import { ReportsService } from './reports.service';
 import { endOfMonth, startOfMonth } from '../shared/dates';
 import { HouseholdId } from '../auth/session.guard';
@@ -13,8 +13,17 @@ export class MonthlyReportQuery {
 }
 
 export class ExportQuery {
-  /** Any day of the wanted month. Defaults to the current month. */
+  /** Any day of the wanted month. Defaults to the current month. Ignored when `from`/`to` are given. */
   @IsOptional() @IsISO8601() month?: string;
+  @IsOptional() @IsISO8601() from?: string;
+  @IsOptional() @IsISO8601() to?: string;
+  /** `simple`: one row per transaction. `ledger` (default): one row per posting. */
+  @IsOptional() @IsIn(['simple', 'ledger']) mode?: 'simple' | 'ledger';
+  @IsOptional() @IsUUID() accountId?: string;
+  @IsOptional() @IsUUID() categoryId?: string;
+  @IsOptional() @IsUUID() ownerMembershipId?: string;
+  @IsOptional() @IsIn(['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT']) kind?: string;
+  @IsOptional() @IsString() @Length(1, 100) search?: string;
 }
 
 export class AnnualReportQuery {
@@ -45,8 +54,27 @@ export class ReportsController {
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="transactions.csv"')
   exportTransactions(@HouseholdId() householdId: string, @Query() query: ExportQuery) {
-    const day = query.month ? new Date(query.month) : new Date();
-    return this.reports.exportTransactionsCsv(householdId, startOfMonth(day), endOfMonth(day));
+    let from: Date;
+    let to: Date;
+    if (query.from || query.to) {
+      if (!query.from || !query.to) throw new BadRequestException('Indique from e to em conjunto.');
+      from = new Date(query.from);
+      to = new Date(query.to);
+      if (from > to) throw new BadRequestException('A data inicial é posterior à final.');
+      if (to.getTime() - from.getTime() > 5 * 366 * 86_400_000) throw new BadRequestException('O período máximo é de 5 anos.');
+    } else {
+      const day = query.month ? new Date(query.month) : new Date();
+      from = startOfMonth(day);
+      to = endOfMonth(day);
+    }
+    return this.reports.exportTransactionsCsv(householdId, from, to, {
+      mode: query.mode,
+      accountId: query.accountId,
+      categoryId: query.categoryId,
+      ownerMembershipId: query.ownerMembershipId,
+      kind: query.kind,
+      search: query.search,
+    });
   }
 
   @Get('export/annual')

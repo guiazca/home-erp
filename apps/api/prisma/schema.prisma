@@ -227,6 +227,7 @@ model User {
 
   memberships HouseholdMembership[]
   sessions    Session[]
+  instanceAdminOf InstanceSettings[] @relation("InstanceAdmin")
 
   @@map("users")
 }
@@ -1238,4 +1239,17 @@ model ReportingRate {
 
   @@index([householdId, fromCurrency, toCurrency, referenceDate])
   @@map("reporting_rates")
+}
+
+/// Definições da instância (linha única, id = 1). O administrador da instância
+/// NÃO é um papel de household: gere backups e o cadastro de utilizadores.
+model InstanceSettings {
+  id               Int      @id @default(1)
+  registrationOpen Boolean  @default(true)
+  adminUserId      String?  @db.Uuid
+  updatedAt        DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  adminUser User? @relation("InstanceAdmin", fields: [adminUserId], references: [id], onDelete: SetNull)
+
+  @@map("instance_settings")
 }
