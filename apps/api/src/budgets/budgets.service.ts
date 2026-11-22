@@ -1,8 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
+import { Decimal } from 'decimal.js';
 import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 
 /**
@@ -21,16 +22,71 @@ import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
  * Ver secção 18 do estudo financeiro.
  */
 
+/**
+ * Orçamentos mensais por categoria de despesa.
+ *
+ * REGRAS (ver docs/operations/12-orcamentos-mensais.md):
+ *  - O limite é por (mês, categoria, moeda). EUR e BRL nunca se somam: cada
+ *    moeda tem o seu próprio estado e os seus próprios totais.
+ *  - "Gasto" são as linhas de categoria de despesa de transações EXPENSE não
+ *    canceladas, na data da transação. Transferências, pagamentos de fatura e
+ *    ajustes não têm categoria de despesa, logo não contam (nem em dobro).
+ *  - Compra no cartão conta na data da compra (não no pagamento da fatura);
+ *    cada parcela conta na sua própria data. Estornos são linhas negativas na
+ *    categoria e abatem o gasto.
+ *  - Percentagem e alertas usam só o gasto efetivo: 80% = aviso, 100% = limite.
+ *  - O "comprometido" (cobranças esperadas) é informativo e não entra nos alertas.
+ *  - Nada aqui altera transações: o orçamento só lê.
+ */
+
+export type BudgetLevel = 'OK' | 'NEAR' | 'OVER';
+
 export interface BudgetLineStatus {
   categoryId: string;
   categoryName: string;
   planned: string;
   spent: string;
-  committed: string;
+  /** planeado − gasto efetivo (negativo = excedido). */
   available: string;
-  /** Percentagem de (realizado + comprometido) sobre o planeado. */
+  /** Cobranças esperadas ainda não ocorridas; informativo. */
+  committed: string;
+  availableAfterCommitted: string;
   usedPercent: string;
-  status: 'OK' | 'TIGHT' | 'OVER';
+  /** OK < 80% ≤ NEAR < 100% ≤ OVER. */
+  status: BudgetLevel;
+}
+
+export interface BudgetCurrencyStatus {
+  currency: string;
+  lines: BudgetLineStatus[];
+  totals: {
+    planned: string;
+    spent: string;
+    available: string;
+    committed: string;
+    usedPercent: string;
+    status: BudgetLevel;
+    /** Gasto em categorias sem limite neste mês. */
+    unbudgetedSpend: string;
+    /** Todo o gasto do mês nesta moeda (orçamentado + não orçamentado). */
+    totalSpent: string;
+  };
+}
+
+const ZERO = new Decimal(0);
+
+/** Percentagem exata (truncada a 1 casa, para nunca mostrar 100.0 antes de 100%). */
+function percentOf(spent: Decimal, planned: Decimal): Decimal {
+  if (planned.lessThanOrEqualTo(0)) return ZERO;
+  return spent.times(100).dividedBy(planned).toDecimalPlaces(1, Decimal.ROUND_DOWN);
+}
+
+/** Limiares comparados sem divisões, logo sem arredondamentos. */
+export function levelOf(spent: Decimal, planned: Decimal): BudgetLevel {
+  if (planned.lessThanOrEqualTo(0)) return 'OK';
+  if (spent.times(100).greaterThanOrEqualTo(planned.times(100))) return 'OVER';
+  if (spent.times(100).greaterThanOrEqualTo(planned.times(80))) return 'NEAR';
+  return 'OK';
 }
 
 @Injectable()
@@ -41,74 +97,51 @@ export class BudgetsService {
     const budgets = await this.prisma.budget.findMany({
       where: { householdId },
       orderBy: { periodStart: 'desc' },
-      take: 24,
-      select: { id: true, name: true, periodStart: true, periodEnd: true, currency: true },
+      take: 36,
+      select: { id: true, name: true, periodStart: true, periodEnd: true },
     });
     return budgets.map((b) => ({
       id: b.id,
       name: b.name,
       periodStart: formatIso(b.periodStart),
       periodEnd: formatIso(b.periodEnd),
-      currency: b.currency,
     }));
   }
 
-  /** Cria ou atualiza o orçamento de um mês, com as suas linhas. */
-  async upsert(
+  /**
+   * Define (cria ou edita) o limite de uma categoria, num mês e numa moeda.
+   * Só mexe nessa linha; as restantes e as transações ficam como estão.
+   */
+  async setLimit(
     householdId: string,
-    input: {
-      month: Date;
-      currency: string;
-      lines: Array<{ categoryId: string; plannedAmount: string }>;
-    },
+    input: { month: Date; categoryId: string; currency: string; plannedAmount: string },
+    actorId?: string,
   ) {
+    const planned = toDecimal(input.plannedAmount);
+    if (planned.lessThanOrEqualTo(0)) {
+      throw new BadRequestException('O limite tem de ser maior que zero. Para o retirar, elimine-o.');
+    }
+    const currency = input.currency.toUpperCase();
+    await this.assertExpenseCategory(householdId, input.categoryId);
+
     const periodStart = startOfMonth(input.month);
     const periodEnd = endOfMonth(input.month);
 
-    const categoryIds = input.lines.map((l) => l.categoryId);
-    if (categoryIds.length > 0) {
-      const count = await this.prisma.category.count({
-        where: { id: { in: categoryIds }, householdId },
-      });
-      if (count !== new Set(categoryIds).size) {
-        throw new NotFoundException('Categoria não encontrada.');
-      }
-    }
-
     return this.prisma.$transaction(async (tx) => {
-      const existing = await tx.budget.findUnique({
-        where: { householdId_periodStart: { householdId, periodStart } },
-        select: { id: true },
-      });
+      const budget = await this.lockBudget(tx, householdId, periodStart, periodEnd, currency);
+      const where = { budgetId_categoryId_currency: { budgetId: budget, categoryId: input.categoryId, currency } };
+      const previous = await tx.budgetLine.findUnique({ where });
+      const next = new Prisma.Decimal(planned.toString());
 
-      const budgetId = existing?.id ?? newId();
-
-      if (!existing) {
-        await tx.budget.create({
-          data: {
-            id: budgetId,
-            householdId,
-            name: formatIso(periodStart).slice(0, 7),
-            periodStart,
-            periodEnd,
-            currency: input.currency.toUpperCase(),
-          },
-        });
+      if (previous && previous.plannedAmount.equals(next)) {
+        return { budgetId: budget, categoryId: input.categoryId, currency, plannedAmount: toMoneyString(planned), changed: false };
       }
 
-      // Substitui as linhas: o orçamento de um mês é declarado por inteiro.
-      await tx.budgetLine.deleteMany({ where: { budgetId } });
-
-      for (const line of input.lines) {
-        if (toDecimal(line.plannedAmount).lessThanOrEqualTo(0)) continue;
+      if (previous) {
+        await tx.budgetLine.update({ where, data: { plannedAmount: next } });
+      } else {
         await tx.budgetLine.create({
-          data: {
-            id: newId(),
-            budgetId,
-            categoryId: line.categoryId,
-            plannedAmount: new Prisma.Decimal(line.plannedAmount),
-            currency: input.currency.toUpperCase(),
-          },
+          data: { id: newId(), budgetId: budget, categoryId: input.categoryId, currency, plannedAmount: next },
         });
       }
 
@@ -117,22 +150,90 @@ export class BudgetsService {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
-          action: existing ? 'budget.updated' : 'budget.created',
+          actorId,
+          action: previous ? 'budget.limit.updated' : 'budget.limit.created',
           entityType: 'Budget',
-          entityId: budgetId,
+          entityId: budget,
+          changedFields: ['plannedAmount'],
+          reason: `category=${input.categoryId} currency=${currency} previous=${previous ? toMoneyString(previous.plannedAmount.toString()) : 'none'} new=${toMoneyString(planned)}`,
         },
       });
-
-      return { id: budgetId, periodStart: formatIso(periodStart) };
+      return { budgetId: budget, categoryId: input.categoryId, currency, plannedAmount: toMoneyString(planned), changed: true };
     });
   }
 
+  /** Elimina um limite. As transações não são tocadas; a auditoria guarda o valor anterior. */
+  async removeLimit(
+    householdId: string,
+    input: { month: Date; categoryId: string; currency: string },
+    actorId?: string,
+  ) {
+    const currency = input.currency.toUpperCase();
+    const periodStart = startOfMonth(input.month);
+
+    return this.prisma.$transaction(async (tx) => {
+      const budget = await tx.budget.findUnique({
+        where: { householdId_periodStart: { householdId, periodStart } },
+        select: { id: true },
+      });
+      if (!budget) throw new NotFoundException('Limite não encontrado.');
+      await tx.$queryRaw`SELECT id FROM budgets WHERE id = ${budget.id}::uuid FOR UPDATE`;
+
+      const where = { budgetId_categoryId_currency: { budgetId: budget.id, categoryId: input.categoryId, currency } };
+      const previous = await tx.budgetLine.findUnique({ where });
+      if (!previous) throw new NotFoundException('Limite não encontrado.');
+
+      await tx.budgetLine.delete({ where });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'budget.limit.removed',
+          entityType: 'Budget',
+          entityId: budget.id,
+          changedFields: ['plannedAmount'],
+          reason: `category=${input.categoryId} currency=${currency} previous=${toMoneyString(previous.plannedAmount.toString())}`,
+        },
+      });
+      return { removed: true };
+    });
+  }
+
+  /** Cria o orçamento do mês se faltar (atomicamente) e bloqueia-o para serializar edições. */
+  private async lockBudget(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    periodStart: Date,
+    periodEnd: Date,
+    currency: string,
+  ): Promise<string> {
+    // INSERT … ON CONFLICT é atómico; o upsert do Prisma faz "ler e inserir" e
+    // falha com violação de unicidade quando dois pedidos chegam ao mesmo tempo.
+    await tx.$executeRaw`
+      INSERT INTO budgets (id, "householdId", name, "periodStart", "periodEnd", currency, "updatedAt")
+      VALUES (${newId()}::uuid, ${householdId}::uuid, ${formatIso(periodStart).slice(0, 7)}, ${periodStart}::date, ${periodEnd}::date, ${currency}, now())
+      ON CONFLICT ("householdId", "periodStart") DO NOTHING`;
+    const rows = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM budgets WHERE "householdId" = ${householdId}::uuid AND "periodStart" = ${periodStart}::date FOR UPDATE`;
+    return rows[0]!.id;
+  }
+
+  private async assertExpenseCategory(householdId: string, categoryId: string) {
+    const category = await this.prisma.category.findFirst({
+      where: { id: categoryId, householdId },
+      select: { type: true },
+    });
+    if (!category) throw new NotFoundException('Categoria não encontrada.');
+    if (category.type !== 'EXPENSE') {
+      throw new BadRequestException('Só categorias de despesa podem ter limite mensal.');
+    }
+  }
+
   /**
-   * Estado do orçamento de um mês.
-   *
-   * Realizado vem das linhas de categoria já lançadas. Comprometido vem da
-   * dimensão Expected: parcelas agendadas e cobranças esperadas ainda por
-   * ocorrer dentro do período.
+   * Estado do orçamento de um mês, uma entrada por moeda.
+   * Mês sem orçamento mas com despesas devolve só o gasto (por moeda).
    */
   async status(householdId: string, month: Date) {
     const periodStart = startOfMonth(month);
@@ -141,27 +242,25 @@ export class BudgetsService {
     const budget = await this.prisma.budget.findUnique({
       where: { householdId_periodStart: { householdId, periodStart } },
       include: {
-        lines: {
-          include: { category: { select: { id: true, name: true, parent: { select: { name: true } } } } },
-        },
+        lines: { include: { category: { select: { id: true, name: true, parent: { select: { name: true } } } } } },
       },
     });
 
-    const [spentRows, expectedRows, installmentRows] = await Promise.all([
+    const [spentRows, expectedRows] = await Promise.all([
       this.prisma.posting.groupBy({
-        by: ['categoryId'],
+        by: ['categoryId', 'currency'],
         where: {
           categoryId: { not: null },
-          category: { type: 'EXPENSE' },
+          category: { type: 'EXPENSE', householdId },
           transaction: {
             householdId,
-            status: { not: 'CANCELLED' },
+            kind: 'EXPENSE',
+            status: { notIn: ['CANCELLED', 'PLANNED'] },
             date: { gte: periodStart, lte: periodEnd },
           },
         },
         _sum: { amount: true },
       }),
-      // Comprometido: cobranças esperadas ainda não encontradas.
       this.prisma.expectedCharge.findMany({
         where: {
           rule: { householdId, isActive: true },
@@ -170,91 +269,74 @@ export class BudgetsService {
         },
         include: { rule: { select: { categoryId: true, expectedAmount: true } } },
       }),
-      // Comprometido: parcelas agendadas com vencimento no período.
-      this.prisma.installment.findMany({
-        where: {
-          plan: { householdId, isCancelled: false },
-          status: { in: ['SCHEDULED', 'BILLED'] },
-          dueDate: { gte: periodStart, lte: periodEnd },
-          transaction: null,
-        },
-        include: {
-          plan: { select: { id: true } },
-        },
-      }),
     ]);
 
-    const spentByCategory = new Map(
-      spentRows.map((r) => [r.categoryId!, (r._sum.amount ?? new Prisma.Decimal(0)).toString()]),
-    );
-
-    const committedByCategory = new Map<string, string>();
-    for (const charge of expectedRows) {
-      const categoryId = charge.rule.categoryId;
-      if (!categoryId) continue;
-      const amount = charge.expectedAmount ?? charge.rule.expectedAmount;
-      if (!amount) continue;
-      committedByCategory.set(
-        categoryId,
-        toMoneyString(add(committedByCategory.get(categoryId) ?? '0', amount.toString())),
-      );
+    const key = (categoryId: string, currency: string) => `${currency}|${categoryId}`;
+    const spent = new Map<string, Decimal>();
+    for (const r of spentRows) {
+      spent.set(key(r.categoryId!, r.currency), toDecimal((r._sum.amount ?? new Prisma.Decimal(0)).toString()));
     }
-    // As parcelas sem transação ainda não têm categoria própria; ficam num
-    // total à parte em vez de serem imputadas a uma categoria errada.
-    const committedInstallments = add(
-      ...installmentRows.map((i) => i.amount.toString()),
-    );
+    const committed = new Map<string, Decimal>();
+    for (const c of expectedRows) {
+      const amount = c.expectedAmount ?? c.rule.expectedAmount;
+      if (!c.rule.categoryId || !amount) continue;
+      const k = key(c.rule.categoryId, c.currency);
+      committed.set(k, add(committed.get(k) ?? ZERO, amount.toString()));
+    }
 
-    const currency = budget?.currency ?? 'EUR';
+    const currencies = [
+      ...new Set([...(budget?.lines ?? []).map((l) => l.currency), ...spentRows.map((r) => r.currency)]),
+    ].sort();
 
-    const lines: BudgetLineStatus[] = (budget?.lines ?? []).map((line) => {
-      const planned = line.plannedAmount.toString();
-      const spent = spentByCategory.get(line.categoryId) ?? '0';
-      const committed = committedByCategory.get(line.categoryId) ?? '0';
-      const used = add(spent, committed);
-      const available = subtract(planned, used.toString());
-      const percent = toDecimal(planned).greaterThan(0)
-        ? used.dividedBy(toDecimal(planned)).times(100)
-        : toDecimal('0');
+    const byCurrency: BudgetCurrencyStatus[] = currencies.map((currency) => {
+      const lines: BudgetLineStatus[] = (budget?.lines ?? [])
+        .filter((l) => l.currency === currency)
+        .map((l) => {
+          const planned = toDecimal(l.plannedAmount.toString());
+          const s = spent.get(key(l.categoryId, currency)) ?? ZERO;
+          const c = committed.get(key(l.categoryId, currency)) ?? ZERO;
+          return {
+            categoryId: l.categoryId,
+            categoryName: l.category.parent ? `${l.category.parent.name} / ${l.category.name}` : l.category.name,
+            planned: toMoneyString(planned),
+            spent: toMoneyString(s),
+            available: toMoneyString(subtract(planned, s)),
+            committed: toMoneyString(c),
+            availableAfterCommitted: toMoneyString(subtract(planned, add(s, c))),
+            usedPercent: percentOf(s, planned).toFixed(1),
+            status: levelOf(s, planned),
+          };
+        })
+        .sort((a, b) => a.categoryName.localeCompare(b.categoryName, 'pt'));
+
+      const budgeted = new Set(lines.map((l) => l.categoryId));
+      const plannedTotal = add(...lines.map((l) => l.planned));
+      const spentBudgeted = add(...lines.map((l) => l.spent));
+      const unbudgeted = add(
+        ...spentRows.filter((r) => r.currency === currency && !budgeted.has(r.categoryId!)).map((r) => (r._sum.amount ?? 0).toString()),
+      );
 
       return {
-        categoryId: line.categoryId,
-        categoryName: line.category.parent
-          ? `${line.category.parent.name} / ${line.category.name}`
-          : line.category.name,
-        planned: toMoneyString(planned),
-        spent: toMoneyString(spent),
-        committed: toMoneyString(committed),
-        available: toMoneyString(available),
-        usedPercent: percent.toFixed(1),
-        status: percent.greaterThan(100) ? 'OVER' : percent.greaterThan(85) ? 'TIGHT' : 'OK',
+        currency,
+        lines,
+        totals: {
+          planned: toMoneyString(plannedTotal),
+          spent: toMoneyString(spentBudgeted),
+          available: toMoneyString(subtract(plannedTotal, spentBudgeted)),
+          committed: toMoneyString(add(...lines.map((l) => l.committed))),
+          usedPercent: percentOf(spentBudgeted, plannedTotal).toFixed(1),
+          status: levelOf(spentBudgeted, plannedTotal),
+          unbudgetedSpend: toMoneyString(unbudgeted),
+          totalSpent: toMoneyString(add(spentBudgeted, unbudgeted)),
+        },
       };
     });
 
-    // Gastos em categorias fora do orçamento — o que o orçamento não previu.
-    const budgetedIds = new Set(lines.map((l) => l.categoryId));
-    const unbudgeted = add(
-      ...spentRows
-        .filter((r) => r.categoryId && !budgetedIds.has(r.categoryId))
-        .map((r) => (r._sum.amount ?? new Prisma.Decimal(0)).toString()),
-    );
-
-    const totals = {
-      planned: toMoneyString(add(...lines.map((l) => l.planned))),
-      spent: toMoneyString(add(...lines.map((l) => l.spent))),
-      committed: toMoneyString(add(...lines.map((l) => l.committed))),
-      available: toMoneyString(add(...lines.map((l) => l.available))),
-      unbudgetedSpend: toMoneyString(unbudgeted),
-      committedInstallments: toMoneyString(committedInstallments),
-    };
-
     return {
       exists: Boolean(budget),
-      budgetId: budget?.id ?? null,
       period: { from: formatIso(periodStart), to: formatIso(periodEnd) },
-      currency,
-      lines,
-      totals,
+      currencies,
+      byCurrency,
     };
   }
 }
