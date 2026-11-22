@@ -42,7 +42,8 @@ export class UpdateAccountDto {
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
   /** null = joint account (no owner). */
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() ownerMembershipId?: string | null;
-  @IsOptional() @IsEnum(['ACTIVE', 'ARCHIVED', 'CLOSED'] as const) status?: 'ACTIVE' | 'ARCHIVED' | 'CLOSED';
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 40) iban?: string | null;
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() institutionId?: string | null;
 }
 
 @Controller('accounts')
@@ -79,5 +80,15 @@ export class AccountsController {
     @Body() dto: UpdateAccountDto,
   ) {
     return this.accounts.update(householdId, id, dto);
+  }
+
+  @Post(':id/archive')
+  archive(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.accounts.archive(householdId, id);
+  }
+
+  @Post(':id/reactivate')
+  reactivate(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.accounts.reactivate(householdId, id);
   }
 }

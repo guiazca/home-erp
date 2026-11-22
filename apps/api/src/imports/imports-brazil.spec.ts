@@ -23,7 +23,7 @@ function build(currency: string) {
     importedRecord: { create: vi.fn((arg: (typeof created)[number]) => created.push(arg)) },
   };
   const prisma = {
-    financialAccount: { findFirst: vi.fn(() => Promise.resolve({ id: 'acc1', currency })) },
+    financialAccount: { findFirst: vi.fn(() => Promise.resolve({ id: 'acc1', currency, status: 'ACTIVE' })) },
     importBatch: { findFirst: vi.fn(() => Promise.resolve(null)), update: vi.fn() },
     $transaction: vi.fn((fn: (t: typeof tx) => Promise<void>) => fn(tx)),
   };

@@ -1,5 +1,5 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
-import { IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { IsInt, IsOptional, ValidateIf, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { CardsService } from './cards.service';
 import { HouseholdId } from '../auth/session.guard';
@@ -16,6 +16,14 @@ export class CreateCardDto {
   @IsOptional() @IsUUID() paymentAccountId?: string;
 }
 
+export class UpdateCardDto {
+  @IsOptional() @IsString() @Length(1, 100) name?: string;
+  /** null = remover o limite. */
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @Matches(/^\d+(\.\d{1,6})?$/) creditLimit?: string | null;
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @Matches(/^\d{4}$/) lastFour?: string | null;
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() paymentAccountId?: string | null;
+}
+
 @Controller('cards')
 export class CardsController {
   constructor(private readonly cards: CardsService) {}
@@ -28,6 +36,25 @@ export class CardsController {
   @Post()
   create(@HouseholdId() householdId: string, @Body() dto: CreateCardDto) {
     return this.cards.create(householdId, dto);
+  }
+
+  @Patch(':id')
+  update(
+    @HouseholdId() householdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateCardDto,
+  ) {
+    return this.cards.update(householdId, id, dto);
+  }
+
+  @Post(':id/archive')
+  archive(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.cards.archive(householdId, id);
+  }
+
+  @Post(':id/reactivate')
+  reactivate(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.cards.reactivate(householdId, id);
   }
 
   @Get(':id/statements')

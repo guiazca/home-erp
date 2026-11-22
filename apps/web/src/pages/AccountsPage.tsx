@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type Me } from '../lib/api';
 import { formatMoney, isNegative, todayIso, dec } from '../lib/format';
+import { StatusBadge } from '../lib/StatusBadge';
 
 const ACCOUNT_TYPES = [
   { value: 'CHECKING', label: 'Conta corrente', kind: 'ASSET' },
@@ -15,6 +16,7 @@ export function AccountsPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<Account | null>(null);
 
   const { data: accounts, isLoading } = useQuery<Account[]>({
     queryKey: ['accounts'],
@@ -148,6 +150,7 @@ export function AccountsPage({ me }: { me: Me }) {
         <div className="stack">
           <section className="card">
             <h2>Ativos</h2>
+            {editing && <AccountEditor key={editing.id} account={editing} onClose={() => setEditing(null)} />}
             <div className="table-wrap">
               <table>
                 <thead>
@@ -161,15 +164,7 @@ export function AccountsPage({ me }: { me: Me }) {
                 </thead>
                 <tbody>
                   {assets.map((account) => (
-                    <tr key={account.id}>
-                      <td>{account.name}</td>
-                      <td className="muted">{account.institutionName ?? '—'}</td>
-                      <td className="muted">{account.country ?? '—'}</td>
-                      <td className="muted">{account.currency}</td>
-                      <td className={`num ${isNegative(account.balance) ? 'negative' : ''}`}>
-                        {formatMoney(account.balance, account.currency, locale)}
-                      </td>
-                    </tr>
+                    <AccountRow key={account.id} account={account} locale={locale} onEdit={setEditing} />
                   ))}
                 </tbody>
               </table>
@@ -194,7 +189,9 @@ export function AccountsPage({ me }: { me: Me }) {
                   <tbody>
                     {liabilities.map((account) => (
                       <tr key={account.id}>
-                        <td>{account.name}</td>
+                        <td>
+                          {account.name} <StatusBadge status={account.status} />
+                        </td>
                         <td className="muted">{account.currency}</td>
                         <td className={`num ${isNegative(account.balance) ? 'negative' : ''}`}>
                           {formatMoney(account.balance, account.currency, locale)}
@@ -209,5 +206,114 @@ export function AccountsPage({ me }: { me: Me }) {
         </div>
       )}
     </>
+  );
+}
+
+function AccountRow({
+  account,
+  locale,
+  onEdit,
+}: {
+  account: Account;
+  locale: string;
+  onEdit: (a: Account) => void;
+}) {
+  const queryClient = useQueryClient();
+  const archived = account.status !== 'ACTIVE';
+
+  const toggle = useMutation({
+    mutationFn: () => api.post(`/accounts/${account.id}/${archived ? 'reactivate' : 'archive'}`),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+
+  const onToggle = () => {
+    const question = archived
+      ? `Reativar a conta "${account.name}"? Volta a aceitar movimentos.`
+      : `Arquivar a conta "${account.name}"?\n\nDeixa de aceitar novos movimentos. O saldo e o histórico mantêm-se e podem ser consultados; pode reativá-la quando quiser.`;
+    if (window.confirm(question)) toggle.mutate();
+  };
+
+  const problem = toggle.error instanceof ApiError ? toggle.error.problem : null;
+
+  return (
+    <tr className={archived ? 'row--archived' : undefined}>
+      <td>
+        {account.name} <StatusBadge status={account.status} />
+        {/* Ações junto ao nome: ficam visíveis em ecrãs estreitos, onde a tabela faz scroll. */}
+        <div style={{ marginTop: 'var(--space-2)', whiteSpace: 'nowrap' }}>
+          <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onEdit(account)}>
+            Editar
+          </button>{' '}
+          <button className="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
+            {archived ? 'Reativar' : 'Arquivar'}
+          </button>
+        </div>
+        {problem && (
+          <div className="alert alert--error" role="alert" style={{ marginTop: 'var(--space-2)' }}>
+            {problem.detail ?? problem.title}
+          </div>
+        )}
+      </td>
+      <td className="muted">{account.institutionName ?? '—'}</td>
+      <td className="muted">{account.country ?? '—'}</td>
+      <td className="muted">{account.currency}</td>
+      <td className={`num ${isNegative(account.balance) ? 'negative' : ''}`}>
+        {formatMoney(account.balance, account.currency, locale)}
+      </td>
+    </tr>
+  );
+}
+
+function AccountEditor({ account, onClose }: { account: Account; onClose: () => void }) {
+  const queryClient = useQueryClient();
+  const [name, setName] = useState(account.name);
+  const [notes, setNotes] = useState(account.notes ?? '');
+
+  const save = useMutation({
+    mutationFn: () => api.patch(`/accounts/${account.id}`, { name: name.trim(), notes }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['accounts'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      onClose();
+    },
+  });
+  const problem = save.error instanceof ApiError ? save.error.problem : null;
+
+  return (
+    <form
+      className="card"
+      style={{ marginBottom: 'var(--space-5)' }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
+      <h2 style={{ marginTop: 0 }}>Editar conta</h2>
+      {problem && (
+        <div className="alert alert--error" role="alert">
+          {problem.detail ?? problem.title}
+        </div>
+      )}
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor="ae-name">Nome</label>
+          <input id="ae-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
+        </div>
+        <div className="field">
+          <label htmlFor="ae-notes">Notas</label>
+          <input id="ae-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
+        </div>
+      </div>
+      <p className="small muted">A moeda, o tipo e o saldo inicial não se alteram: reescreveriam o histórico.</p>
+      <button type="submit" disabled={save.isPending || !name.trim()}>
+        {save.isPending ? 'A guardar…' : 'Guardar'}
+      </button>{' '}
+      <button type="button" className="secondary" onClick={onClose}>
+        Cancelar
+      </button>
+    </form>
   );
 }

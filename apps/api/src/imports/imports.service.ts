@@ -93,9 +93,12 @@ export class ImportsService {
   }> {
     const account = await this.prisma.financialAccount.findFirst({
       where: { id: input.accountId, householdId },
-      select: { id: true, currency: true },
+      select: { id: true, currency: true, status: true },
     });
     if (!account) throw new NotFoundException("Conta não encontrada.");
+    if (account.status !== 'ACTIVE') {
+      throw new BadRequestException('A conta está arquivada e não aceita importações. Reative-a para continuar.');
+    }
 
     const allCells = parseCsv(input.content);
     // Bank exports with a metadata block above the table (Millennium BCP).
@@ -481,6 +484,18 @@ export class ImportsService {
     if (!batch) throw new NotFoundException("Importação não encontrada.");
     if (!batch.accountId)
       throw new BadRequestException("Importação sem conta associada.");
+    // A conta pode ter sido arquivada depois da pré-visualização: recusa antes
+    // de importar o que quer que seja, em vez de falhar a meio do lote.
+    const target = await this.prisma.financialAccount.findFirst({
+      where: { id: batch.accountId, householdId },
+      select: { status: true },
+    });
+    if (!target) throw new NotFoundException("Conta não encontrada.");
+    if (target.status !== "ACTIVE") {
+      throw new BadRequestException(
+        "A conta está arquivada e não aceita importações. Reative-a para continuar.",
+      );
+    }
     if (batch.status === "CONFIRMED") {
       throw new BadRequestException("Esta importação já foi confirmada.");
     }

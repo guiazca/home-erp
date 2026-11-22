@@ -482,3 +482,10 @@ textarea {
     padding: var(--space-4);
   }
 }
+
+/* Contas e cartões arquivados: histórico visível, mas esbatido. */
+.row--archived td:not(:first-child),
+.card--archived h2 + span,
+.card--archived .grid {
+  opacity: 0.7;
+}

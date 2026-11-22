@@ -24,6 +24,9 @@ export default tseslint.config(
       '**/*.mjs',
       '**/vite.config.ts',
       '**/vitest.config.ts',
+      '**/vitest.integration.config.ts',
+      // Testes de integração (PostgreSQL real): verificados por `pnpm typecheck`.
+      'apps/api/test/**',
       // O seed é verificado por `pnpm typecheck` com tsconfig.typecheck.json.
       // Deixá-lo cair no projeto por omissão do ESLint seria pior do que não o
       // analisar: esse projeto não herda `noUncheckedIndexedAccess`, e o --fix
