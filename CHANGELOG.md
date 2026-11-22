@@ -8,17 +8,26 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado] — 0.3.0 em desenvolvimento (issue #7)
 
-### Adicionado
+### Contas e cartões (1.ª entrega)
+
+#### Adicionado
 
 - **Contas:** `PATCH /accounts/:id` (nome, notas, IBAN, instituição, titular), `POST /accounts/:id/archive` e `/reactivate`, com auditoria. Ecrã de contas com editar, arquivar e reativar (com confirmação) e etiqueta «Arquivada».
 - **Cartões:** `PATCH /cards/:id` (nome, limite, últimos quatro dígitos, conta de pagamento), `POST /cards/:id/archive` e `/reactivate`. O cartão e a sua conta de passivo mudam de estado na mesma transação.
 - **Contas arquivadas:** o livro (`LedgerService`) recusa novos movimentos em contas arquivadas ou encerradas; a importação CSV também. Exceção: um cartão arquivado continua a poder ser pago. Os formulários deixam de oferecer contas e cartões arquivados.
 
-### Alterado
+#### Alterado
 
 - O livro bloqueia as contas com `FOR SHARE` ao validar o estado, para que arquivar não coincida com um movimento em curso.
 - `PATCH /accounts/:id` deixa de aceitar `status` (usar `archive`/`reactivate`) e recusa contas de cartão (editam-se no cartão).
 - Moeda, dias de fecho/vencimento, tipo e saldo inicial não são editáveis, para não reescrever dívida ou alocação histórica.
+
+### Orçamentos mensais (2.ª entrega)
+
+- Limite por (mês, categoria, **moeda**); estado e totais **por moeda**, sem somar EUR e BRL. Migration `20261122120000_budget_lines_per_currency`.
+- `PUT /budgets/limits` e `DELETE /budgets/limits` (auditados com valor anterior/novo). **Removido** `POST /budgets`; `GET /budgets/status` devolve `byCurrency[]`.
+- Alertas aos 80% e 100% sobre o gasto efetivo (antes 85%/>100% incluindo o comprometido). O gasto passa a ser filtrado por moeda (antes somava moedas diferentes).
+- Página de Orçamentos: navegação de meses, barras de progresso, criar/editar/eliminar limites. Regras e limitações em `docs/operations/12-orcamentos-mensais.md`.
 
 ## [0.2.0] — 2026-11-22 (PR #6; imagens não publicadas)
 

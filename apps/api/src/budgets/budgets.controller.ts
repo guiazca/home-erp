@@ -1,24 +1,21 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
-import { IsArray, IsISO8601, IsUUID, Matches, ValidateNested, IsOptional } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Body, Controller, Delete, Get, Put, Query } from '@nestjs/common';
+import { IsISO8601, IsOptional, IsUUID, Matches } from 'class-validator';
 import { BudgetsService } from './budgets.service';
 import { HouseholdId } from '../auth/session.guard';
 
-export class BudgetLineDto {
+export class SetLimitDto {
+  /** Qualquer dia do mês orçamentado. */
+  @IsISO8601() month!: string;
   @IsUUID() categoryId!: string;
+  @Matches(/^[A-Za-z]{3}$/) currency!: string;
   @Matches(/^\d+(\.\d{1,6})?$/, { message: 'plannedAmount tem de ser um decimal em string' })
   plannedAmount!: string;
 }
 
-export class UpsertBudgetDto {
-  /** Qualquer dia do mês orçamentado. */
+export class RemoveLimitQuery {
   @IsISO8601() month!: string;
+  @IsUUID() categoryId!: string;
   @Matches(/^[A-Za-z]{3}$/) currency!: string;
-
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => BudgetLineDto)
-  lines!: BudgetLineDto[];
 }
 
 export class BudgetStatusQuery {
@@ -40,12 +37,14 @@ export class BudgetsController {
     return this.budgets.status(householdId, query.month ? new Date(query.month) : new Date());
   }
 
-  @Post()
-  upsert(@HouseholdId() householdId: string, @Body() dto: UpsertBudgetDto) {
-    return this.budgets.upsert(householdId, {
-      month: new Date(dto.month),
-      currency: dto.currency,
-      lines: dto.lines,
-    });
+  /** Cria ou edita o limite de uma categoria num mês e moeda. */
+  @Put('limits')
+  setLimit(@HouseholdId() householdId: string, @Body() dto: SetLimitDto) {
+    return this.budgets.setLimit(householdId, { ...dto, month: new Date(dto.month) });
+  }
+
+  @Delete('limits')
+  removeLimit(@HouseholdId() householdId: string, @Query() query: RemoveLimitQuery) {
+    return this.budgets.removeLimit(householdId, { ...query, month: new Date(query.month) });
   }
 }

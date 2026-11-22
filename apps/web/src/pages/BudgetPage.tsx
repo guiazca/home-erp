@@ -1,8 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   api,
   ApiError,
+  type BudgetCurrencyStatus,
+  type BudgetLevel,
+  type BudgetLineStatus,
   type BudgetStatus,
   type Category,
   type Me,
@@ -10,309 +13,392 @@ import {
 import { formatMoney, dec } from '../lib/format';
 
 /**
- * Orçamento mensal.
+ * Orçamentos mensais.
  *
- * A coluna que interessa é **comprometido**: o que já está prometido e ainda não
- * saiu. Sem ela, uma categoria com a renda por pagar parece ter o orçamento todo
- * livre no dia 1.
- *
- * O estado nunca é comunicado só por cor — cada linha tem rótulo e barra.
+ * Um limite por categoria, mês e moeda. EUR e BRL nunca se somam: cada moeda
+ * tem a sua secção. O gasto e as percentagens vêm do servidor (sem regras
+ * financeiras aqui). O estado nunca é comunicado só por cor: há rótulo e barra.
  */
 
-const STATUS: Record<string, { label: string; className: string }> = {
-  OK: { label: 'Dentro', className: 'badge--positive' },
-  TIGHT: { label: 'No limite', className: 'badge--warning' },
-  OVER: { label: 'Excedido', className: 'badge--negative' },
+const LEVEL: Record<BudgetLevel, { label: string; badge: string; color: string }> = {
+  OK: { label: 'Dentro do limite', badge: 'badge--positive', color: 'var(--color-positive)' },
+  NEAR: { label: 'Perto do limite (80%)', badge: 'badge--warning', color: 'var(--color-warning)' },
+  OVER: { label: 'Limite atingido', badge: 'badge--negative', color: 'var(--color-negative)' },
 };
 
 function currentMonth(): string {
   return new Date().toISOString().slice(0, 7);
 }
 
+function shiftMonth(month: string, delta: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(Date.UTC(y!, m! - 1 + delta, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+function monthLabel(month: string, locale: string): string {
+  const [y, m] = month.split('-').map(Number);
+  const text = new Date(Date.UTC(y!, m! - 1, 1)).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function BudgetPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const [month, setMonth] = useState(currentMonth());
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [adding, setAdding] = useState(false);
 
   const { data: status, isLoading } = useQuery<BudgetStatus>({
     queryKey: ['budget', month],
     queryFn: () => api.get<BudgetStatus>(`/budgets/status?month=${month}-15`),
   });
-
   const { data: categories } = useQuery<Category[]>({
     queryKey: ['categories'],
     queryFn: () => api.get<Category[]>('/categories/flat'),
   });
 
-  // Ao entrar em edição, parte do que já está definido.
-  useEffect(() => {
-    if (editing && status) {
-      const initial: Record<string, string> = {};
-      for (const line of status.lines) {
-        initial[line.categoryId] = Number(line.planned).toFixed(2);
-      }
-      setDraft(initial);
-    }
-  }, [editing, status]);
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['budget'] });
+    void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+  };
 
-  const save = useMutation({
-    mutationFn: () =>
-      api.post('/budgets', {
-        month: `${month}-15`,
-        currency: me.household.baseCurrency,
-        lines: Object.entries(draft)
-          .filter(([, value]) => value && Number(value) > 0)
-          .map(([categoryId, plannedAmount]) => ({ categoryId, plannedAmount: dec(plannedAmount) })),
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['budget'] });
-      setEditing(false);
-    },
-  });
-
-  const expenseCategories = (categories ?? []).filter(
-    (c) => c.type === 'EXPENSE' && c.parentId,
-  );
-  const error = save.error instanceof ApiError ? save.error.problem : null;
-
-  if (isLoading) return <div className="empty">A carregar…</div>;
+  const expenseCategories = (categories ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);
+  const currencies = [...new Set([me.household.baseCurrency, ...(status?.currencies ?? [])])];
 
   return (
     <>
       <div className="page-header">
         <div>
-          <h1>Orçamento</h1>
+          <h1>Orçamentos</h1>
           <p className="muted small" style={{ margin: 0 }}>
-            Comprometido é o que já está prometido e ainda não saiu.
+            Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto.
           </p>
         </div>
-        <div className="row">
-          <input
-            type="month"
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-            aria-label="Mês do orçamento"
-            style={{ width: 'auto' }}
-          />
-          <button onClick={() => setEditing(!editing)}>
-            {editing ? 'Cancelar' : status?.exists ? 'Editar' : 'Definir orçamento'}
+        <button onClick={() => setAdding(!adding)}>{adding ? 'Cancelar' : 'Novo limite'}</button>
+      </div>
+
+      <div className="row" style={{ marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
+        <button className="secondary" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Mês anterior">
+          ‹
+        </button>
+        <strong style={{ minWidth: 150, textAlign: 'center' }}>
+          {monthLabel(month, locale)}
+        </strong>
+        <button className="secondary" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Mês seguinte">
+          ›
+        </button>
+        <input
+          type="month"
+          value={month}
+          onChange={(e) => e.target.value && setMonth(e.target.value)}
+          aria-label="Escolher mês"
+          style={{ width: 'auto' }}
+        />
+        {month !== currentMonth() && (
+          <button className="secondary" onClick={() => setMonth(currentMonth())}>
+            Mês atual
           </button>
+        )}
+      </div>
+
+      {adding && (
+        <LimitForm
+          month={month}
+          categories={expenseCategories}
+          currencies={currencies}
+          defaultCurrency={me.household.baseCurrency}
+          onDone={() => {
+            setAdding(false);
+            refresh();
+          }}
+        />
+      )}
+
+      {isLoading ? (
+        <div className="empty">A carregar…</div>
+      ) : !status || status.byCurrency.length === 0 ? (
+        <div className="card empty">
+          <p>Sem limites nem despesas neste mês.</p>
+          <p className="small">Use «Novo limite» para definir quanto quer gastar por categoria.</p>
+        </div>
+      ) : (
+        <div className="stack">
+          {status.byCurrency.map((c) => (
+            <CurrencySection key={c.currency} data={c} month={month} locale={locale} onChanged={refresh} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function Bar({ percent, level, label }: { percent: string; level: BudgetLevel; label: string }) {
+  const width = Math.max(0, Math.min(Number(percent), 100));
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      style={{ height: 8, borderRadius: 4, background: 'var(--color-surface-sunken)', overflow: 'hidden', position: 'relative' }}
+    >
+      <div style={{ width: `${width}%`, height: '100%', background: LEVEL[level].color }} />
+      {/* marca dos 80% */}
+      <div style={{ position: 'absolute', left: '80%', top: 0, bottom: 0, width: 1, background: 'var(--color-border, #888)' }} />
+    </div>
+  );
+}
+
+function CurrencySection({
+  data,
+  month,
+  locale,
+  onChanged,
+}: {
+  data: BudgetCurrencyStatus;
+  month: string;
+  locale: string;
+  onChanged: () => void;
+}) {
+  const t = data.totals;
+  const hasLimits = data.lines.length > 0;
+  const fmt = (v: string) => formatMoney(v, data.currency, locale);
+
+  return (
+    <section className="card">
+      <h2 style={{ marginTop: 0 }}>{data.currency}</h2>
+
+      <div className="grid grid--stats">
+        <div>
+          <div className="stat__label">Orçamentado</div>
+          <div className="stat__value">{fmt(t.planned)}</div>
+        </div>
+        <div>
+          <div className="stat__label">Gasto</div>
+          <div className="stat__value">{fmt(hasLimits ? t.spent : t.totalSpent)}</div>
+        </div>
+        <div>
+          <div className="stat__label">Disponível</div>
+          <div className={`stat__value ${Number(t.available) < 0 ? 'negative' : 'positive'}`}>{fmt(t.available)}</div>
         </div>
       </div>
 
-      {error && (
-        <div className="alert alert--error" role="alert">
-          {error.detail ?? error.title}
+      {hasLimits && (
+        <div style={{ marginTop: 'var(--space-3)' }}>
+          <div className="row" style={{ gap: 'var(--space-2)', marginBottom: 4 }}>
+            <span className={`badge ${LEVEL[t.status].badge}`}>{LEVEL[t.status].label}</span>
+            <span className="small muted">{t.usedPercent}% do total orçamentado</span>
+          </div>
+          <Bar percent={t.usedPercent} level={t.status} label={`${t.usedPercent}% do total usado`} />
+        </div>
+      )}
+
+      {Number(t.unbudgetedSpend) !== 0 && (
+        <p className="small" style={{ marginBottom: 0 }}>
+          Gasto em categorias sem limite: <strong className="negative">{fmt(t.unbudgetedSpend)}</strong>
+          {hasLimits && <> · total do mês: {fmt(t.totalSpent)}</>}
+        </p>
+      )}
+
+      <div className="stack" style={{ marginTop: 'var(--space-4)' }}>
+        {data.lines.map((line) => (
+          <LineCard key={line.categoryId} line={line} currency={data.currency} month={month} locale={locale} onChanged={onChanged} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function LineCard({
+  line,
+  currency,
+  month,
+  locale,
+  onChanged,
+}: {
+  line: BudgetLineStatus;
+  currency: string;
+  month: string;
+  locale: string;
+  onChanged: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(editableAmount(line.planned));
+  const fmt = (v: string) => formatMoney(v, currency, locale);
+  const level = LEVEL[line.status];
+  const over = Number(line.available) < 0;
+
+  const save = useMutation({
+    mutationFn: () =>
+      api.put('/budgets/limits', { month: `${month}-15`, categoryId: line.categoryId, currency, plannedAmount: dec(value) }),
+    onSuccess: () => {
+      setEditing(false);
+      onChanged();
+    },
+  });
+  const remove = useMutation({
+    mutationFn: () =>
+      api.del(`/budgets/limits?month=${month}-15&categoryId=${line.categoryId}&currency=${currency}`),
+    onSuccess: onChanged,
+  });
+  const problem = (save.error ?? remove.error) instanceof ApiError ? ((save.error ?? remove.error) as ApiError).problem : null;
+
+  return (
+    <div style={{ borderTop: '1px solid var(--color-border, rgba(128,128,128,.25))', paddingTop: 'var(--space-3)' }}>
+      <div className="spread" style={{ flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+        <strong>{line.categoryName}</strong>
+        <span className={`badge ${level.badge}`}>{over ? 'Excedido' : level.label}</span>
+      </div>
+
+      <div className="small" style={{ margin: '4px 0' }}>
+        {fmt(line.spent)} de {fmt(line.planned)} · <span className={over ? 'negative' : 'muted'}>disponível {fmt(line.available)}</span> · {line.usedPercent}%
+      </div>
+      <Bar percent={line.usedPercent} level={line.status} label={`${line.usedPercent}% usado`} />
+      {Number(line.committed) > 0 && (
+        <div className="small muted" style={{ marginTop: 4 }}>
+          Ainda esperado este mês: {fmt(line.committed)} (não conta para os alertas)
+        </div>
+      )}
+
+      {problem && (
+        <div className="alert alert--error" role="alert" style={{ marginTop: 'var(--space-2)' }}>
+          {problem.detail ?? problem.title}
         </div>
       )}
 
       {editing ? (
         <form
-          className="card"
+          style={{ marginTop: 'var(--space-2)' }}
           onSubmit={(e) => {
             e.preventDefault();
             save.mutate();
           }}
         >
-          <h2>Planeado por categoria</h2>
-          <p className="small muted" style={{ marginTop: 0 }}>
-            Deixar a zero ou vazio remove a categoria do orçamento.
-          </p>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Categoria</th>
-                  <th className="num">Planeado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {expenseCategories.map((category) => (
-                  <tr key={category.id}>
-                    <td>{category.path}</td>
-                    <td className="num">
-                      <input
-                        value={draft[category.id] ?? ''}
-                        onChange={(e) =>
-                          setDraft({ ...draft, [category.id]: e.target.value })
-                        }
-                        inputMode="decimal"
-                        pattern="\d*([.,]\d{1,2})?"
-                        placeholder="0.00"
-                        aria-label={`Planeado para ${category.path}`}
-                        style={{ maxWidth: 120, textAlign: 'right' }}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="field" style={{ maxWidth: 200 }}>
+            <label htmlFor={`lim-${line.categoryId}-${currency}`}>Novo limite ({currency})</label>
+            <input
+              id={`lim-${line.categoryId}-${currency}`}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              inputMode="decimal"
+              pattern="\d+([.,]\d{1,2})?"
+              required
+            />
           </div>
-          <button type="submit" disabled={save.isPending} style={{ marginTop: 'var(--space-4)' }}>
-            {save.isPending ? 'A guardar…' : 'Guardar orçamento'}
+          <button type="submit" disabled={save.isPending}>
+            {save.isPending ? 'A guardar…' : 'Guardar'}
+          </button>{' '}
+          <button type="button" className="secondary" onClick={() => setEditing(false)}>
+            Cancelar
           </button>
         </form>
-      ) : !status?.exists ? (
-        <div className="card empty">
-          <p>Sem orçamento definido para este mês.</p>
-          <p className="small">
-            Um orçamento com a coluna comprometido mostra o que já está prometido, não
-            apenas o que já saiu.
-          </p>
-        </div>
       ) : (
-        <div className="stack">
-          <section className="grid grid--stats">
-            <div className="card">
-              <div className="stat__label">Planeado</div>
-              <div className="stat__value">
-                {formatMoney(status.totals.planned, status.currency, locale)}
-              </div>
-            </div>
-            <div className="card">
-              <div className="stat__label">Realizado</div>
-              <div className="stat__value">
-                {formatMoney(status.totals.spent, status.currency, locale)}
-              </div>
-            </div>
-            <div className="card">
-              <div className="stat__label">Comprometido</div>
-              <div className="stat__value">
-                {formatMoney(status.totals.committed, status.currency, locale)}
-              </div>
-              <div className="stat__hint">Ainda por sair</div>
-            </div>
-            <div className="card">
-              <div className="stat__label">Disponível</div>
-              <div
-                className={`stat__value ${
-                  Number(status.totals.available) < 0 ? 'negative' : 'positive'
-                }`}
-              >
-                {formatMoney(status.totals.available, status.currency, locale)}
-              </div>
-            </div>
-          </section>
-
-          <section className="card">
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Categoria</th>
-                    <th className="num">Planeado</th>
-                    <th className="num">Realizado</th>
-                    <th className="num">Comprometido</th>
-                    <th className="num">Disponível</th>
-                    <th>Uso</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {status.lines.map((line) => {
-                    const badge = STATUS[line.status] ?? STATUS.OK!;
-                    const percent = Math.min(Number(line.usedPercent), 100);
-                    return (
-                      <tr key={line.categoryId}>
-                        <td>{line.categoryName}</td>
-                        <td className="num">
-                          {formatMoney(line.planned, status.currency, locale)}
-                        </td>
-                        <td className="num">
-                          {formatMoney(line.spent, status.currency, locale)}
-                        </td>
-                        <td className="num muted">
-                          {formatMoney(line.committed, status.currency, locale)}
-                        </td>
-                        <td
-                          className={`num ${Number(line.available) < 0 ? 'negative' : ''}`}
-                        >
-                          {formatMoney(line.available, status.currency, locale)}
-                        </td>
-                        <td style={{ minWidth: 160 }}>
-                          <div className="row" style={{ gap: 'var(--space-2)' }}>
-                            <span className={`badge ${badge.className}`}>{badge.label}</span>
-                            <span className="small muted">{line.usedPercent}%</span>
-                          </div>
-                          <div
-                            role="img"
-                            aria-label={`${line.usedPercent}% usado`}
-                            style={{
-                              marginTop: 4,
-                              height: 4,
-                              borderRadius: 2,
-                              background: 'var(--color-surface-sunken)',
-                              overflow: 'hidden',
-                            }}
-                          >
-                            <div
-                              style={{
-                                width: `${percent}%`,
-                                height: '100%',
-                                background:
-                                  line.status === 'OVER'
-                                    ? 'var(--color-negative)'
-                                    : line.status === 'TIGHT'
-                                      ? 'var(--color-warning)'
-                                      : 'var(--color-positive)',
-                              }}
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          {(Number(status.totals.unbudgetedSpend) > 0 ||
-            Number(status.totals.committedInstallments) > 0) && (
-            <section className="card">
-              <h2>Fora do orçamento</h2>
-              <div className="table-wrap">
-                <table>
-                  <tbody>
-                    {Number(status.totals.unbudgetedSpend) > 0 && (
-                      <tr>
-                        <td>
-                          Gasto em categorias não orçamentadas
-                          <div className="small muted">
-                            É o número que explica um mês estourado com todas as linhas
-                            aparentemente dentro.
-                          </div>
-                        </td>
-                        <td className="num negative">
-                          {formatMoney(status.totals.unbudgetedSpend, status.currency, locale)}
-                        </td>
-                      </tr>
-                    )}
-                    {Number(status.totals.committedInstallments) > 0 && (
-                      <tr>
-                        <td>
-                          Parcelas com vencimento neste mês
-                          <div className="small muted">
-                            Ainda sem categoria própria; contam para o comprometido total.
-                          </div>
-                        </td>
-                        <td className="num">
-                          {formatMoney(
-                            status.totals.committedInstallments,
-                            status.currency,
-                            locale,
-                          )}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
+        <div style={{ marginTop: 'var(--space-2)' }}>
+          <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => setEditing(true)}>
+            Editar limite
+          </button>{' '}
+          <button
+            className="secondary"
+            style={{ padding: '2px 8px' }}
+            disabled={remove.isPending}
+            onClick={() => {
+              if (
+                window.confirm(
+                  `Eliminar o limite de "${line.categoryName}" (${currency})?\n\nAs despesas registadas não são alteradas; apenas deixa de haver limite para esta categoria neste mês.`,
+                )
+              )
+                remove.mutate();
+            }}
+          >
+            Eliminar limite
+          </button>
         </div>
       )}
-    </>
+    </div>
   );
+}
+
+function LimitForm({
+  month,
+  categories,
+  currencies,
+  defaultCurrency,
+  onDone,
+}: {
+  month: string;
+  categories: Category[];
+  currencies: string[];
+  defaultCurrency: string;
+  onDone: () => void;
+}) {
+  const [categoryId, setCategoryId] = useState('');
+  const [currency, setCurrency] = useState(defaultCurrency);
+  const [amount, setAmount] = useState('');
+
+  const save = useMutation({
+    mutationFn: () => api.put('/budgets/limits', { month: `${month}-15`, categoryId, currency, plannedAmount: dec(amount) }),
+    onSuccess: onDone,
+  });
+  const error = save.error instanceof ApiError ? save.error.problem : null;
+
+  return (
+    <form
+      className="card"
+      style={{ marginBottom: 'var(--space-5)' }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
+      <h2 style={{ marginTop: 0 }}>Novo limite mensal</h2>
+      {error && (
+        <div className="alert alert--error" role="alert">
+          {error.detail ?? error.title}
+        </div>
+      )}
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor="bl-cat">Categoria de despesa</label>
+          <select id="bl-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
+            <option value="">Escolher…</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.path}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="bl-cur">Moeda</label>
+          <select id="bl-cur" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            {[...new Set([...currencies, 'EUR', 'BRL'])].map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="bl-amt">Limite</label>
+          <input
+            id="bl-amt"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            inputMode="decimal"
+            pattern="\d+([.,]\d{1,2})?"
+            placeholder="0.00"
+            required
+          />
+        </div>
+      </div>
+      <p className="small muted">
+        Se a categoria já tiver limite neste mês e moeda, o valor é atualizado. Cada moeda tem o seu limite: nunca se somam.
+      </p>
+      <button type="submit" disabled={save.isPending || !categoryId}>
+        {save.isPending ? 'A guardar…' : 'Guardar limite'}
+      </button>
+    </form>
+  );
+}
+
+/** "150.500000" → "150.50" (sem tocar em casas decimais significativas). */
+function editableAmount(value: string): string {
+  const [int = '', frac = ''] = value.split('.');
+  return `${int}.${frac.replace(/0+$/, '').padEnd(2, '0')}`;
 }

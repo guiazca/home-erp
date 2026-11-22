@@ -47,7 +47,7 @@ pnpm setup && pnpm dev
 | 0.2.0 — Ecrãs | Recorrências (criar/editar/pausar/reativar), Contas de serviços (fornecedores, faturas, histórico, comparação), botão de exportação CSV (simples ou contabilística) |
 | 0.2.0 — Instância | Administrador da instância (`instance_settings`, distinto dos papéis de household) e cadastro público abrir/fechar, persistente; backups só para o administrador da instância: [10](10-registo-de-utilizadores.md) |
 | 0.3.0 — Contas e cartões (1.ª entrega, branch `feat/finance-account-card-management`, PR por rever) | Editar, arquivar e reativar contas e cartões (API e ecrãs), com confirmação e auditoria. Contas/cartões arquivados mantêm saldo, movimentos, faturas e parcelas, mas não aceitam novos movimentos (verificação central no livro); um cartão arquivado continua a poder ser pago. Moeda e dias de fecho/vencimento do cartão não são editáveis. Verificado com PostgreSQL real (testes de integração `pnpm --filter @home-erp/api test:integration`, base descartável `*_it`), smoke HTTP com dois households (`scripts/smoke-test-account-card-management.sh`) e no browser (desktop e móvel). Corrigida uma corrida entre arquivar e um movimento em curso (`SELECT … FOR SHARE` no livro). Autorização por papel continua por fazer |
-| Orçamentos | Por categoria e mês, com planeado, realizado, comprometido e disponível; API e ecrã |
+| Orçamentos mensais (0.3.0, 2.ª entrega, branch `feat/finance-monthly-budgets`, PR por rever) | Limite por mês, categoria e moeda; gasto efetivo, disponível e percentagem por moeda (nunca soma EUR e BRL); alertas aos 80% e 100%; criar, editar e eliminar limites com auditoria; navegação de meses. Verificado com PostgreSQL real (testes de integração), auditoria funcional HTTP e browser (desktop e móvel). Regras e limitações: [12](12-orcamentos-mensais.md) |
 | Lint | Regras de fronteira entre módulos aplicadas por ESLint |
 | Deduplicação | Identificador externo, impressão digital, sinal fraco por janela |
 | Auditoria | Escrita na mesma transação do facto de negócio |
@@ -56,7 +56,10 @@ pnpm setup && pnpm dev
 
 | Verificação | Resultado |
 | --- | --- |
-| Testes unitários | **347 passam** (API; o frontend não tem testes) |
+| Testes unitários | **356 passam** (API) e 88 (backup-agent); o frontend não tem testes automáticos |
+| Testes de integração PostgreSQL | **32 passam** (`pnpm --filter @home-erp/api test:integration`, base descartável `*_it`): contas, cartões, importação em conta arquivada, orçamentos |
+| Smoke de contas e cartões | **39 verificações, 0 falhas** (dois households) |
+| Auditoria funcional | **172 verificações, 0 falhas** |
 | Smoke do fluxo financeiro | **29 verificações, 0 falhas** |
 | Smoke de análise e Inbox | **27 verificações, 0 falhas** |
 | Smoke de importação | **21 verificações, 0 falhas** |
@@ -116,6 +119,8 @@ Uma rotina na cloud executa uma microtarefa por dia a partir de
 | Cliente da API escrito à mão | O [ADR-0008](../decisions/ADR-0008-generated-api-client.md) exige cliente **gerado** do OpenAPI. O atual é provisório |
 | Papéis de membership não usados | O campo existe; a autorização por papel ainda não distingue |
 | Worker do outbox | Eventos podem ser escritos; nada os consome |
+| Frontend sem testes automáticos | Só typecheck, lint, build e verificação manual em browser. Aceite para a 0.3.0; fica por resolver |
+| Orçamentos: melhorias futuras | Reembolsos importados a abater o gasto, taxas de transferência, limites em categorias principais (agregação). Ver [12](12-orcamentos-mensais.md) |
 
 ## Repositório
 

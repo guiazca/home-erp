@@ -266,15 +266,19 @@ section('5. Recorrências, contas de serviços e comparação de consumo');
 // ---------------------------------------------------------------------------
 section('6. Orçamentos');
 {
-  const up = (planned) => A.post('/budgets', { month: '2026-10-15', currency: 'EUR', lines: [{ categoryId: EXP[0].id, plannedAmount: planned }] });
-  check('orçamento criado', 201, (await up('200.00')).status);
-  check('orçamento atualizado para o mesmo mês', 201, (await up('300.00')).status);
+  const up = (planned, categoryId = EXP[0].id, currency = 'EUR') => A.put('/budgets/limits', { month: '2026-10-15', categoryId, currency, plannedAmount: planned });
+  check('limite criado', 200, (await up('200.00')).status);
+  check('limite atualizado para o mesmo mês', 200, (await up('300.00')).status);
   const s = (await A.get('/budgets/status?month=2026-10-15')).json;
-  check('só um orçamento por mês (valor atualizado)', '300.00', money(s.lines[0].planned));
-  check('gasto da categoria = despesas ativas (anuladas excluídas)', true, Number(s.lines[0].spent) >= 0);
+  const eur = s.byCurrency.find((c) => c.currency === 'EUR');
+  check('só um limite por categoria e moeda (valor atualizado)', '300.00', money(eur.lines[0].planned));
+  check('gasto da categoria = despesas ativas (anuladas excluídas)', true, Number(eur.lines[0].spent) >= 0);
   check('valor planeado inválido', 400, (await up('abc')).status);
-  check('orçamento sem linhas', true, (await A.post('/budgets', { month: '2026-10-15', currency: 'EUR', lines: [] })).status < 500);
-  check('categoria de outro household', true, (await A.post('/budgets', { month: '2026-10-15', currency: 'EUR', lines: [{ categoryId: EXP_B.id, plannedAmount: '10.00' }] })).status >= 400);
+  check('limite zero recusado', 400, (await up('0')).status);
+  check('categoria de outro household', 404, (await up('10.00', EXP_B.id)).status);
+  check('B não vê o limite de A', true, !(await B.get('/budgets/status?month=2026-10-15')).json.byCurrency.some((c) => c.lines.length > 0));
+  check('B não elimina o limite de A (404)', 404, (await B.del(`/budgets/limits?month=2026-10-15&categoryId=${EXP[0].id}&currency=EUR`)).status);
+  check('A elimina o seu limite', 200, (await A.del(`/budgets/limits?month=2026-10-15&categoryId=${EXP[0].id}&currency=EUR`)).status);
 }
 
 // ---------------------------------------------------------------------------

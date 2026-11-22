@@ -254,31 +254,40 @@ export interface ImportBatchSummary {
   confirmedAt: string | null;
 }
 
+export type BudgetLevel = 'OK' | 'NEAR' | 'OVER';
+
 export interface BudgetLineStatus {
   categoryId: string;
   categoryName: string;
   planned: string;
   spent: string;
-  committed: string;
   available: string;
+  committed: string;
+  availableAfterCommitted: string;
   usedPercent: string;
-  status: 'OK' | 'TIGHT' | 'OVER';
+  status: BudgetLevel;
 }
 
-export interface BudgetStatus {
-  exists: boolean;
-  budgetId: string | null;
-  period: { from: string; to: string };
+export interface BudgetCurrencyStatus {
   currency: string;
   lines: BudgetLineStatus[];
   totals: {
     planned: string;
     spent: string;
-    committed: string;
     available: string;
+    committed: string;
+    usedPercent: string;
+    status: BudgetLevel;
     unbudgetedSpend: string;
-    committedInstallments: string;
+    totalSpent: string;
   };
+}
+
+export interface BudgetStatus {
+  exists: boolean;
+  period: { from: string; to: string };
+  currencies: string[];
+  byCurrency: BudgetCurrencyStatus[];
 }
 
 export interface CurrencyReport {
