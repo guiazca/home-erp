@@ -20,6 +20,7 @@ export function createClient(base) {
     get: (p) => raw('GET', p),
     post: (p, b) => raw('POST', p, b ?? {}),
     patch: (p, b) => raw('PATCH', p, b ?? {}),
+    put: (p, b) => raw('PUT', p, b ?? {}),
     del: (p, b) => raw('DELETE', p, b),
     clear: () => { cookie = ''; },
   };
