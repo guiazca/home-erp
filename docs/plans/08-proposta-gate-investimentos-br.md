@@ -10,7 +10,7 @@ Ligações: [ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integrati
 (modelo), [09-investimentos-brasil-especificacao.md](09-investimentos-brasil-especificacao.md)
 (API, contratos, testes), [issue #14](https://github.com/guiazca/home-erp/issues/14).
 
-## 1. O que impede hoje a implementação
+## 1. Impedimentos identificados antes da aprovação parcial
 
 | # | Impedimento | Fonte | Quem resolve |
 | --- | --- | --- | --- |
@@ -20,8 +20,13 @@ Ligações: [ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integrati
 | 4 | A decisão de tratamento de rendimentos nos relatórios (D4) define o que o proprietário vê | ADR-0015, D4 | Proprietário |
 | 5 | Os Gates 3–5 não têm relatório de aprovação formal; o Gate 5 é a fronteira para dados reais | [00-roadmap-gates.md](00-roadmap-gates.md) | Proprietário |
 
-A prioridade pedida na issue #14 **não** resolve os impedimentos 1–3: é uma
-ordem de prioridade, não uma aprovação de Gate nem das decisões estruturais.
+**Atualização do proprietário em 22/11/2026:** D1 e o cadastro do incremento 1
+foram expressamente aprovados; a criação das tabelas específicas do cadastro
+não modifica o ledger. Os impedimentos 1 e 2 ficam resolvidos **apenas nesse
+âmbito**, mediante a integração do roadmap e do catálogo. D2 (enums financeiros),
+D4 e os requisitos de aprovação e operação dos Gates 3–5 continuam pendentes.
+Os dados locais de desenvolvimento são inteiramente descartáveis, mas a produção
+permanece isolada e proibida (ver `AGENTS.md`).
 
 ## 2. Aprovação em princípio vs. autorização efetiva
 
@@ -33,40 +38,41 @@ Para evitar que uma frase de prioridade seja lida como luz verde:
 | **Aprovação em princípio** | O proprietário aceita a direção de uma decisão (ex.: «ledger a custo») mas não abre o Gate | Refinar o desenho; **não** escrever código nem migrations |
 | **Autorização efetiva** | O proprietário aprova **por escrito** o Gate (D1) e as decisões estruturais que o PR precisa (D2/D3…) | Implementar **apenas** o incremento autorizado, nos limites do Gate |
 
-Estado atual de cada decisão (nenhuma foi ainda aprovada pelo proprietário):
+Estado das decisões após a autorização parcial (detalhes normativos no ADR-0015):
 
 | Decisão | Estado | Bloqueia |
 | --- | --- | --- |
-| D1 Gate | Pendente | Qualquer código do módulo |
-| D2 Módulo e migrations estruturais | Pendente | Incrementos 2 em diante (o 1 não as usa) |
-| D3 Ledger a custo + sub-razão | Pendente | Incrementos 2 em diante |
+| D1 Gate | **Aprovada:** Gate 5B paralelo ao Gate 5, exclusivamente com dados fictícios | Incremento 1 autorizado |
+| D2 Módulo e migrations estruturais | **Parcial:** apenas tabelas novas de cadastro; enums financeiros pendentes | Incrementos 2 em diante |
+| D3 Ledger a custo + sub-razão | **Em princípio**, sem autorização de implementação | Incrementos 2 em diante |
 | D4 Rendimentos nos relatórios | Pendente | Incremento 3 |
 | D5 Capitalizar custos | Pendente | Incremento 2 |
 | D6 Preço médio ponderado | Pendente | Incremento 2 |
 | D7 Correções | Pendente | Incremento 2 |
 | D8 Categorias de sistema | Pendente | Incremento 3 |
 | D9 Avaliações | Pendente | Incremento 5 |
-| D10 Visibilidade | Pendente | Incremento 1 (campo `ownerMembershipId`) |
+| D10 Visibilidade | **Autorizada apenas para o cadastro do household**, sem titularidade individual | Incremento 1 permitido |
 
-O incremento 1 (cadastro) só precisa de **D1** e de D10 para o campo de titularidade
-(ou de o deixar de fora até decisão).
+O incremento 1 de cadastro foi autorizado com D1 e D10 limitada à titularidade
+coletiva do household, **sem** `ownerMembershipId`. Os restantes incrementos
+não estão autorizados.
 
 ## 3. Alteração proposta ao roadmap
 
-Hoje, a sequência acaba no Gate 10. Proposta (texto para o proprietário aprovar):
+O proprietário aprovou a antecipação do Gate 5B em 22/11/2026; a formalização
+consta do [roadmap](00-roadmap-gates.md):
 
 ```
 Gate 5   MVP operacional e recuperação    ← fronteira para dados reais
-Gate 5B  Investimentos Brasil             ← NOVO (proposta)
+Gate 5B  Investimentos Brasil             ← aprovado para desenvolvimento com dados fictícios
 Gate 6   Agenda e notificações
 ```
 
-**Porquê 5B e não «9+»:** a issue #14 coloca investimentos à frente do restante
+**Justificação da antecipação de 5B:** a issue #14 coloca investimentos à frente do restante
 património; o Gate 9 (bens e documentos) não depende deles. **Porquê depois do
 Gate 5 e não antes:** o Gate 5 é onde se demonstra restore e se autorizam dados
-reais, e investimentos são dados financeiros reais de alto valor. Alternativa
-que o proprietário pode escolher: abrir o 5B **em paralelo** ao fim do Gate 5,
-mas só com dados fictícios até o Gate 5 estar aprovado (é o regime atual do repositório).
+reais, e investimentos são dados financeiros reais de alto valor. **Decisão expressa do proprietário:** execução em paralelo ao Gate 5,
+exclusivamente com dados fictícios, sem acesso a produção ou dados reais.
 
 ### Gate 5B — Investimentos Brasil
 
@@ -123,8 +129,11 @@ Detalhe e cenários em [09-investimentos-brasil-especificacao.md](09-investiment
 
 1. O proprietário decide D1 (e, para cada incremento, as D que o bloqueiam) **por
    escrito** (comentário na issue #14 ou no PR).
-2. O agente atualiza o ADR-0015 para **Aceite**, o roadmap e o catálogo, num PR
-   documental próprio, e só então abre o primeiro PR de código.
-3. Cada incremento é um PR separado, sem merge automático, com relatório de testes.
+2. O agente regista as aprovações **parciais** no ADR-0015, formaliza o roadmap e
+   o catálogo e só então integra o primeiro PR de código de cadastro.
+   O ADR completo não passa a «Aceite» enquanto as decisões estruturais seguintes
+   estiverem pendentes.
+3. Cada incremento é um PR separado, sujeito à autorização e revisão do proprietário,
+   com relatório de testes.
 4. O Gate só é dado como aprovado quando o proprietário o declarar; passar testes
    não aprova um Gate.
