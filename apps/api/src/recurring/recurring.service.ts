@@ -27,7 +27,7 @@ export class RecurringService {
         charges: {
           where: { status: { in: ['EXPECTED', 'MISSING'] } },
           orderBy: { dueDate: 'asc' },
-          take: 6,
+          take: 3,
         },
       },
       orderBy: [{ isActive: 'desc' }, { name: 'asc' }],

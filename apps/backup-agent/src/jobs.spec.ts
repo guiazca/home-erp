@@ -36,7 +36,7 @@ function setup(handler: (c: Call) => Outcome | Promise<Outcome> = () => ({ code:
     scriptsDir: '/x',
     filesDir: path.join(root, 'files'),
     maintenanceFile: path.join(root, 'maintenance.json'),
-    pg: { host: 'h', port: '5432', user: 'u', password: 'super-secret-pw', database: 'd' },
+    pg: { host: 'h', port: '5432', user: 'u', password: 'dummy-super-secret-pw', database: 'd' },
     requireMount: false,
     appVersion: 't',
     maintenanceSettleMs: 0,
@@ -51,11 +51,11 @@ function setup(handler: (c: Call) => Outcome | Promise<Outcome> = () => ({ code:
   const run: Runner = async (script, args, env, onLine) => {
     const c = { script, args, env };
     calls.push(c);
-    onLine('linha com super-secret-pw dentro');
+    onLine('linha com dummy-super-secret-pw dentro');
     const r = await handler(c);
     return { code: r.code, result: r.result ?? null };
   };
-  const jobs = new JobManager(cfg, store, run, (s) => s.replace('super-secret-pw', '***'));
+  const jobs = new JobManager(cfg, store, run, (s) => s.replace('dummy-super-secret-pw', '***'));
   return { cfg, store, jobs, calls, dest };
 }
 
@@ -71,7 +71,7 @@ describe('JobManager', () => {
     expect(calls[0]).toMatchObject({ script: 'backup.sh', args: ['--prune'] });
     expect(calls[0]?.env.BACKUP_DIR).toBe(dest);
     expect(store.readLog(job.id)).toContain('linha com *** dentro');
-    expect(store.readLog(job.id)).not.toContain('super-secret-pw');
+    expect(store.readLog(job.id)).not.toContain('dummy-super-secret-pw');
   });
 
   it('o ambiente dos scripts não inclui o token do serviço', async () => {
@@ -79,7 +79,7 @@ describe('JobManager', () => {
     jobs.startBackup('manual');
     await jobs.idle();
     expect(JSON.stringify(calls[0]?.env)).not.toContain(TOKEN);
-    expect(calls[0]?.env.PGPASSWORD).toBe('super-secret-pw');
+    expect(calls[0]?.env.PGPASSWORD).toBe('dummy-super-secret-pw');
   });
 
   it('recusa operações simultâneas (409) e liberta depois de terminar', async () => {
@@ -105,7 +105,7 @@ describe('JobManager', () => {
     await jobs.idle();
     expect(job.status).toBe('failed');
     expect(job.error).toMatch(/falhou/);
-    expect(job.error).not.toContain('super-secret-pw');
+    expect(job.error).not.toContain('dummy-super-secret-pw');
     expect(jobs.running).toBeNull();
   });
 
@@ -265,7 +265,7 @@ describe('servidor HTTP', () => {
     expect(r.status).toBe(200);
     const text = JSON.stringify(r.json);
     expect(text).not.toContain(ctx.dest);
-    expect(text).not.toContain('super-secret-pw');
+    expect(text).not.toContain('dummy-super-secret-pw');
     expect(text).not.toContain(TOKEN);
   });
 

@@ -208,7 +208,7 @@ section('7. Backups corrompidos e manifestos adulterados');
   }
   check('dados intactos após tentativas com backups corrompidos', before, counts());
   check('restauro sem confirmação exata → 400', 400, (await A.post(`/backup/backups/${B1}/restore`, { confirm: 'RESTAURAR', password: PASSWORD })).status);
-  check('restauro com palavra-passe errada → 403', 403, (await A.post(`/backup/backups/${B1}/restore`, { confirm: `RESTAURAR ${B1}`, password: 'errada-errada-1' })).status);
+  check('restauro com palavra-passe errada → 403', 403, (await A.post(`/backup/backups/${B1}/restore`, { confirm: `RESTAURAR ${B1}`, password: 'dummy-errada-1' })).status);
   for (const n of Object.values(cases)) fs.rmSync(path.join(HOST_DIR, n), { recursive: true, force: true });
 }
 
