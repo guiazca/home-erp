@@ -16,6 +16,7 @@ Gate 2  Identidade e household
 Gate 3  Financeiro core
 Gate 4  Importação, ficheiros e auditoria
 Gate 5  MVP operacional e recuperação    ← fronteira para dados reais
+Gate 5B Investimentos Brasil             ← autorizado em 22/11/2026, em paralelo, só dados fictícios
 Gate 6  Agenda e notificações
 Gate 7  Gestão médica
 Gate 8  Treino e fitness
@@ -123,6 +124,32 @@ Plano detalhado em [01-gate-1-plan.md](01-gate-1-plan.md).
 | **Evidência** | Relatório de restore e release candidata |
 | **Decisão do proprietário** | Autorização para dados reais; RPO/RTO; destino e chave dos backups |
 
+## Gate 5B — Investimentos Brasil
+
+**Aprovado pelo proprietário em 22 de novembro de 2026**, como antecipação de
+Investimentos Brasil ([issue #14](https://github.com/guiazca/home-erp/issues/14)) **em
+paralelo ao fecho do Gate 5**.
+
+> **Exceção de execução paralela (registo expresso).** O protocolo
+> ([06-gates-definition.md](../constitution/06-gates-definition.md)) proíbe trabalhar
+> em dois Gates em simultâneo. O proprietário autorizou esta exceção
+> **exclusivamente para desenvolvimento e testes com dados fictícios**. A exceção:
+> não aprova retroativamente os Gates 3–5 (evidências pendentes em
+> [gates-1-5-evidencias-pendentes.md](../reports/gates-1-5-evidencias-pendentes.md));
+> não autoriza entrada em produção nem dados reais; não dispensa o Gate 5 para
+> dados reais; e só cobre os incrementos expressamente autorizados abaixo.
+
+| Campo | Conteúdo |
+| --- | --- |
+| **Objetivo** | Registar carteiras, ativos e, mais tarde, operações manuais de investimento em BRL, ligados ao caixa sem distorcer saldos, receitas, despesas nem orçamentos |
+| **Escopo** | Módulo `investments` (ver [08](08-proposta-gate-investimentos-br.md) e [09](09-investimentos-brasil-especificacao.md)) |
+| **Não-objetivos** | Cotações automáticas, importação de corretoras/B3, apuração fiscal, rentabilidade percentual, benchmarks, simuladores, execução de ordens, moeda estrangeira, cripto, IA que escreva em dados |
+| **Incrementos autorizados** | **Só o 1:** cadastro de carteiras e ativos, sobre instituições existentes, carteiras partilhadas pelo household, ativos brasileiros; tabelas novas estritamente necessárias; **sem** tocar no ledger, nos enums financeiros nem em migrations existentes |
+| **Incrementos não autorizados** | 2 a 5 (operações, posições, rendimentos, reconciliação): dependem de nova autorização escrita (D2, D5–D8) |
+| **Aprovação do Gate** | Só o proprietário; passar testes não o aprova |
+| **Testes** | Unitários, integração PostgreSQL, HTTP com dois households, verificação em browser |
+| **Rollback** | Reverter o PR; migrations aditivas |
+
 ## Gate 6 — Agenda e notificações
 
 Eventos, tarefas, lembretes e recorrências. Não-objetivo: integração externa
@@ -170,9 +197,9 @@ de mercado. Entrada: pipeline de ficheiros maduro.
 | --- | --- | --- | --- |
 | **0.2.0** | Código integrado na `main` e tag `v0.2.0`; sem instalação operacional no servidor definitivo | Parcelamentos, backup/restauro e ecrãs de recorrências, serviços e CSV; correções de segurança | [PR #6](https://github.com/guiazca/home-erp/pull/6), [#3](https://github.com/guiazca/home-erp/issues/3) |
 | **0.3.0 — até dezembro de 2026 (meta)** | Em desenvolvimento; contas/cartões e orçamentos integrados (#9, #13), correções de integridade (#16–#18) e testes básicos do frontend (#19) integrados; desenho de reembolsos (#21) integrado sem funcionalidade; testes consolidados pós-merge pendentes | Gestão financeira completa: edição/arquivo e orçamentos já integrados; relatórios avançados, convites e restantes melhorias ainda pendentes | [#7](https://github.com/guiazca/home-erp/issues/7), [PR #9](https://github.com/guiazca/home-erp/pull/9), [PR #13](https://github.com/guiazca/home-erp/pull/13) |
-| **Investimentos Brasil — Gate 5B** | Desenvolvimento local com dados fictícios autorizado pelo proprietário; formalização documental no PR #15 e cadastro de carteiras/ativos no PR #20, ambos ainda por integrar | Começar por carteiras e ativos; operações e integração com ledger em incrementos posteriores, condicionados às respetivas aprovações; não equivale à aprovação de produção | [#14](https://github.com/guiazca/home-erp/issues/14), [PR #15](https://github.com/guiazca/home-erp/pull/15), [PR #20](https://github.com/guiazca/home-erp/pull/20) |
+| **Investimentos Brasil — Gate 5B** | Gate autorizado para desenvolvimento com dados fictícios; formalização documental pelo PR #15; cadastro de carteiras e ativos em revisão no PR #20 | Começar por carteiras e ativos; operações e integração com ledger em incrementos posteriores, condicionados às respetivas aprovações; não equivale à aprovação de produção | [#14](https://github.com/guiazca/home-erp/issues/14), [PR #15](https://github.com/guiazca/home-erp/pull/15), [PR #20](https://github.com/guiazca/home-erp/pull/20) |
 | **Janeiro de 2027 (meta)** | Planeado; dependente de autorização | Validação operacional e preparação para uso real no OnPromise, incluindo recuperação demonstrada num ambiente limpo | Gate 5, [#7](https://github.com/guiazca/home-erp/issues/7) |
 | **Design System / Storybook** | Planeado; posterior à prioridade financeira | Auditoria e ADR primeiro; implementação apenas com aprovação explícita de dependências estruturais | [#5](https://github.com/guiazca/home-erp/issues/5) |
 | **Central de E-mails (múltiplas contas)** | Planeada; sem urgência | Microetapas com OAuth individual, consentimento e isolamento; UI futura alinhada com Design System | [#4](https://github.com/guiazca/home-erp/issues/4) |
 
-**Dependências e limites:** o [PR #6](https://github.com/guiazca/home-erp/pull/6) já foi integrado, a tag `v0.2.0` criada e a [issue #3](https://github.com/guiazca/home-erp/issues/3) encerrada. O [PR #20](https://github.com/guiazca/home-erp/pull/20) de investimentos está empilhado sobre o documental [PR #15](https://github.com/guiazca/home-erp/pull/15), pelo que a sua integração depende da formalização correspondente. A meta de janeiro não autoriza instalação, publicação, dados reais nem dispensa o restauro validado exigido pelo Gate 5. Os PRs abertos não são funcionalidades integradas; a ordem de releases não altera as aprovações dos Gates.
+**Dependências e limites:** o [PR #6](https://github.com/guiazca/home-erp/pull/6) já foi integrado, a tag `v0.2.0` criada e a [issue #3](https://github.com/guiazca/home-erp/issues/3) encerrada. O [PR #15](https://github.com/guiazca/home-erp/pull/15) formaliza o Gate 5B aprovado; o [PR #20](https://github.com/guiazca/home-erp/pull/20) de investimentos fica condicionado à integração e verificação dessa documentação. Dados de desenvolvimento são descartáveis, mantendo-se a produção completamente fora de alcance (ver `AGENTS.md`). A meta de janeiro não autoriza instalação, publicação, dados reais nem dispensa o restauro validado exigido pelo Gate 5. Os PRs abertos não são funcionalidades integradas; a ordem de releases não altera as aprovações dos Gates.

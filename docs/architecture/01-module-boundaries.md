@@ -29,6 +29,7 @@ no seu Gate, com os casos de uso desse Gate — não antes.
 | `health` | Informação médica por pessoa | 7 |
 | `fitness` | Treinos, medidas, cargas e evolução | 8 |
 | `assets` | Bens, garantias, veículos, casa e seguros | 9 |
+| `investments` | Carteiras, ativos, operações, posições e reconciliação com o ledger; nunca guarda cotações nem calcula impostos | 5B (só o cadastro autorizado) |
 | `integrations` | Adapters para serviços externos | 9+ |
 | `ai` | Sugestões e resultados assistidos, nunca fonte de verdade | 10 |
 
