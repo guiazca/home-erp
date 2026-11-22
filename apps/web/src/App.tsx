@@ -5,6 +5,7 @@ import { api, ApiError, type InboxCounts, type InstanceInfo, type MaintenanceInf
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AccountsPage } from './pages/AccountsPage';
+import { InvestmentsPage } from './pages/InvestmentsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
 import { CardsPage } from './pages/CardsPage';
 import { InboxPage } from './pages/InboxPage';
@@ -124,6 +125,7 @@ export function App() {
           <NavLink to="/cambio">Câmbio</NavLink>
           <NavLink to="/orcamento">Orçamento</NavLink>
           <NavLink to="/cartoes">Cartões</NavLink>
+          <NavLink to="/investimentos">Investimentos</NavLink>
           <NavLink to="/recorrencias">Recorrências</NavLink>
           <NavLink to="/servicos">Contas de serviços</NavLink>
           <NavLink to="/importar">Importar</NavLink>
@@ -144,6 +146,7 @@ export function App() {
           <Route path="/cambio" element={<RatesPage me={me} />} />
           <Route path="/orcamento" element={<BudgetPage me={me} />} />
           <Route path="/cartoes" element={<CardsPage me={me} />} />
+          <Route path="/investimentos" element={<InvestmentsPage me={me} />} />
           <Route path="/recorrencias" element={<RecurringPage me={me} />} />
           <Route path="/servicos" element={<UtilitiesPage me={me} />} />
           <Route path="/importar" element={<ImportPage me={me} />} />

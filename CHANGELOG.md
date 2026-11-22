@@ -8,6 +8,17 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado] — 0.3.0 em desenvolvimento (issue #7)
 
+### Investimentos Brasil — cadastro (Gate 5B, incremento 1, issue #14)
+
+#### Adicionado
+
+- **Módulo `investments` (só cadastro):** carteiras (por household, sobre instituições existentes, moeda BRL) e ativos brasileiros (Tesouro Direto, CDB, LCI, LCA, ação, FII, ETF, fundo, outro). Criar, editar, arquivar e reativar, com auditoria, filtros e isolamento entre households.
+- **Regras de cadastro:** ticker obrigatório e único em ação/FII/ETF; vencimento, emissor, indexador e nota de taxa só em renda fixa e Tesouro; classe, código e moeda imutáveis; indexador e taxa são texto descritivo, sem cálculo.
+- **Ecrã Investimentos** (`/investimentos`), responsivo, verificado no browser.
+- **Migration aditiva** `investments_registry`: duas tabelas e dois enums novos, mais CHECKs (BRL, ticker obrigatório). Não toca no ledger, nos enums financeiros nem em tabelas existentes; checksums de 10 tabelas povoadas idênticos antes e depois.
+
+**Não inclui:** operações, posições, rendimentos, cotações nem movimentos no ledger (incrementos seguintes, ainda não autorizados). Titularidade de carteiras não existe (D10).
+
 ### Concorrência no financeiro (correções)
 
 #### Corrigido
