@@ -7,12 +7,14 @@ import { BackupController } from './backup.controller';
 import { BackupService } from './backup.service';
 import { MaintenanceMiddleware } from '../maintenance/maintenance.middleware';
 import { MaintenanceService } from '../maintenance/maintenance.service';
+import type { InstanceService } from '../instance/instance.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { AuthService, AuthenticatedContext } from '../auth/auth.service';
 
 const ctx = (over: Partial<AuthenticatedContext> = {}): AuthenticatedContext => ({ userId: 'u1', householdId: 'h1', role: 'OWNER', sessionId: 's', ...over });
-const prismaWith = (firstUserId = 'u1') =>
-  ({ user: { findFirst: vi.fn(() => Promise.resolve({ id: firstUserId })) }, auditEvent: { create: vi.fn(() => Promise.resolve({})) } }) as unknown as PrismaService;
+const prismaWith = (_adminId = 'u1') => ({ auditEvent: { create: vi.fn(() => Promise.resolve({})) } }) as unknown as PrismaService;
+const svc = (adminId = 'u1') =>
+  new BackupService(prismaWith(), { isAdmin: (id: string) => Promise.resolve(id === adminId) } as unknown as InstanceService);
 
 afterEach(() => {
   delete process.env.BACKUP_AGENT_URL;
@@ -21,27 +23,27 @@ afterEach(() => {
 
 describe('BackupService.assertAdmin', () => {
   it('aceita o primeiro utilizador registado com papel OWNER/ADMIN', async () => {
-    const s = new BackupService(prismaWith('u1'));
+    const s = svc('u1');
     await expect(s.assertAdmin(ctx())).resolves.toBeUndefined();
     await expect(s.assertAdmin(ctx({ role: 'ADMIN' }))).resolves.toBeUndefined();
   });
   it('recusa um proprietário que não é o administrador da instância (registo aberto)', async () => {
-    await expect(new BackupService(prismaWith('outro')).assertAdmin(ctx())).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(svc('outro').assertAdmin(ctx())).rejects.toBeInstanceOf(ForbiddenException);
   });
   it.each(['MEMBER', 'VIEWER', ''])('recusa o papel %j mesmo sendo o primeiro utilizador', async (role) => {
-    await expect(new BackupService(prismaWith('u1')).assertAdmin(ctx({ role }))).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(svc('u1').assertAdmin(ctx({ role }))).rejects.toBeInstanceOf(ForbiddenException);
   });
 });
 
 describe('BackupService.call', () => {
   it('sem configuração devolve 503', async () => {
-    await expect(new BackupService(prismaWith()).call('GET', '/v1/status')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    await expect(svc().call('GET', '/v1/status')).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
   it('envia o token como Bearer e devolve o JSON', async () => {
     process.env.BACKUP_AGENT_URL = 'http://agent:4444';
     process.env.BACKUP_AGENT_TOKEN = 'tok'.repeat(12);
-    const s = new BackupService(prismaWith());
+    const s = svc();
     const f = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ ok: 1 }), { status: 200 })));
     s.fetchImpl = f;
     await expect(s.call('GET', '/v1/status')).resolves.toEqual({ ok: 1 });
@@ -53,7 +55,7 @@ describe('BackupService.call', () => {
   it('serviço inacessível: 503 sem detalhes internos', async () => {
     process.env.BACKUP_AGENT_URL = 'http://agent:4444';
     process.env.BACKUP_AGENT_TOKEN = 'tok'.repeat(12);
-    const s = new BackupService(prismaWith());
+    const s = svc();
     s.fetchImpl = () => Promise.reject(new Error('connect ECONNREFUSED 10.0.0.5:4444'));
     const err = await s.call('GET', '/v1/status').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ServiceUnavailableException);
@@ -63,7 +65,7 @@ describe('BackupService.call', () => {
   it('propaga 409 do serviço com a mensagem; um 401 do serviço nunca vira 401 para o utilizador', async () => {
     process.env.BACKUP_AGENT_URL = 'http://agent:4444';
     process.env.BACKUP_AGENT_TOKEN = 'tok'.repeat(12);
-    const s = new BackupService(prismaWith());
+    const s = svc();
     s.fetchImpl = () => Promise.resolve(new Response(JSON.stringify({ message: 'Já existe uma operação' }), { status: 409 }));
     await expect(s.call('POST', '/v1/backups')).rejects.toMatchObject({ status: 409 });
     s.fetchImpl = () => Promise.resolve(new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 }));
@@ -73,7 +75,7 @@ describe('BackupService.call', () => {
 
 describe('BackupController', () => {
   const make = (password: boolean) => {
-    const backup = new BackupService(prismaWith());
+    const backup = svc();
     const call = vi.spyOn(backup, 'call').mockResolvedValue({});
     const auth = { confirmPassword: vi.fn(() => Promise.resolve(password)) } as unknown as AuthService;
     return { controller: new BackupController(backup, auth), call };
@@ -103,7 +105,7 @@ describe('BackupController', () => {
   });
 
   it('um utilizador sem direitos não chega a falar com o serviço', async () => {
-    const backup = new BackupService(prismaWith('outro'));
+    const backup = svc('outro');
     const call = vi.spyOn(backup, 'call').mockResolvedValue({});
     const controller = new BackupController(backup, {} as AuthService);
     await expect(controller.status(ctx())).rejects.toBeInstanceOf(ForbiddenException);

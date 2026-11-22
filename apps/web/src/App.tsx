@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
-import { api, ApiError, type InboxCounts, type MaintenanceInfo, type Me } from './lib/api';
+import { api, ApiError, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AccountsPage } from './pages/AccountsPage';
@@ -16,6 +16,7 @@ import { RulesPage } from './pages/RulesPage';
 import { AnnualReportPage } from './pages/AnnualReportPage';
 import { TransferPairingPage } from './pages/TransferPairingPage';
 import { BackupPage } from './pages/BackupPage';
+import { UsersSettingsPage } from './pages/UsersSettingsPage';
 import { RecurringPage } from './pages/RecurringPage';
 import { UtilitiesPage } from './pages/UtilitiesPage';
 
@@ -72,6 +73,12 @@ export function App() {
     enabled: Boolean(me),
   });
 
+  const { data: instance } = useQuery<InstanceInfo>({
+    queryKey: ['instance'],
+    queryFn: () => api.get<InstanceInfo>('/instance'),
+    enabled: Boolean(me),
+  });
+
   if (maintenance?.active || maintenanceHint || (error instanceof ApiError && error.status === 503)) {
     return <MaintenanceScreen info={maintenance} />;
   }
@@ -120,7 +127,7 @@ export function App() {
           <NavLink to="/recorrencias">Recorrências</NavLink>
           <NavLink to="/servicos">Contas de serviços</NavLink>
           <NavLink to="/importar">Importar</NavLink>
-          {(me.role === 'OWNER' || me.role === 'ADMIN') && <NavLink to="/configuracoes">Configurações</NavLink>}
+          {instance?.isInstanceAdmin && <NavLink to="/configuracoes">Configurações</NavLink>}
         </nav>
       </aside>
 
@@ -141,6 +148,7 @@ export function App() {
           <Route path="/servicos" element={<UtilitiesPage me={me} />} />
           <Route path="/importar" element={<ImportPage me={me} />} />
           <Route path="/configuracoes" element={<Navigate to="/configuracoes/backup" replace />} />
+          <Route path="/configuracoes/utilizadores" element={<UsersSettingsPage />} />
           <Route path="/configuracoes/backup" element={<BackupPage me={me} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

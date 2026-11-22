@@ -18,6 +18,7 @@ import { ReportsModule } from './reports/reports.module';
 import { ExchangeRatesModule } from './exchange-rates/exchange-rates.module';
 import { CategorizationModule } from './categorization/categorization.module';
 import { TransfersModule } from './transfers/transfers.module';
+import { InstanceModule } from './instance/instance.module';
 import { BackupModule } from './backup/backup.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { MaintenanceMiddleware } from './maintenance/maintenance.middleware';
@@ -44,6 +45,7 @@ import { CorrelationMiddleware } from './http/correlation.middleware';
     ExchangeRatesModule,
     CategorizationModule,
     TransfersModule,
+    InstanceModule,
     MaintenanceModule,
     BackupModule,
   ],

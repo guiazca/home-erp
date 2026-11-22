@@ -46,9 +46,9 @@ const B = createClient(BASE);
 const EMAIL_A = uniqueEmail('admin');
 let r = await A.post('/auth/register', { email: EMAIL_A, password: PASSWORD, displayName: 'Admin' });
 if (r.status !== 200 && r.status !== 201) throw new Error(`registo: ${r.status} ${r.text}`);
-// O administrador da instância é o utilizador mais antigo: se a stack de teste já tinha
-// utilizadores (execução anterior), recua a data do nosso (só na base de TESTE).
-sql(`update users set "createdAt" = (select min("createdAt") from users) - interval '1 day' where email = '${EMAIL_A}'`);
+// O administrador da instância está em instance_settings. Se a stack de teste já tinha
+// utilizadores (execução anterior), passa o nosso a administrador (só na base de TESTE).
+sql(`update instance_settings set "adminUserId" = (select id from users where email = '${EMAIL_A}')`);
 const firstUserCheck = sql('select count(*) from users');
 r = await B.post('/auth/register', { email: uniqueEmail('outro'), password: PASSWORD, displayName: 'Outro' });
 

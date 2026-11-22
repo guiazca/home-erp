@@ -1,0 +1,61 @@
+import { ForbiddenException, Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { newId } from '../shared/id';
+
+export interface InstanceView {
+  registrationOpen: boolean;
+  /** O utilizador autenticado é o administrador da INSTÂNCIA (não confundir com papéis de household). */
+  isInstanceAdmin: boolean;
+}
+
+/**
+ * Definições da instância: quem a administra e se o cadastro público está
+ * aberto. Vivem na base de dados (persistem a reinícios); a linha única é
+ * criada pela migration.
+ */
+@Injectable()
+export class InstanceService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async settings(client: Prisma.TransactionClient | PrismaService = this.prisma) {
+    return client.instanceSettings.upsert({ where: { id: 1 }, create: { id: 1 }, update: {}, select: { registrationOpen: true, adminUserId: true } });
+  }
+
+  async isAdmin(userId: string): Promise<boolean> {
+    const s = await this.settings();
+    return s.adminUserId !== null && s.adminUserId === userId;
+  }
+
+  async view(userId: string): Promise<InstanceView> {
+    const s = await this.settings();
+    return { registrationOpen: s.registrationOpen, isInstanceAdmin: s.adminUserId === userId };
+  }
+
+  /** Estado público: sem utilizadores o cadastro está sempre aberto (primeiro administrador). */
+  async publicRegistrationOpen(): Promise<boolean> {
+    const [s, users] = await Promise.all([this.settings(), this.prisma.user.count()]);
+    return users === 0 || s.registrationOpen;
+  }
+
+  async setRegistration(actor: { userId: string; householdId: string }, open: boolean): Promise<InstanceView> {
+    if (!(await this.isAdmin(actor.userId))) {
+      throw new ForbiddenException('Apenas o administrador da instância pode alterar o cadastro de utilizadores.');
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.instanceSettings.update({ where: { id: 1 }, data: { registrationOpen: open } });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId: actor.householdId,
+          actorType: 'HUMAN',
+          actorId: actor.userId,
+          action: open ? 'instance.registration_opened' : 'instance.registration_closed',
+          entityType: 'Instance',
+          entityId: actor.householdId,
+        },
+      });
+    });
+    return this.view(actor.userId);
+  }
+}

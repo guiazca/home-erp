@@ -102,4 +102,4 @@ Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falha
 - Backups não são cifrados nem copiados para fora do servidor: é responsabilidade do proprietário.
 - O ensaio isolado usa um PostgreSQL temporário **no contentor do serviço** (até 1 GB em `/tmp`); bases muito maiores exigem aumentar `tmpfs`.
 - O restauro mantém a base e os ficheiros anteriores até ao restauro seguinte: duplica espaço temporariamente.
-- Registo da aplicação aberto: qualquer pessoa na LAN cria conta (sem acesso a backups, mas é um risco pré-existente a decidir).
+- O registo da aplicação continua **aberto por omissão**; o administrador da instância pode fechá-lo (Configurações → Utilizadores). Um restauro devolve o estado do registo que o backup tinha.

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   api,
@@ -542,10 +543,15 @@ export function BackupPage({ me }: { me: Me }) {
 
 function PageHeader() {
   return (
+    <>
     <div className="page-header">
       <h1>
         Configurações <span className="muted">›</span> Backup e restauração
       </h1>
     </div>
+    <p className="small muted" style={{ marginTop: 0 }}>
+      <Link to="/configuracoes/utilizadores">Utilizadores e registo →</Link>
+    </p>
+    </>
   );
 }

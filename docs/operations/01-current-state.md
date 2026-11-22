@@ -45,6 +45,7 @@ pnpm setup && pnpm dev
 | 0.2.0 — Parcelamentos | 1.ª parcela na fatura do ciclo da compra (`firstStatementMonth` para ajustar); pagamento sem fatura limitado; [regra e impacto nos dados antigos](08-regra-parcelamentos.md) |
 | 0.2.0 — Backup e restauro | Configurações → Backup e restauração; serviço `backup-agent` sem socket Docker, destinos autorizados, agendamento, retenção, verificação, ensaio isolado, restauro com bloqueio e rollback, `recover.sh`. Testado em Docker local; **não validado no OnPromise**: [09](09-backup-e-restauracao.md) |
 | 0.2.0 — Ecrãs | Recorrências (criar/editar/pausar/reativar), Contas de serviços (fornecedores, faturas, histórico, comparação), botão de exportação CSV (simples ou contabilística) |
+| 0.2.0 — Instância | Administrador da instância (`instance_settings`, distinto dos papéis de household) e cadastro público abrir/fechar, persistente; backups só para o administrador da instância: [10](10-registo-de-utilizadores.md) |
 | Orçamentos | Por categoria e mês, com planeado, realizado, comprometido e disponível; API e ecrã |
 | Lint | Regras de fronteira entre módulos aplicadas por ESLint |
 | Deduplicação | Identificador externo, impressão digital, sinal fraco por janela |

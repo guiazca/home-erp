@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me } from '../lib/api';
 
 export function LoginPage() {
@@ -9,6 +9,13 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [householdName, setHouseholdName] = useState('');
+  const { data: pub } = useQuery<{ registrationOpen: boolean }>({
+    queryKey: ['instance-public'],
+    queryFn: () => api.get<{ registrationOpen: boolean }>('/instance/public'),
+    retry: false,
+  });
+  // Enquanto não se sabe, mostra a opção (o servidor decide e recusa se estiver fechado).
+  const registrationOpen = pub?.registrationOpen ?? true;
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -111,6 +118,12 @@ export function LoginPage() {
           </button>
         </form>
 
+        {!registrationOpen && (
+          <p className="small muted" style={{ textAlign: 'center', marginTop: 'var(--space-4)' }}>
+            O registo de novos utilizadores está fechado. Peça ao administrador da instância.
+          </p>
+        )}
+        {(registrationOpen || mode === 'register') && (
         <p className="small muted" style={{ textAlign: 'center', marginTop: 'var(--space-4)' }}>
           {mode === 'login' ? 'Ainda não tem conta? ' : 'Já tem conta? '}
           <button
@@ -125,6 +138,7 @@ export function LoginPage() {
             {mode === 'login' ? 'Criar' : 'Entrar'}
           </button>
         </p>
+        )}
       </div>
     </div>
   );

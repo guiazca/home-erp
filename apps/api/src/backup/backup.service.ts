@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
+import { InstanceService } from '../instance/instance.service';
 
 export const BACKUP_NAME_RE = /^home-erp(-prerestore)?-\d{8}T\d{6}Z$/;
 const ADMIN_ROLES = new Set(['OWNER', 'ADMIN']);
@@ -29,20 +30,18 @@ export class BackupService {
   /** Substituível nos testes. */
   fetchImpl: typeof fetch = (...args) => fetch(...args);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly instance: InstanceService,
+  ) {}
 
   /**
-   * Backup e restauro afetam a INSTÂNCIA inteira (todas as famílias), por isso
-   * não bastam o papel de proprietário: só o administrador da instância — o
-   * primeiro utilizador registado — pode geri-los. Assim, uma conta criada
-   * depois (o registo está aberto) nunca descarrega nem substitui os dados.
+   * Backup e restauro afetam a INSTÂNCIA inteira (todas as famílias): só o
+   * administrador da instância (registado em instance_settings) pode geri-los,
+   * não qualquer proprietário de um household. Não confundir os dois papéis.
    */
   async assertAdmin(actor: BackupActor): Promise<void> {
-    if (!ADMIN_ROLES.has(actor.role)) {
-      throw new ForbiddenException('Apenas o administrador da instância gere os backups.');
-    }
-    const first = await this.prisma.user.findFirst({ orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select: { id: true } });
-    if (!first || first.id !== actor.userId) {
+    if (!ADMIN_ROLES.has(actor.role) || !(await this.instance.isAdmin(actor.userId))) {
       throw new ForbiddenException('Apenas o administrador da instância gere os backups.');
     }
   }

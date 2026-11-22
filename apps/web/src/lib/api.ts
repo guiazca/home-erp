@@ -533,3 +533,9 @@ export interface BillVariance {
   current: { id: string; periodStart: string; periodEnd: string; totalAmount: string; currency: string; consumption: string | null; consumptionUnit: string | null } | null;
   previous: { id: string; periodStart: string; periodEnd: string; totalAmount: string; currency: string; consumption: string | null; consumptionUnit: string | null } | null;
 }
+
+export interface InstanceInfo {
+  registrationOpen: boolean;
+  /** Administrador da INSTÂNCIA (distinto dos papéis de household). */
+  isInstanceAdmin: boolean;
+}

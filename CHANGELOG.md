@@ -19,6 +19,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 - Configurações → Backup e Restauração (serviço auxiliar `backup-agent`, API autenticada, modo de manutenção, `recover.sh`). Ver `docs/operations/09-backup-e-restauracao.md`.
 - Ecrãs de Recorrências (criar, editar, pausar, reativar, próximos vencimentos) e de Contas de serviços (fornecedores, faturas, histórico, comparação); `PATCH /recurring/:id`.
+- Administrador da instância e controlo do cadastro público (migration `instance_settings`); backups com metadados de compatibilidade e recusa de restauros incompatíveis; o serviço de backup recebe um ficheiro de ambiente próprio, sem `SESSION_SECRET`.
 - Exportação CSV com botão: simples (uma linha por transação) ou contabilística, com filtros.
 
 ## [Não publicado — fundação]
