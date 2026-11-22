@@ -126,12 +126,21 @@ export function BackupPage({ me }: { me: Me }) {
   const [restoring, setRestoring] = useState<string | null>(null);
   const [confirm, setConfirm] = useState('');
   const [password, setPassword] = useState('');
+  const [ackLegacy, setAckLegacy] = useState(false);
+  const [ackNewer, setAckNewer] = useState(false);
   const restore = useMutation({
-    mutationFn: (name: string) => api.post(`/backup/backups/${name}/restore`, { confirm, password }),
+    mutationFn: (name: string) =>
+      api.post(`/backup/backups/${name}/restore`, {
+        confirm,
+        password,
+        acknowledge: [ackLegacy ? 'legacy' : null, ackNewer ? 'newer-version' : null].filter(Boolean),
+      }),
     onSuccess: () => {
       setRestoring(null);
       setConfirm('');
       setPassword('');
+      setAckLegacy(false);
+      setAckNewer(false);
       refresh();
     },
   });
@@ -143,6 +152,7 @@ export function BackupPage({ me }: { me: Me }) {
     },
   });
 
+  const restoringSet = (sets.data ?? []).find((b) => b.name === restoring);
   const [openJob, setOpenJob] = useState<string | null>(null);
   const jobDetail = useQuery<BackupJob>({
     queryKey: ['backup-job', openJob],
@@ -361,6 +371,7 @@ export function BackupPage({ me }: { me: Me }) {
                     ) : (
                       <span className="badge badge--neutral">Backup</span>
                     )}
+                    {b.legacy && <div className="small muted">Antigo: sem metadados de compatibilidade</div>}
                     {b.retentionCandidate && <div className="small muted">Será apagado pela retenção</div>}
                   </td>
                   <td className="num">{formatBytes(b.sizeBytes)}</td>
@@ -390,6 +401,8 @@ export function BackupPage({ me }: { me: Me }) {
                           setRestoring(restoring === b.name ? null : b.name);
                           setConfirm('');
                           setPassword('');
+                          setAckLegacy(false);
+                          setAckNewer(false);
                         }}
                       >
                         Restaurar…
@@ -428,6 +441,23 @@ export function BackupPage({ me }: { me: Me }) {
             <li>A aplicação fica em manutenção (todos os pedidos recusados) durante o restauro, que demora alguns minutos.</li>
             <li>A base e os ficheiros são trocados; se a verificação final falhar, o estado anterior é reposto.</li>
           </ol>
+          <p className="small muted" style={{ margin: 0 }}>
+            Antes de restaurar, o ensaio isolado compara as migrations do backup com as da base atual. Um backup de esquema mais
+            recente, divergente ou inconsistente é sempre recusado; um de esquema mais antigo só se restaura pelo procedimento de
+            recuperação no anfitrião (<code>recover.sh --allow-older-schema</code>), porque o restauro não altera o esquema.
+          </p>
+          {restoringSet?.legacy && (
+            <label className="small row" style={{ gap: 'var(--space-2)' }}>
+              <input type="checkbox" checked={ackLegacy} onChange={(e) => setAckLegacy(e.target.checked)} />
+              Este backup é anterior à 0.2.0 (sem metadados de compatibilidade). Reconheço que a compatibilidade só é apurada pelo conteúdo do dump.
+            </label>
+          )}
+          {restoringSet?.appVersion && restoringSet.appVersion !== st.appVersion && !restoringSet.legacy && (
+            <label className="small row" style={{ gap: 'var(--space-2)' }}>
+              <input type="checkbox" checked={ackNewer} onChange={(e) => setAckNewer(e.target.checked)} />
+              Foi criado pela versão {restoringSet.appVersion} (instalada: {st.appVersion}). Se for mais recente, reconheço o risco; o esquema continua a ser verificado.
+            </label>
+          )}
           <div className="form-row">
             <div className="field">
               <label htmlFor="rs-confirm">

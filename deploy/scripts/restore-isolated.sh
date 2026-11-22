@@ -51,6 +51,14 @@ diff -u "$DIR/counts.txt" "$COUNTS" || die "contagens diferentes"
 echo "[restore] contagens iguais às do backup"
 echo "[restore] migrations registadas: $(iso_psql -c 'select count(*) from _prisma_migrations')"
 
+echo "[restore] compatibilidade com o sistema de destino"
+if [[ "$MODE" == direct ]]; then
+  iso_psql -c "$MIG_SQL" > "$WORK/backup.mig"
+  run_compat "$DIR" "$WORK/backup.mig" "$(iso_psql -c "$UNFIN_SQL")" "$WORK" || die "backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
+else
+  run_compat
+fi
+
 echo "[restore] ficheiros: extrair para pasta temporária e conferir SHA-256"
 mkdir "$WORK/files"
 tar xzf "$DIR/files.tar.gz" -C "$WORK/files"

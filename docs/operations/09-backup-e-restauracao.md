@@ -25,6 +25,22 @@ Browser → web (nginx) → api ──HTTP interno + token──> backup-agent �
 
 Os ficheiros são copiados **antes** da base. Um ficheiro importado entre os dois passos fica no arquivo sem linha na base (inofensivo); nunca o contrário. O restauro confere o SHA-256 de cada ficheiro com `file_objects`.
 
+## Compatibilidade backup ↔ aplicação
+
+Cada backup novo (`meta=2` em `INFO.txt`) traz a versão da aplicação, `schema_count`/`schema_latest` e `migrations.txt` (migrations Prisma aplicadas, coberto pelo manifesto SHA-256). **A decisão não se apoia na versão semântica nem só nos metadados:** o ensaio isolado e o restauro (`compat-cli`, a partir de `restore-isolated.sh`/`restore-live.sh`) leem as migrations da base **restaurada do próprio dump** e comparam-nas com as da base de destino.
+
+| Situação | Resultado |
+| --- | --- |
+| Esquema igual, metadados coerentes | compatível |
+| Esquema igual, versão da aplicação mais recente que a instalada | exige reconhecimento `newer-version` |
+| Backup **sem metadados** (anterior à 0.2.0) | exige reconhecimento `legacy` (a compatibilidade é apurada só pelo dump) |
+| Esquema do backup **mais recente** que o da aplicação | **recusado sempre** (atualizar a aplicação primeiro) |
+| Histórico divergente, migrations falhadas/ausentes, metadados ≠ dump | **recusado sempre** |
+| Esquema do backup **mais antigo** | só por `recover.sh --allow-older-schema` no anfitrião; **o restauro não altera o esquema** — depois é preciso reiniciar a API (o entrypoint aplica `migrate deploy`). Não há migração automática nem testada de dados antigos |
+| Base de destino sem tabela de migrations | só por `recover.sh --allow-empty-target` |
+
+A interface só oferece os reconhecimentos `legacy` e `newer-version`; `older-schema` e `empty-target` são recusados pela API e pelo serviço. A recusa acontece no ensaio, **antes** do bloqueio, do backup de segurança e de qualquer alteração.
+
 ## Fluxo de um restauro
 
 1. verificar integridade (manifesto SHA-256, `pg_restore --list`, `tar`);
@@ -67,7 +83,8 @@ Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» 
 | --- | --- | --- |
 | Unitários do serviço (destinos, nomes, retenção, agendamento, sanitização, concorrência, fases do restauro, HTTP/token) | `apps/backup-agent` | 70 passam |
 | Unitários da API (admin da instância, proxy, manutenção, palavra-passe) | `apps/api/src/backup` | 17 passam |
-| Integração em Docker isolado (`home-erp-test*`, dados fictícios) | `node scripts/test-backup-restore.mjs` | 107 verificações: autorização; backup, verificação, ensaio; caminhos inválidos; concorrência (409 e `flock`); retenção; 4 tipos de corrupção; restauro com manutenção observada (503); rollback após troca; interrupção (`kill -9`) a meio de um backup; agendamento sem browser; `recover.sh` com API e serviço parados |
+| Compatibilidade (puro) | `apps/backup-agent/src/compat.spec.ts` | 11 passam |
+| Integração em Docker isolado (`home-erp-test*`, dados fictícios) | `node scripts/test-backup-restore.mjs` | 136 verificações (inclui a secção 13: compatível, antigo, versão mais recente, esquema mais recente/antigo, metadados adulterados, `recover.sh` com reconhecimentos) e o isolamento dos segredos do agente: autorização; backup, verificação, ensaio; caminhos inválidos; concorrência (409 e `flock`); retenção; 4 tipos de corrupção; restauro com manutenção observada (503); rollback após troca; interrupção (`kill -9`) a meio de um backup; agendamento sem browser; `recover.sh` com API e serviço parados |
 
 Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falhava (lista apagada cedo demais); o estado de manutenção devolvia 503 (prefixo do caminho); o pool do Prisma não era refeito depois do restauro; colisão de nome em dois backups no mesmo segundo; `$VAR»` mal interpretado no bash.
 
@@ -76,7 +93,7 @@ Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falha
 - Backup/ensaio/restauro com os **dados reais** (volume, tempo, espaço) e com o Postgres real;
 - permissões do bind `/srv/backups/home-erp` e disco/máquina externos;
 - Infisical a entregar `BACKUP_AGENT_TOKEN`;
-- fuso e hora do agendamento; restauro desde um backup de uma versão anterior da aplicação (o dump traz as migrations dessa versão — a API aplica as pendentes no arranque; um backup **mais novo** que a aplicação não é detetado);
+- fuso e hora do agendamento; restauro de um backup antigo (sem metadados) e de um backup de esquema mais antigo, com a aplicação real (só testado com migrations simuladas na base de teste);
 - `recover.sh` com o Docker/Compose do servidor (Debian 13, amd64: a imagem foi construída e testada em arm64).
 
 ## Riscos e limitações conhecidas

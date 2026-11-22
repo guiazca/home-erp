@@ -101,6 +101,9 @@ pg_restore -d "$NEWDB" --no-owner --exit-on-error < "$DIR/db.dump"
 app_psql "$NEWDB" -c "$COUNT_SQL" > "$WORK/counts.new"
 diff -u "$DIR/counts.txt" "$WORK/counts.new" || die "contagens da base restaurada diferentes das do backup"
 
+app_psql "$NEWDB" -c "$MIG_SQL" > "$WORK/backup.mig"
+run_compat "$DIR" "$WORK/backup.mig" "$(app_psql "$NEWDB" -c "$UNFIN_SQL")" "$WORK" || die "backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
+
 echo "[restore-live] 2/5 preparar e conferir os ficheiros"
 mkdir -p "$STAGE"
 tar xzf "$DIR/files.tar.gz" -C "$STAGE"

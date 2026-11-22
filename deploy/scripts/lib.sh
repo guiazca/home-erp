@@ -40,6 +40,10 @@ COUNT_SQL="select 'users', count(*) from users
  union all select 'file_objects', count(*) from file_objects
  order by 1"
 
+# Migrations Prisma concluídas (esquema) — base da verificação de compatibilidade.
+MIG_SQL="select migration_name from _prisma_migrations where finished_at is not null and rolled_back_at is null order by migration_name"
+UNFIN_SQL="select count(*) from _prisma_migrations where finished_at is null and rolled_back_at is null"
+
 FILES_SQL='select "householdId" || chr(47) || "storageKey", sha256 from file_objects'
 
 # Ficheiros temporários de restauro nunca entram num backup.
@@ -53,6 +57,20 @@ if [[ "$MODE" == direct ]]; then
   db_counts() { psql -X -q -At -F' ' -v ON_ERROR_STOP=1 -c "$COUNT_SQL"; }
   files_pack() { tar czf "$1" "${TAR_EXCLUDES[@]}" -C "$FILES_DIR" .; }
   dump_tables() { pg_restore --list < "$1" | grep -c ' TABLE ' || true; }
+  db_migrations() { psql -X -q -At -v ON_ERROR_STOP=1 -c "$MIG_SQL"; }
+
+  # run_compat <dir do backup> <ficheiro com as migrations da base restaurada> <n.º por concluir> <pasta de trabalho>
+  # Compara o esquema do backup (lido do dump restaurado) com o da base de destino e
+  # com os metadados do backup. Código 4 = incompatível/não comprovadamente seguro.
+  run_compat() {
+    local dir="$1" meta=none live="$4/live.mig" bver
+    [[ -f "$dir/migrations.txt" ]] && meta="$dir/migrations.txt"
+    psql -X -q -At -v ON_ERROR_STOP=1 -d "$PGDATABASE" -c "$MIG_SQL" > "$live" 2>/dev/null || live=none
+    bver="$(sed -n 's/.*app_version=\([^ ]*\).*/\1/p' "$dir/INFO.txt" | head -1)"
+    node "${AGENT_DIST:-/opt/home-erp/agent}/compat-cli.js" --backup-migrations "$2" --backup-unfinished "$3" \
+      --live-migrations "$live" --metadata "$meta" --backup-version "${bver:-unknown}" \
+      --current-version "${HOME_ERP_VERSION:-unknown}" --ack "${COMPAT_ACK:-}"
+  }
 else
   db_dump()   { "${COMPOSE[@]}" exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --no-owner'; }
   db_counts() { "${COMPOSE[@]}" exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -F" " -c "'"$COUNT_SQL"'"'; }
@@ -61,6 +79,8 @@ else
       tar czf "/out/$(basename "$1")" "${TAR_EXCLUDES[@]}" -C /data .
   }
   dump_tables() { docker run --rm -i "$TOOLS_IMAGE" pg_restore --list < "$1" | grep -c ' TABLE ' || true; }
+  db_migrations() { "${COMPOSE[@]}" exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -c "'"$MIG_SQL"'"'; }
+  run_compat() { echo "[compat] verificação de compatibilidade só disponível no modo direto (backup-agent)"; }
 fi
 
 # Confere o SHA-256 de cada ficheiro listado ("caminho sha") sob um diretório.

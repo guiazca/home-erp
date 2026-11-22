@@ -56,14 +56,19 @@ db_dump > "$TMP/db.dump"
 echo "[backup] contagens de referência"
 db_counts > "$TMP/counts.txt"
 
-(cd "$TMP" && for f in db.dump files.tar.gz counts.txt; do echo "$(sha256_of "$f")  $f"; done > SHA256SUMS)
-echo "created_utc=$STAMP project=$PROJECT app_version=${HOME_ERP_VERSION:-unknown} kind=${LABEL:-regular}" > "$TMP/INFO.txt"
+echo "[backup] esquema (migrations Prisma aplicadas)"
+db_migrations > "$TMP/migrations.txt"
+[[ -s "$TMP/migrations.txt" ]] || die "não foi possível ler as migrations da base (_prisma_migrations vazia)"
+
+(cd "$TMP" && for f in db.dump files.tar.gz counts.txt migrations.txt; do echo "$(sha256_of "$f")  $f"; done > SHA256SUMS)
+# meta=2: metadados de compatibilidade presentes (versão da aplicação e esquema).
+echo "created_utc=$STAMP project=$PROJECT app_version=${HOME_ERP_VERSION:-unknown} kind=${LABEL:-regular} meta=2 schema_count=$(wc -l < "$TMP/migrations.txt" | tr -d ' ') schema_latest=$(tail -1 "$TMP/migrations.txt")" > "$TMP/INFO.txt"
 
 "$DEPLOY_DIR/scripts/verify-backup.sh" "$TMP"
 
 mv -- "$TMP" "$DEST"
 trap - EXIT
-BYTES=0; for f in db.dump files.tar.gz counts.txt SHA256SUMS INFO.txt; do BYTES=$((BYTES + $(size_of "$DEST/$f"))); done
+BYTES=0; for f in db.dump files.tar.gz counts.txt migrations.txt SHA256SUMS INFO.txt; do BYTES=$((BYTES + $(size_of "$DEST/$f"))); done
 
 if [[ "$PRUNE" == 1 && -z "$LABEL" ]]; then
   echo "[backup] retenção: a manter os $KEEP_LAST mais recentes"

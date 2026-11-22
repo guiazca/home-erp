@@ -8,6 +8,7 @@ import { nextRun, validateSchedule } from './schedule';
 import type { Store } from './state';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+const strList = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => str(x)) : []);
 
 function digest(v: string): Buffer {
   return createHash('sha256').update(v).digest();
@@ -40,6 +41,7 @@ export function createServer(cfg: AgentConfig, store: Store, jobs: JobManager): 
       running: jobs.running,
       maintenance: jobs.maintenance(),
       timezone: process.env.TZ ?? 'UTC',
+      appVersion: cfg.appVersion,
     };
   };
 
@@ -90,8 +92,9 @@ export function createServer(cfg: AgentConfig, store: Store, jobs: JobManager): 
       if (!isBackupName(name)) throw new InvalidRequestError('Nome de backup inválido.');
       const destId = typeof body.destinationId === 'string' ? body.destinationId : store.config.destinationId;
       if (seg[3] === 'verify') return { status: 202, body: jobs.startVerify(destId, name) };
-      if (seg[3] === 'rehearse') return { status: 202, body: jobs.startRehearse(destId, name) };
-      if (seg[3] === 'restore') return { status: 202, body: jobs.startRestore(destId, name, str(body.confirm)) };
+      const acks = strList(body.acknowledge);
+      if (seg[3] === 'rehearse') return { status: 202, body: jobs.startRehearse(destId, name, acks) };
+      if (seg[3] === 'restore') return { status: 202, body: jobs.startRestore(destId, name, str(body.confirm), acks) };
     }
 
     if (method === 'GET' && p === '/v1/jobs') {

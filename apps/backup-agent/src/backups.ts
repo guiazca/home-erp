@@ -24,6 +24,9 @@ export interface BackupSummary {
   sizeBytes: number;
   complete: boolean;
   appVersion: string | null;
+  /** Sem metadados de compatibilidade (anterior à 0.2.0): exige reconhecimento explícito para restaurar. */
+  legacy: boolean;
+  schemaLatest: string | null;
 }
 
 function parseStamp(name: string): string {
@@ -31,6 +34,7 @@ function parseStamp(name: string): string {
   return m ? `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z` : '';
 }
 
+// migrations.txt só existe nos backups 0.2.0+ (meta=2); os antigos têm 5 ficheiros.
 const FILES = ['db.dump', 'files.tar.gz', 'counts.txt', 'SHA256SUMS', 'INFO.txt'];
 
 export function listBackups(dest: Destination): BackupSummary[] {
@@ -54,9 +58,13 @@ export function listBackups(dest: Destination): BackupSummary[] {
       }
     }
     let appVersion: string | null = null;
+    let legacy = true;
+    let schemaLatest: string | null = null;
     try {
       const info = fs.readFileSync(path.join(dir, 'INFO.txt'), 'utf8');
       appVersion = /app_version=(\S+)/.exec(info)?.[1] ?? null;
+      legacy = !/\bmeta=2\b/.test(info);
+      schemaLatest = /schema_latest=(\S+)/.exec(info)?.[1] ?? null;
     } catch {
       /* sem INFO */
     }
@@ -67,6 +75,8 @@ export function listBackups(dest: Destination): BackupSummary[] {
       sizeBytes: size,
       complete,
       appVersion,
+      legacy,
+      schemaLatest,
     });
   }
   return out.sort((a, b) => b.name.localeCompare(a.name));

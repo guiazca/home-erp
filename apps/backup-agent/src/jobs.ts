@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { AgentConfig, Destination } from './config';
 import { backupPath, BACKUP_NAME_RE, isBackupName } from './backups';
 import { checkDestination } from './destinations';
+import { SERVICE_ACKS } from './compat';
 import { scriptEnv, type Runner, type ScriptName } from './runner';
 import type { Job, JobKind, Store } from './state';
 
@@ -20,6 +21,24 @@ export interface Maintenance {
 }
 
 const HOUR = 3_600_000;
+
+const COMPAT_TEXT: Record<string, string> = {
+  'newer-schema': 'o backup é de um esquema mais recente que o da aplicação instalada',
+  'older-schema': 'o backup é de um esquema mais antigo (só pelo procedimento de recuperação no anfitrião: recover.sh --allow-older-schema)',
+  diverged: 'o histórico de migrations do backup diverge do da base atual',
+  'metadata-mismatch': 'os metadados do backup não coincidem com o dump (inconsistente ou adulterado)',
+  'unknown-schema': 'o backup não tem migrations registadas',
+  'unfinished-migrations': 'o backup tem migrations por concluir',
+  legacy: 'backup anterior à 0.2.0, sem metadados de compatibilidade: reconheça explicitamente que é um backup antigo',
+  'newer-version': 'o backup foi criado por uma versão mais recente da aplicação: reconheça explicitamente',
+  'empty-target': 'a base de destino não tem tabela de migrations',
+};
+
+/** Mensagem curta, sem segredos, para uma recusa por incompatibilidade. */
+function compatError(codes: string | undefined): string | null {
+  if (!codes || codes === '-') return null;
+  return `Restauro recusado por compatibilidade: ${codes.split(',').map((c) => COMPAT_TEXT[c] ?? c).join('; ')}. Nada foi alterado.`;
+}
 
 /**
  * Executa UMA operação de cada vez (backup, verificação, ensaio ou restauro).
@@ -181,19 +200,31 @@ export class JobManager {
     });
   }
 
-  startRehearse(destinationId: string, name: string): Job {
+  startRehearse(destinationId: string, name: string, acknowledge: string[] = []): Job {
+    const ack = this.validateAcks(acknowledge);
     const dest = this.destination(destinationId);
     if (!isBackupName(name)) throw new InvalidRequestError('Nome de backup inválido.');
     const dir = backupPath(dest, name);
     const job = this.begin('rehearse', 'manual', dest.id, name);
     return this.launch(job, async () => {
       this.requireUsable(dest);
-      const r = await this.script(job, 'Restauro isolado (ensaio)', 'restore-isolated.sh', [dir], {}, 2 * HOUR);
-      if (r.code !== 0) throw new Error('O ensaio de restauro falhou. Ver o registo.');
+      const r = await this.script(job, 'Restauro isolado (ensaio)', 'restore-isolated.sh', [dir], { COMPAT_ACK: ack }, 2 * HOUR);
+      if (r.code !== 0) throw new Error(compatError(r.result?.compat === 'blocked' ? r.result.codes : undefined) ?? 'O ensaio de restauro falhou. Ver o registo.');
     });
   }
 
-  startRestore(destinationId: string, name: string, confirm: string): Job {
+  /** O serviço só aceita reconhecimentos «seguros»; os restantes só pelo recover.sh no anfitrião. */
+  private validateAcks(list: string[]): string {
+    for (const a of list) {
+      if (!(SERVICE_ACKS as string[]).includes(a)) {
+        throw new InvalidRequestError(`Reconhecimento «${a}» não permitido por aqui (ver o procedimento de recuperação no anfitrião).`);
+      }
+    }
+    return [...new Set(list)].join(',');
+  }
+
+  startRestore(destinationId: string, name: string, confirm: string, acknowledge: string[] = []): Job {
+    const ack = this.validateAcks(acknowledge);
     const dest = this.destination(destinationId);
     if (!isBackupName(name)) throw new InvalidRequestError('Nome de backup inválido.');
     if (confirm !== `RESTAURAR ${name}`) throw new InvalidRequestError('Confirmação em falta ou incorreta.');
@@ -203,8 +234,10 @@ export class JobManager {
     return this.launch(job, async () => {
       this.requireUsable(dest);
       const must = async (phase: string, script: ScriptName, args: string[], timeout: number): Promise<void> => {
-        const r = await this.script(job, phase, script, args, {}, timeout);
-        if (r.code !== 0) throw new Error(`Falhou em «${phase}» (código ${r.code}). Nada foi alterado.`);
+        const r = await this.script(job, phase, script, args, { COMPAT_ACK: ack }, timeout);
+        if (r.code !== 0) {
+          throw new Error(compatError(r.result?.compat === 'blocked' ? r.result.codes : undefined) ?? `Falhou em «${phase}» (código ${r.code}). Nada foi alterado.`);
+        }
       };
       await must('Verificação de integridade', 'verify-backup.sh', [dir], HOUR);
       await must('Restauro isolado (ensaio)', 'restore-isolated.sh', [dir], 2 * HOUR);
@@ -220,7 +253,7 @@ export class JobManager {
       }
       this.store.appendLog(job.id, `Backup de segurança criado: ${safety}`);
 
-      const r = await this.script(job, 'Restauro (escritas bloqueadas)', 'restore-live.sh', [dir], {}, 2 * HOUR);
+      const r = await this.script(job, 'Restauro (escritas bloqueadas)', 'restore-live.sh', [dir], { COMPAT_ACK: ack }, 2 * HOUR);
       if (r.code === 0) {
         await this.settleAndClear();
         this.store.appendLog(job.id, 'Restauro concluído e verificado. Escritas reativadas.');

@@ -5,15 +5,37 @@
 # PostgreSQL da stack em execução.
 #
 #   cd deploy
-#   ./scripts/recover.sh <destino> <home-erp-AAAAMMDDTHHMMSSZ> [--skip-safety-backup]
+#   ./scripts/recover.sh <destino> <home-erp-AAAAMMDDTHHMMSSZ> [opções]
+#
+# Opções (cada uma é um reconhecimento explícito de um risco; ver docs/operations/09):
+#   --skip-safety-backup     não faz o backup de segurança do estado atual
+#   --accept-legacy          aceita um backup anterior à 0.2.0 (sem metadados de compatibilidade)
+#   --accept-newer-version   aceita um backup de versão mais recente com o MESMO esquema
+#   --allow-older-schema     aceita um backup de esquema mais antigo (NÃO altera o esquema:
+#                            depois, reiniciar a API para aplicar as migrations)
+#   --allow-empty-target     aceita restaurar sobre uma base sem tabela de migrations
+# Um backup de esquema mais recente, divergente ou inconsistente é SEMPRE recusado.
 #
 # <destino> é o identificador do destino autorizado (ex.: default), tal como
 # em BACKUP_DESTINATIONS. É DESTRUTIVO: pede confirmação escrita.
 set -euo pipefail
 DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROJECT="${COMPOSE_PROJECT_NAME:-home-erp}"
-DEST="${1:?Uso: recover.sh <destino> <nome-do-backup> [--skip-safety-backup]}"
-NAME="${2:?Uso: recover.sh <destino> <nome-do-backup> [--skip-safety-backup]}"
+DEST="${1:?Uso: recover.sh <destino> <nome-do-backup> [opções]}"
+NAME="${2:?Uso: recover.sh <destino> <nome-do-backup> [opções]}"
+shift 2
+SKIP=""; ACK=""
+for opt in "$@"; do
+  case "$opt" in
+    --skip-safety-backup) SKIP="--skip-safety-backup" ;;
+    --accept-legacy) ACK="$ACK,legacy" ;;
+    --accept-newer-version) ACK="$ACK,newer-version" ;;
+    --allow-older-schema) ACK="$ACK,older-schema" ;;
+    --allow-empty-target) ACK="$ACK,empty-target" ;;
+    *) echo "Opção desconhecida: $opt" >&2; exit 1 ;;
+  esac
+done
+ACK="${ACK#,}"
 [[ "$DEST" =~ ^[a-z0-9][a-z0-9-]{0,31}$ ]] || { echo "Destino inválido." >&2; exit 1; }
 [[ "$NAME" =~ ^home-erp(-prerestore)?-[0-9]{8}T[0-9]{6}Z$ ]] || { echo "Nome de backup inválido." >&2; exit 1; }
 
@@ -24,7 +46,7 @@ read -r -p "Escreva RESTAURAR $NAME para continuar: " answer
 
 cd "$DEPLOY_DIR"
 # O destino é resolvido DENTRO do contentor a partir da mesma lista autorizada.
-exec docker compose -p "$PROJECT" -f compose.prod.yaml run --rm --no-deps --entrypoint bash backup-agent -c '
+exec docker compose -p "$PROJECT" -f compose.prod.yaml run --rm --no-deps -e "COMPAT_ACK=$ACK" --entrypoint bash backup-agent -c '
   set -euo pipefail
   dir=""
   IFS=, read -ra entries <<< "$BACKUP_DESTINATIONS"
@@ -35,4 +57,4 @@ exec docker compose -p "$PROJECT" -f compose.prod.yaml run --rm --no-deps --entr
          PGPASSWORD="$POSTGRES_PASSWORD" PGDATABASE="$POSTGRES_DB" \
          OPERATION_LOCK=/data/agent/operation.lock MAINTENANCE_FILE=/data/agent/maintenance.json
   exec /opt/home-erp/scripts/restore-full.sh "$dir/$1" ${2:+"$2"}
-' "$DEST" "$NAME" "${3:-}"
+' "$DEST" "$NAME" "$SKIP"

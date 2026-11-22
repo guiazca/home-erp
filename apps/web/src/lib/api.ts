@@ -446,6 +446,7 @@ export interface BackupStatus {
   running: BackupJob | null;
   maintenance: { since: string; phase: string; jobId: string } | null;
   timezone: string;
+  appVersion: string;
 }
 
 export interface BackupSet {
@@ -455,6 +456,8 @@ export interface BackupSet {
   sizeBytes: number;
   complete: boolean;
   appVersion: string | null;
+  legacy: boolean;
+  schemaLatest: string | null;
   retentionCandidate: boolean;
   lastVerify: { at: string | null; ok: boolean } | null;
 }

@@ -1,6 +1,6 @@
 import { BadRequestException, Body, Controller, ForbiddenException, Get, HttpCode, Param, Post, Put, Query, Req } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
+import { IsArray, IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, Min, ValidateNested } from 'class-validator';
 import type { Request } from 'express';
 import { Auth } from '../auth/session.guard';
 import { AuthService, type AuthenticatedContext } from '../auth/auth.service';
@@ -25,12 +25,18 @@ export class UpdateBackupConfigDto {
   @IsOptional() @ValidateNested() @Type(() => RetentionDto) retention?: RetentionDto;
 }
 
+/** Reconhecimentos aceites pela interface. «older-schema» e «empty-target» só pelo recover.sh no anfitrião. */
+const ACKS = ['legacy', 'newer-version'] as const;
+
 export class BackupTargetDto {
   @IsOptional() @Matches(DEST) destinationId?: string;
+  @IsOptional() @IsArray() @IsIn(ACKS, { each: true }) acknowledge?: string[];
 }
 
 export class RestoreDto {
   @IsOptional() @Matches(DEST) destinationId?: string;
+  /** Riscos de compatibilidade reconhecidos explicitamente (backup antigo; versão mais recente). */
+  @IsOptional() @IsArray() @IsIn(ACKS, { each: true }) acknowledge?: string[];
   /** Tem de ser exatamente «RESTAURAR <nome do backup>». */
   @IsString() @Length(1, 100) confirm!: string;
   /** Palavra-passe do utilizador autenticado. */
@@ -117,7 +123,7 @@ export class BackupController {
     }
     // Registo ANTES: o restauro substitui a base de dados, e com ela este registo.
     await this.backup.audit(ctx.householdId, ctx.userId, 'backup.restore_requested', ctx.householdId);
-    return this.backup.call('POST', `/v1/backups/${name}/restore`, { destinationId: dto.destinationId, confirm: dto.confirm });
+    return this.backup.call('POST', `/v1/backups/${name}/restore`, { destinationId: dto.destinationId, confirm: dto.confirm, acknowledge: dto.acknowledge });
   }
 
   @Get('jobs')

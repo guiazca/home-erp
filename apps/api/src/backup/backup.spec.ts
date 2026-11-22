@@ -98,7 +98,7 @@ describe('BackupController', () => {
   it('restauro: com palavra-passe certa reencaminha só destino e confirmação (nunca a palavra-passe)', async () => {
     const { controller, call } = make(true);
     await controller.restore(ctx(), req, NAME, { destinationId: 'default', confirm: `RESTAURAR ${NAME}`, password: 'dummy-segredo-do-utilizador' });
-    expect(call).toHaveBeenCalledWith('POST', `/v1/backups/${NAME}/restore`, { destinationId: 'default', confirm: `RESTAURAR ${NAME}` });
+    expect(call).toHaveBeenCalledWith('POST', `/v1/backups/${NAME}/restore`, { destinationId: 'default', confirm: `RESTAURAR ${NAME}`, acknowledge: undefined });
     expect(JSON.stringify(call.mock.calls)).not.toContain('dummy-segredo-do-utilizador');
   });
 

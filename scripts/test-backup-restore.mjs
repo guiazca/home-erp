@@ -11,6 +11,7 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { createClient, createChecker, uniqueEmail, PASSWORD } from './lib/client.mjs';
 
 const BASE = process.argv[2] ?? 'http://127.0.0.1:18080';
@@ -55,7 +56,7 @@ const waitJob = async (id, ms = 300_000) => {
   const end = Date.now() + ms;
   for (;;) {
     const j = (await A.get(`/backup/jobs/${id}`)).json;
-    if (j && j.status !== 'running') return j;
+    if (j && typeof j.status === 'string' && j.status !== 'running') return j;
     if (Date.now() > end) throw new Error(`timeout à espera do job ${id}`);
     await sleep(300);
   }
@@ -129,7 +130,7 @@ let B1;
   const list = await listBackups();
   check('aparece no histórico/lista', true, list.some((x) => x.name === B1 && x.complete && x.sizeBytes > 0));
   const dirOnDisk = path.join(HOST_DIR, B1);
-  check('ficheiros do conjunto no destino montado', ['INFO.txt', 'SHA256SUMS', 'counts.txt', 'db.dump', 'files.tar.gz'], fs.readdirSync(dirOnDisk).sort());
+  check('ficheiros do conjunto no destino montado', ['INFO.txt', 'SHA256SUMS', 'counts.txt', 'db.dump', 'files.tar.gz', 'migrations.txt'], fs.readdirSync(dirOnDisk).sort());
   const log = (await A.get(`/backup/jobs/${b.job.id}`)).json.log;
   check('o registo não contém credenciais', false, [envVars.POSTGRES_PASSWORD, envVars.BACKUP_AGENT_TOKEN, envVars.SESSION_SECRET].some((s) => log.includes(s)));
   const v = await A.post(`/backup/backups/${B1}/verify`, {});
@@ -350,6 +351,85 @@ section('12. Recuperação independente (API e serviço de backup parados)');
   check('depois de arrancar, a API responde com a sessão restaurada', 200, (await A.get('/accounts')).status);
   check('o serviço de backup volta a responder', 200, (await A.get('/backup/status')).status);
   check('o histórico do serviço sobreviveu', true, (await A.get('/backup/jobs')).json.some((j) => j.kind === 'backup'));
+}
+
+// ---------------------------------------------------------------------------
+section('13. Compatibilidade entre backup e sistema de destino');
+{
+  const sha = (f) => createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+  const writeSums = (d, files) => fs.writeFileSync(path.join(d, 'SHA256SUMS'), files.map((f) => `${sha(path.join(d, f))}  ${f}`).join('\n') + '\n');
+  const stamp = (n) => `home-erp-2098010${n}T000000Z`; // removidos no fim (e pela retenção)
+  const fresh = (await runBackup()).job?.backupName;
+  const dirOf = (n) => path.join(HOST_DIR, n);
+  const latestMig = sql(`select migration_name from _prisma_migrations where finished_at is not null order by migration_name desc limit 1`);
+
+  const meta = fs.readFileSync(path.join(dirOf(fresh), 'INFO.txt'), 'utf8');
+  check('backup novo traz metadados (meta=2, versão, esquema)', true, /meta=2/.test(meta) && /app_version=\S+/.test(meta) && meta.includes(`schema_latest=${latestMig}`));
+  check('backup novo inclui migrations.txt coberto pelo manifesto', true, fs.existsSync(path.join(dirOf(fresh), 'migrations.txt')) && fs.readFileSync(path.join(dirOf(fresh), 'SHA256SUMS'), 'utf8').includes('migrations.txt'));
+  check('a lista do backup tem o último esquema', latestMig, fs.readFileSync(path.join(dirOf(fresh), 'migrations.txt'), 'utf8').trim().split('\n').pop());
+  check('listagem: backup novo não é «antigo»', false, (await listBackups()).find((b) => b.name === fresh)?.legacy);
+
+  const attempt = async (name, acknowledge = []) => {
+    const rs = await A.post(`/backup/backups/${name}/restore`, { confirm: `RESTAURAR ${name}`, password: PASSWORD, acknowledge });
+    return rs.status === 202 ? waitJob(rs.json.id) : { status: `http-${rs.status}`, error: rs.text };
+  };
+  const clone = (n, mutate) => { fs.cpSync(dirOf(fresh), dirOf(n), { recursive: true }); mutate(dirOf(n)); return n; };
+  const noMaint = async () => check('  … sem manutenção nem alterações', false, (await B.raw('GET', '/maintenance')).json.active);
+
+  // a) backup antigo (sem metadados, manifesto de 3 ficheiros)
+  const legacy = clone(stamp(1), (d) => { fs.rmSync(path.join(d, 'migrations.txt')); fs.writeFileSync(path.join(d, 'INFO.txt'), 'created_utc=20990101T000000Z project=home-erp\n'); writeSums(d, ['db.dump', 'files.tar.gz', 'counts.txt']); });
+  check('backup antigo continua a passar a verificação de integridade', 'succeeded', (await waitJob((await A.post(`/backup/backups/${legacy}/verify`, {})).json.id)).status);
+  check('listagem marca-o como antigo', true, (await listBackups()).find((b) => b.name === legacy)?.legacy);
+  const cBefore = counts();
+  let j = await attempt(legacy);
+  check('backup antigo sem reconhecimento: recusado, com a razão', true, j.status === 'failed' && /anterior à 0\.2\.0/.test(j.error));
+  await noMaint(); check('  … dados intactos', cBefore, counts());
+  check('o ensaio isolado também recusa (sem reconhecimento)', 'failed', (await waitJob((await A.post(`/backup/backups/${legacy}/rehearse`, {})).json.id)).status);
+  check('o ensaio com reconhecimento «legacy» passa (esquema igual, comprovado pelo dump)', 'succeeded', (await waitJob((await A.post(`/backup/backups/${legacy}/rehearse`, { acknowledge: ['legacy'] })).json.id)).status);
+  check('reconhecimento «older-schema» recusado pela API (400)', 400, (await A.post(`/backup/backups/${legacy}/restore`, { confirm: `RESTAURAR ${legacy}`, password: PASSWORD, acknowledge: ['older-schema'] })).status);
+  j = await attempt(legacy, ['legacy']);
+  check('backup antigo COM reconhecimento explícito: restaurado', 'succeeded', j.status);
+
+  // b) metadados que discordam do dump
+  const tampered = clone(stamp(2), (d) => { const f = path.join(d, 'migrations.txt'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').trim().split('\n').slice(0, -1).join('\n') + '\n'); writeSums(d, ['db.dump', 'files.tar.gz', 'counts.txt', 'migrations.txt']); });
+  check('metadados adulterados (manifesto recalculado): verificação passa mas…', 'succeeded', (await waitJob((await A.post(`/backup/backups/${tampered}/verify`, {})).json.id)).status);
+  j = await attempt(tampered, ['legacy', 'newer-version']);
+  check('… o restauro é recusado por inconsistência (mesmo com reconhecimentos)', true, j.status === 'failed' && /adulterado/.test(j.error));
+  await noMaint();
+
+  // c) backup de versão mais recente, mesmo esquema
+  const newer = clone(stamp(3), (d) => fs.writeFileSync(path.join(d, 'INFO.txt'), meta.replace(/app_version=\S+/, 'app_version=9.9.9')));
+  j = await attempt(newer);
+  check('versão mais recente (mesmo esquema) sem reconhecimento: recusado', true, j.status === 'failed' && /versão mais recente/.test(j.error));
+  j = await attempt(newer, ['newer-version']);
+  check('… com reconhecimento explícito: restaurado (o esquema foi provado igual)', 'succeeded', j.status);
+
+  // d) backup de esquema MAIS RECENTE que o da aplicação (simulado: a base atual perde a última migration)
+  sql(`create table _mig_bak as select * from _prisma_migrations`);
+  try {
+    sql(`delete from _prisma_migrations where migration_name = '${latestMig}'`);
+    j = await attempt(fresh, ['legacy', 'newer-version']);
+    check('backup de esquema mais recente: recusado, reconhecimentos não ajudam', true, j.status === 'failed' && /esquema mais recente/.test(j.error));
+    await noMaint();
+  } finally {
+    sql(`insert into _prisma_migrations select * from _mig_bak b where not exists (select 1 from _prisma_migrations m where m.migration_name = b.migration_name)`);
+    sql('drop table _mig_bak');
+  }
+
+  // e) backup de esquema mais antigo (simulado: a base atual ganha uma migration)
+  const fake = '29990101000000_fake_future';
+  sql(`insert into _prisma_migrations (id, checksum, finished_at, migration_name, started_at, applied_steps_count) values ('fake-compat-test', 'x', now(), '${fake}', now(), 1)`);
+  j = await attempt(fresh);
+  check('backup de esquema mais antigo: recusado pela interface', true, j.status === 'failed' && /mais antigo/.test(j.error));
+  await noMaint();
+  const rec = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', fresh, '--allow-older-schema'], { input: `RESTAURAR ${fresh}\n`, encoding: 'utf8', env: process.env, timeout: 300_000 });
+  check('recover.sh --allow-older-schema aceita-o (reconhecimento explícito no anfitrião)', 0, rec.status);
+  check('… e não alterou o esquema: a migration futura não existe no backup restaurado', '0', sql(`select count(*) from _prisma_migrations where migration_name = '${fake}'`));
+  const recNo = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', legacy, '--bogus'], { input: '', encoding: 'utf8', env: process.env });
+  check('recover.sh recusa opções desconhecidas', 1, recNo.status);
+  for (const n of [legacy, tampered, newer]) fs.rmSync(dirOf(n), { recursive: true, force: true });
+  for (let i = 0; i < 40; i++) { try { if ((await A.get('/accounts')).status === 200) break; } catch { /* a recuperar */ } await sleep(1000); }
+  check('a API responde no fim', 200, (await A.get('/accounts')).status);
 }
 
 t.done();

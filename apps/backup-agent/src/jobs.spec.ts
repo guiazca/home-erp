@@ -199,6 +199,54 @@ describe('JobManager', () => {
     });
   });
 
+  describe('compatibilidade e reconhecimentos', () => {
+    it('os reconhecimentos seguem para os scripts em COMPAT_ACK', async () => {
+      const { jobs, calls } = setup(okBackup);
+      jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`, ['legacy', 'newer-version', 'legacy']);
+      await jobs.idle();
+      expect(calls.filter((c) => ['restore-isolated.sh', 'restore-live.sh'].includes(c.script)).every((c) => c.env.COMPAT_ACK === 'legacy,newer-version')).toBe(true);
+    });
+
+    it('older-schema e empty-target NÃO são aceites pelo serviço (só pelo recover.sh)', () => {
+      const { jobs } = setup();
+      expect(() => jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`, ['older-schema'])).toThrow(InvalidRequestError);
+      expect(() => jobs.startRehearse('default', NAME, ['empty-target'])).toThrow(InvalidRequestError);
+      expect(() => jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`, ['qualquer-coisa'])).toThrow(InvalidRequestError);
+      expect(jobs.running).toBeNull();
+    });
+
+    it('backup incompatível: recusa no ensaio, sem manutenção, sem backup de segurança e com a razão no erro', async () => {
+      const { jobs, calls, cfg } = setup((c) => (c.script === 'restore-isolated.sh' ? { code: 1, result: { compat: 'blocked', codes: 'newer-schema' } } : okBackup(c)));
+      const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+      await jobs.idle();
+      expect(job.status).toBe('failed');
+      expect(job.error).toMatch(/esquema mais recente/);
+      expect(job.error).toMatch(/Nada foi alterado/);
+      expect(calls.map((c) => c.script)).toEqual(['verify-backup.sh', 'restore-isolated.sh']);
+      expect(fs.existsSync(cfg.maintenanceFile)).toBe(false);
+    });
+
+    it('backup antigo sem reconhecimento: a razão pede o reconhecimento «legacy»', async () => {
+      const { jobs } = setup((c) => (c.script === 'restore-isolated.sh' ? { code: 1, result: { compat: 'blocked', codes: 'legacy' } } : okBackup(c)));
+      const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+      await jobs.idle();
+      expect(job.error).toMatch(/anterior à 0\.2\.0/);
+    });
+
+    it('o ensaio isolado também comunica a incompatibilidade', async () => {
+      const { jobs } = setup(() => ({ code: 1, result: { compat: 'blocked', codes: 'diverged,metadata-mismatch' } }));
+      const job = jobs.startRehearse('default', NAME);
+      await jobs.idle();
+      expect(job.error).toMatch(/diverge/);
+      expect(job.error).toMatch(/adulterado/);
+    });
+
+    it('o erro de um reconhecimento recusado explica o motivo', () => {
+      const { jobs } = setup();
+      expect(() => jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`, ['older-schema'])).toThrow(/não permitido/);
+    });
+  });
+
   describe('recuperação após reinício', () => {
     it('marca operações em curso como interrompidas e apaga conjuntos parciais', () => {
       const { jobs, store, dest } = setup();
