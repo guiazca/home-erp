@@ -124,3 +124,47 @@ describe('cancelling a transaction twice', () => {
     ).toBe(1);
   });
 });
+
+describe('mixed load on a single statement (deadlock stress)', () => {
+  it('purchases, payments and cancellations in parallel never deadlock and leave the statement equal to its postings', async () => {
+    for (let round = 0; round < 5; round++) {
+      const { bank, card, statementId } = await cardWithStatement('200.00');
+      const date = nextDate();
+      const buy = () =>
+        transactions.createExpense(H.householdId, { cardId: card.id, categoryId: H.expenseCategoryId, amount: '10.00', currency: 'EUR', date, description: 'Carga' });
+      const first = await transactions.createExpense(H.householdId, { cardId: card.id, categoryId: H.expenseCategoryId, amount: '7.00', currency: 'EUR', date: nextDate(), description: 'Para cancelar' });
+
+      const ops: Array<Promise<unknown>> = [];
+      for (let i = 0; i < 10; i++) ops.push(buy());
+      for (let i = 0; i < 3; i++) {
+        ops.push(transactions.payCardStatement(H.householdId, { cardId: card.id, fromAccountId: bank.id, amount: '30.00', date: nextDate(), statementId }));
+      }
+      ops.push(transactions.cancel(H.householdId, first.id, 'carga'));
+      const results = await Promise.allSettled(ops);
+
+      // Falhas de negócio (4xx) são aceitáveis; deadlock ou erro interno não.
+      for (const r of results) {
+        if (r.status === 'rejected') {
+          const reason = r.reason as { status?: number; message?: string };
+          expect(reason.message ?? '').not.toMatch(/deadlock|40P01|unique constraint/i);
+          expect(reason.status).toBeLessThan(500);
+        }
+      }
+
+      // O valor materializado de cada fatura do cartão é igual ao que as postings dizem.
+      for (const s of await prisma.cardStatement.findMany({ where: { cardId: card.id } })) {
+        const purchases = await prisma.posting.aggregate({
+          where: { accountId: card.accountId, transaction: { cardStatementId: s.id, status: { not: 'CANCELLED' }, kind: { not: 'CARD_PAYMENT' } } },
+          _sum: { amount: true },
+        });
+        const payments = await prisma.posting.aggregate({
+          where: { accountId: card.accountId, transaction: { cardStatementId: s.id, status: { not: 'CANCELLED' }, kind: 'CARD_PAYMENT' } },
+          _sum: { amount: true },
+        });
+        expect(Number(s.totalAmount)).toBe(0 - Number(purchases._sum.amount ?? 0));
+        expect(Number(s.paidAmount)).toBe(Number(payments._sum.amount ?? 0));
+        expect(Number(s.paidAmount)).toBeLessThanOrEqual(Number(s.totalAmount));
+      }
+    }
+  });
+});
