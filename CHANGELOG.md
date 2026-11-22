@@ -8,6 +8,15 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado] — 0.3.0 em desenvolvimento (issue #7)
 
+### Concorrência no financeiro (correções)
+
+#### Corrigido
+
+- **Compras simultâneas no primeiro dia de um ciclo** falhavam com erro de unicidade `(cardId, closingDate)`: a criação da fatura passa a `INSERT … ON CONFLICT DO NOTHING`.
+- **Total da fatura desatualizado** quando compras, pagamentos e cancelamentos corriam em simultâneo: a fatura é bloqueada (`FOR NO KEY UPDATE`) antes de ser recalculada.
+- **Pagamentos simultâneos podiam exceder a dívida da fatura:** a fatura é bloqueada antes de ler a dívida.
+- **Cancelar duas vezes a mesma transação** era aceite e duplicava a revisão e o evento de auditoria; passa a ser recusado, mesmo em simultâneo.
+
 ### Contas e cartões (1.ª entrega)
 
 #### Adicionado
