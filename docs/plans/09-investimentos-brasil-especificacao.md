@@ -69,7 +69,7 @@ para montantes, `numeric(28,12)` para quantidade e preço unitário.
 | `institutionId` | uuid? | tem de ser do mesmo household |
 | `name` | text | 1–80, único por (`householdId`, `name`) entre ativas |
 | `currency` | char(3) | imutável; MVP: `BRL` |
-| `ownerMembershipId` | uuid? | membro do mesmo household |
+| ~~`ownerMembershipId`~~ | — | **Não criar na 1.ª versão** (D10 decidida em 22/11/2026): carteiras do household, sem titularidade |
 | `ledgerAccountId` | uuid? | conta `INVESTMENT`; ligada a partir do incremento 2; único |
 | `status` | enum `ACTIVE`/`ARCHIVED` | arquivar não altera operações |
 | `createdAt`, `updatedAt` | timestamptz | |
@@ -128,9 +128,9 @@ Autenticação de sessão como o resto.
 | Método e rota | Incremento | Descrição | Erros relevantes |
 | --- | --- | --- | --- |
 | `GET /investments/portfolios` | 1 | Lista (`?status=`) | |
-| `POST /investments/portfolios` | 1 | Cria `{name, institutionId?, ownerMembershipId?}`; moeda `BRL` | 400 nome duplicado; 404 instituição alheia |
+| `POST /investments/portfolios` | 1 | Cria `{name, institutionId?}`; moeda `BRL` | 400 nome duplicado; 404 instituição alheia |
 | `GET /investments/portfolios/:id` | 1 | Detalhe; a partir do 2 inclui posições | 404 |
-| `PATCH /investments/portfolios/:id` | 1 | `name`, `institutionId`, `ownerMembershipId`; moeda não editável | 400/404 |
+| `PATCH /investments/portfolios/:id` | 1 | `name`, `institutionId`; moeda não editável | 400/404 |
 | `POST /investments/portfolios/:id/archive` · `/reactivate` | 1 | Como contas/cartões; com auditoria | 409 conflito; arquivar com posição aberta: permitido, só impede operações novas |
 | `GET /investments/assets` | 1 | Lista (`?class=&status=&q=`) | |
 | `POST /investments/assets` | 1 | Cria | 400 código duplicado/obrigatório; 400 classe ↔ `quantityMode` |
@@ -293,7 +293,7 @@ merge automático, e só começa com a autorização indicada.
 
 | # | Incremento | Autorização necessária | Ficheiros prováveis | Migration | Endpoints | Ecrãs |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Cadastro de carteiras e ativos | D1 (+ D10 para titularidade) | `apps/api/src/investments/{portfolios,assets}/*`, `investments.module.ts`, `app.module.ts`; `web/src/pages/{Portfolios,Assets}Page.tsx`; `test/integration/investments-registry.itest.ts`; ESLint boundaries | Tabelas `investment_portfolios`, `investment_assets` e enums; **sem** tocar em `AccountType`/`TransactionKind` | §4, incremento 1 | Carteiras, Ativos |
+| 1 | Cadastro de carteiras e ativos | D1 e D10 (aprovadas em 22/11/2026) | `apps/api/src/investments/{portfolios,assets}/*`, `investments.module.ts`, `app.module.ts`; `web/src/pages/{Portfolios,Assets}Page.tsx`; `test/integration/investments-registry.itest.ts`; ESLint boundaries | Tabelas `investment_portfolios`, `investment_assets` e enums; **sem** tocar em `AccountType`/`TransactionKind` | §4, incremento 1 | Carteiras, Ativos |
 | 2 | Operações e posições | + D2, D3, D5, D6, D7 | `investments/operations/*`, `position.calculator.ts` (puro, com testes unitários), `LedgerService` (recusar manuais em `INVESTMENT`), `AccountsService`/dashboard (excluir `INVESTMENT` dos saldos de caixa) | `investment_operations`, `_charges`, `_holdings`; `AccountType.INVESTMENT` | §4, incremento 2 | Detalhe da carteira, formulário de operação |
 | 3 | Rendimentos, encargos e impostos | + D4, D8 | `investments/income/*`; categorias de sistema; `TransactionKind.INVESTMENT_RESULT` | enum novo; categorias por household | `/income` | Rendimentos |
 | 4 | Renda fixa por lote | — (usa 2–3) | `investments/fixed-income/*` | `lotId` já previsto | `APPLY`/`REDEEM` | Lotes no detalhe |

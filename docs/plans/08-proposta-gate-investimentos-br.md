@@ -1,8 +1,9 @@
 # Proposta de Gate — Investimentos Brasil
 
-**Estado:** **proposta, não aprovada.** Nada neste documento altera o roadmap, o
-catálogo de módulos ou autoriza implementação. Só o proprietário aprova um Gate
-([06-gates-definition.md](../constitution/06-gates-definition.md)).
+**Estado:** proposta **aprovada em parte** em 22/11/2026: o Gate 5B e o incremento 1
+(cadastro) foram autorizados pelo proprietário e registados no
+[roadmap](00-roadmap-gates.md). O resto deste documento continua proposta. O estado
+exato de cada decisão está no [ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integration.md#estado-das-aprovações).
 
 Ligações: [ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integration.md)
 (decisões), [07-investimentos-brasil-desenho.md](07-investimentos-brasil-desenho.md)

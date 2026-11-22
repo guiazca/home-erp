@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 | --- | --- |
-| **Estado** | **Proposto** — nada implementado; exige aprovação do proprietário (ver [Decisões que exigem aprovação](#decisões-que-exigem-aprovação)) |
+| **Estado** | **Parcialmente aprovado (22/11/2026).** Gate 5B e primeiro incremento (cadastro) autorizados; D3 aprovada só em princípio; as restantes pendentes. O ADR **não** passa a «Aceite» enquanto D2 e D4–D8 não forem decididas (ver [Estado das aprovações](#estado-das-aprovações)) |
 | **Data** | 2026-11-22 |
-| **Gate** | **Não definido.** O mandato F2-INV prevê «9 ou posterior»; a issue #14 pede prioridade. Ver D1 |
-| **Aprovador** | Proprietário (pendente) |
+| **Gate** | **5B — Investimentos Brasil**, em paralelo ao Gate 5, só com dados fictícios (ver [roadmap](../plans/00-roadmap-gates.md)) |
+| **Aprovador** | Proprietário (aprovações parciais de 22/11/2026) |
 | **Substitui** | — |
 | **Substituído por** | — |
 
@@ -209,14 +209,27 @@ história. **Recusada** em favor de eventos imutáveis e posição derivada.
 
 ## Estado das aprovações
 
-**Nenhuma das decisões D1–D10 foi aprovada.** A ordem de prioridade da issue #14
-não é uma aprovação de Gate nem das decisões estruturais; a distinção entre
-prioridade, aprovação em princípio e autorização efetiva, os critérios de entrada e
-saída, o rollback e a proposta de Gate 5B estão em
-[08-proposta-gate-investimentos-br.md](../plans/08-proposta-gate-investimentos-br.md).
-A especificação de API, contratos, diagramas, testes e incrementos está em
-[09-investimentos-brasil-especificacao.md](../plans/09-investimentos-brasil-especificacao.md).
-Este ADR só passa a **Aceite** por decisão escrita do proprietário.
+Estado exato de cada decisão em 22 de novembro de 2026. «Em princípio» **não** é
+autorização de implementação ([08](../plans/08-proposta-gate-investimentos-br.md)).
+
+| # | Decisão | Estado | Autorização efetiva |
+| --- | --- | --- | --- |
+| **D1** | Gate para investimentos | **Aprovada:** Gate 5B em paralelo ao Gate 5, só com dados fictícios. Não aprova retroativamente os Gates 3–5 nem autoriza produção ou dados reais | Sim, nos limites do Gate 5B |
+| **D2** | Módulo `investments` e migrations estruturais | **Parcial.** O módulo e as **tabelas novas do cadastro** estão autorizados. `AccountType.INVESTMENT` e `TransactionKind.INVESTMENT_RESULT` **não** | Só o cadastro (aditivo, sem enums financeiros, sem tocar migrations existentes) |
+| **D3** | Ledger a custo + sub-razão | **Aprovada em princípio.** Implementação num incremento posterior | **Não** |
+| **D4** | Rendimentos nos relatórios | Pendente | Não |
+| **D5** | Capitalizar custos e taxas | Pendente | Não |
+| **D6** | Preço médio ponderado | Pendente | Não |
+| **D7** | Política de correções | Pendente | Não |
+| **D8** | Categorias de sistema | Pendente | Não |
+| **D9** | Avaliações (valor informado) | Pendente | Não |
+| **D10** | Visibilidade de carteiras | **Decidida para a 1.ª versão:** todas as carteiras pertencem ao household e seguem as permissões existentes. **Sem** titularidade nem visibilidade individual (o campo `ownerMembershipId` **não** é criado) | Sim, nesse limite |
+
+Consequências para o desenho: no incremento 1 retira-se `ownerMembershipId` do
+modelo de carteira; `visibility` e titularidade só entram com decisão futura.
+
+Evidências pendentes dos Gates anteriores:
+[gates-1-5-evidencias-pendentes.md](../reports/gates-1-5-evidencias-pendentes.md).
 
 ## Quando reconsiderar
 

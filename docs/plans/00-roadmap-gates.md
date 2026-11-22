@@ -16,6 +16,7 @@ Gate 2  Identidade e household
 Gate 3  Financeiro core
 Gate 4  Importação, ficheiros e auditoria
 Gate 5  MVP operacional e recuperação    ← fronteira para dados reais
+Gate 5B Investimentos Brasil             ← aprovado em 22/11/2026, em paralelo, só com dados fictícios
 Gate 6  Agenda e notificações
 Gate 7  Gestão médica
 Gate 8  Treino e fitness
@@ -122,6 +123,32 @@ Plano detalhado em [01-gate-1-plan.md](01-gate-1-plan.md).
 | **Testes** | End-to-end, backup/restore, atualização, rollback |
 | **Evidência** | Relatório de restore e release candidata |
 | **Decisão do proprietário** | Autorização para dados reais; RPO/RTO; destino e chave dos backups |
+
+## Gate 5B — Investimentos Brasil
+
+**Aprovado pelo proprietário em 22 de novembro de 2026**, como antecipação de
+Investimentos Brasil ([issue #14](https://github.com/guiazca/home-erp/issues/14)) **em
+paralelo ao fecho do Gate 5**.
+
+> **Exceção de execução paralela (registo expresso).** O protocolo
+> ([06-gates-definition.md](../constitution/06-gates-definition.md)) proíbe trabalhar
+> em dois Gates em simultâneo. O proprietário autorizou esta exceção
+> **exclusivamente para desenvolvimento e testes com dados fictícios**. A exceção:
+> não aprova retroativamente os Gates 3–5 (evidências pendentes em
+> [gates-1-5-evidencias-pendentes.md](../reports/gates-1-5-evidencias-pendentes.md));
+> não autoriza entrada em produção nem dados reais; não dispensa o Gate 5 para
+> dados reais; e só cobre os incrementos expressamente autorizados abaixo.
+
+| Campo | Conteúdo |
+| --- | --- |
+| **Objetivo** | Registar carteiras, ativos e, mais tarde, operações manuais de investimento em BRL, ligados ao caixa sem distorcer saldos, receitas, despesas nem orçamentos |
+| **Escopo** | Módulo `investments` (ver [08](08-proposta-gate-investimentos-br.md) e [09](09-investimentos-brasil-especificacao.md)) |
+| **Não-objetivos** | Cotações automáticas, importação de corretoras/B3, apuração fiscal, rentabilidade percentual, benchmarks, simuladores, execução de ordens, moeda estrangeira, cripto, IA que escreva em dados |
+| **Incrementos autorizados** | **Só o 1:** cadastro de carteiras e ativos, sobre instituições existentes, carteiras partilhadas pelo household, ativos brasileiros; tabelas novas estritamente necessárias; **sem** tocar no ledger, nos enums financeiros nem em migrations existentes |
+| **Incrementos não autorizados** | 2 a 5 (operações, posições, rendimentos, reconciliação): dependem de nova autorização escrita (D2, D5–D8) |
+| **Aprovação do Gate** | Só o proprietário; passar testes não o aprova |
+| **Testes** | Unitários, integração PostgreSQL, HTTP com dois households, verificação em browser |
+| **Rollback** | Reverter o PR; migrations aditivas |
 
 ## Gate 6 — Agenda e notificações
 
