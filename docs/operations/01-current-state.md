@@ -46,7 +46,7 @@ pnpm setup && pnpm dev
 | 0.2.0 — Backup e restauro | Configurações → Backup e restauração; serviço `backup-agent` sem socket Docker, destinos autorizados, agendamento, retenção, verificação, ensaio isolado, restauro com bloqueio e rollback, `recover.sh`. Testado em Docker local; **não validado no OnPromise**: [09](09-backup-e-restauracao.md) |
 | 0.2.0 — Ecrãs | Recorrências (criar/editar/pausar/reativar), Contas de serviços (fornecedores, faturas, histórico, comparação), botão de exportação CSV (simples ou contabilística) |
 | 0.2.0 — Instância | Administrador da instância (`instance_settings`, distinto dos papéis de household) e cadastro público abrir/fechar, persistente; backups só para o administrador da instância: [10](10-registo-de-utilizadores.md) |
-| Orçamentos | Por categoria e mês, com planeado, realizado, comprometido e disponível; API e ecrã |
+| Orçamentos mensais (0.3.0, 2.ª entrega, branch `feat/finance-monthly-budgets`, PR por rever) | Limite por mês, categoria e moeda; gasto efetivo, disponível e percentagem por moeda (nunca soma EUR e BRL); alertas aos 80% e 100%; criar, editar e eliminar limites com auditoria; navegação de meses. Verificado com PostgreSQL real (testes de integração), auditoria funcional HTTP e browser (desktop e móvel). Regras e limitações: [12](12-orcamentos-mensais.md) |
 | Lint | Regras de fronteira entre módulos aplicadas por ESLint |
 | Deduplicação | Identificador externo, impressão digital, sinal fraco por janela |
 | Auditoria | Escrita na mesma transação do facto de negócio |

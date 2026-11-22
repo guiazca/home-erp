@@ -6,6 +6,15 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 projeto adere a [Semantic Versioning](https://semver.org/lang/pt-BR/). Enquanto o
 MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instável.
 
+## [Não lançado] — 0.3.0 em desenvolvimento (issue #7)
+
+### Orçamentos mensais (2.ª entrega)
+
+- Limite por (mês, categoria, **moeda**); estado e totais **por moeda**, sem somar EUR e BRL. Migration `20261122120000_budget_lines_per_currency`.
+- `PUT /budgets/limits` e `DELETE /budgets/limits` (auditados com valor anterior/novo). **Removido** `POST /budgets`; `GET /budgets/status` devolve `byCurrency[]`.
+- Alertas aos 80% e 100% sobre o gasto efetivo (antes 85%/>100% incluindo o comprometido). O gasto passa a ser filtrado por moeda (antes somava moedas diferentes).
+- Página de Orçamentos: navegação de meses, barras de progresso, criar/editar/eliminar limites. Regras e limitações em `docs/operations/12-orcamentos-mensais.md`.
+
 ## [0.2.0] — 2026-11-22 (PR #6; imagens não publicadas)
 
 Pendente de validação na instalação definitiva: ver `docs/operations/11-pendente-validacao-0.2.0.md`.
