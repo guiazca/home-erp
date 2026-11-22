@@ -207,6 +207,17 @@ história. **Recusada** em favor de eventos imutáveis e posição derivada.
 | **D9** | **Avaliações** (valor informado) em etapa posterior, com proveniência obrigatória. | Adiar; aprovar só o princípio. | Define o que se pode mostrar como valor atual. |
 | **D10** | Visibilidade pessoal/conjunta de carteiras. | Seguir a decisão geral pendente (nº 5). | Já é uma decisão pendente do proprietário. |
 
+## Estado das aprovações
+
+**Nenhuma das decisões D1–D10 foi aprovada.** A ordem de prioridade da issue #14
+não é uma aprovação de Gate nem das decisões estruturais; a distinção entre
+prioridade, aprovação em princípio e autorização efetiva, os critérios de entrada e
+saída, o rollback e a proposta de Gate 5B estão em
+[08-proposta-gate-investimentos-br.md](../plans/08-proposta-gate-investimentos-br.md).
+A especificação de API, contratos, diagramas, testes e incrementos está em
+[09-investimentos-brasil-especificacao.md](../plans/09-investimentos-brasil-especificacao.md).
+Este ADR só passa a **Aceite** por decisão escrita do proprietário.
+
 ## Quando reconsiderar
 
 - Se, com extratos reais, mais de uma classe de ativo exigir cálculo que o preço
