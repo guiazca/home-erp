@@ -233,6 +233,34 @@ section('5. Recorrências, contas de serviços e comparação de consumo');
   check('análise da fatura com preço unitário a dobrar', true, an.status === 201 && an.json.discrepancies >= 1);
   const v = await A.get(`/bills/${b3.json.id}/variance`);
   check('variação consultável', 200, v.status);
+  check('variação: diferença e variação % do consumo', ['0.000000', '0.00'], [v.json.consumptionDelta, v.json.consumptionDeltaPercent]);
+  const vs = await A.get(`/bills/${b3.json.id}/variance?previousBillId=${b1.json.id}`);
+  check('comparação com uma fatura escolhida (não só a anterior)', b1.json.id, vs.json.previous?.id);
+
+  // 0.2.0: editar, pausar e reativar recorrências sem duplicar cobranças.
+  const rid = rec.json.id;
+  const charges = async () => (await A.get('/recurring')).json.find((x) => x.id === rid);
+  const before = (await charges()).nextCharges.map((c) => c.dueDate);
+  check('recorrência duplicada recusada (409)', 409, (await A.post('/recurring', { name: 'ginásio', categoryId: EXP[2].id, accountId: eur, expectedAmount: '30.00', currency: 'EUR', frequency: 'MONTHLY', dayOfMonth: 5, startDate: '2026-10-01' })).status);
+  check('frequência DAILY recusada (não suportada)', 400, (await A.post('/recurring', { name: 'Diária', currency: 'EUR', frequency: 'DAILY', startDate: '2026-10-01' })).status);
+  await A.patch(`/recurring/${rid}`, { name: 'Ginásio Clube' });
+  check('editar só o nome não toca nas cobranças', before, (await charges()).nextCharges.map((c) => c.dueDate));
+  const paused = await A.patch(`/recurring/${rid}`, { isActive: false });
+  check('pausar', false, paused.json?.isActive);
+  const p = await charges();
+  check('pausada: sem cobranças esperadas', [false, 0], [p.isActive, p.nextCharges.length]);
+  check('pausada: gerar não cria cobranças', 0, (await A.post(`/recurring/${rid}/generate`)).json.created);
+  const resumed = await A.patch(`/recurring/${rid}`, { isActive: true });
+  check('reativar', true, resumed.json?.isActive);
+  const r1 = (await charges()).nextCharges.map((c) => c.dueDate);
+  check('reativada: cobranças regeneradas sem duplicados', true, r1.length >= 3 && new Set(r1).size === r1.length);
+  await A.patch(`/recurring/${rid}`, { dayOfMonth: 20 });
+  const r2 = (await charges()).nextCharges.map((c) => c.dueDate);
+  check('mudar o dia regenera sem misturar datas antigas e novas', true, r2.length >= 3 && new Set(r2).size === r2.length && r2.every((d) => d.endsWith('-20')));
+  check('valor esperado inválido recusado', 400, (await A.patch(`/recurring/${rid}`, { expectedAmount: 'abc' })).status);
+  check('categoria de outro household recusada', 404, (await A.patch(`/recurring/${rid}`, { categoryId: EXP_B.id })).status);
+  check('B não edita recorrência de A (404)', 404, (await B.patch(`/recurring/${rid}`, { isActive: false })).status);
+  check('B não vê a recorrência de A', 0, (await B.get('/recurring')).json.length);
 }
 
 // ---------------------------------------------------------------------------
@@ -278,6 +306,27 @@ section('8. Exportação CSV');
   check('fórmula não fica ativa no Excel (CSV injection)', false, /(^|,)=HYPERLINK/.test(r.text));
   check('vírgulas e aspas escapadas', true, r.text.includes('"Com, vírgula e ""aspas"""'));
   check('outro household exporta CSV vazio', 1, (await B.get('/reports/export/transactions?month=2026-10-15')).text.trim().split('\r\n').length);
+  // 0.2.0: exportação simples (uma linha por transação) e filtros.
+  const Q = 'from=2026-10-01&to=2026-10-31';
+  const led = (await A.get(`/reports/export/transactions?${Q}&mode=ledger`)).text.trim().split('\r\n');
+  const sim = (await A.get(`/reports/export/transactions?${Q}&mode=simple`)).text.trim().split('\r\n');
+  check('simples: cabeçalho com destino de transferências', 'date,kind,status,description,account,category,amount,currency,to_account,to_amount,to_currency', sim[0]);
+  const txCount = (await A.get(`/transactions?${Q}&limit=200`)).json.items.length;
+  check('simples: uma linha por transação', txCount, sim.length - 1);
+  check('contabilístico: uma linha por lançamento (≥ simples)', true, led.length - 1 >= sim.length - 1);
+  const commaLine = sim.find((l) => l.includes('aspas')) ?? '';
+  check('simples: despesa com conta e categoria na mesma linha', true, commaLine.includes(',Corrente EUR,') && commaLine.includes(',-1,EUR,,,'));
+  const trf = sim.filter((l) => l.includes(',TRANSFER,'));
+  check('simples: cada transferência é uma só linha, com destino', true, trf.every((l) => l.split(',').length >= 11 && l.split(',')[8] !== ''));
+  check('filtro por tipo', true, (await A.get(`/reports/export/transactions?${Q}&mode=simple&kind=INCOME`)).text.trim().split('\r\n').slice(1).every((l) => l.includes(',INCOME,')));
+  check('filtro por pesquisa', 2, (await A.get(`/reports/export/transactions?${Q}&mode=simple&search=${encodeURIComponent('vírgula')}`)).text.trim().split('\r\n').length);
+  const accB = await mkAcc(B, 'Conta de B', 'EUR');
+  check('filtro por conta de outro household não devolve nada', 1, (await A.get(`/reports/export/transactions?${Q}&mode=simple&accountId=${accB}`)).text.trim().split('\r\n').length);
+  check('B não vê dados de A em modo simples', 1, (await B.get(`/reports/export/transactions?${Q}&mode=simple`)).text.trim().split('\r\n').length);
+  check('intervalo invertido recusado', 400, (await A.get('/reports/export/transactions?from=2026-11-01&to=2026-10-01')).status);
+  check('modo inválido recusado', 400, (await A.get('/reports/export/transactions?mode=xml')).status);
+  check('só from, sem to, recusado', 400, (await A.get('/reports/export/transactions?from=2026-10-01')).status);
+  check('cada linha traz a sua moeda', true, sim.slice(1).every((l) => /,(EUR|BRL|USD),/.test(l)));
 }
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Frequency } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
@@ -27,10 +27,10 @@ export class RecurringService {
         charges: {
           where: { status: { in: ['EXPECTED', 'MISSING'] } },
           orderBy: { dueDate: 'asc' },
-          take: 3,
+          take: 6,
         },
       },
-      orderBy: { name: 'asc' },
+      orderBy: [{ isActive: 'desc' }, { name: 'asc' }],
     });
 
     return rules.map((rule) => ({
@@ -41,6 +41,9 @@ export class RecurringService {
       currency: rule.currency,
       frequency: rule.frequency,
       dayOfMonth: rule.dayOfMonth,
+      categoryId: rule.categoryId,
+      accountId: rule.accountId,
+      startDate: formatIso(rule.startDate),
       toleranceDays: rule.toleranceDays,
       variancePercent: rule.variancePercent.toString(),
       isActive: rule.isActive,
@@ -86,6 +89,13 @@ export class RecurringService {
       if (!account) throw new NotFoundException('Conta não encontrada.');
     }
 
+    await this.assertNoDuplicate(householdId, {
+      name: input.name,
+      frequency: input.frequency,
+      currency: input.currency,
+      accountId: input.accountId ?? null,
+    });
+
     const ruleId = newId();
     const rule = await this.prisma.recurringRule.create({
       data: {
@@ -109,6 +119,131 @@ export class RecurringService {
     return rule;
   }
 
+  /** Duas recorrências ativas iguais gerariam cobranças esperadas duplicadas. */
+  private async assertNoDuplicate(
+    householdId: string,
+    r: { name: string; frequency: Frequency; currency: string; accountId: string | null },
+    exceptId?: string,
+  ): Promise<void> {
+    const dup = await this.prisma.recurringRule.findFirst({
+      where: {
+        householdId,
+        isActive: true,
+        name: { equals: r.name.trim(), mode: 'insensitive' },
+        frequency: r.frequency,
+        currency: r.currency.toUpperCase(),
+        accountId: r.accountId,
+        ...(exceptId ? { id: { not: exceptId } } : {}),
+      },
+      select: { id: true },
+    });
+    if (dup) {
+      throw new ConflictException('Já existe uma recorrência ativa com o mesmo nome, frequência, moeda e conta.');
+    }
+  }
+
+  /**
+   * Edita, pausa ou reativa uma recorrência.
+   *
+   * As cobranças esperadas ainda por chegar (EXPECTED) são descartáveis: ao
+   * pausar, reativar ou mudar o calendário/valor são apagadas e regeneradas,
+   * por isso nunca coexistem datas antigas e novas (sem duplicados). As
+   * já encontradas (MATCHED) ou assinaladas (MISSING) são histórico e nunca se tocam.
+   */
+  async update(
+    householdId: string,
+    id: string,
+    input: {
+      name?: string;
+      categoryId?: string | null;
+      accountId?: string | null;
+      expectedAmount?: string | null;
+      isVariable?: boolean;
+      frequency?: Frequency;
+      dayOfMonth?: number | null;
+      toleranceDays?: number;
+      variancePercent?: string;
+      isActive?: boolean;
+    },
+    actorId?: string,
+  ) {
+    const rule = await this.prisma.recurringRule.findFirst({ where: { id, householdId } });
+    if (!rule) throw new NotFoundException('Recorrência não encontrada.');
+
+    if (input.categoryId) {
+      const c = await this.prisma.category.findFirst({ where: { id: input.categoryId, householdId }, select: { id: true } });
+      if (!c) throw new NotFoundException('Categoria não encontrada.');
+    }
+    if (input.accountId) {
+      const a = await this.prisma.financialAccount.findFirst({ where: { id: input.accountId, householdId }, select: { id: true } });
+      if (!a) throw new NotFoundException('Conta não encontrada.');
+    }
+
+    const nowActive = input.isActive ?? rule.isActive;
+    const name = input.name?.trim() ?? rule.name;
+    const frequency = input.frequency ?? rule.frequency;
+    const accountId = input.accountId === undefined ? rule.accountId : input.accountId;
+    if (nowActive) {
+      await this.assertNoDuplicate(householdId, { name, frequency, currency: rule.currency, accountId }, id);
+    }
+
+    const amountChanged =
+      input.expectedAmount !== undefined &&
+      (input.expectedAmount === null ? rule.expectedAmount !== null : !rule.expectedAmount || !rule.expectedAmount.equals(input.expectedAmount));
+    const scheduleChanged =
+      (input.frequency !== undefined && input.frequency !== rule.frequency) ||
+      (input.dayOfMonth !== undefined && input.dayOfMonth !== rule.dayOfMonth);
+    const toggled = nowActive !== rule.isActive;
+
+    const today = new Date();
+    const todayCivil = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.recurringRule.update({
+        where: { id },
+        data: {
+          ...(input.name !== undefined ? { name } : {}),
+          ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
+          ...(input.accountId !== undefined ? { accountId: input.accountId } : {}),
+          ...(input.expectedAmount !== undefined
+            ? { expectedAmount: input.expectedAmount === null ? null : new Prisma.Decimal(input.expectedAmount) }
+            : {}),
+          ...(input.isVariable !== undefined
+            ? { isVariable: input.isVariable }
+            : input.expectedAmount !== undefined
+              ? { isVariable: input.expectedAmount === null }
+              : {}),
+          ...(input.frequency !== undefined ? { frequency } : {}),
+          ...(input.dayOfMonth !== undefined ? { dayOfMonth: input.dayOfMonth } : {}),
+          ...(input.toleranceDays !== undefined ? { toleranceDays: input.toleranceDays } : {}),
+          ...(input.variancePercent !== undefined ? { variancePercent: new Prisma.Decimal(input.variancePercent) } : {}),
+          isActive: nowActive,
+        },
+      });
+
+      if (toggled) {
+        await tx.expectedCharge.deleteMany({ where: { ruleId: id, status: 'EXPECTED' } });
+      } else if (nowActive && (scheduleChanged || amountChanged)) {
+        await tx.expectedCharge.deleteMany({ where: { ruleId: id, status: 'EXPECTED', dueDate: { gte: todayCivil } } });
+      }
+
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: toggled ? (nowActive ? 'recurring.resumed' : 'recurring.paused') : 'recurring.updated',
+          entityType: 'RecurringRule',
+          entityId: id,
+        },
+      });
+    });
+
+    if (nowActive) await this.generateCharges(householdId, id, 6);
+    return { id, isActive: nowActive };
+  }
+
   /**
    * Materializa as próximas N ocorrências esperadas.
    *
@@ -119,6 +254,8 @@ export class RecurringService {
       where: { id: ruleId, householdId },
     });
     if (!rule) throw new NotFoundException('Recorrência não encontrada.');
+    // Pausada: não há cobranças a esperar (e nenhuma ausência a assinalar).
+    if (!rule.isActive) return 0;
 
     const dates = this.nextDueDates(rule.startDate, rule.frequency, rule.dayOfMonth, occurrences);
     let created = 0;

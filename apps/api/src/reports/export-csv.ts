@@ -34,6 +34,65 @@ export function buildTransactionsCsv(rows: ExportRow[]): string {
   return lines.join('\r\n') + '\r\n';
 }
 
+/**
+ * "Simple" export: ONE row per transaction. Transfers and card payments show the
+ * source in `account`/`amount`/`currency` and the destination in `to_*`, so an
+ * amount is never summed across currencies and a transfer is not split in two.
+ */
+export interface SimpleExportRow {
+  date: string;
+  kind: string;
+  status: string;
+  description: string;
+  account: string;
+  category: string;
+  amount: string;
+  currency: string;
+  to_account: string;
+  to_amount: string;
+  to_currency: string;
+}
+
+export const SIMPLE_EXPORT_COLUMNS = [
+  'date', 'kind', 'status', 'description', 'account', 'category', 'amount', 'currency', 'to_account', 'to_amount', 'to_currency',
+] as const;
+
+export function buildSimpleTransactionsCsv(rows: SimpleExportRow[]): string {
+  const lines = [SIMPLE_EXPORT_COLUMNS.join(',')];
+  for (const row of rows) {
+    lines.push(SIMPLE_EXPORT_COLUMNS.map((c) => escapeCsv(safeCell(row[c], c === 'amount' || c === 'to_amount'))).join(','));
+  }
+  return lines.join('\r\n') + '\r\n';
+}
+
+/** Collapses the postings of one transaction into a single simple row. */
+export function toSimpleRow(t: {
+  date: Date;
+  kind: string;
+  status: string;
+  description: string;
+  postings: { amount: { toString(): string }; currency: string; account: { name: string } | null; category: { name: string } | null }[];
+}): SimpleExportRow {
+  const accountPostings = t.postings.filter((p) => p.account);
+  const isNegative = (p: { amount: { toString(): string } }) => p.amount.toString().startsWith('-');
+  const source = accountPostings.find(isNegative) ?? accountPostings[0];
+  const target = accountPostings.length > 1 ? accountPostings.find((p) => p !== source) : undefined;
+  const categoryPosting = t.postings.find((p) => p.category);
+  return {
+    date: t.date.toISOString().slice(0, 10),
+    kind: t.kind,
+    status: t.status,
+    description: t.description,
+    account: source?.account?.name ?? '',
+    category: categoryPosting?.category?.name ?? '',
+    amount: source?.amount.toString() ?? '',
+    currency: source?.currency ?? '',
+    to_account: target?.account?.name ?? '',
+    to_amount: target?.amount.toString() ?? '',
+    to_currency: target?.currency ?? '',
+  };
+}
+
 export const ANNUAL_EXPORT_COLUMNS = ['section', 'period', 'currency', 'income', 'expenses', 'net', 'cumulative_net'] as const;
 
 const AMOUNT_COLUMNS = new Set<string>(['income', 'expenses', 'net', 'cumulative_net']);

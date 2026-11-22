@@ -27,6 +27,10 @@ export interface VarianceBreakdown {
   taxEffect: string | null;
   /** O que não foi possível atribuir — normalmente linhas novas ou removidas. */
   unexplained: string | null;
+  /** Diferença de consumo (atual − anterior), na unidade das faturas. */
+  consumptionDelta: string | null;
+  /** Variação percentual do consumo face à fatura anterior. */
+  consumptionDeltaPercent: string | null;
   /** Explicação em texto, para o utilizador ler. */
   narrative: string;
   /** O que não foi possível concluir e porquê. Nunca inventar. */
@@ -207,6 +211,8 @@ export class BillsService {
         priceEffect: null,
         taxEffect: null,
         unexplained: null,
+        consumptionDelta: null,
+        consumptionDeltaPercent: null,
         narrative: 'Não há fatura anterior deste fornecedor para comparar.',
         limitations: ['Sem histórico: esta é a primeira fatura registada.'],
         current: this.presentBill(current),
@@ -287,9 +293,20 @@ export class BillsService {
       );
     }
 
+    const bothConsumptions = current.consumption !== null && previous.consumption !== null;
+    const consumptionDelta = bothConsumptions
+      ? toDecimal(current.consumption!.toString()).minus(toDecimal(previous.consumption!.toString()))
+      : null;
+    const consumptionDeltaPercent =
+      consumptionDelta !== null && previous.consumption!.greaterThan(0)
+        ? consumptionDelta.dividedBy(toDecimal(previous.consumption!.toString())).times(100)
+        : null;
+
     return {
       totalDelta: toFixedNoNegativeZero(totalDelta, 6),
       totalDeltaPercent: toFixedNoNegativeZero(totalDeltaPercent, 2),
+      consumptionDelta: consumptionDelta ? toFixedNoNegativeZero(consumptionDelta, 6) : null,
+      consumptionDeltaPercent: consumptionDeltaPercent ? toFixedNoNegativeZero(consumptionDeltaPercent, 2) : null,
       consumptionEffect,
       priceEffect,
       taxEffect: taxEffect ? toFixedNoNegativeZero(taxEffect, 6) : null,
