@@ -16,6 +16,8 @@ import { RulesPage } from './pages/RulesPage';
 import { AnnualReportPage } from './pages/AnnualReportPage';
 import { TransferPairingPage } from './pages/TransferPairingPage';
 import { BackupPage } from './pages/BackupPage';
+import { RecurringPage } from './pages/RecurringPage';
+import { UtilitiesPage } from './pages/UtilitiesPage';
 
 /**
  * Restauro em curso: a API recusa tudo com 503 e o ecrã normal não faz sentido
@@ -115,6 +117,8 @@ export function App() {
           <NavLink to="/cambio">Câmbio</NavLink>
           <NavLink to="/orcamento">Orçamento</NavLink>
           <NavLink to="/cartoes">Cartões</NavLink>
+          <NavLink to="/recorrencias">Recorrências</NavLink>
+          <NavLink to="/servicos">Contas de serviços</NavLink>
           <NavLink to="/importar">Importar</NavLink>
           {(me.role === 'OWNER' || me.role === 'ADMIN') && <NavLink to="/configuracoes">Configurações</NavLink>}
         </nav>
@@ -133,6 +137,8 @@ export function App() {
           <Route path="/cambio" element={<RatesPage me={me} />} />
           <Route path="/orcamento" element={<BudgetPage me={me} />} />
           <Route path="/cartoes" element={<CardsPage me={me} />} />
+          <Route path="/recorrencias" element={<RecurringPage me={me} />} />
+          <Route path="/servicos" element={<UtilitiesPage me={me} />} />
           <Route path="/importar" element={<ImportPage me={me} />} />
           <Route path="/configuracoes" element={<Navigate to="/configuracoes/backup" replace />} />
           <Route path="/configuracoes/backup" element={<BackupPage me={me} />} />

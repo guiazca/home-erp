@@ -464,3 +464,69 @@ export interface MaintenanceInfo {
   since?: string;
   phase?: string;
 }
+
+// ---------------------------------------------------------------------------
+// Recorrências e contas de serviços
+// ---------------------------------------------------------------------------
+
+export type RecurringFrequency = 'WEEKLY' | 'BIWEEKLY' | 'MONTHLY' | 'BIMONTHLY' | 'QUARTERLY' | 'SEMIANNUAL' | 'ANNUAL';
+
+export interface RecurringCharge {
+  id: string;
+  dueDate: string;
+  expectedAmount: string | null;
+  status: 'EXPECTED' | 'MISSING' | 'MATCHED' | 'DISMISSED';
+}
+
+export interface RecurringRule {
+  id: string;
+  name: string;
+  expectedAmount: string | null;
+  isVariable: boolean;
+  currency: string;
+  frequency: RecurringFrequency;
+  dayOfMonth: number | null;
+  categoryId: string | null;
+  accountId: string | null;
+  startDate: string;
+  toleranceDays: number;
+  variancePercent: string;
+  isActive: boolean;
+  category: string | null;
+  account: string | null;
+  nextCharges: RecurringCharge[];
+}
+
+export interface Provider {
+  id: string;
+  name: string;
+  serviceType: string | null;
+  country: string | null;
+}
+
+export interface BillHistoryItem {
+  id: string;
+  periodStart: string;
+  periodEnd: string;
+  totalAmount: string;
+  currency: string;
+  consumption: string | null;
+  consumptionUnit: string | null;
+  averageUnitPrice: string | null;
+  lineCount: number;
+}
+
+export interface BillVariance {
+  totalDelta: string;
+  totalDeltaPercent: string;
+  consumptionDelta: string | null;
+  consumptionDeltaPercent: string | null;
+  consumptionEffect: string | null;
+  priceEffect: string | null;
+  taxEffect: string | null;
+  unexplained: string | null;
+  narrative: string;
+  limitations: string[];
+  current: { id: string; periodStart: string; periodEnd: string; totalAmount: string; currency: string; consumption: string | null; consumptionUnit: string | null } | null;
+  previous: { id: string; periodStart: string; periodEnd: string; totalAmount: string; currency: string; consumption: string | null; consumptionUnit: string | null } | null;
+}
