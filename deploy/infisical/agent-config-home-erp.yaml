@@ -14,3 +14,10 @@ templates:
     destination-path: "/secrets/home-erp/.env"
     config:
       polling-interval: "60s"
+  # Segundo ficheiro, só para o serviço de backup (menor privilégio): a pasta
+  # /home-erp/backup-agent do Infisical contém apenas POSTGRES_USER, POSTGRES_DB,
+  # POSTGRES_PASSWORD e BACKUP_AGENT_TOKEN.
+  - source-path: "/agent-config/home-erp-backup-agent.env.tmpl"
+    destination-path: "/secrets/home-erp/backup-agent.env"
+    config:
+      polling-interval: "60s"

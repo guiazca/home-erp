@@ -11,7 +11,9 @@
 #   docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build
 #
 # Com Infisical Agent (ver docs/operations/06-instalacao-producao.md):
-#   ENV_FILE=/srv/homelab/secrets/home-erp/.env docker compose -f compose.prod.yaml up -d
+#   ENV_FILE=/srv/homelab/secrets/home-erp/.env \
+#   BACKUP_AGENT_ENV_FILE=/srv/homelab/secrets/home-erp/backup-agent.env \
+#   docker compose -f compose.prod.yaml up -d
 #
 # Regras: a base de dados nunca é publicada; a API só é acessível pela rede
 # interna (via o nginx do contentor `web`); sem segredos neste ficheiro.
@@ -71,7 +73,11 @@ services:
   backup-agent:
     image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:backup-agent-${HOME_ERP_VERSION:-0.2.0}
     restart: unless-stopped
-    env_file: ${ENV_FILE:-.env}
+    # Ficheiro PRÓPRIO, só com o que o serviço precisa (POSTGRES_USER, POSTGRES_PASSWORD,
+    # POSTGRES_DB, BACKUP_AGENT_TOKEN). Nunca o ENV_FILE da API: SESSION_SECRET e
+    # DATABASE_URL não entram aqui. Com Infisical, é um segundo ficheiro renderizado
+    # (ver deploy/infisical/README.md).
+    env_file: ${BACKUP_AGENT_ENV_FILE:-.env.backup-agent}
     environment:
       TZ: ${BACKUP_TZ:-Europe/Lisbon}
       POSTGRES_HOST: postgres

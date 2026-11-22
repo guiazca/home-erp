@@ -18,6 +18,7 @@ Browser → web (nginx) → api ──HTTP interno + token──> backup-agent �
 - **Quem pode:** apenas o **administrador da instância** (o primeiro utilizador registado, papel OWNER/ADMIN). O registo da aplicação é aberto (qualquer pessoa na LAN cria conta), por isso o papel de proprietário do *próprio* agregado não chega: backup e restauro afetam a instância inteira. Restaurar exige a frase `RESTAURAR <nome>` e a palavra-passe do utilizador.
 - **Concorrência:** uma só operação de cada vez (409 na API; `flock` entre processos, também contra o `recover.sh`).
 - **Agendamento:** vive no serviço (diário/semanal, hora no fuso `BACKUP_TZ`, omissão `Europe/Lisbon`); não depende de browser. Uma execução perdida com o serviço parado corre uma vez ao arrancar.
+- **Segredos mínimos:** ficheiro de ambiente próprio (ver «Instalação»); verificado por teste na configuração efetiva do Compose e no ambiente do contentor.
 - **Estado fora da base:** configuração, histórico e registos (sanitizados: segredos, URLs com credenciais e Bearer são mascarados) ficam no volume `<projeto>-agent`, por isso sobrevivem a um restauro.
 
 ## Correspondência base ↔ ficheiros
@@ -40,7 +41,7 @@ Depois de um restauro bem-sucedido ficam guardadas a base e os ficheiros anterio
 
 Nada disto foi feito pelo desenvolvimento; é o procedimento a seguir quando o proprietário decidir.
 
-1. `./scripts/add-agent-token.sh` (instalação existente) ou `gen-secrets.sh` (nova) — acrescenta `BACKUP_AGENT_TOKEN`. Com Infisical, criar o segredo `BACKUP_AGENT_TOKEN` no projeto.
+1. Segredos: `./scripts/add-agent-token.sh` (instalação existente) ou `gen-secrets.sh` (nova). Cria o ficheiro **próprio** do serviço, `.env.backup-agent` (`BACKUP_AGENT_ENV_FILE`), só com `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` e `BACKUP_AGENT_TOKEN`; o `.env` da API recebe o mesmo token. O serviço **nunca** vê `SESSION_SECRET` nem `DATABASE_URL`. Com Infisical: sub-pasta `/home-erp/backup-agent` e o modelo `home-erp-backup-agent.env.tmpl` (ver `deploy/infisical/README.md`).
 2. Criar o diretório de destino e dar-lhe ao uid 1000: `mkdir -p /srv/backups/home-erp && chown 1000:1000 /srv/backups/home-erp` (ou definir `BACKUP_HOST_DIR`). **Idealmente outro disco/máquina montado**; um destino no mesmo disco não protege de uma falha do disco.
 3. Imagens: `backup-agent-0.2.0` (publicação manual pelo workflow; ou `-f compose.build.yaml`). `HOME_ERP_VERSION=0.2.0 docker compose -f compose.prod.yaml up -d`.
 4. Aceder a Configurações → Backup e restauração; confirmar «Destino utilizável»; **Backup agora**; **Verificar**; **Ensaiar restauro**.
@@ -52,7 +53,7 @@ Se a API não arranca ou o serviço está parado, a partir do anfitrião, com o 
 
 ```bash
 cd deploy
-ENV_FILE=… ./scripts/recover.sh default home-erp-AAAAMMDDTHHMMSSZ
+ENV_FILE=… BACKUP_AGENT_ENV_FILE=… ./scripts/recover.sh default home-erp-AAAAMMDDTHHMMSSZ
 # pede «RESTAURAR <nome>»; corre um contentor descartável com a imagem do backup-agent
 ```
 
@@ -81,7 +82,6 @@ Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falha
 ## Riscos e limitações conhecidas
 
 - O serviço tem a palavra-passe da base e escrita no volume de ficheiros (necessário para restaurar). Alternativas mais restritas (utilizador PostgreSQL só com leitura para backups) não bastam para o restauro; manteve-se um só serviço mínimo em vez de privilégios sobre o Docker.
-- Partilha o `ENV_FILE` da stack (recebe também `SESSION_SECRET`, que não usa).
 - Backups não são cifrados nem copiados para fora do servidor: é responsabilidade do proprietário.
 - O ensaio isolado usa um PostgreSQL temporário **no contentor do serviço** (até 1 GB em `/tmp`); bases muito maiores exigem aumentar `tmpfs`.
 - O restauro mantém a base e os ficheiros anteriores até ao restauro seguinte: duplica espaço temporariamente.

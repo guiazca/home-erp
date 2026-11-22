@@ -85,6 +85,12 @@ section('1. Autorização e superfície de ataque');
   check('a API não tem o socket Docker', true, !apiEnv.includes('/var/run/docker.sock\n') || apiEnv.includes('No such file'));
   const agentSock = agentSh('ls /var/run/docker.sock 2>&1').stdout + agentSh('which docker 2>&1').stdout;
   check('o agente não tem socket nem CLI Docker', true, /No such file/.test(agentSock) && !/\/docker\n/.test(agentSock));
+  const agentEnvDump = agentSh('env').stdout;
+  check('o agente NÃO recebe SESSION_SECRET nem DATABASE_URL', false, /^(SESSION_SECRET|DATABASE_URL|CORS_ORIGINS|COOKIE_SECURE)=/m.test(agentEnvDump));
+  check('o agente recebe só o que precisa (PG + token)', true, ['POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_DB', 'BACKUP_AGENT_TOKEN'].every((k) => new RegExp(`^${k}=`, 'm').test(agentEnvDump)));
+  const cfg = dc('config', '--format', 'json');
+  const agentCfgEnv = JSON.parse(cfg).services['backup-agent'].environment;
+  check('configuração efetiva do compose: sem SESSION_SECRET no agente', false, 'SESSION_SECRET' in agentCfgEnv || 'DATABASE_URL' in agentCfgEnv);
   const agentUser = agentSh('id -u; cat /proc/self/status | grep CapEff').stdout;
   check('o agente corre como uid 1000 sem capacidades', true, agentUser.startsWith('1000') && /CapEff:\s+0+\n?/.test(agentUser));
 }
