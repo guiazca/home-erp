@@ -16,7 +16,7 @@ Gate 2  Identidade e household
 Gate 3  Financeiro core
 Gate 4  Importação, ficheiros e auditoria
 Gate 5  MVP operacional e recuperação    ← fronteira para dados reais
-Gate 5B Investimentos Brasil             ← aprovado em 22/11/2026, em paralelo, só com dados fictícios
+Gate 5B Investimentos Brasil             ← autorizado em 22/11/2026, em paralelo, só dados fictícios
 Gate 6  Agenda e notificações
 Gate 7  Gestão médica
 Gate 8  Treino e fitness
@@ -195,10 +195,11 @@ de mercado. Entrada: pipeline de ficheiros maduro.
 
 | Versão / período | Estado | Objetivo | Referência |
 | --- | --- | --- | --- |
-| **0.2.0** | PR aberto, sem merge nem publicação | Parcelamentos, backup/restauro e ecrãs de recorrências, serviços e CSV; correções de segurança | [PR #6](https://github.com/guiazca/home-erp/pull/6), [#3](https://github.com/guiazca/home-erp/issues/3) |
-| **0.3.0 — até dezembro de 2026 (meta)** | Planeada | Gestão financeira completa: edição/arquivo, orçamentos, dashboard, relatórios, fornecedores, recorrências e convites | [#7](https://github.com/guiazca/home-erp/issues/7) |
+| **0.2.0** | Código integrado na `main` e tag `v0.2.0`; sem instalação operacional no servidor definitivo | Parcelamentos, backup/restauro e ecrãs de recorrências, serviços e CSV; correções de segurança | [PR #6](https://github.com/guiazca/home-erp/pull/6), [#3](https://github.com/guiazca/home-erp/issues/3) |
+| **0.3.0 — até dezembro de 2026 (meta)** | Em desenvolvimento; contas/cartões e orçamentos integrados (#9, #13), correções de integridade (#16–#18) e testes básicos do frontend (#19) integrados; desenho de reembolsos (#21) integrado sem funcionalidade; testes consolidados pós-merge pendentes | Gestão financeira completa: edição/arquivo e orçamentos já integrados; relatórios avançados, convites e restantes melhorias ainda pendentes | [#7](https://github.com/guiazca/home-erp/issues/7), [PR #9](https://github.com/guiazca/home-erp/pull/9), [PR #13](https://github.com/guiazca/home-erp/pull/13) |
+| **Investimentos Brasil — Gate 5B** | Gate autorizado para desenvolvimento com dados fictícios; formalização documental pelo PR #15; cadastro de carteiras e ativos em revisão no PR #20 | Começar por carteiras e ativos; operações e integração com ledger em incrementos posteriores, condicionados às respetivas aprovações; não equivale à aprovação de produção | [#14](https://github.com/guiazca/home-erp/issues/14), [PR #15](https://github.com/guiazca/home-erp/pull/15), [PR #20](https://github.com/guiazca/home-erp/pull/20) |
 | **Janeiro de 2027 (meta)** | Planeado; dependente de autorização | Validação operacional e preparação para uso real no OnPromise, incluindo recuperação demonstrada num ambiente limpo | Gate 5, [#7](https://github.com/guiazca/home-erp/issues/7) |
 | **Design System / Storybook** | Planeado; posterior à prioridade financeira | Auditoria e ADR primeiro; implementação apenas com aprovação explícita de dependências estruturais | [#5](https://github.com/guiazca/home-erp/issues/5) |
 | **Central de E-mails (múltiplas contas)** | Planeada; sem urgência | Microetapas com OAuth individual, consentimento e isolamento; UI futura alinhada com Design System | [#4](https://github.com/guiazca/home-erp/issues/4) |
 
-**Dependências:** concluir a revisão e o merge do PR #6 antes de iniciar a 0.3.0; encerrar #3 somente após a conclusão efetiva do PR. A meta de janeiro não autoriza instalação, publicação, dados reais nem dispensa o restauro validado exigido pelo Gate 5. A ordem de releases não altera a sequência nem as aprovações dos Gates.
+**Dependências e limites:** o [PR #6](https://github.com/guiazca/home-erp/pull/6) já foi integrado, a tag `v0.2.0` criada e a [issue #3](https://github.com/guiazca/home-erp/issues/3) encerrada. O [PR #15](https://github.com/guiazca/home-erp/pull/15) formaliza o Gate 5B aprovado; o [PR #20](https://github.com/guiazca/home-erp/pull/20) de investimentos fica condicionado à integração e verificação dessa documentação. Dados de desenvolvimento são descartáveis, mantendo-se a produção completamente fora de alcance (ver `AGENTS.md`). A meta de janeiro não autoriza instalação, publicação, dados reais nem dispensa o restauro validado exigido pelo Gate 5. Os PRs abertos não são funcionalidades integradas; a ordem de releases não altera as aprovações dos Gates.
