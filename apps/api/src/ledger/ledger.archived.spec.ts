@@ -17,10 +17,11 @@ function makeLedger(accounts: Acc[]) {
       count: vi.fn(({ where }: { where: { id: { in: string[] } } }) =>
         accounts.filter((a) => where.id.in.includes(a.id)).length,
       ),
-      findMany: vi.fn(({ where }: { where: { id: { in: string[] } } }) =>
-        accounts.filter((a) => where.id.in.includes(a.id)),
-      ),
     },
+    // O estado é lido com SELECT … FOR SHARE (ver LedgerService.assertAccountsOpen).
+    $queryRaw: vi.fn((_strings: TemplateStringsArray, ids: string[]) =>
+      Promise.resolve(accounts.filter((a) => ids.includes(a.id))),
+    ),
     category: { count: vi.fn(() => 1) },
     transaction: { create: txCreate },
     auditEvent: { create: vi.fn() },

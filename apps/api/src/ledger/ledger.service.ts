@@ -187,10 +187,16 @@ export class LedgerService {
     const accountIds = [...new Set(input.postings.map((p) => p.accountId).filter(Boolean))] as string[];
     if (accountIds.length === 0) return;
 
-    const accounts = await client.financialAccount.findMany({
-      where: { id: { in: accountIds }, householdId: input.householdId },
-      select: { id: true, name: true, status: true, type: true },
-    });
+    // FOR SHARE: impede que a conta seja arquivada (UPDATE) enquanto este
+    // movimento está em curso, e vice-versa. Sem o bloqueio, um arquivo
+    // concluído entre esta leitura e o INSERT deixaria um movimento numa conta
+    // já arquivada. O arquivo espera pelo commit; um movimento posterior lê
+    // o estado novo e é recusado.
+    const accounts = await client.$queryRaw<Array<{ id: string; name: string; status: string; type: string }>>`
+      SELECT id, name, status::text AS status, type::text AS type
+      FROM financial_accounts
+      WHERE id = ANY(${accountIds}::uuid[]) AND "householdId" = ${input.householdId}::uuid
+      FOR SHARE`;
 
     for (const account of accounts) {
       if (account.status === 'ACTIVE') continue;

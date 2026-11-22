@@ -16,6 +16,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Alterado
 
+- O livro bloqueia as contas com `FOR SHARE` ao validar o estado, para que arquivar não coincida com um movimento em curso.
 - `PATCH /accounts/:id` deixa de aceitar `status` (usar `archive`/`reactivate`) e recusa contas de cartão (editam-se no cartão).
 - Moeda, dias de fecho/vencimento, tipo e saldo inicial não são editáveis, para não reescrever dívida ou alocação histórica.
 

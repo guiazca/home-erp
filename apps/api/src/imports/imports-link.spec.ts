@@ -15,6 +15,7 @@ function build(existing: { householdId: string; linked?: boolean }) {
     reconciliationMatch: { create: vi.fn() },
   };
   const prisma = {
+    financialAccount: { findFirst: vi.fn(() => Promise.resolve({ status: 'ACTIVE' })) },
     importBatch: {
       findFirst: vi.fn(({ where }: { where: { householdId: string } }) =>
         Promise.resolve(

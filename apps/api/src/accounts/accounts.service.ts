@@ -207,6 +207,10 @@ export class AccountsService {
       if (!institution) throw new NotFoundException('Instituição não encontrada.');
     }
 
+    if (input.name !== undefined && !input.name.trim()) {
+      throw new BadRequestException('O nome não pode estar vazio.');
+    }
+
     // Moeda, tipo e saldo inicial não se editam: reescreveriam o histórico.
     const data = {
       name: input.name?.trim(),

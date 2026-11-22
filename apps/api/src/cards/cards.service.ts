@@ -195,6 +195,7 @@ export class CardsService {
     }
 
     const name = input.name?.trim();
+    if (input.name !== undefined && !name) throw new BadRequestException('O nome não pode estar vazio.');
     const data = {
       name,
       lastFour: input.lastFour,

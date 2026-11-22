@@ -347,7 +347,7 @@ function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(card.name);
-  const [limit, setLimit] = useState(card.creditLimit ?? '');
+  const [limit, setLimit] = useState(editableAmount(card.creditLimit));
   const [paymentAccountId, setPaymentAccountId] = useState(card.paymentAccount?.id ?? '');
   const archived = card.status !== 'ACTIVE';
 
@@ -450,4 +450,11 @@ function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[
       )}
     </div>
   );
+}
+
+/** "1000.000000" → "1000.00" (sem tocar em casas decimais significativas). */
+function editableAmount(value: string | null): string {
+  if (!value) return '';
+  const [int = '', frac = ''] = value.split('.');
+  return `${int}.${frac.replace(/0+$/, '').padEnd(2, '0')}`;
 }

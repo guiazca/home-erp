@@ -484,6 +484,18 @@ export class ImportsService {
     if (!batch) throw new NotFoundException("Importação não encontrada.");
     if (!batch.accountId)
       throw new BadRequestException("Importação sem conta associada.");
+    // A conta pode ter sido arquivada depois da pré-visualização: recusa antes
+    // de importar o que quer que seja, em vez de falhar a meio do lote.
+    const target = await this.prisma.financialAccount.findFirst({
+      where: { id: batch.accountId, householdId },
+      select: { status: true },
+    });
+    if (!target) throw new NotFoundException("Conta não encontrada.");
+    if (target.status !== "ACTIVE") {
+      throw new BadRequestException(
+        "A conta está arquivada e não aceita importações. Reative-a para continuar.",
+      );
+    }
     if (batch.status === "CONFIRMED") {
       throw new BadRequestException("Esta importação já foi confirmada.");
     }
