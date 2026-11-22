@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Versão a publicar (ex.: 0.1.0). Gera as tags api-<versão> e web-<versão>."
+        description: "Versão a publicar (ex.: 0.1.0). Gera as tags api-, web- e backup-agent-<versão>."
         required: true
         default: "0.1.0"
       overwrite:
@@ -65,7 +65,7 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          for t in "api-$VERSION" "web-$VERSION"; do
+          for t in "api-$VERSION" "web-$VERSION" "backup-agent-$VERSION"; do
             if docker buildx imagetools inspect "$IMAGE_REPO:$t" >/dev/null 2>&1; then
               echo "A tag $IMAGE_REPO:$t já existe. Use outra versão ou overwrite=true." >&2
               exit 1
@@ -106,10 +106,27 @@ jobs:
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
 
+      - name: Backup agent
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile.backup-agent
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: |
+            ${{ env.IMAGE_REPO }}:backup-agent-${{ inputs.version }}
+            ${{ env.IMAGE_REPO }}:backup-agent-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ inputs.version }}
+          cache-from: type=gha,scope=backup-agent
+          cache-to: type=gha,scope=backup-agent,mode=max
+
       - name: Confirmar que as imagens estão no Docker Hub
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          for t in "api-$VERSION" "api-$GITHUB_SHA" "web-$VERSION" "web-$GITHUB_SHA"; do
+          for t in "api-$VERSION" "api-$GITHUB_SHA" "web-$VERSION" "web-$GITHUB_SHA" "backup-agent-$VERSION" "backup-agent-$GITHUB_SHA"; do
             docker buildx imagetools inspect "$IMAGE_REPO:$t" | sed -n '1,3p'
           done

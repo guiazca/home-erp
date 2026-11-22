@@ -1,0 +1,88 @@
+# Backup e restauração (0.2.0)
+
+Estado: implementado e testado em Docker local com dados fictícios. **Não validado no servidor OnPromise** (ver «Por validar no servidor»).
+
+## Arquitetura
+
+```
+Browser → web (nginx) → api ──HTTP interno + token──> backup-agent ──> postgres
+                                                          │  └─ volume de ficheiros (rw)
+                                                          └─ /backups/default  (bind do anfitrião)
+```
+
+- **Sem socket Docker em lado nenhum.** O `backup-agent` liga-se ao PostgreSQL pela rede interna `backend` (`pg_dump`, `pg_restore`, `psql`) e monta apenas: o volume de ficheiros (leitura/escrita, necessária para restaurar), o seu volume de estado e o diretório de destino. Não vê outros serviços do OnPromise.
+- Corre como uid 1000 (o mesmo da API, para os ficheiros restaurados serem legíveis por ela), sem capacidades Linux, `no-new-privileges`, raiz só de leitura, `pids_limit`/`mem_limit`.
+- Só está na rede `backend` (interna, sem saída). Nenhuma porta publicada. O contentor `web` não o alcança; a API fala com ele com `Authorization: Bearer <BACKUP_AGENT_TOKEN>` (comparação em tempo constante).
+- **Sem shell arbitrária:** o serviço só executa 4 scripts fixos (`backup.sh`, `verify-backup.sh`, `restore-isolated.sh`, `restore-live.sh`), com argumentos em vetor, sem shell, com um ambiente mínimo (sem o token do serviço).
+- **Sem caminhos livres:** a interface só escolhe um *id* de destino. Os destinos são `BACKUP_DESTINATIONS` (por omissão `default=/backups/default`), validados no arranque (absolutos, normalizados, sem `..`). Um destino só é utilizável se existir, for gravável **e for um ponto de montagem** (senão os backups ficariam no contentor). Nomes de backup só aceitam `home-erp[-prerestore]-AAAAMMDDTHHMMSSZ`.
+- **Quem pode:** apenas o **administrador da instância** (o primeiro utilizador registado, papel OWNER/ADMIN). O registo da aplicação é aberto (qualquer pessoa na LAN cria conta), por isso o papel de proprietário do *próprio* agregado não chega: backup e restauro afetam a instância inteira. Restaurar exige a frase `RESTAURAR <nome>` e a palavra-passe do utilizador.
+- **Concorrência:** uma só operação de cada vez (409 na API; `flock` entre processos, também contra o `recover.sh`).
+- **Agendamento:** vive no serviço (diário/semanal, hora no fuso `BACKUP_TZ`, omissão `Europe/Lisbon`); não depende de browser. Uma execução perdida com o serviço parado corre uma vez ao arrancar.
+- **Estado fora da base:** configuração, histórico e registos (sanitizados: segredos, URLs com credenciais e Bearer são mascarados) ficam no volume `<projeto>-agent`, por isso sobrevivem a um restauro.
+
+## Correspondência base ↔ ficheiros
+
+Os ficheiros são copiados **antes** da base. Um ficheiro importado entre os dois passos fica no arquivo sem linha na base (inofensivo); nunca o contrário. O restauro confere o SHA-256 de cada ficheiro com `file_objects`.
+
+## Fluxo de um restauro
+
+1. verificar integridade (manifesto SHA-256, `pg_restore --list`, `tar`);
+2. **ensaio isolado**: PostgreSQL temporário (socket local, sem rede) + contagens + SHA-256 dos ficheiros;
+3. **bloqueio**: a API devolve 503 a tudo (bandeira num volume partilhado, só leitura na API);
+4. **backup de segurança** do estado atual (`home-erp-prerestore-…`, nunca apagado pela retenção);
+5. restaurar para uma base **nova**, conferir contagens; extrair ficheiros para uma pasta de preparação e conferir SHA-256;
+6. trocar: a base atual passa a `<db>_pre_restore_<data>` e a nova toma o nome; ficheiros atuais vão para `.pre-restore-<data>`;
+7. verificação final; se falhar, **rollback** automático (código 2). Só em caso de falha do próprio rollback o sistema fica bloqueado (`needs_attention`, código 3).
+
+Depois de um restauro bem-sucedido ficam guardadas a base e os ficheiros anteriores (apenas a cópia mais recente; as mais antigas são apagadas no restauro seguinte). Para libertar espaço: `DROP DATABASE homeerp_pre_restore_<data>` e `rm -r .pre-restore-<data>`, por decisão do proprietário.
+
+## Instalação / atualização (OnPromise)
+
+Nada disto foi feito pelo desenvolvimento; é o procedimento a seguir quando o proprietário decidir.
+
+1. `./scripts/add-agent-token.sh` (instalação existente) ou `gen-secrets.sh` (nova) — acrescenta `BACKUP_AGENT_TOKEN`. Com Infisical, criar o segredo `BACKUP_AGENT_TOKEN` no projeto.
+2. Criar o diretório de destino e dar-lhe ao uid 1000: `mkdir -p /srv/backups/home-erp && chown 1000:1000 /srv/backups/home-erp` (ou definir `BACKUP_HOST_DIR`). **Idealmente outro disco/máquina montado**; um destino no mesmo disco não protege de uma falha do disco.
+3. Imagens: `backup-agent-0.2.0` (publicação manual pelo workflow; ou `-f compose.build.yaml`). `HOME_ERP_VERSION=0.2.0 docker compose -f compose.prod.yaml up -d`.
+4. Aceder a Configurações → Backup e restauração; confirmar «Destino utilizável»; **Backup agora**; **Verificar**; **Ensaiar restauro**.
+5. Definir agendamento e retenção.
+
+## Recuperação sem a API (nem o serviço)
+
+Se a API não arranca ou o serviço está parado, a partir do anfitrião, com o Postgres a correr:
+
+```bash
+cd deploy
+ENV_FILE=… ./scripts/recover.sh default home-erp-AAAAMMDDTHHMMSSZ
+# pede «RESTAURAR <nome>»; corre um contentor descartável com a imagem do backup-agent
+```
+
+Faz: verificar → ensaio isolado → backup de segurança → restauro com bloqueio (`--maintenance`). Só precisa de Docker. Se o próprio PostgreSQL estiver perdido: subir só o `postgres` com um volume novo (nova base vazia + migrations pela API) e correr o `recover.sh`; o dump traz `_prisma_migrations`.
+
+Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» e as escritas ficam bloqueadas. Repetir o restauro (do mesmo backup ou do `prerestore`) com `recover.sh` converge sempre; só depois, se necessário, «Desbloquear escritas».
+
+## Testes
+
+| O quê | Onde | Resultado (2026-11-22) |
+| --- | --- | --- |
+| Unitários do serviço (destinos, nomes, retenção, agendamento, sanitização, concorrência, fases do restauro, HTTP/token) | `apps/backup-agent` | 70 passam |
+| Unitários da API (admin da instância, proxy, manutenção, palavra-passe) | `apps/api/src/backup` | 17 passam |
+| Integração em Docker isolado (`home-erp-test*`, dados fictícios) | `node scripts/test-backup-restore.mjs` | 107 verificações: autorização; backup, verificação, ensaio; caminhos inválidos; concorrência (409 e `flock`); retenção; 4 tipos de corrupção; restauro com manutenção observada (503); rollback após troca; interrupção (`kill -9`) a meio de um backup; agendamento sem browser; `recover.sh` com API e serviço parados |
+
+Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falhava (lista apagada cedo demais); o estado de manutenção devolvia 503 (prefixo do caminho); o pool do Prisma não era refeito depois do restauro; colisão de nome em dois backups no mesmo segundo; `$VAR»` mal interpretado no bash.
+
+## Por validar no servidor real
+
+- Backup/ensaio/restauro com os **dados reais** (volume, tempo, espaço) e com o Postgres real;
+- permissões do bind `/srv/backups/home-erp` e disco/máquina externos;
+- Infisical a entregar `BACKUP_AGENT_TOKEN`;
+- fuso e hora do agendamento; restauro desde um backup de uma versão anterior da aplicação (o dump traz as migrations dessa versão — a API aplica as pendentes no arranque; um backup **mais novo** que a aplicação não é detetado);
+- `recover.sh` com o Docker/Compose do servidor (Debian 13, amd64: a imagem foi construída e testada em arm64).
+
+## Riscos e limitações conhecidas
+
+- O serviço tem a palavra-passe da base e escrita no volume de ficheiros (necessário para restaurar). Alternativas mais restritas (utilizador PostgreSQL só com leitura para backups) não bastam para o restauro; manteve-se um só serviço mínimo em vez de privilégios sobre o Docker.
+- Partilha o `ENV_FILE` da stack (recebe também `SESSION_SECRET`, que não usa).
+- Backups não são cifrados nem copiados para fora do servidor: é responsabilidade do proprietário.
+- O ensaio isolado usa um PostgreSQL temporário **no contentor do serviço** (até 1 GB em `/tmp`); bases muito maiores exigem aumentar `tmpfs`.
+- O restauro mantém a base e os ficheiros anteriores até ao restauro seguinte: duplica espaço temporariamente.
+- Registo da aplicação aberto: qualquer pessoa na LAN cria conta (sem acesso a backups, mas é um risco pré-existente a decidir).

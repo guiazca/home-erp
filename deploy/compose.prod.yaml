@@ -3,7 +3,7 @@
 #   cd deploy
 #   ./scripts/gen-secrets.sh            # cria .env (0600) com segredos aleatórios
 #   docker login                        # o repositório do Docker Hub é privado
-#   HOME_ERP_VERSION=0.1.0 docker compose -f compose.prod.yaml up -d
+#   HOME_ERP_VERSION=0.2.0 docker compose -f compose.prod.yaml up -d
 #
 # Imagens publicadas pelo workflow «Publish Docker images»:
 #   guiazca/home-erp:api-<versão>  e  guiazca/home-erp:web-<versão>

@@ -55,7 +55,7 @@ async function bootstrap(): Promise<void> {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Home ERP API')
       .setDescription('API privada do Home ERP. Ver docs/architecture/03-api-strategy.md')
-      .setVersion('0.1.0')
+      .setVersion('0.2.0')
       .build();
     const document = SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup('api/docs', app, document);
