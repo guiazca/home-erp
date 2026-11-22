@@ -23,17 +23,20 @@ lint, typecheck e testes unitários passarem. As restantes regras deste ficheiro
 mantêm-se.
 
 **Autorização expressa do proprietário (22 de novembro de 2026): dados de
-DESENVOLVIMENTO descartáveis.** Todos os dados, fixtures, bases de dados e volumes
-de armazenamento **comprovadamente pertencentes ao ambiente de desenvolvimento**
-do Home ERP podem ser criados, alterados, limpos, apagados e recriados livremente,
+DESENVOLVIMENTO descartáveis.** O código-fonte e o ambiente de desenvolvimento
+estão no **Mac do proprietário**. Todos os dados, fixtures, bases de dados e volumes
+de armazenamento **comprovadamente pertencentes ao ambiente de desenvolvimento
+no Mac** podem ser criados, alterados, limpos, apagados e recriados livremente,
 a qualquer momento, para desenvolvimento e testes, sem nova aprovação. Inclui a
 base local `homeerp` e as bases descartáveis de testes, desde que seja confirmada
 a sua ligação ao ambiente de desenvolvimento. Não é necessário preservar esses
 dados e **nenhum deles será promovido ou migrado para produção**.
 
-**Fronteira absoluta:** esta autorização não abrange o ambiente de produção,
-servidores OnPromise/Proxmox, bases ou backups reais, credenciais, serviços
-externos nem recursos cuja identidade seja incerta. O proprietário declara que
+**Fronteira absoluta:** o Home ERP será instalado futuramente em **outra
+máquina física, separada do Mac, com Proxmox**, que constitui o ambiente de
+produção. O ERP ainda não está autorizado a ser instalado aí. Esta autorização
+não abrange essa máquina, serviços OnPromise/Proxmox, bases ou backups reais,
+credenciais, serviços externos nem recursos cuja identidade seja incerta. O proprietário declara que
 produção e desenvolvimento estão separados; o agente **deve confirmar o alvo
 (host, conexão, base/volume e projeto Compose)** antes de qualquer operação
 destrutiva e parar se não conseguir demonstrar que é apenas desenvolvimento.
