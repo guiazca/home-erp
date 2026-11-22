@@ -1,49 +1,60 @@
 #!/usr/bin/env bash
 # Restauro COMPLETO num ambiente descartável e isolado (PostgreSQL temporário
-# sem rede e volume temporário). Nunca toca na stack de produção nem nos seus
-# volumes. Prova que o backup é recuperável:
+# sem rede e ficheiros temporários). Nunca toca na stack de produção nem nos
+# seus volumes. Prova que o backup é recuperável:
 #   - o dump restaura sem erros;
 #   - as contagens batem com as registadas no backup;
 #   - cada ficheiro restaurado tem o SHA-256 guardado na base (file_objects).
 #
 #   ./scripts/restore-isolated.sh /caminho/home-erp-<data>
+#
+# Modo docker: contentor PostgreSQL temporário com `--network none`.
+# Modo direct (dentro do backup-agent): servidor PostgreSQL temporário, só em
+# socket Unix, numa pasta temporária (sem rede, sem o servidor de produção).
 source "$(dirname "$0")/lib.sh"
 DIR="$(cd "${1:?Uso: restore-isolated.sh <diretório do backup>}" && pwd)"
 
 "$DEPLOY_DIR/scripts/verify-backup.sh" "$DIR"
 
-NAME="home-erp-restore-$$"
-VOL="home-erp-restore-files-$$"
-cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; docker volume rm "$VOL" >/dev/null 2>&1 || true; }
-trap cleanup EXIT
+WORK="$(mktemp -d)"
+COUNTS="$WORK/counts.txt"; LIST="$WORK/files.list"
 
-echo "[restore] PostgreSQL temporário ($NAME), sem rede"
-docker run -d --name "$NAME" --network none -e POSTGRES_PASSWORD=restore-test-only -e POSTGRES_DB=restore "$TOOLS_IMAGE" >/dev/null
-for _ in $(seq 1 30); do docker exec "$NAME" pg_isready -U postgres -d restore >/dev/null 2>&1 && break; sleep 2; done
-
-echo "[restore] pg_restore"
-docker exec -i "$NAME" pg_restore -U postgres -d restore --no-owner --exit-on-error < "$DIR/db.dump"
+if [[ "$MODE" == direct ]]; then
+  PGBIN="$(dirname "$(command -v initdb)")"
+  SOCK="$WORK/sock"; mkdir "$SOCK"
+  cleanup() { "$PGBIN/pg_ctl" -D "$WORK/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf -- "$WORK"; }
+  trap cleanup EXIT
+  echo "[restore] PostgreSQL temporário (socket local, sem rede)"
+  "$PGBIN/initdb" -D "$WORK/data" -U postgres --auth=trust >/dev/null
+  "$PGBIN/pg_ctl" -D "$WORK/data" -w -l "$WORK/pg.log" \
+    -o "-c listen_addresses= -c unix_socket_directories=$SOCK -c port=5499 -c fsync=off -c shared_buffers=64MB" start >/dev/null
+  iso() { env -u PGPASSWORD -u PGHOST -u PGUSER -u PGDATABASE -u PGPORT "$@"; }
+  iso_psql() { iso psql -X -q -h "$SOCK" -p 5499 -U postgres -d restore -At -F' ' -v ON_ERROR_STOP=1 "$@"; }
+  iso createdb -h "$SOCK" -p 5499 -U postgres restore
+  echo "[restore] pg_restore"
+  iso pg_restore -h "$SOCK" -p 5499 -U postgres -d restore --no-owner --exit-on-error < "$DIR/db.dump"
+else
+  NAME="home-erp-restore-$$"
+  cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; rm -rf -- "$WORK"; }
+  trap cleanup EXIT
+  echo "[restore] PostgreSQL temporário ($NAME), sem rede"
+  docker run -d --name "$NAME" --network none -e POSTGRES_PASSWORD=restore-test-only -e POSTGRES_DB=restore "$TOOLS_IMAGE" >/dev/null
+  for _ in $(seq 1 30); do docker exec "$NAME" pg_isready -U postgres -d restore >/dev/null 2>&1 && break; sleep 2; done
+  echo "[restore] pg_restore"
+  docker exec -i "$NAME" pg_restore -U postgres -d restore --no-owner --exit-on-error < "$DIR/db.dump"
+  iso_psql() { docker exec "$NAME" psql -U postgres -d restore -At -F' ' "$@"; }
+fi
 
 echo "[restore] contagens"
-docker exec "$NAME" psql -U postgres -d restore -At -F' ' -c "$COUNT_SQL" > "$DIR/../.restore-counts.$$"
-if diff -u "$DIR/counts.txt" "$DIR/../.restore-counts.$$"; then echo "[restore] contagens iguais às do backup"
-else rm -f "$DIR/../.restore-counts.$$"; echo "FALHA: contagens diferentes" >&2; exit 1; fi
-rm -f "$DIR/../.restore-counts.$$"
+iso_psql -c "$COUNT_SQL" > "$COUNTS"
+diff -u "$DIR/counts.txt" "$COUNTS" || die "contagens diferentes"
+echo "[restore] contagens iguais às do backup"
+echo "[restore] migrations registadas: $(iso_psql -c 'select count(*) from _prisma_migrations')"
 
-echo "[restore] migrations registadas: $(docker exec "$NAME" psql -U postgres -d restore -At -c 'select count(*) from _prisma_migrations')"
-
-echo "[restore] ficheiros: extrair para volume temporário e conferir SHA-256"
-docker volume create "$VOL" >/dev/null
-docker run --rm -v "$VOL:/data" -v "$DIR:/in:ro" "$TOOLS_IMAGE" tar xzf /in/files.tar.gz -C /data
-LIST="$(docker exec "$NAME" psql -U postgres -d restore -At -F' ' -c 'select "householdId" || chr(47) || "storageKey", sha256 from file_objects')"
-BAD=$(docker run --rm -v "$VOL:/data:ro" -e LIST="$LIST" "$TOOLS_IMAGE" bash -c '
-  bad=0; n=0
-  while read -r path sum; do
-    [ -z "$path" ] && continue
-    n=$((n+1))
-    got=$(sha256sum "/data/$path" 2>/dev/null | cut -d" " -f1)
-    [ "$got" = "$sum" ] || { echo "MISMATCH $path" >&2; bad=$((bad+1)); }
-  done <<< "$LIST"
-  echo "$n ficheiros conferidos" >&2; echo $bad')
-[[ "$BAD" == "0" ]] || { echo "FALHA: $BAD ficheiro(s) com SHA-256 diferente ou em falta" >&2; exit 1; }
+echo "[restore] ficheiros: extrair para pasta temporária e conferir SHA-256"
+mkdir "$WORK/files"
+tar xzf "$DIR/files.tar.gz" -C "$WORK/files"
+iso_psql -c "$FILES_SQL" > "$LIST"
+BAD="$(check_files_sha "$WORK/files" "$LIST")"
+[[ "$BAD" == "0" ]] || die "$BAD ficheiro(s) com SHA-256 diferente ou em falta"
 echo "[restore] RESTAURO ISOLADO OK (nada foi alterado em produção)"

@@ -8,3 +8,7 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile.web
+  backup-agent:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backup-agent

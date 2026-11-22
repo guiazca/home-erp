@@ -1,0 +1,127 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import type { Schedule } from './schedule';
+
+export type JobKind = 'backup' | 'verify' | 'rehearse' | 'restore';
+export type JobStatus = 'running' | 'succeeded' | 'failed' | 'interrupted' | 'skipped' | 'needs_attention';
+
+export interface Job {
+  id: string;
+  kind: JobKind;
+  trigger: 'manual' | 'schedule';
+  status: JobStatus;
+  phase: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+  destinationId: string;
+  backupName: string | null;
+  sizeBytes: number | null;
+  /** Mensagem curta e já sanitizada. */
+  error: string | null;
+}
+
+export interface BackupConfig {
+  destinationId: string;
+  schedule: Schedule;
+  retention: { keepLast: number };
+  /** Último instante agendado já consumido (evita repetir e permite recuperar uma execução perdida). */
+  lastScheduledSlot: string | null;
+}
+
+interface StateFile {
+  config: BackupConfig;
+  jobs: Job[];
+}
+
+const MAX_JOBS = 200;
+const MAX_LOG_BYTES = 256 * 1024;
+
+export class Store {
+  private data: StateFile;
+  private readonly file: string;
+  private readonly logDir: string;
+
+  constructor(
+    private readonly dir: string,
+    defaults: BackupConfig,
+  ) {
+    fs.mkdirSync(path.join(dir, 'logs'), { recursive: true, mode: 0o700 });
+    this.file = path.join(dir, 'state.json');
+    this.logDir = path.join(dir, 'logs');
+    this.data = { config: defaults, jobs: [] };
+    try {
+      const parsed = JSON.parse(fs.readFileSync(this.file, 'utf8')) as Partial<StateFile>;
+      this.data = { config: { ...defaults, ...parsed.config }, jobs: parsed.jobs ?? [] };
+    } catch {
+      this.persist();
+    }
+  }
+
+  private persist(): void {
+    const tmp = `${this.file}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(this.data, null, 2), { mode: 0o600 });
+    fs.renameSync(tmp, this.file);
+  }
+
+  get config(): BackupConfig {
+    return this.data.config;
+  }
+
+  setConfig(config: BackupConfig): void {
+    this.data.config = config;
+    this.persist();
+  }
+
+  get jobs(): Job[] {
+    return this.data.jobs;
+  }
+
+  createJob(init: Pick<Job, 'kind' | 'trigger' | 'destinationId'> & Partial<Pick<Job, 'backupName' | 'status' | 'error'>>): Job {
+    const now = new Date().toISOString();
+    const job: Job = {
+      id: randomUUID(),
+      kind: init.kind,
+      trigger: init.trigger,
+      status: init.status ?? 'running',
+      phase: null,
+      startedAt: now,
+      finishedAt: init.status && init.status !== 'running' ? now : null,
+      destinationId: init.destinationId,
+      backupName: init.backupName ?? null,
+      sizeBytes: null,
+      error: init.error ?? null,
+    };
+    this.data.jobs.unshift(job);
+    this.data.jobs.length = Math.min(this.data.jobs.length, MAX_JOBS);
+    this.persist();
+    return job;
+  }
+
+  updateJob(job: Job, patch: Partial<Job>): void {
+    Object.assign(job, patch);
+    this.persist();
+  }
+
+  findJob(id: string): Job | undefined {
+    return this.data.jobs.find((j) => j.id === id);
+  }
+
+  appendLog(jobId: string, line: string): void {
+    const file = path.join(this.logDir, `${jobId}.log`);
+    try {
+      if (fs.existsSync(file) && fs.statSync(file).size > MAX_LOG_BYTES) return;
+      fs.appendFileSync(file, `${new Date().toISOString()} ${line}\n`, { mode: 0o600 });
+    } catch {
+      /* o log nunca derruba uma operação */
+    }
+  }
+
+  readLog(jobId: string): string {
+    try {
+      return fs.readFileSync(path.join(this.logDir, `${jobId}.log`), 'utf8');
+    } catch {
+      return '';
+    }
+  }
+}

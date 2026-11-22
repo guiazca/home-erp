@@ -1,0 +1,302 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { AgentConfig } from './config';
+import { BusyError, InvalidRequestError, JobManager } from './jobs';
+import type { Runner, ScriptName } from './runner';
+import { createServer } from './server';
+import { Store } from './state';
+
+const NAME = 'home-erp-20261122T030000Z';
+const SAFETY = 'home-erp-prerestore-20261122T031500Z';
+const TOKEN = 't'.repeat(40);
+
+interface Call {
+  script: ScriptName;
+  args: string[];
+  env: NodeJS.ProcessEnv;
+}
+type Outcome = { code: number; result?: Record<string, string> };
+
+function setup(handler: (c: Call) => Outcome | Promise<Outcome> = () => ({ code: 0 })) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-'));
+  const dest = path.join(root, 'dest');
+  fs.mkdirSync(dest);
+  const cfg: AgentConfig = {
+    host: '127.0.0.1',
+    port: 0,
+    token: TOKEN,
+    destinations: [
+      { id: 'default', path: dest },
+      { id: 'usb', path: path.join(root, 'usb') },
+    ],
+    stateDir: path.join(root, 'state'),
+    scriptsDir: '/x',
+    filesDir: path.join(root, 'files'),
+    maintenanceFile: path.join(root, 'maintenance.json'),
+    pg: { host: 'h', port: '5432', user: 'u', password: 'super-secret-pw', database: 'd' },
+    requireMount: false,
+    appVersion: 't',
+    maintenanceSettleMs: 0,
+  };
+  const store = new Store(cfg.stateDir, {
+    destinationId: 'default',
+    schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 },
+    retention: { keepLast: 14 },
+    lastScheduledSlot: null,
+  });
+  const calls: Call[] = [];
+  const run: Runner = async (script, args, env, onLine) => {
+    const c = { script, args, env };
+    calls.push(c);
+    onLine('linha com super-secret-pw dentro');
+    const r = await handler(c);
+    return { code: r.code, result: r.result ?? null };
+  };
+  const jobs = new JobManager(cfg, store, run, (s) => s.replace('super-secret-pw', '***'));
+  return { cfg, store, jobs, calls, dest };
+}
+
+const okBackup = (c: Call): Outcome =>
+  c.script === 'backup.sh' ? { code: 0, result: { name: c.args.includes('--label') ? SAFETY : NAME, bytes: '9' } } : { code: 0 };
+
+describe('JobManager', () => {
+  it('backup manual: corre backup.sh com --prune e regista nome e tamanho', async () => {
+    const { jobs, calls, store, dest } = setup(() => ({ code: 0, result: { name: NAME, bytes: '1234' } }));
+    const job = jobs.startBackup('manual');
+    await jobs.idle();
+    expect(job).toMatchObject({ status: 'succeeded', backupName: NAME, sizeBytes: 1234 });
+    expect(calls[0]).toMatchObject({ script: 'backup.sh', args: ['--prune'] });
+    expect(calls[0]?.env.BACKUP_DIR).toBe(dest);
+    expect(store.readLog(job.id)).toContain('linha com *** dentro');
+    expect(store.readLog(job.id)).not.toContain('super-secret-pw');
+  });
+
+  it('o ambiente dos scripts não inclui o token do serviço', async () => {
+    const { jobs, calls } = setup(() => ({ code: 0, result: { name: NAME, bytes: '1' } }));
+    jobs.startBackup('manual');
+    await jobs.idle();
+    expect(JSON.stringify(calls[0]?.env)).not.toContain(TOKEN);
+    expect(calls[0]?.env.PGPASSWORD).toBe('super-secret-pw');
+  });
+
+  it('recusa operações simultâneas (409) e liberta depois de terminar', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const { jobs } = setup(async () => {
+      await gate;
+      return { code: 0, result: { name: NAME, bytes: '1' } };
+    });
+    jobs.startBackup('manual');
+    expect(() => jobs.startBackup('schedule')).toThrow(BusyError);
+    expect(() => jobs.startVerify('default', NAME)).toThrow(BusyError);
+    expect(() => jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`)).toThrow(BusyError);
+    release();
+    await jobs.idle();
+    expect(() => jobs.startVerify('default', NAME)).not.toThrow();
+    await jobs.idle();
+  });
+
+  it('falha do script: estado failed com mensagem sem segredos', async () => {
+    const { jobs } = setup(() => ({ code: 1 }));
+    const job = jobs.startBackup('manual');
+    await jobs.idle();
+    expect(job.status).toBe('failed');
+    expect(job.error).toMatch(/falhou/);
+    expect(job.error).not.toContain('super-secret-pw');
+    expect(jobs.running).toBeNull();
+  });
+
+  it('recusa destinos fora da lista autorizada e nomes de backup inválidos', () => {
+    const { jobs } = setup();
+    expect(() => jobs.startVerify('/etc', NAME)).toThrow(InvalidRequestError);
+    expect(() => jobs.startVerify('default', '../../etc/passwd')).toThrow(InvalidRequestError);
+    expect(() => jobs.startRehearse('default', 'x; rm -rf /')).toThrow(InvalidRequestError);
+  });
+
+  it('destino indisponível: a operação falha sem executar scripts', async () => {
+    const { jobs, calls } = setup();
+    const job = jobs.startBackup('manual', 'usb'); // pasta inexistente
+    await jobs.idle();
+    expect(job.status).toBe('failed');
+    expect(job.error).toMatch(/Destino indisponível/);
+    expect(calls).toHaveLength(0);
+  });
+
+  describe('restauro', () => {
+    it('exige a confirmação exata', () => {
+      const { jobs } = setup();
+      expect(() => jobs.startRestore('default', NAME, 'RESTAURAR')).toThrow(/Confirmação/);
+      expect(() => jobs.startRestore('default', NAME, `restaurar ${NAME}`)).toThrow(/Confirmação/);
+      expect(jobs.running).toBeNull();
+    });
+
+    it('sequência: verificar → ensaiar → (manutenção) backup de segurança → restauro; manutenção removida no fim', async () => {
+      let maintBeforeSafety = false;
+      let maintDuringRestore = false;
+      const { jobs, calls, cfg } = setup((c) => {
+        if (c.script === 'backup.sh') maintBeforeSafety = fs.existsSync(cfg.maintenanceFile);
+        if (c.script === 'restore-live.sh') maintDuringRestore = fs.existsSync(cfg.maintenanceFile);
+        return okBackup(c);
+      });
+      const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+      await jobs.idle();
+      expect(calls.map((c) => c.script)).toEqual(['verify-backup.sh', 'restore-isolated.sh', 'backup.sh', 'restore-live.sh']);
+      expect(calls[2]?.args).toEqual(['--label', 'prerestore']);
+      expect(maintBeforeSafety).toBe(true);
+      expect(maintDuringRestore).toBe(true);
+      expect(fs.existsSync(cfg.maintenanceFile)).toBe(false);
+      expect(job.status).toBe('succeeded');
+    });
+
+    it('verificação falhada: nada é executado a seguir e não há manutenção', async () => {
+      const { jobs, calls, cfg } = setup((c) => ({ code: c.script === 'verify-backup.sh' ? 1 : 0 }));
+      const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+      await jobs.idle();
+      expect(calls.map((c) => c.script)).toEqual(['verify-backup.sh']);
+      expect(job.status).toBe('failed');
+      expect(fs.existsSync(cfg.maintenanceFile)).toBe(false);
+    });
+
+    it('backup de segurança falhado: aborta, não restaura e liberta a manutenção', async () => {
+      const { jobs, calls, cfg } = setup((c) => ({ code: c.script === 'backup.sh' ? 1 : 0 }));
+      const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+      await jobs.idle();
+      expect(calls.some((c) => c.script === 'restore-live.sh')).toBe(false);
+      expect(job.status).toBe('failed');
+      expect(fs.existsSync(cfg.maintenanceFile)).toBe(false);
+    });
+
+    it('falha antes de alterar o sistema (código 1): falha e liberta a manutenção', async () => {
+      const { jobs, cfg } = setup((c) => (c.script === 'restore-live.sh' ? { code: 1 } : okBackup(c)));
+      const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+      await jobs.idle();
+      expect(job.status).toBe('failed');
+      expect(job.error).toMatch(/nada foi substituído/);
+      expect(fs.existsSync(cfg.maintenanceFile)).toBe(false);
+    });
+
+    it('rollback bem-sucedido (código 2): falha, mas sem manutenção', async () => {
+      const { jobs, cfg } = setup((c) => (c.script === 'restore-live.sh' ? { code: 2 } : okBackup(c)));
+      const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+      await jobs.idle();
+      expect(job.status).toBe('failed');
+      expect(job.error).toMatch(/estado anterior foi reposto/);
+      expect(fs.existsSync(cfg.maintenanceFile)).toBe(false);
+    });
+
+    it('sem rollback (código 3): needs_attention com as escritas bloqueadas até limpeza explícita', async () => {
+      const { jobs, cfg } = setup((c) => (c.script === 'restore-live.sh' ? { code: 3 } : okBackup(c)));
+      const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+      await jobs.idle();
+      expect(job.status).toBe('needs_attention');
+      expect(fs.existsSync(cfg.maintenanceFile)).toBe(true);
+      expect(() => jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`)).toThrow(/manutenção/);
+      jobs.clearMaintenance();
+      expect(fs.existsSync(cfg.maintenanceFile)).toBe(false);
+    });
+  });
+
+  describe('recuperação após reinício', () => {
+    it('marca operações em curso como interrompidas e apaga conjuntos parciais', () => {
+      const { jobs, store, dest } = setup();
+      const j = store.createJob({ kind: 'backup', trigger: 'schedule', destinationId: 'default' });
+      fs.mkdirSync(path.join(dest, '.partial-home-erp-20261122T030000Z'));
+      fs.mkdirSync(path.join(dest, NAME));
+      jobs.recoverAfterRestart();
+      expect(j.status).toBe('interrupted');
+      expect(fs.existsSync(path.join(dest, '.partial-home-erp-20261122T030000Z'))).toBe(false);
+      expect(fs.existsSync(path.join(dest, NAME))).toBe(true);
+    });
+
+    it('restauro interrompido mantém a manutenção e pede atenção', () => {
+      const { jobs, store, cfg } = setup();
+      const j = store.createJob({ kind: 'restore', trigger: 'manual', destinationId: 'default', backupName: NAME });
+      fs.writeFileSync(cfg.maintenanceFile, JSON.stringify({ since: 'x', phase: 'Restauro', jobId: j.id }));
+      jobs.recoverAfterRestart();
+      expect(j.status).toBe('needs_attention');
+      expect(fs.existsSync(cfg.maintenanceFile)).toBe(true);
+    });
+  });
+});
+
+describe('servidor HTTP', () => {
+  let server: http.Server;
+  let base: string;
+  let ctx: ReturnType<typeof setup>;
+  beforeEach(async () => {
+    ctx = setup(() => ({ code: 0, result: { name: NAME, bytes: '5' } }));
+    server = createServer(ctx.cfg, ctx.store, ctx.jobs);
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  });
+  afterEach(async () => {
+    await ctx.jobs.idle();
+    await new Promise((r) => server.close(r));
+  });
+  const call = async (method: string, p: string, body?: unknown, token: string | null = TOKEN) => {
+    const res = await fetch(base + p, {
+      method,
+      headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    return { status: res.status, json: (await res.json()) as Record<string, unknown> };
+  };
+
+  it('healthz é público; tudo o resto exige o token', async () => {
+    expect((await call('GET', '/healthz', undefined, null)).status).toBe(200);
+    for (const [m, p] of [
+      ['GET', '/v1/status'],
+      ['POST', '/v1/backups'],
+      ['PUT', '/v1/config'],
+      ['GET', '/v1/jobs'],
+      ['POST', '/v1/maintenance/clear'],
+    ] as const) {
+      const body = m === 'GET' ? undefined : {};
+      expect((await call(m, p, body, null)).status).toBe(401);
+      expect((await call(m, p, body, 'errado'.repeat(8))).status).toBe(401);
+    }
+  });
+
+  it('o estado inclui destinos mas nunca caminhos nem segredos', async () => {
+    const r = await call('GET', '/v1/status');
+    expect(r.status).toBe(200);
+    const text = JSON.stringify(r.json);
+    expect(text).not.toContain(ctx.dest);
+    expect(text).not.toContain('super-secret-pw');
+    expect(text).not.toContain(TOKEN);
+  });
+
+  it('configuração: valida destino, agendamento e retenção', async () => {
+    expect((await call('PUT', '/v1/config', { destinationId: '/etc' })).status).toBe(400);
+    expect((await call('PUT', '/v1/config', { schedule: { kind: 'daily', hour: 25, minute: 0 } })).status).toBe(400);
+    expect((await call('PUT', '/v1/config', { retention: { keepLast: 0 } })).status).toBe(400);
+    expect((await call('PUT', '/v1/config', { retention: { keepLast: 1000 } })).status).toBe(400);
+    const ok = await call('PUT', '/v1/config', { schedule: { kind: 'daily', hour: 3, minute: 30 }, retention: { keepLast: 7 } });
+    expect(ok.status).toBe(200);
+    expect(ctx.store.config.retention.keepLast).toBe(7);
+    expect(ctx.store.config.schedule.kind).toBe('daily');
+  });
+
+  it('nomes inválidos e rotas desconhecidas não executam nada; um caminho no corpo é ignorado', async () => {
+    expect((await call('POST', '/v1/backups/..%2F..%2Fetc/verify', {})).status).toBe(400);
+    expect((await call('POST', '/v1/backups/x;reboot/verify', {})).status).toBe(400);
+    expect((await call('POST', '/v1/exec', { cmd: 'id' })).status).toBe(404);
+    expect((await call('POST', '/v1/backups', { path: '/etc', destinationId: '/etc' })).status).toBe(202);
+    await ctx.jobs.idle();
+    expect(ctx.calls.every((c) => c.script === 'backup.sh' && c.env.BACKUP_DIR === ctx.dest)).toBe(true);
+  });
+
+  it('JSON inválido é recusado', async () => {
+    const res = await fetch(base + '/v1/config', { method: 'PUT', headers: { Authorization: `Bearer ${TOKEN}` }, body: '{nao json' });
+    expect(res.status).toBe(400);
+  });
+
+  it('restauro sem a confirmação exata devolve 400 e não executa nada', async () => {
+    const r = await call('POST', `/v1/backups/${NAME}/restore`, { confirm: 'sim' });
+    expect(r.status).toBe(400);
+    expect(ctx.calls).toHaveLength(0);
+  });
+});

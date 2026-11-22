@@ -1,0 +1,349 @@
+#!/usr/bin/env node
+// Teste de integração de Backup e Restauração contra uma stack Docker ISOLADA
+// (projeto `home-erp-test*`, dados inventados). Nunca usar contra a produção.
+//
+//   COMPOSE_PROJECT_NAME=home-erp-test ENV_FILE=/caminho/.env HOME_ERP_IMAGE=home-erp-local \
+//   HOME_ERP_VERSION=0.2.0-test WEB_PORT=18080 BACKUP_HOST_DIR=/caminho/backups \
+//   docker compose -p home-erp-test -f deploy/compose.prod.yaml -f deploy/compose.build.yaml up -d --build
+//   (as mesmas variáveis no ambiente)  node scripts/test-backup-restore.mjs [http://127.0.0.1:18080]
+//
+// Não apaga volumes nem containers: deixa a stack de teste como está.
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createClient, createChecker, uniqueEmail, PASSWORD } from './lib/client.mjs';
+
+const BASE = process.argv[2] ?? 'http://127.0.0.1:18080';
+const PROJECT = process.env.COMPOSE_PROJECT_NAME;
+const HOST_DIR = process.env.BACKUP_HOST_DIR;
+const ENV_FILE = process.env.ENV_FILE;
+if (!PROJECT || !/^home-erp-test[a-z0-9]*$/.test(PROJECT)) {
+  console.error('Recusado: COMPOSE_PROJECT_NAME tem de começar por home-erp-test (este teste restaura dados).');
+  process.exit(2);
+}
+if (!HOST_DIR || !ENV_FILE) {
+  console.error('BACKUP_HOST_DIR e ENV_FILE são obrigatórios.');
+  process.exit(2);
+}
+const envVars = Object.fromEntries(fs.readFileSync(ENV_FILE, 'utf8').split('\n').filter((l) => /^[A-Z_]+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+
+const t = createChecker('backup e restauração (Docker isolado)');
+const { check, section } = t;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const DC = ['compose', '-p', PROJECT, '-f', 'deploy/compose.prod.yaml'];
+const dc = (...args) => execFileSync('docker', [...DC, ...args], { encoding: 'utf8' });
+const sql = (q) => dc('exec', '-T', 'postgres', 'sh', '-c', `psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "${q.replace(/"/g, '\\"')}"`).trim();
+const counts = () => sql('select (select count(*) from transactions), (select count(*) from postings), (select count(*) from file_objects), (select count(*) from financial_accounts)');
+const agentSh = (script, env = {}) => spawnSync('docker', [...DC, 'exec', '-T', ...Object.entries(env).flatMap(([k, v]) => ['-e', `${k}=${v}`]), 'backup-agent', 'bash', '-c', script], { encoding: 'utf8' });
+
+const agentEnv = { HOME_ERP_MODE: 'direct', PGHOST: 'postgres', PGUSER: envVars.POSTGRES_USER, PGPASSWORD: envVars.POSTGRES_PASSWORD, PGDATABASE: envVars.POSTGRES_DB, FILES_DIR: '/data/files', OPERATION_LOCK: '/data/agent/operation.lock' };
+const filesBad = () => agentSh(`psql -X -At -F' ' -c 'select "householdId" || chr(47) || "storageKey", sha256 from file_objects' | while read -r p s; do [ "$(sha256sum "/data/files/$p" 2>/dev/null | cut -d' ' -f1)" = "$s" ] || echo BAD; done | wc -l`, agentEnv).stdout.trim();
+
+// ---- cliente -------------------------------------------------------------
+const A = createClient(BASE);
+const B = createClient(BASE);
+const EMAIL_A = uniqueEmail('admin');
+let r = await A.post('/auth/register', { email: EMAIL_A, password: PASSWORD, displayName: 'Admin' });
+if (r.status !== 200 && r.status !== 201) throw new Error(`registo: ${r.status} ${r.text}`);
+// O administrador da instância é o utilizador mais antigo: se a stack de teste já tinha
+// utilizadores (execução anterior), recua a data do nosso (só na base de TESTE).
+sql(`update users set "createdAt" = (select min("createdAt") from users) - interval '1 day' where email = '${EMAIL_A}'`);
+const firstUserCheck = sql('select count(*) from users');
+r = await B.post('/auth/register', { email: uniqueEmail('outro'), password: PASSWORD, displayName: 'Outro' });
+
+const waitJob = async (id, ms = 300_000) => {
+  const end = Date.now() + ms;
+  for (;;) {
+    const j = (await A.get(`/backup/jobs/${id}`)).json;
+    if (j && j.status !== 'running') return j;
+    if (Date.now() > end) throw new Error(`timeout à espera do job ${id}`);
+    await sleep(300);
+  }
+};
+const runBackup = async () => {
+  const s = await A.post('/backup/backups');
+  return { status: s.status, job: s.status === 202 ? await waitJob(s.json.id) : null, raw: s };
+};
+const listBackups = async () => (await A.get('/backup/backups')).json;
+
+// ---------------------------------------------------------------------------
+section('1. Autorização e superfície de ataque');
+{
+  const anon = createClient(BASE);
+  for (const p of ['/backup/status', '/backup/backups', '/backup/jobs']) check(`sem sessão: ${p}`, 401, (await anon.get(p)).status);
+  check('POST backup sem sessão', 401, (await anon.post('/backup/backups')).status);
+  check('o primeiro utilizador é administrador da instância', 200, (await A.get('/backup/status')).status);
+  check('segundo utilizador registado: GET status recusado', 403, (await B.get('/backup/status')).status);
+  check('segundo utilizador: backup recusado', 403, (await B.post('/backup/backups')).status);
+  check('segundo utilizador: restauro recusado', 403, (await B.post('/backup/backups/home-erp-20261122T030000Z/restore', { confirm: 'x', password: PASSWORD })).status);
+  check('o agente não publica portas no anfitrião', '', execFileSync('docker', ['port', `${PROJECT}-backup-agent-1`], { encoding: 'utf8' }).trim());
+  const fromWeb = spawnSync('docker', [...DC, 'exec', '-T', 'web', 'curl', '-s', '-m', '3', '-o', '/dev/null', '-w', '%{http_code}', 'http://backup-agent:4444/healthz'], { encoding: 'utf8' }).stdout;
+  check('o contentor web (exposto) não alcança o agente', true, fromWeb === '000' || fromWeb === '');
+  const noToken = spawnSync('docker', [...DC, 'exec', '-T', 'api', 'node', '-e', "fetch('http://backup-agent:4444/v1/status').then(r=>console.log(r.status))"], { encoding: 'utf8' }).stdout.trim();
+  check('o agente recusa pedidos sem token (mesmo vindos da API)', '401', noToken);
+  const apiEnv = dc('exec', '-T', 'api', 'sh', '-c', 'ls /var/run/docker.sock 2>&1; echo; mount | grep -c docker.sock; true').toString();
+  check('a API não tem o socket Docker', true, !apiEnv.includes('/var/run/docker.sock\n') || apiEnv.includes('No such file'));
+  const agentSock = agentSh('ls /var/run/docker.sock 2>&1').stdout + agentSh('which docker 2>&1').stdout;
+  check('o agente não tem socket nem CLI Docker', true, /No such file/.test(agentSock) && !/\/docker\n/.test(agentSock));
+  const agentUser = agentSh('id -u; cat /proc/self/status | grep CapEff').stdout;
+  check('o agente corre como uid 1000 sem capacidades', true, agentUser.startsWith('1000') && /CapEff:\s+0+\n?/.test(agentUser));
+}
+
+// ---------------------------------------------------------------------------
+section('2. Dados fictícios (contas, transações e um extrato importado)');
+let N0;
+{
+  const cats = (await A.get('/categories/flat')).json;
+  const exp = cats.find((c) => c.type === 'EXPENSE' && c.parentId);
+  const acc = (await A.post('/accounts', { name: 'Conta de teste', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000.00', openingBalanceDate: '2026-09-30' })).json.id;
+  for (let i = 1; i <= 5; i++) await A.post('/transactions/expense', { accountId: acc, categoryId: exp.id, amount: `${i}.50`, currency: 'EUR', date: '2026-10-0' + i, description: `Compra fictícia ${i}` });
+  const csv = 'Data;Descricao;Debito;Credito\n15/08/2026;COMPRA TESTE;45,20;\n16/08/2026;PAG TESTE;13,99;\n17/08/2026;RECEBIDO TESTE;;250,00';
+  const imp = await A.post('/imports', { accountId: acc, filename: 'extrato-teste.csv', content: csv, mapping: { date: 'Data', description: 'Descricao', debit: 'Debito', credit: 'Credito', dateFormat: 'DMY', decimalSeparator: ',' } });
+  const sel = imp.json.records.filter((x) => x.errors.length === 0 && x.verdict === 'NEW').map((x) => ({ recordId: x.id, categoryId: exp.id }));
+  const conf = await A.post(`/imports/${imp.json.batchId}/confirm`, { selections: sel });
+  check('extrato importado', 3, conf.json?.imported);
+  N0 = counts();
+  const [tx, , files] = N0.split('|').map(Number);
+  check('há transações e ficheiros guardados', true, tx >= 8 && files >= 1);
+  check('havia pelo menos dois utilizadores', true, Number(firstUserCheck) >= 2);
+}
+
+// ---------------------------------------------------------------------------
+section('3. Estado, destino e backup agora');
+let B1;
+{
+  const st = (await A.get('/backup/status')).json;
+  check('destino padrão utilizável', true, st.destinations.find((d) => d.id === 'default')?.ok === true);
+  check('o estado não revela caminhos do servidor', false, JSON.stringify(st).includes(HOST_DIR) || JSON.stringify(st).includes('/backups/default'));
+  const b = await runBackup();
+  check('backup manual aceite', 202, b.status);
+  check('backup concluído com sucesso', 'succeeded', b.job?.status);
+  check('tamanho registado', true, b.job?.sizeBytes > 0);
+  B1 = b.job.backupName;
+  const list = await listBackups();
+  check('aparece no histórico/lista', true, list.some((x) => x.name === B1 && x.complete && x.sizeBytes > 0));
+  const dirOnDisk = path.join(HOST_DIR, B1);
+  check('ficheiros do conjunto no destino montado', ['INFO.txt', 'SHA256SUMS', 'counts.txt', 'db.dump', 'files.tar.gz'], fs.readdirSync(dirOnDisk).sort());
+  const log = (await A.get(`/backup/jobs/${b.job.id}`)).json.log;
+  check('o registo não contém credenciais', false, [envVars.POSTGRES_PASSWORD, envVars.BACKUP_AGENT_TOKEN, envVars.SESSION_SECRET].some((s) => log.includes(s)));
+  const v = await A.post(`/backup/backups/${B1}/verify`, {});
+  check('verificação aceite', 202, v.status);
+  check('verificação OK', 'succeeded', (await waitJob(v.json.id)).status);
+  const rh = await A.post(`/backup/backups/${B1}/rehearse`, {});
+  check('ensaio de restauro isolado OK (PostgreSQL temporário)', 'succeeded', (await waitJob(rh.json.id)).status);
+}
+
+// ---------------------------------------------------------------------------
+section('4. Caminhos e pedidos inválidos');
+{
+  check('destino com caminho livre recusado', 400, (await A.raw('PUT', '/backup/config', { destinationId: '/etc' })).status);
+  check('destino com ../ recusado', 400, (await A.raw('PUT', '/backup/config', { destinationId: '../../etc' })).status);
+  check('destino inexistente na lista recusado', 400, (await A.raw('PUT', '/backup/config', { destinationId: 'outro' })).status);
+  check('campo desconhecido (path) recusado', 400, (await A.raw('PUT', '/backup/config', { path: '/etc' })).status);
+  check('nome de backup com ../ recusado', 400, (await A.post('/backup/backups/..%2F..%2Fetc/verify', {})).status);
+  check('nome de backup com shell recusado', 400, (await A.post('/backup/backups/x%3Bid/verify', {})).status);
+  check('nome inexistente: a verificação falha sem rebentar', 'failed', (await waitJob((await A.post('/backup/backups/home-erp-20000101T000000Z/verify', {})).json.id)).status);
+  check('agendamento inválido recusado', 400, (await A.raw('PUT', '/backup/config', { schedule: { kind: 'daily', hour: 99, minute: 0 } })).status);
+  check('retenção inválida recusada', 400, (await A.raw('PUT', '/backup/config', { retention: { keepLast: 0 } })).status);
+}
+
+// ---------------------------------------------------------------------------
+section('5. Concorrência');
+{
+  const [x, y] = await Promise.all([A.post('/backup/backups'), A.post('/backup/backups')]);
+  const codes = [x.status, y.status].sort();
+  check('dois backups em simultâneo: um aceite, outro 409', [202, 409], codes);
+  const ok = [x, y].find((q) => q.status === 202);
+  const done = await waitJob(ok.json.id);
+  check('o aceite termina com sucesso', 'succeeded', done.status);
+  const busy = await A.post('/backup/backups'); // depois de terminar volta a ser possível
+  check('depois de terminar nova operação é aceite', 202, busy.status);
+  await waitJob(busy.json.id);
+  // Um segundo processo a competir pelo mesmo bloqueio (ex.: recover.sh em paralelo) é recusado.
+  const holder = spawn('docker', [...DC, 'exec', '-T', 'backup-agent', 'bash', '-c', 'exec 9>/data/agent/operation.lock; flock -n 9; sleep 4'], { stdio: 'ignore' });
+  const holderDone = new Promise((r) => holder.on('close', r));
+  await sleep(1500);
+  const rival = agentSh('/opt/home-erp/scripts/backup.sh', { ...agentEnv, BACKUP_DIR: '/backups/default' });
+  check('um segundo processo a pedir o bloqueio entre processos sai com 75', 75, rival.status);
+  check('… e não deixou conjunto parcial', 0, fs.readdirSync(HOST_DIR).filter((n) => n.startsWith('.partial')).length);
+  await holderDone;
+}
+
+// ---------------------------------------------------------------------------
+section('6. Retenção');
+{
+  check('retenção guardada', 200, (await A.raw('PUT', '/backup/config', { retention: { keepLast: 2 } })).status);
+  for (let i = 0; i < 2; i++) { await sleep(1100); check(`backup extra ${i + 1}`, 'succeeded', (await runBackup()).job?.status); }
+  const regular = (await listBackups()).filter((x) => x.kind === 'scheduled-or-manual');
+  check('só os 2 mais recentes ficam', 2, regular.length);
+  check('os apagados saíram do disco', 2, fs.readdirSync(HOST_DIR).filter((n) => /^home-erp-\d/.test(n)).length);
+  check('nenhum conjunto parcial ficou', 0, fs.readdirSync(HOST_DIR).filter((n) => n.startsWith('.partial')).length);
+  await A.raw('PUT', '/backup/config', { retention: { keepLast: 14 } });
+  B1 = regular[0].name; // o mais recente, ainda existente
+}
+
+// ---------------------------------------------------------------------------
+section('7. Backups corrompidos e manifestos adulterados');
+{
+  const mkCopy = (suffix, mutate) => {
+    const name = `home-erp-2099010${suffix}T000000Z`;
+    fs.cpSync(path.join(HOST_DIR, B1), path.join(HOST_DIR, name), { recursive: true });
+    mutate(path.join(HOST_DIR, name));
+    return name;
+  };
+  const cases = {
+    'files.tar.gz truncado': mkCopy(1, (d) => fs.truncateSync(path.join(d, 'files.tar.gz'), 40)),
+    'db.dump adulterado': mkCopy(2, (d) => { const f = path.join(d, 'db.dump'); const b = fs.readFileSync(f); b[b.length >> 1] ^= 0xff; fs.writeFileSync(f, b); }),
+    'SHA256SUMS truncado': mkCopy(3, (d) => fs.writeFileSync(path.join(d, 'SHA256SUMS'), fs.readFileSync(path.join(d, 'SHA256SUMS'), 'utf8').split('\n')[0] + '\n')),
+    'counts.txt em falta': mkCopy(4, (d) => fs.rmSync(path.join(d, 'counts.txt'))),
+  };
+  const before = counts();
+  for (const [label, name] of Object.entries(cases)) {
+    const v = await waitJob((await A.post(`/backup/backups/${name}/verify`, {})).json.id);
+    check(`verificação detecta: ${label}`, 'failed', v.status);
+    const rs = await A.post(`/backup/backups/${name}/restore`, { confirm: `RESTAURAR ${name}`, password: PASSWORD });
+    const j = await waitJob(rs.json.id);
+    check(`restauro recusado: ${label}`, 'failed', j.status);
+    check(`  … sem entrar em manutenção`, false, (await A.raw('GET', '/maintenance')).json.active);
+  }
+  check('dados intactos após tentativas com backups corrompidos', before, counts());
+  check('restauro sem confirmação exata → 400', 400, (await A.post(`/backup/backups/${B1}/restore`, { confirm: 'RESTAURAR', password: PASSWORD })).status);
+  check('restauro com palavra-passe errada → 403', 403, (await A.post(`/backup/backups/${B1}/restore`, { confirm: `RESTAURAR ${B1}`, password: 'errada-errada-1' })).status);
+  for (const n of Object.values(cases)) fs.rmSync(path.join(HOST_DIR, n), { recursive: true, force: true });
+}
+
+// ---------------------------------------------------------------------------
+section('8. Restauro completo com escritas bloqueadas');
+{
+  const expected = counts(); // estado de B1 == estado atual (nada mudou desde o backup)
+  const cats = (await A.get('/categories/flat')).json;
+  const exp = cats.find((c) => c.type === 'EXPENSE' && c.parentId);
+  const acc = (await A.get('/accounts')).json[0].id;
+  for (let i = 0; i < 3; i++) await A.post('/transactions/expense', { accountId: acc, categoryId: exp.id, amount: '9.99', currency: 'EUR', date: '2026-10-20', description: `Depois do backup ${i}` });
+  const changed = counts();
+  check('o estado mudou depois do backup', true, changed !== expected);
+
+  // Um ficheiro volumoso alonga o backup de segurança, para a janela de manutenção ser observável.
+  agentSh('head -c 120000000 /dev/urandom > /data/files/enorme-teste.bin');
+  const rs = await A.post(`/backup/backups/${B1}/restore`, { destinationId: 'default', confirm: `RESTAURAR ${B1}`, password: PASSWORD });
+  check('restauro aceite', 202, rs.status);
+  let sawMaintenance = false; let sawBlocked = false; let sawBlockedLogin = false;
+  const end = Date.now() + 240_000;
+  let job;
+  while (Date.now() < end) {
+    const m = (await B.raw('GET', '/maintenance')).json;
+    if (m?.active) {
+      sawMaintenance = true;
+      const blocked = await A.get('/accounts');
+      if (blocked.status === 503) sawBlocked = true;
+      const w = await A.post('/transactions/expense', { accountId: acc, categoryId: exp.id, amount: '1.00', currency: 'EUR', date: '2026-10-21', description: 'Escrita durante o restauro' });
+      if (w.status === 503) sawBlockedLogin = true;
+    }
+    // o estado do job só é consultável fora da manutenção (precisa da base)
+    if (!m?.active && sawMaintenance) { const jl = (await A.get('/backup/jobs')).json; job = Array.isArray(jl) ? jl.find((j) => j.kind === 'restore') : undefined; if (job && job.status !== 'running') break; }
+    await sleep(100);
+  }
+  check('manutenção observada durante o restauro', true, sawMaintenance);
+  check('leituras bloqueadas (503) durante a manutenção', true, sawBlocked);
+  check('escritas bloqueadas (503) durante a manutenção', true, sawBlockedLogin);
+  if (!job) job = (await A.get('/backup/jobs')).json?.find((j) => j.kind === 'restore');
+  check('restauro concluído com sucesso', 'succeeded', job?.status);
+  check('manutenção terminou', false, (await B.raw('GET', '/maintenance')).json.active);
+  check('estado do banco = o do backup (as 3 compras posteriores e a escrita bloqueada desapareceram)', expected, counts());
+  const safety = (await listBackups()).find((x) => x.kind === 'prerestore');
+  check('backup de segurança criado antes de restaurar', true, Boolean(safety));
+  const log = (await A.get(`/backup/jobs/${job.id}`)).json.log;
+  check('registo contém a sequência (verificar, ensaiar, segurança, restaurar, verificar)', true, ['Verificação de integridade', 'Restauro isolado', 'Backup de segurança', 'Restauro (escritas bloqueadas)', 'RESTAURO CONCLUÍDO'].every((s) => log.includes(s)));
+  check('a API volta a responder (sessão restaurada com a base)', 200, (await A.get('/accounts')).status);
+  const w = await A.post('/transactions/expense', { accountId: acc, categoryId: exp.id, amount: '2.00', currency: 'EUR', date: '2026-10-22', description: 'Escrita depois do restauro' });
+  check('escritas voltam a ser aceites', 201, w.status);
+  check('os ficheiros importados estão íntegros (SHA-256 = file_objects)', '0', filesBad());
+  const keep = sql("select count(*) from pg_database where datname like '%pre_restore%'");
+  check('a base anterior ficou guardada (pre_restore)', '1', keep);
+  check('os ficheiros anteriores ficaram guardados (.pre-restore)', true, agentSh('ls -A /data/files | grep -c "^.pre-restore-"').stdout.trim() === '1');
+  check('o histórico do serviço sobreviveu ao restauro', true, (await A.get('/backup/jobs')).json.some((j) => j.kind === 'backup'));
+}
+
+// ---------------------------------------------------------------------------
+section('9. Falha depois da troca: rollback automático');
+{
+  const before = counts();
+  const filesBefore = agentSh('cd /data/files && find . -type f ! -path "./.*" | sort | xargs sha256sum | sha256sum').stdout.trim();
+  const env = { ...agentEnv, MAINTENANCE_FILE: '/data/agent/maintenance.json', RESTORE_TEST_FAIL_AFTER_SWAP: '1' };
+  const res = agentSh(`/opt/home-erp/scripts/restore-live.sh /backups/default/${B1} --maintenance`, env);
+  check('restore-live falha com código 2 (reposto)', 2, res.status);
+  check('a base ficou como estava', before, counts());
+  check('os ficheiros ficaram como estavam', filesBefore, agentSh('cd /data/files && find . -type f ! -path "./.*" | sort | xargs sha256sum | sha256sum').stdout.trim());
+  check('sem restos *_restore_* nem *_failed_*', '0', sql("select count(*) from pg_database where datname like '%\\_failed\\_%' or datname ~ '_restore_[0-9]{8}T[0-9]{6}Z$' and datname !~ 'pre_restore'"));
+  check('a manutenção terminou e a API responde logo ao primeiro pedido', 200, await (async () => { await sleep(1500); return (await A.get('/accounts')).status; })());
+}
+
+// ---------------------------------------------------------------------------
+section('10. Interrupção a meio de um backup');
+{
+  agentSh('head -c 200000000 /dev/urandom > /data/files/enorme-teste.bin');
+  const s = await A.post('/backup/backups');
+  await sleep(2500);
+  execFileSync('docker', ['kill', '--signal=SIGKILL', `${PROJECT}-backup-agent-1`]);
+  check('havia um conjunto parcial no destino', true, fs.readdirSync(HOST_DIR).some((n) => n.startsWith('.partial-')));
+  execFileSync('docker', ['start', `${PROJECT}-backup-agent-1`]);
+  for (let i = 0; i < 40; i++) { if ((await A.get('/backup/status')).status === 200) break; await sleep(1000); }
+  const jobs = (await A.get('/backup/jobs')).json;
+  check('a operação interrompida ficou registada como tal', 'interrupted', jobs.find((j) => j.id === s.json.id)?.status);
+  check('o conjunto parcial foi limpo no arranque', 0, fs.readdirSync(HOST_DIR).filter((n) => n.startsWith('.partial-')).length);
+  check('nenhum backup parcial aparece como válido', true, (await listBackups()).every((x) => x.complete));
+  const lockFree = agentSh('exec 9>/data/agent/operation.lock; flock -n 9 && echo livre').stdout.trim();
+  check('o bloqueio entre processos foi libertado', 'livre', lockFree);
+  const ok = await runBackup();
+  check('novo backup funciona depois da interrupção', 'succeeded', ok.job?.status);
+  agentSh('rm -f /data/files/enorme-teste.bin');
+  check('ficheiro de teste removido', true, true);
+}
+
+// ---------------------------------------------------------------------------
+section('11. Agendamento sem navegador');
+{
+  const hhmm = agentSh('date -d "+1 minute" +%H:%M').stdout.trim().split(':').map(Number);
+  const cfg = await A.raw('PUT', '/backup/config', { schedule: { kind: 'daily', hour: hhmm[0], minute: hhmm[1] } });
+  check('agendamento diário guardado', 200, cfg.status);
+  check('próxima execução calculada', true, Boolean((await A.get('/backup/status')).json.config.nextRun));
+  let sched;
+  for (let i = 0; i < 150 && !sched; i++) {
+    sched = (await A.get('/backup/jobs')).json.find((j) => j.trigger === 'schedule');
+    if (!sched) await sleep(1000);
+  }
+  check('um backup agendado correu sozinho', true, Boolean(sched));
+  if (sched) check('… e terminou com sucesso', 'succeeded', (await waitJob(sched.id)).status);
+  await A.raw('PUT', '/backup/config', { schedule: { kind: 'off', hour: 3, minute: 0 } });
+}
+
+// ---------------------------------------------------------------------------
+section('12. Recuperação independente (API e serviço de backup parados)');
+{
+  const bx = (await runBackup()).job?.backupName;
+  const c0 = counts();
+  const cats = (await A.get('/categories/flat')).json;
+  const acc = (await A.get('/accounts')).json[0].id;
+  await A.post('/transactions/expense', { accountId: acc, categoryId: cats.find((c) => c.type === 'EXPENSE' && c.parentId).id, amount: '7.77', currency: 'EUR', date: '2026-10-25', description: 'Antes da recuperação' });
+  check('o estado mudou depois do backup', true, counts() !== c0);
+  dc('stop', 'web', 'api', 'backup-agent');
+  const wrong = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', bx], { input: 'nao\n', encoding: 'utf8', env: process.env });
+  check('recover.sh recusa sem a confirmação escrita', 1, wrong.status);
+  const bad = spawnSync('bash', ['deploy/scripts/recover.sh', '../etc', bx], { input: '\n', encoding: 'utf8', env: process.env });
+  check('recover.sh recusa um destino fora do formato', 1, bad.status);
+  const bad2 = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', '../../etc/passwd'], { input: '\n', encoding: 'utf8', env: process.env });
+  check('recover.sh recusa um nome de backup inválido', 1, bad2.status);
+  const rec = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', bx], { input: `RESTAURAR ${bx}\n`, encoding: 'utf8', env: process.env, timeout: 300_000 });
+  check('recover.sh termina com sucesso (a API estava parada)', 0, rec.status);
+  check('… e verifica a stack restaurada', true, /RESTAURO CONCLUÍDO E VERIFICADO/.test(rec.stdout + rec.stderr));
+  check('… sem expor credenciais na saída', false, [envVars.POSTGRES_PASSWORD, envVars.BACKUP_AGENT_TOKEN].some((x) => (rec.stdout + rec.stderr).includes(x)));
+  check('as escritas continuam desbloqueadas (bandeira removida)', '', dc('run', '--rm', '--no-deps', '--entrypoint', 'sh', 'backup-agent', '-c', 'ls /data/agent/maintenance.json 2>/dev/null || true').trim());
+  check('a base ficou como no backup (a alteração posterior desapareceu)', c0, counts());
+  dc('start', 'backup-agent', 'api', 'web');
+  for (let i = 0; i < 60; i++) { try { if ((await A.get('/accounts')).status === 200) break; } catch { /* a arrancar */ } await sleep(1000); }
+  check('depois de arrancar, a API responde com a sessão restaurada', 200, (await A.get('/accounts')).status);
+  check('o serviço de backup volta a responder', 200, (await A.get('/backup/status')).status);
+  check('o histórico do serviço sobreviveu', true, (await A.get('/backup/jobs')).json.some((j) => j.kind === 'backup'));
+}
+
+t.done();

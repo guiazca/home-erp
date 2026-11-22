@@ -37,7 +37,7 @@ services:
       start_period: 20s
 
   api:
-    image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:api-${HOME_ERP_VERSION:-0.1.0}
+    image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:api-${HOME_ERP_VERSION:-0.2.0}
     restart: unless-stopped
     env_file: ${ENV_FILE:-.env}
     environment:
@@ -46,19 +46,63 @@ services:
       # O nginx está noutro contentor da rede privada, não em loopback.
       TRUST_PROXY: loopback,uniquelocal
       STORAGE_DIR: /data/files
+      # Backup e restauro pela interface: a API só fala com o serviço auxiliar
+      # (HTTP interno + token); não tem o socket Docker nem acesso aos backups.
+      BACKUP_AGENT_URL: http://backup-agent:4444
+      # Bandeira de manutenção escrita pelo serviço durante um restauro (só leitura aqui).
+      MAINTENANCE_FILE: /data/agent/maintenance.json
     depends_on:
       postgres:
         condition: service_healthy
     volumes:
       - files:/data/files
+      - agent:/data/agent:ro
     networks: [backend, frontend]
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
+  # Serviço auxiliar de backup/restauro (ver docs/operations/09-backup-e-restauracao.md).
+  # Só na rede interna `backend`: nenhuma porta publicada, sem saída para a
+  # Internet, SEM socket Docker. Acede ao PostgreSQL por rede, ao volume de
+  # ficheiros (leitura/escrita, necessária para restaurar) e ao diretório de
+  # destino montado do anfitrião. Não vê nenhum outro serviço do servidor.
+  backup-agent:
+    image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:backup-agent-${HOME_ERP_VERSION:-0.2.0}
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env}
+    environment:
+      TZ: ${BACKUP_TZ:-Europe/Lisbon}
+      POSTGRES_HOST: postgres
+      HOME_ERP_VERSION: ${HOME_ERP_VERSION:-0.2.0}
+      # Lista fechada de destinos (id=caminho no contentor). A interface só
+      # escolhe um id; nenhum caminho vem do cliente.
+      BACKUP_DESTINATIONS: default=/backups/default
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - files:/data/files
+      - agent:/data/agent
+      # Destino padrão no anfitrião. Tem de existir e ser gravável pelo uid 1000.
+      - ${BACKUP_HOST_DIR:-/srv/backups/home-erp}:/backups/default
+      # A imagem base do PostgreSQL declara um VOLUME que não é usado aqui.
+      - type: tmpfs
+        target: /var/lib/postgresql/data
+        tmpfs: { size: 1048576 }
+    networks: [backend]
+    user: "1000:1000"
+    read_only: true
+    # O restauro isolado cria um PostgreSQL temporário em /tmp.
+    tmpfs: ["/tmp:size=1g"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 1g
+
   web:
-    image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:web-${HOME_ERP_VERSION:-0.1.0}
+    image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:web-${HOME_ERP_VERSION:-0.2.0}
     restart: unless-stopped
     depends_on:
       api:
@@ -82,3 +126,7 @@ volumes:
     name: ${COMPOSE_PROJECT_NAME:-home-erp}-pgdata
   files:
     name: ${COMPOSE_PROJECT_NAME:-home-erp}-files
+  # Estado do serviço de backup (configuração, histórico, registos, bandeira de
+  # manutenção). Fica FORA da base de dados para sobreviver a um restauro.
+  agent:
+    name: ${COMPOSE_PROJECT_NAME:-home-erp}-agent

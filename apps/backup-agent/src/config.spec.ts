@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { loadConfig, parseDestinations } from './config';
+
+describe('parseDestinations', () => {
+  it('aceita ids e caminhos absolutos normalizados', () => {
+    expect(parseDestinations('default=/backups/default,usb=/backups/usb')).toEqual([
+      { id: 'default', path: '/backups/default' },
+      { id: 'usb', path: '/backups/usb' },
+    ]);
+  });
+
+  it.each([
+    ['', 'em falta'],
+    ['default=relativo/caminho', 'caminho'],
+    ['default=/backups/../etc', 'caminho'],
+    ['default=/', 'caminho'],
+    ['default=/a//b', 'caminho'],
+    ['Default=/backups/x', 'Identificador'],
+    ['=/backups/x', 'inválido'],
+    ['semigual', 'inválido'],
+    ['a=/x,a=/y', 'repetido'],
+  ])('recusa %j', (raw, why) => {
+    expect(() => parseDestinations(raw)).toThrow(new RegExp(why, 'i'));
+  });
+});
+
+describe('loadConfig', () => {
+  const base = {
+    BACKUP_AGENT_TOKEN: 'x'.repeat(32),
+    BACKUP_DESTINATIONS: 'default=/backups/default',
+    POSTGRES_USER: 'u',
+    POSTGRES_PASSWORD: 'p',
+    POSTGRES_DB: 'd',
+  };
+  it('carrega com os mínimos', () => {
+    expect(loadConfig(base).pg.database).toBe('d');
+  });
+  it('recusa token curto ou em falta', () => {
+    expect(() => loadConfig({ ...base, BACKUP_AGENT_TOKEN: 'curto' })).toThrow(/TOKEN/);
+    expect(() => loadConfig({ ...base, BACKUP_AGENT_TOKEN: undefined })).toThrow(/TOKEN/);
+  });
+  it('recusa credenciais da base em falta', () => {
+    expect(() => loadConfig({ ...base, POSTGRES_PASSWORD: undefined })).toThrow(/POSTGRES_PASSWORD/);
+  });
+});

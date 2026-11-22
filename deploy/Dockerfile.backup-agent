@@ -1,0 +1,47 @@
+# syntax=docker/dockerfile:1
+# Serviço auxiliar de backup/restauro. Contexto de build: a raiz do repositório.
+#   docker build -f deploy/Dockerfile.backup-agent -t home-erp-backup-agent:local .
+#
+# Base: a imagem oficial do PostgreSQL 17 (traz pg_dump, pg_restore, psql,
+# initdb e pg_ctl na MESMA versão da base de dados). O Node vem da imagem
+# oficial `node` (ambas são Debian bookworm). Não há Docker CLI nem socket.
+
+ARG NODE_IMAGE=node:22-bookworm-slim
+ARG PG_IMAGE=postgres:17-bookworm
+
+FROM ${NODE_IMAGE} AS build
+WORKDIR /app
+ENV CI=true
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/backup-agent/package.json apps/backup-agent/package.json
+RUN pnpm install --frozen-lockfile --filter @home-erp/backup-agent...
+COPY apps/backup-agent apps/backup-agent
+RUN pnpm --filter @home-erp/backup-agent build
+
+FROM ${NODE_IMAGE} AS node
+
+FROM ${PG_IMAGE} AS runtime
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends tini \
+ && rm -rf /var/lib/apt/lists/* \
+ # Mesmo uid da API (1000): os ficheiros restaurados têm de ser legíveis por ela.
+ && useradd --uid 1000 --create-home --shell /usr/sbin/nologin agent \
+ && mkdir -p /opt/home-erp/agent /opt/home-erp/scripts /data/agent /data/files \
+ && chown -R agent:agent /data
+COPY --from=build /app/apps/backup-agent/dist /opt/home-erp/agent
+COPY deploy/scripts/lib.sh deploy/scripts/backup.sh deploy/scripts/verify-backup.sh \
+     deploy/scripts/restore-isolated.sh deploy/scripts/restore-live.sh deploy/scripts/restore-full.sh \
+     /opt/home-erp/scripts/
+RUN chmod 0755 /opt/home-erp/scripts/*.sh
+USER agent
+ENV BACKUP_AGENT_PORT=4444 \
+    BACKUP_STATE_DIR=/data/agent \
+    BACKUP_SCRIPTS_DIR=/opt/home-erp/scripts \
+    FILES_DIR=/data/files
+EXPOSE 4444
+HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=5 \
+  CMD node -e "fetch('http://127.0.0.1:4444/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+# O ENTRYPOINT da imagem do PostgreSQL é substituído: nunca arranca um servidor aqui.
+ENTRYPOINT ["/usr/bin/tini", "--", "node", "/opt/home-erp/agent/main.js"]
