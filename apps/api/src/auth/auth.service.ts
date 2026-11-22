@@ -225,6 +225,27 @@ export class AuthService {
     };
   }
 
+  /**
+   * Reconfirma a palavra-passe do utilizador autenticado antes de uma ação
+   * destrutiva (restauro). Partilha o limite de tentativas do login.
+   */
+  async confirmPassword(userId: string, password: string, ipAddress?: string): Promise<boolean> {
+    const key = `confirm|${ipAddress ?? 'unknown'}|${userId}`;
+    if (this.throttle.blockedFor(key) > 0) {
+      throw new HttpException('Demasiadas tentativas falhadas. Tente mais tarde.', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    let valid = false;
+    try {
+      valid = Boolean(user?.isActive) && (await argon2.verify(user!.passwordHash, password));
+    } catch {
+      valid = false;
+    }
+    if (valid) this.throttle.clear(key);
+    else this.throttle.recordFailure(key);
+    return valid;
+  }
+
   /** Valida um token de sessão. Devolve null em qualquer falha — fail-closed. */
   async validateSession(token: string): Promise<AuthenticatedContext | null> {
     if (!token || token.length < 32) return null;
