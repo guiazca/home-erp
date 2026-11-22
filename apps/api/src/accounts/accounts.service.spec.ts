@@ -82,3 +82,55 @@ describe('AccountsService balances with cross-currency transfers', () => {
     expect(Number(bb!.balance)).toBe(400);
   });
 });
+
+describe('AccountsService archive / reactivate', () => {
+  const H = '00000000-0000-4000-8000-00000000000a';
+  const ID = '00000000-0000-4000-8000-0000000000c1';
+
+  function make(account: { status: string; type: string } | null) {
+    const tx = {
+      financialAccount: { updateMany: vi.fn((_a: { data: unknown }) => ({ count: 1 })), update: vi.fn() },
+      auditEvent: { create: vi.fn() },
+    };
+    const prisma = {
+      financialAccount: {
+        findFirst: vi.fn(({ where }: { where: { householdId: string } }) =>
+          account && where.householdId === H ? { id: ID, ...account } : null,
+        ),
+      },
+      $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
+    };
+    return { service: new AccountsService(prisma as unknown as PrismaService), tx };
+  }
+
+  it('archives an active account without touching balances or postings', async () => {
+    const { service, tx } = make({ status: 'ACTIVE', type: 'CHECKING' });
+    await expect(service.archive(H, ID)).resolves.toEqual({ id: ID, status: 'ARCHIVED' });
+    expect(tx.financialAccount.updateMany.mock.calls[0]![0].data).toEqual({ status: 'ARCHIVED' });
+    expect(tx.auditEvent.create.mock.calls[0]![0].data.action).toBe('account.archived');
+  });
+
+  it('reactivates an archived account', async () => {
+    const { service } = make({ status: 'ARCHIVED', type: 'CHECKING' });
+    await expect(service.reactivate(H, ID)).resolves.toEqual({ id: ID, status: 'ACTIVE' });
+  });
+
+  it('refuses invalid transitions', async () => {
+    await expect(make({ status: 'ARCHIVED', type: 'CHECKING' }).service.archive(H, ID)).rejects.toThrow();
+    await expect(make({ status: 'ACTIVE', type: 'CHECKING' }).service.reactivate(H, ID)).rejects.toThrow();
+    await expect(make({ status: 'CLOSED', type: 'CHECKING' }).service.reactivate(H, ID)).rejects.toThrow();
+  });
+
+  it('sends card accounts through the card module', async () => {
+    const { service, tx } = make({ status: 'ACTIVE', type: 'CREDIT_CARD' });
+    await expect(service.archive(H, ID)).rejects.toThrow();
+    await expect(service.update(H, ID, { name: 'x' })).rejects.toThrow();
+    expect(tx.financialAccount.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("cannot archive another household's account (isolation)", async () => {
+    const { service, tx } = make({ status: 'ACTIVE', type: 'CHECKING' });
+    await expect(service.archive('other-household', ID)).rejects.toBeInstanceOf(NotFoundException);
+    expect(tx.financialAccount.updateMany).not.toHaveBeenCalled();
+  });
+});

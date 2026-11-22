@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type AccountKind, type AccountType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
@@ -17,6 +17,7 @@ export interface AccountBalance {
   /** Saldo = saldo inicial + soma dos movimentos. Sempre recalculado. */
   balance: string;
   status: string;
+  notes: string | null;
   sortOrder: number;
 }
 
@@ -73,6 +74,7 @@ export class AccountsService {
         add(a.openingBalance.toString(), (sumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString()),
       ),
       status: a.status,
+      notes: a.notes,
       sortOrder: a.sortOrder,
     }));
   }
@@ -185,24 +187,44 @@ export class AccountsService {
     input: {
       name?: string;
       notes?: string;
-      status?: 'ACTIVE' | 'ARCHIVED' | 'CLOSED';
+      iban?: string | null;
+      institutionId?: string | null;
       /** undefined = unchanged; null = joint account. */
       ownerMembershipId?: string | null;
     },
   ) {
-    await this.findOne(householdId, id);
+    const existing = await this.findOne(householdId, id);
+    // O cartão é editado pelo seu próprio módulo: o nome da conta acompanha-o.
+    if (existing.type === 'CREDIT_CARD') {
+      throw new BadRequestException('A conta de um cartão edita-se na página de cartões.');
+    }
     if (input.ownerMembershipId) await this.assertMembership(householdId, input.ownerMembershipId);
+    if (input.institutionId) {
+      const institution = await this.prisma.institution.findFirst({
+        where: { id: input.institutionId, householdId },
+        select: { id: true },
+      });
+      if (!institution) throw new NotFoundException('Instituição não encontrada.');
+    }
+
+    if (input.name !== undefined && !input.name.trim()) {
+      throw new BadRequestException('O nome não pode estar vazio.');
+    }
+
+    // Moeda, tipo e saldo inicial não se editam: reescreveriam o histórico.
+    const data = {
+      name: input.name?.trim(),
+      notes: input.notes,
+      iban: input.iban,
+      institutionId: input.institutionId,
+      ownerMembershipId: input.ownerMembershipId,
+    };
+    const changedFields = Object.entries(data)
+      .filter(([, v]) => v !== undefined)
+      .map(([k]) => k);
 
     return this.prisma.$transaction(async (tx) => {
-      const account = await tx.financialAccount.update({
-        where: { id },
-        data: {
-          name: input.name,
-          notes: input.notes,
-          status: input.status,
-          ownerMembershipId: input.ownerMembershipId,
-        },
-      });
+      const account = await tx.financialAccount.update({ where: { id }, data });
       await tx.auditEvent.create({
         data: {
           id: newId(),
@@ -211,10 +233,58 @@ export class AccountsService {
           action: 'account.updated',
           entityType: 'FinancialAccount',
           entityId: id,
-          changedFields: Object.keys(input),
+          changedFields,
         },
       });
       return account;
+    });
+  }
+
+  /** Arquiva: deixa de aceitar movimentos; saldo, movimentos e histórico ficam intactos. */
+  archive(householdId: string, id: string) {
+    return this.changeStatus(householdId, id, 'ACTIVE', 'ARCHIVED', 'account.archived');
+  }
+
+  reactivate(householdId: string, id: string) {
+    return this.changeStatus(householdId, id, 'ARCHIVED', 'ACTIVE', 'account.reactivated');
+  }
+
+  private async changeStatus(
+    householdId: string,
+    id: string,
+    from: 'ACTIVE' | 'ARCHIVED',
+    to: 'ACTIVE' | 'ARCHIVED',
+    action: string,
+  ) {
+    const account = await this.findOne(householdId, id);
+    if (account.type === 'CREDIT_CARD') {
+      throw new BadRequestException('A conta de um cartão arquiva-se através do cartão.');
+    }
+    if (account.status !== from) {
+      throw new BadRequestException(
+        to === 'ARCHIVED' ? 'Só uma conta ativa pode ser arquivada.' : 'Só uma conta arquivada pode ser reativada.',
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // Condição no WHERE: dois pedidos em simultâneo não duplicam a auditoria.
+      const { count } = await tx.financialAccount.updateMany({
+        where: { id, householdId, status: from },
+        data: { status: to },
+      });
+      if (count !== 1) throw new ConflictException('A conta foi alterada entretanto. Atualize e tente de novo.');
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          action,
+          entityType: 'FinancialAccount',
+          entityId: id,
+          changedFields: ['status'],
+        },
+      });
+      return { id, status: to };
     });
   }
 }

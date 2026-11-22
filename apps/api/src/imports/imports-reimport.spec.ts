@@ -14,7 +14,7 @@ function build(previousHousehold: string | null) {
   };
   const prisma = {
     financialAccount: {
-      findFirst: vi.fn(() => Promise.resolve({ id: 'acc1', currency: 'EUR' })),
+      findFirst: vi.fn(() => Promise.resolve({ id: 'acc1', currency: 'EUR', status: 'ACTIVE' })),
     },
     importBatch: {
       // Mirrors the household filter of the real query.
@@ -44,6 +44,12 @@ describe('ImportsService.createBatch reimport detection', () => {
     const { service } = build(HOUSEHOLD);
     const result = await service.createBatch(HOUSEHOLD, input);
     expect(result.warnings.join(' ')).toContain('2026-11-10');
+  });
+
+  it('refuses to import into an archived account', async () => {
+    const { service, prisma } = build(null);
+    prisma.financialAccount.findFirst.mockResolvedValueOnce({ id: 'acc1', currency: 'EUR', status: 'ARCHIVED' });
+    await expect(service.createBatch(HOUSEHOLD, input)).rejects.toThrow(/arquivada/);
   });
 
   it('does not warn when nothing matches', async () => {

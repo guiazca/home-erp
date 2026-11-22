@@ -34,7 +34,7 @@ export function RecurringPage({ me }: { me: Me }) {
     queryKey: ['recurring'],
     queryFn: () => api.get<RecurringRule[]>('/recurring'),
   });
-  const { data: accounts } = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts') });
+  const { data: accounts } = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts'), select: (list) => list.filter((a) => a.status === 'ACTIVE'), });
   const { data: categories } = useQuery<Category[]>({
     queryKey: ['categories-flat'],
     queryFn: () => api.get<Category[]>('/categories/flat'),

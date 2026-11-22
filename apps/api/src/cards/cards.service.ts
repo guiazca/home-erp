@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
@@ -160,6 +160,119 @@ export class CardsService {
       });
 
       return card;
+    });
+  }
+
+  /**
+   * Edita propriedades que não alteram o passado: nome, limite, últimos quatro
+   * dígitos e conta de pagamento.
+   *
+   * Moeda e dias de fecho/vencimento ficam de fora de propósito: as faturas
+   * existentes têm datas próprias e a alocação das compras já feitas não pode
+   * mudar. O limite só afeta o "disponível", que é sempre calculado.
+   */
+  async update(
+    householdId: string,
+    id: string,
+    input: {
+      name?: string;
+      creditLimit?: string | null;
+      lastFour?: string | null;
+      /** undefined = unchanged; null = sem conta de pagamento. */
+      paymentAccountId?: string | null;
+    },
+  ) {
+    const card = await this.findOne(householdId, id);
+
+    if (input.paymentAccountId && input.paymentAccountId !== card.paymentAccountId) {
+      const pay = await this.prisma.financialAccount.findFirst({
+        where: { id: input.paymentAccountId, householdId },
+        select: { status: true, currency: true, kind: true },
+      });
+      if (!pay) throw new NotFoundException('Conta de pagamento não encontrada.');
+      if (pay.kind !== 'ASSET') throw new BadRequestException('A conta de pagamento tem de ser uma conta de ativo.');
+      if (pay.status !== 'ACTIVE') throw new BadRequestException('A conta de pagamento está arquivada.');
+    }
+
+    const name = input.name?.trim();
+    if (input.name !== undefined && !name) throw new BadRequestException('O nome não pode estar vazio.');
+    const data = {
+      name,
+      lastFour: input.lastFour,
+      paymentAccountId: input.paymentAccountId,
+      creditLimit:
+        input.creditLimit === undefined
+          ? undefined
+          : input.creditLimit === null
+            ? null
+            : new Prisma.Decimal(input.creditLimit),
+    };
+    const changedFields = Object.entries(data)
+      .filter(([, v]) => v !== undefined)
+      .map(([k]) => k);
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.card.update({ where: { id }, data });
+      // A conta de passivo do cartão chama-se como o cartão.
+      if (name) await tx.financialAccount.update({ where: { id: card.accountId }, data: { name } });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          action: 'card.updated',
+          entityType: 'Card',
+          entityId: id,
+          changedFields,
+        },
+      });
+      return updated;
+    });
+  }
+
+  /** Arquiva o cartão e a sua conta de passivo. Faturas, parcelas e pagamentos ficam intactos. */
+  archive(householdId: string, id: string) {
+    return this.changeStatus(householdId, id, 'ACTIVE', 'ARCHIVED', 'card.archived');
+  }
+
+  reactivate(householdId: string, id: string) {
+    return this.changeStatus(householdId, id, 'ARCHIVED', 'ACTIVE', 'card.reactivated');
+  }
+
+  private async changeStatus(
+    householdId: string,
+    id: string,
+    from: 'ACTIVE' | 'ARCHIVED',
+    to: 'ACTIVE' | 'ARCHIVED',
+    action: string,
+  ) {
+    const card = await this.findOne(householdId, id);
+    if (card.status !== from) {
+      throw new BadRequestException(
+        to === 'ARCHIVED' ? 'Só um cartão ativo pode ser arquivado.' : 'Só um cartão arquivado pode ser reativado.',
+      );
+    }
+
+    // Cartão e conta mudam juntos ou não muda nada.
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.card.updateMany({
+        where: { id, householdId, status: from },
+        data: { status: to },
+      });
+      if (count !== 1) throw new ConflictException('O cartão foi alterado entretanto. Atualize e tente de novo.');
+      await tx.financialAccount.update({ where: { id: card.accountId }, data: { status: to } });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          action,
+          entityType: 'Card',
+          entityId: id,
+          changedFields: ['status'],
+        },
+      });
+      return { id, status: to };
     });
   }
 

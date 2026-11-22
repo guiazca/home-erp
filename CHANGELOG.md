@@ -8,6 +8,20 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado] — 0.3.0 em desenvolvimento (issue #7)
 
+### Contas e cartões (1.ª entrega)
+
+#### Adicionado
+
+- **Contas:** `PATCH /accounts/:id` (nome, notas, IBAN, instituição, titular), `POST /accounts/:id/archive` e `/reactivate`, com auditoria. Ecrã de contas com editar, arquivar e reativar (com confirmação) e etiqueta «Arquivada».
+- **Cartões:** `PATCH /cards/:id` (nome, limite, últimos quatro dígitos, conta de pagamento), `POST /cards/:id/archive` e `/reactivate`. O cartão e a sua conta de passivo mudam de estado na mesma transação.
+- **Contas arquivadas:** o livro (`LedgerService`) recusa novos movimentos em contas arquivadas ou encerradas; a importação CSV também. Exceção: um cartão arquivado continua a poder ser pago. Os formulários deixam de oferecer contas e cartões arquivados.
+
+#### Alterado
+
+- O livro bloqueia as contas com `FOR SHARE` ao validar o estado, para que arquivar não coincida com um movimento em curso.
+- `PATCH /accounts/:id` deixa de aceitar `status` (usar `archive`/`reactivate`) e recusa contas de cartão (editam-se no cartão).
+- Moeda, dias de fecho/vencimento, tipo e saldo inicial não são editáveis, para não reescrever dívida ou alocação histórica.
+
 ### Orçamentos mensais (2.ª entrega)
 
 - Limite por (mês, categoria, **moeda**); estado e totais **por moeda**, sem somar EUR e BRL. Migration `20261122120000_budget_lines_per_currency`.
