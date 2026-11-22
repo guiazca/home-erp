@@ -155,6 +155,23 @@ describe('what counts as spending', () => {
     }
   });
 
+  it('spend on an account that is later archived (or a card later archived) still counts: history is preserved', async () => {
+    const m = nextMonth();
+    const acc = await newAcc();
+    const card = await cards.create(A.householdId, { name: 'Visa arquivar', currency: 'EUR', closingDay: 25, dueDay: 8 });
+    await budgets.setLimit(A.householdId, { month: m, categoryId: A.expenseCategoryId, currency: 'EUR', plannedAmount: '100.00' });
+    await spend(A, acc.id, '30.00', day(m, 2));
+    await transactions.createExpense(A.householdId, { cardId: card.id, amount: '20.00', currency: 'EUR', date: day(m, 3), description: 'Cartão', categoryId: A.expenseCategoryId });
+    const before = await line(m);
+    await accounts.archive(A.householdId, acc.id);
+    await cards.archive(A.householdId, card.id);
+    expect(await line(m)).toEqual(before);
+    expect(before.spent).toBe('50.000000');
+    // e a conta arquivada não aceita novas despesas, logo o orçamento não pode crescer por aí
+    await expect(spend(A, acc.id, '1.00', day(m, 4))).rejects.toThrow(/arquivada/);
+    expect((await line(m)).spent).toBe('50.000000');
+  });
+
   it('a category without movements shows zero and OK', async () => {
     const m = nextMonth();
     await budgets.setLimit(A.householdId, { month: m, categoryId: A.expenseCategoryId, currency: 'EUR', plannedAmount: '250.00' });

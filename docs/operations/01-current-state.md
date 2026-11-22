@@ -56,7 +56,10 @@ pnpm setup && pnpm dev
 
 | Verificação | Resultado |
 | --- | --- |
-| Testes unitários | **347 passam** (API; o frontend não tem testes) |
+| Testes unitários | **356 passam** (API) e 88 (backup-agent); o frontend não tem testes automáticos |
+| Testes de integração PostgreSQL | **32 passam** (`pnpm --filter @home-erp/api test:integration`, base descartável `*_it`): contas, cartões, importação em conta arquivada, orçamentos |
+| Smoke de contas e cartões | **39 verificações, 0 falhas** (dois households) |
+| Auditoria funcional | **172 verificações, 0 falhas** |
 | Smoke do fluxo financeiro | **29 verificações, 0 falhas** |
 | Smoke de análise e Inbox | **27 verificações, 0 falhas** |
 | Smoke de importação | **21 verificações, 0 falhas** |
@@ -116,6 +119,8 @@ Uma rotina na cloud executa uma microtarefa por dia a partir de
 | Cliente da API escrito à mão | O [ADR-0008](../decisions/ADR-0008-generated-api-client.md) exige cliente **gerado** do OpenAPI. O atual é provisório |
 | Papéis de membership não usados | O campo existe; a autorização por papel ainda não distingue |
 | Worker do outbox | Eventos podem ser escritos; nada os consome |
+| Frontend sem testes automáticos | Só typecheck, lint, build e verificação manual em browser. Aceite para a 0.3.0; fica por resolver |
+| Orçamentos: melhorias futuras | Reembolsos importados a abater o gasto, taxas de transferência, limites em categorias principais (agregação). Ver [12](12-orcamentos-mensais.md) |
 
 ## Repositório
 
