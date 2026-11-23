@@ -8,6 +8,15 @@ import { buildAnnualReport } from './annual-report';
 import { buildAnnualCsv, buildSimpleTransactionsCsv, buildTransactionsCsv, toSimpleRow } from './export-csv';
 import { buildConsolidatedReport, type ReportTransaction } from './consolidated-report';
 
+interface ExportOptions {
+  mode?: 'ledger' | 'simple';
+  accountId?: string;
+  categoryId?: string;
+  ownerMembershipId?: string;
+  kind?: string;
+  search?: string;
+}
+
 @Injectable()
 export class ReportsService {
   constructor(
@@ -61,19 +70,18 @@ export class ReportsService {
    * household. `ledger` (default) writes one row per posting (accounting view);
    * `simple` writes one row per transaction. Filters mirror the transaction list.
    */
-  async exportTransactionsCsv(
-    householdId: string,
-    from: Date,
-    to: Date,
-    options: {
-      mode?: 'ledger' | 'simple';
-      accountId?: string;
-      categoryId?: string;
-      ownerMembershipId?: string;
-      kind?: string;
-      search?: string;
-    } = {},
-  ): Promise<string> {
+  async exportTransactionsCsv(householdId: string, from: Date, to: Date, options: ExportOptions = {}): Promise<string> {
+    const { simple, ledger } = await this.loadExportRows(householdId, from, to, options);
+    return options.mode === 'simple' ? buildSimpleTransactionsCsv(simple) : buildTransactionsCsv(ledger);
+  }
+
+  /** JSON twin of the CSV export: same filters, same rows, amounts as exact strings. */
+  async exportTransactionsJson(householdId: string, from: Date, to: Date, options: ExportOptions = {}) {
+    const { simple, ledger } = await this.loadExportRows(householdId, from, to, options);
+    return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10), mode: options.mode ?? 'ledger', rows: options.mode === 'simple' ? simple : ledger };
+  }
+
+  private async loadExportRows(householdId: string, from: Date, to: Date, options: ExportOptions) {
     const postingFilter =
       options.accountId || options.categoryId || options.ownerMembershipId
         ? {
@@ -111,9 +119,9 @@ export class ReportsService {
         },
       },
     });
-    if (options.mode === 'simple') return buildSimpleTransactionsCsv(rows.map(toSimpleRow));
-    return buildTransactionsCsv(
-      rows.flatMap((t) =>
+    return {
+      simple: rows.map(toSimpleRow),
+      ledger: rows.flatMap((t) =>
         t.postings.map((p) => ({
           date: t.date.toISOString().slice(0, 10),
           kind: t.kind,
@@ -125,7 +133,7 @@ export class ReportsService {
           currency: p.currency,
         })),
       ),
-    );
+    };
   }
 
   async monthly(householdId: string, month: Date, ownerMembershipId?: string) {

@@ -213,3 +213,35 @@ describe('ReportsService with reporting rates', () => {
     expect(n.ratesUsed).toEqual([]);
   });
 });
+
+describe('ReportsService JSON export', () => {
+  const rows = [
+    {
+      date: new Date('2026-11-05'),
+      kind: 'EXPENSE',
+      status: 'POSTED',
+      description: 'Synthetic groceries',
+      postings: [{ amount: { toString: () => '-12.340000' }, currency: 'EUR', account: { name: 'Main' }, category: { name: 'Food' } }],
+    },
+  ];
+
+  it('scopes by household and keeps amounts as exact strings', async () => {
+    const findMany = vi.fn(() => rows);
+    const service = new ReportsService({ transaction: { findMany } } as unknown as PrismaService, {} as never);
+    const out = await service.exportTransactionsJson('hh-9', new Date('2026-11-01'), new Date('2026-11-30'));
+    const args = findMany.mock.calls[0] as unknown as [{ where: { householdId: string } }];
+    expect(args[0].where.householdId).toBe('hh-9');
+    expect(out.mode).toBe('ledger');
+    expect(out.rows).toEqual([
+      { date: '2026-11-05', kind: 'EXPENSE', status: 'POSTED', description: 'Synthetic groceries', account: 'Main', category: 'Food', amount: '-12.340000', currency: 'EUR' },
+    ]);
+  });
+
+  it('returns one row per transaction in simple mode', async () => {
+    const service = new ReportsService({ transaction: { findMany: vi.fn(() => rows) } } as unknown as PrismaService, {} as never);
+    const out = await service.exportTransactionsJson('hh-9', new Date('2026-11-01'), new Date('2026-11-30'), { mode: 'simple' });
+    expect(out.mode).toBe('simple');
+    expect(out.rows).toHaveLength(1);
+    expect(out.rows[0]).toMatchObject({ amount: '-12.340000', to_account: '' });
+  });
+});

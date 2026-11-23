@@ -31,6 +31,34 @@ export class AnnualReportQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(2000) @Max(2100) year?: number;
 }
 
+function parseExportQuery(query: ExportQuery) {
+  let from: Date;
+  let to: Date;
+  if (query.from || query.to) {
+    if (!query.from || !query.to) throw new BadRequestException('Indique from e to em conjunto.');
+    from = new Date(query.from);
+    to = new Date(query.to);
+    if (from > to) throw new BadRequestException('A data inicial é posterior à final.');
+    if (to.getTime() - from.getTime() > 5 * 366 * 86_400_000) throw new BadRequestException('O período máximo é de 5 anos.');
+  } else {
+    const day = query.month ? new Date(query.month) : new Date();
+    from = startOfMonth(day);
+    to = endOfMonth(day);
+  }
+  return {
+    from,
+    to,
+    options: {
+      mode: query.mode,
+      accountId: query.accountId,
+      categoryId: query.categoryId,
+      ownerMembershipId: query.ownerMembershipId,
+      kind: query.kind,
+      search: query.search,
+    },
+  };
+}
+
 @Controller('reports')
 export class ReportsController {
   constructor(private readonly reports: ReportsService) {}
@@ -54,27 +82,15 @@ export class ReportsController {
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="transactions.csv"')
   exportTransactions(@HouseholdId() householdId: string, @Query() query: ExportQuery) {
-    let from: Date;
-    let to: Date;
-    if (query.from || query.to) {
-      if (!query.from || !query.to) throw new BadRequestException('Indique from e to em conjunto.');
-      from = new Date(query.from);
-      to = new Date(query.to);
-      if (from > to) throw new BadRequestException('A data inicial é posterior à final.');
-      if (to.getTime() - from.getTime() > 5 * 366 * 86_400_000) throw new BadRequestException('O período máximo é de 5 anos.');
-    } else {
-      const day = query.month ? new Date(query.month) : new Date();
-      from = startOfMonth(day);
-      to = endOfMonth(day);
-    }
-    return this.reports.exportTransactionsCsv(householdId, from, to, {
-      mode: query.mode,
-      accountId: query.accountId,
-      categoryId: query.categoryId,
-      ownerMembershipId: query.ownerMembershipId,
-      kind: query.kind,
-      search: query.search,
-    });
+    const { from, to, options } = parseExportQuery(query);
+    return this.reports.exportTransactionsCsv(householdId, from, to, options);
+  }
+
+  @Get('export/transactions.json')
+  @Header('Content-Disposition', 'attachment; filename="transactions.json"')
+  exportTransactionsJson(@HouseholdId() householdId: string, @Query() query: ExportQuery) {
+    const { from, to, options } = parseExportQuery(query);
+    return this.reports.exportTransactionsJson(householdId, from, to, options);
   }
 
   @Get('export/annual')
