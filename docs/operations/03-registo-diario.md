@@ -155,7 +155,7 @@ Priorizar BR1–BR3 frente a OFX genérico, PDF avançado e funcionalidades não
 - [ ] H2. Oportunidades de poupança com regras simples e explicáveis.
 
 ### I — Prontidão para 2027
-- [ ] I1. (fatia 1 concluída 2026-11-21: `GET /reports/export/transactions?month=` devolve CSV por posting, com montantes em string e proteção contra injeção de fórmulas, `reports/export-csv.ts`; fatia 2 em 2026-11-22: exportação CSV anual; fatia 3 em 2026-11-23: `GET /reports/export/transactions.json` com os mesmos filtros; falta só o botão de exportação no ecrã)
+- [ ] I1. (fatia 1 concluída 2026-11-21: `GET /reports/export/transactions?month=` devolve CSV por posting, com montantes em string e proteção contra injeção de fórmulas, `reports/export-csv.ts`; fatia 2 em 2026-11-22: exportação CSV anual; fatia 3 em 2026-11-23: `GET /reports/export/transactions.json` com os mesmos filtros; botão de exportação anual no ecrã em 2026-11-24, o das transações já existia; **I1 concluída**)
   Exportação CSV/JSON por household.
 - [ ] I2. Listar no guia, em 10 linhas, o que o proprietário tem de guardar (dump da base com `pg_dump` e volume dos ficheiros) e como restaurar. O agente não implementa nem agenda backups.
 - [ ] I3. Teste de aceitação com um mês sintético completo da família, incluindo a conferência do relatório consolidado: cada total tem de bater com a soma das partes.
@@ -185,6 +185,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-24 | I1 fatia 4: botão «Descarregar CSV do ano» no ecrã do relatório anual (`AnnualReportPage`) | Branch `daily/2026-11-24-export-buttons` integrada na main; só liga ao endpoint existente; não verificado visualmente | lint, typecheck e 365 testes unitários verdes (corridos nesta execução) | I3 (mês sintético completo) ou D1 | Nenhum |
 | 2026-11-23 | I1 fatia 3: exportação JSON de lançamentos (`GET /reports/export/transactions.json`) | Branch `daily/2026-11-23-export-json` integrada na main; partilha filtros e linhas com o CSV (refactor `loadExportRows`, `parseExportQuery`); filtra por household; montantes como string | lint, typecheck e 365 testes unitários verdes (corridos nesta execução; endpoint não corrido contra PostgreSQL) | I1: botão de exportação no ecrã; depois I3 (mês sintético) ou D1 | Nenhum |
 | 2026-11-22 | A6 fatia 2: exportação CSV do relatório anual (`GET /reports/export/annual`) | Branch `daily/2026-11-22-annual-report-csv` integrada na main; reutiliza `annual` (mesma política de câmbio e filtro por household); montantes como string, proteção contra fórmulas | lint, typecheck e 276 testes unitários verdes (corridos nesta execução) | I1: JSON e botão de exportação no ecrã; depois D1 | Nenhum |
 | 2026-11-21 | I1 fatia 1: exportação CSV de lançamentos por mês (`GET /reports/export/transactions`) | Branch `daily/2026-11-21-export-transactions-csv` integrada na main; filtra por household; montantes originais como string; células de texto neutralizam `=,+,-,@` | 258 unitários, lint, typecheck verdes (sem PostgreSQL; endpoint não corrido a sério) | I1 fatia 2: JSON e CSV anual/botão no ecrã; depois I3 | Nenhum |

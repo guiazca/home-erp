@@ -36,6 +36,11 @@ export function AnnualReportPage({ me }: { me: Me }) {
             onChange={(e) => Number(e.target.value) >= 2000 && setYear(Number(e.target.value))}
           />
         </div>
+        <div className="row" style={{ marginTop: 'var(--space-3)' }}>
+          <a className="button" href={`/api/v1/reports/export/annual?year=${year}`} download>
+            Descarregar CSV do ano
+          </a>
+        </div>
       </div>
 
       {isLoading && <div className="empty">A carregar…</div>}
