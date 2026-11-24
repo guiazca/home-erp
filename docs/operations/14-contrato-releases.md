@@ -211,9 +211,29 @@ Secrets do repositório necessários: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`.
 
 ## 8. Atualizar uma instalação existente para a 0.3.0
 
-Só instruções: **nada disto foi executado em produção** por este trabalho. Pressupõe uma
-instalação feita com `deploy/compose.prod.yaml` (esquema da 0.2.0 ou posterior). A 0.3.0
-traz duas migrations novas (`budget_lines_per_currency`, que troca o índice de orçamentos,
+Só instruções: **nada disto foi executado em produção** por este trabalho.
+
+> **Salto 0.1.0 → 0.3.0.** A instalação real do proprietário corre `api-0.1.0` (confirmado
+> pelo Dashboard: endpoint de versão inexistente). Esse salto **inclui a 0.2.0**, cujas
+> imagens nunca foram publicadas à parte, pelo que aplicam-se também as pendências de
+> [11](11-pendente-validacao-0.2.0.md) — em especial:
+>
+> - **Serviço `backup-agent` novo** no `compose.prod.yaml`: precisa do ficheiro
+>   `.env.backup-agent` (`./scripts/add-agent-token.sh`, que acrescenta `BACKUP_AGENT_TOKEN`
+>   ao `.env` da API e cria o do agente) e de `BACKUP_HOST_DIR` (omissão `/srv/backups/home-erp`)
+>   existente e gravável pelo uid 1000. Sem isto, o `up -d` falha.
+> - **Migration `instance_settings`:** o administrador da instância passa a ser o utilizador
+>   mais antigo; confirmar e **fechar o registo** (Configurações → Utilizadores).
+> - **Parcelamentos:** a regra mudou (a 1.ª parcela entra na fatura do ciclo da compra); planos
+>   antigos **não** são alterados automaticamente — ver [08](08-regra-parcelamentos.md).
+> - `prisma migrate deploy` aplicará **todas** as migrations posteriores à 0.1.0, não só as
+>   duas da 0.3.0. Antes de atualizar, conferir com `prisma migrate status` numa **cópia** da
+>   base restaurada do backup (`restore-isolated.sh`), nunca na produção.
+>
+> Recomendado: ensaiar a atualização completa numa cópia (restauro isolado do backup real)
+> antes de a fazer na produção.
+
+A 0.3.0 traz, face à 0.2.0, duas migrations novas (`budget_lines_per_currency`, que troca o índice de orçamentos,
 e `investments_registry`, que só **cria** tabelas); nenhuma apaga dados, mas **não são
 revertidas automaticamente**.
 
