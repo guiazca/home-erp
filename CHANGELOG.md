@@ -8,6 +8,20 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado] — 0.3.0 em desenvolvimento (issue #7)
 
+### Release Management & Distribution
+
+#### Adicionado
+
+- **Versão instalada:** `GET /api/v1/system/version` (versão, canal, commit, build, digest da imagem), com `Authorization: Bearer <SYSTEM_INFO_TOKEN>`; sem token configurado devolve 404. `gen-secrets.sh` gera o token.
+- **Canais** Development, Beta e Stable deduzidos da versão (`X.Y.Z-alpha.N`, `X.Y.Z-beta.N`, `X.Y.Z`); `scripts/release/` com validação, mudança de versão, manifesto e notas a partir do CHANGELOG (`pnpm test:release`, `pnpm release:check`).
+- **Manifesto JSON** (`manifest.json`) por release com digests das imagens; contrato em `docs/operations/14-contrato-releases.md` e [ADR-0016](docs/decisions/ADR-0016-release-management.md).
+- A imagem da API grava `HOME_ERP_BUILD_*` (versão, commit, número, data) e aceita `HOME_ERP_IMAGE_DIGEST` em execução.
+
+#### Alterado
+
+- O workflow `publish-images.yml` foi substituído por `release.yml`: corre em tags `vX.Y.Z[-beta.N]` ou manualmente (development), só a partir da `main`, confirma os digests no registo, cria a GitHub Release e anexa o manifesto. Tags de imagem de versão passam a ser imutáveis e há tags móveis por canal.
+- Os pacotes passam a `0.3.0-alpha.0`.
+
 ### Investimentos Brasil — cadastro (Gate 5B, incremento 1, issue #14)
 
 #### Adicionado

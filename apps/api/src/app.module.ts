@@ -21,6 +21,7 @@ import { CategorizationModule } from './categorization/categorization.module';
 import { TransfersModule } from './transfers/transfers.module';
 import { InstanceModule } from './instance/instance.module';
 import { BackupModule } from './backup/backup.module';
+import { SystemModule } from './system/system.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
 import { MaintenanceMiddleware } from './maintenance/maintenance.middleware';
 import { SessionGuard } from './auth/session.guard';
@@ -50,6 +51,7 @@ import { CorrelationMiddleware } from './http/correlation.middleware';
     InstanceModule,
     MaintenanceModule,
     BackupModule,
+    SystemModule,
   ],
   providers: [
     // Guard GLOBAL: uma rota nova fica protegida por omissão. Expor exige um

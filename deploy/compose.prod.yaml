@@ -53,6 +53,9 @@ services:
       BACKUP_AGENT_URL: http://backup-agent:4444
       # Bandeira de manutenção escrita pelo serviço durante um restauro (só leitura aqui).
       MAINTENANCE_FILE: /data/agent/maintenance.json
+      # Digest da imagem da API instalada (sha256:…), do manifesto da release.
+      # Opcional: sem ele, GET /api/v1/system/version devolve image.digest = null.
+      HOME_ERP_IMAGE_DIGEST: ${HOME_ERP_API_IMAGE_DIGEST:-}
     depends_on:
       postgres:
         condition: service_healthy

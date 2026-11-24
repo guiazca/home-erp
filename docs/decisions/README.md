@@ -36,6 +36,7 @@ um ADR é obrigatório.
 | [0013](ADR-0013-decimal-money.md) | Precisão monetária com `numeric` e decimal | Aceite | 0 |
 | [0014](ADR-0014-repository-location-and-visibility.md) | Localização do projeto e repositório privado | Aceite | 0 |
 | [0015](ADR-0015-investments-brazil-ledger-integration.md) | Investimentos Brasil: sub-razão próprio ligado ao ledger a custo | **Proposto** (exige aprovação) | a definir |
+| [0016](ADR-0016-release-management.md) | Versionamento semântico, canais e distribuição de releases | Aceite | — |
 
 ## Template
 

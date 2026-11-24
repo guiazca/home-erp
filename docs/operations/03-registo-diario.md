@@ -72,6 +72,10 @@ O proprietário já possui homelab Proxmox/OnPromise e Infisical para gestão de
 
 Para o pacote de 20/12: fornecer Dockerfiles multi-stage de web/API e Compose de produção, mais integração **opcional** com o Infisical existente via identidade/agent específicos do Home ERP e ficheiro dedicado `/srv/homelab/secrets/home-erp/.env` (permissões restritas); documentar bootstrap e recuperação quando Infisical estiver indisponível. Segredos do próprio Infisical nunca são guardados no Infisical. API e PostgreSQL recebem apenas variáveis necessárias, frontend nunca recebe segredos, DB sem porta pública, não partilhar credenciais de outros serviços. Considerar rede proxy existente para acesso web, mas não assumir domínio/TLS já configurados. Nunca copiar valores secretos para logs, repositório, imagens ou comandos. **O utilizador quer um pacote completo, não apenas um Dockerfile.** Não alterar stacks existentes OnPromise sem autorização explícita.
 
+## Release Management & Distribution — ordem do proprietário (24/11/2026)
+
+Implementado numa só sessão a pedido expresso do proprietário, fora da sequência de Gates (registado no roadmap e no [ADR-0016](../decisions/ADR-0016-release-management.md)). Contrato para o OnPromise em [14](14-contrato-releases.md). Só consulta; **sem atualização automática, sem acesso ao OnPromise/Proxmox/produção, sem publicação**. Pendente do proprietário: push do tag e dos secrets do Docker Hub, token GitHub só de leitura para o OnPromise, primeira execução real do workflow.
+
 ## Regra de alternância
 
 Tarefas de **mapeamento/pesquisa** (A1, E1, pesquisa de formatos) e de

@@ -41,6 +41,17 @@ COPY --from=build --chown=node:node /app/apps/api/prisma ./apps/api/prisma
 COPY --from=build --chown=node:node /app/apps/api/package.json ./apps/api/package.json
 COPY --chown=node:node deploy/api-entrypoint.sh /usr/local/bin/api-entrypoint.sh
 RUN chmod 0755 /usr/local/bin/api-entrypoint.sh
+# Identidade da build (gravada pelo pipeline de release; vazia em builds locais).
+# Fica no fim para não invalidar a cache das camadas pesadas. Contrato:
+# docs/operations/14-contrato-releases.md
+ARG HOME_ERP_BUILD_VERSION=""
+ARG HOME_ERP_BUILD_COMMIT=""
+ARG HOME_ERP_BUILD_NUMBER=""
+ARG HOME_ERP_BUILD_DATE=""
+ENV HOME_ERP_BUILD_VERSION=${HOME_ERP_BUILD_VERSION} \
+    HOME_ERP_BUILD_COMMIT=${HOME_ERP_BUILD_COMMIT} \
+    HOME_ERP_BUILD_NUMBER=${HOME_ERP_BUILD_NUMBER} \
+    HOME_ERP_BUILD_DATE=${HOME_ERP_BUILD_DATE}
 USER node
 WORKDIR /app/apps/api
 EXPOSE 3333

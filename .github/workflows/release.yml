@@ -1,0 +1,268 @@
+name: Release
+
+# Pipeline de release do Home ERP. Contrato: docs/operations/14-contrato-releases.md
+#
+#   Estável  vX.Y.Z          → tag empurrada pelo proprietário
+#   Beta     vX.Y.Z-beta.N   → tag empurrada pelo proprietário
+#   Development              → execução manual (workflow_dispatch) a partir da main
+#
+# Nunca corre sozinha a cada commit. Só publica código que passou secret-scan,
+# lint, typecheck e testes, e que está na main.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_REPO: guiazca/home-erp
+
+jobs:
+  verify:
+    name: Verificar e decidir versão
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      channel: ${{ steps.plan.outputs.channel }}
+      built_at: ${{ steps.plan.outputs.built_at }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: A revisão tem de estar na main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "O commit $GITHUB_SHA não está na main. Só se publica o que foi integrado." >&2
+            exit 1
+          fi
+
+      - name: Decidir versão e canal
+        id: plan
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            node scripts/release/check.mjs --tag "$REF_NAME"
+            VERSION="${REF_NAME#v}"
+          else
+            if [[ "$REF_NAME" != "main" ]]; then
+              echo "A publicação manual (development) só é permitida a partir da main (ref: $REF_NAME)." >&2
+              exit 1
+            fi
+            node scripts/release/check.mjs
+            VERSION="$(node --input-type=module -e "
+              import { developmentVersion } from './scripts/release/lib.mjs';
+              import { readPackageVersions } from './scripts/release/packages.mjs';
+              console.log(developmentVersion(readPackageVersions()[0].version, Number(process.env.RUN_NUMBER)));")"
+          fi
+          CHANNEL="$(node --input-type=module -e "
+            import { channelOf } from './scripts/release/lib.mjs';
+            console.log(channelOf(process.argv[1]));" "$VERSION")"
+          {
+            echo "version=$VERSION"
+            echo "channel=$CHANNEL"
+            echo "built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          } >> "$GITHUB_OUTPUT"
+          echo "Versão $VERSION, canal $CHANNEL" >> "$GITHUB_STEP_SUMMARY"
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:generate
+      - run: pnpm secret-scan
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm test:release
+
+  publish:
+    name: Construir e publicar imagens (linux/amd64)
+    needs: verify
+    runs-on: ubuntu-latest
+    outputs:
+      digest_api: ${{ steps.api.outputs.digest }}
+      digest_web: ${{ steps.web.outputs.digest }}
+      digest_backup_agent: ${{ steps.backup.outputs.digest }}
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      CHANNEL: ${{ needs.verify.outputs.channel }}
+      BUILT_AT: ${{ needs.verify.outputs.built_at }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # As tags de versão são imutáveis: uma versão publicada nunca é reescrita.
+      # Só as tags móveis de canal (api-stable, api-beta, api-development) mudam.
+      - name: Recusar sobrescrever uma versão existente
+        run: |
+          for t in "api-$VERSION" "web-$VERSION" "backup-agent-$VERSION"; do
+            if docker buildx imagetools inspect "$IMAGE_REPO:$t" >/dev/null 2>&1; then
+              echo "A tag $IMAGE_REPO:$t já existe. Uma versão publicada não se reescreve; use outra versão." >&2
+              exit 1
+            fi
+          done
+
+      - name: API
+        id: api
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile.api
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          build-args: |
+            HOME_ERP_BUILD_VERSION=${{ env.VERSION }}
+            HOME_ERP_BUILD_COMMIT=${{ github.sha }}
+            HOME_ERP_BUILD_NUMBER=${{ github.run_number }}
+            HOME_ERP_BUILD_DATE=${{ env.BUILT_AT }}
+          tags: |
+            ${{ env.IMAGE_REPO }}:api-${{ env.VERSION }}
+            ${{ env.IMAGE_REPO }}:api-${{ github.sha }}
+            ${{ env.IMAGE_REPO }}:api-${{ env.CHANNEL }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.created=${{ env.BUILT_AT }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Web
+        id: web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile.web
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: |
+            ${{ env.IMAGE_REPO }}:web-${{ env.VERSION }}
+            ${{ env.IMAGE_REPO }}:web-${{ github.sha }}
+            ${{ env.IMAGE_REPO }}:web-${{ env.CHANNEL }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.created=${{ env.BUILT_AT }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+      - name: Backup agent
+        id: backup
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile.backup-agent
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: |
+            ${{ env.IMAGE_REPO }}:backup-agent-${{ env.VERSION }}
+            ${{ env.IMAGE_REPO }}:backup-agent-${{ github.sha }}
+            ${{ env.IMAGE_REPO }}:backup-agent-${{ env.CHANNEL }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ env.VERSION }}
+            org.opencontainers.image.created=${{ env.BUILT_AT }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=backup-agent
+          cache-to: type=gha,scope=backup-agent,mode=max
+
+      # O digest que vai para o manifesto tem de ser o que o registo serve.
+      - name: Confirmar digests no Docker Hub
+        env:
+          D_API: ${{ steps.api.outputs.digest }}
+          D_WEB: ${{ steps.web.outputs.digest }}
+          D_BACKUP: ${{ steps.backup.outputs.digest }}
+        run: |
+          set -euo pipefail
+          check() {
+            local tag="$1" expected="$2" actual
+            actual="$(docker buildx imagetools inspect "$IMAGE_REPO:$tag" --format '{{.Manifest.Digest}}')"
+            if [[ "$actual" != "$expected" ]]; then
+              echo "Digest de $tag: o registo serve $actual, o build produziu $expected." >&2
+              exit 1
+            fi
+            echo "$tag $actual" >> "$GITHUB_STEP_SUMMARY"
+          }
+          check "api-$VERSION" "$D_API"
+          check "web-$VERSION" "$D_WEB"
+          check "backup-agent-$VERSION" "$D_BACKUP"
+
+  release:
+    name: Manifesto e GitHub Release
+    needs: [verify, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      CHANNEL: ${{ needs.verify.outputs.channel }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Gerar manifesto e notas
+        env:
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+          RELEASE_COMMIT: ${{ github.sha }}
+          RELEASE_BUILD_NUMBER: ${{ github.run_number }}
+          RELEASE_BUILT_AT: ${{ needs.verify.outputs.built_at }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
+          RELEASE_IMAGE_REPOSITORY: ${{ env.IMAGE_REPO }}
+          RELEASE_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          DIGEST_API: ${{ needs.publish.outputs.digest_api }}
+          DIGEST_WEB: ${{ needs.publish.outputs.digest_web }}
+          DIGEST_BACKUP_AGENT: ${{ needs.publish.outputs.digest_backup_agent }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          node scripts/release/manifest.mjs out/manifest.json
+          (cd out && sha256sum manifest.json > manifest.json.sha256)
+          node scripts/release/notes.mjs "$VERSION" > out/notes.md
+          cat out/manifest.json
+
+      - name: Release da versão (estável e beta)
+        if: needs.verify.outputs.channel != 'development'
+        run: |
+          set -euo pipefail
+          FLAGS=(--verify-tag --title "Home ERP $VERSION" --notes-file out/notes.md)
+          if [[ "$CHANNEL" == "stable" ]]; then FLAGS+=(--latest); else FLAGS+=(--prerelease --latest=false); fi
+          gh release create "v$VERSION" "${FLAGS[@]}" out/manifest.json out/manifest.json.sha256
+
+      # Release rolante por canal (beta e development): só carrega o manifesto da
+      # última build desse canal. É sempre pré-lançamento, para nunca ocupar o «latest».
+      - name: Manifesto do canal (beta e development)
+        if: needs.verify.outputs.channel != 'stable'
+        run: |
+          set -euo pipefail
+          TAG="channel-$CHANNEL"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Canal $CHANNEL" --notes "Manifesto da última build do canal $CHANNEL."
+          fi
+          gh release upload "$TAG" out/manifest.json out/manifest.json.sha256 --clobber
+          gh release edit "$TAG" --notes "Última build do canal $CHANNEL: $VERSION (commit ${GITHUB_SHA::12})."

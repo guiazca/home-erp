@@ -7,6 +7,7 @@ import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { ProblemDetailsFilter } from './http/problem-details.filter';
 import { loadConfig } from './config/env';
+import { loadBuildInfo } from './system/build-info';
 
 async function bootstrap(): Promise<void> {
   const config = loadConfig();
@@ -55,7 +56,7 @@ async function bootstrap(): Promise<void> {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Home ERP API')
       .setDescription('API privada do Home ERP. Ver docs/architecture/03-api-strategy.md')
-      .setVersion('0.2.0')
+      .setVersion(loadBuildInfo().version)
       .build();
     const document = SwaggerModule.createDocument(app, swaggerConfig);
     SwaggerModule.setup('api/docs', app, document);

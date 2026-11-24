@@ -23,6 +23,7 @@ DATABASE_URL=postgresql://homeerp:${PG_PASS}@postgres:5432/homeerp?schema=public
 SESSION_SECRET=$(openssl rand -hex 32)
 API_LOG_LEVEL=info
 BACKUP_AGENT_TOKEN=${TOKEN}
+SYSTEM_INFO_TOKEN=$(openssl rand -hex 32)
 COOKIE_SECURE=false
 CORS_ORIGINS=http://localhost:8080
 ENV

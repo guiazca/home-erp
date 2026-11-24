@@ -47,6 +47,12 @@ export function loadConfig(): AppConfig {
     throw new Error('SESSION_SECRET de exemplo não pode ser usado em produção.');
   }
 
+  // Token do endpoint de versão (opcional). Se existir, tem de ser forte.
+  const systemInfoToken = process.env.SYSTEM_INFO_TOKEN?.trim();
+  if (systemInfoToken && systemInfoToken.length < 32) {
+    throw new Error('SYSTEM_INFO_TOKEN tem de ter pelo menos 32 caracteres (ou ficar por definir para desativar o endpoint).');
+  }
+
   return {
     nodeEnv,
     isProduction,
