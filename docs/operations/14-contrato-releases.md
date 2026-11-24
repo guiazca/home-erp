@@ -291,10 +291,21 @@ commit `096079e`, versão `0.3.0-alpha.1`, dispararam-se pela `main`; os três j
 O token usado no teste foi o do `gh` do proprietário (scope `repo`, mais largo do que o
 necessário). O token só de leitura recomendado em §6 **não foi criado nem testado**.
 
+**Ciclo completo Beta → Stable (24/11/2026):**
+
+| Passo | Resultado |
+| --- | --- |
+| Verificação antes da Beta (base descartável): `check:quick`, `pnpm smoke` (todos os smokes + auditoria 172), integração PostgreSQL 57 | 0 falhas |
+| Beta `v0.3.0-beta.1` ([run 45444533820](https://github.com/guiazca/home-erp/actions/runs/45444533820)) | Release de pré-lançamento; manifesto = manifesto de `channel-beta`; SHA256 OK; digests × Docker Hub coincidem; commit do manifesto = commit da tag; `/releases/latest` continuou 404 |
+| Stack `compose.prod.yaml` com as imagens **beta publicadas** (linux/amd64 emulado), base nova | Migrations aplicadas do zero; `/system/version` correto (com `image.digest` via compose); backup/restauro isolado **136/136**; auditoria funcional 172/172 |
+| Stable `v0.3.0` ([run 45447741344](https://github.com/guiazca/home-erp/actions/runs/45447741344)) | `/releases/latest` → `v0.3.0` (não pré-lançamento); SHA256 OK; digests coincidem; commit do manifesto = commit da tag; `api-stable` = digest da `api-0.3.0` |
+
+Durante a verificação corrigiu-se um defeito do teste `scripts/test-backup-restore.mjs`
+(contava utilizadores antes de registar o segundo; só falhava numa stack nova).
+
 **Ainda não verificado:**
 
-- Canais **beta** e **stable** (tag empurrada, `gh release create`, `latest`): o caminho
-  correu só em lógica e testes unitários; não foi exercitado. Não se publicou nenhuma release estável.
+- A atualização de uma instalação **real** (§8) não foi executada; nem o restauro numa instalação real.
 - A stack `compose.prod.yaml` não foi executada com estas imagens (só a API, contra um PostgreSQL descartável); a imagem é `linux/amd64`, executada aqui sob emulação em `arm64`.
 - O manifesto não é assinado; a integridade assenta em HTTPS, GitHub e nos digests.
 - Não há atualização automática, notificação nem política de «versão mínima suportada».

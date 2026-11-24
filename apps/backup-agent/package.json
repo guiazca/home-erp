@@ -1,6 +1,6 @@
 {
   "name": "@home-erp/backup-agent",
-  "version": "0.3.0",
+  "version": "0.4.0-alpha.0",
   "private": true,
   "description": "Serviço auxiliar de backup e restauro do Home ERP (rede interna, sem socket Docker)",
   "scripts": {
