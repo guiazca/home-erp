@@ -15,11 +15,11 @@ describe('LoginPage', () => {
     renderWithClient(<LoginPage />);
 
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'teste@exemplo.local' } });
-    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'palavra-passe-de-teste-123' } });
+    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'senha-teste' } });
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/auth/login')).toBe(true));
-    expect(calls.find((c) => c.path === '/auth/login')!.body).toEqual({ email: 'teste@exemplo.local', password: 'palavra-passe-de-teste-123' });
+    expect(calls.find((c) => c.path === '/auth/login')!.body).toEqual({ email: 'teste@exemplo.local', password: 'senha-teste' });
   });
 
   it('shows the server problem in an alert and keeps the form usable', async () => {
