@@ -4,7 +4,7 @@
 **Decisão:** [ADR-0016](../decisions/ADR-0016-release-management.md)
 **Consumidor previsto:** Dashboard do OnPromise (comparar versão instalada × última publicada).
 
-> Descreve o que está implementado no repositório. O que **não foi verificado**
+> Descreve o que está implementado e foi exercitado no GitHub/Docker Hub. O que **não foi verificado**
 > está na secção [Verificação e limites](#verificação-e-limites) — lê-la antes de integrar.
 
 ---
@@ -211,21 +211,27 @@ Secrets do repositório necessários: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`.
 
 ## Verificação e limites
 
-**Verificado** (24/11/2026): testes unitários da lógica de versões/manifesto
-(`pnpm test:release`) e do endpoint/BuildInfo (`pnpm --filter @home-erp/api test`);
-build real da imagem da API com `--build-arg HOME_ERP_BUILD_*` e execução contra um
-PostgreSQL descartável: sem token → `401`, token errado → `401`, token correto →
-`200` com os campos acima (incluindo `image.digest` vindo do ambiente).
+**Execução real (24/11/2026, canal development):** workflow
+[Release #45432830493](https://github.com/guiazca/home-erp/actions/runs/45432830493),
+commit `096079e`, versão `0.3.0-alpha.1`, dispararam-se pela `main`; os três jobs
+(verificar, publicar, release) terminaram com sucesso à primeira.
 
-**Não verificado:**
+| Verificação | Resultado |
+| --- | --- |
+| Digests do manifesto × Docker Hub (`api`, `web`, `backup-agent`) | Coincidem; `api-development` aponta para o mesmo digest da `api-0.3.0-alpha.1` |
+| Release `channel-development` (pré-lançamento) com `manifest.json` e `manifest.json.sha256` | Criada; `sha256sum -c` → OK |
+| Download do manifesto via API REST com token GitHub | OK (§3). Sem token: `404` (repositório privado) |
+| `/releases/latest` | `404` — ainda não existe nenhuma release estável, como esperado |
+| Imagem da API publicada, obtida pelo `pinnedReference` e executada | `GET /api/v1/system/version` devolve versão, canal, commit e nº de build **iguais ao manifesto**; `image.digest` (injetado) igual ao digest do manifesto; sem token → `401` |
 
-- O workflow `.github/workflows/release.yml` **nunca correu** (não houve push, por regra
-  do repositório). Está validado só como YAML; a primeira execução real pode revelar
-  erros (permissões, `gh release`, formato do digest).
-- O download autenticado do manifesto a partir de um repositório privado não foi
-  exercitado contra o GitHub.
-- A web e o backup-agent não têm endpoint de versão próprio (a identidade vem da API
-  e do manifesto).
+O token usado no teste foi o do `gh` do proprietário (scope `repo`, mais largo do que o
+necessário). O token só de leitura recomendado em §6 **não foi criado nem testado**.
+
+**Ainda não verificado:**
+
+- Canais **beta** e **stable** (tag empurrada, `gh release create`, `latest`): o caminho
+  correu só em lógica e testes unitários; não foi exercitado. Não se publicou nenhuma release estável.
+- A stack `compose.prod.yaml` não foi executada com estas imagens (só a API, contra um PostgreSQL descartável); a imagem é `linux/amd64`, executada aqui sob emulação em `arm64`.
 - O manifesto não é assinado; a integridade assenta em HTTPS, GitHub e nos digests.
-- Não há atualização automática, nem notificação, nem política de «versão mínima suportada».
-- Nenhuma imagem foi publicada e nenhum contacto com o OnPromise, Proxmox ou produção foi feito.
+- Não há atualização automática, notificação nem política de «versão mínima suportada».
+- Nenhum contacto com o OnPromise, Proxmox ou produção foi feito.

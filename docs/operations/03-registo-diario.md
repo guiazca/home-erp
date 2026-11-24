@@ -74,7 +74,7 @@ Para o pacote de 20/12: fornecer Dockerfiles multi-stage de web/API e Compose de
 
 ## Release Management & Distribution — ordem do proprietário (24/11/2026)
 
-Implementado numa só sessão a pedido expresso do proprietário, fora da sequência de Gates (registado no roadmap e no [ADR-0016](../decisions/ADR-0016-release-management.md)). Contrato para o OnPromise em [14](14-contrato-releases.md). Só consulta; **sem atualização automática, sem acesso ao OnPromise/Proxmox/produção, sem publicação**. Pendente do proprietário: push do tag e dos secrets do Docker Hub, token GitHub só de leitura para o OnPromise, primeira execução real do workflow.
+Implementado numa só sessão a pedido expresso do proprietário, fora da sequência de Gates (registado no roadmap e no [ADR-0016](../decisions/ADR-0016-release-management.md)). Contrato para o OnPromise em [14](14-contrato-releases.md). Só consulta; **sem atualização automática, sem acesso ao OnPromise/Proxmox/produção, sem publicação**. Ciclo Development validado de ponta a ponta no mesmo dia (ver [14](14-contrato-releases.md)). Pendente do proprietário: token GitHub só de leitura para o OnPromise; primeira release Beta/Stable (requer autorização).
 
 ## Regra de alternância
 
