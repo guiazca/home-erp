@@ -1,7 +1,7 @@
 # Estado Atual
 
 **Última atualização:** 24 de novembro de 2026
-**Estado:** vertical financeiro funcional em desenvolvimento local. A `main` contém a versão `v0.2.0` e as duas primeiras entregas da 0.3.0 ([PR #9](https://github.com/guiazca/home-erp/pull/9) e [PR #13](https://github.com/guiazca/home-erp/pull/13), integrados). A 0.3.0 ainda não foi lançada e a validação operacional continua pendente ([11](11-pendente-validacao-0.2.0.md)).
+**Estado:** vertical financeiro funcional em desenvolvimento local. A `main` contém a versão `v0.2.0` e as duas primeiras entregas da 0.3.0 ([PR #9](https://github.com/guiazca/home-erp/pull/9) e [PR #13](https://github.com/guiazca/home-erp/pull/13), integrados). A 0.3.0 foi lançada a 24/11/2026 (tag `v0.3.0`) e a validação operacional continua pendente ([11](11-pendente-validacao-0.2.0.md)).
 
 > Este documento descreve **apenas o que existe**. Intenção futura vive em
 > [docs/plans/](../plans/) e nos [ADRs](../decisions/). Nunca misturar os dois.

@@ -6,7 +6,13 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 projeto adere a [Semantic Versioning](https://semver.org/lang/pt-BR/). Enquanto o
 MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instável.
 
-## [Não lançado] — 0.3.0 em desenvolvimento (issue #7)
+## [Não lançado]
+
+Nada ainda. O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convites, reembolsos) segue para a 0.4.0.
+
+## [0.3.0] — 2026-11-24
+
+Primeira release publicada pelo pipeline de Release Management (beta `0.3.0-beta.1` validada antes). Imagens `linux/amd64` no Docker Hub; digests no manifesto da release. Instalação existente: ver `docs/operations/14-contrato-releases.md` (§8). Pendências da 0.2.0 mantêm-se em `docs/operations/11-pendente-validacao-0.2.0.md`.
 
 ### Release Management & Distribution
 

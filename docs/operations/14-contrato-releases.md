@@ -209,6 +209,70 @@ Falhas típicas e a sua causa: o tag não corresponde ao `package.json`; falta a
 secção `## [X.Y.Z]` no CHANGELOG (só estável); commit fora da `main`; tag de imagem já existente.
 Secrets do repositório necessários: `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`.
 
+## 8. Atualizar uma instalação existente para a 0.3.0
+
+Só instruções: **nada disto foi executado em produção** por este trabalho. Pressupõe uma
+instalação feita com `deploy/compose.prod.yaml` (esquema da 0.2.0 ou posterior). A 0.3.0
+traz duas migrations novas (`budget_lines_per_currency`, que troca o índice de orçamentos,
+e `investments_registry`, que só **cria** tabelas); nenhuma apaga dados, mas **não são
+revertidas automaticamente**.
+
+Imagens: `guiazca/home-erp:{api,web,backup-agent}-0.3.0` (digests no `manifest.json` da
+release `v0.3.0`). Obter o digest da API de §3 e anotá-lo.
+
+### 8.1 Segredos (antes de tocar na stack)
+
+1. A API lê **`SYSTEM_INFO_TOKEN`** (o nome exato; ≥ 32 caracteres). O Infisical tem
+   `HOME_ERP_SYSTEM_INFO_TOKEN`, que é o nome que o **Dashboard** usa. O valor tem de ser o
+   mesmo, mas a API só o vê se o `.env` renderizado tiver a chave `SYSTEM_INFO_TOKEN`.
+   Criar essa chave na pasta `/home-erp` do Infisical (mesmo valor), ou acrescentá-la ao `.env` da API.
+2. **Atenção:** o modelo `deploy/infisical/home-erp.env.tmpl` escreve **todas** as chaves da
+   pasta `/home-erp` no `.env` da API. Por isso **`HOME_ERP_GITHUB_TOKEN` e os restantes
+   `HOME_ERP_*` do Dashboard não podem estar nessa pasta** (o token GitHub acabaria no
+   ambiente do contentor da API). Mantê-los numa pasta/caminho diferente, lida só pelo Dashboard.
+   (Não verifiquei como o vosso Agent está configurado; confirmar antes de reiniciar.)
+3. `HOME_ERP_SYSTEM_INFO_URL` (Dashboard) = `<base do ERP>/api/v1/system/version`, onde
+   `<base>` é o endereço **por onde o Dashboard alcança o nginx do ERP** (porta `WEB_PORT`,
+   omissão 8080; por omissão publicada só em `127.0.0.1`, por isso o Dashboard, se estiver
+   noutro contentor/máquina, precisa de `WEB_BIND` com o IP da LAN ou de passar por um
+   proxy/domínio). Esse endereço **não está no repositório**; define-o quem conhece a rede.
+   Ex.: `http://192.168.x.y:8080/api/v1/system/version`.
+
+### 8.2 Atualização
+
+```bash
+cd <diretório da instalação>/deploy
+./scripts/backup.sh                       # OBRIGATÓRIO; verificar: ./scripts/verify-backup.sh <conjunto>
+git fetch --tags && git checkout v0.3.0   # traz o compose.prod.yaml e os scripts da 0.3.0
+# (ou copiar deploy/ da release; o compose novo passa HOME_ERP_IMAGE_DIGEST à API)
+export HOME_ERP_VERSION=0.3.0
+export HOME_ERP_API_IMAGE_DIGEST=sha256:<digest da api no manifest.json>
+docker compose -f compose.prod.yaml pull
+docker compose -f compose.prod.yaml up -d
+docker compose -f compose.prod.yaml logs api | grep -i -E "migrat|error"
+```
+
+Manter `ENV_FILE` / `BACKUP_AGENT_ENV_FILE` / `BACKUP_HOST_DIR` como já estão definidos na instalação.
+
+### 8.3 Validar
+
+```bash
+curl -fsS -H "Authorization: Bearer $SYSTEM_INFO_TOKEN" http://<base>/api/v1/system/version
+# esperado: "version":"0.3.0","channel":"stable", commit e image.digest = manifest.json da v0.3.0
+curl -s -o /dev/null -w "%{http_code}\n" http://<base>/api/v1/system/version   # esperado 401
+docker compose -f compose.prod.yaml ps    # tudo healthy
+node scripts/audit-functional.mjs http://<base>   # opcional, usa utilizadores de teste: só em instalação de ensaio
+```
+
+Depois, no Dashboard: com `installed.version == manifest.version` deve aparecer «atualizado».
+
+### 8.4 Rollback
+
+Voltar `HOME_ERP_VERSION` à versão anterior **só é seguro** se as migrations novas forem
+compatíveis com o código antigo; como não são revertidas, o caminho seguro é **restaurar o
+backup feito no passo 8.2** (`recover.sh`, ver [09](09-backup-e-restauracao.md)). O restauro
+real nunca foi executado nesta instalação: ensaiá-lo (`restore-isolated.sh`) antes de depender dele.
+
 ## Verificação e limites
 
 **Execução real (24/11/2026, canal development):** workflow
