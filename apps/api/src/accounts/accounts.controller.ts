@@ -26,6 +26,8 @@ export class CreateAccountDto {
 
   @IsOptional() @Matches(/^[A-Za-z]{2}$/) country?: string;
   @IsOptional() @IsUUID() institutionId?: string;
+  /** Nome livre: a instituição é encontrada ou criada no agregado. */
+  @IsOptional() @IsString() @Length(1, 100) institutionName?: string;
   @IsOptional() @IsUUID() ownerMembershipId?: string;
 
   /** String, nunca number — a precisão não sobrevive a JSON como número. */
@@ -44,6 +46,11 @@ export class UpdateAccountDto {
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() ownerMembershipId?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 40) iban?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() institutionId?: string | null;
+  /** null = sem instituição. */
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 100) institutionName?: string | null;
+  /** Só aceite enquanto a conta não tem movimentos. */
+  @IsOptional() @Matches(/^-?\d+(\.\d{1,6})?$/, { message: 'openingBalance inválido' })
+  openingBalance?: string;
 }
 
 @Controller('accounts')

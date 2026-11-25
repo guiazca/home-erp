@@ -116,6 +116,9 @@ export interface Account {
   currency: string;
   country: string | null;
   institutionName: string | null;
+  openingBalance?: string;
+  /** Com movimentos, o saldo inicial deixa de ser editável. */
+  hasMovements?: boolean;
   /** String decimal. Nunca converter para number antes de formatar. */
   balance: string;
   status: 'ACTIVE' | 'ARCHIVED' | 'CLOSED';

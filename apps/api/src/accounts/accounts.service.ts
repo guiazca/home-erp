@@ -12,6 +12,9 @@ export interface AccountBalance {
   currency: string;
   country: string | null;
   institutionName: string | null;
+  /** Saldo inicial; editável apenas se hasMovements for false. */
+  openingBalance: string;
+  hasMovements: boolean;
   /** Titular da conta; null = conta conjunta. */
   ownerMembershipId: string | null;
   /** Saldo = saldo inicial + soma dos movimentos. Sempre recalculado. */
@@ -54,6 +57,15 @@ export class AccountsService {
       _sum: { amount: true },
     });
 
+    const withMovements = new Set(
+      (
+        await this.prisma.posting.groupBy({
+          by: ['accountId'],
+          where: { accountId: { in: accounts.map((a) => a.id) } },
+        })
+      ).map((r) => r.accountId),
+    );
+
     const currencyOf = new Map(accounts.map((a) => [a.id, a.currency]));
     const sumByAccount = new Map(
       sums
@@ -69,6 +81,8 @@ export class AccountsService {
       currency: a.currency,
       country: a.country,
       institutionName: a.institution?.name ?? null,
+      openingBalance: toMoneyString(a.openingBalance.toString()),
+      hasMovements: withMovements.has(a.id),
       ownerMembershipId: a.ownerMembershipId,
       balance: toMoneyString(
         add(a.openingBalance.toString(), (sumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString()),
@@ -114,6 +128,25 @@ export class AccountsService {
     if (!membership) throw new NotFoundException('Membro do agregado não encontrado.');
   }
 
+  /** Encontra a instituição pelo nome (sem distinguir maiúsculas) ou cria-a no agregado. */
+  private async resolveInstitution(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    name: string,
+    country: string | null | undefined,
+  ): Promise<string> {
+    const trimmed = name.trim();
+    const found = await tx.institution.findFirst({
+      where: { householdId, name: { equals: trimmed, mode: 'insensitive' } },
+      select: { id: true },
+    });
+    if (found) return found.id;
+    const id = newId();
+    // 'ZZ' é o código ISO reservado para "desconhecido".
+    await tx.institution.create({ data: { id, householdId, name: trimmed, country: (country ?? 'ZZ').toUpperCase() } });
+    return id;
+  }
+
   async create(
     householdId: string,
     input: {
@@ -123,6 +156,7 @@ export class AccountsService {
       currency: string;
       country?: string;
       institutionId?: string;
+      institutionName?: string;
       ownerMembershipId?: string | null;
       openingBalance?: string;
       openingBalanceDate?: Date;
@@ -146,6 +180,9 @@ export class AccountsService {
     });
 
     return this.prisma.$transaction(async (tx) => {
+      const institutionId = input.institutionName?.trim()
+        ? await this.resolveInstitution(tx, householdId, input.institutionName, input.country)
+        : input.institutionId;
       const account = await tx.financialAccount.create({
         data: {
           id,
@@ -155,7 +192,7 @@ export class AccountsService {
           type: input.type,
           currency: input.currency.toUpperCase(),
           country: input.country?.toUpperCase(),
-          institutionId: input.institutionId,
+          institutionId,
           ownerMembershipId: input.ownerMembershipId ?? null,
           openingBalance: new Prisma.Decimal(toDecimal(input.openingBalance ?? '0').toString()),
           openingBalanceDate: input.openingBalanceDate ?? new Date(),
@@ -189,6 +226,10 @@ export class AccountsService {
       notes?: string;
       iban?: string | null;
       institutionId?: string | null;
+      /** undefined = unchanged; null = remove. */
+      institutionName?: string | null;
+      /** Só enquanto a conta não tem movimentos. */
+      openingBalance?: string;
       /** undefined = unchanged; null = joint account. */
       ownerMembershipId?: string | null;
     },
@@ -211,19 +252,36 @@ export class AccountsService {
       throw new BadRequestException('O nome não pode estar vazio.');
     }
 
-    // Moeda, tipo e saldo inicial não se editam: reescreveriam o histórico.
+    if (input.openingBalance !== undefined) {
+      const movements = await this.prisma.posting.count({ where: { accountId: id } });
+      if (movements > 0) {
+        throw new BadRequestException('O saldo inicial só se altera enquanto a conta não tem movimentos.');
+      }
+    }
+
+    // Moeda e tipo não se editam; o saldo inicial só sem movimentos: senão reescrevia o histórico.
     const data = {
       name: input.name?.trim(),
       notes: input.notes,
       iban: input.iban,
       institutionId: input.institutionId,
       ownerMembershipId: input.ownerMembershipId,
+      openingBalance:
+        input.openingBalance === undefined
+          ? undefined
+          : new Prisma.Decimal(toDecimal(input.openingBalance).toString()),
     };
-    const changedFields = Object.entries(data)
-      .filter(([, v]) => v !== undefined)
-      .map(([k]) => k);
 
     return this.prisma.$transaction(async (tx) => {
+      if (input.institutionName !== undefined) {
+        data.institutionId =
+          input.institutionName === null || !input.institutionName.trim()
+            ? null
+            : await this.resolveInstitution(tx, householdId, input.institutionName, existing.country);
+      }
+      const changedFields = Object.entries(data)
+        .filter(([, v]) => v !== undefined)
+        .map(([k]) => k);
       const account = await tx.financialAccount.update({ where: { id }, data });
       await tx.auditEvent.create({
         data: {

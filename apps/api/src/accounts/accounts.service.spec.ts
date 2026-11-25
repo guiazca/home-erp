@@ -134,3 +134,53 @@ describe('AccountsService archive / reactivate', () => {
     expect(tx.financialAccount.updateMany).not.toHaveBeenCalled();
   });
 });
+
+describe('AccountsService opening balance and institution', () => {
+  function make(movements: number, institutionExists: boolean) {
+    const accountUpdate = vi.fn(({ data }: UpdateArgs) => ({ id: ACCOUNT, ...data }));
+    const institutionCreate = vi.fn();
+    const institutionFind = vi.fn(() => (institutionExists ? { id: 'inst-1' } : null));
+    const tx = {
+      financialAccount: { update: accountUpdate },
+      institution: { findFirst: institutionFind, create: institutionCreate },
+      auditEvent: { create: vi.fn() },
+    };
+    const prisma = {
+      financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT, type: 'CHECKING', country: 'PT' })) },
+      posting: { count: vi.fn(() => movements) },
+      $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
+    };
+    return { service: new AccountsService(prisma as unknown as PrismaService), accountUpdate, institutionCreate };
+  }
+
+  it('changes the opening balance while the account has no movements', async () => {
+    const { service, accountUpdate } = make(0, false);
+    await service.update(HOUSEHOLD_A, ACCOUNT, { openingBalance: '250.00' });
+    expect(String(accountUpdate.mock.calls[0]![0].data.openingBalance)).toBe('250');
+  });
+
+  it('refuses to change the opening balance once there are movements', async () => {
+    const { service, accountUpdate } = make(3, false);
+    await expect(service.update(HOUSEHOLD_A, ACCOUNT, { openingBalance: '250.00' })).rejects.toThrow(
+      /saldo inicial/,
+    );
+    expect(accountUpdate).not.toHaveBeenCalled();
+  });
+
+  it('reuses an existing institution by name and creates a missing one', async () => {
+    const reuse = make(0, true);
+    await reuse.service.update(HOUSEHOLD_A, ACCOUNT, { institutionName: 'Banco Ficticio' });
+    expect(reuse.institutionCreate).not.toHaveBeenCalled();
+    expect(reuse.accountUpdate.mock.calls[0]![0].data.institutionId).toBe('inst-1');
+
+    const fresh = make(0, false);
+    await fresh.service.update(HOUSEHOLD_A, ACCOUNT, { institutionName: 'Banco Novo' });
+    expect(fresh.institutionCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes the institution when the name is null', async () => {
+    const { service, accountUpdate } = make(0, false);
+    await service.update(HOUSEHOLD_A, ACCOUNT, { institutionName: null });
+    expect(accountUpdate.mock.calls[0]![0].data.institutionId).toBeNull();
+  });
+});

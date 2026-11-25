@@ -4,6 +4,18 @@ import { api, ApiError, type Account, type Me } from '../lib/api';
 import { formatMoney, isNegative, todayIso, dec } from '../lib/format';
 import { StatusBadge } from '../lib/StatusBadge';
 
+const TYPE_LABELS: Record<string, string> = {
+  CHECKING: 'Conta corrente',
+  SAVINGS: 'Poupança',
+  CASH: 'Dinheiro',
+  DIGITAL: 'Conta digital',
+  WALLET: 'Carteira',
+  CREDIT_CARD: 'Cartão de crédito',
+  LOAN: 'Empréstimo',
+  MORTGAGE: 'Crédito habitação',
+  OTHER: 'Outro',
+};
+
 const ACCOUNT_TYPES = [
   { value: 'CHECKING', label: 'Conta corrente', kind: 'ASSET' },
   { value: 'SAVINGS', label: 'Poupança', kind: 'ASSET' },
@@ -27,6 +39,7 @@ export function AccountsPage({ me }: { me: Me }) {
   const [type, setType] = useState<string>('CHECKING');
   const [currency, setCurrency] = useState(me.household.baseCurrency);
   const [country, setCountry] = useState('PT');
+  const [institutionName, setInstitutionName] = useState('');
   const [openingBalance, setOpeningBalance] = useState('0.00');
 
   const create = useMutation({
@@ -37,6 +50,7 @@ export function AccountsPage({ me }: { me: Me }) {
         type,
         currency,
         country: country || undefined,
+        institutionName: institutionName.trim() || undefined,
         openingBalance: dec(openingBalance),
         openingBalanceDate: todayIso(),
       }),
@@ -45,6 +59,7 @@ export function AccountsPage({ me }: { me: Me }) {
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       setShowForm(false);
       setName('');
+      setInstitutionName('');
       setOpeningBalance('0.00');
     },
   });
@@ -102,6 +117,16 @@ export function AccountsPage({ me }: { me: Me }) {
               </select>
             </div>
             <div className="field">
+              <label htmlFor="acc-institution">Instituição</label>
+              <input
+                id="acc-institution"
+                value={institutionName}
+                onChange={(e) => setInstitutionName(e.target.value)}
+                maxLength={100}
+                placeholder="Millennium BCP"
+              />
+            </div>
+            <div className="field">
               <label htmlFor="acc-currency">Moeda</label>
               <input
                 id="acc-currency"
@@ -156,6 +181,7 @@ export function AccountsPage({ me }: { me: Me }) {
                 <thead>
                   <tr>
                     <th>Conta</th>
+                    <th>Tipo</th>
                     <th>Instituição</th>
                     <th>País</th>
                     <th>Moeda</th>
@@ -257,6 +283,7 @@ function AccountRow({
           </div>
         )}
       </td>
+      <td className="muted">{TYPE_LABELS[account.type] ?? account.type}</td>
       <td className="muted">{account.institutionName ?? '—'}</td>
       <td className="muted">{account.country ?? '—'}</td>
       <td className="muted">{account.currency}</td>
@@ -271,9 +298,20 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
   const queryClient = useQueryClient();
   const [name, setName] = useState(account.name);
   const [notes, setNotes] = useState(account.notes ?? '');
+  const [institutionName, setInstitutionName] = useState(account.institutionName ?? '');
+  const [openingBalance, setOpeningBalance] = useState(account.openingBalance ?? '0.00');
+  const canEditBalance = account.hasMovements === false;
 
   const save = useMutation({
-    mutationFn: () => api.patch(`/accounts/${account.id}`, { name: name.trim(), notes }),
+    mutationFn: () =>
+      api.patch(`/accounts/${account.id}`, {
+        name: name.trim(),
+        notes,
+        institutionName: institutionName.trim() || null,
+        ...(canEditBalance && dec(openingBalance) !== account.openingBalance
+          ? { openingBalance: dec(openingBalance) }
+          : {}),
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['accounts'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -306,8 +344,35 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
           <label htmlFor="ae-notes">Notas</label>
           <input id="ae-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
         </div>
+        <div className="field">
+          <label htmlFor="ae-institution">Instituição</label>
+          <input
+            id="ae-institution"
+            value={institutionName}
+            onChange={(e) => setInstitutionName(e.target.value)}
+            maxLength={100}
+          />
+        </div>
+        {canEditBalance && (
+          <div className="field">
+            <label htmlFor="ae-balance">Saldo inicial</label>
+            <input
+              id="ae-balance"
+              value={openingBalance}
+              onChange={(e) => setOpeningBalance(e.target.value)}
+              inputMode="decimal"
+              pattern="-?\d+([.,]\d{1,2})?"
+              required
+            />
+          </div>
+        )}
       </div>
-      <p className="small muted">A moeda, o tipo e o saldo inicial não se alteram: reescreveriam o histórico.</p>
+      <p className="small muted">
+        A moeda e o tipo não se alteram.{' '}
+        {canEditBalance
+          ? 'O saldo inicial pode ser alterado enquanto a conta não tem movimentos.'
+          : 'O saldo inicial já não se altera: a conta tem movimentos e reescreveria o histórico.'}
+      </p>
       <button type="submit" disabled={save.isPending || !name.trim()}>
         {save.isPending ? 'A guardar…' : 'Guardar'}
       </button>{' '}

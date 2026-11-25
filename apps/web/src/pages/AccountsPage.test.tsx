@@ -94,4 +94,35 @@ describe('AccountsPage', () => {
     renderWithClient(<AccountsPage me={ME} />);
     expect(await screen.findByText('Ainda não há contas.')).toBeTruthy();
   });
+
+  it('shows the account type, and edits institution and opening balance only without movements', async () => {
+    const calls = mockApi({
+      'GET /accounts': {
+        body: [
+          account({ id: 'a1', name: 'Sem Movimentos', openingBalance: '10.00', hasMovements: false, institutionName: 'Banco Ficticio' }),
+          account({ id: 'a2', name: 'Com Movimentos', openingBalance: '10.00', hasMovements: true }),
+        ],
+      },
+      'PATCH /accounts/a1': { body: { id: 'a1' } },
+    });
+    renderWithClient(<AccountsPage me={ME} />);
+
+    const row = (await screen.findByText('Sem Movimentos')).closest('tr')!;
+    expect(row.textContent).toContain('Conta corrente');
+
+    fireEvent.click(within(row).getByRole('button', { name: 'Editar' }));
+    fireEvent.change(await screen.findByLabelText('Saldo inicial', { selector: '#ae-balance' }), { target: { value: '25,50' } });
+    fireEvent.change(screen.getByLabelText('Instituição', { selector: '#ae-institution' }), { target: { value: 'Outro Banco' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/accounts/a1')).toBe(true));
+    const sent = calls.find((c) => c.method === 'PATCH')!;
+    expect(JSON.stringify(sent.body)).toContain('"openingBalance":"25.50"');
+    expect(JSON.stringify(sent.body)).toContain('"institutionName":"Outro Banco"');
+
+    cleanup();
+    renderWithClient(<AccountsPage me={ME} />);
+    const locked = (await screen.findByText('Com Movimentos')).closest('tr')!;
+    fireEvent.click(within(locked).getByRole('button', { name: 'Editar' }));
+    expect(screen.queryByLabelText('Saldo inicial', { selector: '#ae-balance' })).toBeNull();
+  });
 });

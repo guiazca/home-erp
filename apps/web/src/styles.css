@@ -364,6 +364,12 @@ textarea {
   background: var(--color-surface);
   color: var(--color-text);
   width: 100%;
+  min-height: 2.25rem;
+  box-sizing: border-box;
+}
+
+select {
+  appearance: auto;
 }
 
 .field {
