@@ -1,0 +1,16 @@
+{
+  "status": "proposed",
+  "concept": "HG Outline 06",
+  "color": {
+    "navy": "#121C30",
+    "teal": "#16B8A6",
+    "ice": "#F5F7FA",
+    "slate": "#64748B",
+    "tealOnLight": "#087F76"
+  },
+  "typography": {
+    "family": "Inter",
+    "fallback": "system-ui, sans-serif"
+  },
+  "notes": "Reference palette only; not a replacement for semantic UI tokens. Validate contrast and exact reference colors before adoption."
+}
