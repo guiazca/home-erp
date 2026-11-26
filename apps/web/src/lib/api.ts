@@ -156,6 +156,8 @@ export interface Transaction {
   amount: string;
   currency: string;
   reversalOfId?: string | null;
+  /** Active refund links: received for this expense, or the identified part of this credit. */
+  refundLinked: string;
   responsiblePersonId?: string | null;
   installment: { sequence: number; total: number; planDescription: string } | null;
 }
@@ -202,7 +204,9 @@ export interface DashboardSummary {
     income: string;
     expense: string;
     net: string;
-    byCurrency: Array<{ currency: string; income: string; expense: string; net: string }>;
+    grossExpense: string;
+    refunds: string;
+    byCurrency: Array<{ currency: string; income: string; expense: string; grossExpense: string; refunds: string; net: string }>;
   };
   upcoming: {
     items: Array<{
@@ -326,7 +330,10 @@ export interface BudgetLineStatus {
   categoryId: string;
   categoryName: string;
   planned: string;
+  /** Net: grossSpent − refunded. */
   spent: string;
+  grossSpent: string;
+  refunded: string;
   available: string;
   committed: string;
   availableAfterCommitted: string;
@@ -346,6 +353,8 @@ export interface BudgetCurrencyStatus {
     status: BudgetLevel;
     unbudgetedSpend: string;
     totalSpent: string;
+    totalGross: string;
+    totalRefunded: string;
   };
 }
 
@@ -356,13 +365,24 @@ export interface BudgetStatus {
   byCurrency: BudgetCurrencyStatus[];
 }
 
+/** `total` is net: gross − refunds. */
+export interface CategoryTotal {
+  categoryId: string;
+  name: string;
+  total: string;
+  gross: string;
+  refunds: string;
+}
+
 export interface CurrencyReport {
   currency: string;
   income: string;
+  /** Net expenses. */
   expenses: string;
+  grossExpenses: string;
   net: string;
   refunds: string;
-  expensesByCategory: { categoryId: string; name: string; total: string }[];
+  expensesByCategory: CategoryTotal[];
 }
 
 export interface BalanceReport {
@@ -403,8 +423,9 @@ export interface MonthlyReport {
   unconverted: { currency: string; income: string; expenses: string }[];
   income: string;
   expenses: string;
+  grossExpenses: string;
   net: string;
-  expensesByCategory: { categoryId: string; name: string; total: string }[];
+  expensesByCategory: CategoryTotal[];
   expensesByPerson: { personId: string | null; total: string }[];
   refunds: string;
   dailyFlow: { date: string; income: string; expenses: string; cumulativeNet: string }[];
@@ -464,8 +485,10 @@ export interface CurrencyAnnual {
   income: string;
   expenses: string;
   net: string;
-  months: { month: number; income: string; expenses: string; net: string }[];
-  expensesByCategory: { categoryId: string; name: string; total: string }[];
+  grossExpenses: string;
+  refunds: string;
+  months: { month: number; income: string; expenses: string; grossExpenses: string; refunds: string; net: string }[];
+  expensesByCategory: CategoryTotal[];
   previousYear: { income: string; expenses: string; net: string } | null;
 }
 
@@ -478,9 +501,11 @@ export interface AnnualReport {
   conversionPolicy: string;
   income: string;
   expenses: string;
+  grossExpenses: string;
+  refunds: string;
   net: string;
   unconvertedCount: number;
-  expensesByCategory: { categoryId: string; name: string; total: string }[];
+  expensesByCategory: CategoryTotal[];
 }
 
 // ---------------------------------------------------------------------------

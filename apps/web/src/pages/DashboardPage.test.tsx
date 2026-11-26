@@ -19,10 +19,12 @@ const summary: DashboardSummary = {
   month: {
     income: '0.000000',
     expense: '40.000000',
+    grossExpense: '40.000000',
+    refunds: '0.000000',
     net: '-40.000000',
     byCurrency: [
-      { currency: 'BRL', income: '1000.000000', expense: '300.000000', net: '700.000000' },
-      { currency: 'EUR', income: '0.000000', expense: '40.000000', net: '-40.000000' },
+      { currency: 'BRL', income: '1000.000000', expense: '300.000000', grossExpense: '360.000000', refunds: '60.000000', net: '700.000000' },
+      { currency: 'EUR', income: '0.000000', expense: '40.000000', grossExpense: '40.000000', refunds: '0.000000', net: '-40.000000' },
     ],
   },
   upcoming: {
@@ -42,5 +44,8 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Despesas do mês EUR')).toBeTruthy();
     expect(screen.getByText(/300,00\s*R\$/)).toBeTruthy();
     expect(screen.getByText('Parcela · já na fatura')).toBeTruthy();
+    // Gross and refunds are told apart only where there are refunds.
+    expect(screen.getByText(/Brutas 360,00\s*R\$ · reembolsos 60,00\s*R\$/)).toBeTruthy();
+    expect(screen.getByText('Transferências não contam')).toBeTruthy();
   });
 });

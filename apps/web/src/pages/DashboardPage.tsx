@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, type DashboardSummary, type Me } from '../lib/api';
 import { formatDateShort, formatMoney, isNegative } from '../lib/format';
+import { hasValue } from '../lib/refunds';
 
 /**
  * Cada componente responde a uma pergunta financeira concreta.
@@ -21,7 +22,7 @@ export function DashboardPage({ me }: { me: Me }) {
   const hasData = data.accounts.length > 0;
   const months = data.month.byCurrency.length
     ? data.month.byCurrency
-    : [{ currency: data.baseCurrency, income: data.month.income, expense: data.month.expense, net: data.month.net }];
+    : [{ ...data.month, currency: data.baseCurrency }];
 
   return (
     <>
@@ -81,7 +82,11 @@ export function DashboardPage({ me }: { me: Me }) {
                     <div className="stat__value negative">
                       {formatMoney(month.expense, month.currency, locale)}
                     </div>
-                    <div className="stat__hint">Transferências não contam</div>
+                    <div className="stat__hint">
+                      {hasValue(month.refunds)
+                        ? `Brutas ${formatMoney(month.grossExpense, month.currency, locale)} · reembolsos ${formatMoney(month.refunds, month.currency, locale)}`
+                        : 'Transferências não contam'}
+                    </div>
                   </div>
 
                   <div className="card">

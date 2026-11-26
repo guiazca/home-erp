@@ -11,6 +11,8 @@ import {
   type Transaction,
 } from '../lib/api';
 import { KIND_LABELS, formatDate, formatMoney, todayIso, dec } from '../lib/format';
+import { hasValue } from '../lib/refunds';
+import { RefundPanel } from './RefundPanel';
 
 type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
 
@@ -25,6 +27,7 @@ export function TransactionsPage({ me }: { me: Me }) {
   const [search, setSearch] = useState('');
   const [kindFilter, setKindFilter] = useState('');
   const [showExport, setShowExport] = useState(false);
+  const [refundsOf, setRefundsOf] = useState<string | null>(null);
 
   const { data: accounts } = useQuery<Account[]>({
     queryKey: ['accounts'],
@@ -176,6 +179,8 @@ export function TransactionsPage({ me }: { me: Me }) {
         </div>
       </div>
 
+      {refundsOf && <RefundPanel key={refundsOf} me={me} transactionId={refundsOf} onClose={() => setRefundsOf(null)} />}
+
       {categoryError && (
         <div className="alert alert--error" role="alert">
           {categoryError}
@@ -276,6 +281,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                       >
                         {t.reversalOfId ? 'Estorno' : (KIND_LABELS[t.kind] ?? t.kind)}
                       </span>
+                      <RefundCell t={t} locale={locale} onOpen={() => setRefundsOf(t.id)} />
                     </td>
                     <td
                       className={`num ${
@@ -297,6 +303,29 @@ export function TransactionsPage({ me }: { me: Me }) {
 }
 
 // ---------------------------------------------------------------------------
+
+/**
+ * What the row says about refunds. A credit offers to be identified; an expense
+ * shows the entry only once something is linked to it.
+ */
+function RefundCell({ t, locale, onOpen }: { t: Transaction; locale: string; onOpen: () => void }) {
+  const linked = hasValue(t.refundLinked);
+  if (t.kind !== 'INCOME' && !(t.kind === 'EXPENSE' && !t.reversalOfId && linked)) return null;
+  const label = linked ? 'Ver reembolsos' : 'Reembolso…';
+  return (
+    <div style={{ marginTop: 'var(--space-2)' }}>
+      {linked && (
+        <div className="small muted">
+          {t.kind === 'INCOME' ? 'Identificado: ' : 'Reembolsado: '}
+          {formatMoney(t.refundLinked, t.currency, locale)}
+        </div>
+      )}
+      <button type="button" className="secondary small" style={{ whiteSpace: 'nowrap' }} onClick={onOpen} aria-label={`${label.replace('…', '')} de ${t.description}`}>
+        {label}
+      </button>
+    </div>
+  );
+}
 
 function FormShell({
   title,

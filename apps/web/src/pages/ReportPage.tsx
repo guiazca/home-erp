@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type BalanceReport, type Me, type MonthlyReport } from '../lib/api';
+import { CategoryTable } from './CategoryTable';
 import { personName, usePeople } from '../lib/people';
 import { formatMoney } from '../lib/format';
 
@@ -100,27 +101,28 @@ export function ReportPage({ me }: { me: Me }) {
                       <div className="stat__value positive">{formatMoney(c.income, c.currency, locale)}</div>
                     </div>
                     <div>
-                      <div className="stat__label">Despesas</div>
+                      <div className="stat__label">Despesas brutas</div>
+                      <div className="stat__value">{formatMoney(c.grossExpenses, c.currency, locale)}</div>
+                    </div>
+                    <div>
+                      <div className="stat__label">Reembolsos</div>
+                      <div className="stat__value">{formatMoney(c.refunds, c.currency, locale)}</div>
+                      <div className="stat__hint">No mês em que o dinheiro chegou</div>
+                    </div>
+                    <div>
+                      <div className="stat__label">Despesas líquidas</div>
                       <div className="stat__value negative">{formatMoney(c.expenses, c.currency, locale)}</div>
                     </div>
                     <div>
                       <div className="stat__label">Líquido</div>
                       <div className="stat__value">{formatMoney(c.net, c.currency, locale)}</div>
-                      <div className="stat__hint">Estornos já descontados: {formatMoney(c.refunds, c.currency, locale)}</div>
                     </div>
                   </div>
-                  <div className="table-wrap">
-                    <table>
-                      <tbody>
-                        {c.expensesByCategory.map((cat) => (
-                          <tr key={cat.categoryId}>
-                            <td>{cat.name}</td>
-                            <td className="num">{formatMoney(cat.total, c.currency, locale)}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                  <CategoryTable
+                    caption={`Despesas por categoria em ${c.currency}`}
+                    rows={c.expensesByCategory}
+                    money={(v: string) => formatMoney(v, c.currency, locale)}
+                  />
                 </div>
               ))
             )}
@@ -162,13 +164,20 @@ export function ReportPage({ me }: { me: Me }) {
                 <div className="stat__value positive">{money(report.income)}</div>
               </div>
               <div>
-                <div className="stat__label">Despesas</div>
+                <div className="stat__label">Despesas brutas</div>
+                <div className="stat__value">{money(report.grossExpenses)}</div>
+              </div>
+              <div>
+                <div className="stat__label">Reembolsos</div>
+                <div className="stat__value">{money(report.refunds)}</div>
+              </div>
+              <div>
+                <div className="stat__label">Despesas líquidas</div>
                 <div className="stat__value negative">{money(report.expenses)}</div>
               </div>
               <div>
                 <div className="stat__label">Líquido</div>
                 <div className="stat__value">{money(report.net)}</div>
-                <div className="stat__hint">Estornos já descontados: {money(report.refunds)}</div>
               </div>
             </div>
             {report.unconvertedCount > 0 && (
@@ -204,18 +213,7 @@ export function ReportPage({ me }: { me: Me }) {
             {report.expensesByCategory.length === 0 ? (
               <div className="empty">Sem despesas convertidas neste mês.</div>
             ) : (
-              <div className="table-wrap">
-                <table>
-                  <tbody>
-                    {report.expensesByCategory.map((c) => (
-                      <tr key={c.categoryId}>
-                        <td>{c.name}</td>
-                        <td className="num">{money(c.total)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <CategoryTable caption="Despesas por categoria na moeda base" rows={report.expensesByCategory} money={money} />
             )}
           </section>
 

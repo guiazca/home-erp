@@ -11,6 +11,7 @@ import {
   type Me,
 } from '../lib/api';
 import { formatMoney, dec } from '../lib/format';
+import { hasValue } from '../lib/refunds';
 
 /**
  * Orçamentos mensais.
@@ -191,6 +192,12 @@ function CurrencySection({
         </div>
       )}
 
+      {hasValue(t.totalRefunded) && (
+        <p className="small" style={{ marginBottom: 0 }}>
+          No mês: gasto bruto {fmt(t.totalGross)} · reembolsos {fmt(t.totalRefunded)} · gasto líquido {fmt(t.totalSpent)}
+        </p>
+      )}
+
       {Number(t.unbudgetedSpend) !== 0 && (
         <p className="small" style={{ marginBottom: 0 }}>
           Gasto em categorias sem limite: <strong className="negative">{fmt(t.unbudgetedSpend)}</strong>
@@ -252,6 +259,11 @@ function LineCard({
         {fmt(line.spent)} de {fmt(line.planned)} · <span className={over ? 'negative' : 'muted'}>disponível {fmt(line.available)}</span> · {line.usedPercent}%
       </div>
       <Bar percent={line.usedPercent} level={line.status} label={`${line.usedPercent}% usado`} />
+      {hasValue(line.refunded) && (
+        <div className="small muted" style={{ marginTop: 4 }}>
+          Gasto bruto {fmt(line.grossSpent)} · reembolsos {fmt(line.refunded)} · conta o líquido
+        </div>
+      )}
       {Number(line.committed) > 0 && (
         <div className="small muted" style={{ marginTop: 4 }}>
           Ainda esperado este mês: {fmt(line.committed)} (não conta para os alertas)

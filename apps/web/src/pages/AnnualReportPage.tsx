@@ -65,7 +65,15 @@ export function AnnualReportPage({ me }: { me: Me }) {
                   )}
                 </div>
                 <div>
-                  <div className="stat__label">Despesas</div>
+                  <div className="stat__label">Despesas brutas</div>
+                  <div className="stat__value">{formatMoney(c.grossExpenses, c.currency, locale)}</div>
+                </div>
+                <div>
+                  <div className="stat__label">Reembolsos</div>
+                  <div className="stat__value">{formatMoney(c.refunds, c.currency, locale)}</div>
+                </div>
+                <div>
+                  <div className="stat__label">Despesas líquidas</div>
                   <div className="stat__value negative">{formatMoney(c.expenses, c.currency, locale)}</div>
                   {c.previousYear && (
                     <div className="stat__hint">Ano anterior: {formatMoney(c.previousYear.expenses, c.currency, locale)}</div>
@@ -82,7 +90,9 @@ export function AnnualReportPage({ me }: { me: Me }) {
                     <tr>
                       <th>Mês</th>
                       <th className="num">Receitas</th>
-                      <th className="num">Despesas</th>
+                      <th className="num">Despesas brutas</th>
+                      <th className="num">Reembolsos</th>
+                      <th className="num">Despesas líquidas</th>
                       <th className="num">Líquido</th>
                     </tr>
                   </thead>
@@ -91,6 +101,8 @@ export function AnnualReportPage({ me }: { me: Me }) {
                       <tr key={m.month}>
                         <td>{MONTHS[m.month - 1]}</td>
                         <td className="num">{formatMoney(m.income, c.currency, locale)}</td>
+                        <td className="num">{formatMoney(m.grossExpenses, c.currency, locale)}</td>
+                        <td className="num">{formatMoney(m.refunds, c.currency, locale)}</td>
                         <td className="num">{formatMoney(m.expenses, c.currency, locale)}</td>
                         <td className="num">{formatMoney(m.net, c.currency, locale)}</td>
                       </tr>
@@ -109,7 +121,15 @@ export function AnnualReportPage({ me }: { me: Me }) {
                 <div className="stat__value positive">{base(data.income)}</div>
               </div>
               <div>
-                <div className="stat__label">Despesas</div>
+                <div className="stat__label">Despesas brutas</div>
+                <div className="stat__value">{base(data.grossExpenses)}</div>
+              </div>
+              <div>
+                <div className="stat__label">Reembolsos</div>
+                <div className="stat__value">{base(data.refunds)}</div>
+              </div>
+              <div>
+                <div className="stat__label">Despesas líquidas</div>
                 <div className="stat__value negative">{base(data.expenses)}</div>
               </div>
               <div>
