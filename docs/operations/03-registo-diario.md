@@ -33,14 +33,11 @@ e decomposição de variação; divergências; Financial Inbox; dashboard;
 importação CSV com pré-visualização e deduplicação (API e ecrã); relatório mensal e anual consolidados (API); orçamentos com
 coluna de comprometido (API e ecrã); lint com regras de fronteira.
 
-**Não existe:** titularidade por pessoa e consolidação sem dupla contagem;
-importação OFX/PDF; conciliação de importados com lançamentos existentes;
-preservação de documentos originais; CRUD de regras de categorização e
-aprendizagem por correção; contratos e trilha contrato → fatura → banco;
-alertas com pergunta ao utilizador; histórico de consumo mensal/anual
-normalizado; gráficos; exportação; backup/restore; CI.
+**Acrescentado a 26/11:** cartões alimentação ([15](15-cartoes-alimentacao.md)), contratos, fornecedores e auditoria a três níveis ([16](16-contratos-e-auditoria.md)).
 
-**Testes:** 198 unitários (API). O pacote web não tem testes.
+**Não existe:** convites/segundo membro; permissões por titular; importação OFX/PDF; conciliação geral de importados; documentos originais anexos; calendário; alertas com pergunta ao utilizador; gráficos; CI em PRs.
+
+**Testes (26/11):** 403 API, 23 web, 88 backup-agent; 113 de integração PostgreSQL (`pnpm --filter @home-erp/api test:integration`, base `*_it`); 13 conjuntos de smoke (`pnpm smoke`).
 
 ## Autorização excecional de maior esforço — 20 e 21/11/2026
 
@@ -132,11 +129,11 @@ Priorizar BR1–BR3 frente a OFX genérico, PDF avançado e funcionalidades não
 - [x] C4. (concluída 2026-11-20: ecrã `/regras` e correção inline em `/transacoes`) Ecrã de regras e correção inline.
 
 ### D — Contratos e trilha contrato → fatura → banco
-- [ ] D1. (fatia 1 concluída 2026-11-26: `contracts/` com `GET/POST/PATCH /contracts` sobre o modelo `Contract` já existente, sem migration, com isolamento e auditoria; falta fatia 2: categoria, fixo/variável, descontos com validade, tolerância, o que exige migration; e CRUD de fornecedores, que ainda não existe) Modelo `Contract` (fornecedor, serviço, categoria, valor esperado, fixo/variável, periodicidade, vigência, fidelização, descontos com validade, tolerância); migration; CRUD; testes de isolamento.
-- [ ] D2. Ligação contrato ↔ recorrência existente e contrato ↔ fatura de consumo.
-- [ ] D3. Correspondência fatura ↔ movimento bancário (1:N, parcial, agregado); testes.
-- [ ] D4. Divergência contrato × fatura × banco com esperado, faturado, debitado e diferença; cenário de teste €39,90 contratado vs €49,90 debitado.
-- [ ] D5. Ecrã de contratos.
+- [x] D1. (concluída 2026-11-26, [16](16-contratos-e-auditoria.md); fatia 1 concluída 2026-11-26: `contracts/` com `GET/POST/PATCH /contracts` sobre o modelo `Contract` já existente, sem migration, com isolamento e auditoria; falta fatia 2: categoria, fixo/variável, descontos com validade, tolerância, o que exige migration; e CRUD de fornecedores, que ainda não existe) Modelo `Contract` (fornecedor, serviço, categoria, valor esperado, fixo/variável, periodicidade, vigência, fidelização, descontos com validade, tolerância); migration; CRUD; testes de isolamento.
+- [ ] D2. (2026-11-26: API pronta nas duas ligações; fatura escolhe contrato no ecrã; **falta** o campo contrato no ecrã de recorrências) Ligação contrato ↔ recorrência existente e contrato ↔ fatura de consumo.
+- [ ] D3. (2026-11-26: 1:N e parcial concluídos, ligação manual; **falta** agregado e sugestão de candidatos) Correspondência fatura ↔ movimento bancário (1:N, parcial, agregado); testes.
+- [x] D4. (concluída 2026-11-26) Divergência contrato × fatura × banco com esperado, faturado, debitado e diferença; cenário de teste €39,90 contratado vs €49,90 debitado.
+- [x] D5. (concluída 2026-11-26) Ecrã de contratos.
 
 ### E — Alertas com pergunta ao utilizador
 - [ ] E1. Mapear, só leitura, que tipos a Inbox já cobre face a: duplicado, não identificado, em falta, acima do esperado, aumento, desconto expirado, recorrente desconhecido. 10 linhas aqui.
@@ -189,6 +186,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 (sessão com o proprietário) | Sprint: #24 cartões alimentação, D1/D4/D5 contratos, 20+ defeitos corrigidos | Integrado na `main` **local, sem push**; antes de trabalhar, a rotina tem de ver estes commits em `origin/main`, senão há divergência. Migrations novas: `meal_benefit_cards`, `contract_terms` | lint, typecheck, build, 514 unitários, 113 integração, 13 smokes, browser; **backup/restauro e imagens não testados** | Convites (se autorizado); campo contrato nas recorrências (D2); D3 agregado | Ver [01](01-current-state.md#decisões-pendentes-do-proprietário) |
 | 2026-11-26 | D1 fatia 1: CRUD de contratos (`contracts/`) | Branch `daily/2026-11-26-contracts-crud` integrada na main; modelo e tabela já existiam, sem migration; fornecedor validado por household; `customerRef` mascarado na resposta; sem endpoint de fornecedores (só IDs existentes) | lint, typecheck e 388 testes API (17 web, 88 backup-agent) verdes, corridos nesta execução; sem PostgreSQL | D1 fatia 2 (campos em falta + CRUD de fornecedores) ou D2 | Nenhum |
 | 2026-11-25 | I3: teste de aceitação do mês sintético (`acceptance-month.spec.ts`) | Branch `daily/2026-11-25-acceptance-month` integrada na main; só testes, nenhum código de produção alterado; função pura, não passa por PostgreSQL | lint, typecheck e 380 testes API (+88 backup-agent, 17 web) verdes, corridos nesta execução | D1 (modelo `Contract`) ou J (pacote Docker) | Nenhum |
 | 2026-11-24 | I1 fatia 4: botão «Descarregar CSV do ano» no ecrã do relatório anual (`AnnualReportPage`) | Branch `daily/2026-11-24-export-buttons` integrada na main; só liga ao endpoint existente; não verificado visualmente | lint, typecheck e 365 testes unitários verdes (corridos nesta execução) | I3 (mês sintético completo) ou D1 | Nenhum |
