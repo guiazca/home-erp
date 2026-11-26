@@ -38,6 +38,16 @@ altera `deploy/`, `.github/`, `scripts/ci-scope.sh` nem `apps/api/src/auth/`.
 curso» com a data e as áreas reservadas; ao fechar, retira-a. Reserva só o que
 está a mexer, módulo a módulo.
 
+## Sessão interativa em curso (26/11/2026) — áreas reservadas
+
+Implementação das decisões S1, R1–R3, C2–C7. **A rotina continua ativa**, mas
+não altera: autenticação, sessões, convites, pessoas, perfil, cartões de
+crédito, importação, conciliação, transações, reembolsos, contratos, faturas,
+calendário, dashboard, `schema.prisma`, migrations, `apps/web`, `deploy/` e
+`.github/`. Escolhe uma tarefa fora destas áreas (por exemplo B4, MIME
+detetado) ou regista só a execução. Investimentos continuam em espera. A sessão
+interativa retira esta secção ao fechar.
+
 ## Como verificar
 
 ```
