@@ -32,7 +32,7 @@ export class DashboardService {
 
     const [balances, monthFlows, upcoming, cards, topCategories] = await Promise.all([
       this.accounts.listWithBalances(householdId),
-      this.monthFlows(householdId, monthStart, monthEnd),
+      this.monthFlows(householdId, household.baseCurrency, monthStart, monthEnd),
       this.upcomingCommitments(householdId, now),
       this.cardSummary(householdId),
       this.topCategories(householdId, monthStart, monthEnd),
@@ -60,8 +60,14 @@ export class DashboardService {
     };
   }
 
-  /** Receitas e despesas do mês, a partir das linhas de categoria. */
-  private async monthFlows(householdId: string, from: Date, to: Date) {
+  /**
+   * Receitas e despesas do mês, a partir das linhas de categoria.
+   *
+   * Um total por moeda original: moedas diferentes NUNCA se somam. `income`,
+   * `expense` e `net` referem-se apenas aos movimentos na moeda base — não são
+   * uma consolidação. A conversão, com taxas explícitas, vive nos relatórios.
+   */
+  private async monthFlows(householdId: string, baseCurrency: string, from: Date, to: Date) {
     const rows = await this.prisma.posting.findMany({
       where: {
         categoryId: { not: null },
@@ -74,21 +80,30 @@ export class DashboardService {
       select: { amount: true, currency: true, category: { select: { type: true } } },
     });
 
-    let income = '0';
-    let expense = '0';
+    const totals = new Map<string, { income: string; expense: string }>();
     for (const row of rows) {
+      const total = totals.get(row.currency) ?? { income: '0', expense: '0' };
       if (row.category?.type === 'INCOME') {
         // Linhas de receita são negativas na categoria.
-        income = toMoneyString(add(income, row.amount.negated().toString()));
+        total.income = toMoneyString(add(total.income, row.amount.negated().toString()));
       } else if (row.category?.type === 'EXPENSE') {
-        expense = toMoneyString(add(expense, row.amount.toString()));
+        total.expense = toMoneyString(add(total.expense, row.amount.toString()));
       }
+      totals.set(row.currency, total);
     }
 
-    return {
-      income,
-      expense,
+    const present = (income: string, expense: string) => ({
+      income: toMoneyString(income),
+      expense: toMoneyString(expense),
       net: toMoneyString(subtract(income, expense)),
+    });
+    const base = totals.get(baseCurrency);
+
+    return {
+      ...present(base?.income ?? '0', base?.expense ?? '0'),
+      byCurrency: [...totals.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([currency, t]) => ({ currency, ...present(t.income, t.expense) })),
     };
   }
 
@@ -131,14 +146,23 @@ export class DashboardService {
       }),
     ]);
 
+    // A parcela de um cartão já está dentro do total da sua fatura: continua
+    // visível, mas só a fatura conta para o total. Se a fatura já está paga, a
+    // parcela deixou de ser um compromisso.
+    const owed = new Set(statements.filter((s) => s.totalAmount.greaterThan(s.paidAmount)).map((s) => s.id));
+    const settled = new Set(statements.filter((s) => !owed.has(s.id)).map((s) => s.id));
+
     const items = [
-      ...installments.map((i) => ({
-        kind: 'INSTALLMENT' as const,
-        label: `${i.plan.description} (${i.sequence}/${i.plan.installmentCount})`,
-        dueDate: formatIso(i.dueDate),
-        amount: toMoneyString(i.amount.toString()),
-        currency: i.currency,
-      })),
+      ...installments
+        .filter((i) => !(i.cardStatementId && settled.has(i.cardStatementId)))
+        .map((i) => ({
+          kind: 'INSTALLMENT' as const,
+          label: `${i.plan.description} (${i.sequence}/${i.plan.installmentCount})`,
+          dueDate: formatIso(i.dueDate),
+          amount: toMoneyString(i.amount.toString()),
+          currency: i.currency,
+          includedInStatement: Boolean(i.cardStatementId && owed.has(i.cardStatementId)),
+        })),
       ...expected.map((e) => ({
         kind: 'RECURRING' as const,
         label: e.rule.name,
@@ -159,7 +183,7 @@ export class DashboardService {
 
     const totalByCurrency: Record<string, string> = {};
     for (const item of items) {
-      if (!item.amount) continue;
+      if (!item.amount || ('includedInStatement' in item && item.includedInStatement)) continue;
       totalByCurrency[item.currency] = toMoneyString(
         add(totalByCurrency[item.currency] ?? '0', item.amount),
       );

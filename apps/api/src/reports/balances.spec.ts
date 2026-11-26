@@ -54,6 +54,7 @@ describe('ReportsService.balances household isolation', () => {
     const prisma = {
       household: { findUniqueOrThrow: vi.fn(() => ({ baseCurrency: 'EUR' })) },
       posting: { findMany },
+      financialAccount: { findMany: vi.fn(() => []) },
     };
     const r = await new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never).balances('hh-1', new Date('2026-11-10'));
     const args = findMany.mock.calls[0] as unknown as [{ where: { transaction: { householdId: string } } }];

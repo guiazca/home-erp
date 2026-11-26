@@ -1,0 +1,46 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, screen } from '@testing-library/react';
+import { DashboardPage } from './DashboardPage';
+import { ME, mockApi, renderWithClient } from '../test-utils';
+import type { DashboardSummary } from '../lib/api';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const summary: DashboardSummary = {
+  baseCurrency: 'EUR',
+  locale: 'pt-PT',
+  period: { from: '2026-11-01', to: '2026-11-30' },
+  balancesByCurrency: { EUR: '1000.000000' },
+  accounts: [{ id: 'a', name: 'Conta', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', country: null, institutionName: null, balance: '1000.000000', status: 'ACTIVE' }],
+  month: {
+    income: '0.000000',
+    expense: '40.000000',
+    net: '-40.000000',
+    byCurrency: [
+      { currency: 'BRL', income: '1000.000000', expense: '300.000000', net: '700.000000' },
+      { currency: 'EUR', income: '0.000000', expense: '40.000000', net: '-40.000000' },
+    ],
+  },
+  upcoming: {
+    items: [{ kind: 'INSTALLMENT', label: 'Compra (1/3)', dueDate: '2026-11-28', amount: '100.000000', currency: 'EUR', includedInStatement: true }],
+    totalByCurrency: { EUR: '100.000000' },
+  },
+  cards: [],
+  topCategories: [],
+};
+
+describe('DashboardPage', () => {
+  it('shows one month total per currency and flags installments already inside a statement', async () => {
+    mockApi({ 'GET /dashboard/summary': { body: summary } });
+    renderWithClient(<DashboardPage me={ME} />);
+
+    expect(await screen.findByText('Despesas do mês BRL')).toBeTruthy();
+    expect(screen.getByText('Despesas do mês EUR')).toBeTruthy();
+    expect(screen.getByText(/300,00\s*R\$/)).toBeTruthy();
+    expect(screen.getByText('Parcela · já na fatura')).toBeTruthy();
+  });
+});

@@ -181,7 +181,13 @@ export interface DashboardSummary {
   period: { from: string; to: string };
   balancesByCurrency: Record<string, string>;
   accounts: Account[];
-  month: { income: string; expense: string; net: string };
+  /** income/expense/net: base currency only. byCurrency: one total per original currency. */
+  month: {
+    income: string;
+    expense: string;
+    net: string;
+    byCurrency: Array<{ currency: string; income: string; expense: string; net: string }>;
+  };
   upcoming: {
     items: Array<{
       kind: string;
@@ -189,6 +195,8 @@ export interface DashboardSummary {
       dueDate: string;
       amount: string | null;
       currency: string;
+      /** Installment already inside a listed card statement: not added to the total. */
+      includedInStatement?: boolean;
     }>;
     totalByCurrency: Record<string, string>;
   };

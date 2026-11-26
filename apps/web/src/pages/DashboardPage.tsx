@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type DashboardSummary, type Me } from '../lib/api';
 import { formatDateShort, formatMoney, isNegative } from '../lib/format';
@@ -17,6 +18,9 @@ export function DashboardPage({ me }: { me: Me }) {
 
   const currencies = Object.keys(data.balancesByCurrency);
   const hasData = data.accounts.length > 0;
+  const months = data.month.byCurrency.length
+    ? data.month.byCurrency
+    : [{ currency: data.baseCurrency, income: data.month.income, expense: data.month.expense, net: data.month.net }];
 
   return (
     <>
@@ -48,27 +52,35 @@ export function DashboardPage({ me }: { me: Me }) {
               </div>
             ))}
 
-            <div className="card">
-              <div className="stat__label">Receitas do mês</div>
-              <div className="stat__value positive">
-                {formatMoney(data.month.income, data.baseCurrency, locale)}
-              </div>
-            </div>
+            {/* O mês, um total por moeda: EUR e BRL nunca se somam. */}
+            {months.map((month) => {
+              const suffix = months.length > 1 ? ` ${month.currency}` : '';
+              return (
+                <Fragment key={month.currency}>
+                  <div className="card">
+                    <div className="stat__label">Receitas do mês{suffix}</div>
+                    <div className="stat__value positive">
+                      {formatMoney(month.income, month.currency, locale)}
+                    </div>
+                  </div>
 
-            <div className="card">
-              <div className="stat__label">Despesas do mês</div>
-              <div className="stat__value negative">
-                {formatMoney(data.month.expense, data.baseCurrency, locale)}
-              </div>
-              <div className="stat__hint">Transferências não contam</div>
-            </div>
+                  <div className="card">
+                    <div className="stat__label">Despesas do mês{suffix}</div>
+                    <div className="stat__value negative">
+                      {formatMoney(month.expense, month.currency, locale)}
+                    </div>
+                    <div className="stat__hint">Transferências não contam</div>
+                  </div>
 
-            <div className="card">
-              <div className="stat__label">Resultado do mês</div>
-              <div className={`stat__value ${isNegative(data.month.net) ? 'negative' : 'positive'}`}>
-                {formatMoney(data.month.net, data.baseCurrency, locale)}
-              </div>
-            </div>
+                  <div className="card">
+                    <div className="stat__label">Resultado do mês{suffix}</div>
+                    <div className={`stat__value ${isNegative(month.net) ? 'negative' : 'positive'}`}>
+                      {formatMoney(month.net, month.currency, locale)}
+                    </div>
+                  </div>
+                </Fragment>
+              );
+            })}
           </section>
 
           <div className="grid grid--two">
@@ -103,7 +115,9 @@ export function DashboardPage({ me }: { me: Me }) {
                             {item.label}{' '}
                             <span className="badge badge--neutral">
                               {item.kind === 'INSTALLMENT'
-                                ? 'Parcela'
+                                ? item.includedInStatement
+                                  ? 'Parcela · já na fatura'
+                                  : 'Parcela'
                                 : item.kind === 'CARD_STATEMENT'
                                   ? 'Fatura'
                                   : 'Recorrente'}

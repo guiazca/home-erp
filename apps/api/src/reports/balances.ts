@@ -39,7 +39,10 @@ export function buildBalanceSummary(postings: BalancePosting[], baseCurrency: st
       balance: toMoneyString(add(prev?.balance ?? '0', p.amount)),
     });
     const base = p.baseAmount ?? (p.currency === baseCurrency ? p.amount : null);
-    if (base === null) unconvertedCount += 1;
+    if (base === null) {
+      // A zero amount (an opening balance of 0) needs no conversion.
+      if (!toDecimal(p.amount).isZero()) unconvertedCount += 1;
+    }
     else netWorth = add(netWorth, base);
   }
   const totals = new Map<string, string>();

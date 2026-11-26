@@ -202,15 +202,32 @@ export class ReportsService {
         transaction: { select: { kind: true, date: true } },
       },
     });
+    // Same definition as the account list: opening balance + movements. An account
+    // opened after the reported month only counts if it already had movements.
+    const accounts = await this.prisma.financialAccount.findMany({
+      where: { householdId, ...(ownerMembershipId ? { ownerMembershipId } : {}) },
+      select: { id: true, name: true, currency: true, openingBalance: true, openingBalanceDate: true },
+    });
+    const moved = new Set(rows.map((p) => p.accountId));
+    const openings = accounts
+      .filter((a) => moved.has(a.id) || a.openingBalanceDate <= endOfMonth(month))
+      .map((a) => ({
+        accountId: a.id,
+        accountName: a.name,
+        accountCurrency: a.currency,
+        amount: a.openingBalance.toString(),
+        currency: a.currency,
+        baseAmount: null,
+      }));
     const summary = buildBalanceSummary(
-      rows.map((p) => ({
+      [...openings, ...rows.map((p) => ({
         accountId: p.accountId!,
         accountName: p.account?.name ?? '',
         accountCurrency: p.account?.currency ?? p.currency,
         amount: p.amount.toString(),
         currency: p.currency,
         baseAmount: p.baseAmount?.toString() ?? null,
-      })),
+      }))],
       household.baseCurrency,
     );
     const from = startOfMonth(month);
