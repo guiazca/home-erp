@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { ImportsService } from '../../src/imports/imports.service';
 
-const { prisma, ledger, accounts, cards } = connect();
+const { prisma, ledger, accounts, cards, transactions } = connect();
 const blobs = new Map<string, Buffer>();
 const storage = {
   put: (h: string, k: string, d: Buffer) => Promise.resolve(void blobs.set(`${h}/${k}`, d)),
@@ -11,7 +11,7 @@ const storage = {
   exists: (h: string, k: string) => Promise.resolve(blobs.has(`${h}/${k}`)),
   checksum: () => Promise.resolve('x'),
 };
-const imports = new ImportsService(prisma, ledger, storage as never, cards);
+const imports = new ImportsService(prisma, ledger, storage as never, cards, transactions);
 
 let H: Awaited<ReturnType<typeof makeHousehold>>;
 beforeAll(async () => {

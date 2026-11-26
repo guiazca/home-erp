@@ -1,11 +1,66 @@
 import { householdToday } from '../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, type CardStatement } from '@prisma/client';
+import { carryCredit, statementCreditCarriedForward, statementOutstanding } from './statement-math';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { assertPerson } from '../people/assert-person';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { formatIso, resolveStatementCycle, type StatementCycle } from '../shared/dates';
+
+/** What putting one movement on the statement of its date would change, statement by statement. */
+function previewAssignment(
+  card: { closingDay: number; dueDay: number },
+  statements: CardStatement[],
+  date: Date,
+  effect: Prisma.Decimal,
+) {
+  const { closingDate } = resolveStatementCycle(date, card.closingDay, card.dueDay);
+  const target = formatIso(closingDate);
+  const current = statements.map((s) => ({ closing: formatIso(s.closingDate), total: s.totalAmount, paid: s.paidAmount }));
+  const isNew = !current.some((s) => s.closing === target);
+  const withTarget = isNew
+    ? [...current, { closing: target, total: new Prisma.Decimal(0), paid: new Prisma.Decimal(0) }].sort((a, b) =>
+        a.closing.localeCompare(b.closing),
+      )
+    : current;
+  const before = carryCredit(withTarget);
+  const changed = withTarget.map((s) => (s.closing === target ? { ...s, total: s.total.plus(effect) } : s));
+  const after = carryCredit(changed);
+  const view = (total: Prisma.Decimal, c: (typeof before)[number]) => ({
+    total: toMoneyString(total.toString()),
+    outstanding: toMoneyString(c.outstanding.toString()),
+    creditCarriedForward: toMoneyString(c.creditCarriedForward.toString()),
+  });
+  return {
+    statementClosingDate: target,
+    createsStatement: isNew,
+    changes: withTarget.flatMap((s, i) => {
+      const a = view(s.total, before[i]!);
+      const b = view(changed[i]!.total, after[i]!);
+      const same = a.total === b.total && a.outstanding === b.outstanding && a.creditCarriedForward === b.creditCarriedForward;
+      return same ? [] : [{ closingDate: s.closing, before: a, after: b }];
+    }),
+  };
+}
+
+function presentStatement(s: CardStatement) {
+  return {
+    id: s.id,
+    periodStart: formatIso(s.periodStart),
+    periodEnd: formatIso(s.periodEnd),
+    closingDate: formatIso(s.closingDate),
+    dueDate: formatIso(s.dueDate),
+    totalAmount: toMoneyString(s.totalAmount.toString()),
+    paidAmount: toMoneyString(s.paidAmount.toString()),
+    creditBroughtForward: toMoneyString(s.creditBroughtForward.toString()),
+    creditApplied: toMoneyString(s.creditApplied.toString()),
+    creditCarriedForward: toMoneyString(statementCreditCarriedForward(s).toString()),
+    outstanding: toMoneyString(statementOutstanding(s).toString()),
+    currency: s.currency,
+    status: s.status,
+  };
+}
 
 /**
  * Cartões de crédito.
@@ -54,6 +109,7 @@ export class CardsService {
 
         return {
           id: card.id,
+          accountId: card.accountId,
           name: card.name,
           lastFour: card.lastFour,
           currency: card.currency,
@@ -63,6 +119,7 @@ export class CardsService {
           paymentAccount: card.paymentAccount,
           creditLimit: card.creditLimit ? toMoneyString(card.creditLimit.toString()) : null,
           currentDebt: toMoneyString(owed.toString()),
+          creditBalance: toMoneyString((balance.isPositive() ? balance : toDecimal('0')).toString()),
           availableLimit,
           closingDay: card.closingDay,
           dueDay: card.dueDay,
@@ -326,8 +383,13 @@ export class CardsService {
     });
   }
 
-  /** Statement a charge on a card account enters: the same rule as a purchase made through the card. */
-  async statementForCharge(
+  /**
+   * Statement a movement on a card account enters: the one of its date, created
+   * when needed, like a purchase made through the card. Refunds too (decision
+   * C2-A): what the cycle cannot use is carried forward as credit.
+   * Undefined when the account is not a card.
+   */
+  async statementForAccount(
     client: Prisma.TransactionClient,
     householdId: string,
     accountId: string,
@@ -335,42 +397,6 @@ export class CardsService {
   ): Promise<string | undefined> {
     const card = await this.cardOfAccount(client, householdId, accountId);
     return card ? this.resolveStatement(card.id, date, client) : undefined;
-  }
-
-  /**
-   * Statement a refund to a card enters: the one of its cycle, as long as that
-   * statement still owes at least the refunded amount. Returns null when the
-   * account is not a card.
-   *
-   * Anything else — no statement in that cycle, already paid, or a refund larger
-   * than what is left — is NOT decided here (open question C2): the movement is
-   * recorded, the card debt is right, and no statement changes.
-   *
-   * The statement stays locked until commit, like in a payment, so refunds and
-   * payments cannot both take the same outstanding amount.
-   */
-  async statementForCredit(
-    client: Prisma.TransactionClient,
-    householdId: string,
-    accountId: string,
-    date: Date,
-    amount: string,
-  ): Promise<{ statementId: string | null } | null> {
-    const card = await this.cardOfAccount(client, householdId, accountId);
-    if (!card) return null;
-    const { closingDate } = resolveStatementCycle(date, card.closingDay, card.dueDay);
-    const found = await client.cardStatement.findUnique({
-      where: { cardId_closingDate: { cardId: card.id, closingDate } },
-      select: { id: true },
-    });
-    if (!found) return { statementId: null };
-    await this.lockStatement(found.id, client);
-    const fresh = await client.cardStatement.findUniqueOrThrow({
-      where: { id: found.id },
-      select: { totalAmount: true, paidAmount: true },
-    });
-    const owed = new Prisma.Decimal(fresh.totalAmount).minus(fresh.paidAmount);
-    return { statementId: owed.greaterThanOrEqualTo(amount) ? found.id : null };
   }
 
   /** Encontra — ou cria — a fatura de um ciclo já calculado. Idempotente. */
@@ -381,6 +407,9 @@ export class CardsService {
     client?: Prisma.TransactionClient,
   ): Promise<string> {
     const db = client ?? this.prisma;
+    // Taken before the insert: otherwise two writers could each wait for the
+    // other's uncommitted statement while holding the card.
+    if (client) await this.lockCard(cardId, client);
 
     // INSERT ... ON CONFLICT DO NOTHING: duas compras simultâneas no primeiro dia
     // de um ciclo não podem falhar com violação de unicidade. A segunda espera
@@ -402,72 +431,180 @@ export class CardsService {
   }
 
   /**
-   * Bloqueia a linha da fatura até ao fim da transação. Serializa tudo o que
-   * altera ou lê o seu total (compras, pagamentos, cancelamentos), para que o
-   * valor materializado nunca fique desatualizado por escritas simultâneas.
-   *
-   * FOR NO KEY UPDATE (e não FOR UPDATE): o INSERT de uma transação que aponta para
-   * a fatura já tem um bloqueio FOR KEY SHARE sobre ela, e FOR UPDATE entraria em
-   * deadlock com o de outra transação. NO KEY UPDATE serializa sem esse conflito.
+   * Serialises everything that changes or reads the statements of one card
+   * (purchases, refunds, payments, cancellations) until the transaction ends.
+   * The lock covers the card and not one statement because carried credit makes
+   * every statement depend on the earlier ones. It is advisory, so it does not
+   * collide with the row locks taken by archiving the card.
    */
-  async lockStatement(statementId: string, client: Prisma.TransactionClient): Promise<void> {
-    await client.$queryRaw`SELECT id FROM card_statements WHERE id = ${statementId}::uuid FOR NO KEY UPDATE`;
+  async lockCard(cardId: string, client: Prisma.TransactionClient): Promise<void> {
+    await client.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`card:${cardId}`}, 0))`;
   }
 
   /**
-   * Recalcula o total de uma fatura a partir das transações alocadas.
+   * Recalculates the card's statements after a change to one of them.
    *
-   * O total é materializado por desempenho mas nunca é fonte de verdade — é
-   * sempre reconstruível a partir das postings.
+   * Totals are materialised for performance and are never the source of truth:
+   * they can always be rebuilt from the postings.
    */
   async recalculateStatement(statementId: string, client?: Prisma.TransactionClient): Promise<void> {
     const db = client ?? this.prisma;
-    if (client) await this.lockStatement(statementId, client);
+    const { cardId } = await db.cardStatement.findUniqueOrThrow({ where: { id: statementId }, select: { cardId: true } });
+    await this.recalculateCard(cardId, client);
+  }
 
-    const statement = await db.cardStatement.findUniqueOrThrow({
-      where: { id: statementId },
-      include: { card: { select: { accountId: true } } },
-    });
+  async recalculateCard(cardId: string, client?: Prisma.TransactionClient): Promise<void> {
+    if (!client) return this.prisma.$transaction((tx) => this.recalculateCard(cardId, tx));
+    await this.lockCard(cardId, client);
 
-    // Compras: linhas sobre a conta do cartão em transações desta fatura.
-    // Negativas (aumentam a dívida) — o total da fatura é o seu simétrico.
-    const purchases = await db.posting.aggregate({
-      where: {
-        accountId: statement.card.accountId,
-        transaction: {
-          cardStatementId: statementId,
-          status: { not: 'CANCELLED' },
-          kind: { not: 'CARD_PAYMENT' },
+    const statements = await client.cardStatement.findMany({ where: { cardId }, orderBy: { closingDate: 'asc' } });
+    // Lines over the card account: charges are negative (they raise the debt),
+    // so the total of a statement is their opposite.
+    const sums = await client.$queryRaw<Array<{ id: string; total: Prisma.Decimal; paid: Prisma.Decimal }>>`
+      SELECT t."cardStatementId" AS id,
+             COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> 'CARD_PAYMENT'), 0) AS total,
+             COALESCE(SUM(p.amount) FILTER (WHERE t.kind = 'CARD_PAYMENT'), 0) AS paid
+      FROM transactions t
+      JOIN postings p ON p."transactionId" = t.id
+      JOIN cards c ON c."accountId" = p."accountId"
+      JOIN card_statements s ON s.id = t."cardStatementId" AND s."cardId" = c.id
+      WHERE c.id = ${cardId}::uuid AND t.status <> 'CANCELLED'
+      GROUP BY t."cardStatementId"`;
+    const byId = new Map(sums.map((row) => [row.id, row]));
+    const cycles = statements.map((s) => ({
+      total: new Prisma.Decimal(byId.get(s.id)?.total ?? 0),
+      paid: new Prisma.Decimal(byId.get(s.id)?.paid ?? 0),
+    }));
+
+    for (const [index, credit] of carryCredit(cycles).entries()) {
+      const statement = statements[index]!;
+      const { total, paid } = cycles[index]!;
+      const settled = paid.plus(credit.creditApplied);
+      const status =
+        credit.outstanding.isZero() && (total.greaterThan(0) || paid.greaterThan(0))
+          ? 'PAID'
+          : settled.greaterThan(0) && credit.outstanding.greaterThan(0)
+            ? 'PARTIALLY_PAID'
+            : statement.status === 'OPEN'
+              ? 'OPEN'
+              : 'CLOSED';
+      const unchanged =
+        statement.status === status &&
+        statement.totalAmount.equals(total) &&
+        statement.paidAmount.equals(paid) &&
+        statement.creditBroughtForward.equals(credit.creditBroughtForward) &&
+        statement.creditApplied.equals(credit.creditApplied);
+      if (unchanged) continue;
+      await client.cardStatement.update({
+        where: { id: statement.id },
+        data: {
+          totalAmount: total,
+          paidAmount: paid,
+          creditBroughtForward: credit.creditBroughtForward,
+          creditApplied: credit.creditApplied,
+          status,
         },
-      },
-      _sum: { amount: true },
-    });
+      });
+    }
+  }
 
-    const payments = await db.posting.aggregate({
-      where: {
-        accountId: statement.card.accountId,
-        transaction: {
-          cardStatementId: statementId,
+  // -------------------------------------------------------------------------
+  // Older movements without a statement (decision C3-B)
+  // -------------------------------------------------------------------------
+
+  /**
+   * Purchases and refunds on the card account that no statement includes, each
+   * with what assigning it alone would change. Read only: nothing is assigned
+   * until a person confirms that movement.
+   */
+  async unassignedMovements(householdId: string, cardId: string) {
+    const card = await this.findOne(householdId, cardId);
+    const [movements, statements] = await Promise.all([
+      this.prisma.transaction.findMany({
+        where: {
+          householdId,
+          cardStatementId: null,
           status: { not: 'CANCELLED' },
-          kind: 'CARD_PAYMENT',
+          kind: { in: ['EXPENSE', 'INCOME'] },
+          postings: { some: { accountId: card.accountId } },
         },
-      },
-      _sum: { amount: true },
+        include: { postings: true },
+        orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+        take: 200,
+      }),
+      this.prisma.cardStatement.findMany({ where: { cardId }, orderBy: { closingDate: 'asc' } }),
+    ]);
+    return movements.map((m) => {
+      // What the card account line adds to the total of a statement.
+      const effect = add(...m.postings.filter((p) => p.accountId === card.accountId).map((p) => p.amount.toString())).negated();
+      return {
+        id: m.id,
+        kind: m.kind as 'EXPENSE' | 'INCOME',
+        date: formatIso(m.date),
+        description: m.description,
+        amount: toMoneyString(effect.abs().toString()),
+        currency: card.currency,
+        preview: previewAssignment(card, statements, m.date, new Prisma.Decimal(effect.toString())),
+      };
     });
+  }
 
-    const total = (purchases._sum.amount ?? new Prisma.Decimal(0)).negated();
-    const paid = payments._sum.amount ?? new Prisma.Decimal(0);
+  async assignMovement(householdId: string, cardId: string, transactionId: string, actorId?: string) {
+    const card = await this.findOne(householdId, cardId);
+    return this.prisma.$transaction(async (tx) => {
+      // Same row lock as cancelling: a movement cannot be assigned while it is cancelled.
+      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const movement = await tx.transaction.findFirst({
+        where: { id: transactionId, householdId, postings: { some: { accountId: card.accountId } } },
+        include: { postings: true },
+      });
+      if (!movement) throw new NotFoundException('Movimento não encontrado neste cartão.');
+      if (movement.status === 'CANCELLED' || (movement.kind !== 'EXPENSE' && movement.kind !== 'INCOME')) {
+        throw new BadRequestException('Só compras e devoluções ativas se associam a uma fatura.');
+      }
+      if (movement.cardStatementId) throw new ConflictException('Este movimento já está numa fatura.');
 
-    const isPaid = paid.greaterThanOrEqualTo(total) && total.greaterThan(0);
-    const isPartial = paid.greaterThan(0) && !isPaid;
+      await this.lockCard(cardId, tx);
+      const before = await tx.cardStatement.findMany({ where: { cardId }, orderBy: { closingDate: 'asc' } });
+      const effect = add(
+        ...movement.postings.filter((p) => p.accountId === card.accountId).map((p) => p.amount.toString()),
+      ).negated();
+      const preview = previewAssignment(card, before, movement.date, new Prisma.Decimal(effect.toString()));
+      const statementId = await this.resolveStatement(cardId, movement.date, tx);
 
-    await db.cardStatement.update({
-      where: { id: statementId },
-      data: {
-        totalAmount: total,
-        paidAmount: paid,
-        status: isPaid ? 'PAID' : isPartial ? 'PARTIALLY_PAID' : statement.status === 'OPEN' ? 'OPEN' : 'CLOSED',
-      },
+      const revisions = await tx.transactionRevision.count({ where: { transactionId } });
+      await tx.transactionRevision.create({
+        data: {
+          id: newId(),
+          transactionId,
+          revision: revisions + 1,
+          previousState: { cardStatementId: null },
+          reason: 'Associado a uma fatura do cartão',
+          actorType: 'HUMAN',
+          actorId,
+        },
+      });
+      await tx.transaction.update({ where: { id: transactionId }, data: { cardStatementId: statementId } });
+      await this.recalculateCard(cardId, tx);
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'transaction.statement_assigned',
+          entityType: 'Transaction',
+          entityId: transactionId,
+          changedFields: ['cardStatementId'],
+          reason: preview.changes
+            .map(
+              (c) =>
+                `fatura ${c.closingDate}: em aberto ${c.before.outstanding} → ${c.after.outstanding}, saldo a favor a transitar ${c.before.creditCarriedForward} → ${c.after.creditCarriedForward}`,
+            )
+            .join('; '),
+        },
+      });
+      return { id: transactionId, cardStatementId: statementId, changes: preview.changes };
     });
   }
 
@@ -481,18 +618,7 @@ export class CardsService {
       take: 24,
     });
 
-    return statements.map((s) => ({
-      id: s.id,
-      periodStart: formatIso(s.periodStart),
-      periodEnd: formatIso(s.periodEnd),
-      closingDate: formatIso(s.closingDate),
-      dueDate: formatIso(s.dueDate),
-      totalAmount: toMoneyString(s.totalAmount.toString()),
-      paidAmount: toMoneyString(s.paidAmount.toString()),
-      outstanding: toMoneyString(subtract(s.totalAmount.toString(), s.paidAmount.toString())),
-      currency: s.currency,
-      status: s.status,
-    }));
+    return statements.map(presentStatement);
   }
 
   /** Detalhe de uma fatura, com as suas transações. */
@@ -515,19 +641,8 @@ export class CardsService {
     if (!statement) throw new NotFoundException('Fatura não encontrada.');
 
     return {
-      id: statement.id,
+      ...presentStatement(statement),
       card: statement.card,
-      periodStart: formatIso(statement.periodStart),
-      periodEnd: formatIso(statement.periodEnd),
-      closingDate: formatIso(statement.closingDate),
-      dueDate: formatIso(statement.dueDate),
-      totalAmount: toMoneyString(statement.totalAmount.toString()),
-      paidAmount: toMoneyString(statement.paidAmount.toString()),
-      outstanding: toMoneyString(
-        subtract(statement.totalAmount.toString(), statement.paidAmount.toString()),
-      ),
-      currency: statement.currency,
-      status: statement.status,
       transactions: statement.transactions.map((t) => {
         const categoryPosting = t.postings.find((p) => p.categoryId);
         return {

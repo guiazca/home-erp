@@ -45,6 +45,11 @@ export class RefundsService {
    * cancelling, reversing and pairing take — and only then are the limits read.
    */
   async link(householdId: string, input: LinkInput, actorId?: string) {
+    return this.prisma.$transaction((tx) => this.linkInTx(tx, householdId, input, actorId));
+  }
+
+  /** The same, inside a transaction the caller owns (a refund recorded together with its link). */
+  async linkInTx(tx: Prisma.TransactionClient, householdId: string, input: LinkInput, actorId?: string) {
     const ids = input.allocations.map((a) => a.expenseTransactionId);
     if (new Set(ids).size !== ids.length) {
       throw new BadRequestException('A mesma despesa aparece mais do que uma vez.');
@@ -58,69 +63,67 @@ export class RefundsService {
       }
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      const rows = await this.lock(tx, householdId, [input.creditTransactionId, ...ids]);
-      const credit = rows.get(input.creditTransactionId)!;
-      assertValid(creditProblem(credit));
-      const money = creditAmounts(credit);
+    const rows = await this.lock(tx, householdId, [input.creditTransactionId, ...ids]);
+    const credit = rows.get(input.creditTransactionId)!;
+    assertValid(creditProblem(credit));
+    const money = creditAmounts(credit);
 
-      const total = add(...input.allocations.map((a) => a.amount));
-      if (total.greaterThan(money.remaining)) {
+    const total = add(...input.allocations.map((a) => a.amount));
+    if (total.greaterThan(money.remaining)) {
+      throw new BadRequestException(
+        `O total a associar (${total.toFixed(2)} ${money.currency}) excede o que falta identificar deste crédito (${money.remaining.toFixed(2)} ${money.currency}).`,
+      );
+    }
+
+    const created: string[] = [];
+    for (const allocation of input.allocations) {
+      const expense = rows.get(allocation.expenseTransactionId)!;
+      assertValid(expenseProblem(expense));
+      const amounts = expenseAmounts(expense);
+      if (amounts.currency !== money.currency) {
         throw new BadRequestException(
-          `O total a associar (${total.toFixed(2)} ${money.currency}) excede o que falta identificar deste crédito (${money.remaining.toFixed(2)} ${money.currency}).`,
+          `O crédito é em ${money.currency} e a despesa em ${amounts.currency}: moedas diferentes não se misturam.`,
         );
       }
-
-      const created: string[] = [];
-      for (const allocation of input.allocations) {
-        const expense = rows.get(allocation.expenseTransactionId)!;
-        assertValid(expenseProblem(expense));
-        const amounts = expenseAmounts(expense);
-        if (amounts.currency !== money.currency) {
-          throw new BadRequestException(
-            `O crédito é em ${money.currency} e a despesa em ${amounts.currency}: moedas diferentes não se misturam.`,
-          );
-        }
-        const already = await tx.refundLink.count({
-          where: { householdId, creditTransactionId: credit.id, expenseTransactionId: expense.id, unlinkedAt: null },
-        });
-        if (already > 0) {
-          throw new ConflictException(
-            `Este crédito já está ligado a «${expense.description}». Para mudar o valor, desfaça a ligação e crie-a de novo.`,
-          );
-        }
-        if (toDecimal(allocation.amount).greaterThan(amounts.eligible)) {
-          throw new BadRequestException(
-            `O valor excede o que ainda é elegível em «${expense.description}» (${amounts.eligible.toFixed(2)} ${amounts.currency}).`,
-          );
-        }
-        const id = newId();
-        await tx.refundLink.create({
-          data: {
-            id,
-            householdId,
-            creditTransactionId: credit.id,
-            expenseTransactionId: expense.id,
-            amount: new Prisma.Decimal(toDecimal(allocation.amount).toString()),
-            currency: amounts.currency,
-            note: input.note?.trim() || null,
-            createdByUserId: actorId,
-          },
-        });
-        await this.audit(tx, householdId, 'refund.linked', id, actorId,
-          `crédito ${credit.id}, despesa ${expense.id}, ${toMoneyString(allocation.amount)} ${amounts.currency}`, ['amount']);
-        created.push(id);
+      const already = await tx.refundLink.count({
+        where: { householdId, creditTransactionId: credit.id, expenseTransactionId: expense.id, unlinkedAt: null },
+      });
+      if (already > 0) {
+        throw new ConflictException(
+          `Este crédito já está ligado a «${expense.description}». Para mudar o valor, desfaça a ligação e crie-a de novo.`,
+        );
       }
-      return {
-        linkIds: created,
-        credit: {
-          received: toMoneyString(money.received),
-          linked: toMoneyString(money.linked.plus(total)),
-          unidentified: toMoneyString(money.remaining.minus(total)),
-          currency: money.currency,
+      if (toDecimal(allocation.amount).greaterThan(amounts.eligible)) {
+        throw new BadRequestException(
+          `O valor excede o que ainda é elegível em «${expense.description}» (${amounts.eligible.toFixed(2)} ${amounts.currency}).`,
+        );
+      }
+      const id = newId();
+      await tx.refundLink.create({
+        data: {
+          id,
+          householdId,
+          creditTransactionId: credit.id,
+          expenseTransactionId: expense.id,
+          amount: new Prisma.Decimal(toDecimal(allocation.amount).toString()),
+          currency: amounts.currency,
+          note: input.note?.trim() || null,
+          createdByUserId: actorId,
         },
-      };
-    });
+      });
+      await this.audit(tx, householdId, 'refund.linked', id, actorId,
+        `crédito ${credit.id}, despesa ${expense.id}, ${toMoneyString(allocation.amount)} ${amounts.currency}`, ['amount']);
+      created.push(id);
+    }
+    return {
+      linkIds: created,
+      credit: {
+        received: toMoneyString(money.received),
+        linked: toMoneyString(money.linked.plus(total)),
+        unidentified: toMoneyString(money.remaining.minus(total)),
+        currency: money.currency,
+      },
+    };
   }
 
   /** Undoes one link. The row stays, with who, when and why. */

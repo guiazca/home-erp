@@ -738,6 +738,10 @@ model CardStatement {
   /// desempenho, sempre recalculável a partir das Postings.
   totalAmount Decimal @default(0) @db.Decimal(20, 6)
   paidAmount  Decimal @default(0) @db.Decimal(20, 6)
+  /// Credit balance received from earlier statements, and the part used here.
+  /// Derived from the whole chain of the card (see cards/statement-math.ts).
+  creditBroughtForward Decimal @default(0) @db.Decimal(20, 6)
+  creditApplied        Decimal @default(0) @db.Decimal(20, 6)
   currency    String  @db.Char(3)
 
   status StatementStatus @default(OPEN)

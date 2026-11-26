@@ -1,4 +1,6 @@
 import { CardsService } from '../cards/cards.service';
+import { TransactionsService } from '../transactions/transactions.service';
+import { suggestCardLine, type CardLineKind } from './card-lines';
 import {
   BadRequestException,
   HttpException,
@@ -67,6 +69,12 @@ export interface PreviewRecord {
   suggestedCategoryName: string | null;
   /** Existing ledger movement proposed for "link" instead of "create". */
   linkCandidate: LinkCandidate | null;
+  /** Positive lines of a credit card: a person must say what each one is. */
+  cardCredit: {
+    suggestion: { kind: CardLineKind; reason: string } | null;
+    /** A recorded, still unlinked payment this line can be linked to. */
+    existingPayment: LinkCandidate | null;
+  } | null;
 }
 
 const comparableText = (value: string | null): string =>
@@ -79,6 +87,7 @@ export class ImportsService {
     private readonly ledger: LedgerService,
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
     private readonly cards: CardsService,
+    private readonly transactions: TransactionsService,
   ) {}
 
   /**
@@ -300,6 +309,7 @@ export class ImportsService {
 
     const benefit =
       (await this.prisma.financialAccount.count({ where: { id: accountId, householdId, type: "MEAL_BENEFIT" } })) > 0;
+    const card = await this.prisma.card.findFirst({ where: { householdId, accountId }, select: { id: true } });
     const rules = await this.prisma.categorizationRule.findMany({
       where: { householdId, isActive: true },
       include: { category: { select: { id: true, name: true } } },
@@ -422,7 +432,18 @@ export class ImportsService {
         suggestedCategoryName = matchedRule.category.name;
       }
 
+      let cardCredit: PreviewRecord["cardCredit"] = null;
+      if (card && record.parsedAmount?.greaterThan(0) && record.parsedDate) {
+        const payments = await this.unlinkedPayments(this.prisma, householdId, accountId, record.parsedAmount, record.parsedDate);
+        const existingPayment = payments.length > 0 ? pickLinkCandidate(record.parsedDate, payments) : null;
+        cardCredit = {
+          suggestion: suggestCardLine(record.parsedDescription, existingPayment !== null),
+          existingPayment,
+        };
+      }
+
       results.push({
+        cardCredit,
         id: record.id,
         lineNumber: record.lineNumber,
         date: record.parsedDate ? formatIso(record.parsedDate) : null,
@@ -504,6 +525,10 @@ export class ImportsService {
       reversalOfTransactionId?: string;
       /** The person states this is another movement, equal to one already imported. */
       separateMovement?: boolean;
+      /** Credit cards only: what a positive line is. Never guessed. */
+      cardLine?: CardLineKind;
+      paymentFromAccountId?: string;
+      statementId?: string;
     }>,
     actorId?: string,
   ): Promise<{ imported: number; skipped: number; errors: ImportLineError[] }> {
@@ -568,6 +593,20 @@ export class ImportsService {
       const amount = record.parsedAmount;
       const isExpense = amount.isNegative();
       const absolute = amount.abs().toString();
+      // On a credit card a positive line is a refund or a statement payment, as
+      // the person says. Without a choice it is ignored; loading the file again
+      // offers it, since only imported lines count as duplicates.
+      const isCardCredit = target.type === "CREDIT_CARD" && !isExpense;
+      if (isCardCredit && !selection.cardLine) {
+        skipped += 1;
+        continue;
+      }
+      if (isCardCredit && selection.cardLine === "PAYMENT") {
+        const created = await this.importCardPayment(householdId, batchId, batch.accountId, record, selection, target.currency, actorId);
+        if (created) imported += 1;
+        else skipped += 1;
+        continue;
+      }
       // On a benefit card a positive line is a top-up or a refund of a purchase.
       const benefitCredit = isBenefit && !isExpense ? selection.benefitKind : undefined;
       if (
@@ -623,11 +662,16 @@ export class ImportsService {
           ).categoryId;
         }
 
-        // A charge on a card account enters its statement. A positive line stays
-        // out: it may be a refund or the payment of the statement (question C4).
+        // A refund to a card is income, in a category of income.
+        if (isCardCredit) {
+          const category = await tx.category.findFirst({ where: { id: categoryId, householdId }, select: { type: true } });
+          if (!category) throw new NotFoundException("Categoria não encontrada.");
+          if (category.type !== "INCOME") throw new BadRequestException("Uma devolução precisa de uma categoria de receita.");
+        }
+        // Charges and refunds on a card account enter the statement of their date.
         const cardStatementId =
-          isExpense && target.type === "CREDIT_CARD"
-            ? await this.cards.statementForCharge(tx, householdId, batch.accountId!, record.parsedDate!)
+          target.type === "CREDIT_CARD"
+            ? await this.cards.statementForAccount(tx, householdId, batch.accountId!, record.parsedDate!)
             : undefined;
 
         const transactionId = await this.ledger.createTransaction(
@@ -733,6 +777,103 @@ export class ImportsService {
     });
 
     return { imported, skipped, errors };
+  }
+
+  /** Statement payments on a card account that no imported line points to yet. */
+  private async unlinkedPayments(
+    client: Prisma.TransactionClient,
+    householdId: string,
+    accountId: string,
+    amount: Prisma.Decimal,
+    date: Date,
+  ) {
+    const rows = await client.posting.findMany({
+      where: {
+        accountId,
+        amount,
+        transaction: {
+          householdId,
+          kind: "CARD_PAYMENT",
+          status: { not: "CANCELLED" },
+          importedRecordId: null,
+          date: { gte: new Date(date.getTime() - 5 * 86_400_000), lte: new Date(date.getTime() + 5 * 86_400_000) },
+        },
+      },
+      select: { transactionId: true, transaction: { select: { date: true } } },
+    });
+    return rows.map((p) => ({ transactionId: p.transactionId, date: p.transaction.date }));
+  }
+
+  /**
+   * A card line the person identified as the payment of a statement. It creates
+   * the payment from the bank account and statement they chose, with the same
+   * limit as any payment. Never income, never an expense.
+   */
+  private async importCardPayment(
+    householdId: string,
+    batchId: string,
+    accountId: string,
+    record: { id: string; parsedAmount: Prisma.Decimal | null; parsedDate: Date | null; parsedCurrency: string | null },
+    selection: { paymentFromAccountId?: string; statementId?: string; separateMovement?: boolean },
+    currency: string,
+    actorId?: string,
+  ): Promise<boolean> {
+    if (!selection.paymentFromAccountId || !selection.statementId) {
+      throw new BadRequestException("Escolha a conta de onde saiu o pagamento e a fatura paga.");
+    }
+    if (record.parsedCurrency && record.parsedCurrency.toUpperCase() !== currency.toUpperCase()) {
+      throw new BadRequestException("A moeda da linha não é a do cartão.");
+    }
+    const card = await this.prisma.card.findFirst({ where: { householdId, accountId }, select: { id: true } });
+    if (!card) throw new BadRequestException("Esta conta de cartão não tem um cartão com faturas.");
+
+    return this.prisma.$transaction(async (tx) => {
+      const claim = await tx.importedRecord.updateMany({ where: { id: record.id, isImported: false }, data: { isImported: true } });
+      if (claim.count !== 1) return false;
+      // Under the card lock: a payment recorded meanwhile is seen here.
+      await this.cards.lockCard(card.id, tx);
+      const existing = await this.unlinkedPayments(tx, householdId, accountId, record.parsedAmount!, record.parsedDate!);
+      if (existing.length > 0) {
+        if (!selection.separateMovement) {
+          throw new BadRequestException(
+            "Já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento em vez de criar outro.",
+          );
+        }
+        await tx.auditEvent.create({
+          data: {
+            id: newId(), householdId, actorType: "HUMAN", actorId,
+            action: "import.duplicate_overridden", entityType: "ImportBatch", entityId: batchId,
+            reason: `importedRecord=${record.id}`,
+          },
+        });
+      }
+      const payment = await this.transactions.payCardStatementInTx(
+        tx,
+        householdId,
+        {
+          cardId: card.id,
+          fromAccountId: selection.paymentFromAccountId!,
+          amount: record.parsedAmount!.toString(),
+          date: record.parsedDate!,
+          statementId: selection.statementId,
+        },
+        actorId,
+        { provenance: "NORMALIZED", importedRecordId: record.id, idempotencyKey: `import:${record.id}` },
+      );
+      await tx.reconciliationMatch.create({
+        data: {
+          id: newId(),
+          transactionId: payment.id,
+          score: 100,
+          state: "MATCHED",
+          scoreDetail: { source: "import", importedRecordId: record.id, reason: "Pagamento de fatura confirmado na importação." },
+          isConfirmed: true,
+          confirmedAt: new Date(),
+          confirmedBy: actorId,
+        },
+      });
+      return true;
+    });
   }
 
   /**

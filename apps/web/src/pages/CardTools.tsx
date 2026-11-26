@@ -1,0 +1,192 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, type CardSummary, type Category, type Transaction, type UnassignedMovement } from '../lib/api';
+import { Alert, Button, ConfirmDialog, ErrorAlert, FormCard, MoneyField, SelectField, TextField } from '../ui';
+import { dec, formatDate, formatMoney, todayIso } from '../lib/format';
+
+/** Everything that can change when money moves on a card. */
+function useCardRefresh(cardId: string) {
+  const queryClient = useQueryClient();
+  return () => {
+    for (const key of [
+      ['statements', cardId],
+      ['unassigned', cardId],
+      ['cards'],
+      ['accounts'],
+      ['dashboard'],
+      ['transactions'],
+      ['calendar'],
+      ['report-monthly'],
+    ]) {
+      void queryClient.invalidateQueries({ queryKey: key });
+    }
+  };
+}
+
+const newKey = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+/** «Registar devolução» (decision C5-A): an amount returned to this card, optionally naming the purchase. */
+export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; locale: string; onClose: () => void }) {
+  const refresh = useCardRefresh(card.id);
+  // One key per opened form: sending it twice records the refund once.
+  const [idempotencyKey] = useState(newKey);
+  const [amount, setAmount] = useState('');
+  const [date, setDate] = useState(todayIso());
+  const [categoryId, setCategoryId] = useState('');
+  const [description, setDescription] = useState('');
+  const [purchaseId, setPurchaseId] = useState('');
+  const [done, setDone] = useState<{ linked: string; unidentified: string } | null>(null);
+
+  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
+  const purchases = useQuery<{ items: Transaction[] }>({
+    queryKey: ['transactions', 'card-purchases', card.id],
+    queryFn: () => api.get<{ items: Transaction[] }>(`/transactions?kind=EXPENSE&accountId=${card.accountId}&limit=100`),
+  });
+
+  const save = useMutation({
+    mutationFn: () =>
+      api.post<{ linked: string; unidentified: string }>('/transactions/card-refund', {
+        cardId: card.id,
+        categoryId,
+        amount: dec(amount),
+        date,
+        description: description.trim(),
+        purchaseTransactionId: purchaseId || undefined,
+        idempotencyKey,
+      }),
+    onSuccess: (result) => {
+      refresh();
+      setDone(result);
+    },
+  });
+
+  if (done) {
+    return (
+      <div className="card" style={{ marginTop: 'var(--space-3)' }}>
+        <Alert tone="info">
+          Devolução registada.
+          {Number(done.linked) > 0 && ` Associados à compra: ${formatMoney(done.linked, card.currency, locale)}.`}
+          {Number(done.unidentified) > 0 &&
+            ` Fica como receita por identificar: ${formatMoney(done.unidentified, card.currency, locale)}.`}
+        </Alert>
+        <Button variant="secondary" onClick={onClose}>
+          Fechar
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <FormCard
+      title="Registar devolução"
+      hint="Entra na fatura do ciclo da data. O que a fatura não usar fica como saldo a favor e passa para as seguintes."
+      submitLabel="Registar devolução"
+      pending={save.isPending}
+      error={save.error}
+      onSubmit={() => save.mutate()}
+      onCancel={onClose}
+    >
+      <div className="form-row">
+        <MoneyField label={`Valor devolvido (${card.currency})`} value={amount} onChange={setAmount} required />
+        <TextField label="Data" type="date" value={date} onChange={setDate} required />
+        <SelectField label="Categoria de receita" value={categoryId} onChange={setCategoryId} required>
+          <option value="">Escolher…</option>
+          {(categories.data ?? [])
+            .filter((c) => c.parentId && c.type === 'INCOME')
+            .map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.path}
+              </option>
+            ))}
+        </SelectField>
+        <TextField label="Descrição" value={description} onChange={setDescription} required maxLength={200} />
+        <SelectField
+          label="Compra devolvida (opcional)"
+          hint="Sem compra, o valor fica como receita por identificar. Se exceder o que a compra ainda aceita, o resto também."
+          value={purchaseId}
+          onChange={setPurchaseId}
+        >
+          <option value="">Não associar</option>
+          {(purchases.data?.items ?? [])
+            .filter((t) => t.date <= date)
+            .map((t) => (
+              <option key={t.id} value={t.id}>
+                {formatDate(t.date, locale)} · {t.description} · {formatMoney(t.amount, t.currency, locale)}
+              </option>
+            ))}
+        </SelectField>
+      </div>
+    </FormCard>
+  );
+}
+
+/** Older purchases and refunds no statement includes (decision C3-B): assigned one at a time. */
+export function UnassignedMovements({ card, locale }: { card: CardSummary; locale: string }) {
+  const refresh = useCardRefresh(card.id);
+  const [asking, setAsking] = useState<UnassignedMovement | null>(null);
+  const list = useQuery<UnassignedMovement[]>({
+    queryKey: ['unassigned', card.id],
+    queryFn: () => api.get<UnassignedMovement[]>(`/cards/${card.id}/unassigned-movements`),
+  });
+  const assign = useMutation({
+    mutationFn: (id: string) => api.post(`/cards/${card.id}/unassigned-movements/${id}/assign`),
+    onSuccess: refresh,
+  });
+  const money = (value: string) => formatMoney(value, card.currency, locale);
+
+  if (!list.data?.length) return list.isError ? <ErrorAlert error={list.error} /> : null;
+
+  return (
+    <section className="card" style={{ marginTop: 'var(--space-4)' }} aria-label="Movimentos sem fatura">
+      <h3>Movimentos sem fatura ({list.data.length})</h3>
+      <p className="small muted">
+        Estão na dívida do cartão, mas em nenhuma fatura. Confirme um de cada vez. Um valor recebido pode ser o pagamento
+        de uma fatura e não uma devolução: nesse caso não o associe aqui.
+      </p>
+      <ErrorAlert error={assign.error} />
+      <ul className="stack">
+        {list.data.map((m) => (
+          <li key={m.id}>
+            <div className="spread">
+              <span>
+                {formatDate(m.date, locale)} · {m.description} ·{' '}
+                <strong>
+                  {m.kind === 'INCOME' ? 'recebido ' : ''}
+                  {money(m.amount)}
+                </strong>
+              </span>
+              <Button variant="secondary" onClick={() => setAsking(m)} disabled={assign.isPending}>
+                Rever e associar
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {asking && (
+        <ConfirmDialog
+          title={`Associar «${asking.description}» à fatura?`}
+          confirmLabel="Associar à fatura"
+          onCancel={() => setAsking(null)}
+          onConfirm={() => {
+            assign.mutate(asking.id);
+            setAsking(null);
+          }}
+        >
+          <p>
+            Fatura com fecho a {formatDate(asking.preview.statementClosingDate, locale)}
+            {asking.preview.createsStatement ? ' (será criada)' : ''}.
+          </p>
+          <ul>
+            {asking.preview.changes.map((c) => (
+              <li key={c.closingDate}>
+                Fecho {formatDate(c.closingDate, locale)}: total {money(c.before.total)} → {money(c.after.total)}; em aberto{' '}
+                {money(c.before.outstanding)} → {money(c.after.outstanding)}; saldo a favor a transitar{' '}
+                {money(c.before.creditCarriedForward)} → {money(c.after.creditCarriedForward)}
+              </li>
+            ))}
+          </ul>
+        </ConfirmDialog>
+      )}
+    </section>
+  );
+}

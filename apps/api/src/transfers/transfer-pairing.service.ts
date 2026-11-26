@@ -1,6 +1,9 @@
 import { householdToday } from '../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { outstandingAfterChange } from '../cards/statement-math';
+import { formatIso } from '../shared/dates';
 import { TransactionsService } from '../transactions/transactions.service';
 import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
 import { pickRate } from '../exchange-rates/rate-policy';
@@ -11,6 +14,8 @@ import { findTransferCandidates, isPairable, type PairItem } from './transfer-pa
 
 const DAY_MS = 86_400_000;
 
+type LoadedItem = PairItem & { isCardAccount: boolean; cardStatementId: string | null };
+
 @Injectable()
 export class TransferPairingService {
   constructor(
@@ -20,7 +25,7 @@ export class TransferPairingService {
   ) {}
 
   /** Despesas/receitas ainda não canceladas que têm um único lançamento de conta. */
-  private async loadItems(householdId: string, from: Date, to: Date): Promise<PairItem[]> {
+  private async loadItems(householdId: string, from: Date, to: Date): Promise<LoadedItem[]> {
     const rows = await this.prisma.transaction.findMany({
       where: {
         householdId,
@@ -39,9 +44,10 @@ export class TransferPairingService {
         id: true,
         date: true,
         description: true,
+        cardStatementId: true,
         postings: {
           where: { accountId: { not: null } },
-          select: { amount: true, currency: true, account: { select: { id: true, name: true } } },
+          select: { amount: true, currency: true, account: { select: { id: true, name: true, type: true } } },
         },
       },
     });
@@ -57,6 +63,8 @@ export class TransferPairingService {
           amount: toMoneyString(p.amount.toString()),
           currency: p.currency,
           description: t.description,
+          isCardAccount: p.account.type === 'CREDIT_CARD',
+          cardStatementId: t.cardStatementId,
         },
       ];
     });
@@ -70,16 +78,54 @@ export class TransferPairingService {
       this.rates.forPeriod(householdId, start, end),
     ]);
     const rateFor = (a: string, b: string, date: Date) => pickRate(rates, a, b, date)?.rate ?? null;
-    const found = findTransferCandidates(items, rateFor);
-    return {
-      candidates: found.map((c) => ({
+    // Money leaving a card is never half of a pair, and a card is only paid in its own currency.
+    const found = findTransferCandidates(items, rateFor).filter((c) => {
+      const debit = items.find((i) => i.transactionId === c.debit.transactionId)!;
+      const credit = items.find((i) => i.transactionId === c.credit.transactionId)!;
+      return !debit.isCardAccount && !(credit.isCardAccount && debit.currency !== credit.currency);
+    });
+    const candidates = await Promise.all(
+      found.map(async (c) => ({
         ...c,
         debit: { ...c.debit, date: c.debit.date.toISOString().slice(0, 10) },
         credit: { ...c.credit, date: c.credit.date.toISOString().slice(0, 10) },
+        cardPayment: await this.cardPaymentOptions(householdId, items.find((i) => i.transactionId === c.credit.transactionId)!),
       })),
+    );
+    return {
+      candidates,
       // Câmbio só é proposto com taxa de relatório registada (nunca inventada).
       crossCurrencyNote:
         'Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par.',
+    };
+  }
+
+  /**
+   * When the money arrives on a card, the pair is a statement payment (decision
+   * C6-A). Lists the statements that would still owe once the credit being
+   * replaced is gone; the oldest is only the suggestion.
+   */
+  private async cardPaymentOptions(householdId: string, credit: LoadedItem) {
+    if (!credit.isCardAccount) return null;
+    const card = await this.prisma.card.findFirst({
+      where: { householdId, accountId: credit.accountId },
+      select: { id: true, name: true },
+    });
+    if (!card) return null;
+    const statements = await this.prisma.cardStatement.findMany({ where: { cardId: card.id }, orderBy: { closingDate: 'asc' } });
+    const owing = outstandingAfterChange(statements, credit.cardStatementId, new Prisma.Decimal(credit.amount)).filter(
+      (s) => s.outstandingAfter.greaterThan(0),
+    );
+    return {
+      cardId: card.id,
+      cardName: card.name,
+      statements: owing.map((s) => ({
+        id: s.id,
+        closingDate: formatIso(s.closingDate),
+        dueDate: formatIso(s.dueDate),
+        outstanding: toMoneyString(s.outstandingAfter.toString()),
+      })),
+      suggestedStatementId: owing[0]?.id ?? null,
     };
   }
 
@@ -88,7 +134,7 @@ export class TransferPairingService {
    * originais (com revisão e auditoria; nada é apagado). Tudo numa só transação
    * de base de dados.
    */
-  async pair(householdId: string, debitId: string, creditId: string, actorId?: string) {
+  async pair(householdId: string, debitId: string, creditId: string, actorId?: string, statementId?: string) {
     if (debitId === creditId) throw new BadRequestException('Escolha duas transações diferentes.');
     const rows = await this.prisma.transaction.findMany({
       where: { id: { in: [debitId, creditId] }, householdId },
@@ -98,7 +144,7 @@ export class TransferPairingService {
     const credit = rows.find((r) => r.id === creditId);
     if (!debit || !credit) throw new NotFoundException('Transação não encontrada.');
 
-    const toItem = async (t: (typeof rows)[number]): Promise<PairItem> => {
+    const toItem = async (t: (typeof rows)[number]): Promise<PairItem & { isCardAccount: boolean }> => {
       if (t.status === 'CANCELLED' || (t.kind !== 'EXPENSE' && t.kind !== 'INCOME')) {
         throw new BadRequestException('Só despesas e receitas ativas podem ser emparelhadas.');
       }
@@ -125,6 +171,7 @@ export class TransferPairingService {
         amount: toMoneyString(p.amount.toString()),
         currency: p.currency,
         description: t.description,
+        isCardAccount: account.type === 'CREDIT_CARD',
       };
     };
     const d = await toItem(debit);
@@ -143,6 +190,20 @@ export class TransferPairingService {
       throw new BadRequestException(
         'Estas transações não cumprem as regras de emparelhamento (contas diferentes, sinais opostos, mesmo montante na mesma moeda, datas próximas).',
       );
+    }
+
+    if (d.isCardAccount) {
+      throw new BadRequestException('Dinheiro que sai de um cartão não pode ser emparelhado como transferência.');
+    }
+    const card = c.isCardAccount
+      ? await this.prisma.card.findFirst({ where: { householdId, accountId: c.accountId }, select: { id: true } })
+      : null;
+    if (c.isCardAccount) {
+      if (!card) throw new BadRequestException('Esta conta de cartão não tem um cartão com faturas.');
+      if (cross) throw new BadRequestException('O pagamento de um cartão tem de ser na moeda do cartão.');
+      if (!statementId) throw new BadRequestException('Escolha a fatura que este pagamento liquida.');
+    } else if (statementId) {
+      throw new BadRequestException('Só o emparelhamento com um cartão tem fatura.');
     }
 
     const amount = negate(d.amount).toString();
@@ -166,31 +227,40 @@ export class TransferPairingService {
       if ((await countActiveLinks(tx, householdId, [debitId, creditId])) > 0) {
         throw new BadRequestException('Uma destas transações está ligada a um reembolso. Desfaça primeiro a ligação.');
       }
-      const created = await this.transactions.createTransferInTx(
-        tx,
-        householdId,
-        {
-          fromAccountId: d.accountId,
-          toAccountId: c.accountId,
-          amount: toMoneyString(amount),
-          currency: d.currency,
-          ...(cross
-            ? {
-                receivedAmount: c.amount,
-                receivedCurrency: c.currency,
-                // Taxa efetiva implícita (já inclui eventuais comissões).
-                exchangeRate: toDecimal(c.amount).div(toDecimal(amount)).toFixed(12),
-              }
-            : {}),
-          date: d.date,
-          description: `Transferência: ${d.description}`,
-          notes: reason,
-        },
-        actorId,
-        cross,
-      );
+      // The originals go first: a card credit being replaced no longer lowers
+      // its statement when the payment checks what is owed.
       await this.transactions.cancelInTx(tx, householdId, debit, reason, actorId);
       await this.transactions.cancelInTx(tx, householdId, credit, reason, actorId);
+      const created = card
+        ? await this.transactions.payCardStatementInTx(
+            tx,
+            householdId,
+            { cardId: card.id, fromAccountId: d.accountId, amount: toMoneyString(amount), date: d.date, statementId, notes: reason },
+            actorId,
+          )
+        : await this.transactions.createTransferInTx(
+          tx,
+          householdId,
+          {
+            fromAccountId: d.accountId,
+            toAccountId: c.accountId,
+            amount: toMoneyString(amount),
+            currency: d.currency,
+            ...(cross
+              ? {
+                  receivedAmount: c.amount,
+                  receivedCurrency: c.currency,
+                  // Taxa efetiva implícita (já inclui eventuais comissões).
+                  exchangeRate: toDecimal(c.amount).div(toDecimal(amount)).toFixed(12),
+                }
+              : {}),
+            date: d.date,
+            description: `Transferência: ${d.description}`,
+            notes: reason,
+          },
+          actorId,
+          cross,
+        );
       await tx.auditEvent.create({
         data: {
           id: newId(),

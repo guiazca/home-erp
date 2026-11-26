@@ -176,6 +176,9 @@ export interface CardSummary {
   paymentAccount: { id: string; name: string } | null;
   creditLimit: string | null;
   currentDebt: string;
+  /** The card account holds money in the holder's favour. */
+  creditBalance: string;
+  accountId: string;
   availableLimit: string | null;
   closingDay: number;
   dueDay: number;
@@ -190,9 +193,33 @@ export interface Statement {
   dueDate: string;
   totalAmount: string;
   paidAmount: string;
+  /** Credit balance received from earlier statements, the part used here and what moves on. */
+  creditBroughtForward: string;
+  creditApplied: string;
+  creditCarriedForward: string;
   outstanding: string;
   currency: string;
   status: string;
+}
+
+export interface StatementFigures {
+  total: string;
+  outstanding: string;
+  creditCarriedForward: string;
+}
+
+export interface UnassignedMovement {
+  id: string;
+  kind: 'EXPENSE' | 'INCOME';
+  date: string;
+  description: string;
+  amount: string;
+  currency: string;
+  preview: {
+    statementClosingDate: string;
+    createsStatement: boolean;
+    changes: Array<{ closingDate: string; before: StatementFigures; after: StatementFigures }>;
+  };
 }
 
 export interface DashboardSummary {
@@ -235,6 +262,7 @@ export interface DashboardSummary {
       dueDate: string;
       total: string;
       outstanding: string;
+      creditApplied: string;
       status: string;
     } | null;
   }>;
@@ -297,6 +325,11 @@ export interface PreviewRecord {
   errors: string[];
   suggestedCategoryId: string | null;
   suggestedCategoryName: string | null;
+  /** Positive lines of a credit card: the person says what each one is. */
+  cardCredit?: {
+    suggestion: { kind: 'REFUND' | 'PAYMENT'; reason: string } | null;
+    existingPayment: { transactionId: string; daysApart: number; ambiguous: boolean } | null;
+  } | null;
 }
 
 export interface ImportPreview {
@@ -474,6 +507,13 @@ export interface TransferCandidates {
     crossCurrency: boolean;
     impliedRate: string | null;
     ambiguous: boolean;
+    /** Set when the money arrives on a credit card: the pair pays a statement. */
+    cardPayment?: {
+      cardId: string;
+      cardName: string;
+      statements: Array<{ id: string; closingDate: string; dueDate: string; outstanding: string }>;
+      suggestedStatementId: string | null;
+    } | null;
   }>;
   crossCurrencyNote: string;
 }

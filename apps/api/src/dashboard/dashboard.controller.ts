@@ -1,4 +1,5 @@
 import { householdToday } from '../shared/household-today';
+import { statementOutstanding } from '../cards/statement-math';
 import { Controller, Get, Injectable, Query } from '@nestjs/common';
 import { IsISO8601, IsOptional } from 'class-validator';
 import { Prisma } from '@prisma/client';
@@ -145,7 +146,7 @@ export class DashboardService {
         include: {
           plan: { select: { description: true, installmentCount: true, currency: true } },
           // Paid statements are not in the query below, so each installment brings its own.
-          cardStatement: { select: { status: true, totalAmount: true, paidAmount: true } },
+          cardStatement: { select: { totalAmount: true, paidAmount: true, creditApplied: true } },
         },
         orderBy: { dueDate: 'asc' },
       }),
@@ -172,9 +173,10 @@ export class DashboardService {
     // A parcela de um cartão já está dentro do total da sua fatura: continua
     // visível, mas só a fatura conta para o total. Se a fatura já está paga, a
     // parcela deixou de ser um compromisso.
-    const owed = new Set(statements.filter((s) => s.totalAmount.greaterThan(s.paidAmount)).map((s) => s.id));
+    const owing = statements.filter((s) => statementOutstanding(s).greaterThan(0));
+    const owed = new Set(owing.map((s) => s.id));
     const isSettled = (s: (typeof installments)[number]['cardStatement']) =>
-      s !== null && s !== undefined && (s.status === 'PAID' || !s.totalAmount.greaterThan(s.paidAmount));
+      s !== null && s !== undefined && statementOutstanding(s).isZero();
 
     const items = [
       ...installments
@@ -194,13 +196,11 @@ export class DashboardService {
         amount: e.expectedAmount ? toMoneyString(e.expectedAmount.toString()) : null,
         currency: e.currency,
       })),
-      ...statements
-        .filter((s) => s.totalAmount.greaterThan(s.paidAmount))
-        .map((s) => ({
+      ...owing.map((s) => ({
           kind: 'CARD_STATEMENT' as const,
           label: `Fatura — ${s.card.name}`,
           dueDate: formatIso(s.dueDate),
-          amount: toMoneyString(subtract(s.totalAmount.toString(), s.paidAmount.toString())),
+          amount: toMoneyString(statementOutstanding(s).toString()),
           currency: s.currency,
         })),
     ].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
@@ -223,13 +223,13 @@ export class DashboardService {
         statements: {
           where: { status: { in: ['OPEN', 'CLOSED', 'PARTIALLY_PAID'] } },
           orderBy: { closingDate: 'asc' },
-          take: 1,
         },
       },
     });
 
     return cards.map((card) => {
-      const statement = card.statements[0];
+      // The oldest one still asking for money; otherwise the oldest not settled.
+      const statement = card.statements.find((s) => statementOutstanding(s).greaterThan(0)) ?? card.statements[0];
       return {
         id: card.id,
         name: card.name,
@@ -241,9 +241,8 @@ export class DashboardService {
               closingDate: formatIso(statement.closingDate),
               dueDate: formatIso(statement.dueDate),
               total: toMoneyString(statement.totalAmount.toString()),
-              outstanding: toMoneyString(
-                subtract(statement.totalAmount.toString(), statement.paidAmount.toString()),
-              ),
+              outstanding: toMoneyString(statementOutstanding(statement).toString()),
+              creditApplied: toMoneyString(statement.creditApplied.toString()),
               status: statement.status,
             }
           : null,

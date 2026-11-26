@@ -2,7 +2,8 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestj
 import { IsInt, IsOptional, ValidateIf, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { CardsService } from './cards.service';
-import { HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
 
 export class CreateCardDto {
   @IsString() @Length(1, 100) name!: string;
@@ -62,6 +63,21 @@ export class CardsController {
   @Get(':id/statements')
   statements(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.cards.listStatements(householdId, id);
+  }
+
+  @Get(':id/unassigned-movements')
+  unassigned(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.cards.unassignedMovements(householdId, id);
+  }
+
+  @Post(':id/unassigned-movements/:transactionId/assign')
+  assign(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.cards.assignMovement(householdId, id, transactionId, auth.userId);
   }
 
   @Get('statements/:statementId')

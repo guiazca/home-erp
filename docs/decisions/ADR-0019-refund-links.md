@@ -40,6 +40,10 @@ despesa líquida, sem reescrever registos contabilizados. Desenho e testes:
    alimentação usam o mesmo bloqueio e respeitam as ligações. A base tem ainda um
    índice único parcial e `CHECK`.
 
+> **26/11/2026:** uma devolução num cartão passa a entrar sempre na fatura do seu
+> ciclo ([ADR-0021](ADR-0021-card-credit-and-card-lines.md)). Isso resulta do
+> movimento no cartão, não da ligação: o ponto 2 mantém-se.
+
 ## Alternativas consideradas
 
 ### `TransactionKind.REFUND`

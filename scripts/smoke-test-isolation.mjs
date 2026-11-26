@@ -72,7 +72,8 @@ async function household(label, secret) {
   Object.assign(w, { spend, receive });
   w.tx = await spend();
   w.credit = await receive();
-  await ok(c.post('/transactions/expense', { cardId: w.card, categoryId: w.expense, amount: '30.00', currency: 'EUR', date: '2026-11-04', description: tag('no cartao') }), 'compra cartão');
+  w.cardPurchase = (await ok(c.post('/transactions/expense', { cardId: w.card, categoryId: w.expense, amount: '30.00', currency: 'EUR', date: '2026-11-04', description: tag('no cartao') }), 'compra cartão')).id;
+  w.cardAccount = (await ok(c.get('/cards'), 'cartões')).find((x) => x.id === w.card).accountId;
   w.statement = (await ok(c.get(`/cards/${w.card}/statements`), 'faturas'))[0].id;
   const linked = await spend('5.00');
   w.refundCredit = await receive('5.00');
@@ -163,6 +164,8 @@ const BY_PATH = {
   'POST /cards/:id/reactivate': [`/cards/${A.card}/reactivate`, {}],
   'GET /cards/:id/statements': [`/cards/${A.card}/statements`],
   'GET /cards/statements/:statementId': [`/cards/statements/${A.statement}`],
+  'GET /cards/:id/unassigned-movements': [`/cards/${A.card}/unassigned-movements`],
+  'POST /cards/:id/unassigned-movements/:transactionId/assign': [`/cards/${A.card}/unassigned-movements/${A.cardPurchase}/assign`, {}],
   'PATCH /categories/:id': [`/categories/${A.category}`, { name: 'tomado' }],
   'PATCH /categorization/rules/:id': [`/categorization/rules/${A.rule}`, { name: 'tomado' }],
   'DELETE /categorization/rules/:id': [`/categorization/rules/${A.rule}`],
@@ -272,6 +275,8 @@ await reference('evento com pessoa', ['person'], (i) => ['POST', '/calendar/even
 await reference('carteira', ['person'], (i) => ['POST', '/investments/portfolios', { name: name(), holderPersonId: i.person }]);
 await reference('importação', ['account'], (i) => ['POST', '/imports', { accountId: i.account, filename: 'y.csv', content: `Data;Descricao;Montante\n09-11-2026;${name()};-2,00`, mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' } }]);
 await reference('ligar reembolso', ['refundCredit', 'tx'], (i) => ['POST', '/refunds/links', { creditTransactionId: i.refundCredit, allocations: [{ expenseTransactionId: i.tx, amount: '1.00' }] }], async () => ({ refundCredit: await B.receive('1.00'), tx: await B.spend('1.00') }));
+await reference('devolução no cartão', ['card', 'income', 'cardPurchase'], (i) => ['POST', '/transactions/card-refund', { cardId: i.card, categoryId: i.income, amount: '1.00', date: '2026-11-25', description: 'x', purchaseTransactionId: i.cardPurchase, idempotencyKey: B.tag('chave').replace(/[^A-Za-z0-9]/g, '') }]);
+await reference('emparelhar com cartão', ['statement'], (i) => ['POST', '/transfers/pair', { debitTransactionId: i.tx, creditTransactionId: i.credit, statementId: i.statement }], async () => ({ tx: await B.spend('2.00', '2026-11-21'), credit: await B.receive('2.00', '2026-11-21', B.cardAccount) }));
 await reference('emparelhar', ['tx', 'credit'], (i) => ['POST', '/transfers/pair', { debitTransactionId: i.tx, creditTransactionId: i.credit }], async () => ({ tx: await B.spend('77.00', '2026-11-12'), credit: await B.receive('77.00', '2026-11-12', B.account2) }));
 // A confirmação de importação: a categoria e o movimento a ligar.
 {
@@ -287,6 +292,26 @@ await reference('emparelhar', ['tx', 'credit'], (i) => ['POST', '/transfers/pair
     if (res.status < 300 && res.json.imported !== 0) refFailures.push(`importação [${label}] importou ${res.json.imported}`);
     if (res.text.includes(MARK)) refFailures.push(`importação [${label}] devolve dados alheios`);
   }
+}
+// Uma linha de pagamento num extrato de cartão: a conta de origem e a fatura.
+{
+  let day = 0;
+  const preview = async () => {
+    day += 1;
+    const batch = await ok(B.c.post('/imports', { accountId: B.cardAccount, filename: 'c.csv', content: `Data;Descricao;Montante\n${10 + day}-11-2026;${name()};1,0${day}`, mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' } }), 'lote do cartão');
+    return { batch: batch.batchId, record: batch.records[0].id };
+  };
+  const base = (r) => ({ recordId: r, cardLine: 'PAYMENT', paymentFromAccountId: B.account, statementId: B.statement });
+  for (const [label, selection] of [['conta de origem', (r) => ({ ...base(r), paymentFromAccountId: A.account })], ['fatura', (r) => ({ ...base(r), statementId: A.statement })], ['pagamento a ligar', (r) => ({ recordId: r, cardLine: 'PAYMENT', linkToTransactionId: A.cardPurchase })], ['categoria da devolução', (r) => ({ recordId: r, cardLine: 'REFUND', categoryId: A.income })]]) {
+    probes++;
+    const p = await preview();
+    const res = await B.c.post(`/imports/${p.batch}/confirm`, { selections: [selection(p.record)] });
+    if (res.status < 300 && res.json.imported !== 0) refFailures.push(`importação de cartão [${label}] importou ${res.json.imported}`);
+    if (res.text.includes(MARK)) refFailures.push(`importação de cartão [${label}] devolve dados alheios`);
+  }
+  const p = await preview();
+  const control = await B.c.post(`/imports/${p.batch}/confirm`, { selections: [base(p.record)] });
+  if (control.json?.imported !== 1) controlFailures.push(`pagamento importado → ${control.status} ${JSON.stringify(control.json)}`);
 }
 check(`${probes} referências alheias, todas recusadas`, [], refFailures);
 check('todos os controlos com identificadores próprios têm sucesso', [], controlFailures);

@@ -1,9 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { TransactionsService } from './transactions.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { LedgerService } from '../ledger/ledger.service';
 import type { CardsService } from '../cards/cards.service';
+import type { RefundsService } from '../refunds/refunds.service';
 
 /**
  * Regressões da auditoria de 2026-11-21: o servidor aceitava despesas numa
@@ -18,27 +20,27 @@ function build(opts: { accountCurrency?: string; categoryType?: string; cardCurr
     category: { findFirst: vi.fn(() => Promise.resolve({ type: opts.categoryType ?? 'EXPENSE' })) },
     card: { findFirst: vi.fn(() => Promise.resolve({ accountId: 'cacc', currency: opts.cardCurrency ?? 'EUR', name: 'Visa' })) },
     cardStatement: {
-      findFirst: vi.fn(() => Promise.resolve({ totalAmount: opts.outstanding?.[0] ?? '100', paidAmount: opts.outstanding?.[1] ?? '0' })),
-      findUniqueOrThrow: vi.fn(() => Promise.resolve({ totalAmount: opts.outstanding?.[0] ?? '100', paidAmount: opts.outstanding?.[1] ?? '0' })),
-      findMany: vi.fn(() =>
-        Promise.resolve(
-          opts.noStatements ? [] : [
-            { id: 'paid', totalAmount: '50', paidAmount: '50' },
-            { id: 'old', totalAmount: opts.outstanding?.[0] ?? '100', paidAmount: opts.outstanding?.[1] ?? '0' },
-          ],
-        ),
-      ),
+      // With a statement id the query is filtered by it; without one it lists the card's, oldest first.
+      findMany: vi.fn(({ where }: { where: { id?: string } }) => {
+        const statement = (id: string, total: string, paid: string) => ({
+          id,
+          totalAmount: new Prisma.Decimal(total),
+          paidAmount: new Prisma.Decimal(paid),
+          creditApplied: new Prisma.Decimal(0),
+        });
+        const old = statement(where.id ?? 'old', opts.outstanding?.[0] ?? '100', opts.outstanding?.[1] ?? '0');
+        return Promise.resolve(opts.noStatements ? [] : where.id ? [old] : [statement('paid', '50', '50'), old]);
+      }),
     },
   };
   const prisma = { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) };
   const cards = {
     resolveStatement: vi.fn(() => Promise.resolve('st1')),
-    statementForCharge: vi.fn(() => Promise.resolve(undefined)),
-    statementForCredit: vi.fn(() => Promise.resolve(null)),
+    statementForAccount: vi.fn(() => Promise.resolve(undefined)),
     recalculateStatement: vi.fn(),
-    lockStatement: vi.fn(),
+    lockCard: vi.fn(),
   };
-  const service = new TransactionsService(prisma as unknown as PrismaService, { createTransaction } as unknown as LedgerService, cards as unknown as CardsService);
+  const service = new TransactionsService(prisma as unknown as PrismaService, { createTransaction } as unknown as LedgerService, cards as unknown as CardsService, {} as RefundsService);
   return { service, createTransaction, cards };
 }
 

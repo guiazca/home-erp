@@ -4,6 +4,7 @@ import {
   api,
   ApiError,
   type Account,
+  type CardSummary,
   type Category,
   type ColumnMapping,
   type ImportBatchSummary,
@@ -12,6 +13,8 @@ import {
   type PreviewRecord,
 } from "../lib/api";
 import { formatDate, formatMoney, isNegative } from "../lib/format";
+import { Alert } from "../ui";
+import { CardLineChoice, cardSelection, type CardChoice } from "./CardLineChoice";
 
 /**
  * Importação de extratos.
@@ -24,6 +27,16 @@ import { formatDate, formatMoney, isNegative } from "../lib/format";
  */
 
 type Step = "upload" | "detected" | "mapping" | "preview";
+
+type ImportOutcome = {
+  imported: number;
+  skipped: number;
+  errors?: Array<{ recordId: string; message: string; line?: number }>;
+};
+
+/** Contas que recebem extratos: de dinheiro e de cartão de crédito. */
+const isImportTarget = (a: Account): boolean =>
+  (a.kind === "ASSET" && a.type !== "MEAL_BENEFIT") || a.type === "CREDIT_CARD";
 
 /**
  * Pista de apresentação sobre o layout dos extratos brasileiros, só para saltar
@@ -82,6 +95,8 @@ export function ImportPage({ me }: { me: Me }) {
   const [amountMode, setAmountMode] = useState<"single" | "split">("split");
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [selected, setSelected] = useState<Record<string, string>>({});
+  const [cardChoices, setCardChoices] = useState<Record<string, CardChoice>>({});
+  const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [hintedBank, setHintedBank] = useState<string | null>(null);
 
@@ -128,6 +143,7 @@ export function ImportPage({ me }: { me: Me }) {
       for (const record of data.records) {
         if (
           record.verdict === "NEW" &&
+          !record.cardCredit &&
           record.errors.length === 0 &&
           record.suggestedCategoryId
         ) {
@@ -139,20 +155,41 @@ export function ImportPage({ me }: { me: Me }) {
     },
   });
 
+  // Cards, to import their statements: positive lines need the card's statements.
+  const { data: cards } = useQuery<CardSummary[]>({
+    queryKey: ["cards"],
+    queryFn: () => api.get<CardSummary[]>("/cards"),
+  });
+  const card = cards?.find((c) => c.accountId === accountId);
+  const cardLines = (preview?.records ?? []).map((record) =>
+    record.cardCredit ? cardSelection(record, cardChoices[record.id]) : null,
+  );
+  const readyCardLines = cardLines.filter((l) => l !== null && l !== "incomplete");
+  const incompleteCardLines = cardLines.includes("incomplete");
+
   const confirm = useMutation({
     mutationFn: () =>
-      api.post<{ imported: number; skipped: number }>(
+      api.post<ImportOutcome>(
         `/imports/${preview!.batchId}/confirm`,
         {
-          selections: Object.entries(selected).map(
-            ([recordId, categoryId]) => ({
+          selections: [
+            ...Object.entries(selected).map(([recordId, categoryId]) => ({
               recordId,
               categoryId,
-            }),
-          ),
+            })),
+            ...readyCardLines,
+          ],
         },
       ),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      for (const key of ["cards", "statements", "calendar"]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
+      const lineOf = new Map(preview!.records.map((r) => [r.id, r.lineNumber]));
+      setOutcome({
+        ...result,
+        errors: (result.errors ?? []).map((e) => ({ ...e, line: lineOf.get(e.recordId) })),
+      });
       void queryClient.invalidateQueries({ queryKey: ["transactions"] });
       void queryClient.invalidateQueries({ queryKey: ["accounts"] });
       void queryClient.invalidateQueries({ queryKey: ["dashboard"] });
@@ -168,6 +205,7 @@ export function ImportPage({ me }: { me: Me }) {
     setHeaders([]);
     setPreview(null);
     setSelected({});
+    setCardChoices({});
     setReadError(null);
     setHintedBank(null);
     if (fileInput.current) fileInput.current.value = "";
@@ -260,7 +298,7 @@ export function ImportPage({ me }: { me: Me }) {
     reader.readAsArrayBuffer(file);
   };
 
-  const selectedCount = Object.keys(selected).length;
+  const selectedCount = Object.keys(selected).length + readyCardLines.length;
   const error =
     analyse.error instanceof ApiError
       ? analyse.error.problem
@@ -289,6 +327,23 @@ export function ImportPage({ me }: { me: Me }) {
           {error.detail ?? error.title}
         </div>
       )}
+      {outcome && step === "upload" && (
+        <Alert tone={outcome.errors?.length ? "warning" : "info"}>
+          Importadas: {outcome.imported}. Ignoradas: {outcome.skipped}.
+          {Boolean(outcome.errors?.length) && (
+            <>
+              <ul>
+                {outcome.errors!.map((e) => (
+                  <li key={e.recordId}>
+                    Linha {e.line ?? "?"}: {e.message}
+                  </li>
+                ))}
+              </ul>
+              Carregue o ficheiro outra vez para tentar de novo; as linhas já importadas aparecem como duplicadas.
+            </>
+          )}
+        </Alert>
+      )}
       {readError && (
         <div className="alert alert--error" role="alert">
           {readError}
@@ -310,7 +365,7 @@ export function ImportPage({ me }: { me: Me }) {
               >
                 <option value="">Escolher…</option>
                 {accounts
-                  ?.filter((a) => a.kind === "ASSET" && a.type !== "MEAL_BENEFIT")
+                  ?.filter(isImportTarget)
                   .map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name} ({a.currency})
@@ -363,7 +418,7 @@ export function ImportPage({ me }: { me: Me }) {
               required
             >
               {accounts
-                ?.filter((a) => a.kind === "ASSET" && a.type !== "MEAL_BENEFIT")
+                ?.filter(isImportTarget)
                 .map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name} ({a.currency})
@@ -665,10 +720,16 @@ export function ImportPage({ me }: { me: Me }) {
                     const verdict = VERDICT[record.verdict];
                     const blocked = record.errors.length > 0;
                     const checked = record.id in selected;
+                    const asksCard = Boolean(record.cardCredit && card);
 
                     return (
                       <tr key={record.id}>
                         <td>
+                          {asksCard ? (
+                            <span className="small muted">
+                              {cardChoices[record.id]?.kind ? "Sim" : "Não"}
+                            </span>
+                          ) : (
                           <input
                             type="checkbox"
                             checked={checked}
@@ -690,6 +751,7 @@ export function ImportPage({ me }: { me: Me }) {
                               });
                             }}
                           />
+                          )}
                         </td>
                         <td className="muted small">{record.lineNumber}</td>
                         <td className="muted">
@@ -729,6 +791,20 @@ export function ImportPage({ me }: { me: Me }) {
                           </span>
                         </td>
                         <td>
+                          {asksCard ? (
+                            <CardLineChoice
+                              record={record}
+                              choice={cardChoices[record.id] ?? { kind: "" }}
+                              onChange={(next) =>
+                                setCardChoices((current) => ({ ...current, [record.id]: next }))
+                              }
+                              cardId={card!.id}
+                              currency={card!.currency}
+                              categories={leafCategories}
+                              accounts={accounts ?? []}
+                              locale={locale}
+                            />
+                          ) : (
                           <select
                             value={selected[record.id] ?? ""}
                             disabled={!checked}
@@ -747,6 +823,7 @@ export function ImportPage({ me }: { me: Me }) {
                               </option>
                             ))}
                           </select>
+                          )}
                         </td>
                       </tr>
                     );
@@ -765,6 +842,7 @@ export function ImportPage({ me }: { me: Me }) {
               disabled={
                 confirm.isPending ||
                 selectedCount === 0 ||
+                incompleteCardLines ||
                 Object.values(selected).some((v) => !v)
               }
             >

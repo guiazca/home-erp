@@ -1,15 +1,18 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService, type PostingInput } from '../ledger/ledger.service';
 import { CardsService } from '../cards/cards.service';
+import { RefundsService } from '../refunds/refunds.service';
+import { expenseAmounts, AMOUNTS_SELECT } from '../refunds/refund-amounts';
+import { statementOutstanding } from '../cards/statement-math';
 import { newId } from '../shared/id';
 import { assertPerson } from '../people/assert-person';
 import { closeDebitAlerts } from '../contracts/debit-alerts';
 import { releaseLinksForCancellation } from '../refunds/refund-guards';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
 import { formatIso, installmentCycles } from '../shared/dates';
-import { add, negate, splitIntoInstallments, toMoneyString } from '../shared/money';
+import { add, negate, splitIntoInstallments, subtract, toMoneyString } from '../shared/money';
 
 /**
  * Operações financeiras de alto nível.
@@ -34,6 +37,7 @@ export class TransactionsService {
     private readonly prisma: PrismaService,
     private readonly ledger: LedgerService,
     private readonly cards: CardsService,
+    private readonly refunds: RefundsService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -71,7 +75,7 @@ export class TransactionsService {
       if (input.accountId) {
         await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
         // A charge posted to a card's own account belongs to a statement too.
-        cardStatementId = await this.cards.statementForCharge(tx, householdId, input.accountId, input.date);
+        cardStatementId = await this.cards.statementForAccount(tx, householdId, input.accountId, input.date);
       }
 
       if (input.cardId) {
@@ -138,13 +142,12 @@ export class TransactionsService {
       notes?: string;
     },
     actorId?: string,
-  ): Promise<{ id: string; cardStatementId?: string; cardCredit?: 'APPLIED' | 'NOT_APPLIED' }> {
+  ): Promise<{ id: string; cardStatementId?: string }> {
     return this.prisma.$transaction(async (tx) => {
       await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
       await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
       // Money into a card account is a refund to the card (payments are CARD_PAYMENT).
-      const card = await this.cards.statementForCredit(tx, householdId, input.accountId, input.date, input.amount);
-      const cardStatementId = card?.statementId ?? undefined;
+      const cardStatementId = await this.cards.statementForAccount(tx, householdId, input.accountId, input.date);
       const merchantId = input.merchantName
         ? await this.upsertMerchant(tx, householdId, input.merchantName)
         : undefined;
@@ -171,9 +174,132 @@ export class TransactionsService {
         tx,
       );
       if (cardStatementId) await this.cards.recalculateStatement(cardStatementId, tx);
-      if (!card) return { id };
-      return { id, cardStatementId, cardCredit: cardStatementId ? 'APPLIED' as const : 'NOT_APPLIED' as const };
+      return { id, cardStatementId };
     });
+  }
+
+  // -------------------------------------------------------------------------
+  // Refund to a credit card (decision C5-A)
+  // -------------------------------------------------------------------------
+
+  /**
+   * Money returned to a card, recorded from the card itself. It is income on the
+   * card account, dated in its cycle. Naming the purchase also links the two, in
+   * the same transaction: either both exist or neither. Without a purchase the
+   * amount stays unidentified income (ADR-0019).
+   */
+  async recordCardRefund(
+    householdId: string,
+    input: {
+      cardId: string;
+      categoryId: string;
+      amount: string;
+      date: Date;
+      description: string;
+      purchaseTransactionId?: string;
+      idempotencyKey: string;
+    },
+    actorId?: string,
+  ): Promise<{ id: string; cardStatementId: string; linked: string; unidentified: string; replayed: boolean }> {
+    const card = await this.prisma.card.findFirst({
+      where: { id: input.cardId, householdId },
+      select: { accountId: true, currency: true },
+    });
+    if (!card) throw new NotFoundException('Cartão não encontrado.');
+    // The column is unique across households: the prefix keeps keys independent.
+    const key = `card-refund:${householdId}:${input.idempotencyKey}`;
+
+    const replay = async () => {
+      const found = await this.prisma.transaction.findFirst({
+        where: { householdId, idempotencyKey: key },
+        include: { postings: true, refundsGiven: { where: { unlinkedAt: null } } },
+      });
+      if (!found) return null;
+      const same =
+        found.status !== 'CANCELLED' &&
+        found.date.getTime() === input.date.getTime() &&
+        found.description === input.description &&
+        found.postings.some((p) => p.categoryId === input.categoryId) &&
+        found.postings.some((p) => p.accountId === card.accountId && p.amount.equals(input.amount)) &&
+        (found.refundsGiven[0]?.expenseTransactionId ?? undefined) === input.purchaseTransactionId;
+      if (!same) {
+        throw new ConflictException(
+          'Este formulário já registou uma devolução com dados diferentes. Feche-o, confirme o cartão e registe de novo se for preciso.',
+        );
+      }
+      const linked = add(...found.refundsGiven.map((l) => l.amount.toString()));
+      return {
+        id: found.id,
+        cardStatementId: found.cardStatementId!,
+        linked: toMoneyString(linked),
+        unidentified: toMoneyString(subtract(input.amount, linked.toString())),
+        replayed: true,
+      };
+    };
+
+    const previous = await replay();
+    if (previous) return previous;
+
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
+        let linkAmount: Prisma.Decimal | undefined;
+        if (input.purchaseTransactionId) {
+          const purchase = await tx.transaction.findFirst({
+            where: { id: input.purchaseTransactionId, householdId, postings: { some: { accountId: card.accountId } } },
+            select: AMOUNTS_SELECT,
+          });
+          if (!purchase || purchase.kind !== 'EXPENSE') throw new NotFoundException('Compra não encontrada neste cartão.');
+          // The link takes what the purchase can still receive; the rest stays unidentified.
+          linkAmount = Prisma.Decimal.min(expenseAmounts(purchase).eligible, input.amount);
+          if (!linkAmount.greaterThan(0)) {
+            throw new BadRequestException('Esta compra já foi totalmente devolvida. Registe a devolução sem a associar.');
+          }
+        }
+        const cardStatementId = await this.cards.resolveStatement(input.cardId, input.date, tx);
+        const id = await this.ledger.createTransaction(
+          {
+            householdId,
+            kind: 'INCOME',
+            description: input.description,
+            date: input.date,
+            cardStatementId,
+            idempotencyKey: key,
+            actorId,
+            postings: [
+              { accountId: card.accountId, amount: input.amount, currency: card.currency },
+              { categoryId: input.categoryId, amount: negate(input.amount).toString(), currency: card.currency },
+            ],
+          },
+          tx,
+        );
+        await this.cards.recalculateStatement(cardStatementId, tx);
+        if (linkAmount) {
+          await this.refunds.linkInTx(
+            tx,
+            householdId,
+            {
+              creditTransactionId: id,
+              allocations: [{ expenseTransactionId: input.purchaseTransactionId!, amount: linkAmount.toString() }],
+            },
+            actorId,
+          );
+        }
+        const linked = linkAmount?.toString() ?? '0';
+        return {
+          id,
+          cardStatementId,
+          linked: toMoneyString(linked),
+          unidentified: toMoneyString(subtract(input.amount, linked)),
+          replayed: false,
+        };
+      });
+    } catch (error) {
+      // A concurrent request with the same key won the race.
+      const winner = await replay();
+      if (winner) return winner;
+      throw error;
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -364,78 +490,82 @@ export class TransactionsService {
     },
     actorId?: string,
   ): Promise<{ id: string }> {
-    return this.prisma.$transaction(async (tx) => {
-      const card = await tx.card.findFirst({
-        where: { id: input.cardId, householdId },
-        select: { accountId: true, currency: true, name: true },
-      });
-      if (!card) throw new NotFoundException('Cartão não encontrado.');
-      // O pagamento sai de uma conta na moeda do cartão.
-      await this.assertAccountCurrency(tx, householdId, input.fromAccountId, card.currency);
+    return this.prisma.$transaction((tx) => this.payCardStatementInTx(tx, householdId, input, actorId));
+  }
 
-      // Sem fatura indicada, o pagamento vai para a fatura mais antiga com
-      // valor em dívida (nunca para a do ciclo da data de pagamento).
-      let statementId = input.statementId;
-      let outstanding: Prisma.Decimal;
-      if (statementId) {
-        // Bloqueia a fatura antes de ler a dívida: dois pagamentos simultâneos
-        // não podem ambos caber na mesma dívida e, juntos, exceder-na.
-        await this.cards.lockStatement(statementId, tx);
-        const statement = await tx.cardStatement.findFirst({
-          where: { id: statementId, cardId: input.cardId, card: { householdId } },
-          select: { totalAmount: true, paidAmount: true },
-        });
-        if (!statement) throw new NotFoundException('Fatura não encontrada.');
-        outstanding = new Prisma.Decimal(statement.totalAmount).minus(statement.paidAmount);
-      } else {
-        const open = await tx.cardStatement.findMany({
-          where: { cardId: input.cardId, card: { householdId }, status: { not: 'PAID' } },
-          orderBy: { closingDate: 'asc' },
-          select: { id: true, totalAmount: true, paidAmount: true },
-        });
-        const target = open.find((s) => new Prisma.Decimal(s.totalAmount).greaterThan(s.paidAmount));
-        if (!target) throw new BadRequestException('Este cartão não tem valor em dívida.');
-        statementId = target.id;
-        await this.cards.lockStatement(statementId, tx);
-        const fresh = await tx.cardStatement.findUniqueOrThrow({
-          where: { id: statementId },
-          select: { totalAmount: true, paidAmount: true },
-        });
-        outstanding = new Prisma.Decimal(fresh.totalAmount).minus(fresh.paidAmount);
-      }
-      if (new Prisma.Decimal(input.amount).greaterThan(outstanding)) {
-        throw new BadRequestException(
-          `O pagamento (${input.amount}) excede o valor em dívida da fatura (${outstanding.toFixed(2)}).` +
-            (input.statementId ? '' : ' Indique a fatura ou pague em partes.'),
-        );
-      }
-
-      const id = await this.ledger.createTransaction(
-        {
-          householdId,
-          kind: 'CARD_PAYMENT',
-          description: `Pagamento de fatura — ${card.name}`,
-          date: input.date,
-          notes: input.notes,
-          cardStatementId: statementId,
-          actorId,
-          postings: [
-            // Reduz a dívida do cartão.
-            { accountId: card.accountId, amount: input.amount, currency: card.currency },
-            // Sai da conta de pagamento.
-            {
-              accountId: input.fromAccountId,
-              amount: negate(input.amount).toString(),
-              currency: card.currency,
-            },
-          ],
-        },
-        tx,
-      );
-
-      await this.cards.recalculateStatement(statementId, tx);
-      return { id };
+  /**
+   * The only way a statement payment is written, also from an imported line or a
+   * reconciled pair, so the limit and the card lock are the same everywhere.
+   */
+  async payCardStatementInTx(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    input: Parameters<TransactionsService['payCardStatement']>[1],
+    actorId?: string,
+    origin: { provenance?: 'NORMALIZED'; importedRecordId?: string; idempotencyKey?: string } = {},
+  ): Promise<{ id: string }> {
+    const card = await tx.card.findFirst({
+      where: { id: input.cardId, householdId },
+      select: { accountId: true, currency: true, name: true },
     });
+    if (!card) throw new NotFoundException('Cartão não encontrado.');
+    // O pagamento sai de uma conta na moeda do cartão.
+    await this.assertAccountCurrency(tx, householdId, input.fromAccountId, card.currency);
+    // Paid with money held: a card (this one or another) cannot settle a statement.
+    const source = await tx.financialAccount.findFirst({ where: { id: input.fromAccountId, householdId, kind: 'ASSET' }, select: { id: true } });
+    if (!source) throw new BadRequestException('O pagamento tem de sair de uma conta de ativo.');
+
+    // Locked before reading what is owed: two simultaneous payments must not
+    // both fit in the same debt and exceed it together.
+    await this.cards.lockCard(input.cardId, tx);
+    // Without a statement, the payment goes to the oldest one still owing
+    // (never to the one of the payment date's cycle).
+    const candidates = await tx.cardStatement.findMany({
+      where: { cardId: input.cardId, card: { householdId }, id: input.statementId },
+      orderBy: { closingDate: 'asc' },
+    });
+    const target = input.statementId
+      ? candidates[0]
+      : candidates.find((s) => statementOutstanding(s).greaterThan(0));
+    if (!target) {
+      if (input.statementId) throw new NotFoundException('Fatura não encontrada.');
+      throw new BadRequestException('Este cartão não tem valor em dívida.');
+    }
+    const statementId = target.id;
+    const outstanding = statementOutstanding(target);
+    if (new Prisma.Decimal(input.amount).greaterThan(outstanding)) {
+      throw new BadRequestException(
+        `O pagamento (${input.amount}) excede o valor em dívida da fatura (${outstanding.toFixed(2)}).` +
+          (input.statementId ? '' : ' Indique a fatura ou pague em partes.'),
+      );
+    }
+
+    const id = await this.ledger.createTransaction(
+      {
+        householdId,
+        kind: 'CARD_PAYMENT',
+        description: `Pagamento de fatura — ${card.name}`,
+        date: input.date,
+        notes: input.notes,
+        cardStatementId: statementId,
+        ...origin,
+        actorId,
+        postings: [
+          // Reduz a dívida do cartão.
+          { accountId: card.accountId, amount: input.amount, currency: card.currency },
+          // Sai da conta de pagamento.
+          {
+            accountId: input.fromAccountId,
+            amount: negate(input.amount).toString(),
+            currency: card.currency,
+          },
+        ],
+      },
+      tx,
+    );
+
+    await this.cards.recalculateStatement(statementId, tx);
+    return { id };
   }
 
   // -------------------------------------------------------------------------

@@ -36,6 +36,10 @@ importação por API.
 **Testes:** `card-statements.itest.ts` (11, incluindo concorrência e
 isolamento); 7 falhavam antes.
 
+> **Substituída no mesmo dia** pelas decisões C2–C6:
+> [ADR-0021](../decisions/ADR-0021-card-credit-and-card-lines.md). A tabela acima
+> descreve a correção intermédia.
+
 ## 3. Reembolsos na auditoria de contratos e nas faturas de serviços
 
 **Reprodução:** as ligações de reembolso eram ignoradas. Um débito a mais,

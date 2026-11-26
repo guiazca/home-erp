@@ -29,7 +29,7 @@ const rates = new ExchangeRatesService(prisma);
 const reports = new ReportsService(prisma, rates);
 const budgets = new BudgetsService(prisma);
 const pairing = new TransferPairingService(prisma, transactions, rates);
-const imports = new ImportsService(prisma, ledger, new FilesystemStorage(mkdtempSync(join(tmpdir(), 'refunds-it-'))), cards);
+const imports = new ImportsService(prisma, ledger, new FilesystemStorage(mkdtempSync(join(tmpdir(), 'refunds-it-'))), cards, transactions);
 
 beforeAll(async () => {
   await prisma.$connect();

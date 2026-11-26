@@ -3,6 +3,7 @@ import { TransactionsService } from './transactions.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { LedgerService } from '../ledger/ledger.service';
 import type { CardsService } from '../cards/cards.service';
+import type { RefundsService } from '../refunds/refunds.service';
 
 const HOUSEHOLD_A = '00000000-0000-4000-8000-00000000000a';
 const MEMBERSHIP = '00000000-0000-4000-8000-0000000000b1';
@@ -15,6 +16,7 @@ function makeService() {
     prisma as unknown as PrismaService,
     {} as LedgerService,
     {} as CardsService,
+    {} as RefundsService,
   );
   return { service, findMany };
 }

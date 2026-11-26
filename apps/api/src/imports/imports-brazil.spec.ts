@@ -32,6 +32,7 @@ function build(currency: string) {
     {} as never,
     { put: vi.fn(), delete: vi.fn() } as never,
     {} as never,
+    {} as never,
   );
   vi.spyOn(service as never, 'buildPreview' as never).mockResolvedValue([] as never);
   return { service, created };

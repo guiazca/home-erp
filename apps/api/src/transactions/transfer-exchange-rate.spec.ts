@@ -3,6 +3,7 @@ import { TransactionsService } from './transactions.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { LedgerService } from '../ledger/ledger.service';
 import type { CardsService } from '../cards/cards.service';
+import type { RefundsService } from '../refunds/refunds.service';
 
 /**
  * Regression: two cross-currency transfers of the same pair on the same day
@@ -25,6 +26,7 @@ describe('TransactionsService.createTransfer effective exchange rate', () => {
       prisma as unknown as PrismaService,
       { createTransaction } as unknown as LedgerService,
       {} as CardsService,
+      {} as RefundsService,
     );
 
     await service.createTransfer('h1', {

@@ -266,6 +266,82 @@ await flow('Família, perfil e convite', async () => {
   }
 });
 
+await flow('Cartões de crédito: saldo a favor, importação e conciliação', async () => {
+  await api(`
+    const flat = await req('GET', '/categories/flat');
+    const expense = flat.find((c) => c.type === 'EXPENSE' && c.parentId).id;
+    const card = (await req('POST', '/cards', { name: 'Visa Ficticia', currency: 'EUR', closingDay: 28, dueDay: 8 })).id;
+    await req('POST', '/transactions/expense', { cardId: card, categoryId: expense, amount: '100.00', currency: 'EUR', date: '${today}', description: 'Portatil Ficticio' });
+  `);
+  const cardData = () => api(`
+    const card = (await req('GET', '/cards')).find((c) => c.name === 'Visa Ficticia');
+    return { card, statements: await req('GET', '/cards/' + card.id + '/statements') };
+  `);
+  const incomeCategory = await api(`return (await req('GET', '/categories/flat')).find((c) => c.type === 'INCOME' && c.parentId).path;`);
+  await b.goto(`${BASE}/cartoes`);
+  await b.click('Registar devolução');
+  await b.fill('Valor devolvido (EUR)', '130,00');
+  await b.select('Categoria de receita', incomeCategory);
+  await b.fill('Descrição', 'Devolucao na loja ficticia');
+  await b.select('Compra devolvida', 'Portatil Ficticio');
+  await b.submit('Descrição');
+  await b.has('Devolução registada');
+  await b.has('Saldo a favor');
+  let data = await cardData();
+  ok('devolução acima da compra: 30,00 a favor', data.card.creditBalance === '30.000000' && data.statements[0].creditCarriedForward === '30.000000' && data.statements[0].outstanding === '0.000000');
+  await api(`
+    const card = (await req('GET', '/cards')).find((c) => c.name === 'Visa Ficticia').id;
+    const expense = (await req('GET', '/categories/flat')).find((c) => c.type === 'EXPENSE' && c.parentId).id;
+    await req('POST', '/transactions/expense', { cardId: card, categoryId: expense, amount: '80.00', currency: 'EUR', date: '${today}', description: 'Monitor Ficticio' });
+  `);
+
+  const [year, month, day] = today.split('-');
+  const csv = `Data;Descricao;Montante\n${day}-${month}-${year};LOJA CARTAO FICTICIA;-5,00\n${day}-${month}-${year};PAGAMENTO FICTICIO;20,00`;
+  await b.goto(`${BASE}/importar`);
+  await b.select('Conta', 'Visa Ficticia');
+  await b.waitFor(`!document.querySelector('#imp-file').disabled`, 'ficheiro ativo');
+  await b.evaluate(`(() => { const input = document.querySelector('#imp-file'); const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(csv)}], 'cartao.csv', { type: 'text/csv' })); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await b.check('Uma coluna com sinal');
+  await b.select('Valor', 'Montante');
+  await b.submit('Data');
+  await b.has('Sugestão: pagamento');
+  ok('a sugestão não vem escolhida', (await b.valueOf('O que é a linha 3')) === '');
+  await b.select('O que é a linha 3', 'Pagamento da fatura');
+  ok('com a escolha incompleta não se importa', await b.evaluate(`[...document.querySelectorAll('button')].find((x) => x.textContent.startsWith('Importar')).disabled`));
+  await b.select('Conta de origem da linha 3', 'Banco Ficticio');
+  await b.select('Fatura paga pela linha 3', 'Fecho');
+  for (const [width, height, mobile] of [[1280, 900, false], [390, 844, true]]) {
+    await b.viewport(width, height, mobile);
+    const found = await b.evaluate(AUDIT);
+    ok(`pré-visualização do cartão sem problemas a ${width}px (${found.length})`, found.length === 0);
+    for (const line of found) console.log(`       ${line}`);
+  }
+  await b.viewport(1280, 900);
+  await b.click('Importar 1 lançamentos');
+  await b.has('Importadas: 1');
+  data = await cardData();
+  ok('a linha confirmada é um pagamento da fatura', data.statements[0].paidAmount === '20.000000' && data.statements[0].outstanding === '30.000000');
+
+  await api(`
+    const bank = (await req('GET', '/accounts')).find((a) => a.name === 'Banco Ficticio').id;
+    const card = (await req('GET', '/cards')).find((c) => c.name === 'Visa Ficticia').accountId;
+    const flat = await req('GET', '/categories/flat');
+    const expense = flat.find((c) => c.type === 'EXPENSE' && c.parentId).id;
+    const income = flat.find((c) => c.type === 'INCOME' && c.parentId).id;
+    await req('POST', '/transactions/expense', { accountId: bank, categoryId: expense, amount: '17.00', currency: 'EUR', date: '${today}', description: 'Debito direto ficticio' });
+    await req('POST', '/transactions/income', { accountId: card, categoryId: income, amount: '17.00', currency: 'EUR', date: '${today}', description: 'Pagamento recebido ficticio' });
+  `);
+  await b.goto(`${BASE}/conciliacao`);
+  await b.click('Confirmar: é o pagamento da fatura');
+  await b.has('Não há transferências por emparelhar');
+  data = await cardData();
+  ok('a conciliação liquida a fatura', data.statements[0].paidAmount === '37.000000' && data.statements[0].outstanding === '13.000000');
+  await b.goto(`${BASE}/cartoes`);
+  await b.click('Ver faturas');
+  await b.has('Em aberto');
+  await b.shot('cartoes.png');
+});
+
 await flow('Teclado', async () => {
   await b.viewport(1280, 900);
   await b.goto(`${BASE}/contas`);

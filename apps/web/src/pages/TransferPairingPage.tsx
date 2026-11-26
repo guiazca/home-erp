@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me, type PairSide, type TransferCandidates } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
+import { SelectField } from '../ui';
 
 /**
  * Emparelhar transferências entre contas. O sistema só propõe; nada é ligado
@@ -18,12 +19,15 @@ export function TransferPairingPage({ me }: { me: Me }) {
   });
   const [error, setError] = useState<string | null>(null);
 
+  // Statement chosen per candidate; the oldest one owing is the starting point.
+  const [statementChoice, setStatementChoice] = useState<Record<string, string>>({});
+
   const pair = useMutation({
-    mutationFn: (v: { debit: string; credit: string }) =>
-      api.post('/transfers/pair', { debitTransactionId: v.debit, creditTransactionId: v.credit }),
+    mutationFn: (v: { debit: string; credit: string; statementId?: string }) =>
+      api.post('/transfers/pair', { debitTransactionId: v.debit, creditTransactionId: v.credit, statementId: v.statementId }),
     onSuccess: () => {
       setError(null);
-      for (const key of ['transfer-candidates', 'transactions', 'accounts', 'dashboard', 'report-monthly', 'report-balances']) {
+      for (const key of ['transfer-candidates', 'transactions', 'accounts', 'dashboard', 'report-monthly', 'report-balances', 'cards', 'statements', 'calendar']) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
     },
@@ -86,18 +90,74 @@ export function TransferPairingPage({ me }: { me: Me }) {
                   {side(c.credit)}
                 </div>
               </div>
-              <button
-                style={{ marginTop: 'var(--space-3)' }}
-                disabled={pair.isPending}
-                onClick={() => pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId })}
-              >
-                Confirmar: é uma transferência
-              </button>
+              {c.cardPayment ? (
+                <CardPaymentConfirm
+                  option={c.cardPayment}
+                  locale={locale}
+                  currency={c.credit.currency}
+                  selected={statementChoice[c.credit.transactionId] ?? c.cardPayment.suggestedStatementId ?? ''}
+                  onSelect={(id) => setStatementChoice({ ...statementChoice, [c.credit.transactionId]: id })}
+                  pending={pair.isPending}
+                  onConfirm={(statementId) =>
+                    pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId, statementId })
+                  }
+                />
+              ) : (
+                <button
+                  style={{ marginTop: 'var(--space-3)' }}
+                  disabled={pair.isPending}
+                  onClick={() => pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId })}
+                >
+                  Confirmar: é uma transferência
+                </button>
+              )}
             </div>
           ))}
           <p className="small muted">{data.crossCurrencyNote}</p>
         </div>
       )}
     </>
+  );
+}
+
+/** Money arriving on a card pays a statement (decision C6-A): the person confirms which one. */
+function CardPaymentConfirm({
+  option,
+  locale,
+  currency,
+  selected,
+  onSelect,
+  pending,
+  onConfirm,
+}: {
+  option: NonNullable<TransferCandidates['candidates'][number]['cardPayment']>;
+  locale: string;
+  currency: string;
+  selected: string;
+  onSelect: (id: string) => void;
+  pending: boolean;
+  onConfirm: (statementId: string) => void;
+}) {
+  if (option.statements.length === 0) {
+    return (
+      <p className="small muted">
+        O cartão {option.cardName} não tem faturas em dívida: este par não pode ser confirmado como pagamento. Se o valor
+        for uma devolução, deixe os dois movimentos como estão.
+      </p>
+    );
+  }
+  return (
+    <div style={{ marginTop: 'var(--space-3)' }}>
+      <SelectField label={`Fatura paga (${option.cardName})`} value={selected} onChange={onSelect}>
+        {option.statements.map((s) => (
+          <option key={s.id} value={s.id}>
+            Fecho {formatDate(s.closingDate, locale)} · em aberto {formatMoney(s.outstanding, currency, locale)}
+          </option>
+        ))}
+      </SelectField>
+      <button disabled={pending || !selected} onClick={() => onConfirm(selected)}>
+        Confirmar: é o pagamento da fatura
+      </button>
+    </div>
   );
 }

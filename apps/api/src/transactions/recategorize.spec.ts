@@ -4,6 +4,7 @@ import { TransactionsService } from './transactions.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { LedgerService } from '../ledger/ledger.service';
 import type { CardsService } from '../cards/cards.service';
+import type { RefundsService } from '../refunds/refunds.service';
 
 function build(opts: { kind?: string; categoryType?: string; householdOk?: boolean } = {}) {
   const tx = {
@@ -37,7 +38,7 @@ function build(opts: { kind?: string; categoryType?: string; householdOk?: boole
     categorizationRule: { findMany: vi.fn(() => Promise.resolve([])) },
     $transaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
   };
-  const service = new TransactionsService(prisma as unknown as PrismaService, {} as LedgerService, {} as CardsService);
+  const service = new TransactionsService(prisma as unknown as PrismaService, {} as LedgerService, {} as CardsService, {} as RefundsService);
   return { service, tx, prisma };
 }
 

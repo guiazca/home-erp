@@ -5,6 +5,7 @@ import { CardsService } from '../cards/cards.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { LedgerService } from '../ledger/ledger.service';
 import { formatIso, parseIso } from '../shared/dates';
+import type { RefundsService } from '../refunds/refunds.service';
 
 /**
  * 0.2.0: a 1.ª parcela entra na fatura do ciclo da compra (não na seguinte) e a
@@ -34,6 +35,7 @@ function build(closingDay = 20, dueDay = 28) {
   const prisma = { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) } as unknown as PrismaService;
   const cards = new CardsService(prisma);
   vi.spyOn(cards, 'recalculateStatement').mockResolvedValue();
+  vi.spyOn(cards, 'lockCard').mockResolvedValue();
   const ledger = {
     createTransaction: vi.fn((input: { date: Date; cardStatementId: string; postings: Array<{ amount: string }> }) => {
       const closing = [...statements.entries()].find(([, v]) => v.id === input.cardStatementId)![0];
@@ -41,7 +43,7 @@ function build(closingDay = 20, dueDay = 28) {
       return Promise.resolve('t');
     }),
   } as unknown as LedgerService;
-  const service = new TransactionsService(prisma, ledger, cards);
+  const service = new TransactionsService(prisma, ledger, cards, {} as RefundsService);
   return { service, created };
 }
 

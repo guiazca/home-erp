@@ -211,6 +211,11 @@ export function DashboardPage({ me }: { me: Me }) {
                             : '—'}
                         </td>
                         <td className="num">
+                          {card.currentStatement && Number(card.currentStatement.creditApplied) > 0 && (
+                            <div className="small muted">
+                              Saldo a favor usado: {formatMoney(card.currentStatement.creditApplied, card.currency, locale)}
+                            </div>
+                          )}
                           {card.currentStatement
                             ? formatMoney(card.currentStatement.outstanding, card.currency, locale)
                             : '—'}

@@ -5,12 +5,14 @@ import { api, ApiError, type Account, type CardSummary, type Me, type Statement 
 import { StatusBadge } from '../lib/StatusBadge';
 import { PersonSelect } from '../lib/people';
 import { STATEMENT_STATUS_LABELS, formatDate, formatMoney, todayIso, dec } from '../lib/format';
+import { CardRefundForm, UnassignedMovements } from './CardTools';
 
 export function CardsPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [openCardId, setOpenCardId] = useState<string | null>(null);
+  const [refundCardId, setRefundCardId] = useState<string | null>(null);
 
   const { data: cards, isLoading } = useQuery<CardSummary[]>({
     queryKey: ['cards'],
@@ -169,6 +171,19 @@ export function CardsPage({ me }: { me: Me }) {
               </div>
 
               <CardActions card={card} accounts={accounts ?? []} />
+              {card.status === 'ACTIVE' && (
+                <button
+                  className="secondary"
+                  style={{ marginTop: 'var(--space-2)' }}
+                  onClick={() => setRefundCardId(refundCardId === card.id ? null : card.id)}
+                  aria-expanded={refundCardId === card.id}
+                >
+                  Registar devolução
+                </button>
+              )}
+              {refundCardId === card.id && (
+                <CardRefundForm card={card} locale={locale} onClose={() => setRefundCardId(null)} />
+              )}
 
               <div className="grid grid--stats" style={{ marginTop: 'var(--space-4)' }}>
                 <div>
@@ -177,6 +192,13 @@ export function CardsPage({ me }: { me: Me }) {
                     {formatMoney(card.currentDebt, card.currency, locale)}
                   </div>
                 </div>
+                {Number(card.creditBalance) > 0 && (
+                  <div>
+                    <div className="stat__label">Saldo a favor</div>
+                    <div className="stat__value positive">{formatMoney(card.creditBalance, card.currency, locale)}</div>
+                    <div className="stat__hint">É usado nas faturas seguintes</div>
+                  </div>
+                )}
                 {card.creditLimit && (
                   <>
                     <div>
@@ -196,7 +218,10 @@ export function CardsPage({ me }: { me: Me }) {
               </div>
 
               {openCardId === card.id && (
-                <StatementList card={card} locale={locale} accounts={accounts ?? []} />
+                <>
+                  <StatementList card={card} locale={locale} accounts={accounts ?? []} />
+                  <UnassignedMovements card={card} locale={locale} />
+                </>
               )}
             </section>
           ))}
@@ -270,7 +295,15 @@ function StatementList({
                 <tr key={s.id}>
                   <td className="muted">{formatDate(s.closingDate, locale)}</td>
                   <td className="muted">{formatDate(s.dueDate, locale)}</td>
-                  <td className="num">{formatMoney(s.totalAmount, s.currency, locale)}</td>
+                  <td className="num">
+                    {formatMoney(s.totalAmount, s.currency, locale)}
+                    {Number(s.creditApplied) > 0 && (
+                      <div className="small muted">Saldo a favor usado: {formatMoney(s.creditApplied, s.currency, locale)}</div>
+                    )}
+                    {Number(s.creditCarriedForward) > 0 && (
+                      <div className="small positive">A favor, a transitar: {formatMoney(s.creditCarriedForward, s.currency, locale)}</div>
+                    )}
+                  </td>
                   <td className="num">{formatMoney(s.paidAmount, s.currency, locale)}</td>
                   <td className="num">{formatMoney(s.outstanding, s.currency, locale)}</td>
                   <td>

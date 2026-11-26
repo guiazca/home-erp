@@ -13,6 +13,7 @@ import { Type } from 'class-transformer';
 import { ImportsService } from './imports.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
+import { IsOptionalNotNull } from '../shared/validation';
 
 export class ColumnMappingDto {
   @IsString() @Length(1, 100) date!: string;
@@ -46,10 +47,15 @@ export class SelectionDto {
   @IsOptional() @IsUUID() categoryId?: string;
   /** Link to an existing transaction instead of creating one. */
   @IsOptional() @IsUUID() linkToTransactionId?: string;
+  /** Credit cards: what a positive line is. Never guessed; without it the line is ignored. */
+  @IsOptionalNotNull() @IsEnum(['REFUND', 'PAYMENT'] as const) cardLine?: 'REFUND' | 'PAYMENT';
+  /** A new payment: the account the money left and the statement it pays. */
+  @IsOptionalNotNull() @IsUUID() paymentFromAccountId?: string;
+  @IsOptionalNotNull() @IsUUID() statementId?: string;
   /** Benefit cards: a positive line is a top-up or the refund of a purchase. */
   @IsOptional() @IsEnum(['TOP_UP', 'REVERSAL'] as const) benefitKind?: 'TOP_UP' | 'REVERSAL';
   @IsOptional() @IsUUID() reversalOfTransactionId?: string;
-  /** Overrides the duplicate check of a benefit card for this line; audited. */
+  /** Overrides the duplicate check of a benefit card or card payment for this line; audited. */
   @IsOptional() @IsBoolean() separateMovement?: boolean;
 }
 

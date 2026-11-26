@@ -3,6 +3,7 @@ import { LedgerService } from '../../src/ledger/ledger.service';
 import { CardsService } from '../../src/cards/cards.service';
 import { AccountsService } from '../../src/accounts/accounts.service';
 import { TransactionsService } from '../../src/transactions/transactions.service';
+import { RefundsService } from '../../src/refunds/refunds.service';
 import { newId } from '../../src/shared/id';
 
 /**
@@ -20,8 +21,9 @@ export function connect() {
   const ledger = new LedgerService(prisma);
   const cards = new CardsService(prisma);
   const accounts = new AccountsService(prisma);
-  const transactions = new TransactionsService(prisma, ledger, cards);
-  return { prisma, ledger, cards, accounts, transactions };
+  const refunds = new RefundsService(prisma);
+  const transactions = new TransactionsService(prisma, ledger, cards, refunds);
+  return { prisma, ledger, cards, accounts, transactions, refunds };
 }
 
 /** Household fictício com categorias de despesa e receita. */

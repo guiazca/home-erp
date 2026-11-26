@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { statementOutstanding, statementSettled } from '../cards/statement-math';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertPerson } from '../people/assert-person';
@@ -111,7 +112,8 @@ export class CalendarService {
       if (s.dueDate >= from && s.dueDate <= to && s.totalAmount.greaterThan(0)) {
         const { status, outstanding } = paymentStatus({
           total: s.totalAmount.toString(),
-          paid: s.paidAmount.toString(),
+          // Carried credit settles a statement like a payment does.
+          paid: statementSettled(s).toString(),
           due: s.dueDate,
           today,
           // Until the cycle closes the amount can still change.
@@ -122,7 +124,13 @@ export class CalendarService {
           source: 'CARD_STATEMENT',
           date: formatIso(s.dueDate),
           title: `Fatura — ${s.card.name}`,
-          detail: s.closingDate >= today ? 'Ciclo ainda aberto: o valor pode mudar.' : null,
+          detail:
+            [
+              s.closingDate >= today ? 'Ciclo ainda aberto: o valor pode mudar.' : null,
+              s.creditApplied.greaterThan(0) ? `Saldo a favor aplicado: ${s.creditApplied.toFixed(2)} ${s.currency}.` : null,
+            ]
+              .filter(Boolean)
+              .join(' ') || null,
           status,
           direction: 'OUT',
           amount: money(s.totalAmount),
@@ -159,12 +167,12 @@ export class CalendarService {
       where: { plan: { householdId, isCancelled: false }, status: { not: 'CANCELLED' }, dueDate: { gte: from, lte: to } },
       include: {
         plan: { select: { description: true, installmentCount: true, card: { select: { account: { select: { holderPersonId: true } } } } } },
-        cardStatement: { select: { totalAmount: true, paidAmount: true } },
+        cardStatement: { select: { totalAmount: true, paidAmount: true, creditApplied: true } },
       },
     });
     return rows.map((i) => {
       const inStatement = i.cardStatement !== null;
-      const settled = i.cardStatement !== null && !i.cardStatement.totalAmount.greaterThan(i.cardStatement.paidAmount);
+      const settled = i.cardStatement !== null && statementOutstanding(i.cardStatement).isZero();
       const status: Status = settled || i.status === 'PAID' ? 'PAID' : i.dueDate < today ? 'OVERDUE' : 'CONFIRMED';
       return {
         id: `installment:${i.id}`,

@@ -16,6 +16,7 @@ import {
 import { Type } from 'class-transformer';
 import { TransactionsService } from './transactions.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
+import { IsOptionalNotNull } from '../shared/validation';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
 /** Montantes viajam como string. Um decimal não sobrevive a JSON como número. */
@@ -66,6 +67,16 @@ export class PayCardDto {
   @IsISO8601() date!: string;
   @IsOptional() @IsUUID() statementId?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+}
+
+export class CardRefundDto {
+  @IsUUID() cardId!: string;
+  @IsUUID() categoryId!: string;
+  @Matches(MONEY, { message: 'amount tem de ser um decimal positivo em string' }) @Matches(/[1-9]/, { message: 'amount tem de ser maior do que zero' }) amount!: string;
+  @IsISO8601() date!: string;
+  @IsString() @Length(1, 200) description!: string;
+  @IsOptionalNotNull() @IsUUID() purchaseTransactionId?: string;
+  @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey!: string;
 }
 
 export class CreateInstallmentDto {
@@ -207,6 +218,17 @@ export class TransactionsController {
       { ...dto, date: new Date(dto.date) },
       auth.userId,
     );
+  }
+
+  @Post('card-refund')
+  async cardRefund(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CardRefundDto) {
+    const result = await this.transactions.recordCardRefund(householdId, { ...dto, date: new Date(dto.date) }, auth.userId);
+    if (dto.purchaseTransactionId) {
+      await this.audit.reauditAfterRefundChange(householdId, [dto.purchaseTransactionId]).catch((error: unknown) => {
+        this.logger.error(`re-audit after card refund failed: ${error instanceof Error ? error.message : 'unknown'}`);
+      });
+    }
+    return result;
   }
 
   @Post('installment-purchase')

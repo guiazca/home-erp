@@ -13,7 +13,7 @@ import { PeopleService } from '../../src/people/people.service';
 
 const { prisma, ledger, accounts, transactions, cards } = connect();
 const benefits = new BenefitCardsService(prisma, ledger, accounts);
-const imports = new ImportsService(prisma, ledger, new FilesystemStorage(mkdtempSync(join(tmpdir(), 'benefit-it-'))), cards);
+const imports = new ImportsService(prisma, ledger, new FilesystemStorage(mkdtempSync(join(tmpdir(), 'benefit-it-'))), cards, transactions);
 const reports = new ReportsService(prisma, new ExchangeRatesService(prisma));
 const people = new PeopleService(prisma);
 

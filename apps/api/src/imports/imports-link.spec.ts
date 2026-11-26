@@ -51,7 +51,7 @@ function build(existing: { householdId: string; linked?: boolean }) {
     $transaction: vi.fn((fn: (t: typeof tx) => Promise<void>) => fn(tx)),
   };
   const ledger = { createTransaction: vi.fn() };
-  const service = new ImportsService(prisma as never, ledger as never, { put: vi.fn(), delete: vi.fn() } as never, {} as never);
+  const service = new ImportsService(prisma as never, ledger as never, { put: vi.fn(), delete: vi.fn() } as never, {} as never, {} as never);
   return { service, prisma, tx, ledger };
 }
 
