@@ -52,9 +52,11 @@ const fingerprint = () => ({
   bills: sql(`select count(*), coalesce(sum("totalAmount"),0) from bills`),
   contracts: sql(`select md5(coalesce(string_agg(id::text||name||coalesce("contractedAmount"::text,'-')||currency, ',' order by id),'')) from contracts`),
   files: sql(`select count(*), md5(coalesce(string_agg(sha256, ',' order by id),'')) from file_objects`),
+  // Only the columns the old version has: the carry columns are new.
+  statements: sql(`select count(*), md5(coalesce(string_agg(id::text||"totalAmount"::text||"paidAmount"::text||status::text, ',' order by id),'')) from card_statements where "closingDate" >= '2026-10-01'`),
   unbalanced: sql(`select count(*) from (select "transactionId", currency from postings group by 1,2 having sum(amount) <> 0) x`),
 });
-const NEW_TABLES = ['people', 'household_invites', 'user_preferences', 'bill_payments', 'calendar_events', 'calendar_event_overrides', 'transaction_refund_links'];
+const NEW_TABLES = ['people', 'household_invites', 'user_preferences', 'bill_payments', 'calendar_events', 'calendar_event_overrides', 'transaction_refund_links', 'password_reset_tokens', 'bill_adjustments'];
 const newData = () => Object.fromEntries(NEW_TABLES.map((t) => [t, sql(`select count(*), md5(coalesce(string_agg(x::text, ',' order by x::text),'')) from ${t} x`)]));
 
 const waitJob = async (client, id, ms = 300_000) => {
@@ -157,6 +159,28 @@ const refundState = async (client) => {
 };
 check('uma ligação ativa e uma desfeita', ['2.000000', '8.000000', [true, false]], await refundState(upgraded));
 
+// Access (ADR-0020): the server command creates a single-use recovery link.
+const printed = dc(NEW, 'exec', '-T', 'api', 'node', 'dist/cli/reset-password.js', email);
+check('o comando de recuperação cria uma ligação', true, /#recuperar=[A-Za-z0-9_-]{20,}/.test(printed));
+// Bill settlement (ADR-0022): a paid bill, money returned, part of it decided.
+const water = (await must(upgraded.post('/bills', { providerId: provider, periodStart: '2026-10-01', periodEnd: '2026-10-31', issueDate: '2026-11-01', dueDate: '2026-11-20', totalAmount: '50.00', currency: 'EUR' }), 'fatura 2')).id;
+const waterDebit = (await must(upgraded.post('/transactions/expense', { accountId: owned, categoryId: expense, amount: '50.00', currency: 'EUR', date: '2026-11-15', description: 'Agua' }), 'débito 2')).id;
+await must(upgraded.post(`/bills/${water}/payments`, { transactionId: waterDebit }), 'ligar débito');
+const returnedMoney = (await must(upgraded.post('/transactions/income', { accountId: owned, categoryId: income, amount: '20.00', currency: 'EUR', date: '2026-11-16', description: 'Devolvido' }), 'devolvido')).id;
+await must(upgraded.post('/refunds/links', { creditTransactionId: returnedMoney, allocations: [{ expenseTransactionId: waterDebit, amount: '20.00' }] }), 'ligação 2');
+await must(upgraded.post(`/bills/${water}/adjustments`, { kind: 'REOPENED', amount: '5.00' }), 'decisão');
+const billState = async (client) => {
+  const s = (await client.get(`/bills/${water}/settlement`)).json;
+  return [s.paid, s.outstanding, s.pending];
+};
+check('fatura: 5 de novo em dívida e 15 por regularizar', ['45.000000', '5.000000', '15.000000'], await billState(upgraded));
+// Card credit (ADR-0021): a refund above the cycle becomes credit for the next one.
+await must(upgraded.post('/transactions/card-refund', { cardId: card, categoryId: income, amount: '150.00', date: '2026-10-12', description: 'Devolucao no cartao', idempotencyKey: 'ensaio-devolucao-1' }), 'devolução no cartão');
+const cardState = async (client) =>
+  (await client.get(`/cards/${card}/statements`)).json.map((s) => [s.closingDate, s.outstanding, s.creditApplied, s.creditCarriedForward]).reverse();
+const cardBeforeBackup = await cardState(upgraded);
+check('cartão: o saldo a favor passa para a fatura seguinte', [['2026-10-20', '0.000000', '0.000000', '50.000000'], ['2026-11-20', '50.000000', '50.000000', '0.000000'], ['2026-12-20', '100.000000', '0.000000', '0.000000']], cardBeforeBackup);
+
 section('4. Backup e restauro na versão nova');
 const stateAtBackup = { ledger: fingerprint(), extra: newData() };
 const mealBalance = async (client) => (await client.get('/accounts')).json.find((a) => a.id === meal).balance;
@@ -187,6 +211,8 @@ for (const key of Object.keys(stateAtBackup.ledger)) check(`restaurado: ${key}`,
 for (const table of NEW_TABLES) check(`restaurado: ${table}`, stateAtBackup.extra[table], stateRestored.extra[table]);
 check('saldo do cartão alimentação restaurado', '150.000000', await mealBalance(restored));
 check('ligações de reembolso restauradas', ['2.000000', '8.000000', [true, false]], await refundState(restored));
+check('regularização da fatura restaurada', ['45.000000', '5.000000', '15.000000'], await billState(restored));
+check('saldo a favor do cartão restaurado', cardBeforeBackup, await cardState(restored));
 
 section(`5. Rollback para ${OLD} com o backup anterior à atualização`);
 dc(NEW, 'stop', 'web', 'api', 'backup-agent');

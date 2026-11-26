@@ -8,10 +8,16 @@ localmente.
 
 ## O que muda entre a 0.3.0 e a 0.4.0-alpha.0
 
-- A base passa de 8 para 14 migrations: `meal_benefit_cards`, `contract_terms`,
-  `people_profiles`, `bill_payments`, `financial_calendar` e `refund_links` (só
-  cria a tabela das ligações de reembolso, com índices e `CHECK`).
-- Três preenchimentos automáticos de dados: cada membro passa a ter uma pessoa
+- A base passa de 8 para 17 migrations: `meal_benefit_cards`, `contract_terms`,
+  `people_profiles`, `bill_payments`, `financial_calendar`, `refund_links`,
+  `access_control`, `card_credit_carry` e `bill_adjustments`.
+- **Comportamentos que mudam em dados existentes:** uma fatura de cartão paga
+  acima do total passa a ter saldo a favor, usado nas seguintes; movimentos
+  antigos sem fatura **não** são atribuídos
+  ([ADR-0021](../decisions/ADR-0021-card-credit-and-card-lines.md)); uma fatura
+  de serviço reaberta por um estorno passa a paga com «regularização pendente»
+  ([ADR-0022](../decisions/ADR-0022-bill-settlement.md)).
+- Além do saldo a favor, três preenchimentos automáticos de dados: cada membro passa a ter uma pessoa
   com o **mesmo id**; `holderPersonId` recebe o antigo `ownerMembershipId`; cada
   ligação débito→fatura passa para `bill_payments` com o valor pago.
 - As colunas antigas (`ownerMembershipId`, `transactions.billId`) ficam como
@@ -71,20 +77,27 @@ HOME_ERP_VERSION=0.3.0 docker compose -f compose.prod.yaml up -d --wait
 
 ## Evidência do ensaio
 
-`scripts/test-upgrade.mjs`, 26/11/2026, já com os reembolsos: **70 verificações,
-0 falhas**, em arm64.
+`scripts/test-upgrade.mjs`, 26/11/2026, já com acessos, saldo a favor dos cartões
+e regularização de faturas: **81 verificações, 0 falhas**, em arm64.
 
 | Fase | O que foi confirmado |
 | --- | --- |
 | 0.3.0 com dados | contas EUR e BRL, despesas, cartão com parcelas, fatura, contrato e ligação débito→fatura (estes dois por SQL: a 0.3.0 não tem API para eles), importação com ficheiro guardado, backup |
-| Atualização | 14 migrations; impressões digitais de postings, transações, saldos, contas, faturas, contratos e ficheiros **inalteradas**; saldos iguais pela API; pessoas e titulares migrados; `bill_payments` preenchido |
-| Versão nova | cartão alimentação, auditoria de contrato, pessoa, convite, preferências, calendário; reembolso sobre duas despesas anteriores à atualização, uma ligação depois desfeita, sem alterar postings, transações nem saldos |
-| Backup e restauro | backup, verificação, ensaio isolado e restauro; dados antigos e as sete tabelas novas, incluindo as ligações ativa e desfeita, iguais ao momento do backup |
+| Atualização | 17 migrations; impressões digitais de postings, transações, saldos, contas, faturas, faturas de cartão, contratos e ficheiros **inalteradas**; saldos iguais pela API; pessoas e titulares migrados; `bill_payments` preenchido |
+| Versão nova | cartão alimentação, auditoria de contrato, pessoa, convite, preferências, calendário, reembolsos; comando de recuperação de palavra-passe; fatura com valor devolvido, parte de novo em dívida e parte por regularizar; devolução num cartão com saldo a favor transportado |
+| Backup e restauro | backup, verificação, ensaio isolado e restauro; dados antigos e as nove tabelas novas, a regularização e o saldo a favor iguais ao momento do backup |
 | Rollback | `recover.sh` com imagens 0.3.0; 8 migrations; tabelas novas ausentes; dados e saldos iguais aos de antes da atualização |
 | Nova atualização | dados antigos inalterados |
 | nginx | `X-Forwarded-For` falsificado não contorna o bloqueio de login |
 
-Também em 26/11/2026, com imagens da mesma versão:
+O preenchimento do saldo a favor sobre faturas **já pagas acima do total** não
+ocorre nos dados deste ensaio (a 0.3.0 não os cria pela API): é comparado com a
+conta da API num teste de integração (`card-statements.itest.ts`).
+
+As evidências abaixo são **anteriores** a estas três alterações e não foram
+repetidas em `linux/amd64`.
+
+Também em 26/11/2026, com imagens construídas antes dessas alterações:
 
 - `scripts/test-backup-restore.mjs`: **136/136** em arm64 e **136/136** em
   `linux/amd64`;

@@ -34,6 +34,15 @@ Não há evidência de exploração, nem foi procurada: não houve acesso a prod
 | Pedidos em simultâneo | a tentativa é contada **antes** de qualquer espera, num passo síncrono; um sucesso anula a contagem. No login, confirmação de palavra-passe e convites |
 | Expulsão de chaves | esquece-se primeiro a chave com **menos** falhas |
 
+Também na `main`, desde 26/11/2026 (decisão S1-B,
+[ADR-0020](../decisions/ADR-0020-access-control.md)): um limite de **30 falhas por
+endereço** em 10 minutos, além das 8 por endereço e conta. Verificado através do
+nginx com as imagens da `main`: com cabeçalhos falsificados, em sequência e em
+simultâneo, e em caminhos com outra capitalização, nunca foram avaliadas mais de
+30 tentativas por endereço nem 8 por conta; os registos da API não tinham
+palavras-passe nem tokens. **A mitigação para a 0.3.0 não acrescenta este
+limite.**
+
 **Inclusão na próxima release:** a correção está na `main`, de onde saem todas
 as releases, e o workflow de release corre os testes de regressão antes de
 publicar: `login-throttle.bursts.spec.ts` (com `pnpm test`) e

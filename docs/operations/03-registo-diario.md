@@ -38,16 +38,6 @@ altera `deploy/`, `.github/`, `scripts/ci-scope.sh` nem `apps/api/src/auth/`.
 curso» com a data e as áreas reservadas; ao fechar, retira-a. Reserva só o que
 está a mexer, módulo a módulo.
 
-## Sessão interativa em curso (26/11/2026) — áreas reservadas
-
-Implementação das decisões S1, R1–R3, C2–C7. **A rotina continua ativa**, mas
-não altera: autenticação, sessões, convites, pessoas, perfil, cartões de
-crédito, importação, conciliação, transações, reembolsos, contratos, faturas,
-calendário, dashboard, `schema.prisma`, migrations, `apps/web`, `deploy/` e
-`.github/`. Escolhe uma tarefa fora destas áreas (por exemplo B4, MIME
-detetado) ou regista só a execução. Investimentos continuam em espera. A sessão
-interativa retira esta secção ao fechar.
-
 ## Como verificar
 
 ```
@@ -227,6 +217,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-26 (sessão com o proprietário) | P0: mitigação do contorno do limite de login para a 0.3.0; CI para PRs e `main` | Sem release nem deployment. Ver [20](20-mitigacao-login-0.3.0.md) | Mitigação testada nas imagens 0.3.0 (vulnerável → protegida); 14 testes de release | Proprietário aplica a mitigação; auditoria funcional | P0 aberto até o proprietário confirmar a aplicação |
 | 2026-11-26 (sessão com o proprietário) | Reembolsos: ligações muitos-para-muitos, relatórios, orçamentos, ecrã; correções ao secret scan e ao contexto do Docker | Integrado na `main` após validação; sem release nem deployment. O Docker local foi limpo por ordem do proprietário e o ambiente de desenvolvimento recriado | 422 API, 77 web, 195 integração, 644 smoke, 37 browser; atualização/rollback 70/70; backup 136/136 (arm64 e amd64 emulado) | B4 (MIME), sugerir candidatos (D3), «hoje» no fuso do household | Investimentos 2–5 esperam o proprietário: **não implementar** |
+| 2026-11-26 (sessão com o proprietário, decisões S1, R1–R3, C2–C7) | Acessos (ADR-0020), cartões (ADR-0021), faturas de serviços (ADR-0022); 3 migrations; **áreas reservadas libertadas** | Publicado em `origin/main` (`792b5c4` e fecho de documentação), CI verde; sem tag, release ou deployment | Ver «Evidência» em [01](01-current-state.md#evidência) | Auditoria funcional profunda, em sessão própria. A rotina **não decide** C8–C10 nem altera essas regras | P0 continua em produção até o proprietário aplicar a mitigação ou autorizar uma release |
 | 2026-11-26 (sessão com o proprietário, 2.ª ronda) | Pessoas e convites, repartição de débitos, calendário, benefícios, biblioteca de componentes, correções de revisão independente (incl. contorno do limite de login via `X-Forwarded-For`), ensaio de atualização e rollback | Publicado em `origin/main`; sem tag, release ou deployment. 5 migrations desde a 0.3.0 | Ver «Testes» acima; backup 136/136 (arm64 e amd64 emulado), atualização 66/66 | B4 (MIME), sugerir candidatos (D3), «hoje» no fuso do household | Reembolsos e investimentos 2–5 esperam o proprietário: **não implementar** |
 | 2026-11-26 (sessão com o proprietário) | Sprint: #24 cartões alimentação, D1/D4/D5 contratos, 20+ defeitos corrigidos | Integrado na `main` **local, sem push**; antes de trabalhar, a rotina tem de ver estes commits em `origin/main`, senão há divergência. Migrations novas: `meal_benefit_cards`, `contract_terms` | lint, typecheck, build, 514 unitários, 113 integração, 13 smokes, browser; **backup/restauro e imagens não testados** | Convites (se autorizado); campo contrato nas recorrências (D2); D3 agregado | Ver [01](01-current-state.md#decisões-pendentes-do-proprietário) |
 | 2026-11-26 | D1 fatia 1: CRUD de contratos (`contracts/`) | Branch `daily/2026-11-26-contracts-crud` integrada na main; modelo e tabela já existiam, sem migration; fornecedor validado por household; `customerRef` mascarado na resposta; sem endpoint de fornecedores (só IDs existentes) | lint, typecheck e 388 testes API (17 web, 88 backup-agent) verdes, corridos nesta execução; sem PostgreSQL | D1 fatia 2 (campos em falta + CRUD de fornecedores) ou D2 | Nenhum |

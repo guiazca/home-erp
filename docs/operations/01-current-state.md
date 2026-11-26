@@ -73,18 +73,21 @@ sintéticos.
 
 | Verificação | Resultado |
 | --- | --- |
-| Testes unitários | **422** API, **77** web, **88** backup-agent; 8 de release |
-| Integração PostgreSQL (base descartável) | **195 passaram**, nenhum pendente; 3 execuções seguidas |
-| Smoke HTTP e auditoria funcional, contra a API compilada | 16 conjuntos, 644 verificações, **0 falhas e 0 respostas 5xx** |
-| Browser (`pnpm test:e2e`, Chrome headless) | **37/37**: percursos, incluindo reembolsos, e 22 páginas em 2 larguras e 2 temas, sem falhas de contraste detetadas; teclado e retenção de foco no diálogo. Leitor de ecrã **não** testado |
+| Testes unitários | **453** API, **97** web, **88** backup-agent; 15 de release |
+| Integração PostgreSQL (base descartável) | **280 passaram**, nenhum pendente; 3 execuções seguidas |
+| Smoke HTTP e auditoria funcional, contra a API compilada | 16 conjuntos, 648 verificações, **0 falhas e 0 respostas 5xx** |
+| Isolamento, leitura apenas, acessos e rajada de login (`pnpm smoke:isolation`) | **37/37** |
+| Browser (`pnpm test:e2e`, Chrome headless) | **59/59**: percursos, incluindo acessos, cartões e regularização de faturas, e 22 páginas em 2 larguras e 2 temas; teclado e retenção de foco no diálogo. Leitor de ecrã **não** testado |
+| Limites de login através do nginx, imagens com o bloco de acessos | Máximo de 30 avaliadas por endereço e 8 por conta ou finalidade, com cabeçalhos falsificados e em simultâneo |
 | Lint, typecheck, build, secret scan | Limpos |
+| CI na `main` | Três pushes de 26/11 (acessos, cartões, faturas) com sucesso |
 | Migrations desde base vazia | Aplicam; sem desvio face ao `schema.prisma` |
-| Base de desenvolvimento | O Docker local foi limpo por ordem do proprietário; base recriada com as 14 migrations, sem desvio face ao esquema |
-| Seed | Duas execuções seguidas na base nova com as mesmas contagens |
-| Imagens Docker `0.4.0-alpha.0` | Construídas localmente em arm64 e `linux/amd64` |
-| Backup e restauro (`scripts/test-backup-restore.mjs`) | **136/136** em arm64 e **136/136** em amd64 emulado |
-| Atualização 0.3.0 → 0.4.0-alpha.0, restauro e rollback (`scripts/test-upgrade.mjs`) | **70/70**, incluindo as ligações de reembolso; [procedimento e limites](18-atualizacao-e-rollback.md) |
-| Smokes através do nginx na stack amd64 emulada | Pessoas 27, cartões alimentação 46, `PATCH` com `null` 28, contratos 25, calendário 23, reembolsos 45; 0 falhas |
+| Base de desenvolvimento | 17 migrations aplicadas, sem desvio face ao esquema |
+| Atualização 0.3.0 → 0.4.0-alpha.0, restauro e rollback (`scripts/test-upgrade.mjs`) | **81/81** em arm64; [procedimento e limites](18-atualizacao-e-rollback.md) |
+
+Evidência **anterior** aos acessos, cartões e faturas, não repetida:
+`scripts/test-backup-restore.mjs` 136/136 (arm64 e amd64 emulado), imagens
+`linux/amd64` e smokes através do nginx nessa stack.
 
 **Não executado:** teste em hardware amd64 ou Debian 13; leitor de ecrã;
 `scripts/test-registration.mjs`; qualquer instalação ou atualização real.
@@ -123,7 +126,6 @@ Variação de julho para agosto: +23,50 (+24,53%)
 - Alertas com pergunta ao utilizador e explicação registada
 - Histórico de consumo normalizado e gráficos
 - Outbox worker a correr — a tabela existe, o consumidor não
-- CI em pull requests ou na `main` (só existe o workflow de release, que corre lint, typecheck e testes)
 - Testes de browser, smokes e imagens Docker a correr em CI (são manuais; o [CI](../../.github/workflows/ci.yml) corre secret scan, lint, typecheck, testes unitários e de release, build e integração PostgreSQL)
 - Storybook ([auditoria](../plans/13-design-system-proposta.md))
 
@@ -169,6 +171,7 @@ após merge. Ver
 3. Limiares de alerta por categoria
 4. Tolerância para "conta em falta"
 5. Visibilidade de contas e cartões pessoais dentro do household
-6. Política de recuperação de conta e momento da MFA
+6. Momento da autenticação de dois fatores (a recuperação de conta está decidida)
 7. Autorização para usar dados reais
 8. Incrementos 2–5 de investimentos ([ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integration.md))
+9. Dúvidas C8, C9 e C10 sobre cartões e reembolsos ([21](21-duvidas-em-aberto.md))
