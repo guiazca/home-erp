@@ -9,7 +9,7 @@ export class CreateCardDto {
   @Matches(/^[A-Za-z]{3}$/) currency!: string;
   @Type(() => Number) @IsInt() @Min(1) @Max(31) closingDay!: number;
   @Type(() => Number) @IsInt() @Min(1) @Max(31) dueDay!: number;
-  @IsOptional() @Matches(/^\d+(\.\d{1,6})?$/) creditLimit?: string;
+  @IsOptional() @Matches(/^\d{1,14}(\.\d{1,6})?$/) creditLimit?: string;
   @IsOptional() @Matches(/^\d{4}$/) lastFour?: string;
   @IsOptional() @Matches(/^[A-Za-z]{2}$/) issuerCountry?: string;
   @IsOptional() @IsUUID() institutionId?: string;
@@ -19,7 +19,7 @@ export class CreateCardDto {
 export class UpdateCardDto {
   @IsOptional() @IsString() @Length(1, 100) name?: string;
   /** null = remover o limite. */
-  @IsOptional() @ValidateIf((_o, v) => v !== null) @Matches(/^\d+(\.\d{1,6})?$/) creditLimit?: string | null;
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @Matches(/^\d{1,14}(\.\d{1,6})?$/) creditLimit?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @Matches(/^\d{4}$/) lastFour?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() paymentAccountId?: string | null;
 }

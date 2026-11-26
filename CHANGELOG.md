@@ -24,6 +24,12 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 - Faturas de consumo: aceitavam o contrato de outro household; um período invertido devolvia erro 500; comparavam faturas em moedas diferentes; cada análise repetida criava um alerta novo.
 - Enviar `null` num campo obrigatório de um `PATCH` (contas, contratos, recorrências, regras, categorias, investimentos) devolvia erro 500; passa a 400. `isArchived` das categorias não era validado.
 - Em telemóvel, a barra de navegação ocupava até um terço do ecrã em páginas curtas.
+- Transferências: «EUR» e «eur» eram tratadas como moedas diferentes e o montante movia-se em dobro.
+- Nomes com «_» ou «%» funcionavam como padrões na procura sem distinção de maiúsculas: uma conta podia ficar ligada à instituição errada e nomes distintos eram recusados como repetidos.
+- Montantes com mais dígitos do que a base de dados suporta, e datas com hora num contrato, devolviam erro 500.
+- Emparelhar transferências bloqueia agora as duas transações originais antes de as voltar a verificar.
+- Parcelas de faturas já pagas continuavam nos compromissos.
+- Antes da publicação desta versão, a revisão independente corrigiu nos cartões alimentação e contratos: emparelhamento de estornos, corrida entre estorno e mudança de categoria, repetição idempotente com dados diferentes, alertas de débito partilhados entre contratos ou impossíveis de fechar e débitos estornados contados como pagos.
 - Caixas de seleção com a mesma altura das caixas de texto; ligações legíveis no tema escuro.
 
 ## [0.3.0] — 2026-11-24

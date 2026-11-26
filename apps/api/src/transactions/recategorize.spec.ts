@@ -6,7 +6,12 @@ import type { LedgerService } from '../ledger/ledger.service';
 import type { CardsService } from '../cards/cards.service';
 
 function build(opts: { kind?: string; categoryType?: string; householdOk?: boolean } = {}) {
-  const tx = { posting: { update: vi.fn() }, auditEvent: { create: vi.fn() } };
+  const tx = {
+    posting: { update: vi.fn() },
+    auditEvent: { create: vi.fn() },
+    $queryRaw: vi.fn(() => Promise.resolve([])),
+    transaction: { count: vi.fn(() => Promise.resolve(0)) },
+  };
   const prisma = {
     transaction: {
       findFirst: vi.fn(({ where }: { where: { householdId: string } }) =>

@@ -127,7 +127,11 @@ export class DashboardService {
           status: { in: ['SCHEDULED', 'BILLED'] },
           dueDate: { gte: now, lte: horizon },
         },
-        include: { plan: { select: { description: true, installmentCount: true, currency: true } } },
+        include: {
+          plan: { select: { description: true, installmentCount: true, currency: true } },
+          // Paid statements are not in the query below, so each installment brings its own.
+          cardStatement: { select: { status: true, totalAmount: true, paidAmount: true } },
+        },
         orderBy: { dueDate: 'asc' },
       }),
       this.prisma.expectedCharge.findMany({
@@ -154,11 +158,12 @@ export class DashboardService {
     // visível, mas só a fatura conta para o total. Se a fatura já está paga, a
     // parcela deixou de ser um compromisso.
     const owed = new Set(statements.filter((s) => s.totalAmount.greaterThan(s.paidAmount)).map((s) => s.id));
-    const settled = new Set(statements.filter((s) => !owed.has(s.id)).map((s) => s.id));
+    const isSettled = (s: (typeof installments)[number]['cardStatement']) =>
+      s !== null && s !== undefined && (s.status === 'PAID' || !s.totalAmount.greaterThan(s.paidAmount));
 
     const items = [
       ...installments
-        .filter((i) => !(i.cardStatementId && settled.has(i.cardStatementId)))
+        .filter((i) => !isSettled(i.cardStatement))
         .map((i) => ({
           kind: 'INSTALLMENT' as const,
           label: `${i.plan.description} (${i.sequence}/${i.plan.installmentCount})`,

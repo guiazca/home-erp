@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma, type Frequency } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
+import { likeLiteral } from '../shared/like';
 import { addDays, formatIso, toCivil } from '../shared/dates';
 import { nextDueDates } from './due-dates';
 import { toMoneyString } from '../shared/money';
@@ -146,7 +147,7 @@ export class RecurringService {
       where: {
         householdId,
         isActive: true,
-        name: { equals: r.name.trim(), mode: 'insensitive' },
+        name: { equals: likeLiteral(r.name.trim()), mode: 'insensitive' },
         frequency: r.frequency,
         currency: r.currency.toUpperCase(),
         accountId: r.accountId,

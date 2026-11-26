@@ -8,7 +8,7 @@ export class SetLimitDto {
   @IsISO8601() month!: string;
   @IsUUID() categoryId!: string;
   @Matches(/^[A-Za-z]{3}$/) currency!: string;
-  @Matches(/^\d+(\.\d{1,6})?$/, { message: 'plannedAmount tem de ser um decimal em string' })
+  @Matches(/^\d{1,14}(\.\d{1,6})?$/, { message: 'plannedAmount tem de ser um decimal em string' })
   plannedAmount!: string;
 }
 

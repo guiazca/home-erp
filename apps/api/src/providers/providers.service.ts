@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
+import { likeLiteral } from '../shared/like';
 
 export interface ProviderInput {
   name?: string;
@@ -86,7 +87,7 @@ export class ProvidersService {
     const name = raw.trim();
     if (!name) throw new BadRequestException('O nome não pode estar vazio.');
     const taken = await this.prisma.provider.findFirst({
-      where: { householdId, name: { equals: name, mode: 'insensitive' }, ...(exceptId ? { id: { not: exceptId } } : {}) },
+      where: { householdId, name: { equals: likeLiteral(name), mode: 'insensitive' }, ...(exceptId ? { id: { not: exceptId } } : {}) },
       select: { id: true },
     });
     if (taken) throw new ConflictException('Já existe um fornecedor com este nome.');

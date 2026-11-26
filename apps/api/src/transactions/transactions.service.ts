@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService, type PostingInput } from '../ledger/ledger.service';
 import { CardsService } from '../cards/cards.service';
 import { newId } from '../shared/id';
+import { closeDebitAlerts } from '../contracts/debit-alerts';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
 import { formatIso, installmentCycles } from '../shared/dates';
 import { negate, splitIntoInstallments, toMoneyString } from '../shared/money';
@@ -201,8 +202,10 @@ export class TransactionsService {
       throw new BadRequestException('A conta de origem e a de destino têm de ser diferentes.');
     }
 
+    // Compared uppercased: "EUR" and "eur" taken as two currencies moved the amount twice.
     const isCrossCurrency =
-      Boolean(input.receivedCurrency) && input.receivedCurrency !== input.currency;
+      Boolean(input.receivedCurrency) &&
+      input.receivedCurrency!.toUpperCase() !== input.currency.toUpperCase();
 
     if (isCrossCurrency && !input.receivedAmount) {
       throw new BadRequestException(
@@ -779,6 +782,8 @@ export class TransactionsService {
       await tx.installment.update({ where: { id: existing.installmentId }, data: { status: 'CANCELLED' } });
     }
 
+    await closeDebitAlerts(tx, householdId, id);
+
     await tx.auditEvent.create({
       data: {
         id: newId(),
@@ -879,18 +884,12 @@ export class TransactionsService {
       select: {
         id: true,
         kind: true,
-        reversalOfId: true,
-        reversals: { where: { status: { not: 'CANCELLED' } }, select: { id: true } },
         postings: { select: { id: true, categoryId: true, category: { select: { name: true } } } },
       },
     });
     if (!transaction) throw new NotFoundException('Transação não encontrada.');
     if (transaction.kind !== 'EXPENSE' && transaction.kind !== 'INCOME') {
       throw new BadRequestException('Só despesas e receitas têm categoria.');
-    }
-    // A reversal and its purchase must stay in the same category.
-    if (transaction.reversalOfId || (transaction.reversals?.length ?? 0) > 0) {
-      throw new BadRequestException('Não é possível mudar a categoria de uma compra estornada nem de um estorno.');
     }
     const posting = transaction.postings.find((p) => p.categoryId !== null);
     if (!posting) throw new BadRequestException('A transação não tem lançamento de categoria.');
@@ -910,6 +909,20 @@ export class TransactionsService {
     if (posting.categoryId === category.id) return { id: transactionId, categoryId, changed: false };
 
     await this.prisma.$transaction(async (tx) => {
+      // Same row lock as a refund: a purchase and its refunds stay in one category.
+      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const linked = await tx.transaction.count({
+        where: {
+          householdId,
+          OR: [
+            { id: transactionId, reversalOfId: { not: null } },
+            { reversalOfId: transactionId, status: { not: 'CANCELLED' } },
+          ],
+        },
+      });
+      if (linked > 0) {
+        throw new BadRequestException('Não é possível mudar a categoria de uma compra estornada nem de um estorno.');
+      }
       await tx.posting.update({ where: { id: posting.id }, data: { categoryId: category.id } });
       await tx.auditEvent.create({
         data: {

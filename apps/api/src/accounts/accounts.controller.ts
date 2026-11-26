@@ -32,7 +32,7 @@ export class CreateAccountDto {
   @IsOptional() @IsUUID() ownerMembershipId?: string;
 
   /** String, nunca number — a precisão não sobrevive a JSON como número. */
-  @IsOptional() @Matches(/^-?\d+(\.\d{1,6})?$/, { message: 'openingBalance inválido' })
+  @IsOptional() @Matches(/^-?\d{1,14}(\.\d{1,6})?$/, { message: 'openingBalance inválido' })
   openingBalance?: string;
 
   @IsOptional() @IsISO8601() openingBalanceDate?: string;
@@ -50,7 +50,7 @@ export class UpdateAccountDto {
   /** null = sem instituição. */
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 100) institutionName?: string | null;
   /** Só aceite enquanto a conta não tem movimentos. */
-  @IsOptionalNotNull() @Matches(/^-?\d+(\.\d{1,6})?$/, { message: 'openingBalance inválido' })
+  @IsOptionalNotNull() @Matches(/^-?\d{1,14}(\.\d{1,6})?$/, { message: 'openingBalance inválido' })
   openingBalance?: string;
 }
 

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TransactionsService } from '../transactions/transactions.service';
 import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
@@ -87,7 +87,7 @@ export class TransferPairingService {
     if (debitId === creditId) throw new BadRequestException('Escolha duas transações diferentes.');
     const rows = await this.prisma.transaction.findMany({
       where: { id: { in: [debitId, creditId] }, householdId },
-      include: { postings: true },
+      include: { postings: true, reversals: { where: { status: { not: 'CANCELLED' } }, select: { id: true } } },
     });
     const debit = rows.find((r) => r.id === debitId);
     const credit = rows.find((r) => r.id === creditId);
@@ -97,14 +97,21 @@ export class TransferPairingService {
       if (t.status === 'CANCELLED' || (t.kind !== 'EXPENSE' && t.kind !== 'INCOME')) {
         throw new BadRequestException('Só despesas e receitas ativas podem ser emparelhadas.');
       }
+      // A refund and a refunded purchase belong together: pairing would cancel one side of the link.
+      if (t.reversalOfId || (t.reversals?.length ?? 0) > 0) {
+        throw new BadRequestException('Estornos e compras estornadas não podem ser emparelhados.');
+      }
       const accountPostings = t.postings.filter((p) => p.accountId !== null);
       if (accountPostings.length !== 1) throw new BadRequestException('Transação com lançamentos inesperados.');
       const p = accountPostings[0]!;
       const account = await this.prisma.financialAccount.findFirst({
         where: { id: p.accountId!, householdId },
-        select: { id: true, name: true },
+        select: { id: true, name: true, type: true },
       });
       if (!account) throw new NotFoundException('Conta não encontrada.');
+      if (account.type === 'MEAL_BENEFIT') {
+        throw new BadRequestException('Movimentos de um cartão de benefício não podem ser emparelhados.');
+      }
       return {
         transactionId: t.id,
         accountId: account.id,
@@ -136,6 +143,20 @@ export class TransferPairingService {
     const amount = negate(d.amount).toString();
     const reason = `Emparelhadas como transferência (${debitId} / ${creditId})`;
     const transferId = await this.prisma.$transaction(async (tx) => {
+      // Lock both originals (in id order, so two pairings cannot deadlock) and
+      // re-check them: the checks above ran before the transaction.
+      for (const id of [debitId, creditId].sort()) {
+        await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      }
+      const stillFree = await tx.transaction.count({
+        where: {
+          id: { in: [debitId, creditId] },
+          householdId,
+          status: { not: 'CANCELLED' },
+          reversals: { none: { status: { not: 'CANCELLED' } } },
+        },
+      });
+      if (stillFree !== 2) throw new ConflictException('As transações foram alteradas entretanto. Atualize e tente de novo.');
       const created = await this.transactions.createTransferInTx(
         tx,
         householdId,

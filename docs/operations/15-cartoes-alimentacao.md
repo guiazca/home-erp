@@ -16,7 +16,7 @@ instalado em produção nem usado com dados reais.** Modelo e questões em abert
 | Pagamento misto | Uma compra, cartão + conta bancária ou dinheiro na mesma moeda. As vistas por titular repartem-na |
 | Estorno | Parcial ou total, ligado à compra, limitado ao que o cartão pagou; na data do estorno |
 | Anulação | Movimento registado por engano fica no histórico como anulado. Compra com estornos ativos não se anula nem se recategoriza |
-| Idempotência | Carregamento, compra e estorno aceitam `idempotencyKey`; a interface envia sempre uma por formulário |
+| Idempotência | Carregamento, compra e estorno aceitam `idempotencyKey`; a interface envia sempre uma por formulário. A mesma chave com dados diferentes é recusada (409) |
 | Saldos | Separados do banco no dashboard, nos totais, no relatório de saldos e no património líquido |
 | Regras | Sem receitas, sem saída por transferência, sem pagamento de faturas de cartão de crédito, fora do emparelhamento. Carregar do próprio banco é uma transferência normal |
 
@@ -38,10 +38,10 @@ Ecrã `/beneficios`. API `/api/v1/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
 
 ## Evidência de 26/11/2026
 
-- `apps/api/test/integration/benefit-cards.itest.ts`: 21 testes em PostgreSQL 17,
+- `apps/api/test/integration/benefit-cards.itest.ts` (21) e os casos de `review-findings.itest.ts`, em PostgreSQL 17,
   incluindo concorrência (estornos, chave repetida, categoria de sistema,
   cancelamento contra estorno) e atomicidade com falha forçada.
-- `scripts/smoke-test-benefit-cards.mjs`: 37 verificações HTTP com dois households.
+- `scripts/smoke-test-benefit-cards.mjs`: 39 verificações HTTP com dois households.
 - Browser (Chrome headless, 1280 px e 390 px): 13 passos, sem exceções de
   JavaScript e sem scroll horizontal da página.
 

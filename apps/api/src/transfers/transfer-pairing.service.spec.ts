@@ -19,7 +19,11 @@ const tx = (id: string, account: string, amount: string, date = '2026-10-10', cu
 });
 
 function build(rows: ReturnType<typeof tx>[], householdOfRows = 'h1') {
-  const dbTx = { auditEvent: { create: vi.fn() } };
+  const dbTx = {
+    auditEvent: { create: vi.fn() },
+    $queryRaw: vi.fn(() => Promise.resolve([])),
+    transaction: { count: vi.fn(() => Promise.resolve(2)) },
+  };
   const prisma = {
     transaction: {
       findMany: vi.fn(({ where }: { where: { householdId: string; id?: { in: string[] } } }) =>

@@ -29,6 +29,7 @@ Não instalado em produção.
 | Contrato variável, sem valor ou fora da vigência | Não se compara; o ecrã diz porquê |
 | Fatura (ou débito sem fatura) ≠ esperado além da tolerância | `CONTRACT_MISMATCH`; `DISCOUNT_DISAPPEARED` se a diferença for igual a um desconto ainda válido |
 | Débitos ≠ fatura além da tolerância | `PAYMENT_MISMATCH` |
+| Débito com estornos ligados (cartão alimentação) | Conta o valor líquido |
 | Pago em parte, antes do vencimento | Estado «pago em parte», sem alerta |
 | Fatura sem débito ligado | Estado «débito não localizado», sem alerta |
 
@@ -39,18 +40,22 @@ EUR, debitado 49.90 EUR: diferença de 10.00 EUR.»
 valores comparados. Repetir a auditoria não acrescenta nada; um alerta resolvido
 ou ignorado por uma pessoa fica fechado; se os valores deixarem de divergir, o
 sistema fecha o alerta, e reabre o mesmo se voltarem. A auditoria nunca altera
-contratos, faturas nem montantes. Ligar um débito só define essa ligação, com
+contratos, faturas nem montantes. Um alerta de «débito sem fatura» pertence a um
+contrato concreto e fecha quando o débito é anulado ou ligado a uma fatura. Ligar um débito só define essa ligação, com
 auditoria.
 
 ## Evidência de 26/11/2026
 
 10 testes unitários da regra, 12 de integração PostgreSQL (incluindo
-concorrência e isolamento), 23 verificações HTTP com dois households
+concorrência e isolamento) mais os casos de `review-findings.itest.ts`, 25 verificações HTTP com dois households
 (`scripts/smoke-test-contracts.mjs`) e percurso no browser.
 
 ## Lacunas
 
-- A auditoria é pedida pelo utilizador; não corre sozinha.
+- A auditoria é pedida pelo utilizador; não corre sozinha. Anular um débito
+  ligado a uma fatura não reavalia a fatura até nova auditoria.
+- Corrida estreita não protegida: mudar a moeda ou o fornecedor de um contrato
+  no mesmo instante em que se regista a sua primeira fatura.
 - Um débito que paga várias faturas (agregado) não é suportado.
 - Não há sugestão automática do débito: escolhe-se entre as 200 despesas mais
   recentes da moeda.

@@ -13,15 +13,15 @@ import { Type } from 'class-transformer';
 import { BillsService } from './bills.service';
 import { HouseholdId } from '../auth/session.guard';
 
-const MONEY = /^-?\d+(\.\d{1,6})?$/;
-const QUANTITY = /^-?\d+(\.\d{1,6})?$/;
+const MONEY = /^-?\d{1,14}(\.\d{1,6})?$/;
+const QUANTITY = /^-?\d{1,14}(\.\d{1,6})?$/;
 
 export class BillLineDto {
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(1, 30) lineType?: string;
   @IsOptional() @Matches(QUANTITY) quantity?: string;
   @IsOptional() @IsString() @Length(1, 20) unit?: string;
-  @IsOptional() @Matches(/^-?\d+(\.\d{1,12})?$/) unitPrice?: string;
+  @IsOptional() @Matches(/^-?\d{1,12}(\.\d{1,12})?$/) unitPrice?: string;
   @Matches(MONEY) amount!: string;
 }
 

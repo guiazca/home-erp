@@ -82,6 +82,10 @@ check('carregamento próprio banco → cartão = 201', 201, (await tx('transfer'
 check('data inválida = 400', 400, (await A.c.post(`/benefit-cards/${card}/top-ups`, { amount: '1', date: '2026-02-30' })).status);
 check('montante negativo = 400', 400, (await A.c.post(`/benefit-cards/${card}/top-ups`, { amount: '-1', date: today })).status);
 
+const buyWith = (extra) => A.c.post(`/benefit-cards/${card}/purchases`, { amount: '1.00', date: today, description: 'x', categoryId: A.expense, ...extra });
+check('otherPayment como lista vazia = 400', 400, (await buyWith({ otherPayment: [] })).status);
+check('montante que não cabe na coluna = 400', 400, (await buyWith({ amount: '9'.repeat(20) })).status);
+
 section('5. Isolamento entre households');
 const foreign = [
   await B.c.get(`/benefit-cards/${card}/movements`),

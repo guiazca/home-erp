@@ -22,14 +22,14 @@ export class CreateRecurringDto {
   @IsOptional() @IsUUID() categoryId?: string;
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() contractId?: string;
-  @IsOptional() @Matches(/^\d+(\.\d{1,6})?$/) expectedAmount?: string;
+  @IsOptional() @Matches(/^\d{1,14}(\.\d{1,6})?$/) expectedAmount?: string;
   @IsOptional() @IsBoolean() isVariable?: boolean;
   @Matches(/^[A-Za-z]{3}$/) currency!: string;
   @IsEnum(FREQUENCIES) frequency!: (typeof FREQUENCIES)[number];
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(31) dayOfMonth?: number;
   @IsISO8601() startDate!: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(60) toleranceDays?: number;
-  @IsOptional() @Matches(/^\d+(\.\d{1,2})?$/) variancePercent?: string;
+  @IsOptional() @Matches(/^\d{1,4}(\.\d{1,2})?$/) variancePercent?: string;
 }
 
 export class UpdateRecurringDto {
@@ -38,12 +38,12 @@ export class UpdateRecurringDto {
   @IsOptional() @IsUUID() categoryId?: string | null;
   @IsOptional() @IsUUID() accountId?: string | null;
   @IsOptional() @IsUUID() contractId?: string | null;
-  @IsOptional() @Matches(/^\d+(\.\d{1,6})?$/) expectedAmount?: string | null;
+  @IsOptional() @Matches(/^\d{1,14}(\.\d{1,6})?$/) expectedAmount?: string | null;
   @IsOptionalNotNull() @IsBoolean() isVariable?: boolean;
   @IsOptionalNotNull() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(31) dayOfMonth?: number;
   @IsOptionalNotNull() @Type(() => Number) @IsInt() @Min(0) @Max(60) toleranceDays?: number;
-  @IsOptionalNotNull() @Matches(/^\d+(\.\d{1,2})?$/) variancePercent?: string;
+  @IsOptionalNotNull() @Matches(/^\d{1,4}(\.\d{1,2})?$/) variancePercent?: string;
   @IsOptionalNotNull() @IsBoolean() isActive?: boolean;
 }
 

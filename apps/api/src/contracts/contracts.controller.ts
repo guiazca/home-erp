@@ -8,7 +8,8 @@ import type { AuthenticatedContext } from '../auth/auth.service';
 
 const FREQUENCIES = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'] as const;
 const PRICE_TYPES = ['FIXED', 'VARIABLE'] as const;
-const MONEY = /^\d+(\.\d{1,6})?$/;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
 const ISO_DATE = { strict: true, strictSeparator: true } as const;
 
 export class CreateContractDto {
@@ -22,10 +23,10 @@ export class CreateContractDto {
   @IsOptional() @Matches(MONEY) toleranceAmount?: string;
   @IsString() @Matches(/^[A-Za-z]{3}$/) currency!: string;
   @IsOptional() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];
-  @IsISO8601(ISO_DATE) startDate!: string;
-  @IsOptional() @IsISO8601(ISO_DATE) endDate?: string;
-  @IsOptional() @IsISO8601(ISO_DATE) lockInUntil?: string;
-  @IsOptional() @IsISO8601(ISO_DATE) promoEndsOn?: string;
+  @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) startDate!: string;
+  @IsOptional() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) endDate?: string;
+  @IsOptional() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) lockInUntil?: string;
+  @IsOptional() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) promoEndsOn?: string;
   @IsOptional() @IsBoolean() autoRenew?: boolean;
   @IsOptional() @IsInt() @Min(0) @Max(730) noticePeriodDays?: number;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
@@ -42,10 +43,10 @@ export class UpdateContractDto {
   @IsOptionalNotNull() @Matches(MONEY) toleranceAmount?: string;
   @IsOptionalNotNull() @IsString() @Matches(/^[A-Za-z]{3}$/) currency?: string;
   @IsOptionalNotNull() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];
-  @IsOptionalNotNull() @IsISO8601(ISO_DATE) startDate?: string;
-  @IsOptional() @IsISO8601(ISO_DATE) endDate?: string | null;
-  @IsOptional() @IsISO8601(ISO_DATE) lockInUntil?: string | null;
-  @IsOptional() @IsISO8601(ISO_DATE) promoEndsOn?: string | null;
+  @IsOptionalNotNull() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) startDate?: string;
+  @IsOptional() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) endDate?: string | null;
+  @IsOptional() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) lockInUntil?: string | null;
+  @IsOptional() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) promoEndsOn?: string | null;
   @IsOptionalNotNull() @IsBoolean() autoRenew?: boolean;
   @IsOptional() @IsInt() @Min(0) @Max(730) noticePeriodDays?: number | null;
   @IsOptionalNotNull() @IsBoolean() isActive?: boolean;

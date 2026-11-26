@@ -3,14 +3,16 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { formatIso } from '../shared/dates';
-import { toMoneyString } from '../shared/money';
+import { add, toMoneyString } from '../shared/money';
 import { toTerms } from './contract-terms';
+import { AUTO_RESOLUTION, closeDebitAlerts } from './debit-alerts';
 import { AUDIT_RULE, AUDIT_RULE_VERSION, auditThreeLevels, type AuditResult, type Finding } from './three-level-audit';
 
-/** Marks alerts the system closed itself, so that it may reopen them. */
-export const AUTO_RESOLUTION = 'Fechado automaticamente: os valores deixaram de divergir.';
+export { AUTO_RESOLUTION };
 
 interface Subject {
+  /** What the alert is about. A debit is judged against one contract, so both are in the key. */
+  key: string;
   type: 'Bill' | 'Transaction';
   id: string;
   billId: string | null;
@@ -18,13 +20,23 @@ interface Subject {
   evidence: Record<string, unknown>;
 }
 
-const DEBIT_INCLUDE = { postings: { include: { account: { select: { name: true } } } } } as const;
+const DEBIT_INCLUDE = {
+  postings: { include: { account: { select: { name: true } } } },
+  reversals: { where: { status: { not: 'CANCELLED' } }, include: { postings: true } },
+} satisfies Prisma.TransactionInclude;
 type DebitRow = Prisma.TransactionGetPayload<{ include: typeof DEBIT_INCLUDE }>;
 
-/** Amount a bank transaction charged, in the given currency (its expense category line). */
+/**
+ * What a transaction really charged in `currency`: its expense category line
+ * less the active refunds linked to it (their category lines are negative).
+ */
 function debitAmount(t: DebitRow, currency: string): string | null {
-  const line = t.postings.find((p) => p.categoryId !== null && p.currency === currency);
-  return line ? toMoneyString(line.amount.toString()) : null;
+  const categoryLine = (postings: DebitRow['postings'] | DebitRow['reversals'][number]['postings']) =>
+    postings.find((p) => p.categoryId !== null && p.currency === currency);
+  const line = categoryLine(t.postings);
+  if (!line) return null;
+  const refunds = t.reversals.map((r) => categoryLine(r.postings)?.amount.toString() ?? '0');
+  return toMoneyString(add(line.amount.toString(), ...refunds));
 }
 
 const presentDebit = (t: DebitRow, currency: string) => ({
@@ -72,6 +84,7 @@ export class ContractAuditService {
         throw new BadRequestException('Este débito já está ligado a outra fatura. Desligue-o primeiro.');
       }
       await tx.transaction.update({ where: { id: transactionId }, data: { billId } });
+      await closeDebitAlerts(tx, householdId, transactionId);
       await this.auditLink(tx, householdId, billId, transactionId, 'bill.payment_linked', actorId);
       return { linked: true, changed: true };
     });
@@ -119,6 +132,7 @@ export class ContractAuditService {
       });
       const alerts = record
         ? await this.record(tx, householdId, result, {
+            key: `Bill:${billId}`,
             type: 'Bill',
             id: billId,
             billId,
@@ -156,6 +170,7 @@ export class ContractAuditService {
       });
       const alerts = record
         ? await this.record(tx, householdId, result, {
+            key: `Transaction:${transactionId}:Contract:${contractId}`,
             type: 'Transaction',
             id: transactionId,
             billId: null,
@@ -179,13 +194,13 @@ export class ContractAuditService {
     result: AuditResult,
     subject: Subject,
   ): Promise<{ created: number; reopened: number; closed: number }> {
-    const signatureOf = (f: Finding) => `${subject.type}:${subject.id}:${f.type}:${f.expected}:${f.actual}`;
+    const signatureOf = (f: Finding) => `${subject.key}:${f.type}:${f.expected}:${f.actual}`;
     const current = new Set(result.findings.map(signatureOf));
     const existing = await tx.discrepancy.findMany({
       where: {
         householdId,
         detectedByRule: AUDIT_RULE,
-        evidence: { path: ['subject'], equals: `${subject.type}:${subject.id}` },
+        evidence: { path: ['subject'], equals: subject.key },
       },
       include: { reviewItem: true },
     });
@@ -217,7 +232,7 @@ export class ContractAuditService {
           explanation: finding.explanation,
           evidence: {
             ...subject.evidence,
-            subject: `${subject.type}:${subject.id}`,
+            subject: subject.key,
             signature,
             contracted: result.contracted,
             billed: result.billed,
@@ -254,11 +269,12 @@ export class ContractAuditService {
       (d) => !current.has((d.evidence as { signature: string }).signature) && d.reviewItem && d.reviewItem.status !== 'RESOLVED' && d.reviewItem.status !== 'DISMISSED',
     );
     for (const d of stale) {
-      await tx.reviewItem.update({
-        where: { id: d.reviewItem!.id },
+      // Conditional: never overwrites a decision the user takes at the same moment.
+      const { count } = await tx.reviewItem.updateMany({
+        where: { id: d.reviewItem!.id, householdId, status: { in: ['OPEN', 'SNOOZED'] } },
         data: { status: 'RESOLVED', resolvedAt: new Date(), resolution: AUTO_RESOLUTION },
       });
-      alerts.closed += 1;
+      alerts.closed += count;
     }
     return alerts;
   }

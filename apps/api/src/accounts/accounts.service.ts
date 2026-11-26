@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma, type AccountKind, type AccountType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
+import { likeLiteral } from '../shared/like';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 
 export interface AccountBalance {
@@ -139,7 +140,7 @@ export class AccountsService {
   ): Promise<string> {
     const trimmed = name.trim();
     const found = await tx.institution.findFirst({
-      where: { householdId, name: { equals: trimmed, mode: 'insensitive' } },
+      where: { householdId, name: { equals: likeLiteral(trimmed), mode: 'insensitive' } },
       select: { id: true },
     });
     if (found) return found.id;

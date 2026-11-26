@@ -17,7 +17,7 @@ import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
 /** Montantes viajam como string. Um decimal não sobrevive a JSON como número. */
-const MONEY = /^\d+(\.\d{1,6})?$/;
+const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
 
 export class CreateExpenseDto {
   @IsOptional() @IsUUID() accountId?: string;
@@ -49,7 +49,7 @@ export class CreateTransferDto {
   @Matches(/^[A-Za-z]{3}$/) currency!: string;
   @IsOptional() @Matches(MONEY) receivedAmount?: string;
   @IsOptional() @Matches(/^[A-Za-z]{3}$/) receivedCurrency?: string;
-  @IsOptional() @Matches(/^\d+(\.\d{1,12})?$/) exchangeRate?: string;
+  @IsOptional() @Matches(/^\d{1,12}(\.\d{1,12})?$/) exchangeRate?: string;
   @IsOptional() @Matches(MONEY) feeAmount?: string;
   @IsOptional() @IsUUID() feeCategoryId?: string;
   @IsISO8601() date!: string;

@@ -2,15 +2,15 @@ import { IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
-  IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, ValidateIf, ValidateNested,
+  IsInt, IsISO8601, IsObject, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, ValidateIf, ValidateNested,
 } from 'class-validator';
 import { BenefitCardsService } from './benefit-cards.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
 /** Amounts travel as strings. A decimal does not survive JSON as a number. */
-const MONEY = /^\d+(\.\d{1,6})?$/;
-const SIGNED_MONEY = /^-?\d+(\.\d{1,6})?$/;
+const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
+const SIGNED_MONEY = /^-?\d{1,14}(\.\d{1,6})?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const KEY = /^[A-Za-z0-9_-]{8,80}$/;
 const notNull = (_o: unknown, v: unknown) => v !== null;
@@ -63,7 +63,7 @@ export class PurchaseDto {
   @Matches(DATE) @IsISO8601({ strict: true }) date!: string;
   @IsString() @Length(1, 200) description!: string;
   @IsUUID() categoryId!: string;
-  @IsOptional() @ValidateNested() @Type(() => OtherPaymentDto) otherPayment?: OtherPaymentDto;
+  @IsOptional() @IsObject() @ValidateNested() @Type(() => OtherPaymentDto) otherPayment?: OtherPaymentDto;
   @IsOptional() @Matches(KEY) idempotencyKey?: string;
 }
 

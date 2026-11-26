@@ -43,6 +43,17 @@ export interface MovementInput {
   idempotencyKey?: string;
 }
 
+/** What a repeated request must share with the movement already written. */
+interface ReplayShape {
+  kind: 'EXPENSE' | 'BENEFIT_LOAD';
+  date: Date;
+  accountLines: Array<[accountId: string, amount: string]>;
+  categoryId?: string;
+  reversalOfId?: string;
+  /** Only compared when the request sent one. */
+  description?: string;
+}
+
 export interface PurchaseInput extends MovementInput {
   categoryId: string;
   description: string;
@@ -326,7 +337,13 @@ export class BenefitCardsService {
   async topUp(householdId: string, id: string, input: MovementInput, actorId?: string) {
     const card = await this.assertCard(householdId, id);
     assertPositive(input.amount);
-    return this.writeOnce(householdId, input.idempotencyKey, 'BENEFIT_LOAD', id, input.amount, input.date, async (tx, key) => {
+    const same: ReplayShape = {
+      kind: 'BENEFIT_LOAD',
+      date: input.date,
+      accountLines: [[id, input.amount]],
+      description: input.description?.trim() || undefined,
+    };
+    return this.writeOnce(householdId, input.idempotencyKey, same, async (tx, key) => {
       const categoryId = await this.topUpCategory(tx, householdId);
       return {
         householdId,
@@ -358,7 +375,17 @@ export class BenefitCardsService {
     }
     const cardDebit = negate(cardAmount.toString()).toString();
 
-    return this.writeOnce(householdId, input.idempotencyKey, 'EXPENSE', id, cardDebit, input.date, async (tx, key) => {
+    const same: ReplayShape = {
+      kind: 'EXPENSE',
+      date: input.date,
+      accountLines: [
+        [id, cardDebit],
+        ...(other ? [[other.accountId, negate(other.amount).toString()] as [string, string]] : []),
+      ],
+      categoryId: input.categoryId,
+      description: input.description.trim(),
+    };
+    return this.writeOnce(householdId, input.idempotencyKey, same, async (tx, key) => {
       const category = await tx.category.findFirst({
         where: { id: input.categoryId, householdId },
         select: { type: true },
@@ -402,7 +429,14 @@ export class BenefitCardsService {
   async reverse(householdId: string, id: string, purchaseId: string, input: MovementInput, actorId?: string) {
     const card = await this.assertCard(householdId, id);
     assertPositive(input.amount);
-    return this.writeOnce(householdId, input.idempotencyKey, 'EXPENSE', id, input.amount, input.date, async (tx, key) => {
+    const same: ReplayShape = {
+      kind: 'EXPENSE',
+      date: input.date,
+      accountLines: [[id, input.amount]],
+      reversalOfId: purchaseId,
+      description: input.description?.trim() || undefined,
+    };
+    return this.writeOnce(householdId, input.idempotencyKey, same, async (tx, key) => {
       // Same row lock as cancel(): concurrent reversals and cancellations queue here.
       await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${purchaseId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const original = await tx.transaction.findFirst({
@@ -460,10 +494,7 @@ export class BenefitCardsService {
   private async writeOnce(
     householdId: string,
     idempotencyKey: string | undefined,
-    kind: 'EXPENSE' | 'BENEFIT_LOAD',
-    cardId: string,
-    cardAmount: string,
-    date: Date,
+    shape: ReplayShape,
     build: (tx: Prisma.TransactionClient, key: string | undefined) => Promise<CreateTransactionInput>,
   ): Promise<{ id: string; replayed: boolean }> {
     // The column is globally unique: the household prefix keeps keys independent.
@@ -473,17 +504,25 @@ export class BenefitCardsService {
       if (!key) return null;
       const found = await this.prisma.transaction.findFirst({
         where: { householdId, idempotencyKey: key },
-        include: { postings: { where: { accountId: cardId } } },
+        include: { postings: true },
       });
       if (!found) return null;
+      // Everything the request decides must match, or a changed retry would be lost silently.
+      const lines = (list: Array<[string, string]>) =>
+        list.map(([account, amount]) => `${account}:${toMoneyString(amount)}`).sort().join('|');
       const same =
-        found.kind === kind &&
+        found.kind === shape.kind &&
         found.status !== 'CANCELLED' &&
-        found.date.getTime() === date.getTime() &&
-        found.postings.length === 1 &&
-        found.postings[0]!.amount.equals(cardAmount);
+        found.date.getTime() === shape.date.getTime() &&
+        found.reversalOfId === (shape.reversalOfId ?? null) &&
+        (shape.description === undefined || found.description === shape.description) &&
+        (shape.categoryId === undefined || found.postings.some((p) => p.categoryId === shape.categoryId)) &&
+        lines(shape.accountLines) ===
+          lines(found.postings.filter((p) => p.accountId).map((p) => [p.accountId!, p.amount.toString()]));
       if (!same) {
-        throw new ConflictException('Esta chave de idempotência já foi usada noutro movimento.');
+        throw new ConflictException(
+          'Este formulário já registou um movimento com dados diferentes. Feche-o, confirme o histórico e registe de novo se for preciso.',
+        );
       }
       return { id: found.id, replayed: true };
     };
