@@ -15,6 +15,16 @@ diariamente; só quando uma tarefa o exigir.
 Sem dados reais, sem operações destrutivas, sem dependências estruturais novas
 sem registo prévio em «Dúvidas para o proprietário».
 
+## ⚠️ Sprint interativo em curso (26/11/2026) — coordenação
+
+**Rotina diária:** enquanto esta secção existir, **não alteres** estas áreas:
+perfis, pessoas, titularidade, convites, calendário, cartões alimentação,
+contratos, recorrências, biblioteca de componentes (`apps/web/src/ui`),
+`schema.prisma` e migrations, `deploy/`. Escolhe uma tarefa fora delas (por
+exemplo B4, MIME detetado) ou limita-te a registar a execução. Faz sempre
+`git pull --ff-only` antes de trabalhar; se o push for recusado, não forces:
+publica a tua branch e termina. A sessão interativa remove esta secção ao fechar.
+
 ## Como verificar
 
 ```
