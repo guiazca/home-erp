@@ -253,7 +253,7 @@ export function BackupPage({ me }: { me: Me }) {
             {running.phase ? ` — ${running.phase}` : ''}
           </p>
         )}
-        {problem(runNow.error) && <div className="alert alert--error">{problem(runNow.error)}</div>}
+        {problem(runNow.error) && <div className="alert alert--error" role="alert">{problem(runNow.error)}</div>}
       </div>
 
       {/* ---------------- Destino e agendamento ---------------- */}
@@ -332,7 +332,7 @@ export function BackupPage({ me }: { me: Me }) {
           Os backups automáticos e manuais mais antigos que os {st.config.retention.keepLast} mais recentes são apagados depois de
           cada backup verificado; os backups de segurança pré-restauro nunca são apagados automaticamente.
         </p>
-        {problem(save.error) && <div className="alert alert--error">{problem(save.error)}</div>}
+        {problem(save.error) && <div className="alert alert--error" role="alert">{problem(save.error)}</div>}
         <div className="row">
           <button type="submit" disabled={save.isPending || !dirty}>
             {save.isPending ? 'A guardar…' : 'Guardar'}
@@ -417,7 +417,7 @@ export function BackupPage({ me }: { me: Me }) {
         </div>
       )}
       {(problem(verify.error) || problem(rehearse.error)) && (
-        <div className="alert alert--error">{problem(verify.error) ?? problem(rehearse.error)}</div>
+        <div className="alert alert--error" role="alert">{problem(verify.error) ?? problem(rehearse.error)}</div>
       )}
 
       {restoring && (
@@ -471,7 +471,7 @@ export function BackupPage({ me }: { me: Me }) {
               <input id="rs-pass" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
           </div>
-          {problem(restore.error) && <div className="alert alert--error">{problem(restore.error)}</div>}
+          {problem(restore.error) && <div className="alert alert--error" role="alert">{problem(restore.error)}</div>}
           <div className="row">
             <button type="submit" style={{ background: 'var(--color-negative)' }} disabled={confirm !== `RESTAURAR ${restoring}` || !password || restore.isPending || busy}>
               {restore.isPending ? 'A iniciar…' : 'Restaurar este backup'}

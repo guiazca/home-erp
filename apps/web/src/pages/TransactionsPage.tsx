@@ -693,7 +693,7 @@ function InstallmentForm({
       error={mutation.error instanceof ApiError ? mutation.error.problem : null}
     >
       {cards.length === 0 && (
-        <div className="alert alert--error">Crie primeiro um cartão em “Cartões”.</div>
+        <div className="alert alert--error" role="alert">Crie primeiro um cartão em “Cartões”.</div>
       )}
       <div className="form-row">
         <div className="field">

@@ -254,7 +254,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
               </div>
             </div>
             {variance.isError && (
-              <div className="alert alert--error">
+              <div className="alert alert--error" role="alert">
                 {variance.error instanceof ApiError ? (variance.error.problem.detail ?? variance.error.problem.title) : 'Erro.'}
               </div>
             )}

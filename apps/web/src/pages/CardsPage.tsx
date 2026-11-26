@@ -306,7 +306,7 @@ function StatementList({
             despesa já aconteceu na compra.
           </p>
           {pay.error instanceof ApiError && (
-            <div className="alert alert--error">{pay.error.problem.detail}</div>
+            <div className="alert alert--error" role="alert">{pay.error.problem.detail}</div>
           )}
           <div className="form-row">
             <div className="field">
