@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { AuthService } from './auth.service';
+import { CredentialThrottle } from './credential-throttle';
 import { InstanceService } from '../instance/instance.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -32,9 +33,14 @@ function build(opts: { users: number; registrationOpen: boolean; emailTaken?: bo
     category: { create: vi.fn(() => Promise.resolve({})) },
     auditEvent: { create: vi.fn(() => Promise.resolve({})) },
   };
-  const prisma = { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) } as unknown as PrismaService;
+  // The cheap check before hashing reads outside the transaction.
+  const prisma = {
+    $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
+    user: { count: () => Promise.resolve(opts.users) },
+    instanceSettings: tx.instanceSettings,
+  } as unknown as PrismaService;
   const instance = new InstanceService(prisma);
-  return { service: new AuthService(prisma, instance, {} as never, {} as never), tx, order };
+  return { service: new AuthService(prisma, instance, {} as never, new CredentialThrottle()), tx, order };
 }
 const input = { email: 'novo@exemplo.local', password: 'dummy-palavra-passe-longa', displayName: 'Novo' };
 
@@ -111,4 +117,23 @@ describe('InstanceService', () => {
     prisma.user.count.mockResolvedValue(2);
     expect(await new InstanceService(prisma as unknown as PrismaService).publicRegistrationOpen()).toBe(false);
   });
+});
+
+describe('registration without an invitation is limited (audit of 26/11)', () => {
+  it('stops after eight refused probes from one address, and refuses closed registration before hashing', async () => {
+    const { service, tx } = build({ users: 1, registrationOpen: true, emailTaken: true });
+    const statuses = await Promise.all(
+      Array.from({ length: 30 }, () => service.register(input, '10.0.0.9').then(() => 201, (e: { getStatus(): number }) => e.getStatus())),
+    );
+    expect([statuses.filter((s) => s === 409).length, statuses.filter((s) => s === 429).length]).toEqual([8, 22]);
+    expect(tx.user.create).not.toHaveBeenCalled();
+    const closed = build({ users: 1, registrationOpen: false });
+    await expect(closed.service.register(input, '10.0.0.9')).rejects.toBeInstanceOf(ForbiddenException);
+    expect(closed.order).toEqual([]);
+  });
+
+  it('successful registrations are never locked out', async () => {
+    const { service } = build({ users: 1, registrationOpen: true });
+    for (let i = 0; i < 40; i++) await service.register(input, '10.0.0.10');
+  }, 60_000);
 });

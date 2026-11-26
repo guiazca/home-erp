@@ -3,6 +3,7 @@ import { IsEmail, IsOptional, IsString, Length, Matches } from 'class-validator'
 import type { Request, Response } from 'express';
 import { AuthService, type AuthenticatedContext } from './auth.service';
 import { AllowedForReadOnly, Auth, Public, SESSION_COOKIE } from './session.guard';
+import { setSessionCookie } from './session-cookie';
 import { canWrite } from './access-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProfileService } from '../people/profile.service';
@@ -63,7 +64,7 @@ export class AuthController {
       userAgent: req.header('user-agent'),
       ipAddress: req.ip,
     });
-    this.setSessionCookie(res, token);
+    setSessionCookie(res, token, this.config);
     return this.meResponse(context);
   }
 
@@ -75,7 +76,7 @@ export class AuthController {
       userAgent: req.header('user-agent'),
       ipAddress: req.ip,
     });
-    this.setSessionCookie(res, token);
+    setSessionCookie(res, token, this.config);
     return this.meResponse(context);
   }
 
@@ -110,15 +111,5 @@ export class AuthController {
     ]);
     const preferences = await this.profile.preferences(auth.userId);
     return { user, household, role: auth.role, readOnly: !canWrite(auth.role), preferences };
-  }
-
-  private setSessionCookie(res: Response, token: string): void {
-    res.cookie(SESSION_COOKIE, token, {
-      httpOnly: true,
-      secure: this.config.cookieSecure,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: this.config.sessionMaxAgeMs,
-    });
   }
 }

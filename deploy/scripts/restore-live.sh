@@ -25,6 +25,10 @@ source "$(dirname "$0")/lib.sh"
 DIR="$(cd "${1:?Uso: restore-live.sh <diretório do backup> [--maintenance]}" && pwd)"
 OWN_MAINT=0; [[ "${2:-}" == "--maintenance" ]] && OWN_MAINT=1
 MAINT_FILE="${MAINTENANCE_FILE:-}"
+# A block that was already there (an earlier restore left the state uncertain) may
+# only be removed by a restore that succeeds.
+PREEXISTING="${HOME_ERP_MAINT_PREEXISTING:-}"
+if [[ -z "$PREEXISTING" ]]; then PREEXISTING=0; [[ -n "$MAINT_FILE" && -f "$MAINT_FILE" ]] && PREEXISTING=1; fi
 
 lock_operation
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -76,13 +80,13 @@ finish() {
   if [[ "$SWAPPED" == 0 && "$OLD_MOVING" == 0 ]]; then
     adm -c "DROP DATABASE IF EXISTS \"$NEWDB\" WITH (FORCE)" >/dev/null 2>&1 || true
     rm -rf -- "$STAGE" "$WORK"
-    clear_maint
+    [[ "$PREEXISTING" == 1 ]] || clear_maint
     echo "[restore-live] falhou antes de alterar o estado; nada foi alterado." >&2
     exit 1
   fi
   if rollback; then
     rm -rf -- "$STAGE" "$OLDF" "$WORK"
-    clear_maint
+    [[ "$PREEXISTING" == 1 ]] || clear_maint
     echo "[restore-live] falhou; estado anterior reposto." >&2
     exit 2
   fi
@@ -103,6 +107,24 @@ diff -u "$DIR/counts.txt" "$WORK/counts.new" || die "contagens da base restaurad
 
 app_psql "$NEWDB" -c "$MIG_SQL" > "$WORK/backup.mig"
 run_compat "$DIR" "$WORK/backup.mig" "$(app_psql "$NEWDB" -c "$UNFIN_SQL")" "$WORK" || die "backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
+
+# A backup brings back what was ended since it was made: sessions that were logged
+# out, recovery links and invitations already used or cancelled. All of them end;
+# people sign in again. Row counts do not change.
+app_psql "$NEWDB" -c "
+DO \$\$
+BEGIN
+  IF to_regclass('public.sessions') IS NOT NULL THEN
+    UPDATE sessions SET \"revokedAt\" = now() WHERE \"revokedAt\" IS NULL;
+  END IF;
+  IF to_regclass('public.password_reset_tokens') IS NOT NULL THEN
+    UPDATE password_reset_tokens SET \"revokedAt\" = now() WHERE \"revokedAt\" IS NULL AND \"usedAt\" IS NULL;
+  END IF;
+  IF to_regclass('public.household_invites') IS NOT NULL THEN
+    UPDATE household_invites SET \"revokedAt\" = now() WHERE \"revokedAt\" IS NULL AND \"acceptedAt\" IS NULL;
+  END IF;
+END
+\$\$;" >/dev/null
 
 echo "[restore-live] 2/5 preparar e conferir os ficheiros"
 mkdir -p "$STAGE"

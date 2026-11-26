@@ -6,6 +6,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 import { ProblemDetailsFilter } from './http/problem-details.filter';
+import { sameOriginGuard } from './http/same-origin.middleware';
 import { loadConfig } from './config/env';
 import { loadBuildInfo } from './system/build-info';
 
@@ -31,6 +32,7 @@ async function bootstrap(): Promise<void> {
   app.disable('x-powered-by');
 
   app.use(cookieParser());
+  app.use(sameOriginGuard(config.corsOrigins));
 
   // CORS restrito às origens declaradas. Credenciais necessárias para o cookie
   // de sessão.

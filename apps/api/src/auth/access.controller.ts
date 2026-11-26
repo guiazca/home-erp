@@ -1,7 +1,9 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req, Res } from '@nestjs/common';
 import { IsIn, IsString, Length, MaxLength } from 'class-validator';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { MembersService } from './members.service';
+import { setSessionCookie } from './session-cookie';
+import { loadConfig } from '../config/env';
 import { PasswordService } from './password.service';
 import { ASSIGNABLE_ROLES, type AssignableRole } from './access-roles';
 import { AllowedForReadOnly, Auth, Public } from './session.guard';
@@ -33,6 +35,8 @@ export class AccessController {
     private readonly passwords: PasswordService,
   ) {}
 
+  private readonly config = loadConfig();
+
   @Get('members')
   list(@Auth() auth: AuthenticatedContext) {
     return this.members.list(auth);
@@ -63,8 +67,15 @@ export class AccessController {
   @Post('auth/password')
   @HttpCode(200)
   @AllowedForReadOnly()
-  change(@Auth() auth: AuthenticatedContext, @Body() dto: ChangePasswordDto, @Req() req: Request) {
-    return this.passwords.change(auth, dto, req.ip);
+  async change(
+    @Auth() auth: AuthenticatedContext,
+    @Body() dto: ChangePasswordDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { token, otherSessionsEnded } = await this.passwords.change(auth, dto, req.ip);
+    setSessionCookie(res, token, this.config);
+    return { otherSessionsEnded };
   }
 
   /** POST with the token in the body, so it never appears in a URL or an access log. */

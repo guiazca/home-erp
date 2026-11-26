@@ -23,8 +23,12 @@ localmente.
   ligação débito→fatura passa para `bill_payments` com o valor pago.
 - As colunas antigas (`ownerMembershipId`, `transactions.billId`) ficam como
   estavam e deixam de ser usadas.
-- Em `deploy/`, só mudou o `nginx.conf` (incluído na imagem `web`).
-  `compose.prod.yaml` e os scripts são os mesmos.
+- Em `deploy/`: o `nginx.conf` (incluído na imagem `web`) passa o `Host` com a
+  porta, de que a proteção CSRF depende, e os scripts de restauro (incluídos na
+  imagem `backup-agent`) mudaram. `compose.prod.yaml` é o mesmo. **Retirar o
+  override da [mitigação](20-mitigacao-login-0.3.0.md), se aplicado.** Com outro
+  proxy à frente, o `Host` que chega ao nginx do ERP tem de ser o endereço usado
+  no browser.
 
 > **Segurança (P0).** Na 0.3.0 o limite de login também se contorna com pedidos
 > em simultâneo, e o `nginx.conf` acrescenta ao `X-Forwarded-For` o valor

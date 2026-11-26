@@ -38,6 +38,9 @@ export type Runner = (
   timeoutMs: number,
 ) => Promise<RunResult>;
 
+/** Exit code of a script that was killed. */
+export const KILLED = 137;
+
 /** Executa um script da lista fixa, sem shell, com argumentos em vetor. */
 export function makeRunner(scriptsDir: string): Runner {
   return (script, args, env, onLine, timeoutMs) =>
@@ -88,7 +91,9 @@ export function makeRunner(scriptsDir: string): Runner {
       });
       child.on('close', (code) => {
         clearTimeout(timer);
-        resolve({ code: code ?? 1, result });
+        // Killed (time limit or signal): its cleanup did not run, so it must never
+        // read as 1, «failed before changing anything».
+        resolve({ code: code ?? KILLED, result });
       });
     });
 }

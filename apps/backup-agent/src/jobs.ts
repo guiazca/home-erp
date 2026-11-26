@@ -167,6 +167,11 @@ export class JobManager {
   }
 
   startBackup(trigger: 'manual' | 'schedule', destinationId = this.store.config.destinationId): Job {
+    // While writes are blocked the state may be half restored: a scheduled backup
+    // of it could pass verification and push the good ones out of retention.
+    if (trigger === 'schedule' && this.maintenance()) {
+      throw new InvalidRequestError('Backup agendado ignorado: o sistema está em manutenção.');
+    }
     const dest = this.destination(destinationId);
     const job = this.begin('backup', trigger, dest.id);
     return this.launch(job, async () => {

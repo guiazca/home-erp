@@ -5,7 +5,7 @@ import http from 'node:http';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { AgentConfig } from './config';
 import { BusyError, InvalidRequestError, JobManager } from './jobs';
-import type { Runner, ScriptName } from './runner';
+import { KILLED, makeRunner, type Runner, type ScriptName } from './runner';
 import { createServer } from './server';
 import { Store } from './state';
 
@@ -346,5 +346,30 @@ describe('servidor HTTP', () => {
     const r = await call('POST', `/v1/backups/${NAME}/restore`, { confirm: 'sim' });
     expect(r.status).toBe(400);
     expect(ctx.calls).toHaveLength(0);
+  });
+});
+
+describe('audit of 26/11', () => {
+  it('skips a scheduled backup while writes are blocked, but never a manual one', async () => {
+    const { jobs, calls, cfg } = setup(() => ({ code: 0, result: { name: NAME, bytes: '1' } }));
+    fs.writeFileSync(cfg.maintenanceFile, JSON.stringify({ since: new Date().toISOString(), phase: 'Restauro', jobId: 'cli' }));
+    expect(() => jobs.startBackup('schedule')).toThrow(/manutenção/);
+    expect(calls).toEqual([]);
+    jobs.startBackup('manual');
+    await jobs.idle();
+  });
+
+  it('keeps writes blocked when the live restore is killed', async () => {
+    const { jobs } = setup((c) => (c.script === 'restore-live.sh' ? { code: KILLED } : okBackup(c)));
+    const job = jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+    await jobs.idle();
+    expect(job.status).toBe('needs_attention');
+    expect(jobs.maintenance()).not.toBeNull();
+  });
+
+  it('a script killed by a signal never reads as «failed before changing anything»', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'runner-'));
+    fs.writeFileSync(path.join(dir, 'backup.sh'), 'kill -9 $$\n');
+    expect(await makeRunner(dir)('backup.sh', [], process.env, () => undefined, 5000)).toMatchObject({ code: KILLED });
   });
 });

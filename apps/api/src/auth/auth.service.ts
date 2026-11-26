@@ -41,6 +41,9 @@ export interface AuthenticatedContext {
   sessionId: string;
 }
 
+/** Neutral: it does not say who the administrator is. */
+const REGISTRATION_CLOSED = 'O registo de novos utilizadores está fechado. Peça ao administrador da instância.';
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -52,6 +55,11 @@ export class AuthService {
     private readonly invites: InvitesService,
     private readonly throttle: CredentialThrottle,
   ) {}
+
+  private async registrationAccepted(client: PrismaService): Promise<boolean> {
+    const settings = await this.instance.settings(client);
+    return settings.registrationOpen || (await client.user.count()) === 0;
+  }
 
   /**
    * Regista um utilizador e cria o seu household com as categorias por omissão.
@@ -72,8 +80,15 @@ export class AuthService {
       throw new ConflictException('A palavra-passe tem de ter pelo menos 12 caracteres.');
     }
 
-    // With an invitation, the attempt is counted before anything is awaited.
-    const attempt = input.inviteToken ? await this.invites.assertUsable(input.inviteToken, ipAddress) : null;
+    // Counted before anything is awaited: with an invitation as a guess at a
+    // token, without one so that addresses cannot be probed without limit.
+    const attempt = input.inviteToken
+      ? await this.invites.assertUsable(input.inviteToken, ipAddress)
+      : this.throttle.begin(ipAddress, 'register');
+    // Refused before the expensive hash. Checked again inside the transaction.
+    if (!input.inviteToken && !(await this.registrationAccepted(this.prisma))) {
+      throw new ForbiddenException(REGISTRATION_CLOSED);
+    }
 
     const passwordHash = await argon2.hash(input.password, ARGON2_OPTIONS);
     const userId = newId();
@@ -93,8 +108,7 @@ export class AuthService {
         return;
       }
       if (!firstUser && !settings.registrationOpen) {
-        // Mensagem neutra: não diz quem é o administrador.
-        throw new ForbiddenException('O registo de novos utilizadores está fechado. Peça ao administrador da instância.');
+        throw new ForbiddenException(REGISTRATION_CLOSED);
       }
 
       // Numa aplicação familiar o registo é fechado; aqui é seguro ser
@@ -173,10 +187,13 @@ export class AuthService {
     } catch (error) {
       // With a valid invitation, "this e-mail already has an account" would let its
       // holder test addresses one by one: that answer stays counted as a failure.
-      if (!(error instanceof ConflictException)) attempt?.cancelled();
+      // A taken email counts, with or without an invitation; other failures do not.
+      if (!(error instanceof ConflictException)) attempt.cancelled();
       throw error;
     }
-    attempt?.succeeded();
+    // Creating an account releases only itself: it never clears earlier probes.
+    if (input.inviteToken) attempt.succeeded();
+    else attempt.cancelled();
 
     this.logger.log(JSON.stringify({ msg: 'user_registered', userId, householdId }));
     return { userId, householdId };
@@ -256,26 +273,37 @@ export class AuthService {
     attempt.succeeded();
 
     // Rehash transparente se os parâmetros mudaram.
-    if (user.hashVersion !== CURRENT_HASH_VERSION) {
-      const newHash = await argon2.hash(password, ARGON2_OPTIONS);
-      await this.prisma.user.update({
-        where: { id: user.id },
-        data: { passwordHash: newHash, hashVersion: CURRENT_HASH_VERSION },
-      });
-    }
+    const rehashed =
+      user.hashVersion !== CURRENT_HASH_VERSION ? await argon2.hash(password, ARGON2_OPTIONS) : null;
 
     const { token, tokenHash } = generateSessionToken();
     const sessionId = newId();
 
-    await this.prisma.session.create({
-      data: {
-        id: sessionId,
-        userId: user.id,
-        tokenHash,
-        userAgent: meta.userAgent?.slice(0, 255),
-        ipAddress: meta.ipAddress,
-        expiresAt: new Date(Date.now() + this.config.sessionMaxAgeMs),
-      },
+    await this.prisma.$transaction(async (tx) => {
+      // The password was verified outside this transaction. Under the row lock, a
+      // change, recovery or withdrawal made meanwhile has already committed or
+      // will end this session too: no session outlives the password that made it.
+      await tx.$queryRaw`SELECT id FROM users WHERE id = ${user.id}::uuid FOR UPDATE`;
+      const current = await tx.user.findUnique({
+        where: { id: user.id },
+        select: { passwordHash: true, isActive: true, memberships: ACTIVE_MEMBERSHIP },
+      });
+      if (!current || !current.isActive || current.passwordHash !== user.passwordHash || current.memberships.length === 0) {
+        throw new UnauthorizedException('Credenciais inválidas.');
+      }
+      if (rehashed) {
+        await tx.user.update({ where: { id: user.id }, data: { passwordHash: rehashed, hashVersion: CURRENT_HASH_VERSION } });
+      }
+      await tx.session.create({
+        data: {
+          id: sessionId,
+          userId: user.id,
+          tokenHash,
+          userAgent: meta.userAgent?.slice(0, 255),
+          ipAddress: meta.ipAddress,
+          expiresAt: new Date(Date.now() + this.config.sessionMaxAgeMs),
+        },
+      });
     });
 
     return {

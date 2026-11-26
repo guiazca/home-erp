@@ -46,7 +46,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         JSON.stringify({
           msg: 'unhandled_error',
           correlationId,
-          path: request.url,
+          // Without the query: it can hold what someone searched for.
+          path: request.url.split('?')[0],
           method: request.method,
           error: exception instanceof Error ? exception.message : String(exception),
           stack: exception instanceof Error ? exception.stack : undefined,
@@ -57,7 +58,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         JSON.stringify({
           msg: 'request_failed',
           correlationId,
-          path: request.url,
+          // Without the query: it can hold what someone searched for.
+          path: request.url.split('?')[0],
           status: problem.status,
           title: problem.title,
         }),

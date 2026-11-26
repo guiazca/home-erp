@@ -125,6 +125,11 @@ Repõe o defeito.
 
 ## Depois de aplicar
 
+⚠️ **Antes de atualizar para uma versão com a proteção CSRF (a próxima), retirar
+o ficheiro da mitigação.** O `nginx.conf` da mitigação não passa a porta no
+`Host`, e a API nova recusaria todas as alterações vindas de um endereço com
+porta.
+
 Não limpa nada que já tenha acontecido. Se o ERP esteve acessível a quem não
 seja de confiança, considerar trocar as palavras-passe. As sessões abertas não
 são terminadas pela troca do nginx.

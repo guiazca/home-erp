@@ -64,6 +64,21 @@ Aplicam-se ao login, à confirmação e à mudança de palavra-passe, aos convit
 síncrono: pedidos em simultâneo não passam o limite. Um sucesso limpa a conta,
 mas **não** o contador do endereço. Pedidos recusados não contam.
 
+### Reforços da auditoria de 26/11/2026
+
+- **CSRF (I3, ADR-0009):** faltava a proteção exigida além de `SameSite=Lax`.
+  Um pedido que altera dados tem de vir da própria origem do ERP
+  (`Sec-Fetch-Site` ou `Origin` igual ao `Host`); clientes sem esses cabeçalhos
+  (scripts) não são browsers a agir por alguém e passam.
+- O registo **sem convite** conta para os limites (um email já usado conta; uma
+  conta criada não) e, com o registo fechado, é recusado antes do hash.
+- Um login só cria a sessão se a palavra-passe e o acesso continuarem iguais,
+  sob o bloqueio da linha do utilizador.
+- Mudar a palavra-passe **substitui o token** da sessão atual.
+- Um restauro termina sessões, recuperações e convites pendentes
+  ([09](../operations/09-backup-e-restauracao.md)). **Por decidir:** repor ou não
+  acessos retirados e palavras-passe posteriores ao backup.
+
 ## Consequências e limites
 
 - **Não trava um ataque distribuído** por muitos endereços. Não expor o ERP à

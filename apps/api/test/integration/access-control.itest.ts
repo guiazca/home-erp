@@ -183,8 +183,10 @@ describe('changing and recovering passwords (decision R3)', () => {
     const actor = { userId: g.userId, householdId: admin.householdId, sessionId: g.session.context.sessionId };
     await expect(passwords.change(actor, { currentPassword: 'dummy-errada-errada', newPassword: NEW_PASSWORD })).rejects.toThrow(/atual não está correta/);
     await expect(passwords.change(actor, { currentPassword: PASSWORD, newPassword: 'curta' })).rejects.toBeInstanceOf(BadRequestException);
-    expect(await passwords.change(actor, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD })).toEqual({ otherSessionsEnded: 1 });
-    expect([await g.alive(), await g.alive(other.token)]).toEqual([true, false]);
+    const changed = await passwords.change(actor, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD });
+    expect(changed.otherSessionsEnded).toBe(1);
+    // This session lives on under a new token.
+    expect([await g.alive(changed.token), await g.alive(other.token)]).toEqual([true, false]);
     await expect(g.login(PASSWORD)).rejects.toBeInstanceOf(UnauthorizedException);
     await g.login(NEW_PASSWORD);
   });
@@ -266,5 +268,40 @@ describe('changing and recovering passwords (decision R3)', () => {
     await passwords.reset(token, PASSWORD, '127.0.0.1');
     const issued = await prisma.auditEvent.findFirstOrThrow({ where: { entityId: admin.userId, action: 'password.reset_issued' } });
     expect([issued.actorType, issued.actorId]).toEqual(['SYSTEM', null]);
+  });
+});
+
+describe('audit of 26/11: sessions and the household records', () => {
+  it('a login racing a password change never leaves a session of the old password alive', async () => {
+    for (let round = 0; round < 8; round++) {
+      const g = await guest();
+      const actor = { userId: g.userId, householdId: admin.householdId, sessionId: g.session.context.sessionId };
+      const [logins] = await Promise.all([
+        Promise.allSettled(Array.from({ length: 4 }, () => g.login())),
+        services().passwords.change(actor, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD }),
+      ]);
+      for (const result of logins) {
+        if (result.status === 'fulfilled') expect(await g.alive(result.value.token)).toBe(false);
+        else expect(result.reason).toBeInstanceOf(UnauthorizedException);
+      }
+    }
+  }, 60_000);
+
+  it('changing the password rotates the current session: a copy of the old cookie stops working', async () => {
+    const g = await guest();
+    const result = await services().passwords.change(
+      { userId: g.userId, householdId: admin.householdId, sessionId: g.session.context.sessionId },
+      { currentPassword: PASSWORD, newPassword: NEW_PASSWORD },
+    );
+    expect(await g.alive(g.session.token)).toBe(false);
+    expect(await g.alive(result.token)).toBe(true);
+  });
+
+  it('saving preferences with the unchanged name never renames the household person', async () => {
+    const g = await guest('VIEWER');
+    await prisma.person.update({ where: { id: g.personId }, data: { displayName: 'Como a casa lhe chama' } });
+    const { displayName } = await prisma.user.findUniqueOrThrow({ where: { id: g.userId } });
+    await profile.update(g.userId, admin.householdId, { displayName, preferences: { startPage: '/calendario' } });
+    expect((await prisma.person.findUniqueOrThrow({ where: { id: g.personId } })).displayName).toBe('Como a casa lhe chama');
   });
 });

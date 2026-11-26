@@ -52,10 +52,21 @@ sql(`update instance_settings set "adminUserId" = (select id from users where em
 r = await B.post('/auth/register', { email: uniqueEmail('outro'), password: PASSWORD, displayName: 'Outro' });
 const firstUserCheck = sql('select count(*) from users');
 
+// A restore ends every session: the administrator signs in again, as a person would.
+const signIn = () => A.post('/auth/login', { email: EMAIL_A, password: PASSWORD });
+let endedByRestore = 0;
+const signInIfEnded = async () => {
+  if ((await A.get('/accounts')).status !== 401) return;
+  endedByRestore++;
+  await signIn();
+};
+
 const waitJob = async (id, ms = 300_000) => {
   const end = Date.now() + ms;
   for (;;) {
-    const j = (await A.get(`/backup/jobs/${id}`)).json;
+    const first = await A.get(`/backup/jobs/${id}`);
+    if (first.status === 401) { endedByRestore++; await signIn(); }
+    const j = first.status === 401 ? (await A.get(`/backup/jobs/${id}`)).json : first.json;
     if (j && typeof j.status === 'string' && j.status !== 'running') return j;
     if (Date.now() > end) throw new Error(`timeout à espera do job ${id}`);
     await sleep(300);
@@ -247,7 +258,7 @@ section('8. Restauro completo com escritas bloqueadas');
       if (w.status === 503) sawBlockedLogin = true;
     }
     // o estado do job só é consultável fora da manutenção (precisa da base)
-    if (!m?.active && sawMaintenance) { const jl = (await A.get('/backup/jobs')).json; job = Array.isArray(jl) ? jl.find((j) => j.kind === 'restore') : undefined; if (job && job.status !== 'running') break; }
+    if (!m?.active && sawMaintenance) { await signInIfEnded(); const jl = (await A.get('/backup/jobs')).json; job = Array.isArray(jl) ? jl.find((j) => j.kind === 'restore') : undefined; if (job && job.status !== 'running') break; }
     await sleep(100);
   }
   check('manutenção observada durante o restauro', true, sawMaintenance);
@@ -261,7 +272,9 @@ section('8. Restauro completo com escritas bloqueadas');
   check('backup de segurança criado antes de restaurar', true, Boolean(safety));
   const log = (await A.get(`/backup/jobs/${job.id}`)).json.log;
   check('registo contém a sequência (verificar, ensaiar, segurança, restaurar, verificar)', true, ['Verificação de integridade', 'Restauro isolado', 'Backup de segurança', 'Restauro (escritas bloqueadas)', 'RESTAURO CONCLUÍDO'].every((s) => log.includes(s)));
-  check('a API volta a responder (sessão restaurada com a base)', 200, (await A.get('/accounts')).status);
+  check('a sessão anterior ao restauro terminou: foi preciso entrar de novo', true, endedByRestore >= 1);
+  check('depois de entrar de novo, a API responde', 200, (await A.get('/accounts')).status);
+  check('o backup não deixa sessões antigas ativas', '1', sql('select count(*) from sessions where "revokedAt" is null'));
   const w = await A.post('/transactions/expense', { accountId: acc, categoryId: exp.id, amount: '2.00', currency: 'EUR', date: '2026-10-22', description: 'Escrita depois do restauro' });
   check('escritas voltam a ser aceites', 201, w.status);
   check('os ficheiros importados estão íntegros (SHA-256 = file_objects)', '0', filesBad());
@@ -347,8 +360,10 @@ section('12. Recuperação independente (API e serviço de backup parados)');
   check('as escritas continuam desbloqueadas (bandeira removida)', '', dc('run', '--rm', '--no-deps', '--entrypoint', 'sh', 'backup-agent', '-c', 'ls /data/agent/maintenance.json 2>/dev/null || true').trim());
   check('a base ficou como no backup (a alteração posterior desapareceu)', c0, counts());
   dc('start', 'backup-agent', 'api', 'web');
-  for (let i = 0; i < 60; i++) { try { if ((await A.get('/accounts')).status === 200) break; } catch { /* a arrancar */ } await sleep(1000); }
-  check('depois de arrancar, a API responde com a sessão restaurada', 200, (await A.get('/accounts')).status);
+  for (let i = 0; i < 60; i++) { try { if ((await A.get('/accounts')).status !== 503) break; } catch { /* a arrancar */ } await sleep(1000); }
+  check('depois de recuperar, a sessão anterior já não serve', 401, (await A.get('/accounts')).status);
+  await signIn();
+  check('depois de entrar de novo, a API responde', 200, (await A.get('/accounts')).status);
   check('o serviço de backup volta a responder', 200, (await A.get('/backup/status')).status);
   check('o histórico do serviço sobreviveu', true, (await A.get('/backup/jobs')).json.some((j) => j.kind === 'backup'));
 }
@@ -370,6 +385,7 @@ section('13. Compatibilidade entre backup e sistema de destino');
   check('listagem: backup novo não é «antigo»', false, (await listBackups()).find((b) => b.name === fresh)?.legacy);
 
   const attempt = async (name, acknowledge = []) => {
+    await signInIfEnded();
     const rs = await A.post(`/backup/backups/${name}/restore`, { confirm: `RESTAURAR ${name}`, password: PASSWORD, acknowledge });
     return rs.status === 202 ? waitJob(rs.json.id) : { status: `http-${rs.status}`, error: rs.text };
   };
@@ -428,7 +444,8 @@ section('13. Compatibilidade entre backup e sistema de destino');
   const recNo = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', legacy, '--bogus'], { input: '', encoding: 'utf8', env: process.env });
   check('recover.sh recusa opções desconhecidas', 1, recNo.status);
   for (const n of [legacy, tampered, newer]) fs.rmSync(dirOf(n), { recursive: true, force: true });
-  for (let i = 0; i < 40; i++) { try { if ((await A.get('/accounts')).status === 200) break; } catch { /* a recuperar */ } await sleep(1000); }
+  for (let i = 0; i < 40; i++) { try { if ((await A.get('/accounts')).status !== 503) break; } catch { /* a recuperar */ } await sleep(1000); }
+  await signInIfEnded();
   check('a API responde no fim', 200, (await A.get('/accounts')).status);
 }
 

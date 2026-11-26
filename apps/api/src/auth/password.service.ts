@@ -6,6 +6,7 @@ import { newId } from '../shared/id';
 import { CredentialThrottle } from './credential-throttle';
 import { CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from './passwords';
 import { hashResetToken, issueResetToken } from './password-reset';
+import { generateSessionToken } from './auth.service';
 
 const INVALID_LINK = 'Ligação de recuperação inválida, já usada ou expirada. Peça uma nova.';
 
@@ -18,12 +19,12 @@ export class PasswordService {
     private readonly throttle: CredentialThrottle,
   ) {}
 
-  /** The person changes their own password; every OTHER session ends. */
+  /** The person changes their own password; every OTHER session ends and this one gets a new token. */
   async change(
     actor: { userId: string; householdId: string; sessionId: string },
     input: { currentPassword: string; newPassword: string },
     ipAddress?: string,
-  ): Promise<{ otherSessionsEnded: number }> {
+  ): Promise<{ otherSessionsEnded: number; token: string }> {
     this.assertStrongEnough(input.newPassword);
     const attempt = this.throttle.begin(ipAddress, `password|${actor.userId}`);
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: actor.userId } });
@@ -40,8 +41,11 @@ export class PasswordService {
       });
       if (count !== 1) throw new BadRequestException('A palavra-passe foi alterada entretanto. Entre de novo.');
       const ended = await this.afterNewPassword(tx, actor.userId, actor.sessionId);
+      // Rotated after a sensitive change (I3): a copy of the old cookie stops working.
+      const { token, tokenHash } = generateSessionToken();
+      await tx.session.update({ where: { id: actor.sessionId }, data: { tokenHash } });
       await this.audit(tx, actor.householdId, actor.userId, 'password.changed', actor.userId);
-      return { otherSessionsEnded: ended };
+      return { otherSessionsEnded: ended, token };
     });
   }
 

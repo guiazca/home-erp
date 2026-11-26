@@ -51,6 +51,18 @@ A interface só oferece os reconhecimentos `legacy` e `newer-version`; `older-sc
 6. trocar: a base atual passa a `<db>_pre_restore_<data>` e a nova toma o nome; ficheiros atuais vão para `.pre-restore-<data>`;
 7. verificação final; se falhar, **rollback** automático (código 2). Só em caso de falha do próprio rollback o sistema fica bloqueado (`needs_attention`, código 3).
 
+**Um restauro termina todas as sessões** e anula as ligações de recuperação e os
+convites ainda pendentes na base restaurada: um backup devolveria à vida o que
+foi terminado depois dele. Todos entram de novo. ⚠️ O que **não** é
+reconciliado: palavras-passe, permissões, acessos retirados e o registo
+aberto/fechado voltam ao que eram no backup. **Depois de restaurar, rever em
+Família → Acessos e em Configurações → Utilizadores.**
+
+O backup de segurança de uma recuperação por `recover.sh` já é feito com as
+escritas bloqueadas. Um bloqueio deixado por uma falha anterior só é retirado por
+um restauro que termine com sucesso. Um script morto (tempo limite ou sinal)
+mantém o bloqueio. Com o bloqueio ativo, o backup **agendado** é ignorado.
+
 Depois de um restauro bem-sucedido ficam guardadas a base e os ficheiros anteriores (apenas a cópia mais recente; as mais antigas são apagadas no restauro seguinte). Para libertar espaço: `DROP DATABASE homeerp_pre_restore_<data>` e `rm -r .pre-restore-<data>`, por decisão do proprietário.
 
 ## Instalação / atualização (OnPromise)
@@ -103,3 +115,8 @@ Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falha
 - O ensaio isolado usa um PostgreSQL temporário **no contentor do serviço** (até 1 GB em `/tmp`); bases muito maiores exigem aumentar `tmpfs`.
 - O restauro mantém a base e os ficheiros anteriores até ao restauro seguinte: duplica espaço temporariamente.
 - O registo da aplicação continua **aberto por omissão**; o administrador da instância pode fechá-lo (Configurações → Utilizadores). Um restauro devolve o estado do registo que o backup tinha.
+- **Limitação conhecida:** o botão de retirar o bloqueio no ecrã de backup não é
+  alcançável com o bloqueio ativo (a API responde 503 a esse pedido). A
+  recuperação faz-se no anfitrião, com `recover.sh`.
+- Um novo restauro com `--skip-safety-backup` não está preparado para o caso em
+  que a base de destino deixou de existir.

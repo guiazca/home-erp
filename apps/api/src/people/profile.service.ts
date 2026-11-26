@@ -97,7 +97,12 @@ export class ProfileService {
     };
 
     await this.prisma.$transaction(async (tx) => {
-      if (displayName) {
+      // Only a real change renames: the profile form sends the current name too, and
+      // the household may call this person something else.
+      const previousName = displayName
+        ? (await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { displayName: true } })).displayName
+        : undefined;
+      if (displayName && displayName !== previousName) {
         await tx.user.update({ where: { id: userId }, data: { displayName } });
         // The family sees the same name wherever this person appears.
         await tx.person.updateMany({

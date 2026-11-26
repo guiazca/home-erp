@@ -14,11 +14,26 @@ S="$DEPLOY_DIR/scripts"
 
 "$S/verify-backup.sh" "$DIR"
 "$S/restore-isolated.sh" "$DIR"
+
+# Writes are blocked BEFORE the safety backup, so nothing can be written between
+# the state that is saved and the state that is replaced. A block left by an
+# earlier failure is never removed by a run that changed nothing.
+MAINT_FILE="${MAINTENANCE_FILE:-}"
+HOME_ERP_MAINT_PREEXISTING=0
+[[ -n "$MAINT_FILE" && -f "$MAINT_FILE" ]] && HOME_ERP_MAINT_PREEXISTING=1
+export HOME_ERP_MAINT_PREEXISTING
+if [[ -n "$MAINT_FILE" ]]; then
+  echo "{\"since\":\"$(date -u +%FT%TZ)\",\"phase\":\"Restauro\",\"jobId\":\"cli\"}" > "$MAINT_FILE"
+  sleep "${MAINTENANCE_SETTLE_S:-3}"
+fi
 if [[ "${2:-}" == "--skip-safety-backup" ]]; then
   echo "[restore-full] AVISO: sem backup de segurança do estado atual (pedido explicitamente)."
 else
   echo "[restore-full] backup de segurança do estado atual"
   BACKUP_DIR="$(dirname "$DIR")" "$S/backup.sh" --label prerestore \
-    || die "o backup de segurança falhou; repita com --skip-safety-backup só se o estado atual for irrecuperável."
+    || {
+      [[ "$HOME_ERP_MAINT_PREEXISTING" == 0 && -n "$MAINT_FILE" ]] && rm -f "$MAINT_FILE"
+      die "o backup de segurança falhou; repita com --skip-safety-backup só se o estado atual for irrecuperável."
+    }
 fi
 exec "$S/restore-live.sh" "$DIR" --maintenance
