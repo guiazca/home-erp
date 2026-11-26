@@ -38,6 +38,15 @@ altera `deploy/`, `.github/`, `scripts/ci-scope.sh` nem `apps/api/src/auth/`.
 curso» com a data e as áreas reservadas; ao fechar, retira-a. Reserva só o que
 está a mexer, módulo a módulo.
 
+## Sessão interativa em curso (26/11/2026) — áreas reservadas
+
+Correções C9 e C10 e **auditoria funcional profunda**. **A rotina continua
+ativa**, mas não altera: `apps/api`, `apps/web`, `apps/backup-agent`,
+`scripts/`, `deploy/` e `.github/`. Pode fazer tarefas só de documentação fora
+de `docs/decisions/` e de `docs/operations/` (exceto este registo) ou registar
+só a execução. Investimentos continuam em espera. A sessão interativa retira
+esta secção ao fechar.
+
 ## Como verificar
 
 ```
