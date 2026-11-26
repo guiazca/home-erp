@@ -17,7 +17,7 @@
 | Pagamento de fatura (`CARD_PAYMENT`) | Não | É liquidação de dívida, não despesa |
 | Transferência entre contas | Não | Nem as transferências entre moedas |
 | Compra parcelada | Sim, **cada parcela no seu mês** | Cada parcela é uma transação com a sua data; não há "montante total" no mês da compra |
-| Estorno / reembolso | Sim, abate | Linha negativa na categoria de despesa (mesma regra dos relatórios, que o chamam *refunds*) |
+| Estorno / reembolso | Sim, abate | Estorno lançado como linha negativa na categoria, e a parte de um crédito [ligada como reembolso](19-reembolsos.md), no mês do crédito. O gasto que conta é o líquido e pode ser negativo |
 | Transação cancelada | Não | |
 | Ajustes e saldos de abertura | Não | Não têm categoria de despesa |
 | Despesa noutra moeda | Só na secção dessa moeda | EUR e BRL **nunca se somam**: cada moeda tem o seu estado e totais |
@@ -48,7 +48,7 @@ Criar o orçamento do mês usa `INSERT … ON CONFLICT DO NOTHING` seguido de `S
 
 - Limite só em subcategorias (como antes): não há agregação de subcategorias sob a categoria-mãe.
 - Taxas de transferência (`feeCategoryId`) não contam — os relatórios também as excluem; coerente, mas pode subestimar o gasto.
-- Créditos importados do banco entram como receita: um reembolso importado **não** abate o gasto; só estornos lançados como linha negativa na categoria de despesa.
+- Créditos importados do banco entram como receita e **não** abatem o gasto enquanto uma pessoa não os [ligar como reembolso](19-reembolsos.md).
 - Sem cópia do orçamento do mês anterior, sem rollover, sem orçamento anual.
 - Sem autorização por papel (dívida técnica já registada): qualquer membro do household edita limites.
 - Sem conversão de moeda: o resumo é por moeda, não há total consolidado.

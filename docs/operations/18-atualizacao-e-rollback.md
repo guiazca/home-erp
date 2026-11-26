@@ -25,6 +25,14 @@ localmente.
 > instalação 0.2.0 ou 0.3.0 continua afetada até ser atualizada, e **um rollback
 > repõe o problema**. Até lá, não expor o ERP fora de uma rede de confiança.
 
+> **Reembolsos (branch `feat/refund-links`, por integrar).** Acrescentam uma 14.ª
+> migration, `refund_links`, que só cria uma tabela, os seus índices e `CHECK`.
+> `scripts/test-upgrade.mjs` já a cobre (ligação ativa e desfeita, backup,
+> restauro e rollback), mas **essa versão do ensaio não chegou a correr**: o
+> disco virtual do Docker encheu a 26/11/2026. A evidência abaixo é a das 13
+> migrations. **Repetir o ensaio antes de publicar uma versão que inclua os
+> reembolsos.**
+
 ## Atualizar
 
 1. **Backup obrigatório** na versão instalada (interface ou

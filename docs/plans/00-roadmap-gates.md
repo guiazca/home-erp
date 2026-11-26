@@ -170,6 +170,10 @@ abre nem aprova Gates, não autoriza produção, dados reais ou publicação.
 
 Os incrementos 2–5 de Investimentos (Gate 5B) continuam **não autorizados**.
 
+**Reembolsos (Gate 3).** Autorizados a 26/11/2026 com as decisões 1B, 2A, 3A com
+repartição e 4A ([desenho](10-reembolsos-desenho.md),
+[ADR-0019](../decisions/ADR-0019-refund-links.md)).
+
 ## Gate 7 — Gestão médica
 
 **Bloqueado até o proprietário aprovar a política de dados médicos, retenção e

@@ -18,6 +18,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 - Cartões alimentação: filtro por pessoa, relatório mensal com poder de compra e importação manual de extratos CSV com deduplicação.
 - Percursos de browser reproduzíveis no repositório (`pnpm test:e2e`), com teclado, contraste e layout.
 - **Componentes de interface reutilizáveis** e navegação agrupada, com menu em telemóvel.
+- **Reembolsos** ([estado](docs/operations/19-reembolsos.md), [ADR-0019](docs/decisions/ADR-0019-refund-links.md)): identificar uma receita como reembolso de uma ou várias despesas ou prestações, com limites verificados sob concorrência, excedente por identificar e anulação auditada; relatórios, dashboard e orçamentos com despesas brutas, reembolsos e líquidas. O CSV anual ganha as colunas `gross_expenses` e `refunds`. Migration aditiva `refund_links`.
 - Ensaio reproduzível de atualização desde a 0.3.0, restauro e rollback (`scripts/test-upgrade.mjs`) e [procedimento documentado](docs/operations/18-atualizacao-e-rollback.md).
 - **Cartões alimentação/refeição** (issue #24, [ADR-0017](docs/decisions/ADR-0017-meal-benefit-cards.md), [estado](docs/operations/15-cartoes-alimentacao.md)): cadastro, carregamentos, compras, pagamento misto, estornos ligados à compra, previsão mensal e saldos separados do dinheiro no banco. Ecrã `/beneficios`. Migration aditiva `meal_benefit_cards`.
 - **Contratos e fornecedores** ([estado](docs/operations/16-contratos-e-auditoria.md)): ecrã `/contratos`; categoria, natureza fixa/variável, desconto com validade e tolerância; gestão e arquivo de fornecedores; histórico de alterações; ligação de débitos a faturas; auditoria contrato × fatura × banco com alertas sem repetição. Migration aditiva `contract_terms`.
@@ -41,6 +42,8 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 - Antes da publicação, a segunda revisão independente corrigiu: linhas importadas e anuladas que não podiam voltar a ser importadas; deduplicação que duplicava saldo ao mudar o formato do valor ou a coluna de identificador; confirmação que parava a meio; limite de tentativas dos convites; eventos movidos para antes do início da série; cobranças substituídas em duplicado; «vencido» calculado em UTC.
 - No tema escuro, o texto dos botões principais era quase ilegível (contraste 1,86:1); o texto secundário não cumpria o mínimo.
 - `pnpm db:seed` falhava quando o household de demonstração tinha orçamentos e deixava-o apagado a meio; a limpeza passa a ser feita numa transação.
+- O contexto de build do Docker incluía `apps/api/.env` numa construção local (ficava na fase de build da imagem da API, não na imagem final).
+- Nos relatórios, uma moeda sem receitas ou sem despesas devolvia `"0"` em vez de `"0.000000"`.
 - Caixas de seleção com a mesma altura das caixas de texto; ligações legíveis no tema escuro.
 
 ## [0.3.0] — 2026-11-24

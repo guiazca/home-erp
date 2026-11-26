@@ -31,7 +31,8 @@ A conversão é feita em memória no momento do relatório; nada é gravado nos 
 
 ## O que o relatório mostra
 
-- **Totais por moeda original** (receitas, despesas, líquido, estornos, despesas por categoria), sempre completos, com ou sem taxas. EUR e BRL nunca se somam.
+- **Reembolsos ligados** ([ADR-0019](../decisions/ADR-0019-refund-links.md)) convertem-se à taxa da data do **crédito**.
+- **Totais por moeda original** (receitas, despesas brutas, reembolsos, despesas líquidas, líquido, despesas por categoria), sempre completos, com ou sem taxas. EUR e BRL nunca se somam.
 - **Resumo na moeda base**: só com o que foi convertido. Se houver movimentos por converter, o relatório diz quantos e quanto (por moeda) e que o total **não é completo**.
 - **Taxas usadas**: par, taxa, data de referência, fonte e número de movimentos.
 - **Saldos por moeda** (`/reports/balances`, `byCurrency`).

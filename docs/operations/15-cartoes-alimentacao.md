@@ -57,7 +57,7 @@ Ecrã `/beneficios`. API `/api/v1/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
    identificador do banco; se o emissor mudar o texto, a linha parece nova. Um
    movimento já registado **à mão** é apenas assinalado como parecido.
 5. Pagamento misto com cartão de crédito como segundo meio.
-6. O estorno de um pagamento misto devolve só a parte do cartão alimentação.
+6. O estorno de um pagamento misto devolve só a parte do cartão alimentação; o resto, se for devolvido em dinheiro, [liga-se como reembolso](19-reembolsos.md).
 7. Sem componentes de Storybook.
 
 ## Atualização e rollback

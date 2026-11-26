@@ -39,6 +39,7 @@ um ADR é obrigatório.
 | [0016](ADR-0016-release-management.md) | Versionamento semântico, canais e distribuição de releases | Aceite | — |
 | [0017](ADR-0017-meal-benefit-cards.md) | Cartões alimentação/refeição como conta de valor armazenado no ledger | Aceite em princípio | 3 |
 | [0018](ADR-0018-people-holders-and-invites.md) | Pessoas, titularidade e convites, separados da autenticação | Aceite (âmbito) | 2, 3 (extensão) |
+| [0019](ADR-0019-refund-links.md) | Reembolsos como ligações analíticas entre um crédito e despesas, sem alterar o ledger | Aceite | 3 |
 
 ## Template
 

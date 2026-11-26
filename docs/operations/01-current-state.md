@@ -55,6 +55,7 @@ pnpm setup && pnpm dev
 | Cartões alimentação/refeição (26/11, [#24](https://github.com/guiazca/home-erp/issues/24)) | Cadastro, titular auditado, vários cartões por pessoa, carregamentos e histórico, previsão periódica, compras, pagamento misto, estornos ligados, filtro por pessoa, relatório mensal de benefícios e importação CSV manual com deduplicação; saldos fora do dinheiro bancário; ecrã `/beneficios`. [Estado e evidência](15-cartoes-alimentacao.md); [ADR-0017](../decisions/ADR-0017-meal-benefit-cards.md) aceite em princípio |
 | Contratos e fornecedores (26/11) | Gestão e arquivo de fornecedores; contratos com categoria, fixo/variável, desconto com validade e tolerância; titular e responsável; um débito repartido por várias faturas (`bill_payments`); deteção automática de divergências, sem decisões financeiras automáticas nem alertas repetidos; contrato escolhido nas faturas e recorrências; ecrã `/contratos`. [Estado, regras e lacunas](16-contratos-e-auditoria.md) |
 | Pessoas, perfil e convites (26/11, extensão E1) | Pessoas com ou sem login; titulares de contas, cartões, contratos e carteiras; responsáveis por contratos, recorrências e transações; perfil e preferências (idioma, país, moeda, fuso, página inicial); convites de utilização única. A visibilidade familiar não mudou. Ecrãs `/familia` e `/perfil`. [ADR-0018](../decisions/ADR-0018-people-holders-and-invites.md), [registo](10-registo-de-utilizadores.md) |
+| Reembolsos ligados (26/11, na branch `feat/refund-links`, **por integrar na `main`**) | Um crédito reparte-se por várias despesas ou prestações e uma despesa recebe vários reembolsos; excedente fica receita; desfazer com motivo e auditoria; relatórios, dashboard e orçamentos com bruto, reembolsos e líquido; ledger e saldos intactos. [Estado e limites](19-reembolsos.md), [ADR-0019](../decisions/ADR-0019-refund-links.md) |
 | Calendário financeiro (26/11, extensão E2) | Vista mensal e próximos compromissos: faturas de cartão, recorrências, contratos, parcelas, carregamentos previstos e eventos manuais; estados e filtros; datas derivadas calculadas na leitura; «hoje» no fuso do household. O Gate 6 continua fechado. [Regras e limites](17-calendario-financeiro.md) |
 | Biblioteca de componentes (26/11, extensão E3) | `apps/web/src/ui`, sem dependências novas, com teste de contraste dos tokens; navegação agrupada e menu em ecrã estreito. Migração **incremental**: cinco páginas ainda usam `window.confirm` (6 usos). [Guia](../../apps/web/src/ui/README.md) |
 | Release Management (24/11/2026, `main`) | Semver nos 4 pacotes (`0.3.0-alpha.0`), canais por pré-lançamento (`alpha`/`beta`/estável), `GET /api/v1/system/version` com token de serviço (404 sem `SYSTEM_INFO_TOKEN`), scripts `scripts/release/` (check, set-version, manifesto, notas do CHANGELOG), workflow `release.yml` (substitui `publish-images.yml`) com digests confirmados e GitHub Release. Verificado: testes unitários e imagem da API construída e consultada com PostgreSQL descartável. **Ciclo Development executado a 24/11/2026** (run 45432830493: imagens, digests, release `channel-development`, manifesto e download autenticado confirmados e coerentes com a imagem em execução). Beta `0.3.0-beta.1` e Stable `0.3.0` também publicadas e validadas (stack completa com as imagens publicadas, backup/restauro 136/136). Atualização de instalação real: [14 §8](14-contrato-releases.md), por executar. Contrato: [14](14-contrato-releases.md) |
@@ -110,7 +111,6 @@ Variação de julho para agosto: +23,50 (+24,53%)
 - Conciliação geral de movimentos importados contra lançamentos existentes (a importação só sugere ligação)
 - Anexos e documentos de contratos e faturas
 - Autorização por papel ou por titular (todos os utilizadores do household veem tudo)
-- Reembolsos ligados fora dos cartões alimentação ([desenho](../plans/10-reembolsos-desenho.md), por aprovar)
 - Operações e posições de investimento
 - Sugestão de movimentos candidatos para uma fatura (a ligação é manual)
 - Juntar a um household um utilizador que já tem conta (o convite só cria utilizadores novos)
@@ -137,7 +137,7 @@ Uma rotina na cloud executa uma microtarefa por dia a partir de
 | Worker do outbox | Eventos podem ser escritos; nada os consome |
 | Cobertura automatizada do frontend ainda parcial | Há páginas sem testes de componente; o teste de browser cobre carregamento, contraste e teclado, não todas as ações |
 | Colunas obsoletas | `financial_accounts.ownerMembershipId` e `transactions.billId` ficam na base, sem uso |
-| Orçamentos: melhorias futuras | Reembolsos importados a abater o gasto ([desenho](../plans/10-reembolsos-desenho.md)), limites em categorias principais, tarifa de transferência na análise. Ver [12](12-orcamentos-mensais.md) |
+| Orçamentos: melhorias futuras | Limites em categorias principais, tarifa de transferência na análise. Ver [12](12-orcamentos-mensais.md) |
 
 Disco do Mac (volume de dados), medido a 26/11/2026: 58% usado, 180 GiB livres.
 
@@ -167,5 +167,4 @@ após merge. Ver
 5. Visibilidade de contas e cartões pessoais dentro do household
 6. Política de recuperação de conta e momento da MFA
 7. Autorização para usar dados reais
-8. Reembolsos: as perguntas da secção 8 do [desenho](../plans/10-reembolsos-desenho.md); há 17 testes `todo` à espera
-9. Incrementos 2–5 de investimentos ([ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integration.md))
+8. Incrementos 2–5 de investimentos ([ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integration.md))

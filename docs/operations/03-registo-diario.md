@@ -35,7 +35,9 @@ coluna de comprometido (API e ecrã); lint com regras de fronteira.
 
 **Acrescentado a 26/11:** cartões alimentação ([15](15-cartoes-alimentacao.md)); contratos e auditoria ([16](16-contratos-e-auditoria.md)); pessoas, perfil e convites ([ADR-0018](../decisions/ADR-0018-people-holders-and-invites.md)); calendário ([17](17-calendario-financeiro.md)); biblioteca de componentes (`apps/web/src/ui`); atualização e rollback ([18](18-atualizacao-e-rollback.md)).
 
-**Não existe:** permissões por titular; reembolsos fora dos cartões alimentação (à espera do proprietário); importação OFX/PDF; conciliação geral de importados; documentos originais anexos; alertas com pergunta ao utilizador; gráficos; CI em PRs.
+**Não existe:** permissões por titular; importação OFX/PDF; conciliação geral de importados; documentos originais anexos; alertas com pergunta ao utilizador; gráficos; CI em PRs.
+
+**Reembolsos (26/11):** implementados ([19](19-reembolsos.md)) na branch `feat/refund-links`; **não os reimplementar** enquanto a branch não for integrada.
 
 **Testes (26/11):** 414 API, 72 web, 88 backup-agent; 160 de integração PostgreSQL e 17 `todo` (`pnpm --filter @home-erp/api test:integration`, base `*_it`); 15 conjuntos de smoke (`pnpm smoke`; o de pessoas exige base acabada de criar); `pnpm test:e2e` ([guia](../../scripts/e2e/README.md)).
 
@@ -186,6 +188,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 (sessão com o proprietário) | Reembolsos: ligações muitos-para-muitos, relatórios, orçamentos, ecrã | Branch `feat/refund-links`, por integrar | 422 API, 77 web, 195 integração, 644 smoke, 37 browser; **ensaio de atualização com a nova migration não executado** (disco do Docker cheio) | Libertar espaço, repetir `scripts/test-upgrade.mjs`, integrar | Decisão do proprietário sobre a integração |
 | 2026-11-26 (sessão com o proprietário, 2.ª ronda) | Pessoas e convites, repartição de débitos, calendário, benefícios, biblioteca de componentes, correções de revisão independente (incl. contorno do limite de login via `X-Forwarded-For`), ensaio de atualização e rollback | Publicado em `origin/main`; sem tag, release ou deployment. 5 migrations desde a 0.3.0 | Ver «Testes» acima; backup 136/136 (arm64 e amd64 emulado), atualização 66/66 | B4 (MIME), sugerir candidatos (D3), «hoje» no fuso do household | Reembolsos e investimentos 2–5 esperam o proprietário: **não implementar** |
 | 2026-11-26 (sessão com o proprietário) | Sprint: #24 cartões alimentação, D1/D4/D5 contratos, 20+ defeitos corrigidos | Integrado na `main` **local, sem push**; antes de trabalhar, a rotina tem de ver estes commits em `origin/main`, senão há divergência. Migrations novas: `meal_benefit_cards`, `contract_terms` | lint, typecheck, build, 514 unitários, 113 integração, 13 smokes, browser; **backup/restauro e imagens não testados** | Convites (se autorizado); campo contrato nas recorrências (D2); D3 agregado | Ver [01](01-current-state.md#decisões-pendentes-do-proprietário) |
 | 2026-11-26 | D1 fatia 1: CRUD de contratos (`contracts/`) | Branch `daily/2026-11-26-contracts-crud` integrada na main; modelo e tabela já existiam, sem migration; fornecedor validado por household; `customerRef` mascarado na resposta; sem endpoint de fornecedores (só IDs existentes) | lint, typecheck e 388 testes API (17 web, 88 backup-agent) verdes, corridos nesta execução; sem PostgreSQL | D1 fatia 2 (campos em falta + CRUD de fornecedores) ou D2 | Nenhum |

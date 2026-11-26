@@ -49,6 +49,12 @@ dashboard do mês conta linhas de categoria de qualquer tipo de transação.
 8. **Património:** os saldos de benefícios ficam **fora** do saldo bancário, dos
    totais por moeda e do património líquido, e mostram-se numa secção própria.
 
+> **Atualização de 26/11/2026.** Os reembolsos recebidos em dinheiro são
+> ligações próprias ([ADR-0019](ADR-0019-refund-links.md)). Os estornos deste ADR
+> mantêm-se: voltam ao cartão. Somados, estornos e reembolsos ligados nunca
+> ultrapassam o bruto da compra. A referência abaixo ao desenho «por aprovar» é
+> a situação à data da decisão.
+
 ## Alternativas consideradas
 
 - **Carregamento como `INCOME`.** Infla a receita disponível, que é o que a issue

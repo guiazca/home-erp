@@ -54,7 +54,7 @@ const fingerprint = () => ({
   files: sql(`select count(*), md5(coalesce(string_agg(sha256, ',' order by id),'')) from file_objects`),
   unbalanced: sql(`select count(*) from (select "transactionId", currency from postings group by 1,2 having sum(amount) <> 0) x`),
 });
-const NEW_TABLES = ['people', 'household_invites', 'user_preferences', 'bill_payments', 'calendar_events', 'calendar_event_overrides'];
+const NEW_TABLES = ['people', 'household_invites', 'user_preferences', 'bill_payments', 'calendar_events', 'calendar_event_overrides', 'transaction_refund_links'];
 const newData = () => Object.fromEntries(NEW_TABLES.map((t) => [t, sql(`select count(*), md5(coalesce(string_agg(x::text, ',' order by x::text),'')) from ${t} x`)]));
 
 const waitJob = async (client, id, ms = 300_000) => {
@@ -143,6 +143,19 @@ await must(upgraded.post('/invites', { personId: person }), 'convite');
 await must(upgraded.patch('/profile', { preferences: { startPage: '/calendario' } }), 'perfil');
 const event = (await must(upgraded.post('/calendar/events', { title: 'IRS ficticio', startDate: '2027-06-30', frequency: 'ANNUAL' }), 'evento')).id;
 await must(upgraded.put(`/calendar/events/${event}/occurrences/2027-06-30`, { status: 'PAID' }), 'ocorrência');
+// Refunds over expenses that already existed before the upgrade.
+const income = (await upgraded.get('/categories/flat')).json.find((c) => c.type === 'INCOME' && c.parentId).id;
+const oldExpenses = (await upgraded.get('/transactions?limit=100&search=Compra')).json.items.filter((t) => /^Compra [35]$/.test(t.description));
+const money = (await must(upgraded.post('/transactions/income', { accountId: owned, categoryId: income, amount: '10.00', currency: 'EUR', date: '2026-11-12', description: 'Reembolso ficticio' }), 'entrada')).id;
+const beforeLinks = fingerprint();
+const made = await must(upgraded.post('/refunds/links', { creditTransactionId: money, allocations: oldExpenses.map((t) => ({ expenseTransactionId: t.id, amount: '2.00' })) }), 'ligação');
+await must(upgraded.post(`/refunds/links/${made.linkIds[1]}/unlink`, { reason: 'ensaio' }), 'desligar');
+check('ligar e desligar não muda postings, transações nem saldos', JSON.stringify(beforeLinks), JSON.stringify(fingerprint()));
+const refundState = async (client) => {
+  const d = (await client.get(`/transactions/${money}/refunds`)).json;
+  return [d.linked, d.unidentified, d.links.map((l) => l.active)];
+};
+check('uma ligação ativa e uma desfeita', ['2.000000', '8.000000', [true, false]], await refundState(upgraded));
 
 section('4. Backup e restauro na versão nova');
 const stateAtBackup = { ledger: fingerprint(), extra: newData() };
@@ -173,6 +186,7 @@ const stateRestored = { ledger: fingerprint(), extra: newData() };
 for (const key of Object.keys(stateAtBackup.ledger)) check(`restaurado: ${key}`, stateAtBackup.ledger[key], stateRestored.ledger[key]);
 for (const table of NEW_TABLES) check(`restaurado: ${table}`, stateAtBackup.extra[table], stateRestored.extra[table]);
 check('saldo do cartão alimentação restaurado', '150.000000', await mealBalance(restored));
+check('ligações de reembolso restauradas', ['2.000000', '8.000000', [true, false]], await refundState(restored));
 
 section(`5. Rollback para ${OLD} com o backup anterior à atualização`);
 dc(NEW, 'stop', 'web', 'api', 'backup-agent');
