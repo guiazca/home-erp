@@ -1,0 +1,49 @@
+# Congelamento funcional e preparação da 1.0.0 Stable
+
+**Decisão do proprietário (26/11/2026).** A ronda de decisões funcionais está
+**encerrada** e o projeto está em **congelamento funcional**.
+
+**Objetivo:** estabilidade, segurança, integridade financeira e qualidade, para
+preparar a versão **1.0.0 Stable**, com **data-alvo de 31/12/2026**. É uma meta:
+não aprova Gates nem autoriza uma release ou um deployment.
+
+## O que fica suspenso
+
+Funcionalidades novas, módulos novos e qualquer expansão de escopo. As melhorias
+não essenciais ficam no backlog.
+
+## O que se pode fazer
+
+Corrigir defeitos e falhas de segurança, com teste de regressão; reforçar testes;
+manter a documentação verdadeira; preparar a validação da 1.0.0. Se uma correção
+exigir uma **regra de negócio nova** ou comportamento novo, regista-se a dúvida e
+espera-se pelo proprietário.
+
+## Interpretações aprovadas (26/11/2026)
+
+| # | Interpretação | Referência |
+| --- | --- | --- |
+| 1 | Depois de um restauro prevalece o estado de acesso **mais restritivo**: um acesso reposto depois do backup, e retirado no backup, fica retirado até revisão. As palavras-passe atuais mantêm-se e o administrador não fica bloqueado | [ADR-0020](../decisions/ADR-0020-access-control.md) |
+| 2 | O desbloqueio de manutenção pelo browser (botão e rota da API) foi **retirado**, não reparado; a recuperação faz-se no servidor | [Backup e restauro](../operations/09-backup-e-restauracao.md) |
+| 3 | Um preço de contrato vale por omissão **a partir de hoje**; uma data passada exige confirmação e nunca é anterior à última versão | [ADR-0023](../decisions/ADR-0023-contract-prices-and-informative-items.md) |
+| 4 | A deteção de duplicados é só **sugestão**: o sistema nunca liga nem descarta sozinho, e só cria outro movimento se a pessoa disser que é diferente | [ADR-0021](../decisions/ADR-0021-card-credit-and-card-lines.md) |
+| 5 | Descartar uma cobrança **não se desfaz** na interface | [ADR-0023](../decisions/ADR-0023-contract-prices-and-informative-items.md) |
+
+## Pendente
+
+| Item | Situação |
+| --- | --- |
+| **P0 de segurança em produção** | **ABERTO.** A 0.2.0 e a 0.3.0 permitem contornar o limite de login. A correção está na `main`, sem release. [Mitigação para a 0.3.0](../operations/20-mitigacao-login-0.3.0.md), a aplicar pelo proprietário; retirar esse override antes de atualizar para uma versão com a verificação CSRF. Só fecha com a mitigação aplicada ou a correção instalada, **e verificada** |
+| Auditoria QA independente e profunda | Anunciada pelo proprietário para uma **sessão dedicada**; não iniciada. Ponto de partida: [auditoria de 26/11](../operations/23-auditoria-funcional.md), incluindo o que não foi examinado. Para ser independente, não deve tomar as conclusões dessa auditoria como provadas |
+| C8 e adiantamentos de cartão | Por validar com um extrato bancário real |
+| Critérios de saída da 1.0.0 | **Por definir** pelo proprietário; a auditoria QA deve informá-los. Os critérios dos [Gates](00-roadmap-gates.md) continuam a aplicar-se |
+
+## Backlog
+
+Não se executa durante o congelamento: a fila suspensa do
+[registo diário](../operations/03-registo-diario.md#backlog-suspenso-pelo-congelamento-funcional),
+os incrementos 2–5 de investimentos, a autenticação de dois fatores, os
+adiantamentos de cartão, o Storybook e as issues de funcionalidades futuras.
+
+Se a auditoria QA ou o proprietário considerarem algum destes itens essencial para
+a 1.0.0, a decisão de o retirar do backlog é do proprietário.

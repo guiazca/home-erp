@@ -45,6 +45,16 @@ sobre **dados de desenvolvimento**, não sobre eliminação indiscriminada de c�
 histórico Git ou repositórios; os Gates, revisões, testes e restrições de
 infraestrutura mantêm-se em vigor.
 
+## Congelamento funcional (26 de novembro de 2026)
+
+Por ordem do proprietário, **não acrescentes funcionalidades, não inicies módulos
+e não expandas o escopo**. O trabalho é estabilidade, segurança, integridade
+financeira, qualidade e preparação da **1.0.0 Stable** (data-alvo: 31 de dezembro
+de 2026). Melhorias não essenciais ficam no backlog. Releases e deployment
+continuam sem autorização. Detalhe, exceções e pendentes em
+[docs/plans/14-congelamento-funcional-1.0.0.md](docs/plans/14-congelamento-funcional-1.0.0.md).
+Só o proprietário levanta o congelamento.
+
 ## Regra fundamental
 
 **Não implementes nada fora do Gate atualmente aberto.**

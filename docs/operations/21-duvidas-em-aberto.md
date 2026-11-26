@@ -1,5 +1,9 @@
 # Dúvidas e decisões
 
+**Ronda de decisões funcionais encerrada a 26/11/2026.** O proprietário confirmou
+também as cinco interpretações da implementação e declarou o
+[congelamento funcional](../plans/14-congelamento-funcional-1.0.0.md).
+
 **26/11/2026: o proprietário decidiu S1-B, R1-B, R2-A, R3-A+B, C2-A, C3-B,
 C4-A, C5-A, C6-A e C7-C**, e autorizou a implementação. A coluna «Pergunta»
 descreve a situação **antes** da decisão.

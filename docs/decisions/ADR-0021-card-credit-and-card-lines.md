@@ -119,3 +119,7 @@ pede que a pessoa diga se é o mesmo movimento ou outro.
 Abater só a fatura seguinte quando é paga (dependia de eventos e da ordem);
 saldo parado na fatura do ciclo; escolha manual por devolução; atribuir os
 movimentos antigos em bloco.
+
+## Confirmação do proprietário (26/11/2026)
+
+Interpretações da implementação aprovadas: a deteção de duplicados como simples sugestão.

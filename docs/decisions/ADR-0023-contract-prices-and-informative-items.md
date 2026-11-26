@@ -53,3 +53,7 @@ registado quem e quando, o alerta é fechado com o motivo, a linha e o históric
 ficam, e nenhum movimento é criado. Não volta a ser gerada para o mesmo período.
 Contra um pagamento em simultâneo, só uma das ações vence. **Não se desfaz**:
 isso seria funcionalidade nova.
+
+## Confirmação do proprietário (26/11/2026)
+
+Interpretações da implementação aprovadas: o preço válido a partir de hoje por omissão (data passada só com confirmação) e o descarte de cobranças sem reversão na interface.

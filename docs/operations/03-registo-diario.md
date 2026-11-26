@@ -15,6 +15,25 @@ diariamente; só quando uma tarefa o exigir.
 Sem dados reais, sem operações destrutivas, sem dependências estruturais novas
 sem registo prévio em «Dúvidas para o proprietário».
 
+## ⛔ Congelamento funcional (26/11/2026) — prevalece sobre tudo abaixo
+
+Ordem do proprietário ([decisão](../plans/14-congelamento-funcional-1.0.0.md)):
+**sem funcionalidades, módulos ou expansão de escopo**. Alvo: 1.0.0 Stable a
+31/12/2026. A rotina continua ativa, mas **não executa nada do backlog** nem das
+secções antigas de prioridades abaixo.
+
+Em cada execução, **uma** destas tarefas, por esta ordem:
+
+1. Corrigir um defeito **reproduzível**, com o teste de regressão primeiro.
+2. Acrescentar um teste que falte a uma regra **existente** de integridade
+   financeira ou de isolamento entre households.
+3. Corrigir documentação que não corresponda ao código.
+
+Sem tarefa útil, **não alteres nada**: regista-o no histórico e termina. Uma
+correção que exija regra de negócio ou comportamento novo vai para «Dúvidas para
+o proprietário». As áreas reservadas abaixo mantêm-se. Não alteres migrations,
+não publiques releases e não faças deployment.
+
 ## P0 e coordenação com sessões interativas
 
 **P0 (proprietário, 26/11/2026):** contorno do limite de login em produção
@@ -110,7 +129,10 @@ implementa; nunca dois dias seguidos só de pesquisa. O resultado do
 mapeamento fica em 10 linhas na própria tarefa, para a implementação do dia
 seguinte não ter de reler código.
 
-## Fila de microtarefas (executar por ordem; uma por dia; dividir se for grande)
+## Backlog (suspenso pelo congelamento funcional)
+
+**Nenhuma tarefa desta secção se executa**, mesmo que esteja por concluir. Fica
+como registo.
 
 ### A — Titularidade e consolidação do casal
 Modelo de uso: **a importação é separada por conta** (cada um importa o seu extrato); **o relatório é um só**, consolidado.
@@ -217,6 +239,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 | --- | --- | --- | --- | --- | --- |
 | 2026-11-26 (sessão com o proprietário) | P0: mitigação do contorno do limite de login para a 0.3.0; CI para PRs e `main` | Sem release nem deployment. Ver [20](20-mitigacao-login-0.3.0.md) | Mitigação testada nas imagens 0.3.0 (vulnerável → protegida); 14 testes de release | Proprietário aplica a mitigação; auditoria funcional | P0 aberto até o proprietário confirmar a aplicação |
 | 2026-11-26 (sessão com o proprietário) | Reembolsos: ligações muitos-para-muitos, relatórios, orçamentos, ecrã; correções ao secret scan e ao contexto do Docker | Integrado na `main` após validação; sem release nem deployment. O Docker local foi limpo por ordem do proprietário e o ambiente de desenvolvimento recriado | 422 API, 77 web, 195 integração, 644 smoke, 37 browser; atualização/rollback 70/70; backup 136/136 (arm64 e amd64 emulado) | B4 (MIME), sugerir candidatos (D3), «hoje» no fuso do household | Investimentos 2–5 esperam o proprietário: **não implementar** |
+| 2026-11-26 (sessão com o proprietário, congelamento) | Aprovadas as cinco interpretações; ronda de decisões encerrada; **congelamento funcional**; fila anterior passa a backlog | Só documentação; sem tag, release ou deployment | Lint, links e secret scan | Auditoria QA independente em sessão dedicada | **P0 continua aberto em produção** |
 | 2026-11-26 (sessão com o proprietário, C11 e D12–D17) | D12 primeiro; depois C11, D13–D17 e achados restantes; ADR-0023 e ADR-0024; 3 migrations; **áreas reservadas libertadas** | Publicado em `origin/main`; sem tag, release ou deployment | Ver «Evidência» em [01](01-current-state.md#evidência) | Sem dúvidas de regras em aberto. Validar C8 e adiantamentos com extrato real (proprietário) | P0 continua em produção |
 | 2026-11-26 (sessão com o proprietário, C9, C10 e auditoria) | C9, C10 e [auditoria funcional](23-auditoria-funcional.md); **áreas reservadas libertadas** | Publicado em `origin/main`; sem tag, release ou deployment | Ver «Evidência» em [01](01-current-state.md#evidência) | Os defeitos «por corrigir» do relatório que não dependam de dúvidas | P0 continua em produção |
 | 2026-11-26 (sessão com o proprietário, decisões S1, R1–R3, C2–C7) | Acessos (ADR-0020), cartões (ADR-0021), faturas de serviços (ADR-0022); 3 migrations; **áreas reservadas libertadas** | Publicado em `origin/main` (`792b5c4` e fecho de documentação), CI verde; sem tag, release ou deployment | Ver «Evidência» em [01](01-current-state.md#evidência) | Auditoria funcional profunda, em sessão própria. A rotina **não decide** C8–C10 nem altera essas regras | P0 continua em produção até o proprietário aplicar a mitigação ou autorizar uma release |

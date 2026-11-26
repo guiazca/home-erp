@@ -110,3 +110,7 @@ Desativar a conta (afetaria outros agregados); apagar a ligação ou o utilizado
 (perdia o histórico); teto por conta no login (permitia bloquear o dono);
 palavra-passe temporária ou recuperação por email (o administrador conheceria a
 palavra-passe; exigiria um serviço externo).
+
+## Confirmação do proprietário (26/11/2026)
+
+Interpretações da implementação aprovadas: a regra do estado mais restritivo no restauro (com palavras-passe atuais e administrador não bloqueado) e a retirada do desbloqueio pelo browser.

@@ -3,6 +3,10 @@
 **Última atualização:** 26 de novembro de 2026
 **Estado:** vertical financeiro funcional em desenvolvimento local. A última release é a `v0.3.0` (24/11/2026). A `main` está em `0.4.0-alpha.0`; o trabalho de 25 e 26/11 está em `origin/main`, **sem tag, imagens publicadas ou release**.
 
+**Fase:** [congelamento funcional](../plans/14-congelamento-funcional-1.0.0.md) desde 26/11/2026; alvo 1.0.0 Stable a 31/12/2026.
+
+**⚠️ P0 aberto em produção:** a 0.2.0 e a 0.3.0 permitem contornar o limite de login. Corrigido só na `main`; [mitigação](20-mitigacao-login-0.3.0.md) por aplicar, sem confirmação em contrário.
+
 **Operação:** a 26/11/2026 o proprietário confirmou a validação do Home ERP no OnPromise no contexto da atualização para a Stable 0.3.0 ([comentário na #7](https://github.com/guiazca/home-erp/issues/7)). É uma **confirmação do proprietário**, sem verificação técnica independente, sem versão ou digests recolhidos e sem resultados teste a teste. A [lista de validação](11-pendente-validacao-0.2.0.md) não foi percorrida nem atualizada ponto a ponto. Nada do trabalho posterior à 0.3.0 está instalado.
 
 > Este documento descreve **apenas o que existe**. Intenção futura vive em
