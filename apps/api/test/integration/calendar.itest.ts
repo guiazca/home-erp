@@ -1,0 +1,236 @@
+/** Financial calendar against real PostgreSQL: acceptance criteria of docs/plans/11. Synthetic data only. */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { connect, makeHousehold } from './helpers';
+import { CalendarService, type CalendarQuery } from '../../src/calendar/calendar.service';
+import { RecurringService } from '../../src/recurring/recurring.service';
+import { ProvidersService } from '../../src/providers/providers.service';
+import { ContractsService } from '../../src/contracts/contracts.service';
+import { ContractAuditService } from '../../src/contracts/contract-audit.service';
+import { BillsService } from '../../src/bills/bills.service';
+import { BenefitCardsService } from '../../src/benefit-cards/benefit-cards.service';
+import { PeopleService } from '../../src/people/people.service';
+import { newId } from '../../src/shared/id';
+
+const { prisma, ledger, accounts, cards, transactions } = connect();
+const calendar = new CalendarService(prisma);
+const recurring = new RecurringService(prisma);
+const providers = new ProvidersService(prisma);
+const contracts = new ContractsService(prisma);
+const audit = new ContractAuditService(prisma);
+const bills = new BillsService(prisma);
+const benefits = new BenefitCardsService(prisma, ledger, accounts);
+const people = new PeopleService(prisma);
+
+beforeAll(async () => {
+  await prisma.$connect();
+});
+afterAll(async () => {
+  await prisma.$disconnect();
+});
+
+const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
+const NOW = new Date('2026-11-26T12:00:00Z');
+const read = (h: string, from = '2026-11-01', to = '2027-01-31', extra: Partial<CalendarQuery> = {}, now = NOW) =>
+  calendar.events(h, { from: day(from), to: day(to), ...extra }, now);
+const only = async (h: string, source: string, from?: string, to?: string) =>
+  (await read(h, from, to)).events.filter((e) => e.source === source);
+
+async function setup(label: string) {
+  const H = await makeHousehold(prisma, label);
+  const bank = (await accounts.create(H.householdId, { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '5000' })).id;
+  const providerId = (await providers.create(H.householdId, { name: 'Fornecedor Ficticio' })).id;
+  const bill = async (total: string, dueDate: string, contractId?: string) =>
+    (await bills.create(H.householdId, { providerId, contractId, currency: 'EUR', totalAmount: total, periodStart: day('2026-11-01'), periodEnd: day('2026-11-30'), issueDate: day('2026-11-20'), dueDate: day(dueDate) })).id;
+  const debit = async (amount: string) =>
+    (await transactions.createExpense(H.householdId, { accountId: bank, categoryId: H.expenseCategoryId, amount, currency: 'EUR', date: day('2026-11-25'), description: 'Débito' })).id;
+  return { ...H, bank, providerId, bill, debit };
+}
+
+/** Every table a calendar read could be tempted to write. */
+const snapshot = async (householdId: string) => [
+  await prisma.transaction.count({ where: { householdId } }),
+  await prisma.expectedCharge.count({ where: { rule: { householdId } } }),
+  await prisma.calendarEvent.count({ where: { householdId } }),
+  await prisma.auditEvent.count({ where: { householdId } }),
+];
+
+describe('derived events follow their source', () => {
+  it('1–3. a bill appears by itself, moves without duplicating, and is paid only by linked debits', async () => {
+    const S = await setup('CAL-BILL');
+    const id = await S.bill('100', '2026-12-10');
+    expect(await only(S.householdId, 'BILL')).toEqual([expect.objectContaining({ id: `bill:${id}`, date: '2026-12-10', status: 'CONFIRMED', outstanding: '100.000000' })]);
+
+    await prisma.bill.update({ where: { id }, data: { dueDate: day('2026-12-15') } });
+    expect((await only(S.householdId, 'BILL')).map((e) => [e.id, e.date])).toEqual([[`bill:${id}`, '2026-12-15']]);
+
+    await audit.linkPayment(S.householdId, id, await S.debit('40'));
+    expect((await only(S.householdId, 'BILL'))[0]).toMatchObject({ status: 'PARTIALLY_PAID', outstanding: '60.000000' });
+    const rest = await S.debit('60');
+    await audit.linkPayment(S.householdId, id, rest);
+    expect((await only(S.householdId, 'BILL'))[0]).toMatchObject({ status: 'PAID', outstanding: '0.000000' });
+    await transactions.cancel(S.householdId, rest, 'engano');
+    expect((await only(S.householdId, 'BILL'))[0]!.status).toBe('PARTIALLY_PAID');
+  });
+
+  it('time alone never pays: an unpaid past bill is overdue', async () => {
+    const S = await setup('CAL-OVERDUE');
+    await S.bill('10', '2026-11-20');
+    expect((await only(S.householdId, 'BILL'))[0]).toMatchObject({ status: 'OVERDUE', detail: 'Sem débito ligado a esta fatura.' });
+  });
+
+  it('"today" is the household date, not the UTC date', async () => {
+    const S = await setup('CAL-TZ');
+    await S.bill('10', '2026-11-25');
+    await prisma.household.update({ where: { id: S.householdId }, data: { timezone: 'America/Sao_Paulo' } });
+    const atNight = new Date('2026-11-26T01:30:00Z'); // still the 25th in São Paulo
+    const result = await read(S.householdId, '2026-11-01', '2026-11-30', {}, atNight);
+    expect(result).toMatchObject({ today: '2026-11-25', timezone: 'America/Sao_Paulo' });
+    expect(result.events.find((e) => e.source === 'BILL')!.status).toBe('CONFIRMED');
+  });
+
+  it('4. recurring: future dates are computed without writing; pausing stops them', async () => {
+    const S = await setup('CAL-REC');
+    const rule = await recurring.create(S.householdId, { name: 'Ginásio', currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-01-31'), expectedAmount: '30', accountId: S.bank });
+    const before = await snapshot(S.householdId);
+
+    const far = await read(S.householdId, '2027-02-01', '2027-04-30');
+
+    expect(far.events.map((e) => [e.date, e.status])).toEqual([['2027-02-28', 'FORECAST'], ['2027-03-31', 'FORECAST'], ['2027-04-30', 'FORECAST']]);
+    expect(new Set(far.events.map((e) => e.id)).size).toBe(3);
+    expect(await snapshot(S.householdId)).toEqual(before);
+    await recurring.update(S.householdId, rule.id, { isActive: false });
+    expect((await read(S.householdId, '2027-02-01', '2027-04-30')).events).toEqual([]);
+  });
+
+  it('a variable amount stays unknown instead of being invented', async () => {
+    const S = await setup('CAL-VAR');
+    await recurring.create(S.householdId, { name: 'Luz', currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-12-05'), isVariable: true });
+    const result = await read(S.householdId, '2026-12-01', '2026-12-31');
+    expect(result.events[0]).toMatchObject({ amount: null, outstanding: null });
+    expect(result.totalsByCurrency).toEqual([{ currency: 'EUR', toPay: '0.000000', withoutAmount: 1 }]);
+  });
+
+  it('the bill of a contract replaces the expected charge of the same contract', async () => {
+    const S = await setup('CAL-SUP');
+    const contractId = (await contracts.create(S.householdId, { providerId: S.providerId, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '40' })).id;
+    await recurring.create(S.householdId, { name: 'Internet', currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-12-08'), expectedAmount: '40', contractId });
+    await S.bill('41', '2026-12-10', contractId);
+
+    const result = await read(S.householdId, '2026-12-01', '2027-01-31');
+
+    expect(result.events.filter((e) => e.source !== 'CONTRACT').map((e) => [e.source, e.date])).toEqual([['BILL', '2026-12-10'], ['RECURRING', '2027-01-08']]);
+    expect(result.totalsByCurrency).toEqual([{ currency: 'EUR', toPay: '81.000000', withoutAmount: 0 }]);
+  });
+
+  it('5. a card statement and its installments are one outflow; currencies stay apart', async () => {
+    const S = await setup('CAL-CARD');
+    const card = await cards.create(S.householdId, { name: 'Crédito', currency: 'EUR', closingDay: 20, dueDay: 28 });
+    await transactions.createInstallmentPurchase(S.householdId, { cardId: card.id, categoryId: S.expenseCategoryId, totalAmount: '300', installmentCount: 3, currency: 'EUR', purchaseDate: day('2026-11-10'), description: 'Compra' });
+    await calendar.createManual(S.householdId, { title: 'IPTU', startDate: day('2026-11-30'), amount: '500', currency: 'BRL' });
+
+    const result = await read(S.householdId, '2026-11-01', '2026-11-30');
+
+    expect(result.events.filter((e) => e.source === 'INSTALLMENT')).toEqual([expect.objectContaining({ countsInTotal: false })]);
+    expect(result.events.some((e) => e.source === 'CARD_CLOSING' && e.status === 'INFO')).toBe(true);
+    expect(result.totalsByCurrency).toEqual([
+      { currency: 'BRL', toPay: '500.000000', withoutAmount: 0 },
+      { currency: 'EUR', toPay: '100.000000', withoutAmount: 0 },
+    ]);
+  });
+
+  it('planned benefit top-ups appear only with a day, and become received only by a confirmed top-up', async () => {
+    const S = await setup('CAL-TOPUP');
+    const planned = (await benefits.create(S.householdId, { name: 'Com dia', currency: 'EUR', expectedTopUpAmount: '180', expectedTopUpDay: 28 })).id;
+    await benefits.create(S.householdId, { name: 'Sem dia', currency: 'EUR', expectedTopUpAmount: '100' });
+
+    let events = await only(S.householdId, 'BENEFIT_TOPUP', '2026-11-01', '2027-01-31');
+    expect(events.map((e) => [e.date, e.status, e.direction])).toEqual([['2026-11-28', 'FORECAST', 'IN'], ['2026-12-28', 'FORECAST', 'IN'], ['2027-01-28', 'FORECAST', 'IN']]);
+
+    await benefits.topUp(S.householdId, planned, { amount: '180', date: day('2026-11-27') });
+    events = await only(S.householdId, 'BENEFIT_TOPUP', '2026-11-01', '2026-11-30');
+    expect(events[0]!.status).toBe('PAID');
+    expect(await only(S.householdId, 'BENEFIT_TOPUP', '2025-01-01', '2025-03-31')).toEqual([]);
+  });
+});
+
+describe('manual events', () => {
+  it('7. a yearly tax obligation is editable, markable per year, and creates no expense', async () => {
+    const S = await setup('CAL-IRS');
+    const person = (await people.create(S.householdId, { displayName: 'Pessoa A' })).id;
+    const { id } = await calendar.createManual(S.householdId, { title: 'Entrega do IRS', kind: 'TAX', startDate: day('2027-06-30'), frequency: 'ANNUAL', personId: person });
+    const years = () => read(S.householdId, '2027-06-01', '2028-06-30').then((r) => r.events.map((e) => [e.date, e.status]));
+    expect(await years()).toEqual([['2027-06-30', 'FORECAST'], ['2028-06-30', 'FORECAST']]);
+
+    const mark = () => calendar.setOccurrence(S.householdId, id, day('2027-06-30'), { status: 'PAID' });
+    await Promise.all([mark(), mark(), mark()]);
+    await calendar.setOccurrence(S.householdId, id, day('2028-06-30'), { movedTo: day('2028-06-28') });
+    await calendar.updateManual(S.householdId, id, { title: 'IRS' });
+
+    expect(await years()).toEqual([['2027-06-30', 'PAID'], ['2028-06-28', 'FORECAST']]);
+    expect(await prisma.transaction.count({ where: { householdId: S.householdId } })).toBe(0);
+    expect(await prisma.auditEvent.count({ where: { householdId: S.householdId, action: 'calendar.occurrence_changed' } })).toBe(2);
+    await expect(calendar.updateManual(S.householdId, id, { frequency: 'MONTHLY' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(calendar.setOccurrence(S.householdId, id, day('2027-07-01'), { status: 'PAID' })).rejects.toBeInstanceOf(NotFoundException);
+
+    await calendar.updateManual(S.householdId, id, { isCancelled: true });
+    expect(await years()).toEqual([['2027-06-30', 'PAID']]);
+  });
+
+  it('an occurrence moved into the window from outside it is still shown, once', async () => {
+    const S = await setup('CAL-MOVE');
+    const { id } = await calendar.createManual(S.householdId, { title: 'Seguro', startDate: day('2027-03-01') });
+    await calendar.setOccurrence(S.householdId, id, day('2027-03-01'), { movedTo: day('2027-05-10') });
+    expect((await read(S.householdId, '2027-05-01', '2027-05-31')).events.map((e) => e.id)).toEqual([`manual:${id}:2027-03-01`]);
+    expect((await read(S.householdId, '2027-03-01', '2027-03-31')).events).toEqual([]);
+  });
+
+  it('creation is idempotent under concurrency, and amounts need a currency', async () => {
+    const S = await setup('CAL-IDEM');
+    const input = { title: 'IUC', startDate: day('2026-12-01'), amount: '120', currency: 'EUR', idempotencyKey: 'calendar-key-0001' };
+    const results = await Promise.all([1, 2, 3, 4].map(() => calendar.createManual(S.householdId, input)));
+    expect(new Set(results.map((r) => r.id)).size).toBe(1);
+    await expect(calendar.createManual(S.householdId, { ...input, title: 'Outro' })).rejects.toBeInstanceOf(ConflictException);
+    await expect(calendar.createManual(S.householdId, { title: 'x', startDate: day('2026-12-01'), amount: '5' })).rejects.toBeInstanceOf(BadRequestException);
+    await expect(read(S.householdId, '2026-01-01', '2027-12-31')).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe('8. isolation and filters', () => {
+  it('household B sees nothing of A and cannot touch its events or people', async () => {
+    const A = await setup('CAL-ISO-A');
+    const B = await setup('CAL-ISO-B');
+    const personA = (await people.create(A.householdId, { displayName: 'A' })).id;
+    await A.bill('10', '2026-12-01');
+    await recurring.create(A.householdId, { name: 'r', currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-12-01'), expectedAmount: '1' });
+    await benefits.create(A.householdId, { name: 'b', currency: 'EUR', expectedTopUpAmount: '1', expectedTopUpDay: 1 });
+    await contracts.create(A.householdId, { providerId: A.providerId, name: 'c', currency: 'EUR', startDate: '2026-01-01', endDate: '2026-12-31' });
+    const card = await cards.create(A.householdId, { name: 'cr', currency: 'EUR', closingDay: 20, dueDay: 28 });
+    await transactions.createInstallmentPurchase(A.householdId, { cardId: card.id, categoryId: A.expenseCategoryId, totalAmount: '30', installmentCount: 3, currency: 'EUR', purchaseDate: day('2026-11-10'), description: 'p' });
+    const { id } = await calendar.createManual(A.householdId, { title: 'privado', startDate: day('2026-12-01') });
+
+    expect((await read(B.householdId)).events).toEqual([]);
+    expect(new Set((await read(A.householdId)).events.map((e) => e.source)).size).toBe(8);
+    for (const attempt of [
+      () => calendar.getManual(B.householdId, id),
+      () => calendar.updateManual(B.householdId, id, { title: 'x' }),
+      () => calendar.setOccurrence(B.householdId, id, day('2026-12-01'), { status: 'PAID' }),
+      () => calendar.createManual(B.householdId, { title: 'x', startDate: day('2026-12-01'), personId: personA }),
+    ]) {
+      await expect(attempt()).rejects.toBeInstanceOf(NotFoundException);
+    }
+  });
+
+  it('filters by person, source, status and currency, and totals follow the filter', async () => {
+    const S = await setup('CAL-FILTER');
+    const person = (await people.create(S.householdId, { displayName: 'P' })).id;
+    await calendar.createManual(S.householdId, { title: 'meu', startDate: day('2026-12-01'), amount: '5', currency: 'EUR', personId: person });
+    await calendar.createManual(S.householdId, { title: 'de todos', startDate: day('2026-12-02'), amount: '7', currency: 'BRL' });
+    await S.bill('10', '2026-11-01');
+
+    expect((await read(S.householdId, '2026-11-01', '2026-12-31', { personId: person })).totalsByCurrency).toEqual([{ currency: 'EUR', toPay: '5.000000', withoutAmount: 0 }]);
+    expect((await read(S.householdId, '2026-11-01', '2026-12-31', { currency: 'brl' })).events.map((e) => e.title)).toEqual(['de todos']);
+    expect((await read(S.householdId, '2026-11-01', '2026-12-31', { status: 'OVERDUE' })).events.map((e) => e.source)).toEqual(['BILL']);
+    expect((await read(S.householdId, '2026-11-01', '2026-12-31', { source: 'MANUAL' })).events).toHaveLength(2);
+  });
+});

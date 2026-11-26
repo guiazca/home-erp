@@ -198,6 +198,7 @@ model Household {
   people               Person[]
   invites              HouseholdInvite[]
   billPayments         BillPayment[]
+  calendarEvents       CalendarEvent[]
   institutions         Institution[]
   accounts             FinancialAccount[]
   categories           Category[]
@@ -286,6 +287,7 @@ model Person {
   responsibleContracts Contract[]            @relation("ContractResponsible")
   responsibleRecurring RecurringRule[]
   responsibleFor       Transaction[]
+  calendarEvents       CalendarEvent[]
   heldPortfolios       InvestmentPortfolio[]
 
   @@index([householdId, isActive])
@@ -1478,4 +1480,67 @@ model InvestmentAsset {
   @@unique([householdId, assetClass, code])
   @@index([householdId, status])
   @@map("investment_assets")
+}
+
+// ---------------------------------------------------------------------------
+// Financial calendar (roadmap extension E2). Only manual events are stored:
+// everything derived from existing records is computed when read.
+// ---------------------------------------------------------------------------
+
+enum CalendarEventKind {
+  TAX
+  INSURANCE
+  OTHER
+}
+
+enum CalendarOccurrenceStatus {
+  PAID
+  CANCELLED
+}
+
+/// A commitment the user writes down (e.g. a tax return). Creates no expense.
+model CalendarEvent {
+  id          String            @id @db.Uuid
+  householdId String            @db.Uuid
+  title       String
+  kind        CalendarEventKind @default(OTHER)
+  description String?
+  startDate   DateTime          @db.Date
+  /// Null = happens once.
+  frequency   Frequency?
+  endDate     DateTime?         @db.Date
+
+  /// Optional: amount and currency exist together. Never guessed.
+  amount           Decimal? @db.Decimal(20, 6)
+  currency         String?  @db.Char(3)
+  amountIsEstimate Boolean  @default(true)
+  personId         String?  @db.Uuid
+  isCancelled      Boolean  @default(false)
+  idempotencyKey   String?
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  household Household               @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  person    Person?                 @relation(fields: [personId], references: [id], onDelete: SetNull)
+  overrides CalendarEventOverride[]
+
+  @@unique([householdId, idempotencyKey])
+  @@index([householdId, startDate])
+  @@map("calendar_events")
+}
+
+/// Only the occurrences the user changed. The nominal date identifies them.
+model CalendarEventOverride {
+  id          String                    @id @db.Uuid
+  eventId     String                    @db.Uuid
+  nominalDate DateTime                  @db.Date
+  movedTo     DateTime?                 @db.Date
+  status      CalendarOccurrenceStatus?
+  updatedAt   DateTime                  @updatedAt @db.Timestamptz(6)
+
+  event CalendarEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, nominalDate])
+  @@map("calendar_event_overrides")
 }

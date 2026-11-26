@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { NavMenu } from './ui';
 import { FamilyPage } from './pages/FamilyPage';
+import { CalendarPage } from './pages/CalendarPage';
 import { ProfilePage, START_PAGE_LABELS } from './pages/ProfilePage';
 import { api, ApiError, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
 import { LoginPage } from './pages/LoginPage';
@@ -137,6 +138,7 @@ export function App() {
                       </span>
                     ) : undefined,
                 },
+                { to: '/calendario', label: 'Calendário' },
                 { to: '/transacoes', label: 'Transações' },
                 { to: '/importar', label: 'Importar' },
                 { to: '/conciliacao', label: 'Conciliar' },
@@ -198,6 +200,7 @@ export function App() {
           <Route path="/investimentos" element={<InvestmentsPage me={view} />} />
           <Route path="/recorrencias" element={<RecurringPage me={view} />} />
           <Route path="/familia" element={<FamilyPage />} />
+          <Route path="/calendario" element={<CalendarPage me={view} />} />
           <Route path="/perfil" element={<ProfilePage me={me} />} />
           <Route path="/servicos" element={<UtilitiesPage me={view} />} />
           <Route path="/contratos" element={<ContractsPage me={view} />} />

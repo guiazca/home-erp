@@ -1,0 +1,674 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { assertPerson } from '../people/assert-person';
+import { effectiveAllocations } from '../contracts/allocations';
+import { newId } from '../shared/id';
+import { addDays, civilDate, formatIso, resolveDayInMonth, toCivil } from '../shared/dates';
+import { add, toDecimal, toMoneyString } from '../shared/money';
+import { todayIn } from '../shared/today';
+import { occurrences, type Repeat } from './occurrences';
+import {
+  paymentStatus,
+  supersededOccurrences,
+  totalsByCurrency,
+  type CalendarEvent,
+  type Source,
+  type Status,
+} from './events';
+
+export const MAX_RANGE_DAYS = 400;
+/** A bill this close to an expected charge of its contract is that charge. */
+const MIN_SUPERSEDE_DAYS = 10;
+
+export interface CalendarQuery {
+  from: Date;
+  to: Date;
+  personId?: string;
+  source?: Source;
+  status?: Status;
+  currency?: string;
+}
+
+export interface ManualEventInput {
+  title?: string;
+  kind?: 'TAX' | 'INSURANCE' | 'OTHER';
+  description?: string | null;
+  startDate?: Date;
+  frequency?: Repeat | null;
+  endDate?: Date | null;
+  amount?: string | null;
+  currency?: string | null;
+  amountIsEstimate?: boolean;
+  personId?: string | null;
+  isCancelled?: boolean;
+}
+
+const money = (value: { toString(): string }) => toMoneyString(value.toString());
+
+/**
+ * The financial calendar. Derived events are computed from their source on every
+ * read, so a change at the source is reflected at once and nothing can be
+ * duplicated or orphaned. Reading creates no transaction and pays nothing.
+ */
+@Injectable()
+export class CalendarService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async events(householdId: string, query: CalendarQuery, now: Date = new Date()) {
+    const { from, to } = query;
+    if (to < from) throw new BadRequestException('O intervalo do calendário está invertido.');
+    if (to.getTime() - from.getTime() > MAX_RANGE_DAYS * 86_400_000) {
+      throw new BadRequestException(`O calendário mostra no máximo ${MAX_RANGE_DAYS} dias de cada vez.`);
+    }
+    const household = await this.prisma.household.findUniqueOrThrow({
+      where: { id: householdId },
+      select: { timezone: true },
+    });
+    // "Today" is the household's civil date, not the server's UTC date.
+    const today = todayIn(household.timezone, now);
+    const window = { householdId, from, to, today };
+
+    const all = (
+      await Promise.all([
+        this.cardStatements(window),
+        this.installments(window),
+        this.bills(window),
+        this.recurring(window),
+        this.contracts(window),
+        this.benefitTopUps(window),
+        this.manual(window),
+      ])
+    ).flat();
+
+    const events = all
+      .filter((e) => !query.personId || e.personId === query.personId)
+      .filter((e) => !query.source || e.source === query.source)
+      .filter((e) => !query.status || e.status === query.status)
+      .filter((e) => !query.currency || e.currency === query.currency.toUpperCase())
+      .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id));
+
+    return {
+      from: formatIso(from),
+      to: formatIso(to),
+      today: formatIso(today),
+      timezone: household.timezone,
+      events,
+      totalsByCurrency: totalsByCurrency(events),
+    };
+  }
+
+  private async cardStatements({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
+    const statements = await this.prisma.cardStatement.findMany({
+      where: {
+        card: { householdId },
+        OR: [{ dueDate: { gte: from, lte: to } }, { closingDate: { gte: from, lte: to } }],
+      },
+      include: { card: { select: { name: true, account: { select: { holderPersonId: true } } } } },
+    });
+    return statements.flatMap((s) => {
+      const personId = s.card.account.holderPersonId;
+      const events: CalendarEvent[] = [];
+      if (s.dueDate >= from && s.dueDate <= to && s.totalAmount.greaterThan(0)) {
+        const { status, outstanding } = paymentStatus({
+          total: s.totalAmount.toString(),
+          paid: s.paidAmount.toString(),
+          due: s.dueDate,
+          today,
+          // Until the cycle closes the amount can still change.
+          open: s.closingDate < today ? 'CONFIRMED' : 'FORECAST',
+        });
+        events.push({
+          id: `statement:${s.id}`,
+          source: 'CARD_STATEMENT',
+          date: formatIso(s.dueDate),
+          title: `Fatura — ${s.card.name}`,
+          detail: s.closingDate >= today ? 'Ciclo ainda aberto: o valor pode mudar.' : null,
+          status,
+          direction: 'OUT',
+          amount: money(s.totalAmount),
+          outstanding,
+          currency: s.currency,
+          countsInTotal: true,
+          personId,
+          link: '/cartoes',
+        });
+      }
+      if (s.closingDate >= from && s.closingDate <= to) {
+        events.push({
+          id: `closing:${s.id}`,
+          source: 'CARD_CLOSING',
+          date: formatIso(s.closingDate),
+          title: `Fecho do cartão — ${s.card.name}`,
+          detail: null,
+          status: 'INFO',
+          direction: 'NONE',
+          amount: null,
+          outstanding: null,
+          currency: s.currency,
+          countsInTotal: false,
+          personId,
+          link: '/cartoes',
+        });
+      }
+      return events;
+    });
+  }
+
+  private async installments({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
+    const rows = await this.prisma.installment.findMany({
+      where: { plan: { householdId, isCancelled: false }, status: { not: 'CANCELLED' }, dueDate: { gte: from, lte: to } },
+      include: {
+        plan: { select: { description: true, installmentCount: true, card: { select: { account: { select: { holderPersonId: true } } } } } },
+        cardStatement: { select: { totalAmount: true, paidAmount: true } },
+      },
+    });
+    return rows.map((i) => {
+      const inStatement = i.cardStatement !== null;
+      const settled = i.cardStatement !== null && !i.cardStatement.totalAmount.greaterThan(i.cardStatement.paidAmount);
+      const status: Status = settled || i.status === 'PAID' ? 'PAID' : i.dueDate < today ? 'OVERDUE' : 'CONFIRMED';
+      return {
+        id: `installment:${i.id}`,
+        source: 'INSTALLMENT' as const,
+        date: formatIso(i.dueDate),
+        title: `${i.plan.description} (${i.sequence}/${i.plan.installmentCount})`,
+        detail: inStatement ? 'Já incluída na fatura do cartão.' : null,
+        status,
+        direction: 'OUT' as const,
+        amount: money(i.amount),
+        outstanding: status === 'PAID' ? '0.000000' : money(i.amount),
+        currency: i.currency,
+        // The statement already carries it: never a second cash outflow.
+        countsInTotal: !inStatement,
+        personId: i.plan.card?.account.holderPersonId ?? null,
+        link: '/cartoes',
+      };
+    });
+  }
+
+  private async bills({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
+    const bills = await this.prisma.bill.findMany({
+      where: { householdId, dueDate: { gte: from, lte: to } },
+      include: {
+        provider: { select: { name: true } },
+        contract: { select: { name: true, holderPersonId: true, responsiblePersonId: true } },
+        payments: {
+          where: { householdId, transaction: { kind: 'EXPENSE', status: { not: 'CANCELLED' } } },
+          include: {
+            transaction: {
+              include: {
+                postings: true,
+                billPayments: true,
+                reversals: { where: { status: { not: 'CANCELLED' } }, include: { postings: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    return bills.map((bill) => {
+      // `bills.isPaid` is never written: payment is only what linked debits prove.
+      const paid = add(
+        ...bill.payments.map(({ transaction: t }) => {
+          const line = (postings: typeof t.postings) =>
+            postings.find((p) => p.categoryId !== null && p.currency === bill.currency)?.amount.toString() ?? '0';
+          const net = add(line(t.postings), ...t.reversals.map((r) => line(r.postings)));
+          return effectiveAllocations(
+            net.toString(),
+            t.billPayments.map((a) => ({ billId: a.billId, amount: a.amount.toString() })),
+          ).get(bill.id)!;
+        }),
+      );
+      const { status, outstanding } = paymentStatus({
+        total: bill.totalAmount.toString(),
+        paid: paid.toString(),
+        due: bill.dueDate,
+        today,
+        open: 'CONFIRMED',
+      });
+      return {
+        id: `bill:${bill.id}`,
+        source: 'BILL' as const,
+        date: formatIso(bill.dueDate),
+        title: `${bill.provider.name}${bill.contract ? ` — ${bill.contract.name}` : ''}`,
+        detail: status === 'OVERDUE' && bill.payments.length === 0 ? 'Sem débito ligado a esta fatura.' : null,
+        status,
+        direction: 'OUT' as const,
+        amount: money(bill.totalAmount),
+        outstanding,
+        currency: bill.currency,
+        countsInTotal: true,
+        personId: bill.contract?.responsiblePersonId ?? bill.contract?.holderPersonId ?? null,
+        link: bill.contract ? '/contratos' : '/servicos',
+      };
+    });
+  }
+
+  private async recurring({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
+    const rules = await this.prisma.recurringRule.findMany({
+      where: { householdId },
+      include: {
+        account: { select: { kind: true, holderPersonId: true } },
+        category: { select: { type: true } },
+        charges: { where: { dueDate: { gte: from, lte: to } }, include: { transaction: { select: { status: true } } } },
+      },
+    });
+    const contractIds = rules.map((r) => r.contractId).filter((id): id is string => id !== null);
+    const bills = contractIds.length
+      ? await this.prisma.bill.findMany({
+          where: {
+            householdId,
+            contractId: { in: contractIds },
+            dueDate: { gte: addDays(from, -62), lte: addDays(to, 62) },
+          },
+          select: { contractId: true, dueDate: true },
+        })
+      : [];
+
+    return rules.flatMap((rule) => {
+      const materialised = new Map(rule.charges.map((c) => [formatIso(c.dueDate), c]));
+      // Future occurrences are computed, not stored: reading creates nothing.
+      const future = rule.isActive
+        ? occurrences({
+            start: rule.startDate,
+            repeat: rule.frequency as Repeat,
+            dayOfMonth: rule.frequency === 'WEEKLY' || rule.frequency === 'BIWEEKLY' ? null : rule.dayOfMonth,
+            until: rule.endDate,
+            from: from > today ? from : today,
+            to,
+          })
+        : [];
+      const dates = [...new Set([...materialised.keys(), ...future.map(formatIso)])].sort();
+      const replaced = supersededOccurrences(
+        dates.map((d) => new Date(`${d}T00:00:00.000Z`)),
+        bills.filter((b) => b.contractId === rule.contractId).map((b) => b.dueDate),
+        Math.max(rule.toleranceDays, MIN_SUPERSEDE_DAYS),
+      );
+      const income = rule.category?.type === 'INCOME';
+
+      return dates
+        .filter((date) => !replaced.has(date))
+        .map((date): CalendarEvent => {
+          const charge = materialised.get(date);
+          const due = new Date(`${date}T00:00:00.000Z`);
+          const amount = charge ? charge.expectedAmount : rule.expectedAmount;
+          const paid = charge?.status === 'MATCHED' && charge.transaction?.status !== 'CANCELLED';
+          const status: Status = paid
+            ? 'PAID'
+            : charge?.status === 'DISMISSED'
+              ? 'CANCELLED'
+              : charge?.status === 'MISSING' || due < today
+                ? 'OVERDUE'
+                : 'FORECAST';
+          const viaCard = rule.account?.kind === 'LIABILITY';
+          return {
+            id: `recurring:${rule.id}:${date}`,
+            source: 'RECURRING',
+            date,
+            title: rule.name,
+            detail: viaCard
+              ? 'Paga por cartão: entra na fatura do cartão.'
+              : amount
+                ? null
+                : 'Valor variável: ainda desconhecido.',
+            status,
+            direction: income ? 'IN' : 'OUT',
+            amount: amount ? money(amount) : null,
+            outstanding: paid ? '0.000000' : amount ? money(amount) : null,
+            currency: rule.currency,
+            countsInTotal: !viaCard,
+            personId: rule.responsiblePersonId ?? rule.account?.holderPersonId ?? null,
+            link: '/recorrencias',
+          };
+        });
+    });
+  }
+
+  private async contracts({ householdId, from, to }: Window): Promise<CalendarEvent[]> {
+    const contracts = await this.prisma.contract.findMany({
+      where: { householdId, isActive: true },
+      include: { provider: { select: { name: true } } },
+    });
+    return contracts.flatMap((c) =>
+      (
+        [
+          ['end', c.endDate, 'Fim do contrato'],
+          ['lockin', c.lockInUntil, 'Fim da fidelização'],
+          ['promo', c.promoEndsOn, 'Fim do desconto'],
+        ] as const
+      )
+        .filter(([, date]) => date !== null && date >= from && date <= to)
+        .map(([kind, date, label]): CalendarEvent => ({
+          id: `contract:${c.id}:${kind}`,
+          source: 'CONTRACT',
+          date: formatIso(date!),
+          title: `${label} — ${c.name}`,
+          detail: c.provider.name,
+          status: 'INFO',
+          direction: 'NONE',
+          amount: null,
+          outstanding: null,
+          currency: c.currency,
+          countsInTotal: false,
+          personId: c.responsiblePersonId ?? c.holderPersonId,
+          link: '/contratos',
+        })),
+    );
+  }
+
+  /** Planned benefit card top-ups, only where the user said which day and how much. */
+  private async benefitTopUps({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
+    const cards = await this.prisma.financialAccount.findMany({
+      where: { householdId, type: 'MEAL_BENEFIT', status: 'ACTIVE' },
+      select: { id: true, name: true, currency: true, holderPersonId: true, extraIdentifiers: true, createdAt: true },
+    });
+    const planned = cards.flatMap((card) => {
+      const s = (card.extraIdentifiers ?? {}) as { expectedTopUpAmount?: string; expectedTopUpDay?: number };
+      return s.expectedTopUpAmount && s.expectedTopUpDay
+        ? [{ ...card, amount: s.expectedTopUpAmount, day: s.expectedTopUpDay }]
+        : [];
+    });
+    if (planned.length === 0) return [];
+
+    const months: Array<{ year: number; month: number }> = [];
+    for (let i = toCivil(from).year * 12 + toCivil(from).month - 1; i <= toCivil(to).year * 12 + toCivil(to).month - 1; i++) {
+      months.push({ year: Math.floor(i / 12), month: (i % 12) + 1 });
+    }
+    const loads = await this.prisma.posting.findMany({
+      where: {
+        accountId: { in: planned.map((c) => c.id) },
+        transaction: {
+          householdId,
+          kind: 'BENEFIT_LOAD',
+          status: { not: 'CANCELLED' },
+          date: { gte: civilDate(toCivil(from).year, toCivil(from).month, 1), lte: addDays(to, 31) },
+        },
+      },
+      select: { accountId: true, amount: true, transaction: { select: { date: true } } },
+    });
+    const received = new Map<string, string>();
+    for (const l of loads) {
+      const key = `${l.accountId}:${formatIso(l.transaction.date).slice(0, 7)}`;
+      received.set(key, toMoneyString(add(received.get(key) ?? '0', l.amount.toString())));
+    }
+
+    return planned.flatMap((card) =>
+      months.flatMap(({ year, month }) => {
+        const date = resolveDayInMonth(year, month, card.day);
+        const key = `${card.id}:${formatIso(date).slice(0, 7)}`;
+        const got = received.get(key);
+        // No history is invented for months before the card was registered.
+        const existed = date >= civilDate(toCivil(card.createdAt).year, toCivil(card.createdAt).month, 1);
+        if (date < from || date > to || (!existed && !got)) return [];
+        const status: Status = got && !toDecimal(card.amount).greaterThan(got)
+          ? 'PAID'
+          : got
+            ? 'PARTIALLY_PAID'
+            : date < today
+              ? 'OVERDUE'
+              : 'FORECAST';
+        const left = toDecimal(card.amount).minus(got ?? '0');
+        return [
+          {
+            id: `topup:${key}`,
+            source: 'BENEFIT_TOPUP' as const,
+            date: formatIso(date),
+            title: `Carregamento previsto — ${card.name}`,
+            detail: got ? `Recebido neste mês: ${toDecimal(got).toFixed(2)} ${card.currency}.` : null,
+            status,
+            direction: 'IN' as const,
+            amount: toMoneyString(card.amount),
+            outstanding: toMoneyString(left.isNegative() ? toDecimal('0') : left),
+            currency: card.currency,
+            countsInTotal: false,
+            personId: card.holderPersonId,
+            link: '/beneficios',
+          },
+        ];
+      }),
+    );
+  }
+
+  private async manual({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
+    const events = await this.prisma.calendarEvent.findMany({
+      where: { householdId, startDate: { lte: to } },
+      include: { overrides: true },
+    });
+    // An occurrence moved from outside the window must still be found.
+    return events.flatMap((e) => {
+      const overrides = new Map(e.overrides.map((o) => [formatIso(o.nominalDate), o]));
+      const nominal = new Set(
+        occurrences({ start: e.startDate, repeat: e.frequency as Repeat | null, until: e.endDate, from, to }).map(formatIso),
+      );
+      for (const o of e.overrides) {
+        if (o.movedTo && o.movedTo >= from && o.movedTo <= to) nominal.add(formatIso(o.nominalDate));
+      }
+      return [...nominal].flatMap((key): CalendarEvent[] => {
+        const o = overrides.get(key);
+        const date = o?.movedTo ?? new Date(`${key}T00:00:00.000Z`);
+        if (date < from || date > to) return [];
+        // A cancelled series keeps what the user had marked and hides the rest.
+        if (e.isCancelled && !o?.status) return [];
+        const status: Status = o?.status === 'PAID'
+          ? 'PAID'
+          : o?.status === 'CANCELLED'
+            ? 'CANCELLED'
+            : date < today
+              ? 'OVERDUE'
+              : e.amount && !e.amountIsEstimate
+                ? 'CONFIRMED'
+                : 'FORECAST';
+        return [
+          {
+            id: `manual:${e.id}:${key}`,
+            source: 'MANUAL',
+            date: formatIso(date),
+            title: e.title,
+            detail: e.description,
+            status,
+            direction: 'OUT',
+            amount: e.amount ? money(e.amount) : null,
+            outstanding: status === 'PAID' ? '0.000000' : e.amount ? money(e.amount) : null,
+            currency: e.currency,
+            countsInTotal: true,
+            personId: e.personId,
+            link: '/calendario',
+            manual: { eventId: e.id, nominalDate: key, recurring: e.frequency !== null, kind: e.kind },
+          },
+        ];
+      });
+    });
+  }
+
+  // --- manual events -----------------------------------------------------------
+
+  async getManual(householdId: string, id: string) {
+    const e = await this.prisma.calendarEvent.findFirst({ where: { id, householdId } });
+    if (!e) throw new NotFoundException('Evento não encontrado.');
+    return {
+      id: e.id,
+      title: e.title,
+      kind: e.kind,
+      description: e.description,
+      startDate: formatIso(e.startDate),
+      frequency: e.frequency,
+      endDate: e.endDate ? formatIso(e.endDate) : null,
+      amount: e.amount ? money(e.amount) : null,
+      currency: e.currency,
+      amountIsEstimate: e.amountIsEstimate,
+      personId: e.personId,
+      isCancelled: e.isCancelled,
+    };
+  }
+
+  /** With an idempotency key, a repeated request returns the first event. */
+  async createManual(
+    householdId: string,
+    input: ManualEventInput & { title: string; startDate: Date; idempotencyKey?: string },
+    actorId?: string,
+  ): Promise<{ id: string; replayed: boolean }> {
+    assertManual(input.title, input.startDate, input.endDate ?? null, input.amount ?? null, input.currency ?? null);
+    if (input.personId) await assertPerson(this.prisma, householdId, input.personId);
+    const replay = async () => {
+      if (!input.idempotencyKey) return null;
+      const found = await this.prisma.calendarEvent.findFirst({
+        where: { householdId, idempotencyKey: input.idempotencyKey },
+      });
+      if (!found) return null;
+      if (found.title !== input.title.trim() || found.startDate.getTime() !== input.startDate.getTime()) {
+        throw new ConflictException('Este formulário já criou um evento com outros dados.');
+      }
+      return { id: found.id, replayed: true };
+    };
+    const previous = await replay();
+    if (previous) return previous;
+
+    const id = newId();
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.calendarEvent.create({
+          data: {
+            id,
+            householdId,
+            title: input.title.trim(),
+            kind: input.kind ?? 'OTHER',
+            description: input.description?.trim() || null,
+            startDate: input.startDate,
+            frequency: input.frequency ?? null,
+            endDate: input.endDate ?? null,
+            amount: input.amount ? new Prisma.Decimal(input.amount) : null,
+            currency: input.amount ? input.currency!.toUpperCase() : null,
+            amountIsEstimate: input.amountIsEstimate ?? true,
+            personId: input.personId ?? null,
+            idempotencyKey: input.idempotencyKey,
+          },
+        });
+        await this.audit(tx, householdId, 'calendar.event_created', id, actorId);
+      });
+    } catch (error) {
+      const winner = await replay();
+      if (winner) return winner;
+      throw error;
+    }
+    return { id, replayed: false };
+  }
+
+  async updateManual(householdId: string, id: string, input: ManualEventInput, actorId?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const current = await tx.calendarEvent.findFirst({ where: { id, householdId }, include: { overrides: true } });
+      if (!current) throw new NotFoundException('Evento não encontrado.');
+
+      const startDate = input.startDate ?? current.startDate;
+      const frequency = input.frequency === undefined ? current.frequency : input.frequency;
+      const scheduleChanged =
+        startDate.getTime() !== current.startDate.getTime() || frequency !== current.frequency;
+      // Marked occurrences are identified by their nominal date: moving the
+      // schedule under them would orphan that history.
+      if (scheduleChanged && current.overrides.length > 0) {
+        throw new BadRequestException(
+          'Este evento já tem ocorrências alteradas. Para mudar o calendário, termine-o numa data e crie outro.',
+        );
+      }
+      const amount = input.amount === undefined ? (current.amount?.toString() ?? null) : input.amount;
+      const currency = input.currency === undefined ? current.currency : input.currency;
+      assertManual(
+        input.title ?? current.title,
+        startDate,
+        input.endDate === undefined ? current.endDate : input.endDate,
+        amount,
+        amount ? currency : null,
+      );
+      if (input.personId) await assertPerson(tx, householdId, input.personId, current.personId);
+
+      await tx.calendarEvent.update({
+        where: { id },
+        data: {
+          title: input.title?.trim(),
+          kind: input.kind,
+          description: input.description === undefined ? undefined : input.description?.trim() || null,
+          startDate,
+          frequency,
+          endDate: input.endDate,
+          amount: amount ? new Prisma.Decimal(amount) : null,
+          currency: amount ? currency!.toUpperCase() : null,
+          amountIsEstimate: input.amountIsEstimate,
+          personId: input.personId,
+          isCancelled: input.isCancelled,
+        },
+      });
+      await this.audit(tx, householdId, 'calendar.event_updated', id, actorId);
+      return { id };
+    });
+  }
+
+  /**
+   * Marks, moves or restores ONE occurrence. Idempotent: the same request twice
+   * leaves the same state. Marking as paid records no expense.
+   */
+  async setOccurrence(
+    householdId: string,
+    id: string,
+    nominalDate: Date,
+    input: { status?: 'PAID' | 'CANCELLED' | null; movedTo?: Date | null },
+    actorId?: string,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const event = await tx.calendarEvent.findFirst({ where: { id, householdId } });
+      if (!event) throw new NotFoundException('Evento não encontrado.');
+      const exists = occurrences({
+        start: event.startDate,
+        repeat: event.frequency as Repeat | null,
+        until: event.endDate,
+        from: nominalDate,
+        to: nominalDate,
+      }).length === 1;
+      if (!exists) throw new NotFoundException('Este evento não tem ocorrência nessa data.');
+
+      const previous = await tx.calendarEventOverride.findUnique({
+        where: { eventId_nominalDate: { eventId: id, nominalDate } },
+      });
+      const status = input.status === undefined ? (previous?.status ?? null) : input.status;
+      const movedTo = input.movedTo === undefined ? (previous?.movedTo ?? null) : input.movedTo;
+      await tx.calendarEventOverride.upsert({
+        where: { eventId_nominalDate: { eventId: id, nominalDate } },
+        create: { id: newId(), eventId: id, nominalDate, status, movedTo },
+        update: { status, movedTo },
+      });
+      if (!previous || previous.status !== status || previous.movedTo?.getTime() !== movedTo?.getTime()) {
+        await this.audit(
+          tx,
+          householdId,
+          'calendar.occurrence_changed',
+          id,
+          actorId,
+          `${formatIso(nominalDate)}: ${status ?? 'open'}${movedTo ? ` → ${formatIso(movedTo)}` : ''}`,
+        );
+      }
+      return { id };
+    });
+  }
+
+  private audit(tx: Prisma.TransactionClient, householdId: string, action: string, entityId: string, actorId?: string, reason?: string) {
+    return tx.auditEvent.create({
+      data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'CalendarEvent', entityId, reason },
+    });
+  }
+}
+
+interface Window {
+  householdId: string;
+  from: Date;
+  to: Date;
+  today: Date;
+}
+
+function assertManual(title: string, start: Date, end: Date | null, amount: string | null, currency: string | null) {
+  if (!title.trim()) throw new BadRequestException('Indique um título.');
+  if (end && end < start) throw new BadRequestException('A data de fim não pode ser anterior ao início.');
+  if (amount !== null) {
+    if (!toDecimal(amount).greaterThan(0)) throw new BadRequestException('O valor tem de ser maior do que zero.');
+    if (!currency) throw new BadRequestException('Um valor precisa de moeda.');
+  }
+}

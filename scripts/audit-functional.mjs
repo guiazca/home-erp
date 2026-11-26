@@ -36,7 +36,7 @@ const bal = async (c, id) => Number((await c.get('/accounts')).json.find((a) => 
 section('1. Autenticação e sessão');
 {
   const anon = createClient(BASE);
-  const paths = ['/accounts', '/accounts/totals', '/categories', '/categories/flat', '/transactions', '/cards', '/recurring', '/budgets', '/budgets/status', '/reports/monthly', '/reports/balances', '/reports/annual', '/reports/export/transactions', '/inbox', '/inbox/counts', '/imports', '/dashboard/summary', '/exchange-rates', '/categorization/rules', '/transfers/candidates', '/providers', '/benefit-cards', '/contracts', '/people', '/profile', '/invites', '/auth/me', '/auth/members'];
+  const paths = ['/accounts', '/accounts/totals', '/categories', '/categories/flat', '/transactions', '/cards', '/recurring', '/budgets', '/budgets/status', '/reports/monthly', '/reports/balances', '/reports/annual', '/reports/export/transactions', '/inbox', '/inbox/counts', '/imports', '/dashboard/summary', '/exchange-rates', '/categorization/rules', '/transfers/candidates', '/providers', '/benefit-cards', '/contracts', '/people', '/profile', '/invites', '/calendar?from=2026-01-01&to=2026-01-31', '/auth/me', '/auth/members'];
   const codes = [];
   for (const p of paths) codes.push((await anon.get(p)).status);
   check(`${paths.length} rotas sem sessão devolvem 401`, [...new Set(codes)], [401]);

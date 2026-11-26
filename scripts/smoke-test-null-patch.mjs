@@ -25,7 +25,13 @@ const portfolio = await make('/investments/portfolios', { name: 'Carteira' });
 const asset = await make('/investments/assets', { assetClass: 'CDB', name: 'CDB ficticio' });
 const expenseTx = await make('/transactions/expense', { accountId: account, categoryId: expense, amount: '1.00', currency: 'EUR', date: '2026-11-01', description: 'x' });
 
+const event = await make('/calendar/events', { title: 'Evento', startDate: '2026-12-01' });
+const person = await make('/people', { displayName: 'Pessoa' });
+
 const routes = [
+  [`/people/${person}`, ['displayName', 'relationship', 'isActive']],
+  ['/profile', ['displayName', 'preferences']],
+  [`/calendar/events/${event}`, ['title', 'startDate', 'kind', 'description', 'frequency', 'endDate', 'amount', 'currency', 'amountIsEstimate', 'personId', 'isCancelled']],
   [`/accounts/${account}`, ['name', 'notes', 'openingBalance', 'holderPersonId', 'iban', 'institutionId', 'institutionName']],
   [`/cards/${card}`, ['name', 'lastFour', 'creditLimit', 'issuerCountry', 'paymentAccountId', 'institutionId']],
   [`/benefit-cards/${benefit}`, ['name', 'notes', 'openingBalance', 'issuerName', 'lastFour', 'holderPersonId', 'expectedTopUpAmount', 'expectedTopUpDay']],
