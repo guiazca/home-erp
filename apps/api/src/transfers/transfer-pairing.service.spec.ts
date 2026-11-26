@@ -24,6 +24,7 @@ function build(rows: ReturnType<typeof tx>[], householdOfRows = 'h1') {
     $queryRaw: vi.fn(() => Promise.resolve([])),
     transaction: { count: vi.fn(() => Promise.resolve(2)) },
     refundLink: { count: vi.fn(() => Promise.resolve(0)) },
+    importedRecord: { findMany: vi.fn(() => Promise.resolve([])) },
   };
   const prisma = {
     transaction: {

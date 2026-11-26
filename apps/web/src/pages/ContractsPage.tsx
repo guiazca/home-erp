@@ -265,6 +265,12 @@ function ContractForm({
   });
   const set = (key: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [key]: e.target.value });
   const fixed = f.priceType === 'FIXED';
+  // A change of price starts on a date (D13): earlier periods keep their price.
+  const [initialPrice] = useState(() => [f.priceType, f.contractedAmount, f.discountAmount, f.promoEndsOn, f.toleranceAmount].join('|'));
+  const priceChanged = Boolean(contract) && [f.priceType, f.contractedAmount, f.discountAmount, f.promoEndsOn, f.toleranceAmount].join('|') !== initialPrice;
+  const [priceFrom, setPriceFrom] = useState(todayIso());
+  const [confirmPast, setConfirmPast] = useState(false);
+  const lastPrice = contract?.priceHistory?.filter((v) => !v.superseded).at(-1)?.effectiveFrom;
 
   const save = useMutation({
     mutationFn: () => {
@@ -289,7 +295,11 @@ function ContractForm({
         customerRef: f.customerRef || undefined,
       };
       return contract
-        ? api.patch(`/contracts/${contract.id}`, { ...common, isActive: f.isActive })
+        ? api.patch(`/contracts/${contract.id}`, {
+            ...common,
+            isActive: f.isActive,
+            ...(priceChanged ? { priceEffectiveFrom: priceFrom, confirmPastPrice: confirmPast || undefined } : {}),
+          })
         : api.post('/contracts', common);
     },
     onSuccess: () => {
@@ -404,6 +414,24 @@ function ContractForm({
           </div>
         )}
       </div>
+      {priceChanged && (
+        <div className="stack">
+          <div className="field">
+            <label htmlFor="ct-price-from">Novo preço válido a partir de</label>
+            <input id="ct-price-from" type="date" value={priceFrom} onChange={(e) => setPriceFrom(e.target.value)} required />
+            <span className="small muted">
+              As faturas de períodos anteriores continuam a ser comparadas com o preço que tinham.
+              {lastPrice ? ` Último preço desde ${lastPrice}: usar essa data corrige-o.` : ''}
+            </span>
+          </div>
+          {priceFrom < todayIso() && (
+            <label className="row small">
+              <input type="checkbox" style={{ width: 'auto' }} checked={confirmPast} onChange={(e) => setConfirmPast(e.target.checked)} />
+              Confirmo que este preço muda as comparações de períodos passados desde essa data
+            </label>
+          )}
+        </div>
+      )}
       <div className="row">
         <button type="submit" disabled={save.isPending}>
           {save.isPending ? 'A guardar…' : contract ? 'Guardar' : 'Criar contrato'}
@@ -412,8 +440,28 @@ function ContractForm({
           Cancelar
         </button>
       </div>
+      {contract && Boolean(contract.priceHistory?.length) && <PriceHistory contract={contract} />}
       {contract && <History contractId={contract.id} />}
     </form>
+  );
+}
+
+function PriceHistory({ contract }: { contract: ContractItem }) {
+  return (
+    <details style={{ marginTop: 'var(--space-3)' }}>
+      <summary>Preços por data de início ({contract.priceHistory!.length})</summary>
+      <ul className="small muted">
+        {contract.priceHistory!.map((v, index) => (
+          <li key={index}>
+            Desde {v.effectiveFrom}:{' '}
+            {v.priceType === 'VARIABLE' ? 'valor variável' : `${v.contractedAmount ? editable(v.contractedAmount) : 'sem valor'} ${contract.currency}`}
+            {v.discountAmount ? `, desconto ${editable(v.discountAmount)}${v.discountEndsOn ? ` até ${v.discountEndsOn}` : ''}` : ''}
+            {`, tolerância ${editable(v.toleranceAmount)}`}
+            {v.superseded ? ' · substituído por uma correção' : ''}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

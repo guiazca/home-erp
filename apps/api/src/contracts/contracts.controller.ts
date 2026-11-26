@@ -35,6 +35,8 @@ export class CreateContractDto {
 }
 
 export class UpdateContractDto {
+  @IsOptionalNotNull() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) priceEffectiveFrom?: string;
+  @IsOptionalNotNull() @IsBoolean() confirmPastPrice?: boolean;
   @IsOptionalNotNull() @IsUUID() providerId?: string;
   @IsOptionalNotNull() @IsString() @Length(1, 120) name?: string;
   @IsOptional() @IsString() @Length(0, 80) customerRef?: string | null;
@@ -107,10 +109,11 @@ export class ContractsController {
   @HttpCode(204)
   async update(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateContractDto,
   ) {
-    await this.contracts.update(householdId, id, dto);
+    await this.contracts.update(householdId, id, dto, auth.userId);
   }
 }
 

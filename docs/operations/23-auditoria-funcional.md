@@ -46,18 +46,21 @@ Só em desenvolvimento, com dados inventados. Sem release nem deployment.
 | Baixa | «Por resolver» escondia atrasos com mais de 60 dias; dashboard somava linhas não mostradas; filtro por pessoa incompleto | Sem teste próprio nos dois últimos |
 | Baixa | Os registos de erro guardavam o texto das pesquisas | Sem teste próprio |
 
+## Resolvido depois (26/11/2026, decisões C11 e D12–D17)
+
+| Achado | Resolução |
+| --- | --- |
+| Dashboard contava uma recorrência com a fatura paga | D14: mesma fonte do calendário |
+| Botão de retirar o bloqueio inalcançável | **Retirado** o caminho (API e ecrã): desbloquear pelo browser um sistema possivelmente meio restaurado contraria a D12. O ecrã de manutenção diz como recuperar no servidor |
+| Restauro com a base de destino em falta | Tratado e ensaiado |
+| Auditoria de investimentos sem autor | Regista quem agiu |
+| Preço de contrato retroativo; tarifas; fatura negativa; cobrança que não chega; linhas perdidas na conciliação; restauro a repor acessos | D12–D17 |
+
 ## Por corrigir
 
-| Gravidade | Defeito | Porque ficou |
-| --- | --- | --- |
-| Média | «Próximos 30 dias» do dashboard continua a contar uma cobrança recorrente cuja fatura já foi paga (o calendário não) | Depende da dúvida D14: unificar as duas listas |
-| Média | O botão para retirar o bloqueio no ecrã de backup não é alcançável com o bloqueio ativo. Falha fechado; recupera-se no anfitrião | Precisa de desenho: a autenticação depende da base que pode estar partida |
-| Baixa-média | Repetir um restauro com `--skip-safety-backup` não trata a base de destino em falta | Cenário raro, sem ensaio |
-| Baixa | Auditoria de investimentos sem o autor da ação | Módulo em espera |
-
-## Decisões do proprietário
-
-Em [21](21-duvidas-em-aberto.md): C11 e D12–D17.
+| Gravidade | Situação |
+| --- | --- |
+| Baixa | Com o **registo público aberto**, é possível saber se um email já tem conta (a resposta difere, e criar uma conta nova também o revela). Está limitado por endereço e conta; não se resolve sem verificação por email. Manter o registo **fechado**; um restauro fecha-o |
 
 ## Não examinado
 

@@ -1,6 +1,7 @@
 import { CardsService } from '../cards/cards.service';
 import { TransactionsService } from '../transactions/transactions.service';
 import { suggestCardLine, type CardLineKind } from './card-lines';
+import { holdsLineOf, standingLines } from './imported-lines';
 import {
   BadRequestException,
   HttpException,
@@ -70,17 +71,15 @@ export interface PreviewRecord {
   /** Existing ledger movement proposed for "link" instead of "create". */
   linkCandidate: LinkCandidate | null;
   /**
-   * A bank line whose money already left as a card payment. `linkTo` is the
-   * payment it can stand for; null when that payment came from the card's file.
+   * A bank line that looks like a card payment already recorded: a suggestion to
+   * link it to `linkTo` instead of importing the money again.
    */
-  recordedCardPayment: { linkTo: string | null } | null;
+  recordedCardPayment: { linkTo: string } | null;
   /** Positive lines of a credit card: a person must say what each one is. */
   cardCredit: {
     suggestion: { kind: CardLineKind; reason: string } | null;
-    /** A recorded, still unlinked payment this line can be linked to. */
+    /** A recorded payment this line can be linked to. A suggestion: never applied alone. */
     existingPayment: LinkCandidate | null;
-    /** Already recorded and standing for a line of the bank's file: leave it out. */
-    linkedElsewhere: boolean;
   } | null;
 }
 
@@ -355,8 +354,7 @@ export class ImportsService {
             externalId: record.externalId,
             batchId: { not: batchId },
             batch: { householdId, accountId },
-            isImported: true,
-            transaction: { is: { status: { not: "CANCELLED" } } },
+            ...standingLines,
           },
           select: { id: true },
         });
@@ -374,8 +372,7 @@ export class ImportsService {
             fingerprint: record.fingerprint,
             batchId: { not: batchId },
             batch: { householdId, accountId },
-            isImported: true,
-            transaction: { is: { status: { not: "CANCELLED" } } },
+            ...standingLines,
           },
           select: { id: true },
         });
@@ -458,12 +455,10 @@ export class ImportsService {
       let cardCredit: PreviewRecord["cardCredit"] = null;
       if (card && record.parsedAmount?.greaterThan(0) && record.parsedDate) {
         const recorded = await this.cardPaymentsFrom(this.prisma, householdId, accountId, record.parsedAmount, record.parsedDate);
-        const open = recorded.filter((p) => p.linkable);
-        const existingPayment = open.length > 0 ? pickLinkCandidate(record.parsedDate, open) : null;
+        const existingPayment = recorded.length > 0 ? pickLinkCandidate(record.parsedDate, recorded) : null;
         cardCredit = {
-          suggestion: suggestCardLine(record.parsedDescription, recorded.length > 0),
+          suggestion: suggestCardLine(record.parsedDescription, existingPayment !== null),
           existingPayment,
-          linkedElsewhere: open.length === 0 && recorded.length > 0,
         };
       }
 
@@ -471,8 +466,7 @@ export class ImportsService {
       if (!card && !benefit && record.parsedAmount?.isNegative() && record.parsedDate) {
         const found = await this.cardPaymentsFrom(this.prisma, householdId, accountId, record.parsedAmount, record.parsedDate);
         if (found.length > 0) {
-          const open = found.filter((p) => p.linkable);
-          recordedCardPayment = { linkTo: open.length ? pickLinkCandidate(record.parsedDate, open)!.transactionId : null };
+          recordedCardPayment = { linkTo: pickLinkCandidate(record.parsedDate, found)!.transactionId };
         }
       }
 
@@ -703,9 +697,7 @@ export class ImportsService {
           const paid = await this.cardPaymentsFrom(tx, householdId, batch.accountId!, record.parsedAmount!, record.parsedDate!);
           if (paid.length > 0) {
             throw new BadRequestException(
-              paid.some((p) => p.linkable)
-                ? "Esta saída já está registada como pagamento de um cartão: ligue a linha a esse pagamento. Se é outro movimento, assinale-o."
-                : "Esta saída já está registada como pagamento de um cartão, a partir do extrato do cartão: não importe esta linha. Se é outro movimento, assinale-o.",
+              "Possível duplicado: esta saída parece um pagamento de cartão já registado. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.",
             );
           }
         }
@@ -838,9 +830,8 @@ export class ImportsService {
 
   /**
    * Card payments of this amount on an account (the bank's or the card's side)
-   * around this date, that no line of this account's statements stands for yet.
-   * `linkable` ones can receive the line; the others already stand for a line of
-   * the other side's file, so this line is simply left out.
+   * around this date, that no line of this account's statements stands for yet:
+   * the line can be linked to one of them (D16).
    */
   private async cardPaymentsFrom(
     client: Prisma.TransactionClient,
@@ -858,16 +849,12 @@ export class ImportsService {
           kind: "CARD_PAYMENT",
           status: { not: "CANCELLED" },
           date: around(date),
-          OR: [{ importedRecordId: null }, { importedRecord: { batch: { accountId: { not: accountId } } } }],
+          NOT: holdsLineOf(accountId),
         },
       },
-      select: { transactionId: true, transaction: { select: { date: true, importedRecordId: true } } },
+      select: { transactionId: true, transaction: { select: { date: true } } },
     });
-    return rows.map((p) => ({
-      transactionId: p.transactionId,
-      date: p.transaction.date,
-      linkable: p.transaction.importedRecordId === null,
-    }));
+    return rows.map((p) => ({ transactionId: p.transactionId, date: p.transaction.date }));
   }
 
   /**
@@ -902,9 +889,7 @@ export class ImportsService {
       if (existing.length > 0) {
         if (!selection.separateMovement) {
           throw new BadRequestException(
-            existing.some((p) => p.linkable)
-              ? "Já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento em vez de criar outro."
-              : "Já está registado um pagamento com este valor em datas próximas, ligado ao extrato do banco: não importe esta linha. Se é outro movimento, assinale-o.",
+            "Possível duplicado: já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.",
           );
         }
         await tx.auditEvent.create({
@@ -926,7 +911,7 @@ export class ImportsService {
       });
       if (asExpense > 0 && !selection.separateMovement) {
         throw new BadRequestException(
-          "Já existe uma despesa com este valor, em datas próximas, na conta de origem. Se é este pagamento, anule essa despesa em Transações e confirme de novo; se é outro movimento, assinale-o.",
+          "Possível duplicado: já existe uma despesa com este valor, em datas próximas, na conta de origem. Se é este pagamento, anule essa despesa em Transações e confirme de novo; se é outro movimento, assinale-o.",
         );
       }
       const payment = await this.transactions.payCardStatementInTx(
@@ -981,11 +966,7 @@ export class ImportsService {
       parsedDescription: string | null;
     },
   ): Promise<boolean> {
-    const active = {
-      isImported: true,
-      batch: { householdId, accountId },
-      transaction: { is: { status: { not: "CANCELLED" as const } } },
-    };
+    const active = { ...standingLines, batch: { householdId, accountId } };
     if (record.externalId && (await tx.importedRecord.count({ where: { ...active, externalId: record.externalId } })) > 0) {
       return true;
     }
@@ -1013,8 +994,8 @@ export class ImportsService {
    * Links an imported record to an EXISTING ledger transaction instead of
    * creating a new one. The transaction's values are never changed: only the
    * link and a confirmed reconciliation match are written. Returns false
-   * (nothing written) when the target is not an equivalent, unlinked
-   * movement of this household and account.
+   * (nothing written) when the target is not an equivalent movement of this
+   * household and account still without a line of this account.
    */
   private async linkRecord(
     householdId: string,
@@ -1031,11 +1012,8 @@ export class ImportsService {
         accountId,
         amount: record.parsedAmount as never,
         transactionId,
-        transaction: {
-          householdId,
-          status: { not: "CANCELLED" },
-          importedRecordId: null,
-        },
+        // One line of each account per movement.
+        transaction: { householdId, status: { not: "CANCELLED" }, NOT: holdsLineOf(accountId) },
       },
       select: { id: true },
     });
@@ -1048,11 +1026,19 @@ export class ImportsService {
       await this.prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
         const claim = await tx.importedRecord.updateMany({ where: { id: record.id, isImported: false }, data: { isImported: true } });
-        const linked = await tx.transaction.updateMany({
-          where: { id: transactionId, householdId, importedRecordId: null, status: { not: "CANCELLED" } },
-          data: { importedRecordId: record.id },
+        const movement = await tx.transaction.findFirst({
+          where: { id: transactionId, householdId, status: { not: "CANCELLED" }, NOT: holdsLineOf(accountId) },
+          select: { importedRecordId: true },
         });
-        if (claim.count !== 1 || linked.count !== 1) throw lost;
+        if (claim.count !== 1 || !movement) throw lost;
+        if (movement.importedRecordId === null) {
+          await tx.transaction.update({ where: { id: transactionId }, data: { importedRecordId: record.id } });
+        } else {
+          // The other side already holds the movement: this line joins it (D16).
+          await tx.importedRecordLink.create({
+            data: { id: newId(), householdId, importedRecordId: record.id, transactionId },
+          });
+        }
         await tx.reconciliationMatch.create({
           data: {
             id: newId(),

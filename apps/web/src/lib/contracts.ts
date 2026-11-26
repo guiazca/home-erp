@@ -31,6 +31,16 @@ export interface ContractItem {
   promoEndsOn: string | null;
   isActive: boolean;
   billCount: number;
+  /** Price terms by the date they apply; superseded ones were corrected. */
+  priceHistory?: Array<{
+    effectiveFrom: string;
+    priceType: 'FIXED' | 'VARIABLE';
+    contractedAmount: string | null;
+    discountAmount: string | null;
+    discountEndsOn: string | null;
+    toleranceAmount: string;
+    superseded: boolean;
+  }>;
 }
 
 export interface ContractBill {

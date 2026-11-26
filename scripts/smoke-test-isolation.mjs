@@ -198,6 +198,7 @@ const BY_PATH = {
   'PATCH /providers/:id': [`/providers/${A.provider}`, { name: 'tomado' }],
   'PATCH /recurring/:id': [`/recurring/${A.recurring}`, { name: 'tomado' }],
   'POST /recurring/:id/generate': [`/recurring/${A.recurring}/generate`, {}],
+  'POST /recurring/charges/:chargeId/dismiss': [`/recurring/charges/${A.charge}/dismiss`, { reason: 'tomado' }],
   'POST /recurring/charges/:chargeId/match': [`/recurring/charges/${A.charge ?? NIL}/match`, { transactionId: B.tx }],
   'POST /refunds/links/:id/unlink': [`/refunds/links/${A.refundLink}/unlink`, { reason: 'tomado' }],
   'GET /transactions/:id/refunds': [`/transactions/${A.tx}/refunds`],
@@ -350,7 +351,7 @@ if (!(await A.c.get('/instance')).json.isInstanceAdmin) {
   console.log('  saltado: a base não estava vazia, por isso A não é o administrador da instância');
 } else {
   const aMembership = (await ok(A.c.get('/members'), 'membros')).find((m) => m.isMe).membershipId;
-  const adminOnly = [['GET', '/members'], ['PATCH', `/members/${aMembership}`, { role: 'VIEWER' }], ['POST', `/members/${aMembership}/revoke`, {}], ['POST', `/members/${aMembership}/restore`, {}], ['POST', `/members/${aMembership}/password-reset`, {}], ['GET', '/backup/status'], ['GET', '/backup/backups'], ['POST', '/backup/backups'], ['PUT', '/backup/config'], ['GET', '/backup/jobs'], ['POST', '/backup/maintenance/clear', { confirm: 'x', password: 'fake-wrong-password' }], ['PATCH', '/instance/registration', { open: false }], ['GET', '/invites'], ['POST', '/invites', {}]];
+  const adminOnly = [['GET', '/members'], ['PATCH', `/members/${aMembership}`, { role: 'VIEWER' }], ['POST', `/members/${aMembership}/revoke`, {}], ['POST', `/members/${aMembership}/restore`, {}], ['POST', `/members/${aMembership}/password-reset`, {}], ['GET', '/backup/status'], ['GET', '/backup/backups'], ['POST', '/backup/backups'], ['PUT', '/backup/config'], ['GET', '/backup/jobs'], ['PATCH', '/instance/registration', { open: false }], ['GET', '/invites'], ['POST', '/invites', {}]];
   const asOther = [];
   for (const [method, path, body] of adminOnly) asOther.push((await B.c.raw(method, path, method === 'GET' ? undefined : (body ?? {}))).status);
   check('outro dono de household: 403 em tudo o que é do administrador', adminOnly.map(() => 403), asOther);

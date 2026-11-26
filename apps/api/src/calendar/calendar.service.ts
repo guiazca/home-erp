@@ -203,7 +203,7 @@ export class CalendarService {
         adjustments: ACTIVE_ADJUSTMENTS,
       },
     });
-    return bills.map((bill) => {
+    return bills.map((bill): CalendarEvent => {
       // `bills.isPaid` is never written: payment is only what linked debits prove.
       const standing = billStanding(bill, bill.payments.map((p) => p.transaction), bill.adjustments);
       const computed = paymentStatus({
@@ -213,6 +213,25 @@ export class CalendarService {
         today,
         open: 'CONFIRMED',
       });
+      // A negative bill is a credit of the provider: information only. Nothing to
+      // pay, nothing received, no income (D17).
+      if (toDecimal(bill.totalAmount.toString()).isNegative()) {
+        return {
+          id: `bill:${bill.id}`,
+          source: 'BILL' as const,
+          date: formatIso(bill.dueDate),
+          title: `${bill.provider.name}${bill.contract ? ` — ${bill.contract.name}` : ''}`,
+          detail: 'Crédito do fornecedor: informativo. Não é dinheiro recebido nem uma receita.',
+          status: 'INFO' as const,
+          direction: 'NONE' as const,
+          amount: money(bill.totalAmount),
+          outstanding: null,
+          currency: bill.currency,
+          countsInTotal: false,
+          personId: bill.contract?.responsiblePersonId ?? bill.contract?.holderPersonId ?? null,
+          link: bill.contract ? '/contratos' : '/servicos',
+        };
+      }
       // A bill lowered to nothing owes nothing.
       const cleared = toDecimal(standing.reduced).greaterThan(0) && toDecimal(standing.outstanding).isZero();
       const status: Status = cleared ? 'PAID' : computed.status;
@@ -260,6 +279,8 @@ export class CalendarService {
           where: {
             householdId,
             contractId: { in: contractIds },
+            // A credit does not stand in for the charge that is still to come.
+            totalAmount: { gte: 0 },
             dueDate: { gte: addDays(from, -62), lte: addDays(to, 62) },
           },
           select: { contractId: true, dueDate: true, totalAmount: true },
@@ -332,7 +353,9 @@ export class CalendarService {
             source: 'RECURRING',
             date,
             title: rule.name,
-            detail: viaCard
+            detail: charge?.status === 'DISMISSED'
+              ? `Descartada: ${charge.dismissReason ?? 'sem motivo registado'}`
+              : viaCard
               ? 'Paga por cartão: entra na fatura do cartão.'
               : amount
                 ? null

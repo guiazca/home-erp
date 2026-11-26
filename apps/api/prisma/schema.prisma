@@ -228,6 +228,8 @@ model Household {
   reviewItems          ReviewItem[]
   files                FileObject[]
   auditEvents          AuditEvent[]
+  contractPriceVersions ContractPriceVersion[]
+  importedRecordLinks   ImportedRecordLink[]
 
   @@map("households")
 }
@@ -627,6 +629,7 @@ model Transaction {
   revisions       TransactionRevision[]
   attachments     Attachment[]
   matches         ReconciliationMatch[]
+  importedLinks ImportedRecordLink[]
 
   @@index([householdId, date(sort: Desc)])
   @@index([householdId, kind])
@@ -887,6 +890,10 @@ model ExpectedCharge {
   currency       String   @db.Char(3)
 
   status ExpectedChargeStatus @default(EXPECTED)
+  /// Set when a person says this charge will not arrive (D17). The row stays.
+  dismissedAt   DateTime? @db.Timestamptz(6)
+  dismissedById String?   @db.Uuid
+  dismissReason String?
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -978,6 +985,7 @@ model Contract {
   bills       Bill[]
   recurring   RecurringRule[]
   attachments Attachment[]
+  priceVersions ContractPriceVersion[]
 
   @@index([householdId, isActive])
   @@map("contracts")
@@ -1201,6 +1209,7 @@ model ImportedRecord {
 
   batch       ImportBatch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
   transaction Transaction?
+  link ImportedRecordLink?
 
   @@index([batchId])
   @@index([fingerprint])
@@ -1646,4 +1655,47 @@ model CalendarEventOverride {
 
   @@unique([eventId, nominalDate])
   @@map("calendar_event_overrides")
+}
+
+/// What was agreed, from the day it applies (D13). Comparisons of a past period
+/// use the version of that period. A correction supersedes, it does not delete.
+model ContractPriceVersion {
+  id               String            @id @db.Uuid
+  householdId      String            @db.Uuid
+  contractId       String            @db.Uuid
+  effectiveFrom    DateTime          @db.Date
+  priceType        ContractPriceType
+  contractedAmount Decimal?          @db.Decimal(20, 6)
+  discountAmount   Decimal?          @db.Decimal(20, 6)
+  discountEndsOn   DateTime?         @db.Date
+  toleranceAmount  Decimal           @default(0) @db.Decimal(20, 6)
+
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+  createdById  String?   @db.Uuid
+  supersededAt DateTime? @db.Timestamptz(6)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  contract  Contract  @relation(fields: [contractId], references: [id], onDelete: Cascade)
+
+  @@index([contractId])
+  @@index([householdId])
+  @@map("contract_price_versions")
+}
+
+/// A further imported line a movement stands for: the other side of a transfer or
+/// card payment (D16). Cancelling the movement frees its lines.
+model ImportedRecordLink {
+  id               String   @id @db.Uuid
+  householdId      String   @db.Uuid
+  importedRecordId String   @unique @db.Uuid
+  transactionId    String   @db.Uuid
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+
+  household      Household      @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  importedRecord ImportedRecord @relation(fields: [importedRecordId], references: [id], onDelete: Cascade)
+  transaction    Transaction    @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId])
+  @@index([householdId])
+  @@map("imported_record_links")
 }

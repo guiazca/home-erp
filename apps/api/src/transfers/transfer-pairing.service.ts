@@ -10,6 +10,7 @@ import { pickRate } from '../exchange-rates/rate-policy';
 import { negate, toDecimal, toMoneyString } from '../shared/money';
 import { newId } from '../shared/id';
 import { countActiveLinks } from '../refunds/refund-guards';
+import { carryImportedLines } from '../imports/imported-lines';
 import { findTransferCandidates, isPairable, type PairItem } from './transfer-pairing';
 
 const DAY_MS = 86_400_000;
@@ -261,6 +262,8 @@ export class TransferPairingService {
           actorId,
           cross,
         );
+      // Both statements keep standing for the movement they became (D16).
+      await carryImportedLines(tx, householdId, [debitId, creditId], created.id);
       await tx.auditEvent.create({
         data: {
           id: newId(),

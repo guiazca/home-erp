@@ -5,7 +5,7 @@ import { newId } from '../shared/id';
 import { formatIso } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 import { ACTIVE_ADJUSTMENTS, DEBIT_INCLUDE, activePayments, billStanding, grossAmount, returnedAmount, revokeStaleAdjustments, settlementOf, type DebitRow } from './bill-settlement';
-import { toTerms } from './contract-terms';
+import { PRICE_VERSIONS, toTerms } from './contract-terms';
 import { todayIn } from '../shared/today';
 import { AUTO_RESOLUTION, closeDebitAlerts } from './debit-alerts';
 import { AUDIT_RULE, AUDIT_RULE_VERSION, auditThreeLevels, type AuditResult, type Finding } from './three-level-audit';
@@ -108,8 +108,11 @@ export class ContractAuditService {
     return this.prisma.$transaction(async (tx) => {
       // The row lock makes concurrent allocations of one debit queue up.
       await this.lockTransaction(tx, householdId, transactionId);
-      const bill = await tx.bill.findFirst({ where: { id: billId, householdId }, select: { currency: true } });
+      const bill = await tx.bill.findFirst({ where: { id: billId, householdId }, select: { currency: true, totalAmount: true } });
       if (!bill) throw new NotFoundException('Fatura não encontrada.');
+      if (bill.totalAmount.isNegative()) {
+        throw new BadRequestException('Esta fatura é um crédito do fornecedor: não tem pagamentos.');
+      }
       const debit = await this.debit(tx, householdId, transactionId, bill.currency);
       const existing = debit.billPayments.find((p) => p.billId === billId);
       if (existing) {
@@ -175,7 +178,7 @@ export class ContractAuditService {
       const bill = await tx.bill.findFirst({
         where: { id: billId, householdId },
         include: {
-          contract: true,
+          contract: { include: { priceVersions: PRICE_VERSIONS } },
           provider: { select: { name: true } },
           payments: activePayments(householdId),
           adjustments: ACTIVE_ADJUSTMENTS,
@@ -195,10 +198,27 @@ export class ContractAuditService {
           };
         })
         .sort((x, y) => x.date.localeCompare(y.date) || x.transactionId.localeCompare(y.transactionId));
+      if (bill.totalAmount.isNegative()) {
+        // Nothing to compare: it asks for no payment. Earlier alerts no longer apply.
+        const credit: AuditResult = {
+          currency: bill.currency,
+          contracted: null,
+          billed: toMoneyString(bill.totalAmount.toString()),
+          debited: null,
+          toleranceAmount: '0.000000',
+          status: 'NOT_COMPARABLE',
+          findings: [],
+          notes: ['Crédito do fornecedor: informativo. Não se compara com o contrato nem com débitos, e não é uma receita.'],
+        };
+        const closed = record
+          ? await this.record(tx, householdId, credit, { key: `Bill:${billId}`, type: 'Bill', id: billId, billId, label: bill.provider.name, evidence: { billId } })
+          : null;
+        return { ...credit, billId, contractId: bill.contractId, payments: [], settlement: billStanding(bill, [], []), alerts: closed };
+      }
       const standing = billStanding(bill, bill.payments.map((p) => p.transaction), bill.adjustments);
       const decided = toDecimal(standing.reduced).plus(standing.reopened).greaterThan(0);
       const result = auditThreeLevels({
-        terms: bill.contract ? toTerms(bill.contract) : null,
+        terms: bill.contract ? toTerms(bill.contract, formatIso(bill.periodEnd)) : null,
         referenceDate: formatIso(bill.periodEnd),
         // A reduction lowers what was billed; the bill itself is not rewritten.
         billTotal: standing.billed,
@@ -296,7 +316,7 @@ export class ContractAuditService {
       }
       const view = presentDebit(debit, contract.currency);
       const result = auditThreeLevels({
-        terms: toTerms(contract),
+        terms: toTerms(contract, view.date),
         referenceDate: view.date,
         billTotal: null,
         debits: [view.amount!],
@@ -422,7 +442,7 @@ export class ContractAuditService {
   }
 
   private async contract(householdId: string, id: string, client: Prisma.TransactionClient = this.prisma) {
-    const contract = await client.contract.findFirst({ where: { id, householdId } });
+    const contract = await client.contract.findFirst({ where: { id, householdId }, include: { priceVersions: PRICE_VERSIONS } });
     if (!contract) throw new NotFoundException('Contrato não encontrado.');
     return contract;
   }

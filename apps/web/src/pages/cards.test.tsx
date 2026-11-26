@@ -132,8 +132,8 @@ describe('paying a card (C9)', () => {
       recordId: 'r1', cardLine: 'PAYMENT', paymentFromAccountId: 'b', allowExcess: true,
     });
     const onChange = vi.fn();
-    renderWithClient(<RecordedCardPayment line={3} linkable={false} value="" onChange={onChange} />);
+    renderWithClient(<RecordedCardPayment line={3} value="" onChange={onChange} />);
     const select = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Pagamento de cartão na linha 3' });
-    expect([select.value, [...select.options].map((o) => o.value)]).toEqual(['', ['', 'SEPARATE']]);
+    expect([select.value, [...select.options].map((o) => o.value)]).toEqual(['', ['', 'LINK', 'SEPARATE']]);
   });
 });

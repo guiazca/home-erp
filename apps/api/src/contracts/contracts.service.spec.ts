@@ -8,7 +8,13 @@ const H_B = '00000000-0000-4000-8000-00000000000b';
 const PROVIDER = '00000000-0000-4000-8000-0000000000d1';
 
 function build() {
-  const tx = { contract: { create: vi.fn(), update: vi.fn() }, auditEvent: { create: vi.fn() } };
+  const stored = { startDate: new Date('2026-01-01'), priceType: 'FIXED', contractedAmount: null, discountAmount: null, promoEndsOn: null, toleranceAmount: 0 };
+  const tx = {
+    contract: { create: vi.fn((_a: { data: Record<string, unknown> }) => Promise.resolve(stored)), update: vi.fn((_a: unknown) => Promise.resolve(stored)), findFirstOrThrow: vi.fn(() => Promise.resolve(stored)) },
+    contractPriceVersion: { create: vi.fn() },
+    $queryRaw: vi.fn(() => Promise.resolve([])),
+    auditEvent: { create: vi.fn() },
+  };
   const contractFind = vi.fn(({ where }: { where: { id: string; householdId: string } }) =>
     Promise.resolve(
       where.householdId === H_A

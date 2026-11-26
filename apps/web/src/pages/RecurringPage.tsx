@@ -5,6 +5,7 @@ import { formatDate, formatMoney, todayIso, dec } from '../lib/format';
 import type { ContractItem } from '../lib/contracts';
 import { PersonSelect } from '../lib/people';
 import { SelectField } from '../ui';
+import { DiscardCharge } from './DiscardCharge';
 
 const FREQUENCY_LABELS: Record<RecurringFrequency, string> = {
   WEEKLY: 'Semanal',
@@ -108,6 +109,7 @@ export function RecurringPage({ me }: { me: Me }) {
                 <th>Recorrência</th>
                 <th className="num">Valor esperado</th>
                 <th>Estado</th>
+                <th aria-label="Ações" />
               </tr>
             </thead>
             <tbody>
@@ -120,6 +122,9 @@ export function RecurringPage({ me }: { me: Me }) {
                     <span className={`badge ${CHARGE_STATUS[charge.status]?.badge ?? 'badge--neutral'}`}>
                       {CHARGE_STATUS[charge.status]?.label ?? charge.status}
                     </span>
+                  </td>
+                  <td>
+                    <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />
                   </td>
                 </tr>
               ))}
@@ -157,6 +162,18 @@ export function RecurringPage({ me }: { me: Me }) {
                       <div className="small muted">
                         {[r.category, r.account].filter(Boolean).join(' · ') || '—'}
                       </div>
+                      {Boolean(r.dismissedCharges?.length) && (
+                        <details className="small muted">
+                          <summary>Cobranças descartadas ({r.dismissedCharges!.length})</summary>
+                          <ul>
+                            {r.dismissedCharges!.map((c) => (
+                              <li key={c.id}>
+                                {formatDate(c.dueDate, locale)}: {c.reason}
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
                     </td>
                     <td>
                       {FREQUENCY_LABELS[r.frequency]}

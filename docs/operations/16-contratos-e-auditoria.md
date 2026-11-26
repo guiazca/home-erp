@@ -31,7 +31,8 @@ Não instalado em produção.
 
 | Situação | Resultado |
 | --- | --- |
-| Valor esperado | `contractedAmount` menos o desconto, enquanto a data não passar `promoEndsOn` (sem data: sempre) |
+| Valor esperado | Valor menos o desconto **dos preços em vigor na data avaliada** ([ADR-0023](../decisions/ADR-0023-contract-prices-and-informative-items.md)), enquanto a data não passar a validade do desconto |
+| Fatura negativa | Crédito informativo: não se compara nem aceita débitos |
 | Data avaliada | Fim do período faturado; sem fatura, data do débito |
 | Contrato variável, sem valor ou fora da vigência | Não se compara; o ecrã diz porquê |
 | Fatura (ou débito sem fatura) ≠ esperado além da tolerância | `CONTRACT_MISMATCH`; `DISCOUNT_DISAPPEARED` se a diferença for igual a um desconto ainda válido |

@@ -17,6 +17,7 @@ import { newIdempotencyKey } from '../lib/benefits';
 import { dec, formatDate, formatMoney, todayIso } from '../lib/format';
 import { PersonSelect, personName, usePeople } from '../lib/people';
 import { Button, DataTable, ErrorAlert, FormCard, Loading, MoneyField, SelectField, StatCard, TextField } from '../ui';
+import { DiscardCharge } from './DiscardCharge';
 
 /**
  * Calendário financeiro. A API calcula os eventos, os estados e os totais a
@@ -269,7 +270,13 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
         </>
       ) : (
         <>
-          {event.expectedChargeId && <MatchCharge me={me} event={event} onDone={onClose} />}
+          {event.expectedChargeId && (
+            <>
+              <MatchCharge me={me} event={event} onDone={onClose} />
+              <p className="small muted">Se esta cobrança não vai chegar, descarte-a:</p>
+              <DiscardCharge chargeId={event.expectedChargeId} label={`${event.title} de ${formatDate(event.date, locale)}`} onDone={onClose} />
+            </>
+          )}
           <Link to={event.link}>Ir para a origem</Link>
         </>
       )}

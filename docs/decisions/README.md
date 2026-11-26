@@ -43,6 +43,8 @@ um ADR é obrigatório.
 | [0020](ADR-0020-access-control.md) | Acessos: dois níveis, revogação por agregado, limites de login e recuperação de palavra-passe | Aceite | 2 (extensão) |
 | [0021](ADR-0021-card-credit-and-card-lines.md) | Cartões de crédito: saldo a favor transportado; linhas, conciliação e movimentos antigos confirmados por uma pessoa | Aceite | 3 |
 | [0022](ADR-0022-bill-settlement.md) | Dinheiro devolvido numa fatura paga: redução da fatura ou nova dívida, decidido por uma pessoa | Aceite | 3 |
+| [0023](ADR-0023-contract-prices-and-informative-items.md) | Preços de contrato com data de vigência; faturas negativas informativas; cobranças descartadas com motivo | Aceite | 3 |
+| [0024](ADR-0024-commitments-fees-and-provenance.md) | Uma fonte de compromissos; tarifas de transferência como despesa; proveniência das duas linhas importadas | Aceite | 3 |
 
 ## Template
 

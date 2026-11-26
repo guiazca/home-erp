@@ -53,6 +53,10 @@ export class MatchChargeDto {
   @IsUUID() transactionId!: string;
 }
 
+export class DismissChargeDto {
+  @IsString() @Length(3, 500) reason!: string;
+}
+
 @Controller('recurring')
 export class RecurringController {
   constructor(private readonly recurring: RecurringService) {}
@@ -94,5 +98,15 @@ export class RecurringController {
     @Body() dto: MatchChargeDto,
   ) {
     return this.recurring.matchCharge(householdId, chargeId, dto.transactionId);
+  }
+
+  @Post('charges/:chargeId/dismiss')
+  dismiss(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('chargeId', ParseUUIDPipe) chargeId: string,
+    @Body() dto: DismissChargeDto,
+  ) {
+    return this.recurring.dismissCharge(householdId, chargeId, dto.reason, auth.userId);
   }
 }

@@ -56,7 +56,7 @@ const fingerprint = () => ({
   statements: sql(`select count(*), md5(coalesce(string_agg(id::text||"totalAmount"::text||"paidAmount"::text||status::text, ',' order by id),'')) from card_statements where "closingDate" >= '2026-10-01'`),
   unbalanced: sql(`select count(*) from (select "transactionId", currency from postings group by 1,2 having sum(amount) <> 0) x`),
 });
-const NEW_TABLES = ['people', 'household_invites', 'user_preferences', 'bill_payments', 'calendar_events', 'calendar_event_overrides', 'transaction_refund_links', 'password_reset_tokens', 'bill_adjustments'];
+const NEW_TABLES = ['people', 'household_invites', 'user_preferences', 'bill_payments', 'calendar_events', 'calendar_event_overrides', 'transaction_refund_links', 'password_reset_tokens', 'bill_adjustments', 'contract_price_versions', 'imported_record_links'];
 // A restore revokes what was pending in these (ADR-0020): everything else must match.
 const ENDED_BY_RESTORE = ['household_invites', 'password_reset_tokens'];
 const newData = () => Object.fromEntries(NEW_TABLES.map((t) => {
@@ -135,6 +135,7 @@ check('uma pessoa por membro', scalar('select count(*) from household_membership
 check('titulares copiados sem exceção', '0', scalar(`select count(*) from financial_accounts where "holderPersonId" is distinct from "ownerMembershipId"`));
 check('a conta mantém o titular na API', member, (await upgraded.get('/accounts')).json.find((a) => a.id === owned).holderPersonId);
 check('a ligação débito-fatura foi convertida com o valor', `${linkedTx}|${bill}|1.150000`, scalar(`select "transactionId", "billId", amount from bill_payments`));
+check('contrato antigo: um preço desde o início, com os valores que tinha', '1|2026-01-01|39.900000', scalar(`select count(*), min("effectiveFrom"), min("contractedAmount") from contract_price_versions where "contractId" in (select id from contracts)`));
 check('contrato antigo: valor fixo, sem desconto nem tolerância', 'FIXED|t|0.000000', scalar(`select "priceType", "discountAmount" is null, "toleranceAmount" from contracts`));
 
 section('3. Funcionalidades novas sobre os dados atualizados');
@@ -215,6 +216,7 @@ const stateRestored = { ledger: fingerprint(), extra: newData() };
 for (const key of Object.keys(stateAtBackup.ledger)) check(`restaurado: ${key}`, stateAtBackup.ledger[key], stateRestored.ledger[key]);
 for (const table of NEW_TABLES) check(`restaurado: ${table}`, stateAtBackup.extra[table], stateRestored.extra[table]);
 check('saldo do cartão alimentação restaurado', '150.000000', await mealBalance(restored));
+check('o restauro fecha o registo público', 'f', scalar('select "registrationOpen" from instance_settings where id = 1'));
 check('o restauro não deixa convites nem recuperações pendentes', '0|0', sql(`select (select count(*) from household_invites where "revokedAt" is null and "acceptedAt" is null), (select count(*) from password_reset_tokens where "revokedAt" is null and "usedAt" is null)`));
 check('ligações de reembolso restauradas', ['2.000000', '8.000000', [true, false]], await refundState(restored));
 check('regularização da fatura restaurada', ['45.000000', '5.000000', '15.000000'], await billState(restored));

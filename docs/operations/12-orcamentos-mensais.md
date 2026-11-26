@@ -16,6 +16,7 @@
 | Compra no cartão | Sim, **na data da compra** | O pagamento da fatura não conta (seria dupla contagem) |
 | Pagamento de fatura (`CARD_PAYMENT`) | Não | É liquidação de dívida, não despesa |
 | Transferência entre contas | Não | Nem as transferências entre moedas |
+| Tarifa de uma transferência | Sim | Na categoria da tarifa ([ADR-0024](../decisions/ADR-0024-commitments-fees-and-provenance.md)) |
 | Compra parcelada | Sim, **cada parcela no seu mês** | Cada parcela é uma transação com a sua data; não há "montante total" no mês da compra |
 | Estorno / reembolso | Sim, abate | Estorno lançado como linha negativa na categoria, e a parte de um crédito [ligada como reembolso](19-reembolsos.md), no mês do crédito. O gasto que conta é o líquido e pode ser negativo |
 | Transação cancelada | Não | |
@@ -47,7 +48,6 @@ Criar o orçamento do mês usa `INSERT … ON CONFLICT DO NOTHING` seguido de `S
 ## Limitações conhecidas
 
 - Limite só em subcategorias (como antes): não há agregação de subcategorias sob a categoria-mãe.
-- Taxas de transferência (`feeCategoryId`) não contam — os relatórios também as excluem; coerente, mas pode subestimar o gasto.
 - Créditos importados do banco entram como receita e **não** abatem o gasto enquanto uma pessoa não os [ligar como reembolso](19-reembolsos.md).
 - Sem cópia do orçamento do mês anterior, sem rollover, sem orçamento anual.
 - Sem autorização por papel (dívida técnica já registada): qualquer membro do household edita limites.

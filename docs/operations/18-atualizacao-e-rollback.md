@@ -8,16 +8,20 @@ localmente.
 
 ## O que muda entre a 0.3.0 e a 0.4.0-alpha.0
 
-- A base passa de 8 para 17 migrations: `meal_benefit_cards`, `contract_terms`,
+- A base passa de 8 para 20 migrations: `meal_benefit_cards`, `contract_terms`,
   `people_profiles`, `bill_payments`, `financial_calendar`, `refund_links`,
-  `access_control`, `card_credit_carry` e `bill_adjustments`.
+  `access_control`, `card_credit_carry`, `bill_adjustments`, `dismissed_charges`,
+  `contract_price_versions` e `imported_record_links`.
 - **Comportamentos que mudam em dados existentes:** uma fatura de cartão paga
   acima do total passa a ter saldo a favor, usado nas seguintes; movimentos
   antigos sem fatura **não** são atribuídos
   ([ADR-0021](../decisions/ADR-0021-card-credit-and-card-lines.md)); uma fatura
   de serviço reaberta por um estorno passa a paga com «regularização pendente»
   ([ADR-0022](../decisions/ADR-0022-bill-settlement.md)). A API deixa de aceitar
-  transferências para um cartão; as antigas ficam como estão.
+  transferências para um cartão, nem a partir de um; as antigas ficam como estão.
+  Os preços de cada contrato passam a ter data (uma versão desde o início, com os
+  valores atuais); o CSV simples ganha duas colunas no fim e as tarifas passam a
+  contar como despesa nos relatórios e orçamentos, também de meses passados.
 - Além do saldo a favor, três preenchimentos automáticos de dados: cada membro passa a ter uma pessoa
   com o **mesmo id**; `holderPersonId` recebe o antigo `ownerMembershipId`; cada
   ligação débito→fatura passa para `bill_payments` com o valor pago.
@@ -83,16 +87,16 @@ HOME_ERP_VERSION=0.3.0 docker compose -f compose.prod.yaml up -d --wait
 ## Evidência do ensaio
 
 `scripts/test-upgrade.mjs`, 26/11/2026, já com acessos, saldo a favor dos cartões
-regularização de faturas e as correções da auditoria: **82 verificações, 0
-falhas**, em arm64. O restauro anula o convite e a recuperação que estavam
+regularização de faturas, as correções da auditoria e as decisões C11 e D12–D17:
+**86 verificações, 0 falhas**, em arm64. O restauro anula o convite e a recuperação que estavam
 pendentes; o resto fica igual.
 
 | Fase | O que foi confirmado |
 | --- | --- |
 | 0.3.0 com dados | contas EUR e BRL, despesas, cartão com parcelas, fatura, contrato e ligação débito→fatura (estes dois por SQL: a 0.3.0 não tem API para eles), importação com ficheiro guardado, backup |
-| Atualização | 17 migrations; impressões digitais de postings, transações, saldos, contas, faturas, faturas de cartão, contratos e ficheiros **inalteradas**; saldos iguais pela API; pessoas e titulares migrados; `bill_payments` preenchido |
+| Atualização | 20 migrations; impressões digitais de postings, transações, saldos, contas, faturas, faturas de cartão, contratos e ficheiros **inalteradas**; saldos iguais pela API; pessoas e titulares migrados; `bill_payments` preenchido |
 | Versão nova | cartão alimentação, auditoria de contrato, pessoa, convite, preferências, calendário, reembolsos; comando de recuperação de palavra-passe; fatura com valor devolvido, parte de novo em dívida e parte por regularizar; devolução num cartão com saldo a favor transportado |
-| Backup e restauro | backup, verificação, ensaio isolado e restauro; dados antigos e as nove tabelas novas, a regularização e o saldo a favor iguais ao momento do backup |
+| Backup e restauro | backup, verificação, ensaio isolado e restauro; dados antigos e as onze tabelas novas, a regularização e o saldo a favor iguais ao momento do backup |
 | Rollback | `recover.sh` com imagens 0.3.0; 8 migrations; tabelas novas ausentes; dados e saldos iguais aos de antes da atualização |
 | Nova atualização | dados antigos inalterados |
 | nginx | `X-Forwarded-For` falsificado não contorna o bloqueio de login |

@@ -36,16 +36,21 @@ export class RecurringService {
       include: {
         category: { select: { name: true } },
         account: { select: { name: true } },
-        charges: {
-          where: { status: { in: ['EXPECTED', 'MISSING'] } },
-          orderBy: { dueDate: 'asc' },
-          take: 3,
-        },
+        charges: { orderBy: { dueDate: 'asc' }, where: { status: { in: ['EXPECTED', 'MISSING'] } }, take: 3 },
       },
       orderBy: [{ isActive: 'desc' }, { name: 'asc' }],
     });
 
+    const discarded = await this.prisma.expectedCharge.findMany({
+      where: { rule: { householdId }, status: 'DISMISSED' },
+      orderBy: { dueDate: 'desc' },
+      take: 100,
+    });
+
     return rules.map((rule) => ({
+      dismissedCharges: discarded
+        .filter((c) => c.ruleId === rule.id)
+        .map((c) => ({ id: c.id, dueDate: formatIso(c.dueDate), reason: c.dismissReason })),
       id: rule.id,
       name: rule.name,
       expectedAmount: rule.expectedAmount ? toMoneyString(rule.expectedAmount.toString()) : null,
@@ -297,6 +302,40 @@ export class RecurringService {
 
     if (nowActive) await this.generateCharges(householdId, id, 6);
     return { id, isActive: nowActive };
+  }
+
+  /**
+   * A charge that will not arrive (D17): it stops being expected or missing, with
+   * the reason. The row and its history stay; no money is recorded.
+   */
+  async dismissCharge(householdId: string, chargeId: string, reason: string, actorId?: string) {
+    const why = reason.trim();
+    if (!why) throw new BadRequestException('Indique o motivo.');
+    const charge = await this.prisma.expectedCharge.findFirst({ where: { id: chargeId, rule: { householdId } }, select: { ruleId: true, dueDate: true } });
+    if (!charge) throw new NotFoundException('Cobrança esperada não encontrada.');
+    return this.prisma.$transaction(async (tx) => {
+      // Conditional: a payment matched at the same moment wins or loses whole.
+      const { count } = await tx.expectedCharge.updateMany({
+        where: { id: chargeId, status: { in: ['EXPECTED', 'MISSING'] } },
+        data: { status: 'DISMISSED', dismissedAt: new Date(), dismissedById: actorId, dismissReason: why },
+      });
+      if (count !== 1) throw new ConflictException('Esta cobrança já foi liquidada ou descartada.');
+      await closeMissingAlert(tx, householdId, chargeId, `Cobrança descartada: ${why}`);
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'recurring.charge_dismissed',
+          entityType: 'ExpectedCharge',
+          entityId: chargeId,
+          reason: `${why} (vencimento ${formatIso(charge.dueDate)}, recorrência ${charge.ruleId})`,
+          changedFields: ['status'],
+        },
+      });
+      return { id: chargeId, status: 'DISMISSED' as const };
+    });
   }
 
   /**

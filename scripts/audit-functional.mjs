@@ -314,7 +314,7 @@ section('8. Exportação CSV');
   const Q = 'from=2026-10-01&to=2026-10-31';
   const led = (await A.get(`/reports/export/transactions?${Q}&mode=ledger`)).text.trim().split('\r\n');
   const sim = (await A.get(`/reports/export/transactions?${Q}&mode=simple`)).text.trim().split('\r\n');
-  check('simples: cabeçalho com destino de transferências', 'date,kind,status,description,account,category,amount,currency,to_account,to_amount,to_currency', sim[0]);
+  check('simples: cabeçalho com destino de transferências e tarifa', 'date,kind,status,description,account,category,amount,currency,to_account,to_amount,to_currency,fee_amount,fee_category', sim[0]);
   const txCount = (await A.get(`/transactions?${Q}&limit=200`)).json.items.length;
   check('simples: uma linha por transação', txCount, sim.length - 1);
   check('contabilístico: uma linha por lançamento (≥ simples)', true, led.length - 1 >= sim.length - 1);

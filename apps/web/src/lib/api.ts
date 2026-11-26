@@ -328,13 +328,11 @@ export interface PreviewRecord {
   suggestedCategoryId: string | null;
   suggestedCategoryName: string | null;
   /** A bank line already recorded as a card payment; `linkTo` is the payment it can stand for. */
-  recordedCardPayment?: { linkTo: string | null } | null;
+  recordedCardPayment?: { linkTo: string } | null;
   /** Positive lines of a credit card: the person says what each one is. */
   cardCredit?: {
     suggestion: { kind: 'REFUND' | 'PAYMENT'; reason: string } | null;
     existingPayment: { transactionId: string; daysApart: number; ambiguous: boolean } | null;
-    /** Already recorded and standing for a line of the bank's file. */
-    linkedElsewhere?: boolean;
   } | null;
 }
 
@@ -655,6 +653,8 @@ export interface RecurringRule {
   category: string | null;
   account: string | null;
   nextCharges: RecurringCharge[];
+  /** Discarded charges, newest first: history that stays. */
+  dismissedCharges?: Array<{ id: string; dueDate: string; reason: string | null }>;
 }
 
 export interface Provider {

@@ -1,5 +1,6 @@
 import { householdToday } from '../shared/household-today';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Contract, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { formatIso, parseIso } from '../shared/dates';
@@ -29,7 +30,22 @@ export interface ContractInput {
   noticePeriodDays?: number | null;
   isActive?: boolean;
   notes?: string | null;
+  /** From when changed price terms apply (D13); default today. */
+  priceEffectiveFrom?: string;
+  /** Accepts that a past date re-compares periods already seen. */
+  confirmPastPrice?: boolean;
 }
+
+const priceOfContract = (c: Pick<Contract, 'priceType' | 'contractedAmount' | 'discountAmount' | 'promoEndsOn' | 'toleranceAmount'>) => ({
+  priceType: c.priceType,
+  contractedAmount: c.contractedAmount,
+  discountAmount: c.discountAmount,
+  discountEndsOn: c.promoEndsOn,
+  toleranceAmount: c.toleranceAmount,
+});
+
+const samePrice = (a: ReturnType<typeof priceOfContract>, b: ReturnType<typeof priceOfContract>) =>
+  (Object.keys(a) as Array<keyof typeof a>).every((key) => String(a[key] instanceof Date ? a[key].toISOString() : a[key]) === String(b[key] instanceof Date ? (b[key] as Date).toISOString() : b[key]));
 
 const DATE_FIELDS = ['startDate', 'endDate', 'lockInUntil', 'promoEndsOn'] as const;
 
@@ -85,6 +101,7 @@ export class ContractsService {
         provider: { select: { id: true, name: true, serviceType: true } },
         category: { select: { id: true, name: true } },
         _count: { select: { bills: true } },
+        priceVersions: { orderBy: [{ effectiveFrom: 'asc' }, { createdAt: 'asc' }] },
       },
       orderBy: [{ isActive: 'desc' }, { name: 'asc' }],
     });
@@ -97,7 +114,17 @@ export class ContractsService {
       discountAmount: c.discountAmount ? toMoneyString(c.discountAmount.toString()) : null,
       toleranceAmount: toMoneyString(c.toleranceAmount.toString()),
       /** What a charge dated today should be; null when there is nothing to expect. */
-      expectedToday: expectedPrice(toTerms(c), today).amount,
+      expectedToday: expectedPrice(toTerms({ ...c, priceVersions: c.priceVersions.filter((v) => !v.supersededAt) }, today), today).amount,
+      /** Every set of price terms, from the date it applies; superseded ones are corrections. */
+      priceHistory: c.priceVersions.map((v) => ({
+        effectiveFrom: formatIso(v.effectiveFrom),
+        priceType: v.priceType,
+        contractedAmount: v.contractedAmount ? toMoneyString(v.contractedAmount.toString()) : null,
+        discountAmount: v.discountAmount ? toMoneyString(v.discountAmount.toString()) : null,
+        discountEndsOn: v.discountEndsOn ? formatIso(v.discountEndsOn) : null,
+        toleranceAmount: toMoneyString(v.toleranceAmount.toString()),
+        superseded: v.supersededAt !== null,
+      })),
       billCount: c._count.bills,
       id: c.id,
       name: c.name,
@@ -127,7 +154,7 @@ export class ContractsService {
     }
     const id = newId();
     await this.prisma.$transaction(async (tx) => {
-      await tx.contract.create({
+      const created = await tx.contract.create({
         data: {
           id,
           householdId,
@@ -152,6 +179,9 @@ export class ContractsService {
           notes: input.notes?.trim() || null,
         },
       });
+      await tx.contractPriceVersion.create({
+        data: { id: newId(), householdId, contractId: id, effectiveFrom: created.startDate, ...priceOfContract(created) },
+      });
       await tx.auditEvent.create({
         data: {
           id: newId(),
@@ -167,7 +197,7 @@ export class ContractsService {
     return { id };
   }
 
-  async update(householdId: string, id: string, input: ContractInput) {
+  async update(householdId: string, id: string, input: ContractInput, actorId?: string) {
     const existing = await this.prisma.contract.findFirst({ where: { id, householdId } });
     if (!existing) throw new NotFoundException('Contrato não encontrado.');
     const start = input.startDate ?? formatIso(existing.startDate);
@@ -229,12 +259,17 @@ export class ContractsService {
           );
         }
       }
-      await tx.contract.update({ where: { id }, data });
+      // Locked first: two changes of price cannot both supersede the same version.
+      await tx.$queryRaw`SELECT id FROM contracts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const before = await tx.contract.findFirstOrThrow({ where: { id, householdId } });
+      const after = await tx.contract.update({ where: { id }, data });
+      const priceFrom = await this.recordPrice(tx, householdId, before, after, input, actorId);
       await tx.auditEvent.create({
         data: {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action: 'contract.updated',
           entityType: 'Contract',
           entityId: id,
@@ -244,10 +279,56 @@ export class ContractsService {
             .map((f) => [f, display((existing as Record<string, unknown>)[f]), display(data[f])] as const)
             .filter(([, before, after]) => before !== after)
             .map(([f, before, after]) => `${f}: ${before} → ${after}`)
+            .concat(priceFrom ? [`preço válido desde ${priceFrom}`] : [])
             .join('; ') || undefined,
         },
       });
     });
+  }
+
+  /**
+   * A change of price terms starts a new dated version (D13): past periods keep
+   * being compared with what applied to them. By default it applies from today.
+   * A date in the past re-compares periods already seen, so it must be confirmed;
+   * a date before the latest version is refused. The same date as the latest one
+   * corrects it, keeping the replaced version. Returns the date, if any.
+   */
+  private async recordPrice(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    before: Contract,
+    after: Contract,
+    input: ContractInput,
+    actorId?: string,
+  ): Promise<string | null> {
+    const next = priceOfContract(after);
+    if (samePrice(priceOfContract(before), next)) return null;
+    const latest = await tx.contractPriceVersion.findFirst({
+      where: { contractId: after.id, householdId, supersededAt: null },
+      orderBy: { effectiveFrom: 'desc' },
+    });
+    const today = formatIso(await householdToday(tx, householdId));
+    const start = formatIso(after.startDate);
+    const from = input.priceEffectiveFrom ?? (today > start ? today : start);
+    const previous = latest ? formatIso(latest.effectiveFrom) : null;
+    if (from < start && from !== previous) {
+      throw new BadRequestException(`O preço não pode aplicar-se antes do início do contrato (${start}).`);
+    }
+    if (previous && from < previous) {
+      throw new BadRequestException(`Já há um preço válido desde ${previous}: uma alteração não pode começar antes dele.`);
+    }
+    if (from < today && !input.confirmPastPrice) {
+      throw new BadRequestException(
+        `Um preço válido desde ${from} muda comparações de períodos passados. Confirme que o quer fazer, ou use uma data a partir de hoje.`,
+      );
+    }
+    if (latest && from === previous) {
+      await tx.contractPriceVersion.update({ where: { id: latest.id }, data: { supersededAt: new Date() } });
+    }
+    await tx.contractPriceVersion.create({
+      data: { id: newId(), householdId, contractId: after.id, effectiveFrom: parseIso(from), ...next, createdById: actorId },
+    });
+    return from;
   }
 
   /** Audit trail of one contract, newest first. */

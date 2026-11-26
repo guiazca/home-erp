@@ -175,7 +175,7 @@ export function ImportPage({ me }: { me: Me }) {
   const readyCardLines = cardLines.filter((l) => l !== null && l !== "incomplete");
   const incompleteCardLines = cardLines.includes("incomplete");
   const linkedBankLines = (preview?.records ?? []).flatMap((r) =>
-    bankChoices[r.id] === "LINK" && r.recordedCardPayment?.linkTo
+    bankChoices[r.id] === "LINK" && r.recordedCardPayment
       ? [{ recordId: r.id, linkToTransactionId: r.recordedCardPayment.linkTo }]
       : [],
   );
@@ -813,7 +813,6 @@ export function ImportPage({ me }: { me: Me }) {
                           {record.recordedCardPayment && (
                             <RecordedCardPayment
                               line={record.lineNumber}
-                              linkable={record.recordedCardPayment.linkTo !== null}
                               value={bankChoices[record.id] ?? ""}
                               onChange={(next) => {
                                 setBankChoices((current) => ({ ...current, [record.id]: next }));

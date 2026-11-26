@@ -477,7 +477,7 @@ describe('positive lines of a card statement (decision C4-A)', () => {
     const batch = await upload(w, '26-11-2026;PAGAMENTO;80,00');
     const recordId = batch.records[0]!.id;
     const create = await imports.confirm(w.h, batch.batchId, [{ recordId, cardLine: 'PAYMENT', paymentFromAccountId: w.bank, statementId: cardStatementId! }]);
-    expect(create.errors[0]!.message).toMatch(/Já está registado/);
+    expect(create.errors[0]!.message).toMatch(/já está registado/);
     expect(await imports.confirm(w.h, batch.batchId, [{ recordId, cardLine: 'PAYMENT', linkToTransactionId: paid.id }])).toMatchObject({ imported: 1 });
     expect(await prisma.transaction.count({ where: { householdId: w.h, kind: 'CARD_PAYMENT' } })).toBe(1);
   });
@@ -722,15 +722,21 @@ describe('card payments in imports and reconciliation (decision C9)', () => {
     expect(two(await w.debt())).toBe('42.00');
   });
 
-  it('card file first: the bank line that is the same money is not imported again as an expense', async () => {
+  it('card file first: the bank line joins the payment, and neither file can be imported again', async () => {
     const w = await world('C9-CARDFIRST');
     const { cardStatementId } = await w.buy('50');
     const card = await upload(w, w.cardAccount, '25-11-2026;PAGAMENTO;50,00');
     await imports.confirm(w.h, card.batchId, [{ recordId: card.records[0]!.id, cardLine: 'PAYMENT', paymentFromAccountId: w.bank, statementId: cardStatementId! }]);
     const bank = await upload(w, w.bank, '26-11-2026;DEBITO CARTAO FICTICIO;-50,00');
-    expect(bank.records[0]!.recordedCardPayment).toEqual({ linkTo: null });
+    const payment = await prisma.transaction.findFirstOrThrow({ where: { householdId: w.h, kind: 'CARD_PAYMENT' } });
+    expect(bank.records[0]!.recordedCardPayment).toEqual({ linkTo: payment.id });
     const again = await imports.confirm(w.h, bank.batchId, [{ recordId: bank.records[0]!.id, categoryId: w.expenseCategoryId }]);
-    expect(again.errors[0]!.message).toMatch(/não importe esta linha/);
+    expect(again.errors[0]!.message).toMatch(/Possível duplicado/);
+    const bankAgain = await upload(w, w.bank, '26-11-2026;DEBITO CARTAO FICTICIO;-50,00');
+    expect(await imports.confirm(w.h, bankAgain.batchId, [{ recordId: bankAgain.records[0]!.id, linkToTransactionId: payment.id }])).toMatchObject({ imported: 1 });
+    // Both statements now stand for the one movement.
+    expect((await upload(w, w.bank, '26-11-2026;DEBITO CARTAO FICTICIO;-50,00')).records[0]!.verdict).toBe('EXACT');
+    expect((await upload(w, w.cardAccount, '25-11-2026;PAGAMENTO;50,00')).records[0]!.verdict).toBe('EXACT');
     expect(await bankBalance(w)).toBe('4950.00');
   });
 
@@ -742,7 +748,7 @@ describe('card payments in imports and reconciliation (decision C9)', () => {
     const recordId = bank.records[0]!.id;
     expect(bank.records[0]!.recordedCardPayment).toEqual({ linkTo: paid.id });
     const duplicate = await imports.confirm(w.h, bank.batchId, [{ recordId, categoryId: w.expenseCategoryId }]);
-    expect(duplicate.errors[0]!.message).toMatch(/ligue a linha/);
+    expect(duplicate.errors[0]!.message).toMatch(/Ligue a linha/);
     expect(await imports.confirm(w.h, bank.batchId, [{ recordId, linkToTransactionId: paid.id }])).toMatchObject({ imported: 1 });
     expect(await bankBalance(w)).toBe('4950.00');
     const other = await upload(w, w.bank, '27-11-2026;OUTRA COMPRA IGUAL;-50,00');
@@ -759,27 +765,56 @@ describe('card payments in imports and reconciliation (decision C9)', () => {
     const card = await upload(w, w.cardAccount, '25-11-2026;PAGAMENTO;50,00');
     const choice = { recordId: card.records[0]!.id, cardLine: 'PAYMENT' as const, paymentFromAccountId: w.bank, statementId: cardStatementId! };
     const refused = await imports.confirm(w.h, card.batchId, [choice]);
-    expect(refused.errors[0]!.message).toMatch(/Já existe uma despesa/);
+    expect(refused.errors[0]!.message).toMatch(/já existe uma despesa/);
     const expense = await prisma.transaction.findFirstOrThrow({ where: { householdId: w.h, importedRecordId: bank.records[0]!.id } });
     await transactions.cancel(w.h, expense.id, 'era o pagamento do cartão');
     expect(await imports.confirm(w.h, card.batchId, [choice])).toMatchObject({ imported: 1 });
     expect(await bankBalance(w)).toBe('4950.00');
   });
 
-  it('after reconciling, importing the bank file again does not take the money twice', async () => {
+  it('after reconciling, each file is still recognised, also by a bank identifier (D16)', async () => {
     const w = await world('C9-AFTERPAIR');
     const { cardStatementId } = await w.buy('50');
-    const bank = await upload(w, w.bank, '25-11-2026;DEBITO CARTAO FICTICIO;-50,00');
+    const bankFile = () => upload(w, w.bank, '25-11-2026;DEBITO CARTAO FICTICIO;-50,00');
+    const cardFile = () => upload(w, w.cardAccount, '25-11-2026;CREDITO RECEBIDO FICTICIO;50,00');
+    const bank = await bankFile();
     await imports.confirm(w.h, bank.batchId, [{ recordId: bank.records[0]!.id, categoryId: w.expenseCategoryId }]);
-    const expense = await prisma.transaction.findFirstOrThrow({ where: { householdId: w.h, importedRecordId: bank.records[0]!.id } });
-    const credit = await w.credit('50', '2026-11-25');
+    const card = await cardFile();
+    await imports.confirm(w.h, card.batchId, [{ recordId: card.records[0]!.id, cardLine: 'REFUND', categoryId: w.incomeCategoryId }]);
+    const side = async (recordId: string) => (await prisma.transaction.findFirstOrThrow({ where: { householdId: w.h, importedRecordId: recordId } })).id;
     const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma));
-    const { transferId } = await pairing.pair(w.h, expense.id, credit.id, undefined, cardStatementId);
-    const again = await upload(w, w.bank, '25-11-2026;DEBITO CARTAO FICTICIO;-50,00');
-    expect(again.records[0]!.recordedCardPayment).toEqual({ linkTo: transferId });
-    const result = await imports.confirm(w.h, again.batchId, [{ recordId: again.records[0]!.id, categoryId: w.expenseCategoryId }]);
-    expect(result.imported).toBe(0);
+    const { transferId } = await pairing.pair(w.h, await side(bank.records[0]!.id), await side(card.records[0]!.id), undefined, cardStatementId);
+
+    expect(await prisma.importedRecordLink.count({ where: { transactionId: transferId } })).toBe(2);
+    for (const file of [bankFile, cardFile]) {
+      const again = await file();
+      expect(again.records[0]!.verdict).toBe('EXACT');
+      const result = await imports.confirm(w.h, again.batchId, [{ recordId: again.records[0]!.id, categoryId: w.expenseCategoryId, cardLine: file === cardFile ? 'REFUND' : undefined }]);
+      expect(result.imported).toBe(0);
+    }
     expect(await bankBalance(w)).toBe('4950.00');
+
+    // Cancelling the payment frees both lines: either file can be imported again.
+    await transactions.cancel(w.h, transferId, 'engano');
+    for (const file of [bankFile, cardFile]) expect((await file()).records[0]!.verdict).toBe('NEW');
+  });
+
+  it('the migration backfill gives older pairs the lines of both originals', async () => {
+    const w = await world('D16-BACKFILL');
+    const other = (await accounts.create(w.h, { name: 'Poupança', kind: 'ASSET', type: 'SAVINGS', currency: 'EUR', openingBalance: '0', openingBalanceDate: day('2026-01-01') })).id;
+    const out = await upload(w, w.bank, '10-11-2026;ENVIO;-30,00');
+    await imports.confirm(w.h, out.batchId, [{ recordId: out.records[0]!.id, categoryId: w.expenseCategoryId }]);
+    const into = await upload(w, other, '10-11-2026;RECEBIDO;30,00');
+    await imports.confirm(w.h, into.batchId, [{ recordId: into.records[0]!.id, categoryId: w.incomeCategoryId }]);
+    const side = async (recordId: string) => (await prisma.transaction.findFirstOrThrow({ where: { householdId: w.h, importedRecordId: recordId } })).id;
+    const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma));
+    const { transferId } = await pairing.pair(w.h, await side(out.records[0]!.id), await side(into.records[0]!.id));
+    // As the data was before the migration.
+    await prisma.importedRecordLink.deleteMany({ where: { householdId: w.h } });
+    const sql = readFileSync(join(__dirname, '../../prisma/migrations/20261126290000_imported_record_links/migration.sql'), 'utf8');
+    await prisma.$executeRawUnsafe(sql.slice(sql.indexOf('INSERT INTO "imported_record_links"')));
+    expect((await prisma.importedRecordLink.findMany({ where: { transactionId: transferId } })).map((l) => l.importedRecordId).sort())
+      .toEqual([out.records[0]!.id, into.records[0]!.id].sort());
   });
 
   it('reconciliation pays above the debt only with the confirmation, and can pay in advance', async () => {
@@ -812,16 +847,18 @@ describe('audit of 26/11: money core', () => {
     expect([listed.length, listed.at(-1)!.closingDate]).toEqual([36, '2026-11-20']);
   });
 
-  it('bank file first and linked, card file second: the payment is not recorded twice', async () => {
+  it('bank file first and linked, card file second: the card line joins it, never a second payment', async () => {
     const w = await world('AUD-DOUBLE');
     const { cardStatementId } = await w.buy('200');
     const paid = await w.pay('50', cardStatementId!);
     const bank = await upload(w, w.bank, ['25-11-2026;DEBITO CARTAO;-50,00']);
     await imports.confirm(w.h, bank.batchId, [{ recordId: bank.records[0]!.id, linkToTransactionId: paid.id }]);
     const card = await upload(w, w.cardAccount, ['25-11-2026;PAGAMENTO;50,00']);
-    expect(card.records[0]!.cardCredit).toMatchObject({ existingPayment: null, linkedElsewhere: true, suggestion: { kind: 'PAYMENT' } });
-    const again = await imports.confirm(w.h, card.batchId, [{ recordId: card.records[0]!.id, cardLine: 'PAYMENT', paymentFromAccountId: w.bank, statementId: cardStatementId! }]);
-    expect(again.errors[0]!.message).toMatch(/não importe esta linha/);
+    const recordId = card.records[0]!.id;
+    expect(card.records[0]!.cardCredit).toMatchObject({ existingPayment: { transactionId: paid.id }, suggestion: { kind: 'PAYMENT' } });
+    const again = await imports.confirm(w.h, card.batchId, [{ recordId, cardLine: 'PAYMENT', paymentFromAccountId: w.bank, statementId: cardStatementId! }]);
+    expect(again.errors[0]!.message).toMatch(/Possível duplicado/);
+    expect(await imports.confirm(w.h, card.batchId, [{ recordId, cardLine: 'PAYMENT', linkToTransactionId: paid.id }])).toMatchObject({ imported: 1 });
     expect(await prisma.transaction.count({ where: { householdId: w.h, kind: 'CARD_PAYMENT' } })).toBe(1);
   });
 

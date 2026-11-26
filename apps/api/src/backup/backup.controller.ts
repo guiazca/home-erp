@@ -43,11 +43,6 @@ export class RestoreDto {
   @IsString() @Length(1, 200) password!: string;
 }
 
-export class ClearMaintenanceDto {
-  @IsString() @Length(1, 50) confirm!: string;
-  @IsString() @Length(1, 200) password!: string;
-}
-
 /**
  * Configurações → Backup e Restauro. Todas as rotas exigem sessão (guard
  * global) E papel de proprietário/administrador, decidido aqui no servidor.
@@ -137,14 +132,5 @@ export class BackupController {
     await this.backup.assertAdmin(ctx);
     if (!/^[0-9a-f-]{36}$/.test(id)) throw new BadRequestException('Identificador inválido.');
     return this.backup.call('GET', `/v1/jobs/${id}`);
-  }
-
-  @Post('maintenance/clear')
-  async clear(@Auth() ctx: AuthenticatedContext, @Req() req: Request, @Body() dto: ClearMaintenanceDto) {
-    await this.backup.assertAdmin(ctx);
-    if (!(await this.auth.confirmPassword(ctx.userId, dto.password, req.ip))) {
-      throw new ForbiddenException('Palavra-passe incorreta.');
-    }
-    return this.backup.call('POST', '/v1/maintenance/clear', { confirm: dto.confirm });
   }
 }

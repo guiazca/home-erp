@@ -145,14 +145,6 @@ export function BackupPage({ me }: { me: Me }) {
       refresh();
     },
   });
-  const clearMaint = useMutation({
-    mutationFn: () => api.post('/backup/maintenance/clear', { confirm: 'LIMPAR MANUTENCAO', password }),
-    onSuccess: () => {
-      setPassword('');
-      refresh();
-    },
-  });
-
   const restoringSet = (sets.data ?? []).find((b) => b.name === restoring);
   const [openJob, setOpenJob] = useState<string | null>(null);
   const jobDetail = useQuery<BackupJob>({
@@ -202,26 +194,10 @@ export function BackupPage({ me }: { me: Me }) {
         <div className="alert alert--error" role="alert">
           <strong>Sistema em manutenção — escritas bloqueadas ({st.maintenance.phase}).</strong>
           {needsAttention ? (
-            <>
-              <p style={{ margin: 'var(--space-2) 0' }}>
-                {needsAttention.error} Siga o procedimento «Recuperação sem a API» em docs/operations/09-backup-e-restauracao.md
-                (<code>deploy/scripts/recover.sh</code>). Se confirmar que o sistema está consistente, pode desbloquear:
-              </p>
-              <div className="row">
-                <input
-                  type="password"
-                  autoComplete="current-password"
-                  aria-label="A sua palavra-passe"
-                  placeholder="A sua palavra-passe"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <button className="secondary" disabled={!password || clearMaint.isPending} onClick={() => clearMaint.mutate()}>
-                  Desbloquear escritas
-                </button>
-              </div>
-              {problem(clearMaint.error) && <p className="small">{problem(clearMaint.error)}</p>}
-            </>
+            <p style={{ margin: 'var(--space-2) 0' }}>
+              {needsAttention.error} Siga o procedimento «Recuperação sem a API» em docs/operations/09-backup-e-restauracao.md
+              (<code>deploy/scripts/recover.sh</code>): só um restauro que termine com sucesso retira o bloqueio.
+            </p>
           ) : (
             <span> A operação está em curso.</span>
           )}

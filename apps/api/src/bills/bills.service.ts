@@ -242,6 +242,8 @@ export class BillsService {
             // Amounts in different currencies are never compared.
             currency: current.currency,
             periodEnd: { lt: current.periodEnd },
+            // A credit is not a previous consumption to compare with.
+            totalAmount: { gte: 0 },
           },
           include: { lines: true, provider: { select: { name: true } } },
           orderBy: { periodEnd: 'desc' },
@@ -487,6 +489,8 @@ export class BillsService {
       where: { id: billId, householdId },
       include: { provider: { select: { name: true } } },
     });
+
+    if (bill.totalAmount.isNegative()) return { discrepancies: 0 };
 
     const percent = toDecimal(comparison.totalDeltaPercent);
     // Limiar por omissão. Configurável por categoria numa fase posterior.

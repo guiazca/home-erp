@@ -2,16 +2,16 @@ import type { Prisma } from '@prisma/client';
 import { AUTO_RESOLUTION } from '../contracts/debit-alerts';
 
 /** Closes the alerts about a charge or a payment that no longer says anything true. */
-async function close(tx: Prisma.TransactionClient, householdId: string, where: Prisma.ReviewItemWhereInput) {
+async function close(tx: Prisma.TransactionClient, householdId: string, where: Prisma.ReviewItemWhereInput, resolution = AUTO_RESOLUTION) {
   await tx.reviewItem.updateMany({
     where: { ...where, householdId, status: { in: ['OPEN', 'SNOOZED'] } },
-    data: { status: 'RESOLVED', resolvedAt: new Date(), resolution: AUTO_RESOLUTION },
+    data: { status: 'RESOLVED', resolvedAt: new Date(), resolution },
   });
 }
 
-/** A charge that was reported as missing has been paid. */
-export function closeMissingAlert(tx: Prisma.TransactionClient, householdId: string, chargeId: string) {
-  return close(tx, householdId, { subjectType: 'ExpectedCharge', subjectId: chargeId });
+/** A charge that was reported as missing has been paid, or will not arrive. */
+export function closeMissingAlert(tx: Prisma.TransactionClient, householdId: string, chargeId: string, resolution?: string) {
+  return close(tx, householdId, { subjectType: 'ExpectedCharge', subjectId: chargeId }, resolution);
 }
 
 /**

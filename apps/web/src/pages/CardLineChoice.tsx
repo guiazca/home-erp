@@ -43,25 +43,23 @@ export type BankPaymentChoice = '' | 'LINK' | 'SEPARATE';
 
 export function RecordedCardPayment({
   line,
-  linkable,
   value,
   onChange,
 }: {
   line: number;
-  linkable: boolean;
   value: BankPaymentChoice;
   onChange: (next: BankPaymentChoice) => void;
 }) {
   return (
     <div className="stack">
-      <span className="small">Esta saída já está registada como pagamento de um cartão.</span>
+      <span className="small">Possível duplicado: parece um pagamento de cartão já registado.</span>
       <select
         aria-label={`Pagamento de cartão na linha ${line}`}
         value={value}
         onChange={(e) => onChange(e.target.value as BankPaymentChoice)}
       >
         <option value="">Ignorar (não importar)</option>
-        {linkable && <option value="LINK">Ligar a esse pagamento</option>}
+        <option value="LINK">Ligar a esse pagamento</option>
         <option value="SEPARATE">É outro movimento: importar como despesa</option>
       </select>
     </div>
@@ -134,12 +132,6 @@ export function CardLineChoice({
         <span className="small">
           Liga ao pagamento já registado; não cria outro.
           {existing.ambiguous && ' Há mais do que um com este valor: confirme depois qual ficou ligado.'}
-        </span>
-      )}
-      {choice.kind === 'PAYMENT' && !existing && record.cardCredit?.linkedElsewhere && (
-        <span className="small negative">
-          Este pagamento já está registado e ligado ao extrato do banco: escolha «Ignorar», a não ser que seja outro
-          pagamento.
         </span>
       )}
       {choice.kind === 'PAYMENT' && !existing && (

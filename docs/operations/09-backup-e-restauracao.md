@@ -144,9 +144,8 @@ Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falha
 - Backups não são cifrados nem copiados para fora do servidor: é responsabilidade do proprietário.
 - O ensaio isolado usa um PostgreSQL temporário **no contentor do serviço** (até 1 GB em `/tmp`); bases muito maiores exigem aumentar `tmpfs`.
 - O restauro mantém a base e os ficheiros anteriores até ao restauro seguinte: duplica espaço temporariamente.
-- O registo da aplicação continua **aberto por omissão**; o administrador da instância pode fechá-lo (Configurações → Utilizadores). Um restauro devolve o estado do registo que o backup tinha.
-- **Limitação conhecida:** o botão de retirar o bloqueio no ecrã de backup não é
-  alcançável com o bloqueio ativo (a API responde 503 a esse pedido). A
-  recuperação faz-se no anfitrião, com `recover.sh`.
-- Um novo restauro com `--skip-safety-backup` não está preparado para o caso em
-  que a base de destino deixou de existir.
+- O registo da aplicação continua **aberto por omissão**; o administrador da instância pode fechá-lo (Configurações → Utilizadores). Um restauro **fecha** o registo (D12).
+- **Não há desbloqueio pelo browser**: com o bloqueio ativo, a recuperação faz-se
+  no servidor, com `recover.sh`.
+- Se a base de destino já não existir, o restauro prossegue sem acessos atuais
+  para reconciliar (regras da D12); essa recuperação foi ensaiada.

@@ -82,9 +82,15 @@ cartão era aceite como origem.
 
 | Já existe | Chega | Resultado |
 | --- | --- | --- |
-| Pagamento registado à mão ou conciliado | Linha do banco | Não vem selecionada; pode **ligar-se** ao pagamento. Criar despesa só se a pessoa disser que é outro movimento |
-| Pagamento importado do extrato do cartão | Linha do banco | Não se importa (o movimento já guarda a linha do cartão), salvo «outro movimento» |
+| Pagamento já registado, de qualquer origem | Linha do banco ou do cartão que ainda não tenha par | Não vem selecionada; pode **ligar-se** ao pagamento, que fica com as linhas dos dois lados ([ADR-0024](ADR-0024-commitments-fees-and-provenance.md)). Criar outro só se a pessoa disser que é outro movimento |
 | Despesa na conta do banco | Linha de pagamento no cartão | Recusada até anular a despesa, ou «outro movimento» |
+
+**Confirmado pelo proprietário (26/11/2026)** quanto às quatro regras
+complementares da C9: confirmação para pagar a mais ou adiantado; excedente
+recusado com fatura anterior em dívida; adiantamento no último ciclo fechado,
+**sujeito a validação bancária futura**; e a deteção de duplicados (mesmo valor,
+até 5 dias) é uma **sugestão**. Nunca liga nem descarta nada sozinha: avisa e
+pede que a pessoa diga se é o mesmo movimento ou outro.
 
 ## Consequências e limites
 
@@ -96,8 +102,8 @@ cartão era aceite como origem.
   **antigas** para o cartão ou saldo posterior a uma fatura por pagar (C8).
 - Transferências antigas para um cartão **não são reescritas**: para a fatura as
   ver, anula-se a transferência e regista-se o pagamento.
-- Uma transferência **a partir** de um cartão continua aceite pela API
-  ([C11](../operations/21-duvidas-em-aberto.md)).
+- **C11** (26/11/2026): uma transferência **a partir** de uma conta de cartão de
+  crédito é recusada. Adiantamentos de dinheiro são funcionalidade futura.
 - Sem fatura escolhida, um pagamento vai para a mais antiga em dívida **no
   momento do registo**. Uma compra de um ciclo anterior registada depois não é
   paga por um excedente colocado numa fatura posterior (C8).

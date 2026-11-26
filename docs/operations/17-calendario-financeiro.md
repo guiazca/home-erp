@@ -50,3 +50,11 @@ o 9 não se aplica: não há interruptor de módulo), 23 verificações HTTP.
   pela pessoa da recorrência.
 - O estado vencido de recorrências usa a data nominal; a tolerância só afeta o
   aviso «cobrança em falta» da Inbox.
+
+## Alterações de 26/11/2026
+
+- O dashboard lista os mesmos compromissos que o calendário
+  ([ADR-0024](../decisions/ADR-0024-commitments-fees-and-provenance.md)).
+- Uma fatura de serviço negativa é um crédito informativo; uma cobrança
+  descartada aparece como cancelada, com o motivo
+  ([ADR-0023](../decisions/ADR-0023-contract-prices-and-informative-items.md)).

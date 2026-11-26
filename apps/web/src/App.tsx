@@ -43,7 +43,9 @@ function MaintenanceScreen({ info }: { info?: MaintenanceInfo }) {
           anterior fica guardado.
         </p>
         <p className="muted small" style={{ margin: 0 }}>
-          Esta página atualiza-se sozinha. Normalmente demora alguns minutos.
+          Esta página atualiza-se sozinha. Normalmente demora alguns minutos. Se não desaparecer, o restauro falhou e o
+          sistema fica bloqueado de propósito: quem administra o servidor tem de seguir «Recuperação sem a API»
+          (<code>deploy/scripts/recover.sh</code>). Não é possível desbloquear pelo browser.
         </p>
       </div>
     </div>

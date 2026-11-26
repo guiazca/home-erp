@@ -208,6 +208,11 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
                     </td>
                     <td className="num">
                       {formatMoney(b.totalAmount, b.currency, locale)}
+                      {b.totalAmount.startsWith('-') && (
+                        <div>
+                          <span className="badge badge--info">Crédito do fornecedor · informativo</span>
+                        </div>
+                      )}
                       {b.hasSettlement && (
                         <div>
                           <button

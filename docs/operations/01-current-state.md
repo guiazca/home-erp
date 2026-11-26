@@ -38,7 +38,7 @@ pnpm setup && pnpm dev
 | Decomposição de variação | Separa efeito de consumo de efeito de tarifa |
 | Divergências | Determinísticas, com evidência e regra versionada |
 | Financial Inbox | Fila unificada com resolver, adiar e ignorar |
-| Dashboard | Saldos bancários, benefícios e fluxo do mês **por moeda** (nunca somadas); compromissos de 30 dias sem contar parcelas em duplicado; cartões |
+| Dashboard | Saldos bancários, benefícios e fluxo do mês **por moeda** (nunca somadas); compromissos de 30 dias vindos do calendário; tarifas de transferência como despesa; cartões |
 | Relatórios multimoeda | `GET /reports/monthly` devolve totais por moeda original (EUR e BRL separados), valores por converter e, quando há taxa manual válida, resumo convertido com as taxas usadas; `GET /reports/balances` tem saldos por moeda; filtro por pessoa (`holderPersonId`) no mensal e nos saldos; taxas manuais em `/exchange-rates` e ecrã `/cambio` ([política](05-politica-cambio-relatorios.md)); relatório anual (`/reports/annual`, ecrã `/relatorio-anual`) também por moeda e com as mesmas taxas; nomes das pessoas em `/people`; ecrãs de relatório, importação, transações e regras verificados no browser; câmbio e conciliação com candidatos reais não |
 | Pacote Docker de produção | `deploy/`: imagens multi-stage da API e do web (nginx), `compose.prod.yaml` (redes `backend` interna e `frontend`, volumes persistentes, healthchecks, migrations no arranque, API só-leitura/não-root), `gen-secrets.sh`, modelos do Infisical Agent, `backup.sh`/`verify-backup.sh`/`restore-isolated.sh`. Verificado em Docker Desktop (arm64) com os smoke tests através do nginx, persistência após reinício, backup e restauro isolado; imagens linux/amd64 construídas mas a stack não foi executada em amd64; **não** instalado em Debian 13 real. Guia: [06-instalacao-producao.md](06-instalacao-producao.md) |
 | Categorização | Regras determinísticas (contém / começa por / igual) com CRUD (`/categorization/rules`, ecrã `/regras`), usadas na sugestão da importação; categoria alterável diretamente na lista de transações (`PATCH /transactions/:id/category`, auditado, uma transação de cada vez); proposta de regra após a correção, só criada com confirmação; nunca altera transações já registadas em massa |
@@ -59,6 +59,7 @@ pnpm setup && pnpm dev
 | Acessos (26/11) | Acesso total ou só leitura aplicado no servidor; retirar e restaurar por agregado; mudança e recuperação de palavra-passe; limites de 8 por endereço e conta e 30 por endereço. [ADR-0020](../decisions/ADR-0020-access-control.md), [como usar](10-registo-de-utilizadores.md) |
 | Cartões de crédito (26/11) | Saldo a favor transportado entre faturas; devolução a partir do cartão; importação e conciliação confirmadas por uma pessoa; movimentos antigos um a um. [ADR-0021](../decisions/ADR-0021-card-credit-and-card-lines.md); um só caminho para pagar um cartão (parcial, antecipado, excedente); C8 mantida até validação bancária ([21](21-duvidas-em-aberto.md)) |
 | Faturas de serviços (26/11) | Redução da fatura distinta de nova dívida, com «regularização pendente» até uma pessoa decidir. [ADR-0022](../decisions/ADR-0022-bill-settlement.md) |
+| Decisões C11 e D12–D17 (26/11) | Restauro reconcilia acessos; sem transferências a partir de cartões; preços de contrato com data; compromissos do dashboard vindos do calendário; tarifas como despesa; proveniência das duas linhas importadas; faturas negativas informativas; descartar cobranças. [ADR-0023](../decisions/ADR-0023-contract-prices-and-informative-items.md), [ADR-0024](../decisions/ADR-0024-commitments-fees-and-provenance.md) |
 | Calendário financeiro (26/11, extensão E2) | Vista mensal e próximos compromissos: faturas de cartão, recorrências, contratos, parcelas, carregamentos previstos e eventos manuais; estados e filtros; datas derivadas calculadas na leitura; «hoje» no fuso do household. O Gate 6 continua fechado. [Regras e limites](17-calendario-financeiro.md) |
 | Biblioteca de componentes (26/11, extensão E3) | `apps/web/src/ui`, sem dependências novas, com teste de contraste dos tokens; navegação agrupada e menu em ecrã estreito. Migração **incremental**; as confirmações já usam o diálogo da aplicação. [Guia](../../apps/web/src/ui/README.md) |
 | Release Management (24/11/2026, `main`) | Semver nos 4 pacotes (`0.3.0-alpha.0`), canais por pré-lançamento (`alpha`/`beta`/estável), `GET /api/v1/system/version` com token de serviço (404 sem `SYSTEM_INFO_TOKEN`), scripts `scripts/release/` (check, set-version, manifesto, notas do CHANGELOG), workflow `release.yml` (substitui `publish-images.yml`) com digests confirmados e GitHub Release. Verificado: testes unitários e imagem da API construída e consultada com PostgreSQL descartável. **Ciclo Development executado a 24/11/2026** (run 45432830493: imagens, digests, release `channel-development`, manifesto e download autenticado confirmados e coerentes com a imagem em execução). Beta `0.3.0-beta.1` e Stable `0.3.0` também publicadas e validadas (stack completa com as imagens publicadas, backup/restauro 136/136). Atualização de instalação real: [14 §8](14-contrato-releases.md), por executar. Contrato: [14](14-contrato-releases.md) |
@@ -73,18 +74,17 @@ sintéticos.
 
 | Verificação | Resultado |
 | --- | --- |
-| Testes unitários | **461** API, **101** web, **91** backup-agent; 15 de release |
-| Integração PostgreSQL (base descartável) | **311 passaram**, nenhum pendente; 2 execuções seguidas no código final |
+| Testes unitários | **461** API, **102** web, **91** backup-agent; 15 de release |
+| Integração PostgreSQL (base descartável) | **325 passaram**, nenhum pendente |
 | Smoke HTTP e auditoria funcional, contra a API compilada | 16 conjuntos, 648 verificações, **0 falhas e 0 respostas 5xx** |
 | Isolamento, leitura apenas, acessos e rajada de login (`pnpm smoke:isolation`) | **37/37** |
-| Sequências aleatórias pela API, com comparação entre ecrãs | 8 households × 120 operações; 0 divergências e 0 5xx ([auditoria](23-auditoria-funcional.md)) |
-| Browser (`pnpm test:e2e`, Chrome headless) | **66/66**: percursos e 22 páginas em 2 larguras e 2 temas; teclado e retenção de foco no diálogo. Leitor de ecrã **não** testado |
-| Login e CSRF através do nginx (imagens locais) | Limites de 30 por endereço e 8 por conta (imagens do bloco de acessos); CSRF: própria origem aceite, outra porta, outro site e `null` recusados |
+| Sequências aleatórias pela API, com comparação entre ecrãs | 8 households × 120 operações; 0 divergências e 0 5xx |
+| Browser (`pnpm test:e2e`, Chrome headless) | **66/66**. Sem percurso próprio para preços de contrato e cobranças descartadas. Leitor de ecrã **não** testado |
+| Login e CSRF através do nginx (imagens locais, antes destas decisões) | Limites de 30 por endereço e 8 por conta; CSRF: própria origem aceite, outra porta, outro site e `null` recusados |
 | Lint, typecheck, build, secret scan | Limpos |
 | Migrations desde base vazia | Aplicam; sem desvio face ao `schema.prisma` |
-| Base de desenvolvimento | 17 migrations aplicadas, sem desvio face ao esquema |
-| Backup e restauro (`scripts/test-backup-restore.mjs`), arm64 | **139/139**, com as imagens das correções de plataforma (antes dos dois últimos lotes, que não tocam no backup) |
-| Atualização 0.3.0 → 0.4.0-alpha.0, restauro e rollback (`scripts/test-upgrade.mjs`), arm64, código final | **82/82**; [procedimento e limites](18-atualizacao-e-rollback.md) |
+| Backup, restauro e acessos (`scripts/test-backup-restore.mjs`), arm64 | **161/161**, com as imagens da D12 (antes das restantes decisões, que não tocam nos scripts de restauro) |
+| Atualização 0.3.0 → 0.4.0-alpha.0, restauro e rollback (`scripts/test-upgrade.mjs`), arm64, código final | **86/86**; [procedimento e limites](18-atualizacao-e-rollback.md) |
 
 Evidência **anterior** a este trabalho, não repetida: imagens `linux/amd64`,
 backup e restauro em amd64 emulado e smokes através do nginx nessa stack.
@@ -144,7 +144,7 @@ Uma rotina na cloud executa uma microtarefa por dia a partir de
 | Worker do outbox | Eventos podem ser escritos; nada os consome |
 | Cobertura automatizada do frontend ainda parcial | Há páginas sem testes de componente; o teste de browser cobre carregamento, contraste e teclado, não todas as ações |
 | Colunas obsoletas | `financial_accounts.ownerMembershipId` e `transactions.billId` ficam na base, sem uso |
-| Orçamentos: melhorias futuras | Limites em categorias principais, tarifa de transferência na análise. Ver [12](12-orcamentos-mensais.md) |
+| Orçamentos: melhorias futuras | Limites em categorias principais. Ver [12](12-orcamentos-mensais.md) |
 
 Disco do Mac (volume de dados), medido a 26/11/2026: 58% usado, 180 GiB livres.
 
@@ -174,6 +174,6 @@ após merge. Ver
 6. Momento da autenticação de dois fatores (a recuperação de conta está decidida)
 7. Autorização para usar dados reais
 8. Incrementos 2–5 de investimentos ([ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integration.md))
-9. Validação de C8 com um extrato real e dúvidas C11 e D12–D17 ([21](21-duvidas-em-aberto.md))
+9. Validação, com um extrato bancário real, da C8 e dos adiantamentos de cartão ([21](21-duvidas-em-aberto.md))
 
 Defeitos conhecidos por corrigir: [auditoria de 26/11](23-auditoria-funcional.md#por-corrigir).
