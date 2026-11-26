@@ -69,7 +69,7 @@ docker compose -f compose.prod.yaml pull && docker compose -f compose.prod.yaml 
 docker compose -f compose.prod.yaml logs api | grep -i -E "migrat|error"
 ```
 
-**Rollback:** voltar a `HOME_ERP_VERSION` anterior (ou a uma tag `api-<sha>`/`web-<sha>`) e `up -d`. Migrations já aplicadas **não** são revertidas automaticamente: se uma migration nova alterou dados ou o esquema de forma incompatível, o caminho seguro é restaurar o backup feito antes da atualização (secção Restauro).
+**Rollback:** voltar a `HOME_ERP_VERSION` anterior (ou a uma tag `api-<sha>`/`web-<sha>`) e `up -d`. Migrations já aplicadas **não** são revertidas automaticamente: se uma migration nova alterou dados ou o esquema de forma incompatível, o caminho seguro é restaurar o backup feito antes da atualização (secção Restauro). A partir da 0.3.0, seguir o procedimento ensaiado em [18](18-atualizacao-e-rollback.md).
 
 ## 5. Backup
 

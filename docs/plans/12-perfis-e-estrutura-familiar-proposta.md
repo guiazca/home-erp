@@ -1,11 +1,15 @@
 # Perfis e estrutura familiar — proposta
 
-**Estado:** proposta, **sem implementação e sem migrations**.
-[Issue #29](https://github.com/guiazca/home-erp/issues/29), registada pelo
-proprietário como «futuro, não iniciar agora». A política de visibilidade familiar
-em vigor (todos os membros veem tudo; o titular é só filtro) **não muda**.
+**Estado:** documento **histórico**. A 26/11/2026 o proprietário autorizou o
+trabalho (extensão E1 do [roadmap](00-roadmap-gates.md)) e a primeira versão foi
+implementada. O que existe está no
+[ADR-0018](../decisions/ADR-0018-people-holders-and-invites.md) e no
+[estado atual](../operations/01-current-state.md). O texto abaixo descreve a
+situação **anterior** à implementação. A política de visibilidade familiar não
+mudou: todos os utilizadores do household veem tudo.
+[Issue #29](https://github.com/guiazca/home-erp/issues/29).
 
-## 1. O que existe (26/11/2026)
+## 1. O que existia antes da implementação
 
 | Conceito | Hoje |
 | --- | --- |

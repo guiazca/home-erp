@@ -15,16 +15,6 @@ diariamente; só quando uma tarefa o exigir.
 Sem dados reais, sem operações destrutivas, sem dependências estruturais novas
 sem registo prévio em «Dúvidas para o proprietário».
 
-## ⚠️ Sprint interativo em curso (26/11/2026) — coordenação
-
-**Rotina diária:** enquanto esta secção existir, **não alteres** estas áreas:
-perfis, pessoas, titularidade, convites, calendário, cartões alimentação,
-contratos, recorrências, biblioteca de componentes (`apps/web/src/ui`),
-`schema.prisma` e migrations, `deploy/`. Escolhe uma tarefa fora delas (por
-exemplo B4, MIME detetado) ou limita-te a registar a execução. Faz sempre
-`git pull --ff-only` antes de trabalhar; se o push for recusado, não forces:
-publica a tua branch e termina. A sessão interativa remove esta secção ao fechar.
-
 ## Como verificar
 
 ```
@@ -43,11 +33,11 @@ e decomposição de variação; divergências; Financial Inbox; dashboard;
 importação CSV com pré-visualização e deduplicação (API e ecrã); relatório mensal e anual consolidados (API); orçamentos com
 coluna de comprometido (API e ecrã); lint com regras de fronteira.
 
-**Acrescentado a 26/11:** cartões alimentação ([15](15-cartoes-alimentacao.md)), contratos, fornecedores e auditoria a três níveis ([16](16-contratos-e-auditoria.md)).
+**Acrescentado a 26/11:** cartões alimentação ([15](15-cartoes-alimentacao.md)); contratos e auditoria ([16](16-contratos-e-auditoria.md)); pessoas, perfil e convites ([ADR-0018](../decisions/ADR-0018-people-holders-and-invites.md)); calendário ([17](17-calendario-financeiro.md)); biblioteca de componentes (`apps/web/src/ui`); atualização e rollback ([18](18-atualizacao-e-rollback.md)).
 
-**Não existe:** convites/segundo membro; permissões por titular; importação OFX/PDF; conciliação geral de importados; documentos originais anexos; calendário; alertas com pergunta ao utilizador; gráficos; CI em PRs.
+**Não existe:** permissões por titular; reembolsos fora dos cartões alimentação (à espera do proprietário); importação OFX/PDF; conciliação geral de importados; documentos originais anexos; alertas com pergunta ao utilizador; gráficos; CI em PRs.
 
-**Testes (26/11):** 403 API, 23 web, 88 backup-agent; 113 de integração PostgreSQL (`pnpm --filter @home-erp/api test:integration`, base `*_it`); 13 conjuntos de smoke (`pnpm smoke`).
+**Testes (26/11):** 414 API, 72 web, 88 backup-agent; 160 de integração PostgreSQL e 17 `todo` (`pnpm --filter @home-erp/api test:integration`, base `*_it`); 15 conjuntos de smoke (`pnpm smoke`; o de pessoas exige base acabada de criar); `pnpm test:e2e` ([guia](../../scripts/e2e/README.md)).
 
 ## Autorização excecional de maior esforço — 20 e 21/11/2026
 
@@ -140,8 +130,8 @@ Priorizar BR1–BR3 frente a OFX genérico, PDF avançado e funcionalidades não
 
 ### D — Contratos e trilha contrato → fatura → banco
 - [x] D1. (concluída 2026-11-26, [16](16-contratos-e-auditoria.md); fatia 1 concluída 2026-11-26: `contracts/` com `GET/POST/PATCH /contracts` sobre o modelo `Contract` já existente, sem migration, com isolamento e auditoria; falta fatia 2: categoria, fixo/variável, descontos com validade, tolerância, o que exige migration; e CRUD de fornecedores, que ainda não existe) Modelo `Contract` (fornecedor, serviço, categoria, valor esperado, fixo/variável, periodicidade, vigência, fidelização, descontos com validade, tolerância); migration; CRUD; testes de isolamento.
-- [ ] D2. (2026-11-26: API pronta nas duas ligações; fatura escolhe contrato no ecrã; **falta** o campo contrato no ecrã de recorrências) Ligação contrato ↔ recorrência existente e contrato ↔ fatura de consumo.
-- [ ] D3. (2026-11-26: 1:N e parcial concluídos, ligação manual; **falta** agregado e sugestão de candidatos) Correspondência fatura ↔ movimento bancário (1:N, parcial, agregado); testes.
+- [x] D2. (concluída 2026-11-26: faturas e recorrências escolhem o contrato no ecrã) Ligação contrato ↔ recorrência existente e contrato ↔ fatura de consumo.
+- [ ] D3. (2026-11-26: 1:N, parcial e agregado — um débito por várias faturas — concluídos, com ligação manual; **falta** sugerir candidatos) Correspondência fatura ↔ movimento bancário (1:N, parcial, agregado); testes.
 - [x] D4. (concluída 2026-11-26) Divergência contrato × fatura × banco com esperado, faturado, debitado e diferença; cenário de teste €39,90 contratado vs €49,90 debitado.
 - [x] D5. (concluída 2026-11-26) Ecrã de contratos.
 
@@ -196,6 +186,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 (sessão com o proprietário, 2.ª ronda) | Pessoas e convites, repartição de débitos, calendário, benefícios, biblioteca de componentes, correções de revisão independente (incl. contorno do limite de login via `X-Forwarded-For`), ensaio de atualização e rollback | Publicado em `origin/main`; sem tag, release ou deployment. 5 migrations desde a 0.3.0 | Ver «Testes» acima; backup 136/136 (arm64 e amd64 emulado), atualização 66/66 | B4 (MIME), sugerir candidatos (D3), «hoje» no fuso do household | Reembolsos e investimentos 2–5 esperam o proprietário: **não implementar** |
 | 2026-11-26 (sessão com o proprietário) | Sprint: #24 cartões alimentação, D1/D4/D5 contratos, 20+ defeitos corrigidos | Integrado na `main` **local, sem push**; antes de trabalhar, a rotina tem de ver estes commits em `origin/main`, senão há divergência. Migrations novas: `meal_benefit_cards`, `contract_terms` | lint, typecheck, build, 514 unitários, 113 integração, 13 smokes, browser; **backup/restauro e imagens não testados** | Convites (se autorizado); campo contrato nas recorrências (D2); D3 agregado | Ver [01](01-current-state.md#decisões-pendentes-do-proprietário) |
 | 2026-11-26 | D1 fatia 1: CRUD de contratos (`contracts/`) | Branch `daily/2026-11-26-contracts-crud` integrada na main; modelo e tabela já existiam, sem migration; fornecedor validado por household; `customerRef` mascarado na resposta; sem endpoint de fornecedores (só IDs existentes) | lint, typecheck e 388 testes API (17 web, 88 backup-agent) verdes, corridos nesta execução; sem PostgreSQL | D1 fatia 2 (campos em falta + CRUD de fornecedores) ou D2 | Nenhum |
 | 2026-11-25 | I3: teste de aceitação do mês sintético (`acceptance-month.spec.ts`) | Branch `daily/2026-11-25-acceptance-month` integrada na main; só testes, nenhum código de produção alterado; função pura, não passa por PostgreSQL | lint, typecheck e 380 testes API (+88 backup-agent, 17 web) verdes, corridos nesta execução | D1 (modelo `Contract`) ou J (pacote Docker) | Nenhum |

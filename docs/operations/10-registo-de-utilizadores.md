@@ -1,4 +1,4 @@
-# Registo de utilizadores e administrador da instância (0.2.0)
+# Registo de utilizadores, convites e administrador da instância
 
 ## Dois papéis diferentes
 
@@ -23,19 +23,29 @@ O administrador da instância é o primeiro utilizador registado. É atribuído 
 - Se o utilizador administrador for apagado, `adminUserId` fica nulo e ninguém administra a instância; reatribuir manualmente: `update instance_settings set "adminUserId" = '<id>' where id = 1;`.
 - Não há ainda transferência de administração nem gestão de utilizadores (desativar, repor palavra-passe).
 
-## Como o administrador acrescenta utilizadores no futuro (avaliação)
+## Convites (desde a `0.4.0-alpha.0`, ainda sem release)
 
-Objetivo: adicionar pessoas sem reabrir o registo a todos.
+Acrescentam uma pessoa ao household **mesmo com o registo fechado**.
+Modelo e razões em [ADR-0018](../decisions/ADR-0018-people-holders-and-invites.md).
 
-| Opção | Prós | Contras |
-| --- | --- | --- |
-| **A. Convite de uso único** (recomendada): o administrador gera um código com validade (p. ex. 7 dias, guardado só o hash, uso único) e a pessoa regista-se com ele mesmo com o registo fechado | simples, sem e-mail nem palavra-passe temporária, revogável, auditável, o registo fica fechado | 1 tabela + 3 rotas + ecrã; o código tem de ser entregue por um canal seguro |
-| B. O administrador cria a conta com palavra-passe temporária | sem tabela de convites | o administrador conhece/transmite uma palavra-passe; exige troca forçada no 1.º login (ainda não existe) |
-| C. Abrir o registo por uma janela curta | nada a implementar | qualquer pessoa pode registar-se durante a janela; fácil de esquecer aberto |
-
-O mesmo mecanismo serviria para **juntar uma pessoa a um household existente** (o convite indicaria o household e o papel), o que depende da decisão pendente sobre papéis (OWNER/ADMIN/MEMBER/VIEWER). Não foi implementado nesta versão: fica como a próxima etapa recomendada (opção A).
+- Só o administrador da instância emite e revoga, e só para o próprio household
+  (ecrã **Família**; `GET/POST /invites`, `POST /invites/:id/revoke`).
+- Utilização única; validade de 1 a 30 dias (7 por omissão). A base guarda só o
+  hash; o código aparece uma vez, no momento da criação.
+- A ligação leva o código no fragmento (`#convite=…`), que o browser não envia ao
+  servidor. A pré-visualização usa `POST /auth/invites/preview`.
+- As tentativas falhadas, na pré-visualização e no registo, contam para o limite.
+- O convite pode ligar o novo login a uma pessoa que já existe, sem perder o
+  historial.
+- **Só cria utilizadores novos.** Quem já tem conta não pode juntar-se a outro
+  household: a sessão usa a primeira ligação do utilizador.
+- Entregar a ligação por um canal privado: quem a tiver pode usá-la. Não há envio
+  de email.
+- Quem entra **vê todos os dados do household**. Os papéis não restringem esse
+  acesso.
 
 ## Testes
 
 - Unitários (`auth/register-instance.spec.ts`, `backup/backup.spec.ts`): lock antes de ler/escrever, primeiro utilizador administrador, fechado ⇒ 403 sem criar nada, e-mail repetido, autorização do administrador, estado público.
 - Integração (`node scripts/test-registration.mjs`, PostgreSQL descartável + API compilada): backfill da migration, 8 registos simultâneos ⇒ 1 administrador, autorização (401/403), 5 registos simultâneos com o cadastro fechado ⇒ 5×403 e nenhum utilizador criado, login e sessões existentes intactos, **persistência após reiniciar a API**, reabertura, auditoria. 27 verificações.
+- Convites: `apps/api/test/integration/people.itest.ts` e `review-round2.itest.ts`; `node scripts/smoke-test-people.mjs` (base acabada de criar).

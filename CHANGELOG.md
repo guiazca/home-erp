@@ -18,6 +18,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 - Cartões alimentação: filtro por pessoa, relatório mensal com poder de compra e importação manual de extratos CSV com deduplicação.
 - Percursos de browser reproduzíveis no repositório (`pnpm test:e2e`), com teclado, contraste e layout.
 - **Componentes de interface reutilizáveis** e navegação agrupada, com menu em telemóvel.
+- Ensaio reproduzível de atualização desde a 0.3.0, restauro e rollback (`scripts/test-upgrade.mjs`) e [procedimento documentado](docs/operations/18-atualizacao-e-rollback.md).
 - **Cartões alimentação/refeição** (issue #24, [ADR-0017](docs/decisions/ADR-0017-meal-benefit-cards.md), [estado](docs/operations/15-cartoes-alimentacao.md)): cadastro, carregamentos, compras, pagamento misto, estornos ligados à compra, previsão mensal e saldos separados do dinheiro no banco. Ecrã `/beneficios`. Migration aditiva `meal_benefit_cards`.
 - **Contratos e fornecedores** ([estado](docs/operations/16-contratos-e-auditoria.md)): ecrã `/contratos`; categoria, natureza fixa/variável, desconto com validade e tolerância; gestão e arquivo de fornecedores; histórico de alterações; ligação de débitos a faturas; auditoria contrato × fatura × banco com alertas sem repetição. Migration aditiva `contract_terms`.
 - Contas: instituição e tipo nas vistas; saldo inicial editável enquanto não há movimentos.

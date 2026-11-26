@@ -288,6 +288,8 @@ Depois, no Dashboard: com `installed.version == manifest.version` deve aparecer 
 
 ### 8.4 Rollback
 
+Para a passagem da 0.3.0 à versão seguinte, o procedimento ensaiado está em [18](18-atualizacao-e-rollback.md).
+
 Voltar `HOME_ERP_VERSION` à versão anterior **só é seguro** se as migrations novas forem
 compatíveis com o código antigo; como não são revertidas, o caminho seguro é **restaurar o
 backup feito no passo 8.2** (`recover.sh`, ver [09](09-backup-e-restauracao.md)). O restauro

@@ -1,0 +1,110 @@
+# Atualização a partir da 0.3.0 e rollback
+
+Ensaiado em **26/11/2026** no Mac de desenvolvimento, com Docker isolado e
+dados inventados. **Nada disto foi executado numa instalação real.** A
+atualização de qualquer instalação é uma decisão do proprietário. A versão
+`0.4.0-alpha.0` não está publicada: o ensaio usou imagens construídas
+localmente.
+
+## O que muda entre a 0.3.0 e a 0.4.0-alpha.0
+
+- A base passa de 8 para 13 migrations: `meal_benefit_cards`, `contract_terms`,
+  `people_profiles`, `bill_payments` e `financial_calendar`.
+- Três preenchimentos automáticos de dados: cada membro passa a ter uma pessoa
+  com o **mesmo id**; `holderPersonId` recebe o antigo `ownerMembershipId`; cada
+  ligação débito→fatura passa para `bill_payments` com o valor pago.
+- As colunas antigas (`ownerMembershipId`, `transactions.billId`) ficam como
+  estavam e deixam de ser usadas.
+- Em `deploy/`, só mudou o `nginx.conf` (incluído na imagem `web`).
+  `compose.prod.yaml` e os scripts são os mesmos.
+
+> **Segurança.** O `nginx.conf` da 0.3.0 acrescenta ao `X-Forwarded-For` o
+> valor enviado pelo cliente. Quem alcance o nginx a partir de um endereço de
+> rede privada pode falsificar o IP e **contornar o limite de tentativas de
+> login**. Reproduzido numa stack Docker local. Corrigido na `main`. Uma
+> instalação 0.2.0 ou 0.3.0 continua afetada até ser atualizada, e **um rollback
+> repõe o problema**. Até lá, não expor o ERP fora de uma rede de confiança.
+
+## Atualizar
+
+1. **Backup obrigatório** na versão instalada (interface ou
+   `./scripts/backup.sh`), seguido de verificação e ensaio de restauro. Anotar o
+   nome: é o ponto de regresso.
+2. Atualizar o código ou a pasta `deploy/`, definir `HOME_ERP_VERSION` com a
+   nova versão e fazer `docker compose -f compose.prod.yaml up -d --wait`. A API
+   aplica as migrations ao arrancar.
+3. Confirmar: todos os contentores saudáveis; saldos iguais aos de antes;
+   titulares das contas e cartões preservados; faturas pagas continuam pagas.
+
+## Rollback
+
+**O rollback é sempre o par «imagens antigas + backup anterior à atualização».**
+Mudar só as imagens não é suportado nem foi testado: as migrations não são
+revertidas e o código 0.3.0 não conhece os dados novos (por exemplo, o tipo de
+conta dos cartões alimentação).
+
+**Perde-se tudo o que foi registado depois do backup anterior à atualização.**
+Antes de decidir, comparar este custo com o de corrigir a versão nova.
+
+```bash
+cd deploy
+# 1. Parar tudo menos o PostgreSQL.
+docker compose -f compose.prod.yaml stop web api backup-agent
+# 2. Restaurar com as imagens ANTIGAS.
+HOME_ERP_VERSION=0.3.0 ./scripts/recover.sh default home-erp-AAAAMMDDTHHMMSSZ --allow-older-schema
+# 3. Arrancar a versão antiga.
+HOME_ERP_VERSION=0.3.0 docker compose -f compose.prod.yaml up -d --wait
+```
+
+- `--allow-older-schema` é necessário porque o esquema do backup é mais antigo
+  do que o da base atual.
+- O `recover.sh` faz antes um backup de segurança do estado atual
+  (`home-erp-prerestore-…`), já com o esquema novo. Guardá-lo: é a única cópia
+  do que foi registado depois da atualização, e só se restaura na versão nova.
+  **O restauro desse backup de segurança não foi ensaiado.**
+- No `.env` ou no Infisical, repor também `HOME_ERP_VERSION` e
+  `HOME_ERP_API_IMAGE_DIGEST`, para o próximo `up -d` não voltar à versão nova.
+- Voltar a atualizar depois de um rollback foi ensaiado e funcionou.
+
+## Evidência do ensaio
+
+`scripts/test-upgrade.mjs`, 26/11/2026: **66 verificações, 0 falhas**, em arm64.
+
+| Fase | O que foi confirmado |
+| --- | --- |
+| 0.3.0 com dados | contas EUR e BRL, despesas, cartão com parcelas, fatura, contrato e ligação débito→fatura (estes dois por SQL: a 0.3.0 não tem API para eles), importação com ficheiro guardado, backup |
+| Atualização | 13 migrations; impressões digitais de postings, transações, saldos, contas, faturas, contratos e ficheiros **inalteradas**; saldos iguais pela API; pessoas e titulares migrados; `bill_payments` preenchido |
+| Versão nova | cartão alimentação, auditoria de contrato, pessoa, convite, preferências, calendário |
+| Backup e restauro | backup, verificação, ensaio isolado e restauro; dados antigos e as seis tabelas novas iguais ao momento do backup |
+| Rollback | `recover.sh` com imagens 0.3.0; 8 migrations; tabelas novas ausentes; dados e saldos iguais aos de antes da atualização |
+| Nova atualização | dados antigos inalterados |
+| nginx | `X-Forwarded-For` falsificado não contorna o bloqueio de login |
+
+Também em 26/11/2026:
+
+- `scripts/test-backup-restore.mjs` com as imagens `0.4.0-alpha.0`:
+  **136/136** em arm64 e **136/136** em `linux/amd64`;
+- `linux/amd64`: as três imagens construídas e os três contentores a correr em
+  `x86_64`; smokes de pessoas (27), cartões alimentação (46), PATCH com `null`
+  (28), contratos (25) e calendário (23) através do nginx, sem falhas.
+
+## Limites
+
+- `linux/amd64` foi **emulado** no Mac. Não houve teste em hardware amd64, em
+  Debian 13 nem no Docker do servidor.
+- Os dados do ensaio são poucos e inventados. Duração, espaço em disco e casos
+  só presentes em dados reais não foram medidos. Antes de atualizar uma
+  instalação real, ensaiar sobre uma **cópia** restaurada do respetivo backup,
+  isolada.
+- Não foi ensaiado o salto a partir da 0.1.0 (ver [14](14-contrato-releases.md),
+  secção 8).
+
+## Repetir o ensaio
+
+Exige as imagens das duas versões no Docker local, um projeto
+`home-erp-testupg*` cujo volume de base de dados ainda não exista e uma pasta de
+backups vazia. O cabeçalho do script lista as variáveis.
+
+```bash
+node scripts/test-upgrade.mjs
+```

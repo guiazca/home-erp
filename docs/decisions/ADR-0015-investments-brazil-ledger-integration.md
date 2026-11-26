@@ -225,6 +225,13 @@ autorização de implementação ([08](../plans/08-proposta-gate-investimentos-b
 | **D9** | Avaliações (valor informado) | Pendente | Não |
 | **D10** | Visibilidade de carteiras | **Decidida para a 1.ª versão:** todas as carteiras pertencem ao household e seguem as permissões existentes. **Sem** titularidade nem visibilidade individual (o campo `ownerMembershipId` **não** é criado) | Sim, nesse limite |
 
+> **Atualização de 26/11/2026 (D10, só titularidade).** O proprietário autorizou
+> a titularidade financeira por pessoa, incluindo investimentos. As carteiras
+> passaram a ter `holderPersonId` opcional
+> ([ADR-0018](ADR-0018-people-holders-and-invites.md)). A **visibilidade não
+> mudou**: todas pertencem ao household e o titular é só informação e filtro. O
+> estado das restantes decisões e dos incrementos 2–5 mantém-se.
+
 Consequências para o desenho: no incremento 1 retira-se `ownerMembershipId` do
 modelo de carteira; `visibility` e titularidade só entram com decisão futura.
 
