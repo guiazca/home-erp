@@ -200,7 +200,7 @@ for (const key of Object.keys(before)) check(`${key}: inalterado`, before[key], 
 section('7. Limite de tentativas atrás do nginx');
 const codes = [];
 for (let i = 0; i < 12; i++) {
-  codes.push((await createClient(BASE).raw('POST', '/auth/login', { email: 'alvo@exemplo.local', password: 'errada-errada-errada' }, { 'X-Forwarded-For': `10.7.7.${i}` })).status);
+  codes.push((await createClient(BASE).raw('POST', '/auth/login', { email: 'alvo@exemplo.local', password: 'fake-wrong-password' }, { 'X-Forwarded-For': `10.7.7.${i}` })).status);
 }
 check('um X-Forwarded-For falsificado não contorna o bloqueio', [401, 429], [codes[0], codes.at(-1)]);
 
