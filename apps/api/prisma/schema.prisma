@@ -1699,3 +1699,17 @@ model ImportedRecordLink {
   @@index([householdId])
   @@map("imported_record_links")
 }
+
+/// A failed (or still unproven) attempt at a secret, kept for ten minutes so that
+/// a restart does not reset the limits (ADR-0025). Instance data from before
+/// authentication: no household. Keys are SHA-256 hashes, never an address or e-mail.
+model CredentialFailure {
+  id         String   @id @db.Uuid
+  accountKey String?  @db.Char(64)
+  addressKey String   @db.Char(64)
+  failedAt   DateTime @db.Timestamptz(6)
+
+  @@index([failedAt])
+  @@index([accountKey])
+  @@map("credential_failures")
+}

@@ -87,7 +87,7 @@ export class AuthService {
     // token, without one so that addresses cannot be probed without limit.
     const attempt = input.inviteToken
       ? await this.invites.assertUsable(input.inviteToken, ipAddress)
-      : this.throttle.begin(ipAddress, 'register');
+      : await this.throttle.begin(ipAddress, 'register');
     // Refused before the expensive hash. Checked again inside the transaction.
     const refused = input.inviteToken ? null : await this.refusal(this.prisma);
     if (refused) throw new ForbiddenException(refused);
@@ -193,12 +193,12 @@ export class AuthService {
       // With a valid invitation, "this e-mail already has an account" would let its
       // holder test addresses one by one: that answer stays counted as a failure.
       // A taken email counts, with or without an invitation; other failures do not.
-      if (!(error instanceof ConflictException)) attempt.cancelled();
+      if (!(error instanceof ConflictException)) await attempt.cancelled();
       throw error;
     }
     // Creating an account releases only itself: it never clears earlier probes.
-    if (input.inviteToken) attempt.succeeded();
-    else attempt.cancelled();
+    if (input.inviteToken) await attempt.succeeded();
+    else await attempt.cancelled();
 
     await this.instance.recordInstallation();
     this.logger.log(JSON.stringify({ msg: 'user_registered', userId, householdId }));
@@ -248,7 +248,7 @@ export class AuthService {
   ): Promise<{ token: string; context: AuthenticatedContext }> {
     const normalized = email.trim().toLowerCase();
     // Counted now, before any await; a successful login uncounts it below.
-    const attempt = this.throttle.begin(meta.ipAddress, `login|${normalized}`);
+    const attempt = await this.throttle.begin(meta.ipAddress, `login|${normalized}`);
     const user = await this.prisma.user.findUnique({
       where: { email: normalized },
       include: { memberships: ACTIVE_MEMBERSHIP },
@@ -276,7 +276,7 @@ export class AuthService {
     if (!membership) {
       throw new UnauthorizedException('Credenciais inválidas.');
     }
-    attempt.succeeded();
+    await attempt.succeeded();
 
     // Rehash transparente se os parâmetros mudaram.
     const rehashed =
@@ -328,10 +328,10 @@ export class AuthService {
    * destrutiva (restauro). Partilha o limite de tentativas do login.
    */
   async confirmPassword(userId: string, password: string, ipAddress?: string): Promise<boolean> {
-    const attempt = this.throttle.begin(ipAddress, `confirm|${userId}`);
+    const attempt = await this.throttle.begin(ipAddress, `confirm|${userId}`);
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     const valid = user !== null && user.isActive && (await verifyPassword(user.passwordHash, password));
-    if (valid) attempt.succeeded();
+    if (valid) await attempt.succeeded();
     return valid;
   }
 
