@@ -44,6 +44,7 @@ está a mexer, módulo a módulo.
 pnpm install --frozen-lockfile && pnpm db:generate
 pnpm lint && pnpm typecheck && pnpm test      # sem base de dados
 pnpm test:release && pnpm secret-scan         # secret scan depois de git add
+pnpm smoke:isolation                          # base vazia e descartável; obrigatório ao criar rotas
 pnpm smoke                                    # exige PostgreSQL em Docker; só localmente
 ```
 

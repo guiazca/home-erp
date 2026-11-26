@@ -1,0 +1,337 @@
+// Isolamento entre households, rota a rota, contra a API real. Dados sintéticos.
+//
+//   node scripts/smoke-test-isolation.mjs [http://127.0.0.1:3333]
+//
+// Exige uma base descartável. A parte dos papéis precisa de uma base vazia (o
+// primeiro registo é o administrador da instância); senão é saltada e diz-se.
+//
+// 1. Toda a rota não pública recusa pedidos sem sessão.
+// 2. Toda a rota com identificador recusa identificadores de outro household.
+// 3. Toda a referência no corpo a algo de outro household é recusada; um
+//    CONTROLO com identificadores próprios, no mesmo pedido, tem de ter sucesso
+//    (sem isto, um erro de formato passaria por isolamento).
+// 4. Filtros com identificadores alheios não devolvem nada alheio.
+// 5. Os dados do household atacado ficam iguais.
+//
+// Uma rota nova com identificador, não coberta aqui, faz o teste falhar.
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createClient, createChecker, uniqueEmail, PASSWORD } from './lib/client.mjs';
+
+const BASE = process.argv[2] ?? 'http://127.0.0.1:3333';
+const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'api', 'src');
+const { section, check, done } = createChecker('isolamento entre households');
+const MARK = 'SEGREDOA';
+const NIL = '00000000-0000-4000-8000-000000000000';
+
+// --- Route inventory, from the controllers themselves ------------------------
+const files = (dir) => readdirSync(dir).flatMap((n) => {
+  const p = join(dir, n);
+  return statSync(p).isDirectory() ? files(p) : p.endsWith('.controller.ts') ? [p] : [];
+});
+const routes = files(SRC).flatMap((file) => {
+  const src = readFileSync(file, 'utf8');
+  return [...src.matchAll(/@Controller\(\s*(?:'([^']*)')?[^)]*\)/g)].flatMap((c, i, all) => {
+    const block = src.slice(c.index + c[0].length, all[i + 1]?.index ?? src.length);
+    return [...block.matchAll(/@(Get|Post|Patch|Put|Delete)\(\s*(?:'([^']*)')?[^)]*\)/g)].map((m) => ({
+      method: m[1].toUpperCase(),
+      path: '/' + [c[1], m[2]].filter(Boolean).join('/'),
+      isPublic: /@Public\(\)\s*(?:\/\*\*[\s\S]*?\*\/\s*)?$/.test(block.slice(0, m.index)) || /^\s*(@\w+\([^)]*\)\s*)*@Public\(\)/.test(block.slice(m.index + m[0].length)),
+    }));
+  });
+});
+
+const ok = async (promise, label) => {
+  const r = await promise;
+  if (r.status >= 300) throw new Error(`preparação «${label}»: ${r.status} ${r.text}`);
+  return r.json;
+};
+let serial = 0;
+
+async function household(label, secret) {
+  const c = createClient(BASE);
+  await ok(c.post('/auth/register', { email: uniqueEmail(`iso-${label}`), password: PASSWORD, displayName: `${secret} dono` }), 'registo');
+  const tag = (name) => `${secret} ${name} ${++serial}`;
+  const w = { c, tag };
+  const flat = await ok(c.get('/categories/flat'), 'categorias');
+  w.expense = flat.find((x) => x.type === 'EXPENSE' && x.parentId).id;
+  w.income = flat.find((x) => x.type === 'INCOME' && x.parentId).id;
+  w.parent = (await ok(c.post('/categories', { name: tag('grupo'), type: 'EXPENSE' }), 'grupo')).id;
+  w.category = (await ok(c.post('/categories', { name: tag('categoria'), type: 'EXPENSE', parentId: w.parent }), 'categoria')).id;
+  w.person = (await ok(c.post('/people', { displayName: tag('pessoa') }), 'pessoa')).id;
+  const account = async () => (await ok(c.post('/accounts', { name: tag('conta'), kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000.00', institutionName: tag('banco') }), 'conta')).id;
+  w.account = await account();
+  w.account2 = await account();
+  w.institution = (await ok(c.get(`/accounts/${w.account}`), 'conta detalhe')).institutionId ?? null;
+  w.card = (await ok(c.post('/cards', { name: tag('cartao'), currency: 'EUR', closingDay: 20, dueDay: 28 }), 'cartão')).id;
+  const spend = async (amount = '10.00', date = '2026-11-02') =>
+    (await ok(c.post('/transactions/expense', { accountId: w.account, categoryId: w.expense, amount, currency: 'EUR', date, description: tag('despesa') }), 'despesa')).id;
+  const receive = async (amount = '10.00', date = '2026-11-10', accountId = w.account) =>
+    (await ok(c.post('/transactions/income', { accountId, categoryId: w.income, amount, currency: 'EUR', date, description: tag('entrada') }), 'entrada')).id;
+  Object.assign(w, { spend, receive });
+  w.tx = await spend();
+  w.credit = await receive();
+  await ok(c.post('/transactions/expense', { cardId: w.card, categoryId: w.expense, amount: '30.00', currency: 'EUR', date: '2026-11-04', description: tag('no cartao') }), 'compra cartão');
+  w.statement = (await ok(c.get(`/cards/${w.card}/statements`), 'faturas'))[0].id;
+  const linked = await spend('5.00');
+  w.refundCredit = await receive('5.00');
+  w.refundExpense = linked;
+  w.refundLink = (await ok(c.post('/refunds/links', { creditTransactionId: w.refundCredit, allocations: [{ expenseTransactionId: linked, amount: '5.00' }] }), 'ligação')).linkIds[0];
+  w.rule = (await ok(c.post('/categorization/rules', { pattern: tag('padrao'), categoryId: w.expense }), 'regra')).id;
+  w.provider = (await ok(c.post('/providers', { name: tag('fornecedor') }), 'fornecedor')).id;
+  w.contract = (await ok(c.post('/contracts', { providerId: w.provider, name: tag('contrato'), currency: 'EUR', startDate: '2026-01-01', contractedAmount: '10.00' }), 'contrato')).id;
+  const bill = async () => (await ok(c.post('/bills', { providerId: w.provider, contractId: w.contract, billNumber: tag('n'), periodStart: '2026-10-01', periodEnd: '2026-10-31', issueDate: '2026-11-01', dueDate: '2026-11-10', totalAmount: '10.00', currency: 'EUR' }), 'fatura')).id;
+  w.newBill = bill;
+  w.bill = await bill();
+  w.paidTx = await spend();
+  await ok(c.post(`/bills/${w.bill}/payments`, { transactionId: w.paidTx }), 'pagamento de fatura');
+  w.recurring = (await ok(c.post('/recurring', { name: tag('recorrencia'), accountId: w.account, categoryId: w.expense, currency: 'EUR', frequency: 'MONTHLY', dayOfMonth: 5, startDate: '2026-01-01', expectedAmount: '10.00' }), 'recorrência')).id;
+  const recurringList = await ok(c.get('/recurring'), 'recorrências');
+  w.charge = (recurringList.find((r) => r.id === w.recurring)?.charges ?? recurringList.find((r) => r.id === w.recurring)?.upcoming ?? [])[0]?.id ?? null;
+  if (!w.charge) {
+    const events = (await ok(c.get('/calendar?from=2026-11-01&to=2027-06-30'), 'calendário')).events;
+    w.charge = events.find((e) => e.expectedChargeId)?.expectedChargeId ?? null;
+  }
+  w.benefit = (await ok(c.post('/benefit-cards', { name: tag('refeicao'), currency: 'EUR', openingBalance: '500.00' }), 'cartão alimentação')).id;
+  w.purchase = (await ok(c.post(`/benefit-cards/${w.benefit}/purchases`, { amount: '20.00', date: '2026-11-05', description: tag('mercado'), categoryId: w.expense }), 'compra benefício')).id;
+  w.event = (await ok(c.post('/calendar/events', { title: tag('evento'), startDate: '2026-11-15' }), 'evento')).id;
+  w.portfolio = (await ok(c.post('/investments/portfolios', { name: tag('carteira') }), 'carteira')).id;
+  w.asset = (await ok(c.post('/investments/assets', { assetClass: 'OUTRO', name: tag('ativo') }), 'ativo')).id;
+  const batch = await ok(c.post('/imports', { accountId: w.account, filename: 'x.csv', content: `Data;Descricao;Montante\n0${1 + (serial % 8)}-11-2026;${tag('linha')};-1,${10 + (serial % 80)}`, mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' } }), 'importação');
+  w.batch = batch.batchId;
+  w.record = batch.records[0].id;
+  w.review = null;
+  // A bill above the contract, so that there is an alert to attack.
+  const dear = (await ok(c.post('/bills', { providerId: w.provider, contractId: w.contract, periodStart: '2026-08-01', periodEnd: '2026-08-31', issueDate: '2026-09-01', dueDate: '2026-09-10', totalAmount: '99.00', currency: 'EUR' }), 'fatura cara')).id;
+  await ok(c.post(`/bills/${dear}/audit`, {}), 'auditoria');
+  await c.post('/inbox/run-checks', {});
+  const alerts = await ok(c.get('/inbox'), 'inbox');
+  w.review = (Array.isArray(alerts) ? alerts : alerts.items)[0]?.id ?? null;
+  return w;
+}
+
+const A = await household('a', MARK);
+const B = await household('b', 'PROPRIOB');
+
+const SNAPSHOT = ['/accounts', '/cards', '/categories/flat', '/transactions?limit=200', '/contracts', '/providers', '/recurring', '/people', '/benefit-cards?month=2026-11-15', '/calendar?from=2026-11-01&to=2026-11-30', '/investments/portfolios', '/investments/assets', '/categorization/rules', `/transactions/${A.refundExpense}/refunds`, `/bills/${A.bill}/audit`, `/imports/${A.batch}/preview`, '/inbox', `/cards/${A.card}/statements`, '/budgets/status?month=2026-11-15', '/exchange-rates'];
+const snapshot = async () => Promise.all(SNAPSHOT.map(async (p) => (await A.c.get(p)).text));
+const before = await snapshot();
+
+// ---------------------------------------------------------------------------
+section('1. Sem sessão');
+const anon = createClient(BASE);
+const open = [];
+for (const r of routes.filter((x) => !x.isPublic)) {
+  const res = await anon.raw(r.method, r.path.replace(/:[A-Za-z]+/g, NIL), r.method === 'GET' ? undefined : {});
+  if (res.status !== 401) open.push(`${r.method} ${r.path} → ${res.status}`);
+}
+check(`as ${routes.filter((x) => !x.isPublic).length} rotas não públicas respondem 401`, [], open);
+check('rotas públicas são só as conhecidas', [
+  'GET /health/live', 'GET /health/ready', 'GET /instance/public', 'GET /maintenance', 'GET /system/version',
+  'POST /auth/invites/preview', 'POST /auth/login', 'POST /auth/register',
+], routes.filter((x) => x.isPublic).map((x) => `${x.method} ${x.path}`).sort());
+
+// ---------------------------------------------------------------------------
+section('2. Identificadores de outro household no caminho');
+const money = { amount: '1.00', date: '2026-11-06' };
+/** route → [path with A's ids, a body that would be valid]. */
+const BY_PATH = {
+  'GET /accounts/:id': [`/accounts/${A.account}`],
+  'PATCH /accounts/:id': [`/accounts/${A.account}`, { name: 'tomado' }],
+  'POST /accounts/:id/archive': [`/accounts/${A.account}/archive`, {}],
+  'POST /accounts/:id/reactivate': [`/accounts/${A.account}/reactivate`, {}],
+  'PATCH /benefit-cards/:id': [`/benefit-cards/${A.benefit}`, { name: 'tomado' }],
+  'POST /benefit-cards/:id/archive': [`/benefit-cards/${A.benefit}/archive`, {}],
+  'POST /benefit-cards/:id/reactivate': [`/benefit-cards/${A.benefit}/reactivate`, {}],
+  'GET /benefit-cards/:id/movements': [`/benefit-cards/${A.benefit}/movements`],
+  'POST /benefit-cards/:id/top-ups': [`/benefit-cards/${A.benefit}/top-ups`, money],
+  'POST /benefit-cards/:id/purchases': [`/benefit-cards/${A.benefit}/purchases`, { ...money, description: 'x', categoryId: B.expense }],
+  'POST /benefit-cards/:id/purchases/:purchaseId/reversals': [`/benefit-cards/${B.benefit}/purchases/${A.purchase}/reversals`, money],
+  'GET /bills/history/:providerId': [`/bills/history/${A.provider}`],
+  'GET /bills/:id/variance': [`/bills/${A.bill}/variance`],
+  'POST /bills/:id/analyse': [`/bills/${A.bill}/analyse`, {}],
+  'GET /bills/:id/audit': [`/bills/${A.bill}/audit`],
+  'POST /bills/:id/audit': [`/bills/${A.bill}/audit`, {}],
+  'POST /bills/:id/payments': [`/bills/${A.bill}/payments`, { transactionId: B.tx }],
+  'DELETE /bills/:id/payments/:transactionId': [`/bills/${A.bill}/payments/${A.paidTx}`],
+  'GET /calendar/events/:id': [`/calendar/events/${A.event}`],
+  'PATCH /calendar/events/:id': [`/calendar/events/${A.event}`, { title: 'tomado' }],
+  'PUT /calendar/events/:id/occurrences/:date': [`/calendar/events/${A.event}/occurrences/2026-11-15`, { status: 'CANCELLED' }],
+  'PATCH /cards/:id': [`/cards/${A.card}`, { name: 'tomado' }],
+  'POST /cards/:id/archive': [`/cards/${A.card}/archive`, {}],
+  'POST /cards/:id/reactivate': [`/cards/${A.card}/reactivate`, {}],
+  'GET /cards/:id/statements': [`/cards/${A.card}/statements`],
+  'GET /cards/statements/:statementId': [`/cards/statements/${A.statement}`],
+  'PATCH /categories/:id': [`/categories/${A.category}`, { name: 'tomado' }],
+  'PATCH /categorization/rules/:id': [`/categorization/rules/${A.rule}`, { name: 'tomado' }],
+  'DELETE /categorization/rules/:id': [`/categorization/rules/${A.rule}`],
+  'GET /contracts/:id/history': [`/contracts/${A.contract}/history`],
+  'GET /contracts/:id/bills': [`/contracts/${A.contract}/bills`],
+  'GET /contracts/:id/debits/:transactionId/audit': [`/contracts/${A.contract}/debits/${A.tx}/audit`],
+  'POST /contracts/:id/debits/:transactionId/audit': [`/contracts/${B.contract}/debits/${A.tx}/audit`, {}],
+  'PATCH /contracts/:id': [`/contracts/${A.contract}`, { name: 'tomado' }],
+  'GET /imports/:id/preview': [`/imports/${A.batch}/preview`],
+  'POST /imports/:id/confirm': [`/imports/${A.batch}/confirm`, { selections: [{ recordId: A.record, categoryId: B.expense }] }],
+  'PATCH /inbox/:id/resolve': [`/inbox/${A.review ?? NIL}/resolve`, { action: 'DISMISSED' }],
+  'PATCH /inbox/:id/snooze': [`/inbox/${A.review ?? NIL}/snooze`, { until: '2027-01-01' }],
+  'POST /invites/:id/revoke': [`/invites/${NIL}/revoke`, {}],
+  'GET /investments/portfolios/:id': [`/investments/portfolios/${A.portfolio}`],
+  'PATCH /investments/portfolios/:id': [`/investments/portfolios/${A.portfolio}`, { name: 'tomado' }],
+  'POST /investments/portfolios/:id/archive': [`/investments/portfolios/${A.portfolio}/archive`, {}],
+  'POST /investments/portfolios/:id/reactivate': [`/investments/portfolios/${A.portfolio}/reactivate`, {}],
+  'GET /investments/assets/:id': [`/investments/assets/${A.asset}`],
+  'PATCH /investments/assets/:id': [`/investments/assets/${A.asset}`, { name: 'tomado' }],
+  'POST /investments/assets/:id/archive': [`/investments/assets/${A.asset}/archive`, {}],
+  'POST /investments/assets/:id/reactivate': [`/investments/assets/${A.asset}/reactivate`, {}],
+  'PATCH /people/:id': [`/people/${A.person}`, { displayName: 'tomado' }],
+  'PATCH /providers/:id': [`/providers/${A.provider}`, { name: 'tomado' }],
+  'PATCH /recurring/:id': [`/recurring/${A.recurring}`, { name: 'tomado' }],
+  'POST /recurring/:id/generate': [`/recurring/${A.recurring}/generate`, {}],
+  'POST /recurring/charges/:chargeId/match': [`/recurring/charges/${A.charge ?? NIL}/match`, { transactionId: B.tx }],
+  'POST /refunds/links/:id/unlink': [`/refunds/links/${A.refundLink}/unlink`, { reason: 'tomado' }],
+  'GET /transactions/:id/refunds': [`/transactions/${A.tx}/refunds`],
+  'PATCH /transactions/:id/category': [`/transactions/${A.tx}/category`, { categoryId: B.expense }],
+  'PATCH /transactions/:id/responsible': [`/transactions/${A.tx}/responsible`, { personId: null }],
+  'GET /transactions/:id/rule-proposal': [`/transactions/${A.tx}/rule-proposal`],
+  'DELETE /transactions/:id': [`/transactions/${A.tx}`, { reason: 'tomado' }],
+};
+/** Instance-administrator routes: the name in the path is a backup file, not household data. */
+const ADMIN_ONLY = /^\w+ \/backup\//;
+const withIds = routes.filter((r) => r.path.includes(':')).map((r) => `${r.method} ${r.path}`);
+check('todas as rotas com identificador estão cobertas', [], withIds.filter((r) => !BY_PATH[r] && !ADMIN_ONLY.test(r)));
+check('sem entradas para rotas que já não existem', [], Object.keys(BY_PATH).filter((k) => !withIds.includes(k)));
+check('há cobrança esperada e alerta para atacar', [true, true], [A.charge !== null, A.review !== null]);
+
+const leaks = [];
+const accepted = [];
+for (const [route, [path, body]] of Object.entries(BY_PATH)) {
+  const method = route.split(' ')[0];
+  const res = await B.c.raw(method, path, method === 'GET' ? undefined : body);
+  // An empty list for a foreign id is as good as "not found"; any content is not.
+  const empty = res.status === 200 && Array.isArray(res.json) && res.json.length === 0;
+  if (![400, 403, 404, 409].includes(res.status) && !empty) accepted.push(`${route} → ${res.status}`);
+  if (res.status >= 500) accepted.push(`${route} → ${res.status}`);
+  if (res.text.includes(MARK)) leaks.push(route);
+}
+check('nenhum pedido sobre identificadores alheios é aceite', [], accepted);
+check('nenhuma resposta contém dados do outro household', [], leaks);
+
+// ---------------------------------------------------------------------------
+section('3. Referências alheias no corpo (com controlo)');
+const refFailures = [];
+const controlFailures = [];
+let probes = 0;
+/** `build(ids)` returns [method, path, body]; `keys` are the ids taken from A one at a time. */
+async function reference(label, keys, build, prepare = async () => ({})) {
+  for (const key of keys) {
+    probes++;
+    const own = { ...B, ...(await prepare()) };
+    const [method, path, body] = build({ ...own, [key]: A[key] });
+    const attack = await B.c.raw(method, path, body);
+    if (![400, 403, 404, 409].includes(attack.status)) refFailures.push(`${label} [${key}] → ${attack.status} ${attack.text.slice(0, 120)}`);
+    if (attack.text.includes(MARK)) refFailures.push(`${label} [${key}] devolve dados alheios`);
+  }
+  const own = { ...B, ...(await prepare()) };
+  const [method, path, body] = build(own);
+  const control = await B.c.raw(method, path, body);
+  if (control.status >= 300) controlFailures.push(`${label} → ${control.status} ${JSON.stringify(control.json?.errors ?? control.json?.detail)}`);
+}
+const name = () => B.tag('controlo');
+await reference('despesa', ['account', 'expense'], (i) => ['POST', '/transactions/expense', { accountId: i.account, categoryId: i.expense, amount: '1.00', currency: 'EUR', date: '2026-11-06', description: 'x' }]);
+await reference('despesa no cartão', ['card'], (i) => ['POST', '/transactions/expense', { cardId: i.card, categoryId: i.expense, amount: '1.00', currency: 'EUR', date: '2026-11-06', description: 'x' }]);
+await reference('receita', ['account', 'income'], (i) => ['POST', '/transactions/income', { accountId: i.account, categoryId: i.income, amount: '1.00', currency: 'EUR', date: '2026-11-06', description: 'x' }]);
+await reference('transferência', ['account', 'account2'], (i) => ['POST', '/transactions/transfer', { fromAccountId: i.account, toAccountId: i.account2, amount: '1.00', currency: 'EUR', date: '2026-11-06', description: 'x' }]);
+await reference('pagamento de cartão', ['card', 'account', 'statement'], (i) => ['POST', '/transactions/card-payment', { cardId: i.card, fromAccountId: i.account, statementId: i.statement, amount: '1.00', date: '2026-11-25' }]);
+await reference('compra parcelada', ['card', 'expense'], (i) => ['POST', '/transactions/installment-purchase', { cardId: i.card, categoryId: i.expense, totalAmount: '9.00', installmentCount: 3, currency: 'EUR', purchaseDate: '2026-11-06', description: 'x' }]);
+await reference('mudar categoria', ['expense'], (i) => ['PATCH', `/transactions/${B.tx}/category`, { categoryId: i.expense }]);
+await reference('responsável', ['person'], (i) => ['PATCH', `/transactions/${B.tx}/responsible`, { personId: i.person }]);
+await reference('conta com titular', ['person'], (i) => ['POST', '/accounts', { name: name(), kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: i.person }]);
+await reference('alterar titular', ['person'], (i) => ['PATCH', `/accounts/${B.account}`, { holderPersonId: i.person }]);
+if (A.institution && B.institution) await reference('conta com instituição', ['institution'], (i) => ['POST', '/accounts', { name: name(), kind: 'ASSET', type: 'CHECKING', currency: 'EUR', institutionId: i.institution }]);
+await reference('cartão', ['person', 'account'], (i) => ['POST', '/cards', { name: name(), currency: 'EUR', closingDay: 10, dueDay: 20, holderPersonId: i.person, paymentAccountId: i.account }]);
+await reference('alterar cartão', ['person', 'account'], (i) => ['PATCH', `/cards/${B.card}`, { holderPersonId: i.person, paymentAccountId: i.account }]);
+await reference('subcategoria', ['parent'], (i) => ['POST', '/categories', { name: name(), type: 'EXPENSE', parentId: i.parent }]);
+await reference('regra', ['expense'], (i) => ['POST', '/categorization/rules', { pattern: name(), categoryId: i.expense }]);
+await reference('alterar regra', ['expense'], (i) => ['PATCH', `/categorization/rules/${B.rule}`, { categoryId: i.expense }]);
+await reference('recorrência', ['account', 'expense', 'contract', 'person'], (i) => ['POST', '/recurring', { name: name(), accountId: i.account, categoryId: i.expense, contractId: i.contract, responsiblePersonId: i.person, currency: 'EUR', frequency: 'MONTHLY', dayOfMonth: 7, startDate: '2026-01-01' }]);
+await reference('alterar recorrência', ['account', 'expense', 'contract', 'person'], (i) => ['PATCH', `/recurring/${B.recurring}`, { accountId: i.account, categoryId: i.expense, contractId: i.contract, responsiblePersonId: i.person }]);
+await reference('cobrança com movimento alheio', ['tx'], (i) => ['POST', `/recurring/charges/${B.charge}/match`, { transactionId: i.tx }], async () => ({ tx: await B.spend('10.00', '2026-11-05') }));
+await reference('fatura', ['provider', 'contract'], (i) => ['POST', '/bills', { providerId: i.provider, contractId: i.contract, periodStart: '2026-09-01', periodEnd: '2026-09-30', issueDate: '2026-10-01', dueDate: '2026-10-10', totalAmount: '10.00', currency: 'EUR' }]);
+await reference('pagar fatura com débito alheio', ['tx'], (i) => ['POST', `/bills/${i.freshBill}/payments`, { transactionId: i.tx }], async () => ({ freshBill: await B.newBill(), tx: await B.spend() }));
+await reference('contrato', ['provider', 'expense', 'person'], (i) => ['POST', '/contracts', { providerId: i.provider, name: name(), currency: 'EUR', startDate: '2026-01-01', categoryId: i.expense, holderPersonId: i.person, responsiblePersonId: i.person }]);
+await reference('alterar contrato', ['expense', 'person'], (i) => ['PATCH', `/contracts/${B.contract}`, { categoryId: i.expense, holderPersonId: i.person, responsiblePersonId: i.person }]);
+await reference('cartão alimentação com titular', ['person'], (i) => ['POST', '/benefit-cards', { name: name(), currency: 'EUR', holderPersonId: i.person }]);
+await reference('compra com benefício', ['expense', 'account'], (i) => ['POST', `/benefit-cards/${B.benefit}/purchases`, { amount: '3.00', date: '2026-11-06', description: 'x', categoryId: i.expense, otherPayment: { accountId: i.account, amount: '1.00' } }]);
+await reference('orçamento', ['expense'], (i) => ['PUT', '/budgets/limits', { month: '2026-11-15', categoryId: i.expense, currency: 'EUR', plannedAmount: '10.00' }]);
+await reference('evento com pessoa', ['person'], (i) => ['POST', '/calendar/events', { title: name(), startDate: '2026-11-20', personId: i.person }]);
+await reference('carteira', ['person'], (i) => ['POST', '/investments/portfolios', { name: name(), holderPersonId: i.person }]);
+await reference('importação', ['account'], (i) => ['POST', '/imports', { accountId: i.account, filename: 'y.csv', content: `Data;Descricao;Montante\n09-11-2026;${name()};-2,00`, mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' } }]);
+await reference('ligar reembolso', ['refundCredit', 'tx'], (i) => ['POST', '/refunds/links', { creditTransactionId: i.refundCredit, allocations: [{ expenseTransactionId: i.tx, amount: '1.00' }] }], async () => ({ refundCredit: await B.receive('1.00'), tx: await B.spend('1.00') }));
+await reference('emparelhar', ['tx', 'credit'], (i) => ['POST', '/transfers/pair', { debitTransactionId: i.tx, creditTransactionId: i.credit }], async () => ({ tx: await B.spend('77.00', '2026-11-12'), credit: await B.receive('77.00', '2026-11-12', B.account2) }));
+// A confirmação de importação: a categoria e o movimento a ligar.
+{
+  const preview = async () => {
+    const batch = await ok(B.c.post('/imports', { accountId: B.account, filename: 'z.csv', content: `Data;Descricao;Montante\n19-11-2026;${name()};-4,00`, mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' } }), 'lote');
+    return { batch: batch.batchId, record: batch.records[0].id };
+  };
+  for (const [label, selection] of [['categoria', (r) => ({ recordId: r, categoryId: A.expense })], ['movimento a ligar', (r) => ({ recordId: r, linkToTransactionId: A.tx })], ['linha alheia', () => ({ recordId: A.record, categoryId: B.expense })]]) {
+    probes++;
+    const p = await preview();
+    const res = await B.c.post(`/imports/${p.batch}/confirm`, { selections: [selection(p.record)] });
+    // The route answers 201 with the line refused or skipped: nothing may be imported.
+    if (res.status < 300 && res.json.imported !== 0) refFailures.push(`importação [${label}] importou ${res.json.imported}`);
+    if (res.text.includes(MARK)) refFailures.push(`importação [${label}] devolve dados alheios`);
+  }
+}
+check(`${probes} referências alheias, todas recusadas`, [], refFailures);
+check('todos os controlos com identificadores próprios têm sucesso', [], controlFailures);
+
+// ---------------------------------------------------------------------------
+section('4. Filtros e pesquisas com identificadores alheios');
+const filterLeaks = [];
+for (const path of [
+  `/transactions?accountId=${A.account}`, `/transactions?categoryId=${A.expense}`, `/transactions?holderPersonId=${A.person}`, `/transactions?responsiblePersonId=${A.person}`, `/transactions?search=${MARK}`, `/transactions?cursor=${A.tx}`,
+  `/reports/monthly?holderPersonId=${A.person}`, `/reports/balances?holderPersonId=${A.person}`,
+  `/reports/export/transactions?month=2026-11-15&accountId=${A.account}`, `/reports/export/transactions.json?month=2026-11-15&categoryId=${A.expense}`,
+  '/reports/export/transactions?from=2026-01-01&to=2026-12-31', '/reports/export/annual?year=2026',
+  `/calendar?from=2026-11-01&to=2026-11-30&personId=${A.person}`, `/benefit-cards?holderPersonId=${A.person}`, `/benefit-cards/report?holderPersonId=${A.person}`,
+  `/refunds/candidates?creditId=${B.credit}&search=${MARK}`, `/refunds/candidates?creditId=${A.credit}`,
+  '/accounts', '/accounts/totals', '/cards', '/categories', '/categories/flat', '/categorization/rules', '/contracts', '/providers', '/recurring', '/people', '/auth/members', '/invites', '/profile', '/auth/me',
+  '/benefit-cards', '/investments/portfolios', '/investments/assets', '/investments/institutions', '/imports', '/inbox', '/inbox/counts', '/dashboard/summary', '/budgets', '/budgets/status', '/exchange-rates', '/transfers/candidates', '/reports/monthly', '/reports/balances', '/reports/annual',
+]) {
+  const res = await B.c.get(path);
+  if (res.status >= 500) filterLeaks.push(`${path} → ${res.status}`);
+  // A search for the marker may echo the term; names always carry a serial number after it.
+  if (new RegExp(`${MARK} [a-z]`).test(res.text)) filterLeaks.push(path);
+}
+check('nenhum filtro ou lista mostra dados do outro household', [], filterLeaks);
+
+// ---------------------------------------------------------------------------
+section('5. O household atacado não mudou');
+const after = await snapshot();
+check('listas e detalhes de A iguais', [], SNAPSHOT.filter((_, i) => before[i] !== after[i]));
+
+// ---------------------------------------------------------------------------
+section('6. Administrador da instância');
+if (!(await A.c.get('/instance')).json.isInstanceAdmin) {
+  console.log('  saltado: a base não estava vazia, por isso A não é o administrador da instância');
+} else {
+  const adminOnly = [['GET', '/backup/status'], ['GET', '/backup/backups'], ['POST', '/backup/backups'], ['PUT', '/backup/config'], ['GET', '/backup/jobs'], ['POST', '/backup/maintenance/clear', { confirm: 'x', password: 'fake-wrong-password' }], ['PATCH', '/instance/registration', { open: false }], ['GET', '/invites'], ['POST', '/invites', {}]];
+  const asOther = [];
+  for (const [method, path, body] of adminOnly) asOther.push((await B.c.raw(method, path, method === 'GET' ? undefined : (body ?? {}))).status);
+  check('outro dono de household: 403 em tudo o que é do administrador', adminOnly.map(() => 403), asOther);
+  const foreignInvite = await A.c.post('/invites', { personId: B.person });
+  check('o administrador não convida para uma pessoa de outra casa', [404, false], [foreignInvite.status, foreignInvite.text.includes('PROPRIOB')]);
+  const person = (await ok(A.c.post('/people', { displayName: 'Membro Ficticio' }), 'pessoa')).id;
+  const invite = await ok(A.c.post('/invites', { personId: person }), 'convite');
+  const member = createClient(BASE);
+  await ok(member.post('/auth/register', { email: uniqueEmail('iso-membro'), password: PASSWORD, displayName: 'Membro Ficticio', inviteToken: invite.token }), 'registo por convite');
+  const asMember = [];
+  for (const [method, path, body] of adminOnly) asMember.push((await member.raw(method, path, method === 'GET' ? undefined : (body ?? {}))).status);
+  check('membro convidado: 403 em tudo o que é do administrador', adminOnly.map(() => 403), asMember);
+  check('membro convidado vê a casa (política de visibilidade familiar)', 200, (await member.get(`/accounts/${A.account}`)).status);
+  check('membro convidado não vê a outra casa', 404, (await member.get(`/accounts/${B.account}`)).status);
+}
+
+done();

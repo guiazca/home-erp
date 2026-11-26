@@ -85,3 +85,26 @@ dados, que é sempre a do household. Dados já gravados não são alterados.
 
 **Testes:** `household-today.itest.ts` (11; 10 falhavam antes) e
 `today.test.ts` no frontend.
+
+## 5. Papéis e isolamento dos dados familiares
+
+**Isolamento entre households:** `scripts/smoke-test-isolation.mjs`
+(`pnpm smoke:isolation`, base vazia e descartável), contra a API real:
+
+| Verificação | Resultado |
+| --- | --- |
+| 134 rotas não públicas sem sessão | todas 401; as 8 públicas são só as esperadas |
+| Todas as rotas com identificador, com os de outro household (o teste falha se surgir uma rota nova por cobrir) | nenhuma aceite, nenhum dado devolvido |
+| 55 referências alheias no corpo dos pedidos, mais 3 na confirmação de importação, cada grupo com um controlo válido | todas recusadas |
+| Listas, filtros, pesquisas e exportações | nada de outro household |
+| Dados do household atacado depois dos ataques | iguais |
+| Rotas de administrador, para outro dono e para um membro convidado | 403 |
+
+**Não foi encontrada nenhuma falha de isolamento.** Este varrimento não prova a
+ausência de falhas: não cobre condições de corrida entre households nem o
+serviço de backup, que é partilhado por desenho e reservado ao administrador.
+
+**Papéis:** não há autorização por papel além do administrador da instância. Não
+é um defeito de implementação: as regras estão por decidir
+([R1](21-duvidas-em-aberto.md)). Faltam também retirar acessos e mudar
+palavras-passe ([R2, R3](21-duvidas-em-aberto.md)). Nada foi decidido.
