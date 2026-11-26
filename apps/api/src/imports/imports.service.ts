@@ -93,9 +93,12 @@ export class ImportsService {
   }> {
     const account = await this.prisma.financialAccount.findFirst({
       where: { id: input.accountId, householdId },
-      select: { id: true, currency: true, status: true },
+      select: { id: true, currency: true, status: true, type: true },
     });
     if (!account) throw new NotFoundException("Conta não encontrada.");
+    if (account.type === 'MEAL_BENEFIT') {
+      throw new BadRequestException('A importação para cartões de benefício ainda não é suportada. Registe os movimentos manualmente.');
+    }
     if (account.status !== 'ACTIVE') {
       throw new BadRequestException('A conta está arquivada e não aceita importações. Reative-a para continuar.');
     }

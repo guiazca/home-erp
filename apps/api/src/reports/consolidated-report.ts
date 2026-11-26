@@ -57,6 +57,42 @@ function inBase(p: ReportPosting, baseCurrency: string): string | null {
   return p.currency === baseCurrency ? p.amount : null;
 }
 
+/** Account lines that paid the category line: same currency (excludes FX counterpart legs). */
+function payingLines(tx: ReportTransaction, currency: string): ReportPosting[] {
+  return tx.postings.filter((p) => p.accountId !== null && p.currency === currency);
+}
+
+/**
+ * Person view. A movement paid by one account is kept whole when that account
+ * belongs to the person. A mixed payment is reduced to the share the person's
+ * accounts paid, so the same expense is never counted in two person views.
+ */
+export function restrictToOwner(
+  transactions: ReportTransaction[],
+  ownerMembershipId: string,
+): ReportTransaction[] {
+  const mine = (p: ReportPosting) => p.accountId !== null && p.accountOwnerId === ownerMembershipId;
+  return transactions.flatMap((tx) => {
+    if (!tx.postings.some(mine)) return [];
+    const category = tx.postings.find((p) => p.categoryId !== null);
+    if (tx.kind !== 'EXPENSE' || !category) return [tx];
+    const lines = payingLines(tx, category.currency);
+    const own = lines.filter(mine);
+    if (lines.length <= 1 || own.length === lines.length) return [tx];
+    const amount = negate(add(...own.map((p) => p.amount)).toString());
+    const ratio = amount.dividedBy(toDecimal(category.amount));
+    const scaled: ReportPosting = {
+      ...category,
+      amount: toMoneyString(amount),
+      baseAmount:
+        category.baseAmount === null
+          ? null
+          : toMoneyString(toDecimal(category.baseAmount).times(ratio).toDecimalPlaces(6)),
+    };
+    return [{ ...tx, postings: [...own, scaled] }];
+  });
+}
+
 /**
  * Pure aggregation. Only EXPENSE/INCOME transactions count; transfers, card
  * payments, adjustments and cancelled movements never become income or
@@ -135,8 +171,27 @@ export function buildConsolidatedReport(
       name: categoryPosting.categoryName ?? '',
       total: toMoneyString(add(prev?.total ?? '0', value)),
     });
-    const owner = accountPosting?.accountOwnerId ?? null;
-    byPerson.set(owner, toMoneyString(add(byPerson.get(owner) ?? '0', value)));
+    const addToPerson = (owner: string | null, share: string) =>
+      byPerson.set(owner, toMoneyString(add(byPerson.get(owner) ?? '0', share)));
+    const lines = payingLines(tx, ccy);
+    if (lines.length <= 1) {
+      addToPerson(accountPosting?.accountOwnerId ?? null, value);
+    } else {
+      // Mixed payment: split in proportion to what each account paid; the last
+      // line takes the rounding remainder so the parts add up exactly.
+      let remaining = toDecimal(value);
+      lines.forEach((line, index) => {
+        const share =
+          index === lines.length - 1
+            ? remaining
+            : toDecimal(value)
+                .times(toDecimal(line.amount).negated())
+                .dividedBy(toDecimal(categoryPosting.amount))
+                .toDecimalPlaces(6);
+        remaining = remaining.minus(share);
+        addToPerson(line.accountOwnerId, share.toString());
+      });
+    }
   }
 
   let running = toDecimal('0');

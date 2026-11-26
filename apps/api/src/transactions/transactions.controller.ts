@@ -85,7 +85,7 @@ export class ListTransactionsQuery {
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() categoryId?: string;
   @IsOptional() @IsUUID() ownerMembershipId?: string;
-  @IsOptional() @IsEnum(['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT'] as const) kind?: string;
+  @IsOptional() @IsEnum(['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT', 'BENEFIT_LOAD'] as const) kind?: string;
   @IsOptional() @IsString() @Length(1, 100) search?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
   @IsOptional() @IsUUID() cursor?: string;

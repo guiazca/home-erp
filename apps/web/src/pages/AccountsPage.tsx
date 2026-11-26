@@ -68,7 +68,8 @@ export function AccountsPage({ me }: { me: Me }) {
 
   if (isLoading) return <div className="empty">A carregar…</div>;
 
-  const assets = accounts?.filter((a) => a.kind === 'ASSET') ?? [];
+  // Cartões alimentação não são contas bancárias: têm a sua própria página.
+  const assets = accounts?.filter((a) => a.kind === 'ASSET' && a.type !== 'MEAL_BENEFIT') ?? [];
   const liabilities = accounts?.filter((a) => a.kind === 'LIABILITY') ?? [];
 
   return (

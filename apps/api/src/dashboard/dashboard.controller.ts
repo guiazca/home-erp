@@ -40,11 +40,12 @@ export class DashboardService {
 
     // Saldos agregados por moeda. NUNCA somados entre moedas sem conversão.
     const byCurrency: Record<string, string> = {};
+    // Benefit cards are restricted value: reported apart, never as money.
+    const benefitsByCurrency: Record<string, string> = {};
     for (const account of balances) {
       if (account.kind !== 'ASSET') continue;
-      byCurrency[account.currency] = toMoneyString(
-        add(byCurrency[account.currency] ?? '0', account.balance),
-      );
+      const target = account.type === 'MEAL_BENEFIT' ? benefitsByCurrency : byCurrency;
+      target[account.currency] = toMoneyString(add(target[account.currency] ?? '0', account.balance));
     }
 
     return {
@@ -52,6 +53,7 @@ export class DashboardService {
       locale: household.locale,
       period: { from: formatIso(monthStart), to: formatIso(monthEnd) },
       balancesByCurrency: byCurrency,
+      benefitsByCurrency,
       accounts: balances,
       month: monthFlows,
       upcoming,
@@ -74,6 +76,8 @@ export class DashboardService {
         transaction: {
           householdId,
           status: { not: 'CANCELLED' },
+          // A benefit top-up is neither free income nor expense.
+          kind: { not: 'BENEFIT_LOAD' },
           date: { gte: from, lte: to },
         },
       },

@@ -121,7 +121,7 @@ export function CardsPage({ me }: { me: Me }) {
               >
                 <option value="">Nenhuma</option>
                 {accounts
-                  ?.filter((a) => a.kind === 'ASSET')
+                  ?.filter((a) => a.kind === 'ASSET' && a.type !== 'MEAL_BENEFIT')
                   .map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name}
@@ -319,7 +319,7 @@ function StatementList({
               >
                 <option value="">Escolher…</option>
                 {accounts
-                  .filter((a) => a.kind === 'ASSET')
+                  .filter((a) => a.kind === 'ASSET' && a.type !== 'MEAL_BENEFIT')
                   .map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name}
@@ -430,7 +430,7 @@ function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[
                   <option value={card.paymentAccount.id}>{card.paymentAccount.name} (arquivada)</option>
                 )}
                 {accounts
-                  .filter((a) => a.kind === 'ASSET')
+                  .filter((a) => a.kind === 'ASSET' && a.type !== 'MEAL_BENEFIT')
                   .map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name}

@@ -117,3 +117,20 @@ describe('ReportsService.exportTransactionsCsv filters', () => {
     expect(JSON.stringify(where.description)).toContain('luz');
   });
 });
+
+describe('toSimpleRow with a mixed payment', () => {
+  it('shows one expense with the full total, never as if it were a transfer', () => {
+    const row = toSimpleRow({
+      date: new Date('2026-11-10'),
+      kind: 'EXPENSE',
+      status: 'CLEARED',
+      description: 'Compra',
+      postings: [
+        { amount: '-40', currency: 'EUR', account: { name: 'Refeição' }, category: null },
+        { amount: '-25', currency: 'EUR', account: { name: 'Banco' }, category: null },
+        { amount: '65', currency: 'EUR', account: null, category: { name: 'Supermercado' } },
+      ],
+    });
+    expect(row).toMatchObject({ account: 'Refeição + Banco', amount: '-65.000000', to_account: '', to_amount: '', to_currency: '' });
+  });
+});

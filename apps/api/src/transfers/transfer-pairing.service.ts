@@ -25,6 +25,8 @@ export class TransferPairingService {
         kind: { in: ['EXPENSE', 'INCOME'] },
         status: { not: 'CANCELLED' },
         date: { gte: from, lte: to },
+        // Benefit card movements are never half of a bank transfer.
+        postings: { none: { account: { type: 'MEAL_BENEFIT' } } },
       },
       orderBy: { date: 'desc' },
       take: 2000,

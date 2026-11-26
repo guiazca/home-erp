@@ -144,6 +144,7 @@ export interface Transaction {
   accounts: Array<{ id: string; name: string; kind: string; amount: string }>;
   amount: string;
   currency: string;
+  reversalOfId?: string | null;
   installment: { sequence: number; total: number; planDescription: string } | null;
 }
 
@@ -180,6 +181,8 @@ export interface DashboardSummary {
   locale: string;
   period: { from: string; to: string };
   balancesByCurrency: Record<string, string>;
+  /** Meal benefit cards: restricted value, never part of balancesByCurrency. */
+  benefitsByCurrency?: Record<string, string>;
   accounts: Account[];
   /** income/expense/net: base currency only. byCurrency: one total per original currency. */
   month: {
@@ -354,6 +357,8 @@ export interface BalanceReport {
   byCurrency: { currency: string; balance: string }[];
   accounts: { accountId: string; name: string; currency: string; balance: string }[];
   unconvertedCount: number;
+  /** Meal benefit cards, left out of byCurrency and netWorth. */
+  benefits?: { byCurrency: { currency: string; balance: string }[] };
   transferCandidateCount: number;
 }
 

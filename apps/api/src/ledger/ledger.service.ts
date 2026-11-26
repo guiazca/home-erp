@@ -49,6 +49,7 @@ export interface CreateTransactionInput {
   importedRecordId?: string;
   billId?: string;
   idempotencyKey?: string;
+  reversalOfId?: string;
   actorId?: string;
 }
 
@@ -90,6 +91,7 @@ export class LedgerService {
           importedRecordId: input.importedRecordId,
           billId: input.billId,
           idempotencyKey: input.idempotencyKey,
+          reversalOfId: input.reversalOfId,
           postings: {
             create: input.postings.map((p) => ({
               id: newId(),
@@ -198,6 +200,8 @@ export class LedgerService {
       WHERE id = ANY(${accountIds}::uuid[]) AND "householdId" = ${input.householdId}::uuid
       FOR SHARE`;
 
+    this.assertBenefitRules(input, new Set(accounts.filter((a) => a.type === 'MEAL_BENEFIT').map((a) => a.id)));
+
     for (const account of accounts) {
       if (account.status === 'ACTIVE') continue;
       if (input.kind === 'CARD_PAYMENT' && account.type === 'CREDIT_CARD') continue;
@@ -205,6 +209,43 @@ export class LedgerService {
         `A conta "${account.name}" está ${account.status === 'ARCHIVED' ? 'arquivada' : 'encerrada'} e não aceita novos movimentos. Reative-a para continuar.`,
       );
     }
+  }
+
+  /**
+   * What may move a meal benefit card (ADR-0017). Enforced here, the single
+   * write path, so no endpoint can turn restricted value into free money.
+   */
+  private assertBenefitRules(input: CreateTransactionInput, benefitIds: Set<string>): void {
+    const accountLines = input.postings.filter((p) => p.accountId);
+    const benefitLines = accountLines.filter((p) => benefitIds.has(p.accountId!));
+
+    if (input.kind === 'BENEFIT_LOAD') {
+      if (benefitLines.length === 0 || benefitLines.length !== accountLines.length) {
+        throw new BadRequestException('Um carregamento de benefício só se lança num cartão de benefício.');
+      }
+      if (benefitLines.some((p) => toDecimal(p.amount).isNegative())) {
+        throw new BadRequestException('Um carregamento só aumenta o saldo do cartão.');
+      }
+      return;
+    }
+    if (benefitLines.length === 0) return;
+
+    if (input.kind === 'EXPENSE' || input.kind === 'ADJUSTMENT') return;
+    if (input.kind === 'TRANSFER') {
+      // Self-funded top-up only: money goes in, never out.
+      if (benefitLines.some((p) => toDecimal(p.amount).isNegative())) {
+        throw new BadRequestException(
+          'O saldo de um cartão de benefício não pode sair por transferência. ' +
+            'Só é aceite carregá-lo a partir de uma conta na mesma moeda.',
+        );
+      }
+      return;
+    }
+    throw new BadRequestException(
+      input.kind === 'INCOME'
+        ? 'Um cartão de benefício não recebe receitas: registe um carregamento.'
+        : 'Um cartão de benefício não pode pagar nem receber este tipo de movimento.',
+    );
   }
 
   /**

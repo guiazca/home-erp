@@ -8,7 +8,21 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
-Nada ainda. O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convites, reembolsos) segue para a 0.4.0.
+O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convites, reembolsos) segue para a 0.4.0.
+
+### Adicionado
+
+- **Cartões alimentação/refeição** (issue #24, [ADR-0017](docs/decisions/ADR-0017-meal-benefit-cards.md), [estado](docs/operations/15-cartoes-alimentacao.md)): cadastro, carregamentos, compras, pagamento misto, estornos ligados à compra, previsão mensal e saldos separados do dinheiro no banco. Ecrã `/beneficios`. Migration aditiva `meal_benefit_cards`.
+- Contratos: API de consulta, criação e edição (`/contracts`).
+- Contas: instituição e tipo nas vistas; saldo inicial editável enquanto não há movimentos.
+
+### Corrigido
+
+- O dashboard somava BRL com EUR nas receitas e despesas do mês; passa a mostrar um total por moeda.
+- Os compromissos dos próximos 30 dias contavam as parcelas duas vezes (sozinhas e dentro da fatura).
+- O relatório de saldos ignorava o saldo inicial das contas.
+- Faturas de consumo: aceitavam o contrato de outro household; um período invertido devolvia erro 500; comparavam faturas em moedas diferentes; cada análise repetida criava um alerta novo.
+- Caixas de seleção com a mesma altura das caixas de texto; ligações legíveis no tema escuro.
 
 ## [0.3.0] — 2026-11-24
 

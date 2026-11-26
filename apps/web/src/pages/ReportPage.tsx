@@ -145,6 +145,20 @@ export function ReportPage({ me }: { me: Me }) {
             </section>
           )}
 
+          {(balances.data?.benefits?.byCurrency.length ?? 0) > 0 && (
+            <section className="card">
+              <h2>Cartões alimentação (não incluídos nos saldos acima)</h2>
+              <div className="grid grid--stats">
+                {balances.data!.benefits!.byCurrency.map((b) => (
+                  <div key={b.currency}>
+                    <div className="stat__label">{b.currency}</div>
+                    <div className="stat__value">{formatMoney(b.balance, b.currency, locale)}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className="card">
             <h2>Resumo na moeda base ({report.baseCurrency})</h2>
             <div className="grid grid--stats">

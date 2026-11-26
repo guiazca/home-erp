@@ -1,0 +1,530 @@
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { LedgerService, type CreateTransactionInput } from '../ledger/ledger.service';
+import { AccountsService } from '../accounts/accounts.service';
+import { newId } from '../shared/id';
+import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
+import { add, negate, toDecimal, toMoneyString } from '../shared/money';
+
+/**
+ * Meal/food benefit cards (ADR-0017).
+ *
+ * A card is a FinancialAccount of type MEAL_BENEFIT on the same ledger: the
+ * balance is always derived, never stored. What may move such an account is
+ * enforced by the ledger, not here.
+ */
+
+export const TOP_UP_CATEGORY = 'Carregamentos de benefícios';
+const TYPE = 'MEAL_BENEFIT' as const;
+
+interface CardSettings {
+  lastFour?: string;
+  /** Planned monthly top-up: a forecast, never a movement. */
+  expectedTopUpAmount?: string;
+  expectedTopUpDay?: number;
+}
+
+export interface CardInput {
+  name?: string;
+  issuerName?: string | null;
+  lastFour?: string | null;
+  ownerMembershipId?: string | null;
+  notes?: string;
+  openingBalance?: string;
+  expectedTopUpAmount?: string | null;
+  expectedTopUpDay?: number | null;
+}
+
+export interface MovementInput {
+  amount: string;
+  date: Date;
+  description?: string;
+  idempotencyKey?: string;
+}
+
+export interface PurchaseInput extends MovementInput {
+  categoryId: string;
+  description: string;
+  /** Part of the total paid with other money (bank account or cash). */
+  otherPayment?: { accountId: string; amount: string };
+}
+
+const settingsOf = (value: Prisma.JsonValue | null): CardSettings =>
+  value && typeof value === 'object' && !Array.isArray(value) ? (value) : {};
+
+/** Applies a patch: undefined keeps the value, null or '' removes it. */
+function mergeSettings(current: CardSettings, input: CardInput): CardSettings {
+  const next: Record<string, unknown> = { ...current };
+  for (const key of ['lastFour', 'expectedTopUpAmount', 'expectedTopUpDay'] as const) {
+    const value = input[key];
+    if (value === undefined) continue;
+    if (value === null || value === '') delete next[key];
+    else next[key] = value;
+  }
+  const amount = next.expectedTopUpAmount as string | undefined;
+  if (amount !== undefined) {
+    if (!toDecimal(amount).greaterThan(0)) {
+      throw new BadRequestException('O carregamento previsto tem de ser maior do que zero.');
+    }
+    next.expectedTopUpAmount = toMoneyString(amount);
+  }
+  return next;
+}
+
+function assertPositive(amount: string, label = 'O montante'): void {
+  if (!toDecimal(amount).greaterThan(0)) {
+    throw new BadRequestException(`${label} tem de ser maior do que zero.`);
+  }
+}
+
+@Injectable()
+export class BenefitCardsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly ledger: LedgerService,
+    private readonly accounts: AccountsService,
+  ) {}
+
+  /** Cards with balances, month activity and per-currency totals. */
+  async overview(householdId: string, reference: Date = new Date()) {
+    const from = startOfMonth(reference);
+    const to = endOfMonth(reference);
+    const balances = (await this.accounts.listWithBalances(householdId)).filter((a) => a.type === TYPE);
+    const ids = balances.map((a) => a.id);
+
+    const [rows, lines] = await Promise.all([
+      this.prisma.financialAccount.findMany({
+        where: { householdId, id: { in: ids } },
+        select: { id: true, extraIdentifiers: true },
+      }),
+      this.prisma.posting.findMany({
+        where: {
+          accountId: { in: ids },
+          transaction: { householdId, status: { not: 'CANCELLED' }, date: { gte: from, lte: to } },
+        },
+        select: {
+          accountId: true,
+          amount: true,
+          currency: true,
+          transaction: {
+            select: {
+              kind: true,
+              postings: {
+                where: { categoryId: { not: null } },
+                select: { categoryId: true, category: { select: { name: true } } },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+
+    const settings = new Map(rows.map((r) => [r.id, settingsOf(r.extraIdentifiers)]));
+    const activity = new Map<string, { topUps: string; spent: string }>();
+    const categories = new Map<string, { categoryId: string; name: string; currency: string; amount: string }>();
+    for (const line of lines) {
+      const entry = activity.get(line.accountId!) ?? { topUps: '0', spent: '0' };
+      if (line.transaction.kind === 'BENEFIT_LOAD') {
+        entry.topUps = toMoneyString(add(entry.topUps, line.amount.toString()));
+      } else if (line.transaction.kind === 'EXPENSE') {
+        // Debits are negative on the card; reversals are positive and net out.
+        const spent = negate(line.amount.toString()).toString();
+        entry.spent = toMoneyString(add(entry.spent, spent));
+        const category = line.transaction.postings[0];
+        if (category?.categoryId) {
+          const key = `${category.categoryId}|${line.currency}`;
+          categories.set(key, {
+            categoryId: category.categoryId,
+            name: category.category?.name ?? '',
+            currency: line.currency,
+            amount: toMoneyString(add(categories.get(key)?.amount ?? '0', spent)),
+          });
+        }
+      }
+      activity.set(line.accountId!, entry);
+    }
+
+    const totals = new Map<string, string>();
+    for (const card of balances) {
+      totals.set(card.currency, toMoneyString(add(totals.get(card.currency) ?? '0', card.balance)));
+    }
+
+    return {
+      period: { from: formatIso(from), to: formatIso(to) },
+      cards: balances.map((card) => {
+        const s = settings.get(card.id) ?? {};
+        const month = activity.get(card.id) ?? { topUps: '0', spent: '0' };
+        return {
+          id: card.id,
+          name: card.name,
+          currency: card.currency,
+          country: card.country,
+          issuerName: card.institutionName,
+          lastFour: s.lastFour ?? null,
+          ownerMembershipId: card.ownerMembershipId,
+          status: card.status,
+          notes: card.notes,
+          openingBalance: card.openingBalance,
+          hasMovements: card.hasMovements,
+          balance: card.balance,
+          expectedTopUp: s.expectedTopUpAmount
+            ? { amount: s.expectedTopUpAmount, day: s.expectedTopUpDay ?? null }
+            : null,
+          month: {
+            topUps: toMoneyString(month.topUps),
+            spent: toMoneyString(month.spent),
+            /** Confirmed top-ups minus forecast; null when there is no forecast. */
+            topUpDifference: s.expectedTopUpAmount
+              ? toMoneyString(toDecimal(month.topUps).minus(s.expectedTopUpAmount))
+              : null,
+          },
+        };
+      }),
+      /** Benefit value per currency, apart from bank balances. Never converted. */
+      totalsByCurrency: [...totals.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([currency, balance]) => ({ currency, balance })),
+      /** What benefit cards paid this month, per category and currency. */
+      monthByCategory: [...categories.values()].sort(
+        (a, b) => a.currency.localeCompare(b.currency) || toDecimal(b.amount).comparedTo(toDecimal(a.amount)),
+      ),
+    };
+  }
+
+  async create(
+    householdId: string,
+    input: CardInput & { name: string; currency: string; country?: string; openingBalanceDate?: Date },
+  ) {
+    if (!input.name.trim()) throw new BadRequestException('O nome não pode estar vazio.');
+    const settings = mergeSettings({}, input);
+    const account = await this.accounts.create(householdId, {
+      name: input.name.trim(),
+      kind: 'ASSET',
+      type: TYPE,
+      currency: input.currency,
+      country: input.country,
+      institutionName: input.issuerName ?? undefined,
+      ownerMembershipId: input.ownerMembershipId,
+      openingBalance: input.openingBalance,
+      openingBalanceDate: input.openingBalanceDate,
+      notes: input.notes,
+      extraIdentifiers: { ...settings },
+    });
+    return { id: account.id };
+  }
+
+  async update(householdId: string, id: string, input: CardInput) {
+    const card = await this.assertCard(householdId, id);
+    const touchesSettings = [input.lastFour, input.expectedTopUpAmount, input.expectedTopUpDay].some(
+      (v) => v !== undefined,
+    );
+    await this.accounts.update(householdId, id, {
+      name: input.name,
+      notes: input.notes,
+      institutionName: input.issuerName,
+      ownerMembershipId: input.ownerMembershipId,
+      openingBalance: input.openingBalance,
+      extraIdentifiers: touchesSettings
+        ? { ...mergeSettings(settingsOf(card.extraIdentifiers), input) }
+        : undefined,
+    });
+    return { id };
+  }
+
+  async archive(householdId: string, id: string) {
+    await this.assertCard(householdId, id);
+    return this.accounts.archive(householdId, id);
+  }
+
+  async reactivate(householdId: string, id: string) {
+    await this.assertCard(householdId, id);
+    return this.accounts.reactivate(householdId, id);
+  }
+
+  /** Card history, newest first, with the running balance. Cancelled rows stay visible but do not count. */
+  async movements(householdId: string, id: string) {
+    const card = await this.assertCard(householdId, id);
+    const lines = await this.prisma.posting.findMany({
+      where: { accountId: id, currency: card.currency, transaction: { householdId } },
+      select: {
+        amount: true,
+        transaction: {
+          select: {
+            id: true,
+            kind: true,
+            status: true,
+            date: true,
+            createdAt: true,
+            description: true,
+            provenance: true,
+            reversalOfId: true,
+            reversals: {
+              where: { status: { not: 'CANCELLED' } },
+              select: { postings: { where: { accountId: id }, select: { amount: true } } },
+            },
+            postings: {
+              select: {
+                accountId: true,
+                amount: true,
+                currency: true,
+                account: { select: { name: true } },
+                category: { select: { name: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    lines.sort(
+      (a, b) =>
+        a.transaction.date.getTime() - b.transaction.date.getTime() ||
+        a.transaction.createdAt.getTime() - b.transaction.createdAt.getTime() ||
+        a.transaction.id.localeCompare(b.transaction.id),
+    );
+
+    let running = toDecimal(card.openingBalance.toString());
+    const rows = lines.map(({ amount, transaction: t }) => {
+      const cancelled = t.status === 'CANCELLED';
+      if (!cancelled) running = running.plus(amount.toString());
+      const category = t.postings.find((p) => p.category !== null);
+      const others = t.kind === 'EXPENSE'
+        ? t.postings.filter((p) => p.accountId !== null && p.accountId !== id && p.currency === card.currency)
+        : [];
+      const reversed = add(...t.reversals.flatMap((r) => r.postings.map((p) => p.amount.toString())));
+      const paidByCard = toDecimal(amount.toString()).negated();
+      const reversible =
+        !cancelled && t.kind === 'EXPENSE' && !t.reversalOfId && paidByCard.greaterThan(0)
+          ? paidByCard.minus(reversed)
+          : toDecimal('0');
+      return {
+        transactionId: t.id,
+        date: formatIso(t.date),
+        kind: t.kind,
+        status: t.status,
+        provenance: t.provenance,
+        description: t.description,
+        category: category?.category?.name ?? null,
+        /** Signed effect on this card. */
+        amount: toMoneyString(amount.toString()),
+        balanceAfter: cancelled ? null : toMoneyString(running),
+        reversalOfId: t.reversalOfId,
+        reversibleAmount: toMoneyString(reversible),
+        /** Other money used in the same purchase (mixed payment). */
+        otherPayments: others.map((p) => ({
+          accountName: p.account?.name ?? '',
+          amount: toMoneyString(toDecimal(p.amount.toString()).negated()),
+        })),
+      };
+    });
+
+    return { cardId: id, currency: card.currency, movements: rows.reverse() };
+  }
+
+  /** Confirmed top-up. Neither free income nor expense. */
+  async topUp(householdId: string, id: string, input: MovementInput, actorId?: string) {
+    const card = await this.assertCard(householdId, id);
+    assertPositive(input.amount);
+    return this.writeOnce(householdId, input.idempotencyKey, 'BENEFIT_LOAD', id, input.amount, input.date, async (tx, key) => {
+      const categoryId = await this.topUpCategory(tx, householdId);
+      return {
+        householdId,
+        kind: 'BENEFIT_LOAD',
+        description: input.description?.trim() || `Carregamento — ${card.name}`,
+        date: input.date,
+        idempotencyKey: key,
+        actorId,
+        postings: [
+          { accountId: id, amount: toMoneyString(input.amount), currency: card.currency },
+          { categoryId, amount: negate(input.amount).toString(), currency: card.currency },
+        ],
+      };
+    });
+  }
+
+  /** A purchase is ONE expense, however many means of payment it used. */
+  async purchase(householdId: string, id: string, input: PurchaseInput, actorId?: string) {
+    const card = await this.assertCard(householdId, id);
+    assertPositive(input.amount);
+    const other = input.otherPayment;
+    let cardAmount = toDecimal(input.amount);
+    if (other) {
+      assertPositive(other.amount, 'O valor pago por outro meio');
+      cardAmount = cardAmount.minus(other.amount);
+      if (!cardAmount.greaterThan(0)) {
+        throw new BadRequestException('O valor pago por outro meio tem de ser inferior ao total da compra.');
+      }
+    }
+    const cardDebit = negate(cardAmount.toString()).toString();
+
+    return this.writeOnce(householdId, input.idempotencyKey, 'EXPENSE', id, cardDebit, input.date, async (tx, key) => {
+      const category = await tx.category.findFirst({
+        where: { id: input.categoryId, householdId },
+        select: { type: true },
+      });
+      if (!category) throw new NotFoundException('Categoria não encontrada.');
+      if (category.type !== 'EXPENSE') {
+        throw new BadRequestException('Uma compra só pode ter uma categoria de despesa.');
+      }
+      if (other) {
+        const account = await tx.financialAccount.findFirst({
+          where: { id: other.accountId, householdId },
+          select: { kind: true, type: true, currency: true },
+        });
+        if (!account) throw new NotFoundException('Conta não encontrada.');
+        if (account.kind !== 'ASSET' || account.type === TYPE) {
+          throw new BadRequestException('O outro meio de pagamento tem de ser uma conta bancária ou dinheiro.');
+        }
+        if (account.currency !== card.currency) {
+          throw new BadRequestException(`As duas partes do pagamento têm de ser em ${card.currency}.`);
+        }
+      }
+      return {
+        householdId,
+        kind: 'EXPENSE',
+        description: input.description.trim(),
+        date: input.date,
+        idempotencyKey: key,
+        actorId,
+        postings: [
+          { accountId: id, amount: cardDebit, currency: card.currency },
+          ...(other
+            ? [{ accountId: other.accountId, amount: negate(other.amount).toString(), currency: card.currency }]
+            : []),
+          { categoryId: input.categoryId, amount: toMoneyString(input.amount), currency: card.currency },
+        ],
+      };
+    });
+  }
+
+  /** Returns value to the card, linked to the purchase. History is never rewritten. */
+  async reverse(householdId: string, id: string, purchaseId: string, input: MovementInput, actorId?: string) {
+    const card = await this.assertCard(householdId, id);
+    assertPositive(input.amount);
+    return this.writeOnce(householdId, input.idempotencyKey, 'EXPENSE', id, input.amount, input.date, async (tx, key) => {
+      // Same row lock as cancel(): concurrent reversals and cancellations queue here.
+      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${purchaseId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const original = await tx.transaction.findFirst({
+        where: { id: purchaseId, householdId },
+        include: {
+          postings: true,
+          reversals: { where: { status: { not: 'CANCELLED' } }, include: { postings: true } },
+        },
+      });
+      const debit = original?.postings.find((p) => p.accountId === id);
+      if (!original || !debit) throw new NotFoundException('Compra não encontrada neste cartão.');
+      if (
+        original.kind !== 'EXPENSE' ||
+        original.status === 'CANCELLED' ||
+        original.reversalOfId ||
+        !debit.amount.isNegative()
+      ) {
+        throw new BadRequestException('Só uma compra ativa pode ser estornada.');
+      }
+      if (input.date < original.date) {
+        throw new BadRequestException('O estorno não pode ser anterior à compra.');
+      }
+      const alreadyReversed = add(
+        ...original.reversals.flatMap((r) =>
+          r.postings.filter((p) => p.accountId === id).map((p) => p.amount.toString()),
+        ),
+      );
+      const remaining = toDecimal(debit.amount.toString()).negated().minus(alreadyReversed);
+      if (toDecimal(input.amount).greaterThan(remaining)) {
+        throw new BadRequestException(
+          `O estorno excede o que falta estornar desta compra no cartão (${remaining.toFixed(2)} ${card.currency}).`,
+        );
+      }
+      const categoryId = original.postings.find((p) => p.categoryId !== null)!.categoryId!;
+      return {
+        householdId,
+        kind: 'EXPENSE',
+        description: input.description?.trim() || `Estorno — ${original.description}`,
+        date: input.date,
+        idempotencyKey: key,
+        reversalOfId: purchaseId,
+        actorId,
+        postings: [
+          { accountId: id, amount: toMoneyString(input.amount), currency: card.currency },
+          { categoryId, amount: negate(input.amount).toString(), currency: card.currency },
+        ],
+      };
+    });
+  }
+
+  /**
+   * Writes a movement at most once per idempotency key. A repeated request
+   * returns the first result; the same key with different data is a conflict.
+   */
+  private async writeOnce(
+    householdId: string,
+    idempotencyKey: string | undefined,
+    kind: 'EXPENSE' | 'BENEFIT_LOAD',
+    cardId: string,
+    cardAmount: string,
+    date: Date,
+    build: (tx: Prisma.TransactionClient, key: string | undefined) => Promise<CreateTransactionInput>,
+  ): Promise<{ id: string; replayed: boolean }> {
+    // The column is globally unique: the household prefix keeps keys independent.
+    const key = idempotencyKey ? `benefit:${householdId}:${idempotencyKey}` : undefined;
+
+    const replay = async () => {
+      if (!key) return null;
+      const found = await this.prisma.transaction.findFirst({
+        where: { householdId, idempotencyKey: key },
+        include: { postings: { where: { accountId: cardId } } },
+      });
+      if (!found) return null;
+      const same =
+        found.kind === kind &&
+        found.status !== 'CANCELLED' &&
+        found.date.getTime() === date.getTime() &&
+        found.postings.length === 1 &&
+        found.postings[0]!.amount.equals(cardAmount);
+      if (!same) {
+        throw new ConflictException('Esta chave de idempotência já foi usada noutro movimento.');
+      }
+      return { id: found.id, replayed: true };
+    };
+
+    const previous = await replay();
+    if (previous) return previous;
+
+    try {
+      const id = await this.prisma.$transaction(async (tx) =>
+        this.ledger.createTransaction(await build(tx, key), tx),
+      );
+      return { id, replayed: false };
+    } catch (error) {
+      // A concurrent request with the same key won the race.
+      const winner = await replay();
+      if (winner) return winner;
+      throw error;
+    }
+  }
+
+  /** System counterpart of top-ups; created on first use, once per household. */
+  private async topUpCategory(tx: Prisma.TransactionClient, householdId: string): Promise<string> {
+    // A NULL parent does not take part in the unique index, hence the advisory lock.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`benefit-category:${householdId}`}))`;
+    const found = await tx.category.findFirst({
+      where: { householdId, parentId: null, type: 'INCOME', name: TOP_UP_CATEGORY },
+      select: { id: true },
+    });
+    if (found) return found.id;
+    const id = newId();
+    await tx.category.create({ data: { id, householdId, name: TOP_UP_CATEGORY, type: 'INCOME' } });
+    return id;
+  }
+
+  /** A benefit card of THIS household (invariant I1); anything else is "not found". */
+  private async assertCard(householdId: string, id: string) {
+    const card = await this.prisma.financialAccount.findFirst({
+      where: { id, householdId, type: TYPE },
+      select: { id: true, name: true, currency: true, openingBalance: true, extraIdentifiers: true },
+    });
+    if (!card) throw new NotFoundException('Cartão de benefício não encontrado.');
+    return card;
+  }
+}

@@ -53,6 +53,8 @@ export function TransactionsPage({ me }: { me: Me }) {
   });
 
   const assetAccounts = accounts?.filter((a) => a.kind === 'ASSET') ?? [];
+  // Um cartão alimentação paga despesas, mas não recebe receitas.
+  const bankAccounts = assetAccounts.filter((a) => a.type !== 'MEAL_BENEFIT');
   const expenseCategories = categories?.filter((c) => c.type === 'EXPENSE' && c.parentId) ?? [];
   const incomeCategories = categories?.filter((c) => c.type === 'INCOME' && c.parentId) ?? [];
 
@@ -129,7 +131,7 @@ export function TransactionsPage({ me }: { me: Me }) {
       )}
       {mode === 'income' && (
         <IncomeForm
-          accounts={assetAccounts}
+          accounts={bankAccounts}
           categories={incomeCategories}
           defaultCurrency={me.household.baseCurrency}
           onDone={invalidate}
@@ -168,6 +170,7 @@ export function TransactionsPage({ me }: { me: Me }) {
               <option value="INCOME">Receita</option>
               <option value="TRANSFER">Transferência</option>
               <option value="CARD_PAYMENT">Pagamento de fatura</option>
+              <option value="BENEFIT_LOAD">Carregamento de benefício</option>
             </select>
           </div>
         </div>
@@ -239,7 +242,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                       {t.merchant && <div className="small muted">{t.merchant}</div>}
                     </td>
                     <td className={t.kind === 'EXPENSE' || t.kind === 'INCOME' ? '' : 'muted'}>
-                      {t.kind === 'EXPENSE' || t.kind === 'INCOME' ? (
+                      {(t.kind === 'EXPENSE' && !t.reversalOfId) || t.kind === 'INCOME' ? (
                         <select
                           aria-label={`Categoria de ${t.description}`}
                           style={{ minWidth: '13rem' }}
@@ -266,20 +269,20 @@ export function TransactionsPage({ me }: { me: Me }) {
                         className={`badge ${
                           t.kind === 'INCOME'
                             ? 'badge--positive'
-                            : t.kind === 'TRANSFER' || t.kind === 'CARD_PAYMENT'
+                            : t.kind === 'TRANSFER' || t.kind === 'CARD_PAYMENT' || t.kind === 'BENEFIT_LOAD'
                               ? 'badge--neutral'
                               : 'badge--negative'
                         }`}
                       >
-                        {KIND_LABELS[t.kind] ?? t.kind}
+                        {t.reversalOfId ? 'Estorno' : (KIND_LABELS[t.kind] ?? t.kind)}
                       </span>
                     </td>
                     <td
                       className={`num ${
-                        t.kind === 'INCOME' ? 'positive' : t.kind === 'EXPENSE' ? 'negative' : ''
+                        t.kind === 'INCOME' || t.reversalOfId ? 'positive' : t.kind === 'EXPENSE' ? 'negative' : ''
                       }`}
                     >
-                      {t.kind === 'INCOME' ? '+' : t.kind === 'EXPENSE' ? '−' : ''}
+                      {t.kind === 'INCOME' || t.reversalOfId ? '+' : t.kind === 'EXPENSE' ? '−' : ''}
                       {formatMoney(t.amount, t.currency, locale)}
                     </td>
                   </tr>
@@ -540,6 +543,8 @@ function IncomeForm({
 }
 
 function TransferForm({ accounts, onDone }: { accounts: Account[]; onDone: () => void }) {
+  // O dinheiro não sai de um cartão alimentação; pode entrar (carregamento próprio).
+  const sources = accounts.filter((a) => a.type !== 'MEAL_BENEFIT');
   const [fromAccountId, setFrom] = useState('');
   const [toAccountId, setTo] = useState('');
   const [amount, setAmount] = useState('');
@@ -581,7 +586,7 @@ function TransferForm({ accounts, onDone }: { accounts: Account[]; onDone: () =>
           <label htmlFor="t-from">De</label>
           <select id="t-from" value={fromAccountId} onChange={(e) => setFrom(e.target.value)} required>
             <option value="">Escolher…</option>
-            {accounts.map((a) => (
+            {sources.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name} ({a.currency})
               </option>

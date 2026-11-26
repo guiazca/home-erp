@@ -20,6 +20,7 @@ import { ExchangeRatesModule } from './exchange-rates/exchange-rates.module';
 import { CategorizationModule } from './categorization/categorization.module';
 import { TransfersModule } from './transfers/transfers.module';
 import { ContractsModule } from './contracts/contracts.module';
+import { BenefitCardsModule } from './benefit-cards/benefit-cards.module';
 import { InstanceModule } from './instance/instance.module';
 import { BackupModule } from './backup/backup.module';
 import { SystemModule } from './system/system.module';
@@ -46,6 +47,7 @@ import { CorrelationMiddleware } from './http/correlation.middleware';
     BudgetsModule,
     InvestmentsModule,
     ContractsModule,
+    BenefitCardsModule,
     ReportsModule,
     ExchangeRatesModule,
     CategorizationModule,

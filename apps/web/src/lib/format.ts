@@ -66,6 +66,7 @@ export const KIND_LABELS: Record<string, string> = {
   CARD_PAYMENT: 'Pagamento de fatura',
   ADJUSTMENT: 'Acerto',
   OPENING_BALANCE: 'Saldo inicial',
+  BENEFIT_LOAD: 'Carregamento',
 };
 
 export const STATEMENT_STATUS_LABELS: Record<string, string> = {

@@ -310,7 +310,7 @@ export function ImportPage({ me }: { me: Me }) {
               >
                 <option value="">Escolher…</option>
                 {accounts
-                  ?.filter((a) => a.kind === "ASSET")
+                  ?.filter((a) => a.kind === "ASSET" && a.type !== "MEAL_BENEFIT")
                   .map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.name} ({a.currency})
@@ -363,7 +363,7 @@ export function ImportPage({ me }: { me: Me }) {
               required
             >
               {accounts
-                ?.filter((a) => a.kind === "ASSET")
+                ?.filter((a) => a.kind === "ASSET" && a.type !== "MEAL_BENEFIT")
                 .map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name} ({a.currency})

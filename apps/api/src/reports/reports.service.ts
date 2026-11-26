@@ -6,7 +6,7 @@ import { civilDate, endOfMonth, startOfMonth } from '../shared/dates';
 import { buildBalanceSummary, countTransferCandidates } from './balances';
 import { buildAnnualReport } from './annual-report';
 import { buildAnnualCsv, buildSimpleTransactionsCsv, buildTransactionsCsv, toSimpleRow } from './export-csv';
-import { buildConsolidatedReport, type ReportTransaction } from './consolidated-report';
+import { buildConsolidatedReport, restrictToOwner, type ReportTransaction } from './consolidated-report';
 
 interface ExportOptions {
   mode?: 'ledger' | 'simple';
@@ -143,9 +143,7 @@ export class ReportsService {
     });
     const all = await this.loadTransactions(householdId, startOfMonth(month), endOfMonth(month));
     // Person view: transactions paid from accounts owned by that membership.
-    const transactions = ownerMembershipId
-      ? all.filter((t) => t.postings.some((p) => p.accountId !== null && p.accountOwnerId === ownerMembershipId))
-      : all;
+    const transactions = ownerMembershipId ? restrictToOwner(all, ownerMembershipId) : all;
     // Optional EUR consolidation: only where a valid manual rate exists.
     const rates = await this.rates.forPeriod(householdId, startOfMonth(month), endOfMonth(month));
     const converted = applyReportingRates(transactions, rates, household.baseCurrency);
@@ -198,7 +196,7 @@ export class ReportsService {
         amount: true,
         currency: true,
         baseAmount: true,
-        account: { select: { name: true, currency: true } },
+        account: { select: { name: true, currency: true, type: true } },
         transaction: { select: { kind: true, date: true } },
       },
     });
@@ -206,12 +204,13 @@ export class ReportsService {
     // opened after the reported month only counts if it already had movements.
     const accounts = await this.prisma.financialAccount.findMany({
       where: { householdId, ...(ownerMembershipId ? { ownerMembershipId } : {}) },
-      select: { id: true, name: true, currency: true, openingBalance: true, openingBalanceDate: true },
+      select: { id: true, name: true, type: true, currency: true, openingBalance: true, openingBalanceDate: true },
     });
     const moved = new Set(rows.map((p) => p.accountId));
     const openings = accounts
       .filter((a) => moved.has(a.id) || a.openingBalanceDate <= endOfMonth(month))
       .map((a) => ({
+        isBenefit: a.type === 'MEAL_BENEFIT',
         accountId: a.id,
         accountName: a.name,
         accountCurrency: a.currency,
@@ -219,21 +218,30 @@ export class ReportsService {
         currency: a.currency,
         baseAmount: null,
       }));
-    const summary = buildBalanceSummary(
-      [...openings, ...rows.map((p) => ({
+    const lines = [
+      ...openings,
+      ...rows.map((p) => ({
+        isBenefit: p.account?.type === 'MEAL_BENEFIT',
         accountId: p.accountId!,
         accountName: p.account?.name ?? '',
         accountCurrency: p.account?.currency ?? p.currency,
         amount: p.amount.toString(),
         currency: p.currency,
         baseAmount: p.baseAmount?.toString() ?? null,
-      }))],
-      household.baseCurrency,
-    );
+      })),
+    ];
+    // Net worth and bank balances exclude benefit cards, which are listed apart.
+    const summary = buildBalanceSummary(lines.filter((l) => !l.isBenefit), household.baseCurrency);
+    const benefits = buildBalanceSummary(lines.filter((l) => l.isBenefit), household.baseCurrency);
     const from = startOfMonth(month);
     const transferCandidateCount = countTransferCandidates(
       rows
-        .filter((p) => ['EXPENSE', 'INCOME'].includes(p.transaction.kind) && p.transaction.date >= from)
+        .filter(
+          (p) =>
+            p.account?.type !== 'MEAL_BENEFIT' &&
+            ['EXPENSE', 'INCOME'].includes(p.transaction.kind) &&
+            p.transaction.date >= from,
+        )
         .map((p) => ({
           id: p.id,
           accountId: p.accountId!,
@@ -242,6 +250,11 @@ export class ReportsService {
           currency: p.currency,
         })),
     );
-    return { baseCurrency: household.baseCurrency, ...summary, transferCandidateCount };
+    return {
+      baseCurrency: household.baseCurrency,
+      ...summary,
+      benefits: { accounts: benefits.accounts, byCurrency: benefits.byCurrency },
+      transferCandidateCount,
+    };
   }
 }

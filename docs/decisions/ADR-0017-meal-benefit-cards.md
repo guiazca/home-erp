@@ -1,0 +1,96 @@
+# ADR-0017 — Cartões alimentação/refeição como conta de valor armazenado no ledger
+
+| Campo | Valor |
+| --- | --- |
+| **Estado** | **Proposto** — implementado em desenvolvimento a pedido do proprietário ([issue #24](https://github.com/guiazca/home-erp/issues/24)); aguarda a confirmação das questões em aberto |
+| **Data** | 2026-11-26 |
+| **Gate** | 3 (financeiro), sob o mandato F-FIN-IMPL; só dados fictícios |
+| **Aprovador** | Proprietário |
+| **Substitui** | — |
+| **Substituído por** | — |
+
+## Contexto
+
+Um cartão alimentação/refeição tem saldo próprio, é carregado pelo empregador e só
+serve para certas compras. Não é conta bancária nem cartão de crédito. A issue #24
+exige: carregamento que não seja receita bancária livre, despesa contada uma única
+vez (mesmo em pagamentos mistos), estornos ligados à compra, saldos separados das
+contas bancárias e isolamento por household.
+
+No código atual, saldos e dashboard tratam toda a conta `ASSET` como dinheiro; os
+relatórios contam `kind IN (EXPENSE, INCOME)`; os orçamentos contam `EXPENSE`; o
+dashboard do mês conta linhas de categoria de qualquer tipo de transação.
+
+## Decisão
+
+1. **O cartão é uma `FinancialAccount`** com `kind = ASSET` e o tipo novo
+   `MEAL_BENEFIT`. Saldo derivado, moeda, país, emissor (instituição), titular,
+   arquivo e auditoria são os das contas. Não há tabela nova nem segundo livro.
+   Os últimos 4 dígitos e a previsão de carregamento ficam em `extraIdentifiers`.
+   Nunca se guarda número completo, PIN ou credenciais.
+2. **Carregamento do empregador = tipo novo `BENEFIT_LOAD`**: linha no cartão (+)
+   contra a categoria de sistema «Carregamentos de benefícios» (−). Por ter tipo
+   próprio, fica fora de receitas, despesas e orçamentos, e mostra-se à parte.
+3. **Compra = `EXPENSE` normal** debitada no cartão. A despesa aparece uma vez,
+   na categoria, nos relatórios e orçamentos existentes.
+4. **Pagamento misto = uma só `EXPENSE`** com duas linhas de conta (cartão e conta
+   bancária ou dinheiro) e uma linha de categoria com o total. As vistas por
+   titular repartem a despesa pela proporção paga por cada conta.
+5. **Estorno = `EXPENSE` de sinal contrário**, na data do estorno, ligada à compra
+   por `transactions.reversalOfId`. A soma dos estornos nunca excede o que o
+   cartão pagou. Uma compra com estornos ativos não se anula nem se
+   recategoriza.
+6. **Carregamento feito pelo próprio** (banco → cartão, mesma moeda) é uma
+   `TRANSFER` normal.
+7. **Regras impostas no ledger**, ponto único de escrita: uma conta
+   `MEAL_BENEFIT` não recebe `INCOME` nem `CARD_PAYMENT`, e o dinheiro não sai
+   dela por transferência. Também não paga faturas de cartão nem entra no
+   emparelhamento de transferências ou na importação (por agora).
+8. **Património:** os saldos de benefícios ficam **fora** do saldo bancário, dos
+   totais por moeda e do património líquido, e mostram-se numa secção própria.
+
+## Alternativas consideradas
+
+- **Carregamento como `INCOME`.** Infla a receita disponível, que é o que a issue
+  proíbe, e obrigaria a excluir por categoria em cada relatório.
+- **Carregamento como `ADJUSTMENT`.** Confunde um facto periódico com acertos de
+  saldo.
+- **Tabela e ledger próprios.** Duplicaria saldos, auditoria, arquivo e
+  relatórios.
+- **Tabela de ligações genérica (desenho de reembolsos).** O
+  [desenho de reembolsos](../plans/10-reembolsos-desenho.md) continua por aprovar e
+  liga *créditos já existentes*. Aqui o estorno nasce já ligado. `reversalOfId` só
+  é escrito pelo módulo de benefícios e não decide as questões desse desenho.
+
+## Consequências
+
+### Positivas
+
+Reutiliza ledger, relatórios, orçamentos, isolamento e auditoria. A migration é
+aditiva (dois valores de enum e uma coluna opcional).
+
+### Negativas
+
+Todo o código que trate `ASSET` como dinheiro tem de excluir `MEAL_BENEFIT`; um
+caminho novo que se esqueça volta a misturar os saldos. Um valor de enum não se
+remove com facilidade: reverter exige restaurar um backup anterior à migration.
+
+### Riscos aceites
+
+O saldo pode ficar negativo se os registos forem feitos fora de ordem; o sistema
+mostra-o em vez de bloquear. Dois pedidos iguais sem chave de idempotência criam
+dois movimentos (a interface envia sempre a chave).
+
+## Questões em aberto (decisão do proprietário)
+
+1. O carregamento deve aparecer como rendimento numa vista fiscal ou anual?
+   (Hoje: não é receita; aparece só na área de benefícios.)
+2. O saldo de benefícios deve alguma vez entrar no património líquido? (Hoje: não.)
+3. Titular sem login: só é possível indicar membros do household, e ainda não há
+   convites. Uma entidade «pessoa» depende da issue #29.
+4. Pagamento misto com cartão de crédito como segundo meio: não suportado.
+
+## Quando reconsiderar
+
+Quando um emissor exigir saldos com validade por carregamento, ou quando a
+importação de extratos de benefícios for aprovada.

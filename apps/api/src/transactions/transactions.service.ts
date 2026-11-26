@@ -659,6 +659,7 @@ export class TransactionsService {
     date: Date;
     merchant: { name: string } | null;
     installment: { sequence: number; plan: { installmentCount: number; description: string } } | null;
+    reversalOfId?: string | null;
     postings: Array<{
       amount: Prisma.Decimal;
       currency: string;
@@ -697,6 +698,8 @@ export class TransactionsService {
       })),
       amount: toMoneyString(signedAmount.abs().toString()),
       currency: categoryPosting?.currency ?? accountPostings[0]?.currency ?? 'EUR',
+      /** Set when this movement reverses a previous purchase. */
+      reversalOfId: t.reversalOfId ?? null,
       installment: t.installment
         ? {
             sequence: t.installment.sequence,
@@ -733,6 +736,12 @@ export class TransactionsService {
     const id = existing.id;
     if (existing.status === 'CANCELLED') {
       throw new BadRequestException('A transação já está cancelada.');
+    }
+    const activeReversals = await tx.transaction.count({
+      where: { householdId, reversalOfId: id, status: { not: 'CANCELLED' } },
+    });
+    if (activeReversals > 0) {
+      throw new BadRequestException('Esta compra tem estornos ativos. Anule primeiro os estornos.');
     }
     const revisionCount = await tx.transactionRevision.count({ where: { transactionId: id } });
 
@@ -870,12 +879,18 @@ export class TransactionsService {
       select: {
         id: true,
         kind: true,
+        reversalOfId: true,
+        reversals: { where: { status: { not: 'CANCELLED' } }, select: { id: true } },
         postings: { select: { id: true, categoryId: true, category: { select: { name: true } } } },
       },
     });
     if (!transaction) throw new NotFoundException('Transação não encontrada.');
     if (transaction.kind !== 'EXPENSE' && transaction.kind !== 'INCOME') {
       throw new BadRequestException('Só despesas e receitas têm categoria.');
+    }
+    // A reversal and its purchase must stay in the same category.
+    if (transaction.reversalOfId || (transaction.reversals?.length ?? 0) > 0) {
+      throw new BadRequestException('Não é possível mudar a categoria de uma compra estornada nem de um estorno.');
     }
     const posting = transaction.postings.find((p) => p.categoryId !== null);
     if (!posting) throw new BadRequestException('A transação não tem lançamento de categoria.');

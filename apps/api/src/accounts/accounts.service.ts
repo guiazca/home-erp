@@ -103,6 +103,8 @@ export class AccountsService {
     const balances = await this.listWithBalances(householdId);
     const totals: Record<string, string> = {};
     for (const account of balances) {
+      // Restricted benefit value is never part of the money totals (ADR-0017).
+      if (account.type === 'MEAL_BENEFIT') continue;
       const current = totals[account.currency] ?? '0';
       totals[account.currency] = toMoneyString(add(current, account.balance));
     }
@@ -162,6 +164,7 @@ export class AccountsService {
       openingBalanceDate?: Date;
       iban?: string;
       notes?: string;
+      extraIdentifiers?: Prisma.InputJsonObject;
     },
   ) {
     if (input.institutionId) {
@@ -198,6 +201,7 @@ export class AccountsService {
           openingBalanceDate: input.openingBalanceDate ?? new Date(),
           iban: input.iban,
           notes: input.notes,
+          extraIdentifiers: input.extraIdentifiers,
           sortOrder: (maxOrder._max.sortOrder ?? 0) + 1,
         },
       });
@@ -232,6 +236,8 @@ export class AccountsService {
       openingBalance?: string;
       /** undefined = unchanged; null = joint account. */
       ownerMembershipId?: string | null;
+      /** Replaces the whole object; used by the module that owns these keys. */
+      extraIdentifiers?: Prisma.InputJsonObject;
     },
   ) {
     const existing = await this.findOne(householdId, id);
@@ -266,6 +272,7 @@ export class AccountsService {
       iban: input.iban,
       institutionId: input.institutionId,
       ownerMembershipId: input.ownerMembershipId,
+      extraIdentifiers: input.extraIdentifiers,
       openingBalance:
         input.openingBalance === undefined
           ? undefined

@@ -39,6 +39,9 @@ enum AccountType {
   LOAN
   MORTGAGE
   OTHER
+  /// Meal/food benefit card: stored value with restricted use (ADR-0017).
+  /// Not free money: kept apart from bank balances and net worth.
+  MEAL_BENEFIT
 }
 
 enum AccountStatus {
@@ -61,6 +64,7 @@ enum TransactionKind {
   CARD_PAYMENT // liquidação de fatura — nunca segunda despesa
   ADJUSTMENT // acerto de saldo, com motivo obrigatório
   OPENING_BALANCE
+  BENEFIT_LOAD // benefit top-up — neither free income nor expense (ADR-0017)
 }
 
 enum TransactionStatus {
@@ -462,6 +466,9 @@ model Transaction {
   importedRecordId String? @unique @db.Uuid
   billId           String? @db.Uuid
 
+  /// Purchase this transaction reverses (benefit cards only, ADR-0017).
+  reversalOfId String? @db.Uuid
+
   /// Chave de idempotência para importações e mutações repetíveis.
   idempotencyKey String? @unique
 
@@ -476,6 +483,9 @@ model Transaction {
   importedRecord ImportedRecord? @relation(fields: [importedRecordId], references: [id], onDelete: SetNull)
   bill           Bill?           @relation(fields: [billId], references: [id], onDelete: SetNull)
 
+  reversalOf Transaction?  @relation("Reversal", fields: [reversalOfId], references: [id], onDelete: SetNull)
+  reversals  Transaction[] @relation("Reversal")
+
   postings    Posting[]
   revisions   TransactionRevision[]
   attachments Attachment[]
@@ -485,6 +495,7 @@ model Transaction {
   @@index([householdId, kind])
   @@index([householdId, status])
   @@index([cardStatementId])
+  @@index([reversalOfId])
   @@map("transactions")
 }
 

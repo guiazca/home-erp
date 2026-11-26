@@ -1,3 +1,4 @@
+import { add, toMoneyString } from '../shared/money';
 export interface ExportRow {
   date: string;
   kind: string;
@@ -78,6 +79,22 @@ export function toSimpleRow(t: {
   const source = accountPostings.find(isNegative) ?? accountPostings[0];
   const target = accountPostings.length > 1 ? accountPostings.find((p) => p !== source) : undefined;
   const categoryPosting = t.postings.find((p) => p.category);
+  // A mixed payment is ONE expense paid by two accounts, not a transfer.
+  if (t.kind === 'EXPENSE' && target) {
+    return {
+      date: t.date.toISOString().slice(0, 10),
+      kind: t.kind,
+      status: t.status,
+      description: t.description,
+      account: accountPostings.map((p) => p.account!.name).join(' + '),
+      category: categoryPosting?.category?.name ?? '',
+      amount: toMoneyString(add(...accountPostings.map((p) => p.amount.toString()))),
+      currency: source?.currency ?? '',
+      to_account: '',
+      to_amount: '',
+      to_currency: '',
+    };
+  }
   return {
     date: t.date.toISOString().slice(0, 10),
     kind: t.kind,

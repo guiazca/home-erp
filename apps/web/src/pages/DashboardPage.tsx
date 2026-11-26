@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, type DashboardSummary, type Me } from '../lib/api';
 import { formatDateShort, formatMoney, isNegative } from '../lib/format';
@@ -49,6 +50,17 @@ export function DashboardPage({ me }: { me: Me }) {
                   {formatMoney(data.balancesByCurrency[currency]!, currency, locale)}
                 </div>
                 <div className="stat__hint">Contas de ativo</div>
+              </div>
+            ))}
+
+            {/* Benefícios: valor de uso condicionado, à parte do dinheiro. */}
+            {Object.entries(data.benefitsByCurrency ?? {}).map(([currency, total]) => (
+              <div className="card" key={`benefit-${currency}`}>
+                <div className="stat__label">Cartões alimentação {currency}</div>
+                <div className="stat__value">{formatMoney(total, currency, locale)}</div>
+                <div className="stat__hint">
+                  <Link to="/beneficios">Não incluído no saldo</Link>
+                </div>
               </div>
             ))}
 

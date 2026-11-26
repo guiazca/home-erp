@@ -1,0 +1,144 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Type } from 'class-transformer';
+import {
+  IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, ValidateIf, ValidateNested,
+} from 'class-validator';
+import { BenefitCardsService } from './benefit-cards.service';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
+
+/** Amounts travel as strings. A decimal does not survive JSON as a number. */
+const MONEY = /^\d+(\.\d{1,6})?$/;
+const SIGNED_MONEY = /^-?\d+(\.\d{1,6})?$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const KEY = /^[A-Za-z0-9_-]{8,80}$/;
+const notNull = (_o: unknown, v: unknown) => v !== null;
+
+export class UpdateBenefitCardDto {
+  @IsOptional() @IsString() @Length(1, 100) name?: string;
+  /** null removes the issuer. */
+  @IsOptional() @ValidateIf(notNull) @IsString() @Length(1, 100) issuerName?: string | null;
+  /** Only the last four digits: never a full number, PIN or credential. */
+  @IsOptional() @ValidateIf(notNull) @Matches(/^\d{4}$/, { message: 'lastFour são exatamente 4 dígitos' })
+  lastFour?: string | null;
+  /** null = shared by the household. */
+  @IsOptional() @ValidateIf(notNull) @IsUUID() ownerMembershipId?: string | null;
+  @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+  /** Accepted only while the card has no movements. */
+  @IsOptional() @Matches(SIGNED_MONEY) openingBalance?: string;
+  @IsOptional() @ValidateIf(notNull) @Matches(MONEY) expectedTopUpAmount?: string | null;
+  @IsOptional() @ValidateIf(notNull) @IsInt() @Min(1) @Max(31) expectedTopUpDay?: number | null;
+}
+
+export class CreateBenefitCardDto {
+  @IsString() @Length(1, 100) name!: string;
+  @Matches(/^[A-Za-z]{3}$/, { message: 'currency tem de ser um código ISO 4217' }) currency!: string;
+  @IsOptional() @Matches(/^[A-Za-z]{2}$/) country?: string;
+  @IsOptional() @IsString() @Length(1, 100) issuerName?: string;
+  @IsOptional() @Matches(/^\d{4}$/, { message: 'lastFour são exatamente 4 dígitos' }) lastFour?: string;
+  @IsOptional() @IsUUID() ownerMembershipId?: string;
+  @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+  @IsOptional() @Matches(MONEY) openingBalance?: string;
+  @IsOptional() @Matches(DATE) @IsISO8601({ strict: true }) openingBalanceDate?: string;
+  @IsOptional() @Matches(MONEY) expectedTopUpAmount?: string;
+  @IsOptional() @IsInt() @Min(1) @Max(31) expectedTopUpDay?: number;
+}
+
+export class TopUpDto {
+  @Matches(MONEY) amount!: string;
+  @Matches(DATE) @IsISO8601({ strict: true }) date!: string;
+  @IsOptional() @IsString() @Length(1, 200) description?: string;
+  @IsOptional() @Matches(KEY) idempotencyKey?: string;
+}
+
+export class OtherPaymentDto {
+  @IsUUID() accountId!: string;
+  @Matches(MONEY) amount!: string;
+}
+
+export class PurchaseDto {
+  /** Total of the purchase, including any part paid with other money. */
+  @Matches(MONEY) amount!: string;
+  @Matches(DATE) @IsISO8601({ strict: true }) date!: string;
+  @IsString() @Length(1, 200) description!: string;
+  @IsUUID() categoryId!: string;
+  @IsOptional() @ValidateNested() @Type(() => OtherPaymentDto) otherPayment?: OtherPaymentDto;
+  @IsOptional() @Matches(KEY) idempotencyKey?: string;
+}
+
+export class OverviewQuery {
+  @IsOptional() @Matches(DATE) @IsISO8601({ strict: true }) month?: string;
+}
+
+@Controller('benefit-cards')
+export class BenefitCardsController {
+  constructor(private readonly cards: BenefitCardsService) {}
+
+  @Get()
+  overview(@HouseholdId() householdId: string, @Query() query: OverviewQuery) {
+    return this.cards.overview(householdId, query.month ? new Date(query.month) : undefined);
+  }
+
+  @Post()
+  create(@HouseholdId() householdId: string, @Body() dto: CreateBenefitCardDto) {
+    return this.cards.create(householdId, {
+      ...dto,
+      openingBalanceDate: dto.openingBalanceDate ? new Date(dto.openingBalanceDate) : undefined,
+    });
+  }
+
+  @Patch(':id')
+  update(
+    @HouseholdId() householdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateBenefitCardDto,
+  ) {
+    return this.cards.update(householdId, id, dto);
+  }
+
+  @Post(':id/archive')
+  archive(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.cards.archive(householdId, id);
+  }
+
+  @Post(':id/reactivate')
+  reactivate(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.cards.reactivate(householdId, id);
+  }
+
+  @Get(':id/movements')
+  movements(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.cards.movements(householdId, id);
+  }
+
+  @Post(':id/top-ups')
+  topUp(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TopUpDto,
+  ) {
+    return this.cards.topUp(householdId, id, { ...dto, date: new Date(dto.date) }, auth.userId);
+  }
+
+  @Post(':id/purchases')
+  purchase(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PurchaseDto,
+  ) {
+    return this.cards.purchase(householdId, id, { ...dto, date: new Date(dto.date) }, auth.userId);
+  }
+
+  @Post(':id/purchases/:purchaseId/reversals')
+  reverse(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('purchaseId', ParseUUIDPipe) purchaseId: string,
+    @Body() dto: TopUpDto,
+  ) {
+    return this.cards.reverse(householdId, id, purchaseId, { ...dto, date: new Date(dto.date) }, auth.userId);
+  }
+}
