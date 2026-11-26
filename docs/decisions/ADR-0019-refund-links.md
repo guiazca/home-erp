@@ -29,7 +29,8 @@ despesa líquida, sem reescrever registos contabilizados. Desenho e testes:
 4. A parte ligada conta no **mês do crédito**, na categoria **atual** da despesa.
    O líquido de uma categoria num mês pode ser negativo.
 5. Na vista por pessoa, o abatimento segue quem **pagou a despesa**; a receita
-   sai de quem recebeu o crédito. O total do household não muda.
+   sai de quem recebeu o crédito. O total do household não muda. (Confirmado pelo
+   proprietário a 26/11/2026.)
 6. A conversão cambial usa a taxa da data do crédito.
 7. **Só uma pessoa liga.** As sugestões são pedidas por um botão.
 8. Desligar exige motivo e preserva a linha. Cada ligação e desligação é
