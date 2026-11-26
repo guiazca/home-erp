@@ -67,6 +67,8 @@ integração (H3 e H4) e no smoke HTTP.
 - Só se ligam entradas registadas como **receita**. Uma entrada registada de outra
   forma (transferência, carregamento) não se identifica como reembolso.
 - Não há reembolsos entre moedas diferentes.
+- Uma devolução anterior à compra não se pode ligar (C10,
+  [ADR-0019](../decisions/ADR-0019-refund-links.md)).
 - Não há sugestões na Inbox (decisão 4A).
 - Auditoria de contratos e faturas de serviço: consideram os reembolsos; o que
   deixaria uma fatura abaixo do total fica por regularizar até uma pessoa decidir

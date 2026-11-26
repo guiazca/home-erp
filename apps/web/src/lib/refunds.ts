@@ -11,6 +11,8 @@ export interface RefundLinkRow {
   unlinkReason: string | null;
   /** The other side: the credit for an expense, the expense for a credit. */
   other: { id: string; date: string; description: string };
+  /** An older link where the money arrived before the purchase. */
+  beforePurchase?: boolean;
 }
 
 interface RefundDetailBase {

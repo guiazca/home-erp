@@ -13,6 +13,7 @@ import { FilesystemStorage } from '../../src/storage/filesystem-storage';
 import { newId } from '../../src/shared/id';
 import { TransferPairingService } from '../../src/transfers/transfer-pairing.service';
 import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
+import { ReportsService } from '../../src/reports/reports.service';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const imports = new ImportsService(prisma, ledger, new FilesystemStorage(mkdtempSync(join(tmpdir(), 'cards-it-'))), cards, transactions);
@@ -562,5 +563,239 @@ describe('an ignored positive line (decision C4-A)', () => {
     const second = await load();
     expect(second.records[0]!.verdict).toBe('NEW');
     expect(await imports.confirm(w.h, second.batchId, [{ recordId: second.records[0]!.id, cardLine: 'REFUND', categoryId: w.incomeCategoryId }])).toMatchObject({ imported: 1 });
+  });
+});
+
+describe('a transfer never settles a card: it goes through a payment (decision C9)', () => {
+  const books = async (w: Awaited<ReturnType<typeof world>>) => {
+    const balances = await accounts.listWithBalances(w.h);
+    const categories = await prisma.posting.findMany({
+      where: { categoryId: { not: null }, transaction: { householdId: w.h, status: { not: 'CANCELLED' } } },
+    });
+    return {
+      bank: two(balances.find((a) => a.id === w.bank)!.balance),
+      card: two(await w.debt()),
+      incomeAndExpense: categories.map((p) => p.amount.toFixed(2)).sort(),
+    };
+  };
+  /** Debt = what the statements still ask for, less the credit at the end of the chain. */
+  const coherent = async (w: Awaited<ReturnType<typeof world>>) => {
+    const chain = await w.chain();
+    const owed = chain.reduce((sum, row) => sum + Number(row[4]), 0);
+    const credit = Number(chain.at(-1)?.[5] ?? 0);
+    expect(two(await w.debt())).toBe(two(String(credit - owed)));
+  };
+  const pay = (w: Awaited<ReturnType<typeof world>>, amount: string, extra: Record<string, unknown> = {}) =>
+    transactions.payCardStatement(w.h, { cardId: w.card, fromAccountId: w.bank, amount, date: day('2026-11-25'), ...extra });
+
+  it('refuses a transfer into a card, also between currencies, writing nothing', async () => {
+    const w = await world('C9-REFUSE');
+    await w.buy('100');
+    const brl = (await accounts.create(w.h, { name: 'Banco BRL', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', openingBalance: '500', openingBalanceDate: day('2026-01-01') })).id;
+    const before = await books(w);
+    for (const input of [
+      { fromAccountId: w.bank, amount: '10', currency: 'EUR' },
+      { fromAccountId: brl, amount: '60', currency: 'BRL', receivedAmount: '10', receivedCurrency: 'EUR' },
+    ]) {
+      await expect(
+        transactions.createTransfer(w.h, { ...input, toAccountId: w.cardAccount, date: day('2026-11-25'), description: 't' }),
+      ).rejects.toThrow(/pagamento do cartão/);
+    }
+    expect(await books(w)).toEqual(before);
+    expect(await prisma.transaction.count({ where: { householdId: w.h, kind: 'TRANSFER' } })).toBe(0);
+  });
+
+  it('partial payments: bank, debt and statement move together, with no income or expense', async () => {
+    const w = await world('C9-PARTIAL');
+    await w.buy('100');
+    const before = await books(w);
+    await pay(w, '30');
+    await pay(w, '20');
+    expect(await books(w)).toEqual({ ...before, bank: two(String(Number(before.bank) - 50)), card: '-50.00' });
+    expect((await w.chain())[0]!.slice(1, 7)).toEqual(['100.00', '50.00', '0.00', '50.00', '0.00', 'PARTIALLY_PAID']);
+    await coherent(w);
+  });
+
+  it('above what is owed: refused without confirmation; confirmed, the excess pays what follows', async () => {
+    const w = await world('C9-EXCESS');
+    const nov = await w.buy('100');
+    await w.buy('80', '2026-12-04');
+    await expect(pay(w, '150')).rejects.toThrow(/confirme que o excedente/);
+    await pay(w, '150', { allowExcess: true });
+    expect((await w.chain()).map((r) => r.slice(1, 6))).toEqual([
+      ['100.00', '150.00', '0.00', '0.00', '50.00'],
+      ['80.00', '0.00', '50.00', '30.00', '0.00'],
+    ]);
+    expect((await w.statement(nov.cardStatementId!)).status).toBe('PAID');
+    expect(await prisma.transaction.count({ where: { householdId: w.h, kind: 'CARD_PAYMENT' } })).toBe(1);
+    await coherent(w);
+  });
+
+  it('never overpays a later statement while an older one still owes', async () => {
+    const w = await world('C9-OLDER');
+    await w.buy('100');
+    const dec = await w.buy('80', '2026-12-04');
+    await expect(pay(w, '90', { statementId: dec.cardStatementId, allowExcess: true })).rejects.toThrow(/fatura anterior/);
+    await pay(w, '80', { statementId: dec.cardStatementId });
+    await coherent(w);
+  });
+
+  it('in advance with nothing owed: placed on the last closed cycle, so later and late-recorded purchases use it', async () => {
+    for (const purchaseFirst of [false, true]) {
+      const w = await world('C9-ADVANCE');
+      await expect(pay(w, '70')).rejects.toThrow(/antecipado/);
+      await pay(w, '70', { allowExcess: true });
+      expect((await w.chain())[0]!.slice(0, 6)).toEqual(['2026-11-20', '0.00', '70.00', '0.00', '0.00', '70.00']);
+      // One purchase of the cycle already closed, imported late, and one of the open cycle.
+      const late = () => w.buy('25', '2026-11-18');
+      const next = () => w.buy('60', '2026-11-28');
+      for (const step of purchaseFirst ? [late, next] : [next, late]) await step();
+      expect((await w.chain()).map((r) => r.slice(0, 6))).toEqual([
+        ['2026-11-20', '25.00', '70.00', '0.00', '0.00', '45.00'],
+        ['2026-12-20', '60.00', '0.00', '45.00', '15.00', '0.00'],
+      ]);
+      await coherent(w);
+    }
+  });
+
+  it('cancelling an excess payment takes the credit back and restores the bank', async () => {
+    const w = await world('C9-CANCEL');
+    await w.buy('40');
+    const before = await books(w);
+    const { id } = await pay(w, '90', { allowExcess: true });
+    await w.buy('30', '2026-12-04');
+    await transactions.cancel(w.h, id, 'engano');
+    expect((await books(w)).bank).toBe(before.bank);
+    expect((await w.chain()).map((r) => [r[4], r[5]])).toEqual([['40.00', '0.00'], ['30.00', '0.00']]);
+    await coherent(w);
+  });
+
+  it('a repeated or simultaneous excess payment is recorded once', async () => {
+    const w = await world('C9-IDEMPOTENT');
+    await w.buy('40');
+    const input = { allowExcess: true, idempotencyKey: newId() };
+    const results = await Promise.all([1, 2, 3].map(() => pay(w, '90', input)));
+    expect(new Set(results.map((r) => r.id)).size).toBe(1);
+    expect(await prisma.transaction.count({ where: { householdId: w.h, kind: 'CARD_PAYMENT' } })).toBe(1);
+    await expect(pay(w, '91', input)).rejects.toThrow(/dados diferentes/);
+  });
+
+  it('reports are the same before and after paying, in full, in part, in advance or above', async () => {
+    const w = await world('C9-REPORTS');
+    await w.buy('100');
+    await w.credit('10');
+    const reports = new ReportsService(prisma, new ExchangeRatesService(prisma));
+    const figures = async () => {
+      const month = await reports.monthly(w.h, day('2026-11-15'));
+      return JSON.stringify([month.income, month.expenses, month.grossExpenses, month.refunds, month.net, month.byCurrency, month.expensesByCategory]);
+    };
+    const before = await figures();
+    await pay(w, '40');
+    await pay(w, '90', { allowExcess: true });
+    await pay(w, '15', { allowExcess: true });
+    expect(await figures()).toBe(before);
+    await coherent(w);
+  });
+});
+
+describe('card payments in imports and reconciliation (decision C9)', () => {
+  const mapping = { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY' as const, decimalSeparator: ',' as const };
+  const upload = (w: Awaited<ReturnType<typeof world>>, accountId: string, ...lines: string[]) =>
+    imports.createBatch(w.h, { accountId, filename: 'x.csv', content: ['Data;Descricao;Montante', ...lines].join('\n'), mapping });
+  const bankBalance = async (w: Awaited<ReturnType<typeof world>>) => two((await accounts.listWithBalances(w.h)).find((a) => a.id === w.bank)!.balance);
+
+  it('an imported payment above the debt, or in advance, needs the confirmation', async () => {
+    const w = await world('C9-IMPORT');
+    const { cardStatementId } = await w.buy('50');
+    const batch = await upload(w, w.cardAccount, '25-11-2026;PAGAMENTO;80,00', '26-11-2026;PAGAMENTO ADIANTADO;12,00');
+    const [first, second] = [...batch.records].sort((a, b) => a.lineNumber - b.lineNumber);
+    const base = { cardLine: 'PAYMENT' as const, paymentFromAccountId: w.bank };
+    const refused = await imports.confirm(w.h, batch.batchId, [{ recordId: first!.id, ...base, statementId: cardStatementId! }]);
+    expect(refused.errors[0]!.message).toMatch(/excedente/);
+    expect(
+      await imports.confirm(w.h, batch.batchId, [
+        { recordId: first!.id, ...base, statementId: cardStatementId!, allowExcess: true },
+        { recordId: second!.id, ...base, allowExcess: true },
+      ]),
+    ).toMatchObject({ imported: 2, errors: [] });
+    expect(await bankBalance(w)).toBe('4908.00');
+    expect(two(await w.debt())).toBe('42.00');
+  });
+
+  it('card file first: the bank line that is the same money is not imported again as an expense', async () => {
+    const w = await world('C9-CARDFIRST');
+    const { cardStatementId } = await w.buy('50');
+    const card = await upload(w, w.cardAccount, '25-11-2026;PAGAMENTO;50,00');
+    await imports.confirm(w.h, card.batchId, [{ recordId: card.records[0]!.id, cardLine: 'PAYMENT', paymentFromAccountId: w.bank, statementId: cardStatementId! }]);
+    const bank = await upload(w, w.bank, '26-11-2026;DEBITO CARTAO FICTICIO;-50,00');
+    expect(bank.records[0]!.recordedCardPayment).toEqual({ linkTo: null });
+    const again = await imports.confirm(w.h, bank.batchId, [{ recordId: bank.records[0]!.id, categoryId: w.expenseCategoryId }]);
+    expect(again.errors[0]!.message).toMatch(/não importe esta linha/);
+    expect(await bankBalance(w)).toBe('4950.00');
+  });
+
+  it('manual payment first: the bank line links to it, and only a stated separate movement creates another', async () => {
+    const w = await world('C9-MANUALFIRST');
+    const { cardStatementId } = await w.buy('50');
+    const paid = await w.pay('50', cardStatementId!);
+    const bank = await upload(w, w.bank, '26-11-2026;DEBITO CARTAO FICTICIO;-50,00');
+    const recordId = bank.records[0]!.id;
+    expect(bank.records[0]!.recordedCardPayment).toEqual({ linkTo: paid.id });
+    const duplicate = await imports.confirm(w.h, bank.batchId, [{ recordId, categoryId: w.expenseCategoryId }]);
+    expect(duplicate.errors[0]!.message).toMatch(/ligue a linha/);
+    expect(await imports.confirm(w.h, bank.batchId, [{ recordId, linkToTransactionId: paid.id }])).toMatchObject({ imported: 1 });
+    expect(await bankBalance(w)).toBe('4950.00');
+    const other = await upload(w, w.bank, '27-11-2026;OUTRA COMPRA IGUAL;-50,00');
+    expect(
+      await imports.confirm(w.h, other.batchId, [{ recordId: other.records[0]!.id, categoryId: w.expenseCategoryId, separateMovement: true }]),
+    ).toMatchObject({ imported: 1 });
+  });
+
+  it('bank file first: paying again from the card file is refused until the expense is dealt with', async () => {
+    const w = await world('C9-BANKFIRST');
+    const { cardStatementId } = await w.buy('50');
+    const bank = await upload(w, w.bank, '25-11-2026;DEBITO CARTAO FICTICIO;-50,00');
+    await imports.confirm(w.h, bank.batchId, [{ recordId: bank.records[0]!.id, categoryId: w.expenseCategoryId }]);
+    const card = await upload(w, w.cardAccount, '25-11-2026;PAGAMENTO;50,00');
+    const choice = { recordId: card.records[0]!.id, cardLine: 'PAYMENT' as const, paymentFromAccountId: w.bank, statementId: cardStatementId! };
+    const refused = await imports.confirm(w.h, card.batchId, [choice]);
+    expect(refused.errors[0]!.message).toMatch(/Já existe uma despesa/);
+    const expense = await prisma.transaction.findFirstOrThrow({ where: { householdId: w.h, importedRecordId: bank.records[0]!.id } });
+    await transactions.cancel(w.h, expense.id, 'era o pagamento do cartão');
+    expect(await imports.confirm(w.h, card.batchId, [choice])).toMatchObject({ imported: 1 });
+    expect(await bankBalance(w)).toBe('4950.00');
+  });
+
+  it('after reconciling, importing the bank file again does not take the money twice', async () => {
+    const w = await world('C9-AFTERPAIR');
+    const { cardStatementId } = await w.buy('50');
+    const bank = await upload(w, w.bank, '25-11-2026;DEBITO CARTAO FICTICIO;-50,00');
+    await imports.confirm(w.h, bank.batchId, [{ recordId: bank.records[0]!.id, categoryId: w.expenseCategoryId }]);
+    const expense = await prisma.transaction.findFirstOrThrow({ where: { householdId: w.h, importedRecordId: bank.records[0]!.id } });
+    const credit = await w.credit('50', '2026-11-25');
+    const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma));
+    const { transferId } = await pairing.pair(w.h, expense.id, credit.id, undefined, cardStatementId);
+    const again = await upload(w, w.bank, '25-11-2026;DEBITO CARTAO FICTICIO;-50,00');
+    expect(again.records[0]!.recordedCardPayment).toEqual({ linkTo: transferId });
+    const result = await imports.confirm(w.h, again.batchId, [{ recordId: again.records[0]!.id, categoryId: w.expenseCategoryId }]);
+    expect(result.imported).toBe(0);
+    expect(await bankBalance(w)).toBe('4950.00');
+  });
+
+  it('reconciliation pays above the debt only with the confirmation, and can pay in advance', async () => {
+    const w = await world('C9-PAIR');
+    const { cardStatementId } = await w.buy('40');
+    const pairing = new TransferPairingService(prisma, transactions, new ExchangeRatesService(prisma));
+    const sides = async (amount: string) => ({
+      debit: (await transactions.createExpense(w.h, { accountId: w.bank, categoryId: w.expenseCategoryId, amount, currency: 'EUR', date: day('2026-11-25'), description: 'Débito' })).id,
+      credit: (await w.credit(amount, '2026-11-25')).id,
+    });
+    const first = await sides('60');
+    await expect(pairing.pair(w.h, first.debit, first.credit, undefined, cardStatementId)).rejects.toThrow(/excedente/);
+    await pairing.pair(w.h, first.debit, first.credit, undefined, cardStatementId, true);
+    const second = await sides('15');
+    await pairing.pair(w.h, second.debit, second.credit, undefined, undefined, true);
+    expect(two(await w.debt())).toBe('35.00');
+    expect(await bankBalance(w)).toBe('4925.00');
   });
 });

@@ -376,11 +376,21 @@ export class CardsService {
   // -------------------------------------------------------------------------
 
   /** The card whose liability account this is, or null for any other account. */
-  private cardOfAccount(client: Prisma.TransactionClient, householdId: string, accountId: string) {
+  cardOfAccount(client: Prisma.TransactionClient, householdId: string, accountId: string) {
     return client.card.findFirst({
       where: { householdId, accountId },
       select: { id: true, closingDay: true, dueDay: true },
     });
+  }
+
+  /**
+   * Statement of the last cycle already closed on `date`: where an advance goes
+   * when nothing is owed, so that its credit reaches every following statement.
+   */
+  async resolveLastClosedStatement(cardId: string, date: Date, client: Prisma.TransactionClient): Promise<string> {
+    const card = await client.card.findUniqueOrThrow({ where: { id: cardId }, select: { closingDay: true, dueDay: true } });
+    const { periodStart } = resolveStatementCycle(date, card.closingDay, card.dueDay);
+    return this.resolveStatement(cardId, new Date(periodStart.getTime() - 86_400_000), client);
   }
 
   /**

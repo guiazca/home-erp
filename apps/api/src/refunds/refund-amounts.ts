@@ -25,6 +25,19 @@ export type AmountsRow = Prisma.TransactionGetPayload<{ select: typeof AMOUNTS_S
 
 const sum = (rows: { amount: { toString(): string } }[]) => add(...rows.map((r) => r.amount.toString()));
 
+/** When the thing was bought: installments are dated on their due dates. */
+export function purchaseDateOf(expense: { date: Date; installment: { plan: { purchaseDate: Date } } | null }): Date {
+  return expense.installment?.plan.purchaseDate ?? expense.date;
+}
+
+/** Money cannot refund a purchase made after it arrived (C10). Same day is fine. */
+export function chronologyProblem(credit: { date: Date }, expense: Pick<AmountsRow, 'date' | 'installment' | 'description'>): string | null {
+  const bought = purchaseDateOf(expense);
+  if (credit.date >= bought) return null;
+  const iso = (d: Date) => d.toISOString().slice(0, 10);
+  return `A devolução (${iso(credit.date)}) é anterior à compra «${expense.description}» (${iso(bought)}): não a pode reembolsar.`;
+}
+
 export interface ExpenseAmounts {
   currency: string;
   gross: Decimal;

@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Logger } from '@nestjs/common';
 import { ContractAuditService } from '../contracts/contract-audit.service';
 import {
+  IsBoolean,
   IsEnum,
   IsISO8601,
   IsInt,
@@ -63,10 +64,15 @@ export class CreateTransferDto {
 export class PayCardDto {
   @IsUUID() cardId!: string;
   @IsUUID() fromAccountId!: string;
-  @Matches(MONEY) amount!: string;
+  @Matches(MONEY) @Matches(/[1-9]/, { message: 'amount tem de ser maior do que zero' }) amount!: string;
   @IsISO8601() date!: string;
   @IsOptional() @IsUUID() statementId?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+  @IsOptionalNotNull() @IsBoolean() allowExcess?: boolean;
+  /** Required with allowExcess: without the limit, only the key stops a double submit. */
+  @ValidateIf((o: PayCardDto, v) => o.allowExcess === true || v !== undefined)
+  @Matches(/^[A-Za-z0-9_-]{8,80}$/, { message: 'idempotencyKey é obrigatória para pagar a mais' })
+  idempotencyKey?: string;
 }
 
 export class CardRefundDto {

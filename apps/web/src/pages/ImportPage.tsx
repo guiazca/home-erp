@@ -14,7 +14,13 @@ import {
 } from "../lib/api";
 import { formatDate, formatMoney, isNegative } from "../lib/format";
 import { Alert } from "../ui";
-import { CardLineChoice, cardSelection, type CardChoice } from "./CardLineChoice";
+import {
+  CardLineChoice,
+  RecordedCardPayment,
+  cardSelection,
+  type BankPaymentChoice,
+  type CardChoice,
+} from "./CardLineChoice";
 
 /**
  * Importação de extratos.
@@ -96,6 +102,7 @@ export function ImportPage({ me }: { me: Me }) {
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [cardChoices, setCardChoices] = useState<Record<string, CardChoice>>({});
+  const [bankChoices, setBankChoices] = useState<Record<string, BankPaymentChoice>>({});
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [hintedBank, setHintedBank] = useState<string | null>(null);
@@ -144,6 +151,7 @@ export function ImportPage({ me }: { me: Me }) {
         if (
           record.verdict === "NEW" &&
           !record.cardCredit &&
+          !record.recordedCardPayment &&
           record.errors.length === 0 &&
           record.suggestedCategoryId
         ) {
@@ -166,6 +174,11 @@ export function ImportPage({ me }: { me: Me }) {
   );
   const readyCardLines = cardLines.filter((l) => l !== null && l !== "incomplete");
   const incompleteCardLines = cardLines.includes("incomplete");
+  const linkedBankLines = (preview?.records ?? []).flatMap((r) =>
+    bankChoices[r.id] === "LINK" && r.recordedCardPayment?.linkTo
+      ? [{ recordId: r.id, linkToTransactionId: r.recordedCardPayment.linkTo }]
+      : [],
+  );
 
   const confirm = useMutation({
     mutationFn: () =>
@@ -176,8 +189,10 @@ export function ImportPage({ me }: { me: Me }) {
             ...Object.entries(selected).map(([recordId, categoryId]) => ({
               recordId,
               categoryId,
+              ...(bankChoices[recordId] === "SEPARATE" ? { separateMovement: true } : {}),
             })),
             ...readyCardLines,
+            ...linkedBankLines,
           ],
         },
       ),
@@ -206,6 +221,7 @@ export function ImportPage({ me }: { me: Me }) {
     setPreview(null);
     setSelected({});
     setCardChoices({});
+    setBankChoices({});
     setReadError(null);
     setHintedBank(null);
     if (fileInput.current) fileInput.current.value = "";
@@ -298,7 +314,7 @@ export function ImportPage({ me }: { me: Me }) {
     reader.readAsArrayBuffer(file);
   };
 
-  const selectedCount = Object.keys(selected).length + readyCardLines.length;
+  const selectedCount = Object.keys(selected).length + readyCardLines.length + linkedBankLines.length;
   const error =
     analyse.error instanceof ApiError
       ? analyse.error.problem
@@ -721,13 +737,15 @@ export function ImportPage({ me }: { me: Me }) {
                     const blocked = record.errors.length > 0;
                     const checked = record.id in selected;
                     const asksCard = Boolean(record.cardCredit && card);
+                    // Until it is said to be another movement, such a line takes no category.
+                    const asksBank = Boolean(record.recordedCardPayment) && bankChoices[record.id] !== "SEPARATE";
 
                     return (
                       <tr key={record.id}>
                         <td>
-                          {asksCard ? (
+                          {asksCard || asksBank ? (
                             <span className="small muted">
-                              {cardChoices[record.id]?.kind ? "Sim" : "Não"}
+                              {cardChoices[record.id]?.kind || bankChoices[record.id] === "LINK" ? "Sim" : "Não"}
                             </span>
                           ) : (
                           <input
@@ -791,6 +809,21 @@ export function ImportPage({ me }: { me: Me }) {
                           </span>
                         </td>
                         <td>
+                          {record.recordedCardPayment && (
+                            <RecordedCardPayment
+                              line={record.lineNumber}
+                              linkable={record.recordedCardPayment.linkTo !== null}
+                              value={bankChoices[record.id] ?? ""}
+                              onChange={(next) => {
+                                setBankChoices((current) => ({ ...current, [record.id]: next }));
+                                if (next !== "SEPARATE") {
+                                  setSelected((current) =>
+                                    Object.fromEntries(Object.entries(current).filter(([id]) => id !== record.id)),
+                                  );
+                                }
+                              }}
+                            />
+                          )}
                           {asksCard ? (
                             <CardLineChoice
                               record={record}
@@ -804,7 +837,7 @@ export function ImportPage({ me }: { me: Me }) {
                               accounts={accounts ?? []}
                               locale={locale}
                             />
-                          ) : (
+                          ) : asksBank ? null : (
                           <select
                             value={selected[record.id] ?? ""}
                             disabled={!checked}

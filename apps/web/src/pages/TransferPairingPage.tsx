@@ -23,8 +23,13 @@ export function TransferPairingPage({ me }: { me: Me }) {
   const [statementChoice, setStatementChoice] = useState<Record<string, string>>({});
 
   const pair = useMutation({
-    mutationFn: (v: { debit: string; credit: string; statementId?: string }) =>
-      api.post('/transfers/pair', { debitTransactionId: v.debit, creditTransactionId: v.credit, statementId: v.statementId }),
+    mutationFn: (v: { debit: string; credit: string; statementId?: string; allowExcess?: boolean }) =>
+      api.post('/transfers/pair', {
+        debitTransactionId: v.debit,
+        creditTransactionId: v.credit,
+        statementId: v.statementId,
+        allowExcess: v.allowExcess,
+      }),
     onSuccess: () => {
       setError(null);
       for (const key of ['transfer-candidates', 'transactions', 'accounts', 'dashboard', 'report-monthly', 'report-balances', 'cards', 'statements', 'calendar']) {
@@ -98,8 +103,8 @@ export function TransferPairingPage({ me }: { me: Me }) {
                   selected={statementChoice[c.credit.transactionId] ?? c.cardPayment.suggestedStatementId ?? ''}
                   onSelect={(id) => setStatementChoice({ ...statementChoice, [c.credit.transactionId]: id })}
                   pending={pair.isPending}
-                  onConfirm={(statementId) =>
-                    pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId, statementId })
+                  onConfirm={(statementId, allowExcess) =>
+                    pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId, statementId, allowExcess })
                   }
                 />
               ) : (
@@ -136,26 +141,34 @@ function CardPaymentConfirm({
   selected: string;
   onSelect: (id: string) => void;
   pending: boolean;
-  onConfirm: (statementId: string) => void;
+  onConfirm: (statementId: string | undefined, allowExcess: boolean | undefined) => void;
 }) {
-  if (option.statements.length === 0) {
-    return (
-      <p className="small muted">
-        O cartão {option.cardName} não tem faturas em dívida: este par não pode ser confirmado como pagamento. Se o valor
-        for uma devolução, deixe os dois movimentos como estão.
-      </p>
-    );
-  }
+  const [allowExcess, setAllowExcess] = useState(false);
+  const owes = option.statements.length > 0;
   return (
     <div style={{ marginTop: 'var(--space-3)' }}>
-      <SelectField label={`Fatura paga (${option.cardName})`} value={selected} onChange={onSelect}>
-        {option.statements.map((s) => (
-          <option key={s.id} value={s.id}>
-            Fecho {formatDate(s.closingDate, locale)} · em aberto {formatMoney(s.outstanding, currency, locale)}
-          </option>
-        ))}
-      </SelectField>
-      <button disabled={pending || !selected} onClick={() => onConfirm(selected)}>
+      {owes ? (
+        <SelectField label={`Fatura paga (${option.cardName})`} value={selected} onChange={onSelect}>
+          {option.statements.map((s) => (
+            <option key={s.id} value={s.id}>
+              Fecho {formatDate(s.closingDate, locale)} · em aberto {formatMoney(s.outstanding, currency, locale)}
+            </option>
+          ))}
+        </SelectField>
+      ) : (
+        <p className="small muted">
+          O cartão {option.cardName} não tem faturas em dívida. Se este dinheiro é um pagamento antecipado, confirme-o
+          abaixo; se é uma devolução, deixe os dois movimentos como estão.
+        </p>
+      )}
+      <label className="row small">
+        <input type="checkbox" style={{ width: 'auto' }} checked={allowExcess} onChange={(e) => setAllowExcess(e.target.checked)} />
+        Aceito que o que a fatura não pedir fique como saldo a favor
+      </label>
+      <button
+        disabled={pending || (owes ? !selected : !allowExcess)}
+        onClick={() => onConfirm(owes ? selected : undefined, allowExcess || undefined)}
+      >
         Confirmar: é o pagamento da fatura
       </button>
     </div>

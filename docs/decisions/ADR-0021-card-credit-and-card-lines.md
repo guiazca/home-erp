@@ -5,7 +5,7 @@
 | **Estado** | Aceite |
 | **Data** | 2026-11-26 |
 | **Gate** | 3 |
-| **Aprovador** | Proprietário (26/11/2026: C2-A, C3-B, C4-A, C5-A, C6-A) |
+| **Aprovador** | Proprietário (26/11/2026: C2-A, C3-B, C4-A, C5-A, C6-A; depois C8 e C9) |
 | **Substitui** | A regra provisória de 26/11 (`cardCredit: NOT_APPLIED`) |
 | **Substituído por** | — |
 
@@ -31,15 +31,16 @@ ciclo, nunca era aplicada.
 
    É uma função só das somas de cada ciclo (`cards/statement-math.ts`): a ordem
    de registo não altera o resultado.
-3. O saldo **só anda para a frente**: não liquida uma fatura anterior
-   ([C8](../operations/21-duvidas-em-aberto.md)).
+3. O saldo **só anda para a frente**: não liquida uma fatura anterior. **C8**
+   (proprietário): manter assim **até validação com um extrato bancário real**.
 4. `creditBroughtForward` e `creditApplied` são guardados na fatura e
    recalculados, em toda a cadeia do cartão, a cada alteração. A migration
    preenche os dados existentes com a mesma conta.
 5. Bloqueio **consultivo por cartão** até ao fim da transação, pedido antes de
    criar uma fatura. Substitui o bloqueio da linha de uma fatura.
 6. Pagamentos, calendário e dashboard usam o mesmo «em aberto»; o saldo aplicado
-   conta como liquidação. Um pagamento acima dele é recusado.
+   conta como liquidação. Um pagamento acima dele é recusado, salvo confirmação
+   (ver «Pagamentos», C9).
 7. Um pagamento de fatura não tem linha de categoria: não é receita nem despesa.
    Os relatórios não mudam.
 
@@ -49,8 +50,8 @@ ciclo, nunca era aplicada.
 | --- | --- |
 | Linha positiva importada num cartão | «Devolução», «pagamento» ou ignorar. O servidor sugere e explica; **nada vem escolhido**. Sem escolha, não é importada |
 | Linha que é um pagamento já registado | Só se liga; criar outro é recusado |
-| Pagamento novo na importação | Conta de origem e fatura escolhidas; mesmos limites de qualquer pagamento |
-| Débito do banco emparelhado com entrada no cartão | Cria um **pagamento** da fatura confirmada (a mais antiga em dívida vem sugerida); recusado acima da dívida; os originais são anulados com revisão |
+| Pagamento novo na importação | Conta de origem e fatura (ou «antecipado») escolhidas; mesmas regras de qualquer pagamento |
+| Débito do banco emparelhado com entrada no cartão | Cria um **pagamento** da fatura confirmada (a mais antiga em dívida vem sugerida); acima da dívida só com confirmação; os originais são anulados com revisão |
 | Dinheiro que sai de um cartão | Nunca é metade de um par |
 | «Registar devolução» na página do cartão | Receita no cartão e, se indicada a compra, ligação ([ADR-0019](ADR-0019-refund-links.md)) na mesma transação, até ao que a compra aceita; chave de idempotência |
 | Movimentos antigos sem fatura | Listados com **antes e depois**; associados um a um, com revisão e auditoria |
@@ -58,15 +59,51 @@ ciclo, nunca era aplicada.
 Um pagamento sai sempre de uma conta **de ativo**: antes, a própria conta do
 cartão era aceite como origem.
 
+### Pagamentos: um só caminho (C9, 26/11/2026)
+
+1. Uma **transferência** cujo destino é a conta de um cartão é recusada, também
+   entre moedas. No formulário de transferência, o cartão aparece como destino e
+   abre o **pagamento do cartão**. De outra moeda, transfere-se primeiro para uma
+   conta na moeda do cartão. (Uma conta do tipo «cartão» criada sem cartão não
+   tem faturas e continua a aceitar transferências.)
+2. O pagamento é **um** movimento: sai do banco e abate a dívida. Sem linha de
+   categoria: nunca é receita nem despesa.
+
+| Caso | Regra |
+| --- | --- |
+| Parcial | Livre, até ao que a fatura pede |
+| Acima do que a fatura pede | Só com **confirmação explícita**; o excedente passa a saldo a favor e paga as faturas seguintes |
+| Excedente numa fatura posterior com uma anterior em dívida | Recusado: o excedente não pagaria a anterior (C8) |
+| Antecipado, sem nada em dívida | Só com confirmação; fica na fatura do **último ciclo já fechado**, para o saldo chegar ao ciclo em curso e às compras desse ciclo registadas depois |
+| Envio repetido | Chave de idempotência, obrigatória para pagar a mais |
+
+3. **O mesmo dinheiro não entra duas vezes** (importações e conciliação, com uma
+   janela de 5 dias e o mesmo valor):
+
+| Já existe | Chega | Resultado |
+| --- | --- | --- |
+| Pagamento registado à mão ou conciliado | Linha do banco | Não vem selecionada; pode **ligar-se** ao pagamento. Criar despesa só se a pessoa disser que é outro movimento |
+| Pagamento importado do extrato do cartão | Linha do banco | Não se importa (o movimento já guarda a linha do cartão), salvo «outro movimento» |
+| Despesa na conta do banco | Linha de pagamento no cartão | Recusada até anular a despesa, ou «outro movimento» |
+
 ## Consequências e limites
 
 - A API de receita deixa de devolver `cardCredit`.
 - Uma fatura paga pode passar a ter saldo a favor, e uma seguinte, já paga com
   esse saldo, voltar a ter valor em aberto se a devolução for anulada.
 - A dívida do cartão vem do livro e inclui as parcelas futuras; não é a soma do
-  «em aberto» das faturas quando há movimentos sem fatura, transferências para o
-  cartão ([C9](../operations/21-duvidas-em-aberto.md)) ou saldo posterior a uma
-  fatura por pagar (C8).
+  «em aberto» das faturas quando há movimentos sem fatura, transferências
+  **antigas** para o cartão ou saldo posterior a uma fatura por pagar (C8).
+- Transferências antigas para um cartão **não são reescritas**: para a fatura as
+  ver, anula-se a transferência e regista-se o pagamento.
+- Uma transferência **a partir** de um cartão continua aceite pela API
+  ([C11](../operations/21-duvidas-em-aberto.md)).
+- Sem fatura escolhida, um pagamento vai para a mais antiga em dívida **no
+  momento do registo**. Uma compra de um ciclo anterior registada depois não é
+  paga por um excedente colocado numa fatura posterior (C8).
+- A proteção contra duplicados compara valor, conta e datas: não deteta o mesmo
+  pagamento com outro valor ou com mais de 5 dias de diferença. O pagamento
+  **manual** não é comparado com despesas já registadas.
 - A lista «sem fatura» abrange compras e receitas, não transferências antigas.
 - Uma linha ignorada volta a ser oferecida quando se carrega o ficheiro outra
   vez.

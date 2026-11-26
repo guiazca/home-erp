@@ -689,3 +689,55 @@ describe('refund links: isolation and audit', () => {
     expect(await prisma.refundLink.count({ where: { householdId: w.h } })).toBe(0);
   });
 });
+
+describe('money never refunds a later purchase (decision C10)', () => {
+  it('refuses a purchase dated after the money arrived, writing nothing; the same day is accepted', async () => {
+    const w = await world('C10-DATES');
+    const credit = await w.receive('30', '2026-11-10');
+    const later = await w.spend('30', '2026-11-11', { description: 'Compra posterior' });
+    await expect(w.link(credit, [later, '10'])).rejects.toThrow(/anterior à compra «Compra posterior» \(2026-11-11\)/);
+    const sameDay = await w.spend('30', '2026-11-10');
+    // All or nothing: one invalid expense refuses the whole distribution.
+    await expect(w.link(credit, [sameDay, '10'], [later, '10'])).rejects.toThrow(/anterior à compra/);
+    expect(await activeLinks(w.h)).toEqual([]);
+    expect(await prisma.auditEvent.count({ where: { householdId: w.h, action: 'refund.linked' } })).toBe(0);
+    await w.link(credit, [sameDay, '10']);
+    expect(await activeSum(w.h)).toBe(10);
+  });
+
+  it('judges installments by the purchase date, not by their due dates', async () => {
+    const w = await world('C10-INSTALLMENTS');
+    const card = (await cards.create(w.h, { name: 'Cartão', currency: 'EUR', closingDay: 20, dueDay: 28 })).id;
+    await transactions.createInstallmentPurchase(w.h, { cardId: card, categoryId: w.expenseCategoryId, totalAmount: '90', installmentCount: 3, currency: 'EUR', purchaseDate: day('2026-11-05'), description: 'Parcelado' });
+    const parts = await prisma.transaction.findMany({ where: { householdId: w.h, installmentId: { not: null } }, orderBy: { date: 'asc' } });
+    const before = await w.receive('30', '2026-11-04');
+    await expect(w.link(before, [parts[0]!.id, '10'])).rejects.toThrow(/2026-11-05/);
+    const after = await w.receive('30', '2026-11-06');
+    // The third installment is due months later and can still be refunded.
+    await w.link(after, [parts[2]!.id, '10']);
+    expect(await activeSum(w.h)).toBe(10);
+    const listed = await transactions.list(w.h, { kind: 'EXPENSE' });
+    expect(listed.items.find((t) => t.id === parts[2]!.id)!.installment!.purchaseDate).toBe('2026-11-05');
+  });
+
+  it('also stops a refund recorded from the card, leaving no income behind', async () => {
+    const w = await world('C10-CARD');
+    const card = (await cards.create(w.h, { name: 'Cartão', currency: 'EUR', closingDay: 20, dueDay: 28 })).id;
+    const purchase = await transactions.createExpense(w.h, { cardId: card, categoryId: w.expenseCategoryId, amount: '40', currency: 'EUR', date: day('2026-11-12'), description: 'Compra' });
+    await expect(
+      transactions.recordCardRefund(w.h, { cardId: card, categoryId: w.incomeCategoryId, amount: '10', date: day('2026-11-11'), description: 'Cedo demais', purchaseTransactionId: purchase.id, idempotencyKey: newId() }),
+    ).rejects.toThrow(/anterior à compra/);
+    expect(await prisma.transaction.count({ where: { householdId: w.h, kind: 'INCOME' } })).toBe(0);
+  });
+
+  it('keeps an older invalid link and points it out, for a person to undo', async () => {
+    const w = await world('C10-LEGACY');
+    const credit = await w.receive('30', '2026-11-10');
+    const expense = await w.spend('30', '2026-11-02');
+    await w.link(credit, [expense, '10']);
+    // As such a link was left before C10 existed.
+    await prisma.transaction.update({ where: { id: expense }, data: { date: day('2026-11-20') } });
+    expect((await refunds.detail(w.h, credit)).links.map((l) => [l.active, l.beforePurchase])).toEqual([[true, true]]);
+    expect(await activeSum(w.h)).toBe(10);
+  });
+});

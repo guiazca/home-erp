@@ -12,6 +12,8 @@ import {
   creditProblem,
   expenseAmounts,
   expenseProblem,
+  chronologyProblem,
+  purchaseDateOf,
   type AmountsRow,
 } from './refund-amounts';
 
@@ -80,6 +82,7 @@ export class RefundsService {
     for (const allocation of input.allocations) {
       const expense = rows.get(allocation.expenseTransactionId)!;
       assertValid(expenseProblem(expense));
+      assertValid(chronologyProblem(credit, expense));
       const amounts = expenseAmounts(expense);
       if (amounts.currency !== money.currency) {
         throw new BadRequestException(
@@ -158,7 +161,9 @@ export class RefundsService {
       throw new BadRequestException('Só despesas e receitas têm reembolsos.');
     }
     const isCredit = row.kind === 'INCOME';
-    const side = { select: { id: true, date: true, description: true } };
+    const side = {
+      select: { id: true, date: true, description: true, installment: { select: { plan: { select: { purchaseDate: true } } } } },
+    };
     const links = await this.prisma.refundLink.findMany({
       where: { householdId, ...(isCredit ? { creditTransactionId: row.id } : { expenseTransactionId: row.id }) },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -176,6 +181,8 @@ export class RefundsService {
         unlinkedAt: l.unlinkedAt?.toISOString() ?? null,
         unlinkReason: l.unlinkReason,
         other: { id: other.id, date: formatIso(other.date), description: other.description },
+        /** Links made before C10 can have money older than the purchase: shown, never undone alone. */
+        beforePurchase: l.credit.date < purchaseDateOf(l.expense),
       };
     });
     const head = { transactionId: row.id, date: formatIso(row.date), description: row.description, links: history };

@@ -372,6 +372,14 @@ export class TransactionsService {
       await this.assertCategoryType(tx, householdId, input.feeCategoryId, 'EXPENSE');
     }
 
+    // A transfer lowers a card debt without paying any statement (C9).
+    if (await this.cards.cardOfAccount(tx, householdId, input.toAccountId)) {
+      throw new BadRequestException(
+        'O destino é um cartão de crédito: registe um pagamento do cartão, que abate a dívida e a fatura. ' +
+          'Se paga a partir de uma conta noutra moeda, transfira primeiro para uma conta na moeda do cartão.',
+      );
+    }
+
     // Cada conta só recebe/envia na sua própria moeda.
     await this.assertAccountCurrency(tx, householdId, input.fromAccountId, input.currency);
     await this.assertAccountCurrency(
@@ -488,10 +496,49 @@ export class TransactionsService {
       date: Date;
       statementId?: string;
       notes?: string;
+      /** The person accepts that what the statement does not ask for becomes credit. */
+      allowExcess?: boolean;
+      /** Sending the same form twice records one payment. */
+      idempotencyKey?: string;
     },
     actorId?: string,
   ): Promise<{ id: string }> {
-    return this.prisma.$transaction((tx) => this.payCardStatementInTx(tx, householdId, input, actorId));
+    if (!input.idempotencyKey) {
+      return this.prisma.$transaction((tx) => this.payCardStatementInTx(tx, householdId, input, actorId));
+    }
+    // The column is unique across households: the prefix keeps keys independent.
+    const key = `card-payment:${householdId}:${input.idempotencyKey}`;
+    const replay = async () => {
+      const found = await this.prisma.transaction.findFirst({
+        where: { householdId, idempotencyKey: key },
+        include: { postings: true, cardStatement: { select: { cardId: true } } },
+      });
+      if (!found) return null;
+      const same =
+        found.status !== 'CANCELLED' &&
+        found.date.getTime() === input.date.getTime() &&
+        found.cardStatement?.cardId === input.cardId &&
+        (input.statementId === undefined || found.cardStatementId === input.statementId) &&
+        found.postings.some((p) => p.accountId === input.fromAccountId && p.amount.negated().equals(input.amount));
+      if (!same) {
+        throw new ConflictException(
+          'Este formulário já registou um pagamento com dados diferentes. Feche-o, confirme o cartão e registe de novo se for preciso.',
+        );
+      }
+      return { id: found.id };
+    };
+    const previous = await replay();
+    if (previous) return previous;
+    try {
+      return await this.prisma.$transaction((tx) =>
+        this.payCardStatementInTx(tx, householdId, input, actorId, { idempotencyKey: key }),
+      );
+    } catch (error) {
+      // A concurrent request with the same key won the race.
+      const winner = await replay();
+      if (winner) return winner;
+      throw error;
+    }
   }
 
   /**
@@ -521,25 +568,35 @@ export class TransactionsService {
     await this.cards.lockCard(input.cardId, tx);
     // Without a statement, the payment goes to the oldest one still owing
     // (never to the one of the payment date's cycle).
-    const candidates = await tx.cardStatement.findMany({
-      where: { cardId: input.cardId, card: { householdId }, id: input.statementId },
+    const statements = await tx.cardStatement.findMany({
+      where: { cardId: input.cardId, card: { householdId } },
       orderBy: { closingDate: 'asc' },
     });
-    const target = input.statementId
-      ? candidates[0]
-      : candidates.find((s) => statementOutstanding(s).greaterThan(0));
-    if (!target) {
-      if (input.statementId) throw new NotFoundException('Fatura não encontrada.');
-      throw new BadRequestException('Este cartão não tem valor em dívida.');
-    }
-    const statementId = target.id;
-    const outstanding = statementOutstanding(target);
-    if (new Prisma.Decimal(input.amount).greaterThan(outstanding)) {
+    const oldestOwing = statements.find((s) => statementOutstanding(s).greaterThan(0));
+    const target = input.statementId ? statements.find((s) => s.id === input.statementId) : oldestOwing;
+    if (input.statementId && !target) throw new NotFoundException('Fatura não encontrada.');
+    if (!target && !input.allowExcess) {
       throw new BadRequestException(
-        `O pagamento (${input.amount}) excede o valor em dívida da fatura (${outstanding.toFixed(2)}).` +
-          (input.statementId ? '' : ' Indique a fatura ou pague em partes.'),
+        'Este cartão não tem valor em dívida. Para um pagamento antecipado, confirme que o valor fica como saldo a favor.',
       );
     }
+    const outstanding = target ? statementOutstanding(target) : new Prisma.Decimal(0);
+    if (new Prisma.Decimal(input.amount).greaterThan(outstanding)) {
+      if (!input.allowExcess) {
+        throw new BadRequestException(
+          `O pagamento (${input.amount}) excede o valor em dívida da fatura (${outstanding.toFixed(2)}). ` +
+            'Para pagar a mais, confirme que o excedente fica como saldo a favor.',
+        );
+      }
+      // Credit only moves forward: paid on a later statement it would leave an older one owing.
+      if (target && oldestOwing && oldestOwing.closingDate < target.closingDate) {
+        throw new BadRequestException(
+          'Há uma fatura anterior ainda em dívida e o excedente não a pagaria. Pague primeiro essa fatura.',
+        );
+      }
+    }
+    // Nothing owed at all: an advance, placed where its credit reaches what follows.
+    const statementId = target?.id ?? (await this.cards.resolveLastClosedStatement(input.cardId, input.date, tx));
 
     const id = await this.ledger.createTransaction(
       {
@@ -780,7 +837,7 @@ export class TransactionsService {
         },
         merchant: { select: { name: true } },
         installment: {
-          include: { plan: { select: { installmentCount: true, description: true } } },
+          include: { plan: { select: { installmentCount: true, description: true, purchaseDate: true } } },
         },
         refundsReceived: { where: { unlinkedAt: null }, select: { amount: true } },
         refundsGiven: { where: { unlinkedAt: null }, select: { amount: true } },
@@ -807,7 +864,7 @@ export class TransactionsService {
     description: string;
     date: Date;
     merchant: { name: string } | null;
-    installment: { sequence: number; plan: { installmentCount: number; description: string } } | null;
+    installment: { sequence: number; plan: { installmentCount: number; description: string; purchaseDate: Date } } | null;
     reversalOfId?: string | null;
     responsiblePersonId?: string | null;
     refundsReceived: { amount: Prisma.Decimal }[];
@@ -863,6 +920,7 @@ export class TransactionsService {
             sequence: t.installment.sequence,
             total: t.installment.plan.installmentCount,
             planDescription: t.installment.plan.description,
+            purchaseDate: formatIso(t.installment.plan.purchaseDate),
           }
         : null,
     };

@@ -69,6 +69,11 @@ export interface PreviewRecord {
   suggestedCategoryName: string | null;
   /** Existing ledger movement proposed for "link" instead of "create". */
   linkCandidate: LinkCandidate | null;
+  /**
+   * A bank line whose money already left as a card payment. `linkTo` is the
+   * payment it can stand for; null when that payment came from the card's file.
+   */
+  recordedCardPayment: { linkTo: string | null } | null;
   /** Positive lines of a credit card: a person must say what each one is. */
   cardCredit: {
     suggestion: { kind: CardLineKind; reason: string } | null;
@@ -76,6 +81,12 @@ export interface PreviewRecord {
     existingPayment: LinkCandidate | null;
   } | null;
 }
+
+/** How far apart two records of one payment can be dated. */
+const around = (date: Date) => ({
+  gte: new Date(date.getTime() - 5 * 86_400_000),
+  lte: new Date(date.getTime() + 5 * 86_400_000),
+});
 
 const comparableText = (value: string | null): string =>
   (value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -442,7 +453,17 @@ export class ImportsService {
         };
       }
 
+      let recordedCardPayment: PreviewRecord["recordedCardPayment"] = null;
+      if (!card && !benefit && record.parsedAmount?.isNegative() && record.parsedDate) {
+        const found = await this.cardPaymentsFrom(this.prisma, householdId, accountId, record.parsedAmount, record.parsedDate);
+        if (found.length > 0) {
+          const open = found.filter((p) => p.linkable);
+          recordedCardPayment = { linkTo: open.length ? pickLinkCandidate(record.parsedDate, open)!.transactionId : null };
+        }
+      }
+
       results.push({
+        recordedCardPayment,
         cardCredit,
         id: record.id,
         lineNumber: record.lineNumber,
@@ -529,6 +550,7 @@ export class ImportsService {
       cardLine?: CardLineKind;
       paymentFromAccountId?: string;
       statementId?: string;
+      allowExcess?: boolean;
     }>,
     actorId?: string,
   ): Promise<{ imported: number; skipped: number; errors: ImportLineError[] }> {
@@ -662,6 +684,18 @@ export class ImportsService {
           ).categoryId;
         }
 
+        // Money that paid a card must not leave the bank a second time as an expense.
+        if (isExpense && target.type !== "CREDIT_CARD" && !isBenefit && !selection.separateMovement) {
+          const paid = await this.cardPaymentsFrom(tx, householdId, batch.accountId!, record.parsedAmount!, record.parsedDate!);
+          if (paid.length > 0) {
+            throw new BadRequestException(
+              paid.some((p) => p.linkable)
+                ? "Esta saída já está registada como pagamento de um cartão: ligue a linha a esse pagamento. Se é outro movimento, assinale-o."
+                : "Esta saída já está registada como pagamento de um cartão, a partir do extrato do cartão: não importe esta linha. Se é outro movimento, assinale-o.",
+            );
+          }
+        }
+
         // A refund to a card is income, in a category of income.
         if (isCardCredit) {
           const category = await tx.category.findFirst({ where: { id: categoryId, householdId }, select: { type: true } });
@@ -779,6 +813,40 @@ export class ImportsService {
     return { imported, skipped, errors };
   }
 
+  /**
+   * Card payments that already took this amount from a bank account around this
+   * date, and that no line of this account's statements stands for yet.
+   * `linkable` ones can receive the line; the others came from the card's own
+   * statement, so the bank line is simply left out.
+   */
+  private async cardPaymentsFrom(
+    client: Prisma.TransactionClient,
+    householdId: string,
+    accountId: string,
+    amount: Prisma.Decimal,
+    date: Date,
+  ) {
+    const rows = await client.posting.findMany({
+      where: {
+        accountId,
+        amount,
+        transaction: {
+          householdId,
+          kind: "CARD_PAYMENT",
+          status: { not: "CANCELLED" },
+          date: around(date),
+          OR: [{ importedRecordId: null }, { importedRecord: { batch: { accountId: { not: accountId } } } }],
+        },
+      },
+      select: { transactionId: true, transaction: { select: { date: true, importedRecordId: true } } },
+    });
+    return rows.map((p) => ({
+      transactionId: p.transactionId,
+      date: p.transaction.date,
+      linkable: p.transaction.importedRecordId === null,
+    }));
+  }
+
   /** Statement payments on a card account that no imported line points to yet. */
   private async unlinkedPayments(
     client: Prisma.TransactionClient,
@@ -796,7 +864,7 @@ export class ImportsService {
           kind: "CARD_PAYMENT",
           status: { not: "CANCELLED" },
           importedRecordId: null,
-          date: { gte: new Date(date.getTime() - 5 * 86_400_000), lte: new Date(date.getTime() + 5 * 86_400_000) },
+          date: around(date),
         },
       },
       select: { transactionId: true, transaction: { select: { date: true } } },
@@ -814,11 +882,11 @@ export class ImportsService {
     batchId: string,
     accountId: string,
     record: { id: string; parsedAmount: Prisma.Decimal | null; parsedDate: Date | null; parsedCurrency: string | null },
-    selection: { paymentFromAccountId?: string; statementId?: string; separateMovement?: boolean },
+    selection: { paymentFromAccountId?: string; statementId?: string; separateMovement?: boolean; allowExcess?: boolean },
     currency: string,
     actorId?: string,
   ): Promise<boolean> {
-    if (!selection.paymentFromAccountId || !selection.statementId) {
+    if (!selection.paymentFromAccountId || (!selection.statementId && !selection.allowExcess)) {
       throw new BadRequestException("Escolha a conta de onde saiu o pagamento e a fatura paga.");
     }
     if (record.parsedCurrency && record.parsedCurrency.toUpperCase() !== currency.toUpperCase()) {
@@ -847,6 +915,20 @@ export class ImportsService {
           },
         });
       }
+      // The same money may already be in the ledger as an expense of the bank
+      // account (its statement imported first): paying again would take it twice.
+      const asExpense = await tx.posting.count({
+        where: {
+          accountId: selection.paymentFromAccountId!,
+          amount: record.parsedAmount!.negated(),
+          transaction: { householdId, kind: "EXPENSE", status: { not: "CANCELLED" }, date: around(record.parsedDate!) },
+        },
+      });
+      if (asExpense > 0 && !selection.separateMovement) {
+        throw new BadRequestException(
+          "Já existe uma despesa com este valor, em datas próximas, na conta de origem. Se é este pagamento, anule essa despesa em Transações e confirme de novo; se é outro movimento, assinale-o.",
+        );
+      }
       const payment = await this.transactions.payCardStatementInTx(
         tx,
         householdId,
@@ -856,6 +938,7 @@ export class ImportsService {
           amount: record.parsedAmount!.toString(),
           date: record.parsedDate!,
           statementId: selection.statementId,
+          allowExcess: selection.allowExcess,
         },
         actorId,
         { provenance: "NORMALIZED", importedRecordId: record.id, idempotencyKey: `import:${record.id}` },

@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
-import { IsISO8601, IsOptional, IsUUID } from 'class-validator';
+import { IsBoolean, IsISO8601, IsOptional, IsUUID } from 'class-validator';
 import { TransferPairingService } from './transfer-pairing.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import { IsOptionalNotNull } from '../shared/validation';
@@ -13,8 +13,10 @@ export class CandidatesQuery {
 export class PairDto {
   @IsUUID() debitTransactionId!: string;
   @IsUUID() creditTransactionId!: string;
-  /** Required when the money arrives on a credit card: the statement being paid. */
+  /** Required when the money arrives on a credit card (unless paying in advance). */
   @IsOptionalNotNull() @IsUUID() statementId?: string;
+  /** The person accepts that what exceeds the statement becomes credit. */
+  @IsOptionalNotNull() @IsBoolean() allowExcess?: boolean;
 }
 
 @Controller('transfers')
@@ -28,6 +30,6 @@ export class TransfersController {
 
   @Post('pair')
   pair(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: PairDto) {
-    return this.pairing.pair(householdId, dto.debitTransactionId, dto.creditTransactionId, auth.userId, dto.statementId);
+    return this.pairing.pair(householdId, dto.debitTransactionId, dto.creditTransactionId, auth.userId, dto.statementId, dto.allowExcess);
   }
 }

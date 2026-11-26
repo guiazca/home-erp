@@ -2,9 +2,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { CardRefundForm, UnassignedMovements } from './CardTools';
-import { CardLineChoice, cardSelection, type CardChoice } from './CardLineChoice';
+import { ADVANCE, CardLineChoice, RecordedCardPayment, cardSelection, type CardChoice } from './CardLineChoice';
+import { CardPaymentForm } from './CardPaymentForm';
 import { mockApi, renderWithClient } from '../test-utils';
-import type { CardSummary, PreviewRecord } from '../lib/api';
+import type { Account, CardSummary, PreviewRecord } from '../lib/api';
 
 afterEach(() => {
   cleanup();
@@ -83,5 +84,56 @@ describe('card refund form (C5-A)', () => {
     expect(sent).toMatchObject({ cardId: 'c1', amount: '12.50', categoryId: 'k1' });
     expect(sent.purchaseTransactionId).toBeUndefined();
     expect(String(sent.idempotencyKey).length).toBeGreaterThanOrEqual(8);
+  });
+});
+
+describe('paying a card (C9)', () => {
+  const bank = { id: 'b1', name: 'Banco Fictício', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' } as Account;
+  const statement = (id: string, closingDate: string, outstanding: string) => ({ id, closingDate, outstanding, currency: 'EUR' });
+  const submit = () => fireEvent.submit(screen.getByRole('form', { name: 'Pagar o cartão Visa Fictício' }));
+  const render = () =>
+    renderWithClient(<CardPaymentForm card={card} accounts={[bank]} locale="pt-PT" onDone={() => undefined} />);
+
+  it('proposes the oldest statement owing, accepts a part, and never ticks the excess box', async () => {
+    const calls = mockApi({
+      // The API lists the newest first.
+      'GET /cards/c1/statements': { body: [statement('dec', '2026-12-20', '80.000000'), statement('nov', '2026-11-20', '100.000000')] },
+      'POST /transactions/card-payment': { status: 201, body: { id: 'p' } },
+    });
+    render();
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100.00'));
+    expect(screen.getByLabelText<HTMLSelectElement>('Fatura').value).toBe('nov');
+    expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(false);
+    fireEvent.change(screen.getByLabelText('Pagar a partir de'), { target: { value: 'b1' } });
+    fireEvent.change(screen.getByLabelText('Valor (EUR)'), { target: { value: '30,00' } });
+    submit();
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    const sent = calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>;
+    expect(sent).toMatchObject({ statementId: 'nov', amount: '30.00', fromAccountId: 'b1' });
+    expect(sent.allowExcess).toBeUndefined();
+    expect(String(sent.idempotencyKey).length).toBeGreaterThanOrEqual(8);
+  });
+
+  it('with nothing owed, pays in advance without a statement once confirmed', async () => {
+    const calls = mockApi({ 'GET /cards/c1/statements': { body: [] }, 'POST /transactions/card-payment': { status: 201, body: { id: 'p' } } });
+    render();
+    expect(await screen.findByText('Nada em dívida: pagamento antecipado')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Pagar a partir de'), { target: { value: 'b1' } });
+    fireEvent.change(screen.getByLabelText('Valor (EUR)'), { target: { value: '50' } });
+    fireEvent.click(screen.getByRole('checkbox'));
+    submit();
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({ allowExcess: true, amount: '50' }));
+    expect((calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>).statementId).toBeUndefined();
+  });
+
+  it('an imported advance needs the box, and a recorded bank payment is left out by default', () => {
+    expect(cardSelection(line(), { kind: 'PAYMENT', fromAccountId: 'b', statementId: ADVANCE })).toBe('incomplete');
+    expect(cardSelection(line(), { kind: 'PAYMENT', fromAccountId: 'b', statementId: ADVANCE, allowExcess: true })).toEqual({
+      recordId: 'r1', cardLine: 'PAYMENT', paymentFromAccountId: 'b', allowExcess: true,
+    });
+    const onChange = vi.fn();
+    renderWithClient(<RecordedCardPayment line={3} linkable={false} value="" onChange={onChange} />);
+    const select = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Pagamento de cartão na linha 3' });
+    expect([select.value, [...select.options].map((o) => o.value)]).toEqual(['', ['', 'SEPARATE']]);
   });
 });

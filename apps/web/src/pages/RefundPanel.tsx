@@ -91,6 +91,9 @@ export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactio
                         <>
                           {l.other.description}
                           <div className="small muted">{formatDate(l.other.date, locale)}</div>
+                          {l.active && l.beforePurchase && (
+                            <div className="small negative">A devolução é anterior à compra: reveja esta ligação.</div>
+                          )}
                         </>
                       ),
                     },

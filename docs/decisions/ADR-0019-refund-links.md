@@ -44,6 +44,16 @@ despesa líquida, sem reescrever registos contabilizados. Desenho e testes:
 > ciclo ([ADR-0021](ADR-0021-card-credit-and-card-lines.md)). Isso resulta do
 > movimento no cartão, não da ligação: o ponto 2 mantém-se.
 
+### C10 (26/11/2026): a ordem no tempo
+
+Uma ligação é **recusada** quando o crédito é anterior à compra. Conta a data da
+compra: numa compra parcelada, a data da compra e não o vencimento da prestação.
+O mesmo dia é aceite. Vale para a ligação manual, a repartição (tudo ou nada) e
+«Registar devolução». Ligações inválidas **anteriores** a esta regra não são
+desfeitas sozinhas: o painel assinala-as para uma pessoa rever. O estorno de
+cartão alimentação já tinha regra equivalente. Um fornecedor que credite antes
+da compra não se pode ligar.
+
 ## Alternativas consideradas
 
 ### `TransactionKind.REFUND`

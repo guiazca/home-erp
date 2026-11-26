@@ -16,7 +16,8 @@ localmente.
   antigos sem fatura **não** são atribuídos
   ([ADR-0021](../decisions/ADR-0021-card-credit-and-card-lines.md)); uma fatura
   de serviço reaberta por um estorno passa a paga com «regularização pendente»
-  ([ADR-0022](../decisions/ADR-0022-bill-settlement.md)).
+  ([ADR-0022](../decisions/ADR-0022-bill-settlement.md)). A API deixa de aceitar
+  transferências para um cartão; as antigas ficam como estão.
 - Além do saldo a favor, três preenchimentos automáticos de dados: cada membro passa a ter uma pessoa
   com o **mesmo id**; `holderPersonId` recebe o antigo `ownerMembershipId`; cada
   ligação débito→fatura passa para `bill_payments` com o valor pago.

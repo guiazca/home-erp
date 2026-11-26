@@ -25,7 +25,7 @@ describe('TransactionsService.createTransfer effective exchange rate', () => {
     const service = new TransactionsService(
       prisma as unknown as PrismaService,
       { createTransaction } as unknown as LedgerService,
-      {} as CardsService,
+      { cardOfAccount: () => Promise.resolve(null) } as unknown as CardsService,
       {} as RefundsService,
     );
 

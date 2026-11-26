@@ -134,7 +134,7 @@ export class TransferPairingService {
    * originais (com revisão e auditoria; nada é apagado). Tudo numa só transação
    * de base de dados.
    */
-  async pair(householdId: string, debitId: string, creditId: string, actorId?: string, statementId?: string) {
+  async pair(householdId: string, debitId: string, creditId: string, actorId?: string, statementId?: string, allowExcess?: boolean) {
     if (debitId === creditId) throw new BadRequestException('Escolha duas transações diferentes.');
     const rows = await this.prisma.transaction.findMany({
       where: { id: { in: [debitId, creditId] }, householdId },
@@ -201,8 +201,8 @@ export class TransferPairingService {
     if (c.isCardAccount) {
       if (!card) throw new BadRequestException('Esta conta de cartão não tem um cartão com faturas.');
       if (cross) throw new BadRequestException('O pagamento de um cartão tem de ser na moeda do cartão.');
-      if (!statementId) throw new BadRequestException('Escolha a fatura que este pagamento liquida.');
-    } else if (statementId) {
+      if (!statementId && !allowExcess) throw new BadRequestException('Escolha a fatura que este pagamento liquida.');
+    } else if (statementId || allowExcess) {
       throw new BadRequestException('Só o emparelhamento com um cartão tem fatura.');
     }
 
@@ -235,7 +235,7 @@ export class TransferPairingService {
         ? await this.transactions.payCardStatementInTx(
             tx,
             householdId,
-            { cardId: card.id, fromAccountId: d.accountId, amount: toMoneyString(amount), date: d.date, statementId, notes: reason },
+            { cardId: card.id, fromAccountId: d.accountId, amount: toMoneyString(amount), date: d.date, statementId, notes: reason, allowExcess },
             actorId,
           )
         : await this.transactions.createTransferInTx(

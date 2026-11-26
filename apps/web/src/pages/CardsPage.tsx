@@ -4,8 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type CardSummary, type Me, type Statement } from '../lib/api';
 import { StatusBadge } from '../lib/StatusBadge';
 import { PersonSelect } from '../lib/people';
-import { STATEMENT_STATUS_LABELS, formatDate, formatMoney, todayIso, dec } from '../lib/format';
+import { STATEMENT_STATUS_LABELS, formatDate, formatMoney, dec } from '../lib/format';
 import { CardRefundForm, UnassignedMovements } from './CardTools';
+import { CardPaymentForm } from './CardPaymentForm';
 
 export function CardsPage({ me }: { me: Me }) {
   const locale = me.household.locale;
@@ -13,6 +14,8 @@ export function CardsPage({ me }: { me: Me }) {
   const [showForm, setShowForm] = useState(false);
   const [openCardId, setOpenCardId] = useState<string | null>(null);
   const [refundCardId, setRefundCardId] = useState<string | null>(null);
+  // Archived cards keep their debt payable, so paying is offered for them too.
+  const [paying, setPaying] = useState<{ cardId: string; statementId?: string } | null>(null);
 
   const { data: cards, isLoading } = useQuery<CardSummary[]>({
     queryKey: ['cards'],
@@ -171,6 +174,14 @@ export function CardsPage({ me }: { me: Me }) {
               </div>
 
               <CardActions card={card} accounts={accounts ?? []} />
+              <button
+                className="secondary"
+                style={{ marginTop: 'var(--space-2)', marginRight: 'var(--space-2)' }}
+                onClick={() => setPaying(paying?.cardId === card.id ? null : { cardId: card.id })}
+                aria-expanded={paying?.cardId === card.id}
+              >
+                Pagar cartão
+              </button>
               {card.status === 'ACTIVE' && (
                 <button
                   className="secondary"
@@ -180,6 +191,17 @@ export function CardsPage({ me }: { me: Me }) {
                 >
                   Registar devolução
                 </button>
+              )}
+              {paying?.cardId === card.id && (
+                <CardPaymentForm
+                  key={paying.statementId ?? 'oldest'}
+                  card={card}
+                  accounts={accounts ?? []}
+                  locale={locale}
+                  initialStatementId={paying.statementId}
+                  onDone={() => setPaying(null)}
+                  onCancel={() => setPaying(null)}
+                />
               )}
               {refundCardId === card.id && (
                 <CardRefundForm card={card} locale={locale} onClose={() => setRefundCardId(null)} />
@@ -219,7 +241,11 @@ export function CardsPage({ me }: { me: Me }) {
 
               {openCardId === card.id && (
                 <>
-                  <StatementList card={card} locale={locale} accounts={accounts ?? []} />
+                  <StatementList
+                    card={card}
+                    locale={locale}
+                    onPay={(statementId) => setPaying({ cardId: card.id, statementId })}
+                  />
                   <UnassignedMovements card={card} locale={locale} />
                 </>
               )}
@@ -234,38 +260,15 @@ export function CardsPage({ me }: { me: Me }) {
 function StatementList({
   card,
   locale,
-  accounts,
+  onPay,
 }: {
   card: CardSummary;
   locale: string;
-  accounts: Account[];
+  onPay: (statementId: string) => void;
 }) {
-  const queryClient = useQueryClient();
-  const [payingId, setPayingId] = useState<string | null>(null);
-  const [fromAccountId, setFromAccountId] = useState('');
-
   const { data: statements, isLoading } = useQuery<Statement[]>({
     queryKey: ['statements', card.id],
     queryFn: () => api.get<Statement[]>(`/cards/${card.id}/statements`),
-  });
-
-  const pay = useMutation({
-    mutationFn: (statement: Statement) =>
-      api.post('/transactions/card-payment', {
-        cardId: card.id,
-        fromAccountId,
-        amount: statement.outstanding,
-        date: todayIso(),
-        statementId: statement.id,
-      }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['statements', card.id] });
-      void queryClient.invalidateQueries({ queryKey: ['cards'] });
-      void queryClient.invalidateQueries({ queryKey: ['accounts'] });
-      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      void queryClient.invalidateQueries({ queryKey: ['transactions'] });
-      setPayingId(null);
-    },
   });
 
   if (isLoading) return <p className="small muted">A carregar faturas…</p>;
@@ -321,11 +324,7 @@ function StatementList({
                   </td>
                   <td>
                     {outstanding > 0 && (
-                      <button
-                        className="secondary"
-                        style={{ padding: '2px 8px' }}
-                        onClick={() => setPayingId(payingId === s.id ? null : s.id)}
-                      >
+                      <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onPay(s.id)}>
                         Pagar
                       </button>
                     )}
@@ -337,46 +336,6 @@ function StatementList({
         </table>
       </div>
 
-      {payingId && (
-        <div className="card" style={{ marginTop: 'var(--space-3)' }}>
-          <p className="small muted" style={{ marginTop: 0 }}>
-            O pagamento da fatura liquida a dívida. Não é registado como nova despesa — a
-            despesa já aconteceu na compra.
-          </p>
-          {pay.error instanceof ApiError && (
-            <div className="alert alert--error" role="alert">{pay.error.problem.detail}</div>
-          )}
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="pay-acc">Pagar a partir de</label>
-              <select
-                id="pay-acc"
-                value={fromAccountId}
-                onChange={(e) => setFromAccountId(e.target.value)}
-                required
-              >
-                <option value="">Escolher…</option>
-                {accounts
-                  .filter((a) => a.kind === 'ASSET' && a.type !== 'MEAL_BENEFIT')
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-              </select>
-            </div>
-          </div>
-          <button
-            disabled={!fromAccountId || pay.isPending}
-            onClick={() => {
-              const statement = statements.find((s) => s.id === payingId);
-              if (statement) pay.mutate(statement);
-            }}
-          >
-            {pay.isPending ? 'A pagar…' : 'Confirmar pagamento'}
-          </button>
-        </div>
-      )}
     </div>
   );
 }

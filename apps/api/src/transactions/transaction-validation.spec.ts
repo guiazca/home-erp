@@ -20,16 +20,21 @@ function build(opts: { accountCurrency?: string; categoryType?: string; cardCurr
     category: { findFirst: vi.fn(() => Promise.resolve({ type: opts.categoryType ?? 'EXPENSE' })) },
     card: { findFirst: vi.fn(() => Promise.resolve({ accountId: 'cacc', currency: opts.cardCurrency ?? 'EUR', name: 'Visa' })) },
     cardStatement: {
-      // With a statement id the query is filtered by it; without one it lists the card's, oldest first.
-      findMany: vi.fn(({ where }: { where: { id?: string } }) => {
-        const statement = (id: string, total: string, paid: string) => ({
+      // The card's statements, oldest first. «old» and «st1» owe the same.
+      findMany: vi.fn(() => {
+        const statement = (id: string, total: string, paid: string, closing: string) => ({
           id,
+          closingDate: new Date(closing),
           totalAmount: new Prisma.Decimal(total),
           paidAmount: new Prisma.Decimal(paid),
           creditApplied: new Prisma.Decimal(0),
         });
-        const old = statement(where.id ?? 'old', opts.outstanding?.[0] ?? '100', opts.outstanding?.[1] ?? '0');
-        return Promise.resolve(opts.noStatements ? [] : where.id ? [old] : [statement('paid', '50', '50'), old]);
+        const owed = opts.outstanding ?? ['100', '0'];
+        return Promise.resolve(
+          opts.noStatements
+            ? []
+            : [statement('paid', '50', '50', '2026-08-20'), statement('old', owed[0], owed[1], '2026-09-20'), statement('st1', owed[0], owed[1], '2026-10-20')],
+        );
       }),
     },
   };

@@ -25,7 +25,7 @@ const ok = (label, condition) => {
 };
 const today = new Date().toISOString().slice(0, 10);
 /** Statuses the flows provoke on purpose or that precede login. */
-const EXPECTED = [/\/api\/v1\/auth\/me$/, /favicon\.ico$/, /\/reversals$/, /400 .*\/refunds\/links$/, /403 .*\/api\/v1\/people$/, /401 .*\/api\/v1\/auth\/(me|login)$/];
+const EXPECTED = [/\/api\/v1\/auth\/me$/, /favicon\.ico$/, /\/reversals$/, /400 .*\/refunds\/links$/, /403 .*\/api\/v1\/people$/, /401 .*\/api\/v1\/auth\/(me|login)$/, /400 .*\/transactions\/(transfer|card-payment)$/];
 const unexpected = (list) => list.filter((p) => !EXPECTED.some((re) => re.test(p)));
 
 const b = await openBrowser({ artifacts });
@@ -336,9 +336,43 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
   await b.has('Não há transferências por emparelhar');
   data = await cardData();
   ok('a conciliação liquida a fatura', data.statements[0].paidAmount === '37.000000' && data.statements[0].outstanding === '13.000000');
+  // A transfer to the card is a payment (C9): the form turns into one.
+  const refusedTransfer = await b.evaluate(`(async () => {
+    const accounts = await (await fetch('/api/v1/accounts')).json();
+    const card = (await (await fetch('/api/v1/cards')).json()).find((c) => c.name === 'Visa Ficticia');
+    const r = await fetch('/api/v1/transactions/transfer', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fromAccountId: accounts.find((a) => a.name === 'Banco Ficticio').id, toAccountId: card.accountId, amount: '1.00', currency: 'EUR', date: '${today}', description: 'x' }) });
+    return [r.status, (await r.json()).detail];
+  })()`);
+  ok('a API recusa uma transferência para o cartão', refusedTransfer[0] === 400 && refusedTransfer[1].includes('pagamento do cartão'));
+  await b.goto(`${BASE}/transacoes`);
+  await b.click('Transferência');
+  await b.select('De', 'Banco Ficticio');
+  await b.select('Para', 'Cartão Visa Ficticia');
+  await b.has('Pagar o cartão Visa Ficticia');
+  ok('a origem escolhida mantém-se', (await b.valueOf('Pagar a partir de')) !== '');
+  await b.fill('Valor (EUR)', '20,00');
+  await b.submit('Valor (EUR)');
+  await b.has('confirme que o excedente');
+  data = await cardData();
+  ok('acima da dívida sem confirmar: nada é registado', data.statements[0].outstanding === '13.000000');
+  await b.check('Aceito pagar a mais');
+  for (const [width, height, mobile] of [[1280, 900, false], [390, 844, true]]) {
+    await b.viewport(width, height, mobile);
+    const found = await b.evaluate(AUDIT);
+    ok(`pagamento aberto sem problemas a ${width}px (${found.length})`, found.length === 0);
+    for (const line of found) console.log(`       ${line}`);
+  }
+  await b.viewport(1280, 900);
+  await b.submit('Valor (EUR)');
+  await b.waitFor(`!document.body.innerText.includes('Pagar o cartão Visa Ficticia')`, 'pagamento concluído');
+  data = await cardData();
+  ok('confirmado: fatura paga e 7,00 a favor', data.statements[0].outstanding === '0.000000' && data.card.creditBalance === '7.000000');
   await b.goto(`${BASE}/cartoes`);
+  await b.click('Pagar cartão');
+  await b.has('Nada em dívida: pagamento antecipado');
+  ok('sem dívida, o pagamento é apresentado como antecipado', true);
   await b.click('Ver faturas');
-  await b.has('Em aberto');
+  await b.has('Saldo a favor');
   await b.shot('cartoes.png');
 });
 

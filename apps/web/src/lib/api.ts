@@ -163,7 +163,7 @@ export interface Transaction {
   /** There are refund links to look at, including undone ones. */
   refundHistory?: boolean;
   responsiblePersonId?: string | null;
-  installment: { sequence: number; total: number; planDescription: string } | null;
+  installment: { sequence: number; total: number; planDescription: string; purchaseDate?: string } | null;
 }
 
 export interface CardSummary {
@@ -325,6 +325,8 @@ export interface PreviewRecord {
   errors: string[];
   suggestedCategoryId: string | null;
   suggestedCategoryName: string | null;
+  /** A bank line already recorded as a card payment; `linkTo` is the payment it can stand for. */
+  recordedCardPayment?: { linkTo: string | null } | null;
   /** Positive lines of a credit card: the person says what each one is. */
   cardCredit?: {
     suggestion: { kind: 'REFUND' | 'PAYMENT'; reason: string } | null;

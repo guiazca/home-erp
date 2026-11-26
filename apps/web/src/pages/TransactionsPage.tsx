@@ -13,6 +13,7 @@ import {
 import { KIND_LABELS, formatDate, formatMoney, todayIso, dec } from '../lib/format';
 import { hasValue } from '../lib/refunds';
 import { RefundPanel } from './RefundPanel';
+import { CardPaymentForm } from './CardPaymentForm';
 
 type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
 
@@ -38,6 +39,11 @@ export function TransactionsPage({ me }: { me: Me }) {
   const { data: categories } = useQuery<Category[]>({
     queryKey: ['categories'],
     queryFn: () => api.get<Category[]>('/categories/flat'),
+  });
+  // Archived cards cannot take purchases, but their debt can still be paid.
+  const { data: allCards } = useQuery<CardSummary[]>({
+    queryKey: ['cards'],
+    queryFn: () => api.get<CardSummary[]>('/cards'),
   });
   const { data: cards } = useQuery<CardSummary[]>({
     queryKey: ['cards'],
@@ -141,7 +147,7 @@ export function TransactionsPage({ me }: { me: Me }) {
         />
       )}
       {mode === 'transfer' && (
-        <TransferForm accounts={assetAccounts} onDone={invalidate} />
+        <TransferForm accounts={assetAccounts} cards={allCards ?? []} locale={locale} onDone={invalidate} />
       )}
       {mode === 'installment' && (
         <InstallmentForm
@@ -572,7 +578,17 @@ function IncomeForm({
   );
 }
 
-function TransferForm({ accounts, onDone }: { accounts: Account[]; onDone: () => void }) {
+function TransferForm({
+  accounts,
+  cards,
+  locale,
+  onDone,
+}: {
+  accounts: Account[];
+  cards: CardSummary[];
+  locale: string;
+  onDone: () => void;
+}) {
   // O dinheiro não sai de um cartão alimentação; pode entrar (carregamento próprio).
   const sources = accounts.filter((a) => a.type !== 'MEAL_BENEFIT');
   const [fromAccountId, setFrom] = useState('');
@@ -581,6 +597,8 @@ function TransferForm({ accounts, onDone }: { accounts: Account[]; onDone: () =>
   const [date, setDate] = useState(todayIso());
   const [description, setDescription] = useState('Transferência');
 
+  // A card as destination is a card payment, not a transfer (C9).
+  const targetCard = cards.find((c) => `card:${c.id}` === toAccountId);
   const fromAccount = accounts.find((a) => a.id === fromAccountId);
   const toAccount = accounts.find((a) => a.id === toAccountId);
   const crossCurrency =
@@ -602,6 +620,26 @@ function TransferForm({ accounts, onDone }: { accounts: Account[]; onDone: () =>
       }),
     onSuccess: onDone,
   });
+
+  if (targetCard) {
+    return (
+      <div style={{ marginBottom: 'var(--space-5)' }}>
+        <p className="small muted">
+          Enviar dinheiro para um cartão é pagar o cartão: abate a dívida e a fatura. Se a conta de origem estiver noutra
+          moeda, transfira primeiro para uma conta na moeda do cartão.
+        </p>
+        <CardPaymentForm
+          key={targetCard.id}
+          card={targetCard}
+          accounts={accounts}
+          locale={locale}
+          initialFromAccountId={fromAccount?.currency === targetCard.currency ? fromAccountId : undefined}
+          onDone={onDone}
+          onCancel={() => setTo('')}
+        />
+      </div>
+    );
+  }
 
   return (
     <FormShell
@@ -634,6 +672,15 @@ function TransferForm({ accounts, onDone }: { accounts: Account[]; onDone: () =>
                   {a.name} ({a.currency})
                 </option>
               ))}
+            {cards.length > 0 && (
+              <optgroup label="Pagar cartão de crédito">
+                {cards.map((c) => (
+                  <option key={c.id} value={`card:${c.id}`}>
+                    Cartão {c.name} ({c.currency})
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </div>
         <div className="field">

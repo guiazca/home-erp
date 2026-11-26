@@ -108,7 +108,8 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
         >
           <option value="">Não associar</option>
           {(purchases.data?.items ?? [])
-            .filter((t) => t.date <= date)
+            // Money cannot refund a later purchase; installments count from the purchase date.
+            .filter((t) => (t.installment?.purchaseDate ?? t.date) <= date)
             .map((t) => (
               <option key={t.id} value={t.id}>
                 {formatDate(t.date, locale)} · {t.description} · {formatMoney(t.amount, t.currency, locale)}

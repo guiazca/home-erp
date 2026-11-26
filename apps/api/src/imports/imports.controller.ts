@@ -53,6 +53,8 @@ export class SelectionDto {
   /** A new payment: the account the money left and the statement it pays. */
   @IsOptionalNotNull() @IsUUID() paymentFromAccountId?: string;
   @IsOptionalNotNull() @IsUUID() statementId?: string;
+  /** A payment above what is owed, or in advance: the excess becomes card credit. */
+  @IsOptionalNotNull() @IsBoolean() allowExcess?: boolean;
   /** Benefit cards: a positive line is a top-up or the refund of a purchase. */
   @IsOptional() @IsEnum(['TOP_UP', 'REVERSAL'] as const) benefitKind?: 'TOP_UP' | 'REVERSAL';
   @IsOptional() @IsUUID() reversalOfTransactionId?: string;

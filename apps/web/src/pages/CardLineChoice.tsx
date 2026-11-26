@@ -7,8 +7,13 @@ export interface CardChoice {
   kind: '' | 'REFUND' | 'PAYMENT';
   categoryId?: string;
   fromAccountId?: string;
+  /** A statement id, or ADVANCE when nothing is being settled. */
   statementId?: string;
+  allowExcess?: boolean;
+  separateMovement?: boolean;
 }
+
+export const ADVANCE = 'advance';
 
 /** The selection sent to the server, `null` when ignored, `'incomplete'` while data is missing. */
 export function cardSelection(record: PreviewRecord, choice: CardChoice | undefined) {
@@ -18,9 +23,49 @@ export function cardSelection(record: PreviewRecord, choice: CardChoice | undefi
   }
   const existing = record.cardCredit?.existingPayment;
   if (existing) return { recordId: record.id, cardLine: 'PAYMENT' as const, linkToTransactionId: existing.transactionId };
-  return choice.fromAccountId && choice.statementId
-    ? { recordId: record.id, cardLine: 'PAYMENT' as const, paymentFromAccountId: choice.fromAccountId, statementId: choice.statementId }
-    : 'incomplete';
+  const advance = choice.statementId === ADVANCE;
+  if (!choice.fromAccountId || !choice.statementId || (advance && !choice.allowExcess)) return 'incomplete';
+  return {
+    recordId: record.id,
+    cardLine: 'PAYMENT' as const,
+    paymentFromAccountId: choice.fromAccountId,
+    ...(advance ? {} : { statementId: choice.statementId }),
+    ...(choice.allowExcess ? { allowExcess: true } : {}),
+    ...(choice.separateMovement ? { separateMovement: true } : {}),
+  };
+}
+
+/**
+ * A bank line whose money already left as a card payment (C9). Left out unless
+ * the person links it or states that it is another movement.
+ */
+export type BankPaymentChoice = '' | 'LINK' | 'SEPARATE';
+
+export function RecordedCardPayment({
+  line,
+  linkable,
+  value,
+  onChange,
+}: {
+  line: number;
+  linkable: boolean;
+  value: BankPaymentChoice;
+  onChange: (next: BankPaymentChoice) => void;
+}) {
+  return (
+    <div className="stack">
+      <span className="small">Esta saída já está registada como pagamento de um cartão.</span>
+      <select
+        aria-label={`Pagamento de cartão na linha ${line}`}
+        value={value}
+        onChange={(e) => onChange(e.target.value as BankPaymentChoice)}
+      >
+        <option value="">Ignorar (não importar)</option>
+        {linkable && <option value="LINK">Ligar a esse pagamento</option>}
+        <option value="SEPARATE">É outro movimento: importar como despesa</option>
+      </select>
+    </div>
+  );
 }
 
 /** Nothing is preselected: the server only suggests, and says why (decision C4-A). */
@@ -121,7 +166,28 @@ export function CardLineChoice({
                   Fecho {formatDate(s.closingDate, locale)} · em aberto {formatMoney(s.outstanding, s.currency, locale)}
                 </option>
               ))}
+            <option value={ADVANCE}>Antecipado (nenhuma fatura em dívida)</option>
           </select>
+          <label className="row small">
+            <input
+              type="checkbox"
+              style={{ width: 'auto' }}
+              aria-label={`Aceitar excedente na linha ${line}`}
+              checked={choice.allowExcess ?? false}
+              onChange={(e) => onChange({ ...choice, allowExcess: e.target.checked })}
+            />
+            O excedente fica como saldo a favor
+          </label>
+          <label className="row small">
+            <input
+              type="checkbox"
+              style={{ width: 'auto' }}
+              aria-label={`Outro movimento na linha ${line}`}
+              checked={choice.separateMovement ?? false}
+              onChange={(e) => onChange({ ...choice, separateMovement: e.target.checked })}
+            />
+            Confirmo que não é um movimento já registado
+          </label>
         </>
       )}
     </div>
