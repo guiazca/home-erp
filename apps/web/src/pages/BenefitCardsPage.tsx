@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, type Account, type Category, type Me } from '../lib/api';
+import { api, type Account, type Category, type Me } from '../lib/api';
 import { PersonSelect, personName, usePeople } from '../lib/people';
 import {
   MEAL_BENEFIT,
@@ -13,6 +13,7 @@ import { KIND_LABELS, dec, formatDate, formatMoney, isNegative, todayIso } from 
 import { StatusBadge } from '../lib/StatusBadge';
 import { BenefitImport } from './BenefitImport';
 import { BenefitReport } from './BenefitReport';
+import { ConfirmDialog, ErrorAlert } from '../ui';
 
 /**
  * Cartões alimentação/refeição (ADR-0017). Saldo próprio, separado do dinheiro
@@ -32,17 +33,6 @@ function useRefresh() {
       void queryClient.invalidateQueries({ queryKey: [key] });
     }
   };
-}
-
-const problemOf = (error: unknown) => (error instanceof ApiError ? (error.problem.detail ?? error.problem.title) : error ? 'Não foi possível contactar o servidor. Pode repetir: o movimento não fica duplicado.' : null);
-
-function ErrorAlert({ error }: { error: unknown }) {
-  const message = problemOf(error);
-  return message ? (
-    <div className="alert alert--error" role="alert">
-      {message}
-    </div>
-  ) : null;
 }
 
 function Form({
@@ -358,6 +348,7 @@ function CardDetail({
     mutationFn: (v: { id: string; reason: string }) => api.del(`/transactions/${v.id}`, { reason: v.reason }),
     onSuccess: refresh,
   });
+  const [confirming, setConfirming] = useState<{ type: 'toggle' } | { type: 'cancel'; movement: BenefitMovement } | null>(null);
   const close = () => setAction(null);
 
   return (
@@ -382,18 +373,44 @@ function CardDetail({
           <button
             className="secondary"
             disabled={toggle.isPending}
-            onClick={() => {
-              const question = active
-                ? `Arquivar "${card.name}"? Deixa de aceitar movimentos; o saldo e o histórico mantêm-se.`
-                : `Reativar "${card.name}"?`;
-              if (window.confirm(question)) toggle.mutate();
-            }}
+            onClick={() => setConfirming({ type: 'toggle' })}
           >
             {active ? 'Arquivar' : 'Reativar'}
           </button>
         </div>
       </div>
       <ErrorAlert error={toggle.error ?? cancel.error} />
+      {confirming?.type === 'toggle' && (
+        <ConfirmDialog
+          title={active ? `Arquivar «${card.name}»?` : `Reativar «${card.name}»?`}
+          confirmLabel={active ? 'Arquivar' : 'Reativar'}
+          onCancel={() => setConfirming(null)}
+          onConfirm={() => {
+            setConfirming(null);
+            toggle.mutate();
+          }}
+        >
+          <p>{active ? 'Deixa de aceitar movimentos; o saldo e o histórico mantêm-se.' : 'Volta a aceitar movimentos.'}</p>
+        </ConfirmDialog>
+      )}
+      {confirming?.type === 'cancel' && (
+        <ConfirmDialog
+          title="Anular este movimento?"
+          confirmLabel="Anular movimento"
+          danger
+          reasonLabel="Motivo"
+          onCancel={() => setConfirming(null)}
+          onConfirm={(reason) => {
+            const id = confirming.movement.transactionId;
+            setConfirming(null);
+            cancel.mutate({ id, reason });
+          }}
+        >
+          <p>
+            «{confirming.movement.description}». Use para um registo feito por engano; fica no histórico como anulado.
+          </p>
+        </ConfirmDialog>
+      )}
 
       <div style={{ marginTop: 'var(--space-3)' }}>
         {action?.type === 'edit' && <CardForm me={me} card={card} onDone={close} />}
@@ -447,12 +464,7 @@ function CardDetail({
                           <button
                             className="secondary"
                             disabled={cancel.isPending}
-                            onClick={() => {
-                              const reason = window.prompt(
-                                'Anular um movimento registado por engano. Fica no histórico. Indique o motivo:',
-                              );
-                              if (reason && reason.trim().length >= 3) cancel.mutate({ id: m.transactionId, reason: reason.trim() });
-                            }}
+                            onClick={() => setConfirming({ type: 'cancel', movement: m })}
                           >
                             Anular
                           </button>

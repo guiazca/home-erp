@@ -1,8 +1,19 @@
 # Design System — auditoria e proposta
 
-**Estado:** auditoria e proposta (microetapa 1 da
-[issue #5](https://github.com/guiazca/home-erp/issues/5)). **Nenhuma dependência
-instalada; `packages/ui` não criado.**
+**Estado:** base implementada a 26/11/2026 em `apps/web/src/ui/`
+([extensão E3](00-roadmap-gates.md#extensões-limitadas-de-26112026),
+[README](../../apps/web/src/ui/README.md)): botões, campos, campo monetário,
+formulário, alertas, estados, cartão de valor, tabela responsiva, diálogo de
+confirmação e navegação agrupada, sem dependências novas. **Storybook continua
+por aprovar; `packages/ui` não criado.** O inventário abaixo é anterior.
+
+**Migração por fazer:** os ecrãs anteriores ainda usam marcação própria; restam
+6 `window.confirm`/`prompt` em Contas, Cartões, Investimentos, Orçamento e
+Regras, e os blocos de erro duplicados nesses ecrãs.
+
+**Verificação:** contraste dos tokens (36 pares, `ui/contrast.test.ts`) e do texto
+desenhado, teclado e nomes acessíveis nos [percursos de browser](../../scripts/e2e/README.md).
+Leitor de ecrã não avaliado.
 
 ## 1. Inventário (26/11/2026)
 

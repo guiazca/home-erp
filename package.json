@@ -22,6 +22,7 @@
     "db:seed": "pnpm --filter @home-erp/api db:seed",
     "db:generate": "pnpm --filter @home-erp/api db:generate",
     "db:studio": "pnpm --filter @home-erp/api db:studio",
+    "test:e2e": "node scripts/e2e/run.mjs",
     "test:release": "node --test scripts/release/*.test.mjs",
     "release:check": "node scripts/release/check.mjs",
     "secret-scan": "bash scripts/secret-scan.sh",

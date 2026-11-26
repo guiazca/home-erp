@@ -22,6 +22,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/*.js',
       '**/*.mjs',
+      'scripts/**',
       '**/vite.config.ts',
       '**/vitest.config.ts',
       '**/vitest.integration.config.ts',

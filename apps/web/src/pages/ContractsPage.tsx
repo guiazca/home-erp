@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, type Category, type Me, type Transaction } from '../lib/api';
+import { api, type Category, type Me, type Transaction } from '../lib/api';
 import {
   AUDIT_STATUS,
   FREQUENCY_LABELS,
@@ -13,25 +13,13 @@ import {
 } from '../lib/contracts';
 import { dec, formatDate, formatMoney, todayIso } from '../lib/format';
 import { PersonSelect } from '../lib/people';
-import { MoneyField } from '../ui';
+import { ErrorAlert, MoneyField } from '../ui';
 
 /**
  * Contratos e fornecedores, com a conferência contrato × fatura × banco.
  * A comparação e as explicações vêm da API; este ecrã só as mostra.
  */
 const MONEY_PATTERN = '\\d+([.,]\\d{1,2})?';
-
-const problemOf = (error: unknown) =>
-  error instanceof ApiError ? (error.problem.detail ?? error.problem.title) : error ? 'Não foi possível contactar o servidor.' : null;
-
-function ErrorAlert({ error }: { error: unknown }) {
-  const message = problemOf(error);
-  return message ? (
-    <div className="alert alert--error" role="alert">
-      {message}
-    </div>
-  ) : null;
-}
 
 function useRefresh() {
   const queryClient = useQueryClient();

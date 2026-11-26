@@ -656,7 +656,11 @@ select {
 
 .calendar__bar h2 {
   margin: 0;
-  text-transform: capitalize;
+}
+
+/* Só a primeira letra: «Novembro de 2026», não «Novembro De 2026». */
+.calendar__bar h2::first-letter {
+  text-transform: uppercase;
 }
 
 .calendar__bar {
