@@ -36,8 +36,18 @@ e únicas.
 
 A mesma imagem 0.3.0, sem release nem migrations. O contentor `web` passa a usar
 um `nginx.conf` que é o da mitigação do login **mais uma regra**: recusa, com
-415, qualquer pedido que traga `Content-Encoding`. A aplicação web nunca
-comprime o que envia.
+415, qualquer pedido cujo cabeçalho `Content-Encoding` **tenha um valor**, seja
+ele qual for (incluindo `identity` e `0`). A aplicação web nunca comprime o que
+envia. Um cabeçalho **vazio** passa: o nginx não o distingue da sua ausência, e
+a API trata-o como «sem compressão».
+
+> **Se já copiaste uma versão anterior destes ficheiros:** a primeira versão da
+> regra deixava passar `Content-Encoding: 0` (XSEC-007). Não se encontrou forma
+> de explorar isso — a API recusa esse valor com 415 —, mas volta a copiar o
+> `nginx.conf` e recria o `web`. O `verify.sh` **não distingue** as duas
+> versões: confirma com
+> `grep 'http_content_encoding' mitigations/sec-001-0.3.0/nginx.conf`, que tem de
+> mostrar `!= ""`.
 
 Ficheiros: [`deploy/mitigations/sec-001-0.3.0/`](../../deploy/mitigations/sec-001-0.3.0/).
 **Substitui** o `compose.yaml` da `xff-0.3.0`: usar um ou outro, **nunca os

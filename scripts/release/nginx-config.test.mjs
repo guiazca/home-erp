@@ -127,8 +127,11 @@ test('the login mitigation procedure recreates web', () => {
 });
 
 // SEC-001 (QA-001): defence in front of the API. The web client never compresses
-// request bodies, so the proxy refuses every one of them, whatever the route.
-const RULE = 'if ($http_content_encoding) { return 415; }';
+// request bodies, so the proxy refuses every request that states an encoding,
+// whatever the route. The comparison with "" is deliberate: a bare
+// `if ($variable)` is false in nginx for the string "0" as well (XSEC-007), so
+// `Content-Encoding: 0` went through.
+const RULE = 'if ($http_content_encoding != "") { return 415; }';
 const directivesOf = (file) =>
   readFileSync(join(ROOT, file), 'utf8')
     .split('\n')
