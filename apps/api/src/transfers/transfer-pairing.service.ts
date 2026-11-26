@@ -5,6 +5,7 @@ import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
 import { pickRate } from '../exchange-rates/rate-policy';
 import { negate, toDecimal, toMoneyString } from '../shared/money';
 import { newId } from '../shared/id';
+import { countActiveLinks } from '../refunds/refund-guards';
 import { findTransferCandidates, isPairable, type PairItem } from './transfer-pairing';
 
 const DAY_MS = 86_400_000;
@@ -27,6 +28,9 @@ export class TransferPairingService {
         date: { gte: from, lte: to },
         // Benefit card movements are never half of a bank transfer.
         postings: { none: { account: { type: 'MEAL_BENEFIT' } } },
+        // Something identified as a refund (or refunded) is not a transfer.
+        refundsGiven: { none: { unlinkedAt: null } },
+        refundsReceived: { none: { unlinkedAt: null } },
       },
       orderBy: { date: 'desc' },
       take: 2000,
@@ -157,6 +161,10 @@ export class TransferPairingService {
         },
       });
       if (stillFree !== 2) throw new ConflictException('As transações foram alteradas entretanto. Atualize e tente de novo.');
+      // Pairing cancels both originals, which would silently undo a refund link.
+      if ((await countActiveLinks(tx, householdId, [debitId, creditId])) > 0) {
+        throw new BadRequestException('Uma destas transações está ligada a um reembolso. Desfaça primeiro a ligação.');
+      }
       const created = await this.transactions.createTransferInTx(
         tx,
         householdId,

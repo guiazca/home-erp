@@ -1,0 +1,64 @@
+import { BadRequestException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { newId } from '../shared/id';
+import { toMoneyString } from '../shared/money';
+
+/**
+ * Called by whatever cancels a transaction, inside its database transaction and
+ * after it locked the row (the same lock linking takes).
+ *
+ * An expense with refunds cannot be cancelled: the person unlinks first. A
+ * cancelled credit never existed, so its links are undone, each one audited.
+ */
+export async function releaseLinksForCancellation(
+  tx: Prisma.TransactionClient,
+  householdId: string,
+  transactionId: string,
+  reason: string,
+  actorId?: string,
+): Promise<void> {
+  const asExpense = await tx.refundLink.count({
+    where: { householdId, expenseTransactionId: transactionId, unlinkedAt: null },
+  });
+  if (asExpense > 0) {
+    throw new BadRequestException('Esta despesa tem reembolsos ligados. Desfaça primeiro as ligações.');
+  }
+  const given = await tx.refundLink.findMany({
+    where: { householdId, creditTransactionId: transactionId, unlinkedAt: null },
+    select: { id: true, expenseTransactionId: true, amount: true, currency: true },
+  });
+  for (const link of given) {
+    await tx.refundLink.update({
+      where: { id: link.id },
+      data: { unlinkedAt: new Date(), unlinkedByUserId: actorId, unlinkReason: `Crédito anulado: ${reason}` },
+    });
+    await tx.auditEvent.create({
+      data: {
+        id: newId(),
+        householdId,
+        actorType: 'HUMAN',
+        actorId,
+        action: 'refund.unlinked',
+        entityType: 'RefundLink',
+        entityId: link.id,
+        reason: `Crédito anulado: ${reason} (crédito ${transactionId}, despesa ${link.expenseTransactionId}, ${toMoneyString(link.amount.toString())} ${link.currency})`,
+        changedFields: ['unlinkedAt'],
+      },
+    });
+  }
+}
+
+/** Active links in which any of these transactions takes part, on either side. */
+export function countActiveLinks(
+  db: Prisma.TransactionClient,
+  householdId: string,
+  transactionIds: string[],
+): Promise<number> {
+  return db.refundLink.count({
+    where: {
+      householdId,
+      unlinkedAt: null,
+      OR: [{ creditTransactionId: { in: transactionIds } }, { expenseTransactionId: { in: transactionIds } }],
+    },
+  });
+}

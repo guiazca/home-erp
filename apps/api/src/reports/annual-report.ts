@@ -1,11 +1,14 @@
 import { add, toDecimal, toMoneyString } from '../shared/money';
-import { buildConsolidatedReport, type ReportTransaction } from './consolidated-report';
+import { buildConsolidatedReport, type CategoryTotal, type ReportTransaction } from './consolidated-report';
 
 export interface AnnualMonth {
   /** 1-12 */
   month: number;
   income: string;
+  /** Net: gross minus refunds. */
   expenses: string;
+  grossExpenses: string;
+  refunds: string;
   net: string;
   /** Running net from January up to and including this month. */
   cumulativeNet: string;
@@ -16,9 +19,11 @@ export interface CurrencyAnnual {
   currency: string;
   income: string;
   expenses: string;
+  grossExpenses: string;
+  refunds: string;
   net: string;
-  months: { month: number; income: string; expenses: string; net: string }[];
-  expensesByCategory: { categoryId: string; name: string; total: string }[];
+  months: { month: number; income: string; expenses: string; grossExpenses: string; refunds: string; net: string }[];
+  expensesByCategory: CategoryTotal[];
   /** Same figures for the previous year, or null when this currency had no movements then. */
   previousYear: { income: string; expenses: string; net: string } | null;
 }
@@ -33,8 +38,10 @@ export interface AnnualReport {
   months: AnnualMonth[];
   income: string;
   expenses: string;
+  grossExpenses: string;
+  refunds: string;
   net: string;
-  expensesByCategory: { categoryId: string; name: string; total: string }[];
+  expensesByCategory: CategoryTotal[];
   /** Same figures for the previous year, or null when it has no counted movements. */
   previousYear: { income: string; expenses: string; net: string; months: AnnualMonth[] } | null;
   unconvertedCount: number;
@@ -49,7 +56,15 @@ function monthsOf(transactions: ReportTransaction[], year: number, baseCurrency:
     );
     const r = buildConsolidatedReport(inMonth, baseCurrency);
     running = add(running, r.net);
-    return { month, income: r.income, expenses: r.expenses, net: r.net, cumulativeNet: toMoneyString(running) };
+    return {
+      month,
+      income: r.income,
+      expenses: r.expenses,
+      grossExpenses: r.grossExpenses,
+      refunds: r.refunds,
+      net: r.net,
+      cumulativeNet: toMoneyString(running),
+    };
   });
 }
 
@@ -75,6 +90,8 @@ function byCurrencyOf(
       currency,
       income: cur?.income ?? toMoneyString('0'),
       expenses: cur?.expenses ?? toMoneyString('0'),
+      grossExpenses: cur?.grossExpenses ?? toMoneyString('0'),
+      refunds: cur?.refunds ?? toMoneyString('0'),
       net: cur?.net ?? toMoneyString('0'),
       months: months.map((m, i) => {
         const c = m.byCurrency.find((x) => x.currency === currency);
@@ -82,6 +99,8 @@ function byCurrencyOf(
           month: i + 1,
           income: c?.income ?? toMoneyString('0'),
           expenses: c?.expenses ?? toMoneyString('0'),
+          grossExpenses: c?.grossExpenses ?? toMoneyString('0'),
+          refunds: c?.refunds ?? toMoneyString('0'),
           net: c?.net ?? toMoneyString('0'),
         };
       }),
@@ -105,7 +124,8 @@ export function buildAnnualReport(
   const total = buildConsolidatedReport(inYear, baseCurrency);
   const previous = transactions.filter((t) => t.date?.getUTCFullYear() === year - 1);
   const prevTotal = buildConsolidatedReport(previous, baseCurrency);
-  const hasPrevious = prevTotal.income !== '0.000000' || prevTotal.expenses !== '0.000000';
+  // Gross too: a year whose expenses were fully refunded still had movements.
+  const hasPrevious = prevTotal.income !== '0.000000' || prevTotal.grossExpenses !== '0.000000' || prevTotal.refunds !== '0.000000';
   return {
     baseCurrency,
     byCurrency: byCurrencyOf(inYear, previous, year, baseCurrency),
@@ -114,6 +134,8 @@ export function buildAnnualReport(
     months: monthsOf(inYear, year, baseCurrency),
     income: total.income,
     expenses: total.expenses,
+    grossExpenses: total.grossExpenses,
+    refunds: total.refunds,
     net: total.net,
     expensesByCategory: total.expensesByCategory,
     previousYear: hasPrevious

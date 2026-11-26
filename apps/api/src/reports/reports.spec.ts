@@ -20,7 +20,9 @@ function expense(owner: string, cat: string, amount: string, kind = 'EXPENSE'): 
 describe('buildConsolidatedReport', () => {
   it('totals a category the same regardless of who paid', () => {
     const r = buildConsolidatedReport([expense(ALICE, 'power', '40.00'), expense(BOB, 'power', '35.50')], 'EUR');
-    expect(r.expensesByCategory).toEqual([{ categoryId: 'power', name: 'power', total: '75.500000' }]);
+    expect(r.expensesByCategory).toEqual([
+      { categoryId: 'power', name: 'power', total: '75.500000', gross: '75.500000', refunds: '0.000000' },
+    ]);
     expect(r.expenses).toBe('75.500000');
   });
 
@@ -83,10 +85,13 @@ describe('ReportsService household isolation', () => {
     const prisma = {
       household: { findUniqueOrThrow: vi.fn(() => ({ baseCurrency: 'EUR' })) },
       transaction: { findMany },
+      refundLink: { findMany: vi.fn(() => []) },
     };
     await new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never).monthly('hh-1', new Date('2026-11-10'));
     const args = findMany.mock.calls[0] as unknown as [{ where: { householdId: string } }];
     expect(args[0].where.householdId).toBe('hh-1');
+    const links = prisma.refundLink.findMany.mock.calls[0] as unknown as [{ where: { householdId: string; credit: { householdId: string }; expense: { householdId: string } } }];
+    expect([links[0].where.householdId, links[0].where.credit.householdId, links[0].where.expense.householdId]).toEqual(['hh-1', 'hh-1', 'hh-1']);
     expect(prisma.household.findUniqueOrThrow.mock.calls[0]).toEqual([
       { where: { id: 'hh-1' }, select: { baseCurrency: true } },
     ]);
@@ -159,6 +164,7 @@ describe('ReportsService person filter', () => {
     });
     const prisma = {
       household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ baseCurrency: 'EUR' })) },
+      refundLink: { findMany: vi.fn(() => Promise.resolve([])) },
       transaction: { findMany: vi.fn(() => Promise.resolve([row('m1', '10'), row('m2', '30')])) },
     };
     const service = new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never);
@@ -189,6 +195,7 @@ describe('ReportsService with reporting rates', () => {
     });
     const prisma = {
       household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ baseCurrency: 'EUR' })) },
+      refundLink: { findMany: vi.fn(() => Promise.resolve([])) },
       transaction: { findMany: vi.fn(() => Promise.resolve([row('2026-11-10T00:00:00Z')])) },
     };
     const withRate = new ReportsService(

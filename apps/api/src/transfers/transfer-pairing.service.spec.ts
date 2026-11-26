@@ -23,6 +23,7 @@ function build(rows: ReturnType<typeof tx>[], householdOfRows = 'h1') {
     auditEvent: { create: vi.fn() },
     $queryRaw: vi.fn(() => Promise.resolve([])),
     transaction: { count: vi.fn(() => Promise.resolve(2)) },
+    refundLink: { count: vi.fn(() => Promise.resolve(0)) },
   };
   const prisma = {
     transaction: {

@@ -94,6 +94,7 @@ export async function assertReversible(
     include: {
       postings: true,
       reversals: { where: { status: { not: 'CANCELLED' } }, include: { postings: true } },
+      refundsReceived: { where: { unlinkedAt: null }, select: { amount: true } },
     },
   });
   const debit = original?.postings.find((p) => p.accountId === cardId);
@@ -111,8 +112,20 @@ export async function assertReversible(
       `O estorno excede o que falta estornar desta compra no cartão (${remaining.toFixed(2)} ${currency}).`,
     );
   }
+  // Reversals and money received elsewhere together never exceed the purchase.
+  const category = original.postings.find((p) => p.categoryId !== null)!;
+  const returned = add(
+    ...original.reversals.flatMap((r) => r.postings.filter((p) => p.categoryId !== null).map((p) => p.amount.toString())),
+  ).negated();
+  const refunded = add(...original.refundsReceived.map((l) => l.amount.toString()));
+  const left = toDecimal(category.amount.toString()).minus(returned).minus(refunded);
+  if (toDecimal(amount).greaterThan(left)) {
+    throw new BadRequestException(
+      `Esta compra já tem reembolsos ligados: só faltam ${left.toFixed(2)} ${currency}. Desfaça uma ligação para estornar mais.`,
+    );
+  }
   return {
-    categoryId: original.postings.find((p) => p.categoryId !== null)!.categoryId!,
+    categoryId: category.categoryId!,
     description: original.description,
   };
 }

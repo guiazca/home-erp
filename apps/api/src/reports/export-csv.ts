@@ -110,9 +110,10 @@ export function toSimpleRow(t: {
   };
 }
 
-export const ANNUAL_EXPORT_COLUMNS = ['section', 'period', 'currency', 'income', 'expenses', 'net', 'cumulative_net'] as const;
+// `expenses` is net (gross − refunds). New columns go at the end.
+export const ANNUAL_EXPORT_COLUMNS = ['section', 'period', 'currency', 'income', 'expenses', 'net', 'cumulative_net', 'gross_expenses', 'refunds'] as const;
 
-const AMOUNT_COLUMNS = new Set<string>(['income', 'expenses', 'net', 'cumulative_net']);
+const AMOUNT_COLUMNS = new Set<string>(['income', 'expenses', 'net', 'cumulative_net', 'gross_expenses', 'refunds']);
 
 /**
  * CSV of the yearly consolidated report (base currency figures only, as
@@ -122,8 +123,8 @@ const AMOUNT_COLUMNS = new Set<string>(['income', 'expenses', 'net', 'cumulative
 export function buildAnnualCsv(report: {
   year: number;
   baseCurrency: string;
-  months: { month: number; income: string; expenses: string; net: string; cumulativeNet: string }[];
-  expensesByCategory: { name: string; total: string }[];
+  months: { month: number; income: string; expenses: string; grossExpenses: string; refunds: string; net: string; cumulativeNet: string }[];
+  expensesByCategory: { name: string; total: string; gross: string; refunds: string }[];
 }): string {
   const lines: string[] = [ANNUAL_EXPORT_COLUMNS.join(',')];
   const push = (cells: Record<(typeof ANNUAL_EXPORT_COLUMNS)[number], string>) =>
@@ -137,6 +138,8 @@ export function buildAnnualCsv(report: {
       expenses: m.expenses,
       net: m.net,
       cumulative_net: m.cumulativeNet,
+      gross_expenses: m.grossExpenses,
+      refunds: m.refunds,
     });
   }
   for (const c of report.expensesByCategory) {
@@ -148,6 +151,8 @@ export function buildAnnualCsv(report: {
       expenses: c.total,
       net: '',
       cumulative_net: '',
+      gross_expenses: c.gross,
+      refunds: c.refunds,
     });
   }
   return lines.join('\r\n') + '\r\n';

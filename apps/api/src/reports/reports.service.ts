@@ -4,6 +4,8 @@ import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
 import { applyReportingRates, RATE_MAX_AGE_DAYS } from '../exchange-rates/rate-policy';
 import { civilDate, endOfMonth, startOfMonth } from '../shared/dates';
 import { buildBalanceSummary, countTransferCandidates } from './balances';
+import { applyRefundLinks } from '../refunds/refund-effects';
+import { loadRefundEffects } from '../refunds/refund-reads';
 import { buildAnnualReport } from './annual-report';
 import { buildAnnualCsv, buildSimpleTransactionsCsv, buildTransactionsCsv, toSimpleRow } from './export-csv';
 import { buildConsolidatedReport, restrictToOwner, type ReportTransaction } from './consolidated-report';
@@ -33,6 +35,7 @@ export class ReportsService {
         date: { gte: from, lte: to },
       },
       select: {
+        id: true,
         kind: true,
         status: true,
         date: true,
@@ -49,7 +52,8 @@ export class ReportsService {
         },
       },
     });
-    return rows.map((t) => ({
+    const movements = rows.map((t) => ({
+      id: t.id,
       date: t.date,
       kind: t.kind,
       status: t.status,
@@ -63,6 +67,8 @@ export class ReportsService {
         baseAmount: p.baseAmount?.toString() ?? null,
       })),
     }));
+    // Linked refunds count in the month of the credit, before any person view or conversion.
+    return applyRefundLinks(movements, await loadRefundEffects(this.prisma, householdId, from, to));
   }
 
   /**

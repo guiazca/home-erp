@@ -50,19 +50,19 @@ describe('buildAnnualCsv', () => {
     year: 2026,
     baseCurrency: 'EUR',
     months: [
-      { month: 1, income: '100.000000', expenses: '40.000000', net: '60.000000', cumulativeNet: '60.000000' },
-      { month: 2, income: '0.000000', expenses: '70.500000', net: '-70.500000', cumulativeNet: '-10.500000' },
+      { month: 1, income: '100.000000', expenses: '40.000000', grossExpenses: '55.000000', refunds: '15.000000', net: '60.000000', cumulativeNet: '60.000000' },
+      { month: 2, income: '0.000000', expenses: '70.500000', grossExpenses: '70.500000', refunds: '0.000000', net: '-70.500000', cumulativeNet: '-10.500000' },
     ],
-    expensesByCategory: [{ name: '=Food, "bulk"', total: '110.500000' }],
+    expensesByCategory: [{ name: '=Food, "bulk"', total: '110.500000', gross: '125.500000', refunds: '15.000000' }],
   };
   it('writes month and category rows with exact string amounts', () => {
     const lines = buildAnnualCsv(report).split('\r\n');
-    expect(lines[0]).toBe('section,period,currency,income,expenses,net,cumulative_net');
-    expect(lines[1]).toBe('month,2026-01,EUR,100.000000,40.000000,60.000000,60.000000');
-    expect(lines[2]).toBe('month,2026-02,EUR,0.000000,70.500000,-70.500000,-10.500000');
+    expect(lines[0]).toBe('section,period,currency,income,expenses,net,cumulative_net,gross_expenses,refunds');
+    expect(lines[1]).toBe('month,2026-01,EUR,100.000000,40.000000,60.000000,60.000000,55.000000,15.000000');
+    expect(lines[2]).toBe('month,2026-02,EUR,0.000000,70.500000,-70.500000,-10.500000,70.500000,0.000000');
   });
   it('neutralises formulas and quotes category names', () => {
-    expect(buildAnnualCsv(report)).toContain(`category,"'=Food, ""bulk""",EUR,,110.500000,,`);
+    expect(buildAnnualCsv(report)).toContain(`category,"'=Food, ""bulk""",EUR,,110.500000,,,125.500000,15.000000`);
   });
 });
 
@@ -72,7 +72,7 @@ describe('ReportsService.exportAnnualCsv', () => {
     const spy = vi.spyOn(svc, 'annual').mockResolvedValue({ ...({} as object), year: 2026, baseCurrency: 'EUR', months: [], expensesByCategory: [] } as never);
     const csv = await svc.exportAnnualCsv('h1', 2026);
     expect(spy).toHaveBeenCalledWith('h1', 2026);
-    expect(csv).toBe('section,period,currency,income,expenses,net,cumulative_net\r\n');
+    expect(csv).toBe('section,period,currency,income,expenses,net,cumulative_net,gross_expenses,refunds\r\n');
   });
 });
 

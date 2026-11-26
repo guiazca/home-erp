@@ -5,6 +5,7 @@ import { newId } from '../shared/id';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { Decimal } from 'decimal.js';
 import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
+import { refundsByCategory } from '../refunds/refund-reads';
 
 /**
  * Orçamento por categoria, com a noção de COMPROMETIDO.
@@ -34,6 +35,9 @@ import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
  *  - Compra no cartão conta na data da compra (não no pagamento da fatura);
  *    cada parcela conta na sua própria data. Estornos são linhas negativas na
  *    categoria e abatem o gasto.
+ *  - Reembolsos ligados (ADR-0019) abatem o gasto da categoria da despesa no mês
+ *    do crédito. "Gasto" é sempre líquido; bruto e reembolsado vão ao lado. Um
+ *    mês pode ficar com gasto líquido negativo.
  *  - Percentagem e alertas usam só o gasto efetivo: 80% = aviso, 100% = limite.
  *  - O "comprometido" (cobranças esperadas) é informativo e não entra nos alertas.
  *  - Nada aqui altera transações: o orçamento só lê.
@@ -45,7 +49,11 @@ export interface BudgetLineStatus {
   categoryId: string;
   categoryName: string;
   planned: string;
+  /** Net spend: gross − refunded. This is what counts against the limit. */
   spent: string;
+  grossSpent: string;
+  /** Reversals and linked refunds that count in this month. */
+  refunded: string;
   /** planeado − gasto efetivo (negativo = excedido). */
   available: string;
   /** Cobranças esperadas ainda não ocorridas; informativo. */
@@ -70,6 +78,9 @@ export interface BudgetCurrencyStatus {
     unbudgetedSpend: string;
     /** Todo o gasto do mês nesta moeda (orçamentado + não orçamentado). */
     totalSpent: string;
+    /** Whole month in this currency; totalSpent = totalGross − totalRefunded. */
+    totalGross: string;
+    totalRefunded: string;
   };
 }
 
@@ -246,21 +257,25 @@ export class BudgetsService {
       },
     });
 
-    const [spentRows, expectedRows] = await Promise.all([
+    const spentLines: Prisma.PostingWhereInput = {
+      categoryId: { not: null },
+      category: { type: 'EXPENSE', householdId },
+      transaction: {
+        householdId,
+        kind: 'EXPENSE',
+        status: { notIn: ['CANCELLED', 'PLANNED'] },
+        date: { gte: periodStart, lte: periodEnd },
+      },
+    };
+    const [netRows, reversalRows, linkedRows, expectedRows] = await Promise.all([
+      this.prisma.posting.groupBy({ by: ['categoryId', 'currency'], where: spentLines, _sum: { amount: true } }),
+      // Negative category lines: reversals already included in the figures above.
       this.prisma.posting.groupBy({
         by: ['categoryId', 'currency'],
-        where: {
-          categoryId: { not: null },
-          category: { type: 'EXPENSE', householdId },
-          transaction: {
-            householdId,
-            kind: 'EXPENSE',
-            status: { notIn: ['CANCELLED', 'PLANNED'] },
-            date: { gte: periodStart, lte: periodEnd },
-          },
-        },
+        where: { ...spentLines, amount: { lt: 0 } },
         _sum: { amount: true },
       }),
+      refundsByCategory(this.prisma, householdId, periodStart, periodEnd),
       this.prisma.expectedCharge.findMany({
         where: {
           rule: { householdId, isActive: true },
@@ -273,8 +288,24 @@ export class BudgetsService {
 
     const key = (categoryId: string, currency: string) => `${currency}|${categoryId}`;
     const spent = new Map<string, Decimal>();
-    for (const r of spentRows) {
-      spent.set(key(r.categoryId!, r.currency), toDecimal((r._sum.amount ?? new Prisma.Decimal(0)).toString()));
+    const refunded = new Map<string, Decimal>();
+    /** Every category with something this month, spent or only refunded. */
+    const activity = new Map<string, { categoryId: string; currency: string }>();
+    const touch = (categoryId: string, currency: string) => {
+      const k = key(categoryId, currency);
+      activity.set(k, { categoryId, currency });
+      return k;
+    };
+    for (const r of netRows) {
+      spent.set(touch(r.categoryId!, r.currency), toDecimal((r._sum.amount ?? new Prisma.Decimal(0)).toString()));
+    }
+    for (const r of reversalRows) {
+      refunded.set(touch(r.categoryId!, r.currency), toDecimal((r._sum.amount ?? new Prisma.Decimal(0)).toString()).negated());
+    }
+    for (const r of linkedRows) {
+      const k = touch(r.categoryId, r.currency);
+      spent.set(k, subtract(spent.get(k) ?? ZERO, r.amount));
+      refunded.set(k, add(refunded.get(k) ?? ZERO, r.amount));
     }
     const committed = new Map<string, Decimal>();
     for (const c of expectedRows) {
@@ -285,7 +316,7 @@ export class BudgetsService {
     }
 
     const currencies = [
-      ...new Set([...(budget?.lines ?? []).map((l) => l.currency), ...spentRows.map((r) => r.currency)]),
+      ...new Set([...(budget?.lines ?? []).map((l) => l.currency), ...[...activity.values()].map((r) => r.currency)]),
     ].sort();
 
     const byCurrency: BudgetCurrencyStatus[] = currencies.map((currency) => {
@@ -300,6 +331,8 @@ export class BudgetsService {
             categoryName: l.category.parent ? `${l.category.parent.name} / ${l.category.name}` : l.category.name,
             planned: toMoneyString(planned),
             spent: toMoneyString(s),
+            grossSpent: toMoneyString(add(s, refunded.get(key(l.categoryId, currency)) ?? ZERO)),
+            refunded: toMoneyString(refunded.get(key(l.categoryId, currency)) ?? ZERO),
             available: toMoneyString(subtract(planned, s)),
             committed: toMoneyString(c),
             availableAfterCommitted: toMoneyString(subtract(planned, add(s, c))),
@@ -312,9 +345,11 @@ export class BudgetsService {
       const budgeted = new Set(lines.map((l) => l.categoryId));
       const plannedTotal = add(...lines.map((l) => l.planned));
       const spentBudgeted = add(...lines.map((l) => l.spent));
+      const inCurrency = [...activity.entries()].filter(([, v]) => v.currency === currency);
       const unbudgeted = add(
-        ...spentRows.filter((r) => r.currency === currency && !budgeted.has(r.categoryId!)).map((r) => (r._sum.amount ?? 0).toString()),
+        ...inCurrency.filter(([, v]) => !budgeted.has(v.categoryId)).map(([k]) => spent.get(k) ?? ZERO),
       );
+      const totalRefunded = add(...inCurrency.map(([k]) => refunded.get(k) ?? ZERO));
 
       return {
         currency,
@@ -328,6 +363,8 @@ export class BudgetsService {
           status: levelOf(spentBudgeted, plannedTotal),
           unbudgetedSpend: toMoneyString(unbudgeted),
           totalSpent: toMoneyString(add(spentBudgeted, unbudgeted)),
+          totalGross: toMoneyString(add(spentBudgeted, unbudgeted, totalRefunded)),
+          totalRefunded: toMoneyString(totalRefunded),
         },
       };
     });

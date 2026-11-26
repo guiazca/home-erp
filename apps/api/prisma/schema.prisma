@@ -198,6 +198,7 @@ model Household {
   people               Person[]
   invites              HouseholdInvite[]
   billPayments         BillPayment[]
+  refundLinks          RefundLink[]
   calendarEvents       CalendarEvent[]
   institutions         Institution[]
   accounts             FinancialAccount[]
@@ -580,11 +581,15 @@ model Transaction {
   reversalOf Transaction?  @relation("Reversal", fields: [reversalOfId], references: [id], onDelete: SetNull)
   reversals  Transaction[] @relation("Reversal")
 
-  postings     Posting[]
-  billPayments BillPayment[]
-  revisions    TransactionRevision[]
-  attachments  Attachment[]
-  matches      ReconciliationMatch[]
+  postings        Posting[]
+  billPayments    BillPayment[]
+  /// Links where this transaction is the money received back.
+  refundsGiven    RefundLink[]          @relation("RefundCredit")
+  /// Links where this transaction is the expense being refunded.
+  refundsReceived RefundLink[]          @relation("RefundExpense")
+  revisions       TransactionRevision[]
+  attachments     Attachment[]
+  matches         ReconciliationMatch[]
 
   @@index([householdId, date(sort: Desc)])
   @@index([householdId, kind])
@@ -1003,6 +1008,38 @@ model BillPayment {
   @@index([transactionId])
   @@index([householdId])
   @@map("bill_payments")
+}
+
+/// Identifies part of a credit as the refund of an expense (ADR-0019). Analytical
+/// only: no posting, balance or card statement changes. Unlinking keeps the row.
+model RefundLink {
+  id                   String @id @db.Uuid
+  householdId          String @db.Uuid
+  creditTransactionId  String @db.Uuid
+  expenseTransactionId String @db.Uuid
+
+  amount   Decimal @db.Decimal(20, 6)
+  currency String  @db.Char(3)
+  note     String?
+
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+  createdByUserId String?  @db.Uuid
+
+  unlinkedAt       DateTime? @db.Timestamptz(6)
+  unlinkedByUserId String?   @db.Uuid
+  unlinkReason     String?
+
+  household Household   @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  // NoAction (checked at the end of the statement): the application never hard
+  // deletes a transaction, while deleting a household still cascades.
+  credit    Transaction @relation("RefundCredit", fields: [creditTransactionId], references: [id], onDelete: NoAction)
+  expense   Transaction @relation("RefundExpense", fields: [expenseTransactionId], references: [id], onDelete: NoAction)
+
+  /// At most one ACTIVE link per pair: partial unique index in the migration.
+  @@index([householdId])
+  @@index([creditTransactionId])
+  @@index([expenseTransactionId])
+  @@map("transaction_refund_links")
 }
 
 /// Uma linha de fatura. Guardar quantidade e preço unitário em separado é o que

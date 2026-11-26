@@ -45,8 +45,8 @@ describe('dashboard month flows', () => {
     expect(month.expense).toBe('40.000000');
     expect(month.income).toBe('0.000000');
     expect(month.byCurrency).toEqual([
-      { currency: 'BRL', income: '1000.000000', expense: '300.000000', net: '700.000000' },
-      { currency: 'EUR', income: '0.000000', expense: '40.000000', net: '-40.000000' },
+      { currency: 'BRL', income: '1000.000000', expense: '300.000000', grossExpense: '300.000000', refunds: '0.000000', net: '700.000000' },
+      { currency: 'EUR', income: '0.000000', expense: '40.000000', grossExpense: '40.000000', refunds: '0.000000', net: '-40.000000' },
     ]);
   });
 });

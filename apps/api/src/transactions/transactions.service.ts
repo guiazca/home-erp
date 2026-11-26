@@ -6,9 +6,10 @@ import { CardsService } from '../cards/cards.service';
 import { newId } from '../shared/id';
 import { assertPerson } from '../people/assert-person';
 import { closeDebitAlerts } from '../contracts/debit-alerts';
+import { releaseLinksForCancellation } from '../refunds/refund-guards';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
 import { formatIso, installmentCycles } from '../shared/dates';
-import { negate, splitIntoInstallments, toMoneyString } from '../shared/money';
+import { add, negate, splitIntoInstallments, toMoneyString } from '../shared/money';
 
 /**
  * Operações financeiras de alto nível.
@@ -642,6 +643,8 @@ export class TransactionsService {
         installment: {
           include: { plan: { select: { installmentCount: true, description: true } } },
         },
+        refundsReceived: { where: { unlinkedAt: null }, select: { amount: true } },
+        refundsGiven: { where: { unlinkedAt: null }, select: { amount: true } },
       },
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
       take: limit + 1,
@@ -667,6 +670,8 @@ export class TransactionsService {
     installment: { sequence: number; plan: { installmentCount: number; description: string } } | null;
     reversalOfId?: string | null;
     responsiblePersonId?: string | null;
+    refundsReceived: { amount: Prisma.Decimal }[];
+    refundsGiven: { amount: Prisma.Decimal }[];
     postings: Array<{
       amount: Prisma.Decimal;
       currency: string;
@@ -705,6 +710,8 @@ export class TransactionsService {
       })),
       amount: toMoneyString(signedAmount.abs().toString()),
       currency: categoryPosting?.currency ?? accountPostings[0]?.currency ?? 'EUR',
+      /** Active refund links: money received for this expense, or the part of this credit already identified. */
+      refundLinked: toMoneyString(add(...[...t.refundsReceived, ...t.refundsGiven].map((l) => l.amount.toString()))),
       /** Set when this movement reverses a previous purchase. */
       reversalOfId: t.reversalOfId ?? null,
       responsiblePersonId: t.responsiblePersonId ?? null,
@@ -751,6 +758,7 @@ export class TransactionsService {
     if (activeReversals > 0) {
       throw new BadRequestException('Esta compra tem estornos ativos. Anule primeiro os estornos.');
     }
+    await releaseLinksForCancellation(tx, householdId, id, reason, actorId);
     const revisionCount = await tx.transactionRevision.count({ where: { transactionId: id } });
 
     await tx.transactionRevision.create({

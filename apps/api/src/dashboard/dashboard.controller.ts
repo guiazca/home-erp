@@ -4,8 +4,9 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { HouseholdId } from '../auth/session.guard';
-import { add, subtract, toMoneyString } from '../shared/money';
+import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
+import { refundsByCategory, totalPerCurrency } from '../refunds/refund-reads';
 
 /**
  * Dashboard.
@@ -84,30 +85,43 @@ export class DashboardService {
       select: { amount: true, currency: true, category: { select: { type: true } } },
     });
 
-    const totals = new Map<string, { income: string; expense: string }>();
+    const totals = new Map<string, { income: string; expense: string; refunds: string }>();
     for (const row of rows) {
-      const total = totals.get(row.currency) ?? { income: '0', expense: '0' };
+      const total = totals.get(row.currency) ?? { income: '0', expense: '0', refunds: '0' };
       if (row.category?.type === 'INCOME') {
         // Linhas de receita são negativas na categoria.
         total.income = toMoneyString(add(total.income, row.amount.negated().toString()));
       } else if (row.category?.type === 'EXPENSE') {
         total.expense = toMoneyString(add(total.expense, row.amount.toString()));
+        if (row.amount.isNegative()) total.refunds = toMoneyString(add(total.refunds, row.amount.negated().toString()));
       }
       totals.set(row.currency, total);
     }
 
-    const present = (income: string, expense: string) => ({
+    // The linked part of a credit is not income: it reduces the expense (ADR-0019).
+    for (const [currency, linked] of totalPerCurrency(await refundsByCategory(this.prisma, householdId, from, to))) {
+      const total = totals.get(currency) ?? { income: '0', expense: '0', refunds: '0' };
+      total.income = toMoneyString(subtract(total.income, linked));
+      total.expense = toMoneyString(subtract(total.expense, linked));
+      total.refunds = toMoneyString(add(total.refunds, linked));
+      totals.set(currency, total);
+    }
+
+    /** `expense` is net; `grossExpense − refunds` equals it. */
+    const present = (income: string, expense: string, refunds: string) => ({
       income: toMoneyString(income),
       expense: toMoneyString(expense),
+      grossExpense: toMoneyString(add(expense, refunds)),
+      refunds: toMoneyString(refunds),
       net: toMoneyString(subtract(income, expense)),
     });
     const base = totals.get(baseCurrency);
 
     return {
-      ...present(base?.income ?? '0', base?.expense ?? '0'),
+      ...present(base?.income ?? '0', base?.expense ?? '0', base?.refunds ?? '0'),
       byCurrency: [...totals.entries()]
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([currency, t]) => ({ currency, ...present(t.income, t.expense) })),
+        .map(([currency, t]) => ({ currency, ...present(t.income, t.expense, t.refunds) })),
     };
   }
 
@@ -246,25 +260,40 @@ export class DashboardService {
         transaction: { householdId, status: { not: 'CANCELLED' }, date: { gte: from, lte: to } },
       },
       _sum: { amount: true },
-      orderBy: { _sum: { amount: 'desc' } },
-      take: 8,
     });
 
-    if (rows.length === 0) return [];
+    // Net of linked refunds first, and only then the eight largest.
+    const net = new Map<string, { categoryId: string; currency: string; amount: string }>(
+      rows.map((r) => [
+        `${r.currency}|${r.categoryId}`,
+        { categoryId: r.categoryId!, currency: r.currency, amount: toMoneyString((r._sum.amount ?? new Prisma.Decimal(0)).toString()) },
+      ]),
+    );
+    for (const r of await refundsByCategory(this.prisma, householdId, from, to)) {
+      const k = `${r.currency}|${r.categoryId}`;
+      net.set(k, { categoryId: r.categoryId, currency: r.currency, amount: toMoneyString(subtract(net.get(k)?.amount ?? '0', r.amount)) });
+    }
+    // A category refunded down to zero or below is not where the money went.
+    const largest = [...net.values()]
+      .filter((r) => toDecimal(r.amount).greaterThan(0))
+      .sort((a, b) => toDecimal(b.amount).comparedTo(toDecimal(a.amount)))
+      .slice(0, 8);
+
+    if (largest.length === 0) return [];
 
     const categories = await this.prisma.category.findMany({
-      where: { id: { in: rows.map((r) => r.categoryId!) } },
+      where: { id: { in: largest.map((r) => r.categoryId) }, householdId },
       select: { id: true, name: true, parent: { select: { name: true } } },
     });
     const byId = new Map(categories.map((c) => [c.id, c]));
 
-    return rows.map((r) => {
-      const category = byId.get(r.categoryId!);
+    return largest.map((r) => {
+      const category = byId.get(r.categoryId);
       return {
-        categoryId: r.categoryId!,
+        categoryId: r.categoryId,
         name: category?.parent ? `${category.parent.name} / ${category.name}` : (category?.name ?? '—'),
         currency: r.currency,
-        amount: toMoneyString((r._sum.amount ?? new Prisma.Decimal(0)).toString()),
+        amount: r.amount,
       };
     });
   }

@@ -44,7 +44,9 @@ describe('buildAnnualReport', () => {
     expect(r.months[1]?.expenses).toBe('35.500000');
     expect(r.expenses).toBe('75.500000');
     expect(r.income).toBe('1000.000000');
-    expect(r.expensesByCategory).toEqual([{ categoryId: 'power', name: 'power', total: '75.500000' }]);
+    expect(r.expensesByCategory).toEqual([
+      { categoryId: 'power', name: 'power', total: '75.500000', gross: '75.500000', refunds: '0.000000' },
+    ]);
   });
 
   it('accumulates the net through the year', () => {
@@ -65,6 +67,7 @@ describe('ReportsService.annual household isolation', () => {
     const prisma = {
       household: { findUniqueOrThrow: vi.fn(() => ({ baseCurrency: 'EUR' })) },
       transaction: { findMany },
+      refundLink: { findMany: vi.fn(() => []) },
     };
     await new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never).annual('hh-1', 2026);
     const args = findMany.mock.calls[0] as unknown as [{ where: { householdId: string; date: { gte: Date; lte: Date } } }];
