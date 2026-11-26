@@ -3,7 +3,7 @@
 **Estado:** implementado e testado com dados sintéticos em desenvolvimento
 (26/11/2026), [issue #24](https://github.com/guiazca/home-erp/issues/24). **Não
 instalado em produção nem usado com dados reais.** Modelo e questões em aberto:
-[ADR-0017](../decisions/ADR-0017-meal-benefit-cards.md) (estado «Proposto»).
+[ADR-0017](../decisions/ADR-0017-meal-benefit-cards.md) (aceite em princípio a 26/11/2026).
 
 ## O que existe
 
@@ -44,9 +44,9 @@ Ecrã `/beneficios`. API `/api/v1/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
 - `apps/api/test/integration/benefit-cards.itest.ts` (21) e os casos de `review-findings.itest.ts`, em PostgreSQL 17,
   incluindo concorrência (estornos, chave repetida, categoria de sistema,
   cancelamento contra estorno) e atomicidade com falha forçada.
-- `scripts/smoke-test-benefit-cards.mjs`: 39 verificações HTTP com dois households.
-- Browser (Chrome headless, 1280 px e 390 px): 13 passos, sem exceções de
-  JavaScript e sem scroll horizontal da página.
+- `scripts/smoke-test-benefit-cards.mjs`: 46 verificações HTTP com dois households.
+- [Percursos de browser](../../scripts/e2e/README.md) (Chrome headless, 1280 px e
+  390 px), sem exceções de JavaScript nem scroll horizontal da página.
 
 ## Lacunas
 
