@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type AnnualReport, type Me } from '../lib/api';
-import { formatMoney } from '../lib/format';
+import { formatMoney, todayIso } from '../lib/format';
 
 const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
@@ -12,7 +12,7 @@ const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', '
  */
 export function AnnualReportPage({ me }: { me: Me }) {
   const locale = me.household.locale;
-  const [year, setYear] = useState(new Date().getFullYear());
+  const [year, setYear] = useState(() => Number(todayIso().slice(0, 4)));
   const { data, isLoading, isError } = useQuery<AnnualReport>({
     queryKey: ['report-annual', year],
     queryFn: () => api.get<AnnualReport>(`/reports/annual?year=${year}`),

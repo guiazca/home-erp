@@ -1,3 +1,4 @@
+import { householdToday } from '../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type AccountKind, type AccountType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -191,7 +192,7 @@ export class AccountsService {
           institutionId,
           holderPersonId: input.holderPersonId ?? null,
           openingBalance: new Prisma.Decimal(toDecimal(input.openingBalance ?? '0').toString()),
-          openingBalanceDate: input.openingBalanceDate ?? new Date(),
+          openingBalanceDate: input.openingBalanceDate ?? (await householdToday(tx, householdId)),
           iban: input.iban,
           notes: input.notes,
           extraIdentifiers: input.extraIdentifiers,

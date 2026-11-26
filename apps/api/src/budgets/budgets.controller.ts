@@ -33,8 +33,9 @@ export class BudgetsController {
   }
 
   @Get('status')
-  status(@HouseholdId() householdId: string, @Query() query: BudgetStatusQuery) {
-    return this.budgets.status(householdId, query.month ? new Date(query.month) : new Date());
+  async status(@HouseholdId() householdId: string, @Query() query: BudgetStatusQuery) {
+    const month = query.month ? new Date(query.month) : await this.budgets.today(householdId);
+    return this.budgets.status(householdId, month);
   }
 
   /** Cria ou edita o limite de uma categoria num mês e moeda. */

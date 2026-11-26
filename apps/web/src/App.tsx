@@ -1,3 +1,4 @@
+import { setHouseholdTimeZone } from './lib/format';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -73,6 +74,8 @@ export function App() {
     queryFn: () => api.get<Me>('/auth/me'),
     retry: false,
   });
+  // Before any page renders: forms take their default dates from it.
+  setHouseholdTimeZone(me?.household.timezone);
 
   const { data: counts } = useQuery<InboxCounts>({
     queryKey: ['inbox-counts'],

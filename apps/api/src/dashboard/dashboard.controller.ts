@@ -1,3 +1,4 @@
+import { householdToday } from '../shared/household-today';
 import { Controller, Get, Injectable, Query } from '@nestjs/common';
 import { IsISO8601, IsOptional } from 'class-validator';
 import { Prisma } from '@prisma/client';
@@ -22,7 +23,7 @@ export class DashboardService {
   ) {}
 
   async summary(householdId: string, reference?: Date) {
-    const now = reference ?? new Date();
+    const now = reference ?? (await householdToday(this.prisma, householdId));
     const monthStart = startOfMonth(now);
     const monthEnd = endOfMonth(now);
 

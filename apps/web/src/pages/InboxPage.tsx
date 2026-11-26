@@ -1,7 +1,8 @@
+import { addIsoDays } from '../lib/calendar';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type InboxItem, type Me } from '../lib/api';
-import { formatMoney } from '../lib/format';
+import { formatMoney, todayIso } from '../lib/format';
 
 /**
  * Financial Inbox.
@@ -57,9 +58,7 @@ export function InboxPage({ me }: { me: Me }) {
 
   const snooze = useMutation({
     mutationFn: (id: string) => {
-      const until = new Date();
-      until.setDate(until.getDate() + 7);
-      return api.patch(`/inbox/${id}/snooze`, { until: until.toISOString().slice(0, 10) });
+      return api.patch(`/inbox/${id}/snooze`, { until: addIsoDays(todayIso(), 7) });
     },
     onSuccess: invalidate,
   });

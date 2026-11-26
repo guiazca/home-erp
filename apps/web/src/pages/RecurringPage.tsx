@@ -205,7 +205,7 @@ function RuleForm({
   const [variable, setVariable] = useState(rule ? rule.expectedAmount === null : false);
   const [amount, setAmount] = useState(rule?.expectedAmount ?? '');
   const [frequency, setFrequency] = useState<RecurringFrequency>(rule?.frequency ?? 'MONTHLY');
-  const [day, setDay] = useState(String(rule?.dayOfMonth ?? new Date().getDate()));
+  const [day, setDay] = useState(String(rule?.dayOfMonth ?? Number(todayIso().slice(8))));
   const [startDate, setStart] = useState(rule?.startDate ?? todayIso());
   const [categoryId, setCategory] = useState(rule?.categoryId ?? '');
   const [accountId, setAccount] = useState(rule?.accountId ?? '');

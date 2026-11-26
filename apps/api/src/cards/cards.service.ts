@@ -1,3 +1,4 @@
+import { householdToday } from '../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -131,7 +132,7 @@ export class CardsService {
           country: input.issuerCountry?.toUpperCase(),
           institutionId: input.institutionId,
           openingBalance: new Prisma.Decimal(0),
-          openingBalanceDate: new Date(),
+          openingBalanceDate: await householdToday(tx, householdId),
           holderPersonId: input.holderPersonId,
         },
       });

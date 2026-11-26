@@ -54,9 +54,32 @@ export function isNegative(amount: string): boolean {
   return amount.trim().startsWith('-');
 }
 
-export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+let householdTimeZone: string | undefined;
+
+/** Set once the session is known; every default date follows it. */
+export function setHouseholdTimeZone(zone: string | undefined): void {
+  householdTimeZone = zone;
 }
+
+const civil = (date: Date, timeZone?: string): string => {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  const value = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${value('year')}-${value('month')}-${value('day')}`;
+};
+
+/**
+ * Today's civil date in the household's time zone. Never the UTC date, which
+ * near midnight is another day. Without a usable zone, the device's date.
+ */
+export function todayIso(now: Date = new Date()): string {
+  try {
+    return civil(now, householdTimeZone);
+  } catch {
+    return civil(now);
+  }
+}
+
+export const currentMonth = (now?: Date): string => todayIso(now).slice(0, 7);
 
 /** Rótulos legíveis para os tipos de transação. */
 export const KIND_LABELS: Record<string, string> = {

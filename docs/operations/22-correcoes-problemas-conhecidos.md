@@ -64,3 +64,24 @@ Sem migration. Os estornos de cartão alimentação mantêm a regra anterior.
 
 **Testes:** `refunds-contracts.itest.ts` (9; 7 falhavam antes), 5 unitários da
 regra e 4 verificações HTTP.
+
+## 4. «Hoje» no fuso do household
+
+**Reprodução** (relógio fixo, São Paulo e Auckland): o dashboard, relatórios,
+orçamentos, cartões alimentação e exportações abriam no mês em UTC; o relatório
+anual no ano seguinte; a geração de recorrências **saltava o vencimento de
+hoje**; uma cobrança era dada como em falta com o último dia ainda a decorrer;
+um alerta adiado voltava na véspera; um desconto que acabava hoje já não
+contava; contas novas ficavam com a data de amanhã. O dashboard comparava datas
+com o instante atual e **escondia o que vence hoje**, em qualquer fuso. No
+frontend, todas as datas por omissão eram a data em UTC.
+
+**Correção:** `householdToday` (backend) e `todayIso` (frontend, com o fuso do
+household) são a única forma de obter o dia. `new Date()` fica para instantes.
+Uma data indicada num pedido é respeitada tal como vem.
+
+**Fica como estava:** as preferências de fuso do **perfil** não mudam a data dos
+dados, que é sempre a do household. Dados já gravados não são alterados.
+
+**Testes:** `household-today.itest.ts` (11; 10 falhavam antes) e
+`today.test.ts` no frontend.

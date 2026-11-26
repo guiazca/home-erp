@@ -1,3 +1,4 @@
+import { householdToday } from '../shared/household-today';
 import { Body, Controller, Get, Injectable, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { IsEnum, IsISO8601, IsOptional, IsString, Length } from 'class-validator';
 import { NotFoundException } from '@nestjs/common';
@@ -28,7 +29,7 @@ export class InboxService {
   ) {}
 
   async list(householdId: string, status: 'OPEN' | 'RESOLVED' | 'ALL' = 'OPEN') {
-    const today = new Date();
+    const today = await householdToday(this.prisma, householdId);
 
     const items = await this.prisma.reviewItem.findMany({
       where: {
@@ -81,7 +82,7 @@ export class InboxService {
   }
 
   async counts(householdId: string) {
-    const today = new Date();
+    const today = await householdToday(this.prisma, householdId);
     const [open, high] = await Promise.all([
       this.prisma.reviewItem.count({
         where: {

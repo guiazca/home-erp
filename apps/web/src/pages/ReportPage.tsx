@@ -3,17 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 import { api, type BalanceReport, type Me, type MonthlyReport } from '../lib/api';
 import { CategoryTable } from './CategoryTable';
 import { personName, usePeople } from '../lib/people';
-import { formatMoney } from '../lib/format';
+import { currentMonth, formatMoney } from '../lib/format';
 
 /**
  * Relatório mensal consolidado. Todos os totais vêm da API; este ecrã só
  * apresenta. A vista principal é por categoria (somando todas as contas); a
  * vista por pessoa é secundária e deriva do titular da conta.
  */
-
-function currentMonth(): string {
-  return new Date().toISOString().slice(0, 7);
-}
 
 export function ReportPage({ me }: { me: Me }) {
   const locale = me.household.locale;

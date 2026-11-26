@@ -50,4 +50,3 @@ o 9 não se aplica: não há interruptor de módulo), 23 verificações HTTP.
   pela pessoa da recorrência.
 - O estado vencido de recorrências usa a data nominal; a tolerância só afeta o
   aviso «cobrança em falta» da Inbox.
-- O resto da aplicação (dashboard, Inbox) ainda calcula «hoje» em UTC.

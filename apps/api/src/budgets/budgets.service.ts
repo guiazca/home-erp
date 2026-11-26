@@ -1,3 +1,4 @@
+import { householdToday } from '../shared/household-today';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -103,6 +104,11 @@ export function levelOf(spent: Decimal, planned: Decimal): BudgetLevel {
 @Injectable()
 export class BudgetsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /** The household's civil date, for the defaults of the requests. */
+  today(householdId: string): Promise<Date> {
+    return householdToday(this.prisma, householdId);
+  }
 
   async listPeriods(householdId: string) {
     const budgets = await this.prisma.budget.findMany({

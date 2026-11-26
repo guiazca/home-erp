@@ -1,3 +1,4 @@
+import { householdToday } from '../shared/household-today';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
@@ -87,7 +88,7 @@ export class ContractsService {
       },
       orderBy: [{ isActive: 'desc' }, { name: 'asc' }],
     });
-    const today = formatIso(new Date());
+    const today = formatIso(await householdToday(this.prisma, householdId));
     return contracts.map((c) => ({
       priceType: c.priceType,
       category: c.category,

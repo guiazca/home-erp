@@ -1,3 +1,4 @@
+import { householdToday } from '../shared/household-today';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
@@ -25,6 +26,11 @@ export class ReportsService {
     private readonly prisma: PrismaService,
     private readonly rates: ExchangeRatesService,
   ) {}
+
+  /** The household's civil date, for the defaults of the requests. */
+  today(householdId: string): Promise<Date> {
+    return householdToday(this.prisma, householdId);
+  }
 
   private async loadTransactions(householdId: string, from: Date, to: Date): Promise<ReportTransaction[]> {
     const rows = await this.prisma.transaction.findMany({

@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type Me } from '../lib/api';
 import type { BenefitReportData } from '../lib/benefits';
-import { formatDate, formatMoney } from '../lib/format';
+import { formatDate, formatMoney, currentMonth } from '../lib/format';
 import { DataTable, QueryState, TextField } from '../ui';
 
 /** Relatório mensal de benefícios. Todos os números vêm calculados pela API. */
 export function BenefitReport({ me, personId }: { me: Me; personId: string }) {
   const locale = me.household.locale;
-  const [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [month, setMonth] = useState(currentMonth());
   const query = useQuery<BenefitReportData>({
     queryKey: ['benefit-report', month, personId],
     queryFn: () => api.get<BenefitReportData>(`/benefit-cards/report?month=${month}-15${personId ? `&holderPersonId=${personId}` : ''}`),

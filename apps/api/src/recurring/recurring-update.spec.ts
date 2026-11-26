@@ -24,6 +24,7 @@ function build(rule: Partial<Record<string, unknown>> = {}, opts: { duplicate?: 
     auditEvent: { create: vi.fn((_a: { data: { action: string } }) => Promise.resolve({})) },
   };
   const prisma = {
+    household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ timezone: 'Europe/Lisbon' })) },
     recurringRule: {
       findFirst: vi.fn((args: { where: { id?: unknown } }) =>
         Promise.resolve(args.where.id && typeof args.where.id === 'object' ? (opts.duplicate ? { id: 'other' } : null) : base),

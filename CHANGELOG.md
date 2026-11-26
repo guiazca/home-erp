@@ -49,6 +49,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 - Nos relatórios, uma moeda sem receitas ou sem despesas devolvia `"0"` em vez de `"0.000000"`.
 - Movimentos lançados diretamente na conta de um cartão de crédito não entravam em nenhuma fatura: as compras passam a entrar na do seu ciclo, e uma devolução reduz a fatura quando cabe no que falta pagar.
 - A auditoria de contratos e as faturas de serviços ignoravam os reembolsos ligados; passam a considerá-los sem deixar uma fatura abaixo do total, e os alertas são reavaliados quando um reembolso é ligado, desfeito ou anulado.
+- «Hoje» passa a ser a data no fuso do household em toda a aplicação, e não em UTC; as recorrências deixam de saltar o vencimento do dia, o dashboard deixa de esconder o que vence hoje e os formulários deixam de sugerir a data de amanhã.
 - Caixas de seleção com a mesma altura das caixas de texto; ligações legíveis no tema escuro.
 
 ## [0.3.0] — 2026-11-24

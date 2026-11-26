@@ -1,3 +1,4 @@
+import { householdToday } from '../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TransactionsService } from '../transactions/transactions.service';
@@ -62,7 +63,7 @@ export class TransferPairingService {
   }
 
   async candidates(householdId: string, from?: Date, to?: Date) {
-    const end = to ?? new Date();
+    const end = to ?? (await householdToday(this.prisma, householdId));
     const start = from ?? new Date(end.getTime() - 60 * DAY_MS);
     const [items, rates] = await Promise.all([
       this.loadItems(householdId, start, end),

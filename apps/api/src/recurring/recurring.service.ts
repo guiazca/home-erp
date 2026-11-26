@@ -1,3 +1,4 @@
+import { householdToday } from '../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Frequency } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -238,8 +239,7 @@ export class RecurringService {
       (input.dayOfMonth !== undefined && input.dayOfMonth !== rule.dayOfMonth);
     const toggled = nowActive !== rule.isActive;
 
-    const today = new Date();
-    const todayCivil = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+    const todayCivil = await householdToday(this.prisma, householdId);
 
     await this.prisma.$transaction(async (tx) => {
       if (input.contractId) await this.lockContract(tx, householdId, input.contractId, rule.currency);
@@ -303,7 +303,13 @@ export class RecurringService {
     // Pausada: não há cobranças a esperar (e nenhuma ausência a assinalar).
     if (!rule.isActive) return 0;
 
-    const dates = this.nextDueDates(rule.startDate, rule.frequency, rule.dayOfMonth, occurrences);
+    const dates = nextDueDates(
+      rule.startDate,
+      rule.frequency,
+      rule.dayOfMonth,
+      occurrences,
+      await householdToday(this.prisma, householdId),
+    );
     let created = 0;
 
     for (const dueDate of dates) {
@@ -331,15 +337,6 @@ export class RecurringService {
     return created;
   }
 
-  private nextDueDates(
-    startDate: Date,
-    frequency: Frequency,
-    dayOfMonth: number | null,
-    count: number,
-  ): Date[] {
-    return nextDueDates(startDate, frequency, dayOfMonth, count, new Date());
-  }
-
   /**
    * Deteta cobranças esperadas que passaram da tolerância sem aparecer.
    *
@@ -347,7 +344,7 @@ export class RecurringService {
    * na Financial Inbox.
    */
   async detectMissingCharges(householdId: string, reference?: Date): Promise<number> {
-    const now = reference ?? new Date();
+    const now = reference ?? (await householdToday(this.prisma, householdId));
 
     const candidates = await this.prisma.expectedCharge.findMany({
       where: {

@@ -17,6 +17,7 @@ function build() {
     ),
   );
   const prisma = {
+    household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ timezone: 'Europe/Lisbon' })) },
     provider: {
       findFirst: vi.fn(({ where }: { where: { householdId: string } }) =>
         Promise.resolve(where.householdId === H_A ? { id: PROVIDER } : null),

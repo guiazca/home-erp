@@ -10,7 +10,7 @@ import {
   type Category,
   type Me,
 } from '../lib/api';
-import { formatMoney, dec } from '../lib/format';
+import { currentMonth, formatMoney, dec } from '../lib/format';
 import { hasValue } from '../lib/refunds';
 
 /**
@@ -26,10 +26,6 @@ const LEVEL: Record<BudgetLevel, { label: string; badge: string; color: string }
   NEAR: { label: 'Perto do limite (80%)', badge: 'badge--warning', color: 'var(--color-warning)' },
   OVER: { label: 'Limite atingido', badge: 'badge--negative', color: 'var(--color-negative)' },
 };
-
-function currentMonth(): string {
-  return new Date().toISOString().slice(0, 7);
-}
 
 function shiftMonth(month: string, delta: number): string {
   const [y, m] = month.split('-').map(Number);

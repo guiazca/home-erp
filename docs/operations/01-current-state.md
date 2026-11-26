@@ -134,7 +134,6 @@ Uma rotina na cloud executa uma microtarefa por dia a partir de
 | --- | --- |
 | Cliente da API escrito à mão | O [ADR-0008](../decisions/ADR-0008-generated-api-client.md) exige cliente **gerado** do OpenAPI. O atual é provisório |
 | Papéis de membership sem autorização geral | O campo existe; não restringe o que cada utilizador vê ou altera |
-| «Hoje» calculado em UTC | O calendário e a auditoria de contratos usam o fuso do household. O dashboard, as recorrências, a Inbox, os cartões alimentação, os relatórios e o valor esperado dos contratos ainda usam a data UTC |
 | `bills.isPaid` | A coluna existe e nada a escreve; o pagamento deriva dos débitos ligados |
 | Worker do outbox | Eventos podem ser escritos; nada os consome |
 | Cobertura automatizada do frontend ainda parcial | Há páginas sem testes de componente; o teste de browser cobre carregamento, contraste e teclado, não todas as ações |

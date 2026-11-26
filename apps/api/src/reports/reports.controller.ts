@@ -31,7 +31,7 @@ export class AnnualReportQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(2000) @Max(2100) year?: number;
 }
 
-function parseExportQuery(query: ExportQuery) {
+function parseExportQuery(query: ExportQuery, today: Date) {
   let from: Date;
   let to: Date;
   if (query.from || query.to) {
@@ -41,7 +41,7 @@ function parseExportQuery(query: ExportQuery) {
     if (from > to) throw new BadRequestException('A data inicial é posterior à final.');
     if (to.getTime() - from.getTime() > 5 * 366 * 86_400_000) throw new BadRequestException('O período máximo é de 5 anos.');
   } else {
-    const day = query.month ? new Date(query.month) : new Date();
+    const day = query.month ? new Date(query.month) : today;
     from = startOfMonth(day);
     to = endOfMonth(day);
   }
@@ -64,39 +64,48 @@ export class ReportsController {
   constructor(private readonly reports: ReportsService) {}
 
   @Get('monthly')
-  monthly(@HouseholdId() householdId: string, @Query() query: MonthlyReportQuery) {
-    return this.reports.monthly(householdId, query.month ? new Date(query.month) : new Date(), query.holderPersonId);
+  async monthly(@HouseholdId() householdId: string, @Query() query: MonthlyReportQuery) {
+    return this.reports.monthly(householdId, await this.monthOf(householdId, query.month), query.holderPersonId);
   }
 
   @Get('balances')
-  balances(@HouseholdId() householdId: string, @Query() query: MonthlyReportQuery) {
-    return this.reports.balances(householdId, query.month ? new Date(query.month) : new Date(), query.holderPersonId);
+  async balances(@HouseholdId() householdId: string, @Query() query: MonthlyReportQuery) {
+    return this.reports.balances(householdId, await this.monthOf(householdId, query.month), query.holderPersonId);
   }
 
   @Get('annual')
-  annual(@HouseholdId() householdId: string, @Query() query: AnnualReportQuery) {
-    return this.reports.annual(householdId, query.year ?? new Date().getUTCFullYear());
+  async annual(@HouseholdId() householdId: string, @Query() query: AnnualReportQuery) {
+    return this.reports.annual(householdId, await this.yearOf(householdId, query.year));
   }
 
   @Get('export/transactions')
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="transactions.csv"')
-  exportTransactions(@HouseholdId() householdId: string, @Query() query: ExportQuery) {
-    const { from, to, options } = parseExportQuery(query);
+  async exportTransactions(@HouseholdId() householdId: string, @Query() query: ExportQuery) {
+    const { from, to, options } = parseExportQuery(query, await this.reports.today(householdId));
     return this.reports.exportTransactionsCsv(householdId, from, to, options);
   }
 
   @Get('export/transactions.json')
   @Header('Content-Disposition', 'attachment; filename="transactions.json"')
-  exportTransactionsJson(@HouseholdId() householdId: string, @Query() query: ExportQuery) {
-    const { from, to, options } = parseExportQuery(query);
+  async exportTransactionsJson(@HouseholdId() householdId: string, @Query() query: ExportQuery) {
+    const { from, to, options } = parseExportQuery(query, await this.reports.today(householdId));
     return this.reports.exportTransactionsJson(householdId, from, to, options);
   }
 
   @Get('export/annual')
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="annual-report.csv"')
-  exportAnnual(@HouseholdId() householdId: string, @Query() query: AnnualReportQuery) {
-    return this.reports.exportAnnualCsv(householdId, query.year ?? new Date().getUTCFullYear());
+  async exportAnnual(@HouseholdId() householdId: string, @Query() query: AnnualReportQuery) {
+    return this.reports.exportAnnualCsv(householdId, await this.yearOf(householdId, query.year));
+  }
+
+  /** Only reads the household when the request leaves the date out. */
+  private async monthOf(householdId: string, month?: string): Promise<Date> {
+    return month ? new Date(month) : this.reports.today(householdId);
+  }
+
+  private async yearOf(householdId: string, year?: number): Promise<number> {
+    return year ?? (await this.reports.today(householdId)).getUTCFullYear();
   }
 }

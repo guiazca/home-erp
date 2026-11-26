@@ -14,7 +14,7 @@ import {
   type CalendarResponse,
 } from '../lib/calendar';
 import { newIdempotencyKey } from '../lib/benefits';
-import { dec, formatDate, formatMoney } from '../lib/format';
+import { dec, formatDate, formatMoney, todayIso } from '../lib/format';
 import { PersonSelect, personName, usePeople } from '../lib/people';
 import { Button, DataTable, ErrorAlert, FormCard, Loading, MoneyField, SelectField, StatCard, TextField } from '../ui';
 
@@ -25,11 +25,9 @@ import { Button, DataTable, ErrorAlert, FormCard, Loading, MoneyField, SelectFie
 const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const UPCOMING_DAYS = 60;
 
-const todayHere = () => new Date().toISOString().slice(0, 10);
-
 export function CalendarPage({ me }: { me: Me }) {
   const locale = me.household.locale;
-  const [month, setMonth] = useState(todayHere().slice(0, 7));
+  const [month, setMonth] = useState(todayIso().slice(0, 7));
   const [filters, setFilters] = useState({ personId: '', source: '', status: '', currency: '' });
   const [selected, setSelected] = useState<CalendarEvent | null>(null);
   /** An event id, or 'new'. */
@@ -47,7 +45,7 @@ export function CalendarPage({ me }: { me: Me }) {
     queryFn: () => api.get<CalendarResponse>(query(range.from, range.to)),
   });
   // The list starts at the household's today, which the API returns.
-  const today = monthView.data?.today ?? todayHere();
+  const today = monthView.data?.today ?? todayIso();
   const upcoming = useQuery<CalendarResponse>({
     queryKey: ['calendar', 'upcoming', today, filters],
     queryFn: () => api.get<CalendarResponse>(query(addIsoDays(today, -UPCOMING_DAYS), addIsoDays(today, UPCOMING_DAYS))),

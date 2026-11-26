@@ -1,3 +1,4 @@
+import { householdToday } from '../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -167,7 +168,13 @@ export class BenefitCardsService {
   ) {}
 
   /** Cards with balances, month activity and per-currency totals. */
-  async overview(householdId: string, reference: Date = new Date(), holderPersonId?: string) {
+  /** The household's civil date, for the defaults of the requests. */
+  today(householdId: string): Promise<Date> {
+    return householdToday(this.prisma, householdId);
+  }
+
+  async overview(householdId: string, requested?: Date, holderPersonId?: string) {
+    const reference = requested ?? (await this.today(householdId));
     const from = startOfMonth(reference);
     const to = endOfMonth(reference);
     const balances = (await this.accounts.listWithBalances(householdId)).filter(

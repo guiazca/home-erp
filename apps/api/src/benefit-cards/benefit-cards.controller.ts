@@ -83,8 +83,9 @@ export class BenefitCardsController {
   }
 
   @Get('report')
-  report(@HouseholdId() householdId: string, @Query() query: OverviewQuery) {
-    return this.cards.report(householdId, query.month ? new Date(query.month) : new Date(), query.holderPersonId);
+  async report(@HouseholdId() householdId: string, @Query() query: OverviewQuery) {
+    const month = query.month ? new Date(query.month) : await this.cards.today(householdId);
+    return this.cards.report(householdId, month, query.holderPersonId);
   }
 
   @Post()
