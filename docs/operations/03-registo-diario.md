@@ -15,11 +15,35 @@ diariamente; só quando uma tarefa o exigir.
 Sem dados reais, sem operações destrutivas, sem dependências estruturais novas
 sem registo prévio em «Dúvidas para o proprietário».
 
+## P0 e coordenação com sessões interativas
+
+**P0 (proprietário, 26/11/2026):** contorno do limite de login em produção
+(0.2.0/0.3.0). Está corrigido na `main`; a mitigação para a 0.3.0 está em
+[20](20-mitigacao-login-0.3.0.md) e aplicá-la é do proprietário. **Sem release
+nem deployment sem autorização.** É tratado em sessão interativa: a rotina não
+altera `deploy/`, `.github/`, `scripts/ci-scope.sh` nem `apps/api/src/auth/`.
+
+**Em espera por ordem do proprietário:** os incrementos 2–5 de investimentos.
+
+**Rotina diária:** continua ativa, com as autorizações existentes.
+
+1. `git pull --ff-only` antes de começar. Se o push for recusado, não forces:
+   publica a tua branch e termina.
+2. Respeita as áreas reservadas acima e na secção «Sessão interativa em curso»,
+   quando existir. Se a tua tarefa precisar delas, escolhe outra.
+3. Antes do push, corre também `pnpm secret-scan` (**depois** de `git add`) e
+   `pnpm test:release`: o [CI](../../.github/workflows/ci.yml) corre-os na `main`.
+
+**Sessão de auditoria:** ao começar, publica uma secção «Sessão interativa em
+curso» com a data e as áreas reservadas; ao fechar, retira-a. Reserva só o que
+está a mexer, módulo a módulo.
+
 ## Como verificar
 
 ```
 pnpm install --frozen-lockfile && pnpm db:generate
 pnpm lint && pnpm typecheck && pnpm test      # sem base de dados
+pnpm test:release && pnpm secret-scan         # secret scan depois de git add
 pnpm smoke                                    # exige PostgreSQL em Docker; só localmente
 ```
 
@@ -35,7 +59,9 @@ coluna de comprometido (API e ecrã); lint com regras de fronteira.
 
 **Acrescentado a 26/11:** cartões alimentação ([15](15-cartoes-alimentacao.md)); contratos e auditoria ([16](16-contratos-e-auditoria.md)); pessoas, perfil e convites ([ADR-0018](../decisions/ADR-0018-people-holders-and-invites.md)); calendário ([17](17-calendario-financeiro.md)); biblioteca de componentes (`apps/web/src/ui`); atualização e rollback ([18](18-atualizacao-e-rollback.md)).
 
-**Não existe:** permissões por titular; importação OFX/PDF; conciliação geral de importados; documentos originais anexos; alertas com pergunta ao utilizador; gráficos; CI em PRs.
+**Não existe:** permissões por titular; importação OFX/PDF; conciliação geral de importados; documentos originais anexos; alertas com pergunta ao utilizador; gráficos.
+
+**CI:** [`ci.yml`](../../.github/workflows/ci.yml) corre em pull requests e na `main`; o de release continua separado.
 
 **Reembolsos (26/11):** implementados e integrados ([19](19-reembolsos.md)).
 
@@ -188,6 +214,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 (sessão com o proprietário) | P0: mitigação do contorno do limite de login para a 0.3.0; CI para PRs e `main` | Sem release nem deployment. Ver [20](20-mitigacao-login-0.3.0.md) | Mitigação testada nas imagens 0.3.0 (vulnerável → protegida); 14 testes de release | Proprietário aplica a mitigação; auditoria funcional | P0 aberto até o proprietário confirmar a aplicação |
 | 2026-11-26 (sessão com o proprietário) | Reembolsos: ligações muitos-para-muitos, relatórios, orçamentos, ecrã; correções ao secret scan e ao contexto do Docker | Integrado na `main` após validação; sem release nem deployment. O Docker local foi limpo por ordem do proprietário e o ambiente de desenvolvimento recriado | 422 API, 77 web, 195 integração, 644 smoke, 37 browser; atualização/rollback 70/70; backup 136/136 (arm64 e amd64 emulado) | B4 (MIME), sugerir candidatos (D3), «hoje» no fuso do household | Investimentos 2–5 esperam o proprietário: **não implementar** |
 | 2026-11-26 (sessão com o proprietário, 2.ª ronda) | Pessoas e convites, repartição de débitos, calendário, benefícios, biblioteca de componentes, correções de revisão independente (incl. contorno do limite de login via `X-Forwarded-For`), ensaio de atualização e rollback | Publicado em `origin/main`; sem tag, release ou deployment. 5 migrations desde a 0.3.0 | Ver «Testes» acima; backup 136/136 (arm64 e amd64 emulado), atualização 66/66 | B4 (MIME), sugerir candidatos (D3), «hoje» no fuso do household | Reembolsos e investimentos 2–5 esperam o proprietário: **não implementar** |
 | 2026-11-26 (sessão com o proprietário) | Sprint: #24 cartões alimentação, D1/D4/D5 contratos, 20+ defeitos corrigidos | Integrado na `main` **local, sem push**; antes de trabalhar, a rotina tem de ver estes commits em `origin/main`, senão há divergência. Migrations novas: `meal_benefit_cards`, `contract_terms` | lint, typecheck, build, 514 unitários, 113 integração, 13 smokes, browser; **backup/restauro e imagens não testados** | Convites (se autorizado); campo contrato nas recorrências (D2); D3 agregado | Ver [01](01-current-state.md#decisões-pendentes-do-proprietário) |

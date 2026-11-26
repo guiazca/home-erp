@@ -88,7 +88,8 @@ sintéticos.
 
 > **Defeito de segurança presente na 0.2.0 e na 0.3.0.** O `nginx.conf` dessas
 > imagens deixa falsificar o IP e contornar o limite de tentativas de login.
-> Corrigido na `main`, sem release. Ver [18](18-atualizacao-e-rollback.md).
+> Corrigido na `main`, sem release. **P0:** mitigação para a 0.3.0, sem release,
+> em [20](20-mitigacao-login-0.3.0.md); por aplicar pelo proprietário.
 
 ### Decomposição de variação, com os dados de demonstração
 
@@ -118,7 +119,7 @@ Variação de julho para agosto: +23,50 (+24,53%)
 - Histórico de consumo normalizado e gráficos
 - Outbox worker a correr — a tabela existe, o consumidor não
 - CI em pull requests ou na `main` (só existe o workflow de release, que corre lint, typecheck e testes)
-- Testes de browser a correr em CI (existem no repositório e são manuais)
+- Testes de browser, smokes e imagens Docker a correr em CI (são manuais; o [CI](../../.github/workflows/ci.yml) corre secret scan, lint, typecheck, testes unitários e de release, build e integração PostgreSQL)
 - Storybook ([auditoria](../plans/13-design-system-proposta.md))
 
 ## Desenvolvimento diário autónomo
@@ -154,7 +155,6 @@ após merge. Ver
 
 | Bloqueio | Afeta | Ação |
 | --- | --- | --- |
-| Sem CI em PRs | Regressões só são apanhadas localmente ou na release | Decidir um workflow de CI |
 | Política de dados médicos indefinida | Gate 7 | Decisão do proprietário |
 | RPO, RTO, destino e chave dos backups | Backups | Decisão do proprietário |
 

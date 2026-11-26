@@ -24,7 +24,8 @@ localmente.
 > rede privada pode falsificar o IP e **contornar o limite de tentativas de
 > login**. Reproduzido numa stack Docker local. Corrigido na `main`. Uma
 > instalação 0.2.0 ou 0.3.0 continua afetada até ser atualizada, e **um rollback
-> repõe o problema**. Até lá, não expor o ERP fora de uma rede de confiança.
+> repõe o problema**. Até lá, não expor o ERP fora de uma rede de confiança, e
+> considerar a [mitigação sem release](20-mitigacao-login-0.3.0.md) (**P0**).
 
 ## Atualizar
 

@@ -30,4 +30,4 @@ pnpm test:e2e                       # E2E_ARTIFACTS=<pasta> guarda capturas
   **contraste do texto realmente desenhado** (WCAG 1.4.3).
 
 Não substituem uma avaliação com leitor de ecrã, nem testam outros browsers.
-Não correm em CI (não há CI em pull requests).
+Não correm em CI.

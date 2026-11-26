@@ -1,0 +1,9 @@
+# Mitigação do contorno do limite de login na 0.3.0, sem imagens novas:
+# o contentor `web` passa a usar o nginx.conf corrigido.
+# Procedimento: docs/operations/20-mitigacao-login-0.3.0.md
+#
+# Juntar SEMPRE depois do compose.prod.yaml. O caminho é relativo a deploy/.
+services:
+  web:
+    volumes:
+      - ./mitigations/xff-0.3.0/nginx.conf:/etc/nginx/conf.d/default.conf:ro
