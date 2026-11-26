@@ -5,9 +5,11 @@ import { IsISO8601, IsOptional } from 'class-validator';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccountsService } from '../accounts/accounts.service';
+import { CalendarService } from '../calendar/calendar.service';
+import { totalsByCurrency } from '../calendar/events';
 import { HouseholdId } from '../auth/session.guard';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
-import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
+import { addDays, endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 import { refundsByCategory, totalPerCurrency } from '../refunds/refund-reads';
 
 /**
@@ -16,11 +18,14 @@ import { refundsByCategory, totalPerCurrency } from '../refunds/refund-reads';
  * Cada valor aqui responde a uma pergunta concreta. Nada é decorativo.
  * Ver secção 20 do estudo financeiro.
  */
+const UPCOMING_DAYS = 30;
+
 @Injectable()
 export class DashboardService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly accounts: AccountsService,
+    private readonly calendar: CalendarService,
   ) {}
 
   async summary(householdId: string, reference?: Date) {
@@ -128,92 +133,29 @@ export class DashboardService {
   }
 
   /**
-   * Compromissos dos próximos 30 dias.
-   *
-   * Junta parcelas agendadas e cobranças esperadas de recorrências — a dimensão
-   * Expected. É isto que permite dizer "já está comprometido".
+   * Money to pay in the next 30 days, from the calendar (D14): one source for
+   * both screens, so a settled bill, a discarded charge or an installment inside
+   * a statement is treated the same way in each.
    */
   private async upcomingCommitments(householdId: string, now: Date) {
-    const horizon = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const calendar = await this.calendar.events(householdId, { from: now, to: addDays(now, UPCOMING_DAYS) }, now);
+    const due = calendar.events.filter((e) => e.direction === 'OUT' && !['PAID', 'CANCELLED', 'INFO'].includes(e.status));
+    const totals = totalsByCurrency(due);
 
-    const [installments, expected, statements] = await Promise.all([
-      this.prisma.installment.findMany({
-        where: {
-          plan: { householdId, isCancelled: false },
-          status: { in: ['SCHEDULED', 'BILLED'] },
-          dueDate: { gte: now, lte: horizon },
-        },
-        include: {
-          plan: { select: { description: true, installmentCount: true, currency: true } },
-          // Paid statements are not in the query below, so each installment brings its own.
-          cardStatement: { select: { totalAmount: true, paidAmount: true, creditApplied: true } },
-        },
-        orderBy: { dueDate: 'asc' },
-      }),
-      this.prisma.expectedCharge.findMany({
-        where: {
-          rule: { householdId, isActive: true },
-          status: 'EXPECTED',
-          dueDate: { gte: now, lte: horizon },
-        },
-        include: { rule: { select: { name: true, currency: true } } },
-        orderBy: { dueDate: 'asc' },
-      }),
-      this.prisma.cardStatement.findMany({
-        where: {
-          card: { householdId },
-          status: { in: ['OPEN', 'CLOSED', 'PARTIALLY_PAID'] },
-          dueDate: { gte: now, lte: horizon },
-        },
-        include: { card: { select: { name: true } } },
-        orderBy: { dueDate: 'asc' },
-      }),
-    ]);
-
-    // A parcela de um cartão já está dentro do total da sua fatura: continua
-    // visível, mas só a fatura conta para o total. Se a fatura já está paga, a
-    // parcela deixou de ser um compromisso.
-    const owing = statements.filter((s) => statementOutstanding(s).greaterThan(0));
-    const owed = new Set(owing.map((s) => s.id));
-    const isSettled = (s: (typeof installments)[number]['cardStatement']) =>
-      s !== null && s !== undefined && statementOutstanding(s).isZero();
-
-    const items = [
-      ...installments
-        .filter((i) => !isSettled(i.cardStatement))
-        .map((i) => ({
-          kind: 'INSTALLMENT' as const,
-          label: `${i.plan.description} (${i.sequence}/${i.plan.installmentCount})`,
-          dueDate: formatIso(i.dueDate),
-          amount: toMoneyString(i.amount.toString()),
-          currency: i.currency,
-          includedInStatement: Boolean(i.cardStatementId && owed.has(i.cardStatementId)),
-        })),
-      ...expected.map((e) => ({
-        kind: 'RECURRING' as const,
-        label: e.rule.name,
-        dueDate: formatIso(e.dueDate),
-        amount: e.expectedAmount ? toMoneyString(e.expectedAmount.toString()) : null,
+    return {
+      items: due.map((e) => ({
+        kind: e.source,
+        label: e.title,
+        dueDate: e.date,
+        /** What is still to pay; null when no figure is known. */
+        amount: e.outstanding,
         currency: e.currency,
+        /** Shown, but already inside a card statement: not added again. */
+        includedInStatement: !e.countsInTotal,
       })),
-      ...owing.map((s) => ({
-          kind: 'CARD_STATEMENT' as const,
-          label: `Fatura — ${s.card.name}`,
-          dueDate: formatIso(s.dueDate),
-          amount: toMoneyString(statementOutstanding(s).toString()),
-          currency: s.currency,
-        })),
-    ].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-
-    const totalByCurrency: Record<string, string> = {};
-    for (const item of items) {
-      if (!item.amount || ('includedInStatement' in item && item.includedInStatement)) continue;
-      totalByCurrency[item.currency] = toMoneyString(
-        add(totalByCurrency[item.currency] ?? '0', item.amount),
-      );
-    }
-
-    return { items, totalByCurrency };
+      totalByCurrency: Object.fromEntries(totals.filter((t) => toDecimal(t.toPay).greaterThan(0)).map((t) => [t.currency, t.toPay])),
+      withoutAmount: due.filter((e) => e.countsInTotal && e.outstanding === null).length,
+    };
   }
 
   private async cardSummary(householdId: string) {

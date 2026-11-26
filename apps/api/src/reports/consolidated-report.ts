@@ -70,6 +70,13 @@ export interface ConsolidatedReport {
 
 const COUNTED_KINDS = new Set(['EXPENSE', 'INCOME']);
 
+/**
+ * A transfer is neither income nor expense, but its fee is a real cost (D15): the
+ * only category line a transfer can have. A transfer without one stays out.
+ */
+const countsAsExpense = (tx: ReportTransaction) =>
+  tx.kind === 'TRANSFER' && tx.postings.some((p) => p.categoryId !== null);
+
 type Categories = Map<string, { name: string; total: string; refunds: string }>;
 
 /** Adds one category line: negative amounts are refunds. */
@@ -111,6 +118,10 @@ export function restrictToOwner(
   return transactions.flatMap((tx) => {
     if (!tx.postings.some(mine)) return [];
     const category = tx.postings.find((p) => p.categoryId !== null);
+    // A fee belongs to who paid it: the side money left from, in the fee's currency.
+    if (countsAsExpense(tx)) {
+      return tx.postings.some((p) => mine(p) && p.currency === category!.currency && toDecimal(p.amount).isNegative()) ? [tx] : [];
+    }
     if (tx.kind !== 'EXPENSE' || !category) return [tx];
     const lines = payingLines(tx, category.currency);
     const own = lines.filter(mine);
@@ -130,8 +141,8 @@ export function restrictToOwner(
 }
 
 /**
- * Pure aggregation. Only EXPENSE/INCOME transactions count; transfers, card
- * payments, adjustments and cancelled movements never become income or
+ * Pure aggregation. Only EXPENSE/INCOME transactions and transfer fees count;
+ * transferred amounts, card payments, adjustments and cancelled movements never become income or
  * expense, so nothing is double counted. Expense category postings are
  * positive and income category postings negative (ledger convention).
  */
@@ -155,7 +166,8 @@ export function buildConsolidatedReport(
   const cur = new Map<string, Bucket>();
   const unconv = new Map<string, { income: string; expenses: string }>();
 
-  for (const tx of transactions) {
+  for (const counted of transactions) {
+    const tx = countsAsExpense(counted) ? { ...counted, kind: 'EXPENSE' } : counted;
     if (!COUNTED_KINDS.has(tx.kind) || tx.status === 'CANCELLED') continue;
     const categoryPosting = tx.postings.find((p) => p.categoryId !== null);
     const accountPosting = tx.postings.find((p) => p.accountId !== null);

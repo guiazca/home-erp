@@ -35,7 +35,7 @@ export class PortfoliosService {
     return portfolio;
   }
 
-  async create(householdId: string, input: { name: string; institutionId?: string; holderPersonId?: string }) {
+  async create(householdId: string, input: { name: string; institutionId?: string; holderPersonId?: string }, actorId?: string) {
     const name = this.cleanName(input.name);
     if (input.holderPersonId) await assertPerson(this.prisma, householdId, input.holderPersonId);
     if (input.institutionId) await this.assertInstitution(householdId, input.institutionId);
@@ -46,7 +46,7 @@ export class PortfoliosService {
         const portfolio = await tx.investmentPortfolio.create({
           data: { id, householdId, name, institutionId: input.institutionId, holderPersonId: input.holderPersonId, currency: CURRENCY },
         });
-        await this.audit(tx, householdId, 'investment.portfolio.created', id, ['name', 'institutionId']);
+        await this.audit(tx, householdId, 'investment.portfolio.created', id, ['name', 'institutionId', 'holderPersonId'], actorId);
         return portfolio;
       });
     } catch (e) {
@@ -58,6 +58,7 @@ export class PortfoliosService {
     householdId: string,
     id: string,
     input: { name?: string; institutionId?: string | null; holderPersonId?: string | null },
+    actorId?: string,
   ) {
     const current = await this.findOne(householdId, id);
     const data: Prisma.InvestmentPortfolioUncheckedUpdateInput = {};
@@ -80,7 +81,7 @@ export class PortfoliosService {
         // updateMany com householdId no WHERE: nunca altera uma carteira alheia.
         const { count } = await tx.investmentPortfolio.updateMany({ where: { id, householdId }, data });
         if (count !== 1) throw new NotFoundException('Carteira não encontrada.');
-        await this.audit(tx, householdId, 'investment.portfolio.updated', id, changed);
+        await this.audit(tx, householdId, 'investment.portfolio.updated', id, changed, actorId);
       });
     } catch (e) {
       throw this.translate(e);
@@ -88,12 +89,12 @@ export class PortfoliosService {
     return this.findOne(householdId, id);
   }
 
-  archive(householdId: string, id: string) {
-    return this.changeStatus(householdId, id, 'ACTIVE', 'ARCHIVED', 'investment.portfolio.archived');
+  archive(householdId: string, id: string, actorId?: string) {
+    return this.changeStatus(householdId, id, 'ACTIVE', 'ARCHIVED', 'investment.portfolio.archived', actorId);
   }
 
-  reactivate(householdId: string, id: string) {
-    return this.changeStatus(householdId, id, 'ARCHIVED', 'ACTIVE', 'investment.portfolio.reactivated');
+  reactivate(householdId: string, id: string, actorId?: string) {
+    return this.changeStatus(householdId, id, 'ARCHIVED', 'ACTIVE', 'investment.portfolio.reactivated', actorId);
   }
 
   private async changeStatus(
@@ -102,6 +103,7 @@ export class PortfoliosService {
     from: 'ACTIVE' | 'ARCHIVED',
     to: 'ACTIVE' | 'ARCHIVED',
     action: string,
+    actorId?: string,
   ) {
     const portfolio = await this.findOne(householdId, id);
     if (portfolio.status !== from) {
@@ -113,7 +115,7 @@ export class PortfoliosService {
       // Condição no WHERE: dois pedidos simultâneos não duplicam a auditoria.
       const { count } = await tx.investmentPortfolio.updateMany({ where: { id, householdId, status: from }, data: { status: to } });
       if (count !== 1) throw new ConflictException('A carteira foi alterada entretanto. Atualize e tente de novo.');
-      await this.audit(tx, householdId, action, id, ['status']);
+      await this.audit(tx, householdId, action, id, ['status'], actorId);
       return { id, status: to };
     });
   }
@@ -145,9 +147,9 @@ export class PortfoliosService {
     return e;
   }
 
-  private audit(tx: Prisma.TransactionClient, householdId: string, action: string, entityId: string, changedFields: string[]) {
+  private audit(tx: Prisma.TransactionClient, householdId: string, action: string, entityId: string, changedFields: string[], actorId?: string) {
     return tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: 'HUMAN', action, entityType: 'InvestmentPortfolio', entityId, changedFields },
+      data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'InvestmentPortfolio', entityId, changedFields },
     });
   }
 }

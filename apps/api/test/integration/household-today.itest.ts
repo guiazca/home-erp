@@ -5,6 +5,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { DashboardService } from '../../src/dashboard/dashboard.controller';
+import { CalendarService } from '../../src/calendar/calendar.service';
 import { ReportsController } from '../../src/reports/reports.controller';
 import { ReportsService } from '../../src/reports/reports.service';
 import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
@@ -21,7 +22,7 @@ import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const rates = new ExchangeRatesService(prisma);
-const dashboard = new DashboardService(prisma, accounts);
+const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
 const reports = new ReportsController(new ReportsService(prisma, rates));
 const budgets = new BudgetsController(new BudgetsService(prisma));
 const recurring = new RecurringService(prisma);

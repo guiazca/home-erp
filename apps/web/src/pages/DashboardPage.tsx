@@ -5,6 +5,15 @@ import { api, type DashboardSummary, type Me } from '../lib/api';
 import { formatDateShort, formatMoney, isNegative } from '../lib/format';
 import { hasValue } from '../lib/refunds';
 
+/** The same commitments the calendar lists (D14). */
+const UPCOMING_LABELS: Record<string, string> = {
+  CARD_STATEMENT: 'Fatura de cartão',
+  INSTALLMENT: 'Parcela',
+  BILL: 'Fatura de serviço',
+  RECURRING: 'Recorrente',
+  MANUAL: 'Evento',
+};
+
 /**
  * Cada componente responde a uma pergunta financeira concreta.
  * Se não responder a nenhuma, não entra. Ver secção 20 do estudo financeiro.
@@ -112,6 +121,9 @@ export function DashboardPage({ me }: { me: Me }) {
                 ))}
               </div>
 
+              {Boolean(data.upcoming.withoutAmount) && (
+                <p className="small muted">{data.upcoming.withoutAmount} sem valor conhecido, fora do total.</p>
+              )}
               {data.upcoming.items.length === 0 ? (
                 <p className="empty small">Nada comprometido nos próximos 30 dias.</p>
               ) : (
@@ -131,17 +143,13 @@ export function DashboardPage({ me }: { me: Me }) {
                           <td>
                             {item.label}{' '}
                             <span className="badge badge--neutral">
-                              {item.kind === 'INSTALLMENT'
-                                ? item.includedInStatement
-                                  ? 'Parcela · já na fatura'
-                                  : 'Parcela'
-                                : item.kind === 'CARD_STATEMENT'
-                                  ? 'Fatura'
-                                  : 'Recorrente'}
+                              {item.kind === 'INSTALLMENT' && item.includedInStatement
+                                ? 'Parcela · já na fatura'
+                                : (UPCOMING_LABELS[item.kind] ?? item.kind)}
                             </span>
                           </td>
                           <td className="num">
-                            {item.amount ? formatMoney(item.amount, item.currency, locale) : '—'}
+                            {item.amount && item.currency ? formatMoney(item.amount, item.currency, locale) : '—'}
                           </td>
                         </tr>
                       ))}

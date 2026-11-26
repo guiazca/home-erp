@@ -220,3 +220,16 @@ describe('database guards', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('investment audit (audit leftover of 26/11)', () => {
+  it('records who acted, on creation, change and status', async () => {
+    const H = await makeHousehold(prisma, 'INV-ACTOR');
+    const actor = newId();
+    const portfolios = new PortfoliosService(prisma);
+    const created = await portfolios.create(H.householdId, { name: 'Carteira' }, actor);
+    await portfolios.update(H.householdId, created.id, { name: 'Outra' }, actor);
+    await portfolios.archive(H.householdId, created.id, actor);
+    const events = await prisma.auditEvent.findMany({ where: { householdId: H.householdId, entityType: 'InvestmentPortfolio' } });
+    expect(events.map((e) => e.actorId)).toEqual([actor, actor, actor]);
+  });
+});

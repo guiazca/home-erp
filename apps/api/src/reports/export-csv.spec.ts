@@ -106,8 +106,8 @@ describe('simple export (one row per transaction)', () => {
   it('writes the header, exact string amounts and neutralises formulas', () => {
     const csv = buildSimpleTransactionsCsv([toSimpleRow({ date: new Date('2026-11-10'), kind: 'EXPENSE', status: 'CLEARED', description: '=1+1', postings: [post('-1.500000', 'EUR', 'A'), post('1.500000', 'EUR', null, 'C')] })]);
     const [header, line] = csv.split('\r\n');
-    expect(header).toBe('date,kind,status,description,account,category,amount,currency,to_account,to_amount,to_currency');
-    expect(line).toBe("2026-11-10,EXPENSE,CLEARED,'=1+1,A,C,-1.500000,EUR,,,");
+    expect(header).toBe('date,kind,status,description,account,category,amount,currency,to_account,to_amount,to_currency,fee_amount,fee_category');
+    expect(line).toBe("2026-11-10,EXPENSE,CLEARED,'=1+1,A,C,-1.500000,EUR,,,,,");
   });
 });
 

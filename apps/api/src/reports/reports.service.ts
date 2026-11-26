@@ -36,7 +36,8 @@ export class ReportsService {
     const rows = await this.prisma.transaction.findMany({
       where: {
         householdId,
-        kind: { in: ['EXPENSE', 'INCOME'] },
+        // Transfers come for their fees only; one without a fee has no category line.
+        OR: [{ kind: { in: ['EXPENSE', 'INCOME'] } }, { kind: 'TRANSFER', postings: { some: { categoryId: { not: null } } } }],
         status: { not: 'CANCELLED' },
         date: { gte: from, lte: to },
       },

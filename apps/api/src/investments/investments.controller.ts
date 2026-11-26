@@ -1,7 +1,8 @@
 import { IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { IsEnum, IsISO8601, IsOptional, IsString, IsUUID, Length, ValidateIf } from 'class-validator';
-import { HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
 import { AssetsService } from './assets.service';
 import { PortfoliosService } from './portfolios.service';
 
@@ -69,8 +70,8 @@ export class InvestmentsController {
   }
 
   @Post('portfolios')
-  createPortfolio(@HouseholdId() householdId: string, @Body() dto: CreatePortfolioDto) {
-    return this.portfolios.create(householdId, dto);
+  createPortfolio(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreatePortfolioDto) {
+    return this.portfolios.create(householdId, dto, auth.userId);
   }
 
   @Get('portfolios/:id')
@@ -79,18 +80,18 @@ export class InvestmentsController {
   }
 
   @Patch('portfolios/:id')
-  updatePortfolio(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdatePortfolioDto) {
-    return this.portfolios.update(householdId, id, dto);
+  updatePortfolio(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdatePortfolioDto) {
+    return this.portfolios.update(householdId, id, dto, auth.userId);
   }
 
   @Post('portfolios/:id/archive')
-  archivePortfolio(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.portfolios.archive(householdId, id);
+  archivePortfolio(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.portfolios.archive(householdId, id, auth.userId);
   }
 
   @Post('portfolios/:id/reactivate')
-  reactivatePortfolio(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.portfolios.reactivate(householdId, id);
+  reactivatePortfolio(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.portfolios.reactivate(householdId, id, auth.userId);
   }
 
   @Get('assets')
@@ -99,8 +100,8 @@ export class InvestmentsController {
   }
 
   @Post('assets')
-  createAsset(@HouseholdId() householdId: string, @Body() dto: CreateAssetDto) {
-    return this.assets.create(householdId, dto);
+  createAsset(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateAssetDto) {
+    return this.assets.create(householdId, dto, auth.userId);
   }
 
   @Get('assets/:id')
@@ -109,17 +110,17 @@ export class InvestmentsController {
   }
 
   @Patch('assets/:id')
-  updateAsset(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAssetDto) {
-    return this.assets.update(householdId, id, dto);
+  updateAsset(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAssetDto) {
+    return this.assets.update(householdId, id, dto, auth.userId);
   }
 
   @Post('assets/:id/archive')
-  archiveAsset(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.assets.archive(householdId, id);
+  archiveAsset(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.assets.archive(householdId, id, auth.userId);
   }
 
   @Post('assets/:id/reactivate')
-  reactivateAsset(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.assets.reactivate(householdId, id);
+  reactivateAsset(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.assets.reactivate(householdId, id, auth.userId);
   }
 }

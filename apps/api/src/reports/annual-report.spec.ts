@@ -28,12 +28,18 @@ function income(date: string, amount: string): ReportTransaction {
   };
 }
 
+/** A transfer without a fee: money between accounts, no category line. */
+function plainTransfer(amount: string, date?: string): ReportTransaction {
+  const line = (accountId: string, value: string) => ({ accountId, accountOwnerId: null, categoryId: null, categoryName: null, amount: value, currency: 'EUR', baseAmount: null });
+  return { ...(date ? { date: new Date(`${date}T10:00:00Z`) } : {}), kind: 'TRANSFER', status: 'CLEARED', postings: [line('a', `-${amount}`), line('b', amount)] };
+}
+
 describe('buildAnnualReport', () => {
   const txs = [
     income('2026-01-31', '1000'),
     expense('2026-01-10', 'a', 'power', '40'),
     expense('2026-02-10', 'b', 'power', '35.50'),
-    expense('2026-02-11', 'a', 'x', '100', 'TRANSFER'),
+    plainTransfer('100', '2026-02-11'),
     expense('2025-02-10', 'a', 'power', '30'),
   ];
 

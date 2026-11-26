@@ -52,16 +52,18 @@ export interface SimpleExportRow {
   to_account: string;
   to_amount: string;
   to_currency: string;
+  fee_amount: string;
+  fee_category: string;
 }
 
 export const SIMPLE_EXPORT_COLUMNS = [
-  'date', 'kind', 'status', 'description', 'account', 'category', 'amount', 'currency', 'to_account', 'to_amount', 'to_currency',
+  'date', 'kind', 'status', 'description', 'account', 'category', 'amount', 'currency', 'to_account', 'to_amount', 'to_currency', 'fee_amount', 'fee_category',
 ] as const;
 
 export function buildSimpleTransactionsCsv(rows: SimpleExportRow[]): string {
   const lines = [SIMPLE_EXPORT_COLUMNS.join(',')];
   for (const row of rows) {
-    lines.push(SIMPLE_EXPORT_COLUMNS.map((c) => escapeCsv(safeCell(row[c], c === 'amount' || c === 'to_amount'))).join(','));
+    lines.push(SIMPLE_EXPORT_COLUMNS.map((c) => escapeCsv(safeCell(row[c], c === 'amount' || c === 'to_amount' || c === 'fee_amount'))).join(','));
   }
   return lines.join('\r\n') + '\r\n';
 }
@@ -77,8 +79,16 @@ export function toSimpleRow(t: {
   const accountPostings = t.postings.filter((p) => p.account);
   const isNegative = (p: { amount: { toString(): string } }) => p.amount.toString().startsWith('-');
   const source = accountPostings.find(isNegative) ?? accountPostings[0];
-  const target = accountPostings.length > 1 ? accountPostings.find((p) => p !== source) : undefined;
-  const categoryPosting = t.postings.find((p) => p.category);
+  // A transfer's destination is the other account, never the fee line of the source.
+  const target =
+    t.kind === 'TRANSFER'
+      ? accountPostings.find((p) => p.account!.name !== source?.account?.name && !isNegative(p))
+      : accountPostings.length > 1
+        ? accountPostings.find((p) => p !== source)
+        : undefined;
+  // The category of a transfer is its fee's: reported apart, with its amount (D15).
+  const fee = t.kind === 'TRANSFER' ? t.postings.find((p) => p.category) : undefined;
+  const categoryPosting = t.kind === 'TRANSFER' ? undefined : t.postings.find((p) => p.category);
   // A mixed payment is ONE expense paid by two accounts, not a transfer.
   if (t.kind === 'EXPENSE' && target) {
     return {
@@ -93,6 +103,8 @@ export function toSimpleRow(t: {
       to_account: '',
       to_amount: '',
       to_currency: '',
+      fee_amount: '',
+      fee_category: '',
     };
   }
   return {
@@ -107,6 +119,8 @@ export function toSimpleRow(t: {
     to_account: target?.account?.name ?? '',
     to_amount: target?.amount.toString() ?? '',
     to_currency: target?.currency ?? '',
+    fee_amount: fee?.amount.toString() ?? '',
+    fee_category: fee?.category?.name ?? '',
   };
 }
 

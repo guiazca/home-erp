@@ -2,5 +2,5 @@ import { Module } from '@nestjs/common';
 import { CalendarController } from './calendar.controller';
 import { CalendarService } from './calendar.service';
 
-@Module({ providers: [CalendarService], controllers: [CalendarController] })
+@Module({ providers: [CalendarService], controllers: [CalendarController], exports: [CalendarService] })
 export class CalendarModule {}

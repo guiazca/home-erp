@@ -245,11 +245,13 @@ export interface DashboardSummary {
       label: string;
       dueDate: string;
       amount: string | null;
-      currency: string;
+      currency: string | null;
       /** Installment already inside a listed card statement: not added to the total. */
       includedInStatement?: boolean;
     }>;
     totalByCurrency: Record<string, string>;
+    /** Commitments with no known figure: not in the totals. */
+    withoutAmount?: number;
   };
   cards: Array<{
     id: string;

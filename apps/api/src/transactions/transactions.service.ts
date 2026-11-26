@@ -373,6 +373,15 @@ export class TransactionsService {
       await this.assertCategoryType(tx, householdId, input.feeCategoryId, 'EXPENSE');
     }
 
+    // Nor does money leave a credit card by a generic transfer: the debt would rise
+    // outside every statement. Cash advances are a future feature (C11).
+    const fromCard =
+      (await this.cards.cardOfAccount(tx, householdId, input.fromAccountId)) !== null ||
+      (await tx.financialAccount.count({ where: { id: input.fromAccountId, householdId, type: 'CREDIT_CARD' } })) > 0;
+    if (fromCard) {
+      throw new BadRequestException('Não é possível transferir a partir de um cartão de crédito. Os adiantamentos de dinheiro ainda não são suportados.');
+    }
+
     // A transfer lowers a card debt without paying any statement (C9).
     if (await this.cards.cardOfAccount(tx, householdId, input.toAccountId)) {
       throw new BadRequestException(

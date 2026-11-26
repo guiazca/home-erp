@@ -2,13 +2,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
 import { DashboardService } from '../../src/dashboard/dashboard.controller';
+import { CalendarService } from '../../src/calendar/calendar.service';
 import { ReportsService } from '../../src/reports/reports.service';
 import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
 import { BillsService } from '../../src/bills/bills.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, cards, transactions } = connect();
-const dashboard = new DashboardService(prisma, accounts);
+const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
 const reports = new ReportsService(prisma, new ExchangeRatesService(prisma));
 const bills = new BillsService(prisma);
 

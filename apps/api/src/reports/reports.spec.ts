@@ -17,6 +17,12 @@ function expense(owner: string, cat: string, amount: string, kind = 'EXPENSE'): 
   };
 }
 
+/** A transfer without a fee: money between accounts, no category line. */
+function plainTransfer(amount: string, date?: string): ReportTransaction {
+  const line = (accountId: string, value: string) => ({ accountId, accountOwnerId: null, categoryId: null, categoryName: null, amount: value, currency: 'EUR', baseAmount: null });
+  return { ...(date ? { date: new Date(`${date}T10:00:00Z`) } : {}), kind: 'TRANSFER', status: 'CLEARED', postings: [line('a', `-${amount}`), line('b', amount)] };
+}
+
 describe('buildConsolidatedReport', () => {
   it('totals a category the same regardless of who paid', () => {
     const r = buildConsolidatedReport([expense(ALICE, 'power', '40.00'), expense(BOB, 'power', '35.50')], 'EUR');
@@ -35,7 +41,7 @@ describe('buildConsolidatedReport', () => {
   it('ignores transfers, card payments and cancelled movements', () => {
     const cancelled = { ...expense(ALICE, 'a', '9'), status: 'CANCELLED' };
     const r = buildConsolidatedReport(
-      [expense(ALICE, 'a', '100', 'TRANSFER'), expense(ALICE, 'a', '50', 'CARD_PAYMENT'), cancelled],
+      [plainTransfer('100'), expense(ALICE, 'a', '50', 'CARD_PAYMENT'), cancelled],
       'EUR',
     );
     expect(r.expenses).toBe('0.000000');

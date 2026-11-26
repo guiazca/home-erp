@@ -7,6 +7,7 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 import { connect, makeHousehold } from './helpers';
 import { BenefitCardsService, TOP_UP_CATEGORY } from '../../src/benefit-cards/benefit-cards.service';
 import { DashboardService } from '../../src/dashboard/dashboard.controller';
+import { CalendarService } from '../../src/calendar/calendar.service';
 import { ReportsService } from '../../src/reports/reports.service';
 import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
 import { BudgetsService } from '../../src/budgets/budgets.service';
@@ -15,7 +16,7 @@ import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const benefits = new BenefitCardsService(prisma, ledger, accounts);
-const dashboard = new DashboardService(prisma, accounts);
+const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
 const rates = new ExchangeRatesService(prisma);
 const reports = new ReportsService(prisma, rates);
 const budgets = new BudgetsService(prisma);

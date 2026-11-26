@@ -41,6 +41,7 @@ import { refundsByCategory } from '../refunds/refund-reads';
  *    mês pode ficar com gasto líquido negativo.
  *  - Percentagem e alertas usam só o gasto efetivo: 80% = aviso, 100% = limite.
  *  - O "comprometido" (cobranças esperadas) é informativo e não entra nos alertas.
+ *  - A tarifa de uma transferência é gasto da sua categoria; o valor transferido não.
  *  - Nada aqui altera transações: o orçamento só lê.
  */
 
@@ -268,7 +269,8 @@ export class BudgetsService {
       category: { type: 'EXPENSE', householdId },
       transaction: {
         householdId,
-        kind: 'EXPENSE',
+        // A transfer's only category line is its fee, which is spending (D15).
+        kind: { in: ['EXPENSE', 'TRANSFER'] },
         status: { notIn: ['CANCELLED', 'PLANNED'] },
         date: { gte: periodStart, lte: periodEnd },
       },

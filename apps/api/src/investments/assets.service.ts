@@ -45,7 +45,7 @@ export class AssetsService {
     return asset;
   }
 
-  async create(householdId: string, input: CreateAssetInput) {
+  async create(householdId: string, input: CreateAssetInput, actorId?: string) {
     const name = input.name.trim();
     if (!name) throw new BadRequestException('O nome não pode estar vazio.');
     const errors = validateAssetFields(input);
@@ -68,7 +68,7 @@ export class AssetsService {
             rateNote: input.rateNote?.trim() || null,
           },
         });
-        await this.audit(tx, householdId, 'investment.asset.created', id, ['assetClass', 'code', 'name']);
+        await this.audit(tx, householdId, 'investment.asset.created', id, ['assetClass', 'code', 'name'], actorId);
         return asset;
       });
     } catch (e) {
@@ -80,6 +80,7 @@ export class AssetsService {
     householdId: string,
     id: string,
     input: { name?: string; issuer?: string | null; maturityDate?: string | null; indexer?: string | null; rateNote?: string | null },
+    actorId?: string,
   ) {
     const existing = await this.findOne(householdId, id);
 
@@ -110,17 +111,17 @@ export class AssetsService {
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.investmentAsset.updateMany({ where: { id, householdId }, data });
       if (count !== 1) throw new NotFoundException('Ativo não encontrado.');
-      await this.audit(tx, householdId, 'investment.asset.updated', id, changed);
+      await this.audit(tx, householdId, 'investment.asset.updated', id, changed, actorId);
     });
     return this.findOne(householdId, id);
   }
 
-  archive(householdId: string, id: string) {
-    return this.changeStatus(householdId, id, 'ACTIVE', 'ARCHIVED', 'investment.asset.archived');
+  archive(householdId: string, id: string, actorId?: string) {
+    return this.changeStatus(householdId, id, 'ACTIVE', 'ARCHIVED', 'investment.asset.archived', actorId);
   }
 
-  reactivate(householdId: string, id: string) {
-    return this.changeStatus(householdId, id, 'ARCHIVED', 'ACTIVE', 'investment.asset.reactivated');
+  reactivate(householdId: string, id: string, actorId?: string) {
+    return this.changeStatus(householdId, id, 'ARCHIVED', 'ACTIVE', 'investment.asset.reactivated', actorId);
   }
 
   private async changeStatus(
@@ -129,6 +130,7 @@ export class AssetsService {
     from: 'ACTIVE' | 'ARCHIVED',
     to: 'ACTIVE' | 'ARCHIVED',
     action: string,
+    actorId?: string,
   ) {
     const asset = await this.findOne(householdId, id);
     if (asset.status !== from) {
@@ -137,7 +139,7 @@ export class AssetsService {
     return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.investmentAsset.updateMany({ where: { id, householdId, status: from }, data: { status: to } });
       if (count !== 1) throw new ConflictException('O ativo foi alterado entretanto. Atualize e tente de novo.');
-      await this.audit(tx, householdId, action, id, ['status']);
+      await this.audit(tx, householdId, action, id, ['status'], actorId);
       return { id, status: to };
     });
   }
@@ -149,9 +151,9 @@ export class AssetsService {
     return e;
   }
 
-  private audit(tx: Prisma.TransactionClient, householdId: string, action: string, entityId: string, changedFields: string[]) {
+  private audit(tx: Prisma.TransactionClient, householdId: string, action: string, entityId: string, changedFields: string[], actorId?: string) {
     return tx.auditEvent.create({
-      data: { id: newId(), householdId, actorType: 'HUMAN', action, entityType: 'InvestmentAsset', entityId, changedFields },
+      data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'InvestmentAsset', entityId, changedFields },
     });
   }
 }

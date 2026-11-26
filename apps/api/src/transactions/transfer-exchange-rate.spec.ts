@@ -17,6 +17,7 @@ describe('TransactionsService.createTransfer effective exchange rate', () => {
     const tx = {
       exchangeRate: { upsert, create },
       financialAccount: {
+        count: vi.fn(() => Promise.resolve(0)),
         findFirst: vi.fn(({ where }: { where: { id: string } }) => Promise.resolve({ currency: where.id === 'a' ? 'BRL' : 'EUR' })),
       },
     };
