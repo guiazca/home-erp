@@ -41,7 +41,7 @@ export interface ConsolidatedReport {
   net: string;
   expensesByCategory: { categoryId: string; name: string; total: string }[];
   /** Secondary view, derived from the owner of the paying account. */
-  expensesByPerson: { ownerMembershipId: string | null; total: string }[];
+  expensesByPerson: { personId: string | null; total: string }[];
   /** Refunds: negative EXPENSE amounts, already netted out of `expenses` (shown as a positive value). */
   refunds: string;
   /** Per-day income/expenses with the running net, ordered by date (YYYY-MM-DD). */
@@ -69,9 +69,9 @@ function payingLines(tx: ReportTransaction, currency: string): ReportPosting[] {
  */
 export function restrictToOwner(
   transactions: ReportTransaction[],
-  ownerMembershipId: string,
+  personId: string,
 ): ReportTransaction[] {
-  const mine = (p: ReportPosting) => p.accountId !== null && p.accountOwnerId === ownerMembershipId;
+  const mine = (p: ReportPosting) => p.accountId !== null && p.accountOwnerId === personId;
   return transactions.flatMap((tx) => {
     if (!tx.postings.some(mine)) return [];
     const category = tx.postings.find((p) => p.categoryId !== null);
@@ -227,8 +227,8 @@ export function buildConsolidatedReport(
     expensesByCategory: [...byCategory.entries()]
       .map(([categoryId, v]) => ({ categoryId, ...v }))
       .sort((a, b) => toDecimal(b.total).comparedTo(toDecimal(a.total))),
-    expensesByPerson: [...byPerson.entries()].map(([ownerMembershipId, total]) => ({
-      ownerMembershipId,
+    expensesByPerson: [...byPerson.entries()].map(([personId, total]) => ({
+      personId,
       total,
     })),
     refunds: toMoneyString(refunds),

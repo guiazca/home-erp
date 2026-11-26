@@ -14,7 +14,7 @@ async function household(label) {
   const categories = (await c.get('/categories/flat')).json;
   const expense = categories.find((x) => x.type === 'EXPENSE' && x.parentId).id;
   const income = categories.find((x) => x.type === 'INCOME' && x.parentId).id;
-  const me = (await c.get('/auth/members')).json[0].membershipId;
+  const me = (await c.get('/auth/members')).json[0].personId;
   return { c, expense, income, me };
 }
 
@@ -32,7 +32,7 @@ check('tipo MEAL_BENEFIT não se cria em /accounts', 400, (await A.c.post('/acco
 
 section('2. Dois cartões, saldos separados do banco');
 const bank = (await A.c.post('/accounts', { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000.00' })).json.id;
-const created = await A.c.post('/benefit-cards', { name: 'Refeição 1', currency: 'EUR', openingBalance: '120.00', ownerMembershipId: A.me, lastFour: '1234', issuerName: 'Emissor Fictício' });
+const created = await A.c.post('/benefit-cards', { name: 'Refeição 1', currency: 'EUR', openingBalance: '120.00', holderPersonId: A.me, lastFour: '1234', issuerName: 'Emissor Fictício' });
 check('criar cartão = 201', 201, created.status);
 const card = created.json.id;
 const card2 = (await A.c.post('/benefit-cards', { name: 'Refeição 2', currency: 'EUR', openingBalance: '250.00' })).json.id;
@@ -94,7 +94,7 @@ const foreign = [
   await B.c.post(`/benefit-cards/${card}/top-ups`, { amount: '1', date: today }),
   await B.c.post(`/benefit-cards/${card}/purchases`, { amount: '1', date: today, description: 'x', categoryId: B.expense }),
   await B.c.post(reversalUrl, { amount: '1', date: today }),
-  await B.c.post('/benefit-cards', { name: 'x', currency: 'EUR', ownerMembershipId: A.me }),
+  await B.c.post('/benefit-cards', { name: 'x', currency: 'EUR', holderPersonId: A.me }),
 ];
 check('todos os acessos alheios = 404', [404], [...new Set(foreign.map((r) => r.status))]);
 check('B não vê cartões de A', 0, (await B.c.get('/benefit-cards')).json.cards.length);

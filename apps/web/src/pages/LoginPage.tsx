@@ -2,9 +2,25 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me } from '../lib/api';
 
+/** `/#convite=<token>`: the fragment never reaches a server or its logs. */
+const inviteFromUrl = () => /^#convite=([A-Za-z0-9_-]{20,100})$/.exec(window.location.hash)?.[1] ?? null;
+
+interface InvitePreview {
+  householdName: string;
+  personName: string | null;
+  email: string | null;
+}
+
 export function LoginPage() {
   const queryClient = useQueryClient();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [inviteToken] = useState(inviteFromUrl);
+  const [mode, setMode] = useState<'login' | 'register'>(inviteToken ? 'register' : 'login');
+  const invite = useQuery<InvitePreview>({
+    queryKey: ['invite-preview', inviteToken],
+    queryFn: () => api.post<InvitePreview>('/auth/invites/preview', { token: inviteToken }),
+    enabled: inviteToken !== null,
+    retry: false,
+  });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -26,10 +42,13 @@ export function LoginPage() {
         email,
         password,
         displayName,
-        householdName: householdName || undefined,
+        householdName: inviteToken ? undefined : householdName || undefined,
+        inviteToken: inviteToken ?? undefined,
       });
     },
     onSuccess: (data) => {
+      // The token is spent: take it out of the address bar and history.
+      if (inviteToken) window.history.replaceState(null, '', window.location.pathname);
       queryClient.setQueryData(['me'], data);
       void queryClient.invalidateQueries();
     },
@@ -42,8 +61,21 @@ export function LoginPage() {
       <div className="auth__box">
         <h1 style={{ marginBottom: 'var(--space-1)' }}>Home ERP</h1>
         <p className="muted small" style={{ marginTop: 0, marginBottom: 'var(--space-5)' }}>
-          {mode === 'login' ? 'Entrar na sua casa' : 'Criar a sua casa'}
+          {mode === 'login' ? 'Entrar na sua casa' : inviteToken ? 'Aceitar o convite' : 'Criar a sua casa'}
         </p>
+
+        {inviteToken && mode === 'register' && invite.data && (
+          <div className="alert alert--info" role="status">
+            Convite para <strong>{invite.data.householdName}</strong>
+            {invite.data.personName ? `, como ${invite.data.personName}` : ''}.
+            {invite.data.email ? ` Use o email ${invite.data.email}.` : ''}
+          </div>
+        )}
+        {inviteToken && mode === 'register' && invite.isError && (
+          <div className="alert alert--error" role="alert">
+            {invite.error instanceof ApiError ? (invite.error.problem.detail ?? invite.error.problem.title) : 'Não foi possível verificar o convite.'}
+          </div>
+        )}
 
         {error && (
           <div className="alert alert--error" role="alert">
@@ -70,7 +102,7 @@ export function LoginPage() {
                   autoComplete="name"
                 />
               </div>
-              <div className="field">
+              <div className="field" hidden={Boolean(inviteToken)}>
                 <label htmlFor="householdName">Nome da casa (opcional)</label>
                 <input
                   id="householdName"
@@ -118,7 +150,7 @@ export function LoginPage() {
           </button>
         </form>
 
-        {!registrationOpen && (
+        {!registrationOpen && !inviteToken && (
           <p className="small muted" style={{ textAlign: 'center', marginTop: 'var(--space-4)' }}>
             O registo de novos utilizadores está fechado. Peça ao administrador da instância.
           </p>

@@ -9,7 +9,7 @@ export class MonthlyReportQuery {
   /** Any day of the wanted month. Defaults to the current month. */
   @IsOptional() @IsISO8601() month?: string;
   /** View filter: only movements of accounts owned by this membership. Never restricts access. */
-  @IsOptional() @IsUUID() ownerMembershipId?: string;
+  @IsOptional() @IsUUID() holderPersonId?: string;
 }
 
 export class ExportQuery {
@@ -21,7 +21,7 @@ export class ExportQuery {
   @IsOptional() @IsIn(['simple', 'ledger']) mode?: 'simple' | 'ledger';
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() categoryId?: string;
-  @IsOptional() @IsUUID() ownerMembershipId?: string;
+  @IsOptional() @IsUUID() holderPersonId?: string;
   @IsOptional() @IsIn(['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT']) kind?: string;
   @IsOptional() @IsString() @Length(1, 100) search?: string;
 }
@@ -52,7 +52,7 @@ function parseExportQuery(query: ExportQuery) {
       mode: query.mode,
       accountId: query.accountId,
       categoryId: query.categoryId,
-      ownerMembershipId: query.ownerMembershipId,
+      holderPersonId: query.holderPersonId,
       kind: query.kind,
       search: query.search,
     },
@@ -65,12 +65,12 @@ export class ReportsController {
 
   @Get('monthly')
   monthly(@HouseholdId() householdId: string, @Query() query: MonthlyReportQuery) {
-    return this.reports.monthly(householdId, query.month ? new Date(query.month) : new Date(), query.ownerMembershipId);
+    return this.reports.monthly(householdId, query.month ? new Date(query.month) : new Date(), query.holderPersonId);
   }
 
   @Get('balances')
   balances(@HouseholdId() householdId: string, @Query() query: MonthlyReportQuery) {
-    return this.reports.balances(householdId, query.month ? new Date(query.month) : new Date(), query.ownerMembershipId);
+    return this.reports.balances(householdId, query.month ? new Date(query.month) : new Date(), query.holderPersonId);
   }
 
   @Get('annual')

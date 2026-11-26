@@ -15,7 +15,7 @@ const overview: BenefitOverview = {
   cards: [
     {
       id: 'c1', name: 'Refeição A', currency: 'EUR', country: 'PT', issuerName: 'Emissor Fictício', lastFour: '1234',
-      ownerMembershipId: null, status: 'ACTIVE', notes: null, openingBalance: '0.000000', hasMovements: false,
+      holderPersonId: null, status: 'ACTIVE', notes: null, openingBalance: '0.000000', hasMovements: false,
       balance: '120.000000', expectedTopUp: { amount: '180.000000', day: 5 },
       month: { topUps: '0.000000', spent: '0.000000', topUpDifference: '-180.000000' },
     },
@@ -26,7 +26,7 @@ const overview: BenefitOverview = {
 
 const routes = {
   'GET /benefit-cards': { body: overview },
-  'GET /auth/members': { body: [] },
+  'GET /people': { body: [] },
   'GET /benefit-cards/c1/movements': { body: { movements: [] } },
 };
 

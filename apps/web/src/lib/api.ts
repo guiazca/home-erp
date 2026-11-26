@@ -67,6 +67,15 @@ export interface Me {
   user: { id: string; email: string; displayName: string };
   household: { id: string; name: string; baseCurrency: string; timezone: string; locale: string };
   role: string;
+  preferences?: Preferences;
+}
+
+export interface Preferences {
+  country: string | null;
+  language: string | null;
+  currency: string | null;
+  timezone: string | null;
+  startPage: string | null;
 }
 
 // Investimentos (Gate 5B, incremento 1: só cadastro; sem valores nem posições).
@@ -86,6 +95,7 @@ export interface InvestmentPortfolio {
   name: string;
   currency: string;
   status: 'ACTIVE' | 'ARCHIVED';
+  holderPersonId?: string | null;
   institution: { id: string; name: string } | null;
 }
 
@@ -116,6 +126,7 @@ export interface Account {
   currency: string;
   country: string | null;
   institutionName: string | null;
+  holderPersonId?: string | null;
   openingBalance?: string;
   /** Com movimentos, o saldo inicial deixa de ser editável. */
   hasMovements?: boolean;
@@ -145,6 +156,7 @@ export interface Transaction {
   amount: string;
   currency: string;
   reversalOfId?: string | null;
+  responsiblePersonId?: string | null;
   installment: { sequence: number; total: number; planDescription: string } | null;
 }
 
@@ -153,6 +165,7 @@ export interface CardSummary {
   name: string;
   lastFour: string | null;
   currency: string;
+  holderPersonId?: string | null;
   institutionName: string | null;
   paymentAccount: { id: string; name: string } | null;
   creditLimit: string | null;
@@ -392,7 +405,7 @@ export interface MonthlyReport {
   expenses: string;
   net: string;
   expensesByCategory: { categoryId: string; name: string; total: string }[];
-  expensesByPerson: { ownerMembershipId: string | null; total: string }[];
+  expensesByPerson: { personId: string | null; total: string }[];
   refunds: string;
   dailyFlow: { date: string; income: string; expenses: string; cumulativeNet: string }[];
   unconvertedCount: number;
@@ -549,6 +562,8 @@ export interface RecurringCharge {
 }
 
 export interface RecurringRule {
+  contractId?: string | null;
+  responsiblePersonId?: string | null;
   id: string;
   name: string;
   expectedAmount: string | null;

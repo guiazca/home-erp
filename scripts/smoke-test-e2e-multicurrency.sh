@@ -141,7 +141,7 @@ check "anual: taxa usada indicada" "1" "$(echo "$Y" | jqv "o.ratesUsed.length")"
 check "membros: nome sem email" "1" "$(api GET /auth/members | jqv "o.length===1&&!('email' in o[0])?1:0")"
 
 echo "6. Filtro por pessoa"
-R=$(api GET "/reports/monthly?month=2026-10-15&ownerMembershipId=$(uuidgen | tr A-Z a-z)")
+R=$(api GET "/reports/monthly?month=2026-10-15&holderPersonId=$(uuidgen | tr A-Z a-z)")
 check "titular sem contas: totais a zero" "0" "$(echo "$R" | jqv "o.byCurrency.length")"
 
 echo "7. Isolamento entre households"

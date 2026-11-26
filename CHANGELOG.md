@@ -12,6 +12,8 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 
 ### Adicionado
 
+- **Família** ([ADR-0018](docs/decisions/ADR-0018-people-holders-and-invites.md)): pessoas com ou sem acesso, perfil e preferências, titular e responsável em contas, cartões, contratos, recorrências, carteiras e despesas, e convites de utilização única. Migration `people_profiles`, que converte os titulares existentes. **A API mudou de `ownerMembershipId` para `holderPersonId`.**
+- **Componentes de interface reutilizáveis** e navegação agrupada, com menu em telemóvel.
 - **Cartões alimentação/refeição** (issue #24, [ADR-0017](docs/decisions/ADR-0017-meal-benefit-cards.md), [estado](docs/operations/15-cartoes-alimentacao.md)): cadastro, carregamentos, compras, pagamento misto, estornos ligados à compra, previsão mensal e saldos separados do dinheiro no banco. Ecrã `/beneficios`. Migration aditiva `meal_benefit_cards`.
 - **Contratos e fornecedores** ([estado](docs/operations/16-contratos-e-auditoria.md)): ecrã `/contratos`; categoria, natureza fixa/variável, desconto com validade e tolerância; gestão e arquivo de fornecedores; histórico de alterações; ligação de débitos a faturas; auditoria contrato × fatura × banco com alertas sem repetição. Migration aditiva `contract_terms`.
 - Contas: instituição e tipo nas vistas; saldo inicial editável enquanto não há movimentos.
@@ -30,6 +32,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 - Emparelhar transferências bloqueia agora as duas transações originais antes de as voltar a verificar.
 - Parcelas de faturas já pagas continuavam nos compromissos.
 - Antes da publicação desta versão, a revisão independente corrigiu nos cartões alimentação e contratos: emparelhamento de estornos, corrida entre estorno e mudança de categoria, repetição idempotente com dados diferentes, alertas de débito partilhados entre contratos ou impossíveis de fechar e débitos estornados contados como pagos.
+- No tema escuro, o texto dos botões principais era quase ilegível (contraste 1,86:1); o texto secundário não cumpria o mínimo.
 - Caixas de seleção com a mesma altura das caixas de texto; ligações legíveis no tema escuro.
 
 ## [0.3.0] — 2026-11-24

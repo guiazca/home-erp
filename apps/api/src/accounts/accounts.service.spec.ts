@@ -16,43 +16,43 @@ const ACCOUNT = '00000000-0000-4000-8000-0000000000c1';
 
 function makeService(opts: { membershipHouseholds: Record<string, string> }) {
   const membershipFind = vi.fn(({ where }: Where) =>
-    opts.membershipHouseholds[where.id] === where.householdId ? { id: where.id } : null,
+    opts.membershipHouseholds[where.id] === where.householdId ? { isActive: true } : null,
   );
   const accountUpdate = vi.fn(({ data }: UpdateArgs) => ({ id: ACCOUNT, ...data }));
   const tx = { financialAccount: { update: accountUpdate }, auditEvent: { create: vi.fn() } };
   const prisma = {
-    householdMembership: { findFirst: membershipFind },
-    financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT })) },
+    person: { findFirst: membershipFind },
+    financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT, holderPersonId: null })) },
     $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
   };
   return { service: new AccountsService(prisma as unknown as PrismaService), membershipFind, accountUpdate };
 }
 
-describe('AccountsService owner', () => {
-  it('sets an owner from the same household, filtering by household', async () => {
+describe('AccountsService holder', () => {
+  it('sets a holder from the same household, filtering by household', async () => {
     const { service, membershipFind, accountUpdate } = makeService({
       membershipHouseholds: { [MEMBERSHIP_B]: HOUSEHOLD_A },
     });
-    await service.update(HOUSEHOLD_A, ACCOUNT, { ownerMembershipId: MEMBERSHIP_B });
+    await service.update(HOUSEHOLD_A, ACCOUNT, { holderPersonId: MEMBERSHIP_B });
     expect(membershipFind.mock.calls[0]![0].where).toEqual({ id: MEMBERSHIP_B, householdId: HOUSEHOLD_A });
-    expect(accountUpdate.mock.calls[0]![0].data.ownerMembershipId).toBe(MEMBERSHIP_B);
+    expect(accountUpdate.mock.calls[0]![0].data.holderPersonId).toBe(MEMBERSHIP_B);
   });
 
-  it('rejects an owner from another household (isolation)', async () => {
+  it('rejects a holder from another household (isolation)', async () => {
     const { service, accountUpdate } = makeService({
       membershipHouseholds: { [MEMBERSHIP_B]: 'other-household' },
     });
     await expect(
-      service.update(HOUSEHOLD_A, ACCOUNT, { ownerMembershipId: MEMBERSHIP_B }),
+      service.update(HOUSEHOLD_A, ACCOUNT, { holderPersonId: MEMBERSHIP_B }),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(accountUpdate).not.toHaveBeenCalled();
   });
 
-  it('allows null to mark an account as joint without lookup', async () => {
+  it('allows null to mark an account as shared without lookup', async () => {
     const { service, membershipFind, accountUpdate } = makeService({ membershipHouseholds: {} });
-    await service.update(HOUSEHOLD_A, ACCOUNT, { ownerMembershipId: null });
+    await service.update(HOUSEHOLD_A, ACCOUNT, { holderPersonId: null });
     expect(membershipFind).not.toHaveBeenCalled();
-    expect(accountUpdate.mock.calls[0]![0].data.ownerMembershipId).toBeNull();
+    expect(accountUpdate.mock.calls[0]![0].data.holderPersonId).toBeNull();
   });
 });
 
@@ -63,7 +63,7 @@ describe('AccountsService balances with cross-currency transfers', () => {
       financialAccount: {
         findMany: vi.fn(() =>
           Promise.resolve([
-            { id: 'bb', name: 'BB', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', country: null, institution: null, ownerMembershipId: null, openingBalance: dec('1000.00'), status: 'ACTIVE', sortOrder: 0 },
+            { id: 'bb', name: 'BB', kind: 'ASSET', type: 'CHECKING', currency: 'BRL', country: null, institution: null, holderPersonId: null, openingBalance: dec('1000.00'), status: 'ACTIVE', sortOrder: 0 },
           ]),
         ),
       },

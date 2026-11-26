@@ -23,7 +23,7 @@ export class UpdateBenefitCardDto {
   @IsOptional() @ValidateIf(notNull) @Matches(/^\d{4}$/, { message: 'lastFour são exatamente 4 dígitos' })
   lastFour?: string | null;
   /** null = shared by the household. */
-  @IsOptional() @ValidateIf(notNull) @IsUUID() ownerMembershipId?: string | null;
+  @IsOptional() @ValidateIf(notNull) @IsUUID() holderPersonId?: string | null;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
   /** Accepted only while the card has no movements. */
   @IsOptionalNotNull() @Matches(SIGNED_MONEY) openingBalance?: string;
@@ -37,7 +37,7 @@ export class CreateBenefitCardDto {
   @IsOptional() @Matches(/^[A-Za-z]{2}$/) country?: string;
   @IsOptional() @IsString() @Length(1, 100) issuerName?: string;
   @IsOptional() @Matches(/^\d{4}$/, { message: 'lastFour são exatamente 4 dígitos' }) lastFour?: string;
-  @IsOptional() @IsUUID() ownerMembershipId?: string;
+  @IsOptional() @IsUUID() holderPersonId?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
   @IsOptional() @Matches(MONEY) openingBalance?: string;
   @IsOptional() @Matches(DATE) @IsISO8601({ strict: true }) openingBalanceDate?: string;

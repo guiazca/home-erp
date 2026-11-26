@@ -16,6 +16,8 @@ export interface ContractItem {
   name: string;
   provider: { id: string; name: string; serviceType: string | null };
   category: { id: string; name: string } | null;
+  holderPersonId?: string | null;
+  responsiblePersonId?: string | null;
   priceType: 'FIXED' | 'VARIABLE';
   customerRef: string | null;
   contractedAmount: string | null;

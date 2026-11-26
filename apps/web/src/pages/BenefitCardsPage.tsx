@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, type Account, type Category, type Me, type Member } from '../lib/api';
+import { api, ApiError, type Account, type Category, type Me } from '../lib/api';
+import { PersonSelect, personName, usePeople } from '../lib/people';
 import {
   MEAL_BENEFIT,
   newIdempotencyKey,
@@ -115,12 +116,11 @@ export function BenefitCardsPage({ me }: { me: Me }) {
     queryKey: ['benefit-cards'],
     queryFn: () => api.get<BenefitOverview>('/benefit-cards'),
   });
-  const members = useQuery<Member[]>({ queryKey: ['members'], queryFn: () => api.get<Member[]>('/auth/members') });
+  const people = usePeople();
 
   const cards = overview.data?.cards ?? [];
   const selected = cards.find((c) => c.id === selectedId) ?? null;
-  const holderName = (id: string | null) =>
-    id ? (members.data?.find((m) => m.membershipId === id)?.displayName ?? 'Outra pessoa') : 'Partilhado';
+  const holderName = (id: string | null) => personName(people.data, id);
   const money = (value: string, currency: string) => formatMoney(value, currency, locale);
 
   if (overview.isLoading) return <div className="empty">A carregar…</div>;
@@ -135,7 +135,7 @@ export function BenefitCardsPage({ me }: { me: Me }) {
         </button>
       </div>
 
-      {creating && <CardForm me={me} members={members.data ?? []} onDone={() => setCreating(false)} />}
+      {creating && <CardForm me={me} onDone={() => setCreating(false)} />}
 
       {cards.length === 0 ? (
         <div className="card empty">
@@ -188,7 +188,7 @@ export function BenefitCardsPage({ me }: { me: Me }) {
                       <strong>{money(card.balance, card.currency)}</strong>
                       {isNegative(card.balance) && <div className="small">Saldo negativo: verifique os movimentos</div>}
                     </td>
-                    <td className="muted">{holderName(card.ownerMembershipId)}</td>
+                    <td className="muted">{holderName(card.holderPersonId)}</td>
                     <td className="num">
                       {money(card.month.topUps, card.currency)}
                       {card.expectedTopUp && (
@@ -206,7 +206,7 @@ export function BenefitCardsPage({ me }: { me: Me }) {
           </section>
 
           {selected && (
-            <CardDetail key={selected.id} me={me} card={selected} members={members.data ?? []} action={action} setAction={setAction} />
+            <CardDetail key={selected.id} me={me} card={selected} action={action} setAction={setAction} />
           )}
 
           {overview.data!.monthByCategory.length > 0 && (
@@ -231,13 +231,13 @@ export function BenefitCardsPage({ me }: { me: Me }) {
 }
 
 /** Create (no `card`) or edit a card. Currency never changes after creation. */
-function CardForm({ me, members, card, onDone }: { me: Me; members: Member[]; card?: BenefitCard; onDone: () => void }) {
+function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: () => void }) {
   const refresh = useRefresh();
   const [name, setName] = useState(card?.name ?? '');
   const [issuerName, setIssuer] = useState(card?.issuerName ?? '');
   const [lastFour, setLastFour] = useState(card?.lastFour ?? '');
-  const [owner, setOwner] = useState(card?.ownerMembershipId ?? '');
-  const [currency, setCurrency] = useState(card?.currency ?? me.household.baseCurrency);
+  const [holder, setHolder] = useState(card?.holderPersonId ?? '');
+  const [currency, setCurrency] = useState(card?.currency ?? me.preferences?.currency ?? me.household.baseCurrency);
   const [country, setCountry] = useState(card?.country ?? 'PT');
   const [openingBalance, setOpening] = useState(card?.openingBalance ?? '0.00');
   const [expected, setExpected] = useState(card?.expectedTopUp?.amount.replace(/(\.\d\d)0+$/, '$1') ?? '');
@@ -252,7 +252,7 @@ function CardForm({ me, members, card, onDone }: { me: Me; members: Member[]; ca
           name,
           issuerName: issuerName.trim() || null,
           lastFour: lastFour || null,
-          ownerMembershipId: owner || null,
+          holderPersonId: holder || null,
           expectedTopUpAmount: expected ? dec(expected) : null,
           expectedTopUpDay: day,
           ...(canEditOpening && dec(openingBalance) !== card.openingBalance ? { openingBalance: dec(openingBalance) } : {}),
@@ -264,7 +264,7 @@ function CardForm({ me, members, card, onDone }: { me: Me; members: Member[]; ca
         country: country || undefined,
         issuerName: issuerName.trim() || undefined,
         lastFour: lastFour || undefined,
-        ownerMembershipId: owner || undefined,
+        holderPersonId: holder || undefined,
         openingBalance: dec(openingBalance),
         openingBalanceDate: todayIso(),
         expectedTopUpAmount: expected ? dec(expected) : undefined,
@@ -296,16 +296,7 @@ function CardForm({ me, members, card, onDone }: { me: Me; members: Member[]; ca
       <Field id="bc-last4" label="Últimos 4 dígitos">
         <input id="bc-last4" value={lastFour} onChange={(e) => setLastFour(e.target.value)} inputMode="numeric" pattern="\d{4}" maxLength={4} placeholder="Opcional" />
       </Field>
-      <Field id="bc-owner" label="Titular">
-        <select id="bc-owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
-          <option value="">Partilhado / sem titular</option>
-          {members.map((m) => (
-            <option key={m.membershipId} value={m.membershipId}>
-              {m.displayName}
-            </option>
-          ))}
-        </select>
-      </Field>
+      <PersonSelect label="Titular" value={holder} onChange={setHolder} />
       {!card && (
         <>
           <Field id="bc-currency" label="Moeda">
@@ -334,13 +325,11 @@ function CardForm({ me, members, card, onDone }: { me: Me; members: Member[]; ca
 function CardDetail({
   me,
   card,
-  members,
   action,
   setAction,
 }: {
   me: Me;
   card: BenefitCard;
-  members: Member[];
   action: Action;
   setAction: (a: Action) => void;
 }) {
@@ -394,7 +383,7 @@ function CardDetail({
       <ErrorAlert error={toggle.error ?? cancel.error} />
 
       <div style={{ marginTop: 'var(--space-3)' }}>
-        {action?.type === 'edit' && <CardForm me={me} members={members} card={card} onDone={close} />}
+        {action?.type === 'edit' && <CardForm me={me} card={card} onDone={close} />}
         {action?.type === 'topUp' && <TopUpForm card={card} onDone={close} />}
         {action?.type === 'purchase' && <PurchaseForm card={card} onDone={close} />}
         {action?.type === 'reverse' && (

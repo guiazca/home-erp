@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma, type Frequency } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
+import { assertPerson } from '../people/assert-person';
 import { likeLiteral } from '../shared/like';
 import { addDays, formatIso, toCivil } from '../shared/dates';
 import { nextDueDates } from './due-dates';
@@ -45,6 +46,7 @@ export class RecurringService {
       categoryId: rule.categoryId,
       accountId: rule.accountId,
       contractId: rule.contractId,
+      responsiblePersonId: rule.responsiblePersonId,
       startDate: formatIso(rule.startDate),
       toleranceDays: rule.toleranceDays,
       variancePercent: rule.variancePercent.toString(),
@@ -67,6 +69,7 @@ export class RecurringService {
       categoryId?: string;
       accountId?: string;
       contractId?: string;
+      responsiblePersonId?: string;
       expectedAmount?: string;
       isVariable?: boolean;
       currency: string;
@@ -93,6 +96,7 @@ export class RecurringService {
     }
 
     if (input.contractId) await this.assertContract(householdId, input.contractId, input.currency);
+    if (input.responsiblePersonId) await assertPerson(this.prisma, householdId, input.responsiblePersonId);
 
     await this.assertNoDuplicate(householdId, {
       name: input.name,
@@ -110,6 +114,7 @@ export class RecurringService {
         categoryId: input.categoryId,
         accountId: input.accountId,
         contractId: input.contractId,
+        responsiblePersonId: input.responsiblePersonId,
         expectedAmount: input.expectedAmount ? new Prisma.Decimal(input.expectedAmount) : null,
         isVariable: input.isVariable ?? !input.expectedAmount,
         currency: input.currency.toUpperCase(),
@@ -176,6 +181,7 @@ export class RecurringService {
       categoryId?: string | null;
       accountId?: string | null;
       contractId?: string | null;
+      responsiblePersonId?: string | null;
       expectedAmount?: string | null;
       isVariable?: boolean;
       frequency?: Frequency;
@@ -199,6 +205,9 @@ export class RecurringService {
     }
 
     if (input.contractId) await this.assertContract(householdId, input.contractId, rule.currency);
+    if (input.responsiblePersonId) {
+      await assertPerson(this.prisma, householdId, input.responsiblePersonId, rule.responsiblePersonId);
+    }
 
     const nowActive = input.isActive ?? rule.isActive;
     const name = input.name?.trim() ?? rule.name;
@@ -227,6 +236,7 @@ export class RecurringService {
           ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
           ...(input.accountId !== undefined ? { accountId: input.accountId } : {}),
           ...(input.contractId !== undefined ? { contractId: input.contractId } : {}),
+          ...(input.responsiblePersonId !== undefined ? { responsiblePersonId: input.responsiblePersonId } : {}),
           ...(input.expectedAmount !== undefined
             ? { expectedAmount: input.expectedAmount === null ? null : new Prisma.Decimal(input.expectedAmount) }
             : {}),

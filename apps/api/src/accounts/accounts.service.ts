@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma, type AccountKind, type AccountType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
+import { assertPerson } from '../people/assert-person';
 import { likeLiteral } from '../shared/like';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 
@@ -16,8 +17,8 @@ export interface AccountBalance {
   /** Saldo inicial; editável apenas se hasMovements for false. */
   openingBalance: string;
   hasMovements: boolean;
-  /** Titular da conta; null = conta conjunta. */
-  ownerMembershipId: string | null;
+  /** Titular (pessoa, com ou sem login); null = partilhada. */
+  holderPersonId: string | null;
   /** Saldo = saldo inicial + soma dos movimentos. Sempre recalculado. */
   balance: string;
   status: string;
@@ -84,7 +85,7 @@ export class AccountsService {
       institutionName: a.institution?.name ?? null,
       openingBalance: toMoneyString(a.openingBalance.toString()),
       hasMovements: withMovements.has(a.id),
-      ownerMembershipId: a.ownerMembershipId,
+      holderPersonId: a.holderPersonId,
       balance: toMoneyString(
         add(a.openingBalance.toString(), (sumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString()),
       ),
@@ -122,15 +123,6 @@ export class AccountsService {
     return account;
   }
 
-  /** The owner must be a member of the same household (invariant I1). */
-  private async assertMembership(householdId: string, membershipId: string) {
-    const membership = await this.prisma.householdMembership.findFirst({
-      where: { id: membershipId, householdId },
-      select: { id: true },
-    });
-    if (!membership) throw new NotFoundException('Membro do agregado não encontrado.');
-  }
-
   /** Encontra a instituição pelo nome (sem distinguir maiúsculas) ou cria-a no agregado. */
   private async resolveInstitution(
     tx: Prisma.TransactionClient,
@@ -160,7 +152,7 @@ export class AccountsService {
       country?: string;
       institutionId?: string;
       institutionName?: string;
-      ownerMembershipId?: string | null;
+      holderPersonId?: string | null;
       openingBalance?: string;
       openingBalanceDate?: Date;
       iban?: string;
@@ -175,7 +167,7 @@ export class AccountsService {
       if (!institution) throw new NotFoundException('Instituição não encontrada.');
     }
 
-    if (input.ownerMembershipId) await this.assertMembership(householdId, input.ownerMembershipId);
+    if (input.holderPersonId) await assertPerson(this.prisma, householdId, input.holderPersonId);
 
     const id = newId();
     const maxOrder = await this.prisma.financialAccount.aggregate({
@@ -197,7 +189,7 @@ export class AccountsService {
           currency: input.currency.toUpperCase(),
           country: input.country?.toUpperCase(),
           institutionId,
-          ownerMembershipId: input.ownerMembershipId ?? null,
+          holderPersonId: input.holderPersonId ?? null,
           openingBalance: new Prisma.Decimal(toDecimal(input.openingBalance ?? '0').toString()),
           openingBalanceDate: input.openingBalanceDate ?? new Date(),
           iban: input.iban,
@@ -235,8 +227,8 @@ export class AccountsService {
       institutionName?: string | null;
       /** Só enquanto a conta não tem movimentos. */
       openingBalance?: string;
-      /** undefined = unchanged; null = joint account. */
-      ownerMembershipId?: string | null;
+      /** undefined = unchanged; null = shared by the household. */
+      holderPersonId?: string | null;
       /** Replaces the whole object; used by the module that owns these keys. */
       extraIdentifiers?: Prisma.InputJsonObject;
     },
@@ -246,7 +238,9 @@ export class AccountsService {
     if (existing.type === 'CREDIT_CARD') {
       throw new BadRequestException('A conta de um cartão edita-se na página de cartões.');
     }
-    if (input.ownerMembershipId) await this.assertMembership(householdId, input.ownerMembershipId);
+    if (input.holderPersonId) {
+      await assertPerson(this.prisma, householdId, input.holderPersonId, existing.holderPersonId);
+    }
     if (input.institutionId) {
       const institution = await this.prisma.institution.findFirst({
         where: { id: input.institutionId, householdId },
@@ -272,7 +266,7 @@ export class AccountsService {
       notes: input.notes,
       iban: input.iban,
       institutionId: input.institutionId,
-      ownerMembershipId: input.ownerMembershipId,
+      holderPersonId: input.holderPersonId,
       extraIdentifiers: input.extraIdentifiers,
       openingBalance:
         input.openingBalance === undefined
@@ -300,6 +294,11 @@ export class AccountsService {
           entityType: 'FinancialAccount',
           entityId: id,
           changedFields,
+          // A change of holder keeps both ids, so ownership history can be rebuilt.
+          reason:
+            input.holderPersonId !== undefined && input.holderPersonId !== existing.holderPersonId
+              ? `holderPersonId: ${existing.holderPersonId ?? 'shared'} → ${input.holderPersonId ?? 'shared'}`
+              : undefined,
         },
       });
       return account;

@@ -10,6 +10,7 @@ import {
   Matches,
   Max,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { TransactionsService } from './transactions.service';
@@ -84,7 +85,8 @@ export class ListTransactionsQuery {
   @IsOptional() @IsISO8601() to?: string;
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() categoryId?: string;
-  @IsOptional() @IsUUID() ownerMembershipId?: string;
+  @IsOptional() @IsUUID() holderPersonId?: string;
+  @IsOptional() @IsUUID() responsiblePersonId?: string;
   @IsOptional() @IsEnum(['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT', 'BENEFIT_LOAD'] as const) kind?: string;
   @IsOptional() @IsString() @Length(1, 100) search?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
@@ -93,6 +95,11 @@ export class ListTransactionsQuery {
 
 export class CancelDto {
   @IsString() @Length(3, 500) reason!: string;
+}
+
+export class SetResponsibleDto {
+  /** null removes the link. */
+  @ValidateIf((_o, v) => v !== null) @IsUUID() personId!: string | null;
 }
 
 export class RecategorizeDto {
@@ -110,7 +117,8 @@ export class TransactionsController {
       to: query.to ? new Date(query.to) : undefined,
       accountId: query.accountId,
       categoryId: query.categoryId,
-      ownerMembershipId: query.ownerMembershipId,
+      holderPersonId: query.holderPersonId,
+      responsiblePersonId: query.responsiblePersonId,
       kind: query.kind,
       search: query.search,
       limit: query.limit,
@@ -126,6 +134,16 @@ export class TransactionsController {
     @Body() dto: RecategorizeDto,
   ) {
     return this.transactions.recategorize(householdId, id, dto.categoryId, auth.userId);
+  }
+
+  @Patch(':id/responsible')
+  setResponsible(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetResponsibleDto,
+  ) {
+    return this.transactions.setResponsible(householdId, id, dto.personId, auth.userId);
   }
 
   @Get(':id/rule-proposal')

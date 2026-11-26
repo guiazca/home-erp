@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type Me } from '../lib/api';
 import { formatMoney, isNegative, todayIso, dec } from '../lib/format';
 import { StatusBadge } from '../lib/StatusBadge';
+import { PersonSelect, personName, usePeople } from '../lib/people';
 
 const TYPE_LABELS: Record<string, string> = {
   CHECKING: 'Conta corrente',
@@ -41,6 +42,7 @@ export function AccountsPage({ me }: { me: Me }) {
   const [country, setCountry] = useState('PT');
   const [institutionName, setInstitutionName] = useState('');
   const [openingBalance, setOpeningBalance] = useState('0.00');
+  const [holderPersonId, setHolder] = useState('');
 
   const create = useMutation({
     mutationFn: () =>
@@ -51,6 +53,7 @@ export function AccountsPage({ me }: { me: Me }) {
         currency,
         country: country || undefined,
         institutionName: institutionName.trim() || undefined,
+        holderPersonId: holderPersonId || undefined,
         openingBalance: dec(openingBalance),
         openingBalanceDate: todayIso(),
       }),
@@ -148,6 +151,7 @@ export function AccountsPage({ me }: { me: Me }) {
                 placeholder="PT"
               />
             </div>
+            <PersonSelect label="Titular" value={holderPersonId} onChange={setHolder} />
             <div className="field">
               <label htmlFor="acc-balance">Saldo inicial</label>
               <input
@@ -182,7 +186,7 @@ export function AccountsPage({ me }: { me: Me }) {
                 <thead>
                   <tr>
                     <th>Conta</th>
-                    <th>Tipo</th>
+                    <th>Tipo / titular</th>
                     <th>Instituição</th>
                     <th>País</th>
                     <th>Moeda</th>
@@ -247,6 +251,7 @@ function AccountRow({
 }) {
   const queryClient = useQueryClient();
   const archived = account.status !== 'ACTIVE';
+  const people = usePeople();
 
   const toggle = useMutation({
     mutationFn: () => api.post(`/accounts/${account.id}/${archived ? 'reactivate' : 'archive'}`),
@@ -284,7 +289,10 @@ function AccountRow({
           </div>
         )}
       </td>
-      <td className="muted">{TYPE_LABELS[account.type] ?? account.type}</td>
+      <td className="muted">
+        {TYPE_LABELS[account.type] ?? account.type}
+        <div className="small">{personName(people.data, account.holderPersonId ?? null)}</div>
+      </td>
       <td className="muted">{account.institutionName ?? '—'}</td>
       <td className="muted">{account.country ?? '—'}</td>
       <td className="muted">{account.currency}</td>
@@ -301,6 +309,7 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
   const [notes, setNotes] = useState(account.notes ?? '');
   const [institutionName, setInstitutionName] = useState(account.institutionName ?? '');
   const [openingBalance, setOpeningBalance] = useState(account.openingBalance ?? '0.00');
+  const [holderPersonId, setHolder] = useState(account.holderPersonId ?? '');
   const canEditBalance = account.hasMovements === false;
 
   const save = useMutation({
@@ -309,6 +318,7 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
         name: name.trim(),
         notes,
         institutionName: institutionName.trim() || null,
+        ...(holderPersonId !== (account.holderPersonId ?? '') ? { holderPersonId: holderPersonId || null } : {}),
         ...(canEditBalance && dec(openingBalance) !== account.openingBalance
           ? { openingBalance: dec(openingBalance) }
           : {}),
@@ -354,6 +364,7 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
             maxLength={100}
           />
         </div>
+        <PersonSelect label="Titular" value={holderPersonId} onChange={setHolder} />
         {canEditBalance && (
           <div className="field">
             <label htmlFor="ae-balance">Saldo inicial</label>

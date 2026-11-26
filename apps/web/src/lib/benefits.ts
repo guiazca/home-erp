@@ -9,7 +9,7 @@ export interface BenefitCard {
   country: string | null;
   issuerName: string | null;
   lastFour: string | null;
-  ownerMembershipId: string | null;
+  holderPersonId: string | null;
   status: 'ACTIVE' | 'ARCHIVED';
   notes: string | null;
   openingBalance: string;

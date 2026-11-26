@@ -29,7 +29,7 @@ export interface CardInput {
   name?: string;
   issuerName?: string | null;
   lastFour?: string | null;
-  ownerMembershipId?: string | null;
+  holderPersonId?: string | null;
   notes?: string;
   openingBalance?: string;
   expectedTopUpAmount?: string | null;
@@ -173,7 +173,7 @@ export class BenefitCardsService {
           country: card.country,
           issuerName: card.institutionName,
           lastFour: s.lastFour ?? null,
-          ownerMembershipId: card.ownerMembershipId,
+          holderPersonId: card.holderPersonId,
           status: card.status,
           notes: card.notes,
           openingBalance: card.openingBalance,
@@ -216,7 +216,7 @@ export class BenefitCardsService {
       currency: input.currency,
       country: input.country,
       institutionName: input.issuerName ?? undefined,
-      ownerMembershipId: input.ownerMembershipId,
+      holderPersonId: input.holderPersonId,
       openingBalance: input.openingBalance,
       openingBalanceDate: input.openingBalanceDate,
       notes: input.notes,
@@ -234,7 +234,7 @@ export class BenefitCardsService {
       name: input.name,
       notes: input.notes,
       institutionName: input.issuerName,
-      ownerMembershipId: input.ownerMembershipId,
+      holderPersonId: input.holderPersonId,
       openingBalance: input.openingBalance,
       extraIdentifiers: touchesSettings
         ? { ...mergeSettings(settingsOf(card.extraIdentifiers), input) }

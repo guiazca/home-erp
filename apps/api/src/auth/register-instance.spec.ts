@@ -28,12 +28,13 @@ function build(opts: { users: number; registrationOpen: boolean; emailTaken?: bo
     },
     household: { create: vi.fn(() => Promise.resolve({})) },
     householdMembership: { create: vi.fn(() => Promise.resolve({})) },
+    person: { create: vi.fn(() => Promise.resolve({})) },
     category: { create: vi.fn(() => Promise.resolve({})) },
     auditEvent: { create: vi.fn(() => Promise.resolve({})) },
   };
   const prisma = { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) } as unknown as PrismaService;
   const instance = new InstanceService(prisma);
-  return { service: new AuthService(prisma, instance), tx, order };
+  return { service: new AuthService(prisma, instance, {} as never), tx, order };
 }
 const input = { email: 'novo@exemplo.local', password: 'dummy-palavra-passe-longa', displayName: 'Novo' };
 

@@ -12,6 +12,7 @@ import {
   type ProviderFull,
 } from '../lib/contracts';
 import { dec, formatDate, formatMoney, todayIso } from '../lib/format';
+import { PersonSelect } from '../lib/people';
 
 /**
  * Contratos e fornecedores, com a conferência contrato × fatura × banco.
@@ -258,6 +259,8 @@ function ContractForm({
     providerId: contract?.provider.id ?? providers.find((p) => p.isActive)?.id ?? '',
     name: contract?.name ?? '',
     categoryId: contract?.category?.id ?? '',
+    holderPersonId: contract?.holderPersonId ?? '',
+    responsiblePersonId: contract?.responsiblePersonId ?? '',
     priceType: contract?.priceType ?? 'FIXED',
     contractedAmount: editable(contract?.contractedAmount ?? null),
     currency: contract?.currency ?? me.household.baseCurrency,
@@ -281,6 +284,8 @@ function ContractForm({
         providerId: f.providerId,
         name: f.name,
         categoryId: f.categoryId || empty,
+        holderPersonId: f.holderPersonId || empty,
+        responsiblePersonId: f.responsiblePersonId || empty,
         priceType: f.priceType,
         contractedAmount: fixed && f.contractedAmount ? dec(f.contractedAmount) : empty,
         discountAmount: fixed && f.discountAmount ? dec(f.discountAmount) : empty,
@@ -344,6 +349,8 @@ function ContractForm({
               ))}
           </select>
         </div>
+        <PersonSelect label="Titular do contrato" value={f.holderPersonId} onChange={(v) => setF({ ...f, holderPersonId: v })} emptyLabel="Não indicado" />
+        <PersonSelect label="Responsável pela despesa" value={f.responsiblePersonId} onChange={(v) => setF({ ...f, responsiblePersonId: v })} emptyLabel="Despesa partilhada" />
         <div className="field">
           <label htmlFor="ct-pricetype">Natureza</label>
           <select id="ct-pricetype" value={f.priceType} onChange={set('priceType')}>

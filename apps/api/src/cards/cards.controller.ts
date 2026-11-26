@@ -14,6 +14,7 @@ export class CreateCardDto {
   @IsOptional() @Matches(/^[A-Za-z]{2}$/) issuerCountry?: string;
   @IsOptional() @IsUUID() institutionId?: string;
   @IsOptional() @IsUUID() paymentAccountId?: string;
+  @IsOptional() @IsUUID() holderPersonId?: string;
 }
 
 export class UpdateCardDto {
@@ -22,6 +23,7 @@ export class UpdateCardDto {
   @IsOptional() @ValidateIf((_o, v) => v !== null) @Matches(/^\d{1,14}(\.\d{1,6})?$/) creditLimit?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @Matches(/^\d{4}$/) lastFour?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() paymentAccountId?: string | null;
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() holderPersonId?: string | null;
 }
 
 @Controller('cards')

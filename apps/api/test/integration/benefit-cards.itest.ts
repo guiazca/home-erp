@@ -38,7 +38,8 @@ async function member(householdId: string, name: string) {
     data: { id: userId, email: `${userId}@exemplo.local`, passwordHash: 'not-a-hash', displayName: name },
   });
   const id = newId();
-  await prisma.householdMembership.create({ data: { id, householdId, userId } });
+  await prisma.person.create({ data: { id, householdId, displayName: name } });
+  await prisma.householdMembership.create({ data: { id: newId(), householdId, userId, personId: id } });
   return id;
 }
 
@@ -53,7 +54,7 @@ const card = async (h: string, openingBalance = '0', extra: Record<string, unkno
     })
   ).id;
 
-const bank = async (h: string, ownerMembershipId?: string, currency = 'EUR') =>
+const bank = async (h: string, holderPersonId?: string, currency = 'EUR') =>
   (
     await accounts.create(h, {
       name: `Banco ${newId().slice(-6)}`,
@@ -62,7 +63,7 @@ const bank = async (h: string, ownerMembershipId?: string, currency = 'EUR') =>
       currency,
       openingBalance: '1000',
       openingBalanceDate: day('2026-01-01'),
-      ownerMembershipId,
+      holderPersonId,
     })
   ).id;
 
@@ -79,8 +80,8 @@ describe('issue #24 acceptance cases', () => {
     const H = await makeHousehold(prisma, 'BEN-1');
     const a = await member(H.householdId, 'Pessoa A');
     const b = await member(H.householdId, 'Pessoa B');
-    await card(H.householdId, '120', { ownerMembershipId: a });
-    await card(H.householdId, '250', { ownerMembershipId: b });
+    await card(H.householdId, '120', { holderPersonId: a });
+    await card(H.householdId, '250', { holderPersonId: b });
     await bank(H.householdId);
 
     const overview = await benefits.overview(H.householdId, NOV);
@@ -139,7 +140,7 @@ describe('issue #24 acceptance cases', () => {
     const H = await makeHousehold(prisma, 'BEN-3B');
     const a = await member(H.householdId, 'Pessoa A');
     const b = await member(H.householdId, 'Pessoa B');
-    const id = await card(H.householdId, '100', { ownerMembershipId: a });
+    const id = await card(H.householdId, '100', { holderPersonId: a });
     const bankId = await bank(H.householdId, b);
 
     await buy(H.householdId, id, H.expenseCategoryId, '65', { otherPayment: { accountId: bankId, amount: '25' } });
@@ -149,8 +150,8 @@ describe('issue #24 acceptance cases', () => {
     const people = (await monthly(H.householdId)).expensesByPerson;
     expect(people).toEqual(
       expect.arrayContaining([
-        { ownerMembershipId: a, total: '40.000000' },
-        { ownerMembershipId: b, total: '25.000000' },
+        { personId: a, total: '40.000000' },
+        { personId: b, total: '25.000000' },
       ]),
     );
   });
@@ -212,7 +213,7 @@ describe('issue #24 acceptance cases', () => {
       () => benefits.reverse(B.householdId, cardB, purchaseA.id, { amount: '1', date: when }),
       () => buy(B.householdId, cardB, A.expenseCategoryId, '1'),
       () => buy(B.householdId, cardB, B.expenseCategoryId, '2', { otherPayment: { accountId: bankA, amount: '1' } }),
-      () => benefits.update(B.householdId, cardB, { ownerMembershipId: memberA }),
+      () => benefits.update(B.householdId, cardB, { holderPersonId: memberA }),
     ];
     for (const attempt of attempts) await expect(attempt()).rejects.toBeInstanceOf(NotFoundException);
 

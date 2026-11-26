@@ -4,6 +4,7 @@ import type { Request, Response } from 'express';
 import { AuthService, type AuthenticatedContext } from './auth.service';
 import { Auth, Public, SESSION_COOKIE } from './session.guard';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProfileService } from '../people/profile.service';
 import { loadConfig } from '../config/env';
 
 export class RegisterDto {
@@ -26,6 +27,11 @@ export class RegisterDto {
   @IsOptional()
   @Matches(/^[A-Za-z]{3}$/, { message: 'baseCurrency tem de ser um código ISO 4217' })
   baseCurrency?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(20, 100)
+  inviteToken?: string;
 }
 
 export class LoginDto {
@@ -44,12 +50,13 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly prisma: PrismaService,
+    private readonly profile: ProfileService,
   ) {}
 
   @Public()
   @Post('register')
   async register(@Body() dto: RegisterDto, @Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    await this.authService.register(dto);
+    await this.authService.register(dto, req.ip);
     // Autentica imediatamente — evita um segundo passo desnecessário.
     const { token, context } = await this.authService.login(dto.email, dto.password, {
       userAgent: req.header('user-agent'),
@@ -99,7 +106,8 @@ export class AuthController {
         select: { id: true, name: true, baseCurrency: true, timezone: true, locale: true },
       }),
     ]);
-    return { user, household, role: auth.role };
+    const preferences = await this.profile.preferences(auth.userId);
+    return { user, household, role: auth.role, preferences };
   }
 
   private setSessionCookie(res: Response, token: string): void {

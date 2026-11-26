@@ -12,12 +12,14 @@ type AssetClass = (typeof ASSET_CLASSES)[number];
 export class CreatePortfolioDto {
   @IsString() @Length(1, 80) name!: string;
   @IsOptional() @IsUUID() institutionId?: string;
+  @IsOptional() @IsUUID() holderPersonId?: string;
 }
 
 export class UpdatePortfolioDto {
   @IsOptionalNotNull() @IsString() @Length(1, 80) name?: string;
   /** null = sem instituição. */
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() institutionId?: string | null;
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() holderPersonId?: string | null;
 }
 
 export class CreateAssetDto {

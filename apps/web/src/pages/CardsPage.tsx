@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type CardSummary, type Me, type Statement } from '../lib/api';
 import { StatusBadge } from '../lib/StatusBadge';
+import { PersonSelect } from '../lib/people';
 import { STATEMENT_STATUS_LABELS, formatDate, formatMoney, todayIso, dec } from '../lib/format';
 
 export function CardsPage({ me }: { me: Me }) {
@@ -25,6 +26,7 @@ export function CardsPage({ me }: { me: Me }) {
   const [dueDay, setDueDay] = useState('8');
   const [creditLimit, setCreditLimit] = useState('');
   const [paymentAccountId, setPaymentAccountId] = useState('');
+  const [holderPersonId, setHolder] = useState('');
 
   const create = useMutation({
     mutationFn: () =>
@@ -35,6 +37,7 @@ export function CardsPage({ me }: { me: Me }) {
         dueDay: Number(dueDay),
         creditLimit: creditLimit ? dec(creditLimit) : undefined,
         paymentAccountId: paymentAccountId || undefined,
+        holderPersonId: holderPersonId || undefined,
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['cards'] });
@@ -112,6 +115,7 @@ export function CardsPage({ me }: { me: Me }) {
                 placeholder="Opcional"
               />
             </div>
+            <PersonSelect label="Titular" value={holderPersonId} onChange={setHolder} />
             <div className="field">
               <label htmlFor="c-payacc">Conta de pagamento</label>
               <select
@@ -348,6 +352,7 @@ function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(card.name);
   const [limit, setLimit] = useState(editableAmount(card.creditLimit));
+  const [holder, setHolder] = useState(card.holderPersonId ?? '');
   const [paymentAccountId, setPaymentAccountId] = useState(card.paymentAccount?.id ?? '');
   const archived = card.status !== 'ACTIVE';
 
@@ -363,6 +368,7 @@ function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[
         name: name.trim(),
         creditLimit: limit.trim() ? dec(limit) : null,
         paymentAccountId: paymentAccountId || null,
+        ...(holder !== (card.holderPersonId ?? '') ? { holderPersonId: holder || null } : {}),
       }),
     onSuccess: () => {
       refresh();
@@ -438,6 +444,7 @@ function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[
                   ))}
               </select>
             </div>
+            <PersonSelect label="Titular" value={holder} onChange={setHolder} />
           </div>
           <p className="small muted">
             Moeda e dias de fecho/vencimento não se alteram: as faturas e compras já registadas

@@ -1,0 +1,51 @@
+import { useQuery } from '@tanstack/react-query';
+import { api } from './api';
+import { SelectField } from '../ui';
+
+export interface Person {
+  id: string;
+  displayName: string;
+  relationship: string | null;
+  isActive: boolean;
+  hasLogin: boolean;
+  isMe: boolean;
+  role: string | null;
+  heldAccounts: number;
+  contracts: number;
+}
+
+export const usePeople = () => useQuery<Person[]>({ queryKey: ['people'], queryFn: () => api.get<Person[]>('/people') });
+
+export function personName(people: Person[] | undefined, id: string | null, none = 'Partilhado'): string {
+  if (!id) return none;
+  return people?.find((p) => p.id === id)?.displayName ?? '…';
+}
+
+/** Archived people are only offered when already selected, so old links stay visible. */
+export function PersonSelect({
+  label,
+  value,
+  onChange,
+  emptyLabel = 'Partilhado / sem titular',
+  hint,
+}: {
+  label: string;
+  value: string;
+  onChange: (id: string) => void;
+  emptyLabel?: string;
+  hint?: string;
+}) {
+  const people = usePeople();
+  return (
+    <SelectField label={label} hint={hint} value={value} onChange={onChange}>
+      <option value="">{emptyLabel}</option>
+      {(people.data ?? [])
+        .filter((p) => p.isActive || p.id === value)
+        .map((p) => (
+          <option key={p.id} value={p.id}>
+            {p.displayName}
+          </option>
+        ))}
+    </SelectField>
+  );
+}

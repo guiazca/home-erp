@@ -1,6 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { NavMenu } from './ui';
+import { FamilyPage } from './pages/FamilyPage';
+import { ProfilePage, START_PAGE_LABELS } from './pages/ProfilePage';
 import { api, ApiError, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -82,6 +85,20 @@ export function App() {
     enabled: Boolean(me),
   });
 
+  // Preferred start page: applied once, only when the app is opened at the root, so
+  // the Dashboard link and deep links keep working. Unknown pages fall back to it.
+  const location = useLocation();
+  const navigate = useNavigate();
+  const startApplied = useRef(false);
+  useEffect(() => {
+    if (!me || startApplied.current) return;
+    startApplied.current = true;
+    const start = me.preferences?.startPage;
+    if (location.pathname === '/' && start && start !== '/' && start in START_PAGE_LABELS) {
+      void navigate(start, { replace: true });
+    }
+  }, [me, location.pathname, navigate]);
+
   if (maintenance?.active || maintenanceHint || (error instanceof ApiError && error.status === 503)) {
     return <MaintenanceScreen info={maintenance} />;
   }
@@ -94,6 +111,9 @@ export function App() {
     return <LoginPage />;
   }
 
+  // The personal format preference only changes how numbers and dates are shown.
+  const view: Me = me.preferences?.language ? { ...me, household: { ...me.household, locale: me.preferences.language } } : me;
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -101,64 +121,90 @@ export function App() {
           <div className="sidebar__brand">Home ERP</div>
           <div className="sidebar__household">{me.household.name}</div>
         </div>
-        <nav className="nav">
-          <NavLink to="/" end>
-            Dashboard
-          </NavLink>
-          <NavLink to="/atencao">
-            <span className="spread">
-              <span>Precisa de atenção</span>
-              {counts && counts.open > 0 && (
-                <span
-                  className={`badge ${counts.high > 0 ? 'badge--negative' : 'badge--warning'}`}
-                  aria-label={`${counts.open} itens por rever`}
-                >
-                  {counts.open}
-                </span>
-              )}
-            </span>
-          </NavLink>
-          <NavLink to="/transacoes">Transações</NavLink>
-          <NavLink to="/contas">Contas</NavLink>
-          <NavLink to="/relatorio">Relatório</NavLink>
-          <NavLink to="/relatorio-anual">Relatório anual</NavLink>
-          <NavLink to="/conciliacao">Conciliar</NavLink>
-          <NavLink to="/regras">Regras</NavLink>
-          <NavLink to="/cambio">Câmbio</NavLink>
-          <NavLink to="/orcamento">Orçamento</NavLink>
-          <NavLink to="/cartoes">Cartões de crédito</NavLink>
-          <NavLink to="/beneficios">Cartões alimentação</NavLink>
-          <NavLink to="/investimentos">Investimentos</NavLink>
-          <NavLink to="/recorrencias">Recorrências</NavLink>
-          <NavLink to="/servicos">Contas de serviços</NavLink>
-          <NavLink to="/contratos">Contratos</NavLink>
-          <NavLink to="/importar">Importar</NavLink>
-          {instance?.isInstanceAdmin && <NavLink to="/configuracoes">Configurações</NavLink>}
-        </nav>
+        <NavMenu
+          groups={[
+            {
+              title: 'Dia a dia',
+              links: [
+                { to: '/', label: 'Dashboard' },
+                {
+                  to: '/atencao',
+                  label: 'Precisa de atenção',
+                  badge:
+                    counts && counts.open > 0 ? (
+                      <span className={`badge ${counts.high > 0 ? 'badge--negative' : 'badge--warning'}`} aria-label={`${counts.open} itens por rever`}>
+                        {counts.open}
+                      </span>
+                    ) : undefined,
+                },
+                { to: '/transacoes', label: 'Transações' },
+                { to: '/importar', label: 'Importar' },
+                { to: '/conciliacao', label: 'Conciliar' },
+              ],
+            },
+            {
+              title: 'Dinheiro',
+              links: [
+                { to: '/contas', label: 'Contas' },
+                { to: '/cartoes', label: 'Cartões de crédito' },
+                { to: '/beneficios', label: 'Cartões alimentação' },
+                { to: '/investimentos', label: 'Investimentos' },
+              ],
+            },
+            {
+              title: 'Compromissos',
+              links: [
+                { to: '/recorrencias', label: 'Recorrências' },
+                { to: '/servicos', label: 'Contas de serviços' },
+                { to: '/contratos', label: 'Contratos' },
+                { to: '/orcamento', label: 'Orçamento' },
+              ],
+            },
+            {
+              title: 'Análise',
+              links: [
+                { to: '/relatorio', label: 'Relatório' },
+                { to: '/relatorio-anual', label: 'Relatório anual' },
+              ],
+            },
+            {
+              title: 'Casa',
+              links: [
+                { to: '/familia', label: 'Família' },
+                { to: '/perfil', label: 'O meu perfil' },
+                { to: '/regras', label: 'Regras' },
+                { to: '/cambio', label: 'Câmbio' },
+                ...(instance?.isInstanceAdmin ? [{ to: '/configuracoes', label: 'Configurações' }] : []),
+              ],
+            },
+          ]}
+        />
       </aside>
 
       <main className="main">
         <Routes>
-          <Route path="/" element={<DashboardPage me={me} />} />
-          <Route path="/atencao" element={<InboxPage me={me} />} />
-          <Route path="/transacoes" element={<TransactionsPage me={me} />} />
-          <Route path="/contas" element={<AccountsPage me={me} />} />
-          <Route path="/relatorio" element={<ReportPage me={me} />} />
-          <Route path="/relatorio-anual" element={<AnnualReportPage me={me} />} />
-          <Route path="/conciliacao" element={<TransferPairingPage me={me} />} />
-          <Route path="/regras" element={<RulesPage me={me} />} />
-          <Route path="/cambio" element={<RatesPage me={me} />} />
-          <Route path="/orcamento" element={<BudgetPage me={me} />} />
-          <Route path="/cartoes" element={<CardsPage me={me} />} />
-          <Route path="/beneficios" element={<BenefitCardsPage me={me} />} />
-          <Route path="/investimentos" element={<InvestmentsPage me={me} />} />
-          <Route path="/recorrencias" element={<RecurringPage me={me} />} />
-          <Route path="/servicos" element={<UtilitiesPage me={me} />} />
-          <Route path="/contratos" element={<ContractsPage me={me} />} />
-          <Route path="/importar" element={<ImportPage me={me} />} />
+          <Route path="/" element={<DashboardPage me={view} />} />
+          <Route path="/atencao" element={<InboxPage me={view} />} />
+          <Route path="/transacoes" element={<TransactionsPage me={view} />} />
+          <Route path="/contas" element={<AccountsPage me={view} />} />
+          <Route path="/relatorio" element={<ReportPage me={view} />} />
+          <Route path="/relatorio-anual" element={<AnnualReportPage me={view} />} />
+          <Route path="/conciliacao" element={<TransferPairingPage me={view} />} />
+          <Route path="/regras" element={<RulesPage me={view} />} />
+          <Route path="/cambio" element={<RatesPage me={view} />} />
+          <Route path="/orcamento" element={<BudgetPage me={view} />} />
+          <Route path="/cartoes" element={<CardsPage me={view} />} />
+          <Route path="/beneficios" element={<BenefitCardsPage me={view} />} />
+          <Route path="/investimentos" element={<InvestmentsPage me={view} />} />
+          <Route path="/recorrencias" element={<RecurringPage me={view} />} />
+          <Route path="/familia" element={<FamilyPage />} />
+          <Route path="/perfil" element={<ProfilePage me={me} />} />
+          <Route path="/servicos" element={<UtilitiesPage me={view} />} />
+          <Route path="/contratos" element={<ContractsPage me={view} />} />
+          <Route path="/importar" element={<ImportPage me={view} />} />
           <Route path="/configuracoes" element={<Navigate to="/configuracoes/backup" replace />} />
           <Route path="/configuracoes/utilizadores" element={<UsersSettingsPage />} />
-          <Route path="/configuracoes/backup" element={<BackupPage me={me} />} />
+          <Route path="/configuracoes/backup" element={<BackupPage me={view} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

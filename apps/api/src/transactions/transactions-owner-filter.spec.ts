@@ -22,20 +22,20 @@ function makeService() {
 describe('TransactionsService.list owner filter', () => {
   it('filters postings by account owner and always scopes by household', async () => {
     const { service, findMany } = makeService();
-    await service.list(HOUSEHOLD_A, { ownerMembershipId: MEMBERSHIP });
+    await service.list(HOUSEHOLD_A, { holderPersonId: MEMBERSHIP });
     const where = findMany.mock.calls[0]![0].where;
     expect(where.householdId).toBe(HOUSEHOLD_A);
     expect(where.postings).toEqual({
-      some: { account: { ownerMembershipId: MEMBERSHIP } },
+      some: { account: { holderPersonId: MEMBERSHIP } },
     });
   });
 
   it('combines owner and account filters in the same posting match', async () => {
     const { service, findMany } = makeService();
-    await service.list(HOUSEHOLD_A, { ownerMembershipId: MEMBERSHIP, accountId: ACCOUNT });
+    await service.list(HOUSEHOLD_A, { holderPersonId: MEMBERSHIP, accountId: ACCOUNT });
     const where = findMany.mock.calls[0]![0].where;
     expect(where.postings).toEqual({
-      some: { accountId: ACCOUNT, account: { ownerMembershipId: MEMBERSHIP } },
+      some: { accountId: ACCOUNT, account: { holderPersonId: MEMBERSHIP } },
     });
   });
 

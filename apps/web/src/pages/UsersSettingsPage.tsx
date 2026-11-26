@@ -73,8 +73,8 @@ export function UsersSettingsPage() {
           )}
           <p className="small muted" style={{ margin: 0 }}>
             O administrador da instância é distinto do papel de proprietário de um agregado: gere o que afeta toda a instalação
-            (backups e registo). Para acrescentar um utilizador no futuro sem reabrir o registo a todos, ver «Convites» em
-            docs/operations/10-registo-de-utilizadores.md (ainda não implementado).
+            (backups, registo e convites). Para acrescentar alguém à sua casa sem reabrir o registo a todos, crie um convite
+            em «Família».
           </p>
         </div>
       )}

@@ -36,7 +36,7 @@ const bal = async (c, id) => Number((await c.get('/accounts')).json.find((a) => 
 section('1. Autenticação e sessão');
 {
   const anon = createClient(BASE);
-  const paths = ['/accounts', '/accounts/totals', '/categories', '/categories/flat', '/transactions', '/cards', '/recurring', '/budgets', '/budgets/status', '/reports/monthly', '/reports/balances', '/reports/annual', '/reports/export/transactions', '/inbox', '/inbox/counts', '/imports', '/dashboard/summary', '/exchange-rates', '/categorization/rules', '/transfers/candidates', '/providers', '/benefit-cards', '/contracts', '/auth/me', '/auth/members'];
+  const paths = ['/accounts', '/accounts/totals', '/categories', '/categories/flat', '/transactions', '/cards', '/recurring', '/budgets', '/budgets/status', '/reports/monthly', '/reports/balances', '/reports/annual', '/reports/export/transactions', '/inbox', '/inbox/counts', '/imports', '/dashboard/summary', '/exchange-rates', '/categorization/rules', '/transfers/candidates', '/providers', '/benefit-cards', '/contracts', '/people', '/profile', '/invites', '/auth/me', '/auth/members'];
   const codes = [];
   for (const p of paths) codes.push((await anon.get(p)).status);
   check(`${paths.length} rotas sem sessão devolvem 401`, [...new Set(codes)], [401]);
@@ -391,7 +391,7 @@ section('10. Isolamento entre households (todas as áreas)');
   await tryCreate('pagamento do cartão de A', await B.post('/transactions/card-payment', { cardId: ids.card, fromAccountId: await mkAcc(B, 'B3', 'EUR'), amount: '1.00', date: '2026-10-01' }));
   await tryCreate('recorrência com conta de A', await B.post('/recurring', { name: 'x', accountId: ids.account, currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-10-01' }));
   await tryCreate('fatura de fornecedor de A', await B.post('/bills', { providerId: ids.provider, periodStart: '2026-10-01', periodEnd: '2026-10-28', issueDate: '2026-10-29', dueDate: '2026-10-29', totalAmount: '1.00', currency: 'EUR' }));
-  await tryCreate('conta com titular de outro household', await B.post('/accounts', { name: 'x', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '0', ownerMembershipId: (await A.get('/auth/members')).json[0].membershipId }));
+  await tryCreate('conta com titular de outro household', await B.post('/accounts', { name: 'x', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '0', holderPersonId: (await A.get('/auth/members')).json[0].personId }));
   const bImp = await B.get(`/imports/${ids.tx}/preview`);
   check('pré-visualização de importação alheia', true, bImp.status === 404 || bImp.status === 400);
   check('saldo de A inalterado pelas tentativas de B', true, Number((await A.get('/accounts')).json.find((a) => a.id === ids.account).balance) === (await bal(A, ids.account)));

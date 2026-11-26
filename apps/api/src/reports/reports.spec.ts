@@ -148,7 +148,7 @@ describe('ReportsService person filter', () => {
       amount,
       currency: 'EUR',
       baseAmount: null,
-      account: cat ? null : { ownerMembershipId: owner },
+      account: cat ? null : { holderPersonId: owner },
       category: cat ? { name: 'Luz' } : null,
     });
     const row = (owner: string, v: string) => ({
@@ -178,7 +178,7 @@ describe('ReportsService with reporting rates', () => {
       amount,
       currency: 'BRL',
       baseAmount: null,
-      account: accountId ? { ownerMembershipId: null } : null,
+      account: accountId ? { holderPersonId: null } : null,
       category: categoryId ? { name: 'Luz' } : null,
     });
     const row = (date: string) => ({

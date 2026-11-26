@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { formatIso, parseIso } from '../shared/dates';
 import { toDecimal, toMoneyString } from '../shared/money';
+import { assertPerson } from '../people/assert-person';
 import { expectedPrice } from './three-level-audit';
 import { toTerms } from './contract-terms';
 
@@ -13,6 +14,8 @@ export interface ContractInput {
   contractedAmount?: string | null;
   priceType?: 'FIXED' | 'VARIABLE';
   categoryId?: string | null;
+  holderPersonId?: string | null;
+  responsiblePersonId?: string | null;
   discountAmount?: string | null;
   toleranceAmount?: string;
   currency?: string;
@@ -57,7 +60,7 @@ export function assertDiscount(contracted: string | null, discount: string | nul
 
 /** Fields whose previous and new values are kept in the audit trail (never customerRef or notes). */
 const TRACKED = [
-  'name', 'providerId', 'categoryId', 'priceType', 'contractedAmount', 'discountAmount', 'toleranceAmount',
+  'name', 'providerId', 'categoryId', 'holderPersonId', 'responsiblePersonId', 'priceType', 'contractedAmount', 'discountAmount', 'toleranceAmount',
   'currency', 'frequency', 'startDate', 'endDate', 'lockInUntil', 'promoEndsOn', 'autoRenew', 'noticePeriodDays', 'isActive',
 ] as const;
 
@@ -88,6 +91,8 @@ export class ContractsService {
     return contracts.map((c) => ({
       priceType: c.priceType,
       category: c.category,
+      holderPersonId: c.holderPersonId,
+      responsiblePersonId: c.responsiblePersonId,
       discountAmount: c.discountAmount ? toMoneyString(c.discountAmount.toString()) : null,
       toleranceAmount: toMoneyString(c.toleranceAmount.toString()),
       /** What a charge dated today should be; null when there is nothing to expect. */
@@ -116,6 +121,9 @@ export class ContractsService {
     assertDiscount(input.contractedAmount || null, input.discountAmount || null);
     await this.assertProvider(householdId, input.providerId);
     if (input.categoryId) await this.assertCategory(householdId, input.categoryId);
+    for (const personId of [input.holderPersonId, input.responsiblePersonId]) {
+      if (personId) await assertPerson(this.prisma, householdId, personId);
+    }
     const id = newId();
     await this.prisma.$transaction(async (tx) => {
       await tx.contract.create({
@@ -128,6 +136,8 @@ export class ContractsService {
           contractedAmount: input.contractedAmount ? toMoneyString(input.contractedAmount) : null,
           priceType: input.priceType ?? 'FIXED',
           categoryId: input.categoryId || null,
+          holderPersonId: input.holderPersonId || null,
+          responsiblePersonId: input.responsiblePersonId || null,
           discountAmount: input.discountAmount ? toMoneyString(input.discountAmount) : null,
           toleranceAmount: toMoneyString(input.toleranceAmount ?? '0'),
           currency: input.currency.toUpperCase(),
@@ -166,6 +176,10 @@ export class ContractsService {
       await this.assertProvider(householdId, input.providerId);
     }
     if (input.categoryId) await this.assertCategory(householdId, input.categoryId);
+    for (const field of ['holderPersonId', 'responsiblePersonId'] as const) {
+      const personId = input[field];
+      if (personId) await assertPerson(this.prisma, householdId, personId, existing[field]);
+    }
     const stored = (v: { toString(): string } | null | undefined) => (v ? v.toString() : null);
     assertDiscount(
       input.contractedAmount === undefined ? stored(existing.contractedAmount) : input.contractedAmount || null,
@@ -194,6 +208,8 @@ export class ContractsService {
     }
     if (input.priceType !== undefined) data.priceType = input.priceType;
     if (input.categoryId !== undefined) data.categoryId = input.categoryId || null;
+    if (input.holderPersonId !== undefined) data.holderPersonId = input.holderPersonId || null;
+    if (input.responsiblePersonId !== undefined) data.responsiblePersonId = input.responsiblePersonId || null;
     if (input.discountAmount !== undefined) {
       data.discountAmount = input.discountAmount ? toMoneyString(input.discountAmount) : null;
     }

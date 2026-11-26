@@ -11,6 +11,8 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
 import { InstanceService } from '../instance/instance.service';
+import type { Prisma } from '@prisma/client';
+import { InvitesService } from './invites.service';
 import { newId } from '../shared/id';
 import { loadConfig } from '../config/env';
 import { DEFAULT_CATEGORIES } from './default-categories';
@@ -51,6 +53,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly instance: InstanceService,
+    private readonly invites: InvitesService,
   ) {}
 
   /**
@@ -63,16 +66,20 @@ export class AuthService {
     displayName: string;
     householdName?: string;
     baseCurrency?: string;
-  }): Promise<{ userId: string; householdId: string }> {
+    /** Join the inviting household instead of creating one; works with registration closed. */
+    inviteToken?: string;
+  }, ipAddress?: string): Promise<{ userId: string; householdId: string }> {
     const email = input.email.trim().toLowerCase();
 
     if (input.password.length < 12) {
       throw new ConflictException('A palavra-passe tem de ter pelo menos 12 caracteres.');
     }
 
+    if (input.inviteToken) this.invites.assertNotThrottled(`invite|${ipAddress ?? 'unknown'}`);
+
     const passwordHash = await argon2.hash(input.password, ARGON2_OPTIONS);
     const userId = newId();
-    const householdId = newId();
+    let householdId = newId();
 
     await this.prisma.$transaction(async (tx) => {
       // Serializa TODOS os registos: sem isto, dois pedidos simultâneos numa
@@ -83,6 +90,10 @@ export class AuthService {
       const settings = await this.instance.settings(tx);
       const userCount = await tx.user.count();
       const firstUser = userCount === 0;
+      if (input.inviteToken) {
+        householdId = await this.joinByInvite(tx, { ...input, inviteToken: input.inviteToken }, email, userId, passwordHash);
+        return;
+      }
       if (!firstUser && !settings.registrationOpen) {
         // Mensagem neutra: não diz quem é o administrador.
         throw new ForbiddenException('O registo de novos utilizadores está fechado. Peça ao administrador da instância.');
@@ -114,8 +125,10 @@ export class AuthService {
         },
       });
 
+      const personId = newId();
+      await tx.person.create({ data: { id: personId, householdId, displayName: input.displayName } });
       await tx.householdMembership.create({
-        data: { id: newId(), householdId, userId, role: 'OWNER' },
+        data: { id: newId(), householdId, userId, role: 'OWNER', personId },
       });
 
       // Categorias por omissão, com subcategorias.
@@ -160,6 +173,38 @@ export class AuthService {
 
     this.logger.log(JSON.stringify({ msg: 'user_registered', userId, householdId }));
     return { userId, householdId };
+  }
+
+  /** Creates the account inside the inviting household. No new household or categories. */
+  private async joinByInvite(
+    tx: Prisma.TransactionClient,
+    input: { inviteToken: string; displayName: string },
+    email: string,
+    userId: string,
+    passwordHash: string,
+  ): Promise<string> {
+    // The invitation is checked first: without a valid one, nothing is revealed
+    // about which e-mail addresses have accounts.
+    const invite = await this.invites.claim(tx, input.inviteToken, email, userId);
+    if (await tx.user.findUnique({ where: { email }, select: { id: true } })) {
+      throw new ConflictException('Já existe uma conta com este email.');
+    }
+    await tx.user.create({
+      data: { id: userId, email, passwordHash, displayName: input.displayName, hashVersion: CURRENT_HASH_VERSION },
+    });
+    // Reuse the person without login the invitation points at, with all its history.
+    let personId = invite.personId;
+    if (personId && (await tx.householdMembership.count({ where: { personId } })) > 0) {
+      throw new ConflictException('Essa pessoa já tem acesso à aplicação.');
+    }
+    if (!personId) {
+      personId = newId();
+      await tx.person.create({ data: { id: personId, householdId: invite.householdId, displayName: input.displayName } });
+    }
+    await tx.householdMembership.create({
+      data: { id: newId(), householdId: invite.householdId, userId, role: invite.role, personId },
+    });
+    return invite.householdId;
   }
 
   /**
@@ -305,13 +350,15 @@ export class AuthService {
   }
 
   /** Membros do household (só nome e papel; nunca emails). Usado para rotular titulares. */
-  async listMembers(householdId: string): Promise<{ membershipId: string; displayName: string; role: string }[]> {
+  async listMembers(
+    householdId: string,
+  ): Promise<{ membershipId: string; personId: string | null; displayName: string; role: string }[]> {
     const rows = await this.prisma.householdMembership.findMany({
       where: { householdId },
       orderBy: { createdAt: 'asc' },
-      select: { id: true, role: true, user: { select: { displayName: true } } },
+      select: { id: true, personId: true, role: true, user: { select: { displayName: true } } },
     });
-    return rows.map((r) => ({ membershipId: r.id, displayName: r.user.displayName, role: r.role }));
+    return rows.map((r) => ({ membershipId: r.id, personId: r.personId, displayName: r.user.displayName, role: r.role }));
   }
 
   async logout(sessionId: string): Promise<void> {

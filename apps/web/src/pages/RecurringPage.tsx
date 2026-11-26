@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type Category, type Me, type RecurringFrequency, type RecurringRule } from '../lib/api';
 import { formatDate, formatMoney, todayIso, dec } from '../lib/format';
+import type { ContractItem } from '../lib/contracts';
+import { PersonSelect } from '../lib/people';
+import { SelectField } from '../ui';
 
 const FREQUENCY_LABELS: Record<RecurringFrequency, string> = {
   WEEKLY: 'Semanal',
@@ -206,6 +209,9 @@ function RuleForm({
   const [startDate, setStart] = useState(rule?.startDate ?? todayIso());
   const [categoryId, setCategory] = useState(rule?.categoryId ?? '');
   const [accountId, setAccount] = useState(rule?.accountId ?? '');
+  const [contractId, setContract] = useState(rule?.contractId ?? '');
+  const [responsiblePersonId, setResponsible] = useState(rule?.responsiblePersonId ?? '');
+  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/contracts') });
   const [tolerance, setTolerance] = useState(String(rule?.toleranceDays ?? 5));
   const [variance, setVariance] = useState(rule?.variancePercent ?? '10');
 
@@ -228,6 +234,8 @@ function RuleForm({
           expectedAmount: variable || !amount ? null : dec(amount),
           categoryId: categoryId || null,
           accountId: accountId || null,
+          contractId: contractId || null,
+          responsiblePersonId: responsiblePersonId || null,
         });
       }
       return api.post('/recurring', {
@@ -238,6 +246,8 @@ function RuleForm({
         expectedAmount: variable || !amount ? undefined : dec(amount),
         categoryId: categoryId || undefined,
         accountId: accountId || undefined,
+        contractId: contractId || undefined,
+        responsiblePersonId: responsiblePersonId || undefined,
       });
     },
     onSuccess: onDone,
@@ -324,6 +334,24 @@ function RuleForm({
             ))}
           </select>
         </div>
+      </div>
+      <div className="form-row">
+        <SelectField
+          label="Contrato"
+          value={contractId}
+          onChange={setContract}
+          hint={`Só aparecem contratos em ${currency}.`}
+        >
+          <option value="">Sem contrato</option>
+          {(contracts.data ?? [])
+            .filter((c) => c.currency === currency && (c.isActive || c.id === contractId))
+            .map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} — {c.provider.name}
+              </option>
+            ))}
+        </SelectField>
+        <PersonSelect label="Responsável" value={responsiblePersonId} onChange={setResponsible} emptyLabel="Despesa partilhada" />
       </div>
       <div className="form-row">
         <div className="field">

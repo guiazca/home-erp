@@ -20,6 +20,7 @@ const routes = {
   'GET /contracts': { body: [contract] },
   'GET /providers': { body: [provider] },
   'GET /categories/flat': { body: [] },
+  'GET /people': { body: [] },
   'GET /contracts/c1/history': { body: [] },
 };
 

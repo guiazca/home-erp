@@ -12,6 +12,7 @@ import {
 import { formatDate } from '../lib/format';
 import { ASSET_CLASS_LABELS, ASSET_CLASSES, hasFixedIncomeFields, requiresCode } from '../lib/investments';
 import { StatusBadge } from '../lib/StatusBadge';
+import { PersonSelect } from '../lib/people';
 
 /**
  * Cadastro de carteiras e ativos brasileiros (Gate 5B, incremento 1).
@@ -150,12 +151,21 @@ function PortfolioForm({
 }) {
   const [name, setName] = useState(portfolio?.name ?? '');
   const [institutionId, setInstitutionId] = useState(portfolio?.institution?.id ?? '');
+  const [holder, setHolder] = useState(portfolio?.holderPersonId ?? '');
 
   const save = useMutation({
     mutationFn: () =>
       portfolio
-        ? api.patch(`/investments/portfolios/${portfolio.id}`, { name: name.trim(), institutionId: institutionId || null })
-        : api.post('/investments/portfolios', { name: name.trim(), ...(institutionId ? { institutionId } : {}) }),
+        ? api.patch(`/investments/portfolios/${portfolio.id}`, {
+            name: name.trim(),
+            institutionId: institutionId || null,
+            ...(holder !== (portfolio.holderPersonId ?? '') ? { holderPersonId: holder || null } : {}),
+          })
+        : api.post('/investments/portfolios', {
+            name: name.trim(),
+            ...(institutionId ? { institutionId } : {}),
+            ...(holder ? { holderPersonId: holder } : {}),
+          }),
     onSuccess: onDone,
   });
   const problem = problemOf(save.error);
@@ -180,6 +190,7 @@ function PortfolioForm({
             {institutions.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
           </select>
         </div>
+        <PersonSelect label="Titular" value={holder} onChange={setHolder} />
       </div>
       <p className="small muted">A moeda é BRL e não se altera. Todos os membros do household veem as carteiras.</p>
       <button type="submit" disabled={save.isPending || !name.trim()}>{save.isPending ? 'A guardar…' : 'Guardar'}</button>

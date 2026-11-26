@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { api, type BalanceReport, type Me, type Member, type MonthlyReport } from '../lib/api';
+import { api, type BalanceReport, type Me, type MonthlyReport } from '../lib/api';
+import { personName, usePeople } from '../lib/people';
 import { formatMoney } from '../lib/format';
 
 /**
@@ -25,28 +26,22 @@ export function ReportPage({ me }: { me: Me }) {
   });
   const filtered = useQuery<MonthlyReport>({
     queryKey: ['report-monthly', month, person],
-    queryFn: () => api.get<MonthlyReport>(`/reports/monthly?month=${month}-15&ownerMembershipId=${person}`),
+    queryFn: () => api.get<MonthlyReport>(`/reports/monthly?month=${month}-15&holderPersonId=${person}`),
     enabled: person !== '',
   });
   const balances = useQuery<BalanceReport>({
     queryKey: ['report-balances', month, person],
     queryFn: () =>
-      api.get<BalanceReport>(`/reports/balances?month=${month}-15${person ? `&ownerMembershipId=${person}` : ''}`),
+      api.get<BalanceReport>(`/reports/balances?month=${month}-15${person ? `&holderPersonId=${person}` : ''}`),
   });
-  const members = useQuery<Member[]>({
-    queryKey: ['members'],
-    queryFn: () => api.get<Member[]>('/auth/members'),
-  });
-  const nameOf = (membershipId: string | null) =>
-    membershipId
-      ? (members.data?.find((m) => m.membershipId === membershipId)?.displayName ?? 'Outra pessoa')
-      : 'Conta conjunta';
+  const people = usePeople();
+  const nameOf = (personId: string | null) => personName(people.data, personId, 'Conta partilhada');
   const report = person ? filtered.data : everyone.data;
   const isLoading = person ? filtered.isLoading : everyone.isLoading;
   const isError = person ? filtered.isError : everyone.isError;
 
   const money = (value: string) => formatMoney(value, report?.baseCurrency ?? me.household.baseCurrency, locale);
-  const owners = (everyone.data?.expensesByPerson ?? []).filter((p) => p.ownerMembershipId);
+  const owners = (everyone.data?.expensesByPerson ?? []).filter((p) => p.personId);
 
   return (
     <>
@@ -70,8 +65,8 @@ export function ReportPage({ me }: { me: Me }) {
             <select id="rep-person" value={person} onChange={(e) => setPerson(e.target.value)}>
               <option value="">Todos (consolidado)</option>
               {owners.map((p) => (
-                <option key={p.ownerMembershipId} value={p.ownerMembershipId!}>
-                  {nameOf(p.ownerMembershipId)}
+                <option key={p.personId} value={p.personId!}>
+                  {nameOf(p.personId)}
                 </option>
               ))}
             </select>
@@ -233,8 +228,8 @@ export function ReportPage({ me }: { me: Me }) {
                 <table>
                   <tbody>
                     {report.expensesByPerson.map((p) => (
-                      <tr key={p.ownerMembershipId ?? 'joint'}>
-                        <td>{nameOf(p.ownerMembershipId)}</td>
+                      <tr key={p.personId ?? 'shared'}>
+                        <td>{nameOf(p.personId)}</td>
                         <td className="num">{money(p.total)}</td>
                       </tr>
                     ))}

@@ -26,9 +26,9 @@ const asset = await make('/investments/assets', { assetClass: 'CDB', name: 'CDB 
 const expenseTx = await make('/transactions/expense', { accountId: account, categoryId: expense, amount: '1.00', currency: 'EUR', date: '2026-11-01', description: 'x' });
 
 const routes = [
-  [`/accounts/${account}`, ['name', 'notes', 'openingBalance', 'ownerMembershipId', 'iban', 'institutionId', 'institutionName']],
+  [`/accounts/${account}`, ['name', 'notes', 'openingBalance', 'holderPersonId', 'iban', 'institutionId', 'institutionName']],
   [`/cards/${card}`, ['name', 'lastFour', 'creditLimit', 'issuerCountry', 'paymentAccountId', 'institutionId']],
-  [`/benefit-cards/${benefit}`, ['name', 'notes', 'openingBalance', 'issuerName', 'lastFour', 'ownerMembershipId', 'expectedTopUpAmount', 'expectedTopUpDay']],
+  [`/benefit-cards/${benefit}`, ['name', 'notes', 'openingBalance', 'issuerName', 'lastFour', 'holderPersonId', 'expectedTopUpAmount', 'expectedTopUpDay']],
   [`/contracts/${contract}`, ['providerId', 'name', 'customerRef', 'contractedAmount', 'currency', 'frequency', 'startDate', 'priceType', 'categoryId', 'discountAmount', 'toleranceAmount', 'endDate', 'lockInUntil', 'promoEndsOn', 'autoRenew', 'noticePeriodDays', 'isActive', 'notes']],
   [`/providers/${provider}`, ['name', 'serviceType', 'country', 'notes', 'isActive']],
   [`/recurring/${recurring}`, ['name', 'categoryId', 'accountId', 'expectedAmount', 'isVariable', 'frequency', 'dayOfMonth', 'toleranceDays', 'variancePercent', 'isActive']],

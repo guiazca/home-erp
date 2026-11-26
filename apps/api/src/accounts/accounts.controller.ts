@@ -29,7 +29,7 @@ export class CreateAccountDto {
   @IsOptional() @IsUUID() institutionId?: string;
   /** Nome livre: a instituição é encontrada ou criada no agregado. */
   @IsOptional() @IsString() @Length(1, 100) institutionName?: string;
-  @IsOptional() @IsUUID() ownerMembershipId?: string;
+  @IsOptional() @IsUUID() holderPersonId?: string;
 
   /** String, nunca number — a precisão não sobrevive a JSON como número. */
   @IsOptional() @Matches(/^-?\d{1,14}(\.\d{1,6})?$/, { message: 'openingBalance inválido' })
@@ -43,8 +43,8 @@ export class CreateAccountDto {
 export class UpdateAccountDto {
   @IsOptionalNotNull() @IsString() @Length(1, 100) name?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
-  /** null = joint account (no owner). */
-  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() ownerMembershipId?: string | null;
+  /** null = shared by the household (no holder). */
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() holderPersonId?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 40) iban?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() institutionId?: string | null;
   /** null = sem instituição. */

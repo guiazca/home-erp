@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 | --- | --- |
-| **Estado** | **Proposto** — implementado em desenvolvimento a pedido do proprietário ([issue #24](https://github.com/guiazca/home-erp/issues/24)); aguarda a confirmação das questões em aberto |
+| **Estado** | **Aceite em princípio** (proprietário, 26/11/2026): o saldo não integra o património líquido nem os rendimentos monetários, e aparece separado nos relatórios ([issue #24](https://github.com/guiazca/home-erp/issues/24)) |
 | **Data** | 2026-11-26 |
 | **Gate** | 3 (financeiro), sob o mandato F-FIN-IMPL; só dados fictícios |
 | **Aprovador** | Proprietário |
@@ -81,14 +81,23 @@ O saldo pode ficar negativo se os registos forem feitos fora de ordem; o sistema
 mostra-o em vez de bloquear. Dois pedidos iguais sem chave de idempotência criam
 dois movimentos (a interface envia sempre a chave).
 
-## Questões em aberto (decisão do proprietário)
+## Decisão do proprietário (26/11/2026)
 
-1. O carregamento deve aparecer como rendimento numa vista fiscal ou anual?
-   (Hoje: não é receita; aparece só na área de benefícios.)
-2. O saldo de benefícios deve alguma vez entrar no património líquido? (Hoje: não.)
-3. Titular sem login: só é possível indicar membros do household, e ainda não há
-   convites. Uma entidade «pessoa» depende da issue #29.
-4. Pagamento misto com cartão de crédito como segundo meio: não suportado.
+- O saldo **não** integra o património líquido convencional nem os rendimentos
+  monetários.
+- Aparece **separadamente** nos relatórios de benefícios, carregamentos, despesas
+  e **poder de compra disponível** (dinheiro e benefícios mostrados lado a lado,
+  com a soma identificada como poder de compra, nunca como património).
+- **Evitar a dupla contagem com salários:** o salário regista-se pelo valor
+  efetivamente depositado; o subsídio carregado no cartão é só carregamento.
+
+Titulares sem login passaram a ser possíveis com o
+[ADR-0018](ADR-0018-people-holders-and-invites.md).
+
+## Questões em aberto
+
+1. Vista fiscal anual dos carregamentos: não pedida.
+2. Pagamento misto com cartão de crédito como segundo meio: não suportado.
 
 ## Quando reconsiderar
 

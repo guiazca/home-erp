@@ -19,6 +19,8 @@ export class CreateContractDto {
   @IsOptional() @Matches(MONEY) contractedAmount?: string;
   @IsOptional() @IsEnum(PRICE_TYPES) priceType?: (typeof PRICE_TYPES)[number];
   @IsOptional() @IsUUID() categoryId?: string;
+  @IsOptional() @IsUUID() holderPersonId?: string;
+  @IsOptional() @IsUUID() responsiblePersonId?: string;
   @IsOptional() @Matches(MONEY) discountAmount?: string;
   @IsOptional() @Matches(MONEY) toleranceAmount?: string;
   @IsString() @Matches(/^[A-Za-z]{3}$/) currency!: string;
@@ -39,6 +41,8 @@ export class UpdateContractDto {
   @IsOptional() @Matches(MONEY) contractedAmount?: string | null;
   @IsOptionalNotNull() @IsEnum(PRICE_TYPES) priceType?: (typeof PRICE_TYPES)[number];
   @IsOptional() @IsUUID() categoryId?: string | null;
+  @IsOptional() @IsUUID() holderPersonId?: string | null;
+  @IsOptional() @IsUUID() responsiblePersonId?: string | null;
   @IsOptional() @Matches(MONEY) discountAmount?: string | null;
   @IsOptionalNotNull() @Matches(MONEY) toleranceAmount?: string;
   @IsOptionalNotNull() @IsString() @Matches(/^[A-Za-z]{3}$/) currency?: string;

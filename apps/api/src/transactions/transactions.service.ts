@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService, type PostingInput } from '../ledger/ledger.service';
 import { CardsService } from '../cards/cards.service';
 import { newId } from '../shared/id';
+import { assertPerson } from '../people/assert-person';
 import { closeDebitAlerts } from '../contracts/debit-alerts';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
 import { formatIso, installmentCycles } from '../shared/dates';
@@ -591,7 +592,8 @@ export class TransactionsService {
       to?: Date;
       accountId?: string;
       categoryId?: string;
-      ownerMembershipId?: string;
+      holderPersonId?: string;
+      responsiblePersonId?: string;
       kind?: string;
       search?: string;
       limit?: number;
@@ -603,6 +605,7 @@ export class TransactionsService {
     const where: Prisma.TransactionWhereInput = {
       householdId,
       status: { not: 'CANCELLED' },
+      ...(filters.responsiblePersonId ? { responsiblePersonId: filters.responsiblePersonId } : {}),
       ...(filters.from || filters.to
         ? { date: { ...(filters.from ? { gte: filters.from } : {}), ...(filters.to ? { lte: filters.to } : {}) } }
         : {}),
@@ -610,14 +613,14 @@ export class TransactionsService {
       ...(filters.search
         ? { description: { contains: filters.search, mode: 'insensitive' } }
         : {}),
-      ...(filters.accountId || filters.categoryId || filters.ownerMembershipId
+      ...(filters.accountId || filters.categoryId || filters.holderPersonId
         ? {
             postings: {
               some: {
                 ...(filters.accountId ? { accountId: filters.accountId } : {}),
                 // Person filter is a view filter only: the account owner (never access control).
-                ...(filters.ownerMembershipId
-                  ? { account: { ownerMembershipId: filters.ownerMembershipId } }
+                ...(filters.holderPersonId
+                  ? { account: { holderPersonId: filters.holderPersonId } }
                   : {}),
                 ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
               },
@@ -663,6 +666,7 @@ export class TransactionsService {
     merchant: { name: string } | null;
     installment: { sequence: number; plan: { installmentCount: number; description: string } } | null;
     reversalOfId?: string | null;
+    responsiblePersonId?: string | null;
     postings: Array<{
       amount: Prisma.Decimal;
       currency: string;
@@ -703,6 +707,7 @@ export class TransactionsService {
       currency: categoryPosting?.currency ?? accountPostings[0]?.currency ?? 'EUR',
       /** Set when this movement reverses a previous purchase. */
       reversalOfId: t.reversalOfId ?? null,
+      responsiblePersonId: t.responsiblePersonId ?? null,
       installment: t.installment
         ? {
             sequence: t.installment.sequence,
@@ -939,6 +944,35 @@ export class TransactionsService {
       });
     });
     return { id: transactionId, categoryId, changed: true };
+  }
+
+  /** Who answers for this expense. Descriptive only: no amount, date or account changes. */
+  async setResponsible(householdId: string, transactionId: string, personId: string | null, actorId?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const found = await tx.transaction.findFirst({
+        where: { id: transactionId, householdId },
+        select: { responsiblePersonId: true },
+      });
+      if (!found) throw new NotFoundException('Transação não encontrada.');
+      if (personId) await assertPerson(tx, householdId, personId, found.responsiblePersonId);
+      if (found.responsiblePersonId === personId) return { id: transactionId, changed: false };
+      await tx.transaction.update({ where: { id: transactionId }, data: { responsiblePersonId: personId } });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'transaction.responsible_changed',
+          entityType: 'Transaction',
+          entityId: transactionId,
+          changedFields: ['responsiblePersonId'],
+          reason: `responsiblePersonId: ${found.responsiblePersonId ?? '—'} → ${personId ?? '—'}`,
+        },
+      });
+      return { id: transactionId, changed: true };
+    });
   }
 
   /**

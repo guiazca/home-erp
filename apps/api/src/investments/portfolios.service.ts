@@ -2,14 +2,15 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
+import { assertPerson } from '../people/assert-person';
 
 const CURRENCY = 'BRL';
 
 /**
  * Carteiras de investimento (Gate 5B, incremento 1: só cadastro).
  *
- * Pertencem ao household e seguem as permissões existentes (D10): sem
- * titularidade. Não tocam no ledger: nenhum movimento nem saldo.
+ * Pertencem ao household e seguem as permissões existentes: todos os membros as
+ * veem. O titular é descritivo (ADR-0018). Não tocam no ledger.
  * Todas as consultas filtram por `householdId`; um recurso de outro household
  * responde 404, nunca 403.
  */
@@ -34,15 +35,16 @@ export class PortfoliosService {
     return portfolio;
   }
 
-  async create(householdId: string, input: { name: string; institutionId?: string }) {
+  async create(householdId: string, input: { name: string; institutionId?: string; holderPersonId?: string }) {
     const name = this.cleanName(input.name);
+    if (input.holderPersonId) await assertPerson(this.prisma, householdId, input.holderPersonId);
     if (input.institutionId) await this.assertInstitution(householdId, input.institutionId);
 
     const id = newId();
     try {
       return await this.prisma.$transaction(async (tx) => {
         const portfolio = await tx.investmentPortfolio.create({
-          data: { id, householdId, name, institutionId: input.institutionId, currency: CURRENCY },
+          data: { id, householdId, name, institutionId: input.institutionId, holderPersonId: input.holderPersonId, currency: CURRENCY },
         });
         await this.audit(tx, householdId, 'investment.portfolio.created', id, ['name', 'institutionId']);
         return portfolio;
@@ -52,9 +54,19 @@ export class PortfoliosService {
     }
   }
 
-  async update(householdId: string, id: string, input: { name?: string; institutionId?: string | null }) {
-    await this.findOne(householdId, id);
+  async update(
+    householdId: string,
+    id: string,
+    input: { name?: string; institutionId?: string | null; holderPersonId?: string | null },
+  ) {
+    const current = await this.findOne(householdId, id);
     const data: Prisma.InvestmentPortfolioUncheckedUpdateInput = {};
+    if (input.holderPersonId !== undefined) {
+      if (input.holderPersonId) {
+        await assertPerson(this.prisma, householdId, input.holderPersonId, current.holderPersonId);
+      }
+      data.holderPersonId = input.holderPersonId;
+    }
     if (input.name !== undefined) data.name = this.cleanName(input.name);
     if (input.institutionId !== undefined) {
       if (input.institutionId) await this.assertInstitution(householdId, input.institutionId);

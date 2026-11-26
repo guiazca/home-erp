@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
+import { assertPerson } from '../people/assert-person';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { formatIso, resolveStatementCycle, type StatementCycle } from '../shared/dates';
 
@@ -23,7 +24,7 @@ export class CardsService {
       where: { householdId, status: { not: 'CLOSED' } },
       include: {
         institution: { select: { name: true } },
-        account: { select: { id: true, openingBalance: true } },
+        account: { select: { id: true, openingBalance: true, holderPersonId: true } },
         paymentAccount: { select: { id: true, name: true } },
       },
       orderBy: { name: 'asc' },
@@ -55,6 +56,7 @@ export class CardsService {
           name: card.name,
           lastFour: card.lastFour,
           currency: card.currency,
+          holderPersonId: card.account?.holderPersonId ?? null,
           issuerCountry: card.issuerCountry,
           institutionName: card.institution?.name ?? null,
           paymentAccount: card.paymentAccount,
@@ -94,8 +96,10 @@ export class CardsService {
       issuerCountry?: string;
       institutionId?: string;
       paymentAccountId?: string;
+      holderPersonId?: string;
     },
   ) {
+    if (input.holderPersonId) await assertPerson(this.prisma, householdId, input.holderPersonId);
     const cardId = newId();
     const accountId = newId();
 
@@ -128,6 +132,7 @@ export class CardsService {
           institutionId: input.institutionId,
           openingBalance: new Prisma.Decimal(0),
           openingBalanceDate: new Date(),
+          holderPersonId: input.holderPersonId,
         },
       });
 
@@ -180,9 +185,12 @@ export class CardsService {
       lastFour?: string | null;
       /** undefined = unchanged; null = sem conta de pagamento. */
       paymentAccountId?: string | null;
+      holderPersonId?: string | null;
     },
   ) {
     const card = await this.findOne(householdId, id);
+    const previousHolder = card.account?.holderPersonId ?? null;
+    if (input.holderPersonId) await assertPerson(this.prisma, householdId, input.holderPersonId, previousHolder);
 
     if (input.paymentAccountId && input.paymentAccountId !== card.paymentAccountId) {
       const pay = await this.prisma.financialAccount.findFirst({
@@ -215,6 +223,10 @@ export class CardsService {
       const updated = await tx.card.update({ where: { id }, data });
       // A conta de passivo do cartão chama-se como o cartão.
       if (name) await tx.financialAccount.update({ where: { id: card.accountId }, data: { name } });
+      const holderChanged = input.holderPersonId !== undefined && input.holderPersonId !== previousHolder;
+      if (holderChanged) {
+        await tx.financialAccount.update({ where: { id: card.accountId }, data: { holderPersonId: input.holderPersonId } });
+      }
       await tx.auditEvent.create({
         data: {
           id: newId(),
@@ -223,7 +235,10 @@ export class CardsService {
           action: 'card.updated',
           entityType: 'Card',
           entityId: id,
-          changedFields,
+          changedFields: holderChanged ? [...changedFields, 'holderPersonId'] : changedFields,
+          reason: holderChanged
+            ? `holderPersonId: ${previousHolder ?? 'shared'} → ${input.holderPersonId ?? 'shared'}`
+            : undefined,
         },
       });
       return updated;

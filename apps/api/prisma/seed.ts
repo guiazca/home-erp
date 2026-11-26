@@ -83,8 +83,10 @@ async function main(): Promise<void> {
     data: { id: householdId, name: 'Casa de Demonstração', baseCurrency: 'EUR' },
   });
 
+  const personId = id();
+  await prisma.person.create({ data: { id: personId, householdId, displayName: 'Utilizador de Demonstração' } });
   await prisma.householdMembership.create({
-    data: { id: id(), householdId, userId, role: 'OWNER' },
+    data: { id: id(), householdId, userId, role: 'OWNER', personId },
   });
 
   // --- Categorias -----------------------------------------------------------

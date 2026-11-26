@@ -12,7 +12,7 @@ interface ExportOptions {
   mode?: 'ledger' | 'simple';
   accountId?: string;
   categoryId?: string;
-  ownerMembershipId?: string;
+  holderPersonId?: string;
   kind?: string;
   search?: string;
 }
@@ -43,7 +43,7 @@ export class ReportsService {
             amount: true,
             currency: true,
             baseAmount: true,
-            account: { select: { ownerMembershipId: true } },
+            account: { select: { holderPersonId: true } },
             category: { select: { name: true } },
           },
         },
@@ -55,7 +55,7 @@ export class ReportsService {
       status: t.status,
       postings: t.postings.map((p) => ({
         accountId: p.accountId,
-        accountOwnerId: p.account?.ownerMembershipId ?? null,
+        accountOwnerId: p.account?.holderPersonId ?? null,
         categoryId: p.categoryId,
         categoryName: p.category?.name ?? null,
         amount: p.amount.toString(),
@@ -83,12 +83,12 @@ export class ReportsService {
 
   private async loadExportRows(householdId: string, from: Date, to: Date, options: ExportOptions) {
     const postingFilter =
-      options.accountId || options.categoryId || options.ownerMembershipId
+      options.accountId || options.categoryId || options.holderPersonId
         ? {
             postings: {
               some: {
                 ...(options.accountId ? { accountId: options.accountId } : {}),
-                ...(options.ownerMembershipId ? { account: { ownerMembershipId: options.ownerMembershipId } } : {}),
+                ...(options.holderPersonId ? { account: { holderPersonId: options.holderPersonId } } : {}),
                 ...(options.categoryId ? { categoryId: options.categoryId } : {}),
               },
             },
@@ -136,14 +136,14 @@ export class ReportsService {
     };
   }
 
-  async monthly(householdId: string, month: Date, ownerMembershipId?: string) {
+  async monthly(householdId: string, month: Date, holderPersonId?: string) {
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
       select: { baseCurrency: true },
     });
     const all = await this.loadTransactions(householdId, startOfMonth(month), endOfMonth(month));
     // Person view: transactions paid from accounts owned by that membership.
-    const transactions = ownerMembershipId ? restrictToOwner(all, ownerMembershipId) : all;
+    const transactions = holderPersonId ? restrictToOwner(all, holderPersonId) : all;
     // Optional EUR consolidation: only where a valid manual rate exists.
     const rates = await this.rates.forPeriod(householdId, startOfMonth(month), endOfMonth(month));
     const converted = applyReportingRates(transactions, rates, household.baseCurrency);
@@ -179,7 +179,7 @@ export class ReportsService {
   }
 
   /** Balances per account and net worth up to the end of the month, plus unpaired transfer candidates. */
-  async balances(householdId: string, month: Date, ownerMembershipId?: string) {
+  async balances(householdId: string, month: Date, holderPersonId?: string) {
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
       select: { baseCurrency: true },
@@ -187,7 +187,7 @@ export class ReportsService {
     const rows = await this.prisma.posting.findMany({
       where: {
         accountId: { not: null },
-        ...(ownerMembershipId ? { account: { ownerMembershipId } } : {}),
+        ...(holderPersonId ? { account: { holderPersonId } } : {}),
         transaction: { householdId, status: { not: 'CANCELLED' }, date: { lte: endOfMonth(month) } },
       },
       select: {
@@ -203,7 +203,7 @@ export class ReportsService {
     // Same definition as the account list: opening balance + movements. An account
     // opened after the reported month only counts if it already had movements.
     const accounts = await this.prisma.financialAccount.findMany({
-      where: { householdId, ...(ownerMembershipId ? { ownerMembershipId } : {}) },
+      where: { householdId, ...(holderPersonId ? { holderPersonId } : {}) },
       select: { id: true, name: true, type: true, currency: true, openingBalance: true, openingBalanceDate: true },
     });
     const moved = new Set(rows.map((p) => p.accountId));

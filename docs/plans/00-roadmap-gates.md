@@ -156,6 +156,20 @@ Eventos, tarefas, lembretes e recorrências. Não-objetivo: integração externa
 bidirecional. Aprovação exige timezone e recorrências testadas. O módulo tem de ser
 desligável sem afetar o financeiro.
 
+## Extensões limitadas de 26/11/2026
+
+Autorização escrita do proprietário (26/11/2026, 2.ª sessão). Cada extensão vale
+**só para o que está escrito**, em desenvolvimento e com dados fictícios. Não
+abre nem aprova Gates, não autoriza produção, dados reais ou publicação.
+
+| Extensão | Incluído | Fica de fora |
+| --- | --- | --- |
+| **E1 — Pessoas, perfis, titularidade e convites** (sobre os Gates 2 e 3; [ADR-0018](../decisions/ADR-0018-people-holders-and-invites.md)) | Perfil, preferências, pessoas sem login, titularidade e responsabilidade, convites, migração dos vínculos | Alterar a política de visibilidade; papéis de acesso novos; utilizadores em vários households |
+| **E2 — Calendário financeiro no módulo financeiro** ([desenho](11-calendario-financeiro-desenho.md)) | Vencimentos derivados e eventos manuais, incluindo obrigações fiscais registadas pelo utilizador | **O Gate 6 não está aberto:** sem tarefas, lembretes, notificações ou integrações externas; sem datas fiscais pré-preenchidas |
+| **E3 — Biblioteca de componentes** ([proposta](13-design-system-proposta.md)) | Componentes no monorepo com as dependências existentes; migração incremental | Storybook e dependências estruturais; redesenho da aplicação |
+
+Os incrementos 2–5 de Investimentos (Gate 5B) continuam **não autorizados**.
+
 ## Gate 7 — Gestão médica
 
 **Bloqueado até o proprietário aprovar a política de dados médicos, retenção e
