@@ -1,0 +1,129 @@
+# P0 — Contenção da SEC-001 em produção (0.3.0)
+
+**Estado: P0 ABERTO.** Nada foi executado em produção: não houve acesso,
+deployment nem release. Aplicar é uma decisão e uma ação do proprietário. Só
+fecha com a contenção ou a correção instalada **e verificada** na instalação.
+
+## O problema
+
+Um único pedido **sem autenticação**, com o corpo comprimido seguido de bytes a
+mais, termina o processo da API
+([GHSA-27r3-jxmh-p828](https://github.com/advisories/GHSA-27r3-jxmh-p828),
+CVE-2026-111181; `body-parser` `>= 2.0.0, < 2.4.0`). O contentor volta a
+arrancar, e **os contadores do limite de login, que vivem em memória, voltam a
+zero**. Quem alcance o ERP pode assim tentar palavras-passe muito acima do
+limite. O efeito sobre o limite é próprio do Home ERP; o advisory só fala de
+indisponibilidade.
+
+Afetada: a 0.3.0 (reproduzido em imagens construídas da tag). A 0.2.0 usa a
+mesma versão da dependência: **presume-se afetada, não foi testada**.
+
+## ⚠️ O limite de login da 0.3.0 continua contornável
+
+Esta contenção trata **só a SEC-001**. A auditoria QA-001 encontrou também que a
+[mitigação do limite de login](20-mitigacao-login-0.3.0.md) **se contorna** com
+um caminho de login escrito de outra forma (achado BKP-005, confirmado por duas
+vias): numa rajada, 40 de 40 tentativas foram avaliadas e a palavra-passe certa
+deu sessão, **com o `verify.sh` dessa mitigação a responder `PROTEGIDO`**. Os
+ficheiros desta contenção incluem essa mitigação e **herdam a falha**. A correção
+dela não foi autorizada nem está incluída.
+
+Por isso: **não expor o ERP a redes que não sejam de confiança** (internet, rede
+de convidados, VPN partilhada), com ou sem contenção. Usar palavras-passe longas
+e únicas.
+
+## O que muda
+
+A mesma imagem 0.3.0, sem release nem migrations. O contentor `web` passa a usar
+um `nginx.conf` que é o da mitigação do login **mais uma regra**: recusa, com
+415, qualquer pedido que traga `Content-Encoding`. A aplicação web nunca
+comprime o que envia.
+
+Ficheiros: [`deploy/mitigations/sec-001-0.3.0/`](../../deploy/mitigations/sec-001-0.3.0/).
+**Substitui** o `compose.yaml` da `xff-0.3.0`: usar um ou outro, **nunca os
+dois**.
+
+## Antes de aplicar
+
+1. Confirmar a versão instalada. Só foi testada com a **0.3.0**.
+2. `HOME_ERP_VERSION` tem de estar definida com a versão instalada. Sem ela, o
+   `compose.prod.yaml` assume 0.2.0 e um `up` faz **regredir** a aplicação.
+3. Medir o estado atual, de outro dispositivo da rede:
+   `./mitigations/sec-001-0.3.0/verify.sh http://<endereço do ERP>`
+   (resultado esperado antes: `EXPOSTO`). **Este script não envia o ataque**:
+   usa um corpo comprimido válido, que não derruba nenhuma versão, não cria
+   dados e não toca em contas.
+4. Ver se há sinais de ocorrências passadas (a ausência não prova nada: os
+   registos podem ter rodado):
+   `docker compose -f compose.prod.yaml logs api | grep -c Z_DATA_ERROR` e
+   `docker inspect -f '{{.RestartCount}}' <contentor da api>`.
+
+**Não correr as reproduções da auditoria contra a produção:** derrubam a API.
+
+## Aplicar
+
+Copiar a pasta `sec-001-0.3.0` para `deploy/mitigations/` da instalação (três
+ficheiros). O `nginx.conf` tem de ser legível por todos (`chmod 644`). Com as
+mesmas variáveis de sempre (`ENV_FILE`, `BACKUP_AGENT_ENV_FILE`,
+`BACKUP_HOST_DIR`, `WEB_BIND`, `WEB_PORT`):
+
+```bash
+cd <instalação>/deploy
+export HOME_ERP_VERSION=0.3.0
+docker compose -f compose.prod.yaml -f mitigations/sec-001-0.3.0/compose.yaml config --images   # tem de mostrar 0.3.0
+docker compose -f compose.prod.yaml -f mitigations/sec-001-0.3.0/compose.yaml up -d --no-deps web
+./mitigations/sec-001-0.3.0/verify.sh http://<endereço do ERP>    # esperado: CONTIDO
+```
+
+Depois, abrir o ERP no browser, entrar e navegar.
+
+`--no-deps web` recria só o `web`; base de dados, API e backups não são tocados.
+Há uma interrupção curta da interface.
+
+> ⚠️ **Qualquer `up` posterior sem o segundo `-f` desfaz a contenção.** Isto
+> inclui o Portainer, o OnPromise ou outro automatismo que recrie a stack. Usar
+> sempre os dois ficheiros, ou definir
+> `COMPOSE_FILE=compose.prod.yaml:mitigations/sec-001-0.3.0/compose.yaml`.
+
+## Reverter
+
+```bash
+HOME_ERP_VERSION=0.3.0 docker compose -f compose.prod.yaml up -d --no-deps web
+```
+
+Repõe os dois defeitos (SEC-001 e o contorno original do limite de login).
+
+## Antes de atualizar a aplicação
+
+Retirar este override: tal como o da `xff-0.3.0`, não passa a porta no `Host`, e
+uma versão com a verificação CSRF recusaria todas as alterações. O
+[`nginx.conf`](../../deploy/nginx.conf) da versão seguinte já tem a regra, e a
+correção na dependência vai no código. **Enquanto não houver uma release com a
+correção, retirar o override e atualizar para uma versão sem ela volta a
+expor.** Não há release autorizada.
+
+## Limitações
+
+- **Não é a correção.** A API 0.3.0 continua vulnerável. Só fica protegido o
+  tráfego que passa **por este nginx**: se a porta da API for alcançável de
+  outra forma (outro proxy a apontar para o contentor `api`, porta publicada,
+  outro contentor na mesma rede), não há proteção.
+- Não trata o contorno do limite de login descrito acima.
+- Outras causas de reinício da API continuam a limpar os contadores.
+- Um cliente que envie corpos comprimidos passa a receber 415. Não se conhece
+  nenhum no Home ERP; um proxy à frente que comprima pedidos deixaria de
+  funcionar.
+- Com outro proxy à frente, aplica-se o aviso do
+  [documento 20](20-mitigacao-login-0.3.0.md#se-houver-outro-proxy-à-frente). A
+  topologia de produção não é conhecida.
+- **Testado só** no Mac (arm64), com imagens **construídas localmente** da tag
+  `v0.3.0`, não com as publicadas. **Não testado:** `linux/amd64` em hardware
+  real, Debian 13, o Docker do servidor, a 0.2.0.
+
+## Correção no código (em desenvolvimento)
+
+`body-parser` 2.4.0 (a versão corrigida da linha 2.x), com teste de regressão, e
+a mesma regra no `nginx.conf` do produto. Está na branch
+`fix/sec-001-body-parser`, **sem merge, release ou instalação**. A 2.4.0 passa a
+aceitar também `zstd`; essa via está coberta pelo teste e é recusada pela regra
+do nginx.

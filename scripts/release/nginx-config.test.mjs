@@ -28,3 +28,31 @@ test('the 0.3.0 mitigation lets one login at a time through, whatever the path s
   assert.match(login[1], /limit_conn erp_login 1;/);
   assert.match(conf, /^limit_conn_zone \$binary_remote_addr zone=erp_login:/m);
 });
+
+// SEC-001 (QA-001): defence in front of the API. The web client never compresses
+// request bodies, so the proxy refuses every one of them, whatever the route.
+const RULE = 'if ($http_content_encoding) { return 415; }';
+const directivesOf = (file) =>
+  readFileSync(join(ROOT, file), 'utf8')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'));
+
+for (const file of ['deploy/nginx.conf', 'deploy/mitigations/sec-001-0.3.0/nginx.conf']) {
+  test(`${file} refuses compressed request bodies for the whole server`, () => {
+    let depth = 0;
+    const levels = [];
+    for (const line of directivesOf(file)) {
+      if (line === RULE) levels.push(depth);
+      else depth += (line.match(/\{/g)?.length ?? 0) - (line.match(/\}/g)?.length ?? 0);
+    }
+    // Exactly once, directly inside `server`: inside a location it would not cover the others.
+    assert.deepEqual(levels, [1]);
+  });
+}
+
+test('the 0.3.0 containment is the login mitigation plus that one rule, nothing else', () => {
+  const base = directivesOf('deploy/mitigations/xff-0.3.0/nginx.conf');
+  const contained = directivesOf('deploy/mitigations/sec-001-0.3.0/nginx.conf');
+  assert.deepEqual(contained.filter((line) => line !== RULE), base);
+});

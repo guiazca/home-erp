@@ -1,0 +1,10 @@
+# Containment of SEC-001 on 0.3.0, without new images: the `web` container uses
+# an nginx.conf that refuses compressed request bodies. That file already
+# includes the login mitigation of ../xff-0.3.0, so use THIS override instead of
+# that one, never both. Procedure: docs/operations/24-contencao-sec-001.md
+#
+# Always add it after compose.prod.yaml. The path is relative to deploy/.
+services:
+  web:
+    volumes:
+      - ./mitigations/sec-001-0.3.0/nginx.conf:/etc/nginx/conf.d/default.conf:ro

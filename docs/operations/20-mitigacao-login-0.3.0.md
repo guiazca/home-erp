@@ -1,5 +1,20 @@
 # P0 — Contorno do limite de login na 0.3.0
 
+> ## ⛔ Não confiar no `PROTEGIDO` deste documento (26/11/2026, auditoria QA-001)
+>
+> **1. Esta mitigação contorna-se.** Com um caminho de login escrito de outra
+> forma, uma rajada passa o `limit_conn`: 40 de 40 tentativas avaliadas e a
+> palavra-passe certa deu sessão, com o `verify.sh` a responder `PROTEGIDO`
+> (achado BKP-005, reproduzido localmente na 0.3.0). A substituição do
+> `X-Forwarded-For` continua eficaz. **Sem correção autorizada.**
+>
+> **2. Não protege contra a [SEC-001](24-contencao-sec-001.md)**, um pedido sem
+> autenticação que derruba a API e repõe os contadores do limite de login. Para
+> a SEC-001, usar a contenção do [documento 24](24-contencao-sec-001.md), que
+> inclui esta mitigação (e herda a falha 1).
+>
+> A tabela de evidência abaixo descreve só os ataques então testados.
+
 **Prioridade P0** (proprietário, 26/11/2026). **Nada foi executado em
 produção.** Aplicar é uma decisão e uma ação do proprietário. São **dois**
 defeitos: corrigir só o cabeçalho não chega.
