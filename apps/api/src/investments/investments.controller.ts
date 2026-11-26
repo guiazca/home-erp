@@ -1,3 +1,4 @@
+import { IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { IsEnum, IsISO8601, IsOptional, IsString, IsUUID, Length, ValidateIf } from 'class-validator';
 import { HouseholdId } from '../auth/session.guard';
@@ -14,7 +15,7 @@ export class CreatePortfolioDto {
 }
 
 export class UpdatePortfolioDto {
-  @IsOptional() @IsString() @Length(1, 80) name?: string;
+  @IsOptionalNotNull() @IsString() @Length(1, 80) name?: string;
   /** null = sem instituição. */
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() institutionId?: string | null;
 }
@@ -31,7 +32,7 @@ export class CreateAssetDto {
 
 /** Classe, código e moeda não são editáveis (identidade do ativo). */
 export class UpdateAssetDto {
-  @IsOptional() @IsString() @Length(1, 120) name?: string;
+  @IsOptionalNotNull() @IsString() @Length(1, 120) name?: string;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 120) issuer?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsISO8601({ strict: true }) maturityDate?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 60) indexer?: string | null;

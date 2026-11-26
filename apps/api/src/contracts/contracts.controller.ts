@@ -1,3 +1,4 @@
+import { IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { IsBoolean, IsEnum, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import { ContractsService } from './contracts.service';
@@ -24,19 +25,19 @@ export class CreateContractDto {
 }
 
 export class UpdateContractDto {
-  @IsOptional() @IsUUID() providerId?: string;
-  @IsOptional() @IsString() @Length(1, 120) name?: string;
+  @IsOptionalNotNull() @IsUUID() providerId?: string;
+  @IsOptionalNotNull() @IsString() @Length(1, 120) name?: string;
   @IsOptional() @IsString() @Length(0, 80) customerRef?: string | null;
   @IsOptional() @Matches(MONEY) contractedAmount?: string | null;
-  @IsOptional() @IsString() @Matches(/^[A-Za-z]{3}$/) currency?: string;
-  @IsOptional() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];
-  @IsOptional() @IsISO8601(ISO_DATE) startDate?: string;
+  @IsOptionalNotNull() @IsString() @Matches(/^[A-Za-z]{3}$/) currency?: string;
+  @IsOptionalNotNull() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];
+  @IsOptionalNotNull() @IsISO8601(ISO_DATE) startDate?: string;
   @IsOptional() @IsISO8601(ISO_DATE) endDate?: string | null;
   @IsOptional() @IsISO8601(ISO_DATE) lockInUntil?: string | null;
   @IsOptional() @IsISO8601(ISO_DATE) promoEndsOn?: string | null;
-  @IsOptional() @IsBoolean() autoRenew?: boolean;
+  @IsOptionalNotNull() @IsBoolean() autoRenew?: boolean;
   @IsOptional() @IsInt() @Min(0) @Max(730) noticePeriodDays?: number | null;
-  @IsOptional() @IsBoolean() isActive?: boolean;
+  @IsOptionalNotNull() @IsBoolean() isActive?: boolean;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string | null;
 }
 

@@ -1,3 +1,4 @@
+import { IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 import { CategorizationService } from './categorization.service';
@@ -13,12 +14,12 @@ export class CreateRuleDto {
 }
 
 export class UpdateRuleDto {
-  @IsOptional() @IsString() @Length(1, 120) name?: string;
-  @IsOptional() @IsIn(MATCH_TYPES) matchType?: string;
-  @IsOptional() @IsString() @Length(3, 200) pattern?: string;
-  @IsOptional() @IsUUID() categoryId?: string;
-  @IsOptional() @IsInt() @Min(1) @Max(10000) priority?: number;
-  @IsOptional() @IsBoolean() isActive?: boolean;
+  @IsOptionalNotNull() @IsString() @Length(1, 120) name?: string;
+  @IsOptionalNotNull() @IsIn(MATCH_TYPES) matchType?: string;
+  @IsOptionalNotNull() @IsString() @Length(3, 200) pattern?: string;
+  @IsOptionalNotNull() @IsUUID() categoryId?: string;
+  @IsOptionalNotNull() @IsInt() @Min(1) @Max(10000) priority?: number;
+  @IsOptionalNotNull() @IsBoolean() isActive?: boolean;
 }
 
 @Controller('categorization/rules')

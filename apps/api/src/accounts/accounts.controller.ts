@@ -1,3 +1,4 @@
+import { IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { IsEnum, ValidateIf, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 import { AccountsService } from './accounts.service';
@@ -40,7 +41,7 @@ export class CreateAccountDto {
 }
 
 export class UpdateAccountDto {
-  @IsOptional() @IsString() @Length(1, 100) name?: string;
+  @IsOptionalNotNull() @IsString() @Length(1, 100) name?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
   /** null = joint account (no owner). */
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() ownerMembershipId?: string | null;
@@ -49,7 +50,7 @@ export class UpdateAccountDto {
   /** null = sem instituição. */
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 100) institutionName?: string | null;
   /** Só aceite enquanto a conta não tem movimentos. */
-  @IsOptional() @Matches(/^-?\d+(\.\d{1,6})?$/, { message: 'openingBalance inválido' })
+  @IsOptionalNotNull() @Matches(/^-?\d+(\.\d{1,6})?$/, { message: 'openingBalance inválido' })
   openingBalance?: string;
 }
 

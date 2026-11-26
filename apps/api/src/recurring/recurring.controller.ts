@@ -1,3 +1,4 @@
+import { IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { IsBoolean, IsEnum, IsISO8601, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -31,17 +32,17 @@ export class CreateRecurringDto {
 }
 
 export class UpdateRecurringDto {
-  @IsOptional() @IsString() @Length(1, 120) name?: string;
+  @IsOptionalNotNull() @IsString() @Length(1, 120) name?: string;
   /** `null` remove a categoria/conta. */
   @IsOptional() @IsUUID() categoryId?: string | null;
   @IsOptional() @IsUUID() accountId?: string | null;
   @IsOptional() @Matches(/^\d+(\.\d{1,6})?$/) expectedAmount?: string | null;
-  @IsOptional() @IsBoolean() isVariable?: boolean;
-  @IsOptional() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];
+  @IsOptionalNotNull() @IsBoolean() isVariable?: boolean;
+  @IsOptionalNotNull() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(31) dayOfMonth?: number;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(60) toleranceDays?: number;
-  @IsOptional() @Matches(/^\d+(\.\d{1,2})?$/) variancePercent?: string;
-  @IsOptional() @IsBoolean() isActive?: boolean;
+  @IsOptionalNotNull() @Type(() => Number) @IsInt() @Min(0) @Max(60) toleranceDays?: number;
+  @IsOptionalNotNull() @Matches(/^\d+(\.\d{1,2})?$/) variancePercent?: string;
+  @IsOptionalNotNull() @IsBoolean() isActive?: boolean;
 }
 
 export class MatchChargeDto {

@@ -1,3 +1,4 @@
+import { IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
@@ -15,7 +16,7 @@ const KEY = /^[A-Za-z0-9_-]{8,80}$/;
 const notNull = (_o: unknown, v: unknown) => v !== null;
 
 export class UpdateBenefitCardDto {
-  @IsOptional() @IsString() @Length(1, 100) name?: string;
+  @IsOptionalNotNull() @IsString() @Length(1, 100) name?: string;
   /** null removes the issuer. */
   @IsOptional() @ValidateIf(notNull) @IsString() @Length(1, 100) issuerName?: string | null;
   /** Only the last four digits: never a full number, PIN or credential. */
@@ -25,7 +26,7 @@ export class UpdateBenefitCardDto {
   @IsOptional() @ValidateIf(notNull) @IsUUID() ownerMembershipId?: string | null;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
   /** Accepted only while the card has no movements. */
-  @IsOptional() @Matches(SIGNED_MONEY) openingBalance?: string;
+  @IsOptionalNotNull() @Matches(SIGNED_MONEY) openingBalance?: string;
   @IsOptional() @ValidateIf(notNull) @Matches(MONEY) expectedTopUpAmount?: string | null;
   @IsOptional() @ValidateIf(notNull) @IsInt() @Min(1) @Max(31) expectedTopUpDay?: number | null;
 }

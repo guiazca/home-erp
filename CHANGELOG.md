@@ -22,6 +22,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 - Os compromissos dos próximos 30 dias contavam as parcelas duas vezes (sozinhas e dentro da fatura).
 - O relatório de saldos ignorava o saldo inicial das contas.
 - Faturas de consumo: aceitavam o contrato de outro household; um período invertido devolvia erro 500; comparavam faturas em moedas diferentes; cada análise repetida criava um alerta novo.
+- Enviar `null` num campo obrigatório de um `PATCH` (contas, contratos, recorrências, regras, categorias, investimentos) devolvia erro 500; passa a 400. `isArchived` das categorias não era validado.
 - Caixas de seleção com a mesma altura das caixas de texto; ligações legíveis no tema escuro.
 
 ## [0.3.0] — 2026-11-24

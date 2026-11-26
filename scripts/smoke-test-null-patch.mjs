@@ -1,0 +1,54 @@
+// Sends `null` to every field of every PATCH route. A required field must be
+// refused with 4xx; a nullable one may succeed. Never a 5xx.
+// Synthetic data only.   node scripts/smoke-test-null-patch.mjs [http://127.0.0.1:3333]
+import { createClient, createChecker, uniqueEmail, PASSWORD } from './lib/client.mjs';
+
+const BASE = process.argv[2] ?? 'http://127.0.0.1:3333';
+const { section, check, done } = createChecker('PATCH com null nunca devolve 5xx');
+const c = createClient(BASE);
+await c.post('/auth/register', { email: uniqueEmail('null'), password: PASSWORD, displayName: 'Null' });
+const cats = (await c.get('/categories/flat')).json;
+const expense = cats.find((x) => x.type === 'EXPENSE' && x.parentId).id;
+const make = async (path, body) => {
+  const r = await c.post(path, body);
+  if (r.status >= 300) throw new Error(`${path} ${r.status} ${r.text}`);
+  return r.json.id;
+};
+const account = await make('/accounts', { name: 'Conta', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' });
+const card = await make('/cards', { name: 'Cartao', currency: 'EUR', closingDay: 20, dueDay: 28 });
+const benefit = await make('/benefit-cards', { name: 'Refeicao', currency: 'EUR' });
+const provider = await make('/providers', { name: 'Fornecedor' });
+const contract = await make('/contracts', { providerId: provider, name: 'Contrato', currency: 'EUR', startDate: '2026-01-01' });
+const recurring = await make('/recurring', { name: 'Renda', currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-01-01', expectedAmount: '10.00' });
+const rule = await make('/categorization/rules', { matchType: 'CONTAINS', pattern: 'abc', categoryId: expense });
+const portfolio = await make('/investments/portfolios', { name: 'Carteira' });
+const asset = await make('/investments/assets', { assetClass: 'CDB', name: 'CDB ficticio' });
+const expenseTx = await make('/transactions/expense', { accountId: account, categoryId: expense, amount: '1.00', currency: 'EUR', date: '2026-11-01', description: 'x' });
+
+const routes = [
+  [`/accounts/${account}`, ['name', 'notes', 'openingBalance', 'ownerMembershipId', 'iban', 'institutionId', 'institutionName']],
+  [`/cards/${card}`, ['name', 'lastFour', 'creditLimit', 'issuerCountry', 'paymentAccountId', 'institutionId']],
+  [`/benefit-cards/${benefit}`, ['name', 'notes', 'openingBalance', 'issuerName', 'lastFour', 'ownerMembershipId', 'expectedTopUpAmount', 'expectedTopUpDay']],
+  [`/contracts/${contract}`, ['providerId', 'name', 'customerRef', 'contractedAmount', 'currency', 'frequency', 'startDate', 'endDate', 'lockInUntil', 'promoEndsOn', 'autoRenew', 'noticePeriodDays', 'isActive', 'notes']],
+  [`/providers/${provider}`, ['name', 'serviceType', 'country', 'notes']],
+  [`/recurring/${recurring}`, ['name', 'categoryId', 'accountId', 'expectedAmount', 'isVariable', 'frequency', 'dayOfMonth', 'toleranceDays', 'variancePercent', 'isActive']],
+  [`/categorization/rules/${rule}`, ['name', 'matchType', 'pattern', 'categoryId', 'priority', 'isActive']],
+  [`/categories/${expense}`, ['name', 'isArchived']],
+  [`/investments/portfolios/${portfolio}`, ['name', 'institutionId']],
+  [`/investments/assets/${asset}`, ['name', 'code', 'issuer', 'maturityDate', 'indexer', 'rateNote']],
+  [`/transactions/${expenseTx}/category`, ['categoryId']],
+];
+
+for (const [path, fields] of routes) {
+  section(path.replace(/[0-9a-f-]{36}/, ':id'));
+  const broken = [];
+  let reached = false;
+  for (const field of fields) {
+    const r = await c.patch(path, { [field]: null });
+    if (r.status >= 500) broken.push(`${field}=${r.status}`);
+    if (r.status !== 404) reached = true;
+  }
+  if (!reached) { console.log('      (rota inexistente)'); continue; }
+  check('sem 5xx', [], broken);
+}
+done();

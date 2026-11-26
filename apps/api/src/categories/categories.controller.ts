@@ -1,5 +1,6 @@
+import { IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Post, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
-import { IsEnum, IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { HouseholdId } from '../auth/session.guard';
@@ -78,8 +79,8 @@ export class CreateCategoryDto {
 }
 
 export class UpdateCategoryDto {
-  @IsOptional() @IsString() @Length(1, 100) name?: string;
-  @IsOptional() isArchived?: boolean;
+  @IsOptionalNotNull() @IsString() @Length(1, 100) name?: string;
+  @IsOptionalNotNull() @IsBoolean() isArchived?: boolean;
 }
 
 @Controller('categories')
