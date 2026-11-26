@@ -1,10 +1,11 @@
 import { IsOptionalNotNull } from '../shared/validation';
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
   IsInt, IsISO8601, IsObject, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, ValidateIf, ValidateNested,
 } from 'class-validator';
 import { BenefitCardsService } from './benefit-cards.service';
+import { ContractAuditService } from '../contracts/contract-audit.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
@@ -75,7 +76,12 @@ export class OverviewQuery {
 
 @Controller('benefit-cards')
 export class BenefitCardsController {
-  constructor(private readonly cards: BenefitCardsService) {}
+  private readonly logger = new Logger(BenefitCardsController.name);
+
+  constructor(
+    private readonly cards: BenefitCardsService,
+    private readonly audit: ContractAuditService,
+  ) {}
 
   @Get()
   overview(@HouseholdId() householdId: string, @Query() query: OverviewQuery) {
@@ -141,13 +147,18 @@ export class BenefitCardsController {
   }
 
   @Post(':id/purchases/:purchaseId/reversals')
-  reverse(
+  async reverse(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('purchaseId', ParseUUIDPipe) purchaseId: string,
     @Body() dto: TopUpDto,
   ) {
-    return this.cards.reverse(householdId, id, purchaseId, { ...dto, date: new Date(dto.date) }, auth.userId);
+    const result = await this.cards.reverse(householdId, id, purchaseId, { ...dto, date: new Date(dto.date) }, auth.userId);
+    // A reversal can leave a paid bill waiting for an explanation (C7-C).
+    await this.audit.reauditAfterRefundChange(householdId, [purchaseId]).catch((error: unknown) => {
+      this.logger.error(`re-audit after reversal failed: ${error instanceof Error ? error.message : 'unknown'}`);
+    });
+    return result;
   }
 }

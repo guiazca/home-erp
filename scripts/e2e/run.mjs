@@ -342,6 +342,45 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
   await b.shot('cartoes.png');
 });
 
+await flow('Contas de serviços: regularização pendente', async () => {
+  const bill = await api(`
+    const account = (await req('GET', '/accounts')).find((a) => a.name === 'Banco Ficticio').id;
+    const flat = await req('GET', '/categories/flat');
+    const expense = flat.find((c) => c.type === 'EXPENSE' && c.parentId).id;
+    const income = flat.find((c) => c.type === 'INCOME' && c.parentId).id;
+    const provider = (await req('POST', '/providers', { name: 'Agua Ficticia' })).id;
+    const bill = (await req('POST', '/bills', { providerId: provider, periodStart: '2026-10-01', periodEnd: '2026-10-31', issueDate: '2026-11-01', dueDate: '2026-11-10', totalAmount: '50.00', currency: 'EUR' })).id;
+    const debit = (await req('POST', '/transactions/expense', { accountId: account, categoryId: expense, amount: '50.00', currency: 'EUR', date: '${today}', description: 'Agua Ficticia debito' })).id;
+    await req('POST', '/bills/' + bill + '/payments', { transactionId: debit });
+    const credit = (await req('POST', '/transactions/income', { accountId: account, categoryId: income, amount: '20.00', currency: 'EUR', date: '${today}', description: 'Agua Ficticia devolucao' })).id;
+    await req('POST', '/refunds/links', { creditTransactionId: credit, allocations: [{ expenseTransactionId: debit, amount: '20.00' }] });
+    return bill;
+  `);
+  const standing = () => api(`return await req('GET', '/bills/${bill}/settlement');`);
+  await b.goto(`${BASE}/servicos`);
+  await b.select('Fornecedor', 'Agua Ficticia');
+  await b.click('Regularização pendente na fatura');
+  await b.has('nenhuma dívida nova é assumida');
+  ok('pendente: nada fica em dívida', (await standing()).outstanding === '0.000000');
+  for (const [width, height, mobile] of [[1280, 900, false], [390, 844, true]]) {
+    await b.viewport(width, height, mobile);
+    const found = await b.evaluate(AUDIT);
+    ok(`aviso sem problemas a ${width}px (${found.length})`, found.length === 0);
+    for (const line of found) console.log(`       ${line}`);
+  }
+  await b.viewport(1280, 900);
+  await b.shot('regularizacao.png');
+  await b.click('O valor volta a estar em dívida');
+  await b.click('Confirmar', { inDialog: true });
+  await b.has('Volta a estar em dívida ·');
+  ok('confirmado: 20,00 voltam a estar em dívida', (await standing()).outstanding === '20.000000');
+  await b.click('Anular a decisão');
+  await b.fill('Motivo', 'engano');
+  await b.click('Anular decisão', { inDialog: true });
+  await b.has('Anulada: engano');
+  ok('anulada: volta a ficar pendente', (await standing()).pending === '20.000000');
+});
+
 await flow('Teclado', async () => {
   await b.viewport(1280, 900);
   await b.goto(`${BASE}/contas`);

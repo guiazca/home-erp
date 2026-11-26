@@ -9,6 +9,9 @@
 | **Substitui** | — |
 | **Substituído por** | — |
 
+> **26/11/2026:** o efeito de um estorno no pago de uma fatura de serviço passa a
+> seguir [ADR-0022](ADR-0022-bill-settlement.md).
+
 ## Contexto
 
 Um cartão alimentação/refeição tem saldo próprio, é carregado pelo empregador e só

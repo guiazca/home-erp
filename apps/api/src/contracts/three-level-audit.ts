@@ -56,8 +56,9 @@ export function expectedPrice(terms: ContractTerms, date: string): ExpectedPrice
   };
 }
 
-export type FindingType = 'CONTRACT_MISMATCH' | 'DISCOUNT_DISAPPEARED' | 'PAYMENT_MISMATCH';
-export type AuditStatus = 'CONFORMANT' | 'DIVERGENT' | 'PARTIALLY_PAID' | 'PAYMENT_NOT_FOUND' | 'NOT_COMPARABLE';
+export type FindingType = 'CONTRACT_MISMATCH' | 'DISCOUNT_DISAPPEARED' | 'PAYMENT_MISMATCH' | 'SETTLEMENT_PENDING';
+export type AuditStatus =
+  | 'CONFORMANT' | 'DIVERGENT' | 'PARTIALLY_PAID' | 'PAYMENT_NOT_FOUND' | 'NOT_COMPARABLE' | 'SETTLEMENT_PENDING';
 
 export interface Finding {
   type: FindingType;

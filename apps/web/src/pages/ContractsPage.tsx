@@ -14,6 +14,7 @@ import {
 import { dec, formatDate, formatMoney, todayIso } from '../lib/format';
 import { PersonSelect } from '../lib/people';
 import { ErrorAlert, MoneyField } from '../ui';
+import { BillSettlement } from './BillSettlement';
 
 /**
  * Contratos e fornecedores, com a conferência contrato × fatura × banco.
@@ -568,11 +569,15 @@ function AuditPanel({ path, locale, billId, options }: { path: string; locale: s
       <div>
         <span className={`badge ${status.badge}`}>{status.label}</span>
       </div>
-      {r.findings.map((finding) => (
+      {r.findings
+        // With a bill, the settlement panel below asks the question itself.
+        .filter((finding) => !(billId && finding.type === 'SETTLEMENT_PENDING'))
+        .map((finding) => (
         <div className="alert alert--warning" key={finding.type}>
           <strong>{finding.title}.</strong> {finding.explanation}
         </div>
       ))}
+      {billId && <BillSettlement billId={billId} locale={locale} />}
       {r.notes.map((note) => (
         <p className="small muted" style={{ margin: 0 }} key={note}>
           {note}

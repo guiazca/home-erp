@@ -71,10 +71,9 @@ Reescrevia a análise de meses já vistos.
   estornos de cartão alimentação); acrescentam-se `grossExpenses` e `refunds`.
 - O CSV anual ganha duas colunas **no fim** (`gross_expenses`, `refunds`).
 - A auditoria de contratos e o pagamento de faturas de serviço consideram estas
-  ligações sem nunca deixar uma fatura abaixo do total
-  ([regra](../operations/22-correcoes-problemas-conhecidos.md); correção de
-  26/11/2026, antes ignoravam-nas). Os estornos de cartão alimentação continuam
-  como em [ADR-0017](ADR-0017-meal-benefit-cards.md).
+  ligações. O que deixaria o pago abaixo do faturado fica por regularizar, tal
+  como nos estornos de cartão alimentação
+  ([ADR-0022](ADR-0022-bill-settlement.md)).
 - O relatório de benefícios mostra o movimento do cartão; um reembolso recebido
   em dinheiro por uma compra feita com o cartão não volta ao cartão nem aparece
   nesse relatório.

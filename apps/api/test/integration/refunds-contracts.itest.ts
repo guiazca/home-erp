@@ -8,8 +8,10 @@ import { RefundsService } from '../../src/refunds/refunds.service';
 import { ContractAuditService } from '../../src/contracts/contract-audit.service';
 import { CalendarService } from '../../src/calendar/calendar.service';
 import { newId } from '../../src/shared/id';
+import { BillAdjustmentsService } from '../../src/contracts/bill-adjustments.service';
+import { BenefitCardsService } from '../../src/benefit-cards/benefit-cards.service';
 
-const { prisma, accounts, transactions } = connect();
+const { prisma, ledger, accounts, transactions } = connect();
 const refunds = new RefundsService(prisma);
 const audit = new ContractAuditService(prisma);
 const calendar = new CalendarService(prisma);
@@ -105,10 +107,10 @@ describe('contract audit with linked refunds', () => {
     await audit.linkPayment(w.h, bill, debit);
     await w.giveBack(debit, '10.00');
     const result = await audit.auditBill(w.h, bill, false, NOW);
-    expect(result.findings.map((f) => f.type)).toEqual(['CONTRACT_MISMATCH']);
-    // Question C7: the money is back, but whether the bill is owed again is not decided.
+    expect(result.findings.map((f) => f.type)).toEqual(['CONTRACT_MISMATCH', 'SETTLEMENT_PENDING']);
+    // C7-C: the money is back, but whether the bill is owed again is not assumed.
     expect(result.debited).toBe('49.900000');
-    expect(result.notes.join(' ')).toMatch(/10\.00 EUR.*abaixo do faturado/);
+    expect(result.settlement).toMatchObject({ billed: '49.900000', pending: '10.000000', outstanding: '0.000000' });
   });
 });
 
@@ -121,7 +123,7 @@ describe('service bills with linked refunds', () => {
     expect(await w.billEvent(bill)).toMatchObject({ status: 'PAID', outstanding: '0.000000' });
   });
 
-  it('a refund below the bill leaves it as it was (question C7)', async () => {
+  it('a refund below the bill keeps it paid and asks (C7-C)', async () => {
     const w = await world('RC-CAL-C7');
     const [bill, debit] = [await w.bill('49.90'), await w.debit('49.90')];
     await audit.linkPayment(w.h, bill, debit);
@@ -147,5 +149,131 @@ describe('service bills with linked refunds', () => {
     await audit.linkPayment(a.h, bill, debit);
     expect(await audit.reauditAfterRefundChange(b.h, [debit])).toEqual({ bills: 0, debits: 0 });
     expect(await a.openAlerts()).toBe(0);
+  });
+});
+
+describe('bill reduced or owed again (decision C7-C)', () => {
+  const adjustments = new BillAdjustmentsService(prisma);
+  const state = (b: Awaited<ReturnType<typeof adjustments.detail>>) =>
+    [b.billTotal, b.billed, b.paid, b.outstanding, b.pending].map((v) => Number(v).toFixed(2));
+
+  /** A bill of 50 paid by a debit of 50, 20 of which came back. */
+  async function returned(label: string) {
+    const w = await world(label);
+    const [bill, debit] = [await w.bill('50.00'), await w.debit('50.00')];
+    await audit.linkPayment(w.h, bill, debit);
+    const back = await w.giveBack(debit, '20.00');
+    await audit.reauditAfterRefundChange(w.h, [debit]);
+    return { ...w, billId: bill, debitId: debit, back };
+  }
+  const settlementAlerts = (h: string) =>
+    prisma.reviewItem.count({ where: { householdId: h, status: 'OPEN', discrepancy: { type: 'SETTLEMENT_PENDING' } } });
+
+  it('while unexplained: stays paid, warns in the calendar and the inbox, assumes no debt', async () => {
+    const w = await returned('C7-PENDING');
+    expect(state(await adjustments.detail(w.h, w.billId))).toEqual(['50.00', '50.00', '50.00', '0.00', '20.00']);
+    const event = await w.billEvent(w.billId);
+    expect(event).toMatchObject({ status: 'PAID', outstanding: '0.000000' });
+    expect(event.detail).toMatch(/Regularização pendente.*20\.00 EUR/);
+    expect(await settlementAlerts(w.h)).toBe(1);
+  });
+
+  it('bill reduced: less was billed and nothing is owed; the original total is kept', async () => {
+    const w = await returned('C7-REDUCED');
+    await adjustments.create(w.h, w.billId, { kind: 'REDUCTION', amount: '20' });
+    await audit.auditBill(w.h, w.billId, true, NOW);
+    expect(state(await adjustments.detail(w.h, w.billId))).toEqual(['50.00', '30.00', '30.00', '0.00', '0.00']);
+    expect(await w.billEvent(w.billId)).toMatchObject({ status: 'PAID', amount: '30.000000', outstanding: '0.000000' });
+    expect(await settlementAlerts(w.h)).toBe(0);
+    expect((await prisma.bill.findUniqueOrThrow({ where: { id: w.billId } })).totalAmount.toFixed(2)).toBe('50.00');
+  });
+
+  it('owed again: the bill is overdue by that amount', async () => {
+    const w = await returned('C7-REOPENED');
+    await adjustments.create(w.h, w.billId, { kind: 'REOPENED', amount: '20' });
+    expect(state(await adjustments.detail(w.h, w.billId))).toEqual(['50.00', '50.00', '30.00', '20.00', '0.00']);
+    expect(await w.billEvent(w.billId)).toMatchObject({ status: 'OVERDUE', outstanding: '20.000000' });
+    await audit.auditBill(w.h, w.billId, true, NOW);
+    expect(await settlementAlerts(w.h)).toBe(0);
+  });
+
+  it('can be split, never above what is pending, and revoked with a reason', async () => {
+    const w = await returned('C7-SPLIT');
+    const { id } = await adjustments.create(w.h, w.billId, { kind: 'REDUCTION', amount: '5' });
+    await expect(adjustments.create(w.h, w.billId, { kind: 'REOPENED', amount: '15.01' })).rejects.toThrow(/excede/);
+    await adjustments.create(w.h, w.billId, { kind: 'REOPENED', amount: '10' });
+    expect(state(await adjustments.detail(w.h, w.billId))).toEqual(['50.00', '45.00', '35.00', '10.00', '5.00']);
+    await expect(adjustments.revoke(w.h, w.billId, id, ' ')).rejects.toThrow(/motivo/);
+    await adjustments.revoke(w.h, w.billId, id, 'engano');
+    await expect(adjustments.revoke(w.h, w.billId, id, 'outra vez')).rejects.toThrow(/já foi anulada/);
+    expect(state(await adjustments.detail(w.h, w.billId))).toEqual(['50.00', '50.00', '40.00', '10.00', '10.00']);
+    expect(await prisma.billAdjustment.count({ where: { billId: w.billId } })).toBe(2);
+    expect(await prisma.auditEvent.count({ where: { householdId: w.h, action: { startsWith: 'bill.adjustment' } } })).toBe(3);
+  });
+
+  it('two simultaneous decisions never explain more than was returned', async () => {
+    for (let round = 0; round < 5; round++) {
+      const w = await returned('C7-RACE');
+      const results = await Promise.allSettled([
+        adjustments.create(w.h, w.billId, { kind: 'REDUCTION', amount: '20' }),
+        adjustments.create(w.h, w.billId, { kind: 'REOPENED', amount: '20' }),
+      ]);
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    }
+  });
+
+  for (const [label, undo] of [
+    ['undoing the refund link', (w: Awaited<ReturnType<typeof returned>>) => refunds.unlink(w.h, w.back.linkId, 'engano')],
+    ['cancelling the money received', (w: Awaited<ReturnType<typeof returned>>) => transactions.cancel(w.h, w.back.credit, 'engano')],
+    ['unlinking the debit from the bill', (w: Awaited<ReturnType<typeof returned>>) => audit.unlinkPayment(w.h, w.billId, w.debitId)],
+  ] as const) {
+    it(`${label} withdraws a decision that lost its money, and says so`, async () => {
+      const w = await returned('C7-STALE');
+      await adjustments.create(w.h, w.billId, { kind: 'REOPENED', amount: '20' });
+      await undo(w);
+      const detail = await adjustments.detail(w.h, w.billId);
+      expect(detail.adjustments[0]!.revokeReason).toMatch(/Anulada automaticamente/);
+      expect([detail.reopened, detail.pending]).toEqual(['0.000000', '0.000000']);
+    });
+  }
+
+  it('the order of paying and returning does not change the result', async () => {
+    const results: string[][] = [];
+    for (const linkFirst of [true, false]) {
+      const w = await world('C7-ORDER');
+      const [bill, debit] = [await w.bill('50.00'), await w.debit('50.00')];
+      if (linkFirst) await audit.linkPayment(w.h, bill, debit);
+      await w.giveBack(debit, '20.00');
+      if (!linkFirst) await audit.linkPayment(w.h, bill, debit);
+      results.push(state(await adjustments.detail(w.h, bill)));
+    }
+    expect(results[0]).toEqual(results[1]);
+  });
+
+  it('a benefit card reversal asks the same question, in either order, and cancelling it withdraws the answer', async () => {
+    const benefits = new BenefitCardsService(prisma, ledger, accounts);
+    for (const linkFirst of [true, false]) {
+      const w = await world('C7-BENEFIT');
+      const card = (await benefits.create(w.h, { name: 'Refeição', currency: 'EUR', openingBalance: '100', openingBalanceDate: day('2026-01-01') })).id;
+      const bill = await w.bill('40.00');
+      const purchase = await benefits.purchase(w.h, card, { amount: '40', categoryId: w.expenseCategoryId, date: day('2026-11-02'), description: 'c' });
+      if (linkFirst) await audit.linkPayment(w.h, bill, purchase.id);
+      const reversal = await benefits.reverse(w.h, card, purchase.id, { amount: '15', date: day('2026-11-03') });
+      if (!linkFirst) await audit.linkPayment(w.h, bill, purchase.id);
+      expect(state(await adjustments.detail(w.h, bill))).toEqual(['40.00', '40.00', '40.00', '0.00', '15.00']);
+      await adjustments.create(w.h, bill, { kind: 'REDUCTION', amount: '15' });
+      await transactions.cancel(w.h, reversal.id, 'engano');
+      expect(state(await adjustments.detail(w.h, bill))).toEqual(['40.00', '40.00', '40.00', '0.00', '0.00']);
+    }
+  });
+
+  it('another household can neither read nor decide', async () => {
+    const w = await returned('C7-ISO');
+    const other = await returned('C7-ISO-B');
+    await expect(adjustments.detail(other.h, w.billId)).rejects.toThrow(/não encontrada/);
+    await expect(adjustments.create(other.h, w.billId, { kind: 'REOPENED', amount: '1' })).rejects.toThrow(/não encontrada/);
+    const { id } = await adjustments.create(w.h, w.billId, { kind: 'REOPENED', amount: '1' });
+    await expect(adjustments.revoke(other.h, w.billId, id, 'x')).rejects.toThrow(/não encontrada/);
+    await expect(adjustments.revoke(other.h, other.billId, id, 'x')).rejects.toThrow(/não encontrada/);
   });
 });

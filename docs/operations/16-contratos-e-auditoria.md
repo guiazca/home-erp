@@ -36,7 +36,7 @@ Não instalado em produção.
 | Contrato variável, sem valor ou fora da vigência | Não se compara; o ecrã diz porquê |
 | Fatura (ou débito sem fatura) ≠ esperado além da tolerância | `CONTRACT_MISMATCH`; `DISCOUNT_DISAPPEARED` se a diferença for igual a um desconto ainda válido |
 | Parte dos débitos afeta à fatura ≠ fatura além da tolerância | `PAYMENT_MISMATCH` |
-| Débito com estornos ligados (cartão alimentação) | Conta o valor líquido |
+| Estornos e reembolsos ligados | Contam como dinheiro devolvido; o que deixaria a fatura abaixo do total é «regularização pendente» até uma pessoa dizer se a fatura foi reduzida ou se volta a haver dívida ([ADR-0022](../decisions/ADR-0022-bill-settlement.md)) |
 | Pago em parte, antes do vencimento | Estado «pago em parte», sem alerta |
 | Fatura sem débito ligado | Estado «débito não localizado», sem alerta |
 

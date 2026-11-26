@@ -55,6 +55,10 @@ fatura continuava comparado pelo valor bruto.
 
 O resultado não depende de se ligar primeiro a fatura ou o reembolso.
 
+> **Atualizado no mesmo dia** pela decisão C7-C
+> ([ADR-0022](../decisions/ADR-0022-bill-settlement.md)): o ponto 3 passa a
+> «regularização pendente», e os estornos seguem a mesma regra.
+
 | Comparação | Reembolsos |
 | --- | --- |
 | Contratado × faturado | Não contam: não mudam o que foi faturado |

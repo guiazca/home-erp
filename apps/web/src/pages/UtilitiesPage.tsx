@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type BillHistoryItem, type BillVariance, type Me, type Provider } from '../lib/api';
 import { formatDate, formatMoney, todayIso, dec } from '../lib/format';
 import type { ContractItem } from '../lib/contracts';
+import { BillSettlement } from './BillSettlement';
 
 const SERVICE_TYPES: Record<string, string> = {
   electricity: 'Eletricidade',
@@ -144,6 +145,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
   const [showBill, setShowBill] = useState(false);
   const [compareId, setCompareId] = useState('');
   const [againstId, setAgainstId] = useState('');
+  const [settlementId, setSettlementId] = useState('');
 
   const { data: history, isLoading } = useQuery<BillHistoryItem[]>({
     queryKey: ['bill-history', provider.id],
@@ -204,7 +206,21 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
                     <td>
                       {formatDate(b.periodStart, locale)} → {formatDate(b.periodEnd, locale)}
                     </td>
-                    <td className="num">{formatMoney(b.totalAmount, b.currency, locale)}</td>
+                    <td className="num">
+                      {formatMoney(b.totalAmount, b.currency, locale)}
+                      {b.hasSettlement && (
+                        <div>
+                          <button
+                            className="secondary"
+                            aria-expanded={settlementId === b.id}
+                            onClick={() => setSettlementId(settlementId === b.id ? '' : b.id)}
+                            aria-label={`${Number(b.pendingSettlement) > 0 ? 'Regularização pendente' : 'Valores devolvidos'} na fatura de ${formatDate(b.periodStart, locale)}`}
+                          >
+                            {Number(b.pendingSettlement) > 0 ? 'Regularização pendente' : 'Valores devolvidos'}
+                          </button>
+                        </div>
+                      )}
+                    </td>
                     <td className="num">{b.consumption ? `${Number(b.consumption)} ${b.consumptionUnit ?? ''}` : '—'}</td>
                     <td className="num">{b.averageUnitPrice ? formatMoney(b.averageUnitPrice, b.currency, locale) : '—'}</td>
                     <td aria-hidden="true">
@@ -224,6 +240,8 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
               </tbody>
             </table>
           </div>
+
+          {settlementId && <BillSettlement key={settlementId} billId={settlementId} locale={locale} />}
 
           <h2 style={{ marginTop: 'var(--space-6)' }}>Comparar períodos</h2>
           <div className="card stack">

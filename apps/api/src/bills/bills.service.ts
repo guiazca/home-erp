@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ACTIVE_ADJUSTMENTS, activePayments, billStanding, type Adjustment, type DebitRow } from '../contracts/bill-settlement';
 import { newId } from '../shared/id';
 import { formatIso } from '../shared/dates';
 import { add, subtract, toDecimal, toFixedNoNegativeZero, toMoneyString } from '../shared/money';
@@ -35,6 +36,14 @@ export interface VarianceBreakdown {
   narrative: string;
   /** O que não foi possível concluir e porquê. Nunca inventar. */
   limitations: string[];
+}
+
+function settlementSummary(bill: Parameters<typeof billStanding>[0] & { payments: Array<{ transaction: DebitRow }>; adjustments: Adjustment[] }) {
+  const standing = billStanding(bill, bill.payments.map((p) => p.transaction), bill.adjustments);
+  return {
+    pendingSettlement: standing.pending,
+    hasSettlement: [standing.pending, standing.reduced, standing.reopened].some((v) => toDecimal(v).greaterThan(0)),
+  };
 }
 
 @Injectable()
@@ -170,7 +179,7 @@ export class BillsService {
   async history(householdId: string, providerId: string) {
     const bills = await this.prisma.bill.findMany({
       where: { householdId, providerId },
-      include: { lines: true },
+      include: { lines: true, payments: activePayments(householdId), adjustments: ACTIVE_ADJUSTMENTS },
       orderBy: { periodEnd: 'asc' },
       take: 36,
     });
@@ -192,6 +201,7 @@ export class BillsService {
         /** Preço médio por unidade — total dividido pelo consumo. */
         averageUnitPrice: unitPrice ? unitPrice.toFixed(6) : null,
         lineCount: bill.lines.length,
+        ...settlementSummary(bill),
       };
     });
   }

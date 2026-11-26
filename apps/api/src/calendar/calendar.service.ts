@@ -3,7 +3,7 @@ import { statementOutstanding, statementSettled } from '../cards/statement-math'
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertPerson } from '../people/assert-person';
-import { settleDebit } from '../contracts/allocations';
+import { ACTIVE_ADJUSTMENTS, activePayments, billStanding } from '../contracts/bill-settlement';
 import { newId } from '../shared/id';
 import { addDays, civilDate, formatIso, resolveDayInMonth, toCivil } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
@@ -199,56 +199,44 @@ export class CalendarService {
       include: {
         provider: { select: { name: true } },
         contract: { select: { name: true, holderPersonId: true, responsiblePersonId: true } },
-        payments: {
-          where: { householdId, transaction: { kind: 'EXPENSE', status: { not: 'CANCELLED' } } },
-          include: {
-            transaction: {
-              include: {
-                postings: true,
-                billPayments: {
-                  orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-                  include: { bill: { select: { totalAmount: true } } },
-                },
-                reversals: { where: { status: { not: 'CANCELLED' } }, include: { postings: true } },
-                refundsReceived: { where: { unlinkedAt: null }, select: { amount: true, currency: true } },
-              },
-            },
-          },
-        },
+        payments: activePayments(householdId),
+        adjustments: ACTIVE_ADJUSTMENTS,
       },
     });
     return bills.map((bill) => {
       // `bills.isPaid` is never written: payment is only what linked debits prove.
-      const paid = add(
-        ...bill.payments.map(({ transaction: t }) => {
-          const line = (postings: typeof t.postings) =>
-            postings.find((p) => p.categoryId !== null && p.currency === bill.currency)?.amount.toString() ?? '0';
-          const net = add(line(t.postings), ...t.reversals.map((r) => line(r.postings)));
-          const back = add(...t.refundsReceived.filter((r) => r.currency === bill.currency).map((r) => r.amount.toString()));
-          return settleDebit(
-            net.toString(),
-            back.toString(),
-            t.billPayments.map((a) => ({ billId: a.billId, amount: a.amount.toString(), billTotal: a.bill.totalAmount.toString() })),
-          ).paid.get(bill.id)!;
-        }),
-      );
-      const { status, outstanding } = paymentStatus({
-        total: bill.totalAmount.toString(),
-        paid: paid.toString(),
+      const standing = billStanding(bill, bill.payments.map((p) => p.transaction), bill.adjustments);
+      const computed = paymentStatus({
+        total: standing.billed,
+        paid: standing.paid,
         due: bill.dueDate,
         today,
         open: 'CONFIRMED',
       });
+      // A bill lowered to nothing owes nothing.
+      const cleared = toDecimal(standing.reduced).greaterThan(0) && toDecimal(standing.outstanding).isZero();
+      const status: Status = cleared ? 'PAID' : computed.status;
+      const amountText = (value: string) => `${toDecimal(value).toFixed(2)} ${bill.currency}`;
+      const detail = [
+        toDecimal(standing.pending).greaterThan(0)
+          ? `Regularização pendente: foram devolvidos ${amountText(standing.pending)}. Indique se a fatura foi reduzida ou se o valor volta a estar em dívida.`
+          : null,
+        toDecimal(standing.reduced).greaterThan(0) ? `Reduzida pelo fornecedor em ${amountText(standing.reduced)}.` : null,
+        toDecimal(standing.reopened).greaterThan(0) ? `${amountText(standing.reopened)} devolvidos, de novo em dívida.` : null,
+        status === 'OVERDUE' && bill.payments.length === 0 ? 'Sem débito ligado a esta fatura.' : null,
+      ]
+        .filter(Boolean)
+        .join(' ');
       return {
         id: `bill:${bill.id}`,
         source: 'BILL' as const,
         date: formatIso(bill.dueDate),
         title: `${bill.provider.name}${bill.contract ? ` — ${bill.contract.name}` : ''}`,
-        detail: status === 'OVERDUE' && bill.payments.length === 0 ? 'Sem débito ligado a esta fatura.' : null,
+        detail: detail || null,
         status,
         direction: 'OUT' as const,
-        amount: money(bill.totalAmount),
-        outstanding,
+        amount: standing.billed,
+        outstanding: computed.outstanding,
         currency: bill.currency,
         countsInTotal: true,
         personId: bill.contract?.responsiblePersonId ?? bill.contract?.holderPersonId ?? null,

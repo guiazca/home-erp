@@ -56,3 +56,23 @@ describe('settleDebit with linked refunds', () => {
     expect(paidOf(settleDebit('80', '0', [bill('a', '60', '60'), bill('b', '40', '40')]))).toEqual({ a: '48.000000', b: '32.000000' });
   });
 });
+
+describe('settleDebit: money nobody has explained (C7-C)', () => {
+  const bill = (billId: string, amount: string, billTotal: string) => ({ billId, amount, billTotal });
+  const pendingOf = (r: ReturnType<typeof settleDebit>) => Object.fromEntries(r.pending);
+
+  it('is pending on the bill, which keeps counting it as paid', () => {
+    const r = settleDebit('50', '20', [bill('a', '50', '50')]);
+    expect([Object.fromEntries(r.paid), pendingOf(r)]).toEqual([{ a: '50.000000' }, { a: '20.000000' }]);
+  });
+
+  it('is shared over several bills and adds up exactly', () => {
+    const r = settleDebit('90', '10', [bill('a', '30', '30'), bill('b', '30', '30'), bill('c', '30', '30')]);
+    expect(add(...r.pending.values()).toString()).toBe('10');
+  });
+
+  it('is empty when the overpayment or the unclaimed part covers what came back', () => {
+    expect(pendingOf(settleDebit('60', '10', [bill('a', '60', '50')]))).toEqual({ a: '0.000000' });
+    expect(pendingOf(settleDebit('60', '10', [bill('a', '50', '50')]))).toEqual({ a: '0.000000' });
+  });
+});

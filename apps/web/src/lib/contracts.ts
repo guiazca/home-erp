@@ -48,7 +48,7 @@ export interface AuditResult {
   contracted: string | null;
   billed: string | null;
   debited: string | null;
-  status: 'CONFORMANT' | 'DIVERGENT' | 'PARTIALLY_PAID' | 'PAYMENT_NOT_FOUND' | 'NOT_COMPARABLE';
+  status: 'CONFORMANT' | 'DIVERGENT' | 'PARTIALLY_PAID' | 'PAYMENT_NOT_FOUND' | 'NOT_COMPARABLE' | 'SETTLEMENT_PENDING';
   findings: Array<{ type: string; title: string; explanation: string; delta: string }>;
   notes: string[];
   payments: Array<{
@@ -69,6 +69,7 @@ export const AUDIT_STATUS: Record<AuditResult['status'], { label: string; badge:
   PARTIALLY_PAID: { label: 'Pago em parte', badge: 'badge--warning' },
   PAYMENT_NOT_FOUND: { label: 'Débito não localizado', badge: 'badge--warning' },
   NOT_COMPARABLE: { label: 'Sem base de comparação', badge: 'badge--neutral' },
+  SETTLEMENT_PENDING: { label: 'Regularização pendente', badge: 'badge--warning' },
 };
 
 export const FREQUENCY_LABELS: Record<string, string> = {

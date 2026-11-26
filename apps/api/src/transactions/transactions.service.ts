@@ -9,6 +9,7 @@ import { statementOutstanding } from '../cards/statement-math';
 import { newId } from '../shared/id';
 import { assertPerson } from '../people/assert-person';
 import { closeDebitAlerts } from '../contracts/debit-alerts';
+import { revokeStaleAdjustments } from '../contracts/bill-settlement';
 import { releaseLinksForCancellation } from '../refunds/refund-guards';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
 import { formatIso, installmentCycles } from '../shared/dates';
@@ -938,6 +939,18 @@ export class TransactionsService {
     }
 
     await closeDebitAlerts(tx, householdId, id);
+    // Cancelling money returned (a credit or a reversal) or a debit may leave a
+    // decision about a bill without the money it was about.
+    const credited = await tx.refundLink.findMany({
+      where: { householdId, creditTransactionId: id },
+      select: { expenseTransactionId: true },
+    });
+    await revokeStaleAdjustments(
+      tx,
+      householdId,
+      { transactionIds: [id, ...(existing.reversalOfId ? [existing.reversalOfId] : []), ...credited.map((l) => l.expenseTransactionId)] },
+      actorId,
+    );
 
     await tx.auditEvent.create({
       data: {

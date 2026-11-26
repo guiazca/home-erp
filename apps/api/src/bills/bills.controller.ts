@@ -1,7 +1,9 @@
 import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import {
   IsArray,
+  IsIn,
   IsISO8601,
+  MaxLength,
   IsOptional,
   IsString,
   IsUUID,
@@ -12,7 +14,10 @@ import {
 import { Type } from 'class-transformer';
 import { BillsService } from './bills.service';
 import { ContractAuditService } from '../contracts/contract-audit.service';
-import { HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
+import { BillAdjustmentsService } from '../contracts/bill-adjustments.service';
+import { IsOptionalNotNull } from '../shared/validation';
 
 const MONEY = /^-?\d{1,14}(\.\d{1,6})?$/;
 const QUANTITY = /^-?\d{1,14}(\.\d{1,6})?$/;
@@ -48,6 +53,16 @@ export class CreateBillDto {
   lines?: BillLineDto[];
 }
 
+export class BillAdjustmentDto {
+  @IsIn(['REDUCTION', 'REOPENED']) kind!: 'REDUCTION' | 'REOPENED';
+  @Matches(/^\d{1,14}(\.\d{1,6})?$/, { message: 'amount tem de ser um decimal positivo em string' }) amount!: string;
+  @IsOptionalNotNull() @IsString() @MaxLength(500) note?: string;
+}
+
+export class RevokeAdjustmentDto {
+  @IsString() @Length(1, 500) reason!: string;
+}
+
 @Controller('bills')
 export class BillsController {
   private readonly logger = new Logger(BillsController.name);
@@ -55,6 +70,7 @@ export class BillsController {
   constructor(
     private readonly bills: BillsService,
     private readonly contractAudit: ContractAuditService,
+    private readonly adjustments: BillAdjustmentsService,
   ) {}
 
   @Post()
@@ -75,6 +91,44 @@ export class BillsController {
       });
     }
     return bill;
+  }
+
+  /** How the bill stands, with money returned and what was decided about it. */
+  @Get(':id/settlement')
+  settlement(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.adjustments.detail(householdId, id);
+  }
+
+  @Post(':id/adjustments')
+  async adjust(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: BillAdjustmentDto,
+  ) {
+    const result = await this.adjustments.create(householdId, id, dto, auth.userId);
+    await this.reaudit(householdId, id);
+    return result;
+  }
+
+  @Post(':id/adjustments/:adjustmentId/revoke')
+  async revokeAdjustment(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('adjustmentId', ParseUUIDPipe) adjustmentId: string,
+    @Body() dto: RevokeAdjustmentDto,
+  ) {
+    const result = await this.adjustments.revoke(householdId, id, adjustmentId, dto.reason, auth.userId);
+    await this.reaudit(householdId, id);
+    return result;
+  }
+
+  /** The decision is saved either way; a failed re-audit is only logged. */
+  private async reaudit(householdId: string, billId: string) {
+    await this.contractAudit.auditBill(householdId, billId, true).catch((error: unknown) => {
+      this.logger.error(JSON.stringify({ msg: 'bill_audit_failed', billId, error: (error as Error).name }));
+    });
   }
 
   /** Mapa histórico: valor, consumo e preço médio por unidade ao longo do tempo. */

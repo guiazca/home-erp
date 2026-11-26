@@ -164,8 +164,9 @@ describe('8. refunds reduce what a linked debit paid', () => {
 
     const result = await audit.auditBill(S.householdId, bill, false);
 
-    expect(result.debited).toBe('0.000000');
-    expect(result.status).not.toBe('CONFORMANT');
+    // C7-C: the money is back, but the bill stays paid until someone says why.
+    expect([result.debited, result.settlement.pending]).toEqual(['40.000000', '40.000000']);
+    expect(result.status).toBe('SETTLEMENT_PENDING');
   });
 });
 

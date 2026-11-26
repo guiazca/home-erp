@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import {
   IsArray,
   IsBoolean,
@@ -11,6 +11,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ImportsService } from './imports.service';
+import { ContractAuditService } from '../contracts/contract-audit.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { IsOptionalNotNull } from '../shared/validation';
@@ -68,7 +69,12 @@ export class ConfirmImportDto {
 
 @Controller('imports')
 export class ImportsController {
-  constructor(private readonly imports: ImportsService) {}
+  private readonly logger = new Logger(ImportsController.name);
+
+  constructor(
+    private readonly imports: ImportsService,
+    private readonly audit: ContractAuditService,
+  ) {}
 
   @Get()
   list(@HouseholdId() householdId: string) {
@@ -90,12 +96,20 @@ export class ImportsController {
   }
 
   @Post(':id/confirm')
-  confirm(
+  async confirm(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ConfirmImportDto,
   ) {
-    return this.imports.confirm(householdId, id, dto.selections, auth.userId);
+    const result = await this.imports.confirm(householdId, id, dto.selections, auth.userId);
+    // Imported benefit reversals change debits that may have paid a bill (C7-C).
+    const reversed = dto.selections.flatMap((s) => (s.reversalOfTransactionId ? [s.reversalOfTransactionId] : []));
+    if (reversed.length > 0) {
+      await this.audit.reauditAfterRefundChange(householdId, reversed).catch((error: unknown) => {
+        this.logger.error(`re-audit after import failed: ${error instanceof Error ? error.message : 'unknown'}`);
+      });
+    }
+    return result;
   }
 }

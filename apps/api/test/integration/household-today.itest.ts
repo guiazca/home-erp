@@ -29,7 +29,7 @@ const audit = new ContractAuditService(prisma);
 const inbox = new InboxService(prisma, recurring, audit);
 const contracts = new ContractsService(prisma);
 const benefitService = new BenefitCardsService(prisma, ledger, accounts);
-const benefits = new BenefitCardsController(benefitService);
+const benefits = new BenefitCardsController(benefitService, audit);
 const pairing = new TransferPairingService(prisma, transactions, rates);
 
 beforeAll(async () => {

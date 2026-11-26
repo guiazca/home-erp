@@ -29,12 +29,13 @@ export function effectiveAllocations(
 export interface DebitSettlement {
   /** What the debit pays of each bill. */
   paid: Map<string, string>;
+  /** Of that, returned money still to be explained, per bill. */
+  pending: Map<string, string>;
   /** Left of the debit to allocate to a bill. */
   unallocated: string;
   /**
-   * Linked refunds that would take a bill below its total. Whether that means
-   * the bill was lowered (a credit note) or is owed again is not known here
-   * (open question C7): the bill keeps what it had.
+   * Returned money that would take bills below their total. Whether the bill was
+   * lowered or is owed again is for a person to say (C7-C): `paid` keeps it.
    */
   refundsBeyondBills: string;
 }
@@ -42,20 +43,21 @@ export interface DebitSettlement {
 const positive = (v: ReturnType<typeof toDecimal>) => (v.isNegative() ? toDecimal('0') : v);
 
 /**
- * `effectiveAllocations`, then the money received back and linked to the debit
- * (ADR-0019). A linked refund first takes what no bill claimed and then what a
- * bill got above its total: both are certainly not payment of any bill. The
- * result does not depend on whether the bill or the refund was linked first.
+ * What a debit pays of each bill once money came back on it, whether by a
+ * reversal or by a linked refund. Returned money first takes what no bill
+ * claimed and then what a bill got above its total: both are certainly not
+ * payment of any bill. The rest is pending. The result does not depend on
+ * whether the bill or the returned money was recorded first.
  */
 export function settleDebit(
-  /** The debit net of its own reversals. */
-  netDebit: string,
-  linkedRefunds: string,
+  /** The debit as it left the account, before anything came back. */
+  grossDebit: string,
+  returned: string,
   allocations: Array<{ billId: string; amount: string; billTotal: string }>,
 ): DebitSettlement {
-  const paid = effectiveAllocations(netDebit, allocations);
-  const free = positive(toDecimal(netDebit).minus(add(...allocations.map((a) => a.amount))));
-  const refunds = positive(toDecimal(linkedRefunds));
+  const paid = effectiveAllocations(grossDebit, allocations);
+  const free = positive(toDecimal(grossDebit).minus(add(...allocations.map((a) => a.amount))));
+  const refunds = positive(toDecimal(returned));
   const rest = positive(refunds.minus(free));
 
   const excess = allocations.map((a) => ({
@@ -73,9 +75,24 @@ export function settleDebit(
     paid.set(e.billId, toMoneyString(toDecimal(paid.get(e.billId)!).minus(share)));
   });
 
+  // What is left is shared by what each bill still counts as paid.
+  const beyond = rest.minus(taken);
+  const totalPaid = add(...paid.values());
+  const owners = [...paid].filter(([, value]) => toDecimal(value).greaterThan(0));
+  let unshared = beyond;
+  const pending = new Map<string, string>(
+    owners.map(([billId, value], index) => {
+      const share =
+        index === owners.length - 1 ? unshared : beyond.times(value).dividedBy(totalPaid).toDecimalPlaces(6);
+      unshared = unshared.minus(share);
+      return [billId, toMoneyString(share)];
+    }),
+  );
+
   return {
     paid,
+    pending,
     unallocated: toMoneyString(positive(free.minus(refunds))),
-    refundsBeyondBills: toMoneyString(rest.minus(taken)),
+    refundsBeyondBills: toMoneyString(beyond),
   };
 }

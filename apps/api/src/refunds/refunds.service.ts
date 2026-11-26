@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { revokeStaleAdjustments } from '../contracts/bill-settlement';
 import { newId } from '../shared/id';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 import { formatIso } from '../shared/dates';
@@ -139,6 +140,7 @@ export class RefundsService {
         data: { unlinkedAt: new Date(), unlinkedByUserId: actorId, unlinkReason: why },
       });
       if (updated.count !== 1) throw new BadRequestException('Esta ligação já foi desfeita.');
+      await revokeStaleAdjustments(tx, householdId, { transactionIds: [link.expenseTransactionId] }, actorId);
       await this.audit(tx, householdId, 'refund.unlinked', linkId, actorId,
         `${why} (crédito ${link.creditTransactionId}, despesa ${link.expenseTransactionId}, ${toMoneyString(link.amount.toString())} ${link.currency})`, ['unlinkedAt']);
       return { id: linkId, unlinked: true, creditTransactionId: link.creditTransactionId };

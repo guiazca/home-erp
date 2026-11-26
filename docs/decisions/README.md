@@ -42,6 +42,7 @@ um ADR é obrigatório.
 | [0019](ADR-0019-refund-links.md) | Reembolsos como ligações analíticas entre um crédito e despesas, sem alterar o ledger | Aceite | 3 |
 | [0020](ADR-0020-access-control.md) | Acessos: dois níveis, revogação por agregado, limites de login e recuperação de palavra-passe | Aceite | 2 (extensão) |
 | [0021](ADR-0021-card-credit-and-card-lines.md) | Cartões de crédito: saldo a favor transportado; linhas, conciliação e movimentos antigos confirmados por uma pessoa | Aceite | 3 |
+| [0022](ADR-0022-bill-settlement.md) | Dinheiro devolvido numa fatura paga: redução da fatura ou nova dívida, decidido por uma pessoa | Aceite | 3 |
 
 ## Template
 

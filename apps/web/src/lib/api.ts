@@ -668,6 +668,30 @@ export interface BillHistoryItem {
   consumptionUnit: string | null;
   averageUnitPrice: string | null;
   lineCount: number;
+  /** Money returned on this bill: still to explain, or already decided. */
+  pendingSettlement?: string;
+  hasSettlement?: boolean;
+}
+
+export interface BillSettlementDetail {
+  billId: string;
+  currency: string;
+  billTotal: string;
+  reduced: string;
+  reopened: string;
+  pending: string;
+  billed: string;
+  paid: string;
+  outstanding: string;
+  adjustments: Array<{
+    id: string;
+    kind: 'REDUCTION' | 'REOPENED';
+    amount: string;
+    note: string | null;
+    createdAt: string;
+    revokedAt: string | null;
+    revokeReason: string | null;
+  }>;
 }
 
 export interface BillVariance {

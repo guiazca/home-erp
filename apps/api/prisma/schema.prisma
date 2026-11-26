@@ -146,6 +146,12 @@ enum DiscrepancyType {
   PAYMENT_MISMATCH // banco != fatura
   CONTRACT_MISMATCH // fatura != contrato
   UNMATCHED_PAYMENT
+  SETTLEMENT_PENDING // money returned on a paid bill, not explained yet
+}
+
+enum BillAdjustmentKind {
+  REDUCTION // the provider billed less
+  REOPENED // the payment was returned: owed again
 }
 
 enum Severity {
@@ -198,6 +204,7 @@ model Household {
   people               Person[]
   invites              HouseholdInvite[]
   billPayments         BillPayment[]
+  billAdjustments BillAdjustment[]
   refundLinks          RefundLink[]
   passwordResets       PasswordResetToken[]
   calendarEvents       CalendarEvent[]
@@ -1013,6 +1020,7 @@ model Bill {
   lines         BillLine[]
   transactions  Transaction[]
   payments      BillPayment[]
+  adjustments BillAdjustment[]
   attachments   Attachment[]
   discrepancies Discrepancy[]
 
@@ -1042,6 +1050,30 @@ model BillPayment {
   @@index([transactionId])
   @@index([householdId])
   @@map("bill_payments")
+}
+
+/// What a person said about money returned on a paid bill (C7-C). The bill and
+/// the ledger are never rewritten; revoking keeps the row.
+model BillAdjustment {
+  id          String             @id @db.Uuid
+  householdId String             @db.Uuid
+  billId      String             @db.Uuid
+  kind        BillAdjustmentKind
+  amount      Decimal            @db.Decimal(20, 6)
+  note        String?
+
+  createdAt    DateTime  @default(now()) @db.Timestamptz(6)
+  createdById  String?   @db.Uuid
+  revokedAt    DateTime? @db.Timestamptz(6)
+  revokedById  String?   @db.Uuid
+  revokeReason String?
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  bill      Bill      @relation(fields: [billId], references: [id], onDelete: Cascade)
+
+  @@index([billId])
+  @@index([householdId])
+  @@map("bill_adjustments")
 }
 
 /// Identifies part of a credit as the refund of an expense (ADR-0019). Analytical

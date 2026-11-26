@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { formatIso } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
-import { settleDebit } from './allocations';
+import { ACTIVE_ADJUSTMENTS, DEBIT_INCLUDE, activePayments, billStanding, grossAmount, returnedAmount, revokeStaleAdjustments, settlementOf, type DebitRow } from './bill-settlement';
 import { toTerms } from './contract-terms';
 import { todayIn } from '../shared/today';
 import { AUTO_RESOLUTION, closeDebitAlerts } from './debit-alerts';
@@ -22,46 +22,26 @@ interface Subject {
   evidence: Record<string, unknown>;
 }
 
-const DEBIT_INCLUDE = {
-  postings: { include: { account: { select: { name: true } } } },
-  reversals: { where: { status: { not: 'CANCELLED' } }, include: { postings: true } },
-  billPayments: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], include: { bill: { select: { totalAmount: true } } } },
-  refundsReceived: { where: { unlinkedAt: null }, select: { amount: true, currency: true } },
-} satisfies Prisma.TransactionInclude;
-type DebitRow = Prisma.TransactionGetPayload<{ include: typeof DEBIT_INCLUDE }>;
-
-/**
- * What a transaction really charged in `currency`: its expense category line
- * less the active refunds linked to it (their category lines are negative).
- */
+/** What a debit charged in `currency`, net of its own reversals. */
 function debitAmount(t: DebitRow, currency: string): string | null {
-  const categoryLine = (postings: DebitRow['postings'] | DebitRow['reversals'][number]['postings']) =>
-    postings.find((p) => p.categoryId !== null && p.currency === currency);
-  const line = categoryLine(t.postings);
-  if (!line) return null;
-  const refunds = t.reversals.map((r) => categoryLine(r.postings)?.amount.toString() ?? '0');
-  return toMoneyString(add(line.amount.toString(), ...refunds));
+  const gross = grossAmount(t, currency);
+  if (gross === null) return null;
+  const linked = add(...t.refundsReceived.filter((r) => r.currency === currency).map((r) => r.amount.toString()));
+  return toMoneyString(toDecimal(gross).minus(returnedAmount(t, currency)).plus(linked));
 }
-
-const allocationsOf = (t: DebitRow) =>
-  t.billPayments.map((a) => ({ billId: a.billId, amount: a.amount.toString(), billTotal: a.bill.totalAmount.toString() }));
-
-/** Money received back for this debit and linked to it (ADR-0019). */
-const linkedRefunds = (t: DebitRow, currency: string) =>
-  toMoneyString(add(...t.refundsReceived.filter((r) => r.currency === currency).map((r) => r.amount.toString())));
-
-const settlementOf = (t: DebitRow, currency: string) =>
-  settleDebit(debitAmount(t, currency) ?? '0', linkedRefunds(t, currency), allocationsOf(t));
 
 /** What the debit cost in the end: reversals and linked refunds taken off. */
 function netCost(t: DebitRow, currency: string): string | null {
-  const charged = debitAmount(t, currency);
-  return charged === null ? null : toMoneyString(toDecimal(charged).minus(linkedRefunds(t, currency)));
+  const gross = grossAmount(t, currency);
+  return gross === null ? null : toMoneyString(toDecimal(gross).minus(returnedAmount(t, currency)));
 }
 
-/** What is left of a debit to allocate to bills. */
+/**
+ * What is left of a debit to allocate to bills. Counted on the debit as it left
+ * the account, so the order of allocating and returning money does not matter.
+ */
 function unallocated(t: DebitRow, currency: string): string {
-  const left = toDecimal(debitAmount(t, currency) ?? '0').minus(add(...t.billPayments.map((a) => a.amount.toString())));
+  const left = toDecimal(grossAmount(t, currency) ?? '0').minus(add(...t.billPayments.map((a) => a.amount.toString())));
   return toMoneyString(left.isNegative() ? toDecimal('0') : left);
 }
 
@@ -72,6 +52,26 @@ const presentDebit = (t: DebitRow, currency: string) => ({
   amount: netCost(t, currency),
   accounts: t.postings.filter((p) => p.account).map((p) => p.account!.name),
 });
+
+/**
+ * Money came back on a paid bill and nobody said why. The bill stays paid and a
+ * warning asks: lowered by the provider, or owed again (C7-C).
+ */
+function addPendingSettlement(result: AuditResult, pending: string, billed: string, currency: string): void {
+  const amount = toDecimal(pending).toFixed(2);
+  result.findings.push({
+    type: 'SETTLEMENT_PENDING',
+    severity: 'LOW',
+    expected: billed,
+    actual: toMoneyString(toDecimal(billed).minus(pending)),
+    delta: toMoneyString(toDecimal(pending).negated()),
+    title: 'Regularização pendente',
+    explanation:
+      `Foram devolvidos ${amount} ${currency} desta fatura. Indique se o fornecedor reduziu a fatura ou se o valor ` +
+      'volta a estar em dívida. Até lá a fatura conta como estava e nenhuma dívida nova é assumida.',
+  });
+  if (result.status !== 'DIVERGENT') result.status = 'SETTLEMENT_PENDING';
+}
 
 /**
  * Reads the three levels and, when asked, records alerts. It never edits a bill,
@@ -127,6 +127,8 @@ export class ContractAuditService {
       await tx.billPayment.create({
         data: { id: newId(), householdId, billId, transactionId, amount: value, createdById: actorId },
       });
+      // Allocating more can move which bill holds returned money.
+      await revokeStaleAdjustments(tx, householdId, { transactionIds: [transactionId] }, actorId);
       await closeDebitAlerts(tx, householdId, transactionId);
       await this.auditLink(tx, householdId, billId, transactionId, toMoneyString(value), 'bill.payment_linked', actorId);
       return { linked: true, changed: true };
@@ -139,6 +141,7 @@ export class ContractAuditService {
       const link = await tx.billPayment.findFirst({ where: { householdId, billId, transactionId } });
       if (!link) throw new NotFoundException('Débito não está ligado a esta fatura.');
       await tx.billPayment.delete({ where: { id: link.id } });
+      await revokeStaleAdjustments(tx, householdId, { transactionIds: [transactionId], billIds: [billId] }, actorId);
       // The audit event keeps what was removed.
       await this.auditLink(tx, householdId, billId, transactionId, toMoneyString(link.amount.toString()), 'bill.payment_unlinked', actorId);
       return { linked: false, changed: true };
@@ -174,10 +177,8 @@ export class ContractAuditService {
         include: {
           contract: true,
           provider: { select: { name: true } },
-          payments: {
-            where: { householdId, transaction: { kind: 'EXPENSE', status: { not: 'CANCELLED' } } },
-            include: { transaction: { include: DEBIT_INCLUDE } },
-          },
+          payments: activePayments(householdId),
+          adjustments: ACTIVE_ADJUSTMENTS,
         },
       });
       if (!bill) throw new NotFoundException('Fatura não encontrada.');
@@ -194,15 +195,25 @@ export class ContractAuditService {
           };
         })
         .sort((x, y) => x.date.localeCompare(y.date) || x.transactionId.localeCompare(y.transactionId));
+      const standing = billStanding(bill, bill.payments.map((p) => p.transaction), bill.adjustments);
+      const decided = toDecimal(standing.reduced).plus(standing.reopened).greaterThan(0);
       const result = auditThreeLevels({
         terms: bill.contract ? toTerms(bill.contract) : null,
         referenceDate: formatIso(bill.periodEnd),
-        billTotal: bill.totalAmount.toString(),
-        debits: debits.map((d) => d.amount),
+        // A reduction lowers what was billed; the bill itself is not rewritten.
+        billTotal: standing.billed,
+        debits: decided && debits.length ? [standing.paid] : debits.map((d) => d.amount),
         dueDate: formatIso(bill.dueDate),
         today: await this.householdToday(tx, householdId, now),
         currency: bill.currency,
       });
+      if (toDecimal(standing.pending).greaterThan(0)) addPendingSettlement(result, standing.pending, standing.billed, bill.currency);
+      if (toDecimal(standing.reduced).greaterThan(0)) {
+        result.notes.push(`O fornecedor reduziu a fatura em ${toDecimal(standing.reduced).toFixed(2)} ${bill.currency} (emitida por ${toDecimal(standing.billTotal).toFixed(2)}).`);
+      }
+      if (toDecimal(standing.reopened).greaterThan(0)) {
+        result.notes.push(`${toDecimal(standing.reopened).toFixed(2)} ${bill.currency} foram devolvidos e voltam a estar em dívida.`);
+      }
       const alerts = record
         ? await this.record(tx, householdId, result, {
             key: `Bill:${billId}`,
@@ -219,19 +230,13 @@ export class ContractAuditService {
           })
         : null;
       for (const d of debits) {
-        if (toDecimal(d.refundsBeyondBills).greaterThan(0)) {
-          result.notes.push(
-            `Do débito de ${d.date} foram reembolsados ${toDecimal(d.refundsBeyondBills).toFixed(2)} ${bill.currency} que o deixariam abaixo do faturado. ` +
-              'A fatura não foi alterada: confirme se o fornecedor a reduziu ou se o valor volta a estar em dívida.',
-          );
-        }
         if (toDecimal(d.unallocated).greaterThan(0)) {
           result.notes.push(
             `Do débito de ${d.date} faltam atribuir ${toDecimal(d.unallocated).toFixed(2)} ${bill.currency} a uma fatura.`,
           );
         }
       }
-      return { ...result, billId, contractId: bill.contractId, payments: debits, alerts };
+      return { ...result, billId, contractId: bill.contractId, payments: debits, settlement: standing, alerts };
     });
   }
 
@@ -246,7 +251,12 @@ export class ContractAuditService {
       where: { householdId, creditTransactionId: { in: ids } },
       select: { expenseTransactionId: true },
     });
-    const expenses = [...new Set([...ids, ...links.map((l) => l.expenseTransactionId)])];
+    // A reversal (benefit card) changes the debit it reverses.
+    const reversals = await this.prisma.transaction.findMany({
+      where: { householdId, id: { in: ids }, reversalOfId: { not: null } },
+      select: { reversalOfId: true },
+    });
+    const expenses = [...new Set([...ids, ...links.map((l) => l.expenseTransactionId), ...reversals.map((t) => t.reversalOfId!)])];
 
     const payments = await this.prisma.billPayment.findMany({
       where: { householdId, transactionId: { in: expenses } },
