@@ -75,6 +75,8 @@ sintéticos.
 | Browser (`pnpm test:e2e`, Chrome headless) | **28/28**: 22 páginas em 2 larguras e 2 temas, sem falhas de contraste detetadas; teclado e retenção de foco no diálogo. Leitor de ecrã **não** testado |
 | Lint, typecheck, build, secret scan | Limpos |
 | Migrations desde base vazia | Aplicam; sem desvio face ao `schema.prisma` |
+| Base de desenvolvimento com dados | 3 migrations (10 → 13) aplicadas sobre 472 transações; impressões digitais de postings, transações, contas e faturas iguais; titulares sem divergências |
+| Seed | Três execuções seguidas com as mesmas contagens, depois de corrigido um erro quando o household de demonstração tinha orçamentos |
 | Imagens Docker `0.4.0-alpha.0` | Construídas localmente em arm64 e `linux/amd64` |
 | Backup e restauro (`scripts/test-backup-restore.mjs`) | **136/136** em arm64 e **136/136** em amd64 emulado, com as migrations novas |
 | Atualização 0.3.0 → 0.4.0-alpha.0, restauro e rollback (`scripts/test-upgrade.mjs`) | **66/66**; [procedimento e limites](18-atualizacao-e-rollback.md) |

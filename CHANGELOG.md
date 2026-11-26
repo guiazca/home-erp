@@ -40,6 +40,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 - **Segurança:** atrás do nginx, um cabeçalho `X-Forwarded-For` enviado por um dispositivo da LAN contornava o limite de tentativas do login (presente desde a 0.2.0). O nginx passa a substituí-lo.
 - Antes da publicação, a segunda revisão independente corrigiu: linhas importadas e anuladas que não podiam voltar a ser importadas; deduplicação que duplicava saldo ao mudar o formato do valor ou a coluna de identificador; confirmação que parava a meio; limite de tentativas dos convites; eventos movidos para antes do início da série; cobranças substituídas em duplicado; «vencido» calculado em UTC.
 - No tema escuro, o texto dos botões principais era quase ilegível (contraste 1,86:1); o texto secundário não cumpria o mínimo.
+- `pnpm db:seed` falhava quando o household de demonstração tinha orçamentos e deixava-o apagado a meio; a limpeza passa a ser feita numa transação.
 - Caixas de seleção com a mesma altura das caixas de texto; ligações legíveis no tema escuro.
 
 ## [0.3.0] — 2026-11-24
