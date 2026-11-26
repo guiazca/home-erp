@@ -138,7 +138,7 @@ export class RefundsService {
       if (updated.count !== 1) throw new BadRequestException('Esta ligação já foi desfeita.');
       await this.audit(tx, householdId, 'refund.unlinked', linkId, actorId,
         `${why} (crédito ${link.creditTransactionId}, despesa ${link.expenseTransactionId}, ${toMoneyString(link.amount.toString())} ${link.currency})`, ['unlinkedAt']);
-      return { id: linkId, unlinked: true };
+      return { id: linkId, unlinked: true, creditTransactionId: link.creditTransactionId };
     });
   }
 

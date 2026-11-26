@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Logger } from '@nestjs/common';
+import { ContractAuditService } from '../contracts/contract-audit.service';
 import {
   IsEnum,
   IsISO8601,
@@ -108,7 +109,12 @@ export class RecategorizeDto {
 
 @Controller('transactions')
 export class TransactionsController {
-  constructor(private readonly transactions: TransactionsService) {}
+  private readonly logger = new Logger(TransactionsController.name);
+
+  constructor(
+    private readonly transactions: TransactionsService,
+    private readonly audit: ContractAuditService,
+  ) {}
 
   @Get()
   list(@HouseholdId() householdId: string, @Query() query: ListTransactionsQuery) {
@@ -220,12 +226,17 @@ export class TransactionsController {
   }
 
   @Delete(':id')
-  cancel(
+  async cancel(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CancelDto,
   ) {
-    return this.transactions.cancel(householdId, id, dto.reason, auth.userId);
+    const cancelled = await this.transactions.cancel(householdId, id, dto.reason, auth.userId);
+    // Cancelling money received undoes its refund links: alerts follow.
+    await this.audit.reauditAfterRefundChange(householdId, [id]).catch((error: unknown) => {
+      this.logger.error(`re-audit after cancellation failed: ${error instanceof Error ? error.message : 'unknown'}`);
+    });
+    return cancelled;
   }
 }

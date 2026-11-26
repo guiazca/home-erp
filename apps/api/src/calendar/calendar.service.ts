@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertPerson } from '../people/assert-person';
-import { effectiveAllocations } from '../contracts/allocations';
+import { settleDebit } from '../contracts/allocations';
 import { newId } from '../shared/id';
 import { addDays, civilDate, formatIso, resolveDayInMonth, toCivil } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
@@ -197,8 +197,12 @@ export class CalendarService {
             transaction: {
               include: {
                 postings: true,
-                billPayments: true,
+                billPayments: {
+                  orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+                  include: { bill: { select: { totalAmount: true } } },
+                },
                 reversals: { where: { status: { not: 'CANCELLED' } }, include: { postings: true } },
+                refundsReceived: { where: { unlinkedAt: null }, select: { amount: true, currency: true } },
               },
             },
           },
@@ -212,10 +216,12 @@ export class CalendarService {
           const line = (postings: typeof t.postings) =>
             postings.find((p) => p.categoryId !== null && p.currency === bill.currency)?.amount.toString() ?? '0';
           const net = add(line(t.postings), ...t.reversals.map((r) => line(r.postings)));
-          return effectiveAllocations(
+          const back = add(...t.refundsReceived.filter((r) => r.currency === bill.currency).map((r) => r.amount.toString()));
+          return settleDebit(
             net.toString(),
-            t.billPayments.map((a) => ({ billId: a.billId, amount: a.amount.toString() })),
-          ).get(bill.id)!;
+            back.toString(),
+            t.billPayments.map((a) => ({ billId: a.billId, amount: a.amount.toString(), billTotal: a.bill.totalAmount.toString() })),
+          ).paid.get(bill.id)!;
         }),
       );
       const { status, outstanding } = paymentStatus({

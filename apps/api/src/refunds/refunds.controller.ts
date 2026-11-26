@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { ContractAuditService } from '../contracts/contract-audit.service';
 import { Type } from 'class-transformer';
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsString, IsUUID, Length, Matches, MaxLength, ValidateNested } from 'class-validator';
 import { RefundsService } from './refunds.service';
@@ -35,21 +36,37 @@ export class CandidatesQuery {
 
 @Controller()
 export class RefundsController {
-  constructor(private readonly refunds: RefundsService) {}
+  private readonly logger = new Logger(RefundsController.name);
+
+  constructor(
+    private readonly refunds: RefundsService,
+    private readonly audit: ContractAuditService,
+  ) {}
+
+  /** The link is saved either way; a failed re-audit is logged, never reported as a failed link. */
+  private async reaudit(householdId: string, ids: string[]) {
+    await this.audit.reauditAfterRefundChange(householdId, ids).catch((error: unknown) => {
+      this.logger.error(`re-audit after refund change failed: ${error instanceof Error ? error.message : 'unknown'}`);
+    });
+  }
 
   @Post('refunds/links')
-  link(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: LinkRefundDto) {
-    return this.refunds.link(householdId, dto, auth.userId);
+  async link(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: LinkRefundDto) {
+    const result = await this.refunds.link(householdId, dto, auth.userId);
+    await this.reaudit(householdId, dto.allocations.map((a) => a.expenseTransactionId));
+    return result;
   }
 
   @Post('refunds/links/:id/unlink')
-  unlink(
+  async unlink(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UnlinkRefundDto,
   ) {
-    return this.refunds.unlink(householdId, id, dto.reason, auth.userId);
+    const result = await this.refunds.unlink(householdId, id, dto.reason, auth.userId);
+    await this.reaudit(householdId, [result.creditTransactionId]);
+    return result;
   }
 
   @Get('refunds/candidates')

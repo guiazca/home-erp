@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { formatIso } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
-import { effectiveAllocations } from './allocations';
+import { settleDebit } from './allocations';
 import { toTerms } from './contract-terms';
 import { todayIn } from '../shared/today';
 import { AUTO_RESOLUTION, closeDebitAlerts } from './debit-alerts';
@@ -25,7 +25,8 @@ interface Subject {
 const DEBIT_INCLUDE = {
   postings: { include: { account: { select: { name: true } } } },
   reversals: { where: { status: { not: 'CANCELLED' } }, include: { postings: true } },
-  billPayments: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
+  billPayments: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], include: { bill: { select: { totalAmount: true } } } },
+  refundsReceived: { where: { unlinkedAt: null }, select: { amount: true, currency: true } },
 } satisfies Prisma.TransactionInclude;
 type DebitRow = Prisma.TransactionGetPayload<{ include: typeof DEBIT_INCLUDE }>;
 
@@ -43,7 +44,20 @@ function debitAmount(t: DebitRow, currency: string): string | null {
 }
 
 const allocationsOf = (t: DebitRow) =>
-  t.billPayments.map((a) => ({ billId: a.billId, amount: a.amount.toString() }));
+  t.billPayments.map((a) => ({ billId: a.billId, amount: a.amount.toString(), billTotal: a.bill.totalAmount.toString() }));
+
+/** Money received back for this debit and linked to it (ADR-0019). */
+const linkedRefunds = (t: DebitRow, currency: string) =>
+  toMoneyString(add(...t.refundsReceived.filter((r) => r.currency === currency).map((r) => r.amount.toString())));
+
+const settlementOf = (t: DebitRow, currency: string) =>
+  settleDebit(debitAmount(t, currency) ?? '0', linkedRefunds(t, currency), allocationsOf(t));
+
+/** What the debit cost in the end: reversals and linked refunds taken off. */
+function netCost(t: DebitRow, currency: string): string | null {
+  const charged = debitAmount(t, currency);
+  return charged === null ? null : toMoneyString(toDecimal(charged).minus(linkedRefunds(t, currency)));
+}
 
 /** What is left of a debit to allocate to bills. */
 function unallocated(t: DebitRow, currency: string): string {
@@ -55,7 +69,7 @@ const presentDebit = (t: DebitRow, currency: string) => ({
   transactionId: t.id,
   date: formatIso(t.date),
   description: t.description,
-  amount: debitAmount(t, currency),
+  amount: netCost(t, currency),
   accounts: t.postings.filter((p) => p.account).map((p) => p.account!.name),
 });
 
@@ -169,13 +183,14 @@ export class ContractAuditService {
       if (!bill) throw new NotFoundException('Fatura não encontrada.');
       const debits = bill.payments
         .map(({ transaction: t }) => {
-          const net = debitAmount(t, bill.currency) ?? '0';
+          const settlement = settlementOf(t, bill.currency);
           return {
             ...presentDebit(t, bill.currency),
             /** What of this debit pays THIS bill. */
-            amount: effectiveAllocations(net, allocationsOf(t)).get(billId)!,
-            debitTotal: net,
-            unallocated: unallocated(t, bill.currency),
+            amount: settlement.paid.get(billId)!,
+            debitTotal: netCost(t, bill.currency) ?? '0',
+            unallocated: settlement.unallocated,
+            refundsBeyondBills: settlement.refundsBeyondBills,
           };
         })
         .sort((x, y) => x.date.localeCompare(y.date) || x.transactionId.localeCompare(y.transactionId));
@@ -204,6 +219,12 @@ export class ContractAuditService {
           })
         : null;
       for (const d of debits) {
+        if (toDecimal(d.refundsBeyondBills).greaterThan(0)) {
+          result.notes.push(
+            `Do débito de ${d.date} foram reembolsados ${toDecimal(d.refundsBeyondBills).toFixed(2)} ${bill.currency} que o deixariam abaixo do faturado. ` +
+              'A fatura não foi alterada: confirme se o fornecedor a reduziu ou se o valor volta a estar em dívida.',
+          );
+        }
         if (toDecimal(d.unallocated).greaterThan(0)) {
           result.notes.push(
             `Do débito de ${d.date} faltam atribuir ${toDecimal(d.unallocated).toFixed(2)} ${bill.currency} a uma fatura.`,
@@ -212,6 +233,46 @@ export class ContractAuditService {
       }
       return { ...result, billId, contractId: bill.contractId, payments: debits, alerts };
     });
+  }
+
+  /**
+   * Re-evaluates what money received back may have changed: the bills paid by the
+   * refunded expenses and the alerts raised on those debits. `ids` may be
+   * expenses or credits (including a credit that was just cancelled). Like the
+   * sweep, it only raises or closes alerts.
+   */
+  async reauditAfterRefundChange(householdId: string, ids: string[]): Promise<{ bills: number; debits: number }> {
+    const links = await this.prisma.refundLink.findMany({
+      where: { householdId, creditTransactionId: { in: ids } },
+      select: { expenseTransactionId: true },
+    });
+    const expenses = [...new Set([...ids, ...links.map((l) => l.expenseTransactionId)])];
+
+    const payments = await this.prisma.billPayment.findMany({
+      where: { householdId, transactionId: { in: expenses } },
+      select: { billId: true },
+      distinct: ['billId'],
+    });
+    for (const { billId } of payments) await this.auditBill(householdId, billId, true);
+
+    let debits = 0;
+    for (const expense of expenses) {
+      // Alerts about a debit without a bill: only the ones already raised.
+      const raised = await this.prisma.discrepancy.findMany({
+        where: { householdId, detectedByRule: AUDIT_RULE, billId: null, evidence: { path: ['transactionId'], equals: expense } },
+        select: { evidence: true },
+      });
+      for (const contractId of new Set(raised.map((d) => (d.evidence as { contractId: string }).contractId))) {
+        try {
+          await this.auditDebit(householdId, contractId, expense, true);
+          debits += 1;
+        } catch (error) {
+          // Cancelled or since linked to a bill: that path closes its own alerts.
+          if (!(error instanceof BadRequestException || error instanceof NotFoundException)) throw error;
+        }
+      }
+    }
+    return { bills: payments.length, debits };
   }
 
   /** Contract × one bank debit for which there is no bill. */

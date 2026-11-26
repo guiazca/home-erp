@@ -111,4 +111,27 @@ const history = (await A.c.get(`/transactions/${purchase}/refunds`)).json;
 check('histórico preservado', [false, 'ligado à compra errada'], [history.links[0].active, history.links[0].unlinkReason]);
 check('despesa volta ao bruto', ['100.000000', '0.000000', '100.000000'], [history.gross, history.refunded, history.net]);
 
+section('8. Alertas de contratos acompanham os reembolsos');
+const alerts = async () => (await A.c.get('/inbox')).json;
+const openCount = async () => {
+  const body = await alerts();
+  const items = Array.isArray(body) ? body : (body.items ?? []);
+  return items.filter((i) => i.kind === 'DISCREPANCY').length;
+};
+const provider = (await A.c.post('/providers', { name: 'Telecom Reembolso Ficticia' })).json.id;
+const contract = (await A.c.post('/contracts', { providerId: provider, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '39.90' })).json.id;
+const invoice = (await A.c.post('/bills', { providerId: provider, contractId: contract, periodStart: '2026-10-01', periodEnd: '2026-10-31', issueDate: '2026-11-01', dueDate: '2026-11-10', totalAmount: '39.90', currency: 'EUR' })).json.id;
+const over = await A.spend('49.90', '2026-11-08', 'Debito a mais');
+const before = await openCount();
+await A.c.post(`/bills/${invoice}/payments`, { transactionId: over });
+check('o débito a mais abre um alerta', before + 1, await openCount());
+const returned = await A.receive('10.00', '2026-11-15');
+const settled = await A.link(returned, [over, '10.00']);
+check('ligar o reembolso fecha o alerta', before, await openCount());
+await A.c.post(`/refunds/links/${settled.json.linkIds[0]}/unlink`, { reason: 'ensaio' });
+check('desfazer reabre-o', before + 1, await openCount());
+await A.link(returned, [over, '10.00']);
+await A.c.del(`/transactions/${returned}`, { reason: 'lançado em duplicado' });
+check('anular a entrada reabre-o', before + 1, await openCount());
+
 done();

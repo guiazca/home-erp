@@ -35,3 +35,32 @@ importação por API.
 
 **Testes:** `card-statements.itest.ts` (11, incluindo concorrência e
 isolamento); 7 falhavam antes.
+
+## 3. Reembolsos na auditoria de contratos e nas faturas de serviços
+
+**Reprodução:** as ligações de reembolso eram ignoradas. Um débito a mais,
+depois devolvido, mantinha o alerta «débito acima da fatura»; um débito sem
+fatura continuava comparado pelo valor bruto.
+
+**Regra aplicada** (função `settleDebit`):
+
+1. o reembolso consome primeiro o que **sobra** do débito sem fatura atribuída;
+2. depois o que cada fatura recebeu **acima do seu total**, em proporção;
+3. o que passasse daí **não altera a fatura** e é assinalado nas notas
+   ([C7](21-duvidas-em-aberto.md)).
+
+O resultado não depende de se ligar primeiro a fatura ou o reembolso.
+
+| Comparação | Reembolsos |
+| --- | --- |
+| Contratado × faturado | Não contam: não mudam o que foi faturado |
+| Faturado × debitado, e estado da fatura no calendário | Pela regra acima |
+| Contrato × débito sem fatura | Débito líquido |
+
+Ligar, desfazer ou anular a entrada **reavalia** as faturas e os alertas
+afetados; como a deteção anterior, só abre ou fecha alertas.
+
+Sem migration. Os estornos de cartão alimentação mantêm a regra anterior.
+
+**Testes:** `refunds-contracts.itest.ts` (9; 7 falhavam antes), 5 unitários da
+regra e 4 verificações HTTP.

@@ -68,8 +68,9 @@ integração (H3 e H4) e no smoke HTTP.
   forma (transferência, carregamento) não se identifica como reembolso.
 - Não há reembolsos entre moedas diferentes.
 - Não há sugestões na Inbox (decisão 4A).
-- A auditoria de contratos e o estado de pagamento das faturas de serviço não
-  consideram os reembolsos ligados.
+- Auditoria de contratos e faturas de serviço: consideram os reembolsos sem
+  deixar uma fatura abaixo do total ([22](22-correcoes-problemas-conhecidos.md);
+  o resto é a [dúvida C7](21-duvidas-em-aberto.md)).
 - A lista de transações só oferece o histórico numa despesa enquanto ela tem
   ligações ativas; depois de desfeitas, o histórico vê-se a partir do crédito.
 - Nas vistas em moeda base, o número de «movimentos» convertidos conta cada
