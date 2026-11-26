@@ -172,4 +172,5 @@ inalterados; bruto, reembolsos e líquido distintos nos relatórios.
 A versão anterior previa um PR por passo, sem merge automático. A implementação é
 feita numa branch própria, em commits separados, e **a integração na `main`
 depende do proprietário**. Mantém-se a comparação de impressões digitais antes e
-depois.
+depois. **A 26/11/2026 o proprietário autorizou a integração e o push, na
+condição de todas as verificações passarem; passaram.**

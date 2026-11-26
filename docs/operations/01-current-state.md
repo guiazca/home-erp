@@ -55,7 +55,7 @@ pnpm setup && pnpm dev
 | Cartões alimentação/refeição (26/11, [#24](https://github.com/guiazca/home-erp/issues/24)) | Cadastro, titular auditado, vários cartões por pessoa, carregamentos e histórico, previsão periódica, compras, pagamento misto, estornos ligados, filtro por pessoa, relatório mensal de benefícios e importação CSV manual com deduplicação; saldos fora do dinheiro bancário; ecrã `/beneficios`. [Estado e evidência](15-cartoes-alimentacao.md); [ADR-0017](../decisions/ADR-0017-meal-benefit-cards.md) aceite em princípio |
 | Contratos e fornecedores (26/11) | Gestão e arquivo de fornecedores; contratos com categoria, fixo/variável, desconto com validade e tolerância; titular e responsável; um débito repartido por várias faturas (`bill_payments`); deteção automática de divergências, sem decisões financeiras automáticas nem alertas repetidos; contrato escolhido nas faturas e recorrências; ecrã `/contratos`. [Estado, regras e lacunas](16-contratos-e-auditoria.md) |
 | Pessoas, perfil e convites (26/11, extensão E1) | Pessoas com ou sem login; titulares de contas, cartões, contratos e carteiras; responsáveis por contratos, recorrências e transações; perfil e preferências (idioma, país, moeda, fuso, página inicial); convites de utilização única. A visibilidade familiar não mudou. Ecrãs `/familia` e `/perfil`. [ADR-0018](../decisions/ADR-0018-people-holders-and-invites.md), [registo](10-registo-de-utilizadores.md) |
-| Reembolsos ligados (26/11, na branch `feat/refund-links`, **por integrar na `main`**) | Um crédito reparte-se por várias despesas ou prestações e uma despesa recebe vários reembolsos; excedente fica receita; desfazer com motivo e auditoria; relatórios, dashboard e orçamentos com bruto, reembolsos e líquido; ledger e saldos intactos. [Estado e limites](19-reembolsos.md), [ADR-0019](../decisions/ADR-0019-refund-links.md) |
+| Reembolsos ligados (26/11) | Um crédito reparte-se por várias despesas ou prestações e uma despesa recebe vários reembolsos; excedente fica receita; desfazer com motivo e auditoria; relatórios, dashboard e orçamentos com bruto, reembolsos e líquido; ledger e saldos intactos. [Estado e limites](19-reembolsos.md), [ADR-0019](../decisions/ADR-0019-refund-links.md) |
 | Calendário financeiro (26/11, extensão E2) | Vista mensal e próximos compromissos: faturas de cartão, recorrências, contratos, parcelas, carregamentos previstos e eventos manuais; estados e filtros; datas derivadas calculadas na leitura; «hoje» no fuso do household. O Gate 6 continua fechado. [Regras e limites](17-calendario-financeiro.md) |
 | Biblioteca de componentes (26/11, extensão E3) | `apps/web/src/ui`, sem dependências novas, com teste de contraste dos tokens; navegação agrupada e menu em ecrã estreito. Migração **incremental**: cinco páginas ainda usam `window.confirm` (6 usos). [Guia](../../apps/web/src/ui/README.md) |
 | Release Management (24/11/2026, `main`) | Semver nos 4 pacotes (`0.3.0-alpha.0`), canais por pré-lançamento (`alpha`/`beta`/estável), `GET /api/v1/system/version` com token de serviço (404 sem `SYSTEM_INFO_TOKEN`), scripts `scripts/release/` (check, set-version, manifesto, notas do CHANGELOG), workflow `release.yml` (substitui `publish-images.yml`) com digests confirmados e GitHub Release. Verificado: testes unitários e imagem da API construída e consultada com PostgreSQL descartável. **Ciclo Development executado a 24/11/2026** (run 45432830493: imagens, digests, release `channel-development`, manifesto e download autenticado confirmados e coerentes com a imagem em execução). Beta `0.3.0-beta.1` e Stable `0.3.0` também publicadas e validadas (stack completa com as imagens publicadas, backup/restauro 136/136). Atualização de instalação real: [14 §8](14-contrato-releases.md), por executar. Contrato: [14](14-contrato-releases.md) |
@@ -70,18 +70,18 @@ sintéticos.
 
 | Verificação | Resultado |
 | --- | --- |
-| Testes unitários | **414** API, **72** web, **88** backup-agent; 8 de release |
-| Integração PostgreSQL (base descartável) | **160 passaram**, 17 `todo` (reembolsos, por implementar); 3 execuções seguidas |
-| Smoke HTTP e auditoria funcional, contra a API compilada | 15 conjuntos, 599 verificações, **0 falhas e 0 respostas 5xx** |
-| Browser (`pnpm test:e2e`, Chrome headless) | **28/28**: 22 páginas em 2 larguras e 2 temas, sem falhas de contraste detetadas; teclado e retenção de foco no diálogo. Leitor de ecrã **não** testado |
+| Testes unitários | **422** API, **77** web, **88** backup-agent; 8 de release |
+| Integração PostgreSQL (base descartável) | **195 passaram**, nenhum pendente; 3 execuções seguidas |
+| Smoke HTTP e auditoria funcional, contra a API compilada | 16 conjuntos, 644 verificações, **0 falhas e 0 respostas 5xx** |
+| Browser (`pnpm test:e2e`, Chrome headless) | **37/37**: percursos, incluindo reembolsos, e 22 páginas em 2 larguras e 2 temas, sem falhas de contraste detetadas; teclado e retenção de foco no diálogo. Leitor de ecrã **não** testado |
 | Lint, typecheck, build, secret scan | Limpos |
 | Migrations desde base vazia | Aplicam; sem desvio face ao `schema.prisma` |
-| Base de desenvolvimento com dados | 3 migrations (10 → 13) aplicadas sobre 472 transações; impressões digitais de postings, transações, contas e faturas iguais; titulares sem divergências |
-| Seed | Três execuções seguidas com as mesmas contagens, depois de corrigido um erro quando o household de demonstração tinha orçamentos |
+| Base de desenvolvimento | O Docker local foi limpo por ordem do proprietário; base recriada com as 14 migrations, sem desvio face ao esquema |
+| Seed | Duas execuções seguidas na base nova com as mesmas contagens |
 | Imagens Docker `0.4.0-alpha.0` | Construídas localmente em arm64 e `linux/amd64` |
-| Backup e restauro (`scripts/test-backup-restore.mjs`) | **136/136** em arm64 e **136/136** em amd64 emulado, com as migrations novas |
-| Atualização 0.3.0 → 0.4.0-alpha.0, restauro e rollback (`scripts/test-upgrade.mjs`) | **66/66**; [procedimento e limites](18-atualizacao-e-rollback.md) |
-| Smokes através do nginx na stack amd64 emulada | Pessoas 27, cartões alimentação 46, `PATCH` com `null` 28, contratos 25, calendário 23; 0 falhas |
+| Backup e restauro (`scripts/test-backup-restore.mjs`) | **136/136** em arm64 e **136/136** em amd64 emulado |
+| Atualização 0.3.0 → 0.4.0-alpha.0, restauro e rollback (`scripts/test-upgrade.mjs`) | **70/70**, incluindo as ligações de reembolso; [procedimento e limites](18-atualizacao-e-rollback.md) |
+| Smokes através do nginx na stack amd64 emulada | Pessoas 27, cartões alimentação 46, `PATCH` com `null` 28, contratos 25, calendário 23, reembolsos 45; 0 falhas |
 
 **Não executado:** teste em hardware amd64 ou Debian 13; leitor de ecrã;
 `scripts/test-registration.mjs`; qualquer instalação ou atualização real.

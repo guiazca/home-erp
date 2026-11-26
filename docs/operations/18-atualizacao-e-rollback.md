@@ -8,8 +8,9 @@ localmente.
 
 ## O que muda entre a 0.3.0 e a 0.4.0-alpha.0
 
-- A base passa de 8 para 13 migrations: `meal_benefit_cards`, `contract_terms`,
-  `people_profiles`, `bill_payments` e `financial_calendar`.
+- A base passa de 8 para 14 migrations: `meal_benefit_cards`, `contract_terms`,
+  `people_profiles`, `bill_payments`, `financial_calendar` e `refund_links` (só
+  cria a tabela das ligações de reembolso, com índices e `CHECK`).
 - Três preenchimentos automáticos de dados: cada membro passa a ter uma pessoa
   com o **mesmo id**; `holderPersonId` recebe o antigo `ownerMembershipId`; cada
   ligação débito→fatura passa para `bill_payments` com o valor pago.
@@ -24,14 +25,6 @@ localmente.
 > login**. Reproduzido numa stack Docker local. Corrigido na `main`. Uma
 > instalação 0.2.0 ou 0.3.0 continua afetada até ser atualizada, e **um rollback
 > repõe o problema**. Até lá, não expor o ERP fora de uma rede de confiança.
-
-> **Reembolsos (branch `feat/refund-links`, por integrar).** Acrescentam uma 14.ª
-> migration, `refund_links`, que só cria uma tabela, os seus índices e `CHECK`.
-> `scripts/test-upgrade.mjs` já a cobre (ligação ativa e desfeita, backup,
-> restauro e rollback), mas **essa versão do ensaio não chegou a correr**: o
-> disco virtual do Docker encheu a 26/11/2026. A evidência abaixo é a das 13
-> migrations. **Repetir o ensaio antes de publicar uma versão que inclua os
-> reembolsos.**
 
 ## Atualizar
 
@@ -76,25 +69,27 @@ HOME_ERP_VERSION=0.3.0 docker compose -f compose.prod.yaml up -d --wait
 
 ## Evidência do ensaio
 
-`scripts/test-upgrade.mjs`, 26/11/2026: **66 verificações, 0 falhas**, em arm64.
+`scripts/test-upgrade.mjs`, 26/11/2026, já com os reembolsos: **70 verificações,
+0 falhas**, em arm64.
 
 | Fase | O que foi confirmado |
 | --- | --- |
 | 0.3.0 com dados | contas EUR e BRL, despesas, cartão com parcelas, fatura, contrato e ligação débito→fatura (estes dois por SQL: a 0.3.0 não tem API para eles), importação com ficheiro guardado, backup |
-| Atualização | 13 migrations; impressões digitais de postings, transações, saldos, contas, faturas, contratos e ficheiros **inalteradas**; saldos iguais pela API; pessoas e titulares migrados; `bill_payments` preenchido |
-| Versão nova | cartão alimentação, auditoria de contrato, pessoa, convite, preferências, calendário |
-| Backup e restauro | backup, verificação, ensaio isolado e restauro; dados antigos e as seis tabelas novas iguais ao momento do backup |
+| Atualização | 14 migrations; impressões digitais de postings, transações, saldos, contas, faturas, contratos e ficheiros **inalteradas**; saldos iguais pela API; pessoas e titulares migrados; `bill_payments` preenchido |
+| Versão nova | cartão alimentação, auditoria de contrato, pessoa, convite, preferências, calendário; reembolso sobre duas despesas anteriores à atualização, uma ligação depois desfeita, sem alterar postings, transações nem saldos |
+| Backup e restauro | backup, verificação, ensaio isolado e restauro; dados antigos e as sete tabelas novas, incluindo as ligações ativa e desfeita, iguais ao momento do backup |
 | Rollback | `recover.sh` com imagens 0.3.0; 8 migrations; tabelas novas ausentes; dados e saldos iguais aos de antes da atualização |
 | Nova atualização | dados antigos inalterados |
 | nginx | `X-Forwarded-For` falsificado não contorna o bloqueio de login |
 
-Também em 26/11/2026:
+Também em 26/11/2026, com imagens da mesma versão:
 
-- `scripts/test-backup-restore.mjs` com as imagens `0.4.0-alpha.0`:
-  **136/136** em arm64 e **136/136** em `linux/amd64`;
+- `scripts/test-backup-restore.mjs`: **136/136** em arm64 e **136/136** em
+  `linux/amd64`;
 - `linux/amd64`: as três imagens construídas e os três contentores a correr em
   `x86_64`; smokes de pessoas (27), cartões alimentação (46), PATCH com `null`
-  (28), contratos (25) e calendário (23) através do nginx, sem falhas.
+  (28), contratos (25), calendário (23) e reembolsos (45) através do nginx, sem
+  falhas nem respostas 5xx.
 
 ## Limites
 

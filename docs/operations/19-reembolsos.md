@@ -1,9 +1,8 @@
 # Reembolsos
 
 **Estado:** implementado e testado com dados sintéticos em desenvolvimento
-(26/11/2026), na branch `feat/refund-links`; **a integração na `main` está por
-decidir**. Não está em nenhuma release nem instalação. Decisão:
-[ADR-0019](../decisions/ADR-0019-refund-links.md). Regras e cenários:
+(26/11/2026) e integrado na `main`. Não está em nenhuma release nem instalação.
+Decisão: [ADR-0019](../decisions/ADR-0019-refund-links.md). Regras e cenários:
 [10](../plans/10-reembolsos-desenho.md).
 
 ## Como se usa
@@ -50,12 +49,15 @@ estornos, reembolsos e líquido.
 | Browser | **37/37**; ligar, recusar excesso, repartir e desfazer pela interface; painel a 1280 e 390 px |
 | Esquema | Migrations aplicam desde base vazia; sem desvio face ao `schema.prisma` |
 
-**Não executado:** backup, restauro, atualização desde a 0.3.0 e rollback **com a
-migration dos reembolsos** (disco do Docker cheio, ver
-[18](18-atualizacao-e-rollback.md)); aplicação da migration à base de
-desenvolvimento com comparação de impressões digitais antes e depois; imagens
-`linux/amd64` desta versão; leitor de ecrã. A integridade «os originais não
-mudam» está verificada em integração (H3 e H4) e no smoke HTTP.
+| Atualização desde a 0.3.0, backup, restauro e rollback | **70/70**; uma ligação ativa e uma desfeita sobreviveram ao backup e ao restauro, e o rollback removeu a tabela, repondo os dados anteriores ([18](18-atualizacao-e-rollback.md)) |
+| Backup e restauro | **136/136** em arm64 e em `linux/amd64` emulado |
+| `linux/amd64` | Smoke de reembolsos (45) através do nginx |
+
+**Não executado:** leitor de ecrã; hardware amd64 ou Debian 13; qualquer
+instalação real. A base de desenvolvimento anterior foi apagada na limpeza do
+Docker, por isso não há comparação antes e depois sobre ela; essa comparação é a
+do ensaio de atualização. A integridade «os originais não mudam» está também em
+integração (H3 e H4) e no smoke HTTP.
 
 ## Limites
 
