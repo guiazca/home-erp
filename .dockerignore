@@ -2,9 +2,10 @@
 **/node_modules
 **/dist
 **/*.tsbuildinfo
-.env
-.env.*
-!.env.example
+# At any depth: apps/api/.env must never reach a build layer.
+**/.env
+**/.env.*
+!**/.env.example
 data/
 backups/
 docs/
