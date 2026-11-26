@@ -133,7 +133,7 @@ export class BillsController {
   variance(
     @HouseholdId() householdId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Query('previousBillId') previousBillId?: string,
+    @Query('previousBillId', new ParseUUIDPipe({ optional: true })) previousBillId?: string,
   ) {
     return this.bills.compareBills(householdId, id, previousBillId);
   }

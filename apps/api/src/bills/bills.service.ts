@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
@@ -71,6 +71,26 @@ export class BillsService {
       where: { id: input.providerId, householdId },
     });
     if (!provider) throw new NotFoundException('Fornecedor não encontrado.');
+
+    if (input.periodEnd < input.periodStart) {
+      throw new BadRequestException('O fim do período faturado não pode ser anterior ao início.');
+    }
+
+    // The contract must belong to this household (invariant I1), to this provider
+    // and be billed in the contracted currency.
+    if (input.contractId) {
+      const contract = await this.prisma.contract.findFirst({
+        where: { id: input.contractId, householdId },
+        select: { providerId: true, currency: true },
+      });
+      if (!contract) throw new NotFoundException('Contrato não encontrado.');
+      if (contract.providerId !== input.providerId) {
+        throw new BadRequestException('O contrato pertence a outro fornecedor.');
+      }
+      if (contract.currency !== input.currency.toUpperCase()) {
+        throw new BadRequestException(`A moeda da fatura tem de ser a do contrato (${contract.currency}).`);
+      }
+    }
 
     const billId = newId();
 
@@ -195,11 +215,20 @@ export class BillsService {
           where: {
             householdId,
             providerId: current.providerId,
+            // Amounts in different currencies are never compared.
+            currency: current.currency,
             periodEnd: { lt: current.periodEnd },
           },
           include: { lines: true, provider: { select: { name: true } } },
           orderBy: { periodEnd: 'desc' },
         });
+
+    if (previousBillId) {
+      if (!previous) throw new NotFoundException('Fatura anterior não encontrada.');
+      if (previous.providerId !== current.providerId || previous.currency !== current.currency) {
+        throw new BadRequestException('Só se comparam faturas do mesmo fornecedor e na mesma moeda.');
+      }
+    }
 
     const limitations: string[] = [];
 
@@ -454,6 +483,14 @@ export class BillsService {
     const discrepancyId = newId();
 
     await this.prisma.$transaction(async (tx) => {
+      // One alert per bill and rule. The row lock serialises concurrent analyses;
+      // an existing alert (even resolved or dismissed) is never raised again.
+      await tx.$queryRaw`SELECT id FROM bills WHERE id = ${billId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const existing = await tx.discrepancy.count({
+        where: { householdId, billId, detectedByRule: 'bill-variance-decomposition' },
+      });
+      if (existing > 0) return;
+
       await tx.discrepancy.create({
         data: {
           id: discrepancyId,
