@@ -69,6 +69,8 @@ export class PurchaseDto {
 
 export class OverviewQuery {
   @IsOptional() @Matches(DATE) @IsISO8601({ strict: true }) month?: string;
+  /** A view filter only: the household visibility policy is unchanged. */
+  @IsOptional() @IsUUID() holderPersonId?: string;
 }
 
 @Controller('benefit-cards')
@@ -77,7 +79,12 @@ export class BenefitCardsController {
 
   @Get()
   overview(@HouseholdId() householdId: string, @Query() query: OverviewQuery) {
-    return this.cards.overview(householdId, query.month ? new Date(query.month) : undefined);
+    return this.cards.overview(householdId, query.month ? new Date(query.month) : undefined, query.holderPersonId);
+  }
+
+  @Get('report')
+  report(@HouseholdId() householdId: string, @Query() query: OverviewQuery) {
+    return this.cards.report(householdId, query.month ? new Date(query.month) : new Date(), query.holderPersonId);
   }
 
   @Post()

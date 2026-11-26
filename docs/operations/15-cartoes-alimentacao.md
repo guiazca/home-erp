@@ -11,7 +11,10 @@ instalado em produção nem usado com dados reais.** Modelo e questões em abert
 | --- | --- |
 | Cadastro | Vários cartões por household: nome, emissor, últimos 4 dígitos, titular (membro) ou partilhado, país, moeda, saldo inicial. Editar, arquivar, reativar, com auditoria. Nunca número completo nem PIN (a API recusa) |
 | Carregamento | Registo manual do carregamento confirmado (`BENEFIT_LOAD`). Não é receita nem despesa em nenhum relatório |
-| Previsão | Valor e dia mensais opcionais; o ecrã compara previsto com recebido no mês. A previsão não cria movimentos nem compromissos |
+| Previsão | Valor e dia mensais opcionais; o ecrã compara previsto com recebido no mês e, com dia definido, aparece no [calendário](17-calendario-financeiro.md). Não cria movimentos |
+| Titulares | Qualquer [pessoa](../decisions/ADR-0018-people-holders-and-invites.md), com ou sem login; várias por pessoa; mudança auditada; filtro por pessoa ou família |
+| Relatório mensal | Por cartão: início, carregado, outras entradas, compras, estornos e fim; carregamentos do mês; despesa por categoria; **poder de compra** (dinheiro e benefícios lado a lado, nunca como património) |
+| Importação | CSV manual com pré-visualização, pelo pipeline existente (ficheiro e linhas originais preservados). Positivo exige dizer se é carregamento ou estorno de uma compra. A conta nunca fica com mais cópias de uma linha idêntica do que as de um mesmo ficheiro |
 | Compra | Despesa normal, com categoria; entra uma vez em relatórios e orçamentos |
 | Pagamento misto | Uma compra, cartão + conta bancária ou dinheiro na mesma moeda. As vistas por titular repartem-na |
 | Estorno | Parcial ou total, ligado à compra, limitado ao que o cartão pagou; na data do estorno |
@@ -33,8 +36,8 @@ Ecrã `/beneficios`. API `/api/v1/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
 | 2 | Carregamento de €180 sem receita bancária | Integração e smoke HTTP |
 | 3 | Compra de €65 (€40 + €25) conta €65 uma vez | Integração, smoke HTTP e browser |
 | 4 | Estorno de €15 corrige saldo e despesa, com histórico | Integração, smoke HTTP e browser |
-| 5 | Repetição não duplica | **Só para registo manual** (chave de idempotência, incluindo concorrência). A importação de extratos de benefícios **não existe** |
-| 6 | Titulares e households sem fuga de dados | Isolamento entre households testado (404). **Não há permissões por titular** |
+| 5 | Repetição não duplica | Registo manual (chave de idempotência) e importação CSV (mesmo ficheiro, exportações sobrepostas e confirmações simultâneas), em integração e HTTP |
+| 6 | Titulares e households sem fuga de dados | Isolamento entre households testado (404). **Sem permissões por titular**, por decisão: a visibilidade familiar mantém-se |
 
 ## Evidência de 26/11/2026
 
@@ -47,18 +50,15 @@ Ecrã `/beneficios`. API `/api/v1/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
 
 ## Lacunas
 
-1. **Segundo titular:** o titular tem de ser membro do household e ainda não há
-   convites ([#7](https://github.com/guiazca/home-erp/issues/7)); um registo novo
-   cria outro household. Hoje só é possível ter um titular identificado. Os
-   cartões da outra pessoa ficam «Partilhados», com o nome no próprio cartão.
-2. **Permissões por titular:** todos os membros veem todos os cartões. Depende da
-   decisão sobre visibilidade dentro do household.
-3. Importação CSV/PDF, validade/expiração, alertas, integração com emissores.
-4. Pagamento misto com cartão de crédito como segundo meio.
-5. O estorno de um pagamento misto devolve só a parte do cartão alimentação; a
-   parte bancária depende do [desenho de reembolsos](../plans/10-reembolsos-desenho.md),
-   por aprovar.
-6. Sem componentes de Storybook (a biblioteca não existe).
+1. Um segundo titular **com login** depende de um convite do administrador.
+2. Sem permissões por titular: todos os membros veem todos os cartões.
+3. Só CSV; sem PDF, integração com emissores, validade/expiração ou alertas.
+4. A deduplicação reconhece linhas iguais (data, valor e descrição) ou o
+   identificador do banco; se o emissor mudar o texto, a linha parece nova. Um
+   movimento já registado **à mão** é apenas assinalado como parecido.
+5. Pagamento misto com cartão de crédito como segundo meio.
+6. O estorno de um pagamento misto devolve só a parte do cartão alimentação.
+7. Sem componentes de Storybook.
 
 ## Atualização e rollback
 

@@ -11,6 +11,8 @@ import {
 } from '../lib/benefits';
 import { KIND_LABELS, dec, formatDate, formatMoney, isNegative, todayIso } from '../lib/format';
 import { StatusBadge } from '../lib/StatusBadge';
+import { BenefitImport } from './BenefitImport';
+import { BenefitReport } from './BenefitReport';
 
 /**
  * Cartões alimentação/refeição (ADR-0017). Saldo próprio, separado do dinheiro
@@ -19,14 +21,14 @@ import { StatusBadge } from '../lib/StatusBadge';
 const MONEY_PATTERN = '\\d+([.,]\\d{1,2})?';
 
 type Action =
-  | { type: 'topUp' | 'purchase' | 'edit' }
+  | { type: 'topUp' | 'purchase' | 'edit' | 'import' }
   | { type: 'reverse'; movement: BenefitMovement }
   | null;
 
 function useRefresh() {
   const queryClient = useQueryClient();
   return () => {
-    for (const key of ['benefit-cards', 'benefit-movements', 'accounts', 'dashboard', 'transactions', 'categories']) {
+    for (const key of ['benefit-cards', 'benefit-movements', 'benefit-report', 'accounts', 'dashboard', 'transactions', 'categories', 'calendar']) {
       void queryClient.invalidateQueries({ queryKey: [key] });
     }
   };
@@ -111,10 +113,12 @@ export function BenefitCardsPage({ me }: { me: Me }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [action, setAction] = useState<Action>(null);
+  /** View filter only: everyone in the household can see every card. */
+  const [personId, setPersonId] = useState('');
 
   const overview = useQuery<BenefitOverview>({
-    queryKey: ['benefit-cards'],
-    queryFn: () => api.get<BenefitOverview>('/benefit-cards'),
+    queryKey: ['benefit-cards', personId],
+    queryFn: () => api.get<BenefitOverview>(`/benefit-cards${personId ? `?holderPersonId=${personId}` : ''}`),
   });
   const people = usePeople();
 
@@ -135,11 +139,15 @@ export function BenefitCardsPage({ me }: { me: Me }) {
         </button>
       </div>
 
+      <div className="form-row">
+        <PersonSelect label="Ver cartões de" value={personId} onChange={(v) => { setPersonId(v); setSelectedId(null); }} emptyLabel="Toda a família" />
+      </div>
+
       {creating && <CardForm me={me} onDone={() => setCreating(false)} />}
 
       {cards.length === 0 ? (
         <div className="card empty">
-          <p>Ainda não há cartões alimentação.</p>
+          <p>{personId ? 'Esta pessoa não tem cartões.' : 'Ainda não há cartões alimentação.'}</p>
           <p className="small">Crie um para registar carregamentos e compras.</p>
         </div>
       ) : (
@@ -208,6 +216,8 @@ export function BenefitCardsPage({ me }: { me: Me }) {
           {selected && (
             <CardDetail key={selected.id} me={me} card={selected} action={action} setAction={setAction} />
           )}
+
+          <BenefitReport me={me} personId={personId} />
 
           {overview.data!.monthByCategory.length > 0 && (
             <section className="card table-wrap">
@@ -361,6 +371,9 @@ function CardDetail({
               <button className="secondary" onClick={() => setAction({ type: 'topUp' })}>
                 Registar carregamento
               </button>
+              <button className="secondary" onClick={() => setAction({ type: 'import' })}>
+                Importar extrato
+              </button>
             </>
           )}
           <button className="secondary" onClick={() => setAction({ type: 'edit' })}>
@@ -385,6 +398,7 @@ function CardDetail({
       <div style={{ marginTop: 'var(--space-3)' }}>
         {action?.type === 'edit' && <CardForm me={me} card={card} onDone={close} />}
         {action?.type === 'topUp' && <TopUpForm card={card} onDone={close} />}
+        {action?.type === 'import' && <BenefitImport me={me} card={card} movements={history.data?.movements ?? []} onClose={close} />}
         {action?.type === 'purchase' && <PurchaseForm card={card} onDone={close} />}
         {action?.type === 'reverse' && (
           <ReversalForm key={action.movement.transactionId} card={card} purchase={action.movement} onDone={close} />
@@ -487,7 +501,7 @@ function TopUpForm({ card, onDone }: { card: BenefitCard; onDone: () => void }) 
   return (
     <Form
       title="Carregamento confirmado"
-      hint="Aumenta o saldo do cartão. Não conta como receita. Se o carregou com dinheiro seu, registe antes uma transferência em «Transações»."
+      hint="Aumenta o saldo do cartão. Não conta como receita. Para não contar duas vezes, registe o salário pelo valor depositado no banco, sem o subsídio carregado aqui. Se carregou o cartão com dinheiro seu, use uma transferência em «Transações»."
       submit="Registar carregamento"
       pending={save.isPending}
       error={save.error}

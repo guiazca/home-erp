@@ -27,6 +27,7 @@ import {
 } from "./brazil-banks";
 import { STORAGE_PORT, type StoragePort } from "../storage/storage.port";
 import { pickLinkCandidate, type LinkCandidate } from "./reconciliation";
+import { assertReversible, ensureTopUpCategory } from "../benefit-cards/benefit-cards.service";
 
 /**
  * Importação de extratos.
@@ -96,9 +97,6 @@ export class ImportsService {
       select: { id: true, currency: true, status: true, type: true },
     });
     if (!account) throw new NotFoundException("Conta não encontrada.");
-    if (account.type === 'MEAL_BENEFIT') {
-      throw new BadRequestException('A importação para cartões de benefício ainda não é suportada. Registe os movimentos manualmente.');
-    }
     if (account.status !== 'ACTIVE') {
       throw new BadRequestException('A conta está arquivada e não aceita importações. Reative-a para continuar.');
     }
@@ -477,6 +475,9 @@ export class ImportsService {
       recordId: string;
       categoryId?: string;
       linkToTransactionId?: string;
+      /** Benefit cards only: what a positive line is. Never guessed. */
+      benefitKind?: 'TOP_UP' | 'REVERSAL';
+      reversalOfTransactionId?: string;
     }>,
     actorId?: string,
   ): Promise<{ imported: number; skipped: number }> {
@@ -491,9 +492,10 @@ export class ImportsService {
     // de importar o que quer que seja, em vez de falhar a meio do lote.
     const target = await this.prisma.financialAccount.findFirst({
       where: { id: batch.accountId, householdId },
-      select: { status: true },
+      select: { status: true, type: true, currency: true },
     });
     if (!target) throw new NotFoundException("Conta não encontrada.");
+    const isBenefit = target.type === "MEAL_BENEFIT";
     if (target.status !== "ACTIVE") {
       throw new BadRequestException(
         "A conta está arquivada e não aceita importações. Reative-a para continuar.",
@@ -534,17 +536,30 @@ export class ImportsService {
         continue;
       }
 
-      if (!selection.categoryId) {
-        skipped += 1;
-        continue;
-      }
-      const categoryId = selection.categoryId;
-
       const amount = record.parsedAmount;
       const isExpense = amount.isNegative();
       const absolute = amount.abs().toString();
+      // On a benefit card a positive line is a top-up or a refund of a purchase.
+      const benefitCredit = isBenefit && !isExpense ? selection.benefitKind : undefined;
+      if (
+        (isBenefit && !isExpense && !benefitCredit) ||
+        (benefitCredit === "REVERSAL" && !selection.reversalOfTransactionId) ||
+        (!benefitCredit && !selection.categoryId)
+      ) {
+        skipped += 1;
+        continue;
+      }
+      const currency = record.parsedCurrency ?? target.currency;
 
       const claimed = await this.prisma.$transaction(async (tx) => {
+        // A benefit card has a spendable balance: importing a statement again,
+        // or an overlapping export, must not move it twice. The account lock makes
+        // concurrent confirmations queue.
+        if (isBenefit) {
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`import:${batch.accountId!}`}))`;
+          if (await this.alreadyOnAccount(tx, householdId, batch.accountId!, record)) return false;
+        }
+
         // Reivindica o registo de forma atómica: numa confirmação simultânea só
         // uma transação passa daqui; a outra salta o registo em vez de duplicar
         // ou rebentar na chave de idempotência.
@@ -554,10 +569,27 @@ export class ImportsService {
         });
         if (claim.count !== 1) return false;
 
+        let categoryId = selection.categoryId!;
+        let reversalOfId: string | undefined;
+        if (benefitCredit === "TOP_UP") {
+          categoryId = await ensureTopUpCategory(tx, householdId);
+        } else if (benefitCredit === "REVERSAL") {
+          reversalOfId = selection.reversalOfTransactionId!;
+          categoryId = (
+            await assertReversible(tx, householdId, batch.accountId!, reversalOfId, absolute, record.parsedDate!, currency)
+          ).categoryId;
+        }
+
         const transactionId = await this.ledger.createTransaction(
           {
             householdId,
-            kind: isExpense ? "EXPENSE" : "INCOME",
+            kind:
+              benefitCredit === "TOP_UP"
+                ? "BENEFIT_LOAD"
+                : isExpense || benefitCredit === "REVERSAL"
+                  ? "EXPENSE"
+                  : "INCOME",
+            reversalOfId,
             description: record.parsedDescription ?? "Movimento importado",
             date: record.parsedDate!,
             // Derivado de um original imutável, não introduzido à mão.
@@ -571,24 +603,24 @@ export class ImportsService {
                   {
                     accountId: batch.accountId!,
                     amount: negate(absolute).toString(),
-                    currency: record.parsedCurrency ?? "EUR",
+                    currency,
                   },
                   {
                     categoryId,
                     amount: absolute,
-                    currency: record.parsedCurrency ?? "EUR",
+                    currency,
                   },
                 ]
               : [
                   {
                     accountId: batch.accountId!,
                     amount: absolute,
-                    currency: record.parsedCurrency ?? "EUR",
+                    currency,
                   },
                   {
                     categoryId,
                     amount: negate(absolute).toString(),
-                    currency: record.parsedCurrency ?? "EUR",
+                    currency,
                   },
                 ],
           },
@@ -642,6 +674,30 @@ export class ImportsService {
     });
 
     return { imported, skipped };
+  }
+
+  /**
+   * The account never holds more copies of an identical line than a single file
+   * showed. The k-th identical line of this file is new only while fewer than k
+   * copies were imported: a second equal coffee in a later export is accepted,
+   * the same file again is not. A bank identifier is unique by itself.
+   */
+  private async alreadyOnAccount(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    accountId: string,
+    record: { batchId: string; lineNumber: number; externalId: string | null; fingerprint: string | null },
+  ): Promise<boolean> {
+    const onAccount = { isImported: true, batch: { householdId, accountId } };
+    if (record.externalId) {
+      return (await tx.importedRecord.count({ where: { ...onAccount, externalId: record.externalId } })) > 0;
+    }
+    if (!record.fingerprint) return false;
+    const position = await tx.importedRecord.count({
+      where: { batchId: record.batchId, fingerprint: record.fingerprint, lineNumber: { lte: record.lineNumber } },
+    });
+    const copies = await tx.importedRecord.count({ where: { ...onAccount, fingerprint: record.fingerprint } });
+    return copies >= position;
   }
 
   /**

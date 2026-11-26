@@ -11,7 +11,6 @@ import { ReportsService } from '../../src/reports/reports.service';
 import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
 import { BudgetsService } from '../../src/budgets/budgets.service';
 import { TransferPairingService } from '../../src/transfers/transfer-pairing.service';
-import { ImportsService } from '../../src/imports/imports.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
@@ -258,13 +257,11 @@ describe('what may move a benefit card (enforced by the ledger)', () => {
     expect((await monthly(H.householdId)).expenses).toBe('0.000000');
   });
 
-  it('cannot be the payment account of a credit card, nor receive imports', async () => {
+  it('cannot be the payment account of a credit card', async () => {
     const H = await makeHousehold(prisma, 'BEN-PAYACC');
     const id = await card(H.householdId);
 
     await expect(cards.create(H.householdId, { name: 'C', currency: 'EUR', closingDay: 20, dueDay: 28, paymentAccountId: id })).rejects.toBeInstanceOf(NotFoundException);
-    const imports = new ImportsService(prisma, ledger, {} as never);
-    await expect(imports.createBatch(H.householdId, { accountId: id, content: 'a;b\n1;2', filename: 'x.csv' } as never)).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('is never proposed as one half of a bank transfer', async () => {

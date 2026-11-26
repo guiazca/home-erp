@@ -100,7 +100,22 @@ check('todos os acessos alheios = 404', [404], [...new Set(foreign.map((r) => r.
 check('B não vê cartões de A', 0, (await B.c.get('/benefit-cards')).json.cards.length);
 check('saldo de A intacto', '275.000000', await balance(card));
 
-section('6. Arquivo e reativação');
+section('6. Relatório e importação');
+const monthReport = (await A.c.get('/benefit-cards/report')).json;
+check('relatório: poder de compra separa dinheiro e benefícios', true, monthReport.spendingPower.length === 1 && 'money' in monthReport.spendingPower[0] && 'benefits' in monthReport.spendingPower[0]);
+const dmy = today.split('-').reverse().join('-');
+const csv = ['Data;Descricao;Montante', `${dmy};Carregamento importado;10,00`, `${dmy};Compra importada;-3,00`].join('\n');
+const upload = () => A.c.post('/imports', { accountId: card2, filename: 'extrato.csv', content: csv, mapping: { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: ',' } });
+const confirmAll = (preview) => A.c.post(`/imports/${preview.json.batchId}/confirm`, { selections: preview.json.records.map((r) => (r.amount.startsWith('-') ? { recordId: r.id, categoryId: A.expense } : { recordId: r.id, benefitKind: 'TOP_UP' })) });
+const beforeImport = await balance(card2);
+check('importar = 2 movimentos', 2, (await confirmAll(await upload())).json.imported);
+check('saldo +7', money(Number(beforeImport) + 7), money(await balance(card2)));
+check('importar o mesmo ficheiro de novo não move nada', 0, (await confirmAll(await upload())).json.imported);
+check('saldo igual', money(Number(beforeImport) + 7), money(await balance(card2)));
+check('benefitKind inválido = 400', 400, (await A.c.post(`/imports/00000000-0000-4000-8000-000000000000/confirm`, { selections: [{ recordId: card, benefitKind: 'INCOME' }] })).status);
+check('B não vê o relatório de A', 0, (await B.c.get('/benefit-cards/report')).json.cards.length);
+
+section('7. Arquivo e reativação');
 check('arquivar = 201', 201, (await A.c.post(`/benefit-cards/${card}/archive`)).status);
 check('cartão arquivado recusa movimentos', 400, (await A.c.post(`/benefit-cards/${card}/top-ups`, { amount: '1', date: today })).status);
 check('reativar = 201', 201, (await A.c.post(`/benefit-cards/${card}/reactivate`)).status);

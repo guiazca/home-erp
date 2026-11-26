@@ -48,3 +48,21 @@ export interface BenefitMovement {
 export function newIdempotencyKey(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+export interface BenefitReportData {
+  period: { from: string; to: string };
+  cards: Array<{
+    id: string;
+    name: string;
+    currency: string;
+    openingBalance: string;
+    topUps: string;
+    otherIn: string;
+    purchases: string;
+    reversals: string;
+    closingBalance: string;
+  }>;
+  topUps: Array<{ transactionId: string; cardName: string; date: string; amount: string; currency: string; description: string }>;
+  byCategory: Array<{ categoryId: string; name: string; currency: string; amount: string }>;
+  spendingPower: Array<{ currency: string; money: string; benefits: string; total: string }>;
+}

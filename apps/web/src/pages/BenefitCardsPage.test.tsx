@@ -27,6 +27,9 @@ const overview: BenefitOverview = {
 const routes = {
   'GET /benefit-cards': { body: overview },
   'GET /people': { body: [] },
+  [`GET /benefit-cards/report?month=${new Date().toISOString().slice(0, 7)}-15`]: {
+    body: { period: { from: '', to: '' }, cards: [], topUps: [], byCategory: [], spendingPower: [{ currency: 'EUR', money: '990.000000', benefits: '280.000000', total: '1270.000000' }] },
+  },
   'GET /benefit-cards/c1/movements': { body: { movements: [] } },
 };
 
@@ -38,6 +41,14 @@ describe('BenefitCardsPage', () => {
     expect(await screen.findByText('Total em benefícios EUR')).toBeTruthy();
     expect(screen.getByText('Separado do dinheiro no banco')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Refeição A •••• 1234/ })).toBeTruthy();
+  });
+
+  it('presents spending power as such, never as net worth', async () => {
+    mockApi(routes);
+    renderWithClient(<BenefitCardsPage me={ME} />);
+
+    expect(await screen.findByRole('table', { name: 'Poder de compra por moeda' })).toBeTruthy();
+    expect(screen.getByText('Não é património líquido:')).toBeTruthy();
   });
 
   it('sends a top-up with a decimal string and keeps the same idempotency key on retry', async () => {

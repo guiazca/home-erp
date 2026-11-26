@@ -45,6 +45,9 @@ export class SelectionDto {
   @IsOptional() @IsUUID() categoryId?: string;
   /** Link to an existing transaction instead of creating one. */
   @IsOptional() @IsUUID() linkToTransactionId?: string;
+  /** Benefit cards: a positive line is a top-up or the refund of a purchase. */
+  @IsOptional() @IsEnum(['TOP_UP', 'REVERSAL'] as const) benefitKind?: 'TOP_UP' | 'REVERSAL';
+  @IsOptional() @IsUUID() reversalOfTransactionId?: string;
 }
 
 export class ConfirmImportDto {

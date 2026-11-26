@@ -1,0 +1,241 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, type Category, type Me } from '../lib/api';
+import type { BenefitCard, BenefitMovement } from '../lib/benefits';
+import { formatDate, formatMoney } from '../lib/format';
+import { Alert, Button, DataTable, ErrorAlert, FormCard, SelectField } from '../ui';
+
+interface PreviewRecord {
+  id: string;
+  lineNumber: number;
+  date: string | null;
+  amount: string | null;
+  description: string | null;
+  verdict: 'EXACT' | 'PROBABLE' | 'NEW';
+  duplicateReason: string | null;
+  errors: string[];
+  suggestedCategoryId: string | null;
+}
+
+interface Choice {
+  include: boolean;
+  categoryId: string;
+  benefitKind: '' | 'TOP_UP' | 'REVERSAL';
+  reversalOfTransactionId: string;
+}
+
+/** Column names of a CSV header line, using whichever of ; , or tab appears most. */
+export function headerColumns(content: string): string[] {
+  const line = content.replace(/^\uFEFF/, '').split(/\r?\n/)[0] ?? '';
+  const delimiter = [';', ',', '\t'].sort((a, b) => line.split(b).length - line.split(a).length)[0]!;
+  return line.split(delimiter).map((c) => c.trim().replace(/^"|"$/g, '')).filter(Boolean);
+}
+const guess = (columns: string[], pattern: RegExp) => columns.find((c) => pattern.test(c)) ?? '';
+
+/**
+ * Importação manual de um extrato CSV para um cartão. O ficheiro original e as
+ * linhas ficam guardados sem alterações; nada é registado sem confirmação.
+ */
+export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: BenefitCard; movements: BenefitMovement[]; onClose: () => void }) {
+  const locale = me.household.locale;
+  const queryClient = useQueryClient();
+  const [file, setFile] = useState<{ name: string; content: string; columns: string[] } | null>(null);
+  const [mapping, setMapping] = useState({ date: '', description: '', amount: '', dateFormat: 'DMY', decimalSeparator: ',' });
+  const [preview, setPreview] = useState<{ batchId: string; records: PreviewRecord[]; warnings: string[] } | null>(null);
+  const [choices, setChoices] = useState<Record<string, Choice>>({});
+  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
+  const expenseCategories = (categories.data ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);
+  const reversible = movements.filter((m) => m.status !== 'CANCELLED' && m.reversibleAmount !== '0.000000');
+
+  const read = async (selected: File) => {
+    const content = await selected.text();
+    const columns = headerColumns(content);
+    setFile({ name: selected.name, content, columns });
+    setPreview(null);
+    setMapping((m) => ({
+      ...m,
+      date: guess(columns, /^data|date/i),
+      description: guess(columns, /descri|lan[cç]amento|memo/i),
+      amount: guess(columns, /montante|valor|amount/i),
+    }));
+  };
+
+  const analyse = useMutation({
+    mutationFn: () =>
+      api.post<{ batchId: string; records: PreviewRecord[]; warnings: string[] }>('/imports', {
+        accountId: card.id,
+        filename: file!.name,
+        content: file!.content,
+        mapping,
+      }),
+    onSuccess: (result) => {
+      setPreview(result);
+      setChoices(
+        Object.fromEntries(
+          result.records.map((r) => [
+            r.id,
+            {
+              // Only lines that look new start selected; positive lines wait for a decision.
+              include: r.verdict === 'NEW' && r.errors.length === 0 && Boolean(r.amount?.startsWith('-')) && Boolean(r.suggestedCategoryId),
+              categoryId: r.suggestedCategoryId ?? '',
+              benefitKind: '',
+              reversalOfTransactionId: '',
+            } satisfies Choice,
+          ]),
+        ),
+      );
+    },
+  });
+
+  const confirm = useMutation({
+    mutationFn: () =>
+      api.post<{ imported: number; skipped: number }>(`/imports/${preview!.batchId}/confirm`, {
+        selections: preview!.records
+          .filter((r) => choices[r.id]?.include)
+          .map((r) => {
+            const c = choices[r.id]!;
+            return r.amount?.startsWith('-')
+              ? { recordId: r.id, categoryId: c.categoryId || undefined }
+              : { recordId: r.id, benefitKind: c.benefitKind || undefined, reversalOfTransactionId: c.reversalOfTransactionId || undefined };
+          }),
+      }),
+    onSuccess: () => {
+      for (const key of ['benefit-cards', 'benefit-movements', 'benefit-report', 'dashboard', 'transactions', 'accounts', 'calendar']) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
+    },
+  });
+
+  const update = (id: string, patch: Partial<Choice>) => setChoices((all) => ({ ...all, [id]: { ...all[id]!, ...patch } }));
+  const ready = (r: PreviewRecord) => {
+    const c = choices[r.id];
+    if (!c) return false;
+    if (r.amount?.startsWith('-')) return Boolean(c.categoryId);
+    return c.benefitKind === 'TOP_UP' || (c.benefitKind === 'REVERSAL' && Boolean(c.reversalOfTransactionId));
+  };
+  const selected = (preview?.records ?? []).filter((r) => choices[r.id]?.include);
+
+  if (confirm.data) {
+    return (
+      <div className="card form-card">
+        <Alert tone="info">
+          {confirm.data.imported} movimento(s) importado(s); {confirm.data.skipped} ignorado(s) (já importados antes ou incompletos).
+        </Alert>
+        <Button onClick={onClose}>Fechar</Button>
+      </div>
+    );
+  }
+
+  if (!preview) {
+    return (
+      <FormCard
+        title={`Importar extrato para «${card.name}»`}
+        hint="Ficheiro CSV com uma linha de cabeçalho. Pré-visualiza antes de registar qualquer coisa."
+        submitLabel="Pré-visualizar"
+        pending={analyse.isPending}
+        error={analyse.error}
+        onSubmit={() => file && analyse.mutate()}
+        onCancel={onClose}
+      >
+        <div className="field">
+          <label htmlFor="bi-file">Ficheiro CSV</label>
+          <input id="bi-file" type="file" accept=".csv,text/csv" required onChange={(e) => e.target.files?.[0] && void read(e.target.files[0])} />
+        </div>
+        {file && (
+          <div className="form-row">
+            {(['date', 'description', 'amount'] as const).map((key) => (
+              <SelectField
+                key={key}
+                label={{ date: 'Coluna da data', description: 'Coluna da descrição', amount: 'Coluna do valor' }[key]}
+                value={mapping[key]}
+                onChange={(v) => setMapping({ ...mapping, [key]: v })}
+                required
+              >
+                <option value="">Escolher…</option>
+                {file.columns.map((c) => <option key={c} value={c}>{c}</option>)}
+              </SelectField>
+            ))}
+            <SelectField label="Formato da data" value={mapping.dateFormat} onChange={(v) => setMapping({ ...mapping, dateFormat: v })}>
+              <option value="DMY">dia-mês-ano</option>
+              <option value="ISO">ano-mês-dia</option>
+              <option value="MDY">mês-dia-ano</option>
+            </SelectField>
+            <SelectField label="Separador decimal" value={mapping.decimalSeparator} onChange={(v) => setMapping({ ...mapping, decimalSeparator: v })}>
+              <option value=",">vírgula</option>
+              <option value=".">ponto</option>
+            </SelectField>
+          </div>
+        )}
+      </FormCard>
+    );
+  }
+
+  return (
+    <div className="card form-card">
+      <h2>Confirmar importação</h2>
+      <p className="small muted">
+        Escolha o que registar. Valor negativo é uma compra; num valor positivo tem de dizer se é um carregamento ou o estorno de
+        uma compra. Linhas já importadas de outro ficheiro não entram, mesmo que as marque.
+      </p>
+      {preview.warnings.map((w) => <Alert tone="warning" key={w}>{w}</Alert>)}
+      <ErrorAlert error={confirm.error} />
+      <DataTable
+        caption="Linhas do extrato"
+        rows={preview.records}
+        rowKey={(r) => r.id}
+        columns={[
+          {
+            header: 'Linha',
+            cell: (r) => (
+              <label className="row">
+                <input
+                  type="checkbox"
+                  style={{ width: 'auto' }}
+                  checked={choices[r.id]?.include ?? false}
+                  disabled={r.errors.length > 0 || !r.amount}
+                  onChange={(e) => update(r.id, { include: e.target.checked })}
+                />
+                <span>
+                  {r.date ? formatDate(r.date, locale) : '—'} · {r.description}
+                  {r.verdict !== 'NEW' && <span className="badge badge--warning" title={r.duplicateReason ?? ''}>{r.verdict === 'EXACT' ? 'Já importada' : 'Parecida com outra'}</span>}
+                  {r.errors.length > 0 && <span className="badge badge--negative">{r.errors.join(', ')}</span>}
+                </span>
+              </label>
+            ),
+          },
+          { header: 'Valor', numeric: true, cell: (r) => (r.amount ? formatMoney(r.amount, card.currency, locale) : '—') },
+          {
+            header: 'O que é',
+            cell: (r) =>
+              r.amount?.startsWith('-') ? (
+                <select aria-label={`Categoria da linha ${r.lineNumber}`} value={choices[r.id]?.categoryId ?? ''} onChange={(e) => update(r.id, { categoryId: e.target.value, include: Boolean(e.target.value) })}>
+                  <option value="">Categoria…</option>
+                  {expenseCategories.map((c) => <option key={c.id} value={c.id}>{c.path}</option>)}
+                </select>
+              ) : (
+                <>
+                  <select aria-label={`Tipo da linha ${r.lineNumber}`} value={choices[r.id]?.benefitKind ?? ''} onChange={(e) => update(r.id, { benefitKind: e.target.value as Choice['benefitKind'], include: e.target.value !== '' })}>
+                    <option value="">Carregamento ou estorno?</option>
+                    <option value="TOP_UP">Carregamento</option>
+                    <option value="REVERSAL">Estorno de uma compra</option>
+                  </select>
+                  {choices[r.id]?.benefitKind === 'REVERSAL' && (
+                    <select aria-label={`Compra estornada na linha ${r.lineNumber}`} value={choices[r.id]?.reversalOfTransactionId ?? ''} onChange={(e) => update(r.id, { reversalOfTransactionId: e.target.value })}>
+                      <option value="">Que compra?</option>
+                      {reversible.map((m) => <option key={m.transactionId} value={m.transactionId}>{formatDate(m.date, locale)} · {m.description}</option>)}
+                    </select>
+                  )}
+                </>
+              ),
+          },
+        ]}
+      />
+      <div className="row">
+        <Button busy={confirm.isPending} disabled={selected.length === 0 || !selected.every(ready)} onClick={() => confirm.mutate()}>
+          Importar {selected.length} linha(s)
+        </Button>
+        <Button variant="secondary" onClick={onClose}>Cancelar</Button>
+      </div>
+    </div>
+  );
+}
