@@ -35,29 +35,38 @@ async function main(): Promise<void> {
   });
 
   if (existing) {
-    const householdIds = existing.memberships.map((m) => m.householdId);
-    for (const householdId of householdIds) {
-      // Ordem de dependências: transações antes das contas.
-      await prisma.transaction.deleteMany({ where: { householdId } });
-      await prisma.installment.deleteMany({ where: { plan: { householdId } } });
-      await prisma.installmentPlan.deleteMany({ where: { householdId } });
-      await prisma.cardStatement.deleteMany({ where: { card: { householdId } } });
-      await prisma.card.deleteMany({ where: { householdId } });
-      await prisma.expectedCharge.deleteMany({ where: { rule: { householdId } } });
-      await prisma.recurringRule.deleteMany({ where: { householdId } });
-      await prisma.billLine.deleteMany({ where: { bill: { householdId } } });
-      await prisma.bill.deleteMany({ where: { householdId } });
-      await prisma.contract.deleteMany({ where: { householdId } });
-      await prisma.provider.deleteMany({ where: { householdId } });
-      await prisma.financialAccount.deleteMany({ where: { householdId } });
-      await prisma.category.deleteMany({ where: { householdId, parentId: { not: null } } });
-      await prisma.category.deleteMany({ where: { householdId } });
-      await prisma.merchant.deleteMany({ where: { householdId } });
-      await prisma.auditEvent.deleteMany({ where: { householdId } });
-      await prisma.household.delete({ where: { id: householdId } });
-    }
-    await prisma.session.deleteMany({ where: { userId: existing.id } });
-    await prisma.user.delete({ where: { id: existing.id } });
+    // One transaction: a failure leaves the previous demo data intact.
+    await prisma.$transaction(
+      async (tx) => {
+        for (const { householdId } of existing.memberships) {
+          // Dependency order matters wherever a foreign key does not cascade.
+          await tx.transaction.deleteMany({ where: { householdId } });
+          await tx.installment.deleteMany({ where: { plan: { householdId } } });
+          await tx.installmentPlan.deleteMany({ where: { householdId } });
+          await tx.cardStatement.deleteMany({ where: { card: { householdId } } });
+          await tx.card.deleteMany({ where: { householdId } });
+          await tx.expectedCharge.deleteMany({ where: { rule: { householdId } } });
+          await tx.recurringRule.deleteMany({ where: { householdId } });
+          await tx.billLine.deleteMany({ where: { bill: { householdId } } });
+          await tx.bill.deleteMany({ where: { householdId } });
+          await tx.contract.deleteMany({ where: { householdId } });
+          await tx.provider.deleteMany({ where: { householdId } });
+          await tx.financialAccount.deleteMany({ where: { householdId } });
+          // Budget lines restrict the deletion of their category.
+          await tx.budget.deleteMany({ where: { householdId } });
+          // No foreign key to the household: these would be left orphaned.
+          await tx.categorizationRule.deleteMany({ where: { householdId } });
+          await tx.category.deleteMany({ where: { householdId, parentId: { not: null } } });
+          await tx.category.deleteMany({ where: { householdId } });
+          await tx.merchant.deleteMany({ where: { householdId } });
+          await tx.auditEvent.deleteMany({ where: { householdId } });
+          await tx.household.delete({ where: { id: householdId } });
+        }
+        await tx.session.deleteMany({ where: { userId: existing.id } });
+        await tx.user.delete({ where: { id: existing.id } });
+      },
+      { timeout: 60_000 },
+    );
     console.log('  household de demonstração anterior removido');
   }
 
