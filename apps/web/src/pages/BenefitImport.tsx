@@ -22,6 +22,7 @@ interface Choice {
   categoryId: string;
   benefitKind: '' | 'TOP_UP' | 'REVERSAL';
   reversalOfTransactionId: string;
+  separateMovement: boolean;
 }
 
 /** Column names of a CSV header line, using whichever of ; , or tab appears most. */
@@ -80,6 +81,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
               categoryId: r.suggestedCategoryId ?? '',
               benefitKind: '',
               reversalOfTransactionId: '',
+              separateMovement: false,
             } satisfies Choice,
           ]),
         ),
@@ -89,14 +91,15 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
 
   const confirm = useMutation({
     mutationFn: () =>
-      api.post<{ imported: number; skipped: number }>(`/imports/${preview!.batchId}/confirm`, {
+      api.post<{ imported: number; skipped: number; errors?: Array<{ recordId: string; message: string }> }>(`/imports/${preview!.batchId}/confirm`, {
         selections: preview!.records
           .filter((r) => choices[r.id]?.include)
           .map((r) => {
             const c = choices[r.id]!;
+            const base = { recordId: r.id, ...(c.separateMovement ? { separateMovement: true } : {}) };
             return r.amount?.startsWith('-')
-              ? { recordId: r.id, categoryId: c.categoryId || undefined }
-              : { recordId: r.id, benefitKind: c.benefitKind || undefined, reversalOfTransactionId: c.reversalOfTransactionId || undefined };
+              ? { ...base, categoryId: c.categoryId || undefined }
+              : { ...base, benefitKind: c.benefitKind || undefined, reversalOfTransactionId: c.reversalOfTransactionId || undefined };
           }),
       }),
     onSuccess: () => {
@@ -107,6 +110,9 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
   });
 
   const update = (id: string, patch: Partial<Choice>) => setChoices((all) => ({ ...all, [id]: { ...all[id]!, ...patch } }));
+  // A line that looks like something already recorded is never ticked for the person.
+  const decide = (r: PreviewRecord, patch: Partial<Choice>, chosen: boolean) =>
+    update(r.id, r.verdict === 'NEW' ? { ...patch, include: chosen } : patch);
   const ready = (r: PreviewRecord) => {
     const c = choices[r.id];
     if (!c) return false;
@@ -121,6 +127,11 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
         <Alert tone="info">
           {confirm.data.imported} movimento(s) importado(s); {confirm.data.skipped} ignorado(s) (já importados antes ou incompletos).
         </Alert>
+        {(confirm.data.errors ?? []).map((e) => (
+          <Alert key={e.recordId}>
+            Linha {preview?.records.find((r) => r.id === e.recordId)?.lineNumber ?? '?'}: {e.message}
+          </Alert>
+        ))}
         <Button onClick={onClose}>Fechar</Button>
       </div>
     );
@@ -199,22 +210,40 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
                   {r.date ? formatDate(r.date, locale) : '—'} · {r.description}
                   {r.verdict !== 'NEW' && <span className="badge badge--warning" title={r.duplicateReason ?? ''}>{r.verdict === 'EXACT' ? 'Já importada' : 'Parecida com outra'}</span>}
                   {r.errors.length > 0 && <span className="badge badge--negative">{r.errors.join(', ')}</span>}
+                  {r.duplicateReason && <span className="small muted"> {r.duplicateReason}</span>}
                 </span>
               </label>
             ),
+          },
+          {
+            header: 'Repetida',
+            cell: (r) =>
+              r.verdict === 'EXACT' ? (
+                <label className="row small">
+                  <input
+                    type="checkbox"
+                    style={{ width: 'auto' }}
+                    checked={choices[r.id]?.separateMovement ?? false}
+                    onChange={(e) => update(r.id, { separateMovement: e.target.checked, include: e.target.checked })}
+                  />
+                  É outro movimento, igual a este
+                </label>
+              ) : (
+                '—'
+              ),
           },
           { header: 'Valor', numeric: true, cell: (r) => (r.amount ? formatMoney(r.amount, card.currency, locale) : '—') },
           {
             header: 'O que é',
             cell: (r) =>
               r.amount?.startsWith('-') ? (
-                <select aria-label={`Categoria da linha ${r.lineNumber}`} value={choices[r.id]?.categoryId ?? ''} onChange={(e) => update(r.id, { categoryId: e.target.value, include: Boolean(e.target.value) })}>
+                <select aria-label={`Categoria da linha ${r.lineNumber}`} value={choices[r.id]?.categoryId ?? ''} onChange={(e) => decide(r, { categoryId: e.target.value }, Boolean(e.target.value))}>
                   <option value="">Categoria…</option>
                   {expenseCategories.map((c) => <option key={c.id} value={c.id}>{c.path}</option>)}
                 </select>
               ) : (
                 <>
-                  <select aria-label={`Tipo da linha ${r.lineNumber}`} value={choices[r.id]?.benefitKind ?? ''} onChange={(e) => update(r.id, { benefitKind: e.target.value as Choice['benefitKind'], include: e.target.value !== '' })}>
+                  <select aria-label={`Tipo da linha ${r.lineNumber}`} value={choices[r.id]?.benefitKind ?? ''} onChange={(e) => decide(r, { benefitKind: e.target.value as Choice['benefitKind'] }, e.target.value !== '')}>
                     <option value="">Carregamento ou estorno?</option>
                     <option value="TOP_UP">Carregamento</option>
                     <option value="REVERSAL">Estorno de uma compra</option>

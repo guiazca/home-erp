@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import {
   IsArray,
+  IsBoolean,
   IsEnum,
   IsOptional,
   IsString,
@@ -48,6 +49,8 @@ export class SelectionDto {
   /** Benefit cards: a positive line is a top-up or the refund of a purchase. */
   @IsOptional() @IsEnum(['TOP_UP', 'REVERSAL'] as const) benefitKind?: 'TOP_UP' | 'REVERSAL';
   @IsOptional() @IsUUID() reversalOfTransactionId?: string;
+  /** Overrides the duplicate check of a benefit card for this line; audited. */
+  @IsOptional() @IsBoolean() separateMovement?: boolean;
 }
 
 export class ConfirmImportDto {

@@ -440,15 +440,26 @@ export class RecurringService {
     });
     if (!transaction) throw new NotFoundException('Transação não encontrada.');
 
-    const actual = transaction.postings[0]?.amount ?? new Prisma.Decimal(0);
+    const line = transaction.postings[0];
+    if (transaction.status === 'CANCELLED' || (transaction.kind !== 'EXPENSE' && transaction.kind !== 'INCOME') || !line) {
+      throw new BadRequestException('Só uma despesa ou receita ativa pode liquidar uma cobrança.');
+    }
+    if (line.currency !== charge.currency) {
+      throw new BadRequestException(`A transação tem de ser em ${charge.currency}.`);
+    }
+    if (transaction.expectedChargeId) throw new BadRequestException('Esta transação já está ligada a outra cobrança.');
+
+    const actual = line.amount.abs();
 
     let variancePercent: string | null = null;
 
     await this.prisma.$transaction(async (tx) => {
-      await tx.expectedCharge.update({
-        where: { id: chargeId },
+      // Conditional: two matches of the same charge cannot both succeed.
+      const { count } = await tx.expectedCharge.updateMany({
+        where: { id: chargeId, status: { in: ['EXPECTED', 'MISSING'] } },
         data: { status: 'MATCHED' },
       });
+      if (count !== 1) throw new ConflictException('Esta cobrança já foi liquidada ou descartada.');
       await tx.transaction.update({
         where: { id: transactionId },
         data: { expectedChargeId: chargeId },

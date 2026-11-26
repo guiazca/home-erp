@@ -48,7 +48,7 @@ describe('manual statement import into a benefit card', () => {
 
     const result = await imports.confirm(H.householdId, preview.batchId, choices(preview, H.expenseCategoryId));
 
-    expect(result).toEqual({ imported: 4, skipped: 0 }); // two identical coffees are two coffees
+    expect(result).toEqual({ imported: 4, skipped: 0, errors: [] }); // two identical coffees are two coffees
     expect(await balance(H.householdId, id)).toBe('132.500000');
     expect(await originals()).toEqual(before);
     const month = await reports.monthly(H.householdId, NOV);
@@ -66,7 +66,7 @@ describe('manual statement import into a benefit card', () => {
     expect(again.records.every((r) => r.verdict === 'EXACT')).toBe(true);
     const result = await imports.confirm(H.householdId, again.batchId, choices(again, H.expenseCategoryId));
 
-    expect(result).toEqual({ imported: 0, skipped: 4 });
+    expect(result).toEqual({ imported: 0, skipped: 4, errors: [] });
     expect(await balance(H.householdId, id)).toBe('132.500000');
   });
 
@@ -91,10 +91,10 @@ describe('manual statement import into a benefit card', () => {
       return imports.confirm(H.householdId, preview.batchId, choices(preview, H.expenseCategoryId));
     };
 
-    expect(await load([coffee])).toEqual({ imported: 1, skipped: 0 });
-    expect(await load([coffee, coffee])).toEqual({ imported: 1, skipped: 1 });
-    expect(await load([coffee, coffee])).toEqual({ imported: 0, skipped: 2 });
-    expect(await load([coffee])).toEqual({ imported: 0, skipped: 1 });
+    expect(await load([coffee])).toMatchObject({ imported: 1, skipped: 0 });
+    expect(await load([coffee, coffee])).toMatchObject({ imported: 1, skipped: 1 });
+    expect(await load([coffee, coffee])).toMatchObject({ imported: 0, skipped: 2 });
+    expect(await load([coffee])).toMatchObject({ imported: 0, skipped: 1 });
     expect(await balance(H.householdId, id)).toBe('95.000000');
   });
 
@@ -105,14 +105,14 @@ describe('manual statement import into a benefit card', () => {
     const preview = await upload(H.householdId, id, 'date;description;amount\n2026-11-04;Devolucao;15.00\n2026-11-04;Devolucao grande;30.00');
     const [small, big] = preview.records;
 
-    expect(await imports.confirm(H.householdId, preview.batchId, [{ recordId: small!.id, categoryId: H.incomeCategoryId }])).toEqual({ imported: 0, skipped: 1 });
+    expect(await imports.confirm(H.householdId, preview.batchId, [{ recordId: small!.id, categoryId: H.incomeCategoryId }])).toMatchObject({ imported: 0, skipped: 1 });
     const again = await upload(H.householdId, id, 'date;description;amount\n2026-11-04;Devolucao;15.00');
     await imports.confirm(H.householdId, again.batchId, [{ recordId: again.records[0]!.id, benefitKind: 'REVERSAL', reversalOfTransactionId: purchase.id }]);
     expect(await balance(H.householdId, id)).toBe('95.000000');
     expect(await prisma.transaction.count({ where: { reversalOfId: purchase.id } })).toBe(1);
 
     const third = await upload(H.householdId, id, 'date;description;amount\n2026-11-04;Devolucao grande;30.00');
-    await expect(imports.confirm(H.householdId, third.batchId, [{ recordId: third.records[0]!.id, benefitKind: 'REVERSAL', reversalOfTransactionId: purchase.id }])).rejects.toThrow(/excede/);
+    expect((await imports.confirm(H.householdId, third.batchId, [{ recordId: third.records[0]!.id, benefitKind: 'REVERSAL', reversalOfTransactionId: purchase.id }])).errors[0]!.message).toContain('excede');
     expect(await balance(H.householdId, id)).toBe('95.000000');
     expect(big).toBeDefined();
   });
@@ -124,7 +124,7 @@ describe('manual statement import into a benefit card', () => {
     const cardB = await card(B.householdId, '100');
     const purchaseA = await benefits.purchase(A.householdId, cardA, { amount: '20', categoryId: A.expenseCategoryId, date: day('2026-11-01'), description: 'Compra' });
     const preview = await upload(B.householdId, cardB, 'date;description;amount\n2026-11-04;x;5.00');
-    await expect(imports.confirm(B.householdId, preview.batchId, [{ recordId: preview.records[0]!.id, benefitKind: 'REVERSAL', reversalOfTransactionId: purchaseA.id }])).rejects.toThrow(/não encontrada/);
+    expect((await imports.confirm(B.householdId, preview.batchId, [{ recordId: preview.records[0]!.id, benefitKind: 'REVERSAL', reversalOfTransactionId: purchaseA.id }])).errors[0]!.message).toContain('não encontrada');
     await expect(upload(B.householdId, cardA)).rejects.toThrow(/não encontrada/);
     expect(await balance(A.householdId, cardA)).toBe('80.000000');
   });

@@ -14,7 +14,7 @@ instalado em produção nem usado com dados reais.** Modelo e questões em abert
 | Previsão | Valor e dia mensais opcionais; o ecrã compara previsto com recebido no mês e, com dia definido, aparece no [calendário](17-calendario-financeiro.md). Não cria movimentos |
 | Titulares | Qualquer [pessoa](../decisions/ADR-0018-people-holders-and-invites.md), com ou sem login; várias por pessoa; mudança auditada; filtro por pessoa ou família |
 | Relatório mensal | Por cartão: início, carregado, outras entradas, compras, estornos e fim; carregamentos do mês; despesa por categoria; **poder de compra** (dinheiro e benefícios lado a lado, nunca como património) |
-| Importação | CSV manual com pré-visualização, pelo pipeline existente (ficheiro e linhas originais preservados). Positivo exige dizer se é carregamento ou estorno de uma compra. A conta nunca fica com mais cópias de uma linha idêntica do que as de um mesmo ficheiro |
+| Importação | CSV manual com pré-visualização, pelo pipeline existente (ficheiro e linhas originais preservados). Positivo exige dizer se é carregamento ou estorno de uma compra. A conta nunca fica com mais cópias de uma linha do que as de um mesmo ficheiro (comparação por data, valor e texto normalizados; movimentos anulados não contam). «É outro movimento, igual a este» ultrapassa-o linha a linha, com auditoria. Uma linha recusada é reportada e não trava as outras |
 | Compra | Despesa normal, com categoria; entra uma vez em relatórios e orçamentos |
 | Pagamento misto | Uma compra, cartão + conta bancária ou dinheiro na mesma moeda. As vistas por titular repartem-na |
 | Estorno | Parcial ou total, ligado à compra, limitado ao que o cartão pagou; na data do estorno |

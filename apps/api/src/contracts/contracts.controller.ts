@@ -117,7 +117,7 @@ export class ContractsController {
 export class LinkPaymentDto {
   @IsUUID() transactionId!: string;
   /** Only when the debit pays several bills; omitted = the whole remainder. */
-  @IsOptional() @Matches(MONEY) amount?: string;
+  @IsOptionalNotNull() @Matches(MONEY) amount?: string;
 }
 
 /** Bill-level audit: contract × bill × the bank debits linked to the bill. */

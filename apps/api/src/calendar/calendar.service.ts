@@ -10,7 +10,6 @@ import { todayIn } from '../shared/today';
 import { occurrences, type Repeat } from './occurrences';
 import {
   paymentStatus,
-  supersededOccurrences,
   totalsByCurrency,
   type CalendarEvent,
   type Source,
@@ -261,11 +260,11 @@ export class CalendarService {
             contractId: { in: contractIds },
             dueDate: { gte: addDays(from, -62), lte: addDays(to, 62) },
           },
-          select: { contractId: true, dueDate: true },
+          select: { contractId: true, dueDate: true, totalAmount: true },
         })
       : [];
 
-    return rules.flatMap((rule) => {
+    const perRule = rules.map((rule) => {
       const materialised = new Map(rule.charges.map((c) => [formatIso(c.dueDate), c]));
       // Future occurrences are computed, not stored: reading creates nothing.
       const future = rule.isActive
@@ -278,16 +277,41 @@ export class CalendarService {
             to,
           })
         : [];
-      const dates = [...new Set([...materialised.keys(), ...future.map(formatIso)])].sort();
-      const replaced = supersededOccurrences(
-        dates.map((d) => new Date(`${d}T00:00:00.000Z`)),
-        bills.filter((b) => b.contractId === rule.contractId).map((b) => b.dueDate),
-        Math.max(rule.toleranceDays, MIN_SUPERSEDE_DAYS),
-      );
+      return { rule, materialised, dates: [...new Set([...materialised.keys(), ...future.map(formatIso)])].sort() };
+    });
+
+    // A bill replaces ONE expected charge of its contract, even when the contract
+    // has several rules (service and equipment, say): the closest, preferring the
+    // charge whose amount is nearest to the bill.
+    const replaced = new Set<string>();
+    for (const bill of [...bills].sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime())) {
+      const candidates = perRule
+        .filter((r) => r.rule.contractId === bill.contractId)
+        .flatMap(({ rule, dates }) =>
+          dates
+            .filter((date) => !replaced.has(`${rule.id}:${date}`))
+            .map((date) => ({
+              key: `${rule.id}:${date}`,
+              distance: Math.abs(Date.parse(date) - bill.dueDate.getTime()),
+              window: Math.max(rule.toleranceDays, MIN_SUPERSEDE_DAYS) * 86_400_000,
+              difference: rule.expectedAmount ? rule.expectedAmount.minus(bill.totalAmount).abs() : null,
+            })),
+        )
+        .filter((c) => c.distance <= c.window)
+        .sort(
+          (a, b) =>
+            a.distance - b.distance ||
+            (a.difference && b.difference ? a.difference.comparedTo(b.difference) : 0) ||
+            a.key.localeCompare(b.key),
+        );
+      if (candidates[0]) replaced.add(candidates[0].key);
+    }
+
+    return perRule.flatMap(({ rule, materialised, dates }) => {
       const income = rule.category?.type === 'INCOME';
 
       return dates
-        .filter((date) => !replaced.has(date))
+        .filter((date) => !replaced.has(`${rule.id}:${date}`))
         .map((date): CalendarEvent => {
           const charge = materialised.get(date);
           const due = new Date(`${date}T00:00:00.000Z`);
@@ -319,6 +343,7 @@ export class CalendarService {
             countsInTotal: !viaCard,
             personId: rule.responsiblePersonId ?? rule.account?.holderPersonId ?? null,
             link: '/recorrencias',
+            expectedChargeId: charge && !paid && status !== 'CANCELLED' ? charge.id : undefined,
           };
         });
     });
@@ -431,7 +456,11 @@ export class CalendarService {
 
   private async manual({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
     const events = await this.prisma.calendarEvent.findMany({
-      where: { householdId, startDate: { lte: to } },
+      // An occurrence can be moved to before the series even starts.
+      where: {
+        householdId,
+        OR: [{ startDate: { lte: to } }, { overrides: { some: { movedTo: { gte: from, lte: to } } } }],
+      },
       include: { overrides: true },
     });
     // An occurrence moved from outside the window must still be found.

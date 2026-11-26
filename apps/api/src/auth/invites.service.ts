@@ -124,7 +124,24 @@ export class InvitesService {
     };
   }
 
-  /** Fails fast, before the password is hashed. The binding claim happens inside the registration. */
+  /**
+   * Cheap check before the password is hashed: an unknown token costs no Argon2
+   * and counts against the address. The binding claim happens in the registration.
+   */
+  async assertUsable(token: string, key: string): Promise<void> {
+    this.assertNotThrottled(key);
+    const found = await this.prisma.householdInvite.count({ where: { tokenHash: hashInvite(token), ...usable(new Date()) } });
+    if (found === 0) {
+      this.recordFailure(key);
+      throw new NotFoundException(INVALID);
+    }
+  }
+
+  recordFailure(key: string): void {
+    this.throttle.recordFailure(key);
+  }
+
+  /** Throws while an address has too many recent failures. */
   assertNotThrottled(key: string): void {
     if (this.throttle.blockedFor(key) > 0) {
       throw new HttpException('Demasiadas tentativas falhadas. Tente mais tarde.', HttpStatus.TOO_MANY_REQUESTS);

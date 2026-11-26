@@ -1,5 +1,4 @@
 import { add, toDecimal, toMoneyString } from '../shared/money';
-import { formatIso } from '../shared/dates';
 
 export const SOURCES = [
   'CARD_STATEMENT', 'CARD_CLOSING', 'INSTALLMENT', 'BILL', 'RECURRING', 'CONTRACT', 'BENEFIT_TOPUP', 'MANUAL',
@@ -31,6 +30,8 @@ export interface CalendarEvent {
   /** Route of the web application that shows the origin. */
   link: string;
   manual?: { eventId: string; nominalDate: string; recurring: boolean; kind: string };
+  /** An open expected charge that can be matched to the transaction that paid it. */
+  expectedChargeId?: string;
 }
 
 /**
@@ -68,26 +69,4 @@ export function totalsByCurrency(events: CalendarEvent[]): Array<{ currency: str
   return [...totals.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([currency, t]) => ({ currency, toPay: toMoneyString(t.toPay), withoutAmount: t.withoutAmount }));
-}
-
-/**
- * A bill is the document of an expected charge: when a contract has both, only
- * the bill is shown. Each bill replaces at most one occurrence, the closest one.
- */
-export function supersededOccurrences(occurrenceDates: Date[], billDueDates: Date[], windowDays: number): Set<string> {
-  const free = [...occurrenceDates];
-  const replaced = new Set<string>();
-  for (const due of [...billDueDates].sort((a, b) => a.getTime() - b.getTime())) {
-    let best = -1;
-    let distance = windowDays * 86_400_000 + 1;
-    free.forEach((date, i) => {
-      const d = Math.abs(date.getTime() - due.getTime());
-      if (d < distance) {
-        best = i;
-        distance = d;
-      }
-    });
-    if (best >= 0) replaced.add(formatIso(free.splice(best, 1)[0]!));
-  }
-  return replaced;
 }

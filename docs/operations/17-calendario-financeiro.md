@@ -21,7 +21,7 @@ API `GET /calendar?from&to` (máximo 400 dias), `POST /calendar/events`
 | Fecho de cartão | informativo | titular do cartão |
 | Parcela | detalhe; **não soma** se está numa fatura | titular do cartão |
 | Fatura de serviço | pago só por débitos ligados; `bills.isPaid` não é usado | responsável, senão titular do contrato |
-| Recorrência | datas futuras calculadas sem gravar; a fatura do mesmo contrato substitui a cobrança prevista mais próxima (± tolerância, mínimo 10 dias) | responsável, senão titular da conta |
+| Recorrência | datas futuras calculadas sem gravar; cada fatura de um contrato substitui **uma** cobrança prevista, a mais próxima (± tolerância, mínimo 10 dias). Só fica paga quando é **ligada** ao movimento que a pagou, o que se faz no detalhe do evento | responsável, senão titular da conta |
 | Contrato | fim, fim de fidelização e fim de desconto (informativos) | responsável, senão titular |
 | Carregamento de benefício | só com dia **e** valor definidos pelo utilizador; «recebido» só com carregamento confirmado | titular do cartão |
 | Manual | previsto, ou confirmado se o valor não for estimativa | a indicada |
@@ -43,6 +43,11 @@ o 9 não se aplica: não há interruptor de módulo), 23 verificações HTTP.
 - O critério «desligar o módulo» do Gate 6 não foi implementado.
 - Um evento repetido com datas já marcadas não muda de calendário: termina-se e
   cria-se outro. Não há exportação nem integração com calendários externos.
+- A ligação de uma cobrança ao pagamento é manual: sem ela, uma recorrência paga
+  aparece vencida. Só as cobranças já geradas (as próximas seis à data de criação
+  ou de geração) se podem ligar; datas apenas calculadas não.
+- Uma cobrança substituída por uma fatura de outra pessoa não aparece no filtro
+  pela pessoa da recorrência.
 - O estado vencido de recorrências usa a data nominal; a tolerância só afeta o
   aviso «cobrança em falta» da Inbox.
 - O resto da aplicação (dashboard, Inbox) ainda calcula «hoje» em UTC.

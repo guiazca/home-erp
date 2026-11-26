@@ -6,6 +6,7 @@ import { formatIso } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 import { effectiveAllocations } from './allocations';
 import { toTerms } from './contract-terms';
+import { todayIn } from '../shared/today';
 import { AUTO_RESOLUTION, closeDebitAlerts } from './debit-alerts';
 import { AUDIT_RULE, AUDIT_RULE_VERSION, auditThreeLevels, type AuditResult, type Finding } from './three-level-audit';
 
@@ -144,13 +145,13 @@ export class ContractAuditService {
     });
     let created = 0;
     for (const bill of bills) {
-      const result = await this.auditBill(householdId, bill.id, true);
+      const result = await this.auditBill(householdId, bill.id, true, today);
       created += (result.alerts?.created ?? 0) + (result.alerts?.reopened ?? 0);
     }
     return { audited: bills.length, created };
   }
 
-  async auditBill(householdId: string, billId: string, record: boolean) {
+  async auditBill(householdId: string, billId: string, record: boolean, now: Date = new Date()) {
     return this.prisma.$transaction(async (tx) => {
       // Serialises concurrent recordings of the same bill.
       if (record) await tx.$queryRaw`SELECT id FROM bills WHERE id = ${billId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
@@ -184,7 +185,7 @@ export class ContractAuditService {
         billTotal: bill.totalAmount.toString(),
         debits: debits.map((d) => d.amount),
         dueDate: formatIso(bill.dueDate),
-        today: formatIso(new Date()),
+        today: await this.householdToday(tx, householdId, now),
         currency: bill.currency,
       });
       const alerts = record
@@ -229,7 +230,7 @@ export class ContractAuditService {
         billTotal: null,
         debits: [view.amount!],
         dueDate: null,
-        today: formatIso(new Date()),
+        today: await this.householdToday(tx, householdId, new Date()),
         currency: contract.currency,
       });
       const alerts = record
@@ -341,6 +342,12 @@ export class ContractAuditService {
       alerts.closed += count;
     }
     return alerts;
+  }
+
+  /** "Overdue" is judged by the household's civil date, not the server's UTC date. */
+  private async householdToday(tx: Prisma.TransactionClient, householdId: string, now: Date): Promise<string> {
+    const { timezone } = await tx.household.findUniqueOrThrow({ where: { id: householdId }, select: { timezone: true } });
+    return formatIso(todayIn(timezone, now));
   }
 
   private async contract(householdId: string, id: string, client: Prisma.TransactionClient = this.prisma) {

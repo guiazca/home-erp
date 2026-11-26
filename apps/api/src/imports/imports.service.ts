@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  HttpException,
   Inject,
   Injectable,
   NotFoundException,
@@ -42,6 +43,11 @@ import { assertReversible, ensureTopUpCategory } from "../benefit-cards/benefit-
  * permite reconstruir e reprocessar mais tarde sem voltar ao banco.
  */
 
+export interface ImportLineError {
+  recordId: string;
+  message: string;
+}
+
 export type DuplicateVerdict = "EXACT" | "PROBABLE" | "NEW";
 
 export interface PreviewRecord {
@@ -61,6 +67,9 @@ export interface PreviewRecord {
   /** Existing ledger movement proposed for "link" instead of "create". */
   linkCandidate: LinkCandidate | null;
 }
+
+const comparableText = (value: string | null): string =>
+  (value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 @Injectable()
 export class ImportsService {
@@ -287,6 +296,8 @@ export class ImportsService {
       orderBy: { lineNumber: "asc" },
     });
 
+    const benefit =
+      (await this.prisma.financialAccount.count({ where: { id: accountId, householdId, type: "MEAL_BENEFIT" } })) > 0;
     const rules = await this.prisma.categorizationRule.findMany({
       where: { householdId, isActive: true },
       include: { category: { select: { id: true, name: true } } },
@@ -312,6 +323,7 @@ export class ImportsService {
             batchId: { not: batchId },
             batch: { householdId, accountId },
             isImported: true,
+            transaction: { is: { status: { not: "CANCELLED" } } },
           },
           select: { id: true },
         });
@@ -330,6 +342,7 @@ export class ImportsService {
             batchId: { not: batchId },
             batch: { householdId, accountId },
             isImported: true,
+            transaction: { is: { status: { not: "CANCELLED" } } },
           },
           select: { id: true },
         });
@@ -347,6 +360,15 @@ export class ImportsService {
           } else {
             seenInBatch.set(record.fingerprint, record.id);
           }
+        }
+      }
+
+      // Benefit cards: same rule as the confirmation, so a line the server will
+      // refuse is never presented (or pre-selected) as new.
+      if (verdict === "NEW" && benefit && record.parsedDate && record.parsedAmount) {
+        if (await this.alreadyOnAccount(this.prisma, householdId, accountId, record)) {
+          verdict = "EXACT";
+          reason = "Já existe no cartão um movimento importado igual a esta linha.";
         }
       }
 
@@ -478,9 +500,11 @@ export class ImportsService {
       /** Benefit cards only: what a positive line is. Never guessed. */
       benefitKind?: 'TOP_UP' | 'REVERSAL';
       reversalOfTransactionId?: string;
+      /** The person states this is another movement, equal to one already imported. */
+      separateMovement?: boolean;
     }>,
     actorId?: string,
-  ): Promise<{ imported: number; skipped: number }> {
+  ): Promise<{ imported: number; skipped: number; errors: ImportLineError[] }> {
     const batch = await this.prisma.importBatch.findFirst({
       where: { id: batchId, householdId },
       select: { id: true, accountId: true, status: true },
@@ -507,8 +531,11 @@ export class ImportsService {
 
     let imported = 0;
     let skipped = 0;
+    // Each line is atomic on its own: a refused line is reported and the others go on.
+    const errors: ImportLineError[] = [];
 
     for (const selection of selections) {
+      try {
       const record = await this.prisma.importedRecord.findFirst({
         where: { id: selection.recordId, batchId },
       });
@@ -557,7 +584,21 @@ export class ImportsService {
         // concurrent confirmations queue.
         if (isBenefit) {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`import:${batch.accountId!}`}))`;
-          if (await this.alreadyOnAccount(tx, householdId, batch.accountId!, record)) return false;
+          if (await this.alreadyOnAccount(tx, householdId, batch.accountId!, record)) {
+            if (!selection.separateMovement) return false;
+            await tx.auditEvent.create({
+              data: {
+                id: newId(),
+                householdId,
+                actorType: "HUMAN",
+                actorId,
+                action: "import.duplicate_overridden",
+                entityType: "ImportBatch",
+                entityId: batchId,
+                reason: `importedRecord=${record.id}`,
+              },
+            });
+          }
         }
 
         // Reivindica o registo de forma atómica: numa confirmação simultânea só
@@ -649,13 +690,19 @@ export class ImportsService {
 
       if (claimed) imported += 1;
       else skipped += 1;
+      } catch (error) {
+        if (!(error instanceof HttpException)) throw error;
+        skipped += 1;
+        errors.push({ recordId: selection.recordId, message: error.message });
+      }
     }
 
+    // With refused lines the batch stays open, so they can be corrected and retried.
     await this.prisma.importBatch.update({
       where: { id: batchId },
       data: {
-        status: "CONFIRMED",
-        importedRecords: imported,
+        status: errors.length > 0 ? "PREVIEWED" : "CONFIRMED",
+        importedRecords: await this.prisma.importedRecord.count({ where: { batchId, isImported: true } }),
         confirmedAt: new Date(),
       },
     });
@@ -673,30 +720,56 @@ export class ImportsService {
       },
     });
 
-    return { imported, skipped };
+    return { imported, skipped, errors };
   }
 
   /**
-   * The account never holds more copies of an identical line than a single file
-   * showed. The k-th identical line of this file is new only while fewer than k
-   * copies were imported: a second equal coffee in a later export is accepted,
-   * the same file again is not. A bank identifier is unique by itself.
+   * The account never holds more copies of one line than a single file showed.
+   * Lines are compared by parsed date, amount and normalised text, so another
+   * amount format is still the same line. The k-th equal line of this file is
+   * new only while fewer than k copies are active: a second equal coffee in a
+   * longer export is accepted, the same file again is not. Cancelled movements
+   * do not count. A bank identifier is unique by itself; when it is new, only
+   * copies imported without any identifier can be the same line.
    */
   private async alreadyOnAccount(
     tx: Prisma.TransactionClient,
     householdId: string,
     accountId: string,
-    record: { batchId: string; lineNumber: number; externalId: string | null; fingerprint: string | null },
+    record: {
+      batchId: string;
+      lineNumber: number;
+      externalId: string | null;
+      parsedDate: Date | null;
+      parsedAmount: Prisma.Decimal | null;
+      parsedDescription: string | null;
+    },
   ): Promise<boolean> {
-    const onAccount = { isImported: true, batch: { householdId, accountId } };
-    if (record.externalId) {
-      return (await tx.importedRecord.count({ where: { ...onAccount, externalId: record.externalId } })) > 0;
+    const active = {
+      isImported: true,
+      batch: { householdId, accountId },
+      transaction: { is: { status: { not: "CANCELLED" as const } } },
+    };
+    if (record.externalId && (await tx.importedRecord.count({ where: { ...active, externalId: record.externalId } })) > 0) {
+      return true;
     }
-    if (!record.fingerprint) return false;
-    const position = await tx.importedRecord.count({
-      where: { batchId: record.batchId, fingerprint: record.fingerprint, lineNumber: { lte: record.lineNumber } },
-    });
-    const copies = await tx.importedRecord.count({ where: { ...onAccount, fingerprint: record.fingerprint } });
+    if (!record.parsedDate || !record.parsedAmount) return false;
+    const sameValues = { parsedDate: record.parsedDate, parsedAmount: record.parsedAmount };
+    const sameText = (rows: Array<{ parsedDescription: string | null }>) =>
+      rows.filter((r) => comparableText(r.parsedDescription) === comparableText(record.parsedDescription)).length;
+
+    const position = sameText(
+      await tx.importedRecord.findMany({
+        where: { batchId: record.batchId, lineNumber: { lte: record.lineNumber }, ...sameValues },
+        select: { parsedDescription: true },
+      }),
+    );
+    const copies = sameText(
+      await tx.importedRecord.findMany({
+        where: { ...active, ...sameValues, ...(record.externalId ? { externalId: null } : {}) },
+        select: { parsedDescription: true },
+      }),
+    );
     return copies >= position;
   }
 

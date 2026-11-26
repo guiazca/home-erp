@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { api, type Me } from '../lib/api';
+import { api, type Me, type Transaction } from '../lib/api';
 import {
   SOURCE_LABELS,
   STATUS_LABELS,
@@ -268,9 +268,51 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
           <p className="small muted">Marcar como concluído não regista nenhuma despesa.</p>
         </>
       ) : (
-        <Link to={event.link}>Ir para a origem</Link>
+        <>
+          {event.expectedChargeId && <MatchCharge me={me} event={event} onDone={onClose} />}
+          <Link to={event.link}>Ir para a origem</Link>
+        </>
       )}
     </section>
+  );
+}
+
+/** Says which recorded movement paid an expected charge. It creates nothing. */
+function MatchCharge({ me, event, onDone }: { me: Me; event: CalendarEvent; onDone: () => void }) {
+  const locale = me.household.locale;
+  const refresh = useRefresh();
+  const [transactionId, setTransaction] = useState('');
+  const recent = useQuery<{ items: Transaction[] }>({
+    queryKey: ['transactions', 'match-options'],
+    queryFn: () => api.get('/transactions?limit=200'),
+  });
+  const match = useMutation({
+    mutationFn: () => api.post(`/recurring/charges/${event.expectedChargeId}/match`, { transactionId }),
+    onSuccess: () => {
+      refresh();
+      onDone();
+    },
+  });
+  const options = (recent.data?.items ?? []).filter(
+    (t) => t.currency === event.currency && (t.kind === 'EXPENSE' || t.kind === 'INCOME') && !t.reversalOfId,
+  );
+  return (
+    <div className="form-row">
+      <SelectField label="Já foi pago? Escolha o movimento" value={transactionId} onChange={setTransaction}>
+        <option value="">Escolher…</option>
+        {options.map((t) => (
+          <option key={t.id} value={t.id}>
+            {formatDate(t.date, locale)} · {t.description} · {formatMoney(t.amount, t.currency, locale)}
+          </option>
+        ))}
+      </SelectField>
+      <div className="field" style={{ justifyContent: 'flex-end' }}>
+        <Button variant="secondary" disabled={!transactionId} busy={match.isPending} onClick={() => match.mutate()}>
+          Ligar ao pagamento
+        </Button>
+      </div>
+      <ErrorAlert error={match.error} />
+    </div>
   );
 }
 

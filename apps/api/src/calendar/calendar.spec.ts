@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { occurrences } from './occurrences';
-import { paymentStatus, supersededOccurrences, totalsByCurrency, type CalendarEvent } from './events';
+import { paymentStatus, totalsByCurrency, type CalendarEvent } from './events';
 import { formatIso, parseIso } from '../shared/dates';
 
 const d = parseIso;
@@ -51,7 +51,7 @@ describe('paymentStatus', () => {
   });
 });
 
-describe('totals and supersession', () => {
+describe('totals', () => {
   const event = (extra: Partial<CalendarEvent>): CalendarEvent => ({
     id: 'x', source: 'BILL', date: '2026-12-01', title: 't', detail: null, status: 'CONFIRMED', direction: 'OUT',
     amount: '10', outstanding: '10', currency: 'EUR', countsInTotal: true, personId: null, link: '/', ...extra,
@@ -74,9 +74,4 @@ describe('totals and supersession', () => {
     ]);
   });
 
-  it('a bill replaces only the closest expected charge', () => {
-    const replaced = supersededOccurrences([d('2026-10-05'), d('2026-11-05'), d('2026-12-05')], [d('2026-11-08')], 10);
-    expect([...replaced]).toEqual(['2026-11-05']);
-    expect(supersededOccurrences([d('2026-11-05')], [d('2026-12-20')], 10).size).toBe(0);
-  });
 });

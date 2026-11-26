@@ -75,13 +75,14 @@ export class AuthService {
       throw new ConflictException('A palavra-passe tem de ter pelo menos 12 caracteres.');
     }
 
-    if (input.inviteToken) this.invites.assertNotThrottled(`invite|${ipAddress ?? 'unknown'}`);
+    const inviteKey = `invite|${ipAddress ?? 'unknown'}`;
+    if (input.inviteToken) await this.invites.assertUsable(input.inviteToken, inviteKey);
 
     const passwordHash = await argon2.hash(input.password, ARGON2_OPTIONS);
     const userId = newId();
     let householdId = newId();
 
-    await this.prisma.$transaction(async (tx) => {
+    const register = () => this.prisma.$transaction(async (tx) => {
       // Serializa TODOS os registos: sem isto, dois pedidos simultâneos numa
       // instância vazia veriam ambos «0 utilizadores» e o administrador da
       // instância seria decidido por sorte. O lock cai no fim da transação.
@@ -170,6 +171,14 @@ export class AuthService {
         },
       });
     });
+    try {
+      await register();
+    } catch (error) {
+      // With a valid invitation, "this e-mail already has an account" would let its
+      // holder test addresses one by one: those answers count as failures too.
+      if (input.inviteToken && error instanceof ConflictException) this.invites.recordFailure(inviteKey);
+      throw error;
+    }
 
     this.logger.log(JSON.stringify({ msg: 'user_registered', userId, householdId }));
     return { userId, householdId };

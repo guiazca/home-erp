@@ -27,6 +27,7 @@ function build(existing: { householdId: string; linked?: boolean }) {
       update: vi.fn(),
     },
     importedRecord: {
+      count: vi.fn(() => Promise.resolve(1)),
       findFirst: vi.fn(() =>
         Promise.resolve({
           id: REC,
@@ -60,7 +61,7 @@ describe('ImportsService.confirm link action', () => {
     const result = await service.confirm(HOUSEHOLD, 'b1', [
       { recordId: REC, linkToTransactionId: TX },
     ]);
-    expect(result).toEqual({ imported: 1, skipped: 0 });
+    expect(result).toMatchObject({ imported: 1, skipped: 0 });
     expect(ledger.createTransaction).not.toHaveBeenCalled();
     expect(tx.transaction.update).toHaveBeenCalledWith({
       where: { id: TX },
@@ -74,7 +75,7 @@ describe('ImportsService.confirm link action', () => {
     const result = await service.confirm(HOUSEHOLD, 'b1', [
       { recordId: REC, linkToTransactionId: TX },
     ]);
-    expect(result).toEqual({ imported: 0, skipped: 1 });
+    expect(result).toMatchObject({ imported: 0, skipped: 1 });
     expect(tx.transaction.update).not.toHaveBeenCalled();
   });
 
@@ -83,14 +84,14 @@ describe('ImportsService.confirm link action', () => {
     const result = await service.confirm(HOUSEHOLD, 'b1', [
       { recordId: REC, linkToTransactionId: TX },
     ]);
-    expect(result).toEqual({ imported: 0, skipped: 1 });
+    expect(result).toMatchObject({ imported: 0, skipped: 1 });
     expect(tx.reconciliationMatch.create).not.toHaveBeenCalled();
   });
 
   it('skips a selection with neither category nor link', async () => {
     const { service, ledger } = build({ householdId: HOUSEHOLD });
     const result = await service.confirm(HOUSEHOLD, 'b1', [{ recordId: REC }]);
-    expect(result).toEqual({ imported: 0, skipped: 1 });
+    expect(result).toMatchObject({ imported: 0, skipped: 1 });
     expect(ledger.createTransaction).not.toHaveBeenCalled();
   });
 

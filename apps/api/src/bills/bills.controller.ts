@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import {
   IsArray,
   IsISO8601,
@@ -50,6 +50,8 @@ export class CreateBillDto {
 
 @Controller('bills')
 export class BillsController {
+  private readonly logger = new Logger(BillsController.name);
+
   constructor(
     private readonly bills: BillsService,
     private readonly contractAudit: ContractAuditService,
@@ -65,7 +67,13 @@ export class BillsController {
       dueDate: new Date(dto.dueDate),
     });
     // A new bill under a contract is a new fact: compare it right away.
-    if (bill.contractId) await this.contractAudit.auditBill(householdId, bill.id, true);
+    if (bill.contractId) {
+      // The bill is saved: a failed comparison must not make the client save it
+      // again. "Verificar agora" repeats it.
+      await this.contractAudit.auditBill(householdId, bill.id, true).catch((error: unknown) => {
+        this.logger.error(JSON.stringify({ msg: 'bill_audit_failed', billId: bill.id, error: (error as Error).name }));
+      });
+    }
     return bill;
   }
 
