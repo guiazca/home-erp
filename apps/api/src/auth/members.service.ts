@@ -1,0 +1,143 @@
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { InstanceService } from '../instance/instance.service';
+import { newId } from '../shared/id';
+import { canWrite, type AssignableRole } from './access-roles';
+
+type Actor = { userId: string; householdId: string };
+
+/**
+ * Who can reach this household and what they can do (ADR-0020). Only the
+ * instance administrator, only for their own household and never on themselves.
+ * Withdrawing access marks the MEMBERSHIP: the user, the person and every record
+ * stay, and any other household of that user is untouched.
+ */
+@Injectable()
+export class MembersService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly instance: InstanceService,
+  ) {}
+
+  async list(actor: Actor) {
+    await this.assertAdmin(actor.userId);
+    const rows = await this.prisma.householdMembership.findMany({
+      where: { householdId: actor.householdId },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        userId: true,
+        role: true,
+        revokedAt: true,
+        personId: true,
+        user: { select: { displayName: true, email: true } },
+      },
+    });
+    return rows.map((r) => ({
+      membershipId: r.id,
+      personId: r.personId,
+      displayName: r.user.displayName,
+      email: r.user.email,
+      role: r.role,
+      readOnly: !canWrite(r.role),
+      revokedAt: r.revokedAt?.toISOString() ?? null,
+      isMe: r.userId === actor.userId,
+    }));
+  }
+
+  async setRole(actor: Actor, membershipId: string, role: AssignableRole) {
+    await this.assertAdmin(actor.userId);
+    return this.prisma.$transaction(async (tx) => {
+      const member = await this.lockTarget(tx, actor, membershipId);
+      if (member.role === role) return { membershipId, role, changed: false };
+      await tx.householdMembership.update({ where: { id: membershipId }, data: { role } });
+      await this.audit(tx, actor, 'member.role_changed', membershipId, `${member.role} → ${role}`, ['role']);
+      return { membershipId, role, changed: true };
+    });
+  }
+
+  /** Withdraws access now: the next request of that user to this household is refused. */
+  async revoke(actor: Actor, membershipId: string, reason?: string) {
+    await this.assertAdmin(actor.userId);
+    return this.prisma.$transaction(async (tx) => {
+      const member = await this.lockTarget(tx, actor, membershipId);
+      if (member.revokedAt) throw new BadRequestException('O acesso desta pessoa já foi retirado.');
+      const wasCurrent = (await this.currentMembership(tx, member.userId)) === membershipId;
+      await tx.householdMembership.update({
+        where: { id: membershipId },
+        data: { revokedAt: new Date(), revokedById: actor.userId },
+      });
+      // Sessions are not tied to a household: end them only if this was the one
+      // they were using, so another household of the user is not disturbed.
+      const sessions = wasCurrent ? await this.endSessions(tx, member.userId) : 0;
+      // A recovery link issued here must not outlive the access.
+      await tx.passwordResetToken.updateMany({
+        where: { userId: member.userId, householdId: actor.householdId, usedAt: null, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+      await this.audit(tx, actor, 'member.access_revoked', membershipId, reason?.trim() || null, ['revokedAt']);
+      return { membershipId, sessionsEnded: sessions };
+    });
+  }
+
+  async restore(actor: Actor, membershipId: string) {
+    await this.assertAdmin(actor.userId);
+    return this.prisma.$transaction(async (tx) => {
+      const member = await this.lockTarget(tx, actor, membershipId);
+      if (!member.revokedAt) throw new BadRequestException('Esta pessoa já tem acesso.');
+      await tx.householdMembership.update({ where: { id: membershipId }, data: { revokedAt: null, revokedById: null } });
+      // If this becomes the household in use, open sessions must not move silently.
+      if ((await this.currentMembership(tx, member.userId)) === membershipId) await this.endSessions(tx, member.userId);
+      await this.audit(tx, actor, 'member.access_restored', membershipId, null, ['revokedAt']);
+      return { membershipId };
+    });
+  }
+
+  /** A member of the actor's household other than the actor and the instance administrator. */
+  private async lockTarget(tx: Prisma.TransactionClient, actor: Actor, membershipId: string) {
+    await tx.$queryRaw`SELECT id FROM household_memberships WHERE id = ${membershipId}::uuid AND "householdId" = ${actor.householdId}::uuid FOR UPDATE`;
+    const member = await tx.householdMembership.findFirst({ where: { id: membershipId, householdId: actor.householdId } });
+    if (!member) throw new NotFoundException('Membro não encontrado.');
+    if (member.userId === actor.userId || (await this.instance.isAdmin(member.userId))) {
+      throw new BadRequestException('Não pode alterar o acesso do administrador da instância.');
+    }
+    return member;
+  }
+
+  private async currentMembership(tx: Prisma.TransactionClient, userId: string): Promise<string | undefined> {
+    const first = await tx.householdMembership.findFirst({
+      where: { userId, revokedAt: null },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true },
+    });
+    return first?.id;
+  }
+
+  private async endSessions(tx: Prisma.TransactionClient, userId: string): Promise<number> {
+    const { count } = await tx.session.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } });
+    return count;
+  }
+
+  private async assertAdmin(userId: string) {
+    if (!(await this.instance.isAdmin(userId))) {
+      throw new ForbiddenException('Apenas o administrador da instância pode gerir acessos.');
+    }
+  }
+
+  private audit(
+    tx: Prisma.TransactionClient,
+    actor: Actor,
+    action: string,
+    entityId: string,
+    reason: string | null,
+    changedFields: string[],
+  ) {
+    return tx.auditEvent.create({
+      data: {
+        id: newId(), householdId: actor.householdId, actorType: 'HUMAN', actorId: actor.userId,
+        action, entityType: 'HouseholdMembership', entityId, reason, changedFields,
+      },
+    });
+  }
+}

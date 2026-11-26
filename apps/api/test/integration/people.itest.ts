@@ -1,4 +1,5 @@
 /** People, profiles, holders and invitations against real PostgreSQL. Synthetic data only. */
+import { CredentialThrottle } from '../../src/auth/credential-throttle';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BadRequestException, ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
@@ -18,8 +19,9 @@ import { newId } from '../../src/shared/id';
 const { prisma, accounts, cards, transactions } = connect();
 vi.stubEnv('SESSION_SECRET', 'dummy-session-secret-for-integration-tests-0000');
 const instance = new InstanceService(prisma);
-const invites = new InvitesService(prisma, instance);
-const auth = new AuthService(prisma, instance, invites);
+const throttle = new CredentialThrottle();
+const invites = new InvitesService(prisma, instance, throttle);
+const auth = new AuthService(prisma, instance, invites, throttle);
 const people = new PeopleService(prisma);
 const profile = new ProfileService(prisma);
 const contracts = new ContractsService(prisma);

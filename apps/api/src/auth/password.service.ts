@@ -1,0 +1,130 @@
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { InstanceService } from '../instance/instance.service';
+import { newId } from '../shared/id';
+import { CredentialThrottle } from './credential-throttle';
+import { CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from './passwords';
+import { hashResetToken, issueResetToken } from './password-reset';
+
+const INVALID_LINK = 'Ligação de recuperação inválida, já usada ou expirada. Peça uma nova.';
+
+/** Change and recovery of passwords (ADR-0020). */
+@Injectable()
+export class PasswordService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly instance: InstanceService,
+    private readonly throttle: CredentialThrottle,
+  ) {}
+
+  /** The person changes their own password; every OTHER session ends. */
+  async change(
+    actor: { userId: string; householdId: string; sessionId: string },
+    input: { currentPassword: string; newPassword: string },
+    ipAddress?: string,
+  ): Promise<{ otherSessionsEnded: number }> {
+    this.assertStrongEnough(input.newPassword);
+    const attempt = this.throttle.begin(ipAddress, `password|${actor.userId}`);
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: actor.userId } });
+    if (!(await verifyPassword(user.passwordHash, input.currentPassword))) {
+      throw new ForbiddenException('A palavra-passe atual não está correta.');
+    }
+    attempt.succeeded();
+    const passwordHash = await hashPassword(input.newPassword);
+    return this.prisma.$transaction(async (tx) => {
+      // Conditional on the old hash: a change or reset made meanwhile wins.
+      const { count } = await tx.user.updateMany({
+        where: { id: actor.userId, passwordHash: user.passwordHash },
+        data: { passwordHash, hashVersion: CURRENT_HASH_VERSION },
+      });
+      if (count !== 1) throw new BadRequestException('A palavra-passe foi alterada entretanto. Entre de novo.');
+      const ended = await this.afterNewPassword(tx, actor.userId, actor.sessionId);
+      await this.audit(tx, actor.householdId, actor.userId, 'password.changed', actor.userId);
+      return { otherSessionsEnded: ended };
+    });
+  }
+
+  /**
+   * The instance administrator creates a recovery link for a member of their
+   * household. Refused for someone who also belongs to another household: the
+   * password is theirs everywhere, so this household cannot take it over.
+   */
+  async issue(actor: { userId: string; householdId: string }, membershipId: string) {
+    if (!(await this.instance.isAdmin(actor.userId))) {
+      throw new ForbiddenException('Apenas o administrador da instância pode criar ligações de recuperação.');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const member = await tx.householdMembership.findFirst({
+        where: { id: membershipId, householdId: actor.householdId },
+      });
+      if (!member) throw new NotFoundException('Membro não encontrado.');
+      if (member.userId === actor.userId) {
+        throw new BadRequestException('Para a sua palavra-passe, use o perfil; se a esqueceu, o comando no servidor.');
+      }
+      if (member.revokedAt) throw new BadRequestException('O acesso desta pessoa foi retirado.');
+      if ((await tx.householdMembership.count({ where: { userId: member.userId, householdId: { not: actor.householdId } } })) > 0) {
+        throw new BadRequestException(
+          'Esta conta também pertence a outro agregado. A recuperação tem de ser feita pelo comando no servidor.',
+        );
+      }
+      const { token, expiresAt } = await issueResetToken(tx, {
+        userId: member.userId, householdId: actor.householdId, createdById: actor.userId,
+      });
+      return { token, expiresAt: expiresAt.toISOString() };
+    });
+  }
+
+  /** Public. Consumes the link exactly once, sets the password and ends every session. */
+  async reset(token: string, newPassword: string, ipAddress?: string): Promise<{ reset: true }> {
+    this.assertStrongEnough(newPassword);
+    const attempt = this.throttle.begin(ipAddress, 'reset');
+    const tokenHash = hashResetToken(token);
+    // Cheap check first: an unknown link costs no password hashing.
+    const found = await this.prisma.passwordResetToken.findUnique({ where: { tokenHash } });
+    if (!found || found.usedAt || found.revokedAt || found.expiresAt <= new Date()) {
+      throw new NotFoundException(INVALID_LINK);
+    }
+    attempt.succeeded();
+    const passwordHash = await hashPassword(newPassword);
+    await this.prisma.$transaction(async (tx) => {
+      const now = new Date();
+      // The conditional update makes the link single use under concurrency.
+      const { count } = await tx.passwordResetToken.updateMany({
+        where: { id: found.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      });
+      if (count !== 1) throw new NotFoundException(INVALID_LINK);
+      await tx.user.update({ where: { id: found.userId }, data: { passwordHash, hashVersion: CURRENT_HASH_VERSION } });
+      await this.afterNewPassword(tx, found.userId);
+      const householdId =
+        found.householdId ??
+        (await tx.householdMembership.findFirst({ where: { userId: found.userId }, orderBy: { createdAt: 'asc' } }))?.householdId;
+      if (householdId) await this.audit(tx, householdId, found.userId, 'password.reset', found.userId);
+    });
+    return { reset: true };
+  }
+
+  /** Ends sessions (all, or all but one) and cancels every unused recovery link. */
+  private async afterNewPassword(tx: Prisma.TransactionClient, userId: string, keepSessionId?: string): Promise<number> {
+    const now = new Date();
+    const { count } = await tx.session.updateMany({
+      where: { userId, revokedAt: null, ...(keepSessionId ? { id: { not: keepSessionId } } : {}) },
+      data: { revokedAt: now },
+    });
+    await tx.passwordResetToken.updateMany({ where: { userId, usedAt: null, revokedAt: null }, data: { revokedAt: now } });
+    return count;
+  }
+
+  private assertStrongEnough(password: string): void {
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      throw new BadRequestException(`A palavra-passe tem de ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`);
+    }
+  }
+
+  private audit(tx: Prisma.TransactionClient, householdId: string, actorId: string, action: string, userId: string) {
+    return tx.auditEvent.create({
+      data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'User', entityId: userId },
+    });
+  }
+}

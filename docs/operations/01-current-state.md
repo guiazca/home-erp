@@ -56,6 +56,7 @@ pnpm setup && pnpm dev
 | Contratos e fornecedores (26/11) | Gestão e arquivo de fornecedores; contratos com categoria, fixo/variável, desconto com validade e tolerância; titular e responsável; um débito repartido por várias faturas (`bill_payments`); deteção automática de divergências, sem decisões financeiras automáticas nem alertas repetidos; contrato escolhido nas faturas e recorrências; ecrã `/contratos`. [Estado, regras e lacunas](16-contratos-e-auditoria.md) |
 | Pessoas, perfil e convites (26/11, extensão E1) | Pessoas com ou sem login; titulares de contas, cartões, contratos e carteiras; responsáveis por contratos, recorrências e transações; perfil e preferências (idioma, país, moeda, fuso, página inicial); convites de utilização única. A visibilidade familiar não mudou. Ecrãs `/familia` e `/perfil`. [ADR-0018](../decisions/ADR-0018-people-holders-and-invites.md), [registo](10-registo-de-utilizadores.md) |
 | Reembolsos ligados (26/11) | Um crédito reparte-se por várias despesas ou prestações e uma despesa recebe vários reembolsos; excedente fica receita; desfazer com motivo e auditoria; relatórios, dashboard e orçamentos com bruto, reembolsos e líquido; ledger e saldos intactos. [Estado e limites](19-reembolsos.md), [ADR-0019](../decisions/ADR-0019-refund-links.md) |
+| Acessos (26/11) | Acesso total ou só leitura aplicado no servidor; retirar e restaurar por agregado; mudança e recuperação de palavra-passe; limites de 8 por endereço e conta e 30 por endereço. [ADR-0020](../decisions/ADR-0020-access-control.md), [como usar](10-registo-de-utilizadores.md) |
 | Calendário financeiro (26/11, extensão E2) | Vista mensal e próximos compromissos: faturas de cartão, recorrências, contratos, parcelas, carregamentos previstos e eventos manuais; estados e filtros; datas derivadas calculadas na leitura; «hoje» no fuso do household. O Gate 6 continua fechado. [Regras e limites](17-calendario-financeiro.md) |
 | Biblioteca de componentes (26/11, extensão E3) | `apps/web/src/ui`, sem dependências novas, com teste de contraste dos tokens; navegação agrupada e menu em ecrã estreito. Migração **incremental**; as confirmações já usam o diálogo da aplicação. [Guia](../../apps/web/src/ui/README.md) |
 | Release Management (24/11/2026, `main`) | Semver nos 4 pacotes (`0.3.0-alpha.0`), canais por pré-lançamento (`alpha`/`beta`/estável), `GET /api/v1/system/version` com token de serviço (404 sem `SYSTEM_INFO_TOKEN`), scripts `scripts/release/` (check, set-version, manifesto, notas do CHANGELOG), workflow `release.yml` (substitui `publish-images.yml`) com digests confirmados e GitHub Release. Verificado: testes unitários e imagem da API construída e consultada com PostgreSQL descartável. **Ciclo Development executado a 24/11/2026** (run 45432830493: imagens, digests, release `channel-development`, manifesto e download autenticado confirmados e coerentes com a imagem em execução). Beta `0.3.0-beta.1` e Stable `0.3.0` também publicadas e validadas (stack completa com as imagens publicadas, backup/restauro 136/136). Atualização de instalação real: [14 §8](14-contrato-releases.md), por executar. Contrato: [14](14-contrato-releases.md) |
@@ -109,10 +110,11 @@ Variação de julho para agosto: +23,50 (+24,53%)
 
 ## O que NÃO existe
 
+- Autenticação de dois fatores (tarefa futura, decidida a 26/11/2026)
+- Autorização por titular: quem entra vê toda a casa
 - Importação OFX, XLSX, CAMT ou MT940 — só CSV
 - Conciliação geral de movimentos importados contra lançamentos existentes (a importação só sugere ligação)
 - Anexos e documentos de contratos e faturas
-- Autorização por papel ou por titular (todos os utilizadores do household veem tudo)
 - Operações e posições de investimento
 - Sugestão de movimentos candidatos para uma fatura (a ligação é manual)
 - Juntar a um household um utilizador que já tem conta (o convite só cria utilizadores novos)
@@ -133,7 +135,7 @@ Uma rotina na cloud executa uma microtarefa por dia a partir de
 | Item | Detalhe |
 | --- | --- |
 | Cliente da API escrito à mão | O [ADR-0008](../decisions/ADR-0008-generated-api-client.md) exige cliente **gerado** do OpenAPI. O atual é provisório |
-| Papéis de membership sem autorização geral | O campo existe; não restringe o que cada utilizador vê ou altera |
+| Sem autorização por titular nem papéis intermédios | Há só acesso total e só leitura; quem entra vê toda a casa |
 | `bills.isPaid` | A coluna existe e nada a escreve; o pagamento deriva dos débitos ligados |
 | Worker do outbox | Eventos podem ser escritos; nada os consome |
 | Cobertura automatizada do frontend ainda parcial | Há páginas sem testes de componente; o teste de browser cobre carregamento, contraste e teclado, não todas as ações |

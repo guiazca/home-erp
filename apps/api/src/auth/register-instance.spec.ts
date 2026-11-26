@@ -34,7 +34,7 @@ function build(opts: { users: number; registrationOpen: boolean; emailTaken?: bo
   };
   const prisma = { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) } as unknown as PrismaService;
   const instance = new InstanceService(prisma);
-  return { service: new AuthService(prisma, instance, {} as never), tx, order };
+  return { service: new AuthService(prisma, instance, {} as never, {} as never), tx, order };
 }
 const input = { email: 'novo@exemplo.local', password: 'dummy-palavra-passe-longa', displayName: 'Novo' };
 

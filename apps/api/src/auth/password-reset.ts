@@ -1,0 +1,44 @@
+import { createHash, randomBytes } from 'node:crypto';
+import type { Prisma } from '@prisma/client';
+import { newId } from '../shared/id';
+
+/** A recovery link lasts one hour. */
+export const RESET_TTL_MS = 60 * 60_000;
+
+export const hashResetToken = (token: string): string => createHash('sha256').update(token).digest('hex');
+
+/**
+ * Creates a single-use recovery token, cancelling the earlier unused ones. Only
+ * the hash is stored; the token is returned once. Shared by the administrator
+ * screen and the server command line.
+ */
+export async function issueResetToken(
+  tx: Prisma.TransactionClient,
+  input: { userId: string; householdId: string | null; createdById: string | null; now?: Date },
+): Promise<{ token: string; expiresAt: Date }> {
+  const now = input.now ?? new Date();
+  const token = randomBytes(32).toString('base64url');
+  const expiresAt = new Date(now.getTime() + RESET_TTL_MS);
+  await tx.passwordResetToken.updateMany({
+    where: { userId: input.userId, usedAt: null, revokedAt: null },
+    data: { revokedAt: now },
+  });
+  const id = newId();
+  await tx.passwordResetToken.create({
+    data: {
+      id, userId: input.userId, householdId: input.householdId, createdById: input.createdById,
+      tokenHash: hashResetToken(token), expiresAt,
+    },
+  });
+  if (input.householdId) {
+    await tx.auditEvent.create({
+      data: {
+        id: newId(), householdId: input.householdId,
+        actorType: input.createdById ? 'HUMAN' : 'SYSTEM', actorId: input.createdById,
+        action: 'password.reset_issued', entityType: 'User', entityId: input.userId,
+        reason: input.createdById ? null : 'issued from the server command line',
+      },
+    });
+  }
+  return { token, expiresAt };
+}

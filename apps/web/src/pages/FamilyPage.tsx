@@ -2,13 +2,15 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type InstanceInfo } from '../lib/api';
 import { PersonSelect, usePeople, type Person } from '../lib/people';
-import { Button, DataTable, ErrorAlert, FormCard, QueryState, TextField } from '../ui';
+import { Button, DataTable, ErrorAlert, FormCard, QueryState, SelectField, TextField } from '../ui';
+import { AccessSection, ROLE_LABELS } from './AccessSection';
 
 interface Invite {
   id: string;
   email: string | null;
   person: { id: string; displayName: string } | null;
   expiresAt: string;
+  role: string;
   status: 'PENDING' | 'ACCEPTED' | 'EXPIRED' | 'REVOKED';
 }
 
@@ -77,7 +79,7 @@ export function FamilyPage() {
                     </>
                   ),
                 },
-                { header: 'Acesso', cell: (p) => (p.hasLogin ? 'Com acesso' : 'Sem acesso') },
+                { header: 'Acesso', cell: (p) => (p.hasLogin ? 'Com acesso' : p.accessRevoked ? 'Acesso retirado' : 'Sem acesso') },
                 { header: 'Titular de', cell: (p) => `${p.heldAccounts} conta(s) · ${p.contracts} contrato(s)` },
                 {
                   header: 'Ações',
@@ -86,7 +88,7 @@ export function FamilyPage() {
                       <Button variant="secondary" onClick={() => setEditing(p)} aria-label={`Editar ${p.displayName}`}>
                         Editar
                       </Button>
-                      {!p.hasLogin && (
+                      {!p.hasLogin && !p.accessRevoked && (
                         <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>
                           {p.isActive ? 'Arquivar' : 'Reativar'}
                         </Button>
@@ -99,7 +101,12 @@ export function FamilyPage() {
           </section>
         )}
       </QueryState>
-      {instance.data?.isInstanceAdmin && <Invites />}
+      {instance.data?.isInstanceAdmin && (
+        <>
+          <AccessSection />
+          <Invites />
+        </>
+      )}
     </>
   );
 }
@@ -139,12 +146,13 @@ function Invites() {
   const people = usePeople();
   const [personId, setPersonId] = useState('');
   const [email, setEmail] = useState('');
+  const [role, setRole] = useState('MEMBER');
   const [link, setLink] = useState<string | null>(null);
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['invites'] });
 
   const create = useMutation({
     mutationFn: () =>
-      api.post<{ token: string }>('/invites', { personId: personId || undefined, email: email || undefined }),
+      api.post<{ token: string }>('/invites', { personId: personId || undefined, email: email || undefined, role }),
     onSuccess: (r) => {
       // The token only exists here; it travels in the fragment, which is never sent to a server.
       setLink(`${window.location.origin}/#convite=${r.token}`);
@@ -167,6 +175,13 @@ function Invites() {
         <div className="form-row">
           <PersonSelect label="Para a pessoa (opcional)" value={personId} onChange={setPersonId} emptyLabel="Uma pessoa nova" hint={withLogin.has(personId) ? 'Essa pessoa já tem acesso.' : undefined} />
           <TextField label="Só este email (opcional)" type="email" value={email} onChange={setEmail} />
+          <SelectField label="Permissão" value={role} onChange={setRole} hint="Pode ser alterada depois, em Acessos.">
+            {Object.entries(ROLE_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </SelectField>
         </div>
       </FormCard>
       {link && (
@@ -190,6 +205,7 @@ function Invites() {
                 rowKey={(i) => i.id}
                 columns={[
                   { header: 'Destinatário', cell: (i) => i.person?.displayName ?? i.email ?? 'Pessoa nova' },
+                  { header: 'Permissão', cell: (i) => (i.role === 'VIEWER' ? ROLE_LABELS.VIEWER : ROLE_LABELS.MEMBER) },
                   { header: 'Válido até', cell: (i) => i.expiresAt.slice(0, 10) },
                   { header: 'Estado', cell: (i) => <span className={`badge ${INVITE_STATUS[i.status].badge}`}>{INVITE_STATUS[i.status].label}</span> },
                   {

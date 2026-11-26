@@ -2,7 +2,8 @@ import { Body, Controller, Get, Post, Req, Res, HttpCode } from '@nestjs/common'
 import { IsEmail, IsOptional, IsString, Length, Matches } from 'class-validator';
 import type { Request, Response } from 'express';
 import { AuthService, type AuthenticatedContext } from './auth.service';
-import { Auth, Public, SESSION_COOKIE } from './session.guard';
+import { AllowedForReadOnly, Auth, Public, SESSION_COOKIE } from './session.guard';
+import { canWrite } from './access-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProfileService } from '../people/profile.service';
 import { loadConfig } from '../config/env';
@@ -80,6 +81,7 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(204)
+  @AllowedForReadOnly()
   async logout(@Auth() auth: AuthenticatedContext, @Res({ passthrough: true }) res: Response) {
     await this.authService.logout(auth.sessionId);
     res.clearCookie(SESSION_COOKIE, { path: '/' });
@@ -107,7 +109,7 @@ export class AuthController {
       }),
     ]);
     const preferences = await this.profile.preferences(auth.userId);
-    return { user, household, role: auth.role, preferences };
+    return { user, household, role: auth.role, readOnly: !canWrite(auth.role), preferences };
   }
 
   private setSessionCookie(res: Response, token: string): void {

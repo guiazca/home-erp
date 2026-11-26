@@ -8,6 +8,7 @@ export interface Person {
   relationship: string | null;
   isActive: boolean;
   hasLogin: boolean;
+  accessRevoked?: boolean;
   isMe: boolean;
   role: string | null;
   heldAccounts: number;

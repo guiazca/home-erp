@@ -3,7 +3,7 @@ import { Type } from 'class-transformer';
 import { IsBoolean, IsIn, IsObject, IsOptional, IsString, Length, Matches, ValidateNested } from 'class-validator';
 import { PeopleService } from './people.service';
 import { LANGUAGES, ProfileService, START_PAGES } from './profile.service';
-import { Auth, HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId, AllowedForReadOnly } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { IsOptionalNotNull } from '../shared/validation';
 
@@ -67,6 +67,7 @@ export class ProfileController {
   }
 
   @Patch()
+  @AllowedForReadOnly()
   update(@Auth() auth: AuthenticatedContext, @Body() dto: UpdateProfileDto) {
     return this.profile.update(auth.userId, auth.householdId, dto);
   }

@@ -1,0 +1,270 @@
+/** Access control (ADR-0020) against a real PostgreSQL. Synthetic data only. */
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { BadRequestException, ForbiddenException, HttpException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { connect, makeHousehold } from './helpers';
+import { AuthService } from '../../src/auth/auth.service';
+import { InvitesService } from '../../src/auth/invites.service';
+import { MembersService } from '../../src/auth/members.service';
+import { PasswordService } from '../../src/auth/password.service';
+import { CredentialThrottle } from '../../src/auth/credential-throttle';
+import { hashResetToken, issueResetToken } from '../../src/auth/password-reset';
+import { InstanceService } from '../../src/instance/instance.service';
+import { PeopleService } from '../../src/people/people.service';
+import { ProfileService } from '../../src/people/profile.service';
+import { newId } from '../../src/shared/id';
+
+const { prisma, accounts } = connect();
+vi.stubEnv('SESSION_SECRET', 'dummy-session-secret-for-integration-tests-0000');
+const instance = new InstanceService(prisma);
+const people = new PeopleService(prisma);
+const profile = new ProfileService(prisma);
+
+/** A fresh throttle for each use, so that tests do not block one another. */
+function services() {
+  const throttle = new CredentialThrottle();
+  const invites = new InvitesService(prisma, instance, throttle);
+  return {
+    invites,
+    auth: new AuthService(prisma, instance, invites, throttle),
+    members: new MembersService(prisma, instance),
+    passwords: new PasswordService(prisma, instance, throttle),
+  };
+}
+const { invites, auth, members } = services();
+
+const PASSWORD = 'dummy-palavra-passe-de-teste';
+const NEW_PASSWORD = 'dummy-outra-palavra-passe-nova';
+const email = (label: string) => `${label}-${newId().slice(-12)}@exemplo.local`;
+let admin: { userId: string; householdId: string };
+
+beforeAll(async () => {
+  await prisma.$connect();
+  await instance.settings();
+  await prisma.instanceSettings.update({ where: { id: 1 }, data: { registrationOpen: true } });
+  admin = await auth.register({ email: email('adm'), password: PASSWORD, displayName: 'Pessoa Admin' });
+  await prisma.instanceSettings.update({ where: { id: 1 }, data: { adminUserId: admin.userId, registrationOpen: false } });
+});
+afterAll(async () => {
+  await prisma.instanceSettings.update({ where: { id: 1 }, data: { registrationOpen: true, adminUserId: null } });
+  await prisma.$disconnect();
+});
+
+/** Invites someone into the administrator's household and logs them in. */
+async function guest(role?: 'MEMBER' | 'VIEWER') {
+  const s = services();
+  const { token } = await s.invites.create(admin, role ? { role } : {});
+  const address = email('guest');
+  const { userId } = await s.auth.register({ email: address, password: PASSWORD, displayName: `Convidado ${newId().slice(-8)}`, inviteToken: token });
+  const membership = await prisma.householdMembership.findFirstOrThrow({ where: { userId, householdId: admin.householdId } });
+  const login = (password = PASSWORD) => services().auth.login(address, password, { ipAddress: '10.0.0.1' });
+  const session = await login();
+  const alive = async (token = session.token) => (await s.auth.validateSession(token)) !== null;
+  return { userId, membershipId: membership.id, personId: membership.personId!, email: address, session, login, alive };
+}
+
+describe('roles (decision R1-B)', () => {
+  it('an invitation gives full access by default, or read only, and the session carries it', async () => {
+    const [full, reader] = [await guest(), await guest('VIEWER')];
+    expect([full.session.context.role, reader.session.context.role]).toEqual(['MEMBER', 'VIEWER']);
+    expect((await invites.list(admin)).map((i) => i.role)).toContain('VIEWER');
+  });
+
+  it('the administrator changes it later and it applies to the next request, without a new login', async () => {
+    const g = await guest();
+    await members.setRole(admin, g.membershipId, 'VIEWER');
+    expect((await auth.validateSession(g.session.token))!.role).toBe('VIEWER');
+    await members.setRole(admin, g.membershipId, 'MEMBER');
+    expect((await auth.validateSession(g.session.token))!.role).toBe('MEMBER');
+    const log = await prisma.auditEvent.findMany({ where: { householdId: admin.householdId, entityId: g.membershipId }, orderBy: { id: 'asc' } });
+    expect(log.map((e) => [e.action, e.reason])).toEqual([['member.role_changed', 'MEMBER → VIEWER'], ['member.role_changed', 'VIEWER → MEMBER']]);
+  });
+
+  it('only the administrator manages access, never their own, and never across households', async () => {
+    const g = await guest();
+    const other = await guest();
+    const asGuest = { userId: g.userId, householdId: admin.householdId };
+    for (const call of [
+      () => members.list(asGuest),
+      () => members.setRole(asGuest, other.membershipId, 'VIEWER'),
+      () => members.revoke(asGuest, other.membershipId),
+      () => members.restore(asGuest, other.membershipId),
+      () => services().passwords.issue(asGuest, other.membershipId),
+    ]) {
+      await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
+    }
+    const own = await prisma.householdMembership.findFirstOrThrow({ where: { userId: admin.userId } });
+    await expect(members.setRole(admin, own.id, 'VIEWER')).rejects.toThrow(/administrador da instância/);
+    await expect(members.revoke(admin, own.id)).rejects.toThrow(/administrador da instância/);
+
+    const away = await makeHousehold(prisma, 'ACC-AWAY');
+    const stranger = newId();
+    await prisma.user.create({ data: { id: stranger, email: email('away'), passwordHash: 'x', displayName: 'Alheio' } });
+    const foreign = (await prisma.householdMembership.create({ data: { id: newId(), householdId: away.householdId, userId: stranger, role: 'OWNER' } })).id;
+    await expect(members.revoke(admin, foreign)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(members.setRole(admin, foreign, 'VIEWER')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(services().passwords.issue(admin, foreign)).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('a read-only user keeps their preferences but cannot rename the person in the records', async () => {
+    const g = await guest('VIEWER');
+    const current = (await profile.get(g.userId, admin.householdId)).user.displayName;
+    await profile.update(g.userId, admin.householdId, { displayName: current, preferences: { startPage: '/relatorio' } });
+    await expect(profile.update(g.userId, admin.householdId, { displayName: 'Outro Nome' })).rejects.toBeInstanceOf(ForbiddenException);
+    expect((await profile.get(g.userId, admin.householdId)).preferences.startPage).toBe('/relatorio');
+  });
+});
+
+describe('withdrawing access (decision R2-A)', () => {
+  it('ends the sessions at once, refuses new logins, and keeps the person and their history', async () => {
+    const g = await guest();
+    const second = await g.login();
+    const account = (await accounts.create(admin.householdId, { name: `Conta ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', holderPersonId: g.personId })).id;
+    await prisma.auditEvent.create({ data: { id: newId(), householdId: admin.householdId, actorType: 'HUMAN', actorId: g.userId, action: 'dummy.did_something', entityType: 'Test', entityId: account } });
+
+    expect(await members.revoke(admin, g.membershipId, 'deixou de ajudar')).toMatchObject({ sessionsEnded: 2 });
+    expect([await g.alive(), await g.alive(second.token)]).toEqual([false, false]);
+    await expect(g.login()).rejects.toBeInstanceOf(UnauthorizedException);
+
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: g.userId } })).isActive).toBe(true);
+    const person = (await people.list(admin.householdId)).find((p) => p.id === g.personId)!;
+    expect([person.hasLogin, person.accessRevoked, person.role]).toEqual([false, true, null]);
+    expect((await prisma.financialAccount.findUniqueOrThrow({ where: { id: account } })).holderPersonId).toBe(g.personId);
+    expect(await prisma.auditEvent.count({ where: { householdId: admin.householdId, actorId: g.userId, action: 'dummy.did_something' } })).toBe(1);
+    await expect(members.revoke(admin, g.membershipId)).rejects.toThrow(/já foi retirado/);
+    await expect(invites.create(admin, { personId: g.personId })).rejects.toThrow(/restaure-o/);
+  });
+
+  it('restoring allows a new login but never revives the old sessions', async () => {
+    const g = await guest('VIEWER');
+    await members.revoke(admin, g.membershipId);
+    await members.restore(admin, g.membershipId);
+    expect(await g.alive()).toBe(false);
+    expect((await g.login()).context).toMatchObject({ householdId: admin.householdId, role: 'VIEWER' });
+    await expect(members.restore(admin, g.membershipId)).rejects.toThrow(/já tem acesso/);
+  });
+
+  it('does not touch another household of the same user', async () => {
+    // The other household is the older membership: it is the one in use.
+    const away = await makeHousehold(prisma, 'ACC-OTHER');
+    const g = await guest();
+    const elsewhere = newId();
+    await prisma.householdMembership.create({ data: { id: elsewhere, householdId: away.householdId, userId: g.userId, role: 'OWNER', createdAt: new Date('2020-01-01') } });
+    const there = await g.login();
+    expect(there.context.householdId).toBe(away.householdId);
+
+    expect(await members.revoke(admin, g.membershipId)).toMatchObject({ sessionsEnded: 0 });
+    expect((await auth.validateSession(there.token))!.householdId).toBe(away.householdId);
+    expect((await g.login()).context.householdId).toBe(away.householdId);
+    expect((await prisma.householdMembership.findUniqueOrThrow({ where: { id: elsewhere } })).revokedAt).toBeNull();
+  });
+
+  it('when the revoked household was the one in use, the session never slides into the other', async () => {
+    const g = await guest();
+    const away = await makeHousehold(prisma, 'ACC-LATER');
+    await prisma.householdMembership.create({ data: { id: newId(), householdId: away.householdId, userId: g.userId, role: 'OWNER' } });
+    await members.revoke(admin, g.membershipId);
+    expect(await g.alive()).toBe(false);
+    expect((await g.login()).context.householdId).toBe(away.householdId);
+  });
+
+  it('two simultaneous revocations: one wins', async () => {
+    const g = await guest();
+    const results = await Promise.allSettled([members.revoke(admin, g.membershipId), members.revoke(admin, g.membershipId)]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(await prisma.auditEvent.count({ where: { entityId: g.membershipId, action: 'member.access_revoked' } })).toBe(1);
+  });
+});
+
+describe('changing and recovering passwords (decision R3)', () => {
+  it('changing needs the current one and ends the other sessions, not this one', async () => {
+    const g = await guest('VIEWER');
+    const other = await g.login();
+    const { passwords } = services();
+    const actor = { userId: g.userId, householdId: admin.householdId, sessionId: g.session.context.sessionId };
+    await expect(passwords.change(actor, { currentPassword: 'dummy-errada-errada', newPassword: NEW_PASSWORD })).rejects.toThrow(/atual não está correta/);
+    await expect(passwords.change(actor, { currentPassword: PASSWORD, newPassword: 'curta' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(await passwords.change(actor, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD })).toEqual({ otherSessionsEnded: 1 });
+    expect([await g.alive(), await g.alive(other.token)]).toEqual([true, false]);
+    await expect(g.login(PASSWORD)).rejects.toBeInstanceOf(UnauthorizedException);
+    await g.login(NEW_PASSWORD);
+  });
+
+  it('guessing the current password is limited, also in parallel', async () => {
+    const g = await guest();
+    const { passwords } = services();
+    const actor = { userId: g.userId, householdId: admin.householdId, sessionId: g.session.context.sessionId };
+    const results = await Promise.allSettled(Array.from({ length: 40 }, () => passwords.change(actor, { currentPassword: 'dummy-errada-errada', newPassword: NEW_PASSWORD }, '10.0.0.9')));
+    const status = results.map((r) => (r.status === 'rejected' ? (r.reason as HttpException).getStatus() : 200));
+    expect([status.filter((s) => s === 403).length, status.filter((s) => s === 429).length]).toEqual([8, 32]);
+  });
+
+  it('a recovery link works once, ends every session and leaves only the hash stored', async () => {
+    const g = await guest();
+    const { passwords } = services();
+    const { token, expiresAt } = await passwords.issue(admin, g.membershipId);
+    const row = await prisma.passwordResetToken.findFirstOrThrow({ where: { userId: g.userId } });
+    expect(row.tokenHash).toBe(hashResetToken(token));
+    expect(JSON.stringify(row)).not.toContain(token);
+    const minutes = (new Date(expiresAt).getTime() - Date.now()) / 60_000;
+    expect([minutes > 59, minutes <= 60]).toEqual([true, true]);
+
+    await passwords.reset(token, NEW_PASSWORD, '10.0.0.2');
+    expect(await g.alive()).toBe(false);
+    await g.login(NEW_PASSWORD);
+    await expect(passwords.reset(token, 'dummy-terceira-palavra-passe', '10.0.0.2')).rejects.toBeInstanceOf(NotFoundException);
+    const actions = (await prisma.auditEvent.findMany({ where: { entityId: g.userId }, orderBy: { id: 'asc' } })).map((e) => e.action);
+    expect(actions).toEqual(['password.reset_issued', 'password.reset']);
+    expect(JSON.stringify(await prisma.auditEvent.findMany({ where: { entityId: g.userId } }))).not.toContain(token);
+  });
+
+  it('simultaneous uses of one link: exactly one sets the password', async () => {
+    for (let round = 0; round < 3; round++) {
+      const g = await guest();
+      const { passwords } = services();
+      const { token } = await passwords.issue(admin, g.membershipId);
+      const results = await Promise.allSettled([1, 2, 3, 4].map((n) => passwords.reset(token, `dummy-palavra-passe-numero-${n}`, `10.1.0.${n}`)));
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+      const winner = results.findIndex((r) => r.status === 'fulfilled') + 1;
+      await g.login(`dummy-palavra-passe-numero-${winner}`);
+    }
+  });
+
+  it('expired, replaced and unknown links are refused, and guesses are limited', async () => {
+    const g = await guest();
+    const { passwords } = services();
+    const old = await passwords.issue(admin, g.membershipId);
+    const fresh = await passwords.issue(admin, g.membershipId);
+    await expect(passwords.reset(old.token, NEW_PASSWORD, '10.2.0.1')).rejects.toBeInstanceOf(NotFoundException);
+    await prisma.passwordResetToken.updateMany({ where: { tokenHash: hashResetToken(fresh.token) }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    await expect(passwords.reset(fresh.token, NEW_PASSWORD, '10.2.0.1')).rejects.toBeInstanceOf(NotFoundException);
+    const guesses = await Promise.allSettled(Array.from({ length: 40 }, (_, i) => passwords.reset(`${'x'.repeat(40)}${i}`, NEW_PASSWORD, '10.2.0.2')));
+    expect(guesses.filter((r) => r.status === 'rejected' && (r.reason as HttpException).getStatus() === 404)).toHaveLength(8);
+    await g.login(PASSWORD);
+  });
+
+  it('is refused for oneself, for revoked access and for someone who also belongs elsewhere', async () => {
+    const { passwords } = services();
+    const own = await prisma.householdMembership.findFirstOrThrow({ where: { userId: admin.userId } });
+    await expect(passwords.issue(admin, own.id)).rejects.toThrow(/perfil/);
+
+    const revoked = await guest();
+    const before = await passwords.issue(admin, revoked.membershipId);
+    await members.revoke(admin, revoked.membershipId);
+    await expect(passwords.reset(before.token, NEW_PASSWORD, '10.3.0.1')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(passwords.issue(admin, revoked.membershipId)).rejects.toThrow(/foi retirado/);
+
+    const shared = await guest();
+    const away = await makeHousehold(prisma, 'ACC-SHARED');
+    await prisma.householdMembership.create({ data: { id: newId(), householdId: away.householdId, userId: shared.userId, role: 'OWNER' } });
+    await expect(passwords.issue(admin, shared.membershipId)).rejects.toThrow(/outro agregado/);
+    await expect(services().passwords.issue({ userId: shared.userId, householdId: away.householdId }, shared.membershipId)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('the server command line path creates the same single-use link, audited as the system', async () => {
+    const { passwords } = services();
+    const { token } = await prisma.$transaction((tx) => issueResetToken(tx, { userId: admin.userId, householdId: admin.householdId, createdById: null }));
+    await passwords.reset(token, PASSWORD, '127.0.0.1');
+    const issued = await prisma.auditEvent.findFirstOrThrow({ where: { entityId: admin.userId, action: 'password.reset_issued' } });
+    expect([issued.actorType, issued.actorId]).toEqual(['SYSTEM', null]);
+  });
+});

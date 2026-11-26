@@ -129,7 +129,7 @@ for (const r of routes.filter((x) => !x.isPublic)) {
 check(`as ${routes.filter((x) => !x.isPublic).length} rotas não públicas respondem 401`, [], open);
 check('rotas públicas são só as conhecidas', [
   'GET /health/live', 'GET /health/ready', 'GET /instance/public', 'GET /maintenance', 'GET /system/version',
-  'POST /auth/invites/preview', 'POST /auth/login', 'POST /auth/register',
+  'POST /auth/invites/preview', 'POST /auth/login', 'POST /auth/password-reset', 'POST /auth/register',
 ], routes.filter((x) => x.isPublic).map((x) => `${x.method} ${x.path}`).sort());
 
 // ---------------------------------------------------------------------------
@@ -184,6 +184,10 @@ const BY_PATH = {
   'PATCH /investments/assets/:id': [`/investments/assets/${A.asset}`, { name: 'tomado' }],
   'POST /investments/assets/:id/archive': [`/investments/assets/${A.asset}/archive`, {}],
   'POST /investments/assets/:id/reactivate': [`/investments/assets/${A.asset}/reactivate`, {}],
+  'PATCH /members/:id': [`/members/${NIL}`, { role: 'VIEWER' }],
+  'POST /members/:id/revoke': [`/members/${NIL}/revoke`, {}],
+  'POST /members/:id/restore': [`/members/${NIL}/restore`, {}],
+  'POST /members/:id/password-reset': [`/members/${NIL}/password-reset`, {}],
   'PATCH /people/:id': [`/people/${A.person}`, { displayName: 'tomado' }],
   'PATCH /providers/:id': [`/providers/${A.provider}`, { name: 'tomado' }],
   'PATCH /recurring/:id': [`/recurring/${A.recurring}`, { name: 'tomado' }],
@@ -317,7 +321,8 @@ section('6. Administrador da instância');
 if (!(await A.c.get('/instance')).json.isInstanceAdmin) {
   console.log('  saltado: a base não estava vazia, por isso A não é o administrador da instância');
 } else {
-  const adminOnly = [['GET', '/backup/status'], ['GET', '/backup/backups'], ['POST', '/backup/backups'], ['PUT', '/backup/config'], ['GET', '/backup/jobs'], ['POST', '/backup/maintenance/clear', { confirm: 'x', password: 'fake-wrong-password' }], ['PATCH', '/instance/registration', { open: false }], ['GET', '/invites'], ['POST', '/invites', {}]];
+  const aMembership = (await ok(A.c.get('/members'), 'membros')).find((m) => m.isMe).membershipId;
+  const adminOnly = [['GET', '/members'], ['PATCH', `/members/${aMembership}`, { role: 'VIEWER' }], ['POST', `/members/${aMembership}/revoke`, {}], ['POST', `/members/${aMembership}/restore`, {}], ['POST', `/members/${aMembership}/password-reset`, {}], ['GET', '/backup/status'], ['GET', '/backup/backups'], ['POST', '/backup/backups'], ['PUT', '/backup/config'], ['GET', '/backup/jobs'], ['POST', '/backup/maintenance/clear', { confirm: 'x', password: 'fake-wrong-password' }], ['PATCH', '/instance/registration', { open: false }], ['GET', '/invites'], ['POST', '/invites', {}]];
   const asOther = [];
   for (const [method, path, body] of adminOnly) asOther.push((await B.c.raw(method, path, method === 'GET' ? undefined : (body ?? {}))).status);
   check('outro dono de household: 403 em tudo o que é do administrador', adminOnly.map(() => 403), asOther);
@@ -332,6 +337,84 @@ if (!(await A.c.get('/instance')).json.isInstanceAdmin) {
   check('membro convidado: 403 em tudo o que é do administrador', adminOnly.map(() => 403), asMember);
   check('membro convidado vê a casa (política de visibilidade familiar)', 200, (await member.get(`/accounts/${A.account}`)).status);
   check('membro convidado não vê a outra casa', 404, (await member.get(`/accounts/${B.account}`)).status);
+
+  // -------------------------------------------------------------------------
+  section('7. Acesso só de leitura, rota a rota');
+  const readerPerson = (await ok(A.c.post('/people', { displayName: 'Leitor Ficticio' }), 'pessoa leitora')).id;
+  const readerInvite = await ok(A.c.post('/invites', { personId: readerPerson, role: 'VIEWER' }), 'convite de leitura');
+  const reader = createClient(BASE);
+  const readerEmail = uniqueEmail('iso-leitor');
+  await ok(reader.post('/auth/register', { email: readerEmail, password: PASSWORD, displayName: 'Leitor Ficticio', inviteToken: readerInvite.token }), 'registo de leitor');
+  check('a API diz que é só de leitura', [true, 'VIEWER'], await reader.get('/auth/me').then((r) => [r.json.readOnly, r.json.role]));
+
+  const state = async () => Promise.all(SNAPSHOT.map(async (p) => (await A.c.get(p)).text));
+  const untouched = await state();
+  // The same paths as in section 2, now with ids of the reader's OWN household.
+  const writes = routes.filter((r) => !r.isPublic && r.method !== 'GET');
+  const OWN_ALLOWED = ['PATCH /profile', 'POST /auth/logout', 'POST /auth/password'];
+  const notRefused = [];
+  for (const r of writes) {
+    const key = `${r.method} ${r.path}`;
+    if (OWN_ALLOWED.includes(key)) continue;
+    const known = BY_PATH[key];
+    const path = known ? known[0] : r.path.replace(/:[A-Za-z]+/g, NIL);
+    const res = await reader.raw(r.method, path, known?.[1] ?? {});
+    // 400 would mean the request reached validation, which runs after the guard.
+    if (res.status !== 403) notRefused.push(`${key} → ${res.status}`);
+  }
+  check(`as ${writes.length - OWN_ALLOWED.length} rotas de escrita respondem 403`, [], notRefused);
+
+  const reads = routes.filter((r) => !r.isPublic && r.method === 'GET');
+  const broken = [];
+  for (const r of reads) {
+    const key = `GET ${r.path}`;
+    const path = BY_PATH[key]?.[0] ?? (r.path.startsWith('/refunds/candidates') ? `/refunds/candidates?creditId=${A.credit}` : r.path.replace(/:[A-Za-z]+/g, NIL));
+    const res = await reader.get(path);
+    if (res.status >= 500) broken.push(`${key} → ${res.status}`);
+  }
+  check(`as ${reads.length} rotas de leitura não falham`, [], broken);
+  check('a leitora vê as contas da casa', 200, (await reader.get(`/accounts/${A.account}`)).status);
+  const unchanged = await state();
+  check('os dados da casa são os mesmos', [], SNAPSHOT.filter((_, i) => untouched[i] !== unchanged[i]));
+
+  const profile = (await reader.get('/profile')).json;
+  check('muda a sua página inicial', 200, (await reader.patch('/profile', { displayName: profile.user.displayName, preferences: { startPage: '/relatorio' } })).status);
+  check('não muda o seu nome nos registos', 403, (await reader.patch('/profile', { displayName: 'Outro Nome' })).status);
+  const second = createClient(BASE);
+  await second.post('/auth/login', { email: readerEmail, password: PASSWORD });
+  check('muda a sua palavra-passe', 200, (await reader.post('/auth/password', { currentPassword: PASSWORD, newPassword: 'dummy-nova-palavra-passe' })).status);
+  check('a outra sessão termina, esta continua', [401, 200], [(await second.get('/auth/me')).status, (await reader.get('/auth/me')).status]);
+
+  section('8. Alterar permissões e retirar o acesso');
+  const readerMember = (await ok(A.c.get('/members'), 'membros')).find((m) => m.email === readerEmail).membershipId;
+  await ok(A.c.patch(`/members/${readerMember}`, { role: 'MEMBER' }), 'promover');
+  check('com acesso total já escreve, na mesma sessão', 201, (await reader.post('/people', { displayName: 'Criada Pelo Leitor' })).status);
+  await ok(A.c.patch(`/members/${readerMember}`, { role: 'VIEWER' }), 'despromover');
+  check('de volta a só leitura', 403, (await reader.post('/people', { displayName: 'Nao Cria' })).status);
+  await ok(A.c.post(`/members/${readerMember}/revoke`, { reason: 'ensaio' }), 'retirar acesso');
+  check('sessão recusada no pedido seguinte', 401, (await reader.get('/auth/me')).status);
+  check('novo login recusado', 401, (await createClient(BASE).post('/auth/login', { email: readerEmail, password: 'dummy-nova-palavra-passe' })).status);
+  await ok(A.c.post(`/members/${readerMember}/restore`, {}), 'restaurar');
+  check('restaurado: a sessão antiga não renasce, um login novo entra', [401, 200], [(await reader.get('/auth/me')).status, (await createClient(BASE).post('/auth/login', { email: readerEmail, password: 'dummy-nova-palavra-passe' })).status]);
+
+  section('9. Recuperação de palavra-passe');
+  const link = await ok(A.c.post(`/members/${readerMember}/password-reset`, {}), 'ligação');
+  const public_ = createClient(BASE);
+  check('ligação errada = 404', 404, (await public_.post('/auth/password-reset', { token: 'x'.repeat(43), newPassword: 'dummy-palavra-passe-recuperada' })).status);
+  check('palavra-passe curta = 400', 400, (await public_.post('/auth/password-reset', { token: link.token, newPassword: 'curta' })).status);
+  const uses = await Promise.all([1, 2, 3, 4, 5].map(() => createClient(BASE).post('/auth/password-reset', { token: link.token, newPassword: 'dummy-palavra-passe-recuperada' })));
+  check('cinco usos em simultâneo: um só vale', 1, uses.filter((r) => r.status === 200).length);
+  check('entra com a nova', 200, (await createClient(BASE).post('/auth/login', { email: readerEmail, password: 'dummy-palavra-passe-recuperada' })).status);
+
+  // Last: it blocks this machine's address for ten minutes.
+  section('10. Limite de 30 falhas por endereço, em rajada (a falsificação de cabeçalhos testa-se através do nginx)');
+  const burst = (await Promise.all(Array.from({ length: 80 }, (_, i) =>
+    createClient(BASE).post('/auth/login', { email: `alvo-${i}@exemplo.local`, password: 'dummy-errada-errada' }),
+  ))).map((r) => r.status);
+  const evaluated = burst.filter((x) => x === 401).length;
+  check('80 emails em simultâneo: no máximo 30 avaliados, o resto 429', [true, 80], [evaluated <= 30 && evaluated > 0, burst.filter((x) => x === 401 || x === 429).length]);
+  check('o endereço fica bloqueado mesmo para a conta certa', 429, (await createClient(BASE).post('/auth/login', { email: readerEmail, password: 'dummy-palavra-passe-recuperada' })).status);
+  check('quem já tem sessão continua a trabalhar', 200, (await A.c.get('/accounts')).status);
 }
 
 done();

@@ -21,7 +21,7 @@ O administrador da instância é o primeiro utilizador registado. É atribuído 
 
 - A definição vive na base de dados: um **restauro** devolve o valor que o backup tinha (se foi feito com o registo aberto, fica aberto). Verificar o estado depois de restaurar.
 - Se o utilizador administrador for apagado, `adminUserId` fica nulo e ninguém administra a instância; reatribuir manualmente: `update instance_settings set "adminUserId" = '<id>' where id = 1;`.
-- Não há ainda transferência de administração nem gestão de utilizadores (desativar, repor palavra-passe).
+- Não há transferência de administração. A gestão de acessos e de palavras-passe está [abaixo](#permissões-acessos-e-palavras-passe).
 
 ## Convites (desde a `0.4.0-alpha.0`, ainda sem release)
 
@@ -41,8 +41,31 @@ Modelo e razões em [ADR-0018](../decisions/ADR-0018-people-holders-and-invites.
   household: a sessão usa a primeira ligação do utilizador.
 - Entregar a ligação por um canal privado: quem a tiver pode usá-la. Não há envio
   de email.
-- Quem entra **vê todos os dados do household**. Os papéis não restringem esse
-  acesso.
+- Quem entra **vê todos os dados do household**, com o nível escolhido no
+  convite.
+
+## Permissões, acessos e palavras-passe
+
+Modelo em [ADR-0020](../decisions/ADR-0020-access-control.md). No ecrã
+**Família → Acessos** (só o administrador da instância):
+
+| Ação | Efeito |
+| --- | --- |
+| Permissão: acesso total ou só leitura | Vale no pedido seguinte; o servidor recusa as alterações a quem só lê |
+| Retirar acesso (com motivo) | Termina as sessões e recusa novos logins neste agregado; a pessoa e o histórico ficam |
+| Restaurar acesso | Permite entrar de novo; sessões antigas não regressam |
+| Recuperar palavra-passe | Ligação de uma utilização, válida uma hora; entregar só à própria pessoa |
+
+Cada pessoa muda a sua palavra-passe em **O meu perfil**.
+
+**Se o administrador se esquecer da palavra-passe**, no servidor:
+
+```bash
+docker compose -f compose.prod.yaml exec api node dist/cli/reset-password.js <email>
+```
+
+Mostra o fim de uma ligação (`/#recuperar=…`) a abrir no endereço do ERP. Quem
+pode correr este comando já controla o servidor e a base.
 
 ## Testes
 

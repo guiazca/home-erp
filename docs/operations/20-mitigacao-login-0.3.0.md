@@ -135,11 +135,11 @@ recusadas (429):
 | Login legítimo depois dos ataques | 200 | 200 | 200 |
 | `verify.sh` | `VULNERÁVEL` nas duas provas | `PROTEGIDO` | `PROTEGIDO` |
 
-Procedimento de aplicação, sobre uma pasta `deploy/` da 0.3.0 (primeira versão
-da mitigação, antes da fila de logins): `--no-deps web` só recriou o `web`, com a
-mesma imagem; login, sessão, frontend e cabeçalhos de segurança a funcionar; um
-reinício do `web` manteve a proteção; um `up` sem o ficheiro da mitigação
-desfê-la.
+Procedimento de aplicação, repetido com a **versão final** da mitigação sobre
+uma pasta `deploy/` da 0.3.0: `--no-deps web` só recriou o `web`, com a mesma
+imagem; antes, 30 de 30 tentativas simultâneas avaliadas, depois 2 de 30; login,
+sessão, frontend e cabeçalhos de segurança a funcionar; um reinício do `web`
+manteve a proteção; o comando de reverter repôs o defeito.
 
 **Não testado:** `linux/amd64`, Debian 13, Docker do servidor, instalação com
 outro proxy à frente, versões anteriores à 0.3.0.

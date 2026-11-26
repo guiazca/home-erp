@@ -23,7 +23,7 @@ export class PeopleService {
       where: { householdId },
       orderBy: [{ isActive: 'desc' }, { displayName: 'asc' }],
       include: {
-        membership: { select: { userId: true, role: true } },
+        membership: { select: { userId: true, role: true, revokedAt: true } },
         _count: { select: { heldAccounts: true, heldContracts: true, responsibleContracts: true } },
       },
     });
@@ -32,9 +32,10 @@ export class PeopleService {
       displayName: p.displayName,
       relationship: p.relationship,
       isActive: p.isActive,
-      hasLogin: p.membership !== null,
+      hasLogin: p.membership !== null && p.membership.revokedAt === null,
+      accessRevoked: p.membership !== null && p.membership.revokedAt !== null,
       isMe: currentUserId !== undefined && p.membership?.userId === currentUserId,
-      role: p.membership?.role ?? null,
+      role: p.membership && p.membership.revokedAt === null ? p.membership.role : null,
       heldAccounts: p._count.heldAccounts,
       contracts: p._count.heldContracts + p._count.responsibleContracts,
     }));

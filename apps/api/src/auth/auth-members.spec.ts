@@ -9,7 +9,7 @@ describe('AuthService.listMembers', () => {
     const findMany = vi.fn(() =>
       Promise.resolve([{ id: 'm1', personId: 'p1', role: 'OWNER', user: { displayName: 'Pessoa Exemplo' } }]),
     );
-    const service = new AuthService({ householdMembership: { findMany } } as unknown as PrismaService, {} as never, {} as never);
+    const service = new AuthService({ householdMembership: { findMany } } as unknown as PrismaService, {} as never, {} as never, {} as never);
     const members = await service.listMembers('h1');
     expect(members).toEqual([{ membershipId: 'm1', personId: 'p1', displayName: 'Pessoa Exemplo', role: 'OWNER' }]);
     expect((findMany.mock.calls[0] as unknown as [{ where: { householdId: string } }])[0].where).toEqual({ householdId: 'h1' });

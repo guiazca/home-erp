@@ -1,4 +1,5 @@
 /** Regressions for the second independent review (26/11/2026). Synthetic data only. */
+import { CredentialThrottle } from '../../src/auth/credential-throttle';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -30,8 +31,9 @@ const contracts = new ContractsService(prisma);
 const audit = new ContractAuditService(prisma);
 const bills = new BillsService(prisma);
 const instance = new InstanceService(prisma);
-const invites = new InvitesService(prisma, instance);
-const auth = new AuthService(prisma, instance, invites);
+const throttle = new CredentialThrottle();
+const invites = new InvitesService(prisma, instance, throttle);
+const auth = new AuthService(prisma, instance, invites, throttle);
 
 beforeAll(async () => {
   await prisma.$connect();

@@ -1,3 +1,4 @@
+import { ResetPasswordPage, resetTokenFromUrl } from './pages/ResetPasswordPage';
 import { setHouseholdTimeZone } from './lib/format';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -103,6 +104,10 @@ export function App() {
     }
   }, [me, location.pathname, navigate]);
 
+  // A recovery link works whether or not this browser has a session.
+  const resetToken = resetTokenFromUrl();
+  if (resetToken) return <ResetPasswordPage token={resetToken} />;
+
   if (maintenance?.active || maintenanceHint || (error instanceof ApiError && error.status === 503)) {
     return <MaintenanceScreen info={maintenance} />;
   }
@@ -187,6 +192,11 @@ export function App() {
       </aside>
 
       <main className="main">
+        {me.readOnly && (
+          <div className="alert alert--info" role="status">
+            O seu acesso é <strong>só de leitura</strong>: pode consultar tudo, mas não alterar os dados do agregado.
+          </div>
+        )}
         <Routes>
           <Route path="/" element={<DashboardPage me={view} />} />
           <Route path="/atencao" element={<InboxPage me={view} />} />

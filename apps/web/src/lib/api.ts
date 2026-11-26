@@ -67,6 +67,8 @@ export interface Me {
   user: { id: string; email: string; displayName: string };
   household: { id: string; name: string; baseCurrency: string; timezone: string; locale: string };
   role: string;
+  /** Set by the server; it refuses every change regardless of what the screens show. */
+  readOnly?: boolean;
   preferences?: Preferences;
 }
 

@@ -2,6 +2,7 @@
  * P0 regressions. Each one was reproduced against the code of 0.3.0: the limit
  * of eight failures could be passed without spoofing any address.
  */
+import { CredentialThrottle } from './credential-throttle';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import * as argon2 from 'argon2';
 import type { AuthService as AuthServiceType } from './auth.service';
@@ -26,7 +27,7 @@ async function service(): Promise<AuthServiceType> {
     },
     session: { create: () => Promise.resolve({}) },
   };
-  return new AuthService(prisma as never, {} as never, {} as never);
+  return new AuthService(prisma as never, {} as never, {} as never, new CredentialThrottle());
 }
 
 const statusOf = (p: Promise<unknown>) => p.then(() => 200, (e: { getStatus?: () => number }) => e.getStatus?.() ?? 0);
@@ -60,7 +61,7 @@ describe('parallel attempts', () => {
 
   it('invite preview: simultaneous unknown tokens count too', async () => {
     const prisma = { householdInvite: { count: () => new Promise((r) => setTimeout(() => r(0), 5)) } };
-    const invites = new InvitesService(prisma as never, {} as never);
+    const invites = new InvitesService(prisma as never, {} as never, new CredentialThrottle());
     const outcome = await burst(60, () => invites.preview('x'.repeat(43), '10.0.0.4'));
     expect(outcome.evaluated).toBeLessThanOrEqual(8);
     expect(outcome.refused).toBeGreaterThanOrEqual(52);

@@ -1,11 +1,12 @@
-import { BadRequestException, ForbiddenException, HttpException, HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
+import type { AssignableRole } from './access-roles';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { InstanceService } from '../instance/instance.service';
 import { assertPerson } from '../people/assert-person';
 import { newId } from '../shared/id';
-import { LoginThrottle } from './login-throttle';
+import { CredentialThrottle, type Attempt } from './credential-throttle';
 
 export const DEFAULT_INVITE_DAYS = 7;
 export const MAX_INVITE_DAYS = 30;
@@ -32,11 +33,11 @@ export interface ClaimedInvite {
  */
 @Injectable()
 export class InvitesService {
-  private readonly throttle = new LoginThrottle();
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly instance: InstanceService,
+    private readonly throttle: CredentialThrottle,
   ) {}
 
   async list(actor: { userId: string; householdId: string }) {
@@ -54,12 +55,13 @@ export class InvitesService {
       person: i.person,
       expiresAt: i.expiresAt.toISOString(),
       status: i.acceptedAt ? 'ACCEPTED' : i.revokedAt ? 'REVOKED' : i.expiresAt <= now ? 'EXPIRED' : 'PENDING',
+      role: i.role,
     }));
   }
 
   async create(
     actor: { userId: string; householdId: string },
-    input: { email?: string; personId?: string; expiresInDays?: number },
+    input: { email?: string; personId?: string; expiresInDays?: number; role?: AssignableRole },
   ) {
     await this.assertAdmin(actor.userId);
     const days = input.expiresInDays ?? DEFAULT_INVITE_DAYS;
@@ -68,8 +70,15 @@ export class InvitesService {
     }
     if (input.personId) {
       await assertPerson(this.prisma, actor.householdId, input.personId);
-      const linked = await this.prisma.householdMembership.count({ where: { personId: input.personId } });
-      if (linked > 0) throw new BadRequestException('Essa pessoa já tem acesso à aplicação.');
+      const linked = await this.prisma.householdMembership.findFirst({
+        where: { personId: input.personId },
+        select: { revokedAt: true },
+      });
+      if (linked) {
+        throw new BadRequestException(
+          linked.revokedAt ? 'O acesso dessa pessoa foi retirado: restaure-o em vez de a convidar de novo.' : 'Essa pessoa já tem acesso à aplicação.',
+        );
+      }
     }
     const token = randomBytes(32).toString('base64url');
     const id = newId();
@@ -82,6 +91,7 @@ export class InvitesService {
           tokenHash: hashInvite(token),
           personId: input.personId,
           email: input.email?.trim().toLowerCase() || null,
+          role: input.role ?? 'MEMBER',
           createdById: actor.userId,
           expiresAt,
         },
@@ -106,14 +116,13 @@ export class InvitesService {
 
   /** What the invited person sees before creating an account. Public, rate limited. */
   async preview(token: string, ipAddress?: string) {
-    const key = `invite|${ipAddress ?? 'unknown'}`;
-    this.reserve(key);
+    const attempt = this.throttle.begin(ipAddress, 'invite');
     const invite = await this.prisma.householdInvite.findFirst({
       where: { tokenHash: hashInvite(token), ...usable(new Date()) },
       include: { household: { select: { name: true } }, person: { select: { displayName: true } } },
     });
     if (!invite) throw new NotFoundException(INVALID);
-    this.release(key);
+    attempt.succeeded();
     return {
       householdName: invite.household.name,
       personName: invite.person?.displayName ?? null,
@@ -126,27 +135,14 @@ export class InvitesService {
    * Cheap check before the password is hashed: an unknown token costs no Argon2
    * and counts against the address. The binding claim happens in the registration.
    *
-   * For a known token the attempt stays counted: the caller releases it once
-   * the registration shows it was not a failure.
+   * For a known token the attempt stays counted: the caller settles it once the
+   * registration shows whether it was a failure.
    */
-  async assertUsable(token: string, key: string): Promise<void> {
-    this.reserve(key);
+  async assertUsable(token: string, ipAddress?: string): Promise<Attempt> {
+    const attempt = this.throttle.begin(ipAddress, 'invite');
     const found = await this.prisma.householdInvite.count({ where: { tokenHash: hashInvite(token), ...usable(new Date()) } });
     if (found === 0) throw new NotFoundException(INVALID);
-  }
-
-  release(key: string): void {
-    this.throttle.release(key);
-  }
-
-  /**
-   * Counts an attempt before anything is awaited, so that simultaneous requests
-   * cannot all pass the check. Throws while an address has too many failures.
-   */
-  private reserve(key: string): void {
-    if (this.throttle.attempt(key) > 0) {
-      throw new HttpException('Demasiadas tentativas falhadas. Tente mais tarde.', HttpStatus.TOO_MANY_REQUESTS);
-    }
+    return attempt;
   }
 
   /**

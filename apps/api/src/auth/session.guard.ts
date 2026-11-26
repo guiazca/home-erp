@@ -3,11 +3,13 @@ import {
   ExecutionContext,
   Injectable,
   UnauthorizedException,
+  ForbiddenException,
   createParamDecorator,
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
+import { canWrite } from './access-roles';
 import { AuthService, type AuthenticatedContext } from './auth.service';
 
 export const SESSION_COOKIE = 'home_erp_session';
@@ -15,6 +17,16 @@ export const IS_PUBLIC_KEY = 'isPublic';
 
 /** Marca uma rota como acessível sem sessão. Tudo o resto exige autenticação. */
 export const Public = (): MethodDecorator & ClassDecorator => SetMetadata(IS_PUBLIC_KEY, true);
+
+export const READ_ONLY_ALLOWED_KEY = 'allowedForReadOnly';
+
+/**
+ * A writing route that read-only users may still call: only what concerns their
+ * own session and credentials, never household data.
+ */
+export const AllowedForReadOnly = (): MethodDecorator => SetMetadata(READ_ONLY_ALLOWED_KEY, true);
+
+const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export type RequestWithAuth = Request & { auth?: AuthenticatedContext };
 
@@ -46,6 +58,16 @@ export class SessionGuard implements CanActivate {
     if (!auth) throw new UnauthorizedException('Sessão inválida ou expirada.');
 
     request.auth = auth;
+
+    // Read-only access is enforced here, for every route: anything that is not a
+    // read is refused unless the route says otherwise. A new route is closed.
+    if (!canWrite(auth.role) && !SAFE_METHODS.has(request.method)) {
+      const allowed = this.reflector.getAllAndOverride<boolean>(READ_ONLY_ALLOWED_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
+      if (!allowed) throw new ForbiddenException('O seu acesso é só de leitura.');
+    }
     return true;
   }
 }

@@ -199,6 +199,7 @@ model Household {
   invites              HouseholdInvite[]
   billPayments         BillPayment[]
   refundLinks          RefundLink[]
+  passwordResets       PasswordResetToken[]
   calendarEvents       CalendarEvent[]
   institutions         Institution[]
   accounts             FinancialAccount[]
@@ -240,6 +241,7 @@ model User {
   sessions        Session[]
   instanceAdminOf InstanceSettings[]    @relation("InstanceAdmin")
   preferences     UserPreference?
+  passwordResets  PasswordResetToken[]
 
   @@map("users")
 }
@@ -248,8 +250,13 @@ model HouseholdMembership {
   id          String @id @db.Uuid
   householdId String @db.Uuid
   userId      String @db.Uuid
-  /// OWNER, ADMIN, MEMBER, VIEWER — papéis pendentes de decisão do proprietário.
+  /// OWNER, ADMIN and MEMBER may change data; VIEWER (and any other value) only reads.
   role        String @default("OWNER")
+
+  /// Set when access to THIS household is withdrawn. The row, the person and the
+  /// history stay; the user keeps any other household.
+  revokedAt   DateTime? @db.Timestamptz(6)
+  revokedById String?   @db.Uuid
 
   /// The person this login is, in this household.
   personId String? @unique @db.Uuid
@@ -338,6 +345,29 @@ model UserPreference {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_preferences")
+}
+
+/// Single-use password recovery link. Only the hash of the token is stored.
+model PasswordResetToken {
+  id          String  @id @db.Uuid
+  userId      String  @db.Uuid
+  /// Household of the administrator who issued it; audit only.
+  householdId String? @db.Uuid
+  tokenHash   String  @unique
+  /// Null when issued from the server command line.
+  createdById String? @db.Uuid
+
+  expiresAt DateTime  @db.Timestamptz(6)
+  usedAt    DateTime? @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  household Household? @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([householdId])
+  @@map("password_reset_tokens")
 }
 
 model Session {

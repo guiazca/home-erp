@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
+import { canWrite } from '../auth/access-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { isTimeZone } from '../shared/today';
@@ -59,6 +60,15 @@ export class ProfileService {
     return { user, person: membership?.person ?? null, role: membership?.role ?? null, preferences };
   }
 
+  /** Sending the current name unchanged is not a rename. */
+  private async mayRename(userId: string, householdId: string, displayName: string): Promise<boolean> {
+    const membership = await this.prisma.householdMembership.findFirst({
+      where: { userId, householdId },
+      select: { role: true, user: { select: { displayName: true } } },
+    });
+    return !membership || canWrite(membership.role) || membership.user.displayName === displayName;
+  }
+
   /** `undefined` keeps a value; `null` clears it, falling back to the household's. */
   async update(
     userId: string,
@@ -68,6 +78,11 @@ export class ProfileService {
     const displayName = input.displayName?.trim();
     if (input.displayName !== undefined && !displayName) {
       throw new BadRequestException('O nome não pode estar vazio.');
+    }
+    // A read-only user manages their own preferences and password, but the name
+    // is part of the household's records.
+    if (displayName && !(await this.mayRename(userId, householdId, displayName))) {
+      throw new ForbiddenException('O seu acesso é só de leitura: o nome é alterado por quem gere a casa.');
     }
     const p = input.preferences ?? {};
     if (p.timezone && !isTimeZone(p.timezone)) {

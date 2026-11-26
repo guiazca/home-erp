@@ -12,6 +12,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 
 ### Adicionado
 
+- **Acessos** ([ADR-0020](docs/decisions/ADR-0020-access-control.md)): permissão de acesso total ou só leitura, aplicada no servidor; retirar e restaurar o acesso por agregado, preservando o histórico; mudança de palavra-passe, ligação de recuperação de uma utilização e comando no servidor; limite de 30 falhas por endereço, além das 8 por endereço e conta. Migration aditiva `access_control`.
 - **Família** ([ADR-0018](docs/decisions/ADR-0018-people-holders-and-invites.md)): pessoas com ou sem acesso, perfil e preferências, titular e responsável em contas, cartões, contratos, recorrências, carteiras e despesas, e convites de utilização única. Migration `people_profiles`, que converte os titulares existentes. **A API mudou de `ownerMembershipId` para `holderPersonId`.**
 - **Calendário financeiro** ([estado](docs/operations/17-calendario-financeiro.md)): vista mensal e pendentes; vencimentos de cartões, parcelas, faturas, recorrências, contratos e carregamentos previstos; eventos manuais pontuais ou repetidos. Migration aditiva `financial_calendar`.
 - **Um débito pode pagar várias faturas**; deteção automática de divergências de contratos (migration `bill_payments`, que converte as ligações existentes); contrato selecionável nas recorrências.

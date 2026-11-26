@@ -25,7 +25,7 @@ const ok = (label, condition) => {
 };
 const today = new Date().toISOString().slice(0, 10);
 /** Statuses the flows provoke on purpose or that precede login. */
-const EXPECTED = [/\/api\/v1\/auth\/me$/, /favicon\.ico$/, /\/reversals$/, /400 .*\/refunds\/links$/];
+const EXPECTED = [/\/api\/v1\/auth\/me$/, /favicon\.ico$/, /\/reversals$/, /400 .*\/refunds\/links$/, /403 .*\/api\/v1\/people$/, /401 .*\/api\/v1\/auth\/(me|login)$/];
 const unexpected = (list) => list.filter((p) => !EXPECTED.some((re) => re.test(p)));
 
 const b = await openBrowser({ artifacts });
@@ -225,6 +225,41 @@ await flow('Família, perfil e convite', async () => {
     ok('com o registo fechado, o convidado entra na mesma casa', true);
     ok('o token sai da barra de endereço', !(await guest.evaluate('location.href')).includes('convite='));
     ok('o convidado não vê Configurações', !(await guest.evaluate(`[...document.querySelectorAll('nav a')].some((a) => a.textContent.includes('Configurações'))`)));
+
+    // Read only: the administrator changes it, the guest's open session follows.
+    const guestApi = (calls) => guest.evaluate(`(async () => { ${calls} })()`);
+    await b.goto(`${BASE}/familia`);
+    await b.select('Permissão de Par Com Acesso', 'Só leitura');
+    await b.waitFor(`[...document.querySelectorAll('select')].some((x) => x.getAttribute('aria-label') === 'Permissão de Par Com Acesso' && x.value === 'VIEWER' && !x.disabled)`, 'permissão guardada');
+    await guest.goto(`${BASE}/contas`);
+    await guest.has('só de leitura');
+    ok('o convidado vê o aviso e continua a consultar', (await guest.text()).includes('Banco Ficticio'));
+    ok('o servidor recusa a escrita', (await guestApi(`return (await fetch('/api/v1/people', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ displayName: 'Nao Cria' }) })).status;`)) === 403);
+
+    // Recovery: a single-use link, followed in the guest's browser.
+    await b.click('Recuperar a palavra-passe de Par Com Acesso');
+    await b.click('Criar ligação', { inDialog: true });
+    await b.has('Ligação de recuperação');
+    const recovery = await b.valueOf('Ligação de recuperação');
+    await guest.goto(recovery);
+    await guest.fill('Nova palavra-passe', 'dummy-palavra-passe-recuperada');
+    await guest.fill('Repetir a nova', 'dummy-palavra-passe-recuperada');
+    await guest.submit('Nova palavra-passe');
+    await guest.has('Todas as sessões anteriores terminaram');
+    ok('o token de recuperação sai da barra de endereço', !(await guest.evaluate('location.href')).includes('recuperar='));
+    const guestEmail = (await api(`return (await req('GET', '/members')).find((m) => m.displayName === 'Par Com Acesso').email;`));
+    const signIn = () => guestApi(`return (await fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ${JSON.stringify(guestEmail)}, password: 'dummy-palavra-passe-recuperada' }) })).status;`);
+    ok('entra com a palavra-passe nova', (await signIn()) === 200);
+
+    await b.click('Retirar o acesso de Par Com Acesso');
+    await b.fill('Motivo', 'ensaio de browser');
+    await b.click('Retirar acesso', { inDialog: true });
+    await b.has('Acesso retirado');
+    ok('a sessão do convidado é recusada no pedido seguinte', (await guestApi(`return (await fetch('/api/v1/auth/me')).status;`)) === 401);
+    ok('e não volta a entrar', (await signIn()) === 401);
+    await b.click('Restaurar o acesso de Par Com Acesso');
+    await b.has('Ativo');
+    ok('restaurado, volta a entrar', (await signIn()) === 200);
   } finally {
     await guest.close();
     await api(`await req('PATCH', '/instance/registration', { open: true });`);

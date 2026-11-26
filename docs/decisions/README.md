@@ -40,6 +40,7 @@ um ADR é obrigatório.
 | [0017](ADR-0017-meal-benefit-cards.md) | Cartões alimentação/refeição como conta de valor armazenado no ledger | Aceite em princípio | 3 |
 | [0018](ADR-0018-people-holders-and-invites.md) | Pessoas, titularidade e convites, separados da autenticação | Aceite (âmbito) | 2, 3 (extensão) |
 | [0019](ADR-0019-refund-links.md) | Reembolsos como ligações analíticas entre um crédito e despesas, sem alterar o ledger | Aceite | 3 |
+| [0020](ADR-0020-access-control.md) | Acessos: dois níveis, revogação por agregado, limites de login e recuperação de palavra-passe | Aceite | 2 (extensão) |
 
 ## Template
 

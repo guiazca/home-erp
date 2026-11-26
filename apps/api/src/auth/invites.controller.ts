@@ -1,5 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
-import { IsEmail, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import { IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import { ASSIGNABLE_ROLES, type AssignableRole } from './access-roles';
+import { IsOptionalNotNull } from '../shared/validation';
 import type { Request } from 'express';
 import { InvitesService, MAX_INVITE_DAYS } from './invites.service';
 import { Auth, Public } from './session.guard';
@@ -9,6 +11,7 @@ export class CreateInviteDto {
   @IsOptional() @IsEmail() email?: string;
   @IsOptional() @IsUUID() personId?: string;
   @IsOptional() @IsInt() @Min(1) @Max(MAX_INVITE_DAYS) expiresInDays?: number;
+  @IsOptionalNotNull() @IsIn(ASSIGNABLE_ROLES) role?: AssignableRole;
 }
 
 export class PreviewInviteDto {

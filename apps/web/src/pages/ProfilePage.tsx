@@ -1,3 +1,4 @@
+import { ChangePassword } from './ChangePassword';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Me, type Preferences } from '../lib/api';
@@ -28,6 +29,7 @@ export function ProfilePage({ me }: { me: Me }) {
         <h1>O meu perfil</h1>
       </div>
       <QueryState query={profile}>{(data) => <ProfileForm me={me} profile={data} />}</QueryState>
+      <ChangePassword />
     </>
   );
 }
@@ -76,7 +78,7 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
         onSubmit={() => save.mutate()}
       >
         <div className="form-row">
-          <TextField label="Nome de apresentação" value={f.displayName} onChange={set('displayName')} required maxLength={100} />
+          <TextField label="Nome de apresentação" value={f.displayName} onChange={set('displayName')} required maxLength={100} disabled={me.readOnly} hint={me.readOnly ? 'Com acesso só de leitura, o nome é alterado por quem gere a casa.' : undefined} />
           <SelectField label="Formato de números e datas" value={f.language} onChange={set('language')} hint="A aplicação está apenas em português.">
             <option value="">O do agregado ({me.household.locale})</option>
             <option value="pt-PT">Português (Portugal)</option>

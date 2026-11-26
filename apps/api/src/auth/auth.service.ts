@@ -1,6 +1,4 @@
 import {
-  HttpException,
-  HttpStatus,
   Injectable,
   UnauthorizedException,
   ConflictException,
@@ -16,7 +14,8 @@ import { InvitesService } from './invites.service';
 import { newId } from '../shared/id';
 import { loadConfig } from '../config/env';
 import { DEFAULT_CATEGORIES } from './default-categories';
-import { LoginThrottle } from './login-throttle';
+import { CredentialThrottle } from './credential-throttle';
+import { ARGON2_OPTIONS, CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, verifyPassword } from './passwords';
 
 /**
  * Autenticação interna com sessões. ADR-0009.
@@ -28,14 +27,12 @@ import { LoginThrottle } from './login-throttle';
  *   - Mensagens que não revelam se uma conta existe.
  */
 
-const ARGON2_OPTIONS: argon2.Options = {
-  type: argon2.argon2id,
-  memoryCost: 19456, // 19 MiB — recomendação OWASP
-  timeCost: 2,
-  parallelism: 1,
-};
-
-export const CURRENT_HASH_VERSION = 1;
+/**
+ * The household a user works in: the oldest membership whose access was not
+ * withdrawn. Read on every request, so a change of role or a revocation applies
+ * to the next one.
+ */
+const ACTIVE_MEMBERSHIP = { where: { revokedAt: null }, take: 1, orderBy: { createdAt: 'asc' } } as const;
 
 export interface AuthenticatedContext {
   userId: string;
@@ -48,12 +45,12 @@ export interface AuthenticatedContext {
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly config = loadConfig();
-  private readonly throttle = new LoginThrottle();
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly instance: InstanceService,
     private readonly invites: InvitesService,
+    private readonly throttle: CredentialThrottle,
   ) {}
 
   /**
@@ -71,12 +68,12 @@ export class AuthService {
   }, ipAddress?: string): Promise<{ userId: string; householdId: string }> {
     const email = input.email.trim().toLowerCase();
 
-    if (input.password.length < 12) {
+    if (input.password.length < MIN_PASSWORD_LENGTH) {
       throw new ConflictException('A palavra-passe tem de ter pelo menos 12 caracteres.');
     }
 
-    const inviteKey = `invite|${ipAddress ?? 'unknown'}`;
-    if (input.inviteToken) await this.invites.assertUsable(input.inviteToken, inviteKey);
+    // With an invitation, the attempt is counted before anything is awaited.
+    const attempt = input.inviteToken ? await this.invites.assertUsable(input.inviteToken, ipAddress) : null;
 
     const passwordHash = await argon2.hash(input.password, ARGON2_OPTIONS);
     const userId = newId();
@@ -176,10 +173,10 @@ export class AuthService {
     } catch (error) {
       // With a valid invitation, "this e-mail already has an account" would let its
       // holder test addresses one by one: that answer stays counted as a failure.
-      if (input.inviteToken && !(error instanceof ConflictException)) this.invites.release(inviteKey);
+      if (!(error instanceof ConflictException)) attempt?.cancelled();
       throw error;
     }
-    if (input.inviteToken) this.invites.release(inviteKey);
+    attempt?.succeeded();
 
     this.logger.log(JSON.stringify({ msg: 'user_registered', userId, householdId }));
     return { userId, householdId };
@@ -227,18 +224,11 @@ export class AuthService {
     meta: { userAgent?: string; ipAddress?: string },
   ): Promise<{ token: string; context: AuthenticatedContext }> {
     const normalized = email.trim().toLowerCase();
-    const throttleKey = `${meta.ipAddress ?? 'unknown'}|${normalized}`;
-    // Counted now, before any await; a successful login clears it below.
-    const wait = this.throttle.attempt(throttleKey);
-    if (wait > 0) {
-      throw new HttpException(
-        `Demasiadas tentativas falhadas. Tente novamente dentro de ${Math.ceil(wait / 60)} minuto(s).`,
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
+    // Counted now, before any await; a successful login uncounts it below.
+    const attempt = this.throttle.begin(meta.ipAddress, `login|${normalized}`);
     const user = await this.prisma.user.findUnique({
       where: { email: normalized },
-      include: { memberships: { take: 1, orderBy: { createdAt: 'asc' } } },
+      include: { memberships: ACTIVE_MEMBERSHIP },
     });
 
     // Verificação em tempo constante mesmo quando o utilizador não existe,
@@ -263,7 +253,7 @@ export class AuthService {
     if (!membership) {
       throw new UnauthorizedException('Credenciais inválidas.');
     }
-    this.throttle.clear(throttleKey);
+    attempt.succeeded();
 
     // Rehash transparente se os parâmetros mudaram.
     if (user.hashVersion !== CURRENT_HASH_VERSION) {
@@ -304,18 +294,10 @@ export class AuthService {
    * destrutiva (restauro). Partilha o limite de tentativas do login.
    */
   async confirmPassword(userId: string, password: string, ipAddress?: string): Promise<boolean> {
-    const key = `confirm|${ipAddress ?? 'unknown'}|${userId}`;
-    if (this.throttle.attempt(key) > 0) {
-      throw new HttpException('Demasiadas tentativas falhadas. Tente mais tarde.', HttpStatus.TOO_MANY_REQUESTS);
-    }
+    const attempt = this.throttle.begin(ipAddress, `confirm|${userId}`);
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
-    let valid = false;
-    try {
-      valid = Boolean(user?.isActive) && (await argon2.verify(user!.passwordHash, password));
-    } catch {
-      valid = false;
-    }
-    if (valid) this.throttle.clear(key);
+    const valid = user !== null && user.isActive && (await verifyPassword(user.passwordHash, password));
+    if (valid) attempt.succeeded();
     return valid;
   }
 
@@ -327,7 +309,7 @@ export class AuthService {
     const session = await this.prisma.session.findUnique({
       where: { tokenHash },
       include: {
-        user: { include: { memberships: { take: 1, orderBy: { createdAt: 'asc' } } } },
+        user: { include: { memberships: ACTIVE_MEMBERSHIP } },
       },
     });
 

@@ -170,6 +170,12 @@ abre nem aprova Gates, não autoriza produção, dados reais ou publicação.
 
 Os incrementos 2–5 de Investimentos (Gate 5B) continuam **não autorizados**.
 
+**Decisões de 26/11/2026 (S1-B, R1-B, R2-A, R3-A+B, C2-A, C3-B, C4-A, C5-A,
+C6-A, C7-C).** O proprietário autorizou a implementação: acessos
+([ADR-0020](../decisions/ADR-0020-access-control.md), que substitui, só para o
+nível de leitura, a exclusão de «papéis de acesso novos» da E1), cartões de
+crédito e faturas de serviços. A autenticação de dois fatores continua futura.
+
 **Reembolsos (Gate 3).** Autorizados a 26/11/2026 com as decisões 1B, 2A, 3A com
 repartição e 4A ([desenho](10-reembolsos-desenho.md),
 [ADR-0019](../decisions/ADR-0019-refund-links.md)).

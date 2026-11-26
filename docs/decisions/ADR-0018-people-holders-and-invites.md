@@ -39,6 +39,9 @@ segundo membro, nem indicar um titular sem acesso. [Proposta](../plans/12-perfis
 8. As preferências nunca alteram a moeda base, o fuso do household nem a moeda de
    um registo. A «página inicial» não concede acesso.
 
+> **Atualização de 26/11/2026.** Os papéis passaram a ter efeito (acesso total ou
+> só leitura) e o acesso pode ser retirado: [ADR-0020](ADR-0020-access-control.md).
+
 ## Alternativas consideradas
 
 - **Titular = membership.** Obrigaria toda a pessoa a ter login. Recusada.
