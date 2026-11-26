@@ -1,0 +1,310 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { newId } from '../shared/id';
+import { formatIso } from '../shared/dates';
+import { toMoneyString } from '../shared/money';
+import { toTerms } from './contract-terms';
+import { AUDIT_RULE, AUDIT_RULE_VERSION, auditThreeLevels, type AuditResult, type Finding } from './three-level-audit';
+
+/** Marks alerts the system closed itself, so that it may reopen them. */
+export const AUTO_RESOLUTION = 'Fechado automaticamente: os valores deixaram de divergir.';
+
+interface Subject {
+  type: 'Bill' | 'Transaction';
+  id: string;
+  billId: string | null;
+  label: string;
+  evidence: Record<string, unknown>;
+}
+
+const DEBIT_INCLUDE = { postings: { include: { account: { select: { name: true } } } } } as const;
+type DebitRow = Prisma.TransactionGetPayload<{ include: typeof DEBIT_INCLUDE }>;
+
+/** Amount a bank transaction charged, in the given currency (its expense category line). */
+function debitAmount(t: DebitRow, currency: string): string | null {
+  const line = t.postings.find((p) => p.categoryId !== null && p.currency === currency);
+  return line ? toMoneyString(line.amount.toString()) : null;
+}
+
+const presentDebit = (t: DebitRow, currency: string) => ({
+  transactionId: t.id,
+  date: formatIso(t.date),
+  description: t.description,
+  amount: debitAmount(t, currency),
+  accounts: t.postings.filter((p) => p.account).map((p) => p.account!.name),
+});
+
+/**
+ * Reads the three levels and, when asked, records alerts. It never edits a bill,
+ * a contract or an amount. Linking a debit to a bill only sets that link, audited.
+ */
+@Injectable()
+export class ContractAuditService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async billsOfContract(householdId: string, contractId: string) {
+    await this.contract(householdId, contractId);
+    const bills = await this.prisma.bill.findMany({
+      where: { householdId, contractId },
+      orderBy: { periodEnd: 'desc' },
+      take: 36,
+    });
+    return bills.map((b) => ({
+      id: b.id,
+      billNumber: b.billNumber,
+      periodStart: formatIso(b.periodStart),
+      periodEnd: formatIso(b.periodEnd),
+      dueDate: formatIso(b.dueDate),
+      totalAmount: toMoneyString(b.totalAmount.toString()),
+      currency: b.currency,
+    }));
+  }
+
+  async linkPayment(householdId: string, billId: string, transactionId: string, actorId?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockTransaction(tx, householdId, transactionId);
+      const bill = await tx.bill.findFirst({ where: { id: billId, householdId }, select: { currency: true } });
+      if (!bill) throw new NotFoundException('Fatura não encontrada.');
+      const debit = await this.debit(tx, householdId, transactionId, bill.currency);
+      if (debit.billId === billId) return { linked: true, changed: false };
+      if (debit.billId) {
+        throw new BadRequestException('Este débito já está ligado a outra fatura. Desligue-o primeiro.');
+      }
+      await tx.transaction.update({ where: { id: transactionId }, data: { billId } });
+      await this.auditLink(tx, householdId, billId, transactionId, 'bill.payment_linked', actorId);
+      return { linked: true, changed: true };
+    });
+  }
+
+  async unlinkPayment(householdId: string, billId: string, transactionId: string, actorId?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockTransaction(tx, householdId, transactionId);
+      const { count } = await tx.transaction.updateMany({
+        where: { id: transactionId, householdId, billId },
+        data: { billId: null },
+      });
+      if (count !== 1) throw new NotFoundException('Débito não está ligado a esta fatura.');
+      await this.auditLink(tx, householdId, billId, transactionId, 'bill.payment_unlinked', actorId);
+      return { linked: false, changed: true };
+    });
+  }
+
+  async auditBill(householdId: string, billId: string, record: boolean) {
+    return this.prisma.$transaction(async (tx) => {
+      // Serialises concurrent recordings of the same bill.
+      if (record) await tx.$queryRaw`SELECT id FROM bills WHERE id = ${billId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const bill = await tx.bill.findFirst({
+        where: { id: billId, householdId },
+        include: {
+          contract: true,
+          provider: { select: { name: true } },
+          transactions: {
+            where: { householdId, kind: 'EXPENSE', status: { not: 'CANCELLED' } },
+            include: DEBIT_INCLUDE,
+            orderBy: { date: 'asc' },
+          },
+        },
+      });
+      if (!bill) throw new NotFoundException('Fatura não encontrada.');
+      const debits = bill.transactions.map((t) => presentDebit(t, bill.currency));
+      const result = auditThreeLevels({
+        terms: bill.contract ? toTerms(bill.contract) : null,
+        referenceDate: formatIso(bill.periodEnd),
+        billTotal: bill.totalAmount.toString(),
+        debits: debits.map((d) => d.amount).filter((a): a is string => a !== null),
+        dueDate: formatIso(bill.dueDate),
+        today: formatIso(new Date()),
+        currency: bill.currency,
+      });
+      const alerts = record
+        ? await this.record(tx, householdId, result, {
+            type: 'Bill',
+            id: billId,
+            billId,
+            label: bill.provider.name,
+            evidence: {
+              billId,
+              contractId: bill.contractId,
+              periodEnd: formatIso(bill.periodEnd),
+              debits: debits.map((d) => ({ transactionId: d.transactionId, amount: d.amount, date: d.date })),
+            },
+          })
+        : null;
+      return { ...result, billId, contractId: bill.contractId, payments: debits, alerts };
+    });
+  }
+
+  /** Contract × one bank debit for which there is no bill. */
+  async auditDebit(householdId: string, contractId: string, transactionId: string, record: boolean) {
+    return this.prisma.$transaction(async (tx) => {
+      if (record) await this.lockTransaction(tx, householdId, transactionId);
+      const contract = await this.contract(householdId, contractId, tx);
+      const debit = await this.debit(tx, householdId, transactionId, contract.currency);
+      if (debit.billId) {
+        throw new BadRequestException('Este débito está ligado a uma fatura: audite a fatura.');
+      }
+      const view = presentDebit(debit, contract.currency);
+      const result = auditThreeLevels({
+        terms: toTerms(contract),
+        referenceDate: view.date,
+        billTotal: null,
+        debits: [view.amount!],
+        dueDate: null,
+        today: formatIso(new Date()),
+        currency: contract.currency,
+      });
+      const alerts = record
+        ? await this.record(tx, householdId, result, {
+            type: 'Transaction',
+            id: transactionId,
+            billId: null,
+            label: contract.name,
+            evidence: { contractId, transactionId, debitDate: view.date },
+          })
+        : null;
+      return { ...result, contractId, payments: [view], alerts };
+    });
+  }
+
+  /**
+   * One alert per distinct fact. The signature holds the compared figures, so
+   * repeating the audit adds nothing, and an alert the user resolved or dismissed
+   * stays closed. Alerts whose figures no longer diverge are closed by the system
+   * (and reopened if the same figures come back).
+   */
+  private async record(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    result: AuditResult,
+    subject: Subject,
+  ): Promise<{ created: number; reopened: number; closed: number }> {
+    const signatureOf = (f: Finding) => `${subject.type}:${subject.id}:${f.type}:${f.expected}:${f.actual}`;
+    const current = new Set(result.findings.map(signatureOf));
+    const existing = await tx.discrepancy.findMany({
+      where: {
+        householdId,
+        detectedByRule: AUDIT_RULE,
+        evidence: { path: ['subject'], equals: `${subject.type}:${subject.id}` },
+      },
+      include: { reviewItem: true },
+    });
+    const bySignature = new Map(existing.map((d) => [(d.evidence as { signature: string }).signature, d]));
+    const alerts = { created: 0, reopened: 0, closed: 0 };
+
+    for (const finding of result.findings) {
+      const signature = signatureOf(finding);
+      const known = bySignature.get(signature);
+      if (known) {
+        if (known.reviewItem?.status === 'RESOLVED' && known.reviewItem.resolution === AUTO_RESOLUTION) {
+          await tx.reviewItem.update({
+            where: { id: known.reviewItem.id },
+            data: { status: 'OPEN', resolvedAt: null, resolution: null },
+          });
+          alerts.reopened += 1;
+        }
+        continue;
+      }
+      const discrepancyId = newId();
+      await tx.discrepancy.create({
+        data: {
+          id: discrepancyId,
+          householdId,
+          billId: subject.billId,
+          type: finding.type,
+          severity: finding.severity,
+          title: `${subject.label} — ${finding.title}`,
+          explanation: finding.explanation,
+          evidence: {
+            ...subject.evidence,
+            subject: `${subject.type}:${subject.id}`,
+            signature,
+            contracted: result.contracted,
+            billed: result.billed,
+            debited: result.debited,
+            toleranceAmount: result.toleranceAmount,
+          },
+          expectedAmount: finding.expected,
+          actualAmount: finding.actual,
+          deltaAmount: finding.delta,
+          currency: result.currency,
+          detectedByRule: AUDIT_RULE,
+          ruleVersion: AUDIT_RULE_VERSION,
+        },
+      });
+      await tx.reviewItem.create({
+        data: {
+          id: newId(),
+          householdId,
+          kind: 'DISCREPANCY',
+          severity: finding.severity,
+          title: `${subject.label} — ${finding.title}`,
+          description: finding.explanation,
+          financialImpact: new Prisma.Decimal(finding.delta).abs(),
+          currency: result.currency,
+          subjectType: subject.type,
+          subjectId: subject.id,
+          discrepancyId,
+        },
+      });
+      alerts.created += 1;
+    }
+
+    const stale = existing.filter(
+      (d) => !current.has((d.evidence as { signature: string }).signature) && d.reviewItem && d.reviewItem.status !== 'RESOLVED' && d.reviewItem.status !== 'DISMISSED',
+    );
+    for (const d of stale) {
+      await tx.reviewItem.update({
+        where: { id: d.reviewItem!.id },
+        data: { status: 'RESOLVED', resolvedAt: new Date(), resolution: AUTO_RESOLUTION },
+      });
+      alerts.closed += 1;
+    }
+    return alerts;
+  }
+
+  private async contract(householdId: string, id: string, client: Prisma.TransactionClient = this.prisma) {
+    const contract = await client.contract.findFirst({ where: { id, householdId } });
+    if (!contract) throw new NotFoundException('Contrato não encontrado.');
+    return contract;
+  }
+
+  /** An active expense of this household, charged in `currency`. */
+  private async debit(tx: Prisma.TransactionClient, householdId: string, id: string, currency: string) {
+    const found = await tx.transaction.findFirst({ where: { id, householdId }, include: DEBIT_INCLUDE });
+    if (!found) throw new NotFoundException('Transação não encontrada.');
+    if (found.kind !== 'EXPENSE' || found.status === 'CANCELLED' || found.reversalOfId) {
+      throw new BadRequestException('Só uma despesa ativa pode ser um débito de fatura ou contrato.');
+    }
+    if (debitAmount(found, currency) === null) {
+      throw new BadRequestException(`O débito tem de ser em ${currency}. Moedas diferentes não se comparam.`);
+    }
+    return found;
+  }
+
+  private async lockTransaction(tx: Prisma.TransactionClient, householdId: string, id: string) {
+    await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+  }
+
+  private async auditLink(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    billId: string,
+    transactionId: string,
+    action: string,
+    actorId?: string,
+  ) {
+    await tx.auditEvent.create({
+      data: {
+        id: newId(),
+        householdId,
+        actorType: 'HUMAN',
+        actorId,
+        action,
+        entityType: 'Bill',
+        entityId: billId,
+        reason: `transaction=${transactionId}`,
+      },
+    });
+  }
+}

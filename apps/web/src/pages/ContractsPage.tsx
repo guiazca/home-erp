@@ -1,0 +1,623 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError, type Category, type Me, type Transaction } from '../lib/api';
+import {
+  AUDIT_STATUS,
+  FREQUENCY_LABELS,
+  editable,
+  endsWithin,
+  type AuditResult,
+  type ContractBill,
+  type ContractItem,
+  type ProviderFull,
+} from '../lib/contracts';
+import { dec, formatDate, formatMoney, todayIso } from '../lib/format';
+
+/**
+ * Contratos e fornecedores, com a conferência contrato × fatura × banco.
+ * A comparação e as explicações vêm da API; este ecrã só as mostra.
+ */
+const MONEY_PATTERN = '\\d+([.,]\\d{1,2})?';
+
+const problemOf = (error: unknown) =>
+  error instanceof ApiError ? (error.problem.detail ?? error.problem.title) : error ? 'Não foi possível contactar o servidor.' : null;
+
+function ErrorAlert({ error }: { error: unknown }) {
+  const message = problemOf(error);
+  return message ? (
+    <div className="alert alert--error" role="alert">
+      {message}
+    </div>
+  ) : null;
+}
+
+function useRefresh() {
+  const queryClient = useQueryClient();
+  return () => {
+    for (const key of ['contracts', 'providers', 'contract-bills', 'contract-audit', 'contract-history', 'inbox', 'inbox-counts']) {
+      void queryClient.invalidateQueries({ queryKey: [key] });
+    }
+  };
+}
+
+export function ContractsPage({ me }: { me: Me }) {
+  const locale = me.household.locale;
+  const [editing, setEditing] = useState<ContractItem | 'new' | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showProviders, setShowProviders] = useState(false);
+  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/contracts') });
+  const providers = useQuery<ProviderFull[]>({ queryKey: ['providers'], queryFn: () => api.get<ProviderFull[]>('/providers') });
+
+  if (contracts.isLoading || providers.isLoading) return <div className="empty">A carregar…</div>;
+  if (contracts.isError || providers.isError) return <ErrorAlert error={contracts.error ?? providers.error} />;
+
+  const list = contracts.data ?? [];
+  const suppliers = providers.data ?? [];
+  const selected = list.find((c) => c.id === selectedId) ?? null;
+  const today = todayIso();
+
+  return (
+    <>
+      <div className="page-header">
+        <h1>Contratos</h1>
+        <div className="row">
+          <button className="secondary" aria-expanded={showProviders} onClick={() => setShowProviders(!showProviders)}>
+            Fornecedores
+          </button>
+          <button disabled={!suppliers.some((p) => p.isActive)} onClick={() => setEditing(editing === 'new' ? null : 'new')}>
+            Novo contrato
+          </button>
+        </div>
+      </div>
+
+      {/* Depois de criar o primeiro fornecedor o painel continua aberto. */}
+      {(showProviders || suppliers.length === 0) && (
+        <Providers providers={suppliers} onSaved={() => setShowProviders(true)} />
+      )}
+      {editing && (
+        <ContractForm
+          key={editing === 'new' ? 'new' : editing.id}
+          me={me}
+          contract={editing === 'new' ? null : editing}
+          providers={suppliers}
+          onDone={() => setEditing(null)}
+        />
+      )}
+
+      {list.length === 0 ? (
+        <div className="card empty">
+          <p>Ainda não há contratos.</p>
+          <p className="small">{suppliers.length === 0 ? 'Crie primeiro um fornecedor.' : 'Crie um contrato para conferir o que lhe cobram.'}</p>
+        </div>
+      ) : (
+        <div className="card table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Contrato</th>
+                <th className="num">Esperado hoje</th>
+                <th>Periodicidade</th>
+                <th>Vigência</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((c) => (
+                <tr key={c.id} className={c.isActive ? undefined : 'row--archived'}>
+                  <td>
+                    <strong>{c.name}</strong> {!c.isActive && <span className="badge badge--warning">Terminado</span>}
+                    <div className="small muted">
+                      {c.provider.name}
+                      {c.category ? ` · ${c.category.name}` : ''}
+                    </div>
+                    <div className="row" style={{ marginTop: 'var(--space-1)' }}>
+                      <button className="secondary" aria-pressed={c.id === selectedId} onClick={() => setSelectedId(c.id === selectedId ? null : c.id)}>
+                        Conferir cobranças
+                      </button>
+                      <button className="secondary" onClick={() => setEditing(c)}>
+                        Editar
+                      </button>
+                    </div>
+                  </td>
+                  <td className="num">
+                    {c.priceType === 'VARIABLE' ? 'Variável' : c.expectedToday ? formatMoney(c.expectedToday, c.currency, locale) : '—'}
+                    {c.discountAmount && (
+                      <div className="small muted">
+                        desconto {formatMoney(c.discountAmount, c.currency, locale)}
+                        {c.promoEndsOn ? ` até ${formatDate(c.promoEndsOn, locale)}` : ''}
+                      </div>
+                    )}
+                    {c.isActive && c.discountAmount && c.promoEndsOn && endsWithin(c.promoEndsOn, today, 60) && (
+                      <span className="badge badge--warning">Desconto a terminar</span>
+                    )}
+                  </td>
+                  <td className="muted">{FREQUENCY_LABELS[c.frequency] ?? c.frequency}</td>
+                  <td className="muted">
+                    {formatDate(c.startDate, locale)} → {c.endDate ? formatDate(c.endDate, locale) : 'sem fim'}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {selected && <Checks key={selected.id} me={me} contract={selected} />}
+    </>
+  );
+}
+
+function Providers({ providers, onSaved }: { providers: ProviderFull[]; onSaved: () => void }) {
+  const refresh = useRefresh();
+  const [editing, setEditing] = useState<ProviderFull | null>(null);
+  const [name, setName] = useState('');
+  const [notes, setNotes] = useState('');
+  const reset = () => {
+    setEditing(null);
+    setName('');
+    setNotes('');
+  };
+  const save = useMutation({
+    mutationFn: () =>
+      editing
+        ? api.patch(`/providers/${editing.id}`, { name, notes: notes || null })
+        : api.post('/providers', { name, notes: notes || undefined }),
+    onSuccess: () => {
+      onSaved();
+      reset();
+      refresh();
+    },
+  });
+  const toggle = useMutation({
+    mutationFn: (p: ProviderFull) => api.patch(`/providers/${p.id}`, { isActive: !p.isActive }),
+    onSuccess: refresh,
+  });
+
+  return (
+    <section className="card" style={{ marginBottom: 'var(--space-4)' }}>
+      <h2>Fornecedores</h2>
+      <ErrorAlert error={save.error ?? toggle.error} />
+      <form
+        className="form-row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate();
+        }}
+      >
+        <div className="field">
+          <label htmlFor="sup-name">{editing ? 'Nome (a editar)' : 'Nome do novo fornecedor'}</label>
+          <input id="sup-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
+        </div>
+        <div className="field">
+          <label htmlFor="sup-notes">Notas</label>
+          <input id="sup-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
+        </div>
+        <div className="field" style={{ justifyContent: 'flex-end' }}>
+          <div className="row">
+            <button type="submit" disabled={save.isPending}>
+              {editing ? 'Guardar' : 'Criar fornecedor'}
+            </button>
+            {editing && (
+              <button type="button" className="secondary" onClick={reset}>
+                Cancelar
+              </button>
+            )}
+          </div>
+        </div>
+      </form>
+      {providers.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <tbody>
+              {providers.map((p) => (
+                <tr key={p.id} className={p.isActive ? undefined : 'row--archived'}>
+                  <td>
+                    {p.name} {!p.isActive && <span className="badge badge--warning">Arquivado</span>}
+                    <div className="small muted">
+                      {p.contractCount} contrato(s) · {p.billCount} fatura(s){p.notes ? ` · ${p.notes}` : ''}
+                    </div>
+                    <div className="row" style={{ marginTop: 'var(--space-1)' }}>
+                      <button
+                        className="secondary"
+                        onClick={() => {
+                          setEditing(p);
+                          setName(p.name);
+                          setNotes(p.notes ?? '');
+                        }}
+                      >
+                        Editar
+                      </button>
+                      <button className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>
+                        {p.isActive ? 'Arquivar' : 'Reativar'}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ContractForm({
+  me,
+  contract,
+  providers,
+  onDone,
+}: {
+  me: Me;
+  contract: ContractItem | null;
+  providers: ProviderFull[];
+  onDone: () => void;
+}) {
+  const refresh = useRefresh();
+  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
+  const [f, setF] = useState({
+    providerId: contract?.provider.id ?? providers.find((p) => p.isActive)?.id ?? '',
+    name: contract?.name ?? '',
+    categoryId: contract?.category?.id ?? '',
+    priceType: contract?.priceType ?? 'FIXED',
+    contractedAmount: editable(contract?.contractedAmount ?? null),
+    currency: contract?.currency ?? me.household.baseCurrency,
+    frequency: contract?.frequency ?? 'MONTHLY',
+    startDate: contract?.startDate ?? todayIso(),
+    endDate: contract?.endDate ?? '',
+    discountAmount: editable(contract?.discountAmount ?? null),
+    promoEndsOn: contract?.promoEndsOn ?? '',
+    toleranceAmount: contract ? editable(contract.toleranceAmount) : '0',
+    customerRef: '',
+    isActive: contract?.isActive ?? true,
+  });
+  const set = (key: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [key]: e.target.value });
+  const fixed = f.priceType === 'FIXED';
+
+  const save = useMutation({
+    mutationFn: () => {
+      // Empty optional fields clear the value on edit and are omitted on create.
+      const empty = contract ? null : undefined;
+      const common = {
+        providerId: f.providerId,
+        name: f.name,
+        categoryId: f.categoryId || empty,
+        priceType: f.priceType,
+        contractedAmount: fixed && f.contractedAmount ? dec(f.contractedAmount) : empty,
+        discountAmount: fixed && f.discountAmount ? dec(f.discountAmount) : empty,
+        promoEndsOn: f.promoEndsOn || empty,
+        toleranceAmount: dec(f.toleranceAmount || '0'),
+        currency: f.currency.toUpperCase(),
+        frequency: f.frequency,
+        startDate: f.startDate,
+        endDate: f.endDate || empty,
+        // The API only returns a masked reference: send it only when typed again.
+        customerRef: f.customerRef || undefined,
+      };
+      return contract
+        ? api.patch(`/contracts/${contract.id}`, { ...common, isActive: f.isActive })
+        : api.post('/contracts', common);
+    },
+    onSuccess: () => {
+      refresh();
+      onDone();
+    },
+  });
+
+  return (
+    <form
+      className="card"
+      style={{ marginBottom: 'var(--space-4)' }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
+      <h2>{contract ? 'Editar contrato' : 'Novo contrato'}</h2>
+      <ErrorAlert error={save.error} />
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor="ct-provider">Fornecedor</label>
+          <select id="ct-provider" value={f.providerId} onChange={set('providerId')} required>
+            {providers
+              .filter((p) => p.isActive || p.id === f.providerId)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="ct-name">Nome do contrato</label>
+          <input id="ct-name" value={f.name} onChange={set('name')} required maxLength={120} />
+        </div>
+        <div className="field">
+          <label htmlFor="ct-category">Categoria</label>
+          <select id="ct-category" value={f.categoryId} onChange={set('categoryId')}>
+            <option value="">Sem categoria</option>
+            {(categories.data ?? [])
+              .filter((c) => c.type === 'EXPENSE' && c.parentId)
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.path}
+                </option>
+              ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="ct-pricetype">Natureza</label>
+          <select id="ct-pricetype" value={f.priceType} onChange={set('priceType')}>
+            <option value="FIXED">Valor fixo</option>
+            <option value="VARIABLE">Valor variável</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="ct-currency">Moeda</label>
+          <input id="ct-currency" value={f.currency} onChange={set('currency')} required pattern="[A-Za-z]{3}" maxLength={3} />
+        </div>
+        <div className="field">
+          <label htmlFor="ct-frequency">Periodicidade</label>
+          <select id="ct-frequency" value={f.frequency} onChange={set('frequency')}>
+            {Object.entries(FREQUENCY_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+        {fixed && (
+          <>
+            <div className="field">
+              <label htmlFor="ct-amount">Valor por período, sem desconto</label>
+              <input id="ct-amount" value={f.contractedAmount} onChange={set('contractedAmount')} inputMode="decimal" pattern={MONEY_PATTERN} />
+            </div>
+            <div className="field">
+              <label htmlFor="ct-discount">Desconto por período</label>
+              <input id="ct-discount" value={f.discountAmount} onChange={set('discountAmount')} inputMode="decimal" pattern={MONEY_PATTERN} placeholder="Opcional" />
+            </div>
+            <div className="field">
+              <label htmlFor="ct-promo">Desconto válido até</label>
+              <input id="ct-promo" type="date" value={f.promoEndsOn} onChange={set('promoEndsOn')} />
+            </div>
+          </>
+        )}
+        <div className="field">
+          <label htmlFor="ct-tolerance">Diferença tolerada (sem alerta)</label>
+          <input id="ct-tolerance" value={f.toleranceAmount} onChange={set('toleranceAmount')} inputMode="decimal" pattern={MONEY_PATTERN} />
+        </div>
+        <div className="field">
+          <label htmlFor="ct-start">Início</label>
+          <input id="ct-start" type="date" value={f.startDate} onChange={set('startDate')} required />
+        </div>
+        <div className="field">
+          <label htmlFor="ct-end">Fim</label>
+          <input id="ct-end" type="date" value={f.endDate} onChange={set('endDate')} />
+        </div>
+        <div className="field">
+          <label htmlFor="ct-ref">Referência de cliente</label>
+          <input id="ct-ref" value={f.customerRef} onChange={set('customerRef')} maxLength={80} placeholder={contract?.customerRef ?? 'Opcional'} />
+        </div>
+        {contract && (
+          <div className="field">
+            <label htmlFor="ct-active">Estado</label>
+            <select id="ct-active" value={f.isActive ? '1' : '0'} onChange={(e) => setF({ ...f, isActive: e.target.value === '1' })}>
+              <option value="1">Ativo</option>
+              <option value="0">Terminado</option>
+            </select>
+          </div>
+        )}
+      </div>
+      <div className="row">
+        <button type="submit" disabled={save.isPending}>
+          {save.isPending ? 'A guardar…' : contract ? 'Guardar' : 'Criar contrato'}
+        </button>
+        <button type="button" className="secondary" onClick={onDone}>
+          Cancelar
+        </button>
+      </div>
+      {contract && <History contractId={contract.id} />}
+    </form>
+  );
+}
+
+function History({ contractId }: { contractId: string }) {
+  const history = useQuery<Array<{ action: string; occurredAt: string; changes: string | null }>>({
+    queryKey: ['contract-history', contractId],
+    queryFn: () => api.get(`/contracts/${contractId}/history`),
+  });
+  const changes = (history.data ?? []).filter((h) => h.changes);
+  if (changes.length === 0) return null;
+  return (
+    <details style={{ marginTop: 'var(--space-3)' }}>
+      <summary>Histórico de alterações ({changes.length})</summary>
+      <ul className="small muted">
+        {changes.map((h) => (
+          <li key={h.occurredAt}>
+            {h.occurredAt.slice(0, 10)} — {h.changes}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** Recent expenses in one currency that could be a bank debit. */
+function useDebitOptions(currency: string) {
+  const query = useQuery<{ items: Transaction[] }>({
+    queryKey: ['transactions', 'debit-options'],
+    queryFn: () => api.get('/transactions?kind=EXPENSE&limit=200'),
+  });
+  return (query.data?.items ?? []).filter((t) => t.currency === currency && !t.reversalOfId);
+}
+
+function DebitSelect({ id, label, value, onChange, options, locale }: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: Transaction[];
+  locale: string;
+}) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">Escolher débito…</option>
+        {options.map((t) => (
+          <option key={t.id} value={t.id}>
+            {formatDate(t.date, locale)} · {t.description} · {formatMoney(t.amount, t.currency, locale)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
+  const locale = me.household.locale;
+  const [billId, setBillId] = useState('');
+  const [debitId, setDebitId] = useState('');
+  const options = useDebitOptions(contract.currency);
+  const bills = useQuery<ContractBill[]>({
+    queryKey: ['contract-bills', contract.id],
+    queryFn: () => api.get<ContractBill[]>(`/contracts/${contract.id}/bills`),
+  });
+
+  return (
+    <section className="card" style={{ marginTop: 'var(--space-4)' }} aria-label={`Cobranças de ${contract.name}`}>
+      <h2>Conferir cobranças — {contract.name}</h2>
+      <ErrorAlert error={bills.error} />
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor="ck-bill">Com fatura</label>
+          <select
+            id="ck-bill"
+            value={billId}
+            onChange={(e) => {
+              setBillId(e.target.value);
+              setDebitId('');
+            }}
+          >
+            <option value="">{bills.data?.length ? 'Escolher fatura…' : 'Sem faturas neste contrato'}</option>
+            {(bills.data ?? []).map((b) => (
+              <option key={b.id} value={b.id}>
+                {formatDate(b.periodEnd, locale)} · {formatMoney(b.totalAmount, b.currency, locale)}
+              </option>
+            ))}
+          </select>
+        </div>
+        {!billId && (
+          <DebitSelect id="ck-debit" label="Débito sem fatura" value={debitId} onChange={setDebitId} options={options} locale={locale} />
+        )}
+      </div>
+      <p className="small muted" style={{ marginTop: 0 }}>
+        As faturas registam-se em «Contas de serviços», escolhendo este contrato.
+      </p>
+      {billId && <AuditPanel key={billId} path={`/bills/${billId}/audit`} locale={locale} billId={billId} options={options} />}
+      {!billId && debitId && (
+        <AuditPanel key={debitId} path={`/contracts/${contract.id}/debits/${debitId}/audit`} locale={locale} options={options} />
+      )}
+    </section>
+  );
+}
+
+function AuditPanel({ path, locale, billId, options }: { path: string; locale: string; billId?: string; options: Transaction[] }) {
+  const refresh = useRefresh();
+  const [toLink, setToLink] = useState('');
+  const audit = useQuery<AuditResult>({ queryKey: ['contract-audit', path], queryFn: () => api.get<AuditResult>(path) });
+  const record = useMutation({ mutationFn: () => api.post<AuditResult>(path), onSuccess: refresh });
+  const link = useMutation({
+    mutationFn: (transactionId: string) => api.post(`/bills/${billId}/payments`, { transactionId }),
+    onSuccess: () => {
+      setToLink('');
+      record.reset();
+      refresh();
+    },
+  });
+  const unlink = useMutation({
+    mutationFn: (transactionId: string) => api.del(`/bills/${billId}/payments/${transactionId}`),
+    onSuccess: () => {
+      record.reset();
+      refresh();
+    },
+  });
+
+  if (audit.isLoading) return <p className="empty small">A comparar…</p>;
+  if (!audit.data) return <ErrorAlert error={audit.error} />;
+  const r = audit.data;
+  const status = AUDIT_STATUS[r.status];
+  const money = (v: string | null) => (v === null ? '—' : formatMoney(v, r.currency, locale));
+  const linked = new Set(r.payments.map((p) => p.transactionId));
+
+  return (
+    <div className="stack">
+      <ErrorAlert error={record.error ?? link.error ?? unlink.error} />
+      <div className="grid grid--stats">
+        <div>
+          <div className="stat__label">Contratado</div>
+          <div className="stat__value">{money(r.contracted)}</div>
+        </div>
+        <div>
+          <div className="stat__label">Faturado</div>
+          <div className="stat__value">{money(r.billed)}</div>
+        </div>
+        <div>
+          <div className="stat__label">Debitado</div>
+          <div className="stat__value">{money(r.debited)}</div>
+        </div>
+      </div>
+      <div>
+        <span className={`badge ${status.badge}`}>{status.label}</span>
+      </div>
+      {r.findings.map((finding) => (
+        <div className="alert alert--warning" key={finding.type}>
+          <strong>{finding.title}.</strong> {finding.explanation}
+        </div>
+      ))}
+      {r.notes.map((note) => (
+        <p className="small muted" style={{ margin: 0 }} key={note}>
+          {note}
+        </p>
+      ))}
+
+      {billId && (
+        <>
+          {r.payments.map((p) => (
+            <div className="spread" key={p.transactionId}>
+              <span className="small">
+                {formatDate(p.date, locale)} · {p.description} · {money(p.amount)} · {p.accounts.join(' + ')}
+              </span>
+              <button className="secondary" disabled={unlink.isPending} onClick={() => unlink.mutate(p.transactionId)}>
+                Desligar
+              </button>
+            </div>
+          ))}
+          <div className="form-row">
+            <DebitSelect id="ck-link" label="Ligar um débito a esta fatura" value={toLink} onChange={setToLink} options={options.filter((t) => !linked.has(t.id))} locale={locale} />
+            <div className="field" style={{ justifyContent: 'flex-end' }}>
+              <button className="secondary" disabled={!toLink || link.isPending} onClick={() => link.mutate(toLink)}>
+                Ligar débito
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+
+      <div className="row">
+        {/* Também fecha alertas que deixaram de se verificar, por isso fica sempre disponível. */}
+        <button disabled={record.isPending} onClick={() => record.mutate()}>
+          Atualizar «Precisa de atenção»
+        </button>
+        {record.data?.alerts && (
+          <span className="small muted" role="status">
+            {record.data.alerts.created + record.data.alerts.reopened > 0
+              ? `${record.data.alerts.created + record.data.alerts.reopened} alerta(s) novo(s) ou reaberto(s).`
+              : record.data.alerts.closed > 0
+                ? `${record.data.alerts.closed} alerta(s) fechado(s).`
+                : 'Sem alterações: nada é repetido.'}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}

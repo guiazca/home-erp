@@ -21,6 +21,7 @@ export class CreateRecurringDto {
   @IsString() @Length(1, 120) name!: string;
   @IsOptional() @IsUUID() categoryId?: string;
   @IsOptional() @IsUUID() accountId?: string;
+  @IsOptional() @IsUUID() contractId?: string;
   @IsOptional() @Matches(/^\d+(\.\d{1,6})?$/) expectedAmount?: string;
   @IsOptional() @IsBoolean() isVariable?: boolean;
   @Matches(/^[A-Za-z]{3}$/) currency!: string;
@@ -36,6 +37,7 @@ export class UpdateRecurringDto {
   /** `null` remove a categoria/conta. */
   @IsOptional() @IsUUID() categoryId?: string | null;
   @IsOptional() @IsUUID() accountId?: string | null;
+  @IsOptional() @IsUUID() contractId?: string | null;
   @IsOptional() @Matches(/^\d+(\.\d{1,6})?$/) expectedAmount?: string | null;
   @IsOptionalNotNull() @IsBoolean() isVariable?: boolean;
   @IsOptionalNotNull() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];

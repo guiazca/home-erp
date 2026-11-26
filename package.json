@@ -25,7 +25,7 @@
     "test:release": "node --test scripts/release/*.test.mjs",
     "release:check": "node scripts/release/check.mjs",
     "secret-scan": "bash scripts/secret-scan.sh",
-    "smoke": "bash scripts/smoke-test.sh && bash scripts/smoke-test-analysis.sh && bash scripts/smoke-test-import.sh && bash scripts/smoke-test-import-brazil.sh && bash scripts/smoke-test-e2e-multicurrency.sh && bash scripts/smoke-test-categorization.sh && bash scripts/smoke-test-transfer-pairing.sh && bash scripts/smoke-test-account-card-management.sh && bash scripts/smoke-test-investments.sh && node scripts/smoke-test-benefit-cards.mjs && node scripts/smoke-test-null-patch.mjs && node scripts/audit-functional.mjs",
+    "smoke": "bash scripts/smoke-test.sh && bash scripts/smoke-test-analysis.sh && bash scripts/smoke-test-import.sh && bash scripts/smoke-test-import-brazil.sh && bash scripts/smoke-test-e2e-multicurrency.sh && bash scripts/smoke-test-categorization.sh && bash scripts/smoke-test-transfer-pairing.sh && bash scripts/smoke-test-account-card-management.sh && bash scripts/smoke-test-investments.sh && node scripts/smoke-test-benefit-cards.mjs && node scripts/smoke-test-null-patch.mjs && node scripts/smoke-test-contracts.mjs && node scripts/audit-functional.mjs",
     "check:quick": "pnpm db:generate && pnpm secret-scan && pnpm lint && pnpm typecheck && pnpm test && pnpm test:release && pnpm release:check",
     "check:full": "pnpm check:quick && pnpm build && pnpm smoke",
     "setup": "pnpm install && pnpm db:up && pnpm db:migrate && pnpm db:seed",

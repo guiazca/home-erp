@@ -10,11 +10,8 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import { Injectable, NotFoundException } from '@nestjs/common';
 import { BillsService } from './bills.service';
-import { PrismaService } from '../prisma/prisma.service';
 import { HouseholdId } from '../auth/session.guard';
-import { newId } from '../shared/id';
 
 const MONEY = /^-?\d+(\.\d{1,6})?$/;
 const QUANTITY = /^-?\d+(\.\d{1,6})?$/;
@@ -48,60 +45,6 @@ export class CreateBillDto {
   @ValidateNested({ each: true })
   @Type(() => BillLineDto)
   lines?: BillLineDto[];
-}
-
-export class CreateProviderDto {
-  @IsString() @Length(1, 120) name!: string;
-  @IsOptional() @IsString() @Length(1, 40) serviceType?: string;
-  @IsOptional() @Matches(/^[A-Za-z]{2}$/) country?: string;
-}
-
-@Injectable()
-export class ProvidersService {
-  constructor(private readonly prisma: PrismaService) {}
-
-  list(householdId: string) {
-    return this.prisma.provider.findMany({
-      where: { householdId },
-      orderBy: { name: 'asc' },
-      select: { id: true, name: true, serviceType: true, country: true },
-    });
-  }
-
-  create(householdId: string, input: { name: string; serviceType?: string; country?: string }) {
-    return this.prisma.provider.create({
-      data: {
-        id: newId(),
-        householdId,
-        name: input.name,
-        serviceType: input.serviceType,
-        country: input.country?.toUpperCase(),
-      },
-    });
-  }
-
-  async assertExists(householdId: string, providerId: string): Promise<void> {
-    const provider = await this.prisma.provider.findFirst({
-      where: { id: providerId, householdId },
-      select: { id: true },
-    });
-    if (!provider) throw new NotFoundException('Fornecedor não encontrado.');
-  }
-}
-
-@Controller('providers')
-export class ProvidersController {
-  constructor(private readonly providers: ProvidersService) {}
-
-  @Get()
-  list(@HouseholdId() householdId: string) {
-    return this.providers.list(householdId);
-  }
-
-  @Post()
-  create(@HouseholdId() householdId: string, @Body() dto: CreateProviderDto) {
-    return this.providers.create(householdId, dto);
-  }
 }
 
 @Controller('bills')

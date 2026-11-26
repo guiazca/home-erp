@@ -1,10 +1,13 @@
 import { IsOptionalNotNull } from '../shared/validation';
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { IsBoolean, IsEnum, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import { ContractsService } from './contracts.service';
-import { HouseholdId } from '../auth/session.guard';
+import { ContractAuditService } from './contract-audit.service';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
 
 const FREQUENCIES = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'] as const;
+const PRICE_TYPES = ['FIXED', 'VARIABLE'] as const;
 const MONEY = /^\d+(\.\d{1,6})?$/;
 const ISO_DATE = { strict: true, strictSeparator: true } as const;
 
@@ -13,6 +16,10 @@ export class CreateContractDto {
   @IsString() @Length(1, 120) name!: string;
   @IsOptional() @IsString() @Length(1, 80) customerRef?: string;
   @IsOptional() @Matches(MONEY) contractedAmount?: string;
+  @IsOptional() @IsEnum(PRICE_TYPES) priceType?: (typeof PRICE_TYPES)[number];
+  @IsOptional() @IsUUID() categoryId?: string;
+  @IsOptional() @Matches(MONEY) discountAmount?: string;
+  @IsOptional() @Matches(MONEY) toleranceAmount?: string;
   @IsString() @Matches(/^[A-Za-z]{3}$/) currency!: string;
   @IsOptional() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];
   @IsISO8601(ISO_DATE) startDate!: string;
@@ -29,6 +36,10 @@ export class UpdateContractDto {
   @IsOptionalNotNull() @IsString() @Length(1, 120) name?: string;
   @IsOptional() @IsString() @Length(0, 80) customerRef?: string | null;
   @IsOptional() @Matches(MONEY) contractedAmount?: string | null;
+  @IsOptionalNotNull() @IsEnum(PRICE_TYPES) priceType?: (typeof PRICE_TYPES)[number];
+  @IsOptional() @IsUUID() categoryId?: string | null;
+  @IsOptional() @Matches(MONEY) discountAmount?: string | null;
+  @IsOptionalNotNull() @Matches(MONEY) toleranceAmount?: string;
   @IsOptionalNotNull() @IsString() @Matches(/^[A-Za-z]{3}$/) currency?: string;
   @IsOptionalNotNull() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];
   @IsOptionalNotNull() @IsISO8601(ISO_DATE) startDate?: string;
@@ -43,11 +54,43 @@ export class UpdateContractDto {
 
 @Controller('contracts')
 export class ContractsController {
-  constructor(private readonly contracts: ContractsService) {}
+  constructor(
+    private readonly contracts: ContractsService,
+    private readonly audit: ContractAuditService,
+  ) {}
 
   @Get()
   list(@HouseholdId() householdId: string) {
     return this.contracts.list(householdId);
+  }
+
+  @Get(':id/history')
+  history(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.contracts.history(householdId, id);
+  }
+
+  @Get(':id/bills')
+  bills(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.audit.billsOfContract(householdId, id);
+  }
+
+  /** Contract × a bank debit that has no bill. POST records the alert; GET only reads. */
+  @Get(':id/debits/:transactionId/audit')
+  debitAudit(
+    @HouseholdId() householdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.audit.auditDebit(householdId, id, transactionId, false);
+  }
+
+  @Post(':id/debits/:transactionId/audit')
+  recordDebitAudit(
+    @HouseholdId() householdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.audit.auditDebit(householdId, id, transactionId, true);
   }
 
   @Post()
@@ -63,5 +106,45 @@ export class ContractsController {
     @Body() dto: UpdateContractDto,
   ) {
     await this.contracts.update(householdId, id, dto);
+  }
+}
+
+export class LinkPaymentDto {
+  @IsUUID() transactionId!: string;
+}
+
+/** Bill-level audit: contract × bill × the bank debits linked to the bill. */
+@Controller('bills')
+export class BillAuditController {
+  constructor(private readonly audit: ContractAuditService) {}
+
+  @Get(':id/audit')
+  read(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.audit.auditBill(householdId, id, false);
+  }
+
+  @Post(':id/audit')
+  record(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.audit.auditBill(householdId, id, true);
+  }
+
+  @Post(':id/payments')
+  link(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: LinkPaymentDto,
+  ) {
+    return this.audit.linkPayment(householdId, id, dto.transactionId, auth.userId);
+  }
+
+  @Delete(':id/payments/:transactionId')
+  unlink(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('transactionId', ParseUUIDPipe) transactionId: string,
+  ) {
+    return this.audit.unlinkPayment(householdId, id, transactionId, auth.userId);
   }
 }

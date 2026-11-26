@@ -406,6 +406,7 @@ model Category {
   budgetLines BudgetLine[]
   recurring   RecurringRule[]
   rules       CategorizationRule[]
+  contracts   Contract[]
 
   @@unique([householdId, parentId, name])
   @@index([householdId, type])
@@ -760,6 +761,12 @@ model ExpectedCharge {
 // Fornecedores, contratos e faturas de consumo
 // ===========================================================================
 
+/// FIXED: the contracted amount is audited. VARIABLE: consumption-based, no fixed figure.
+enum ContractPriceType {
+  FIXED
+  VARIABLE
+}
+
 model Provider {
   id          String  @id @db.Uuid
   householdId String  @db.Uuid
@@ -768,6 +775,8 @@ model Provider {
   serviceType String?
   country     String? @db.Char(2)
   notes       String?
+  /// An archived provider keeps its history but takes no new contracts or bills.
+  isActive    Boolean @default(true)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -789,8 +798,14 @@ model Contract {
   /// Referência do cliente junto do fornecedor. Dado sensível — mascarar.
   customerRef String?
 
-  /// O valor CONTRATADO. É o nível 1 da auditoria a três níveis.
-  contractedAmount Decimal?  @db.Decimal(20, 6)
+  /// O valor CONTRATADO por período, antes de desconto. Nível 1 da auditoria.
+  contractedAmount Decimal?          @db.Decimal(20, 6)
+  priceType        ContractPriceType @default(FIXED)
+  categoryId       String?           @db.Uuid
+  /// Discount per period, applied until promoEndsOn inclusive (null = no end).
+  discountAmount   Decimal?          @db.Decimal(20, 6)
+  /// Absolute difference that does not raise an alert.
+  toleranceAmount  Decimal           @default(0) @db.Decimal(20, 6)
   currency         String    @db.Char(3)
   frequency        Frequency @default(MONTHLY)
 
@@ -811,6 +826,7 @@ model Contract {
 
   household   Household       @relation(fields: [householdId], references: [id], onDelete: Cascade)
   provider    Provider        @relation(fields: [providerId], references: [id], onDelete: Restrict)
+  category    Category?       @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   bills       Bill[]
   recurring   RecurringRule[]
   attachments Attachment[]

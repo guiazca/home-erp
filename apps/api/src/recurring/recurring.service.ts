@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type Frequency } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
@@ -43,6 +43,7 @@ export class RecurringService {
       dayOfMonth: rule.dayOfMonth,
       categoryId: rule.categoryId,
       accountId: rule.accountId,
+      contractId: rule.contractId,
       startDate: formatIso(rule.startDate),
       toleranceDays: rule.toleranceDays,
       variancePercent: rule.variancePercent.toString(),
@@ -64,6 +65,7 @@ export class RecurringService {
       name: string;
       categoryId?: string;
       accountId?: string;
+      contractId?: string;
       expectedAmount?: string;
       isVariable?: boolean;
       currency: string;
@@ -89,6 +91,8 @@ export class RecurringService {
       if (!account) throw new NotFoundException('Conta não encontrada.');
     }
 
+    if (input.contractId) await this.assertContract(householdId, input.contractId, input.currency);
+
     await this.assertNoDuplicate(householdId, {
       name: input.name,
       frequency: input.frequency,
@@ -104,6 +108,7 @@ export class RecurringService {
         name: input.name,
         categoryId: input.categoryId,
         accountId: input.accountId,
+        contractId: input.contractId,
         expectedAmount: input.expectedAmount ? new Prisma.Decimal(input.expectedAmount) : null,
         isVariable: input.isVariable ?? !input.expectedAmount,
         currency: input.currency.toUpperCase(),
@@ -117,6 +122,18 @@ export class RecurringService {
 
     await this.generateCharges(householdId, ruleId, 6);
     return rule;
+  }
+
+  /** The contract must be of this household and in the rule's currency. */
+  private async assertContract(householdId: string, contractId: string, currency: string): Promise<void> {
+    const contract = await this.prisma.contract.findFirst({
+      where: { id: contractId, householdId },
+      select: { currency: true },
+    });
+    if (!contract) throw new NotFoundException('Contrato não encontrado.');
+    if (contract.currency !== currency.toUpperCase()) {
+      throw new BadRequestException(`A recorrência tem de usar a moeda do contrato (${contract.currency}).`);
+    }
   }
 
   /** Duas recorrências ativas iguais gerariam cobranças esperadas duplicadas. */
@@ -157,6 +174,7 @@ export class RecurringService {
       name?: string;
       categoryId?: string | null;
       accountId?: string | null;
+      contractId?: string | null;
       expectedAmount?: string | null;
       isVariable?: boolean;
       frequency?: Frequency;
@@ -178,6 +196,8 @@ export class RecurringService {
       const a = await this.prisma.financialAccount.findFirst({ where: { id: input.accountId, householdId }, select: { id: true } });
       if (!a) throw new NotFoundException('Conta não encontrada.');
     }
+
+    if (input.contractId) await this.assertContract(householdId, input.contractId, rule.currency);
 
     const nowActive = input.isActive ?? rule.isActive;
     const name = input.name?.trim() ?? rule.name;
@@ -205,6 +225,7 @@ export class RecurringService {
           ...(input.name !== undefined ? { name } : {}),
           ...(input.categoryId !== undefined ? { categoryId: input.categoryId } : {}),
           ...(input.accountId !== undefined ? { accountId: input.accountId } : {}),
+          ...(input.contractId !== undefined ? { contractId: input.contractId } : {}),
           ...(input.expectedAmount !== undefined
             ? { expectedAmount: input.expectedAmount === null ? null : new Prisma.Decimal(input.expectedAmount) }
             : {}),

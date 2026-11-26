@@ -29,8 +29,8 @@ const routes = [
   [`/accounts/${account}`, ['name', 'notes', 'openingBalance', 'ownerMembershipId', 'iban', 'institutionId', 'institutionName']],
   [`/cards/${card}`, ['name', 'lastFour', 'creditLimit', 'issuerCountry', 'paymentAccountId', 'institutionId']],
   [`/benefit-cards/${benefit}`, ['name', 'notes', 'openingBalance', 'issuerName', 'lastFour', 'ownerMembershipId', 'expectedTopUpAmount', 'expectedTopUpDay']],
-  [`/contracts/${contract}`, ['providerId', 'name', 'customerRef', 'contractedAmount', 'currency', 'frequency', 'startDate', 'endDate', 'lockInUntil', 'promoEndsOn', 'autoRenew', 'noticePeriodDays', 'isActive', 'notes']],
-  [`/providers/${provider}`, ['name', 'serviceType', 'country', 'notes']],
+  [`/contracts/${contract}`, ['providerId', 'name', 'customerRef', 'contractedAmount', 'currency', 'frequency', 'startDate', 'priceType', 'categoryId', 'discountAmount', 'toleranceAmount', 'endDate', 'lockInUntil', 'promoEndsOn', 'autoRenew', 'noticePeriodDays', 'isActive', 'notes']],
+  [`/providers/${provider}`, ['name', 'serviceType', 'country', 'notes', 'isActive']],
   [`/recurring/${recurring}`, ['name', 'categoryId', 'accountId', 'expectedAmount', 'isVariable', 'frequency', 'dayOfMonth', 'toleranceDays', 'variancePercent', 'isActive']],
   [`/categorization/rules/${rule}`, ['name', 'matchType', 'pattern', 'categoryId', 'priority', 'isActive']],
   [`/categories/${expense}`, ['name', 'isArchived']],
@@ -48,7 +48,7 @@ for (const [path, fields] of routes) {
     if (r.status >= 500) broken.push(`${field}=${r.status}`);
     if (r.status !== 404) reached = true;
   }
-  if (!reached) { console.log('      (rota inexistente)'); continue; }
+  check('a rota existe', true, reached);
   check('sem 5xx', [], broken);
 }
 done();

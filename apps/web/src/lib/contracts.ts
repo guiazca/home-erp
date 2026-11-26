@@ -1,0 +1,81 @@
+/** Contract of /contracts, /providers and the three-level audit. Amounts are decimal strings. */
+
+export interface ProviderFull {
+  id: string;
+  name: string;
+  serviceType: string | null;
+  country: string | null;
+  notes: string | null;
+  isActive: boolean;
+  contractCount: number;
+  billCount: number;
+}
+
+export interface ContractItem {
+  id: string;
+  name: string;
+  provider: { id: string; name: string; serviceType: string | null };
+  category: { id: string; name: string } | null;
+  priceType: 'FIXED' | 'VARIABLE';
+  customerRef: string | null;
+  contractedAmount: string | null;
+  discountAmount: string | null;
+  toleranceAmount: string;
+  expectedToday: string | null;
+  currency: string;
+  frequency: string;
+  startDate: string;
+  endDate: string | null;
+  promoEndsOn: string | null;
+  isActive: boolean;
+  billCount: number;
+}
+
+export interface ContractBill {
+  id: string;
+  billNumber: string | null;
+  periodStart: string;
+  periodEnd: string;
+  dueDate: string;
+  totalAmount: string;
+  currency: string;
+}
+
+export interface AuditResult {
+  currency: string;
+  contracted: string | null;
+  billed: string | null;
+  debited: string | null;
+  status: 'CONFORMANT' | 'DIVERGENT' | 'PARTIALLY_PAID' | 'PAYMENT_NOT_FOUND' | 'NOT_COMPARABLE';
+  findings: Array<{ type: string; title: string; explanation: string; delta: string }>;
+  notes: string[];
+  payments: Array<{ transactionId: string; date: string; description: string; amount: string; accounts: string[] }>;
+  alerts: { created: number; reopened: number; closed: number } | null;
+}
+
+export const AUDIT_STATUS: Record<AuditResult['status'], { label: string; badge: string }> = {
+  CONFORMANT: { label: 'Conforme', badge: 'badge--positive' },
+  DIVERGENT: { label: 'Divergente', badge: 'badge--negative' },
+  PARTIALLY_PAID: { label: 'Pago em parte', badge: 'badge--warning' },
+  PAYMENT_NOT_FOUND: { label: 'Débito não localizado', badge: 'badge--warning' },
+  NOT_COMPARABLE: { label: 'Sem base de comparação', badge: 'badge--neutral' },
+};
+
+export const FREQUENCY_LABELS: Record<string, string> = {
+  WEEKLY: 'Semanal',
+  BIWEEKLY: 'Quinzenal',
+  MONTHLY: 'Mensal',
+  BIMONTHLY: 'Bimestral',
+  QUARTERLY: 'Trimestral',
+  SEMIANNUAL: 'Semestral',
+  ANNUAL: 'Anual',
+};
+
+/** `2026-12-10` is within `days` days from `today` (both ISO dates). */
+export function endsWithin(date: string, today: string, days: number): boolean {
+  const diff = (Date.parse(date) - Date.parse(today)) / 86_400_000;
+  return diff >= 0 && diff <= days;
+}
+
+/** Drops the API's trailing zeros so a stored value can be edited: "39.900000" → "39.90". */
+export const editable = (amount: string | null): string => amount?.replace(/(\.\d\d)0+$/, '$1') ?? '';

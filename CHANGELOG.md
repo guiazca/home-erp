@@ -13,7 +13,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 ### Adicionado
 
 - **Cartões alimentação/refeição** (issue #24, [ADR-0017](docs/decisions/ADR-0017-meal-benefit-cards.md), [estado](docs/operations/15-cartoes-alimentacao.md)): cadastro, carregamentos, compras, pagamento misto, estornos ligados à compra, previsão mensal e saldos separados do dinheiro no banco. Ecrã `/beneficios`. Migration aditiva `meal_benefit_cards`.
-- Contratos: API de consulta, criação e edição (`/contracts`).
+- **Contratos e fornecedores** ([estado](docs/operations/16-contratos-e-auditoria.md)): ecrã `/contratos`; categoria, natureza fixa/variável, desconto com validade e tolerância; gestão e arquivo de fornecedores; histórico de alterações; ligação de débitos a faturas; auditoria contrato × fatura × banco com alertas sem repetição. Migration aditiva `contract_terms`.
 - Contas: instituição e tipo nas vistas; saldo inicial editável enquanto não há movimentos.
 
 ### Corrigido
@@ -23,6 +23,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 - O relatório de saldos ignorava o saldo inicial das contas.
 - Faturas de consumo: aceitavam o contrato de outro household; um período invertido devolvia erro 500; comparavam faturas em moedas diferentes; cada análise repetida criava um alerta novo.
 - Enviar `null` num campo obrigatório de um `PATCH` (contas, contratos, recorrências, regras, categorias, investimentos) devolvia erro 500; passa a 400. `isArchived` das categorias não era validado.
+- Em telemóvel, a barra de navegação ocupava até um terço do ecrã em páginas curtas.
 - Caixas de seleção com a mesma altura das caixas de texto; ligações legíveis no tema escuro.
 
 ## [0.3.0] — 2026-11-24

@@ -5,6 +5,7 @@ import { api, ApiError, type InboxCounts, type InstanceInfo, type MaintenanceInf
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AccountsPage } from './pages/AccountsPage';
+import { ContractsPage } from './pages/ContractsPage';
 import { BenefitCardsPage } from './pages/BenefitCardsPage';
 import { InvestmentsPage } from './pages/InvestmentsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
@@ -130,6 +131,7 @@ export function App() {
           <NavLink to="/investimentos">Investimentos</NavLink>
           <NavLink to="/recorrencias">Recorrências</NavLink>
           <NavLink to="/servicos">Contas de serviços</NavLink>
+          <NavLink to="/contratos">Contratos</NavLink>
           <NavLink to="/importar">Importar</NavLink>
           {instance?.isInstanceAdmin && <NavLink to="/configuracoes">Configurações</NavLink>}
         </nav>
@@ -152,6 +154,7 @@ export function App() {
           <Route path="/investimentos" element={<InvestmentsPage me={me} />} />
           <Route path="/recorrencias" element={<RecurringPage me={me} />} />
           <Route path="/servicos" element={<UtilitiesPage me={me} />} />
+          <Route path="/contratos" element={<ContractsPage me={me} />} />
           <Route path="/importar" element={<ImportPage me={me} />} />
           <Route path="/configuracoes" element={<Navigate to="/configuracoes/backup" replace />} />
           <Route path="/configuracoes/utilizadores" element={<UsersSettingsPage />} />

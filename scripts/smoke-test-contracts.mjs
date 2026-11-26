@@ -1,0 +1,75 @@
+// Contratos, fornecedores e auditoria contrato × fatura × banco contra a API
+// real, com dois households. Dados exclusivamente sintéticos.
+//
+//   node scripts/smoke-test-contracts.mjs [http://127.0.0.1:3333]
+import { createClient, createChecker, uniqueEmail, PASSWORD } from './lib/client.mjs';
+
+const BASE = process.argv[2] ?? 'http://127.0.0.1:3333';
+const { section, check, done } = createChecker('contratos');
+
+async function household(label) {
+  const c = createClient(BASE);
+  await c.post('/auth/register', { email: uniqueEmail(label), password: PASSWORD, displayName: label });
+  const expense = (await c.get('/categories/flat')).json.find((x) => x.type === 'EXPENSE' && x.parentId).id;
+  return { c, expense };
+}
+const A = await household('contr-a');
+const B = await household('contr-b');
+
+section('1. Fornecedor e contrato');
+check('sem sessão = 401', 401, (await createClient(BASE).get('/contracts')).status);
+const provider = (await A.c.post('/providers', { name: 'Telecom Ficticia' })).json.id;
+check('nome repetido = 409', 409, (await A.c.post('/providers', { name: 'TELECOM ficticia' })).status);
+const base = { providerId: provider, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', contractedAmount: '39.90' };
+check('montante como number = 400', 400, (await A.c.post('/contracts', { ...base, contractedAmount: 39.9 })).status);
+check('tolerância negativa = 400', 400, (await A.c.post('/contracts', { ...base, toleranceAmount: '-1' })).status);
+check('desconto maior do que o valor = 400', 400, (await A.c.post('/contracts', { ...base, discountAmount: '99' })).status);
+const created = await A.c.post('/contracts', { ...base, categoryId: A.expense, customerRef: 'REF-FICTICIA-4321' });
+check('criar contrato = 201', 201, created.status);
+const contract = created.json.id;
+const view = (await A.c.get('/contracts')).json[0];
+check('referência de cliente mascarada', '****4321', view.customerRef);
+check('valor esperado hoje', '39.900000', view.expectedToday);
+
+section('2. Cenário obrigatório: contratado 39,90, debitado 49,90');
+const bank = (await A.c.post('/accounts', { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '500.00' })).json.id;
+const expense = async (amount) => (await A.c.post('/transactions/expense', { accountId: bank, categoryId: A.expense, amount, currency: 'EUR', date: '2026-10-20', description: 'Debito ficticio' })).json.id;
+const debit = await expense('49.90');
+const url = `/contracts/${contract}/debits/${debit}/audit`;
+const read = (await A.c.get(url)).json;
+check('diferença identificada', '10.000000', read.findings[0].delta);
+check('explicação', 'Contratado 39.90 EUR, debitado 49.90 EUR: diferença de 10.00 EUR.', read.findings[0].explanation);
+check('ler não cria alertas', 0, (await A.c.get('/inbox')).json.length);
+check('registar cria um alerta', 1, (await A.c.post(url)).json.alerts.created);
+check('repetir não cria outro', 0, (await A.c.post(url)).json.alerts.created);
+check('um item na Inbox', 1, (await A.c.get('/inbox')).json.length);
+check('o débito não foi alterado', '49.900000', (await A.c.get('/transactions?limit=5')).json.items[0].amount);
+
+section('3. Fatura e banco');
+const bill = (await A.c.post('/bills', { providerId: provider, contractId: contract, periodStart: '2026-10-01', periodEnd: '2026-10-31', issueDate: '2026-10-31', dueDate: '2026-11-05', totalAmount: '39.90', currency: 'EUR' })).json.id;
+check('sem débito ligado', 'PAYMENT_NOT_FOUND', (await A.c.get(`/bills/${bill}/audit`)).json.status);
+const paid = await expense('39.90');
+check('ligar débito = 201', 201, (await A.c.post(`/bills/${bill}/payments`, { transactionId: paid })).status);
+check('conforme', 'CONFORMANT', (await A.c.post(`/bills/${bill}/audit`)).json.status);
+check('desligar = 200', 200, (await A.c.del(`/bills/${bill}/payments/${paid}`)).status);
+check('faturas do contrato', 1, (await A.c.get(`/contracts/${contract}/bills`)).json.length);
+check('histórico do contrato', 'contract.created', (await A.c.get(`/contracts/${contract}/history`)).json[0].action);
+
+section('4. Isolamento');
+const attempts = [
+  await B.c.get(url),
+  await B.c.post(url),
+  await B.c.get(`/bills/${bill}/audit`),
+  await B.c.post(`/bills/${bill}/audit`),
+  await B.c.post(`/bills/${bill}/payments`, { transactionId: paid }),
+  await B.c.del(`/bills/${bill}/payments/${paid}`),
+  await B.c.get(`/contracts/${contract}/bills`),
+  await B.c.get(`/contracts/${contract}/history`),
+  await B.c.patch(`/contracts/${contract}`, { name: 'x' }),
+  await B.c.patch(`/providers/${provider}`, { name: 'x' }),
+  await B.c.post('/contracts', { ...base, name: 'y' }),
+];
+check('todos os acessos alheios = 404', [404], [...new Set(attempts.map((r) => r.status))]);
+check('B não vê nada de A', [0, 0], [(await B.c.get('/contracts')).json.length, (await B.c.get('/providers')).json.length]);
+
+done();

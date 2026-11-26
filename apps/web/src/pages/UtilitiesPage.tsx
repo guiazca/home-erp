@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type BillHistoryItem, type BillVariance, type Me, type Provider } from '../lib/api';
 import { formatDate, formatMoney, todayIso, dec } from '../lib/format';
+import type { ContractItem } from '../lib/contracts';
 
 const SERVICE_TYPES: Record<string, string> = {
   electricity: 'Eletricidade',
@@ -359,6 +360,9 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
   const [totalAmount, setTotal] = useState('');
   const [currency, setCurrency] = useState(defaultCurrency);
   const [billNumber, setNumber] = useState('');
+  const [contractId, setContractId] = useState('');
+  const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/contracts') });
+  const ownContracts = (contracts.data ?? []).filter((c) => c.provider.id === provider.id);
   const [consumption, setConsumption] = useState('');
   const [unit, setUnit] = useState(provider.serviceType === 'water' ? 'm³' : provider.serviceType === 'gas' ? 'm³' : 'kWh');
   const [previousReading, setPrev] = useState('');
@@ -368,6 +372,7 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
     mutationFn: () =>
       api.post('/bills', {
         providerId: provider.id,
+        contractId: contractId || undefined,
         billNumber: billNumber || undefined,
         periodStart,
         periodEnd,
@@ -418,6 +423,27 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
         </div>
       </div>
       <div className="form-row">
+        {ownContracts.length > 0 && (
+          <div className="field">
+            <label htmlFor="b-contract">Contrato (opcional)</label>
+            <select
+              id="b-contract"
+              value={contractId}
+              onChange={(e) => {
+                setContractId(e.target.value);
+                const chosen = ownContracts.find((c) => c.id === e.target.value);
+                if (chosen) setCurrency(chosen.currency);
+              }}
+            >
+              <option value="">Sem contrato</option>
+              {ownContracts.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.currency})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="field">
           <label htmlFor="b-total">Total</label>
           <input id="b-total" value={totalAmount} inputMode="decimal" onChange={(e) => setTotal(e.target.value)} required />

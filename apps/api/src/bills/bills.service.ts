@@ -71,6 +71,9 @@ export class BillsService {
       where: { id: input.providerId, householdId },
     });
     if (!provider) throw new NotFoundException('Fornecedor não encontrado.');
+    if (provider.isActive === false) {
+      throw new BadRequestException('O fornecedor está arquivado. Reative-o para registar faturas.');
+    }
 
     if (input.periodEnd < input.periodStart) {
       throw new BadRequestException('O fim do período faturado não pode ser anterior ao início.');
