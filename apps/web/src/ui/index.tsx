@@ -1,0 +1,282 @@
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from 'react';
+import { ApiError } from '../lib/api';
+
+export { NavMenu, type NavGroup } from './NavMenu';
+export { DataTable, type Column } from './DataTable';
+
+// --- Buttons -----------------------------------------------------------------
+
+type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: 'primary' | 'secondary' | 'danger';
+  /** Disables the button and shows what is happening. */
+  busy?: boolean;
+  busyLabel?: string;
+};
+
+export function Button({ variant = 'primary', busy, busyLabel = 'A guardar…', className, children, disabled, type = 'button', ...rest }: ButtonProps) {
+  const classes = [variant === 'primary' ? '' : variant, className ?? ''].join(' ').trim() || undefined;
+  return (
+    <button {...rest} type={type} className={classes} disabled={disabled || busy} aria-busy={busy || undefined}>
+      {busy ? busyLabel : children}
+    </button>
+  );
+}
+
+// --- Messages and states ------------------------------------------------------
+
+/** The message to show for a failed request; null when there is no error. */
+export function problemMessage(error: unknown): string | null {
+  if (!error) return null;
+  if (error instanceof ApiError) {
+    const fields = Object.values(error.problem.errors ?? {}).flat();
+    const detail = error.problem.detail ?? error.problem.title;
+    return fields.length ? `${detail} ${fields.join(' · ')}` : detail;
+  }
+  return 'Não foi possível contactar o servidor.';
+}
+
+export function Alert({ tone = 'error', children }: { tone?: 'error' | 'warning' | 'info'; children: ReactNode }) {
+  return (
+    <div className={`alert alert--${tone}`} role={tone === 'error' ? 'alert' : 'status'}>
+      {children}
+    </div>
+  );
+}
+
+export function ErrorAlert({ error }: { error: unknown }) {
+  const message = problemMessage(error);
+  return message ? <Alert>{message}</Alert> : null;
+}
+
+export function Loading({ label = 'A carregar…' }: { label?: string }) {
+  return (
+    <div className="empty" role="status">
+      {label}
+    </div>
+  );
+}
+
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="card empty">
+      <p>{title}</p>
+      {children && <p className="small">{children}</p>}
+    </div>
+  );
+}
+
+/** Loading and error states for one query; renders `children` only with data. */
+export function QueryState<T>({
+  query,
+  children,
+}: {
+  query: { data: T | undefined; isError: boolean; error: unknown };
+  children: (data: T) => ReactNode;
+}) {
+  if (query.data !== undefined) return <>{children(query.data)}</>;
+  if (query.isError) return <ErrorAlert error={query.error} />;
+  return <Loading />;
+}
+
+export function StatCard({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'positive' | 'negative' }) {
+  return (
+    <div className="card">
+      <div className="stat__label">{label}</div>
+      <div className={`stat__value ${tone ?? ''}`}>{value}</div>
+      {hint && <div className="stat__hint">{hint}</div>}
+    </div>
+  );
+}
+
+// --- Fields -------------------------------------------------------------------
+
+export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string, describedBy?: string) => ReactNode }) {
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {children(id, hintId)}
+      {hint && (
+        <span id={hintId} className="small muted">
+          {hint}
+        </span>
+      )}
+    </div>
+  );
+}
+
+type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'id'> & {
+  label: string;
+  hint?: string;
+  value: string;
+  onChange: (value: string) => void;
+};
+
+export function TextField({ label, hint, onChange, ...rest }: InputProps) {
+  return (
+    <Field label={label} hint={hint}>
+      {(id, describedBy) => <input {...rest} id={id} aria-describedby={describedBy} onChange={(e) => onChange(e.target.value)} />}
+    </Field>
+  );
+}
+
+/**
+ * The one amount pattern of the application: up to two decimals, comma or dot.
+ * The value stays a string; it is never parsed into a number here.
+ */
+export const AMOUNT_PATTERN = '\\d+([.,]\\d{1,2})?';
+export const SIGNED_AMOUNT_PATTERN = '-?\\d+([.,]\\d{1,2})?';
+
+export function MoneyField({ signed, placeholder = '0.00', ...rest }: InputProps & { signed?: boolean }) {
+  return <TextField {...rest} inputMode="decimal" pattern={signed ? SIGNED_AMOUNT_PATTERN : AMOUNT_PATTERN} placeholder={placeholder} />;
+}
+
+export function SelectField({
+  label,
+  hint,
+  value,
+  onChange,
+  children,
+  ...rest
+}: Omit<SelectHTMLAttributes<HTMLSelectElement>, 'onChange' | 'id'> & {
+  label: string;
+  hint?: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <Field label={label} hint={hint}>
+      {(id, describedBy) => (
+        <select {...rest} id={id} aria-describedby={describedBy} value={value} onChange={(e) => onChange(e.target.value)}>
+          {children}
+        </select>
+      )}
+    </Field>
+  );
+}
+
+export function FormCard({
+  title,
+  hint,
+  submitLabel = 'Guardar',
+  pending,
+  error,
+  onSubmit,
+  onCancel,
+  children,
+}: {
+  title: string;
+  hint?: ReactNode;
+  submitLabel?: string;
+  pending?: boolean;
+  error?: unknown;
+  onSubmit: () => void;
+  onCancel?: () => void;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  return (
+    <form
+      className="card form-card"
+      aria-labelledby={titleId}
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!pending) onSubmit();
+      }}
+    >
+      <h2 id={titleId}>{title}</h2>
+      {hint && <p className="small muted form-card__hint">{hint}</p>}
+      <ErrorAlert error={error} />
+      {children}
+      <div className="row">
+        <Button type="submit" busy={pending}>
+          {submitLabel}
+        </Button>
+        {onCancel && (
+          <Button variant="secondary" onClick={onCancel}>
+            Cancelar
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}
+
+// --- Dialog -------------------------------------------------------------------
+
+/**
+ * Modal confirmation on the native <dialog>: focus is trapped and Escape
+ * cancels. With `reasonLabel` the user must write why before confirming.
+ */
+export function ConfirmDialog({
+  title,
+  children,
+  confirmLabel,
+  danger,
+  reasonLabel,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  children?: ReactNode;
+  confirmLabel: string;
+  danger?: boolean;
+  reasonLabel?: string;
+  onConfirm: (reason: string) => void;
+  onCancel: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const [reason, setReason] = useState('');
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog || dialog.open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+    return () => opener?.focus?.();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="dialog"
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault();
+        onCancel();
+      }}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onConfirm(reason.trim());
+        }}
+      >
+        <h2 id={titleId}>{title}</h2>
+        {children}
+        {reasonLabel && <TextField label={reasonLabel} value={reason} onChange={setReason} required minLength={3} maxLength={500} />}
+        <div className="row">
+          <Button type="submit" variant={danger ? 'danger' : 'primary'}>
+            {confirmLabel}
+          </Button>
+          <Button variant="secondary" onClick={onCancel}>
+            Voltar
+          </Button>
+        </div>
+      </form>
+    </dialog>
+  );
+}

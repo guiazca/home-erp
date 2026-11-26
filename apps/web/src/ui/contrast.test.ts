@@ -1,0 +1,52 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+/** WCAG 2.1 contrast of the token pairs the interface really combines, in both themes. */
+const css = readFileSync(fileURLToPath(new URL('../styles.css', import.meta.url)), 'utf8');
+
+function declarations(block: string): Record<string, string> {
+  return Object.fromEntries([...block.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
+}
+const blockAfter = (marker: string) => {
+  const start = css.indexOf('{', css.indexOf(marker));
+  return css.slice(start, css.indexOf('}', start));
+};
+const light = declarations(blockAfter(':root {'));
+const dark = { ...light, ...declarations(blockAfter(":root:not([data-theme='light'])")) };
+
+function resolve(tokens: Record<string, string>, name: string): string {
+  const value = tokens[name];
+  if (!value) throw new Error(`token sem valor: ${name}`);
+  const ref = /^var\((--[a-z0-9-]+)\)$/.exec(value);
+  return ref ? resolve(tokens, ref[1]!) : value;
+}
+function luminance(hex: string): number {
+  const full = hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join('')}` : hex;
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(full.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+}
+export function ratio(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  return (x! + 0.05) / (y! + 0.05);
+}
+
+const TEXT_PAIRS: Array<[foreground: string, background: string]> = [
+  ['text', 'bg'], ['text', 'surface'], ['text', 'surface-sunken'],
+  ['text-muted', 'bg'], ['text-muted', 'surface'], ['text-muted', 'surface-sunken'],
+  ['accent', 'surface'], ['accent', 'bg'], ['accent', 'accent-subtle'],
+  ['text-inverse', 'accent'], ['text-inverse', 'accent-hover'], ['text-inverse', 'negative'],
+  ['positive', 'surface'], ['positive', 'positive-subtle'],
+  ['negative', 'surface'], ['negative', 'negative-subtle'],
+  ['warning', 'warning-subtle'], ['info', 'info-subtle'],
+];
+
+describe.each([['claro', light], ['escuro', dark]] as const)('contrast, tema %s', (_theme, tokens) => {
+  it.each(TEXT_PAIRS)('%s sobre %s ≥ 4.5:1', (fg, bg) => {
+    const value = ratio(resolve(tokens, `--color-${fg}`), resolve(tokens, `--color-${bg}`));
+    expect(value).toBeGreaterThanOrEqual(4.5);
+  });
+});
