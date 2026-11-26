@@ -22,7 +22,7 @@ pnpm test:e2e                       # E2E_ARTIFACTS=<pasta> guarda capturas
 ## O que verificam
 
 - Percursos: cartões alimentação, contratos (39,90 / 49,90), calendário,
-  família, perfil e convite num segundo browser.
+  reembolsos (repartir e desfazer), família, perfil e convite num segundo browser.
 - Teclado: ordem de tabulação, foco visível, menu em telemóvel, foco preso no
   diálogo e `Escape`.
 - Em todas as páginas, a 1280 e 390 px, tema claro e escuro: exceções, respostas

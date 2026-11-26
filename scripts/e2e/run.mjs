@@ -25,7 +25,7 @@ const ok = (label, condition) => {
 };
 const today = new Date().toISOString().slice(0, 10);
 /** Statuses the flows provoke on purpose or that precede login. */
-const EXPECTED = [/\/api\/v1\/auth\/me$/, /favicon\.ico$/, /\/reversals$/];
+const EXPECTED = [/\/api\/v1\/auth\/me$/, /favicon\.ico$/, /\/reversals$/, /400 .*\/refunds\/links$/];
 const unexpected = (list) => list.filter((p) => !EXPECTED.some((re) => re.test(p)));
 
 const b = await openBrowser({ artifacts });
@@ -136,6 +136,51 @@ await flow('Calendário: evento manual', async () => {
   await b.waitFor(`[...document.querySelectorAll('.calendar__event')].some((e) => e.getAttribute('aria-label').includes('Concluído'))`, 'evento concluído');
   ok('concluir não cria despesa', (await api(`return (await req('GET', '/transactions')).items.filter((t) => t.description.includes('IRS')).length;`)) === 0);
   await b.shot('calendario.png');
+});
+
+await flow('Reembolsos: identificar, repartir e desfazer', async () => {
+  await api(`
+    const account = (await req('GET', '/accounts')).find((a) => a.name === 'Banco Ficticio').id;
+    const flat = await req('GET', '/categories/flat');
+    const expense = flat.find((c) => c.type === 'EXPENSE' && c.parentId).id;
+    const income = flat.find((c) => c.type === 'INCOME' && c.parentId).id;
+    for (const [description, amount] of [['Casaco Ficticio', '80.00'], ['Botas Ficticias', '60.00']]) {
+      await req('POST', '/transactions/expense', { accountId: account, categoryId: expense, amount, currency: 'EUR', date: '${today}', description });
+    }
+    await req('POST', '/transactions/income', { accountId: account, categoryId: income, amount: '100.00', currency: 'EUR', date: '${today}', description: 'Devolucao Ficticia' });
+  `);
+  await b.goto(`${BASE}/transacoes`);
+  await b.click('Reembolso de Devolucao Ficticia');
+  await b.click('Identificar como reembolso');
+  await b.waitFor(`[...document.querySelectorAll('input')].some((i) => [...i.labels].some((l) => l.textContent.includes('Casaco')))`, 'candidatas');
+  ok('nenhum valor vem preenchido', await b.evaluate(`[...document.querySelectorAll('input')].filter((i) => [...i.labels].some((l) => l.textContent.startsWith('Valor a associar'))).every((i) => i.value === '')`));
+  const links = () => api(`const t = (await req('GET', '/transactions?search=Devolucao')).items[0]; return (await req('GET', '/transactions/' + t.id + '/refunds'));`);
+  ok('pedir sugestões não liga nada', (await links()).links.length === 0);
+  await b.fill('Valor a associar a Casaco Ficticio', '80,00');
+  await b.fill('Valor a associar a Botas Ficticias', '30,00');
+  await b.click('Associar');
+  await b.has('excede o que falta identificar');
+  ok('acima do recebido é recusado e nada fica ligado', (await links()).links.length === 0);
+  await b.fill('Valor a associar a Botas Ficticias', '15,00');
+  await b.click('Associar');
+  await b.has('Ativa');
+  const detail = await links();
+  ok('repartido por duas despesas, com 5,00 por identificar', detail.links.length === 2 && detail.unidentified === '5.000000');
+  for (const [width, height, mobile] of [[1280, 900, false], [390, 844, true]]) {
+    await b.viewport(width, height, mobile);
+    const found = await b.evaluate(AUDIT);
+    ok(`painel aberto sem problemas a ${width}px (${found.length})`, found.length === 0);
+    for (const line of found) console.log(`       ${line}`);
+  }
+  await b.viewport(1280, 900);
+  await b.shot('reembolsos.png');
+  await b.click('Desfazer a ligação com Casaco Ficticio');
+  await b.fill('Motivo', 'compra errada');
+  await b.click('Desfazer ligação', { inDialog: true });
+  await b.has('Desfeita');
+  ok('desfazer devolve o valor a «por identificar»', (await links()).unidentified === '85.000000');
+  const report = await api(`return await req('GET', '/reports/monthly?month=${today}');`);
+  ok('o relatório separa bruto, reembolsos e líquido', report.refunds !== undefined && report.grossExpenses !== undefined);
 });
 
 await flow('Família, perfil e convite', async () => {
