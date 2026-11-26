@@ -41,20 +41,22 @@ describe('AccountsPage', () => {
 
   it('does not archive when the user declines the confirmation', async () => {
     const calls = mockApi({ 'GET /accounts': { body: [account({})] } });
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     renderWithClient(<AccountsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Arquivar' }));
-    expect(confirm).toHaveBeenCalledTimes(1);
+    const dialog = screen.getByRole('dialog', { name: 'Arquivar a conta "Conta Ficticia"?' });
+    expect(dialog.textContent).toContain('O saldo e o histórico mantêm-se');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Voltar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(calls.some((c) => c.path.endsWith('/archive'))).toBe(false);
   });
 
   it('archives after confirmation', async () => {
     const calls = mockApi({ 'GET /accounts': { body: [account({})] }, 'POST /accounts/a1/archive': { status: 201, body: { id: 'a1', status: 'ARCHIVED' } } });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderWithClient(<AccountsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Arquivar' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Arquivar' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/accounts/a1/archive')).toBe(true));
   });
 
@@ -63,10 +65,10 @@ describe('AccountsPage', () => {
       'GET /accounts': { body: [account({})] },
       'POST /accounts/a1/archive': { status: 409, body: { type: 'x', title: 'Conflito', status: 409, detail: 'A conta foi alterada entretanto.' } },
     });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderWithClient(<AccountsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Arquivar' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Arquivar' }));
     expect((await screen.findByRole('alert')).textContent).toBe('A conta foi alterada entretanto.');
   });
 

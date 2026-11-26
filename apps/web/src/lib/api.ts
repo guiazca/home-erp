@@ -158,6 +158,8 @@ export interface Transaction {
   reversalOfId?: string | null;
   /** Active refund links: received for this expense, or the identified part of this credit. */
   refundLinked: string;
+  /** There are refund links to look at, including undone ones. */
+  refundHistory?: boolean;
   responsiblePersonId?: string | null;
   installment: { sequence: number; total: number; planDescription: string } | null;
 }

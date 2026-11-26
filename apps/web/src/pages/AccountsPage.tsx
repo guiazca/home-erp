@@ -1,3 +1,4 @@
+import { ConfirmDialog } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type Me } from '../lib/api';
@@ -261,12 +262,21 @@ function AccountRow({
     },
   });
 
-  const onToggle = () => {
-    const question = archived
-      ? `Reativar a conta "${account.name}"? Volta a aceitar movimentos.`
-      : `Arquivar a conta "${account.name}"?\n\nDeixa de aceitar novos movimentos. O saldo e o histórico mantêm-se e podem ser consultados; pode reativá-la quando quiser.`;
-    if (window.confirm(question)) toggle.mutate();
-  };
+  const [asking, setAsking] = useState(false);
+  const onToggle = () => setAsking(true);
+  const confirmation = asking && (
+    <ConfirmDialog
+      title={archived ? `Reativar a conta "${account.name}"?` : `Arquivar a conta "${account.name}"?`}
+      confirmLabel={archived ? 'Reativar' : 'Arquivar'}
+      onCancel={() => setAsking(false)}
+      onConfirm={() => {
+        setAsking(false);
+        toggle.mutate();
+      }}
+    >
+      <p>{archived ? 'Volta a aceitar movimentos.' : 'Deixa de aceitar novos movimentos. O saldo e o histórico mantêm-se e podem ser consultados; pode reativá-la quando quiser.'}</p>
+    </ConfirmDialog>
+  );
 
   const problem = toggle.error instanceof ApiError ? toggle.error.problem : null;
 
@@ -283,6 +293,7 @@ function AccountRow({
             {archived ? 'Reativar' : 'Arquivar'}
           </button>
         </div>
+        {confirmation}
         {problem && (
           <div className="alert alert--error" role="alert" style={{ marginTop: 'var(--space-2)' }}>
             {problem.detail ?? problem.title}

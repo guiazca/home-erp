@@ -1,3 +1,4 @@
+import { ConfirmDialog } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -224,6 +225,7 @@ function LineCard({
   onChanged: () => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [value, setValue] = useState(editableAmount(line.planned));
   const fmt = (v: string) => formatMoney(v, currency, locale);
   const level = LEVEL[line.status];
@@ -307,17 +309,24 @@ function LineCard({
             className="secondary"
             style={{ padding: '2px 8px' }}
             disabled={remove.isPending}
-            onClick={() => {
-              if (
-                window.confirm(
-                  `Eliminar o limite de "${line.categoryName}" (${currency})?\n\nAs despesas registadas não são alteradas; apenas deixa de haver limite para esta categoria neste mês.`,
-                )
-              )
-                remove.mutate();
-            }}
+            onClick={() => setAsking(true)}
           >
             Eliminar limite
           </button>
+          {asking && (
+            <ConfirmDialog
+              title={`Eliminar o limite de "${line.categoryName}" (${currency})?`}
+              confirmLabel="Eliminar"
+              danger
+              onCancel={() => setAsking(false)}
+              onConfirm={() => {
+                setAsking(false);
+                remove.mutate();
+              }}
+            >
+              <p>As despesas registadas não são alteradas; apenas deixa de haver limite para esta categoria neste mês.</p>
+            </ConfirmDialog>
+          )}
         </div>
       )}
     </div>

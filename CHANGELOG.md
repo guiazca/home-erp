@@ -50,6 +50,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 - Movimentos lançados diretamente na conta de um cartão de crédito não entravam em nenhuma fatura: as compras passam a entrar na do seu ciclo, e uma devolução reduz a fatura quando cabe no que falta pagar.
 - A auditoria de contratos e as faturas de serviços ignoravam os reembolsos ligados; passam a considerá-los sem deixar uma fatura abaixo do total, e os alertas são reavaliados quando um reembolso é ligado, desfeito ou anulado.
 - «Hoje» passa a ser a data no fuso do household em toda a aplicação, e não em UTC; as recorrências deixam de saltar o vencimento do dia, o dashboard deixa de esconder o que vence hoje e os formulários deixam de sugerir a data de amanhã.
+- As confirmações usam o diálogo da aplicação em vez do diálogo do browser; o histórico de reembolsos de uma despesa continua acessível depois de desfeitas as ligações.
 - Caixas de seleção com a mesma altura das caixas de texto; ligações legíveis no tema escuro.
 
 ## [0.3.0] — 2026-11-24

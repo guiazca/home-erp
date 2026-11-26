@@ -245,6 +245,12 @@ describe('refund links: rules', () => {
     await w.link(back, [purchase, '60']);
     const history = (await refunds.detail(w.h, purchase)).links;
     expect(history.map((l) => [l.amount, l.active])).toEqual([['80.000000', false], ['60.000000', true]]);
+    // Once everything is undone the list still says there is history to look at.
+    const listed = async () => (await transactions.list(w.h, {})).items.find((t) => t.id === purchase)!;
+    expect(await listed()).toMatchObject({ refundLinked: '60.000000', refundHistory: true });
+    await refunds.unlink(w.h, history[1]!.id, 'outro engano');
+    expect(await listed()).toMatchObject({ refundLinked: '0.000000', refundHistory: true });
+    expect((await transactions.list(w.h, {})).items.find((t) => t.id === back)).toMatchObject({ refundHistory: true });
   });
 });
 

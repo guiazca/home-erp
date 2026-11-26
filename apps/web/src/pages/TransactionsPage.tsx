@@ -310,8 +310,9 @@ export function TransactionsPage({ me }: { me: Me }) {
  */
 function RefundCell({ t, locale, onOpen }: { t: Transaction; locale: string; onOpen: () => void }) {
   const linked = hasValue(t.refundLinked);
-  if (t.kind !== 'INCOME' && !(t.kind === 'EXPENSE' && !t.reversalOfId && linked)) return null;
-  const label = linked ? 'Ver reembolsos' : 'Reembolso…';
+  const seen = linked || t.refundHistory === true;
+  if (t.kind !== 'INCOME' && !(t.kind === 'EXPENSE' && !t.reversalOfId && seen)) return null;
+  const label = seen ? 'Ver reembolsos' : 'Reembolso…';
   return (
     <div style={{ marginTop: 'var(--space-2)' }}>
       {linked && (

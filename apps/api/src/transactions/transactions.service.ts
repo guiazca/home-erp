@@ -653,6 +653,7 @@ export class TransactionsService {
         },
         refundsReceived: { where: { unlinkedAt: null }, select: { amount: true } },
         refundsGiven: { where: { unlinkedAt: null }, select: { amount: true } },
+        _count: { select: { refundsReceived: true, refundsGiven: true } },
       },
       orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
       take: limit + 1,
@@ -680,6 +681,7 @@ export class TransactionsService {
     responsiblePersonId?: string | null;
     refundsReceived: { amount: Prisma.Decimal }[];
     refundsGiven: { amount: Prisma.Decimal }[];
+    _count: { refundsReceived: number; refundsGiven: number };
     postings: Array<{
       amount: Prisma.Decimal;
       currency: string;
@@ -720,6 +722,8 @@ export class TransactionsService {
       currency: categoryPosting?.currency ?? accountPostings[0]?.currency ?? 'EUR',
       /** Active refund links: money received for this expense, or the part of this credit already identified. */
       refundLinked: toMoneyString(add(...[...t.refundsReceived, ...t.refundsGiven].map((l) => l.amount.toString()))),
+      /** True when there are links to look at, including undone ones. */
+      refundHistory: t._count.refundsReceived + t._count.refundsGiven > 0,
       /** Set when this movement reverses a previous purchase. */
       reversalOfId: t.reversalOfId ?? null,
       responsiblePersonId: t.responsiblePersonId ?? null,

@@ -108,3 +108,25 @@ serviço de backup, que é partilhado por desenho e reservado ao administrador.
 é um defeito de implementação: as regras estão por decidir
 ([R1](21-duvidas-em-aberto.md)). Faltam também retirar acessos e mudar
 palavras-passe ([R2, R3](21-duvidas-em-aberto.md)). Nada foi decidido.
+
+## 6. CI
+
+[`ci.yml`](../../.github/workflows/ci.yml), separado do workflow de release; não
+publica nada nem usa segredos. Um único job (cada job é faturado arredondado ao
+minuto): secret scan sempre; lint, typecheck, testes unitários e de release e
+build quando há código; integração PostgreSQL quando muda a API ou as
+dependências; execuções antigas da mesma branch ou PR são canceladas. A decisão
+do que correr (`scripts/ci-scope.sh`) tem testes. Verificado no GitHub em dois
+pushes à `main` (a primeira execução completa demorou 3 min 13 s). **O gatilho de
+pull request não foi exercitado.** Smokes, varrimento de isolamento, browser e
+imagens Docker continuam manuais.
+
+## 7. Interface: usabilidade e acessibilidade
+
+| Problema conhecido | Correção |
+| --- | --- |
+| 6 `window.confirm` em cinco páginas | `ConfirmDialog`, já existente; um teste impede novos diálogos nativos. Em Regras, o botão «Apagar» passa a dizer que regra apaga |
+| Histórico de reembolsos inacessível numa despesa sem ligações ativas | A lista indica que há histórico (`refundHistory`) e mantém o botão |
+
+Não foi acrescentado nenhum componente. **Leitor de ecrã continua por testar:**
+não há essa verificação neste ambiente.

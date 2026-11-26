@@ -1,3 +1,4 @@
+import { ConfirmDialog } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type CardSummary, type Me, type Statement } from '../lib/api';
@@ -380,18 +381,28 @@ function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[
     onSuccess: refresh,
   });
 
-  const onToggle = () => {
-    const question = archived
-      ? `Reativar o cartão "${card.name}"? Volta a aceitar compras.`
-      : `Arquivar o cartão "${card.name}"?\n\nDeixa de aceitar novas compras. Faturas, parcelas e pagamentos mantêm-se e a dívida em aberto continua a poder ser paga; pode reativá-lo quando quiser.`;
-    if (window.confirm(question)) toggle.mutate();
-  };
+  const [asking, setAsking] = useState(false);
+  const onToggle = () => setAsking(true);
+  const confirmation = asking && (
+    <ConfirmDialog
+      title={archived ? `Reativar o cartão "${card.name}"?` : `Arquivar o cartão "${card.name}"?`}
+      confirmLabel={archived ? 'Reativar' : 'Arquivar'}
+      onCancel={() => setAsking(false)}
+      onConfirm={() => {
+        setAsking(false);
+        toggle.mutate();
+      }}
+    >
+      <p>{archived ? 'Volta a aceitar compras.' : 'Deixa de aceitar novas compras. Faturas, parcelas e pagamentos mantêm-se e a dívida em aberto continua a poder ser paga; pode reativá-lo quando quiser.'}</p>
+    </ConfirmDialog>
+  );
 
   const err = save.error ?? toggle.error;
   const problem = err instanceof ApiError ? err.problem : null;
 
   return (
     <div style={{ marginTop: 'var(--space-3)' }}>
+      {confirmation}
       {problem && (
         <div className="alert alert--error" role="alert">
           {problem.detail ?? problem.title}

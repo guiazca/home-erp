@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type CategorizationRule, type Category, type Me } from '../lib/api';
+import { ConfirmDialog } from '../ui';
 
 const MATCH_LABELS: Record<CategorizationRule['matchType'], string> = {
   CONTAINS: 'contém',
@@ -44,6 +45,8 @@ export function RulesPage(_props: { me: Me }) {
     mutationFn: (r: CategorizationRule) => api.del(`/categorization/rules/${r.id}`),
     onSuccess: refresh,
   });
+
+  const [deleting, setDeleting] = useState<CategorizationRule | null>(null);
 
   const failure = [create.error, toggle.error, remove.error].find((e): e is ApiError => e instanceof ApiError);
   const leaf = (categories ?? []).filter((c) => c.parentId);
@@ -135,7 +138,7 @@ export function RulesPage(_props: { me: Me }) {
                     <button className="secondary" onClick={() => toggle.mutate(r)}>
                       {r.isActive ? 'Desativar' : 'Ativar'}
                     </button>{' '}
-                    <button className="secondary" onClick={() => window.confirm('Apagar esta regra?') && remove.mutate(r)}>
+                    <button className="secondary" aria-label={`Apagar a regra «${r.pattern}»`} onClick={() => setDeleting(r)}>
                       Apagar
                     </button>
                   </td>
@@ -144,6 +147,21 @@ export function RulesPage(_props: { me: Me }) {
             </tbody>
           </table>
         </div>
+      )}
+      {deleting && (
+        <ConfirmDialog
+          title={`Apagar a regra «${deleting.pattern}»?`}
+          confirmLabel="Apagar regra"
+          danger
+          onCancel={() => setDeleting(null)}
+          onConfirm={() => {
+            const rule = deleting;
+            setDeleting(null);
+            remove.mutate(rule);
+          }}
+        >
+          <p>As transações já registadas não são alteradas.</p>
+        </ConfirmDialog>
       )}
     </>
   );

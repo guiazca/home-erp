@@ -179,6 +179,10 @@ await flow('Reembolsos: identificar, repartir e desfazer', async () => {
   await b.click('Desfazer ligação', { inDialog: true });
   await b.has('Desfeita');
   ok('desfazer devolve o valor a «por identificar»', (await links()).unidentified === '85.000000');
+  await b.goto(`${BASE}/transacoes`);
+  await b.click('Ver reembolsos de Casaco Ficticio');
+  await b.has('compra errada');
+  ok('o histórico continua acessível na despesa sem ligações ativas', true);
   const report = await api(`return await req('GET', '/reports/monthly?month=${today}');`);
   ok('o relatório separa bruto, reembolsos e líquido', report.refunds !== undefined && report.grossExpenses !== undefined);
 });

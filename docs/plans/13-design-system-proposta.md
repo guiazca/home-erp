@@ -7,9 +7,8 @@ formulário, alertas, estados, cartão de valor, tabela responsiva, diálogo de
 confirmação e navegação agrupada, sem dependências novas. **Storybook continua
 por aprovar; `packages/ui` não criado.** O inventário abaixo é anterior.
 
-**Migração por fazer:** os ecrãs anteriores ainda usam marcação própria; restam
-6 `window.confirm`/`prompt` em Contas, Cartões, Investimentos, Orçamento e
-Regras, e os blocos de erro duplicados nesses ecrãs.
+**Migração por fazer:** os ecrãs anteriores ainda usam marcação própria,
+incluindo blocos de erro duplicados. Já não há `window.confirm` (26/11/2026).
 
 **Verificação:** contraste dos tokens (36 pares, `ui/contrast.test.ts`) e do texto
 desenhado, teclado e nomes acessíveis nos [percursos de browser](../../scripts/e2e/README.md).

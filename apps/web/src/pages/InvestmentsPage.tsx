@@ -1,3 +1,4 @@
+import { ConfirmDialog } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -112,12 +113,21 @@ function PortfolioRow({ portfolio, onEdit }: { portfolio: InvestmentPortfolio; o
     mutationFn: () => api.post(`/investments/portfolios/${portfolio.id}/${archived ? 'reactivate' : 'archive'}`),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['investments', 'portfolios'] }),
   });
-  const onToggle = () => {
-    const question = archived
-      ? `Reativar a carteira "${portfolio.name}"?`
-      : `Arquivar a carteira "${portfolio.name}"?\n\nO histórico mantém-se e pode reativá-la quando quiser.`;
-    if (window.confirm(question)) toggle.mutate();
-  };
+  const [asking, setAsking] = useState(false);
+  const onToggle = () => setAsking(true);
+  const confirmation = asking && (
+    <ConfirmDialog
+      title={`${archived ? 'Reativar' : 'Arquivar'} a carteira "${portfolio.name}"?`}
+      confirmLabel={archived ? 'Reativar' : 'Arquivar'}
+      onCancel={() => setAsking(false)}
+      onConfirm={() => {
+        setAsking(false);
+        toggle.mutate();
+      }}
+    >
+      {!archived && <p>O histórico mantém-se e pode reativá-la quando quiser.</p>}
+    </ConfirmDialog>
+  );
   const problem = problemOf(toggle.error);
 
   return (
@@ -130,6 +140,7 @@ function PortfolioRow({ portfolio, onEdit }: { portfolio: InvestmentPortfolio; o
             {archived ? 'Reativar' : 'Arquivar'}
           </button>
         </div>
+        {confirmation}
         {problem && <div className="alert alert--error" role="alert" style={{ marginTop: 'var(--space-2)' }}>{problem.detail ?? problem.title}</div>}
       </td>
       <td className="muted">{portfolio.institution?.name ?? '—'}</td>
@@ -270,12 +281,21 @@ function AssetRow({ asset, locale, onEdit }: { asset: InvestmentAsset; locale: s
     mutationFn: () => api.post(`/investments/assets/${asset.id}/${archived ? 'reactivate' : 'archive'}`),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['investments', 'assets'] }),
   });
-  const onToggle = () => {
-    const question = archived
-      ? `Reativar o ativo "${asset.name}"?`
-      : `Arquivar o ativo "${asset.name}"?\n\nO histórico mantém-se e pode reativá-lo quando quiser.`;
-    if (window.confirm(question)) toggle.mutate();
-  };
+  const [asking, setAsking] = useState(false);
+  const onToggle = () => setAsking(true);
+  const confirmation = asking && (
+    <ConfirmDialog
+      title={`${archived ? 'Reativar' : 'Arquivar'} o ativo "${asset.name}"?`}
+      confirmLabel={archived ? 'Reativar' : 'Arquivar'}
+      onCancel={() => setAsking(false)}
+      onConfirm={() => {
+        setAsking(false);
+        toggle.mutate();
+      }}
+    >
+      {!archived && <p>O histórico mantém-se e pode reativá-lo quando quiser.</p>}
+    </ConfirmDialog>
+  );
   const problem = problemOf(toggle.error);
 
   return (
@@ -291,6 +311,7 @@ function AssetRow({ asset, locale, onEdit }: { asset: InvestmentAsset; locale: s
             {archived ? 'Reativar' : 'Arquivar'}
           </button>
         </div>
+        {confirmation}
         {problem && <div className="alert alert--error" role="alert" style={{ marginTop: 'var(--space-2)' }}>{problem.detail ?? problem.title}</div>}
       </td>
       <td className="muted">{ASSET_CLASS_LABELS[asset.assetClass]}</td>
