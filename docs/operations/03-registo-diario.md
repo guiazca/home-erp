@@ -132,7 +132,7 @@ Priorizar BR1–BR3 frente a OFX genérico, PDF avançado e funcionalidades não
 - [x] C4. (concluída 2026-11-20: ecrã `/regras` e correção inline em `/transacoes`) Ecrã de regras e correção inline.
 
 ### D — Contratos e trilha contrato → fatura → banco
-- [ ] D1. Modelo `Contract` (fornecedor, serviço, categoria, valor esperado, fixo/variável, periodicidade, vigência, fidelização, descontos com validade, tolerância); migration; CRUD; testes de isolamento.
+- [ ] D1. (fatia 1 concluída 2026-11-26: `contracts/` com `GET/POST/PATCH /contracts` sobre o modelo `Contract` já existente, sem migration, com isolamento e auditoria; falta fatia 2: categoria, fixo/variável, descontos com validade, tolerância, o que exige migration; e CRUD de fornecedores, que ainda não existe) Modelo `Contract` (fornecedor, serviço, categoria, valor esperado, fixo/variável, periodicidade, vigência, fidelização, descontos com validade, tolerância); migration; CRUD; testes de isolamento.
 - [ ] D2. Ligação contrato ↔ recorrência existente e contrato ↔ fatura de consumo.
 - [ ] D3. Correspondência fatura ↔ movimento bancário (1:N, parcial, agregado); testes.
 - [ ] D4. Divergência contrato × fatura × banco com esperado, faturado, debitado e diferença; cenário de teste €39,90 contratado vs €49,90 debitado.
@@ -189,6 +189,7 @@ Destino: home server Debian 13 (Trixie), x86_64, CPU da plataforma X99 (Haswell-
 
 | Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-26 | D1 fatia 1: CRUD de contratos (`contracts/`) | Branch `daily/2026-11-26-contracts-crud` integrada na main; modelo e tabela já existiam, sem migration; fornecedor validado por household; `customerRef` mascarado na resposta; sem endpoint de fornecedores (só IDs existentes) | lint, typecheck e 388 testes API (17 web, 88 backup-agent) verdes, corridos nesta execução; sem PostgreSQL | D1 fatia 2 (campos em falta + CRUD de fornecedores) ou D2 | Nenhum |
 | 2026-11-25 | I3: teste de aceitação do mês sintético (`acceptance-month.spec.ts`) | Branch `daily/2026-11-25-acceptance-month` integrada na main; só testes, nenhum código de produção alterado; função pura, não passa por PostgreSQL | lint, typecheck e 380 testes API (+88 backup-agent, 17 web) verdes, corridos nesta execução | D1 (modelo `Contract`) ou J (pacote Docker) | Nenhum |
 | 2026-11-24 | I1 fatia 4: botão «Descarregar CSV do ano» no ecrã do relatório anual (`AnnualReportPage`) | Branch `daily/2026-11-24-export-buttons` integrada na main; só liga ao endpoint existente; não verificado visualmente | lint, typecheck e 365 testes unitários verdes (corridos nesta execução) | I3 (mês sintético completo) ou D1 | Nenhum |
 | 2026-11-23 | I1 fatia 3: exportação JSON de lançamentos (`GET /reports/export/transactions.json`) | Branch `daily/2026-11-23-export-json` integrada na main; partilha filtros e linhas com o CSV (refactor `loadExportRows`, `parseExportQuery`); filtra por household; montantes como string | lint, typecheck e 365 testes unitários verdes (corridos nesta execução; endpoint não corrido contra PostgreSQL) | I1: botão de exportação no ecrã; depois I3 (mês sintético) ou D1 | Nenhum |
