@@ -10,8 +10,9 @@ const REC = 'rec1';
 function build(existing: { householdId: string; linked?: boolean }) {
   const amount = { isNegative: () => true, abs: () => ({ toString: () => '5' }), equals: () => true };
   const tx = {
-    transaction: { update: vi.fn() },
-    importedRecord: { update: vi.fn() },
+    $queryRaw: vi.fn(() => Promise.resolve([])),
+    transaction: { updateMany: vi.fn(() => Promise.resolve({ count: 1 })) },
+    importedRecord: { updateMany: vi.fn(() => Promise.resolve({ count: 1 })) },
     reconciliationMatch: { create: vi.fn() },
   };
   const prisma = {
@@ -63,8 +64,9 @@ describe('ImportsService.confirm link action', () => {
     ]);
     expect(result).toMatchObject({ imported: 1, skipped: 0 });
     expect(ledger.createTransaction).not.toHaveBeenCalled();
-    expect(tx.transaction.update).toHaveBeenCalledWith({
-      where: { id: TX },
+    // Conditional: only an unlinked, active movement of this household is claimed.
+    expect(tx.transaction.updateMany).toHaveBeenCalledWith({
+      where: { id: TX, householdId: HOUSEHOLD, importedRecordId: null, status: { not: 'CANCELLED' } },
       data: { importedRecordId: REC },
     });
     expect(tx.reconciliationMatch.create).toHaveBeenCalledOnce();
@@ -76,7 +78,7 @@ describe('ImportsService.confirm link action', () => {
       { recordId: REC, linkToTransactionId: TX },
     ]);
     expect(result).toMatchObject({ imported: 0, skipped: 1 });
-    expect(tx.transaction.update).not.toHaveBeenCalled();
+    expect(tx.transaction.updateMany).not.toHaveBeenCalled();
   });
 
   it('skips when the target is already linked to another record', async () => {

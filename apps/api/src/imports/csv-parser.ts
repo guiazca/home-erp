@@ -188,6 +188,8 @@ export function parseAmount(value: string, decimalSeparator: ',' | '.' = '.'): s
   if (!text) return null;
 
   let negative = false;
+  // Symbols and codes go first: in "R$ -12,00" or "€-12.00" the sign is not the first character.
+  text = text.replace(/[^\d.,()-]/g, '');
 
   if (/^\(.*\)$/.test(text)) {
     negative = true;
@@ -272,8 +274,10 @@ export function normalizeRows(
         row.raw[mapping.credit ?? ''] ?? '',
         mapping.decimalSeparator ?? '.',
       );
-      if (debit && debit !== '0') amount = debit.startsWith('-') ? debit : `-${debit}`;
-      else if (credit && credit !== '0') amount = credit.replace(/^-/, '');
+      // "0,00" in the unused column is empty, however many zeros it has.
+      const moved = (value: string | null) => value !== null && /[1-9]/.test(value);
+      if (moved(debit)) amount = debit!.startsWith('-') ? debit : `-${debit}`;
+      else if (moved(credit)) amount = credit!.replace(/^-/, '');
     }
     if (!amount) errors.push('Montante inválido ou ausente.');
 

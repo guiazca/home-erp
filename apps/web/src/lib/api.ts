@@ -331,6 +331,8 @@ export interface PreviewRecord {
   cardCredit?: {
     suggestion: { kind: 'REFUND' | 'PAYMENT'; reason: string } | null;
     existingPayment: { transactionId: string; daysApart: number; ambiguous: boolean } | null;
+    /** Already recorded and standing for a line of the bank's file. */
+    linkedElsewhere?: boolean;
   } | null;
 }
 

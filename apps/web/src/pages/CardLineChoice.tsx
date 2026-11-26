@@ -136,6 +136,12 @@ export function CardLineChoice({
           {existing.ambiguous && ' Há mais do que um com este valor: confirme depois qual ficou ligado.'}
         </span>
       )}
+      {choice.kind === 'PAYMENT' && !existing && record.cardCredit?.linkedElsewhere && (
+        <span className="small negative">
+          Este pagamento já está registado e ligado ao extrato do banco: escolha «Ignorar», a não ser que seja outro
+          pagamento.
+        </span>
+      )}
       {choice.kind === 'PAYMENT' && !existing && (
         <>
           <select

@@ -54,10 +54,10 @@ describe('ImportsService.createBatch with Brazilian statements', () => {
     expect(created.map((c) => String(c.data.parsedAmount))).toEqual(['-100', '-100', '0.5']);
   });
 
-  it('warns that BRL and EUR are never added when the account is in EUR', async () => {
-    const { service } = build('EUR');
-    const result = await service.createBatch('h1', input(BB));
-    expect(result.warnings.join(' ')).toContain('BRL e EUR nunca são somados');
+  it('refuses a statement in reais for an account in euros, storing nothing', async () => {
+    const { service, created } = build('EUR');
+    await expect(service.createBatch('h1', input(BB))).rejects.toThrow(/moedas diferentes nunca se somam/);
+    expect(created).toHaveLength(0);
   });
 
   it('warns when balances do not match the movements', async () => {

@@ -47,6 +47,8 @@ ACC=$(api POST /accounts '{"name":"Conta Corrente","kind":"ASSET","type":"CHECKI
 ACC_ID=$(echo "$ACC" | jqv "o.id")
 CATS=$(api GET /categories/flat)
 CAT=$(echo "$CATS" | jqv "(o.find(c=>c.name==='Supermercado')||{}).id")
+# Money in takes a category of income.
+INCOME_CAT=$(echo "$CATS" | jqv "(o.find(c=>c.type==='INCOME'&&c.parentId)||{}).id")
 
 # Extrato realista: separador ponto e vírgula, data DMY, vírgula decimal,
 # colunas de débito e crédito separadas, descrição com aspas.
@@ -85,9 +87,9 @@ check "saldo intacto antes de confirmar" "1000.000000" "$(api GET /accounts | jq
 echo
 echo "2. Confirmação"
 SELECTIONS=$(node -e '
-const recs = JSON.parse(process.argv[1]).records, cat = process.argv[2];
+const recs = JSON.parse(process.argv[1]).records, cat = process.argv[2], income = process.argv[3];
 const ok = recs.filter(r => r.errors.length === 0 && r.verdict === "NEW");
-console.log(JSON.stringify({ selections: ok.map(r => ({ recordId: r.id, categoryId: cat })) }));' "$IMPORT" "$CAT")
+console.log(JSON.stringify({ selections: ok.map(r => ({ recordId: r.id, categoryId: r.amount.startsWith("-") ? cat : income })) }));' "$IMPORT" "$CAT" "$INCOME_CAT")
 
 CONFIRM=$(api POST "/imports/$BATCH_ID/confirm" "$SELECTIONS")
 check "4 transações importadas" "4" "$(echo "$CONFIRM" | jqv "o.imported")"

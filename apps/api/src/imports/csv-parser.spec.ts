@@ -7,6 +7,7 @@ import {
   parseCsv,
   parseDate,
   toRows,
+  normalizeRows,
 } from './csv-parser';
 
 describe('csv-parser', () => {
@@ -212,5 +213,23 @@ describe('csv-parser', () => {
       const { rows } = toRows(parseCsv('data,descricao\n2026-01-01,Café'));
       expect(rows[0]?.raw).toEqual({ data: '2026-01-01', descricao: 'Café' });
     });
+  });
+});
+
+describe('audit of 26/11', () => {
+  it('keeps the minus sign after a currency symbol or code', () => {
+    expect([parseAmount('R$ -12,00', ','), parseAmount('€-12.00'), parseAmount('EUR -1.234,50', ','), parseAmount('-€12.00')]).toEqual(['-12.00', '-12.00', '-1234.50', '-12.00']);
+    expect([parseAmount('12,00 EUR-', ','), parseAmount('(€ 3.00)'), parseAmount('R$ 12,00', ',')]).toEqual(['-12.00', '-3.00', '12.00']);
+  });
+
+  it('treats 0,00 in the unused column as empty, so credit lines import', () => {
+    const mapping = { date: 'd', description: 't', debit: 'deb', credit: 'cred', decimalSeparator: ',' as const };
+    const rows = [
+      { lineNumber: 2, raw: { d: '2026-11-01', t: 'Entrada', deb: '0,00', cred: '100,00' } },
+      { lineNumber: 3, raw: { d: '2026-11-01', t: 'Saída', deb: '5,00', cred: '0,00' } },
+      { lineNumber: 4, raw: { d: '2026-11-01', t: 'Nada', deb: '0,00', cred: '0,00' } },
+    ];
+    const result = normalizeRows(rows, mapping, 'acc', 'EUR');
+    expect(result.map((r) => r.amount)).toEqual(['100.00', '-5.00', null]);
   });
 });

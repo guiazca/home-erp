@@ -799,3 +799,68 @@ describe('card payments in imports and reconciliation (decision C9)', () => {
     expect(await bankBalance(w)).toBe('4925.00');
   });
 });
+
+describe('audit of 26/11: money core', () => {
+  const mapping = { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY' as const, decimalSeparator: ',' as const };
+  const upload = (w: Awaited<ReturnType<typeof world>>, accountId: string, lines: string[], extra: Record<string, string> = {}, header = 'Data;Descricao;Montante') =>
+    imports.createBatch(w.h, { accountId, filename: 'a.csv', content: [header, ...lines].join('\n'), mapping: { ...mapping, ...extra } });
+
+  it('a long installment plan never hides the statements due now', async () => {
+    const w = await world('AUD-LONG');
+    await transactions.createInstallmentPurchase(w.h, { cardId: w.card, categoryId: w.expenseCategoryId, totalAmount: '3600', installmentCount: 36, currency: 'EUR', purchaseDate: day('2026-11-04'), description: 'Longo' });
+    const listed = await cards.listStatements(w.h, w.card);
+    expect([listed.length, listed.at(-1)!.closingDate]).toEqual([36, '2026-11-20']);
+  });
+
+  it('bank file first and linked, card file second: the payment is not recorded twice', async () => {
+    const w = await world('AUD-DOUBLE');
+    const { cardStatementId } = await w.buy('200');
+    const paid = await w.pay('50', cardStatementId!);
+    const bank = await upload(w, w.bank, ['25-11-2026;DEBITO CARTAO;-50,00']);
+    await imports.confirm(w.h, bank.batchId, [{ recordId: bank.records[0]!.id, linkToTransactionId: paid.id }]);
+    const card = await upload(w, w.cardAccount, ['25-11-2026;PAGAMENTO;50,00']);
+    expect(card.records[0]!.cardCredit).toMatchObject({ existingPayment: null, linkedElsewhere: true, suggestion: { kind: 'PAYMENT' } });
+    const again = await imports.confirm(w.h, card.batchId, [{ recordId: card.records[0]!.id, cardLine: 'PAYMENT', paymentFromAccountId: w.bank, statementId: cardStatementId! }]);
+    expect(again.errors[0]!.message).toMatch(/não importe esta linha/);
+    expect(await prisma.transaction.count({ where: { householdId: w.h, kind: 'CARD_PAYMENT' } })).toBe(1);
+  });
+
+  it('two previews of one file confirmed one after the other, or together, move the money once', async () => {
+    for (const together of [false, true]) {
+      const w = await world('AUD-TWICE');
+      const lines = ['10-11-2026;LOJA FICTICIA;-10,00', '10-11-2026;LOJA FICTICIA;-10,00'];
+      const [one, two_] = [await upload(w, w.bank, lines), await upload(w, w.bank, lines)];
+      // Equal lines of one file are both real; the second preview adds nothing.
+      const confirm = (batch: typeof one) => imports.confirm(w.h, batch.batchId, batch.records.map((r) => ({ recordId: r.id, categoryId: w.expenseCategoryId, separateMovement: false })));
+      if (together) await Promise.all([confirm(one), confirm(two_)]);
+      else { await confirm(one); await confirm(two_); }
+      expect(await prisma.transaction.count({ where: { householdId: w.h } })).toBe(2);
+    }
+  });
+
+  it('refuses a category of the wrong side and a line in another currency, on bank and card', async () => {
+    const w = await world('AUD-RULES');
+    const batch = await upload(w, w.bank, ['10-11-2026;ENTRADA;10,00;EUR', '11-11-2026;SAIDA;-10,00;EUR', '12-11-2026;DOLARES;-10,00;USD'], { currency: 'Moeda' }, 'Data;Descricao;Montante;Moeda');
+    const [income, expense, dollars] = [...batch.records].sort((a, b) => a.lineNumber - b.lineNumber);
+    const result = await imports.confirm(w.h, batch.batchId, [
+      { recordId: income!.id, categoryId: w.expenseCategoryId },
+      { recordId: expense!.id, categoryId: w.incomeCategoryId },
+      { recordId: dollars!.id, categoryId: w.expenseCategoryId },
+    ]);
+    expect(result.imported).toBe(0);
+    expect(result.errors.map((e) => e.message)).toEqual([expect.stringMatching(/categoria de receita/), expect.stringMatching(/categoria de despesa/), expect.stringMatching(/USD e a conta em EUR/)]);
+    expect(await prisma.transaction.count({ where: { householdId: w.h } })).toBe(0);
+  });
+
+  it('two lines linked to one movement at the same time: one wins and nothing is left half done', async () => {
+    for (let round = 0; round < 5; round++) {
+      const w = await world('AUD-LINK');
+      const expense = await transactions.createExpense(w.h, { accountId: w.bank, categoryId: w.expenseCategoryId, amount: '10', currency: 'EUR', date: day('2026-11-10'), description: 'x' });
+      const batches = [await upload(w, w.bank, ['10-11-2026;PRIMEIRA;-10,00']), await upload(w, w.bank, ['11-11-2026;SEGUNDA;-10,00'])];
+      const results = await Promise.all(batches.map((b) => imports.confirm(w.h, b.batchId, [{ recordId: b.records[0]!.id, linkToTransactionId: expense.id }])));
+      expect(results.reduce((s, r) => s + r.imported, 0)).toBe(1);
+      const records = await prisma.importedRecord.findMany({ where: { batchId: { in: batches.map((b) => b.batchId) } }, include: { transaction: true } });
+      expect(records.filter((r) => r.isImported).map((r) => r.transaction?.id)).toEqual([expense.id]);
+    }
+  });
+});

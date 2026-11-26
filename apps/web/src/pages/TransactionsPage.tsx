@@ -14,6 +14,7 @@ import { KIND_LABELS, formatDate, formatMoney, todayIso, dec } from '../lib/form
 import { hasValue } from '../lib/refunds';
 import { RefundPanel } from './RefundPanel';
 import { CardPaymentForm } from './CardPaymentForm';
+import { ConfirmDialog, ErrorAlert } from '../ui';
 
 type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
 
@@ -94,6 +95,18 @@ export function TransactionsPage({ me }: { me: Me }) {
     },
   });
 
+  // Cancelling keeps the record and its history; the server refuses what would break links.
+  const [cancelling, setCancelling] = useState<Transaction | null>(null);
+  const cancel = useMutation({
+    mutationFn: (v: { id: string; reason: string }) => api.del(`/transactions/${v.id}`, { reason: v.reason }),
+    onSuccess: () => {
+      for (const key of ['statements', 'calendar', 'report-monthly', 'report-balances', 'bill-settlement', 'contract-audit', 'inbox']) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
+      invalidate();
+    },
+  });
+
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: ['transactions'] });
     void queryClient.invalidateQueries({ queryKey: ['accounts'] });
@@ -159,6 +172,27 @@ export function TransactionsPage({ me }: { me: Me }) {
       )}
 
       {showExport && <ExportPanel search={search} kind={kindFilter} />}
+
+      <ErrorAlert error={cancel.error} />
+      {cancelling && (
+        <ConfirmDialog
+          title={`Anular «${cancelling.description}»?`}
+          confirmLabel="Anular movimento"
+          danger
+          reasonLabel="Motivo (pelo menos 3 caracteres)"
+          onCancel={() => setCancelling(null)}
+          onConfirm={(reason) => {
+            cancel.mutate({ id: cancelling.id, reason });
+            setCancelling(null);
+          }}
+        >
+          <p>
+            Deixa de contar nos saldos, faturas e relatórios. O registo e o motivo ficam no histórico. Não se pode desfazer:
+            se for engano, registe de novo.
+            {cancelling.installment && ' Anula só esta prestação, não a compra parcelada inteira.'}
+          </p>
+        </ConfirmDialog>
+      )}
 
       <div className="card" style={{ marginBottom: 'var(--space-4)' }}>
         <div className="form-row">
@@ -234,6 +268,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                   <th>Conta</th>
                   <th>Tipo</th>
                   <th className="num">Valor</th>
+                  <th aria-label="Ações" />
                 </tr>
               </thead>
               <tbody>
@@ -296,6 +331,19 @@ export function TransactionsPage({ me }: { me: Me }) {
                     >
                       {t.kind === 'INCOME' || t.reversalOfId ? '+' : t.kind === 'EXPENSE' ? '−' : ''}
                       {formatMoney(t.amount, t.currency, locale)}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="secondary small"
+                        onClick={() => {
+                          cancel.reset();
+                          setCancelling(t);
+                        }}
+                        aria-label={`Anular ${t.description} de ${formatDate(t.date, locale)}`}
+                      >
+                        Anular
+                      </button>
                     </td>
                   </tr>
                 ))}

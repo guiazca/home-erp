@@ -622,10 +622,11 @@ export class CardsService {
   async listStatements(householdId: string, cardId: string) {
     await this.findOne(householdId, cardId);
 
+    // All of them: a long installment plan creates years of future statements, and
+    // a limit would hide the one that is due now.
     const statements = await this.prisma.cardStatement.findMany({
       where: { cardId },
       orderBy: { closingDate: 'desc' },
-      take: 24,
     });
 
     return statements.map(presentStatement);

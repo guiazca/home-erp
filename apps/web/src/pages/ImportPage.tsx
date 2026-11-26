@@ -189,7 +189,10 @@ export function ImportPage({ me }: { me: Me }) {
             ...Object.entries(selected).map(([recordId, categoryId]) => ({
               recordId,
               categoryId,
-              ...(bankChoices[recordId] === "SEPARATE" ? { separateMovement: true } : {}),
+              // Ticking a line marked as already imported states it is another movement.
+              ...(bankChoices[recordId] === "SEPARATE" || preview!.records.find((r) => r.id === recordId)?.verdict === "EXACT"
+                ? { separateMovement: true }
+                : {}),
             })),
             ...readyCardLines,
             ...linkedBankLines,
@@ -758,10 +761,8 @@ export function ImportPage({ me }: { me: Me }) {
                               setSelected((current) => {
                                 const next = { ...current };
                                 if (e.target.checked) {
-                                  next[record.id] =
-                                    record.suggestedCategoryId ??
-                                    leafCategories[0]?.id ??
-                                    "";
+                                  // Never a default category: only what a rule suggested.
+                                  next[record.id] = record.suggestedCategoryId ?? "";
                                 } else {
                                   delete next[record.id];
                                 }
@@ -850,7 +851,9 @@ export function ImportPage({ me }: { me: Me }) {
                             }
                           >
                             <option value="">Escolher…</option>
-                            {leafCategories.map((c) => (
+                            {leafCategories
+                              .filter((c) => c.type === (record.amount && isNegative(record.amount) ? "EXPENSE" : "INCOME"))
+                              .map((c) => (
                               <option key={c.id} value={c.id}>
                                 {c.path}
                               </option>

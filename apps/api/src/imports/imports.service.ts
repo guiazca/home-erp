@@ -79,6 +79,8 @@ export interface PreviewRecord {
     suggestion: { kind: CardLineKind; reason: string } | null;
     /** A recorded, still unlinked payment this line can be linked to. */
     existingPayment: LinkCandidate | null;
+    /** Already recorded and standing for a line of the bank's file: leave it out. */
+    linkedElsewhere: boolean;
   } | null;
 }
 
@@ -168,6 +170,14 @@ export class ImportsService {
     ) {
       throw new BadRequestException(
         "Indique a coluna de montante, ou as colunas de débito e crédito.",
+      );
+    }
+
+    // A recognised statement states its currency: booking reais as euros would be
+    // a silent conversion at 1:1.
+    if (brazil && brazil.currency !== account.currency.toUpperCase()) {
+      throw new BadRequestException(
+        `Extrato em ${brazil.currency}, mas a conta está em ${account.currency}. Escolha uma conta em ${brazil.currency}: moedas diferentes nunca se somam.`,
       );
     }
 
@@ -323,7 +333,7 @@ export class ImportsService {
     const card = await this.prisma.card.findFirst({ where: { householdId, accountId }, select: { id: true } });
     const rules = await this.prisma.categorizationRule.findMany({
       where: { householdId, isActive: true },
-      include: { category: { select: { id: true, name: true } } },
+      include: { category: { select: { id: true, name: true, type: true } } },
       orderBy: { priority: "asc" },
     });
 
@@ -434,8 +444,10 @@ export class ImportsService {
       // Sugestão de categoria por regra determinística.
       let suggestedCategoryId: string | null = null;
       let suggestedCategoryName: string | null = null;
+      // A rule for a shop's purchases says nothing about money coming back from it.
+      const sideType = record.parsedAmount?.isNegative() ? "EXPENSE" : "INCOME";
       const matchedRule = firstMatchingRule(
-        rules,
+        rules.filter((r) => r.category.type === sideType),
         record.parsedDescription ?? "",
       );
       if (matchedRule) {
@@ -445,11 +457,13 @@ export class ImportsService {
 
       let cardCredit: PreviewRecord["cardCredit"] = null;
       if (card && record.parsedAmount?.greaterThan(0) && record.parsedDate) {
-        const payments = await this.unlinkedPayments(this.prisma, householdId, accountId, record.parsedAmount, record.parsedDate);
-        const existingPayment = payments.length > 0 ? pickLinkCandidate(record.parsedDate, payments) : null;
+        const recorded = await this.cardPaymentsFrom(this.prisma, householdId, accountId, record.parsedAmount, record.parsedDate);
+        const open = recorded.filter((p) => p.linkable);
+        const existingPayment = open.length > 0 ? pickLinkCandidate(record.parsedDate, open) : null;
         cardCredit = {
-          suggestion: suggestCardLine(record.parsedDescription, existingPayment !== null),
+          suggestion: suggestCardLine(record.parsedDescription, recorded.length > 0),
           existingPayment,
+          linkedElsewhere: open.length === 0 && recorded.length > 0,
         };
       }
 
@@ -642,10 +656,10 @@ export class ImportsService {
       const currency = record.parsedCurrency ?? target.currency;
 
       const claimed = await this.prisma.$transaction(async (tx) => {
-        // A benefit card has a spendable balance: importing a statement again,
-        // or an overlapping export, must not move it twice. The account lock makes
-        // concurrent confirmations queue.
-        if (isBenefit) {
+        // Importing a statement again, an overlapping export or two previews of one
+        // file must not move money twice. The account lock makes concurrent
+        // confirmations queue.
+        {
           await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`import:${batch.accountId!}`}))`;
           if (await this.alreadyOnAccount(tx, householdId, batch.accountId!, record)) {
             if (!selection.separateMovement) return false;
@@ -696,11 +710,20 @@ export class ImportsService {
           }
         }
 
-        // A refund to a card is income, in a category of income.
-        if (isCardCredit) {
+        if (currency.toUpperCase() !== target.currency.toUpperCase()) {
+          throw new BadRequestException(`A linha está em ${currency.toUpperCase()} e a conta em ${target.currency}.`);
+        }
+        // Same rule as manual entry: money out takes a category of expense, money
+        // in (card refunds too) one of income. Benefit credits have their own.
+        if (!benefitCredit) {
           const category = await tx.category.findFirst({ where: { id: categoryId, householdId }, select: { type: true } });
           if (!category) throw new NotFoundException("Categoria não encontrada.");
-          if (category.type !== "INCOME") throw new BadRequestException("Uma devolução precisa de uma categoria de receita.");
+          const expected = isExpense ? "EXPENSE" : "INCOME";
+          if (category.type !== expected) {
+            throw new BadRequestException(
+              isExpense ? "Uma saída precisa de uma categoria de despesa." : "Uma entrada ou devolução precisa de uma categoria de receita.",
+            );
+          }
         }
         // Charges and refunds on a card account enter the statement of their date.
         const cardStatementId =
@@ -814,10 +837,10 @@ export class ImportsService {
   }
 
   /**
-   * Card payments that already took this amount from a bank account around this
-   * date, and that no line of this account's statements stands for yet.
-   * `linkable` ones can receive the line; the others came from the card's own
-   * statement, so the bank line is simply left out.
+   * Card payments of this amount on an account (the bank's or the card's side)
+   * around this date, that no line of this account's statements stands for yet.
+   * `linkable` ones can receive the line; the others already stand for a line of
+   * the other side's file, so this line is simply left out.
    */
   private async cardPaymentsFrom(
     client: Prisma.TransactionClient,
@@ -845,31 +868,6 @@ export class ImportsService {
       date: p.transaction.date,
       linkable: p.transaction.importedRecordId === null,
     }));
-  }
-
-  /** Statement payments on a card account that no imported line points to yet. */
-  private async unlinkedPayments(
-    client: Prisma.TransactionClient,
-    householdId: string,
-    accountId: string,
-    amount: Prisma.Decimal,
-    date: Date,
-  ) {
-    const rows = await client.posting.findMany({
-      where: {
-        accountId,
-        amount,
-        transaction: {
-          householdId,
-          kind: "CARD_PAYMENT",
-          status: { not: "CANCELLED" },
-          importedRecordId: null,
-          date: around(date),
-        },
-      },
-      select: { transactionId: true, transaction: { select: { date: true } } },
-    });
-    return rows.map((p) => ({ transactionId: p.transactionId, date: p.transaction.date }));
   }
 
   /**
@@ -900,11 +898,13 @@ export class ImportsService {
       if (claim.count !== 1) return false;
       // Under the card lock: a payment recorded meanwhile is seen here.
       await this.cards.lockCard(card.id, tx);
-      const existing = await this.unlinkedPayments(tx, householdId, accountId, record.parsedAmount!, record.parsedDate!);
+      const existing = await this.cardPaymentsFrom(tx, householdId, accountId, record.parsedAmount!, record.parsedDate!);
       if (existing.length > 0) {
         if (!selection.separateMovement) {
           throw new BadRequestException(
-            "Já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento em vez de criar outro.",
+            existing.some((p) => p.linkable)
+              ? "Já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento em vez de criar outro."
+              : "Já está registado um pagamento com este valor em datas próximas, ligado ao extrato do banco: não importe esta linha. Se é outro movimento, assinale-o.",
           );
         }
         await tx.auditEvent.create({
@@ -1041,32 +1041,39 @@ export class ImportsService {
     });
     if (!posting) return false;
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.transaction.update({
-        where: { id: transactionId },
-        data: { importedRecordId: record.id },
-      });
-      await tx.importedRecord.update({
-        where: { id: record.id },
-        data: { isImported: true },
-      });
-      await tx.reconciliationMatch.create({
-        data: {
-          id: newId(),
-          transactionId,
-          score: 100,
-          state: "MATCHED",
-          scoreDetail: {
-            source: "import-link",
-            importedRecordId: record.id,
-            reason: "Ligado manualmente a um lançamento existente.",
+    // Checked again inside, under the row lock cancelling takes: two lines can
+    // never claim one movement, nor one line be used twice.
+    const lost = new Error("link lost the race");
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+        const claim = await tx.importedRecord.updateMany({ where: { id: record.id, isImported: false }, data: { isImported: true } });
+        const linked = await tx.transaction.updateMany({
+          where: { id: transactionId, householdId, importedRecordId: null, status: { not: "CANCELLED" } },
+          data: { importedRecordId: record.id },
+        });
+        if (claim.count !== 1 || linked.count !== 1) throw lost;
+        await tx.reconciliationMatch.create({
+          data: {
+            id: newId(),
+            transactionId,
+            score: 100,
+            state: "MATCHED",
+            scoreDetail: {
+              source: "import-link",
+              importedRecordId: record.id,
+              reason: "Ligado manualmente a um lançamento existente.",
+            },
+            isConfirmed: true,
+            confirmedAt: new Date(),
+            confirmedBy: actorId,
           },
-          isConfirmed: true,
-          confirmedAt: new Date(),
-          confirmedBy: actorId,
-        },
+        });
       });
-    });
+    } catch (error) {
+      if (error === lost) return false;
+      throw error;
+    }
     return true;
   }
 
