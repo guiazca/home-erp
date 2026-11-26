@@ -13,6 +13,7 @@ import {
 } from '../lib/contracts';
 import { dec, formatDate, formatMoney, todayIso } from '../lib/format';
 import { PersonSelect } from '../lib/people';
+import { MoneyField } from '../ui';
 
 /**
  * Contratos e fornecedores, com a conferência contrato × fatura × banco.
@@ -531,12 +532,15 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
 function AuditPanel({ path, locale, billId, options }: { path: string; locale: string; billId?: string; options: Transaction[] }) {
   const refresh = useRefresh();
   const [toLink, setToLink] = useState('');
+  const [share, setShare] = useState('');
   const audit = useQuery<AuditResult>({ queryKey: ['contract-audit', path], queryFn: () => api.get<AuditResult>(path) });
   const record = useMutation({ mutationFn: () => api.post<AuditResult>(path), onSuccess: refresh });
   const link = useMutation({
-    mutationFn: (transactionId: string) => api.post(`/bills/${billId}/payments`, { transactionId }),
+    mutationFn: (transactionId: string) =>
+      api.post(`/bills/${billId}/payments`, { transactionId, amount: share ? dec(share) : undefined }),
     onSuccess: () => {
       setToLink('');
+      setShare('');
       record.reset();
       refresh();
     },
@@ -592,7 +596,8 @@ function AuditPanel({ path, locale, billId, options }: { path: string; locale: s
           {r.payments.map((p) => (
             <div className="spread" key={p.transactionId}>
               <span className="small">
-                {formatDate(p.date, locale)} · {p.description} · {money(p.amount)} · {p.accounts.join(' + ')}
+                {formatDate(p.date, locale)} · {p.description} · {money(p.amount)}
+                {p.debitTotal && p.debitTotal !== p.amount ? ` de um débito de ${money(p.debitTotal)}` : ''} · {p.accounts.join(' + ')}
               </span>
               <button className="secondary" disabled={unlink.isPending} onClick={() => unlink.mutate(p.transactionId)}>
                 Desligar
@@ -601,6 +606,13 @@ function AuditPanel({ path, locale, billId, options }: { path: string; locale: s
           ))}
           <div className="form-row">
             <DebitSelect id="ck-link" label="Ligar um débito a esta fatura" value={toLink} onChange={setToLink} options={options.filter((t) => !linked.has(t.id))} locale={locale} />
+            <MoneyField
+              label="Valor para esta fatura"
+              value={share}
+              onChange={setShare}
+              placeholder="Todo o restante"
+              hint="Preencha só se este débito pagar várias faturas."
+            />
             <div className="field" style={{ justifyContent: 'flex-end' }}>
               <button className="secondary" disabled={!toLink || link.isPending} onClick={() => link.mutate(toLink)}>
                 Ligar débito

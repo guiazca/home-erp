@@ -116,6 +116,8 @@ export class ContractsController {
 
 export class LinkPaymentDto {
   @IsUUID() transactionId!: string;
+  /** Only when the debit pays several bills; omitted = the whole remainder. */
+  @IsOptional() @Matches(MONEY) amount?: string;
 }
 
 /** Bill-level audit: contract × bill × the bank debits linked to the bill. */
@@ -140,16 +142,25 @@ export class BillAuditController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LinkPaymentDto,
   ) {
-    return this.audit.linkPayment(householdId, id, dto.transactionId, auth.userId);
+    return this.linkAndCheck(householdId, id, dto, auth.userId);
+  }
+
+  /** Detection is automatic after a new fact; it never links or pays anything. */
+  private async linkAndCheck(householdId: string, id: string, dto: LinkPaymentDto, userId: string) {
+    const result = await this.audit.linkPayment(householdId, id, dto.transactionId, userId, dto.amount);
+    await this.audit.auditBill(householdId, id, true);
+    return result;
   }
 
   @Delete(':id/payments/:transactionId')
-  unlink(
+  async unlink(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
   ) {
-    return this.audit.unlinkPayment(householdId, id, transactionId, auth.userId);
+    const result = await this.audit.unlinkPayment(householdId, id, transactionId, auth.userId);
+    await this.audit.auditBill(householdId, id, true);
+    return result;
   }
 }

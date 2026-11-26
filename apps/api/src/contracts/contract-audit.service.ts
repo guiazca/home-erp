@@ -3,7 +3,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { formatIso } from '../shared/dates';
-import { add, toMoneyString } from '../shared/money';
+import { add, toDecimal, toMoneyString } from '../shared/money';
+import { effectiveAllocations } from './allocations';
 import { toTerms } from './contract-terms';
 import { AUTO_RESOLUTION, closeDebitAlerts } from './debit-alerts';
 import { AUDIT_RULE, AUDIT_RULE_VERSION, auditThreeLevels, type AuditResult, type Finding } from './three-level-audit';
@@ -23,6 +24,7 @@ interface Subject {
 const DEBIT_INCLUDE = {
   postings: { include: { account: { select: { name: true } } } },
   reversals: { where: { status: { not: 'CANCELLED' } }, include: { postings: true } },
+  billPayments: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] },
 } satisfies Prisma.TransactionInclude;
 type DebitRow = Prisma.TransactionGetPayload<{ include: typeof DEBIT_INCLUDE }>;
 
@@ -37,6 +39,15 @@ function debitAmount(t: DebitRow, currency: string): string | null {
   if (!line) return null;
   const refunds = t.reversals.map((r) => categoryLine(r.postings)?.amount.toString() ?? '0');
   return toMoneyString(add(line.amount.toString(), ...refunds));
+}
+
+const allocationsOf = (t: DebitRow) =>
+  t.billPayments.map((a) => ({ billId: a.billId, amount: a.amount.toString() }));
+
+/** What is left of a debit to allocate to bills. */
+function unallocated(t: DebitRow, currency: string): string {
+  const left = toDecimal(debitAmount(t, currency) ?? '0').minus(add(...t.billPayments.map((a) => a.amount.toString())));
+  return toMoneyString(left.isNegative() ? toDecimal('0') : left);
 }
 
 const presentDebit = (t: DebitRow, currency: string) => ({
@@ -73,19 +84,36 @@ export class ContractAuditService {
     }));
   }
 
-  async linkPayment(householdId: string, billId: string, transactionId: string, actorId?: string) {
+  /**
+   * Allocates (part of) a debit to a bill. Without an amount the whole remainder
+   * of the debit is allocated, so an overpayment stays visible to the audit; give
+   * an amount when one debit pays several bills.
+   */
+  async linkPayment(householdId: string, billId: string, transactionId: string, actorId?: string, amount?: string) {
     return this.prisma.$transaction(async (tx) => {
+      // The row lock makes concurrent allocations of one debit queue up.
       await this.lockTransaction(tx, householdId, transactionId);
       const bill = await tx.bill.findFirst({ where: { id: billId, householdId }, select: { currency: true } });
       if (!bill) throw new NotFoundException('Fatura não encontrada.');
       const debit = await this.debit(tx, householdId, transactionId, bill.currency);
-      if (debit.billId === billId) return { linked: true, changed: false };
-      if (debit.billId) {
-        throw new BadRequestException('Este débito já está ligado a outra fatura. Desligue-o primeiro.');
+      const existing = debit.billPayments.find((p) => p.billId === billId);
+      if (existing) {
+        if (amount === undefined || existing.amount.equals(amount)) return { linked: true, changed: false };
+        throw new BadRequestException('Este débito já está ligado a esta fatura. Desligue-o para mudar o valor.');
       }
-      await tx.transaction.update({ where: { id: transactionId }, data: { billId } });
+      const left = unallocated(debit, bill.currency);
+      const value = amount ?? left;
+      if (!toDecimal(left).greaterThan(0)) {
+        throw new BadRequestException('Este débito já está totalmente atribuído a outras faturas.');
+      }
+      if (!toDecimal(value).greaterThan(0) || toDecimal(value).greaterThan(left)) {
+        throw new BadRequestException(`O valor tem de ser positivo e não exceder o que falta atribuir (${toDecimal(left).toFixed(2)} ${bill.currency}).`);
+      }
+      await tx.billPayment.create({
+        data: { id: newId(), householdId, billId, transactionId, amount: value, createdById: actorId },
+      });
       await closeDebitAlerts(tx, householdId, transactionId);
-      await this.auditLink(tx, householdId, billId, transactionId, 'bill.payment_linked', actorId);
+      await this.auditLink(tx, householdId, billId, transactionId, toMoneyString(value), 'bill.payment_linked', actorId);
       return { linked: true, changed: true };
     });
   }
@@ -93,14 +121,33 @@ export class ContractAuditService {
   async unlinkPayment(householdId: string, billId: string, transactionId: string, actorId?: string) {
     return this.prisma.$transaction(async (tx) => {
       await this.lockTransaction(tx, householdId, transactionId);
-      const { count } = await tx.transaction.updateMany({
-        where: { id: transactionId, householdId, billId },
-        data: { billId: null },
-      });
-      if (count !== 1) throw new NotFoundException('Débito não está ligado a esta fatura.');
-      await this.auditLink(tx, householdId, billId, transactionId, 'bill.payment_unlinked', actorId);
+      const link = await tx.billPayment.findFirst({ where: { householdId, billId, transactionId } });
+      if (!link) throw new NotFoundException('Débito não está ligado a esta fatura.');
+      await tx.billPayment.delete({ where: { id: link.id } });
+      // The audit event keeps what was removed.
+      await this.auditLink(tx, householdId, billId, transactionId, toMoneyString(link.amount.toString()), 'bill.payment_unlinked', actorId);
       return { linked: false, changed: true };
     });
+  }
+
+  /**
+   * Looks for divergences in every bill with a contract from the last year. It
+   * only raises or closes alerts: linking and paying stay human decisions.
+   * Signatures make repeated sweeps add nothing without new facts.
+   */
+  async sweep(householdId: string, today: Date = new Date()): Promise<{ audited: number; created: number }> {
+    const bills = await this.prisma.bill.findMany({
+      where: { householdId, contractId: { not: null }, periodEnd: { gte: new Date(today.getTime() - 366 * 86_400_000) } },
+      select: { id: true },
+      orderBy: { periodEnd: 'desc' },
+      take: 500,
+    });
+    let created = 0;
+    for (const bill of bills) {
+      const result = await this.auditBill(householdId, bill.id, true);
+      created += (result.alerts?.created ?? 0) + (result.alerts?.reopened ?? 0);
+    }
+    return { audited: bills.length, created };
   }
 
   async auditBill(householdId: string, billId: string, record: boolean) {
@@ -112,20 +159,30 @@ export class ContractAuditService {
         include: {
           contract: true,
           provider: { select: { name: true } },
-          transactions: {
-            where: { householdId, kind: 'EXPENSE', status: { not: 'CANCELLED' } },
-            include: DEBIT_INCLUDE,
-            orderBy: { date: 'asc' },
+          payments: {
+            where: { householdId, transaction: { kind: 'EXPENSE', status: { not: 'CANCELLED' } } },
+            include: { transaction: { include: DEBIT_INCLUDE } },
           },
         },
       });
       if (!bill) throw new NotFoundException('Fatura não encontrada.');
-      const debits = bill.transactions.map((t) => presentDebit(t, bill.currency));
+      const debits = bill.payments
+        .map(({ transaction: t }) => {
+          const net = debitAmount(t, bill.currency) ?? '0';
+          return {
+            ...presentDebit(t, bill.currency),
+            /** What of this debit pays THIS bill. */
+            amount: effectiveAllocations(net, allocationsOf(t)).get(billId)!,
+            debitTotal: net,
+            unallocated: unallocated(t, bill.currency),
+          };
+        })
+        .sort((x, y) => x.date.localeCompare(y.date) || x.transactionId.localeCompare(y.transactionId));
       const result = auditThreeLevels({
         terms: bill.contract ? toTerms(bill.contract) : null,
         referenceDate: formatIso(bill.periodEnd),
         billTotal: bill.totalAmount.toString(),
-        debits: debits.map((d) => d.amount).filter((a): a is string => a !== null),
+        debits: debits.map((d) => d.amount),
         dueDate: formatIso(bill.dueDate),
         today: formatIso(new Date()),
         currency: bill.currency,
@@ -145,6 +202,13 @@ export class ContractAuditService {
             },
           })
         : null;
+      for (const d of debits) {
+        if (toDecimal(d.unallocated).greaterThan(0)) {
+          result.notes.push(
+            `Do débito de ${d.date} faltam atribuir ${toDecimal(d.unallocated).toFixed(2)} ${bill.currency} a uma fatura.`,
+          );
+        }
+      }
       return { ...result, billId, contractId: bill.contractId, payments: debits, alerts };
     });
   }
@@ -155,7 +219,7 @@ export class ContractAuditService {
       if (record) await this.lockTransaction(tx, householdId, transactionId);
       const contract = await this.contract(householdId, contractId, tx);
       const debit = await this.debit(tx, householdId, transactionId, contract.currency);
-      if (debit.billId) {
+      if (debit.billPayments.length > 0) {
         throw new BadRequestException('Este débito está ligado a uma fatura: audite a fatura.');
       }
       const view = presentDebit(debit, contract.currency);
@@ -307,6 +371,7 @@ export class ContractAuditService {
     householdId: string,
     billId: string,
     transactionId: string,
+    amount: string,
     action: string,
     actorId?: string,
   ) {
@@ -319,7 +384,7 @@ export class ContractAuditService {
         action,
         entityType: 'Bill',
         entityId: billId,
-        reason: `transaction=${transactionId}`,
+        reason: `transaction=${transactionId} amount=${amount}`,
       },
     });
   }

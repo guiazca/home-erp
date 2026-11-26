@@ -105,6 +105,17 @@ export class BillsService {
         : undefined);
 
     return this.prisma.$transaction(async (tx) => {
+      // FOR SHARE: the contract cannot change currency or provider until this
+      // bill exists, and a change already running is waited for and re-read.
+      if (input.contractId) {
+        const [locked] = await tx.$queryRaw<Array<{ providerId: string; currency: string }>>`
+          SELECT "providerId", currency::text AS currency FROM contracts
+          WHERE id = ${input.contractId}::uuid AND "householdId" = ${householdId}::uuid FOR SHARE`;
+        if (!locked || locked.providerId !== input.providerId || locked.currency !== input.currency.toUpperCase()) {
+          throw new BadRequestException('O contrato foi alterado entretanto. Atualize e tente de novo.');
+        }
+      }
+
       const bill = await tx.bill.create({
         data: {
           id: billId,

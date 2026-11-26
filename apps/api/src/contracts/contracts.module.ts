@@ -6,5 +6,6 @@ import { ContractAuditService } from './contract-audit.service';
 @Module({
   providers: [ContractsService, ContractAuditService],
   controllers: [ContractsController, BillAuditController],
+  exports: [ContractAuditService],
 })
 export class ContractsModule {}

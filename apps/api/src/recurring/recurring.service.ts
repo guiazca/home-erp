@@ -106,7 +106,9 @@ export class RecurringService {
     });
 
     const ruleId = newId();
-    const rule = await this.prisma.recurringRule.create({
+    const rule = await this.prisma.$transaction(async (tx) => {
+      if (input.contractId) await this.lockContract(tx, householdId, input.contractId, input.currency);
+      return tx.recurringRule.create({
       data: {
         id: ruleId,
         householdId,
@@ -124,6 +126,7 @@ export class RecurringService {
         toleranceDays: input.toleranceDays ?? 5,
         variancePercent: new Prisma.Decimal(input.variancePercent ?? '10'),
       },
+      });
     });
 
     await this.generateCharges(householdId, ruleId, 6);
@@ -139,6 +142,16 @@ export class RecurringService {
     if (!contract) throw new NotFoundException('Contrato não encontrado.');
     if (contract.currency !== currency.toUpperCase()) {
       throw new BadRequestException(`A recorrência tem de usar a moeda do contrato (${contract.currency}).`);
+    }
+  }
+
+  /** Holds the contract's currency still while a rule is linked to it. */
+  private async lockContract(tx: Prisma.TransactionClient, householdId: string, contractId: string, currency: string) {
+    const [locked] = await tx.$queryRaw<Array<{ currency: string }>>`
+      SELECT currency::text AS currency FROM contracts
+      WHERE id = ${contractId}::uuid AND "householdId" = ${householdId}::uuid FOR SHARE`;
+    if (!locked || locked.currency !== currency.toUpperCase()) {
+      throw new BadRequestException('O contrato foi alterado entretanto. Atualize e tente de novo.');
     }
   }
 
@@ -229,6 +242,7 @@ export class RecurringService {
     const todayCivil = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
 
     await this.prisma.$transaction(async (tx) => {
+      if (input.contractId) await this.lockContract(tx, householdId, input.contractId, rule.currency);
       await tx.recurringRule.update({
         where: { id },
         data: {

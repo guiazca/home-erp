@@ -235,3 +235,79 @@ describe('contract terms and providers', () => {
     expect((await recurring.list(S.householdId))[0]!.contractId).toBe(S.contractId);
   });
 });
+
+describe('one debit paying several bills', () => {
+  it('splits by explicit amounts without double counting, and leaves the ledger untouched', async () => {
+    const S = await setup('CTR-AGG', { contractedAmount: '40' });
+    const b1 = await S.bill('40');
+    const b2 = await S.bill('40');
+    const debit = await S.debit('80', '2026-11-02');
+    const before = await originals(S.householdId);
+
+    await audit.linkPayment(S.householdId, b1, debit, undefined, '40');
+    const partial = await audit.auditBill(S.householdId, b1, false);
+    await audit.linkPayment(S.householdId, b2, debit); // the remainder: 40
+
+    expect(partial.notes.join(' ')).toContain('faltam atribuir 40.00 EUR');
+    for (const bill of [b1, b2]) {
+      expect(await audit.auditBill(S.householdId, bill, true)).toMatchObject({ debited: '40.000000', status: 'CONFORMANT' });
+    }
+    expect(await originals(S.householdId)).toEqual(before);
+    await expect(audit.linkPayment(S.householdId, await S.bill('40'), debit)).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('never allocates more than the debit, also under concurrency', async () => {
+    const S = await setup('CTR-AGG-RACE', { contractedAmount: '40' });
+    const targets = await Promise.all([S.bill('40'), S.bill('40'), S.bill('40'), S.bill('40')]);
+    const debit = await S.debit('100', '2026-11-02');
+
+    const results = await Promise.allSettled(targets.map((b) => audit.linkPayment(S.householdId, b, debit, undefined, '40')));
+
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(2);
+    const allocated = await prisma.billPayment.aggregate({ where: { transactionId: debit }, _sum: { amount: true } });
+    expect(allocated._sum.amount!.toString()).toBe('80');
+    for (const amount of ['0', '20.000001']) {
+      await expect(audit.linkPayment(S.householdId, targets[0]!, await S.debit('20'), undefined, amount)).rejects.toThrow();
+    }
+  });
+
+  it('an overpaying debit linked without an amount is still detected', async () => {
+    const S = await setup('CTR-AGG-OVER');
+    const bill = await S.bill('39.90');
+    await audit.linkPayment(S.householdId, bill, await S.debit('49.90', '2026-11-02'));
+    expect((await audit.auditBill(S.householdId, bill, false)).findings.map((f) => f.type)).toEqual(['PAYMENT_MISMATCH']);
+  });
+});
+
+describe('automatic detection', () => {
+  it('a sweep raises each divergence once and nothing without new facts', async () => {
+    const S = await setup('CTR-SWEEP');
+    await S.bill('49.90');
+    await S.bill('39.90');
+    const today = day('2026-11-26');
+
+    expect(await audit.sweep(S.householdId, today)).toEqual({ audited: 2, created: 1 });
+    expect(await audit.sweep(S.householdId, today)).toEqual({ audited: 2, created: 0 });
+    expect(await S.openItems()).toHaveLength(1);
+    expect(await prisma.billPayment.count({ where: { householdId: S.householdId } })).toBe(0); // never links
+  });
+});
+
+describe('race: changing a contract while its first bill is written', () => {
+  it('never leaves a bill in a currency or provider the contract no longer has', async () => {
+    for (let i = 0; i < 20; i++) {
+      const S = await setup(`CTR-RACE-${i}`);
+      await Promise.allSettled([
+        contracts.update(S.householdId, S.contractId, { currency: 'BRL' }),
+        S.bill('39.90'),
+        recurring.create(S.householdId, { name: 'r', currency: 'EUR', frequency: 'MONTHLY', startDate: day('2026-01-01'), contractId: S.contractId }),
+      ]);
+      const contract = await prisma.contract.findUniqueOrThrow({
+        where: { id: S.contractId },
+        include: { bills: true, recurring: true },
+      });
+      expect(contract.bills.every((b) => b.currency === contract.currency)).toBe(true);
+      expect(contract.recurring.every((r) => r.currency === contract.currency)).toBe(true);
+    }
+  });
+});

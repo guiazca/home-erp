@@ -188,16 +188,6 @@ export class ContractsService {
     const movesBase =
       (input.providerId !== undefined && input.providerId !== existing.providerId) ||
       (input.currency !== undefined && input.currency.toUpperCase() !== existing.currency);
-    if (movesBase) {
-      const linked =
-        (await this.prisma.bill.count({ where: { householdId, contractId: id } })) +
-        (await this.prisma.recurringRule.count({ where: { householdId, contractId: id } }));
-      if (linked > 0) {
-        throw new BadRequestException(
-          'O fornecedor e a moeda não se alteram num contrato com faturas ou recorrências. Termine-o e crie outro.',
-        );
-      }
-    }
 
     const data: Record<string, unknown> = {};
     if (input.providerId !== undefined) data.providerId = input.providerId;
@@ -226,6 +216,18 @@ export class ContractsService {
     if (input.notes !== undefined) data.notes = input.notes?.trim() || null;
 
     await this.prisma.$transaction(async (tx) => {
+      if (movesBase) {
+        // Counted under the row lock, so a first bill being written is seen.
+        await tx.$queryRaw`SELECT id FROM contracts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+        const linked =
+          (await tx.bill.count({ where: { householdId, contractId: id } })) +
+          (await tx.recurringRule.count({ where: { householdId, contractId: id } }));
+        if (linked > 0) {
+          throw new BadRequestException(
+            'O fornecedor e a moeda não se alteram num contrato com faturas ou recorrências. Termine-o e crie outro.',
+          );
+        }
+      }
       await tx.contract.update({ where: { id }, data });
       await tx.auditEvent.create({
         data: {

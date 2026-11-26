@@ -197,6 +197,7 @@ model Household {
   memberships          HouseholdMembership[]
   people               Person[]
   invites              HouseholdInvite[]
+  billPayments         BillPayment[]
   institutions         Institution[]
   accounts             FinancialAccount[]
   categories           Category[]
@@ -577,10 +578,11 @@ model Transaction {
   reversalOf Transaction?  @relation("Reversal", fields: [reversalOfId], references: [id], onDelete: SetNull)
   reversals  Transaction[] @relation("Reversal")
 
-  postings    Posting[]
-  revisions   TransactionRevision[]
-  attachments Attachment[]
-  matches     ReconciliationMatch[]
+  postings     Posting[]
+  billPayments BillPayment[]
+  revisions    TransactionRevision[]
+  attachments  Attachment[]
+  matches      ReconciliationMatch[]
 
   @@index([householdId, date(sort: Desc)])
   @@index([householdId, kind])
@@ -969,12 +971,36 @@ model Bill {
   contract      Contract?     @relation(fields: [contractId], references: [id], onDelete: SetNull)
   lines         BillLine[]
   transactions  Transaction[]
+  payments      BillPayment[]
   attachments   Attachment[]
   discrepancies Discrepancy[]
 
   @@index([householdId, periodEnd(sort: Desc)])
   @@index([providerId, periodEnd(sort: Desc)])
   @@map("bills")
+}
+
+/// Part of a bank debit that pays a bill. One debit may pay several bills and
+/// one bill may be paid by several debits. It is a link: no ledger line changes.
+model BillPayment {
+  id            String  @id @db.Uuid
+  householdId   String  @db.Uuid
+  billId        String  @db.Uuid
+  transactionId String  @db.Uuid
+  /// In the bill's currency; never more than the debit net of its refunds.
+  amount        Decimal @db.Decimal(20, 6)
+
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  createdById String?  @db.Uuid
+
+  household   Household   @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  bill        Bill        @relation(fields: [billId], references: [id], onDelete: Cascade)
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@unique([billId, transactionId])
+  @@index([transactionId])
+  @@index([householdId])
+  @@map("bill_payments")
 }
 
 /// Uma linha de fatura. Guardar quantidade e preço unitário em separado é o que

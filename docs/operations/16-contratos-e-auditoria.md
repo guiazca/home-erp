@@ -14,9 +14,16 @@ Não instalado em produção.
   cliente (mascarada). O histórico guarda valor anterior e novo (nunca a
   referência nem as notas). Moeda e fornecedor não mudam depois de existirem
   faturas ou recorrências.
-- **Ligações:** a fatura escolhe o contrato (mesmo household, fornecedor e moeda).
-  A API de recorrências aceita `contractId` (mesma moeda); o ecrã de
-  recorrências ainda não o mostra. Uma fatura aceita vários débitos.
+- **Ligações:** a fatura escolhe o contrato (mesmo household, fornecedor e moeda)
+  e a recorrência também (mesma moeda), nos dois ecrãs. Uma fatura aceita vários
+  débitos e **um débito pode pagar várias faturas** (`bill_payments`): sem valor
+  indicado afeta-se todo o restante do débito (um débito acima da fatura continua
+  a ser detetado); a soma nunca excede o débito líquido; um estorno consome
+  primeiro o que não estava atribuído e depois reduz as afetações em proporção.
+  Nenhuma linha do ledger muda.
+- **Deteção automática:** ao registar uma fatura com contrato, ao ligar ou
+  desligar um débito e em «Verificar agora» (faturas dos últimos 12 meses). Só
+  cria ou fecha alertas; nunca liga nem paga nada.
 - **Auditoria:** por fatura (contrato × fatura × débitos ligados) ou, sem fatura,
   contrato × um débito. Ecrã `/contratos`.
 
@@ -28,7 +35,7 @@ Não instalado em produção.
 | Data avaliada | Fim do período faturado; sem fatura, data do débito |
 | Contrato variável, sem valor ou fora da vigência | Não se compara; o ecrã diz porquê |
 | Fatura (ou débito sem fatura) ≠ esperado além da tolerância | `CONTRACT_MISMATCH`; `DISCOUNT_DISAPPEARED` se a diferença for igual a um desconto ainda válido |
-| Débitos ≠ fatura além da tolerância | `PAYMENT_MISMATCH` |
+| Parte dos débitos afeta à fatura ≠ fatura além da tolerância | `PAYMENT_MISMATCH` |
 | Débito com estornos ligados (cartão alimentação) | Conta o valor líquido |
 | Pago em parte, antes do vencimento | Estado «pago em parte», sem alerta |
 | Fatura sem débito ligado | Estado «débito não localizado», sem alerta |
@@ -52,11 +59,9 @@ concorrência e isolamento) mais os casos de `review-findings.itest.ts`, 25 veri
 
 ## Lacunas
 
-- A auditoria é pedida pelo utilizador; não corre sozinha. Anular um débito
-  ligado a uma fatura não reavalia a fatura até nova auditoria.
-- Corrida estreita não protegida: mudar a moeda ou o fornecedor de um contrato
-  no mesmo instante em que se regista a sua primeira fatura.
-- Um débito que paga várias faturas (agregado) não é suportado.
+- Não há execução agendada. Anular um débito ligado só reavalia a fatura na
+  auditoria seguinte ou em «Verificar agora».
+- Débitos sem fatura só se comparam quando o utilizador escolhe o contrato.
 - Não há sugestão automática do débito: escolhe-se entre as 200 despesas mais
   recentes da moeda.
 - Não se verifica a periodicidade: assume-se que uma fatura é um período.

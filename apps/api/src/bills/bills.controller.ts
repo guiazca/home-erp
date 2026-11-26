@@ -11,6 +11,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { BillsService } from './bills.service';
+import { ContractAuditService } from '../contracts/contract-audit.service';
 import { HouseholdId } from '../auth/session.guard';
 
 const MONEY = /^-?\d{1,14}(\.\d{1,6})?$/;
@@ -49,17 +50,23 @@ export class CreateBillDto {
 
 @Controller('bills')
 export class BillsController {
-  constructor(private readonly bills: BillsService) {}
+  constructor(
+    private readonly bills: BillsService,
+    private readonly contractAudit: ContractAuditService,
+  ) {}
 
   @Post()
-  create(@HouseholdId() householdId: string, @Body() dto: CreateBillDto) {
-    return this.bills.create(householdId, {
+  async create(@HouseholdId() householdId: string, @Body() dto: CreateBillDto) {
+    const bill = await this.bills.create(householdId, {
       ...dto,
       periodStart: new Date(dto.periodStart),
       periodEnd: new Date(dto.periodEnd),
       issueDate: new Date(dto.issueDate),
       dueDate: new Date(dto.dueDate),
     });
+    // A new bill under a contract is a new fact: compare it right away.
+    if (bill.contractId) await this.contractAudit.auditBill(householdId, bill.id, true);
+    return bill;
   }
 
   /** Mapa histórico: valor, consumo e preço médio por unidade ao longo do tempo. */

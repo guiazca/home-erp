@@ -3,6 +3,7 @@ import { IsEnum, IsISO8601, IsOptional, IsString, Length } from 'class-validator
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecurringService } from '../recurring/recurring.service';
+import { ContractAuditService } from '../contracts/contract-audit.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { formatIso } from '../shared/dates';
@@ -23,6 +24,7 @@ export class InboxService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly recurring: RecurringService,
+    private readonly contractAudit?: ContractAuditService,
   ) {}
 
   async list(householdId: string, status: 'OPEN' | 'RESOLVED' | 'ALL' = 'OPEN') {
@@ -130,8 +132,11 @@ export class InboxService {
    *
    * Sem IA. Regras identificadas e versionadas, resultado reproduzível.
    */
-  async runChecks(householdId: string): Promise<{ missingCharges: number; uncategorized: number }> {
+  async runChecks(
+    householdId: string,
+  ): Promise<{ missingCharges: number; uncategorized: number; contractDivergences: number }> {
     const missingCharges = await this.recurring.detectMissingCharges(householdId);
+    const contractDivergences = this.contractAudit ? (await this.contractAudit.sweep(householdId)).created : 0;
 
     // Transações sem categoria precisam de intervenção humana.
     const uncategorizedTx = await this.prisma.transaction.findMany({
@@ -173,7 +178,7 @@ export class InboxService {
       uncategorized += 1;
     }
 
-    return { missingCharges, uncategorized };
+    return { missingCharges, uncategorized, contractDivergences };
   }
 }
 

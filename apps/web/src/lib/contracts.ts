@@ -51,7 +51,15 @@ export interface AuditResult {
   status: 'CONFORMANT' | 'DIVERGENT' | 'PARTIALLY_PAID' | 'PAYMENT_NOT_FOUND' | 'NOT_COMPARABLE';
   findings: Array<{ type: string; title: string; explanation: string; delta: string }>;
   notes: string[];
-  payments: Array<{ transactionId: string; date: string; description: string; amount: string; accounts: string[] }>;
+  payments: Array<{
+    transactionId: string;
+    date: string;
+    description: string;
+    /** What of the debit pays this bill. */
+    amount: string;
+    debitTotal?: string;
+    accounts: string[];
+  }>;
   alerts: { created: number; reopened: number; closed: number } | null;
 }
 
