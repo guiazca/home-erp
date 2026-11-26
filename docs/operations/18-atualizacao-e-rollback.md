@@ -19,8 +19,9 @@ localmente.
 - Em `deploy/`, só mudou o `nginx.conf` (incluído na imagem `web`).
   `compose.prod.yaml` e os scripts são os mesmos.
 
-> **Segurança.** O `nginx.conf` da 0.3.0 acrescenta ao `X-Forwarded-For` o
-> valor enviado pelo cliente. Quem alcance o nginx a partir de um endereço de
+> **Segurança (P0).** Na 0.3.0 o limite de login também se contorna com pedidos
+> em simultâneo, e o `nginx.conf` acrescenta ao `X-Forwarded-For` o valor
+> enviado pelo cliente. Quem alcance o nginx a partir de um endereço de
 > rede privada pode falsificar o IP e **contornar o limite de tentativas de
 > login**. Reproduzido numa stack Docker local. Corrigido na `main`. Uma
 > instalação 0.2.0 ou 0.3.0 continua afetada até ser atualizada, e **um rollback

@@ -175,10 +175,11 @@ export class AuthService {
       await register();
     } catch (error) {
       // With a valid invitation, "this e-mail already has an account" would let its
-      // holder test addresses one by one: those answers count as failures too.
-      if (input.inviteToken && error instanceof ConflictException) this.invites.recordFailure(inviteKey);
+      // holder test addresses one by one: that answer stays counted as a failure.
+      if (input.inviteToken && !(error instanceof ConflictException)) this.invites.release(inviteKey);
       throw error;
     }
+    if (input.inviteToken) this.invites.release(inviteKey);
 
     this.logger.log(JSON.stringify({ msg: 'user_registered', userId, householdId }));
     return { userId, householdId };
@@ -227,7 +228,8 @@ export class AuthService {
   ): Promise<{ token: string; context: AuthenticatedContext }> {
     const normalized = email.trim().toLowerCase();
     const throttleKey = `${meta.ipAddress ?? 'unknown'}|${normalized}`;
-    const wait = this.throttle.blockedFor(throttleKey);
+    // Counted now, before any await; a successful login clears it below.
+    const wait = this.throttle.attempt(throttleKey);
     if (wait > 0) {
       throw new HttpException(
         `Demasiadas tentativas falhadas. Tente novamente dentro de ${Math.ceil(wait / 60)} minuto(s).`,
@@ -253,7 +255,6 @@ export class AuthService {
     }
 
     if (!user || !valid || !user.isActive) {
-      this.throttle.recordFailure(throttleKey);
       // Mensagem única. Nunca "email não existe" ou "password errada".
       throw new UnauthorizedException('Credenciais inválidas.');
     }
@@ -304,7 +305,7 @@ export class AuthService {
    */
   async confirmPassword(userId: string, password: string, ipAddress?: string): Promise<boolean> {
     const key = `confirm|${ipAddress ?? 'unknown'}|${userId}`;
-    if (this.throttle.blockedFor(key) > 0) {
+    if (this.throttle.attempt(key) > 0) {
       throw new HttpException('Demasiadas tentativas falhadas. Tente mais tarde.', HttpStatus.TOO_MANY_REQUESTS);
     }
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
@@ -315,7 +316,6 @@ export class AuthService {
       valid = false;
     }
     if (valid) this.throttle.clear(key);
-    else this.throttle.recordFailure(key);
     return valid;
   }
 

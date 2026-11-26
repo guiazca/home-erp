@@ -86,8 +86,9 @@ sintéticos.
 **Não executado:** teste em hardware amd64 ou Debian 13; leitor de ecrã;
 `scripts/test-registration.mjs`; qualquer instalação ou atualização real.
 
-> **Defeito de segurança presente na 0.2.0 e na 0.3.0.** O `nginx.conf` dessas
-> imagens deixa falsificar o IP e contornar o limite de tentativas de login.
+> **P0 — defeitos de segurança presentes na 0.2.0 e na 0.3.0.** O limite de
+> tentativas de login contorna-se com um IP falsificado **e** com pedidos em
+> simultâneo.
 > Corrigido na `main`, sem release. **P0:** mitigação para a 0.3.0, sem release,
 > em [20](20-mitigacao-login-0.3.0.md); por aplicar pelo proprietário.
 

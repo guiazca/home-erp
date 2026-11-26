@@ -107,15 +107,13 @@ export class InvitesService {
   /** What the invited person sees before creating an account. Public, rate limited. */
   async preview(token: string, ipAddress?: string) {
     const key = `invite|${ipAddress ?? 'unknown'}`;
-    this.assertNotThrottled(key);
+    this.reserve(key);
     const invite = await this.prisma.householdInvite.findFirst({
       where: { tokenHash: hashInvite(token), ...usable(new Date()) },
       include: { household: { select: { name: true } }, person: { select: { displayName: true } } },
     });
-    if (!invite) {
-      this.throttle.recordFailure(key);
-      throw new NotFoundException(INVALID);
-    }
+    if (!invite) throw new NotFoundException(INVALID);
+    this.release(key);
     return {
       householdName: invite.household.name,
       personName: invite.person?.displayName ?? null,
@@ -127,23 +125,26 @@ export class InvitesService {
   /**
    * Cheap check before the password is hashed: an unknown token costs no Argon2
    * and counts against the address. The binding claim happens in the registration.
+   *
+   * For a known token the attempt stays counted: the caller releases it once
+   * the registration shows it was not a failure.
    */
   async assertUsable(token: string, key: string): Promise<void> {
-    this.assertNotThrottled(key);
+    this.reserve(key);
     const found = await this.prisma.householdInvite.count({ where: { tokenHash: hashInvite(token), ...usable(new Date()) } });
-    if (found === 0) {
-      this.recordFailure(key);
-      throw new NotFoundException(INVALID);
-    }
+    if (found === 0) throw new NotFoundException(INVALID);
   }
 
-  recordFailure(key: string): void {
-    this.throttle.recordFailure(key);
+  release(key: string): void {
+    this.throttle.release(key);
   }
 
-  /** Throws while an address has too many recent failures. */
-  assertNotThrottled(key: string): void {
-    if (this.throttle.blockedFor(key) > 0) {
+  /**
+   * Counts an attempt before anything is awaited, so that simultaneous requests
+   * cannot all pass the check. Throws while an address has too many failures.
+   */
+  private reserve(key: string): void {
+    if (this.throttle.attempt(key) > 0) {
       throw new HttpException('Demasiadas tentativas falhadas. Tente mais tarde.', HttpStatus.TOO_MANY_REQUESTS);
     }
   }

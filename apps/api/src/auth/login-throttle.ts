@@ -29,9 +29,52 @@ export class LoginThrottle {
     return Math.ceil((list[0]! + this.windowMs - now) / 1000);
   }
 
+  /**
+   * Counts an attempt BEFORE it is checked, in one synchronous step. Checking
+   * first and recording after an await let any number of simultaneous guesses
+   * through. Returns 0 when the attempt may go ahead (it is already counted as a
+   * failure: `clear` or `release` it on success), or the seconds still blocked.
+   */
+  attempt(key: string, now = Date.now()): number {
+    const wait = this.blockedFor(key, now);
+    if (wait === 0) this.recordFailure(key, now);
+    return wait;
+  }
+
+  /** Takes back one counted attempt that turned out not to be a failure. */
+  release(key: string): void {
+    const list = this.failures.get(key);
+    if (!list) return;
+    list.pop();
+    if (list.length === 0) this.failures.delete(key);
+  }
+
   recordFailure(key: string, now = Date.now()): void {
-    if (this.failures.size >= this.maxKeys) this.failures.delete(this.failures.keys().next().value as string);
+    if (!this.failures.has(key) && this.failures.size >= this.maxKeys) this.evict(now);
     this.failures.set(key, [...this.recent(key, now), now]);
+  }
+
+  get size(): number {
+    return this.failures.size;
+  }
+
+  /**
+   * Makes room by forgetting the key with the fewest failures (the oldest among
+   * equals). Forgetting simply the oldest let a flood of other e-mails release a
+   * blocked account.
+   */
+  private evict(now: number): void {
+    let victim: string | undefined;
+    let fewest = Number.POSITIVE_INFINITY;
+    for (const [key, list] of this.failures) {
+      const count = list.filter((t) => now - t < this.windowMs).length;
+      if (count < fewest) {
+        victim = key;
+        fewest = count;
+        if (count <= 1) break;
+      }
+    }
+    if (victim !== undefined) this.failures.delete(victim);
   }
 
   clear(key: string): void {

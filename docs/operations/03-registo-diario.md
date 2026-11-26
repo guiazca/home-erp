@@ -18,7 +18,7 @@ sem registo prévio em «Dúvidas para o proprietário».
 ## P0 e coordenação com sessões interativas
 
 **P0 (proprietário, 26/11/2026):** contorno do limite de login em produção
-(0.2.0/0.3.0). Está corrigido na `main`; a mitigação para a 0.3.0 está em
+(0.2.0/0.3.0). São dois defeitos (cabeçalho falsificado e pedidos em simultâneo), ambos corrigidos na `main`; a mitigação para a 0.3.0 está em
 [20](20-mitigacao-login-0.3.0.md) e aplicá-la é do proprietário. **Sem release
 nem deployment sem autorização.** É tratado em sessão interativa: a rotina não
 altera `deploy/`, `.github/`, `scripts/ci-scope.sh` nem `apps/api/src/auth/`.

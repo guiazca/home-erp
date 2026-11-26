@@ -1,30 +1,60 @@
 # P0 — Contorno do limite de login na 0.3.0
 
 **Prioridade P0** (proprietário, 26/11/2026). **Nada foi executado em
-produção.** Aplicar é uma decisão e uma ação do proprietário.
+produção.** Aplicar é uma decisão e uma ação do proprietário. São **dois**
+defeitos: corrigir só o cabeçalho não chega.
 
 ## O problema
 
-O nginx das imagens `web` 0.2.0 e 0.3.0 **acrescenta** ao `X-Forwarded-For` o
-que o cliente enviar. A API confia em endereços privados, por isso um cliente
-com um endereço privado (LAN, VPN) pode inventar o seu IP. O limite de login é
-por **(IP, email)**: com um IP novo em cada pedido, há tentativas ilimitadas
-contra a mesma conta. Também afeta o limite dos restantes pontos que usam o IP.
+O limite de login permite 8 falhas por **(IP, email)** em 10 minutos. Nas
+versões publicadas (0.2.0 e 0.3.0) contorna-se de duas formas:
 
-Reproduzido a 26/11/2026 com as imagens construídas da tag `v0.3.0`: 12
-tentativas falhadas sem nenhum bloqueio. Não há evidência de exploração, nem
-foi procurada: não houve acesso a produção.
+1. **Cabeçalho falsificado.** O nginx **acrescenta** ao `X-Forwarded-For` o que o
+   cliente enviar. A API confia em endereços privados, por isso um cliente com
+   endereço privado (LAN, VPN) inventa o IP em cada pedido.
+2. **Pedidos em simultâneo.** A API verifica o limite, **espera** pela
+   verificação da palavra-passe e só depois conta a falha. Os pedidos enviados
+   ao mesmo tempo passam todos a verificação. **Não precisa de falsificar nada.**
+   Encontrado a 26/11/2026 ao validar a correção da primeira.
 
-## Opções
+Há ainda um defeito menor: ao atingir 5000 chaves, o limite esquecia a mais
+antiga, mesmo bloqueada, e tentativas com outros emails libertavam a conta
+atacada.
+
+A confirmação da palavra-passe antes de um restauro e a consulta de convites
+tinham o mesmo padrão do ponto 2.
+
+Não há evidência de exploração, nem foi procurada: não houve acesso a produção.
+
+## Correção (na `main`, sem release)
+
+| Defeito | Correção |
+| --- | --- |
+| Cabeçalho falsificado | o nginx **substitui** o `X-Forwarded-For` |
+| Pedidos em simultâneo | a tentativa é contada **antes** de qualquer espera, num passo síncrono; um sucesso anula a contagem. No login, confirmação de palavra-passe e convites |
+| Expulsão de chaves | esquece-se primeiro a chave com **menos** falhas |
+
+**Inclusão na próxima release:** a correção está na `main`, de onde saem todas
+as releases, e o workflow de release corre os testes de regressão antes de
+publicar: `login-throttle.bursts.spec.ts` (com `pnpm test`) e
+`nginx-config.test.mjs` (com `pnpm test:release`). Uma regressão bloqueia a
+publicação. O CI corre os mesmos testes em cada alteração de código.
+
+## Opções para a instalação atual
 
 | Opção | O que implica | Estado |
 | --- | --- | --- |
-| **A. Mitigação de configuração** | Mesma imagem 0.3.0, com o `nginx.conf` corrigido montado por cima. Sem release, sem migrations. Reverte-se num comando | **Preparada e testada** |
-| B. Release a partir da `main` (`0.4.0`) | Corrige de forma permanente, mas traz 14 migrations e funcionalidades ainda sem auditoria. Exige autorização | Não publicada |
+| **A. Mitigação de configuração** | Mesma imagem 0.3.0, com um `nginx.conf` montado por cima: substitui o cabeçalho e **só deixa passar um login de cada vez por endereço**. Sem release nem migrations. Reverte-se num comando | **Preparada e testada** |
+| B. Release a partir da `main` (`0.4.0`) | Corrige no código, mas traz 14 migrations e funcionalidades ainda sem auditoria. Exige autorização | Não publicada |
 | C. Hotfix `0.3.1` | O workflow de release só publica commits da `main`, que já está em `0.4.0-alpha.0`. Exigiria mudar essa regra | Não preparado |
 
-**Recomendação:** aplicar A já; a correção permanente segue com a release
+**Recomendação:** aplicar A já; a correção no código segue com a release
 escolhida depois da auditoria.
+
+A mitigação **não** corrige o código: não abrange a confirmação de palavra-passe
+antes de um restauro (que exige já uma sessão de administrador) nem a expulsão
+de chaves. Com os logins em fila, explorar esta última custa cerca de 5000
+pedidos por cada nova série de tentativas.
 
 ## Antes de aplicar
 
@@ -32,8 +62,8 @@ escolhida depois da auditoria.
    `docker compose ps` para ver as imagens). A mitigação foi testada só com a
    **0.3.0**. Não foi testada com a 0.2.0 nem com a 0.1.0.
 2. Medir o estado atual, de outro dispositivo da rede:
-   `./verify.sh http://<endereço do ERP>`. Usa um email que não existe, por
-   isso não bloqueia nenhuma conta.
+   `./verify.sh http://<endereço do ERP>`. Faz 12 tentativas seguidas e 30 em
+   simultâneo, com emails que não existem, por isso não bloqueia nenhuma conta.
 
 > ⚠️ **`HOME_ERP_VERSION` tem de estar definida com a versão instalada.** Sem
 > ela, o `compose.prod.yaml` assume **0.2.0** e um `up` faria regredir a
@@ -90,20 +120,37 @@ Não limpa nada que já tenha acontecido. Se o ERP esteve acessível a quem não
 seja de confiança, considerar trocar as palavras-passe. As sessões abertas não
 são terminadas pela troca do nginx.
 
-## Evidência (26/11/2026, Mac, arm64, projeto descartável)
+## Evidência (26/11/2026, Mac, arm64, projetos descartáveis)
 
-| Passo | Resultado |
-| --- | --- |
-| 0.3.0 sem mitigação | `VULNERÁVEL`: 12 × 401 |
-| Mitigação aplicada com `--no-deps web` | só o `web` recriado, mesma imagem; `PROTEGIDO`: 8 × 401 e depois 429 |
-| Uso legítimo | login 200, sessão 200, frontend 200, cabeçalhos de segurança presentes |
-| Reinício do `web` | continua `PROTEGIDO` |
-| `up` sem o ficheiro da mitigação | volta a `VULNERÁVEL` |
-| Depois das verificações | a conta real continua a conseguir entrar |
+Pedidos reais através do nginx, com as imagens construídas da tag `v0.3.0` e as
+da `main`. Número de tentativas **avaliadas** (401); as restantes foram
+recusadas (429):
+
+| Ataque | 0.3.0 | 0.3.0 com mitigação | `main` |
+| --- | --- | --- | --- |
+| 12 com `X-Forwarded-For` falsificado (também em lista, com `X-Real-IP` e `Forwarded`) | 12 | 8 | 8 |
+| Rajada de 60 | 34 | 1 | 8 |
+| Rajada de 40 em `/auth/Login` e `/AUTH/login/` | 40 | 1 | 8 |
+| `//login` e `%6Cogin` | 404 (não é o login) | no máximo 1, 404 | 404 |
+| Login legítimo depois dos ataques | 200 | 200 | 200 |
+| `verify.sh` | `VULNERÁVEL` nas duas provas | `PROTEGIDO` | `PROTEGIDO` |
+
+Procedimento de aplicação, sobre uma pasta `deploy/` da 0.3.0 (primeira versão
+da mitigação, antes da fila de logins): `--no-deps web` só recriou o `web`, com a
+mesma imagem; login, sessão, frontend e cabeçalhos de segurança a funcionar; um
+reinício do `web` manteve a proteção; um `up` sem o ficheiro da mitigação
+desfê-la.
 
 **Não testado:** `linux/amd64`, Debian 13, Docker do servidor, instalação com
 outro proxy à frente, versões anteriores à 0.3.0.
 
-O `nginx.conf` da mitigação é o da 0.3.0 com **uma única linha** alterada. O
-teste `scripts/release/nginx-config.test.mjs` impede que o defeito volte a um
-destes ficheiros.
+O teste `scripts/release/nginx-config.test.mjs` impede que o cabeçalho
+falsificável volte a qualquer dos dois `nginx.conf` e que a mitigação perca a
+fila de logins.
+
+## Por decidir
+
+O limite continua a ser só por (IP, email). Quem disponha de muitos endereços
+reais, ou experimente a mesma palavra-passe em muitos emails, não é travado. Um
+teto por conta ou por endereço é uma decisão de política, porque também permite
+bloquear o dono: [dúvida S1](21-duvidas-em-aberto.md).
