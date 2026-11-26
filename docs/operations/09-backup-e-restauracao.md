@@ -51,12 +51,42 @@ A interface só oferece os reconhecimentos `legacy` e `newer-version`; `older-sc
 6. trocar: a base atual passa a `<db>_pre_restore_<data>` e a nova toma o nome; ficheiros atuais vão para `.pre-restore-<data>`;
 7. verificação final; se falhar, **rollback** automático (código 2). Só em caso de falha do próprio rollback o sistema fica bloqueado (`needs_attention`, código 3).
 
-**Um restauro termina todas as sessões** e anula as ligações de recuperação e os
-convites ainda pendentes na base restaurada: um backup devolveria à vida o que
-foi terminado depois dele. Todos entram de novo. ⚠️ O que **não** é
-reconciliado: palavras-passe, permissões, acessos retirados e o registo
-aberto/fechado voltam ao que eram no backup. **Depois de restaurar, rever em
-Família → Acessos e em Configurações → Utilizadores.**
+### Acessos depois de um restauro (D12)
+
+Um backup devolveria o acesso a quem o perdeu depois dele. Antes da troca, o
+restauro **reconcilia** a base restaurada com o estado que vai substituir
+(`reconcile-access.sql`). Regra: **ninguém sai com mais acesso do que tinha
+imediatamente antes, nem do que tinha no backup.**
+
+| O quê | Resultado |
+| --- | --- |
+| Acesso retirado num dos lados | Retirado |
+| Só leitura num dos lados | Só leitura |
+| Conta desativada num dos lados | Desativada |
+| Palavra-passe | A **atual**: uma antiga ou comprometida não volta. Se o estado atual estiver comprometido, repor com o [comando de recuperação](10-registo-de-utilizadores.md) |
+| Registo público | **Fechado** |
+| Sessões, recuperações e convites pendentes | Terminados: todos entram de novo |
+| Ligação que o estado atual não conhece | **Bloqueada** até revisão |
+| Estado atual ilegível ou base em falta | **Só o administrador entra**; os restantes ficam bloqueados até revisão |
+| Falha ao reconciliar | O restauro não avança; nada é alterado |
+
+O administrador é o atual, se a conta existir no backup; senão, o do backup
+(com a palavra-passe do backup, se a atual for desconhecida). Os bloqueios ficam
+na auditoria. **Depois de restaurar:** rever em Família → Acessos. Contas de
+outro household, ou desativadas, revêem-se no servidor:
+
+```bash
+docker compose -f compose.prod.yaml exec api node dist/cli/restore-access.js          # lista
+docker compose -f compose.prod.yaml exec api node dist/cli/restore-access.js <email>  # repõe um
+```
+
+⚠️ **Limites.** (1) Um backup **mais antigo** do que o acesso por household
+(`--allow-older-schema`) não permite retirar por household: as contas a bloquear
+são **desativadas** por inteiro. (2) Um backup anterior à 0.2.0 não tem a
+definição do registo: **fechá-lo à mão** depois. (3) Um **rollback para a 0.3.0**
+usa os scripts da 0.3.0, que **não reconciliam nada**: rever os acessos à mão.
+(4) A reconciliação protege acessos, não o resto dos dados: titulares, pessoas e
+valores voltam ao momento do backup.
 
 O backup de segurança de uma recuperação por `recover.sh` já é feito com as
 escritas bloqueadas. Um bloqueio deixado por uma falha anterior só é retirado por

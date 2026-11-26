@@ -1,0 +1,81 @@
+-- Access reconciliation of a restored database (decision D12). Runs on the NEW
+-- database, before it replaces the current one, in one transaction.
+--
+-- The files hold the access state of the CURRENT database; they are empty when it
+-- could not be read. Rule: nobody leaves a restore with more access than they had
+-- right before it, nor than they had in the backup. A link the current state does
+-- not know is blocked until the administrator reviews it.
+\set ON_ERROR_STOP on
+CREATE TEMP TABLE cur_users (id uuid, password_hash text, hash_version int, is_active boolean);
+CREATE TEMP TABLE cur_members (id uuid, household_id uuid, user_id uuid, role text, revoked_at timestamptz, revoked_by uuid);
+CREATE TEMP TABLE cur_admin (user_id uuid);
+\copy cur_users FROM 'cur_users.csv' WITH (FORMAT csv)
+\copy cur_members FROM 'cur_members.csv' WITH (FORMAT csv)
+\copy cur_admin FROM 'cur_admin.csv' WITH (FORMAT csv)
+
+DO $$
+DECLARE
+  has_settings boolean := to_regclass('public.instance_settings') IS NOT NULL;
+  has_revocation boolean := EXISTS (SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'household_memberships' AND column_name = 'revokedAt');
+  admin_id uuid;
+  full_roles text[] := ARRAY['OWNER', 'ADMIN', 'MEMBER'];
+  blocked int := 0;
+  narrowed int := 0;
+BEGIN
+  -- The administrator stays able to get in and review: the current one when the
+  -- backup knows that account, otherwise the backup's.
+  SELECT c.user_id INTO admin_id FROM cur_admin c JOIN users u ON u.id = c.user_id LIMIT 1;
+  IF has_settings THEN
+    IF admin_id IS NULL THEN
+      SELECT "adminUserId" INTO admin_id FROM instance_settings WHERE id = 1;
+    END IF;
+    -- Public registration is always closed by a restore.
+    UPDATE instance_settings SET "adminUserId" = admin_id, "registrationOpen" = false WHERE id = 1;
+  END IF;
+  IF admin_id IS NULL THEN
+    SELECT id INTO admin_id FROM users ORDER BY "createdAt", id LIMIT 1;
+  END IF;
+
+  -- Current passwords win: an old or leaked one does not come back to life. An
+  -- account disabled on either side stays disabled.
+  UPDATE users u SET "passwordHash" = c.password_hash, "hashVersion" = c.hash_version, "isActive" = u."isActive" AND c.is_active
+  FROM cur_users c WHERE c.id = u.id;
+
+  -- Read-only on either side stays read-only.
+  UPDATE household_memberships m SET role = 'VIEWER'
+  FROM cur_members c
+  WHERE c.household_id = m."householdId" AND c.user_id = m."userId" AND m."userId" IS DISTINCT FROM admin_id
+    AND m.role = ANY (full_roles) AND NOT (c.role = ANY (full_roles));
+  GET DIAGNOSTICS narrowed = ROW_COUNT;
+
+  CREATE TEMP TABLE to_block ON COMMIT DROP AS
+    SELECT m.id, m."householdId" AS household_id, m."userId" AS user_id,
+           c.revoked_at, c.revoked_by,
+           CASE WHEN c.id IS NULL THEN 'unknown' ELSE 'revoked' END AS why
+    FROM household_memberships m
+    LEFT JOIN cur_members c ON c.household_id = m."householdId" AND c.user_id = m."userId"
+    WHERE m."userId" IS DISTINCT FROM admin_id AND (c.id IS NULL OR c.revoked_at IS NOT NULL);
+
+  IF has_revocation THEN
+    EXECUTE $q$
+      UPDATE household_memberships m
+      SET "revokedAt" = COALESCE(m."revokedAt", b.revoked_at, now()), "revokedById" = COALESCE(m."revokedById", b.revoked_by)
+      FROM to_block b WHERE b.id = m.id $q$;
+    GET DIAGNOSTICS blocked = ROW_COUNT;
+  ELSE
+    -- The backup is older than per-household access: the whole account is disabled.
+    UPDATE users SET "isActive" = false WHERE id IN (SELECT user_id FROM to_block);
+    GET DIAGNOSTICS blocked = ROW_COUNT;
+  END IF;
+
+  INSERT INTO audit_events (id, "householdId", "actorType", action, "entityType", "entityId", reason)
+  SELECT gen_random_uuid(), b.household_id, 'SYSTEM', 'restore.access_blocked', 'HouseholdMembership', b.id,
+         CASE b.why WHEN 'revoked' THEN 'Restauro: o acesso estava retirado antes de restaurar e continua retirado.'
+                    ELSE 'Restauro: não foi possível confirmar este acesso no estado anterior. Bloqueado até revisão pelo administrador.' END
+  FROM to_block b;
+
+  RAISE NOTICE 'access reconciled: % blocked, % narrowed to read-only, % current accounts known, registration %',
+    blocked, narrowed, (SELECT count(*) FROM cur_users), CASE WHEN has_settings THEN 'closed' ELSE 'NOT AVAILABLE in this backup' END;
+END
+$$;

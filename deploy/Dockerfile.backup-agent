@@ -33,7 +33,7 @@ RUN apt-get update \
 COPY --from=build /app/apps/backup-agent/dist /opt/home-erp/agent
 COPY deploy/scripts/lib.sh deploy/scripts/backup.sh deploy/scripts/verify-backup.sh \
      deploy/scripts/restore-isolated.sh deploy/scripts/restore-live.sh deploy/scripts/restore-full.sh \
-     /opt/home-erp/scripts/
+     deploy/scripts/reconcile-access.sql /opt/home-erp/scripts/
 RUN chmod 0755 /opt/home-erp/scripts/*.sh
 USER agent
 ENV BACKUP_AGENT_PORT=4444 \

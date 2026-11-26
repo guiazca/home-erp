@@ -31,6 +31,8 @@ PREEXISTING="${HOME_ERP_MAINT_PREEXISTING:-}"
 if [[ -z "$PREEXISTING" ]]; then PREEXISTING=0; [[ -n "$MAINT_FILE" && -f "$MAINT_FILE" ]] && PREEXISTING=1; fi
 
 lock_operation
+# The work folder briefly holds password hashes.
+umask 077
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 DB="$PGDATABASE"
 [[ "$DB" =~ ^[A-Za-z0-9_]+$ ]] || die "nome de base inválido"
@@ -40,7 +42,7 @@ WORK="$(mktemp -d)"
 adm() { psql -X -q -At -v ON_ERROR_STOP=1 -d postgres "$@"; }
 app_psql() { psql -X -q -At -F' ' -v ON_ERROR_STOP=1 -d "$1" "${@:2}"; }
 
-SWAPPED=0; OLD_MOVING=0; STAGED_MOVING=0; DONE=0
+SWAPPED=0; OLD_MOVING=0; STAGED_MOVING=0; DONE=0; HAD_DB=1
 set_maint() { [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]] && echo "{\"since\":\"$(date -u +%FT%TZ)\",\"phase\":\"Restauro\",\"jobId\":\"cli\"}" > "$MAINT_FILE" || true; }
 # Folga antes de remover a bandeira: a API observa-a de 500 em 500 ms e reinicia as ligações à base de dados.
 clear_maint() { if [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]]; then sleep "${MAINTENANCE_SETTLE_S:-3}"; rm -f "$MAINT_FILE"; fi; }
@@ -52,6 +54,8 @@ kill_sessions() { adm -c "ALTER DATABASE \"$1\" WITH ALLOW_CONNECTIONS false" -c
 rollback() {
   echo "[restore-live] ROLLBACK: a repor o estado anterior" >&2
   local ok=1
+  # Without a previous database there is no previous state to put back.
+  [[ "$SWAPPED" == 1 && "$HAD_DB" == 0 ]] && return 1
   if [[ "$SWAPPED" == 1 ]] && db_exists "$OLDDB"; then
     { if db_exists "$DB"; then kill_sessions "$DB" && adm -c "ALTER DATABASE \"$DB\" RENAME TO \"${DB}_failed_${STAMP}\""; fi \
       && adm -c "ALTER DATABASE \"$OLDDB\" RENAME TO \"$DB\"" \
@@ -97,6 +101,7 @@ finish() {
 trap finish EXIT
 
 set_maint
+db_exists "$DB" || HAD_DB=0
 "$DEPLOY_DIR/scripts/verify-backup.sh" "$DIR"
 
 echo "[restore-live] 1/5 restaurar para a base nova $NEWDB"
@@ -126,6 +131,27 @@ BEGIN
 END
 \$\$;" >/dev/null
 
+# Access: reconciled with the state being replaced (decision D12).
+echo "[restore-live] reconciliar acessos com o estado atual"
+export_current() { # <ficheiro> <consulta>
+  psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "COPY ($2) TO STDOUT WITH (FORMAT csv)" > "$WORK/$1" 2>/dev/null
+}
+has_column() { [[ "$(psql -X -q -At -d "$DB" -c "select count(*) from information_schema.columns where table_schema='public' and table_name='$1' and column_name='$2'" 2>/dev/null)" == "1" ]]; }
+REVOKED='"revokedAt", "revokedById"'
+has_column household_memberships revokedAt || REVOKED='null::timestamptz, null::uuid'
+if export_current cur_users.csv 'select id, "passwordHash", "hashVersion", "isActive" from users' \
+  && export_current cur_members.csv "select id, \"householdId\", \"userId\", role, $REVOKED from household_memberships" \
+  && export_current cur_admin.csv 'select "adminUserId" from instance_settings where id = 1 and "adminUserId" is not null'; then
+  :
+else
+  # Never a partial picture: without all of it, everyone but the administrator is blocked.
+  : > "$WORK/cur_users.csv"; : > "$WORK/cur_members.csv"; : > "$WORK/cur_admin.csv"
+  echo "[restore-live] AVISO: não foi possível ler os acessos atuais. Só o administrador pode entrar; reveja os restantes acessos." >&2
+fi
+(cd "$WORK" && psql -X -q -v ON_ERROR_STOP=1 --single-transaction -d "$NEWDB" -f "$DEPLOY_DIR/scripts/reconcile-access.sql") \
+  || die "não foi possível reconciliar os acessos; o restauro não avança"
+rm -f "$WORK"/cur_*.csv
+
 echo "[restore-live] 2/5 preparar e conferir os ficheiros"
 mkdir -p "$STAGE"
 tar xzf "$DIR/files.tar.gz" -C "$STAGE"
@@ -133,13 +159,20 @@ app_psql "$NEWDB" -c "$FILES_SQL" > "$WORK/files.list"
 BAD="$(check_files_sha "$STAGE" "$WORK/files.list")"
 [[ "$BAD" == "0" ]] || die "$BAD ficheiro(s) preparados com SHA-256 diferente ou em falta"
 
-echo "[restore-live] 3/5 trocar a base (a atual fica em $OLDDB)"
-kill_sessions "$DB"
-SWAPPED=1
-adm -c "ALTER DATABASE \"$DB\" RENAME TO \"$OLDDB\""
-adm -c "ALTER DATABASE \"$NEWDB\" RENAME TO \"$DB\""
-adm -c "ALTER DATABASE \"$DB\" WITH ALLOW_CONNECTIONS true"
-adm -c "ALTER DATABASE \"$OLDDB\" WITH ALLOW_CONNECTIONS true"
+if db_exists "$DB"; then
+  echo "[restore-live] 3/5 trocar a base (a atual fica em $OLDDB)"
+  kill_sessions "$DB"
+  SWAPPED=1
+  adm -c "ALTER DATABASE \"$DB\" RENAME TO \"$OLDDB\""
+  adm -c "ALTER DATABASE \"$NEWDB\" RENAME TO \"$DB\""
+  adm -c "ALTER DATABASE \"$DB\" WITH ALLOW_CONNECTIONS true"
+  adm -c "ALTER DATABASE \"$OLDDB\" WITH ALLOW_CONNECTIONS true"
+else
+  # Nothing to keep or to roll back to: a failure from here on stays blocked.
+  echo "[restore-live] 3/5 a base de destino não existe: a restaurada toma o seu nome"
+  SWAPPED=1
+  adm -c "ALTER DATABASE \"$NEWDB\" RENAME TO \"$DB\""
+fi
 
 echo "[restore-live] 4/5 trocar os ficheiros (os atuais ficam em .pre-restore-$STAMP)"
 mkdir -p "$OLDF"

@@ -117,7 +117,8 @@ let N0;
   for (let i = 1; i <= 5; i++) await A.post('/transactions/expense', { accountId: acc, categoryId: exp.id, amount: `${i}.50`, currency: 'EUR', date: '2026-10-0' + i, description: `Compra fictícia ${i}` });
   const csv = 'Data;Descricao;Debito;Credito\n15/08/2026;COMPRA TESTE;45,20;\n16/08/2026;PAG TESTE;13,99;\n17/08/2026;RECEBIDO TESTE;;250,00';
   const imp = await A.post('/imports', { accountId: acc, filename: 'extrato-teste.csv', content: csv, mapping: { date: 'Data', description: 'Descricao', debit: 'Debito', credit: 'Credito', dateFormat: 'DMY', decimalSeparator: ',' } });
-  const sel = imp.json.records.filter((x) => x.errors.length === 0 && x.verdict === 'NEW').map((x) => ({ recordId: x.id, categoryId: exp.id }));
+  const income = cats.find((c) => c.type === 'INCOME' && c.parentId);
+  const sel = imp.json.records.filter((x) => x.errors.length === 0 && x.verdict === 'NEW').map((x) => ({ recordId: x.id, categoryId: String(x.amount).startsWith('-') ? exp.id : income.id }));
   const conf = await A.post(`/imports/${imp.json.batchId}/confirm`, { selections: sel });
   check('extrato importado', 3, conf.json?.imported);
   N0 = counts();
@@ -447,6 +448,81 @@ section('13. Compatibilidade entre backup e sistema de destino');
   for (let i = 0; i < 40; i++) { try { if ((await A.get('/accounts')).status !== 503) break; } catch { /* a recuperar */ } await sleep(1000); }
   await signInIfEnded();
   check('a API responde no fim', 200, (await A.get('/accounts')).status);
+}
+
+// ---------------------------------------------------------------------------
+section('14. Acessos depois de um restauro (D12)');
+{
+  const NEW_PASSWORD = 'dummy-nova-palavra-passe-do-leitor';
+  const join = async (label) => {
+    const client = createClient(BASE);
+    const email = uniqueEmail(label);
+    const { token } = (await A.post('/invites', {})).json;
+    await client.post('/auth/register', { email, password: PASSWORD, displayName: `Ficticio ${label} ${Date.now()}`, inviteToken: token });
+    const login = async (password = PASSWORD) => (await createClient(BASE).post('/auth/login', { email, password })).status;
+    await client.post('/auth/login', { email, password: PASSWORD });
+    return { email, client, login };
+  };
+  const revoked = await join('retirado');
+  const reader = await join('leitor');
+  const member = async (email) => (await A.get('/members')).json.find((m) => m.email === email);
+  const snapshot = (await runBackup()).job?.backupName;
+
+  // Decisions taken AFTER the backup.
+  await A.post(`/members/${(await member(revoked.email)).membershipId}/revoke`, { reason: 'ensaio' });
+  await A.patch(`/members/${(await member(reader.email)).membershipId}`, { role: 'VIEWER' });
+  await reader.client.post('/auth/password', { currentPassword: PASSWORD, newPassword: NEW_PASSWORD });
+  await A.patch('/instance/registration', { open: true });
+  const late = await join('posterior');
+
+  const restore = await A.post(`/backup/backups/${snapshot}/restore`, { confirm: `RESTAURAR ${snapshot}`, password: PASSWORD });
+  check('restauro aceite', 202, restore.status);
+  await sleep(2000);
+  for (let i = 0; i < 90 && (await B.raw('GET', '/maintenance').catch(() => ({ json: { active: true } }))).json?.active; i++) await sleep(1000);
+  check('restauro concluído', 'succeeded', (await waitJob(restore.json.id)).status);
+  check('o administrador entra com a palavra-passe atual', 200, (await A.get('/accounts')).status);
+  check('o acesso retirado depois do backup continua retirado', 401, await revoked.login());
+  check('… e aparece como retirado, para o administrador rever', true, Boolean((await member(revoked.email))?.revokedAt));
+  check('a passagem a só leitura mantém-se', 'VIEWER', (await member(reader.email))?.role);
+  check('a palavra-passe antiga não volta', 401, await reader.login(PASSWORD));
+  check('a palavra-passe atual continua a servir', 200, await reader.login(NEW_PASSWORD));
+  check('o registo público fica fechado', false, (await createClient(BASE).get('/instance/public')).json.registrationOpen);
+  check('quem só existia depois do backup não entra', 401, await late.login());
+  check('o bloqueio fica na auditoria', true, Number(sql("select count(*) from audit_events where action = 'restore.access_blocked'")) >= 1);
+  await A.post(`/members/${(await member(revoked.email)).membershipId}/restore`, {});
+  check('depois de revisto pelo administrador, o acesso volta', 200, await revoked.login());
+
+  // The current state cannot be read: everyone but the administrator is blocked.
+  const second = (await runBackup()).job?.backupName;
+  sql('alter table household_memberships rename to hm_hidden_by_test');
+  const env = { ...agentEnv, MAINTENANCE_FILE: '/data/agent/maintenance.json' };
+  const blind = agentSh(`/opt/home-erp/scripts/restore-live.sh /backups/default/${second} --maintenance`, env);
+  check('restauro com o estado atual ilegível conclui', 0, blind.status);
+  check('… e avisa', true, /não foi possível ler os acessos atuais/.test(blind.stdout + blind.stderr));
+  await sleep(2000);
+  await signIn();
+  check('o administrador entra', 200, (await A.get('/accounts')).status);
+  check('todos os outros ficam bloqueados', [401, 401], [await revoked.login(), await reader.login(NEW_PASSWORD)]);
+  const listed = dc('exec', '-T', 'api', 'node', 'dist/cli/restore-access.js');
+  check('o comando do servidor lista os bloqueados', true, listed.includes(revoked.email) && listed.includes(reader.email));
+  dc('exec', '-T', 'api', 'node', 'dist/cli/restore-access.js', revoked.email);
+  check('… e repõe um acesso revisto', 200, await revoked.login());
+  check('… sem repor os outros', 401, await reader.login(PASSWORD));
+
+  // The target database is gone: recovery without a safety backup still works.
+  const third = (await runBackup()).job?.backupName;
+  dc('stop', 'web', 'api', 'backup-agent');
+  const database = envVars.POSTGRES_DB;
+  dc('exec', '-T', 'postgres', 'sh', '-c', `psql -U "$POSTGRES_USER" -d postgres -c 'drop database "${database}" with (force)'`);
+  const rec = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', third, '--skip-safety-backup', '--allow-empty-target'], { input: `RESTAURAR ${third}\n`, encoding: 'utf8', env: process.env, timeout: 300_000 });
+  check('recover.sh com a base em falta conclui', 0, rec.status);
+  if (rec.status !== 0) console.log((rec.stdout + rec.stderr).split('\n').slice(-30).join('\n'));
+  dc('start', 'backup-agent', 'api', 'web');
+  for (let i = 0; i < 60; i++) { try { if ((await A.get('/accounts')).status !== 503) break; } catch { /* starting */ } await sleep(1000); }
+  await sleep(1500);
+  await signIn();
+  check('o administrador entra na base recuperada', 200, (await A.get('/accounts')).status);
+  check('sem estado anterior, os restantes ficam por rever', 401, await revoked.login());
 }
 
 t.done();

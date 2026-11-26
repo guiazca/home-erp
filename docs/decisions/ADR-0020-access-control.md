@@ -75,9 +75,18 @@ mas **não** o contador do endereço. Pedidos recusados não contam.
 - Um login só cria a sessão se a palavra-passe e o acesso continuarem iguais,
   sob o bloqueio da linha do utilizador.
 - Mudar a palavra-passe **substitui o token** da sessão atual.
-- Um restauro termina sessões, recuperações e convites pendentes
-  ([09](../operations/09-backup-e-restauracao.md)). **Por decidir:** repor ou não
-  acessos retirados e palavras-passe posteriores ao backup.
+- Um restauro termina sessões, recuperações e convites pendentes.
+
+### D12 (proprietário, 26/11/2026): acessos depois de um restauro
+
+Segurança primeiro: o restauro aplica à base restaurada o estado **mais
+restritivo** entre o backup e a base que substitui (acesso retirado, só leitura,
+conta desativada), mantém as palavras-passe atuais, fecha o registo e **bloqueia
+até revisão do administrador** o que não puder confirmar, incluindo tudo menos o
+administrador quando o estado atual não é legível. Regras, limites e comando de
+revisão: [09](../operations/09-backup-e-restauracao.md). Um acesso reposto pelo
+administrador depois do backup, mas retirado no backup, fica retirado: é um
+clique para o repor, e o inverso seria conceder acesso sem decisão.
 
 ## Consequências e limites
 

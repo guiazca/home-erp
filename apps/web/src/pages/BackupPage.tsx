@@ -442,6 +442,11 @@ export function BackupPage({ me }: { me: Me }) {
             <li>A aplicação fica em manutenção (todos os pedidos recusados) durante o restauro, que demora alguns minutos.</li>
             <li>A base e os ficheiros são trocados; se a verificação final falhar, o estado anterior é reposto.</li>
           </ol>
+          <p className="small" style={{ margin: 0 }}>
+            <strong>Acessos:</strong> mantêm-se as palavras-passe atuais, os acessos retirados continuam retirados, quem
+            está em só leitura continua assim e o registo público fica fechado. O que não puder ser confirmado fica
+            bloqueado até o rever em Família → Acessos. Todas as sessões terminam: terá de entrar de novo.
+          </p>
           <p className="small muted" style={{ margin: 0 }}>
             Antes de restaurar, o ensaio isolado compara as migrations do backup com as da base atual. Um backup de esquema mais
             recente, divergente ou inconsistente é sempre recusado; um de esquema mais antigo só se restaura pelo procedimento de
