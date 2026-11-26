@@ -83,7 +83,9 @@ HOME_ERP_VERSION=0.3.0 docker compose -f compose.prod.yaml up -d --wait
 ## Evidência do ensaio
 
 `scripts/test-upgrade.mjs`, 26/11/2026, já com acessos, saldo a favor dos cartões
-e regularização de faturas: **81 verificações, 0 falhas**, em arm64.
+regularização de faturas e as correções da auditoria: **82 verificações, 0
+falhas**, em arm64. O restauro anula o convite e a recuperação que estavam
+pendentes; o resto fica igual.
 
 | Fase | O que foi confirmado |
 | --- | --- |

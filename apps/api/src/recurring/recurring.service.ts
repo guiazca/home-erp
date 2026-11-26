@@ -7,7 +7,16 @@ import { assertPerson } from '../people/assert-person';
 import { likeLiteral } from '../shared/like';
 import { addDays, formatIso, toCivil } from '../shared/dates';
 import { nextDueDates } from './due-dates';
+import { closeMissingAlert } from './charge-alerts';
 import { toMoneyString } from '../shared/money';
+
+/** Whether two due dates are the same billing period of a rule. */
+function samePeriod(frequency: Frequency, a: Date, b: Date): boolean {
+  if (frequency === 'WEEKLY' || frequency === 'BIWEEKLY') {
+    return Math.abs(a.getTime() - b.getTime()) < (frequency === 'WEEKLY' ? 4 : 7) * 86_400_000;
+  }
+  return a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth();
+}
 
 /**
  * A dimensão Expected.
@@ -310,10 +319,17 @@ export class RecurringService {
       occurrences,
       await householdToday(this.prisma, householdId),
     );
+    // A period already settled or reported keeps its one charge, also after the
+    // day of the rule changes.
+    const history = await this.prisma.expectedCharge.findMany({
+      where: { ruleId, status: { not: 'EXPECTED' } },
+      select: { dueDate: true },
+    });
     let created = 0;
 
     for (const dueDate of dates) {
       if (rule.endDate && dueDate > rule.endDate) break;
+      if (history.some((h) => samePeriod(rule.frequency, h.dueDate, dueDate))) continue;
 
       const existing = await this.prisma.expectedCharge.findUnique({
         where: { ruleId_dueDate: { ruleId, dueDate } },
@@ -321,17 +337,21 @@ export class RecurringService {
       });
       if (existing) continue;
 
-      await this.prisma.expectedCharge.create({
-        data: {
-          id: newId(),
-          ruleId,
-          dueDate,
-          expectedAmount: rule.expectedAmount,
-          currency: rule.currency,
-          status: 'EXPECTED',
-        },
+      // Skips a duplicate: the periodic top-up and an edit can run at once.
+      const inserted = await this.prisma.expectedCharge.createMany({
+        data: [
+          {
+            id: newId(),
+            ruleId,
+            dueDate,
+            expectedAmount: rule.expectedAmount,
+            currency: rule.currency,
+            status: 'EXPECTED',
+          },
+        ],
+        skipDuplicates: true,
       });
-      created += 1;
+      created += inserted.count;
     }
 
     return created;
@@ -461,6 +481,7 @@ export class RecurringService {
         where: { id: transactionId },
         data: { expectedChargeId: chargeId },
       });
+      await closeMissingAlert(tx, householdId, chargeId);
 
       // Só há variação a avaliar quando existe valor esperado. Numa conta
       // variável — eletricidade, água — a comparação faz-se contra o histórico,

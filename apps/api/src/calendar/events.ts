@@ -50,7 +50,8 @@ export function paymentStatus(input: {
   const paid = toDecimal(input.paid);
   const left = total.minus(paid);
   const outstanding = toMoneyString(left.isNegative() ? toDecimal('0') : left);
-  if (total.greaterThan(0) && !left.greaterThan(0)) return { status: 'PAID', outstanding };
+  // A bill of zero, or in the household's favour, asks for nothing.
+  if (!left.greaterThan(0)) return { status: 'PAID', outstanding };
   if (input.due < input.today) return { status: 'OVERDUE', outstanding };
   return { status: paid.greaterThan(0) ? 'PARTIALLY_PAID' : input.open, outstanding };
 }

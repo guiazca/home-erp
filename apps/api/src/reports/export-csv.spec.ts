@@ -61,6 +61,12 @@ describe('buildAnnualCsv', () => {
     expect(lines[1]).toBe('month,2026-01,EUR,100.000000,40.000000,60.000000,60.000000,55.000000,15.000000');
     expect(lines[2]).toBe('month,2026-02,EUR,0.000000,70.500000,-70.500000,-10.500000,70.500000,0.000000');
   });
+  it('appends each original currency and what could not be converted', () => {
+    const month = { month: 3, income: '0.000000', expenses: '500.000000', grossExpenses: '500.000000', refunds: '0.000000', net: '-500.000000' };
+    const lines = buildAnnualCsv({ ...report, byCurrency: [{ currency: 'BRL', months: [month] }], unconverted: [{ currency: 'BRL', income: '0.000000', expenses: '500.000000' }] }).split('\r\n');
+    expect(lines).toContain('currency_month,2026-03,BRL,0.000000,500.000000,-500.000000,,500.000000,0.000000');
+    expect(lines).toContain('unconverted,2026,BRL,0.000000,500.000000,,,,');
+  });
   it('neutralises formulas and quotes category names', () => {
     expect(buildAnnualCsv(report)).toContain(`category,"'=Food, ""bulk""",EUR,,110.500000,,,125.500000,15.000000`);
   });

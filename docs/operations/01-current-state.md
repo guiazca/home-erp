@@ -73,21 +73,21 @@ sintéticos.
 
 | Verificação | Resultado |
 | --- | --- |
-| Testes unitários | **453** API, **97** web, **88** backup-agent; 15 de release |
-| Integração PostgreSQL (base descartável) | **280 passaram**, nenhum pendente; 3 execuções seguidas |
+| Testes unitários | **461** API, **101** web, **91** backup-agent; 15 de release |
+| Integração PostgreSQL (base descartável) | **311 passaram**, nenhum pendente; 2 execuções seguidas no código final |
 | Smoke HTTP e auditoria funcional, contra a API compilada | 16 conjuntos, 648 verificações, **0 falhas e 0 respostas 5xx** |
 | Isolamento, leitura apenas, acessos e rajada de login (`pnpm smoke:isolation`) | **37/37** |
-| Browser (`pnpm test:e2e`, Chrome headless) | **59/59**: percursos, incluindo acessos, cartões e regularização de faturas, e 22 páginas em 2 larguras e 2 temas; teclado e retenção de foco no diálogo. Leitor de ecrã **não** testado |
-| Limites de login através do nginx, imagens com o bloco de acessos | Máximo de 30 avaliadas por endereço e 8 por conta ou finalidade, com cabeçalhos falsificados e em simultâneo |
+| Sequências aleatórias pela API, com comparação entre ecrãs | 8 households × 120 operações; 0 divergências e 0 5xx ([auditoria](23-auditoria-funcional.md)) |
+| Browser (`pnpm test:e2e`, Chrome headless) | **66/66**: percursos e 22 páginas em 2 larguras e 2 temas; teclado e retenção de foco no diálogo. Leitor de ecrã **não** testado |
+| Login e CSRF através do nginx (imagens locais) | Limites de 30 por endereço e 8 por conta (imagens do bloco de acessos); CSRF: própria origem aceite, outra porta, outro site e `null` recusados |
 | Lint, typecheck, build, secret scan | Limpos |
-| CI na `main` | Três pushes de 26/11 (acessos, cartões, faturas) com sucesso |
 | Migrations desde base vazia | Aplicam; sem desvio face ao `schema.prisma` |
 | Base de desenvolvimento | 17 migrations aplicadas, sem desvio face ao esquema |
-| Atualização 0.3.0 → 0.4.0-alpha.0, restauro e rollback (`scripts/test-upgrade.mjs`) | **81/81** em arm64; [procedimento e limites](18-atualizacao-e-rollback.md) |
+| Backup e restauro (`scripts/test-backup-restore.mjs`), arm64 | **139/139**, com as imagens das correções de plataforma (antes dos dois últimos lotes, que não tocam no backup) |
+| Atualização 0.3.0 → 0.4.0-alpha.0, restauro e rollback (`scripts/test-upgrade.mjs`), arm64, código final | **82/82**; [procedimento e limites](18-atualizacao-e-rollback.md) |
 
-Evidência **anterior** aos acessos, cartões e faturas, não repetida:
-`scripts/test-backup-restore.mjs` 136/136 (arm64 e amd64 emulado), imagens
-`linux/amd64` e smokes através do nginx nessa stack.
+Evidência **anterior** a este trabalho, não repetida: imagens `linux/amd64`,
+backup e restauro em amd64 emulado e smokes através do nginx nessa stack.
 
 **Não executado:** teste em hardware amd64 ou Debian 13; leitor de ecrã;
 `scripts/test-registration.mjs`; qualquer instalação ou atualização real.
@@ -174,4 +174,6 @@ após merge. Ver
 6. Momento da autenticação de dois fatores (a recuperação de conta está decidida)
 7. Autorização para usar dados reais
 8. Incrementos 2–5 de investimentos ([ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integration.md))
-9. Validação de C8 com um extrato real e dúvida C11 ([21](21-duvidas-em-aberto.md))
+9. Validação de C8 com um extrato real e dúvidas C11 e D12–D17 ([21](21-duvidas-em-aberto.md))
+
+Defeitos conhecidos por corrigir: [auditoria de 26/11](23-auditoria-funcional.md#por-corrigir).

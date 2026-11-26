@@ -57,7 +57,12 @@ const fingerprint = () => ({
   unbalanced: sql(`select count(*) from (select "transactionId", currency from postings group by 1,2 having sum(amount) <> 0) x`),
 });
 const NEW_TABLES = ['people', 'household_invites', 'user_preferences', 'bill_payments', 'calendar_events', 'calendar_event_overrides', 'transaction_refund_links', 'password_reset_tokens', 'bill_adjustments'];
-const newData = () => Object.fromEntries(NEW_TABLES.map((t) => [t, sql(`select count(*), md5(coalesce(string_agg(x::text, ',' order by x::text),'')) from ${t} x`)]));
+// A restore revokes what was pending in these (ADR-0020): everything else must match.
+const ENDED_BY_RESTORE = ['household_invites', 'password_reset_tokens'];
+const newData = () => Object.fromEntries(NEW_TABLES.map((t) => {
+  const row = ENDED_BY_RESTORE.includes(t) ? `(to_jsonb(x) - 'revokedAt')::text` : 'x::text';
+  return [t, sql(`select count(*), md5(coalesce(string_agg(${row}, ',' order by ${row}),'')) from ${t} x`)];
+}));
 
 const waitJob = async (client, id, ms = 300_000) => {
   const end = Date.now() + ms;
@@ -210,6 +215,7 @@ const stateRestored = { ledger: fingerprint(), extra: newData() };
 for (const key of Object.keys(stateAtBackup.ledger)) check(`restaurado: ${key}`, stateAtBackup.ledger[key], stateRestored.ledger[key]);
 for (const table of NEW_TABLES) check(`restaurado: ${table}`, stateAtBackup.extra[table], stateRestored.extra[table]);
 check('saldo do cartão alimentação restaurado', '150.000000', await mealBalance(restored));
+check('o restauro não deixa convites nem recuperações pendentes', '0|0', sql(`select (select count(*) from household_invites where "revokedAt" is null and "acceptedAt" is null), (select count(*) from password_reset_tokens where "revokedAt" is null and "usedAt" is null)`));
 check('ligações de reembolso restauradas', ['2.000000', '8.000000', [true, false]], await refundState(restored));
 check('regularização da fatura restaurada', ['45.000000', '5.000000', '15.000000'], await billState(restored));
 check('saldo a favor do cartão restaurado', cardBeforeBackup, await cardState(restored));

@@ -9,6 +9,7 @@ import { statementOutstanding } from '../cards/statement-math';
 import { newId } from '../shared/id';
 import { assertPerson } from '../people/assert-person';
 import { closeDebitAlerts } from '../contracts/debit-alerts';
+import { releaseCharge } from '../recurring/charge-alerts';
 import { revokeStaleAdjustments } from '../contracts/bill-settlement';
 import { releaseLinksForCancellation } from '../refunds/refund-guards';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
@@ -997,6 +998,7 @@ export class TransactionsService {
     }
 
     await closeDebitAlerts(tx, householdId, id);
+    await releaseCharge(tx, householdId, { id, expectedChargeId: existing.expectedChargeId });
     // Cancelling money returned (a credit or a reversal) or a debit may leave a
     // decision about a bill without the money it was about.
     const credited = await tx.refundLink.findMany({

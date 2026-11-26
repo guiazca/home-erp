@@ -24,6 +24,8 @@ import { Button, DataTable, ErrorAlert, FormCard, Loading, MoneyField, SelectFie
  */
 const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const UPCOMING_DAYS = 60;
+/** As far back as one request allows (400 days): nothing overdue drops out after two months. */
+const OVERDUE_DAYS = 400 - UPCOMING_DAYS;
 
 export function CalendarPage({ me }: { me: Me }) {
   const locale = me.household.locale;
@@ -48,7 +50,7 @@ export function CalendarPage({ me }: { me: Me }) {
   const today = monthView.data?.today ?? todayIso();
   const upcoming = useQuery<CalendarResponse>({
     queryKey: ['calendar', 'upcoming', today, filters],
-    queryFn: () => api.get<CalendarResponse>(query(addIsoDays(today, -UPCOMING_DAYS), addIsoDays(today, UPCOMING_DAYS))),
+    queryFn: () => api.get<CalendarResponse>(query(addIsoDays(today, -OVERDUE_DAYS), addIsoDays(today, UPCOMING_DAYS))),
   });
 
   const money = (value: string, currency: string) => formatMoney(value, currency, locale);
@@ -177,7 +179,7 @@ export function CalendarPage({ me }: { me: Me }) {
       </section>
 
       <section className="card" aria-labelledby="upcoming-title" style={{ marginTop: 'var(--space-4)' }}>
-        <h2 id="upcoming-title">Por resolver: atrasados e próximos {UPCOMING_DAYS} dias</h2>
+        <h2 id="upcoming-title">Por resolver: atrasados (até {OVERDUE_DAYS} dias) e próximos {UPCOMING_DAYS} dias</h2>
         <ErrorAlert error={upcoming.error} />
         {!upcoming.data ? (
           !upcoming.isError && <Loading />

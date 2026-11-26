@@ -17,6 +17,7 @@ export function ReportPage({ me }: { me: Me }) {
   const [person, setPerson] = useState('');
 
   // Vista de todos (também alimenta a lista de pessoas do seletor).
+  const people = usePeople();
   const everyone = useQuery<MonthlyReport>({
     queryKey: ['report-monthly', month],
     queryFn: () => api.get<MonthlyReport>(`/reports/monthly?month=${month}-15`),
@@ -31,14 +32,15 @@ export function ReportPage({ me }: { me: Me }) {
     queryFn: () =>
       api.get<BalanceReport>(`/reports/balances?month=${month}-15${person ? `&holderPersonId=${person}` : ''}`),
   });
-  const people = usePeople();
   const nameOf = (personId: string | null) => personName(people.data, personId, 'Conta partilhada');
   const report = person ? filtered.data : everyone.data;
   const isLoading = person ? filtered.isLoading : everyone.isLoading;
   const isError = person ? filtered.isError : everyone.isError;
 
   const money = (value: string) => formatMoney(value, report?.baseCurrency ?? me.household.baseCurrency, locale);
-  const owners = (everyone.data?.expensesByPerson ?? []).filter((p) => p.personId);
+  // Everyone of the household: someone with only income, or only unconverted
+  // spending, has figures too.
+  const owners = people.data ?? [];
 
   return (
     <>
@@ -62,8 +64,8 @@ export function ReportPage({ me }: { me: Me }) {
             <select id="rep-person" value={person} onChange={(e) => setPerson(e.target.value)}>
               <option value="">Todos (consolidado)</option>
               {owners.map((p) => (
-                <option key={p.personId} value={p.personId!}>
-                  {nameOf(p.personId)}
+                <option key={p.id} value={p.id}>
+                  {p.displayName}
                 </option>
               ))}
             </select>

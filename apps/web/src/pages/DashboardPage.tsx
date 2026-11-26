@@ -147,6 +147,12 @@ export function DashboardPage({ me }: { me: Me }) {
                       ))}
                     </tbody>
                   </table>
+                  {data.upcoming.items.length > 10 && (
+                    <p className="small muted">
+                      Mais {data.upcoming.items.length - 10} compromisso(s) não mostrados, mas incluídos no total. Veja o{' '}
+                      <Link to="/calendario">calendário</Link>.
+                    </p>
+                  )}
                 </div>
               )}
             </section>

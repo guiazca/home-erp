@@ -116,15 +116,20 @@ export const ANNUAL_EXPORT_COLUMNS = ['section', 'period', 'currency', 'income',
 const AMOUNT_COLUMNS = new Set<string>(['income', 'expenses', 'net', 'cumulative_net', 'gross_expenses', 'refunds']);
 
 /**
- * CSV of the yearly consolidated report (base currency figures only, as
- * computed by the report): one `month` row per month and one `category` row
- * per expense category. Amounts stay exact strings.
+ * CSV of the yearly consolidated report: one `month` row per month and one
+ * `category` row per expense category in the base currency, then the figures in
+ * each original currency and what could not be converted. Amounts stay exact strings.
  */
 export function buildAnnualCsv(report: {
   year: number;
   baseCurrency: string;
   months: { month: number; income: string; expenses: string; grossExpenses: string; refunds: string; net: string; cumulativeNet: string }[];
   expensesByCategory: { name: string; total: string; gross: string; refunds: string }[];
+  byCurrency?: {
+    currency: string;
+    months: { month: number; income: string; expenses: string; grossExpenses: string; refunds: string; net: string }[];
+  }[];
+  unconverted?: { currency: string; income: string; expenses: string }[];
 }): string {
   const lines: string[] = [ANNUAL_EXPORT_COLUMNS.join(',')];
   const push = (cells: Record<(typeof ANNUAL_EXPORT_COLUMNS)[number], string>) =>
@@ -153,6 +158,36 @@ export function buildAnnualCsv(report: {
       cumulative_net: '',
       gross_expenses: c.gross,
       refunds: c.refunds,
+    });
+  }
+  // The rows above hold only what could be converted. Appended so nothing is lost:
+  // every month in its own currency, and what is missing from the base figures.
+  for (const c of report.byCurrency ?? []) {
+    for (const m of c.months) {
+      push({
+        section: 'currency_month',
+        period: `${report.year}-${String(m.month).padStart(2, '0')}`,
+        currency: c.currency,
+        income: m.income,
+        expenses: m.expenses,
+        net: m.net,
+        cumulative_net: '',
+        gross_expenses: m.grossExpenses,
+        refunds: m.refunds,
+      });
+    }
+  }
+  for (const u of report.unconverted ?? []) {
+    push({
+      section: 'unconverted',
+      period: String(report.year),
+      currency: u.currency,
+      income: u.income,
+      expenses: u.expenses,
+      net: '',
+      cumulative_net: '',
+      gross_expenses: '',
+      refunds: '',
     });
   }
   return lines.join('\r\n') + '\r\n';

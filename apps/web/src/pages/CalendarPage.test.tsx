@@ -27,7 +27,7 @@ describe('CalendarPage', () => {
     vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
     const routes = {
       'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
-      'GET /calendar?from=2026-09-27&to=2027-01-25': { body: response },
+      'GET /calendar?from=2025-12-21&to=2027-01-25': { body: response },
       'GET /people': { body: [] },
       'PUT /calendar/events/e1/occurrences/2026-11-30': { body: { id: 'e1' } },
     };

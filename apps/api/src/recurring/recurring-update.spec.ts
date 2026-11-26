@@ -20,7 +20,7 @@ function build(rule: Partial<Record<string, unknown>> = {}, opts: { duplicate?: 
         return Promise.resolve({});
       }),
     },
-    expectedCharge: { deleteMany: vi.fn((_a: { where: { status: string; dueDate?: { gte: Date } } }) => Promise.resolve({ count: 1 })), findUnique: vi.fn(() => Promise.resolve(null)), create: vi.fn(() => Promise.resolve({})) },
+    expectedCharge: { deleteMany: vi.fn((_a: { where: { status: string; dueDate?: { gte: Date } } }) => Promise.resolve({ count: 1 })), findUnique: vi.fn(() => Promise.resolve(null)), findMany: vi.fn(() => Promise.resolve([])), createMany: vi.fn(() => Promise.resolve({ count: 1 })) },
     auditEvent: { create: vi.fn((_a: { data: { action: string } }) => Promise.resolve({})) },
   };
   const prisma = {
@@ -44,7 +44,7 @@ describe('RecurringService.update', () => {
     const r = await service.update('h', 'r1', { isActive: false });
     expect(r.isActive).toBe(false);
     expect(tx.expectedCharge.deleteMany).toHaveBeenCalledWith({ where: { ruleId: 'r1', status: 'EXPECTED' } });
-    expect(tx.expectedCharge.create).not.toHaveBeenCalled();
+    expect(tx.expectedCharge.createMany).not.toHaveBeenCalled();
     expect(tx.auditEvent.create.mock.calls[0]![0].data.action).toBe('recurring.paused');
   });
 
@@ -52,7 +52,7 @@ describe('RecurringService.update', () => {
     const { service, tx } = build({ isActive: false });
     await service.update('h', 'r1', { isActive: true });
     expect(tx.expectedCharge.deleteMany).toHaveBeenCalledWith({ where: { ruleId: 'r1', status: 'EXPECTED' } });
-    expect(tx.expectedCharge.create).toHaveBeenCalled();
+    expect(tx.expectedCharge.createMany).toHaveBeenCalled();
     // As cobranças encontradas (MATCHED) ou em falta (MISSING) nunca são apagadas.
     expect(JSON.stringify(tx.expectedCharge.deleteMany.mock.calls)).not.toMatch(/MATCHED|MISSING/);
     expect(tx.auditEvent.create.mock.calls[0]![0].data.action).toBe('recurring.resumed');
@@ -64,7 +64,7 @@ describe('RecurringService.update', () => {
     const where = tx.expectedCharge.deleteMany.mock.calls[0]![0].where;
     expect(where.status).toBe('EXPECTED');
     expect(where.dueDate?.gte).toBeInstanceOf(Date);
-    expect(tx.expectedCharge.create).toHaveBeenCalled();
+    expect(tx.expectedCharge.createMany).toHaveBeenCalled();
   });
 
   it('mudar só o nome não toca nas cobranças', async () => {
@@ -98,6 +98,6 @@ describe('RecurringService.generateCharges', () => {
   it('uma recorrência pausada não gera cobranças', async () => {
     const { service, tx } = build({ isActive: false });
     expect(await service.generateCharges('h', 'r1', 6)).toBe(0);
-    expect(tx.expectedCharge.create).not.toHaveBeenCalled();
+    expect(tx.expectedCharge.createMany).not.toHaveBeenCalled();
   });
 });
