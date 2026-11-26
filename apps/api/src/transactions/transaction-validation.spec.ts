@@ -31,7 +31,13 @@ function build(opts: { accountCurrency?: string; categoryType?: string; cardCurr
     },
   };
   const prisma = { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) };
-  const cards = { resolveStatement: vi.fn(() => Promise.resolve('st1')), recalculateStatement: vi.fn(), lockStatement: vi.fn() };
+  const cards = {
+    resolveStatement: vi.fn(() => Promise.resolve('st1')),
+    statementForCharge: vi.fn(() => Promise.resolve(undefined)),
+    statementForCredit: vi.fn(() => Promise.resolve(null)),
+    recalculateStatement: vi.fn(),
+    lockStatement: vi.fn(),
+  };
   const service = new TransactionsService(prisma as unknown as PrismaService, { createTransaction } as unknown as LedgerService, cards as unknown as CardsService);
   return { service, createTransaction, cards };
 }

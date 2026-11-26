@@ -3,9 +3,10 @@ import { ImportsService } from './imports.service';
 import { ImportsController } from './imports.controller';
 import { LedgerModule } from '../ledger/ledger.module';
 import { StorageModule } from '../storage/storage.module';
+import { CardsModule } from '../cards/cards.module';
 
 @Module({
-  imports: [LedgerModule, StorageModule],
+  imports: [LedgerModule, StorageModule, CardsModule],
   providers: [ImportsService],
   controllers: [ImportsController],
   exports: [ImportsService],

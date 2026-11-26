@@ -19,10 +19,10 @@ import { AuthService } from '../../src/auth/auth.service';
 import { InstanceService } from '../../src/instance/instance.service';
 import { newId } from '../../src/shared/id';
 
-const { prisma, ledger, accounts, transactions } = connect();
+const { prisma, ledger, accounts, transactions, cards } = connect();
 vi.stubEnv('SESSION_SECRET', 'dummy-session-secret-for-integration-tests-0000');
 const benefits = new BenefitCardsService(prisma, ledger, accounts);
-const imports = new ImportsService(prisma, ledger, new FilesystemStorage(mkdtempSync(join(tmpdir(), 'review2-it-'))));
+const imports = new ImportsService(prisma, ledger, new FilesystemStorage(mkdtempSync(join(tmpdir(), 'review2-it-'))), cards);
 const calendar = new CalendarService(prisma);
 const recurring = new RecurringService(prisma);
 const providers = new ProvidersService(prisma);

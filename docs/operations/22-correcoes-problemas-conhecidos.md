@@ -1,0 +1,37 @@
+# Correção dos problemas conhecidos (26/11/2026)
+
+Ronda pedida pelo proprietário antes da auditoria funcional profunda. Cada
+correção: reprodução, teste de regressão, correção e validação. Dados sempre
+inventados; nada em produção, sem releases. Regras por decidir:
+[21](21-duvidas-em-aberto.md).
+
+## 1. P0 — Limite de tentativas de login
+
+Ver [20](20-mitigacao-login-0.3.0.md): dois contornos reproduzidos nas imagens
+0.3.0, corrigidos, com regressões que correm no CI e no workflow de release.
+
+## 2. Devoluções e faturas dos cartões de crédito
+
+**Reprodução:** nenhum movimento lançado diretamente na conta de um cartão
+entrava numa fatura: devoluções, receitas e despesas pela API e linhas
+importadas. A dívida do cartão ficava certa e a fatura errada.
+
+**Correção:**
+
+| Movimento na conta do cartão | Fatura |
+| --- | --- |
+| Compra (API com `accountId`, ou linha negativa importada) | A do ciclo da data, como uma compra feita pelo cartão |
+| Devolução (receita pela API) que **cabe** no que falta pagar na fatura do ciclo | Entra e reduz o total; a resposta traz `cardCredit: APPLIED` |
+| Devolução que não cabe, fatura paga ou ciclo sem fatura | Não entra; `cardCredit: NOT_APPLIED` ([C2](21-duvidas-em-aberto.md)) |
+| Linha positiva importada | Não entra ([C4](21-duvidas-em-aberto.md)) |
+| Movimentos antigos | Não são alterados ([C3](21-duvidas-em-aberto.md)) |
+
+A devolução usa o mesmo bloqueio de linha da fatura que o pagamento. Não há
+migration.
+
+**Alcance:** na interface não há forma de lançar movimentos na conta de um
+cartão ([C5](21-duvidas-em-aberto.md)); a correção vale para a API e a
+importação por API.
+
+**Testes:** `card-statements.itest.ts` (11, incluindo concorrência e
+isolamento); 7 falhavam antes.

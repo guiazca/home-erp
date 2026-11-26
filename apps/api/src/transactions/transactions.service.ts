@@ -70,6 +70,8 @@ export class TransactionsService {
       await this.assertCategoryType(tx, householdId, input.categoryId, 'EXPENSE');
       if (input.accountId) {
         await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
+        // A charge posted to a card's own account belongs to a statement too.
+        cardStatementId = await this.cards.statementForCharge(tx, householdId, input.accountId, input.date);
       }
 
       if (input.cardId) {
@@ -136,10 +138,13 @@ export class TransactionsService {
       notes?: string;
     },
     actorId?: string,
-  ): Promise<{ id: string }> {
+  ): Promise<{ id: string; cardStatementId?: string; cardCredit?: 'APPLIED' | 'NOT_APPLIED' }> {
     return this.prisma.$transaction(async (tx) => {
       await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
       await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
+      // Money into a card account is a refund to the card (payments are CARD_PAYMENT).
+      const card = await this.cards.statementForCredit(tx, householdId, input.accountId, input.date, input.amount);
+      const cardStatementId = card?.statementId ?? undefined;
       const merchantId = input.merchantName
         ? await this.upsertMerchant(tx, householdId, input.merchantName)
         : undefined;
@@ -152,6 +157,7 @@ export class TransactionsService {
           date: input.date,
           notes: input.notes,
           merchantId,
+          cardStatementId,
           actorId,
           postings: [
             { accountId: input.accountId, amount: input.amount, currency: input.currency },
@@ -164,7 +170,9 @@ export class TransactionsService {
         },
         tx,
       );
-      return { id };
+      if (cardStatementId) await this.cards.recalculateStatement(cardStatementId, tx);
+      if (!card) return { id };
+      return { id, cardStatementId, cardCredit: cardStatementId ? 'APPLIED' as const : 'NOT_APPLIED' as const };
     });
   }
 

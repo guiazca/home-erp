@@ -31,6 +31,7 @@ function build(currency: string) {
     prisma as never,
     {} as never,
     { put: vi.fn(), delete: vi.fn() } as never,
+    {} as never,
   );
   vi.spyOn(service as never, 'buildPreview' as never).mockResolvedValue([] as never);
   return { service, created };

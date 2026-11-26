@@ -61,9 +61,9 @@ integração (H3 e H4) e no smoke HTTP.
 
 ## Limites
 
-- **Faturas de cartão:** uma devolução registada na conta do cartão (à mão ou
-  importada) **não é atribuída a nenhuma fatura**, por isso não baixa o total da
-  fatura; baixa a dívida da conta. Já era assim antes e a ligação não o altera.
+- **Faturas de cartão:** a ligação de reembolso não altera faturas. Quando uma
+  devolução reduz uma fatura, está em [22](22-correcoes-problemas-conhecidos.md);
+  os casos por decidir, em [21](21-duvidas-em-aberto.md).
 - Só se ligam entradas registadas como **receita**. Uma entrada registada de outra
   forma (transferência, carregamento) não se identifica como reembolso.
 - Não há reembolsos entre moedas diferentes.

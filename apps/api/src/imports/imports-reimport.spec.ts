@@ -32,7 +32,7 @@ function build(previousHousehold: string | null) {
     $transaction: vi.fn((fn: (t: typeof tx) => Promise<void>) => fn(tx)),
   };
   const storage = { put: vi.fn(), delete: vi.fn() };
-  const service = new ImportsService(prisma as never, {} as never, storage as never);
+  const service = new ImportsService(prisma as never, {} as never, storage as never, {} as never);
   vi.spyOn(service as never, 'buildPreview' as never).mockResolvedValue([] as never);
   return { service, prisma };
 }

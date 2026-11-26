@@ -11,9 +11,9 @@ import { ReportsService } from '../../src/reports/reports.service';
 import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
 import { PeopleService } from '../../src/people/people.service';
 
-const { prisma, ledger, accounts, transactions } = connect();
+const { prisma, ledger, accounts, transactions, cards } = connect();
 const benefits = new BenefitCardsService(prisma, ledger, accounts);
-const imports = new ImportsService(prisma, ledger, new FilesystemStorage(mkdtempSync(join(tmpdir(), 'benefit-it-'))));
+const imports = new ImportsService(prisma, ledger, new FilesystemStorage(mkdtempSync(join(tmpdir(), 'benefit-it-'))), cards);
 const reports = new ReportsService(prisma, new ExchangeRatesService(prisma));
 const people = new PeopleService(prisma);
 

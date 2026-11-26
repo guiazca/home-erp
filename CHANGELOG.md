@@ -47,6 +47,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 - `pnpm db:seed` falhava quando o household de demonstração tinha orçamentos e deixava-o apagado a meio; a limpeza passa a ser feita numa transação.
 - O contexto de build do Docker incluía `apps/api/.env` numa construção local (ficava na fase de build da imagem da API, não na imagem final).
 - Nos relatórios, uma moeda sem receitas ou sem despesas devolvia `"0"` em vez de `"0.000000"`.
+- Movimentos lançados diretamente na conta de um cartão de crédito não entravam em nenhuma fatura: as compras passam a entrar na do seu ciclo, e uma devolução reduz a fatura quando cabe no que falta pagar.
 - Caixas de seleção com a mesma altura das caixas de texto; ligações legíveis no tema escuro.
 
 ## [0.3.0] — 2026-11-24

@@ -313,6 +313,65 @@ export class CardsService {
     return this.resolveStatementForCycle(cardId, cycle, card.currency, db);
   }
 
+  // -------------------------------------------------------------------------
+  // Movements posted straight to the card's account (not through `cardId`)
+  // -------------------------------------------------------------------------
+
+  /** The card whose liability account this is, or null for any other account. */
+  private cardOfAccount(client: Prisma.TransactionClient, householdId: string, accountId: string) {
+    return client.card.findFirst({
+      where: { householdId, accountId },
+      select: { id: true, closingDay: true, dueDay: true },
+    });
+  }
+
+  /** Statement a charge on a card account enters: the same rule as a purchase made through the card. */
+  async statementForCharge(
+    client: Prisma.TransactionClient,
+    householdId: string,
+    accountId: string,
+    date: Date,
+  ): Promise<string | undefined> {
+    const card = await this.cardOfAccount(client, householdId, accountId);
+    return card ? this.resolveStatement(card.id, date, client) : undefined;
+  }
+
+  /**
+   * Statement a refund to a card enters: the one of its cycle, as long as that
+   * statement still owes at least the refunded amount. Returns null when the
+   * account is not a card.
+   *
+   * Anything else — no statement in that cycle, already paid, or a refund larger
+   * than what is left — is NOT decided here (open question C2): the movement is
+   * recorded, the card debt is right, and no statement changes.
+   *
+   * The statement stays locked until commit, like in a payment, so refunds and
+   * payments cannot both take the same outstanding amount.
+   */
+  async statementForCredit(
+    client: Prisma.TransactionClient,
+    householdId: string,
+    accountId: string,
+    date: Date,
+    amount: string,
+  ): Promise<{ statementId: string | null } | null> {
+    const card = await this.cardOfAccount(client, householdId, accountId);
+    if (!card) return null;
+    const { closingDate } = resolveStatementCycle(date, card.closingDay, card.dueDay);
+    const found = await client.cardStatement.findUnique({
+      where: { cardId_closingDate: { cardId: card.id, closingDate } },
+      select: { id: true },
+    });
+    if (!found) return { statementId: null };
+    await this.lockStatement(found.id, client);
+    const fresh = await client.cardStatement.findUniqueOrThrow({
+      where: { id: found.id },
+      select: { totalAmount: true, paidAmount: true },
+    });
+    const owed = new Prisma.Decimal(fresh.totalAmount).minus(fresh.paidAmount);
+    return { statementId: owed.greaterThanOrEqualTo(amount) ? found.id : null };
+  }
+
   /** Encontra — ou cria — a fatura de um ciclo já calculado. Idempotente. */
   async resolveStatementForCycle(
     cardId: string,

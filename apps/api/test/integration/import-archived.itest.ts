@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { ImportsService } from '../../src/imports/imports.service';
 
-const { prisma, ledger, accounts } = connect();
+const { prisma, ledger, accounts, cards } = connect();
 // O armazenamento de ficheiros não é o que se testa aqui: memória.
 const blobs = new Map<string, Buffer>();
 const storage = {
@@ -12,7 +12,7 @@ const storage = {
   exists: (h: string, k: string) => Promise.resolve(blobs.has(`${h}/${k}`)),
   checksum: () => Promise.resolve('x'),
 };
-const imports = new ImportsService(prisma, ledger, storage as never);
+const imports = new ImportsService(prisma, ledger, storage as never, cards);
 
 let H: Awaited<ReturnType<typeof makeHousehold>>;
 beforeAll(async () => {

@@ -1,3 +1,4 @@
+import { CardsService } from '../cards/cards.service';
 import {
   BadRequestException,
   HttpException,
@@ -77,6 +78,7 @@ export class ImportsService {
     private readonly prisma: PrismaService,
     private readonly ledger: LedgerService,
     @Inject(STORAGE_PORT) private readonly storage: StoragePort,
+    private readonly cards: CardsService,
   ) {}
 
   /**
@@ -621,9 +623,17 @@ export class ImportsService {
           ).categoryId;
         }
 
+        // A charge on a card account enters its statement. A positive line stays
+        // out: it may be a refund or the payment of the statement (question C4).
+        const cardStatementId =
+          isExpense && target.type === "CREDIT_CARD"
+            ? await this.cards.statementForCharge(tx, householdId, batch.accountId!, record.parsedDate!)
+            : undefined;
+
         const transactionId = await this.ledger.createTransaction(
           {
             householdId,
+            cardStatementId,
             kind:
               benefitCredit === "TOP_UP"
                 ? "BENEFIT_LOAD"
@@ -667,6 +677,8 @@ export class ImportsService {
           },
           tx,
         );
+
+        if (cardStatementId) await this.cards.recalculateStatement(cardStatementId, tx);
 
         // A conciliação fica registada: veio do banco, logo está conciliado.
         await tx.reconciliationMatch.create({
