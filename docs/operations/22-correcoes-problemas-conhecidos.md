@@ -121,10 +121,12 @@ palavras-passe ([R2, R3](21-duvidas-em-aberto.md)). Nada foi decidido.
 
 [`ci.yml`](../../.github/workflows/ci.yml), separado do workflow de release; não
 publica nada nem usa segredos. Um único job (cada job é faturado arredondado ao
-minuto): secret scan sempre; lint, typecheck, testes unitários e de release e
-build quando há código; integração PostgreSQL quando muda a API ou as
-dependências; execuções antigas da mesma branch ou PR são canceladas. A decisão
-do que correr (`scripts/ci-scope.sh`) tem testes. Verificado no GitHub em dois
+minuto): secret scan, coerência de release e testes de release sempre; lint,
+typecheck, testes unitários e build quando há código; integração PostgreSQL
+quando muda a API ou as dependências. Só num PR uma execução nova cancela a
+anterior; na `main` e nas execuções manuais não (R1.9, 27/11/2026; este
+comportamento está por observar no GitHub). A decisão do que correr
+(`scripts/ci-scope.sh`) tem testes. Verificado no GitHub, antes da R1.9, em dois
 pushes à `main` (a primeira execução completa demorou 3 min 13 s). **O gatilho de
 pull request não foi exercitado.** Smokes, varrimento de isolamento, browser e
 imagens Docker continuam manuais.
