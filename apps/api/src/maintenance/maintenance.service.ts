@@ -13,7 +13,7 @@ export interface MaintenanceState {
  * MAINTENANCE_FILE (desenvolvimento) o mecanismo está desligado.
  *
  * `start()` observa a bandeira de 500 em 500 ms, mesmo sem pedidos: quando ela
- * desaparece, chama `onCleared` (a API reinicia o pool de ligações, que o
+ * desaparece, chama `onCleared` (a API expulsa do pool as ligações que o
  * restauro terminou à força).
  */
 @Injectable()

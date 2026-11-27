@@ -11,11 +11,8 @@ import { PrismaService } from '../prisma/prisma.service';
       provide: MaintenanceService,
       inject: [PrismaService],
       useFactory: (prisma: PrismaService) => {
-        // Reinicia o pool quando um restauro termina (as ligações foram terminadas à força).
-        const s = new MaintenanceService(process.env.MAINTENANCE_FILE, async () => {
-          await prisma.$disconnect();
-          await prisma.$connect();
-        });
+        // Quando um restauro termina, as ligações foram terminadas à força.
+        const s = new MaintenanceService(process.env.MAINTENANCE_FILE, () => prisma.renewConnections());
         s.start();
         return s;
       },
