@@ -23,7 +23,13 @@ Browser → web (nginx) → api ──HTTP interno + token──> backup-agent �
 
 ## Correspondência base ↔ ficheiros
 
-Os ficheiros são copiados **antes** da base. Um ficheiro importado entre os dois passos fica no arquivo sem linha na base (inofensivo); nunca o contrário. O restauro confere o SHA-256 de cada ficheiro com `file_objects`.
+O *dump*, as contagens, as migrations e a lista dos originais saem do **mesmo *snapshot*** do PostgreSQL, por isso uma escrita durante o backup não os desencontra. Os ficheiros são arquivados **depois** desse instante: cada linha de `file_objects` no *dump* já tem o ficheiro no disco, e um ficheiro importado entretanto pode ficar a mais, ou incompleto, no arquivo sem o fazer falhar: o `tar` avisa que algo mudou (código 1), e quem decide é a conferência dos originais referidos pelo *dump*. Os erros do `tar` (código 2 ou superior) fazem falhar o backup. A conferência lê o arquivo mais uma vez e custa cerca de 0,8 ms por ficheiro (medido: 5 000 ficheiros, backup de ~1 s para ~5 s, num Mac arm64). No fim, o SHA-256 de cada original é conferido **dentro do arquivo**. O restauro volta a conferi-los com `file_objects`.
+
+**Um original em falta ou alterado faz falhar o backup**, sem criar conjunto nem apagar os anteriores. Enquanto o ficheiro não for reposto, **os backups normais continuam a falhar** e as alterações à base não ficam em backups novos: é preciso olhar para o histórico de backups. O **backup de segurança** (`prerestore`) é a exceção: guarda o que existe, escreve um aviso no registo, marca o `INFO.txt` com `originals_damaged=<n>` e **não passa o ensaio**; assim não impede o restauro, que pode ser a forma de recuperar o ficheiro.
+
+⚠️ **Nenhum caminho de restauro suportado aceita um backup de segurança incompleto**, mesmo que a base de dados nele esteja boa: tanto a interface como o `recover.sh` ensaiam primeiro, e o ensaio recusa-o. O **ecrã não mostra a marca**: aparece como outro backup de segurança. Recuperar dados dele é um trabalho manual, não documentado nem testado. Um restauro posterior com êxito apaga as cópias `pre_restore` mais antigas deixadas no servidor. **Antes de restaurar com um original danificado, copiar o volume de ficheiros e a base.**
+
+«Verificar» continua a conferir só o manifesto e a leitura do *dump* e do arquivo: **só o «Ensaiar restauro» prova que um backup restaura.** Backups feitos por versões anteriores a esta correção podem ter sido declarados com êxito sem serem restauráveis.
 
 ## Compatibilidade backup ↔ aplicação
 
@@ -46,7 +52,7 @@ A interface só oferece os reconhecimentos `legacy` e `newer-version`; `older-sc
 1. verificar integridade (manifesto SHA-256, `pg_restore --list`, `tar`);
 2. **ensaio isolado**: PostgreSQL temporário (socket local, sem rede) + contagens + SHA-256 dos ficheiros;
 3. **bloqueio**: a API devolve 503 a tudo (bandeira num volume partilhado, só leitura na API);
-4. **backup de segurança** do estado atual (`home-erp-prerestore-…`, nunca apagado pela retenção);
+4. **backup de segurança** do estado atual (`home-erp-prerestore-…`, nunca apagado pela retenção; fica marcado como incompleto se houver originais em falta ou alterados);
 5. restaurar para uma base **nova**, conferir contagens; extrair ficheiros para uma pasta de preparação e conferir SHA-256;
 6. trocar: a base atual passa a `<db>_pre_restore_<data>` e a nova toma o nome; ficheiros atuais vão para `.pre-restore-<data>`;
 7. verificação final; se falhar, **rollback** automático (código 2). Só em caso de falha do próprio rollback o sistema fica bloqueado (`needs_attention`, código 3).
@@ -127,6 +133,7 @@ Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» 
 | Unitários da API (admin da instância, proxy, manutenção, palavra-passe) | `apps/api/src/backup` | 17 passam |
 | Compatibilidade (puro) | `apps/backup-agent/src/compat.spec.ts` | 11 passam |
 | Integração em Docker isolado (`home-erp-test*`, dados fictícios) | `node scripts/test-backup-restore.mjs` | 136 verificações (inclui a secção 13: compatível, antigo, versão mais recente, esquema mais recente/antigo, metadados adulterados, `recover.sh` com reconhecimentos) e o isolamento dos segredos do agente: autorização; backup, verificação, ensaio; caminhos inválidos; concorrência (409 e `flock`); retenção; 4 tipos de corrupção; restauro com manutenção observada (503); rollback após troca; interrupção (`kill -9`) a meio de um backup; agendamento sem browser; `recover.sh` com API e serviço parados |
+| Backup de um só instante, em Docker descartável | `node scripts/test-backup-consistency.mjs` | corre o `backup.sh` real em modo direto com escritas e importações injetadas depois do *dump* e do arquivo, e em contínuo; originais alterados e em falta; backup de segurança incompleto; cada backup com êxito é ensaiado |
 
 Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falhava (lista apagada cedo demais); o estado de manutenção devolvia 503 (prefixo do caminho); o pool do Prisma não era refeito depois do restauro; colisão de nome em dois backups no mesmo segundo; `$VAR»` mal interpretado no bash.
 
