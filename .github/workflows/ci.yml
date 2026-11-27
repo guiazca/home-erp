@@ -5,8 +5,9 @@ name: CI
 #
 # Actions minutes (private repository) are billed per job, rounded up, so this
 # is ONE job that does only what the change needs:
-#   - always: secret scan (documentation can leak a secret too);
-#   - code changes: lint, typecheck, unit and release tests, build;
+#   - always: secret scan (documentation can leak a secret too), release
+#     consistency and release tests (some of them read documentation);
+#   - code changes: lint, typecheck, unit tests, build;
 #   - API, database or dependency changes: also PostgreSQL integration tests.
 # A newer pull request run cancels the previous one of that pull request. Other
 # runs (main, manual) are never cancelled by a newer one: each push to main is
@@ -42,6 +43,17 @@ jobs:
       - name: Secret scan
         run: bash scripts/secret-scan.sh
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Not gated by the scope: they also check documentation (skills, defect
+      # catalogue, operations documents, changelog). Node only, no install.
+      - name: Release consistency and release tests
+        run: |
+          node scripts/release/check.mjs
+          node --test scripts/release/*.test.mjs
+
       - name: Decide what this change needs
         id: scope
         env:
@@ -62,11 +74,6 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # The pre* hooks of lint, typecheck and test regenerate the Prisma client.
-      - name: Release consistency and release tests
-        if: steps.scope.outputs.code == 'true'
-        run: |
-          pnpm release:check
-          pnpm test:release
       - name: Lint
         if: steps.scope.outputs.code == 'true'
         run: pnpm db:generate && pnpm lint

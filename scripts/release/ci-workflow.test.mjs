@@ -3,7 +3,7 @@
 // They cannot show how GitHub runs the workflow, only what the file asks for.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './packages.mjs';
 
@@ -60,4 +60,43 @@ test('a newer pull request run still cancels the superseded one, and only its ow
   assert.equal(first.group, newer.group);
   assert.notEqual(first.group, other.group);
   assert.equal(newer.cancel, true);
+});
+
+// --- Release tests and documentation ----------------------------------------
+// Some release tests read documentation (the skills, the defect catalogue,
+// document 24, the changelog) and every one of those files is "only
+// documentation" to ci-scope.sh. So these checks must not depend on the scope.
+const steps = workflow
+  .join('\n')
+  .split(/\n(?=      - )/)
+  .slice(1);
+
+for (const [label, command] of [
+  ['the release tests run', /node --test scripts\/release\/\*\.test\.mjs|pnpm test:release/],
+  ['the release consistency check runs', /node scripts\/release\/check\.mjs|pnpm release:check/],
+]) {
+  test(`${label} on every change, documentation included`, () => {
+    const at = steps.findIndex((step) => command.test(step));
+    assert.ok(at >= 0, `a step: ${label}`);
+    assert.doesNotMatch(steps[at], /^\s*(- )?if:/m);
+    // Without an install, nothing before it may be skipped on its behalf.
+    assert.doesNotMatch(steps[at], /\bpnpm\b/);
+    const node = steps.findIndex((step) => step.includes('actions/setup-node@'));
+    assert.ok(node >= 0 && node < at, 'Node is set up before');
+    assert.doesNotMatch(steps[node], /^\s*(- )?if:/m);
+  });
+}
+
+// That step has no install, so the release scripts may use only Node itself.
+test('the release scripts and tests import nothing that needs an install', () => {
+  const dir = join(ROOT, 'scripts/release');
+  const foreign = readdirSync(dir)
+    .filter((name) => name.endsWith('.mjs'))
+    .flatMap((name) =>
+      [...readFileSync(join(dir, name), 'utf8').matchAll(/^(?:import\b[^;]*?\bfrom|import)\s+'([^']+)';/gms)]
+        .map((match) => match[1])
+        .filter((source) => !source.startsWith('node:') && !source.startsWith('./'))
+        .map((source) => `${name}: ${source}`),
+    );
+  assert.deepEqual(foreign, []);
 });
