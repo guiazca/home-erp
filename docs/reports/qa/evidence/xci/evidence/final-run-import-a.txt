@@ -1,0 +1,194 @@
+
+=== $SP/agents/xci/repro/T1.mjs (fresh database, API pid 45134)
+A first confirm: {"imported":1,"skipped":0,"errors":[]}
+A reload preview: {"verdict":"EXACT","reason":"Movimento idêntico já importado (mesma data, valor e descrição).","recordedPaymentOffered":null,"suggestion":"PAYMENT"}
+A second confirm (no separateMovement): {"imported":1,"skipped":0,"errors":[]}
+A state: {"bank":"4800.000000","statements":[{"closing":"2026-10-05","paid":"200.000000","outstanding":"100.000000"}]}
+B previews: ["NEW","NEW"]
+B confirms: [{"imported":1,"skipped":0,"errors":[]},{"imported":1,"skipped":0,"errors":[]}]
+B state: {"bank":"4600.000000","statements":[{"closing":"2026-10-05","paid":"200.000000","outstanding":"100.000000"}]}
+C parallel confirmations that created two payments: "5 of 5"
+CONTROL refund first: {"imported":1,"skipped":0,"errors":[]}
+CONTROL refund reload: {"imported":0,"skipped":1,"errors":[]}
+CONTROL manual payment then import as new: {"imported":0,"skipped":1,"errors":[{"recordId":"01a21b92-27dd-7188-a798-7f029c064e90","message":"Possível duplicado: já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento; se é outro movimento, assinale-o."}]}
+CONTROL same batch twice: [{"imported":1,"skipped":0,"errors":[]},{"imported":0,"skipped":1,"errors":[]}]
+G full payment, reload, same statement: {"imported":0,"skipped":1,"errors":[{"recordId":"01a21b92-28ab-734f-84c2-c20507868e6e","message":"O pagamento (300) excede o valor em dívida da fatura (0.00). Para pagar a mais, confirme que o excedente fica como saldo a favor."}]}
+G full payment, reload as "Antecipado" + allowExcess: {"imported":1,"skipped":0,"errors":[]}
+G bank before/after: ["3100.000000","2800.000000"]
+H link to the manual payment: {"imported":1,"skipped":0,"errors":[]}
+H reload preview: {"verdict":"EXACT","recordedPaymentOffered":null}
+H reload confirmed as new payment: {"imported":1,"skipped":0,"errors":[]}
+H bank before/after: ["2700.000000","2600.000000"]
+RECOVERY cancel one payment: [200,"2600.000000","2700.000000"]
+bank balance before all / after A: ["5000.000000","4800.000000"]
+DEFECT PRESENT: one bank line of 100.00 loaded twice: second confirm imported=1; bank went 5000.000000 -> 4800.000000; paid on statements=200
+=== exit code 1
+
+=== $SP/agents/xci/repro/T2.mjs (fresh database, API pid 45201)
+
+--- V1 two inch marks
+file (6 text lines): "date;description;amount\n10/10/2026;TV 32\" LED;-300,00\n11/10/2026;CAFE;-1,50\n12/10/2026;PAO;-2,00\n13/10/2026;MONITOR 27\" ;-200,00\n14/10/2026;AGUA;-9,99\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-200.000000","description":"TV 32 LED;-300,00\n11/10/2026;CAFE;-1,50\n12/10/2026;PAO;-2,00\n13/10/2026;MONITOR 27","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-14","amount":"-9.990000","description":"AGUA","verdict":"NEW","errors":[]}]
+summary: {"total":2,"exactDuplicates":0,"probableDuplicates":0,"withErrors":0,"importable":2}
+warnings: []
+detectedBank: null
+V1 confirm: {"imported":2,"skipped":0,"errors":[]}
+V1 balance: ["5000.000000","4790.010000"]
+V1 batch: "CONFIRMED"
+
+--- V2 one inch mark, description last
+file (5 text lines): "date;amount;description\n10/10/2026;-300,00;TV 32\" LED\n11/10/2026;-1,50;CAFE\n12/10/2026;-2,00;PAO\n13/10/2026;-9,99;AGUA\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-300.000000","description":"TV 32 LED\n11/10/2026;-1,50;CAFE\n12/10/2026;-2,00;PAO\n13/10/2026;-9,99;AGUA","verdict":"NEW","errors":[]}]
+summary: {"total":1,"exactDuplicates":0,"probableDuplicates":0,"withErrors":0,"importable":1}
+warnings: []
+detectedBank: null
+
+--- V3 one inch mark, description middle
+file (5 text lines): "date;description;amount\n09/10/2026;CAFE;-1,00\n10/10/2026;TV 32\" LED;-300,00\n11/10/2026;CAFE;-1,50\n12/10/2026;PAO;-2,00\n"
+preview: [{"line":2,"date":"2026-10-09","amount":"-1.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-10","amount":null,"description":"TV 32 LED;-300,00\n11/10/2026;CAFE;-1,50\n12/10/2026;PAO;-2,00","verdict":"NEW","errors":["Montante inválido ou ausente."]}]
+summary: {"total":2,"exactDuplicates":0,"probableDuplicates":0,"withErrors":1,"importable":1}
+warnings: []
+detectedBank: null
+
+--- CONTROL RFC 4180 escaped quote
+file (4 text lines): "date;description;amount\n10/10/2026;\"TV 32\"\" LED\";-300,00\n11/10/2026;CAFE;-1,50\n13/10/2026;\"MONITOR 27\"\"\";-200,00\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-300.000000","description":"TV 32\" LED","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-11","amount":"-1.500000","description":"CAFE","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-13","amount":"-200.000000","description":"MONITOR 27\"","verdict":"NEW","errors":[]}]
+summary: {"total":3,"exactDuplicates":0,"probableDuplicates":0,"withErrors":0,"importable":3}
+warnings: []
+detectedBank: null
+
+--- Millennium layout with Saldo column
+file (8 text lines): "Conta:;000\nMoeda:;EUR\nData lançamento;Data valor;Descrição;Montante;Saldo\n10-10-2026;10-10-2026;TV 32\" LED;-300.00;700.00\n11-10-2026;11-10-2026;CAFE;-1.50;698.50\n12-10-2026;12-10-2026;PAO;-2.00;696.50\n13-10-2026;13-10-2026;MONITOR 27\" ;-200.00;496.50\n14-10-2026;14-10-2026;AGUA;-9.99;486.51\n"
+preview: [{"line":4,"date":"2026-10-10","amount":"-200.000000","description":"TV 32 LED;-300.00;700.00\n11-10-2026;11-10-2026;CAFE;-1.50;698.50\n12-10-2026;12-10-2026;PAO;-2.00;696.50\n13-10-2026;13-10-2026;MONITOR 27","verdict":"NEW","errors":[]},{"line":5,"date":"2026-10-14","amount":"-9.990000","description":"AGUA","verdict":"NEW","errors":[]}]
+summary: {"total":2,"exactDuplicates":0,"probableDuplicates":0,"withErrors":0,"importable":2}
+warnings: []
+detectedBank: null
+
+--- Bradesco layout
+file (7 text lines): "Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)\n01/10/2026;SALDO ANTERIOR;;;;1.000,00\n10/10/2026;TV 32\" LED;11;;300,00;700,00\n11/10/2026;CAFE;12;;1,50;698,50\n13/10/2026;MONITOR 27\" ;13;;200,00;498,50\n14/10/2026;AGUA;14;;9,99;488,51\nTotal;;;;;\n"
+preview: [{"line":3,"date":"2026-10-10","amount":"-200.000000","description":"TV 32 LED;11;;300,00;700,00\n11/10/2026;CAFE;12;;1,50;698,50\n13/10/2026;MONITOR 27 13","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-14","amount":"-9.990000","description":"AGUA 14","verdict":"NEW","errors":[]}]
+summary: {"total":2,"exactDuplicates":0,"probableDuplicates":0,"withErrors":0,"importable":2}
+warnings: ["Os saldos do extrato não batem com os movimentos (1 de 2 conferências falharam; primeira: linha 3: saldo do extrato 498,50, soma dos movimentos 800,00 (diferença -301,50)). Verifique se o ficheiro está completo e por ordem cronológica."]
+detectedBank: {"code":"BRADESCO","label":"Bradesco"}
+
+--- Millennium, merged record NOT on the first data row (control: balance check can fire)
+file (8 text lines): "Conta:;000\nMoeda:;EUR\nData lançamento;Data valor;Descrição;Montante;Saldo\n09-10-2026;09-10-2026;CAFE;-1.00;1000.00\n10-10-2026;10-10-2026;TV 32\" LED;-300.00;700.00\n11-10-2026;11-10-2026;CAFE;-1.50;698.50\n13-10-2026;13-10-2026;MONITOR 27\" ;-200.00;498.50\n14-10-2026;14-10-2026;AGUA;-9.99;488.51\n"
+preview: [{"line":4,"date":"2026-10-09","amount":"-1.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":5,"date":"2026-10-10","amount":"-200.000000","description":"TV 32 LED;-300.00;700.00\n11-10-2026;11-10-2026;CAFE;-1.50;698.50\n13-10-2026;13-10-2026;MONITOR 27","verdict":"NEW","errors":[]},{"line":6,"date":"2026-10-14","amount":"-9.990000","description":"AGUA","verdict":"NEW","errors":[]}]
+summary: {"total":3,"exactDuplicates":0,"probableDuplicates":0,"withErrors":0,"importable":3}
+warnings: ["A soma dos movimentos não bate com a variação do saldo do extrato; verifique se o ficheiro está completo."]
+detectedBank: null
+
+--- Banco do Brasil, text unquoted and values quoted (as the repository fixture)
+file (4 text lines): "Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento\n10/10/2026,Compra,TV 32\" LED,1,\"-300,00\",Saída\n11/10/2026,Compra,CAFE,2,\"-1,50\",Saída\n13/10/2026,Compra,MONITOR 27\" ,3,\"-200,00\",Saída\n"
+preview: [{"line":2,"date":"2026-10-10","amount":null,"description":"Compra TV 32 LED,1,-300 00,Saída\n11/10/2026,Compra,CAFE,2,-1","verdict":"NEW","errors":["Montante inválido ou ausente."]}]
+summary: {"total":1,"exactDuplicates":0,"probableDuplicates":0,"withErrors":1,"importable":0}
+warnings: []
+detectedBank: {"code":"BANCO_DO_BRASIL","label":"Banco do Brasil"}
+DEFECT PRESENT: V1: 5 data lines -> 2 records; first record date=2026-10-10 amount=-200.000000 (line 1 amount is -300.00), errors=0, warnings=0; V2: 4 data lines -> 1 record(s)
+=== exit code 1
+
+=== $SP/agents/xci/repro/T3.mjs (fresh database, API pid 45249)
+
+--- V1 LF file with one lone CR, amount is the last column
+file: "date;description;amount\n10/10/2026;CAFE;-10,00\r11/10/2026;PAO;-5,00\n12/10/2026;AGUA;-2,00\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.001110","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+V1 confirm: {"imported":2,"skipped":0,"errors":[]}
+V1 balance (expected 5000 - 17.00 = 4983.00): ["5000.000000","4987.998890"]
+V1 batch: "CONFIRMED"
+
+--- V2 same with CRLF elsewhere (one CRLF replaced by CR)
+file: "date;description;amount\r\n10/10/2026;CAFE;-10,00\r11/10/2026;PAO;-5,00\r\n12/10/2026;AGUA;-2,00\r\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.001110","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- V3 dot decimal, DMY slash dates
+file: "date;description;amount\n10/10/2026;CAFE;-10.00\r11/10/2026;PAO;-5.00\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.001110","description":"CAFE","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- V4 ISO dates (dashes stay: refused as invalid amount)
+file: "date;description;amount\n2026-10-10;CAFE;-10,00\r2026-10-11;PAO;-5,00\n2026-10-12;AGUA;-2,00\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.002026","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- V5 a balance column after the amount: amount intact, next line vanishes
+file: "date;description;amount;balance\n10/10/2026;CAFE;-10,00;990,00\r11/10/2026;PAO;-5,00;985,00\n12/10/2026;AGUA;-2,00;983,00\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- V6 Millennium layout, lone CR
+file: "Conta:;000\nMoeda:;EUR\nData lançamento;Data valor;Descrição;Montante;Saldo\n09-10-2026;09-10-2026;LUZ;-1.00;1000.00\n10-10-2026;10-10-2026;CAFE;-10.00;990.00\r11-10-2026;11-10-2026;PAO;-5.00;985.00\n12-10-2026;12-10-2026;AGUA;-2.00;983.00\n"
+preview: [{"line":4,"date":"2026-10-09","amount":"-1.000000","description":"LUZ","verdict":"NEW","errors":[]},{"line":5,"date":"2026-10-10","amount":"-10.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":6,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- V7 Bradesco layout, lone CR (control: balance check)
+file: "Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)\n01/10/2026;SALDO ANTERIOR;;;;1.000,00\n10/10/2026;CAFE;11;;10,00;990,00\r11/10/2026;PAO;12;;5,00;985,00\n12/10/2026;AGUA;13;;2,00;983,00\nTotal;;;;;\n"
+preview: [{"line":3,"date":"2026-10-10","amount":"-10.000000","description":"CAFE 11","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-12","amount":"-2.000000","description":"AGUA 13","verdict":"NEW","errors":[]}]
+warnings: ["Os saldos do extrato não batem com os movimentos (1 de 1 conferências falharam; primeira: linha 4: saldo do extrato 983,00, soma dos movimentos 988,00 (diferença -5,00)). Verifique se o ficheiro está completo e por ordem cronológica."]
+
+--- V8 Banco do Brasil layout, lone CR
+file: "Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento\n10/10/2026,Compra,CAFE,1,\"-10,00\",Saída\r11/10/2026,Compra,PAO,2,\"-5,00\",Saída\n12/10/2026,Compra,AGUA,3,\"-2,00\",Saída\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"Compra CAFE 1","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-12","amount":"-2.000000","description":"Compra AGUA 3","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- CONTROL LF
+file: "date;description;amount\n10/10/2026;CAFE;-10,00\n11/10/2026;PAO;-5,00\n12/10/2026;AGUA;-2,00\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-11","amount":"-5.000000","description":"PAO","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- CONTROL CRLF
+file: "date;description;amount\r\n10/10/2026;CAFE;-10,00\r\n11/10/2026;PAO;-5,00\r\n12/10/2026;AGUA;-2,00\r\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-11","amount":"-5.000000","description":"PAO","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- CONTROL CR CR LF
+file: "date;description;amount\r\r\n10/10/2026;CAFE;-10,00\r\r\n11/10/2026;PAO;-5,00\r\r\n12/10/2026;AGUA;-2,00\r\r\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-11","amount":"-5.000000","description":"PAO","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- CONTROL mixed LF and CRLF
+file: "date;description;amount\r\n10/10/2026;CAFE;-10,00\n11/10/2026;PAO;-5,00\r\n12/10/2026;AGUA;-2,00"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-11","amount":"-5.000000","description":"PAO","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- MIX CR-only file (classic Mac)
+file: "date;description;amount\r10/10/2026;CAFE;-10,00\r11/10/2026;PAO;-5,00\r12/10/2026;AGUA;-2,00\r"
+refused: [400,"O ficheiro não contém linhas de dados."]
+
+--- MIX LF header, CR-only body
+file: "date;description;amount\n10/10/2026;CAFE;-10,00\r11/10/2026;PAO;-5,00\r12/10/2026;AGUA;-2,00\r"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.001110","description":"CAFE","verdict":"NEW","errors":[]}]
+warnings: []
+DEFECT PRESENT: V1: 3 data lines -> 2 records, amounts ["-10.001110","-2.000000"], balance 5000.000000 -> 4987.998890
+=== exit code 1
+
+=== $SP/agents/xci/repro/T4.mjs (fresh database, API pid 45295)
+preview: [{"line":2,"date":"2026-10-10","amount":"-2.500000","description":"CAFE CENTRAL","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-10","amount":"-2.500000","description":"CAFE CENTRAL","verdict":"EXACT","errors":[]}]
+preview reason line 2: "Linha repetida dentro do próprio ficheiro."
+CONTROL file order, no flags: [{"imported":2,"skipped":0,"errors":[]},"95.000000"]
+CONTROL web order when line 1 is preselected or ticked first: [L1, L2+separate]: [{"imported":2,"skipped":0,"errors":[]},"95.000000"]
+API reverse order, no flags: {"res":{"imported":1,"skipped":1,"errors":[]},"balance":"97.500000","status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+reverse order losing one line: "5 of 5"
+web order [L2+separate, L1]: {"res":{"imported":1,"skipped":1,"errors":[]},"balance":"97.500000","status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+web order losing one line: "5 of 5"
+recovery preview: [{"line":2,"date":"2026-10-10","amount":"-2.500000","description":"CAFE CENTRAL","verdict":"EXACT","errors":[]},{"line":3,"date":"2026-10-10","amount":"-2.500000","description":"CAFE CENTRAL","verdict":"EXACT","errors":[]}]
+recovery without the override flag: {"imported":0,"skipped":1,"errors":[]}
+recovery ticking one "Duplicado" line (web sends separateMovement): [{"imported":1,"skipped":0,"errors":[]},"95.000000"]
+DEFECT PRESENT: expected balance 95.00 after two coffees of 2.50 from 100.00; got 97.500000 with imported=1, errors=[] and batch CONFIRMED (API 5/5, web-shaped payload 5/5)
+=== exit code 1
+
+=== $SP/agents/xci/repro/T5.mjs (fresh database, API pid 45366)
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"TARIFA PACOTE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-11","amount":"-55.300000","description":"SUPERMERCADO","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-12","amount":"-7.200000","description":"FARMACIA","verdict":"NEW","errors":[]}]
+summary: {"total":3,"exactDuplicates":0,"probableDuplicates":0,"withErrors":0,"importable":3}
+warnings: []
+confirm (what the web sends for NEW lines: no separateMovement): {"imported":1,"skipped":2,"errors":[]}
+balance (expected 1000 - 72.50 = 927.50): "990.000000"
+batch: "CONFIRMED"
+retry same batch: [400,"Esta importação já foi confirmada."]
+reload preview: [[2,"EXACT","Identificador 000000 já importado."],[3,"EXACT","Identificador 000000 já importado."],[4,"EXACT","Identificador 000000 já importado."]]
+recovery: tick lines 3 and 4 as another movement: [{"imported":2,"skipped":0,"errors":[]},"927.500000"]
+CONTROL distinct ids: [{"imported":3,"skipped":0,"errors":[]},"927.500000"]
+CONTROL id column not mapped: [{"imported":3,"skipped":0,"errors":[]},"927.500000"]
+DEFECT PRESENT: 3 lines all NEW (importable=3); confirm imported=1 skipped=2 errors=0; balance 990.000000 instead of 927.50
+=== exit code 1

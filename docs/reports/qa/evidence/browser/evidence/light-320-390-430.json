@@ -1,0 +1,1044 @@
+{
+ "themeCheck": {
+  "prefersDark": false,
+  "bodyBg": "rgb(248, 250, 252)"
+ },
+ "rows": [
+  {
+   "page": "/",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 31,
+   "clipped": 10,
+   "clippedInteractive": 0,
+   "clippedSample": [
+    {
+     "el": "span",
+     "name": "1065,53 €",
+     "overflowPx": 14,
+     "width": 76,
+     "interactive": false
+    },
+    {
+     "el": "h2",
+     "name": "Maiores categorias do mês",
+     "overflowPx": 14,
+     "width": 286,
+     "interactive": false
+    },
+    {
+     "el": "td",
+     "name": "1234,56 R$",
+     "overflowPx": 14,
+     "width": 101,
+     "interactive": false
+    }
+   ],
+   "tables": [
+    [
+     68,
+     7
+    ],
+    [
+     303,
+     2
+    ]
+   ],
+   "textContrastFailures": [],
+   "textChecked": 91
+  },
+  {
+   "page": "/atencao",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": [],
+   "textChecked": 33
+  },
+  {
+   "page": "/calendario",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": [],
+   "textChecked": 77
+  },
+  {
+   "page": "/transacoes",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     732,
+     100
+    ]
+   ],
+   "textContrastFailures": [],
+   "textChecked": 742
+  },
+  {
+   "page": "/importar",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": [],
+   "textChecked": 10
+  },
+  {
+   "page": "/conciliacao",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": [],
+   "textChecked": 15
+  },
+  {
+   "page": "/contas",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     440,
+     3
+    ],
+    [
+     12,
+     0
+    ]
+   ],
+   "textContrastFailures": [],
+   "textChecked": 47
+  },
+  {
+   "page": "/cartoes",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": [],
+   "textChecked": 18
+  },
+  {
+   "page": "/beneficios",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     351,
+     2
+    ],
+    [
+     14,
+     0
+    ]
+   ],
+   "textContrastFailures": [],
+   "textChecked": 71
+  },
+  {
+   "page": "/investimentos",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     85,
+     0
+    ],
+    [
+     166,
+     0
+    ]
+   ],
+   "textContrastFailures": [],
+   "textChecked": 30
+  },
+  {
+   "page": "/recorrencias",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     336,
+     0
+    ],
+    [
+     405,
+     0
+    ]
+   ],
+   "textContrastFailures": [],
+   "textChecked": 40
+  },
+  {
+   "page": "/servicos",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     224,
+     3
+    ]
+   ],
+   "textContrastFailures": [],
+   "textChecked": 31
+  },
+  {
+   "page": "/contratos",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     227,
+     0
+    ]
+   ],
+   "textContrastFailures": [],
+   "textChecked": 17
+  },
+  {
+   "page": "/orcamento",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": [],
+   "textChecked": 42
+  },
+  {
+   "page": "/relatorio",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     218,
+     26
+    ]
+   ],
+   "textContrastFailures": [],
+   "textChecked": 560
+  },
+  {
+   "page": "/relatorio-anual",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     534,
+     36
+    ],
+    [
+     420,
+     36
+    ]
+   ],
+   "textContrastFailures": [],
+   "textChecked": 198
+  },
+  {
+   "page": "/familia",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": [],
+   "textChecked": 72
+  },
+  {
+   "page": "/perfil",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": [],
+   "textChecked": 33
+  },
+  {
+   "page": "/regras",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     231,
+     1
+    ]
+   ],
+   "textContrastFailures": [],
+   "textChecked": 21
+  },
+  {
+   "page": "/cambio",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     18,
+     0
+    ]
+   ],
+   "textContrastFailures": [],
+   "textChecked": 24
+  },
+  {
+   "page": "/configuracoes/utilizadores",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": [],
+   "textChecked": 11
+  },
+  {
+   "page": "/configuracoes/backup",
+   "width": 320,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": [],
+   "textChecked": 9
+  },
+  {
+   "page": "/",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     45,
+     0
+    ],
+    [
+     233,
+     1
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/atencao",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/calendario",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/transacoes",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     662,
+     100
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/importar",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/conciliacao",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/contas",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     370,
+     3
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/cartoes",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/beneficios",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     281,
+     1
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/investimentos",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     15,
+     0
+    ],
+    [
+     96,
+     0
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/recorrencias",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     266,
+     0
+    ],
+    [
+     335,
+     0
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/servicos",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     154,
+     0
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/contratos",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     157,
+     0
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/orcamento",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/relatorio",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     148,
+     0
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/relatorio-anual",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     464,
+     36
+    ],
+    [
+     350,
+     24
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/familia",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/perfil",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/regras",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     161,
+     0
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/cambio",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/configuracoes/utilizadores",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/configuracoes/backup",
+   "width": 390,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     5,
+     0
+    ],
+    [
+     193,
+     1
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/atencao",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/calendario",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/transacoes",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     622,
+     100
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/importar",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/conciliacao",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/contas",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     330,
+     3
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/cartoes",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/beneficios",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     241,
+     1
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/investimentos",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     56,
+     0
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/recorrencias",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     226,
+     0
+    ],
+    [
+     295,
+     0
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/servicos",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     114,
+     0
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/contratos",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     117,
+     0
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/orcamento",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/relatorio",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     108,
+     0
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/relatorio-anual",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     424,
+     36
+    ],
+    [
+     310,
+     24
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/familia",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/perfil",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/regras",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [
+    [
+     121,
+     0
+    ]
+   ],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/cambio",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/configuracoes/utilizadores",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  },
+  {
+   "page": "/configuracoes/backup",
+   "width": 430,
+   "pageScroll": 0,
+   "mainClippedPx": 0,
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "clippedSample": [],
+   "tables": [],
+   "textContrastFailures": null,
+   "textChecked": null
+  }
+ ]
+}

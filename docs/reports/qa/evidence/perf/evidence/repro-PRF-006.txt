@@ -1,0 +1,4 @@
+$ node repro/PRF-006.mjs http://127.0.0.1:3355/api/v1 $SP/agents/perf/logs/api-repro_prf006.log 600
+{"lines":600,"firstClientGaveUp":true,"retry":{"status":201,"imported":0,"skipped":600,"errors":0},"transactions":600,"balanceExact":true,"completionLinesInLog":{"gaveUp":0,"retry":1,"after":1},"anyLogLineForAbandonedRequest":0}
+DEFECT PRESENT: the abandoned request left no completion line
+exit code: 1

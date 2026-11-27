@@ -1,0 +1,18 @@
+ok    balances A B R M -> ["2588.00","601.67","2450.00","75.00"]
+ok    card debt -> "106.67"
+ok    statements closing:total:outstanding -> ["2026-01-20:93.33:0.00","2026-02-20:73.33:73.33","2026-03-20:33.34:33.34"]
+ok    dashboard bank balances -> {"BRL":"2450.00","EUR":"3189.67"}
+ok    dashboard benefits -> {"EUR":"75.00"}
+ok    Jan per currency income/expenses/gross/refunds -> ["BRL:0.00:150.00:150.00:0.00","EUR:2000.00:222.00:232.00:10.00"]
+ok    Jan base income/expenses/net -> ["2000.00","252.00","1748.00"]
+ok    Jan per person -> ["Dois:130.00","Um:122.00"]
+ok    Jan budget spent/available/percent/status -> ["90.00","10.00","90.0","NEAR"]
+ok    Jan balances report byCurrency and netWorth -> [["BRL:2450.00","EUR:3203.00"],"3203.00"]
+ok    2026-02 EUR expenses -> "53.33"
+ok    2026-03 EUR expenses -> "33.33"
+ok    2026-04 EUR expenses -> "33.34"
+ok    2026 income/expenses -> ["2000.00","372.00"]
+ok    Jan simple CSV rows -> 10
+info  FIN-009: receivedAmount=999 sent with amount=10; destination balance changed by 10.000000
+
+hand-computed checks=15 failed=0 ; total assertions=525 failedChecks=0

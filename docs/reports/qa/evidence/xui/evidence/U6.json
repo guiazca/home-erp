@@ -1,0 +1,124 @@
+{
+  "depois": {
+    "whilePending": {
+      "messages": [],
+      "button": {
+        "name": "A importar…",
+        "disabled": true
+      },
+      "step": "preview"
+    },
+    "first": {
+      "messages": [],
+      "button": {
+        "name": "Importar 2 lançamentos",
+        "disabled": false
+      },
+      "step": "preview",
+      "createdSoFar": 2
+    },
+    "second": {
+      "messages": [
+        "Esta importação já foi confirmada."
+      ],
+      "button": {
+        "name": "Importar 2 lançamentos",
+        "disabled": false
+      },
+      "step": "preview",
+      "createdSoFar": 2
+    },
+    "requests": [
+      {
+        "upstream": 201,
+        "fault": "html504-after",
+        "response": "{\"imported\":2,\"skipped\":0,\"errors\":[]}"
+      },
+      {
+        "upstream": 400,
+        "fault": null,
+        "response": "{\"type\":\"https://home-erp.local/problems/bad-request\",\"title\":\"Pedido inválido\",\"status\":400,\"detail\":\"Esta importação já foi confirmada.\",\"instance\":\"/api/v1/imports/01a21ba1-b0b5-716d-aae5-86441b757179/confirm\",\"correlationId\":\"01a21ba1-cbc6-776c-94a9-973874f1b205\"}"
+      }
+    ]
+  },
+  "antes": {
+    "whilePending": {
+      "messages": [],
+      "button": {
+        "name": "Importar 2 lançamentos",
+        "disabled": false
+      },
+      "step": "preview"
+    },
+    "first": {
+      "messages": [],
+      "button": {
+        "name": "Importar 2 lançamentos",
+        "disabled": false
+      },
+      "step": "preview",
+      "createdSoFar": 0
+    },
+    "second": {
+      "messages": [
+        "Importadas: 2. Ignoradas: 0."
+      ],
+      "button": null,
+      "step": "upload",
+      "createdSoFar": 2
+    },
+    "requests": [
+      {
+        "upstream": null,
+        "fault": "html504-before"
+      },
+      {
+        "upstream": 201,
+        "fault": null,
+        "response": "{\"imported\":2,\"skipped\":0,\"errors\":[]}"
+      }
+    ]
+  },
+  "controlo500": {
+    "whilePending": {
+      "messages": [
+        "Falha sintética de leitura (QA)."
+      ],
+      "button": {
+        "name": "Importar 2 lançamentos",
+        "disabled": false
+      },
+      "step": "preview"
+    },
+    "first": {
+      "messages": [
+        "Falha sintética de leitura (QA)."
+      ],
+      "button": {
+        "name": "Importar 2 lançamentos",
+        "disabled": false
+      },
+      "step": "preview",
+      "createdSoFar": 0
+    },
+    "second": {
+      "messages": [
+        "Importadas: 2. Ignoradas: 0."
+      ],
+      "button": null,
+      "step": "upload",
+      "createdSoFar": 2
+    },
+    "requests": [
+      {
+        "upstream": null,
+        "fault": "500-before"
+      },
+      {
+        "upstream": 201,
+        "fault": null,
+        "response": "{\"imported\":2,\"skipped\":0,\"errors\":[]}"
+      }
+    ]
+  }
+}

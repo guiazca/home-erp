@@ -1,0 +1,17 @@
+preview 100 rows (2515 chars): 201  1004ms
+preview 500 rows (13023 chars): 201  4082ms
+preview 1000 rows (27325 chars): 201  6266ms
+preview 2000 rows (56023 chars): 201  15989ms
+preview 3000 rows (84023 chars): 201  21951ms
+preview 4000 rows (113325 chars): 500 Prisma P2028 5057ms
+preview 5000 rows (150023 chars): 201  33906ms
+-- now with history
+preview 1000 rows (30023 chars): 201  6885ms
+  confirm 1000: 201 imported=1000 20973ms
+preview 2000 rows (60023 chars): 201  14132ms
+  confirm 2000: 201 imported=2000 53184ms
+preview 500 rows (15023 chars): 201  4208ms
+preview 1000 rows (30023 chars): 201  9093ms
+preview 3000 rows (90023 chars): 201  29733ms
+preview 5000 rows (150023 chars): 500 Prisma P2028 5076ms
+movements 3000 batches left in UPLOADED/PREVIEWED 3000:PREVIEWED 1000:PREVIEWED 500:PREVIEWED 2000:CONFIRMED 1000:CONFIRMED 5000:PREVIEWED 3000:PREVIEWED 2000:PREVIEWED 1000:PREVIEWED 500:PREVIEWED 100:PREVIEWED

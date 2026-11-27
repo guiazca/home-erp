@@ -1,0 +1,2 @@
+TRC-008 DEFECT PRESENT
+{"recordFateKeys":[],"transactionOriginKeys":[],"importedLineShownAs":"PROBABLE","linkCandidateIsItsOwnMovement":true,"oldBatchStillListed":false}

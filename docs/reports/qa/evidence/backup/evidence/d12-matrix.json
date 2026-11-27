@@ -1,0 +1,514 @@
+[
+ {
+  "backup": "MEMBER",
+  "current": "MEMBER",
+  "after": "MEMBER",
+  "level": 2,
+  "expected": 2,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER",
+  "current": "MEMBER+disabled",
+  "after": "MEMBER+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER",
+  "current": "MEMBER+revoked",
+  "after": "MEMBER+revoked",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER",
+  "current": "MEMBER+revoked+disabled",
+  "after": "MEMBER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER",
+  "current": "VIEWER",
+  "after": "VIEWER",
+  "level": 1,
+  "expected": 1,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER",
+  "current": "VIEWER+disabled",
+  "after": "VIEWER+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER",
+  "current": "VIEWER+revoked",
+  "after": "VIEWER+revoked",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER",
+  "current": "VIEWER+revoked+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+disabled",
+  "current": "MEMBER",
+  "after": "MEMBER+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+disabled",
+  "current": "MEMBER+disabled",
+  "after": "MEMBER+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+disabled",
+  "current": "MEMBER+revoked",
+  "after": "MEMBER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+disabled",
+  "current": "MEMBER+revoked+disabled",
+  "after": "MEMBER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+disabled",
+  "current": "VIEWER",
+  "after": "VIEWER+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+disabled",
+  "current": "VIEWER+disabled",
+  "after": "VIEWER+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+disabled",
+  "current": "VIEWER+revoked",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+disabled",
+  "current": "VIEWER+revoked+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked",
+  "current": "MEMBER",
+  "after": "MEMBER+revoked",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked",
+  "current": "MEMBER+disabled",
+  "after": "MEMBER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked",
+  "current": "MEMBER+revoked",
+  "after": "MEMBER+revoked",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked",
+  "current": "MEMBER+revoked+disabled",
+  "after": "MEMBER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked",
+  "current": "VIEWER",
+  "after": "VIEWER+revoked",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked",
+  "current": "VIEWER+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked",
+  "current": "VIEWER+revoked",
+  "after": "VIEWER+revoked",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked",
+  "current": "VIEWER+revoked+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked+disabled",
+  "current": "MEMBER",
+  "after": "MEMBER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked+disabled",
+  "current": "MEMBER+disabled",
+  "after": "MEMBER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked+disabled",
+  "current": "MEMBER+revoked",
+  "after": "MEMBER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked+disabled",
+  "current": "MEMBER+revoked+disabled",
+  "after": "MEMBER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked+disabled",
+  "current": "VIEWER",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked+disabled",
+  "current": "VIEWER+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked+disabled",
+  "current": "VIEWER+revoked",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "MEMBER+revoked+disabled",
+  "current": "VIEWER+revoked+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER",
+  "current": "MEMBER",
+  "after": "VIEWER",
+  "level": 1,
+  "expected": 1,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER",
+  "current": "MEMBER+disabled",
+  "after": "VIEWER+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER",
+  "current": "MEMBER+revoked",
+  "after": "VIEWER+revoked",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER",
+  "current": "MEMBER+revoked+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER",
+  "current": "VIEWER",
+  "after": "VIEWER",
+  "level": 1,
+  "expected": 1,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER",
+  "current": "VIEWER+disabled",
+  "after": "VIEWER+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER",
+  "current": "VIEWER+revoked",
+  "after": "VIEWER+revoked",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER",
+  "current": "VIEWER+revoked+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+disabled",
+  "current": "MEMBER",
+  "after": "VIEWER+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+disabled",
+  "current": "MEMBER+disabled",
+  "after": "VIEWER+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+disabled",
+  "current": "MEMBER+revoked",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+disabled",
+  "current": "MEMBER+revoked+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+disabled",
+  "current": "VIEWER",
+  "after": "VIEWER+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+disabled",
+  "current": "VIEWER+disabled",
+  "after": "VIEWER+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+disabled",
+  "current": "VIEWER+revoked",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+disabled",
+  "current": "VIEWER+revoked+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked",
+  "current": "MEMBER",
+  "after": "VIEWER+revoked",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked",
+  "current": "MEMBER+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked",
+  "current": "MEMBER+revoked",
+  "after": "VIEWER+revoked",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked",
+  "current": "MEMBER+revoked+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked",
+  "current": "VIEWER",
+  "after": "VIEWER+revoked",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked",
+  "current": "VIEWER+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked",
+  "current": "VIEWER+revoked",
+  "after": "VIEWER+revoked",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked",
+  "current": "VIEWER+revoked+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked+disabled",
+  "current": "MEMBER",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked+disabled",
+  "current": "MEMBER+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked+disabled",
+  "current": "MEMBER+revoked",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked+disabled",
+  "current": "MEMBER+revoked+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked+disabled",
+  "current": "VIEWER",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked+disabled",
+  "current": "VIEWER+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked+disabled",
+  "current": "VIEWER+revoked",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ },
+ {
+  "backup": "VIEWER+revoked+disabled",
+  "current": "VIEWER+revoked+disabled",
+  "after": "VIEWER+revoked+disabled",
+  "level": 0,
+  "expected": 0,
+  "currentPassword": true
+ }
+]

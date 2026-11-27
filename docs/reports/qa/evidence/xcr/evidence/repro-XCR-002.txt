@@ -1,0 +1,8 @@
+backup=9.9.9 installed=stable -> compatible
+backup=9.9.9 installed=v0.3.0 -> compatible
+backup=9.9.9 installed=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -> compatible
+backup=development installed=0.3.0 -> compatible
+backup=null installed=0.3.0 -> compatible
+backup=0.4.0 installed=0.4.0-alpha.0 -> compatible
+backup=0.4.0-beta.2 installed=0.4.0-beta.1 -> compatible
+PRESENT: 7 case(s) pass with no reason at all

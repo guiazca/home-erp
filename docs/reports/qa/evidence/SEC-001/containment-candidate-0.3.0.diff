@@ -1,0 +1,12 @@
+--- deploy/mitigations/xff-0.3.0/nginx.conf	2026-11-26 14:49:45
++++ candidate/nginx.mitigation+containment.conf	2026-11-26 19:49:10
+@@ -9,6 +9,9 @@
+   server_name _;
+   server_tokens off;
+ 
++  # QA-001 containment (SEC-001): the web client never compresses request bodies.
++  if ($http_content_encoding) { return 415; }
++
+   root /usr/share/nginx/html;
+   index index.html;
+ 

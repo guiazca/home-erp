@@ -1,0 +1,106 @@
+{
+ "session-expired": {
+  "submit": [
+   [
+    "POST",
+    "/api/v1/transactions/expense",
+    401
+   ]
+  ],
+  "alerts": [
+   "Sessão inválida ou expirada."
+  ],
+  "formStillFilled": "Despesa escrita antes de expirar session-expired",
+  "loginShown": false,
+  "pages": {
+   "/contas": {
+    "login": false,
+    "text": "Contas | Nova conta | Ativos | CONTA\tTIPO / TITULAR\tINSTITUIÇÃO\tPAÍS\tMOEDA\tSALDO | Conta Corrente Sintética com um nome deliberadamente muito comprido | Editar Arquivar | \tConta corrente | Partilhado | \tBanco Sintético P"
+   },
+   "/atencao": {
+    "login": false,
+    "text": "Precisa de atenção | O que o sistema encontrou e ainda não foi resolvido. | Verificar agora | Nada precisa da sua atenção. | Quando o sistema encontrar uma divergência, uma cobrança em falta ou algo por categorizar, apar"
+   },
+   "/cartoes": {
+    "login": false,
+    "text": "Cartões | Novo cartão | Cartão Sintético | Fecha dia 25 · vence dia 8 · EUR | Ver faturas | Editar Arquivar | Pagar cartãoRegistar devolução | DÍVIDA ATUAL | 1250,00 € | LIMITE | 5000,00 € | DISPONÍVEL | 3750,00 €"
+   },
+   "/orcamento": {
+    "login": false,
+    "text": "Orçamentos | Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto. | Novo limite | ‹ | Novembro de 2026 | › | Sem limites nem despesas neste mês. | Use «Novo limite» para definir quanto que"
+   },
+   "/": {
+    "login": false,
+    "text": "Dashboard | 01/11 — 30/11 | SALDO TOTAL EUR | -1 250 320,47 € | Contas de ativo | SALDO TOTAL BRL | 1 123 455 554,44 R$ | Contas de ativo | CARTÕES ALIMENTAÇÃO EUR | 187,50 € | Não incluído no saldo | RECEITAS DO MÊS BRL"
+   },
+   "/relatorio": {
+    "login": false,
+    "text": "Relatório mensal | Mês | Pessoa | Todos (consolidado) | Não foi possível carregar o relatório."
+   }
+  },
+  "after35s": {
+   "login": false,
+   "text": "Transações | Despesa | Receita | Transferência | Parcelado | Exportar CSV | Pesquisar | Tipo | Todos | Despesa | Receita | Transferência | Pagamento de fatura | Carregamento de benefício | DATA\tDESCRIÇÃO\tCATEGORIA\tCONTA\tTIPO\tVALOR\t | 08/02/2027\tParcelado sintético (3/3) 3/3\t | Seguros / Automóvel | Transporte / Combustível | Saúde / Consultas | Outros / Diversos | Educação / Escola | Impostos e ta"
+  },
+  "meRequestsAfter": [
+   401,
+   200
+  ],
+  "afterReload": {
+   "login": true
+  }
+ },
+ "access-revoked_revokeStatus": 200,
+ "access-revoked": {
+  "submit": [
+   [
+    "POST",
+    "/api/v1/transactions/expense",
+    401
+   ]
+  ],
+  "alerts": [
+   "Sessão inválida ou expirada."
+  ],
+  "formStillFilled": "Despesa escrita antes de expirar access-revoked",
+  "loginShown": false,
+  "pages": {
+   "/contas": {
+    "login": false,
+    "text": "Contas | Nova conta | Ativos | CONTA\tTIPO / TITULAR\tINSTITUIÇÃO\tPAÍS\tMOEDA\tSALDO | Conta Corrente Sintética com um nome deliberadamente muito comprido | Editar Arquivar | \tConta corrente | Partilhado | \tBanco Sintético P"
+   },
+   "/atencao": {
+    "login": false,
+    "text": "Precisa de atenção | O que o sistema encontrou e ainda não foi resolvido. | Verificar agora | Nada precisa da sua atenção. | Quando o sistema encontrar uma divergência, uma cobrança em falta ou algo por categorizar, apar"
+   },
+   "/cartoes": {
+    "login": false,
+    "text": "Cartões | Novo cartão | Cartão Sintético | Fecha dia 25 · vence dia 8 · EUR | Ver faturas | Editar Arquivar | Pagar cartãoRegistar devolução | DÍVIDA ATUAL | 1250,00 € | LIMITE | 5000,00 € | DISPONÍVEL | 3750,00 €"
+   },
+   "/orcamento": {
+    "login": false,
+    "text": "Orçamentos | Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto. | Novo limite | ‹ | Novembro de 2026 | › | Sem limites nem despesas neste mês. | Use «Novo limite» para definir quanto que"
+   },
+   "/": {
+    "login": false,
+    "text": "Dashboard | 01/11 — 30/11 | SALDO TOTAL EUR | -1 250 320,47 € | Contas de ativo | SALDO TOTAL BRL | 1 123 455 554,44 R$ | Contas de ativo | CARTÕES ALIMENTAÇÃO EUR | 187,50 € | Não incluído no saldo | RECEITAS DO MÊS BRL"
+   },
+   "/relatorio": {
+    "login": false,
+    "text": "Relatório mensal | Mês | Pessoa | Todos (consolidado) | Não foi possível carregar o relatório."
+   }
+  },
+  "after35s": {
+   "login": false,
+   "text": "Transações | Despesa | Receita | Transferência | Parcelado | Exportar CSV | Pesquisar | Tipo | Todos | Despesa | Receita | Transferência | Pagamento de fatura | Carregamento de benefício | DATA\tDESCRIÇÃO\tCATEGORIA\tCONTA\tTIPO\tVALOR\t | 08/02/2027\tParcelado sintético (3/3) 3/3\t | Seguros / Automóvel | Transporte / Combustível | Saúde / Consultas | Outros / Diversos | Educação / Escola | Impostos e ta"
+  },
+  "meRequestsAfter": [
+   401,
+   200
+  ],
+  "afterReload": {
+   "login": true
+  }
+ },
+ "dashboard500after20s": "A carregar…"
+}

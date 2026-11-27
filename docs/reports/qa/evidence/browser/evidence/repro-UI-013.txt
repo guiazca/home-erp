@@ -1,0 +1,8 @@
+{
+ "defectPresent": true,
+ "afterLogin": "BODY",
+ "afterSave": "BODY",
+ "successAnnouncement": "",
+ "escapeOnMenuButtonCloses": false,
+ "focusAfterEscapeInMenu": "BODY"
+}

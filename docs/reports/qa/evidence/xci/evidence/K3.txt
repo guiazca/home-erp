@@ -1,0 +1,11 @@
+
+=== $SP/agents/xci/repro/K3.mjs (fresh database, API pid 41424)
+different amounts/accounts, same new merchant: trials with a 409: "20 of 20"
+sample: {"statuses":[201,409],"body":"Já existe um registo com estes valores."}
+accepted requests / money booked (EUR): [20,"335.00"]
+retry of the refused expense: 201
+CONTROL sequential: [201,201]
+CONTROL parallel, merchant already exists: trials with an error: "0 of 10"
+CONTROL parallel, no merchant: trials with an error: "0 of 10"
+DEFECT PRESENT: 20/20 pairs had one legitimate expense refused with 409
+=== exit code 1

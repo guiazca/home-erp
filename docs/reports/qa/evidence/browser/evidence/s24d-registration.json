@@ -1,0 +1,11 @@
+[
+ {
+  "id": "registration.withHouseholdName",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "POST /api/v1/auth/register 201"
+  ],
+  "alerts": []
+ }
+]

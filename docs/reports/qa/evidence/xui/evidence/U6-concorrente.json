@@ -1,0 +1,40 @@
+{
+  "first": {
+    "messages": [],
+    "button": {
+      "name": "Importar 2 lançamentos",
+      "disabled": false
+    },
+    "step": "preview",
+    "createdSoFar": 0
+  },
+  "secondWhileStalled": {
+    "messages": [],
+    "button": {
+      "name": "A importar…",
+      "disabled": true
+    },
+    "step": "preview",
+    "createdSoFar": 0
+  },
+  "final": {
+    "messages": [
+      "Importadas: 0. Ignoradas: 2."
+    ],
+    "button": null,
+    "step": "upload",
+    "createdSoFar": 2
+  },
+  "requests": [
+    {
+      "upstream": 201,
+      "fault": "html504-early",
+      "response": "{\"imported\":2,\"skipped\":0,\"errors\":[]}"
+    },
+    {
+      "upstream": 201,
+      "fault": null,
+      "response": "{\"imported\":0,\"skipped\":2,\"errors\":[]}"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+
+== millennium-metadata: physical=10 records=3 residual(phys-1-records)=6
+   dataNotHeld=[1,4] wrongNumber=["7->5","9->6","10->7"] neverReported=[1,2,3,4,8]
+   records=[[5,"2026-10-02","-10.000000","Compra K7x","NEW",0],[6,"2026-10-03","-5.000000","Compra K9x","NEW",0],[7,null,null,"","NEW",3]]
+   summary={"total":3,"exactDuplicates":0,"probableDuplicates":0,"withErrors":1,"importable":2} warnings=0 reloadErrors=1->0

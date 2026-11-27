@@ -1,0 +1,113 @@
+{
+  "base": "http://127.0.0.1:3342",
+  "known": [
+    "api.list.transfer-with-fee",
+    "api.monthly.expensesByPerson",
+    "api.monthly-person.expensesByPerson"
+  ],
+  "server5xx": [],
+  "results": [
+    {
+      "seed": "5",
+      "steps": 120,
+      "seconds": 73.255,
+      "ok": true,
+      "executed": 119,
+      "assertions": 26604,
+      "known": {
+        "api.monthly.expensesByPerson": 15,
+        "api.monthly-person.expensesByPerson": 4,
+        "api.list.transfer-with-fee.amount+currency": 4
+      }
+    },
+    {
+      "seed": "6",
+      "steps": 120,
+      "seconds": 69.294,
+      "ok": true,
+      "executed": 116,
+      "assertions": 19616,
+      "known": {
+        "api.monthly.expensesByPerson": 31,
+        "api.list.transfer-with-fee.amount+currency": 8
+      }
+    },
+    {
+      "seed": "7",
+      "steps": 120,
+      "seconds": 68.265,
+      "ok": true,
+      "executed": 114,
+      "assertions": 19530,
+      "known": {
+        "api.monthly.expensesByPerson": 40,
+        "api.monthly-person.expensesByPerson": 8,
+        "api.list.transfer-with-fee-cross.amount+currency": 8,
+        "api.list.transfer-with-fee.amount+currency": 2
+      }
+    },
+    {
+      "seed": "8",
+      "steps": 120,
+      "seconds": 70.917,
+      "ok": true,
+      "executed": 117,
+      "assertions": 18931,
+      "known": {
+        "api.monthly.expensesByPerson": 26,
+        "api.monthly-person.expensesByPerson": 5,
+        "api.list.transfer-with-fee-cross.amount+currency": 13,
+        "api.list.transfer-with-fee.amount+currency": 2
+      }
+    },
+    {
+      "seed": "9",
+      "steps": 120,
+      "seconds": 72.095,
+      "ok": true,
+      "executed": 116,
+      "assertions": 27884,
+      "known": {
+        "api.monthly.expensesByPerson": 20,
+        "api.monthly-person.expensesByPerson": 6,
+        "api.list.transfer-with-fee-cross.amount+currency": 6
+      }
+    },
+    {
+      "seed": "10",
+      "steps": 120,
+      "seconds": 71.375,
+      "ok": true,
+      "executed": 116,
+      "assertions": 26792,
+      "known": {}
+    },
+    {
+      "seed": "11",
+      "steps": 120,
+      "seconds": 70.711,
+      "ok": true,
+      "executed": 114,
+      "assertions": 29342,
+      "known": {
+        "api.monthly.expensesByPerson": 21,
+        "api.list.transfer-with-fee-cross.amount+currency": 6,
+        "api.list.transfer-with-fee.amount+currency": 1
+      }
+    },
+    {
+      "seed": "12",
+      "steps": 120,
+      "seconds": 74.399,
+      "ok": true,
+      "executed": 120,
+      "assertions": 31736,
+      "known": {
+        "api.monthly.expensesByPerson": 37,
+        "api.monthly-person.expensesByPerson": 10,
+        "api.list.transfer-with-fee.amount+currency": 7,
+        "api.list.transfer-with-fee-cross.amount+currency": 3
+      }
+    }
+  ]
+}

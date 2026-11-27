@@ -1,0 +1,40 @@
+=== 26/11/2026 21:05:47 | after pushes; suites C running; 4 auditors active
+disk: 169 GiB free (61% used)
+memory: 39% free | total = 8192.00M  used = 6549.81M  free = 1642.19M
+load: 33.66 30.43 22.24
+containers: 22 total, 21 of the audit
+volumes: 12 named of the audit, 5 anonymous (0 dangling)
+networks of the audit: 9
+protected: home-erp-postgres Up 7 hours (healthy) | volume home-erp-postgres-data
+processes: api=1 headless-chrome=1 vite=2
+temp: scratchpad 2.9G | data/qa-001-raw  98M
+=== 26/11/2026 21:07:21 | start of round 3
+disk: 171 GiB free (61% used)
+memory: 41% free | total = 7168.00M  used = 6588.25M  free = 579.75M
+load: 24.09 27.44 21.87
+containers: 10 total, 9 of the audit
+volumes: 3 named of the audit, 5 anonymous (0 dangling)
+networks of the audit: 3
+protected: home-erp-postgres Up 7 hours (healthy) | volume home-erp-postgres-data
+processes: api=2 headless-chrome=1 vite=2
+temp: scratchpad 2.9G | data/qa-001-raw  98M
+=== 26/11/2026 21:10:49 | after fix2 suites
+disk: 171 GiB free (61% used)
+memory: 31% free | total = 7168.00M  used = 6695.56M  free = 472.44M
+load: 24.07 22.43 20.74
+containers: 12 total, 11 of the audit
+volumes: 6 named of the audit, 3 anonymous (0 dangling)
+networks of the audit: 4
+protected: home-erp-postgres Up 7 hours (healthy) | volume home-erp-postgres-data
+processes: api=4 headless-chrome=1 vite=2
+temp: scratchpad 2.9G | data/qa-001-raw  98M
+=== 26/11/2026 21:15:22 | after version experiment
+disk: 170 GiB free (61% used)
+memory: 36% free | total = 7168.00M  used = 6025.19M  free = 1142.81M
+load: 5.55 13.08 17.02
+containers: 12 total, 11 of the audit
+volumes: 6 named of the audit, 3 anonymous (0 dangling)
+networks of the audit: 4
+protected: home-erp-postgres Up 7 hours (healthy) | volume home-erp-postgres-data
+processes: api=8 headless-chrome=1 vite=0
+temp: scratchpad 3.2G | data/qa-001-raw  99M

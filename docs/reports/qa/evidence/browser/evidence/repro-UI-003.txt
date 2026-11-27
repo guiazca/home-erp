@@ -1,0 +1,10 @@
+{
+ "defectPresent": true,
+ "afterFirstClick": {
+  "rows": 1,
+  "alerts": [],
+  "formOpen": true,
+  "buttonEnabled": true
+ },
+ "rowsAfterRetry": 2
+}

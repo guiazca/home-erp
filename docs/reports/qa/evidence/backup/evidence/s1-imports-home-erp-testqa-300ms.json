@@ -1,0 +1,66 @@
+[
+  {
+    "round": 1,
+    "writesAcceptedMeanwhile": 2,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185419Z",
+    "rehearsal": "succeeded",
+    "why": ""
+  },
+  {
+    "round": 2,
+    "writesAcceptedMeanwhile": 2,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185422Z",
+    "rehearsal": "succeeded",
+    "why": ""
+  },
+  {
+    "round": 3,
+    "writesAcceptedMeanwhile": 2,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185425Z",
+    "rehearsal": "succeeded",
+    "why": ""
+  },
+  {
+    "round": 4,
+    "writesAcceptedMeanwhile": 2,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185428Z",
+    "rehearsal": "succeeded",
+    "why": ""
+  },
+  {
+    "round": 5,
+    "writesAcceptedMeanwhile": 1,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185431Z",
+    "rehearsal": "succeeded",
+    "why": ""
+  },
+  {
+    "round": 6,
+    "writesAcceptedMeanwhile": 2,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185434Z",
+    "rehearsal": "succeeded",
+    "why": ""
+  },
+  {
+    "round": 7,
+    "writesAcceptedMeanwhile": 2,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185437Z",
+    "rehearsal": "succeeded",
+    "why": ""
+  },
+  {
+    "round": 8,
+    "writesAcceptedMeanwhile": 2,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185440Z",
+    "rehearsal": "succeeded",
+    "why": ""
+  }
+]

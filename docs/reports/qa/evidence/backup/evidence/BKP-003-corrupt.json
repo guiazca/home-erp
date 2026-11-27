@@ -1,0 +1,32 @@
+{
+  "mode": "corrupt",
+  "good": [
+    "home-erp-20261126T193526Z",
+    "home-erp-20261126T193528Z"
+  ],
+  "after": [
+    {
+      "name": "home-erp-20261126T193532Z",
+      "backup": "succeeded"
+    },
+    {
+      "name": "home-erp-20261126T193533Z",
+      "backup": "succeeded"
+    }
+  ],
+  "states": [
+    {
+      "name": "home-erp-20261126T193533Z",
+      "listedComplete": true,
+      "verify": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "name": "home-erp-20261126T193532Z",
+      "listedComplete": true,
+      "verify": "succeeded",
+      "rehearsal": "failed"
+    }
+  ],
+  "restorable": 0
+}

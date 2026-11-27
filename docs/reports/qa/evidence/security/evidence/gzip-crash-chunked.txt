@@ -1,0 +1,10 @@
+{"encoding":"gzip","label":"NUL padding glued to frame","status":"HTTP/1.1 401 Unauthorized","apiAliveAfter":true}
+{"encoding":"gzip","label":"junk glued to frame","status":"HTTP/1.1 400 Bad Request","apiAliveAfter":true}
+{"encoding":"gzip","label":"frame alone","status":"HTTP/1.1 400 Bad Request","apiAliveAfter":true}
+{"encoding":"deflate","label":"NUL padding glued to frame","status":"HTTP/1.1 401 Unauthorized","apiAliveAfter":true}
+{"encoding":"deflate","label":"junk glued to frame","status":"HTTP/1.1 401 Unauthorized","apiAliveAfter":true}
+{"encoding":"deflate","label":"frame alone","status":"HTTP/1.1 429 Too Many Requests","apiAliveAfter":true}
+{"encoding":"br","label":"NUL padding glued to frame","status":"HTTP/1.1 429 Too Many Requests","apiAliveAfter":true}
+{"encoding":"br","label":"junk glued to frame","status":"HTTP/1.1 429 Too Many Requests","apiAliveAfter":true}
+{"encoding":"br","label":"frame alone","status":"HTTP/1.1 429 Too Many Requests","apiAliveAfter":true}
+API survived

@@ -1,0 +1,2 @@
+TRC-009 DEFECT PRESENT
+{"errorsAtPreview":["Descrição vazia."],"errorsAfterReload":[],"result":{"imported":1,"skipped":0,"errors":[]},"ledger":["Movimento importado"]}

@@ -1,0 +1,35 @@
+{
+  "days": 4,
+  "keep": 2,
+  "runs": [
+    {
+      "at": "2026-11-26T20:34:50.293Z",
+      "status": "succeeded",
+      "name": "home-erp-20261126T203450Z"
+    },
+    {
+      "at": "2026-11-26T20:34:20.284Z",
+      "status": "succeeded",
+      "name": "home-erp-20261126T203420Z"
+    },
+    {
+      "at": "2026-11-26T20:33:50.269Z",
+      "status": "succeeded",
+      "name": "home-erp-20261126T203350Z"
+    },
+    {
+      "at": "2026-11-26T20:33:20.275Z",
+      "status": "succeeded",
+      "name": "home-erp-20261126T203320Z"
+    }
+  ],
+  "history": [
+    "home-erp-20261126T203245Z",
+    "home-erp-20261126T203247Z"
+  ],
+  "left": [
+    "home-erp-20261126T203450Z",
+    "home-erp-20261126T203420Z"
+  ],
+  "survivors": []
+}

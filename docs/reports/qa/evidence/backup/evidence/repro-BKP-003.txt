@@ -1,0 +1,7 @@
+before damage home-erp-20261126T203214Z rehearsal succeeded
+before damage home-erp-20261126T203216Z rehearsal succeeded
+stored original deleted on the files volume
+{"name":"home-erp-20261126T203222Z","listedComplete":true,"verify":"succeeded","rehearsal":"failed"}
+{"name":"home-erp-20261126T203220Z","listedComplete":true,"verify":"succeeded","rehearsal":"failed"}
+backups taken after the damage: succeeded,succeeded | good ones still present: false | restorable backups left: 0
+DEFECT PRESENT: retention deleted every restorable backup, all remaining ones reported success

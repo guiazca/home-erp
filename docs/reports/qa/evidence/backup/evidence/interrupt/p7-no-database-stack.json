@@ -1,0 +1,52 @@
+{
+  "phase": "p7-no-database",
+  "how": "stack",
+  "atInterruption": {
+    "maintenance": "on"
+  },
+  "stackUpExit": 0,
+  "after": {
+    "maintenance": true,
+    "apiAccounts": 503,
+    "job": "needs_attention",
+    "databases": [
+      "homeerp|t",
+      "homeerp_pre_restore_20261126T200248Z|f",
+      "homeerp_restore_20261126T200248Z|t"
+    ],
+    "leftoverFiles": [
+      ".restore-staging-20261126T200248Z"
+    ],
+    "stateAtRisk": [
+      "homeerp_pre_restore_20261126T200248Z:closed-to-connections",
+      "backup:home-erp-prerestore-20261126T200248Z"
+    ]
+  },
+  "recovery": [
+    {
+      "opts": "(none)",
+      "exit": 0,
+      "why": []
+    }
+  ],
+  "recovered": {
+    "maintenance": false,
+    "ledgerEqualsBackup": true,
+    "filesEqualBackup": true,
+    "adminCurrentPassword": 401,
+    "adminOldPasswordFromBackup": 200,
+    "databases": [
+      "homeerp|t",
+      "homeerp_pre_restore_20261126T200319Z|t",
+      "homeerp_restore_20261126T200248Z|t"
+    ],
+    "leftoverFiles": [
+      ".pre-restore-20261126T200319Z",
+      ".restore-staging-20261126T200248Z"
+    ],
+    "stateBeforeRestoreStillExistsIn": [
+      "backup:home-erp-prerestore-20261126T200248Z"
+    ]
+  },
+  "converged": true
+}

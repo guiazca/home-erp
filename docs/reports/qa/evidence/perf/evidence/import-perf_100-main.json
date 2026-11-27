@@ -1,0 +1,1250 @@
+{
+ "db": "perf_100",
+ "target": "main",
+ "results": [
+  {
+   "lines": 100,
+   "rep": 1,
+   "target": "main",
+   "seed": 910101,
+   "preview": {
+    "status": 201,
+    "ms": 333,
+    "bytes": 37869,
+    "queries": 415,
+    "dbMs": 21,
+    "verdicts": {
+     "NEW": 100
+    }
+   },
+   "rssMb": [
+    161.8,
+    159.8,
+    178.7
+   ],
+   "confirmTop": [
+    {
+     "calls": 100,
+     "meanMs": 0.076,
+     "totalMs": 8,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.052,
+     "totalMs": 5,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"importedRecordId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.052,
+     "totalMs": 5,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.024,
+     "totalMs": 4,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 735,
+    "requestBytes": 10416,
+    "imported": 100,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 1708,
+    "dbMs": 38,
+    "msPerLine": 7.3
+   },
+   "ledger": {
+    "expectedMove": "-10034.120000",
+    "actualMove": "-10034.120000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    244,
+    92
+   ]
+  },
+  {
+   "lines": 100,
+   "rep": 2,
+   "target": "main",
+   "seed": 910102,
+   "preview": {
+    "status": 201,
+    "ms": 480,
+    "bytes": 37861,
+    "queries": 415,
+    "dbMs": 25,
+    "verdicts": {
+     "NEW": 100
+    }
+   },
+   "rssMb": [
+    161.2,
+    165.7,
+    166.2
+   ],
+   "confirmTop": [
+    {
+     "calls": 100,
+     "meanMs": 0.089,
+     "totalMs": 9,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.063,
+     "totalMs": 6,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.057,
+     "totalMs": 6,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"importedRecordId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.028,
+     "totalMs": 5,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 939,
+    "requestBytes": 10416,
+    "imported": 100,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 1708,
+    "dbMs": 44,
+    "msPerLine": 9.4
+   },
+   "ledger": {
+    "expectedMove": "-9822.910000",
+    "actualMove": "-9822.910000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    62,
+    65
+   ]
+  },
+  {
+   "lines": 100,
+   "rep": 3,
+   "target": "main",
+   "seed": 910103,
+   "preview": {
+    "status": 201,
+    "ms": 553,
+    "bytes": 37859,
+    "queries": 415,
+    "dbMs": 29,
+    "verdicts": {
+     "NEW": 100
+    }
+   },
+   "rssMb": [
+    161.7,
+    166.3,
+    185.3
+   ],
+   "confirmTop": [
+    {
+     "calls": 100,
+     "meanMs": 0.08,
+     "totalMs": 8,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.055,
+     "totalMs": 6,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.054,
+     "totalMs": 5,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"importedRecordId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.026,
+     "totalMs": 5,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 852,
+    "requestBytes": 10416,
+    "imported": 100,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 1708,
+    "dbMs": 41,
+    "msPerLine": 8.5
+   },
+   "ledger": {
+    "expectedMove": "-9299.970000",
+    "actualMove": "-9299.970000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    64,
+    48
+   ]
+  },
+  {
+   "lines": 100,
+   "rep": 4,
+   "target": "main",
+   "seed": 910104,
+   "preview": {
+    "status": 201,
+    "ms": 390,
+    "bytes": 37869,
+    "queries": 415,
+    "dbMs": 23,
+    "verdicts": {
+     "NEW": 100
+    }
+   },
+   "rssMb": [
+    161.7,
+    166.3,
+    185.3
+   ],
+   "confirmTop": [
+    {
+     "calls": 100,
+     "meanMs": 0.063,
+     "totalMs": 6,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.046,
+     "totalMs": 5,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.042,
+     "totalMs": 4,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"importedRecordId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.02,
+     "totalMs": 4,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 710,
+    "requestBytes": 10416,
+    "imported": 100,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 1708,
+    "dbMs": 32,
+    "msPerLine": 7.1
+   },
+   "ledger": {
+    "expectedMove": "-10570.550000",
+    "actualMove": "-10570.550000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    50,
+    51
+   ]
+  },
+  {
+   "lines": 100,
+   "rep": 5,
+   "target": "main",
+   "seed": 910105,
+   "preview": {
+    "status": 201,
+    "ms": 388,
+    "bytes": 37868,
+    "queries": 415,
+    "dbMs": 21,
+    "verdicts": {
+     "NEW": 100
+    }
+   },
+   "rssMb": [
+    161.8,
+    166.4,
+    166.5
+   ],
+   "confirmTop": [
+    {
+     "calls": 100,
+     "meanMs": 0.16,
+     "totalMs": 16,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.125,
+     "totalMs": 13,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"importedRecordId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.116,
+     "totalMs": 12,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.051,
+     "totalMs": 7,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 1629,
+    "requestBytes": 10416,
+    "imported": 100,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 1708,
+    "dbMs": 81,
+    "msPerLine": 16.3
+   },
+   "ledger": {
+    "expectedMove": "-10352.460000",
+    "actualMove": "-10352.460000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    224,
+    48
+   ]
+  },
+  {
+   "lines": 100,
+   "rep": 6,
+   "target": "main",
+   "seed": 910106,
+   "preview": {
+    "status": 201,
+    "ms": 490,
+    "bytes": 37862,
+    "queries": 415,
+    "dbMs": 26,
+    "verdicts": {
+     "NEW": 100
+    }
+   },
+   "rssMb": [
+    161.6,
+    166.3,
+    185.4
+   ],
+   "confirmTop": [
+    {
+     "calls": 100,
+     "meanMs": 0.064,
+     "totalMs": 6,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.047,
+     "totalMs": 5,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"importedRecordId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.04,
+     "totalMs": 4,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.02,
+     "totalMs": 4,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 731,
+    "requestBytes": 10416,
+    "imported": 100,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 1708,
+    "dbMs": 35,
+    "msPerLine": 7.3
+   },
+   "ledger": {
+    "expectedMove": "-9711.410000",
+    "actualMove": "-9711.410000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    60,
+    46
+   ]
+  },
+  {
+   "lines": 100,
+   "rep": 7,
+   "target": "main",
+   "seed": 910107,
+   "preview": {
+    "status": 201,
+    "ms": 353,
+    "bytes": 37863,
+    "queries": 415,
+    "dbMs": 21,
+    "verdicts": {
+     "NEW": 100
+    }
+   },
+   "rssMb": [
+    161.9,
+    160.6,
+    156.7
+   ],
+   "confirmTop": [
+    {
+     "calls": 100,
+     "meanMs": 0.068,
+     "totalMs": 7,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.048,
+     "totalMs": 5,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.047,
+     "totalMs": 5,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"importedRecordId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.021,
+     "totalMs": 5,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 740,
+    "requestBytes": 10416,
+    "imported": 100,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 1708,
+    "dbMs": 36,
+    "msPerLine": 7.4
+   },
+   "ledger": {
+    "expectedMove": "-9526.180000",
+    "actualMove": "-9526.180000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    210,
+    58
+   ]
+  },
+  {
+   "lines": 100,
+   "rep": 8,
+   "target": "main",
+   "seed": 910108,
+   "preview": {
+    "status": 201,
+    "ms": 495,
+    "bytes": 37864,
+    "queries": 415,
+    "dbMs": 26,
+    "verdicts": {
+     "NEW": 100
+    }
+   },
+   "rssMb": [
+    162,
+    166.7,
+    166.2
+   ],
+   "confirmTop": [
+    {
+     "calls": 100,
+     "meanMs": 0.101,
+     "totalMs": 10,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.071,
+     "totalMs": 7,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.067,
+     "totalMs": 7,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"importedRecordId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.033,
+     "totalMs": 6,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 1100,
+    "requestBytes": 10416,
+    "imported": 100,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 1708,
+    "dbMs": 50,
+    "msPerLine": 11
+   },
+   "ledger": {
+    "expectedMove": "-9993.040000",
+    "actualMove": "-9993.040000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    69,
+    134
+   ]
+  },
+  {
+   "lines": 100,
+   "rep": 9,
+   "target": "main",
+   "seed": 910109,
+   "preview": {
+    "status": 201,
+    "ms": 465,
+    "bytes": 37869,
+    "queries": 415,
+    "dbMs": 25,
+    "verdicts": {
+     "NEW": 100
+    }
+   },
+   "rssMb": [
+    162,
+    166.6,
+    166.5
+   ],
+   "confirmTop": [
+    {
+     "calls": 100,
+     "meanMs": 0.068,
+     "totalMs": 7,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.049,
+     "totalMs": 5,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.045,
+     "totalMs": 5,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"importedRecordId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.021,
+     "totalMs": 4,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 755,
+    "requestBytes": 10416,
+    "imported": 100,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 1708,
+    "dbMs": 35,
+    "msPerLine": 7.5
+   },
+   "ledger": {
+    "expectedMove": "-10296.330000",
+    "actualMove": "-10296.330000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    67,
+    155
+   ]
+  },
+  {
+   "lines": 100,
+   "rep": 10,
+   "target": "main",
+   "seed": 910110,
+   "preview": {
+    "status": 201,
+    "ms": 393,
+    "bytes": 37870,
+    "queries": 415,
+    "dbMs": 22,
+    "verdicts": {
+     "NEW": 100
+    }
+   },
+   "rssMb": [
+    162.1,
+    166.7,
+    166.2
+   ],
+   "confirmTop": [
+    {
+     "calls": 100,
+     "meanMs": 0.066,
+     "totalMs": 7,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.049,
+     "totalMs": 5,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.044,
+     "totalMs": 4,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"importedRecordId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.021,
+     "totalMs": 4,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 730,
+    "requestBytes": 10416,
+    "imported": 100,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 1708,
+    "dbMs": 34,
+    "msPerLine": 7.3
+   },
+   "ledger": {
+    "expectedMove": "-10669.990000",
+    "actualMove": "-10669.990000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    155,
+    43
+   ]
+  },
+  {
+   "lines": 1000,
+   "rep": 1,
+   "target": "main",
+   "seed": 911001,
+   "preview": {
+    "status": 201,
+    "ms": 5746,
+    "bytes": 378473,
+    "queries": 4015,
+    "dbMs": 193,
+    "verdicts": {
+     "NEW": 1000
+    }
+   },
+   "rssMb": [
+    161.2,
+    179.2,
+    262.7
+   ],
+   "confirmTop": [
+    {
+     "calls": 1000,
+     "meanMs": 0.092,
+     "totalMs": 268,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.103,
+     "totalMs": 103,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.091,
+     "totalMs": 91,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.088,
+     "totalMs": 88,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" WHERE (\"public\".\"imported_records\".\"batchId\" = $1 AND \"public\".\"imported_records\".\"lineNumber\" <= $2 AND \"public\".\"imported_records\".\"parsedDate\" = $3 AND \"public\".\"imported_records\".\"parsedAmount\" = $4) OFFSET $5"
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 7288,
+    "requestBytes": 104016,
+    "imported": 1000,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 17008,
+    "dbMs": 753,
+    "msPerLine": 7.3
+   },
+   "ledger": {
+    "expectedMove": "-98696.620000",
+    "actualMove": "-98696.620000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    52,
+    41
+   ]
+  },
+  {
+   "lines": 1000,
+   "rep": 2,
+   "target": "main",
+   "seed": 911002,
+   "preview": {
+    "status": 201,
+    "ms": 7245,
+    "bytes": 378486,
+    "queries": 4015,
+    "dbMs": 246,
+    "verdicts": {
+     "NEW": 1000
+    }
+   },
+   "rssMb": [
+    160.4,
+    178.3,
+    251.1
+   ],
+   "confirmTop": [
+    {
+     "calls": 1000,
+     "meanMs": 0.149,
+     "totalMs": 497,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.153,
+     "totalMs": 153,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" WHERE (\"public\".\"imported_records\".\"batchId\" = $1 AND \"public\".\"imported_records\".\"lineNumber\" <= $2 AND \"public\".\"imported_records\".\"parsedDate\" = $3 AND \"public\".\"imported_records\".\"parsedAmount\" = $4) OFFSET $5"
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.147,
+     "totalMs": 147,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.144,
+     "totalMs": 144,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 12706,
+    "requestBytes": 104016,
+    "imported": 1000,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 17009,
+    "dbMs": 1333,
+    "msPerLine": 12.7
+   },
+   "ledger": {
+    "expectedMove": "-100732.590000",
+    "actualMove": "-100732.590000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    49,
+    41
+   ]
+  },
+  {
+   "lines": 1000,
+   "rep": 3,
+   "target": "main",
+   "seed": 911003,
+   "preview": {
+    "status": 201,
+    "ms": 5738,
+    "bytes": 378481,
+    "queries": 4015,
+    "dbMs": 192,
+    "verdicts": {
+     "NEW": 1000
+    }
+   },
+   "rssMb": [
+    161.4,
+    179.3,
+    226.8
+   ],
+   "confirmTop": [
+    {
+     "calls": 1000,
+     "meanMs": 0.09,
+     "totalMs": 259,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.102,
+     "totalMs": 102,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.09,
+     "totalMs": 90,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.087,
+     "totalMs": 87,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" WHERE (\"public\".\"imported_records\".\"batchId\" = $1 AND \"public\".\"imported_records\".\"lineNumber\" <= $2 AND \"public\".\"imported_records\".\"parsedDate\" = $3 AND \"public\".\"imported_records\".\"parsedAmount\" = $4) OFFSET $5"
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 7197,
+    "requestBytes": 104016,
+    "imported": 1000,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 17008,
+    "dbMs": 739,
+    "msPerLine": 7.2
+   },
+   "ledger": {
+    "expectedMove": "-102485.950000",
+    "actualMove": "-102485.950000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    53,
+    38
+   ]
+  },
+  {
+   "lines": 1000,
+   "rep": 4,
+   "target": "main",
+   "seed": 911004,
+   "preview": {
+    "status": 201,
+    "ms": 5178,
+    "bytes": 378466,
+    "queries": 4015,
+    "dbMs": 174,
+    "verdicts": {
+     "NEW": 1000
+    }
+   },
+   "rssMb": [
+    162.2,
+    179.6,
+    244
+   ],
+   "confirmTop": [
+    {
+     "calls": 1000,
+     "meanMs": 0.091,
+     "totalMs": 283,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.102,
+     "totalMs": 102,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.09,
+     "totalMs": 90,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.09,
+     "totalMs": 90,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" WHERE (\"public\".\"imported_records\".\"batchId\" = $1 AND \"public\".\"imported_records\".\"lineNumber\" <= $2 AND \"public\".\"imported_records\".\"parsedDate\" = $3 AND \"public\".\"imported_records\".\"parsedAmount\" = $4) OFFSET $5"
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 7268,
+    "requestBytes": 104016,
+    "imported": 1000,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 17008,
+    "dbMs": 763,
+    "msPerLine": 7.3
+   },
+   "ledger": {
+    "expectedMove": "-99463.610000",
+    "actualMove": "-99463.610000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    53,
+    44
+   ]
+  },
+  {
+   "lines": 1000,
+   "rep": 5,
+   "target": "main",
+   "seed": 911005,
+   "preview": {
+    "status": 201,
+    "ms": 5273,
+    "bytes": 378520,
+    "queries": 4015,
+    "dbMs": 174,
+    "verdicts": {
+     "NEW": 1000
+    }
+   },
+   "rssMb": [
+    162,
+    179.4,
+    262.5
+   ],
+   "confirmTop": [
+    {
+     "calls": 1000,
+     "meanMs": 0.096,
+     "totalMs": 323,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.09,
+     "totalMs": 90,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.085,
+     "totalMs": 88,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" WHERE (\"public\".\"imported_records\".\"batchId\" = $1 AND \"public\".\"imported_records\".\"lineNumber\" <= $2 AND \"public\".\"imported_records\".\"parsedDate\" = $3 AND \"public\".\"imported_records\".\"parsedAmount\" = $4) OFFSET $5"
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.047,
+     "totalMs": 47,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 7100,
+    "requestBytes": 104016,
+    "imported": 1000,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 17008,
+    "dbMs": 746,
+    "msPerLine": 7.1
+   },
+   "ledger": {
+    "expectedMove": "-104554.080000",
+    "actualMove": "-104554.080000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    71,
+    61
+   ]
+  },
+  {
+   "lines": 5000,
+   "rep": 1,
+   "target": "main",
+   "seed": 915001,
+   "preview": {
+    "status": 201,
+    "ms": 31378,
+    "bytes": 1900459,
+    "queries": 20018,
+    "dbMs": 838,
+    "verdicts": {
+     "NEW": 4999,
+     "PROBABLE": 1
+    }
+   },
+   "rssMb": [
+    162.1,
+    241.2,
+    336.1
+   ],
+   "confirmTop": [
+    {
+     "calls": 5000,
+     "meanMs": 0.698,
+     "totalMs": 4558,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    },
+    {
+     "calls": 5000,
+     "meanMs": 0.518,
+     "totalMs": 2704,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" WHERE (\"public\".\"imported_records\".\"batchId\" = $1 AND \"public\".\"imported_records\".\"lineNumber\" <= $2 AND \"public\".\"imported_records\".\"parsedDate\" = $3 AND \"public\".\"imported_records\".\"parsedAmount\" = $4) OFFSET $5"
+    },
+    {
+     "calls": 5000,
+     "meanMs": 0.135,
+     "totalMs": 2596,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 5000,
+     "meanMs": 0.172,
+     "totalMs": 861,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 69615,
+    "requestBytes": 520016,
+    "imported": 5000,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 85013,
+    "dbMs": 12848,
+    "msPerLine": 13.9
+   },
+   "ledger": {
+    "expectedMove": "-504355.040000",
+    "actualMove": "-504355.040000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    58,
+    47
+   ]
+  },
+  {
+   "lines": 5000,
+   "rep": 2,
+   "target": "main",
+   "seed": 915002,
+   "preview": {
+    "status": 201,
+    "ms": 32237,
+    "bytes": 1900412,
+    "queries": 20018,
+    "dbMs": 900,
+    "verdicts": {
+     "NEW": 4999,
+     "PROBABLE": 1
+    }
+   },
+   "rssMb": [
+    161.3,
+    273.1,
+    322.6
+   ],
+   "confirmTop": [
+    {
+     "calls": 5000,
+     "meanMs": 0.618,
+     "totalMs": 5069,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    },
+    {
+     "calls": 5000,
+     "meanMs": 0.551,
+     "totalMs": 2753,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" WHERE (\"public\".\"imported_records\".\"batchId\" = $1 AND \"public\".\"imported_records\".\"lineNumber\" <= $2 AND \"public\".\"imported_records\".\"parsedDate\" = $3 AND \"public\".\"imported_records\".\"parsedAmount\" = $4) OFFSET $5"
+    },
+    {
+     "calls": 5000,
+     "meanMs": 0.312,
+     "totalMs": 1565,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 5000,
+     "meanMs": 0.132,
+     "totalMs": 658,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 64397,
+    "requestBytes": 520016,
+    "imported": 5000,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 85012,
+    "dbMs": 11600,
+    "msPerLine": 12.9
+   },
+   "ledger": {
+    "expectedMove": "-501823.580000",
+    "actualMove": "-501823.580000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    60,
+    57
+   ]
+  },
+  {
+   "lines": 5000,
+   "rep": 3,
+   "target": "main",
+   "seed": 915003,
+   "preview": {
+    "status": 201,
+    "ms": 31787,
+    "bytes": 1900343,
+    "queries": 20017,
+    "dbMs": 999,
+    "verdicts": {
+     "NEW": 5000
+    }
+   },
+   "rssMb": [
+    161.6,
+    278.9,
+    323.8
+   ],
+   "confirmTop": [
+    {
+     "calls": 5000,
+     "meanMs": 0.604,
+     "totalMs": 4852,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    },
+    {
+     "calls": 5000,
+     "meanMs": 0.539,
+     "totalMs": 2693,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" WHERE (\"public\".\"imported_records\".\"batchId\" = $1 AND \"public\".\"imported_records\".\"lineNumber\" <= $2 AND \"public\".\"imported_records\".\"parsedDate\" = $3 AND \"public\".\"imported_records\".\"parsedAmount\" = $4) OFFSET $5"
+    },
+    {
+     "calls": 5000,
+     "meanMs": 0.332,
+     "totalMs": 1694,
+     "query": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text"
+    },
+    {
+     "calls": 5000,
+     "meanMs": 0.159,
+     "totalMs": 797,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 62903,
+    "requestBytes": 520016,
+    "imported": 5000,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 85012,
+    "dbMs": 11690,
+    "msPerLine": 12.6
+   },
+   "ledger": {
+    "expectedMove": "-508516.260000",
+    "actualMove": "-508516.260000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    66,
+    72
+   ]
+  }
+ ]
+}

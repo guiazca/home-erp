@@ -1,0 +1,140 @@
+[
+ {
+  "id": "retest.transfer.crossCurrency (balances)",
+  "check": {
+   "ok": true,
+   "eurDeltaMicro": "-10000000",
+   "brlDeltaMicro": "61230000"
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transactions/transfer 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "retest.pairing.crossCurrency (BRL debit)",
+  "check": {
+   "ok": true,
+   "badgeAsShown": "Câmbio · taxa efetiva 0.165000165"
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transfers/pair 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "dashboard.links",
+  "check": {
+   "ok": true,
+   "path": "/beneficios"
+  },
+  "ok": true,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "inbox.evidence.hide",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "family.person.archive+reactivate",
+  "check": {
+   "ok": true,
+   "askedForConfirmation": false
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/people/:id 200",
+   "PATCH /api/v1/people/:id 200"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "invest.asset.editSave+archive+showArchived+reactivate",
+  "check": {
+   "ok": true
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/investments/assets/:id 200",
+   "POST /api/v1/investments/assets/:id/archive 201",
+   "POST /api/v1/investments/assets/:id/reactivate 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "profile.language.viaUi",
+  "check": {
+   "ok": true,
+   "ptBR": "R$ 1.123.454.403,55",
+   "household": " 1 123 454 403,55 R$"
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/profile 200",
+   "PATCH /api/v1/profile 200"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "import.restart+confirm+history",
+  "check": {
+   "ok": true,
+   "restarted": true,
+   "button": "Importar 2 lançamentos",
+   "message": "Importadas: 2. Ignoradas: 0.",
+   "history": true
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/imports 201",
+   "POST /api/v1/imports 201",
+   "POST /api/v1/imports/:id/confirm 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "import.bankDetectedStep (UX only)",
+  "check": {
+   "ok": true,
+   "warningForEur": true,
+   "analyseEnabledWithWrongCurrency": true,
+   "clippedControlsAt320": 0
+  },
+  "ok": true,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "benefit.import.preview+confirm",
+  "check": {
+   "ok": true,
+   "confirmDisabledBeforeChoice": true,
+   "message": "1 movimento(s) importado(s); 0 ignorado(s) (já importados antes ou incompletos)."
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/imports 201",
+   "POST /api/v1/imports/:id/confirm 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "backup.mocked.destination+time+weekday+usersLink",
+  "check": {
+   "ok": true,
+   "sent": "{\"destinationId\":\"externo\",\"schedule\":{\"kind\":\"weekly\",\"hour\":4,\"minute\":30,\"weekday\":3},\"retention\":{\"keepLast\":14}}",
+   "saveAllowedWithUnavailableDestination": true
+  },
+  "ok": true,
+  "writes": [
+   "PUT /api/v1/backup/config 200"
+  ],
+  "alerts": []
+ }
+]

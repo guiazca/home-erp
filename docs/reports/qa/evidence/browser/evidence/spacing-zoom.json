@@ -1,0 +1,1193 @@
+{
+ "out": [
+  {
+   "mode": "baseline-1280",
+   "page": "/",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/atencao",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/calendario",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [
+    "button «Carregamento previsto — Refeição Sintéti» shows 122/262px",
+    "button «Fecho do cartão — Cartão Sintético» shows 122/212px",
+    "button «Prazo fiscal sintético» shows 122/128px"
+   ],
+   "truncatedCount": 3
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/transacoes",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/importar",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/conciliacao",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/contas",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/cartoes",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/beneficios",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/investimentos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/recorrencias",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/servicos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/contratos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/orcamento",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/relatorio",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/relatorio-anual",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/familia",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/perfil",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/regras",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/cambio",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/configuracoes/utilizadores",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "baseline-1280",
+   "page": "/configuracoes/backup",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/",
+   "mainClippedPx": 158,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/atencao",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/calendario",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [
+    "button «Carregamento previsto — Refeição Sintéti» shows 100/480px",
+    "button «Fecho do cartão — Cartão Sintético» shows 100/389px",
+    "button «Prazo fiscal sintético» shows 100/234px"
+   ],
+   "truncatedCount": 3
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/transacoes",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/importar",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/conciliacao",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/contas",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/cartoes",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/beneficios",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/investimentos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/recorrencias",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/servicos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/contratos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/orcamento",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/relatorio",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/relatorio-anual",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/familia",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/perfil",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/regras",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/cambio",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/configuracoes/utilizadores",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "text200-1280",
+   "page": "/configuracoes/backup",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/",
+   "mainClippedPx": 11,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/atencao",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/calendario",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [
+    "button «Carregamento previsto — Refeição Sintéti» shows 122/330px",
+    "button «Fecho do cartão — Cartão Sintético» shows 122/271px",
+    "button «Prazo fiscal sintético» shows 122/164px"
+   ],
+   "truncatedCount": 3
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/transacoes",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/importar",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/conciliacao",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/contas",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/cartoes",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/beneficios",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/investimentos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/recorrencias",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/servicos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/contratos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/orcamento",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/relatorio",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/relatorio-anual",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/familia",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/perfil",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/regras",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/cambio",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/configuracoes/utilizadores",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-1280",
+   "page": "/configuracoes/backup",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/atencao",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/calendario",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [
+    "thead «CompromissoEstadoValor» shows 1/287px"
+   ],
+   "truncatedCount": 1
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/transacoes",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/importar",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/conciliacao",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/contas",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/cartoes",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/beneficios",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [
+    "thead «CartãoInícioCarregadoOutras entradasComp» shows 1/682px",
+    "thead «MoedaDinheiroBenefíciosPoder de compra» shows 1/449px",
+    "thead «DataCartãoDescriçãoValor» shows 1/323px",
+    "thead «CategoriaValor» shows 1/179px"
+   ],
+   "truncatedCount": 4
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/investimentos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/recorrencias",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/servicos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/contratos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/orcamento",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/relatorio",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [
+    "thead «CategoriaBrutasReembolsosLíquidas» shows 1/404px",
+    "thead «CategoriaBrutasReembolsosLíquidas» shows 1/404px",
+    "thead «CategoriaBrutasReembolsosLíquidas» shows 1/404px"
+   ],
+   "truncatedCount": 3
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/relatorio-anual",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/familia",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [
+    "thead «PessoaAcessoTitular deAções» shows 1/348px",
+    "thead «PessoaPermissãoEstadoAções» shows 1/344px",
+    "thead «DestinatárioPermissãoVálido atéEstadoAçõ» shows 1/504px"
+   ],
+   "truncatedCount": 3
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/perfil",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/regras",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/cambio",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/configuracoes/utilizadores",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "spacing-390",
+   "page": "/configuracoes/backup",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/",
+   "mainClippedPx": 31,
+   "clippedCount": 10,
+   "clippedInteractive": 0,
+   "clipped": [
+    {
+     "el": "span",
+     "name": "1065,53 €",
+     "overflowPx": 14,
+     "width": 76,
+     "interactive": false
+    },
+    {
+     "el": "h2",
+     "name": "Maiores categorias do mês",
+     "overflowPx": 14,
+     "width": 286,
+     "interactive": false
+    },
+    {
+     "el": "td",
+     "name": "1234,56 R$",
+     "overflowPx": 14,
+     "width": 101,
+     "interactive": false
+    },
+    {
+     "el": "td",
+     "name": "911,99 €",
+     "overflowPx": 14,
+     "width": 101,
+     "interactive": false
+    },
+    {
+     "el": "td",
+     "name": "365,39 €",
+     "overflowPx": 14,
+     "width": 101,
+     "interactive": false
+    },
+    {
+     "el": "td",
+     "name": "228,53 €",
+     "overflowPx": 14,
+     "width": 101,
+     "interactive": false
+    }
+   ],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/atencao",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/calendario",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [
+    "thead «CompromissoEstadoValor» shows 1/266px"
+   ],
+   "truncatedCount": 1
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/transacoes",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/importar",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/conciliacao",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/contas",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/cartoes",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/beneficios",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [
+    "thead «CartãoInícioCarregadoOutras entradasComp» shows 1/628px",
+    "thead «MoedaDinheiroBenefíciosPoder de compra» shows 1/408px",
+    "thead «DataCartãoDescriçãoValor» shows 1/300px",
+    "thead «CategoriaValor» shows 1/165px"
+   ],
+   "truncatedCount": 4
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/investimentos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/recorrencias",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/servicos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/contratos",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/orcamento",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/relatorio",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [
+    "thead «CategoriaBrutasReembolsosLíquidas» shows 1/372px",
+    "thead «CategoriaBrutasReembolsosLíquidas» shows 1/372px",
+    "thead «CategoriaBrutasReembolsosLíquidas» shows 1/372px"
+   ],
+   "truncatedCount": 3
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/relatorio-anual",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/familia",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [
+    "thead «PessoaAcessoTitular deAções» shows 1/320px",
+    "thead «PessoaPermissãoEstadoAções» shows 1/319px",
+    "thead «DestinatárioPermissãoVálido atéEstadoAçõ» shows 1/462px"
+   ],
+   "truncatedCount": 3
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/perfil",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/regras",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/cambio",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/configuracoes/utilizadores",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  },
+  {
+   "mode": "zoom400-320x256",
+   "page": "/configuracoes/backup",
+   "mainClippedPx": 0,
+   "clippedCount": 0,
+   "clippedInteractive": 0,
+   "clipped": [],
+   "truncated": [],
+   "truncatedCount": 0
+  }
+ ],
+ "motion": {
+  "cssTransitionOrAnimationDeclarations": 0,
+  "runningAnimationsOnDashboard": 0
+ }
+}

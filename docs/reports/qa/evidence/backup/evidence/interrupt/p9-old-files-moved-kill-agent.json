@@ -1,0 +1,50 @@
+{
+  "phase": "p9-old-files-moved",
+  "how": "kill-agent",
+  "atInterruption": {
+    "maintenance": "on"
+  },
+  "after": {
+    "maintenance": true,
+    "apiAccounts": 503,
+    "job": "needs_attention",
+    "databases": [
+      "homeerp|t",
+      "homeerp_pre_restore_20261126T200040Z|t"
+    ],
+    "leftoverFiles": [
+      ".pre-restore-20261126T200040Z",
+      ".restore-staging-20261126T200040Z"
+    ],
+    "stateAtRisk": [
+      "db:homeerp_pre_restore_20261126T200040Z",
+      "backup:home-erp-prerestore-20261126T200039Z"
+    ]
+  },
+  "recovery": [
+    {
+      "opts": "(none)",
+      "exit": 0,
+      "why": []
+    }
+  ],
+  "recovered": {
+    "maintenance": false,
+    "ledgerEqualsBackup": true,
+    "filesEqualBackup": true,
+    "adminCurrentPassword": 200,
+    "adminOldPasswordFromBackup": 401,
+    "databases": [
+      "homeerp|t",
+      "homeerp_pre_restore_20261126T200053Z|t"
+    ],
+    "leftoverFiles": [
+      ".pre-restore-20261126T200053Z",
+      ".restore-staging-20261126T200040Z"
+    ],
+    "stateBeforeRestoreStillExistsIn": [
+      "backup:home-erp-prerestore-20261126T200039Z"
+    ]
+  },
+  "converged": true
+}

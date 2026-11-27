@@ -1,0 +1,17 @@
+# 05-card-random 2026-11-26T20:30:47.920Z
+  ok   seed 1101 (closing 15, due 31) 110 ops {"overpay":11,"incomeRefund":13,"cancel":18,"refund":17,"buy":29,"pay":13,"plan":9}: invariants after every op => null
+  ok   seed 2202 (closing 31, due 31) 110 ops {"buy":33,"cancel":21,"refund":17,"overpay":6,"plan":9,"pay":12,"incomeRefund":12}: invariants after every op => null
+  ok   seed 3303 (closing 1, due 5) 110 ops {"buy":29,"pay":18,"refund":18,"plan":8,"cancel":25,"incomeRefund":7,"overpay":5}: invariants after every op => null
+  ok   seed 4404 (closing 28, due 10) 110 ops {"refund":24,"incomeRefund":7,"cancel":22,"buy":25,"plan":6,"pay":11,"overpay":15}: invariants after every op => null
+  ok   seed 5505 (closing 1, due 10) 110 ops {"incomeRefund":18,"refund":20,"buy":29,"cancel":19,"overpay":10,"plan":6,"pay":8}: invariants after every op => null
+  ok   seed 6606 (closing 30, due 10) 110 ops {"refund":21,"buy":32,"incomeRefund":13,"overpay":14,"cancel":16,"plan":5,"pay":9}: invariants after every op => null
+
+== order independence: same purchases/refunds/cancels/payments in seeded permutations
+  ok   seed 77: 6 permutations give identical statements (amounts, dates) => true
+  distinct status vectors across permutations: 2: PARTIALLY_PAID,PARTIALLY_PAID,PARTIALLY_PAID,OPEN,PARTIALLY_PAID,CLOSED  |  PARTIALLY_PAID,PARTIALLY_PAID,PARTIALLY_PAID,OPEN,PARTIALLY_PAID,OPEN
+  ok   seed 78: 6 permutations give identical statements (amounts, dates) => true
+  distinct status vectors across permutations: 3: PARTIALLY_PAID,PARTIALLY_PAID,PARTIALLY_PAID,OPEN,OPEN,OPEN  |  PARTIALLY_PAID,PARTIALLY_PAID,PARTIALLY_PAID,OPEN,CLOSED,OPEN  |  PARTIALLY_PAID,PARTIALLY_PAID,PARTIALLY_PAID,OPEN,CLOSED,CLOSED
+  ok   seed 79: 6 permutations give identical statements (amounts, dates) => true
+  distinct status vectors across permutations: 1: PARTIALLY_PAID,PARTIALLY_PAID,PARTIALLY_PAID,OPEN,OPEN,OPEN
+
+9 passed, 0 failed

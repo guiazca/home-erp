@@ -1,0 +1,105 @@
+{
+ "mode": "exports",
+ "db": "perf_50000",
+ "levels": [
+  {
+   "parallel": 1,
+   "statuses": [
+    200
+   ],
+   "bytes": 10342876,
+   "ms": {
+    "n": 1,
+    "p50": 1234,
+    "p95": 1234,
+    "p99": 1234,
+    "max": 1234,
+    "mean": 1234
+   },
+   "cheapRequestMeanwhile": {
+    "n": 182,
+    "p50": 3.1,
+    "p95": 4.5,
+    "p99": 13.6,
+    "max": 274.7,
+    "mean": 4.8
+   },
+   "rssBeforeMb": 822.5,
+   "rssMaxMb": 1083.6,
+   "foreignCpu": [
+    55,
+    53
+   ],
+   "memFree": "41%",
+   "swap": "total = 6144.00M  used = 5828.00M  free = 316.00M"
+  },
+  {
+   "parallel": 3,
+   "statuses": [
+    200,
+    200,
+    200
+   ],
+   "bytes": 10342876,
+   "ms": {
+    "n": 3,
+    "p50": 2016.4,
+    "p95": 2052,
+    "p99": 2052,
+    "max": 2052,
+    "mean": 2012.8
+   },
+   "cheapRequestMeanwhile": {
+    "n": 61,
+    "p50": 4.9,
+    "p95": 48.7,
+    "p99": 1136,
+    "max": 1136,
+    "mean": 31
+   },
+   "rssBeforeMb": 1083.6,
+   "rssMaxMb": 1662.2,
+   "foreignCpu": [
+    53,
+    53
+   ],
+   "memFree": "38%",
+   "swap": "total = 6144.00M  used = 5828.00M  free = 316.00M"
+  },
+  {
+   "parallel": 5,
+   "statuses": [
+    200,
+    200,
+    200,
+    200,
+    200
+   ],
+   "bytes": 10342876,
+   "ms": {
+    "n": 5,
+    "p50": 3124.6,
+    "p95": 3205.8,
+    "p99": 3205.8,
+    "max": 3205.8,
+    "mean": 3113.7
+   },
+   "cheapRequestMeanwhile": {
+    "n": 72,
+    "p50": 8.5,
+    "p95": 203.6,
+    "p99": 768.1,
+    "max": 768.1,
+    "mean": 38.8
+   },
+   "rssBeforeMb": 1605.6,
+   "rssMaxMb": 2161.5,
+   "foreignCpu": [
+    53,
+    54
+   ],
+   "memFree": "35%",
+   "swap": "total = 6144.00M  used = 5884.88M  free = 259.12M"
+  }
+ ]
+}

@@ -1,0 +1,355 @@
+{
+ "loginTabOrder": [
+  "INPUT Email ring=true",
+  "INPUT Palavra-passe ring=true",
+  "BUTTON Entrar ring=true",
+  "BUTTON Criar ring=true"
+ ],
+ "loginError": {
+  "alert": "Credenciais inválidas.",
+  "invalidMarked": 0,
+  "describedBy": [
+   "email:null",
+   "password:null"
+  ]
+ },
+ "focusAfterLoginError": {
+  "tag": "INPUT",
+  "name": "Palavra-passe",
+  "ring": true,
+  "outline": "solid 2px rgb(45, 212, 191)",
+  "inDialog": false,
+  "inViewport": true
+ },
+ "focusAfterLogin": {
+  "tag": "BODY"
+ },
+ "tabsToTransactions": 4,
+ "afterRouteChange": {
+  "focus": {
+   "tag": "A",
+   "name": "Transações",
+   "ring": true,
+   "outline": "solid 2px rgb(45, 212, 191)",
+   "inDialog": false,
+   "inViewport": true
+  },
+  "title": "Home ERP",
+  "liveRegionAnnouncement": ""
+ },
+ "tabsToExpenseButton": 18,
+ "openForm": {
+  "focusStays": {
+   "tag": "BUTTON",
+   "name": "Despesa",
+   "ring": true,
+   "outline": "solid 2px rgb(45, 212, 191)",
+   "inDialog": false,
+   "inViewport": true
+  },
+  "toggleHasAriaExpanded": [
+   "Despesa:null",
+   "Receita:null",
+   "Transferência:null",
+   "Parcelado:null",
+   "Exportar CSV:false"
+  ]
+ },
+ "tabsFromToggleToFirstField": 5,
+ "keyboardFill": {
+  "amount": "9,87",
+  "cat": "Alimentação / Supermercado",
+  "src": "Poupança"
+ },
+ "afterSubmit": {
+  "formClosed": true,
+  "focus": {
+   "tag": "BODY"
+  },
+  "successMessage": ""
+ },
+ "focusRing": {
+  "/": {
+   "tabbed": 68,
+   "withoutIndicator": [],
+   "focusedOutOfViewport": 0
+  },
+  "/transacoes": {
+   "tabbed": 70,
+   "withoutIndicator": [],
+   "focusedOutOfViewport": 0
+  },
+  "/contas": {
+   "tabbed": 69,
+   "withoutIndicator": [],
+   "focusedOutOfViewport": 0
+  },
+  "/cartoes": {
+   "tabbed": 69,
+   "withoutIndicator": [],
+   "focusedOutOfViewport": 0
+  },
+  "/calendario": {
+   "tabbed": 70,
+   "withoutIndicator": [],
+   "focusedOutOfViewport": 0
+  },
+  "/orcamento": {
+   "tabbed": 68,
+   "withoutIndicator": [
+    "INPUT Escolher mês",
+    "INPUT Escolher mês"
+   ],
+   "focusedOutOfViewport": 0
+  },
+  "/familia": {
+   "tabbed": 69,
+   "withoutIndicator": [],
+   "focusedOutOfViewport": 0
+  },
+  "/contratos": {
+   "tabbed": 69,
+   "withoutIndicator": [],
+   "focusedOutOfViewport": 0
+  }
+ },
+ "dialogs": [
+  {
+   "page": "/transacoes",
+   "opener": "Anular DS-failures-installment-11-97334 (3/3) de 0",
+   "open": true,
+   "initialFocus": {
+    "tag": "INPUT",
+    "name": "Motivo (pelo menos 3 caracteres)",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": true,
+    "inViewport": true
+   },
+   "tabCycle": [
+    "BUTTON Anular movimento in",
+    "BUTTON Voltar in",
+    "BODY undefined OUT",
+    "INPUT Motivo (pelo menos 3 caracteres) in",
+    "BUTTON Anular movimento in",
+    "BUTTON Voltar in"
+   ],
+   "escapedToPage": false,
+   "axDialog": {
+    "name": "Anular «DS-failures-installment-11-97334 (3/3)»?",
+    "description": null
+   },
+   "closedByEscape": true,
+   "focusAfterEscape": {
+    "tag": "BUTTON",
+    "name": "Anular DS-failures-installment-11-97334 (3/3) de 0",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": false,
+    "inViewport": true
+   },
+   "focusAfterVoltar": {
+    "tag": "BUTTON",
+    "name": "Anular DS-failures-installment-11-97334 (3/3) de 0",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": false,
+    "inViewport": true
+   }
+  },
+  {
+   "page": "/contas",
+   "opener": "Arquivar",
+   "open": true,
+   "initialFocus": {
+    "tag": "BUTTON",
+    "name": "Arquivar",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": true,
+    "inViewport": true
+   },
+   "tabCycle": [
+    "BUTTON Voltar in",
+    "BODY undefined OUT",
+    "BUTTON Arquivar in",
+    "BUTTON Voltar in",
+    "BODY undefined OUT",
+    "BUTTON Arquivar in"
+   ],
+   "escapedToPage": false,
+   "axDialog": {
+    "name": "Arquivar a conta \"Conta Corrente Sintética com um nome deliberadamente muito comprido\"?",
+    "description": null
+   },
+   "closedByEscape": true,
+   "focusAfterEscape": {
+    "tag": "BUTTON",
+    "name": "Arquivar",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": false,
+    "inViewport": true
+   },
+   "focusAfterVoltar": {
+    "tag": "BUTTON",
+    "name": "Arquivar",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": false,
+    "inViewport": true
+   }
+  },
+  {
+   "page": "/regras",
+   "opener": "Apagar a regra «sintética»",
+   "open": true,
+   "initialFocus": {
+    "tag": "BUTTON",
+    "name": "Apagar regra",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": true,
+    "inViewport": true
+   },
+   "tabCycle": [
+    "BUTTON Voltar in",
+    "BODY undefined OUT",
+    "BUTTON Apagar regra in",
+    "BUTTON Voltar in",
+    "BODY undefined OUT",
+    "BUTTON Apagar regra in"
+   ],
+   "escapedToPage": false,
+   "axDialog": {
+    "name": "Apagar a regra «sintética»?",
+    "description": null
+   },
+   "closedByEscape": true,
+   "focusAfterEscape": {
+    "tag": "BUTTON",
+    "name": "Apagar a regra «sintética»",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": false,
+    "inViewport": true
+   },
+   "focusAfterVoltar": {
+    "tag": "BUTTON",
+    "name": "Apagar a regra «sintética»",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": false,
+    "inViewport": true
+   }
+  },
+  {
+   "page": "/familia",
+   "opener": "Retirar o acesso de Vera Leitora",
+   "open": true,
+   "initialFocus": {
+    "tag": "INPUT",
+    "name": "Motivo",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": true,
+    "inViewport": true
+   },
+   "tabCycle": [
+    "BUTTON Retirar acesso in",
+    "BUTTON Voltar in",
+    "BODY undefined OUT",
+    "INPUT Motivo in",
+    "BUTTON Retirar acesso in",
+    "BUTTON Voltar in"
+   ],
+   "escapedToPage": false,
+   "axDialog": {
+    "name": "Retirar o acesso de Vera Leitora?",
+    "description": null
+   },
+   "closedByEscape": true,
+   "focusAfterEscape": {
+    "tag": "BUTTON",
+    "name": "Retirar o acesso de Vera Leitora",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": false,
+    "inViewport": true
+   },
+   "focusAfterVoltar": {
+    "tag": "BUTTON",
+    "name": "Retirar o acesso de Vera Leitora",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": false,
+    "inViewport": true
+   }
+  },
+  {
+   "page": "/orcamento",
+   "opener": "Eliminar limite",
+   "open": true,
+   "initialFocus": {
+    "tag": "BUTTON",
+    "name": "Eliminar",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": true,
+    "inViewport": true
+   },
+   "tabCycle": [
+    "BUTTON Voltar in",
+    "BODY undefined OUT",
+    "BUTTON Eliminar in",
+    "BUTTON Voltar in",
+    "BODY undefined OUT",
+    "BUTTON Eliminar in"
+   ],
+   "escapedToPage": false,
+   "axDialog": {
+    "name": "Eliminar o limite de \"Transporte / Combustível\" (BRL)?",
+    "description": null
+   },
+   "closedByEscape": true,
+   "focusAfterEscape": {
+    "tag": "BUTTON",
+    "name": "Eliminar limite",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": false,
+    "inViewport": true
+   },
+   "focusAfterVoltar": {
+    "tag": "BUTTON",
+    "name": "Eliminar limite",
+    "ring": true,
+    "outline": "solid 2px rgb(45, 212, 191)",
+    "inDialog": false,
+    "inViewport": true
+   }
+  }
+ ],
+ "narrowMenu": {
+  "menuReached": true,
+  "expanded": "true",
+  "escapeOnToggleCloses": false,
+  "focusInMenu": "Precisa de atenção3",
+  "escapeInsideCloses": true,
+  "focusAfterEscape": {
+   "tag": "BODY"
+  }
+ },
+ "calendarEventKeyboard": {
+  "event": "Carregamento previsto — Refeição Sintética, 25/11/",
+  "focusAfterOpen": {
+   "tag": "BUTTON",
+   "name": "Carregamento previsto — Refeição Sintética, 25/11/",
+   "ring": true,
+   "outline": "solid 2px rgb(45, 212, 191)",
+   "inDialog": false,
+   "inViewport": false
+  },
+  "detailTop": 256
+ }
+}

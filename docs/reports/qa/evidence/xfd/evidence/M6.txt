@@ -1,0 +1,45 @@
+expense   in=2026-02-28                  -> 201 stored=2026-02-28
+control ok   expense plain date kept :: 2026-02-28
+expense   in=2026-02-30                  -> 201 stored=2026-03-02
+expense   in=2026-02-29                  -> 201 stored=2026-03-01
+expense   in=2026-04-31                  -> 201 stored=2026-05-01
+expense   in=2026-01-31T23:30:00-03:00   -> 201 stored=2026-02-01
+expense   in=2026-03-01T00:30:00+01:00   -> 201 stored=2026-02-28
+expense   in=2026-13-01                  -> 400 stored=-
+expense   in=2026-02-32                  -> 400 stored=-
+expense   in=nao-e-data                  -> 400 stored=-
+income    in=2026-02-28                  -> 201 stored=2026-02-28
+control ok   income plain date kept :: 2026-02-28
+income    in=2026-02-30                  -> 201 stored=2026-03-02
+income    in=2026-02-29                  -> 201 stored=2026-03-01
+income    in=2026-04-31                  -> 201 stored=2026-05-01
+income    in=2026-01-31T23:30:00-03:00   -> 201 stored=2026-02-01
+income    in=2026-03-01T00:30:00+01:00   -> 201 stored=2026-02-28
+income    in=2026-13-01                  -> 400 stored=-
+income    in=2026-02-32                  -> 400 stored=-
+income    in=nao-e-data                  -> 400 stored=-
+transfer  in=2026-02-28                  -> 201 stored=2026-02-28
+control ok   transfer plain date kept :: 2026-02-28
+transfer  in=2026-02-30                  -> 201 stored=2026-03-02
+transfer  in=2026-02-29                  -> 201 stored=2026-03-01
+transfer  in=2026-04-31                  -> 201 stored=2026-05-01
+transfer  in=2026-01-31T23:30:00-03:00   -> 201 stored=2026-02-01
+transfer  in=2026-03-01T00:30:00+01:00   -> 201 stored=2026-02-28
+transfer  in=2026-13-01                  -> 400 stored=-
+transfer  in=2026-02-32                  -> 400 stored=-
+transfer  in=nao-e-data                  -> 400 stored=-
+bill: 201 periodEnd=2026-03-02 issue=2026-05-01 due=2026-04-01
+recurring: 201 startDate=2027-03-02 dayOfMonth=2
+account: 201 openingBalanceDate=2026-03-02
+report: 200 month=2026-02-30 -> flow days ["2026-03-01","2026-03-02"]
+list: 200 from=2026-02-30 items=1
+control ok   calendar (strict validation) refuses 2026-02-30 :: 400
+card in=2026-03-10                  stored=2026-03-10 statement closes 2026-03-10
+card in=2026-03-10T00:00:00Z        stored=2026-03-10 statement closes 2026-03-10
+control ok   date-only on closing day stays in that statement :: 2026-03-10 2026-03-10
+card in=2026-03-10T12:00:00Z        stored=2026-03-10 statement closes 2026-04-10
+card in=2026-03-10T00:00:01Z        stored=2026-03-10 statement closes 2026-04-10
+installments bought 2026-05-10T12:00Z, installment dates: 2026-06-20(compra 2026-05-10) 2026-07-20(compra 2026-05-10) 2026-08-20(compra 2026-05-10)
+M6-dates: DEFECT PRESENT — 15 silently moved: expense:2026-02-30->2026-03-02; expense:2026-02-29->2026-03-01; expense:2026-04-31->2026-05-01; expense:2026-01-31T23:30:00-03:00->2026-02-01; expense:2026-03-01T00:30:00+01:00->2026-02-28; income:2026-02-30->2026-03-02; income:2026-02-29->2026-03-01; income:2026-04-31->2026-05-01; income:2026-01-31T23:30:00-03:00->2026-02-01; income:2026-03-01T00:30:00+01:00->2026-02-28; transfer:2026-02-30->2026-03-02; transfer:2026-02-29->2026-03-01; transfer:2026-04-31->2026-05-01; transfer:2026-01-31T23:30:00-03:00->2026-02-01; transfer:2026-03-01T00:30:00+01:00->2026-02-28
+M6-card-closing: DEFECT PRESENT — dated 2026-03-10 but billed on statement 2026-04-10
+exit=1

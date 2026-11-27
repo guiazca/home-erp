@@ -1,0 +1,59 @@
+{
+ "mocked": true,
+ "dateColumn": {
+  "header": "Data (UTC)",
+  "cell": "25/11/26, 23:30",
+  "name": "homeerp-20261126T023000Z",
+  "browserZone": "America/Sao_Paulo",
+  "installationZone": "Europe/Lisbon",
+  "utcInstant": "2026-11-26T02:30:00Z"
+ },
+ "jobLog": "registo sintético",
+ "restoreForm": {
+  "disabledEmpty": true,
+  "disabledWrongPhrase": true,
+  "disabledCorrect": false,
+  "requestsAfterDoubleClick": 1,
+  "errorShown": "Palavra-passe incorreta (sintético).",
+  "cancelCloses": true
+ },
+ "scheduleSaveEnabled": true,
+ "layout390": {
+  "mainClippedPx": 0,
+  "clipped": 0,
+  "tables": [
+   {
+    "hiddenPx": 249,
+    "focusable": true,
+    "headers": [
+     "Data (UTC)",
+     "Tipo",
+     "Tamanho",
+     "Verificação",
+     "Ações"
+    ],
+    "amountsOffscreen": 0
+   },
+   {
+    "hiddenPx": 208,
+    "focusable": true,
+    "headers": [
+     "Início",
+     "Operação",
+     "Resultado",
+     "Tamanho"
+    ],
+    "amountsOffscreen": 1
+   }
+  ]
+ },
+ "maintenanceScreen": "Em manutenção\n\nO Home ERP está a ser restaurado a partir de um backup (a restaurar (sintético)). Nada é perdido: o estado anterior fica guardado.\n\nEsta página a",
+ "afterMaintenance": "Home ERP\nCasa Sintética UI\nMenu\nConfigurações › Backup e restauração\n\nUtilizador",
+ "writes": [
+  "POST /backup/backups/homeerp-20261126T023000Z/verify",
+  "POST /backup/backups/homeerp-20261126T023000Z/rehearse",
+  "POST /backup/backups/homeerp-20261126T023000Z/restore",
+  "PUT /backup/config",
+  "POST /backup/backups"
+ ]
+}

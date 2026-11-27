@@ -1,0 +1,114 @@
+[
+ {
+  "id": "millennium-metadata",
+  "status": 201,
+  "physical": 10,
+  "content": "\"Extrato sintetico:;K1x\\nMoeda:;EUR\\n\\nPeriodo:;Outubro K4x\\n\\nData lançamento;Data valor;Descrição;Montante;Saldo\\n02-10-2026;02-10-2026;Compra K7x;-10.00;990.00\\n\\n03-10-2026;03-10-2026;Compra K9x;-5.00;985.00\\nSaldo contabilístico:;985.00 K10x\\n\"",
+  "records": [
+   {
+    "line": 5,
+    "date": "2026-10-02",
+    "amount": "-10.000000",
+    "currency": "EUR",
+    "description": "Compra K7x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 6,
+    "date": "2026-10-03",
+    "amount": "-5.000000",
+    "currency": "EUR",
+    "description": "Compra K9x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 7,
+    "date": null,
+    "amount": null,
+    "currency": "EUR",
+    "description": null,
+    "verdict": "NEW",
+    "errors": [
+     "Data inválida na coluna \"Data lançamento\".",
+     "Montante inválido ou ausente.",
+     "Descrição vazia."
+    ]
+   }
+  ],
+  "rawData": [
+   {
+    "line": 5,
+    "raw": {
+     "Saldo": "990.00",
+     "Montante": "-10.00",
+     "Data valor": "02-10-2026",
+     "Descrição": "Compra K7x",
+     "Data lançamento": "02-10-2026"
+    }
+   },
+   {
+    "line": 6,
+    "raw": {
+     "Saldo": "985.00",
+     "Montante": "-5.00",
+     "Data valor": "03-10-2026",
+     "Descrição": "Compra K9x",
+     "Data lançamento": "03-10-2026"
+    }
+   },
+   {
+    "line": 7,
+    "raw": {
+     "Saldo": "",
+     "Montante": "",
+     "Data valor": "985.00 K10x",
+     "Descrição": "",
+     "Data lançamento": "Saldo contabilístico:"
+    }
+   }
+  ],
+  "summary": {
+   "total": 3,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 1,
+   "importable": 2
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 1,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 10,
+   "header": 1,
+   "records": 3,
+   "dataLinesNotHeld": [
+    1,
+    4
+   ],
+   "dataLinesWithWrongNumber": [
+    "7->5",
+    "9->6",
+    "10->7"
+   ],
+   "linesNeverReported": [
+    1,
+    2,
+    3,
+    4,
+    8
+   ],
+   "residual": 6
+  }
+ }
+]

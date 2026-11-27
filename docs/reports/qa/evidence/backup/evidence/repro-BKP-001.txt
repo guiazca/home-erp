@@ -1,0 +1,4 @@
+{"round":1,"writesAcceptedMeanwhile":11,"backup":"succeeded","name":"home-erp-20261126T203027Z","rehearsal":"failed","why":"-postings 20 | -transactions 10 | +postings 14 | +transactions 7 | FALHA: contagens diferentes"}
+{"round":2,"writesAcceptedMeanwhile":10,"backup":"succeeded","name":"home-erp-20261126T203029Z","rehearsal":"failed","why":"-postings 40 | -transactions 20 | +postings 34 | +transactions 17 | FALHA: contagens diferentes"}
+{"round":3,"writesAcceptedMeanwhile":11,"backup":"succeeded","name":"home-erp-20261126T203032Z","rehearsal":"failed","why":"-postings 60 | -transactions 30 | +postings 54 | +transactions 27 | FALHA: contagens diferentes"}
+mode=expenses interval=20ms: 3/3 reported successful; 3/3 of those NOT restorable; 0 backups failed outright

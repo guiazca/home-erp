@@ -1,0 +1,24 @@
+20261126 all files 48 {'physical': 1524, 'header': 48, 'previewRecords': 1390, 'unaccountedPhysical': 86, 'wrongLineNumbers': 328, 'selected': 1050, 'imported': 1033, 'skippedWithoutReason': 17, 'rejectedWithError': 0, 'notSelected': 159, 'errorLines': 181, 'previewEquation': 0, 'fieldMismatch': 0} counterMismatchFiles 0
+     EUR selected -1589573.240000 ledger -1586879.490000 selected-ledger -2693.750000
+     BRL selected -2657299.490000 ledger -2653944.370000 selected-ledger -3355.120000
+20261126 clean/file files 24 {'physical': 694, 'header': 24, 'previewRecords': 670, 'unaccountedPhysical': 0, 'wrongLineNumbers': 0, 'selected': 511, 'imported': 511, 'skippedWithoutReason': 0, 'rejectedWithError': 0, 'notSelected': 79, 'errorLines': 80, 'previewEquation': 0, 'fieldMismatch': 0} counterMismatchFiles 0
+     EUR selected -888520.570000 ledger -888520.570000 selected-ledger 0.000000
+     BRL selected -1313304.480000 ledger -1313304.480000 selected-ledger 0.000000
+20261126 clean/reverse files 12 {'physical': 371, 'header': 12, 'previewRecords': 359, 'unaccountedPhysical': 0, 'wrongLineNumbers': 0, 'selected': 264, 'imported': 247, 'skippedWithoutReason': 17, 'rejectedWithError': 0, 'notSelected': 44, 'errorLines': 51, 'previewEquation': 0, 'fieldMismatch': 0} counterMismatchFiles 0
+     EUR selected -520961.750000 ledger -518268.000000 selected-ledger -2693.750000
+     BRL selected -365073.930000 ledger -361718.810000 selected-ledger -3355.120000
+20261126 shifting files 12 {'physical': 459, 'header': 12, 'previewRecords': 361, 'unaccountedPhysical': 86, 'wrongLineNumbers': 328, 'selected': 275, 'imported': 275, 'skippedWithoutReason': 0, 'rejectedWithError': 0, 'notSelected': 36, 'errorLines': 50, 'previewEquation': 0, 'fieldMismatch': 0} counterMismatchFiles 0
+     EUR selected -180090.920000 ledger -180090.920000 selected-ledger 0.000000
+     BRL selected -978921.080000 ledger -978921.080000 selected-ledger 0.000000
+424242 all files 48 {'physical': 1571, 'header': 48, 'previewRecords': 1430, 'unaccountedPhysical': 93, 'wrongLineNumbers': 321, 'selected': 1074, 'imported': 1057, 'skippedWithoutReason': 17, 'rejectedWithError': 0, 'notSelected': 164, 'errorLines': 192, 'previewEquation': 0, 'fieldMismatch': 0} counterMismatchFiles 0
+     EUR selected -2293079.010000 ledger -2292453.560000 selected-ledger -625.450000
+     BRL selected -1609631.190000 ledger -1606055.250000 selected-ledger -3575.940000
+424242 clean/file files 24 {'physical': 749, 'header': 24, 'previewRecords': 725, 'unaccountedPhysical': 0, 'wrongLineNumbers': 0, 'selected': 546, 'imported': 546, 'skippedWithoutReason': 0, 'rejectedWithError': 0, 'notSelected': 86, 'errorLines': 93, 'previewEquation': 0, 'fieldMismatch': 0} counterMismatchFiles 0
+     EUR selected -1064457.090000 ledger -1064457.090000 selected-ledger 0.000000
+     BRL selected -307558.550000 ledger -307558.550000 selected-ledger 0.000000
+424242 clean/reverse files 12 {'physical': 351, 'header': 12, 'previewRecords': 339, 'unaccountedPhysical': 0, 'wrongLineNumbers': 0, 'selected': 253, 'imported': 236, 'skippedWithoutReason': 17, 'rejectedWithError': 0, 'notSelected': 39, 'errorLines': 47, 'previewEquation': 0, 'fieldMismatch': 0} counterMismatchFiles 0
+     EUR selected -327943.090000 ledger -327317.640000 selected-ledger -625.450000
+     BRL selected -424297.030000 ledger -420721.090000 selected-ledger -3575.940000
+424242 shifting files 12 {'physical': 471, 'header': 12, 'previewRecords': 366, 'unaccountedPhysical': 93, 'wrongLineNumbers': 321, 'selected': 275, 'imported': 275, 'skippedWithoutReason': 0, 'rejectedWithError': 0, 'notSelected': 39, 'errorLines': 52, 'previewEquation': 0, 'fieldMismatch': 0} counterMismatchFiles 0
+     EUR selected -900678.830000 ledger -900678.830000 selected-ledger 0.000000
+     BRL selected -877775.610000 ledger -877775.610000 selected-ledger 0.000000

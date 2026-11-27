@@ -1,0 +1,14 @@
+=== 0.3.0
+(A) unmodified backup.sh, one import between files tar and pg_dump
+  A0: scriptRc=0 import=201 verify=succeeded rehearse=failed reason=files:MISMATCH
+  A1: scriptRc=0 import=201 verify=succeeded rehearse=failed reason=files:MISMATCH
+  A2: scriptRc=0 import=201 verify=succeeded rehearse=failed reason=files:MISMATCH
+  A3: scriptRc=0 import=201 verify=succeeded rehearse=failed reason=files:MISMATCH
+  A4: scriptRc=0 import=201 verify=succeeded rehearse=failed reason=files:MISMATCH
+(B) natural: product backup + one upload at a random delay
+  quiet backup ~281ms; 20 trials seed=77: {"counts(BKP-001)":9,"ok":10,"files-missing(BKP-002)":1}
+(C) counterfactuals (copies in /data/agent/qa of the container)
+  same-snapshot counts, original order: import between files tar and snapshot -> failed/files:MISMATCH , failed/files:MISMATCH , failed/files:MISMATCH
+  same-snapshot counts + dump BEFORE files: import between snapshot+dump and files tar -> succeeded/- , succeeded/- , succeeded/-
+=> barrier 5/5; BKP-002 PRESENT
+rc=1

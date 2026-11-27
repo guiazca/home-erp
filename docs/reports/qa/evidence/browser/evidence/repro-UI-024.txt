@@ -1,0 +1,34 @@
+{
+ "defectPresent": true,
+ "onlyBorderColourDiffers": true,
+ "events": [
+  {
+   "status": "Concluído",
+   "truncated": true,
+   "tooltip": false,
+   "h": 24,
+   "look": {
+    "bg": "rgb(11, 18, 32)",
+    "color": "rgb(241, 245, 249)",
+    "deco": "none",
+    "before": "none",
+    "icons": 0
+   },
+   "border": "rgb(74, 222, 128)"
+  },
+  {
+   "status": "Vencido",
+   "truncated": true,
+   "tooltip": false,
+   "h": 24,
+   "look": {
+    "bg": "rgb(11, 18, 32)",
+    "color": "rgb(241, 245, 249)",
+    "deco": "none",
+    "before": "none",
+    "icons": 0
+   },
+   "border": "rgb(248, 113, 113)"
+  }
+ ]
+}

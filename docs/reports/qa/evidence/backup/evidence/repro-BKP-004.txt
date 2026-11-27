@@ -1,0 +1,9 @@
+backups that existed before the outage: ["home-erp-20261126T203245Z","home-erp-20261126T203247Z"]
+t+5s scheduled runs: 0
+t+30s scheduled runs: 1
+t+61s scheduled runs: 2
+t+92s scheduled runs: 3
+t+124s scheduled runs: 4
+daysOff=4 keepLast=2: scheduled runs after restart=4 within 124s; pre-outage backups surviving: 0/2
+backups now: ["home-erp-20261126T203450Z","home-erp-20261126T203420Z"]
+DEFECT PRESENT: one run per missed slot; history replaced by copies of the current state

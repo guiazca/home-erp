@@ -1,0 +1,23 @@
+{
+  "amountReformatted": {
+    "verdict": "PROBABLE",
+    "response": {
+      "imported": 0,
+      "skipped": 1,
+      "errors": []
+    }
+  },
+  "refusedSuggestedLink": {
+    "linkCandidate": {
+      "transactionId": "01a2195e-991c-750d-b745-ac5b032b88c8",
+      "daysApart": 1,
+      "ambiguous": false
+    },
+    "response": {
+      "imported": 0,
+      "skipped": 1,
+      "errors": []
+    }
+  }
+}
+IMP-011: DEFECT PRESENT

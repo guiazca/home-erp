@@ -1,0 +1,40 @@
+[clock] requested 2026-03-03; API reports today=2026-03-03
+
+--- R1 paid, then the day changes (today 2026-03-03)
+control ok   R1 before: one paid event, nothing upcoming :: 2026-03-10:PAID up=
+R1 paid -> day 20: calendar March=2026-03-10:PAID,2026-03-20:FORECAST | dashboard upcoming=2026-03-20:40.000000 | open charge rows=2026-04-20:EXPECTED,2026-05-20:EXPECTED,2026-06-20:EXPECTED
+--- R1 dismissed, then the day changes
+R1 dismissed -> day 5: calendar March=2026-03-05:FORECAST,2026-03-10:CANCELLED | dashboard upcoming=2026-03-05:40.000000
+--- R3 move the day into the past (set up on 03-03, edit on 03-15)
+[clock] requested 2026-03-15; API reports today=2026-03-15
+control ok   R3 before: March charge on the 20th :: 2026-03-20:FORECAST(actionable)
+control ok   R3 control: future day moves the March charge :: 2026-03-25:FORECAST(actionable)
+R3 day 20 -> 5: calendar March=[] upcoming=[] next rows=2026-04-05:EXPECTED,2026-05-05:EXPECTED,2026-06-05:EXPECTED
+Related: overdue 10th unpaid, day -> 25: calendar March=2026-03-10:OVERDUE(actionable),2026-03-25:FORECAST(actionable)
+
+--- R1 phantom once its date has passed (today 03-25)
+[clock] requested 2026-03-25; API reports today=2026-03-25
+R1 paid rule, calendar March now=2026-03-10:PAID
+
+--- R2 pause / reactivate with overdue unpaid charges
+[clock] requested 2026-03-03; API reports today=2026-03-03
+[clock] requested 2026-03-08; API reports today=2026-03-08
+[clock] requested 2026-05-20; API reports today=2026-05-20
+before pause: paused-rule=2026-03-05:OVERDUE,2026-04-05:OVERDUE,2026-05-05:OVERDUE | control=2026-03-05:OVERDUE,2026-04-05:OVERDUE,2026-05-05:OVERDUE
+while paused: paused-rule=[] | control=[2026-03-05:OVERDUE]
+after reactivate: paused-rule=[] run-checks={"missingCharges":10,"uncategorized":0,"contractDivergences":0}
+control ok   R2 control: a charge already flagged MISSING survives :: 2026-03-05:OVERDUE
+
+--- R5 long stop
+[clock] requested 2026-01-03; API reports today=2026-01-03
+[clock] requested 2026-04-03; API reports today=2026-04-03
+control ok   R5 control: 3-month stop leaves no gap :: 2026-01-10,2026-02-10,2026-03-10,2026-04-10,2026-05-10,2026-06-10,2026-07-10,2026-08-10,2026-09-10
+[clock] requested 2026-10-03; API reports today=2026-10-03
+long stop 01-03 -> 10-03: calendar dates=2026-01-10,2026-02-10,2026-03-10,2026-04-10,2026-05-10,2026-06-10,2026-10-10,2026-11-10,2026-12-10
+weekly: 10 events; last before gap/first after=2026-02-09,2026-10-05,2026-10-12
+missing alerts for the long rule: 6 :: Esperada a 2026-06-10. | Esperada a 2026-05-10. | Esperada a 2026-04-10. | Esperada a 2026-03-10. | Esperada a 2026-02-10. | Esperada a 2026-01-10.
+R1: DEFECT PRESENT — March paid yet shows 2026-03-10:PAID,2026-03-20:FORECAST; dashboard asks 2026-03-20:40.000000
+R2: DEFECT PRESENT — overdue before=3, after pause+reactivate=0
+R3: DEFECT PRESENT — March events after 20->5: []
+R5: DEFECT PRESENT — months never created: 07,08,09
+exit=1

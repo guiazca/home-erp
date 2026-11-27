@@ -1,0 +1,18 @@
+--- A. spoofed X-Forwarded-For, sequential, through nginx (production shape) ---
+{"sent":40,"evaluated":29,"expectLE":30}
+--- B. spoofed X-Real-IP / Forwarded, sequential, through nginx ---
+{"sent":40,"evaluated":0,"expectLE":30}
+--- C. IPv4-mapped IPv6 spoof, through nginx ---
+{"sent":40,"evaluated":0,"expectLE":30}
+--- D. concurrent burst, 60 simultaneous, same (address,email), through nginx ---
+{"sent":60,"evaluated":0,"expectLE":8}
+--- E. concurrent burst, 60 simultaneous, 60 different emails, through nginx (address cap) ---
+{"sent":60,"evaluated":0,"expectLE":30}
+--- F. email case/whitespace/unicode variants of the SAME account, direct ---
+{"variants":["victimF-1795719515665@exemplo.local","victimF-1795719515665@EXEMPLO.LOCAL"," victimF-1795719515665@exemplo.local ","victimF-1795719515665@exemplo.local\u0000","victimF-1795719515665​@exemplo.local"],"evaluated":5}
+--- G. path case / trailing slash / encoding, through nginx ---
+{"path":"/api/v1/auth/login","status":429}
+{"path":"/api/v1/Auth/Login","status":429}
+{"path":"/api/v1/auth/login/","status":429}
+{"path":"/api/v1/%61uth/login","status":404}
+{"path":"//api/v1/auth/login","status":404}

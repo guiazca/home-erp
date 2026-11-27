@@ -1,0 +1,11 @@
+ok      household total expense is the fee
+         expected: "5.000000"
+         observed: "5.000000"
+DEFECT  household report: fee belongs to the paying holder only (ADR-0024 D15)
+         expected: ["Um=5.000000"]
+         observed: ["Dois=-500.000000","Um=505.000000"]
+DEFECT  person view of the payer
+         expected: ["Um=5.000000"]
+         observed: ["Dois=-500.000000","Um=505.000000"]
+
+Defect PRESENT (exit 1)

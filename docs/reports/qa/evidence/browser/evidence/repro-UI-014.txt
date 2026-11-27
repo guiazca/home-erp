@@ -1,0 +1,6 @@
+{
+ "defectPresent": true,
+ "alert": "Um ou mais campos são inválidos.",
+ "invalidMarked": 0,
+ "describedByError": false
+}

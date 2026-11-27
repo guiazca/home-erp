@@ -1,0 +1,13 @@
+import { it } from 'vitest';
+import { connect, makeHousehold } from './helpers';
+import { newId } from '../../src/shared/id';
+const { prisma } = connect();
+it('qa probe: who stamps @default(now())', async () => {
+  const H = await makeHousehold(prisma, 'PROBE');
+  const row = await prisma.household.findUniqueOrThrow({ where: { id: H.householdId } });
+  const user = await prisma.user.create({ data: { id: newId(), email: `probe-${newId().slice(-8)}@exemplo.local`, displayName: 'Probe', passwordHash: 'x' } });
+  const s = await prisma.session.create({ data: { id: newId(), userId: user.id, tokenHash: newId(), expiresAt: new Date(Date.now() + 86_400_000) } });
+  const [db] = await prisma.$queryRawUnsafe<Array<{ n: Date }>>('select now() as n');
+  process.stdout.write(`PROBE process=${new Date().toISOString().slice(0, 10)} household.createdAt=${row.createdAt.toISOString().slice(0, 10)} session.lastSeenAt=${s.lastSeenAt.toISOString().slice(0, 10)} postgres.now=${db!.n.toISOString().slice(0, 10)}\n`);
+  await prisma.$disconnect();
+});

@@ -1,0 +1,14 @@
+== 2 0.4.0-alpha.0
+original       #0: write=201 rc=0 rehearse=failed
+original       #1: write=201 rc=0 rehearse=failed
+original       #2: write=201 rc=0 rehearse=failed
+counterfactual #0: write=201 rc=0 rehearse=succeeded
+counterfactual #1: write=201 rc=0 rehearse=succeeded
+counterfactual #2: write=201 rc=0 rehearse=succeeded
+== 4 0.3.0
+original       #0: write=201 rc=0 rehearse=failed
+original       #1: write=201 rc=0 rehearse=failed
+original       #2: write=201 rc=0 rehearse=failed
+counterfactual #0: write=201 rc=0 rehearse=succeeded
+counterfactual #1: write=201 rc=0 rehearse=succeeded
+counterfactual #2: write=201 rc=0 rehearse=succeeded

@@ -1,0 +1,12 @@
+{
+  "post": [
+    "Descrição vazia."
+  ],
+  "get": [],
+  "confirmOfLineWithError": {
+    "imported": 1,
+    "skipped": 0,
+    "errors": []
+  }
+}
+IMP-018: DEFECT PRESENT

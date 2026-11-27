@@ -1,0 +1,46 @@
+
+## installed value varies; backup = 9.9.9 (newer than anything)
+backup="9.9.9" installed="0.3.0" cmp=9 lib=newer-version cliExit=4 RESULT compat=blocked codes=newer-version
+backup="9.9.9" installed="1.0.0" cmp=8 lib=newer-version cliExit=4 RESULT compat=blocked codes=newer-version
+backup="9.9.9" installed="0.4.0-alpha.0" cmp=9 lib=newer-version cliExit=4 RESULT compat=blocked codes=newer-version
+backup="9.9.9" installed="0.4.0-alpha.7" cmp=9 lib=newer-version cliExit=4 RESULT compat=blocked codes=newer-version
+backup="9.9.9" installed="0.4.0-beta.2" cmp=9 lib=newer-version cliExit=4 RESULT compat=blocked codes=newer-version
+backup="9.9.9" installed="0.3.0+build.5" cmp=9 lib=newer-version cliExit=4 RESULT compat=blocked codes=newer-version
+backup="9.9.9" installed="0.3.0-test" cmp=9 lib=newer-version cliExit=4 RESULT compat=blocked codes=newer-version
+backup="9.9.9" installed="0.3.0abc" cmp=9 lib=newer-version cliExit=4 RESULT compat=blocked codes=newer-version
+backup="9.9.9" installed="0.3.0.1" cmp=9 lib=newer-version cliExit=4 RESULT compat=blocked codes=newer-version
+backup="9.9.9" installed="stable" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="9.9.9" installed="beta" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="9.9.9" installed="development" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="9.9.9" installed="latest" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="9.9.9" installed="v0.3.0" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="9.9.9" installed="unknown" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="9.9.9" installed="" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="9.9.9" installed=null cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="9.9.9" installed="0.3" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="9.9.9" installed=" 0.3.0" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="9.9.9" installed="aaaa1b2c3d4e1b2c3d4e1b2c3d4e1b2c3d4ebeef" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="9.9.9" installed="71db752000000000000000000000000000000000" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="9.9.9" installed="sha-71db752" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="9.9.9" installed="local" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+
+## backup value varies; installed = 0.3.0
+backup="9.9.9" installed="0.3.0" cmp=9 lib=newer-version cliExit=4 RESULT compat=blocked codes=newer-version
+backup="9.9.9-beta.1" installed="0.3.0" cmp=9 lib=newer-version cliExit=4 RESULT compat=blocked codes=newer-version
+backup="stable" installed="0.3.0" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="development" installed="0.3.0" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="v9.9.9" installed="0.3.0" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="unknown" installed="0.3.0" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup=null installed="0.3.0" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="aaaa1b2c3d4e1b2c3d4e1b2c3d4e1b2c3d4ebeef" installed="0.3.0" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+
+## same X.Y.Z, pre-release differs (semver: backup is newer)
+backup="0.4.0" installed="0.4.0-alpha.0" cmp=0 lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="0.4.0" installed="0.4.0-beta.2" cmp=0 lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="0.4.0-beta.2" installed="0.4.0-beta.1" cmp=0 lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="0.4.0-beta.1" installed="0.4.0-alpha.9" cmp=0 lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="0.4.0-alpha.12" installed="0.4.0-alpha.3" cmp=0 lib=- cliExit=0 RESULT compat=compatible codes=-
+
+## identical mobile tag on both sides
+backup="stable" installed="stable" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-
+backup="development" installed="development" cmp=null lib=- cliExit=0 RESULT compat=compatible codes=-

@@ -1,0 +1,39 @@
+generic-unique-ui-20261126               expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+generic-unique-review-20261126           expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+generic-unique-api-20261126              expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+generic-repeats-ui-20261126              expected=76 got=68 lost=8 dup=0 balDiffMicro=39800000 firstDivDay=4 refused=0
+generic-repeats-review-20261126          expected=76 got=72 lost=4 dup=0 balDiffMicro=35000000 firstDivDay=8 refused=0
+generic-repeats-api-20261126             expected=76 got=76 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+millennium-unique-ui-20261126            expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+millennium-unique-review-20261126        expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+millennium-unique-api-20261126           expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+millennium-repeats-ui-20261126           expected=76 got=68 lost=8 dup=0 balDiffMicro=39800000 firstDivDay=4 refused=0
+millennium-repeats-review-20261126       expected=76 got=72 lost=4 dup=0 balDiffMicro=35000000 firstDivDay=8 refused=0
+millennium-repeats-api-20261126          expected=76 got=76 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+bb-unique-ui-20261126                    expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+bb-unique-review-20261126                expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+bb-unique-api-20261126                   expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+bb-repeats-ui-20261126                   expected=76 got=68 lost=8 dup=0 balDiffMicro=39800000 firstDivDay=4 refused=0
+bb-repeats-review-20261126               expected=76 got=72 lost=4 dup=0 balDiffMicro=35000000 firstDivDay=8 refused=0
+bb-repeats-api-20261126                  expected=76 got=76 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+bradesco-unique-ui-20261126              expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+bradesco-unique-review-20261126          expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+bradesco-unique-api-20261126             expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+bradesco-repeats-ui-20261126             expected=76 got=68 lost=8 dup=0 balDiffMicro=39800000 firstDivDay=4 refused=0
+bradesco-repeats-review-20261126         expected=76 got=72 lost=4 dup=0 balDiffMicro=35000000 firstDivDay=8 refused=0
+bradesco-repeats-api-20261126            expected=76 got=76 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+card-unique-ui-20261126                  expected=62 got=62 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+card-unique-review-20261126              expected=62 got=62 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+card-unique-api-20261126                 expected=62 got=62 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+card-repeats-ui-20261126                 expected=75 got=67 lost=8 dup=0 balDiffMicro=39800000 firstDivDay=4 refused=0
+card-repeats-review-20261126             expected=75 got=71 lost=4 dup=0 balDiffMicro=35000000 firstDivDay=8 refused=0
+card-repeats-api-20261126                expected=75 got=75 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+benefit-unique-ui-20261126               expected=62 got=62 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+benefit-unique-review-20261126           expected=62 got=62 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+benefit-unique-api-20261126              expected=62 got=62 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+benefit-repeats-ui-20261126              expected=75 got=67 lost=8 dup=0 balDiffMicro=39800000 firstDivDay=4 refused=0
+benefit-repeats-review-20261126          expected=75 got=71 lost=4 dup=0 balDiffMicro=35000000 firstDivDay=8 refused=0
+benefit-repeats-api-20261126             expected=75 got=75 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+node harness/scenarioA.mjs http://127.0.0.1:3343 20261126  3.05s user 0.46s system 0% cpu 7:36.35 total
+
+[exited with code 0]

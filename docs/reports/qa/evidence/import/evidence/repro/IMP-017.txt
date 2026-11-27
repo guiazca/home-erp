@@ -1,0 +1,16 @@
+{
+  "bbOriginalLine": "01/10/2026,Compra,LOJA,123,\"1,00\",Saída,coluna extra",
+  "bbStoredRaw": {
+    "Data": "01/10/2026",
+    "Montante": "-1,00",
+    "Descrição": "Compra LOJA 123",
+    "Referência": "123"
+  },
+  "duplicateHeaderStoredRaw": {
+    "date": "2026-10-01",
+    "amount": "-999.00",
+    "description": "X"
+  },
+  "verdictsPersisted": "0 / 0"
+}
+IMP-017: DEFECT PRESENT

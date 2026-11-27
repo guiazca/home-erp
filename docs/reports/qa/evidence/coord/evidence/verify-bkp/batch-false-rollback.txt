@@ -1,0 +1,106 @@
+
+################ bkp010-rollback-1 | 0.3.0 | 00:22:37 | load: 2.65 3.08 2.86
+home-erp-testqaxb5 (0.3.0) up on 127.0.0.1:18405
+setup: backup home-erp-20261127T002255Z; later expense -> 201; users|transactions|accounts before = 1|4|1
+real psql at: /usr/bin/psql | maintenance flag before: absent
+paused between the renames; databases: homeerp_pre_restore_20261127T002256Z (closed), homeerp_restore_20261127T002256Z
+stopping PostgreSQL ...
+restore-live.sh exit code = 2
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002256Z
+  [restore-live] 2/5 preparar e conferir os ficheiros
+  [restore-live] 3/5 trocar a base (a atual fica em homeerp_pre_restore_20261127T002256Z)
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  [restore-live] ROLLBACK: a repor o estado anterior
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  [restore-live] falhou; estado anterior reposto.
+claims "previous state restored" = true | write block (maintenance flag) = absent
+PostgreSQL back; databases: homeerp_pre_restore_20261127T002256Z (closed), homeerp_restore_20261127T002256Z | live "homeerp" exists = false
+after an API restart: databases: homeerp, homeerp_pre_restore_20261127T002256Z (closed), homeerp_restore_20261127T002256Z | users|transactions|accounts live = 0|0|0 | real owner login -> 401
+BKP-010 first half (false rollback, block removed, live database missing): PRESENT
+exit=1
+== after teardown of home-erp-testqaxb5
+  containers: 0  volumes: 0  networks: 0
+
+################ bkp010-rollback-2 | 0.3.0 | 00:23:05 | load: 3.68 3.27 2.94
+home-erp-testqaxb5 (0.3.0) up on 127.0.0.1:18405
+setup: backup home-erp-20261127T002322Z; later expense -> 201; users|transactions|accounts before = 1|4|1
+real psql at: /usr/bin/psql | maintenance flag before: absent
+paused between the renames; databases: homeerp_pre_restore_20261127T002323Z (closed), homeerp_restore_20261127T002323Z
+stopping PostgreSQL ...
+restore-live.sh exit code = 2
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002323Z
+  [restore-live] 2/5 preparar e conferir os ficheiros
+  [restore-live] 3/5 trocar a base (a atual fica em homeerp_pre_restore_20261127T002323Z)
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  [restore-live] ROLLBACK: a repor o estado anterior
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  [restore-live] falhou; estado anterior reposto.
+claims "previous state restored" = true | write block (maintenance flag) = absent
+PostgreSQL back; databases: homeerp_pre_restore_20261127T002323Z (closed), homeerp_restore_20261127T002323Z | live "homeerp" exists = false
+after an API restart: databases: homeerp, homeerp_pre_restore_20261127T002323Z (closed), homeerp_restore_20261127T002323Z | users|transactions|accounts live = 0|0|0 | real owner login -> 401
+BKP-010 first half (false rollback, block removed, live database missing): PRESENT
+exit=1
+== after teardown of home-erp-testqaxb5
+  containers: 0  volumes: 0  networks: 0
+
+################ bkp010-rollback-1 | 0.4.0-alpha.0 | 00:23:32 | load: 3.02 3.15 2.90
+home-erp-testqaxb5 (0.4.0-alpha.0) up on 127.0.0.1:18405
+setup: backup home-erp-20261127T002350Z; later expense -> 201; users|transactions|accounts before = 1|4|1
+real psql at: /usr/bin/psql | maintenance flag before: absent
+paused between the renames; databases: homeerp_pre_restore_20261127T002351Z (closed), homeerp_restore_20261127T002351Z
+stopping PostgreSQL ...
+restore-live.sh exit code = 2
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002351Z
+  [restore-live] reconciliar acessos com o estado atual
+  psql:/opt/home-erp/scripts/reconcile-access.sql:81: NOTICE:  access reconciled: 0 blocked, 0 narrowed to read-only, 1 current accounts known, registration closed
+  [restore-live] 2/5 preparar e conferir os ficheiros
+  [restore-live] 3/5 trocar a base (a atual fica em homeerp_pre_restore_20261127T002351Z)
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  [restore-live] ROLLBACK: a repor o estado anterior
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  [restore-live] falhou; estado anterior reposto.
+claims "previous state restored" = true | write block (maintenance flag) = absent
+PostgreSQL back; databases: homeerp_pre_restore_20261127T002351Z (closed), homeerp_restore_20261127T002351Z | live "homeerp" exists = false
+after an API restart: databases: homeerp, homeerp_pre_restore_20261127T002351Z (closed), homeerp_restore_20261127T002351Z | users|transactions|accounts live = 0|0|0 | real owner login -> 401
+BKP-010 first half (false rollback, block removed, live database missing): PRESENT
+exit=1
+== after teardown of home-erp-testqaxb5
+  containers: 0  volumes: 0  networks: 0
+
+################ bkp010-rollback-2 | 0.4.0-alpha.0 | 00:24:00 | load: 3.55 3.26 2.95
+home-erp-testqaxb5 (0.4.0-alpha.0) up on 127.0.0.1:18405
+setup: backup home-erp-20261127T002417Z; later expense -> 201; users|transactions|accounts before = 1|4|1
+real psql at: /usr/bin/psql | maintenance flag before: absent
+paused between the renames; databases: homeerp_pre_restore_20261127T002418Z (closed), homeerp_restore_20261127T002418Z
+stopping PostgreSQL ...
+restore-live.sh exit code = 2
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002418Z
+  [restore-live] reconciliar acessos com o estado atual
+  psql:/opt/home-erp/scripts/reconcile-access.sql:81: NOTICE:  access reconciled: 0 blocked, 0 narrowed to read-only, 1 current accounts known, registration closed
+  [restore-live] 2/5 preparar e conferir os ficheiros
+  [restore-live] 3/5 trocar a base (a atual fica em homeerp_pre_restore_20261127T002418Z)
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  [restore-live] ROLLBACK: a repor o estado anterior
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  psql: error: could not translate host name "postgres" to address: Temporary failure in name resolution
+  [restore-live] falhou; estado anterior reposto.
+claims "previous state restored" = true | write block (maintenance flag) = absent
+PostgreSQL back; databases: homeerp_pre_restore_20261127T002418Z (closed), homeerp_restore_20261127T002418Z | live "homeerp" exists = false
+after an API restart: databases: homeerp, homeerp_pre_restore_20261127T002418Z (closed), homeerp_restore_20261127T002418Z | users|transactions|accounts live = 0|0|0 | real owner login -> 401
+BKP-010 first half (false rollback, block removed, live database missing): PRESENT
+exit=1
+== after teardown of home-erp-testqaxb5
+  containers: 0  volumes: 0  networks: 0
+
+final: containers=[] volumes=[] networks=[]

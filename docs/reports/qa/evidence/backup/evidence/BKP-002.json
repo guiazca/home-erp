@@ -1,0 +1,7 @@
+{
+  "backup": "succeeded",
+  "verify": "succeeded",
+  "rehearsal": "failed",
+  "restore": "failed",
+  "recoverExit": 1
+}

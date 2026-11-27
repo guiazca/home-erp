@@ -1,0 +1,371 @@
+{
+ "apiDir": "<repo>/apps/api",
+ "NODE_ENV": "production",
+ "seed": 20261126,
+ "random": 0,
+ "concurrency": 20,
+ "ran": 331,
+ "deaths": [
+  {
+   "name": "gzip/json/trailing-zeros",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/json/trailing-slow",
+   "status": "401",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/json/trailing-chunked",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/json/trailing-chunked-trailers",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/json/expect-100",
+   "status": "100",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/json/invalid-syntax-in-frame",
+   "status": "400",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/json/empty-frame",
+   "status": "400",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/json/glued-head",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/form/trailing-zeros",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/form/trailing-slow",
+   "status": "401",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/form/trailing-chunked",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/form/trailing-chunked-trailers",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/form/expect-100",
+   "status": "100",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/form/charset-latin1",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/form/invalid-syntax-in-frame",
+   "status": "400",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/form/empty-frame",
+   "status": "400",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "gzip/form/glued-head",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "header/upper",
+   "status": "429",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "header/mixed",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "header/padded",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "header/tab",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "header/dup-content-type",
+   "status": "400",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "ctype/APPLICATION/JSON",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "ctype/application/json;;;;charset=",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "ctype/application/json; charset=\"utf-16\"",
+   "status": "400",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "ctype/application/json; charset=utf-32be",
+   "status": "400",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "ctype/application/json; charset=utf-7",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "method/GET",
+   "status": "404",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "method/HEAD",
+   "status": "404",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "method/PUT",
+   "status": "404",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "method/PATCH",
+   "status": "404",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "method/DELETE",
+   "status": "404",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "method/OPTIONS",
+   "status": "204",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "method/PROPFIND",
+   "status": "404",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "path//",
+   "status": "404",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "path//nope",
+   "status": "404",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "path//health/ready",
+   "status": "404",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "path//api/v1/maintenance",
+   "status": "404",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "path//api/v1/transactions",
+   "status": "404",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "path//api/v1/auth/password-reset",
+   "status": "400",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "path//%ZZ",
+   "status": "404",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "path/*",
+   "status": "404",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "http10/trailing",
+   "status": "",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "form/param-limit",
+   "status": "413",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  },
+  {
+   "name": "form/depth",
+   "status": "400",
+   "exited": true,
+   "exitCode": 1,
+   "signal": null,
+   "error": "Error: incorrect header check"
+  }
+ ],
+ "randomStatuses": {}
+}

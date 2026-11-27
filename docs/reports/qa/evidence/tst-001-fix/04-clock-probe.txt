@@ -1,0 +1,2 @@
+probe  2026-12-15  db=2026-12-15  exit=0 |  Test Files 1 passed (1)| Tests 1 passed (1)| clock seen: 2026-12-15  
+PROBE process=2026-12-15 household.createdAt=2026-11-27 session.lastSeenAt=2026-11-27 postgres.now=2026-11-27

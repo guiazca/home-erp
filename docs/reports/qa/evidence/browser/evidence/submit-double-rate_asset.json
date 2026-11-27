@@ -1,0 +1,54 @@
+{
+ "rate/dblclick-0ms": {
+  "form": "rate",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "rate/dblclick-40ms": {
+  "form": "rate",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "rate/enter-x2": {
+  "form": "rate",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "asset/dblclick-0ms": {
+  "form": "asset",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 409"
+  ],
+  "rowsCreated": 1
+ },
+ "asset/dblclick-40ms": {
+  "form": "asset",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "asset/enter-x2": {
+  "form": "asset",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 409"
+  ],
+  "rowsCreated": 1
+ }
+}

@@ -1,0 +1,17 @@
+
+== sigkill-api: confirm answered connection lost "fetch failed"
+ state after failure: {"batch":"PREVIEWED importedRecords=0 confirmedAt=null","importedFlag":45,"transactions":45,"flaggedWithoutMovement":0,"unbalanced":0,"withoutAudit":0,"withoutMatch":0,"confirmedAudit":0}
+ what the history screen says: {"status":"PREVIEWED","totalRecords":600,"importedRecords":0} | movements really created: 45
+ re-upload preview: exact 45 new 555 probable 0
+ retry same batch: 201 {"imported":555,"skipped":45,"errors":0}
+ then confirm the re-upload too: {"imported":0,"skipped":600}
+ FINAL: movements 600/600 balanceDiffMicro 0 {"batch":"CONFIRMED importedRecords=600 confirmedAt=2026-11-26 18:58:50.561+00","importedFlag":600,"transactions":600,"flaggedWithoutMovement":0,"unbalanced":0,"withoutAudit":0,"withoutMatch":0,"confirmedAudit":1}
+
+== restart-db: confirm answered 500 "\nInvalid `this.prisma.importedRecord.findFirst()` invocation in\n<repo>/apps/api/dist/imports/imports.service.js:401:65\n\n  398 const errors = [];\n  399 for (c
+psql: error: connection to server on socket "/run/postgresql/.s.PGSQL.5432" failed: FATAL:  the database system is starting up
+ state after failure: {"batch":"PREVIEWED importedRecords=0 confirmedAt=null","importedFlag":46,"transactions":46,"flaggedWithoutMovement":0,"unbalanced":0,"withoutAudit":0,"withoutMatch":0,"confirmedAudit":0}
+ what the history screen says: {"status":"PREVIEWED","totalRecords":600,"importedRecords":0} | movements really created: 46
+ re-upload preview: exact 46 new 554 probable 0
+ retry same batch: 201 {"imported":554,"skipped":46,"errors":0}
+ then confirm the re-upload too: {"imported":0,"skipped":600}
+ FINAL: movements 600/600 balanceDiffMicro 0 {"batch":"CONFIRMED importedRecords=600 confirmedAt=2026-11-26 18:59:22.687+00","importedFlag":600,"transactions":600,"flaggedWithoutMovement":0,"unbalanced":0,"withoutAudit":0,"withoutMatch":0,"confirmedAudit":1}

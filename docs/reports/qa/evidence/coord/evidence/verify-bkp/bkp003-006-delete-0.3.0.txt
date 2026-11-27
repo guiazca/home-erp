@@ -1,0 +1,16 @@
+== BKP-003 delete
+good sets: home-erp-20261127T001701Z home-erp-20261127T001703Z home-erp-20261127T001704Z rehearse newest: succeeded
+damaged original (delete) rc=0
+after damage #1: backup=succeeded verify=succeeded rehearse=failed sets=3 goodLeft=2
+after damage #2: backup=succeeded verify=succeeded rehearse=failed sets=3 goodLeft=1
+after damage #3: backup=succeeded verify=succeeded rehearse=failed sets=3 goodLeft=0
+remaining=3 restorable=0 => BKP-003 PRESENT
+UI list flags: [{"complete":true,"lastVerifyOk":true},{"complete":true,"lastVerifyOk":true},{"complete":true,"lastVerifyOk":true}]
+backup job statuses: ["succeeded","succeeded","succeeded","succeeded","succeeded","succeeded"]
+== BKP-006
+3 empty future-dated folders (keepLast=3): job=succeeded new=home-erp-20261127T001717Z newSetStillOnDisk=false dir=[home-erp-20990101T000000Z home-erp-20990102T000000Z home-erp-20990103T000000Z]
+3 empty invalid-name folders matching the glob: job=succeeded new=home-erp-20261127T001719Z newSetStillOnDisk=false dir=[home-erp-XXXXXXXXTXXXXXXZ home-erp-YYYYYYYYTYYYYYYZ home-erp-old-copyTbackupZ]
+2 future-dated folders (below keepLast): job=succeeded new=home-erp-20261127T001720Z newSetStillOnDisk=true dir=[home-erp-20261127T001720Z home-erp-20990101T000000Z home-erp-20990102T000000Z]
+3 folders renamed with suffix (not matching glob): job=succeeded new=home-erp-20261127T001722Z newSetStillOnDisk=true dir=[home-erp-20261127T001722Z home-erp-20990101T000000Z-copy home-erp-20990102T000000Z-copy home-erp-20990103T000000Z-copy]
+next backup after previous trial: job=succeeded onDisk=true
+=> BKP-006 PRESENT

@@ -1,0 +1,43 @@
+== 0.3.0 up, without containment
+up rc=0
+Pedido normal: 404 | pedido comprimido (valido): 404
+EXPOSTO (SEC-001): corpos comprimidos chegam a API.
+verify exit=1
+Content-Encoding: 0 -> 415, answered by the API
+== apply, as documented (web only)
+home-erp-local-qa:api-0.3.0
+home-erp-local-qa:backup-agent-0.3.0
+home-erp-local-qa:web-0.3.0
+postgres:17-bookworm
+apply rc=0
+Pedido normal: 404 | pedido comprimido (valido): 415
+CONTIDO (SEC-001): o nginx recusa corpos comprimidos.
+verify exit=0
+Content-Encoding: 0 -> 415, answered by nginx
+api container unchanged: yes
+grep check from document 24: 1 line(s) with != "" | inside the running web: 1
+== attacks through the contained proxy
+  15 defect not reproduced
+40 attack requests (gzip/deflate/br/zstd): statuses {"gzip":["415"],"deflate":["415"],"br":["415"],"zstd":["415"]}; API stopped answering 0 time(s)
+api restart count: 0
+== restart of web keeps it
+Pedido normal: 404 | pedido comprimido (valido): 415
+CONTIDO (SEC-001): o nginx recusa corpos comprimidos.
+verify exit=0
+Content-Encoding: 0 -> 415, answered by nginx
+== legitimate API use
+legitimate use: register 201 login 200 account 201 list 200(1) import-preview 201 -> OK
+== browser through the containment, routes of 0.3.0 only
+routes taken from v0.3.0 App.tsx (redirect /configuracoes left out): 17
+browser: register 201; signed in via the form; 16/17 routes rendered without HTTP errors or exceptions; 415/5xx seen: 0
+  problem /configuracoes/backup: at='/configuracoes/backup' h1='Configurações › Backup e restauração' HTTP 403 http://127.0.0.1:18290/api/v1/backup/status
+network: 18 samples, up to 10 browser processes; non-loopback sockets seen: 0
+browser exit=1
+== login mitigation included (its own verify.sh; it does NOT show BKP-005)
+PROTEGIDO: o limite atuou com o cabeçalho falsificado e com pedidos simultâneos.
+== revert, as documented
+Pedido normal: 404 | pedido comprimido (valido): 404
+EXPOSTO (SEC-001): corpos comprimidos chegam a API.
+verify exit=1
+cleanup: containers=[] volumes=[] networks=[]
+my headless chrome left: 0

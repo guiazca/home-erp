@@ -1,0 +1,1955 @@
+{
+  "base": "http://127.0.0.1:3342",
+  "probes": 132,
+  "server5xx": 24,
+  "results": [
+    {
+      "group": "date.expense",
+      "label": "2025-02-30",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "2025-02-30",
+        "description": "edge-date-0"
+      },
+      "response": {
+        "id": "01a21961-c2be-745c-a616-a0cabdb695a6"
+      },
+      "storedDate": "2025-03-02"
+    },
+    {
+      "group": "date.expense",
+      "label": "2025-02-29",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "2025-02-29",
+        "description": "edge-date-1"
+      },
+      "response": {
+        "id": "01a21961-c2d6-7288-ac53-931296b1f3ea"
+      },
+      "storedDate": "2025-03-01"
+    },
+    {
+      "group": "date.expense",
+      "label": "2025-04-31",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "2025-04-31",
+        "description": "edge-date-2"
+      },
+      "response": {
+        "id": "01a21961-c2e2-721c-b575-a7c826aeabf8"
+      },
+      "storedDate": "2025-05-01"
+    },
+    {
+      "group": "date.expense",
+      "label": "2025-13-01",
+      "status": 400,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "2025-13-01",
+        "description": "edge-date-3"
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.expense",
+      "label": "2025-01-31T23:30:00-03:00",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "2025-01-31T23:30:00-03:00",
+        "description": "edge-date-4"
+      },
+      "response": {
+        "id": "01a21961-c2f3-763e-a470-c2cc576cb398"
+      },
+      "storedDate": "2025-02-01"
+    },
+    {
+      "group": "date.expense",
+      "label": "2025-03-01T00:30:00+01:00",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "2025-03-01T00:30:00+01:00",
+        "description": "edge-date-5"
+      },
+      "response": {
+        "id": "01a21961-c300-722b-92cb-02d306a8dab6"
+      },
+      "storedDate": "2025-02-28"
+    },
+    {
+      "group": "date.expense",
+      "label": "20250101",
+      "status": 500,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "20250101",
+        "description": "edge-date-6"
+      },
+      "response": "\nInvalid `client.transaction.create()` invocation in\n<repo>/apps/api/dist/ledger/ledger.service.js:29:38\n\n  26 await this.assertOwnership(client, input.householdId, input.postings);\n  27 await this.assertAccountsOpen(client, input);\n  28 const transactionId = (0, id_1.newId)();\n→ 29 await client.transaction.create({\n       data: {\n         id: \"01a21961-c30b-751d-a50a-7dfebbd646e5\",\n         householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n         kind: \"EXPENSE\",\n         status: \"CLEARED\",\n         description: \"edge-date-6\",\n         notes: undefined,\n         date: new Date(\"Invalid Date\"),\n               ~~~~~~~~~~~~~~~~~~~~~~~~\n         merchantId: undefined,\n         tags: [],\n         provenance: \"MANUAL\",\n         cardStatementId: undefined,\n         installmentId: undefined,\n         expectedChargeId: undefined,\n         importedRecordId: undefined,\n         billId: undefined,\n         idempotencyKey: undefined,\n         reversalOfId: undefined,\n         postings: {\n           create: [\n             {\n               id: \"01a21961-c30b-751d-a50a-804768204e81\",\n               accountId: \"01a21961-c23b-766e-abd7-dad0add35bad\",\n               categoryId: undefined,\n               amount: new Prisma.Decimal(\"-1\"),\n               currency: \"EUR\",\n               baseAmount: undefined,\n               baseCurrency: undefined,\n               exchangeRateId: undefined,\n               memo: undefined\n             },\n             {\n               id: \"01a21961-c30b-751d-a50a-86f15dc7a9e4\",\n               accountId: undefined,\n               categoryId: \"01a21961-c1b1-710f-b375-bf3e9554ee8a\",\n               amount: new Prisma.Decimal(\"1\"),\n               currency: \"EUR\",\n               baseAmount: undefined,\n               baseCurrency: undefined,\n               exchangeRateId: undefined,\n               memo: undefined\n             }\n           ]\n         }\n       }\n     })\n\nInvalid value for argument `date`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.expense",
+      "label": "2025",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "2025",
+        "description": "edge-date-7"
+      },
+      "response": {
+        "id": "01a21961-c314-738c-8bf6-531118ea4ab8"
+      },
+      "storedDate": "2025-01-01"
+    },
+    {
+      "group": "date.expense",
+      "label": "2025-01",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "2025-01",
+        "description": "edge-date-8"
+      },
+      "response": {
+        "id": "01a21961-c327-76f1-bd7d-d33955c4cc9e"
+      },
+      "storedDate": "2025-01-01"
+    },
+    {
+      "group": "date.expense",
+      "label": "2025-W05",
+      "status": 500,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "2025-W05",
+        "description": "edge-date-9"
+      },
+      "response": "\nInvalid `client.transaction.create()` invocation in\n<repo>/apps/api/dist/ledger/ledger.service.js:29:38\n\n  26 await this.assertOwnership(client, input.householdId, input.postings);\n  27 await this.assertAccountsOpen(client, input);\n  28 const transactionId = (0, id_1.newId)();\n→ 29 await client.transaction.create({\n       data: {\n         id: \"01a21961-c333-779b-a725-25bad4d68775\",\n         householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n         kind: \"EXPENSE\",\n         status: \"CLEARED\",\n         description: \"edge-date-9\",\n         notes: undefined,\n         date: new Date(\"Invalid Date\"),\n               ~~~~~~~~~~~~~~~~~~~~~~~~\n         merchantId: undefined,\n         tags: [],\n         provenance: \"MANUAL\",\n         cardStatementId: undefined,\n         installmentId: undefined,\n         expectedChargeId: undefined,\n         importedRecordId: undefined,\n         billId: undefined,\n         idempotencyKey: undefined,\n         reversalOfId: undefined,\n         postings: {\n           create: [\n             {\n               id: \"01a21961-c333-779b-a725-2a4b6690b699\",\n               accountId: \"01a21961-c23b-766e-abd7-dad0add35bad\",\n               categoryId: undefined,\n               amount: new Prisma.Decimal(\"-1\"),\n               currency: \"EUR\",\n               baseAmount: undefined,\n               baseCurrency: undefined,\n               exchangeRateId: undefined,\n               memo: undefined\n             },\n             {\n               id: \"01a21961-c333-779b-a725-2e87250889e4\",\n               accountId: undefined,\n               categoryId: \"01a21961-c1b1-710f-b375-bf3e9554ee8a\",\n               amount: new Prisma.Decimal(\"1\"),\n               currency: \"EUR\",\n               baseAmount: undefined,\n               baseCurrency: undefined,\n               exchangeRateId: undefined,\n               memo: undefined\n             }\n           ]\n         }\n       }\n     })\n\nInvalid value for argument `date`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.expense",
+      "label": "2025-001",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "2025-001",
+        "description": "edge-date-10"
+      },
+      "response": {
+        "id": "01a21961-c33e-701b-9c98-670a7fecf417"
+      },
+      "storedDate": "2025-01-01"
+    },
+    {
+      "group": "date.expense",
+      "label": "2025-366",
+      "status": 500,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "2025-366",
+        "description": "edge-date-11"
+      },
+      "response": "\nInvalid `client.transaction.create()` invocation in\n<repo>/apps/api/dist/ledger/ledger.service.js:29:38\n\n  26 await this.assertOwnership(client, input.householdId, input.postings);\n  27 await this.assertAccountsOpen(client, input);\n  28 const transactionId = (0, id_1.newId)();\n→ 29 await client.transaction.create({\n       data: {\n         id: \"01a21961-c34d-72f8-8ffb-4f4287fa5926\",\n         householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n         kind: \"EXPENSE\",\n         status: \"CLEARED\",\n         description: \"edge-date-11\",\n         notes: undefined,\n         date: new Date(\"Invalid Date\"),\n               ~~~~~~~~~~~~~~~~~~~~~~~~\n         merchantId: undefined,\n         tags: [],\n         provenance: \"MANUAL\",\n         cardStatementId: undefined,\n         installmentId: undefined,\n         expectedChargeId: undefined,\n         importedRecordId: undefined,\n         billId: undefined,\n         idempotencyKey: undefined,\n         reversalOfId: undefined,\n         postings: {\n           create: [\n             {\n               id: \"01a21961-c34d-72f8-8ffb-534c88ed1059\",\n               accountId: \"01a21961-c23b-766e-abd7-dad0add35bad\",\n               categoryId: undefined,\n               amount: new Prisma.Decimal(\"-1\"),\n               currency: \"EUR\",\n               baseAmount: undefined,\n               baseCurrency: undefined,\n               exchangeRateId: undefined,\n               memo: undefined\n             },\n             {\n               id: \"01a21961-c34d-72f8-8ffb-5627d5ccfa7b\",\n               accountId: undefined,\n               categoryId: \"01a21961-c1b1-710f-b375-bf3e9554ee8a\",\n               amount: new Prisma.Decimal(\"1\"),\n               currency: \"EUR\",\n               baseAmount: undefined,\n               baseCurrency: undefined,\n               exchangeRateId: undefined,\n               memo: undefined\n             }\n           ]\n         }\n       }\n     })\n\nInvalid value for argument `date`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.expense",
+      "label": "0000-01-01",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "0000-01-01",
+        "description": "edge-date-12"
+      },
+      "response": {
+        "id": "01a21961-c353-72a6-829b-6593a03f79ed"
+      },
+      "storedDate": "0000-01-01"
+    },
+    {
+      "group": "date.expense",
+      "label": "0001-01-01",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "0001-01-01",
+        "description": "edge-date-13"
+      },
+      "response": {
+        "id": "01a21961-c360-739e-8617-9331ba33b4d1"
+      },
+      "storedDate": "0001-01-01"
+    },
+    {
+      "group": "date.expense",
+      "label": "9999-12-31",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "9999-12-31",
+        "description": "edge-date-14"
+      },
+      "response": {
+        "id": "01a21961-c36e-70e8-bb83-9d05dcc68e2c"
+      },
+      "storedDate": "9999-12-31"
+    },
+    {
+      "group": "date.expense",
+      "label": "2025-01-01T24:00",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "2025-01-01T24:00",
+        "description": "edge-date-15"
+      },
+      "response": {
+        "id": "01a21961-c386-760a-bd56-cc8f0159e132"
+      },
+      "storedDate": "2025-01-02"
+    },
+    {
+      "group": "date.expense",
+      "label": "not-a-date",
+      "status": 400,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "not-a-date",
+        "description": "edge-date-16"
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.expense",
+      "label": "",
+      "status": 400,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.00",
+        "currency": "EUR",
+        "date": "",
+        "description": "edge-date-17"
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.income",
+      "label": "2025-02-30",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b7-7634-953c-bb7b0c6262f0",
+        "amount": "1",
+        "currency": "EUR",
+        "description": "edge-inc",
+        "date": "2025-02-30"
+      },
+      "response": {
+        "id": "01a21961-c397-74bc-a469-531d0d43a409"
+      }
+    },
+    {
+      "group": "date.income",
+      "label": "2025-W05",
+      "status": 500,
+      "body": {
+        "accountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "categoryId": "01a21961-c1b7-7634-953c-bb7b0c6262f0",
+        "amount": "1",
+        "currency": "EUR",
+        "description": "edge-inc",
+        "date": "2025-W05"
+      },
+      "response": "\nInvalid `client.transaction.create()` invocation in\n<repo>/apps/api/dist/ledger/ledger.service.js:29:38\n\n  26 await this.assertOwnership(client, input.householdId, input.postings);\n  27 await this.assertAccountsOpen(client, input);\n  28 const transactionId = (0, id_1.newId)();\n→ 29 await client.transaction.create({\n       data: {\n         id: \"01a21961-c3a0-7009-9983-bee06502a799\",\n         householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n         kind: \"INCOME\",\n         status: \"CLEARED\",\n         description: \"edge-inc\",\n         notes: undefined,\n         date: new Date(\"Invalid Date\"),\n               ~~~~~~~~~~~~~~~~~~~~~~~~\n         merchantId: undefined,\n         tags: [],\n         provenance: \"MANUAL\",\n         cardStatementId: undefined,\n         installmentId: undefined,\n         expectedChargeId: undefined,\n         importedRecordId: undefined,\n         billId: undefined,\n         idempotencyKey: undefined,\n         reversalOfId: undefined,\n         postings: {\n           create: [\n             {\n               id: \"01a21961-c3a0-7009-9983-c049c601e57b\",\n               accountId: \"01a21961-c23b-766e-abd7-dad0add35bad\",\n               categoryId: undefined,\n               amount: new Prisma.Decimal(\"1\"),\n               currency: \"EUR\",\n               baseAmount: undefined,\n               baseCurrency: undefined,\n               exchangeRateId: undefined,\n               memo: undefined\n             },\n             {\n               id: \"01a21961-c3a0-7009-9983-c43a33375ffa\",\n               accountId: undefined,\n               categoryId: \"01a21961-c1b7-7634-953c-bb7b0c6262f0\",\n               amount: new Prisma.Decimal(\"-1\"),\n               currency: \"EUR\",\n               baseAmount: undefined,\n               baseCurrency: undefined,\n               exchangeRateId: undefined,\n               memo: undefined\n             }\n           ]\n         }\n       }\n     })\n\nInvalid value for argument `date`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.transfer",
+      "label": "2025-02-30",
+      "status": 201,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "amount": "1",
+        "currency": "EUR",
+        "description": "edge-tr",
+        "date": "2025-02-30"
+      },
+      "response": {
+        "id": "01a21961-c3a8-762a-8f2f-982a962d664e"
+      }
+    },
+    {
+      "group": "date.transfer",
+      "label": "2025-W05",
+      "status": 500,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "amount": "1",
+        "currency": "EUR",
+        "description": "edge-tr",
+        "date": "2025-W05"
+      },
+      "response": "\nInvalid `client.transaction.create()` invocation in\n<repo>/apps/api/dist/ledger/ledger.service.js:29:38\n\n  26 await this.assertOwnership(client, input.householdId, input.postings);\n  27 await this.assertAccountsOpen(client, input);\n  28 const transactionId = (0, id_1.newId)();\n→ 29 await client.transaction.create({\n       data: {\n         id: \"01a21961-c3b2-721b-81d3-bce2cf319a67\",\n         householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n         kind: \"TRANSFER\",\n         status: \"CLEARED\",\n         description: \"edge-tr\",\n         notes: undefined,\n         date: new Date(\"Invalid Date\"),\n               ~~~~~~~~~~~~~~~~~~~~~~~~\n         merchantId: undefined,\n         tags: [],\n         provenance: \"MANUAL\",\n         cardStatementId: undefined,\n         installmentId: undefined,\n         expectedChargeId: undefined,\n         importedRecordId: undefined,\n         billId: undefined,\n         idempotencyKey: undefined,\n         reversalOfId: undefined,\n         postings: {\n           create: [\n             {\n               id: \"01a21961-c3b2-721b-81d3-c1a4cff71242\",\n               accountId: \"01a21961-c23b-766e-abd7-dad0add35bad\",\n               categoryId: undefined,\n               amount: new Prisma.Decimal(\"-1\"),\n               currency: \"EUR\",\n               baseAmount: undefined,\n               baseCurrency: undefined,\n               exchangeRateId: undefined,\n               memo: undefined\n             },\n             {\n               id: \"01a21961-c3b2-721b-81d3-c46cc4325ffa\",\n               accountId: \"01a21961-c255-7629-8e08-4f2660f07bad\",\n               categoryId: undefined,\n               amount: new Prisma.Decimal(\"1\"),\n               currency: \"EUR\",\n               baseAmount: undefined,\n               baseCurrency: undefined,\n               exchangeRateId: undefined,\n               memo: undefined\n             }\n           ]\n         }\n       }\n     })\n\nInvalid value for argument `date`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.installment",
+      "label": "2025-02-30",
+      "status": 201,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "totalAmount": "10",
+        "installmentCount": 2,
+        "currency": "EUR",
+        "purchaseDate": "2025-02-30",
+        "description": "edge-inst-date"
+      },
+      "response": {
+        "planId": "01a21961-c3b9-71fd-aab6-a6f886ed7a87",
+        "installments": 2
+      }
+    },
+    {
+      "group": "date.installment",
+      "label": "2025-W05",
+      "status": 500,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "totalAmount": "10",
+        "installmentCount": 2,
+        "currency": "EUR",
+        "purchaseDate": "2025-W05",
+        "description": "edge-inst-date2"
+      },
+      "response": "\nInvalid `tx.installmentPlan.create()` invocation in\n<repo>/apps/api/dist/transactions/transactions.service.js:427:38\n\n  424 const merchantId = input.merchantName\n  425     ? await this.upsertMerchant(tx, householdId, input.merchantName)\n  426     : undefined;\n→ 427 await tx.installmentPlan.create({\n        data: {\n          id: \"01a21961-c3d6-704a-9716-523259f8b436\",\n          householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n          cardId: \"01a21961-c28a-71c5-8e0d-8043947f81c1\",\n          description: \"edge-inst-date2\",\n          merchantName: undefined,\n          principalAmount: new Prisma.Decimal(\"10\"),\n          financedAmount: new Prisma.Decimal(\"10\"),\n          currency: \"EUR\",\n          installmentCount: 2,\n          firstDueDate: new Date(\"Invalid Date\"),\n                        ~~~~~~~~~~~~~~~~~~~~~~~~\n          purchaseDate: new Date(\"Invalid Date\")\n        }\n      })\n\nInvalid value for argument `firstDueDate`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.account-opening",
+      "label": "2025-02-30",
+      "status": 201,
+      "body": {
+        "name": "Edge date acc",
+        "kind": "ASSET",
+        "type": "CASH",
+        "currency": "EUR",
+        "openingBalanceDate": "2025-02-30"
+      },
+      "response": {
+        "id": "01a21961-c3d9-718e-904d-a49a57acaaee",
+        "householdId": "01a21961-c166-76a9-b428-e86a203d3f3e",
+        "institutionId": null,
+        "ownerMembershipId": null,
+        "holderPersonId": null,
+        "name": "Edge date acc",
+        "kind": "ASSET",
+        "type": "CASH",
+        "currency": "EUR",
+        "country": null,
+        "timezone": null,
+        "locale": null,
+        "iban": null,
+        "accountNumber": null,
+        "branchCode": null,
+        "routingNumber": null,
+        "extraIdentifiers": null,
+        "openingBalance": "0",
+        "openingBalanceDate": "2025-03-02T00:00:00.000Z",
+        "status": "ACTIVE",
+        "notes": null,
+        "sortOrder": 5,
+        "createdAt": "2026-11-26T19:42:47.259Z",
+        "updatedAt": "2026-11-26T19:42:47.259Z"
+      }
+    },
+    {
+      "group": "date.query",
+      "label": "/reports/monthly?month=2025-02-30",
+      "status": 200,
+      "response": "(ok)"
+    },
+    {
+      "group": "date.query",
+      "label": "/reports/balances?month=2025-02-30",
+      "status": 200,
+      "response": "(ok)"
+    },
+    {
+      "group": "date.query",
+      "label": "/dashboard/summary?month=2025-02-30",
+      "status": 200,
+      "response": {
+        "from": "2025-03-01",
+        "to": "2025-03-31"
+      }
+    },
+    {
+      "group": "date.query",
+      "label": "/budgets/status?month=2025-02-30",
+      "status": 200,
+      "response": {
+        "from": "2025-03-01",
+        "to": "2025-03-31"
+      }
+    },
+    {
+      "group": "date.query",
+      "label": "/benefit-cards?month=2025-02-30",
+      "status": 400,
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.export",
+      "label": "2025-02-30",
+      "status": 200,
+      "response": "date,kind,status,description,account,category,amount,currency\r\n2025-03-02,EXPENSE,CLEARED,edge-date-0,Edge EUR,,-1,EUR\r\n2025-03-02,EXPENSE,CLEARED,edge-date-0,,Diversos,1,EUR\r\n2025-03-02,INCOME,CLEARE"
+    },
+    {
+      "group": "date.query",
+      "label": "/reports/monthly?month=2025-13-01",
+      "status": 400,
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.query",
+      "label": "/reports/balances?month=2025-13-01",
+      "status": 400,
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.query",
+      "label": "/dashboard/summary?month=2025-13-01",
+      "status": 400,
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.query",
+      "label": "/budgets/status?month=2025-13-01",
+      "status": 400,
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.query",
+      "label": "/benefit-cards?month=2025-13-01",
+      "status": 400,
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.export",
+      "label": "2025-13-01",
+      "status": 400,
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.query",
+      "label": "/reports/monthly?month=2025-W05",
+      "status": 500,
+      "response": "\nInvalid `this.prisma.transaction.findMany()` invocation in\n<repo>/apps/api/dist/reports/reports.service.js:36:52\n\n  33     return (0, household_today_1.householdToday)(this.prisma, householdId);\n  34 }\n  35 async loadTransactions(householdId, from, to) {\n→ 36     const rows = await this.prisma.transaction.findMany({\n           where: {\n             householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n             OR: [\n               {\n                 kind: {\n                   in: [\n                     \"EXPENSE\",\n                     \"INCOME\"\n                   ]\n                 }\n               },\n               {\n                 kind: \"TRANSFER\",\n                 postings: {\n                   some: {\n                     categoryId: {\n                       not: null\n                     }\n                   }\n                 }\n               }\n             ],\n             status: {\n               not: \"CANCELLED\"\n             },\n             date: {\n               gte: new Date(\"Invalid Date\"),\n                    ~~~~~~~~~~~~~~~~~~~~~~~~\n               lte: new Date(\"Invalid Date\")\n             }\n           },\n           select: {\n             id: true,\n             kind: true,\n             status: true,\n             date: true,\n             postings: {\n               select: {\n                 accountId: true,\n                 categoryId: true,\n                 amount: true,\n                 currency: true,\n                 baseAmount: true,\n                 account: {\n                   select: {\n                     holderPersonId: true\n                   }\n                 },\n                 category: {\n                   select: {\n                     name: true\n                   }\n                 }\n               }\n             }\n           }\n         })\n\nInvalid value for argument `gte`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.query",
+      "label": "/reports/balances?month=2025-W05",
+      "status": 500,
+      "response": "\nInvalid `this.prisma.posting.findMany()` invocation in\n<repo>/apps/api/dist/reports/reports.service.js:176:48\n\n  173     where: { id: householdId },\n  174     select: { baseCurrency: true },\n  175 });\n→ 176 const rows = await this.prisma.posting.findMany({\n        where: {\n          accountId: {\n            not: null\n          },\n          transaction: {\n            householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n            status: {\n              not: \"CANCELLED\"\n            },\n            date: {\n              lte: new Date(\"Invalid Date\")\n                   ~~~~~~~~~~~~~~~~~~~~~~~~\n            }\n          }\n        },\n        select: {\n          id: true,\n          accountId: true,\n          amount: true,\n          currency: true,\n          baseAmount: true,\n          account: {\n            select: {\n              name: true,\n              currency: true,\n              type: true\n            }\n          },\n          transaction: {\n            select: {\n              kind: true,\n              date: true\n            }\n          }\n        }\n      })\n\nInvalid value for argument `lte`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.query",
+      "label": "/dashboard/summary?month=2025-W05",
+      "status": 500,
+      "response": "\nInvalid `this.prisma.posting.findMany()` invocation in\n<repo>/apps/api/dist/dashboard/dashboard.controller.js:76:48\n\n  73     };\n  74 }\n  75 async monthFlows(householdId, baseCurrency, from, to) {\n→ 76     const rows = await this.prisma.posting.findMany({\n           where: {\n             categoryId: {\n               not: null\n             },\n             transaction: {\n               householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n               status: {\n                 not: \"CANCELLED\"\n               },\n               kind: {\n                 not: \"BENEFIT_LOAD\"\n               },\n               date: {\n                 gte: new Date(\"Invalid Date\"),\n                      ~~~~~~~~~~~~~~~~~~~~~~~~\n                 lte: new Date(\"Invalid Date\")\n               }\n             }\n           },\n           select: {\n             amount: true,\n             currency: true,\n             category: {\n               select: {\n                 type: true\n               }\n             }\n           }\n         })\n\nInvalid value for argument `gte`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.query",
+      "label": "/budgets/status?month=2025-W05",
+      "status": 500,
+      "response": "\nInvalid `this.prisma.budget.findUnique()` invocation in\n<repo>/apps/api/dist/budgets/budgets.service.js:156:49\n\n  153 async status(householdId, month) {\n  154     const periodStart = (0, dates_1.startOfMonth)(month);\n  155     const periodEnd = (0, dates_1.endOfMonth)(month);\n→ 156     const budget = await this.prisma.budget.findUnique({\n            where: {\n              householdId_periodStart: {\n                householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n                periodStart: new Date(\"Invalid Date\")\n                             ~~~~~~~~~~~~~~~~~~~~~~~~\n              }\n            },\n            include: {\n              lines: {\n                include: {\n                  category: {\n                    select: {\n                      id: true,\n                      name: true,\n                      parent: {\n                        select: {\n                          name: true\n                        }\n                      }\n                    }\n                  }\n                }\n              }\n            }\n          })\n\nInvalid value for argument `periodStart`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.query",
+      "label": "/benefit-cards?month=2025-W05",
+      "status": 400,
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.export",
+      "label": "2025-W05",
+      "status": 500,
+      "response": "\nInvalid `this.prisma.transaction.findMany()` invocation in\n<repo>/apps/api/dist/reports/reports.service.js:98:52\n\n  95         },\n  96     }\n  97     : {};\n→ 98 const rows = await this.prisma.transaction.findMany({\n       where: {\n         householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n         status: {\n           not: \"CANCELLED\"\n         },\n         date: {\n           gte: new Date(\"Invalid Date\"),\n                ~~~~~~~~~~~~~~~~~~~~~~~~\n           lte: new Date(\"2025-12-31T00:00:00.000Z\")\n         }\n       },\n       orderBy: [\n         {\n           date: \"asc\"\n         },\n         {\n           createdAt: \"asc\"\n         }\n       ],\n       select: {\n         date: true,\n         kind: true,\n         status: true,\n         description: true,\n         postings: {\n           select: {\n             amount: true,\n             currency: true,\n             account: {\n               select: {\n                 name: true\n               }\n             },\n             category: {\n               select: {\n                 name: true\n               }\n             }\n           }\n         }\n       }\n     })\n\nInvalid value for argument `gte`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.query",
+      "label": "/reports/monthly?month=20250101",
+      "status": 500,
+      "response": "\nInvalid `this.prisma.transaction.findMany()` invocation in\n<repo>/apps/api/dist/reports/reports.service.js:36:52\n\n  33     return (0, household_today_1.householdToday)(this.prisma, householdId);\n  34 }\n  35 async loadTransactions(householdId, from, to) {\n→ 36     const rows = await this.prisma.transaction.findMany({\n           where: {\n             householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n             OR: [\n               {\n                 kind: {\n                   in: [\n                     \"EXPENSE\",\n                     \"INCOME\"\n                   ]\n                 }\n               },\n               {\n                 kind: \"TRANSFER\",\n                 postings: {\n                   some: {\n                     categoryId: {\n                       not: null\n                     }\n                   }\n                 }\n               }\n             ],\n             status: {\n               not: \"CANCELLED\"\n             },\n             date: {\n               gte: new Date(\"Invalid Date\"),\n                    ~~~~~~~~~~~~~~~~~~~~~~~~\n               lte: new Date(\"Invalid Date\")\n             }\n           },\n           select: {\n             id: true,\n             kind: true,\n             status: true,\n             date: true,\n             postings: {\n               select: {\n                 accountId: true,\n                 categoryId: true,\n                 amount: true,\n                 currency: true,\n                 baseAmount: true,\n                 account: {\n                   select: {\n                     holderPersonId: true\n                   }\n                 },\n                 category: {\n                   select: {\n                     name: true\n                   }\n                 }\n               }\n             }\n           }\n         })\n\nInvalid value for argument `gte`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.query",
+      "label": "/reports/balances?month=20250101",
+      "status": 500,
+      "response": "\nInvalid `this.prisma.posting.findMany()` invocation in\n<repo>/apps/api/dist/reports/reports.service.js:176:48\n\n  173     where: { id: householdId },\n  174     select: { baseCurrency: true },\n  175 });\n→ 176 const rows = await this.prisma.posting.findMany({\n        where: {\n          accountId: {\n            not: null\n          },\n          transaction: {\n            householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n            status: {\n              not: \"CANCELLED\"\n            },\n            date: {\n              lte: new Date(\"Invalid Date\")\n                   ~~~~~~~~~~~~~~~~~~~~~~~~\n            }\n          }\n        },\n        select: {\n          id: true,\n          accountId: true,\n          amount: true,\n          currency: true,\n          baseAmount: true,\n          account: {\n            select: {\n              name: true,\n              currency: true,\n              type: true\n            }\n          },\n          transaction: {\n            select: {\n              kind: true,\n              date: true\n            }\n          }\n        }\n      })\n\nInvalid value for argument `lte`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.query",
+      "label": "/dashboard/summary?month=20250101",
+      "status": 500,
+      "response": "\nInvalid `this.prisma.posting.findMany()` invocation in\n<repo>/apps/api/dist/dashboard/dashboard.controller.js:76:48\n\n  73     };\n  74 }\n  75 async monthFlows(householdId, baseCurrency, from, to) {\n→ 76     const rows = await this.prisma.posting.findMany({\n           where: {\n             categoryId: {\n               not: null\n             },\n             transaction: {\n               householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n               status: {\n                 not: \"CANCELLED\"\n               },\n               kind: {\n                 not: \"BENEFIT_LOAD\"\n               },\n               date: {\n                 gte: new Date(\"Invalid Date\"),\n                      ~~~~~~~~~~~~~~~~~~~~~~~~\n                 lte: new Date(\"Invalid Date\")\n               }\n             }\n           },\n           select: {\n             amount: true,\n             currency: true,\n             category: {\n               select: {\n                 type: true\n               }\n             }\n           }\n         })\n\nInvalid value for argument `gte`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.query",
+      "label": "/budgets/status?month=20250101",
+      "status": 500,
+      "response": "\nInvalid `this.prisma.budget.findUnique()` invocation in\n<repo>/apps/api/dist/budgets/budgets.service.js:156:49\n\n  153 async status(householdId, month) {\n  154     const periodStart = (0, dates_1.startOfMonth)(month);\n  155     const periodEnd = (0, dates_1.endOfMonth)(month);\n→ 156     const budget = await this.prisma.budget.findUnique({\n            where: {\n              householdId_periodStart: {\n                householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n                periodStart: new Date(\"Invalid Date\")\n                             ~~~~~~~~~~~~~~~~~~~~~~~~\n              }\n            },\n            include: {\n              lines: {\n                include: {\n                  category: {\n                    select: {\n                      id: true,\n                      name: true,\n                      parent: {\n                        select: {\n                          name: true\n                        }\n                      }\n                    }\n                  }\n                }\n              }\n            }\n          })\n\nInvalid value for argument `periodStart`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.query",
+      "label": "/benefit-cards?month=20250101",
+      "status": 400,
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.export",
+      "label": "20250101",
+      "status": 500,
+      "response": "\nInvalid `this.prisma.transaction.findMany()` invocation in\n<repo>/apps/api/dist/reports/reports.service.js:98:52\n\n  95         },\n  96     }\n  97     : {};\n→ 98 const rows = await this.prisma.transaction.findMany({\n       where: {\n         householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n         status: {\n           not: \"CANCELLED\"\n         },\n         date: {\n           gte: new Date(\"Invalid Date\"),\n                ~~~~~~~~~~~~~~~~~~~~~~~~\n           lte: new Date(\"2025-12-31T00:00:00.000Z\")\n         }\n       },\n       orderBy: [\n         {\n           date: \"asc\"\n         },\n         {\n           createdAt: \"asc\"\n         }\n       ],\n       select: {\n         date: true,\n         kind: true,\n         status: true,\n         description: true,\n         postings: {\n           select: {\n             amount: true,\n             currency: true,\n             account: {\n               select: {\n                 name: true\n               }\n             },\n             category: {\n               select: {\n                 name: true\n               }\n             }\n           }\n         }\n       }\n     })\n\nInvalid value for argument `gte`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.query",
+      "label": "/reports/monthly?month=2025-01-31T23:30:00-03:00",
+      "status": 200,
+      "response": "(ok)"
+    },
+    {
+      "group": "date.query",
+      "label": "/reports/balances?month=2025-01-31T23:30:00-03:00",
+      "status": 200,
+      "response": "(ok)"
+    },
+    {
+      "group": "date.query",
+      "label": "/dashboard/summary?month=2025-01-31T23:30:00-03:00",
+      "status": 200,
+      "response": {
+        "from": "2025-02-01",
+        "to": "2025-02-28"
+      }
+    },
+    {
+      "group": "date.query",
+      "label": "/budgets/status?month=2025-01-31T23:30:00-03:00",
+      "status": 200,
+      "response": {
+        "from": "2025-02-01",
+        "to": "2025-02-28"
+      }
+    },
+    {
+      "group": "date.query",
+      "label": "/benefit-cards?month=2025-01-31T23:30:00-03:00",
+      "status": 400,
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.export",
+      "label": "2025-01-31T23:30:00-03:00",
+      "status": 200,
+      "response": "date,kind,status,description,account,category,amount,currency\r\n2025-02-01,EXPENSE,CLEARED,edge-date-4,Edge EUR,,-1,EUR\r\n2025-02-01,EXPENSE,CLEARED,edge-date-4,,Diversos,1,EUR\r\n2025-02-28,EXPENSE,CLEAR"
+    },
+    {
+      "group": "date.budget-limit",
+      "label": "2025-02-30",
+      "status": 200,
+      "body": {
+        "month": "2025-02-30",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "plannedAmount": "10"
+      },
+      "response": {
+        "budgetId": "01a21961-c48e-734f-ab4e-0f34d8e3f258",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "plannedAmount": "10.000000",
+        "changed": true
+      }
+    },
+    {
+      "group": "date.budget-limit",
+      "label": "2025-W05",
+      "status": 500,
+      "body": {
+        "month": "2025-W05",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "plannedAmount": "10"
+      },
+      "response": "Invalid time value"
+    },
+    {
+      "group": "date.bill",
+      "label": "periodEnd 2025-02-30",
+      "status": 201,
+      "body": {
+        "providerId": "01a21961-c49d-74c4-92d2-44201568487b",
+        "periodStart": "2025-02-01",
+        "periodEnd": "2025-02-30",
+        "issueDate": "2025-02-01",
+        "dueDate": "2025-02-30",
+        "totalAmount": "10",
+        "currency": "EUR"
+      },
+      "response": {
+        "id": "01a21961-c4a5-734b-8761-607014282aeb",
+        "householdId": "01a21961-c166-76a9-b428-e86a203d3f3e",
+        "providerId": "01a21961-c49d-74c4-92d2-44201568487b",
+        "contractId": null,
+        "billNumber": null,
+        "periodStart": "2025-02-01T00:00:00.000Z",
+        "periodEnd": "2025-03-02T00:00:00.000Z",
+        "issueDate": "2025-02-01T00:00:00.000Z",
+        "dueDate": "2025-03-02T00:00:00.000Z",
+        "totalAmount": "10",
+        "currency": "EUR",
+        "previousReading": null,
+        "currentReading": null,
+        "consumption": null,
+        "consumptionUnit": null,
+        "isPaid": false,
+        "createdAt": "2026-11-26T19:42:47.463Z",
+        "updatedAt": "2026-11-26T19:42:47.463Z"
+      }
+    },
+    {
+      "group": "date.bill",
+      "label": "2025-W05",
+      "status": 500,
+      "body": {
+        "providerId": "01a21961-c49d-74c4-92d2-44201568487b",
+        "periodStart": "2025-W05",
+        "periodEnd": "2025-W06",
+        "issueDate": "2025-02-01",
+        "dueDate": "2025-02-20",
+        "totalAmount": "10",
+        "currency": "EUR"
+      },
+      "response": "\nInvalid `tx.bill.create()` invocation in\n<repo>/apps/api/dist/bills/bills.service.js:72:40\n\n  69         throw new common_1.BadRequestException('O contrato foi alterado entretanto. Atualize e tente de novo.');\n  70     }\n  71 }\n→ 72 const bill = await tx.bill.create({\n       data: {\n         id: \"01a21961-c4ae-770a-b2a7-18c00857c0c1\",\n         householdId: \"01a21961-c166-76a9-b428-e86a203d3f3e\",\n         providerId: \"01a21961-c49d-74c4-92d2-44201568487b\",\n         contractId: undefined,\n         billNumber: undefined,\n         periodStart: new Date(\"Invalid Date\"),\n                      ~~~~~~~~~~~~~~~~~~~~~~~~\n         periodEnd: new Date(\"Invalid Date\"),\n         issueDate: new Date(\"2025-02-01T00:00:00.000Z\"),\n         dueDate: new Date(\"2025-02-20T00:00:00.000Z\"),\n         totalAmount: new Prisma.Decimal(\"10\"),\n         currency: \"EUR\",\n         previousReading: null,\n         currentReading: null,\n         consumption: null,\n         consumptionUnit: undefined,\n         lines: undefined\n       }\n     })\n\nInvalid value for argument `periodStart`: Provided Date object is invalid. Expected Date."
+    },
+    {
+      "group": "date.recurring",
+      "label": "2025-02-30",
+      "status": 201,
+      "body": {
+        "name": "edge rec",
+        "expectedAmount": "1",
+        "currency": "EUR",
+        "frequency": "MONTHLY",
+        "startDate": "2025-02-30"
+      },
+      "response": {
+        "id": "01a21961-c4b4-7287-870c-ee3edefbea53",
+        "householdId": "01a21961-c166-76a9-b428-e86a203d3f3e",
+        "accountId": null,
+        "categoryId": null,
+        "contractId": null,
+        "responsiblePersonId": null,
+        "name": "edge rec",
+        "description": null,
+        "expectedAmount": "1",
+        "currency": "EUR",
+        "isVariable": false,
+        "frequency": "MONTHLY",
+        "dayOfMonth": 2,
+        "startDate": "2025-03-02T00:00:00.000Z",
+        "endDate": null,
+        "toleranceDays": 5,
+        "variancePercent": "10",
+        "isActive": true,
+        "createdAt": "2026-11-26T19:42:47.477Z",
+        "updatedAt": "2026-11-26T19:42:47.477Z"
+      }
+    },
+    {
+      "group": "date.calendar-strict",
+      "label": "2025-02-30",
+      "status": 400,
+      "body": {
+        "title": "x",
+        "startDate": "2025-02-30"
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "date.rate-strict",
+      "label": "2025-02-30",
+      "status": 400,
+      "body": {
+        "fromCurrency": "BRL",
+        "toCurrency": "EUR",
+        "rate": "0.17",
+        "referenceDate": "2025-02-30",
+        "source": "edge"
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "amount.expense",
+      "label": "\"0\"",
+      "status": 400,
+      "body": {
+        "accountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "0",
+        "currency": "EUR",
+        "date": "2024-01-15",
+        "description": "edge-amt-\"0\""
+      },
+      "response": "Uma linha não pode ter montante zero."
+    },
+    {
+      "group": "amount.expense",
+      "label": "\"0.000000\"",
+      "status": 400,
+      "body": {
+        "accountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "0.000000",
+        "currency": "EUR",
+        "date": "2024-01-15",
+        "description": "edge-amt-\"0.000000\""
+      },
+      "response": "Uma linha não pode ter montante zero."
+    },
+    {
+      "group": "amount.expense",
+      "label": "\"-1\"",
+      "status": 400,
+      "body": {
+        "accountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "-1",
+        "currency": "EUR",
+        "date": "2024-01-15",
+        "description": "edge-amt-\"-1\""
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "amount.expense",
+      "label": "\"1e3\"",
+      "status": 400,
+      "body": {
+        "accountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1e3",
+        "currency": "EUR",
+        "date": "2024-01-15",
+        "description": "edge-amt-\"1e3\""
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "amount.expense",
+      "label": "\" 1\"",
+      "status": 400,
+      "body": {
+        "accountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": " 1",
+        "currency": "EUR",
+        "date": "2024-01-15",
+        "description": "edge-amt-\" 1\""
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "amount.expense",
+      "label": "\"1,5\"",
+      "status": 400,
+      "body": {
+        "accountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1,5",
+        "currency": "EUR",
+        "date": "2024-01-15",
+        "description": "edge-amt-\"1,5\""
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "amount.expense",
+      "label": "\"1.0000001\"",
+      "status": 400,
+      "body": {
+        "accountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "1.0000001",
+        "currency": "EUR",
+        "date": "2024-01-15",
+        "description": "edge-amt-\"1.0000001\""
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "amount.expense",
+      "label": "\"999999999999999\"",
+      "status": 400,
+      "body": {
+        "accountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "999999999999999",
+        "currency": "EUR",
+        "date": "2024-01-15",
+        "description": "edge-amt-\"999999999999999\""
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "amount.expense",
+      "label": "1.5",
+      "status": 400,
+      "body": {
+        "accountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": 1.5,
+        "currency": "EUR",
+        "date": "2024-01-15",
+        "description": "edge-amt-1.5"
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "amount.expense",
+      "label": "null",
+      "status": 400,
+      "body": {
+        "accountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": null,
+        "currency": "EUR",
+        "date": "2024-01-15",
+        "description": "edge-amt-null"
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "amount.expense",
+      "label": "\"99999999999999.999999\"",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "99999999999999.999999",
+        "currency": "EUR",
+        "date": "2024-01-15",
+        "description": "edge-amt-\"99999999999999.999999\""
+      },
+      "response": {
+        "id": "01a21961-c4e5-713d-b1a5-80090a3a7277"
+      }
+    },
+    {
+      "group": "amount.expense",
+      "label": "\"0.000001\"",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "0.000001",
+        "currency": "EUR",
+        "date": "2024-01-15",
+        "description": "edge-amt-\"0.000001\""
+      },
+      "response": {
+        "id": "01a21961-c4ef-72ae-95d4-19ed334c1510"
+      }
+    },
+    {
+      "group": "amount.expense",
+      "label": "\"0.005\"",
+      "status": 201,
+      "body": {
+        "accountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "0.005",
+        "currency": "EUR",
+        "date": "2024-01-15",
+        "description": "edge-amt-\"0.005\""
+      },
+      "response": {
+        "id": "01a21961-c4f6-725f-923b-c4e9278222e0"
+      }
+    },
+    {
+      "group": "amount.card-max",
+      "label": "first max purchase",
+      "status": 201,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "99999999999999.999999",
+        "currency": "EUR",
+        "date": "2024-03-15",
+        "description": "edge-big-1"
+      },
+      "response": {
+        "id": "01a21961-c503-71ce-8996-7f528778d276",
+        "cardStatementId": "01a21961-c500-72fc-b10c-efa0a9a45fd2"
+      }
+    },
+    {
+      "group": "amount.card-max",
+      "label": "second max purchase same statement",
+      "status": 500,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "amount": "99999999999999.999999",
+        "currency": "EUR",
+        "date": "2024-03-15",
+        "description": "edge-big-2"
+      },
+      "response": "\nInvalid `client.cardStatement.update()` invocation in\n<repo>/apps/api/dist/cards/cards.service.js:368:40\n\n  365     statement.creditApplied.equals(credit.creditApplied);\n  366 if (unchanged)\n  367     continue;\n→ 368 await client.cardStatement.update(\nError occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: \"22003\", message: \"numeric field overflow\", severity: \"ERROR\", detail: Some(\"A field with precision 20, scale 6 must round to an absolute value less than 10^14.\"), column: None, hint: None }), transient: false })"
+    },
+    {
+      "group": "amount.card-max",
+      "label": "cards after",
+      "status": 200,
+      "response": [
+        {
+          "id": "01a21961-c2a4-72dc-b12e-9aa163038d03",
+          "accountId": "01a21961-c2a4-72dc-b12e-9ffe7ad160f6",
+          "name": "Edge JPY card",
+          "lastFour": null,
+          "currency": "JPY",
+          "holderPersonId": null,
+          "issuerCountry": null,
+          "institutionName": null,
+          "paymentAccount": null,
+          "creditLimit": null,
+          "currentDebt": "0.000000",
+          "creditBalance": "0.000000",
+          "availableLimit": null,
+          "closingDay": 10,
+          "dueDay": 20,
+          "status": "ACTIVE"
+        },
+        {
+          "id": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+          "accountId": "01a21961-c28a-71c5-8e0d-85a6016813f9",
+          "name": "Edge card",
+          "lastFour": null,
+          "currency": "EUR",
+          "holderPersonId": null,
+          "issuerCountry": null,
+          "institutionName": null,
+          "paymentAccount": null,
+          "creditLimit": null,
+          "currentDebt": "100000000000009.999999",
+          "creditBalance": "0.000000",
+          "availableLimit": null,
+          "closingDay": 31,
+          "dueDay": 10,
+          "status": "ACTIVE"
+        }
+      ]
+    },
+    {
+      "group": "amount.precision",
+      "label": "balance of 2 x max must be exact string",
+      "status": 200,
+      "response": "199999999999999.999998",
+      "expected": "199999999999999.999998"
+    },
+    {
+      "group": "amount.precision",
+      "label": "monthly income exact",
+      "status": 200,
+      "response": "99999999999999.999999"
+    },
+    {
+      "group": "amount.precision",
+      "label": "any JSON number among money fields",
+      "status": 200,
+      "response": "all strings"
+    },
+    {
+      "group": "installment",
+      "label": "total 0",
+      "status": 500,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-1",
+        "totalAmount": "0",
+        "installmentCount": 2
+      },
+      "response": "Não é possível dividir 0.00 EUR em 2 parcelas: algumas ficariam a zero."
+    },
+    {
+      "group": "installment",
+      "label": "total 0.01 in 2",
+      "status": 500,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-2",
+        "totalAmount": "0.01",
+        "installmentCount": 2
+      },
+      "response": "Não é possível dividir 0.01 EUR em 2 parcelas: algumas ficariam a zero."
+    },
+    {
+      "group": "installment",
+      "label": "total 0.001 in 1",
+      "status": 500,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-3",
+        "totalAmount": "0.001",
+        "installmentCount": 1
+      },
+      "response": "Não é possível dividir 0.00 EUR em 1 parcelas: algumas ficariam a zero."
+    },
+    {
+      "group": "installment",
+      "label": "total 100.005 in 3 (sub-cent EUR)",
+      "status": 201,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-4",
+        "totalAmount": "100.005",
+        "installmentCount": 3
+      },
+      "response": {
+        "planId": "01a21961-c555-7105-a38c-77d7f5ac6e06",
+        "installments": 3
+      },
+      "stored": {
+        "rows": 3,
+        "sum": "100.000000",
+        "first": "2024-06-10",
+        "amounts": [
+          "33.340000",
+          "33.330000"
+        ]
+      }
+    },
+    {
+      "group": "installment",
+      "label": "total 10.999999 in 3",
+      "status": 201,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-5",
+        "totalAmount": "10.999999",
+        "installmentCount": 3
+      },
+      "response": {
+        "planId": "01a21961-c581-7398-8823-d4d617017cdb",
+        "installments": 3
+      },
+      "stored": {
+        "rows": 3,
+        "sum": "11.000000",
+        "first": "2024-06-10",
+        "amounts": [
+          "3.670000",
+          "3.660000"
+        ]
+      }
+    },
+    {
+      "group": "installment",
+      "label": "financed 0",
+      "status": 500,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-6",
+        "totalAmount": "100",
+        "financedAmount": "0",
+        "installmentCount": 2
+      },
+      "response": "Não é possível dividir 0.00 EUR em 2 parcelas: algumas ficariam a zero."
+    },
+    {
+      "group": "installment",
+      "label": "financed below principal",
+      "status": 201,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-7",
+        "totalAmount": "100",
+        "financedAmount": "1",
+        "installmentCount": 1
+      },
+      "response": {
+        "planId": "01a21961-c5af-76ad-a09c-859950b29cb5",
+        "installments": 1
+      },
+      "stored": {
+        "rows": 1,
+        "sum": "1.000000",
+        "first": "2024-06-10",
+        "amounts": [
+          "1.000000"
+        ]
+      }
+    },
+    {
+      "group": "installment",
+      "label": "count 0",
+      "status": 400,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-8",
+        "totalAmount": "100",
+        "installmentCount": 0
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "installment",
+      "label": "count 121",
+      "status": 400,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-9",
+        "totalAmount": "1000",
+        "installmentCount": 121
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "installment",
+      "label": "count 2.5",
+      "status": 400,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-10",
+        "totalAmount": "100",
+        "installmentCount": 2.5
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "installment",
+      "label": "count 120 of 1.20",
+      "status": 201,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-11",
+        "totalAmount": "1.20",
+        "installmentCount": 120
+      },
+      "response": {
+        "planId": "01a21961-c5cd-7764-80be-24aa01b44147",
+        "installments": 120
+      },
+      "stored": {
+        "rows": 50,
+        "sum": "0.500000",
+        "first": "2030-04-10",
+        "amounts": [
+          "0.010000"
+        ]
+      }
+    },
+    {
+      "group": "installment",
+      "label": "huge 120",
+      "status": 201,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-12",
+        "totalAmount": "99999999999999.99",
+        "installmentCount": 120
+      },
+      "response": {
+        "planId": "01a21961-cb6a-702e-a926-e35a6158ca6c",
+        "installments": 120
+      },
+      "stored": {
+        "rows": 50,
+        "sum": "41666666666666.890000",
+        "first": "2030-04-10",
+        "amounts": [
+          "833333333333.340000",
+          "833333333333.330000"
+        ]
+      }
+    },
+    {
+      "group": "installment",
+      "label": "firstStatementMonth 1900-01 (before purchase)",
+      "status": 201,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-13",
+        "totalAmount": "10",
+        "installmentCount": 2,
+        "firstStatementMonth": "1900-01"
+      },
+      "response": {
+        "planId": "01a21961-d0ca-708f-a1bf-3064d0f5947e",
+        "installments": 2
+      },
+      "stored": {
+        "rows": 2,
+        "sum": "10.000000",
+        "first": "1900-02-10",
+        "amounts": [
+          "5.000000"
+        ]
+      }
+    },
+    {
+      "group": "installment",
+      "label": "JPY 100.5 in 2",
+      "status": 201,
+      "body": {
+        "cardId": "01a21961-c2a4-72dc-b12e-9aa163038d03",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "JPY",
+        "totalAmount": "100.5",
+        "installmentCount": 2,
+        "purchaseDate": "2024-05-10",
+        "description": "edge-plan-jpy"
+      },
+      "response": {
+        "planId": "01a21961-d0f8-7536-96d0-c8f00467a9f2",
+        "installments": 2
+      },
+      "stored": [
+        "50.000000",
+        "50.000000"
+      ]
+    },
+    {
+      "group": "transfer",
+      "label": "same account",
+      "status": 400,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "amount": "10",
+        "currency": "EUR",
+        "date": "2024-02-01",
+        "description": "t1"
+      },
+      "response": "A conta de origem e a de destino têm de ser diferentes."
+    },
+    {
+      "group": "transfer",
+      "label": "same currency but receivedAmount differs (no receivedCurrency)",
+      "status": 201,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "amount": "10",
+        "currency": "EUR",
+        "date": "2024-02-01",
+        "description": "edge-t2",
+        "receivedAmount": "999"
+      },
+      "response": {
+        "id": "01a21961-d115-7241-a78f-bddcdcefde0e"
+      }
+    },
+    {
+      "group": "transfer",
+      "label": "same currency, receivedCurrency equal, receivedAmount differs",
+      "status": 201,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "amount": "10",
+        "currency": "EUR",
+        "date": "2024-02-01",
+        "description": "edge-t3",
+        "receivedAmount": "999",
+        "receivedCurrency": "EUR"
+      },
+      "response": {
+        "id": "01a21961-d11f-75cf-9b1c-ddc43c46dfa5"
+      }
+    },
+    {
+      "group": "transfer",
+      "label": "same currency with exchangeRate 5 (ignored?)",
+      "status": 201,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "amount": "10",
+        "currency": "EUR",
+        "date": "2024-02-01",
+        "description": "edge-t4",
+        "exchangeRate": "5"
+      },
+      "response": {
+        "id": "01a21961-d128-7776-a16e-1a0a83c1a869"
+      }
+    },
+    {
+      "group": "transfer",
+      "label": "cross exchangeRate \"0\"",
+      "status": 500,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c266-748a-90a7-921e0b3c60d1",
+        "amount": "10",
+        "currency": "EUR",
+        "receivedAmount": "60",
+        "receivedCurrency": "BRL",
+        "date": "2024-02-01",
+        "description": "edge-t5",
+        "exchangeRate": "0"
+      },
+      "response": "\nInvalid `tx.exchangeRate.upsert()` invocation in\n<repo>/apps/api/dist/transactions/transactions.service.js:252:48\n\n  249 const fromCurrency = input.currency.toUpperCase();\n  250 const toCurrency = input.receivedCurrency.toUpperCase();\n  251 const effective = new client_1.Prisma.Decimal(input.exchangeRate);\n→ 252 const rate = await tx.exchangeRate.upsert(\nError occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: \"23514\", message: \"new row for relation \\\"exchange_rates\\\" violates check constraint \\\"exchange_rates_rate_positive\\\"\", severity: \"ERROR\", detail: Some(\"Failing row contains (01a21961-d130-761a-83aa-222a24c16d9a, EUR, BRL, 0.000000000000, 2024-02-01, MANUAL, null, 2026-11-26 19:42:50.672+00).\"), column: None, hint: None }), transient: false })"
+    },
+    {
+      "group": "transfer",
+      "label": "cross exchangeRate inconsistent with amounts",
+      "status": 201,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c266-748a-90a7-921e0b3c60d1",
+        "amount": "10",
+        "currency": "EUR",
+        "receivedAmount": "60",
+        "receivedCurrency": "BRL",
+        "date": "2024-02-01",
+        "description": "edge-t6",
+        "exchangeRate": "123.456"
+      },
+      "response": {
+        "id": "01a21961-d141-705a-a4e5-cd9bcbcc0e61"
+      }
+    },
+    {
+      "group": "transfer",
+      "label": "cross receivedAmount 0",
+      "status": 400,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c266-748a-90a7-921e0b3c60d1",
+        "amount": "10",
+        "currency": "EUR",
+        "receivedAmount": "0",
+        "receivedCurrency": "BRL",
+        "date": "2024-02-01",
+        "description": "edge-t7"
+      },
+      "response": "Uma linha não pode ter montante zero."
+    },
+    {
+      "group": "transfer",
+      "label": "cross missing receivedAmount",
+      "status": 400,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c266-748a-90a7-921e0b3c60d1",
+        "amount": "10",
+        "currency": "EUR",
+        "receivedCurrency": "BRL",
+        "date": "2024-02-01",
+        "description": "edge-t8"
+      },
+      "response": "Numa transferência entre moedas diferentes é obrigatório indicar o valor recebido."
+    },
+    {
+      "group": "transfer",
+      "label": "fee without category",
+      "status": 400,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "amount": "10",
+        "currency": "EUR",
+        "date": "2024-02-01",
+        "description": "edge-t9",
+        "feeAmount": "1"
+      },
+      "response": "Indique a categoria da tarifa de transferência."
+    },
+    {
+      "group": "transfer",
+      "label": "fee with income category",
+      "status": 400,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "amount": "10",
+        "currency": "EUR",
+        "date": "2024-02-01",
+        "description": "edge-t10",
+        "feeAmount": "1",
+        "feeCategoryId": "01a21961-c1b7-7634-953c-bb7b0c6262f0"
+      },
+      "response": "Uma despesa só pode ter uma categoria de despesa."
+    },
+    {
+      "group": "transfer",
+      "label": "fee 0",
+      "status": 400,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "amount": "10",
+        "currency": "EUR",
+        "date": "2024-02-01",
+        "description": "edge-t11",
+        "feeAmount": "0",
+        "feeCategoryId": "01a21961-c1af-736c-a5e8-394ff3cf9f19"
+      },
+      "response": "Uma linha não pode ter montante zero."
+    },
+    {
+      "group": "transfer",
+      "label": "feeCategory without amount",
+      "status": 201,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "amount": "10",
+        "currency": "EUR",
+        "date": "2024-02-01",
+        "description": "edge-t12",
+        "feeCategoryId": "01a21961-c1af-736c-a5e8-394ff3cf9f19"
+      },
+      "response": {
+        "id": "01a21961-d1d7-775c-9b2c-819aa020420c"
+      }
+    },
+    {
+      "group": "transfer",
+      "label": "currency mismatch with source",
+      "status": 400,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "amount": "10",
+        "currency": "BRL",
+        "date": "2024-02-01",
+        "description": "edge-t13"
+      },
+      "response": "A moeda do movimento (BRL) tem de ser a da conta (EUR)."
+    },
+    {
+      "group": "transfer",
+      "label": "to card account",
+      "status": 400,
+      "body": {
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "toAccountId": "01a21961-c28a-71c5-8e0d-85a6016813f9",
+        "amount": "10",
+        "currency": "EUR",
+        "date": "2024-02-01",
+        "description": "edge-t14"
+      },
+      "response": "O destino é um cartão de crédito: registe um pagamento do cartão, que abate a dívida e a fatura. Se paga a partir de uma conta noutra moeda, transfira primeiro para uma conta na moeda do cartão."
+    },
+    {
+      "group": "transfer",
+      "label": "from card account",
+      "status": 400,
+      "body": {
+        "fromAccountId": "01a21961-c28a-71c5-8e0d-85a6016813f9",
+        "toAccountId": "01a21961-c255-7629-8e08-4f2660f07bad",
+        "amount": "10",
+        "currency": "EUR",
+        "date": "2024-02-01",
+        "description": "edge-t15"
+      },
+      "response": "Não é possível transferir a partir de um cartão de crédito. Os adiantamentos de dinheiro ainda não são suportados."
+    },
+    {
+      "group": "card-payment",
+      "label": "negative",
+      "status": 400,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "amount": "-5",
+        "date": "2024-06-01"
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "card-payment",
+      "label": "zero",
+      "status": 400,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "fromAccountId": "01a21961-c23b-766e-abd7-dad0add35bad",
+        "amount": "0.000000",
+        "date": "2024-06-01"
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "card-payment",
+      "label": "from BRL account",
+      "status": 400,
+      "body": {
+        "cardId": "01a21961-c28a-71c5-8e0d-8043947f81c1",
+        "fromAccountId": "01a21961-c266-748a-90a7-921e0b3c60d1",
+        "amount": "5",
+        "date": "2024-06-01"
+      },
+      "response": "A moeda do movimento (EUR) tem de ser a da conta (BRL)."
+    },
+    {
+      "group": "account",
+      "label": "currency ZZZ",
+      "status": 201,
+      "body": {
+        "name": "zzz",
+        "kind": "ASSET",
+        "type": "CASH",
+        "currency": "ZZZ"
+      },
+      "response": {
+        "id": "01a21961-d25b-776d-b2cf-c1051b0608fa",
+        "householdId": "01a21961-c166-76a9-b428-e86a203d3f3e",
+        "institutionId": null,
+        "ownerMembershipId": null,
+        "holderPersonId": null,
+        "name": "zzz",
+        "kind": "ASSET",
+        "type": "CASH",
+        "currency": "ZZZ",
+        "country": null,
+        "timezone": null,
+        "locale": null,
+        "iban": null,
+        "accountNumber": null,
+        "branchCode": null,
+        "routingNumber": null,
+        "extraIdentifiers": null,
+        "openingBalance": "0",
+        "openingBalanceDate": "2026-11-26T00:00:00.000Z",
+        "status": "ACTIVE",
+        "notes": null,
+        "sortOrder": 7,
+        "createdAt": "2026-11-26T19:42:50.979Z",
+        "updatedAt": "2026-11-26T19:42:50.979Z"
+      }
+    },
+    {
+      "group": "account",
+      "label": "openingBalance 15 digits",
+      "status": 400,
+      "body": {
+        "name": "big15",
+        "kind": "ASSET",
+        "type": "CASH",
+        "currency": "EUR",
+        "openingBalance": "999999999999999"
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "account",
+      "label": "kind LIABILITY type CHECKING",
+      "status": 201,
+      "body": {
+        "name": "liab",
+        "kind": "LIABILITY",
+        "type": "CHECKING",
+        "currency": "EUR",
+        "openingBalance": "100"
+      },
+      "response": {
+        "id": "01a21961-d280-76f2-b71d-2db57fa49b38",
+        "householdId": "01a21961-c166-76a9-b428-e86a203d3f3e",
+        "institutionId": null,
+        "ownerMembershipId": null,
+        "holderPersonId": null,
+        "name": "liab",
+        "kind": "LIABILITY",
+        "type": "CHECKING",
+        "currency": "EUR",
+        "country": null,
+        "timezone": null,
+        "locale": null,
+        "iban": null,
+        "accountNumber": null,
+        "branchCode": null,
+        "routingNumber": null,
+        "extraIdentifiers": null,
+        "openingBalance": "100",
+        "openingBalanceDate": "2026-11-26T00:00:00.000Z",
+        "status": "ACTIVE",
+        "notes": null,
+        "sortOrder": 8,
+        "createdAt": "2026-11-26T19:42:51.011Z",
+        "updatedAt": "2026-11-26T19:42:51.011Z"
+      }
+    },
+    {
+      "group": "account",
+      "label": "type CREDIT_CARD without card",
+      "status": 201,
+      "body": {
+        "name": "orphan cc",
+        "kind": "ASSET",
+        "type": "CREDIT_CARD",
+        "currency": "EUR"
+      },
+      "response": {
+        "id": "01a21961-d288-70ab-9bf7-4dc0cf7534c7",
+        "householdId": "01a21961-c166-76a9-b428-e86a203d3f3e",
+        "institutionId": null,
+        "ownerMembershipId": null,
+        "holderPersonId": null,
+        "name": "orphan cc",
+        "kind": "ASSET",
+        "type": "CREDIT_CARD",
+        "currency": "EUR",
+        "country": null,
+        "timezone": null,
+        "locale": null,
+        "iban": null,
+        "accountNumber": null,
+        "branchCode": null,
+        "routingNumber": null,
+        "extraIdentifiers": null,
+        "openingBalance": "0",
+        "openingBalanceDate": "2026-11-26T00:00:00.000Z",
+        "status": "ACTIVE",
+        "notes": null,
+        "sortOrder": 9,
+        "createdAt": "2026-11-26T19:42:51.019Z",
+        "updatedAt": "2026-11-26T19:42:51.019Z"
+      }
+    },
+    {
+      "group": "rate",
+      "label": "rate 13 integer digits",
+      "status": 400,
+      "body": {
+        "fromCurrency": "BRL",
+        "toCurrency": "EUR",
+        "rate": "1000000000000",
+        "referenceDate": "2024-01-01",
+        "source": "edge"
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "rate",
+      "label": "zero",
+      "status": 400,
+      "body": {
+        "fromCurrency": "BRL",
+        "toCurrency": "EUR",
+        "rate": "0.000000000000",
+        "referenceDate": "2024-01-01",
+        "source": "edge"
+      },
+      "response": "A taxa tem de ser positiva."
+    },
+    {
+      "group": "rate",
+      "label": "same currency",
+      "status": 400,
+      "body": {
+        "fromCurrency": "EUR",
+        "toCurrency": "EUR",
+        "rate": "1",
+        "referenceDate": "2024-01-01",
+        "source": "edge"
+      },
+      "response": "As moedas de origem e destino têm de ser diferentes."
+    },
+    {
+      "group": "rate",
+      "label": "datetime with offset as referenceDate",
+      "status": 201,
+      "body": {
+        "fromCurrency": "BRL",
+        "toCurrency": "EUR",
+        "rate": "0.2",
+        "referenceDate": "2024-01-31T23:00:00-03:00",
+        "source": "edge"
+      },
+      "response": {
+        "id": "01a21961-d297-7794-9cf1-8490ac947cc5",
+        "fromCurrency": "BRL",
+        "toCurrency": "EUR",
+        "rate": "0.2",
+        "referenceDate": "2024-02-01",
+        "source": "edge",
+        "note": null,
+        "createdAt": "2026-11-26T19:42:51.031Z"
+      }
+    },
+    {
+      "group": "budget",
+      "label": "zero limit",
+      "status": 400,
+      "body": {
+        "month": "2024-01-01",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "plannedAmount": "0"
+      },
+      "response": "O limite tem de ser maior que zero. Para o retirar, elimine-o."
+    },
+    {
+      "group": "budget",
+      "label": "currency of non-existent code",
+      "status": 200,
+      "body": {
+        "month": "2024-01-01",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "ZZZ",
+        "plannedAmount": "5"
+      },
+      "response": {
+        "budgetId": "01a21961-d2a0-7248-be60-23fec90912c8",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "ZZZ",
+        "plannedAmount": "5.000000",
+        "changed": true
+      }
+    },
+    {
+      "group": "budget",
+      "label": "max+1 digits",
+      "status": 400,
+      "body": {
+        "month": "2024-01-01",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "plannedAmount": "999999999999999"
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "budget",
+      "label": "huge limit 14 digits",
+      "status": 200,
+      "body": {
+        "month": "2024-01-01",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "plannedAmount": "99999999999999"
+      },
+      "response": {
+        "budgetId": "01a21961-d2a0-7248-be60-23fec90912c8",
+        "categoryId": "01a21961-c1b1-710f-b375-bf3e9554ee8a",
+        "currency": "EUR",
+        "plannedAmount": "99999999999999.000000",
+        "changed": true
+      }
+    },
+    {
+      "group": "bill",
+      "label": "total 15 digits",
+      "status": 400,
+      "body": {
+        "providerId": "01a21961-c49d-74c4-92d2-44201568487b",
+        "periodStart": "2025-02-01",
+        "periodEnd": "2025-02-28",
+        "issueDate": "2025-02-01",
+        "dueDate": "2025-02-20",
+        "totalAmount": "999999999999999",
+        "currency": "EUR"
+      },
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "bill",
+      "label": "consumption 1e-6 vs 14-digit total (unit price)",
+      "status": 201,
+      "body": {
+        "providerId": "01a21961-c49d-74c4-92d2-44201568487b",
+        "periodStart": "2025-03-01",
+        "periodEnd": "2025-03-28",
+        "issueDate": "2025-03-01",
+        "dueDate": "2025-03-20",
+        "totalAmount": "99999999999999",
+        "currency": "EUR",
+        "consumption": "0.000001"
+      },
+      "response": {
+        "id": "01a21961-d2c7-72ba-b28d-4bb902287641",
+        "householdId": "01a21961-c166-76a9-b428-e86a203d3f3e",
+        "providerId": "01a21961-c49d-74c4-92d2-44201568487b",
+        "contractId": null,
+        "billNumber": null,
+        "periodStart": "2025-03-01T00:00:00.000Z",
+        "periodEnd": "2025-03-28T00:00:00.000Z",
+        "issueDate": "2025-03-01T00:00:00.000Z",
+        "dueDate": "2025-03-20T00:00:00.000Z",
+        "totalAmount": "99999999999999",
+        "currency": "EUR",
+        "previousReading": null,
+        "currentReading": null,
+        "consumption": "0.000001",
+        "consumptionUnit": null,
+        "isPaid": false,
+        "createdAt": "2026-11-26T19:42:51.080Z",
+        "updatedAt": "2026-11-26T19:42:51.080Z"
+      }
+    },
+    {
+      "group": "bill",
+      "label": "history after huge",
+      "status": 200,
+      "response": [
+        {
+          "id": "01a21961-c4a5-734b-8761-607014282aeb",
+          "periodStart": "2025-02-01",
+          "periodEnd": "2025-03-02",
+          "totalAmount": "10.000000",
+          "currency": "EUR",
+          "consumption": null,
+          "consumptionUnit": null,
+          "averageUnitPrice": null,
+          "lineCount": 0,
+          "pendingSettlement": "0.000000",
+          "hasSettlement": false
+        },
+        {
+          "id": "01a21961-d2c7-72ba-b28d-4bb902287641",
+          "periodStart": "2025-03-01",
+          "periodEnd": "2025-03-28",
+          "totalAmount": "99999999999999.000000",
+          "currency": "EUR",
+          "consumption": "0.000001",
+          "consumptionUnit": null,
+          "averageUnitPrice": "99999999999999000000.000000",
+          "lineCount": 0,
+          "pendingSettlement": "0.000000",
+          "hasSettlement": false
+        }
+      ]
+    },
+    {
+      "group": "list",
+      "label": "limit 201",
+      "status": 400,
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "list",
+      "label": "cursor unknown uuid",
+      "status": 200,
+      "response": {
+        "items": [],
+        "nextCursor": null
+      }
+    },
+    {
+      "group": "annual",
+      "label": "year 1999",
+      "status": 400,
+      "response": "Um ou mais campos são inválidos."
+    },
+    {
+      "group": "annual",
+      "label": "year abc",
+      "status": 400,
+      "response": "Um ou mais campos são inválidos."
+    }
+  ]
+}

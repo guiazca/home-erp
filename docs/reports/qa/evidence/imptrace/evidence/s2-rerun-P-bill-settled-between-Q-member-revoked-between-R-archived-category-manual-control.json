@@ -1,0 +1,23 @@
+{
+ "P-bill-settled-between": {
+  "previewShown": "NEW",
+  "billLinkStatus": 201,
+  "result": {
+   "status": 201,
+   "body": {
+    "imported": 1,
+    "skipped": 0,
+    "errors": []
+   }
+  },
+  "activeDebits": 2
+ },
+ "Q-member-revoked-between": {
+  "revokeStatus": 200,
+  "confirmAfterRevoke": 401,
+  "movements": 0
+ },
+ "R-archived-category-manual-control": {
+  "manualEntryWithArchivedCategory": 201
+ }
+}

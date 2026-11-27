@@ -1,0 +1,4 @@
+{"phase":"p7-no-database","jobStatus":"failed","jobMessage":"O restauro falhou e o estado anterior foi reposto (backup de segurança: home-erp-prerestore-20261126T204026Z). Ver o registo.","scriptSays":["[restore-live] ROLLBACK: a repor o estado anterior","[restore-live] falhou; estado anterior reposto."],"maintenanceFlag":"off"}
+{"databases":["homeerp_pre_restore_20261126T204027Z|f","homeerp_restore_20261126T204027Z|t"],"maintenanceActive":false,"loginStatus":500,"storedFiles":"2","fileRowsBeforeRestore":2}
+{"databases":["homeerp|t","homeerp_pre_restore_20261126T204027Z|f","homeerp_restore_20261126T204027Z|t"],"maintenanceActive":false,"registrationOpen":true,"strangerRegisters":201,"strangerIsInstanceAdmin":true,"strangerSeesBackups":2,"originalAdminLogin":401}
+DEFECT PRESENT: rollback reported as done although PostgreSQL was down; write lock removed

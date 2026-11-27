@@ -1,0 +1,8 @@
+compose:  Container home-erp-qa-xcr-web-1  Recreate
+compose:  Container home-erp-qa-xcr-web-1  Recreated
+compose:  Container home-erp-qa-xcr-web-1  Starting
+compose:  Container home-erp-qa-xcr-web-1  Started
+compose:  Container home-erp-qa-xcr-web-1  Waiting
+compose:  Container home-erp-qa-xcr-web-1  Healthy
+GET /healthz with 'Content-Encoding: 0': before update=200 after documented update=415 (415 = new rule loaded)
+ABSENT

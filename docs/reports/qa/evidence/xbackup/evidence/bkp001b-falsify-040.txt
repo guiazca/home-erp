@@ -1,0 +1,5 @@
+UPDATE only (rename account, counted table): write=200 job=succeeded rehearse=succeeded
+PATCH transaction category: write=200 job=succeeded rehearse=succeeded
+DELETE a transaction: write=400 job=succeeded rehearse=succeeded
+INSERT in NON-counted table (category): write=201 job=succeeded rehearse=succeeded
+login (sessions table): write=200 job=succeeded rehearse=succeeded

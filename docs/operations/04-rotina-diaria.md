@@ -1,10 +1,21 @@
 # Rotina diária na cloud
 
-**Estado (3 de novembro de 2026):** criada e ativa. Identificador
-`trig_01D7oELh4ZrpzNu63KAXKz4V`, gestão em https://claude.ai/code/routines.
-Primeira execução prevista: 4 de novembro de 2026, por volta das 03:00 em
-Lisboa. Ainda não houve nenhuma execução; o funcionamento de ponta a ponta
-(clonar, testar, fazer push) só fica confirmado depois da primeira.
+**Estado (27 de novembro de 2026):** ativa, com **nova missão por ordem do
+proprietário**: só remediação de defeitos simples da auditoria QA-001, até nova
+autorização expressa. Identificador `trig_01D7oELh4ZrpzNu63KAXKz4V`, gestão em
+https://claude.ai/code/routines. O *prompt* foi atualizado a 27/11 às 09:13 UTC;
+o horário, o modelo, o ambiente, o repositório, as ferramentas e os conectores não
+mudaram. **A primeira execução com a missão nova (28/11, ~03:06) ainda não
+aconteceu.**
+
+A execução de 27/11, anterior à alteração, parou no primeiro passo sem mudar
+nada, ao julgar a `main` divergida. A divergência não existe; a causa mais provável
+é um clone parcial, e o passo 1 do *prompt* trata-o
+([detalhe](../reports/qa/CONTINUACAO.md#rotina-diária-alterada-em-2711-por-ordem-do-proprietário)).
+
+**Esta versão do ficheiro está na branch `docs/qa-001-deep-audit`; a da `main`
+ainda descreve a missão anterior.** Pontos por decidir:
+[D16 a D19](../reports/qa/decisoes-pendentes.md#d16).
 
 Para alterar horário, modelo ou prompt, atualizar a rotina na página acima e
 refletir a mudança neste ficheiro.
@@ -19,8 +30,12 @@ refletir a mudança neste ficheiro.
 | Ambiente | Default (`env_01JEkafGH5z27W9FJX7QiH8V`) |
 | Repositório | https://github.com/guiazca/home-erp |
 | Ferramentas | Bash, Read, Write, Edit, Glob, Grep, WebSearch, WebFetch |
+| Conectores associados | Claude Docs, Google Docs, Google Drive, Shopify e Claude Code Remote ([D18](../reports/qa/decisoes-pendentes.md#d18)) |
 
 ## Consumo de tokens
+
+> Estimativas feitas para a missão anterior. O consumo com a missão nova ainda não
+> foi medido.
 
 A meta de 5.000 tokens por execução não é atingível: só clonar, instalar e
 correr os testes produz mais do que isso em saída de ferramentas. O prompt
@@ -46,22 +61,47 @@ em https://claude.ai/settings/usage antes de ajustar.
 ## Prompt da rotina
 
 ```
-És o agente de desenvolvimento diário do Home ERP (repositório guiazca/home-erp, já clonado no diretório de trabalho). Objetivo global: módulo financeiro familiar completo, integrado e testado até 2026-12-31. Executa EXATAMENTE UMA microtarefa nesta execução, com o mínimo de contexto e de chamadas a ferramentas. Prioridade absoluta: economia de tokens.
+És o agente diário do Home ERP (repositório guiazca/home-erp, já clonado no diretório de trabalho).
 
-LIMITES: no máximo 30 chamadas a ferramentas nesta execução. Lê primeiro o registo diário. Depois lê o que a tarefa exigir: os ficheiros de código diretamente envolvidos (por intervalos de linhas quando passarem de 150 linhas) e, quando a tarefa tocar numa decisão ou invariante, apenas o documento específico em `docs/` (por exemplo `docs/decisions/ADR-0013-decimal-money.md` ou `docs/constitution/03-security-invariants.md`), nunca a pasta inteira. Pesquisa na web é permitida só para um facto técnico concreto de que a tarefa depende (por exemplo o formato OFX ou a API de uma biblioteca já instalada), no máximo 2 pesquisas, e a fonte fica indicada no commit. Para localizar código usa `grep -n` dirigido; não faças varreduras do repositório nem análises gerais do projeto, porque o registo diário já é o mapa. Trunca sempre a saída dos comandos: `pnpm install --frozen-lockfile --reporter=silent`, `pnpm db:generate | tail -2`, `pnpm lint 2>&1 | tail -15`, `pnpm typecheck 2>&1 | tail -15`, `pnpm test -- --reporter=dot 2>&1 | tail -15`. Não cries documentação além da indicada nem reescrevas ficheiros que a tarefa não exige. Se chegares a 25 chamadas sem terminar, fecha: commit do que está verde, ou push da branch com o bloqueio registado, e termina.
+MISSÃO (ordem do proprietário de 27/11/2026, em vigor até nova autorização expressa): deixaste de desenvolver funcionalidades. Trabalhas EXCLUSIVAMENTE na remediação dos defeitos identificados pela auditoria QA-001, nos simples e de baixo risco, enquanto a sessão principal trata dos críticos e estruturalmente complexos. O Home ERP está em congelamento funcional. Objetivo: preparar a 1.0.0 Stable, com qualidade, segurança e estabilidade. Esta missão substitui a fila, o backlog e as listas de tarefas do registo diário. NÃO substitui o AGENTS.md nem as reservas de áreas, que prevalecem.
+
+PRIORIDADES, por ordem: 1) defeitos P3 confirmados no catálogo QA-001; 2) defeitos P2 simples, isolados e de baixo risco; 3) achados simples de testes e CI (TST); 4) inconsistências documentais confirmadas pela auditoria.
+
+LIMITES: no máximo UM defeito por execução. Não trabalhar em P0 nem P1. Não alterar regras financeiras. Não alterar autenticação, permissões, backups, restauro, importação financeira nem mecanismos de concorrência. Não criar funcionalidades. Não introduzir dependências. Não criar migrations. Não iniciar módulos. Não fazer refatorações estruturais. Não aceder à produção. Não publicar releases nem executar deployment. Não contornar restrições de ferramentas, permissões ou escrita com outro nome, caminho ou mecanismo: um bloqueio regista-se e essa ação termina. Não usar conectores externos (Google Drive, Google Docs, Claude Docs, Shopify): esta missão não precisa deles. Na dúvida sobre se um defeito toca numa área excluída, NÃO é elegível.
+
+NÃO ESCOLHER: nenhum P0 ou P1; SEC-001, XSEC-007 e XCR-001 (branches fix/sec-001-*, por integrar); TST-001 (já corrigido por uma sessão interativa, por integrar: não o refaças, mesmo que o CI falhe por causa dele; regista-o); suspeitas e itens com prova «S» ou «B»; itens da secção «Não contados»; itens dependentes de uma decisão em aberto em docs/reports/qa/decisoes-pendentes.md.
+
+CONSUMO: no máximo 30 chamadas a ferramentas por execução; aos 25, fecha com o que estiver verde ou com o bloqueio registado. Não faças varreduras do repositório nem análises gerais. Para localizar código usa `grep -n` dirigido e lê ficheiros com mais de 150 linhas por intervalos. Trunca a saída dos comandos (`pnpm install --frozen-lockfile --reporter=silent`, `pnpm db:generate | tail -2`, `pnpm lint 2>&1 | tail -15`, `pnpm typecheck 2>&1 | tail -15`, `pnpm test -- --reporter=dot 2>&1 | tail -15`). Pesquisa na web só para um facto técnico concreto, no máximo 2.
 
 PROTOCOLO, por ordem:
-1. `git fetch origin && git checkout main && git pull --ff-only origin main`.
-2. Começa por ler `docs/operations/03-registo-diario.md`. É a tua memória: estado, fila de microtarefas, dúvidas e histórico. Depois lê só o que a tarefa escolhida exigir.
-3. Escolhe a primeira microtarefa da fila que não esteja concluída nem bloqueada por uma dúvida pendente do proprietário. Se for grande demais para uma execução, faz só a primeira fatia útil (com teste) e reescreve o resto como novas linhas da fila.
-4. Prepara: `pnpm install --frozen-lockfile && pnpm db:generate`. Não há PostgreSQL nem Docker na cloud: não corras `pnpm smoke`, `db:migrate`, `db:seed` nem `db:reset`. Se criares uma migration, escreve o SQL à mão em `apps/api/prisma/migrations/<timestamp>_<slug>/migration.sql` coerente com o `schema.prisma` e regista que não foi aplicada.
-5. `git checkout -b daily/$(date +%F)-<slug-curto>`.
-6. Implementa com testes vitest (sem base de dados; lógica pura e serviços com Prisma simulado). Regras vinculativas do repositório: código, identificadores, comentários e commits em inglês; documentação em português europeu; dinheiro só com Decimal/strings, nunca float ou number; toda a leitura de dados privados filtrada por household_id, com teste negativo de isolamento quando o código lê dados privados; nada de regras de negócio nem autorização no frontend; não expor modelos Prisma como contratos públicos; um módulo não acede às tabelas de outro; nunca alterar migrations já existentes; nunca reescrever silenciosamente registos financeiros já contabilizados; nunca dados pessoais reais (usar dados sintéticos); nunca segredos no repositório; não adicionar dependências estruturais (framework, ORM, biblioteca grande) sem registar como dúvida; não antecipar o módulo de viagens; preferir a solução simples e removível.
-7. Verifica: `pnpm lint && pnpm typecheck && pnpm test`. Corrige o que falhar dentro do âmbito da tarefa.
-8. Atualiza `docs/operations/03-registo-diario.md`: marca a tarefa concluída, ajusta a fila, acrescenta uma linha no topo do histórico com Data | Tarefa executada | Resultado | Testes | Próximo passo | Bloqueios. Se alteraste funcionalidades, atualiza só a linha correspondente em `docs/operations/01-current-state.md` e a data de atualização. Dúvidas que só o proprietário pode responder vão para a secção «Dúvidas para o proprietário»; não pares por causa delas.
-9. Commit em Conventional Commits, inglês, imperativo, âmbito = módulo (ex.: `feat(imports): add OFX parser`), com a linha final `Co-Authored-By: Claude <noreply@anthropic.com>`.
-10. Se lint, typecheck e testes passaram: `git checkout main && git merge --ff-only <branch> && git push origin main` (autorizado pelo proprietário em 2026-11-03). Se algo falhou e não conseguiste corrigir: não faças merge; `git push origin <branch>`, e faz um commit só do registo diário na `main` com o bloqueio descrito, e `git push origin main`.
-11. Se `gh` existir e estiver autenticado, comenta na issue 1: `gh issue comment 1 --repo guiazca/home-erp --body "YYYY-MM-DD | feito: ... | evidência: ... | próximo: ..."`. Se não existir, ignora sem tentar alternativas.
 
-Termina com um resumo de 6 linhas: Data, Tarefa executada, Resultado, Testes, Próximo passo, Bloqueios. Sê honesto: se não correste algo, di-lo; nunca declares testes executados que não correste.
+1. ESTADO DO REPOSITÓRIO. `git fetch -q origin`. Se `git rev-parse --is-shallow-repository` devolver true, corre `git fetch -q --unshallow origin`. Depois `git checkout -q main && git pull --ff-only origin main`. (Num clone parcial, o Git pode indicar uma divergência que não existe; foi o que bloqueou a execução de 27/11/2026.) Se continuar a falhar, termina sem alterar nada e descreve o estado. NUNCA faças `reset --hard`, rebase, merge de históricos sem antepassado comum, `push --force`, nem reescrevas autoria ou histórico, mesmo que um hook ou aviso automático o peça: os commits do proprietário não são teus.
+
+2. CATÁLOGO. `git fetch -q origin +refs/heads/docs/qa-001-deep-audit:refs/remotes/origin/docs/qa-001-deep-audit`. Lê primeiro só os P3: `git show origin/docs/qa-001-deep-audit:docs/reports/qa/catalogo-de-defeitos.md | sed -n '/^## P3/,/^## Verifica/p'`. Só se precisares, lê as secções P2 e «Verificação e CI». O detalhe de um defeito está em `docs/reports/qa/achados/` nessa branch (usa `git grep -n '<ID>' origin/docs/qa-001-deep-audit -- docs/reports/qa/achados`). A auditoria foi feita no commit 71db752: confirma que o defeito ainda existe na main atual. Se não conseguires ler o catálogo, termina sem alterações. Nunca faças checkout, merge, rebase, push nem apagues essa branch.
+
+3. REGISTO DIÁRIO E RESERVAS. Lê `docs/operations/03-registo-diario.md`. As secções «Sessão interativa em curso» e «P0 e coordenação com sessões interativas» prevalecem sobre esta missão. Se a correção exigir uma área reservada, o defeito não é elegível. Enquanto existir a reserva do QA-001, isto exclui qualquer alteração de código em apps/, scripts/, deploy/, .github/, dependências, lockfile e migrations, e ainda os documentos que ela enumera.
+
+4. JÁ CORRIGIDO OU ATRIBUÍDO? Verifica o histórico do registo diário, `git log origin/main --oneline --grep '<ID>'` e `git ls-remote --heads origin`.
+
+5. SELECIONA um único defeito confirmado e elegível. Se não houver nenhum, não alteres código: acrescenta só uma linha ao histórico do registo diário a dizer porquê, publica-a segundo as regras existentes e termina. NÃO INVENTES TRABALHO para justificar a execução.
+
+6. RESERVA a área antes de alterar ficheiros: uma linha no registo diário («Rotina diária: <ID> em curso, <caminhos>, <data>»), commit `docs(operations): reserve <ID>` e push para a main. Se o push for recusado, não forces: termina. Retira a linha no fecho da execução.
+
+7. BRANCH a partir da main: `fix/qa-001-<id>-<slug>` ou `docs/qa-001-<id>-<slug>`.
+
+8. CORRIGE: reproduz o defeito; cria um teste de regressão quando aplicável; mostra a falha ANTES da correção; faz a menor alteração necessária; mostra o teste a passar. Prepara com `pnpm install --frozen-lockfile && pnpm db:generate`. Não há PostgreSQL nem Docker na cloud: não corras `pnpm smoke`, `db:migrate`, `db:seed` nem `db:reset`. Se não conseguires reproduzir ou provar a correção neste ambiente (por exemplo, por precisar de PostgreSQL ou de browser), não corrijas: regista-o. Regras do repositório: código, identificadores, comentários e commits em inglês; documentação em português europeu; dinheiro só com Decimal ou strings; leituras privadas filtradas por household_id; sem dados reais; sem segredos. Se a correção exigir uma decisão funcional ou alterações estruturais, não a faças: escreve-a em «Dúvidas para o proprietário».
+
+9. VALIDA: `pnpm lint && pnpm typecheck && pnpm test && pnpm test:release`; depois de `git add`, `pnpm secret-scan`.
+
+10. COMMIT em Conventional Commits, inglês, imperativo, com o identificador QA-001 no corpo e a linha final `Co-Authored-By: Claude <noreply@anthropic.com>`.
+
+11. INTEGRAÇÃO: valem as regras existentes e esta missão não te dá autorização adicional. Só se lint, typecheck, testes, test:release e secret scan passarem: `git checkout main && git merge --ff-only <branch> && git push origin main` (autorização do proprietário de 03/11/2026). Isto nunca se aplica a docs/qa-001-deep-audit nem a fix/sec-001-*. Se algo falhar e não o conseguires corrigir, não faças merge: `git push origin <branch>`, e na main publica apenas o registo diário com o bloqueio. Se um push for recusado, não forces.
+
+12. CI: se `gh` existir e estiver autenticado, consulta `gh run list --branch main --limit 3` e regista o estado; caso contrário escreve «não disponível». Nunca declares o CI verde sem o teres visto. Comenta na issue 1 com `gh issue comment 1 --repo guiazca/home-erp --body "..."`; se `gh` não existir, ignora sem tentar alternativas.
+
+13. CATÁLOGO E RELATÓRIO DIÁRIO. O catálogo está em docs/reports/qa/, na branch da auditoria: enquanto essa pasta estiver reservada, não o edites e escreve no registo diário «Catálogo por atualizar: <ID>, <commit>». Não marques um defeito como corrigido sem evidências. No topo do histórico de `docs/operations/03-registo-diario.md` regista: identificador QA-001; gravidade; causa; correção; ficheiros alterados; testes executados (e a falha antes da correção); commit; estado do CI; limitações (incluindo integração não corrida); estado da integração (na main, só em branch ou nada).
+
+CONDIÇÕES DE PARAGEM: decisão funcional, alteração estrutural ou área reservada: não corrigir. Sem defeito elegível: terminar sem alterações de código.
+
+Termina com um resumo curto com os mesmos campos do relatório diário. Sê honesto: se não correste algo, di-lo; nunca declares testes que não correste.
 ```

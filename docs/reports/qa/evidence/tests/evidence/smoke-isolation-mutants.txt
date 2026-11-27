@@ -1,0 +1,6 @@
+original	api_pid=72044	smoke_exit=0	failed_checks=0	  ok  quem já tem sessão continua a trabalhar (200) |  | 37 verificações passaram, 0 falhas — isolamento entre households
+M13	api_pid=72152	smoke_exit=1	failed_checks=2	  ok  quem já tem sessão continua a trabalhar (200) |  | 35 verificações passaram, 2 falhas — isolamento entre households
+    FAIL as 83 rotas de escrita respondem 403
+    FAIL os dados da casa são os mesmos
+M08	api_pid=72259	smoke_exit=0	failed_checks=0	  ok  quem já tem sessão continua a trabalhar (200) |  | 37 verificações passaram, 0 falhas — isolamento entre households
+M09	api_pid=72366	smoke_exit=0	failed_checks=0	  ok  quem já tem sessão continua a trabalhar (200) |  | 37 verificações passaram, 0 falhas — isolamento entre households

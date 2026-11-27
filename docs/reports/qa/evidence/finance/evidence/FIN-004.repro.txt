@@ -1,0 +1,8 @@
+DEFECT  bills registered = bills in history
+         expected: 40
+         observed: 36
+DEFECT  newest bill is in the history
+         expected: "2026-04"
+         observed: "2025-12"
+
+Defect PRESENT (exit 1)

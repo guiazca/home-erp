@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""Single deduplicated defect catalogue of QA-001. Counts are computed, never typed.
+
+usage: python3 -I gen_catalogue.py <repository root>
+Writes docs/reports/qa/catalogo-de-defeitos.md and fails if an audit identifier is
+neither in the catalogue, nor an alias, nor listed as not counted.
+"""
+import sys, collections
+
+# verification: C coordination repeated it | R independent cross-review |
+# D found independently by two auditors | U one auditor, reproduced |
+# S suspected from code review | B independent reproduction blocked
+# state: open | branch (fixed in an isolated branch, not merged)
+E = []
+def d(i, sev, area, text, aliases=(), ver='U', state='open', note=''):
+    E.append(dict(id=i, sev=sev, area=area, text=text, aliases=list(aliases), ver=ver, state=state, note=note))
+
+# ---------------------------------------------------------------- security
+d('SEC-001','P0','Segurança','Um pedido sem autenticação derruba a API e repõe o limite de login',ver='C R',state='branch',note='Afeta a 0.3.0. Produção por conter')
+d('SEC-002','P2','Segurança','Byte NUL em texto livre dá 500; em desenvolvimento expõe caminhos',ver='R')
+d('SEC-003','P2','Operação','A imagem da API leva dependências de desenvolvimento',ver='R')
+d('SEC-004','P2','Operação','Só o backup-agent tem limites de recursos (contra o invariante I12)',ver='R')
+# ---------------------------------------------------------------- backup
+d('BKP-001','P0','Backup','Uma escrita durante o backup torna-o irrecuperável, com «sucesso»',ver='C R',note='0.3.0 também')
+d('BKP-002','P1','Backup','Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável',ver='R',note='0.3.0 também. Mesma causa que BKP-001')
+d('BKP-003','P0','Backup','Um original danificado leva a retenção a apagar todos os backups restauráveis',ver='C R',note='0.3.0 também')
+d('BKP-004','P1','Backup','Um backup por cada hora perdida apaga os anteriores',ver='R',note='0.3.0: código idêntico')
+d('BKP-005','P0','Segurança','A mitigação do login da 0.3.0 contorna-se',['XSEC-002'],ver='B',note='Duas execuções e uma orientada; **sem reprodução independente às cegas**')
+d('BKP-006','P1','Backup','Pastas com data futura destroem a retenção, incluindo o backup novo',ver='C R',note='0.3.0 também')
+d('BKP-007','P0','Restauro','A recuperação de um restauro interrompido apaga o estado anterior',ver='C R',note='Não ocorre na 0.3.0')
+d('BKP-008','P1','Restauro','Escritas confirmadas ficam fora do backup de segurança e da base restaurada',ver='R')
+d('BKP-009','P3','Restauro','Troca de administrador entre backup e restauro (exige SQL)')
+d('BKP-010','P0','Restauro','Rollback falso com o PostgreSQL em baixo; instância vazia e tomável',ver='C R',note='0.3.0 também')
+d('BKP-011','P1','Restauro','A recuperação documentada não converge e pode repor a palavra-passe antiga',ver='C R')
+d('BKP-012','P2','Restauro','Rollback para a 0.3.0 repõe acessos antigos; documentação incompleta')
+d('BKP-013','P3','Backup','Bases e pastas órfãs com cópias de dados nunca são apagadas')
+d('BKP-014','P2','Operação','Sem `HOME_ERP_VERSION`, o compose resolve para a 0.2.0')
+d('BKP-015','P2','Restauro','`recover.sh` em paralelo com a interface pode retirar o bloqueio do outro',ver='S')
+d('BKP-016','P3','Documentação','O documento 09 contradiz o comportamento')
+d('BKP-017','P2','Restauro','O reconhecimento «backup de versão mais recente» desliga-se em silêncio',['XCR-002'],ver='C R')
+# ---------------------------------------------------------------- import
+d('IMP-001','P1','Importação','Compra legítima repetida vem «Duplicado»; com o pedido da web pode criar a mais',['TRC-006'],ver='D',note='Gravidade divergente: P1 / P2')
+d('IMP-002','P1','Importação','Identificador repetido: 3 «Novo», 1 gravada, sem motivo',['TRC-005'],ver='D R')
+d('IMP-003','P1','Importação','Aspas soltas fundem linhas; valor ou data vêm de outra linha',['TRC-002'],ver='D R')
+d('IMP-004','P2','Importação','Leitores BB e Bradesco descartam linhas sem registo',['TRC-011'],ver='D R',note='P1 se um extrato real tiver essas formas')
+d('IMP-005','P1','Importação','Valor incompatível com o separador decimal é multiplicado por 10 ou 100',ver='C D',note='Nos leitores BB e Bradesco o separador é fixo e não há aviso (confirmado no código compilado)')
+d('IMP-006','P2','Importação','Células ambíguas aceites com outro valor',['TRC-016'],ver='D')
+d('IMP-007','P2','Importação','Sufixo D/C lido com o sinal errado (formato não demonstrado)',ver='R')
+d('IMP-008','P1','Importação','A mesma linha de pagamento de cartão cria dois pagamentos',['TRC-001'],ver='D R')
+d('IMP-009','P2','Importação','Linha do banco e linha do cartão confirmadas juntas tiram o dinheiro duas vezes',ver='R')
+d('IMP-010','P2','Importação','A web não liga a um movimento manual; marcar duplica',ver='R')
+d('IMP-011','P2','Importação','Linhas escolhidas ignoradas sem motivo, com o lote fechado',['TRC-007'],ver='D R',note='Gravidade divergente: P1 / P2 / P3')
+d('IMP-012','P2','Importação','Pré-visualização e confirmação comparam de forma diferente',['TRC-012'],ver='D',note='Gravidade divergente: P2 / P3')
+d('IMP-014','P2','Importação','Confirmação interrompida: movimentos gravados que o lote e a auditoria não contam',['TRC-015'],ver='D',note='Gravidade divergente: P2 / P3')
+d('IMP-015','P2','Importação','Extrato em EUR numa conta BRL só avisa e grava 1:1',ver='R')
+d('IMP-016','P3','Importação','Um valor inaceitável dá 500 ao ficheiro inteiro',['TRC-017'],ver='D')
+d('IMP-017','P3','Importação','A linha «original» BB/Bradesco é reconstruída e perde colunas')
+d('IMP-018','P2','Importação','Reler a pré-visualização perde os erros e a linha com erro é confirmável',['TRC-009'],ver='D',note='Gravidade divergente: P2 / P3')
+d('IMP-019','P3','Importação','Datas malformadas aceites')
+d('IMP-020','P3','Importação','O emparelhamento só vê os 2000 movimentos mais recentes')
+d('IMP-021','P2','Importação','Importação de benefícios corrompe acentos, incluindo o original guardado',ver='R')
+d('IMP-022','P2','Importação','Coluna opcional vazia dá 400 e bloqueia os ficheiros seguintes',ver='R')
+d('XIMP-001','P1','Importação','O mapeamento de um ficheiro passa para o seguinte (valores 100×, datas trocadas)')
+d('XIMP-002','P2','Importação','Linhas legítimas ficam por marcar e o resultado diz «Ignoradas: 0»')
+d('XIMP-003','P3','Importação','BB: valor «D» invertido duas vezes na conferência de saldos')
+d('TRC-003','P1','Importação','Um CR isolado funde duas linhas: valor alterado e movimento perdido',ver='R',note='Gatilho pouco provável')
+d('TRC-004','P1','Importação','A ordem em que se marcam as linhas faz perder uma compra legítima',ver='R')
+d('TRC-008','P2','Importação','Não se descobre o destino de cada linha')
+d('TRC-010','P2','Importação','Números de linha diferentes dos do ficheiro')
+d('TRC-013','P2','Importação','Registo manual depois da pré-visualização duplica sem aviso',note='Regra de negócio pendente')
+d('TRC-014','P2','Importação','O mesmo pagamento é proposto a duas linhas')
+d('TRC-018','P2','Importação','Ficheiro com `;` e muitas vírgulas é recusado')
+d('TRC-019','P2','Importação','Ligação aceita qualquer data e uma linha BRL ligada a um movimento EUR (API)')
+d('TRC-020','P3','Importação','Contador desatualizado; coluna inexistente aceite')
+d('TRC-021','P3','Importação','Pagamento novo grava outra descrição')
+d('TRC-022','P3','Importação','Depois de «Recomeçar» envia a coluna de identificador anterior')
+# ---------------------------------------------------------------- finance
+d('FIN-001','P2','Relatórios','A lista mostra a tarifa como valor da transferência',ver='R')
+d('FIN-002','P1','Relatórios','«Despesas por pessoa» fica errado e negativo com tarifa',ver='R')
+d('FIN-003','P2','Exportação','CSV simples perde o destino, valor e moeda entre contas com o mesmo nome',ver='R')
+d('FIN-004','P1','Faturas','O histórico devolve as 36 faturas mais antigas',['DOM-006','UI-006'],ver='D R',note='Gravidade divergente: P1 / P2')
+d('FIN-005','P2','API','Paginação por cursor omite e repete linhas quando há empates',ver='R')
+d('FIN-006','P2','Datas','Datas impossíveis ou com hora mudam de dia, mês ou fatura de cartão',['DOM-009','DOM-010'],ver='D R')
+d('FIN-007','P3','API','Entrada inválida dá 500')
+d('FIN-008','P2','Cartões','Parcelamento altera o total em silêncio com casas a mais',ver='R',note='Gravidade divergente: P2 / P3')
+d('FIN-009','P3','API','Aceita entradas contraditórias')
+d('FIN-011','P3','Interface','As barras do histórico comparam moedas numa só escala',ver='S')
+d('FIN-013','P3','Documentação','Documentação financeira errada')
+# ---------------------------------------------------------------- commitments
+d('DOM-001','P2','Recorrências','Cobrança paga ou descartada reaparece ao mudar o dia',ver='R')
+d('DOM-002','P2','Recorrências','Pausar apaga cobranças vencidas por pagar',ver='R',note='P1 se as cobranças forem consideradas registos')
+d('DOM-003','P2','Recorrências','Mudar para um dia já passado faz desaparecer o período corrente',ver='R')
+d('DOM-004','P2','Orçamento','Fatura paga continua comprometida e gera «não chegou»',ver='R')
+d('DOM-005','P2','Recorrências','Buraco de períodos após uma paragem longa',ver='R')
+d('DOM-007','P2','Faturas','A variação compara contratos diferentes',ver='R')
+d('DOM-008','P2','Faturas','Uma linha pontual, ou a falta de linhas, é atribuída à tarifa',ver='R')
+d('DOM-011','P3','Cartões','Valores minúsculos: 500, soma diferente, valor impagável')
+d('DOM-012','P3','Benefícios','Carregamento por transferência noutra moeda aceite (contra a ADR-0017)')
+d('DOM-013','P3','Benefícios','Recorrência de benefício soma no «a pagar» do banco')
+d('DOM-014','P3','Cartões','O estado da fatura de cartão não segue o tempo')
+d('DOM-015','P3','Faturas','Alertas antigos ficam abertos após preço retroativo')
+# ---------------------------------------------------------------- concurrency
+d('CON-001','P1','Concorrência','Decisão sobre dinheiro devolvido fica ativa sem dinheiro devolvido',ver='C',note='**Bloqueador da RC**')
+d('CON-015','P1','Concorrência','A mesma despesa liquida duas cobranças, sem saída pela API',ver='C',note='**Bloqueador da RC**')
+d('CON-008','P1','Concorrência','Sem idempotência, uma resposta perdida duplica o movimento',ver='C',note='**Bloqueador da RC**')
+d('CON-002','P2','Concorrência','Criações em paralelo geram recorrências duplicadas',ver='R')
+d('CON-003','P3','Concorrência','Alertas de cobrança em falta duplicados')
+d('CON-004','P2','Concorrência','As verificações repõem como em falta uma cobrança paga ou descartada',ver='R')
+d('CON-005','P2','Concorrência','Duas despesas diferentes com comerciante novo: uma recusada',ver='R',note='Gravidade divergente: P2 / P3')
+d('CON-006','P2','Concorrência','`PATCH` parciais concorrentes gravam um contrato inválido',ver='R',note='Gravidade divergente: P2 / P3; só pela API')
+d('CON-007','P3','Concorrência','Fornecedores que só diferem em maiúsculas, em paralelo')
+d('CON-009','P2','Concorrência','Gerar cobranças durante uma edição deixa duas no mesmo mês',ver='R',note='Reproduz-se pela rota da web (dois PATCH)')
+d('CON-010','P3','Concorrência','Duas ligações de recuperação válidas ao mesmo tempo')
+d('CON-012','P3','Auditoria','Cadeia de auditoria quebrada em alterações concorrentes')
+d('CON-013','P3','Auditoria','Escritas sem evento de auditoria ou sem autor')
+d('CON-014','P3','Concorrência','Saldo inicial alterado depois de já haver movimentos')
+d('CON-016','P3','Operação','Ficheiros órfãos com dados de extratos')
+d('CON-017','P3','Operação','«Pronto» antes de o TCP aceitar ligações')
+d('CON-018','P2','Interface','504 em HTML: sem mensagem; novo envio duplica',ver='C')
+# ---------------------------------------------------------------- interface
+d('UI-001','P1','Interface','A web não permite terminar sessão')
+d('UI-002','P1','Interface','«1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização')
+d('UI-003','P1','Interface','Falha de rede sem mensagem; repetir duplica')
+d('UI-004','P2','Interface','Erro da API apresentado como «não há dados»')
+d('UI-005','P2','Interface','Sessão revogada não leva ao login; dados em cache visíveis')
+d('UI-008','P2','Interface','O seletor de débito só oferece as 200 despesas mais recentes')
+d('UI-009','P2','Interface','Quem só lê vê ações de escrita')
+d('UI-010','P2','Interface','Valores fora de vista em larguras estreitas')
+d('UI-011','P2','Acessibilidade','Todos os ecrãs têm o mesmo título')
+d('UI-012','P2','Acessibilidade','Contorno dos campos abaixo do contraste exigido')
+d('UI-013','P2','Acessibilidade','O foco do teclado perde-se')
+d('UI-014','P2','Acessibilidade','Erros genéricos ou em inglês, sem associação ao campo')
+d('UI-015','P2','Interface','Moeda preferida ignorada')
+d('UI-016','P2','Acessibilidade','Arquivados abaixo do contraste exigido')
+d('UI-017','P3','Interface','O ano do relatório anual não se consegue escrever')
+d('UI-018','P2','Interface','Um formulário desatualizado repõe notas antigas')
+d('UI-019','P1','Interface','Emparelhar é um clique sem confirmação e anular não repõe os originais',note='**P0 se «recuperação» contar só dentro da aplicação** (decisão do proprietário)')
+d('UI-020','P3','Localização','Datas e decimais fora do formato português')
+d('UI-021','P3','Interface','Estados enganadores')
+d('UI-022','P3','Interface','Formulários perdem-se sem aviso')
+d('UI-023','P3','Interface','Convite ignorado em silêncio')
+d('UI-024','P2','Acessibilidade','Estados do calendário só diferem na cor do contorno')
+d('UI-025','P3','Interface','Importação: usabilidade e foco')
+d('UI-026','P3','Localização','Coluna «Data (UTC)» com hora local (respostas simuladas)')
+d('UI-027','P2','Interface','Conta ou cartão alimentação sem movimentos não grava edições')
+d('UI-028','P3','Interface','Montantes enormes aparecem com um cêntimo a menos',['FIN-012'],ver='D')
+# ---------------------------------------------------------------- performance
+d('PRF-001','P1','Interface','Transações mostra só 100 linhas, sem paginação; prestações futuras escondem o que já se gastou',['FIN-010','UI-007'],ver='D',note='Gravidade divergente: P1 / P2')
+d('PRF-002','P2','Desempenho','Relatório de benefícios dá sempre 500 acima de ~33 mil movimentos')
+d('PRF-003','P2','Desempenho','Transações de 5 s expiram com um 500 genérico',['CON-011','IMP-013'],ver='D')
+d('PRF-004','P2','Desempenho','Importação grande passa os 60 s do proxy e o ecrã não diz nada')
+d('PRF-006','P3','Operação','Pedido abandonado não deixa registo de conclusão')
+d('PRF-007','P3','Desempenho','A paginação por cursor não limita as linhas na base')
+
+# Verification and CI defects: they do not change what the product does.
+T = [
+ ('TST-001','P2','Teste que falha entre os dias 6 e 25 (CI vermelho a partir de 06/12/2026). **Corrigido só em branch** (`1ba68df`), por integrar','C'),
+ ('TST-002','P2','Nenhum teste falha se o livro aceitar desequilíbrio','U'),
+ ('TST-003','P2','A guarda de sessão só de leitura nunca é executada por testes','U'),
+ ('TST-004','P2','Filtro de household no livro sem teste','U'),
+ ('TST-005','P2','Saldos podem contar cancelados sem alarme','U'),
+ ('TST-006','P3','Fronteiras sem teste','U'),
+ ('TST-007','P3','Um teste depende da ordem','U'),
+ ('TST-008','P3','A guarda de diálogos nativos não vê `confirm()`','U'),
+ ('TST-009','P2','O CI pode ficar verde sem validar o código anterior','S'),
+ ('TST-010','P3','O âmbito do CI salta tudo quando o diff falha','U'),
+ ('TST-011','P2','A release publica sem integração nem consulta ao CI','S'),
+ ('TST-012','P2','O secret scan falha formas comuns de segredo','U'),
+ ('TST-013','P2','Restauro, imagens, smokes e browser fora do CI','U'),
+ ('TST-014','P3','`|| true` no Dockerfile abrange a build','S'),
+ ('TST-015','P3','Documentação promete verificações de CI que não existem','S'),
+]
+NOT_COUNTED = {
+ 'XSEC-005':'limitação conhecida: duas instâncias avaliam o dobro das tentativas',
+ 'XSEC-007':'defeito da própria correção da SEC-001 (P3), não do código auditado; corrigido só na branch',
+ 'XCR-001':'erro da própria auditoria no documento da contenção (P3); corrigido só na branch',
+ 'FIN-014':'decisão de negócio pendente (casas abaixo da unidade mínima)',
+ 'FIN-015':'limitação C8 observada',
+ 'DOM-016':'decisão de negócio pendente (vencimento no dia do fecho)',
+ 'DOM-017':'limitação (fuso do agregado não configurável)',
+ 'PRF-008':'decisão pendente (limiares de desempenho)',
+}
+
+ORDER = ['P0','P1','P2','P3']
+for e in E:
+    if e['id'].startswith('IMP-') and 'R' not in e['ver']:
+        e['ver'] = 'R' if e['ver'] == 'U' else e['ver'] + ' R'
+# (highest, lowest) severity given by any independent assessment, and why the proposal is what it is.
+RANGE = {
+ 'IMP-001':('P1','P2','P1: o pedido que a própria web monta cria a mais'),
+ 'IMP-002':('P1','P2','P1: duas das três avaliações; movimento legítimo não gravado'),
+ 'IMP-004':('P1','P2','P2 até um extrato real mostrar as formas que perdem movimentos'),
+ 'IMP-006':('P1','P2','P2: revisão cruzada da importação'),
+ 'IMP-007':('P1','P2','P2: formato não demonstrado'),
+ 'IMP-011':('P1','P3','P2: revisão cruzada; a perda alcançável pela web já conta em TRC-004 e IMP-002'),
+ 'IMP-012':('P2','P3','P2: a igualdade entre pré-visualização e confirmação é obrigatória'),
+ 'IMP-014':('P2','P3','P2: o lote e a auditoria ficam errados'),
+ 'IMP-018':('P2','P3','P2: linha com erro confirmável'),
+ 'IMP-021':('P2','P3','P2: corrompe o original guardado'),
+ 'IMP-022':('P2','P3','P2: bloqueia os ficheiros seguintes'),
+ 'FIN-004':('P1','P2','**P1, contra a revisão cruzada:** o contorno que ela aponta é pela API (faturas com contrato) ou o calendário, que não serve para comparar. 2 avaliações P1, 2 P2'),
+ 'FIN-008':('P2','P3','P3: revisão cruzada; diferença até meia unidade mínima, só com casas a mais'),
+ 'BKP-017':('P2','P3','P2: revisão cruzada'),
+ 'CON-005':('P2','P3','P3: revisão cruzada; erro visível e repetir resulta'),
+ 'CON-006':('P2','P3','P3: revisão cruzada; só pela API e recuperável'),
+ 'DOM-002':('P1','P2','P2; P1 se o proprietário tratar as cobranças vencidas como registos'),
+ 'PRF-001':('P1','P2','P2: a revisão cruzada confirmou a pesquisa e o CSV como contorno (1 avaliação P1, 3 P2). P1 se rever o mês neste ecrã for função essencial'),
+ 'UI-001':('P1','P2','**P1, contra a revisão cruzada:** o contorno dela (apagar os dados do site) não revoga a sessão no servidor'),
+ 'UI-019':('P0','P2','**P1, contra a revisão cruzada (P2):** ela refez o estado nos ecrãs, mas com registos **novos** e dados que deixam de estar visíveis. **P0** se «recuperação» exigir repor os originais'),
+}
+PROPOSED = {'PRF-001':'P2','CON-005':'P3','CON-006':'P3','FIN-008':'P3'}
+for e in E:
+    if e['id'] == 'XIMP-001': e['ver'] = 'C'
+    if e['id'] == 'BKP-012': e['note'] = 'O auditor chamou-lhe limitação conhecida; conta-se pela documentação incompleta, que é o defeito'
+CROSS = ['UI-001','UI-002','UI-003','UI-004','UI-005','UI-019','UI-027','PRF-001','PRF-004']
+for e in E:
+    if e['id'] in PROPOSED: e['sev'] = PROPOSED[e['id']]
+    if e['id'] in CROSS and 'R' not in e['ver']:
+        e['ver'] = 'R' if e['ver'] == 'U' else e['ver'] + ' R'
+    if e['id'] in RANGE:
+        hi, lo, why = RANGE[e['id']]
+        assert hi <= e['sev'] <= lo, (e['id'], hi, e['sev'], lo)
+        keep = [n for n in [e['note']] if n and not n.startswith('Gravidade divergente') and not n.startswith('**P0 se') and not n.startswith('P1 se')]
+        e['note'] = ' '.join(keep + [f'Avaliações {hi}–{lo}. {why}'])
+    e['hi'], e['lo'] = (RANGE[e['id']][0], RANGE[e['id']][1]) if e['id'] in RANGE else (e['sev'], e['sev'])
+assert not set(RANGE) - {e['id'] for e in E}
+def counts(rows):
+    c = collections.Counter(r['sev'] for r in rows); return [c.get(s,0) for s in ORDER]
+
+ids = [e['id'] for e in E] + [a for e in E for a in e['aliases']] + [t[0] for t in T] + list(NOT_COUNTED)
+dup = [i for i,n in collections.Counter(ids).items() if n>1]
+assert not dup, f'identifier used twice: {dup}'
+
+# Every identifier of the numbered series must be accounted for.
+SERIES = {'SEC':4,'BKP':17,'IMP':22,'XIMP':3,'TRC':22,'FIN':15,'DOM':17,'CON':18,'UI':28,'TST':15}
+missing = [f'{p}-{n:03d}' for p,m in SERIES.items() for n in range(1,m+1) if f'{p}-{n:03d}' not in ids]
+missing += [f'PRF-{n:03d}' for n in (1,2,3,4,6,7,8) if f'PRF-{n:03d}' not in ids]
+assert not missing, f'identifiers not accounted for: {missing}'
+
+confirmed = [e for e in E if e['ver'] != 'S']
+suspected = [e for e in E if e['ver'] == 'S']
+out = []
+w = out.append
+w('# QA-001 — Catálogo único de defeitos\n')
+w('Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as contagens são **calculadas**, e o gerador falha se um identificador da auditoria não estiver no catálogo, como outro nome ou na lista do que não se conta. O detalhe de cada defeito está em [`achados/`](achados/). Commit auditado: `71db752`.\n')
+w('## Contagem\n')
+w('| Conjunto | P0 | P1 | P2 | P3 | Total |\n| --- | --- | --- | --- | --- | --- |')
+def line(name, rows):
+    c = counts(rows); w(f'| {name} | ' + ' | '.join(map(str,c)) + f' | {sum(c)} |')
+line('**Defeitos de produto confirmados**', confirmed)
+line('  dos quais corrigidos só em branches isoladas', [e for e in confirmed if e['state']=='branch'])
+line('  **dos quais abertos no código auditado ou na operação**', [e for e in confirmed if e['state']=='open'])
+line('Suspeitas de produto por revisão de código', suspected)
+line('Verificação e CI (TST), confirmados', [dict(sev=t[1]) for t in T if t[3] != 'S'])
+line('Verificação e CI (TST), suspeitas por código', [dict(sev=t[1]) for t in T if t[3] == 'S'])
+w('')
+w('### Se as divergências fechassem num extremo\n')
+w('Nem todas as avaliações coincidem. A coluna G de cada tabela é a **proposta**. Regra: segue a revisão cruzada quando ela verificou um contorno ou um alcance que o auditor não tinha verificado; as exceções dizem a razão. Defeitos confirmados:\n')
+w('| Cenário | P0 | P1 | P2 | P3 |\n| --- | --- | --- | --- | --- |')
+for name, key in (('Todas pela avaliação mais grave','hi'), ('**Proposta**','sev'), ('Todas pela menos grave','lo')):
+    c = counts([dict(sev=e[key]) for e in confirmed]); w(f'| {name} | ' + ' | '.join(map(str,c)) + ' |')
+w('')
+w('Em **qualquer** dos cenários há P0 e P1 abertos.\n')
+w('«Corrigido numa branch» **não** é corrigido: nada foi integrado, publicado ou instalado. A SEC-001 continua a existir na `main` e nas versões publicadas.\n')
+w('## Como ler a coluna «Prova»\n')
+w('**C** repetido pela coordenação · **R** revisão cruzada independente · **D** encontrado em separado por dois auditores · **U** um só auditor, com reprodução (ou, em documentação, comparação direta) · **S** suspeita por leitura de código · **B** reprodução independente bloqueada. Auditores, revisores e coordenação são o mesmo modelo de IA: a independência é de contexto e de instrumentos.\n')
+for sev in ORDER:
+    rows = [e for e in E if e['sev']==sev]
+    n_s = sum(r['ver'] == 'S' for r in rows)
+    extra = f' confirmados e {n_s} suspeita(s)' if n_s else ''
+    w(f'## {sev} ({len(rows) - n_s}{extra})\n')
+    w('| ID | Área | Defeito | Também registado como | Prova | Notas |\n| --- | --- | --- | --- | --- | --- |')
+    for e in rows:
+        note = e['note']
+        if e['state']=='branch': note = ('Corrigido só em branch. ' + note).strip()
+        w(f"| {e['id']} | {e['area']} | {e['text']} | {', '.join(e['aliases']) or '—'} | {e['ver']} | {note or '—'} |")
+    w('')
+w(f'## Verificação e CI ({len(T)})\n')
+w('| ID | G | Defeito | Prova |\n| --- | --- | --- | --- |')
+for t in T: w(f'| {t[0]} | {t[1]} | {t[2]} | {t[3]} |')
+w('')
+w('## Não contados\n')
+w('| ID | Razão |\n| --- | --- |')
+for k,v in NOT_COUNTED.items(): w(f'| {k} | {v} |')
+w('\nTambém não se conta a contradição entre o invariante **I13** e o arranque da API: o dano observável é a BKP-010. O **P0 de login em produção** anterior à auditoria (0.2.0 e 0.3.0) continua aberto e não é um achado novo.\n')
+
+CAUSES = [
+ ('Validar fora da transação e escrever sem condição','CON-001, 002, 003, 004, 006, 007, 009, 010, 012, 014, 015; IMP-009','Bloquear ou condicionar a escrita dentro da transação; um teste por cada par «operação contra o que a invalida»'),
+ ('Sem idempotência nas rotas que criam dinheiro ou obrigações','CON-008, CON-018, UI-003','Chave de idempotência por formulário e mensagem de resultado incerto'),
+ ('O ecrã só mostra erros do tipo previsto; outros desaparecem','CON-018, PRF-004, UI-003, UI-004','Tratar falhas de rede e respostas que não são JSON num só sítio'),
+ ('Backup sem snapshot comum nem verificação dos originais','BKP-001, 002, 003, 006','Contar no mesmo snapshot; conferir somas; nunca apagar o último comprovadamente restaurável'),
+ ('Base `homeerp` ausente tratada como normal','BKP-007, 010, 011','**Duas** correções: o restauro não pode deixar a base ausente, e o arranque não pode criar uma vazia e aberta'),
+ ('Regra de duplicados diferente entre pré-visualização e confirmação','IMP-001, 002, 008, 011, 012; TRC-004','Uma só regra, independente da ordem, com motivo por linha'),
+ ('Leitor de ficheiros permissivo','IMP-003, 005, 006, 007, 019; TRC-003','Recusar o que não se entende; cada linha do ficheiro com destino e motivo'),
+ ('Cobranças geradas e apagadas sem olhar ao período','DOM-001, 002, 003, 005; CON-009','Identificar a cobrança pelo período e nunca apagar o que já venceu'),
+ ('Validação de datas e de entradas','FIN-006, FIN-007, FIN-008, DOM-011, SEC-002, IMP-016','Um validador estrito partilhado: datas civis, casas por moeda, 400 em vez de 500'),
+ ('Listas truncadas sem aviso','PRF-001, FIN-004, UI-008, IMP-020, PRF-007','Paginar de verdade, ou dizer que a lista está cortada'),
+ ('Números monetários fora das regras no ecrã','UI-002, UI-028, FIN-011','Uma só leitura e apresentação de montantes (ADR-0013)'),
+]
+w('## Causas comuns\n')
+w('Agrupam defeitos **distintos** que pedem a mesma correção ou o mesmo teste. Não reduzem a contagem. São uma leitura da coordenação, **não provada** por correções.\n')
+w('| Causa | Defeitos | Direção |\n| --- | --- | --- |')
+for c in CAUSES: w(f'| {c[0]} | {c[1]} | {c[2]} |')
+w('')
+
+open(sys.argv[1] + '/docs/reports/qa/catalogo-de-defeitos.md','w',encoding='utf-8').write('\n'.join(out))
+print('confirmed', dict(zip(ORDER,counts(confirmed))), 'total', len(confirmed))
+print('open', dict(zip(ORDER,counts([e for e in confirmed if e['state']=='open']))))
+print('suspected', len(suspected), 'ci', dict(zip(ORDER,counts([dict(sev=t[1]) for t in T]))))

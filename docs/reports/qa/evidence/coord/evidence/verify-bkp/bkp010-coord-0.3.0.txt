@@ -1,0 +1,7 @@
+before: users = 1 | stranger registration -> 403
+trigger: databases = homeerp_pre_restore_coord
+api answering after restart: true
+after: databases = homeerp, homeerp_pre_restore_coord
+live "homeerp" users = 0 | registrationOpen = true | real data in the renamed database: users = 1 accounts = 1
+stranger registers -> 201; stranger GET /backup/status -> 200; backups visible to stranger: 0; real owner login -> 401
+BKP-010 (empty database, open registration, stranger becomes instance administrator): PRESENT

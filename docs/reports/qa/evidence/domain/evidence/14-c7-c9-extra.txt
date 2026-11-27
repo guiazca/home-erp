@@ -1,0 +1,16 @@
+# 14-c7-c9-extra 2026-11-26T20:49:15.859Z
+
+== C7: every surface that must show "pending settlement"
+  ok   calendar, comparison, history, attention => {"calendar":true,"comparison":"SETTLEMENT_PENDING","history":"30.000000","attention":1}
+  ok   expense report follows the money: net 70 => "70.000000"
+  ok   after the decision the warnings close => {"calendar":false,"comparison":"CONFORMANT","history":"0.000000","attention":0}
+  ok   after unlinking: decision revoked, no pending => {"calendar":false,"comparison":"CONFORMANT","history":"0.000000","attention":0}
+
+== C9 point 3 (minimal, via import API): suggestions never link or create on their own
+  bank line of a recorded payment confirmed only with a category: 201 {"imported":0,"skipped":1,"errors":[{"recordId":"01ab5bc3-fd35-7745-a4f4-e0bb49f9e173","message":"Possível duplicado: esta saída parece um pagamento de cartão já registado. Ligue a linha a esse pagamento; se é outro movimento, assinale-o."}]}
+  ok   nothing created without "it is another movement" => "3"
+  card payment line while the bank already has an expense of 55: 201 {"imported":0,"skipped":1,"errors":[{"recordId":"01ab5bc3-fd35-7745-a4f5-1430baa0e541","message":"Possível duplicado: já existe uma despesa com este valor, em datas próximas, na conta de origem. Se é este pagamento, anule essa despesa em Transações e confirme de novo; se é outro movimento, assinale-
+  ok   refused until the expense is cancelled => "4"
+  ok   invariants => []
+
+7 passed, 0 failed

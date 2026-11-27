@@ -1,0 +1,192 @@
+[
+ {
+  "screen": "/transacoes Receita",
+  "field": "Valor",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/transacoes Parcelado",
+  "field": "Valor total",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/transacoes Transferência",
+  "field": "Valor enviado",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/transacoes Transferência",
+  "field": "Valor recebido",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/cartoes Pagar cartão",
+  "field": "Valor",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/cartoes Registar devolução",
+  "field": "Valor devolvido",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/cartoes Editar",
+  "field": "Limite",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/calendario Novo evento",
+  "field": "Valor (opcional)",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/orcamento Editar limite",
+  "field": "Novo limite (",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/contratos Novo contrato",
+  "field": "Valor por período",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/contratos Novo contrato",
+  "field": "Desconto por período",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/contratos Novo contrato",
+  "field": "Diferença tolerada",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/beneficios Novo cartão",
+  "field": "Saldo inicial",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/beneficios Novo cartão",
+  "field": "Carregamento mensal",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/beneficios Refeição Sintética",
+  "field": "Valor (",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/beneficios compra",
+  "field": "Total da compra",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/beneficios compra",
+  "field": "Valor pago por esse meio",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/beneficios estorno",
+  "field": "Valor",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ },
+ {
+  "screen": "/transacoes reembolso",
+  "field": "Valor a associar",
+  "pattern": "\\d+([.,]\\d{1,2})?",
+  "inForm": true,
+  "nativelyAccepted": [
+   "1234,56",
+   "1234.56"
+  ]
+ }
+]

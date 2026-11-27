@@ -1,0 +1,57 @@
+== G1 manual first, then import
+  verdict PROBABLE linkCandidate true ui default sends 0
+  link (API only) {"imported":1,"skipped":0,"errors":[]} 1 mov/960.000000
+  reimport: [EXACT] imp=0 skip=1 err= 1 mov/960.000000
+  what the web can do: tick -> {"imported":1,"skipped":0,"errors":[]} 2 mov/920.000000 (one purchase; 920 means duplicated)
+== G1b two equal lines + one manual: both linkCandidates
+   [
+  'PROBABLE cand=06128e ambiguous=false',
+  'EXACT cand=undefined ambiguous=undefined'
+]
+  link both to the same candidate -> {"imported":1,"skipped":1,"errors":[]} 1 mov/960.000000
+  next export verdicts EXACT,EXACT [
+  'Movimento idêntico já importado (mesma data, valor e descrição).',
+  'Movimento idêntico já importado (mesma data, valor e descrição).'
+]
+== G1c linkCandidate points at a movement that already holds a line of this account
+  verdict PROBABLE link suggested -> {"imported":0,"skipped":1,"errors":[]} 1 mov/960.000000
+== G1d link without date limit (movement one year apart)
+   {"imported":1,"skipped":0,"errors":[]} 1 mov/960.000000
+== G2 import first, then the same purchase typed manually
+  manual after import -> 201 2 mov/920.000000
+== G3 cancel then reimport; old unconfirmed batch
+  confirm stale preview after another batch imported it: {"imported":0,"skipped":1,"errors":[]} 1 mov/960.000000
+  reimport after cancel: [NEW] imp=1 skip=0 err= 1 mov/960.000000
+== G4 category change then reimport
+   [EXACT] imp=0 skip=1 err= 1 mov/960.000000
+== G5 purchase refunded (imported credit linked) then reimport
+  link 201 | reimport: [EXACT,EXACT] imp=0 skip=2 err= 2 mov/1000.000000
+== G6 abandoned preview, ignored rows, partial confirmation
+  after abandoned preview: NEW,NEW,NEW,NEW
+  second confirm of the same batch: 400 "Esta importação já foi confirmada."
+  re-upload: [EXACT,EXACT,NEW,NEW] imp=2 skip=2 err= 4 mov/990.000000 (expected 4 mov/990)
+  empty confirm: {"imported":0,"skipped":0,"errors":[]} -> history {"id":"01a2193f-dd82-701f-a8cc-1eb763d355d7","account":"GH-1795719944721-10","format":"csv","adapter":"generic-csv","status":"CONFIRMED","totalRecords":4,"duplicateRecords":4,"importedRecords":0,"createdAt":"2026-11-26T19:05:45.607Z","confirmedAt":"2026-11-26T19:05:45.653Z"}
+== G7 same record twice inside one request, and a refused line next to good ones
+   {"imported":1,"skipped":2,"errors":[{"recordId":"01a2193f-dde4-7398-a360-ff8c3c2bbc3d","message":"Uma saída precisa de uma categoria de despesa."}]} 1 mov/960.000000
+   retry on same batch: {"imported":1,"skipped":0,"errors":[]} 2 mov/955.000000
+== H1 same currency: pair then reimport both statements
+  candidates 1 ambiguous false
+  pair 201 1 mov/898.630000 1 mov/1101.370000
+  reimport S: [EXACT] imp=0 skip=1 err= 1 mov/898.630000 | D: [EXACT] imp=0 skip=1 err= 1 mov/1101.370000
+  web default after pairing: verdict EXACT sends 0
+  cancel the transfer -> 0 mov/1000.000000 0 mov/1000.000000
+  reimport S: [NEW] imp=1 skip=0 err= 1 mov/898.630000 | D: [NEW] imp=1 skip=0 err= 1 mov/1101.370000
+== H2 BRL/EUR with rate, then reimport
+  candidates 1 impliedRate 5.917250000000
+  pair 201 1 mov/800.000000 1 mov/2183.450000 (expected 800.000000 and 2183.450000)
+  reimport S: [EXACT] imp=0 skip=1 err= 1 mov/800.000000 | D: [EXACT] imp=0 skip=1 err= 1 mov/2183.450000
+== H3 fee difference in the same currency
+  candidates 0 pair 400 Estas transações não cumprem as regras de emparelhamento (contas diferentes, sinais opostos, mesmo montante na mesma moeda, datas próximas).
+== H4 ambiguous: one debit, two credits
+  candidates 2 flags [ true, true ] nothing paired automatically: 1 mov/922.230000 1 mov/1077.770000 1 mov/1077.770000
+== H5 concurrency: same debit with two credits in parallel (x10), and same pair twice
+  broken runs 0 of 10; statuses {"201":10,"409":10}
+== H6 manual one side + imported other side
+  pair 201
+  later bank statement of the manual side: verdict PROBABLE candidate true link -> {"imported":1,"skipped":0,"errors":[]} 1 mov/945.000000
+  reimport: [EXACT] imp=0 skip=1 err= 1 mov/945.000000 | D [EXACT] imp=0 skip=1 err= 1 mov/1055.000000

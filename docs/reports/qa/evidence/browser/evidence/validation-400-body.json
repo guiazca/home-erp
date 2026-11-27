@@ -1,0 +1,32 @@
+[
+ {
+  "status": 400,
+  "body": {
+   "type": "https://home-erp.local/problems/bad-request",
+   "title": "Pedido inválido",
+   "status": 400,
+   "detail": "Um ou mais campos são inválidos.",
+   "instance": "/api/v1/exchange-rates",
+   "errors": {
+    "rate": [
+     "rate must match /^\\d{1,12}(\\.\\d{1,12})?$/ regular expression"
+    ]
+   }
+  }
+ },
+ {
+  "status": 400,
+  "body": {
+   "type": "https://home-erp.local/problems/bad-request",
+   "title": "Pedido inválido",
+   "status": 400,
+   "detail": "Um ou mais campos são inválidos.",
+   "instance": "/api/v1/recurring",
+   "errors": {
+    "expectedAmount": [
+     "expectedAmount must match /^\\d{1,14}(\\.\\d{1,6})?$/ regular expression"
+    ]
+   }
+  }
+ }
+]

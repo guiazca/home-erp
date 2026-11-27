@@ -1,0 +1,72 @@
+# 04-transfers-c-decisions 2026-11-26T20:30:06.497Z
+
+== C9 / C11: POST /transactions/transfer must refuse card as destination or origin
+  ok   bank -> card: refused and nothing written => [400,"1"]
+  ok   bank -> card, lowercase currency: refused and nothing written => [400,"1"]
+  ok   bank -> card, receivedCurrency same, receivedAmount: refused and nothing written => [400,"1"]
+  ok   BRL bank -> EUR card (cross): refused and nothing written => [400,"1"]
+  ok   EUR bank -> BRL card (cross): refused and nothing written => [400,"1"]
+  ok   bank -> card with fee: refused and nothing written => [400,"1"]
+  ok   card -> bank: refused and nothing written => [400,"1"]
+  ok   card -> card: refused and nothing written => [400,"1"]
+  ok   card -> bank BRL (cross): refused and nothing written => [400,"1"]
+  ok   card-type account without card -> bank: refused and nothing written => [400,"1"]
+  ok   card-type without card -> card: refused and nothing written => [400,"1"]
+  documented exception (ADR C9): destination of card type without a card is accepted
+  ok   bank -> card-type account without card accepted => 201
+  BRL -> card-type without card (cross): 201
+
+== other edges that move money into / out of a card
+  ok   benefit mixed payment with card account refused => 400
+  ok   benefit mixed payment with card-type account refused => 400
+  ok   card -> benefit card refused => 400
+  ok   benefit -> card refused => 400
+  ok   uppercase UUID of card account as destination refused => 400
+    O destino é um cartão de crédito: registe um pagamento do cartão, que abate a dívida e a fatura. Se paga a partir de uma conta noutra moeda, transfira primeiro para uma conta na moeda do cartão.
+  ok   uppercase UUID of card account as origin refused => 400
+  same account twice, one uppercased: HTTP 404 Conta não encontrada.
+
+== C6: pairing bank debit with card credit
+  ok   candidate offers card payment with the oldest owing suggested => ["2027-01-20","500.000000"]
+  ok   pair without statement refused => 400
+  ok   pair with statement => true
+  ok   result is one CARD_PAYMENT, originals cancelled => ["CARD_PAYMENT","2"]
+  ok   Jan open 300 => "300.000000"
+  ok   invariants after pair => []
+  ok   pair above debt without confirmation refused, originals intact => [400,"0"]
+  ok   pair above debt with confirmation => true
+  ok   invariants => []
+  ok   money leaving a card is never half of a pair => 400
+  ok   candidates never propose a card debit => 0
+  pair into card-type account without card: 400 Esta conta de cartão não tem um cartão com faturas.
+
+== C3: older movements without a statement (legacy simulated by clearing cardStatementId in my own DB)
+  ok   listed with before/after preview => [1,"0.000000","70.000000"]
+  ok   listing did not assign anything => ""
+  ok   4 concurrent assigns: exactly one succeeds => 1
+  ok   revision + audit recorded once => ["1","1"]
+  ok   invariants after assign => []
+
+== C5: register refund from the card page, linking up to what the purchase accepts
+  ok   linked up to 100, 30 unidentified => ["100.000000","30.000000"]
+  ok   fully returned purchase refuses another link, nothing written => [400,"1"]
+  ok   purchase of another card refused => 404
+
+== C10: refund link chronology (effective purchase date), manual / split / card-refund
+  ok   manual: credit one day before purchase refused => 400
+  ok   manual: same day accepted => 201
+  ok   split: one later purchase refuses all => [400,"2"]
+  ok   card-refund dated before purchase refused, nothing written => [400,"0"]
+  ok   installment: credit before PURCHASE date refused => 400
+  ok   installment: credit on purchase date accepted though installment is due 2027-07-05 => 201
+  ok   candidates for a 02/04 credit contain no later purchase => true
+  ok   linking never changed card statements => []
+
+== C4 and C9.3 (minimal: through the import API only to verify the decisions)
+  preview line keys: recordedCardPayment,cardCredit,id,lineNumber,date,amount,currency,description,externalId,verdict,duplicateReason,duplicateOfId,errors,suggestedCategoryId,suggestedCategoryName,linkCandidate
+  suggestions: [["PAGAMENTO",null],["ESTORNO LOJA",null]]
+  confirm positive lines without choice: 201 {"imported":0,"skipped":2,"errors":[]}
+  ok   C4: without a choice nothing is imported on the card => "0"
+  C9.3 bank line of an already recorded payment: {"recordedCardPayment":{"linkTo":"01a2198d-2fe3-775e-9677-339a2b4afe2f"},"cardCredit":null,"id":"01a2198d-2ff8-774d-8fee-2a351529e13a","lineNumber":2,"date":"2027-01-29","amount":"-77.000000","currency":"EUR","description":"DEBITO CARTAO","externalId":null,"verdict":"PROBABLE","duplicateReason":"Existe um movimento do mesmo valor nesta conta em ±3 dias.","duplicateOfId":null,"errors":[],"suggestedCategoryId":null,"suggestedCategoryName":null,"linkCandidate":{"transactionId":"01a2198d-2fe3-775e-9677-339a2b4afe2f","daysApart":1,"ambiguous":false}}
+
+46 passed, 0 failed

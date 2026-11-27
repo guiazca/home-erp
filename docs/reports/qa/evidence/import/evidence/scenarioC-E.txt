@@ -1,0 +1,73 @@
+== C1 two equal purchases in one file (expected 2 / 970)
+  "ui": [NEW,EXACT] sent=1 imp=1 skip=0 err=0 -> 1 mov, balance 985.000000
+  "api": [NEW,EXACT] sent=2 imp=2 skip=0 err=0 -> 2 mov, balance 970.000000
+  [0,1]: [NEW,EXACT] sent=2 imp=2 skip=0 err=0 -> 2 mov, balance 970.000000
+== C2 same, loaded again (expected stays 2 / 970)
+  ui : [EXACT,EXACT] sent=0 imp=0 skip=0 err=0 -> 2 mov, balance 970.000000
+  api: [EXACT,EXACT] sent=2 imp=0 skip=2 err=0 -> 2 mov, balance 970.000000
+  ui tick line 2 only: [EXACT,EXACT] sent=1 imp=1 skip=0 err=0 -> 3 mov, balance 955.000000
+== C3 split across two files (second file holds the OTHER purchase; expected 2)
+  "ui": [EXACT] sent=0 imp=0 skip=0 err=0 -> 1 mov, balance 985.000000
+  "api": [EXACT] sent=1 imp=0 skip=1 err=0 -> 1 mov, balance 985.000000
+  [0]: [EXACT] sent=1 imp=1 skip=0 err=0 -> 2 mov, balance 970.000000
+== C4 day N has one, day N+1 export has both (expected 2 / 970)
+  ui default: [EXACT,EXACT] sent=0 imp=0 skip=0 err=0 -> 1 mov, balance 985.000000
+  api all: [EXACT,EXACT] sent=2 imp=1 skip=1 err=0 -> 2 mov, balance 970.000000
+  ui tick 2nd: [EXACT,EXACT] sent=1 imp=1 skip=0 err=0 -> 2 mov, balance 970.000000
+  ui tick 1st: [EXACT,EXACT] sent=1 imp=1 skip=0 err=0 -> 2 mov, balance 970.000000
+  ui tick both (both look identical): [EXACT,EXACT] sent=2 imp=2 skip=0 err=0 -> 3 mov, balance 955.000000
+== C5 3 copies in the file, 2 already imported (expected 3 / 955)
+  "ui": [EXACT,EXACT,EXACT] sent=0 imp=0 skip=0 err=0 -> 2 mov, balance 970.000000
+  "api": [EXACT,EXACT,EXACT] sent=3 imp=1 skip=2 err=0 -> 3 mov, balance 955.000000
+  [2]: [EXACT,EXACT,EXACT] sent=1 imp=1 skip=0 err=0 -> 3 mov, balance 955.000000
+  [0,1,2]: [EXACT,EXACT,EXACT] sent=3 imp=3 skip=0 err=0 -> 5 mov, balance 925.000000
+== C5b 2 copies in a later file after 3 imported (expected stays 3)
+  api: [EXACT,EXACT] sent=2 imp=0 skip=2 err=0 -> 3 mov, balance 955.000000
+== C6 manual movement already registered for ONE of two purchases (expected 2 / 970)
+  ui default: [PROBABLE+link,EXACT] sent=0 imp=0 skip=0 err=0 -> 1 mov, balance 985.000000
+  api all: [PROBABLE+link,EXACT] sent=2 imp=2 skip=0 err=0 -> 3 mov, balance 955.000000
+  ui tick one: [PROBABLE+link,EXACT] sent=1 imp=1 skip=0 err=0 -> 2 mov, balance 970.000000
+  ui tick both: [PROBABLE+link,EXACT] sent=2 imp=2 skip=0 err=0 -> 3 mov, balance 955.000000
+== C7 running balance column: distinct balances per line, generic file (expected 2)
+  verdicts: [
+  'EXACT:Movimento idêntico já importado (mesma data, valor e descrição).',
+  'EXACT:Movimento idêntico já importado (mesma data, valor e descrição).'
+] ui default sends 0
+== C7b same with Millennium and Bradesco layouts (running balance read and then ignored)
+  millennium: verdicts EXACT,EXACT ui default sends 0 warnings=0
+  bradesco: verdicts EXACT,EXACT ui default sends 0 warnings=0
+== C8 a DIFFERENT purchase with the same amount 2 days later (expected 2)
+  ui default: [PROBABLE+link] sent=0 imp=0 skip=0 err=0 -> 1 mov, balance 985.000000
+  api all: [PROBABLE+link] sent=1 imp=1 skip=0 err=0 -> 2 mov, balance 970.000000
+  ui tick: [PROBABLE+link] sent=1 imp=1 skip=0 err=0 -> 2 mov, balance 970.000000
+== C9 non-latin descriptions, two different shops same day/amount (expected 2 on first load; no collision)
+   [
+  'Ψωμί:NEW:null',
+  '東京ラーメン:EXACT:Linha repetida dentro do próprio ficheiro.'
+]
+== E same economic movement, one thing changed by the bank (start: 1 movement)
+  identical: verdict=EXACT uiDefaultSelected=0 | ui-tick imp=1 skip=0 err=0 mov=2 | api-plain sent=1 imp=0 skip=1 err=0 -> 1 mov, balance 985.000000
+  accents/case/spacing: verdict=EXACT uiDefaultSelected=0 | ui-tick imp=1 skip=0 err=0 mov=2 | api-plain sent=1 imp=0 skip=1 err=0 -> 1 mov, balance 985.000000
+  punctuation only: verdict=EXACT uiDefaultSelected=0 | ui-tick imp=1 skip=0 err=0 mov=2 | api-plain sent=1 imp=1 skip=0 err=0 -> 2 mov, balance 970.000000
+  amount written -15 instead of -15.00: verdict=PROBABLE uiDefaultSelected=0 | ui-tick imp=0 skip=1 err=0 mov=1 | api-plain sent=1 imp=0 skip=1 err=0 -> 1 mov, balance 985.000000
+  amount written -15.0: verdict=PROBABLE uiDefaultSelected=0 | ui-tick imp=0 skip=1 err=0 mov=1 | api-plain sent=1 imp=0 skip=1 err=0 -> 1 mov, balance 985.000000
+  description changed: verdict=PROBABLE uiDefaultSelected=0 | ui-tick imp=1 skip=0 err=0 mov=2 | api-plain sent=1 imp=1 skip=0 err=0 -> 2 mov, balance 970.000000
+  booking date +1: verdict=PROBABLE uiDefaultSelected=0 | ui-tick imp=1 skip=0 err=0 mov=2 | api-plain sent=1 imp=1 skip=0 err=0 -> 2 mov, balance 970.000000
+  booking date +4: verdict=NEW uiDefaultSelected=0 | ui-tick imp=1 skip=0 err=0 mov=2 | api-plain sent=1 imp=1 skip=0 err=0 -> 2 mov, balance 970.000000
+  wrong sign: verdict=NEW uiDefaultSelected=0 | ui-tick imp=1 skip=0 err=0 mov=2 | api-plain sent=1 imp=1 skip=0 err=0 -> 2 mov, balance 1000.000000
+== E value date column changes only (mapping uses booking date)
+  value date differs: verdict=EXACT uiDefaultSelected=0 | ui-tick imp=1 skip=0 err=0 mov=2 | api-plain sent=1 imp=0 skip=1 err=0 -> 1 mov, balance 985.000000
+== E bank identifier
+  id disappears: verdict=EXACT uiDefaultSelected=0 | ui-tick imp=1 skip=0 err=0 mov=2 | api-plain sent=1 imp=0 skip=1 err=0 -> 1 mov, balance 985.000000
+  id appears: verdict=EXACT uiDefaultSelected=0 | ui-tick imp=1 skip=0 err=0 mov=2 | api-plain sent=1 imp=0 skip=1 err=0 -> 1 mov, balance 985.000000
+  id changes: verdict=EXACT uiDefaultSelected=0 | ui-tick imp=1 skip=0 err=0 mov=2 | api-plain sent=1 imp=1 skip=0 err=0 -> 2 mov, balance 970.000000
+  same id, DIFFERENT movement (other date, text, amount): verdict=EXACT uiDefaultSelected=0 | ui-tick imp=1 skip=0 err=0 mov=2 | api-plain sent=1 imp=0 skip=1 err=0 -> 1 mov, balance 985.000000
+== E repeated identifier inside one file: 3 different movements, expected 3 / 940
+  ui default: [NEW,NEW,NEW] sent=3 imp=1 skip=2 err=0 -> 1 mov, balance 990.000000
+  api all: [NEW,NEW,NEW] sent=3 imp=1 skip=2 err=0 -> 1 mov, balance 990.000000
+== E row order changed (3 movements, two equal; expected stays 3)
+  reversed api: [EXACT,EXACT,EXACT] sent=3 imp=0 skip=3 err=0 -> 3 mov, balance 955.000000
+== E wrong currency via currency column
+  later export says USD: [EXACT] sent=1 imp=0 skip=1 err=0 -> 1 mov, balance 985.000000
+== E same statement imported with another mapping (reference column as description)
+   [PROBABLE+link] sent=1 imp=1 skip=0 err=0 -> 2 mov, balance 970.000000

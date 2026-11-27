@@ -1,0 +1,22 @@
+{
+ "defectPresent": true,
+ "/cambio": {
+  "isoDates": [
+   "2026-11-01"
+  ],
+  "dotRate": true
+ },
+ "/relatorio": {
+  "isoDates": [
+   "2026-11-01",
+   "2026-11-02"
+  ],
+  "dotRate": true
+ },
+ "/relatorio-anual": {
+  "isoDates": [
+   "2026-11-01"
+  ],
+  "dotRate": true
+ }
+}

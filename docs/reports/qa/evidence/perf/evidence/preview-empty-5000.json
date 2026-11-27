@@ -1,0 +1,225 @@
+{
+ "lines": 5000,
+ "results": [
+  {
+   "rep": 1,
+   "lines": 5000,
+   "status": 201,
+   "ms": 34802,
+   "insertPhaseMs": 2365,
+   "dbMs": 2345,
+   "queries": 20016,
+   "atomic": true,
+   "delta": {
+    "batches": 1,
+    "records": 5000,
+    "fileObjects": 1,
+    "transactions": 0,
+    "storedFiles": 1
+   },
+   "p2028LogLines": 0,
+   "foreignCpu": [
+    51,
+    57
+   ]
+  },
+  {
+   "rep": 2,
+   "lines": 5000,
+   "status": 201,
+   "ms": 36391,
+   "insertPhaseMs": 2339,
+   "dbMs": 3532,
+   "queries": 20017,
+   "atomic": true,
+   "delta": {
+    "batches": 1,
+    "records": 5000,
+    "fileObjects": 1,
+    "transactions": 0,
+    "storedFiles": 1
+   },
+   "p2028LogLines": 0,
+   "foreignCpu": [
+    53,
+    56
+   ]
+  },
+  {
+   "rep": 3,
+   "lines": 5000,
+   "status": 201,
+   "ms": 34354,
+   "insertPhaseMs": 2321,
+   "dbMs": 1456,
+   "queries": 20016,
+   "atomic": true,
+   "delta": {
+    "batches": 1,
+    "records": 5000,
+    "fileObjects": 1,
+    "transactions": 0,
+    "storedFiles": 1
+   },
+   "p2028LogLines": 0,
+   "foreignCpu": [
+    167,
+    49
+   ]
+  },
+  {
+   "rep": 4,
+   "lines": 5000,
+   "status": 201,
+   "ms": 33286,
+   "insertPhaseMs": 2368,
+   "dbMs": 1402,
+   "queries": 20016,
+   "atomic": true,
+   "delta": {
+    "batches": 1,
+    "records": 5000,
+    "fileObjects": 1,
+    "transactions": 0,
+    "storedFiles": 1
+   },
+   "p2028LogLines": 0,
+   "foreignCpu": [
+    55,
+    97
+   ]
+  },
+  {
+   "rep": 5,
+   "lines": 5000,
+   "status": 201,
+   "ms": 33743,
+   "insertPhaseMs": 2369,
+   "dbMs": 1416,
+   "queries": 20016,
+   "atomic": true,
+   "delta": {
+    "batches": 1,
+    "records": 5000,
+    "fileObjects": 1,
+    "transactions": 0,
+    "storedFiles": 1
+   },
+   "p2028LogLines": 0,
+   "foreignCpu": [
+    75,
+    55
+   ]
+  },
+  {
+   "rep": 6,
+   "lines": 5000,
+   "status": 201,
+   "ms": 37391,
+   "insertPhaseMs": 2344,
+   "dbMs": 4002,
+   "queries": 20016,
+   "atomic": true,
+   "delta": {
+    "batches": 1,
+    "records": 5000,
+    "fileObjects": 1,
+    "transactions": 0,
+    "storedFiles": 1
+   },
+   "p2028LogLines": 0,
+   "foreignCpu": [
+    77,
+    62
+   ]
+  },
+  {
+   "rep": 7,
+   "lines": 5000,
+   "status": 201,
+   "ms": 33182,
+   "insertPhaseMs": 2408,
+   "dbMs": 1397,
+   "queries": 20016,
+   "atomic": true,
+   "delta": {
+    "batches": 1,
+    "records": 5000,
+    "fileObjects": 1,
+    "transactions": 0,
+    "storedFiles": 1
+   },
+   "p2028LogLines": 0,
+   "foreignCpu": [
+    61,
+    49
+   ]
+  },
+  {
+   "rep": 8,
+   "lines": 5000,
+   "status": 201,
+   "ms": 33583,
+   "insertPhaseMs": 2397,
+   "dbMs": 1416,
+   "queries": 20016,
+   "atomic": true,
+   "delta": {
+    "batches": 1,
+    "records": 5000,
+    "fileObjects": 1,
+    "transactions": 0,
+    "storedFiles": 1
+   },
+   "p2028LogLines": 0,
+   "foreignCpu": [
+    55,
+    54
+   ]
+  },
+  {
+   "rep": 9,
+   "lines": 5000,
+   "status": 201,
+   "ms": 33093,
+   "insertPhaseMs": 2388,
+   "dbMs": 1346,
+   "queries": 20016,
+   "atomic": true,
+   "delta": {
+    "batches": 1,
+    "records": 5000,
+    "fileObjects": 1,
+    "transactions": 0,
+    "storedFiles": 1
+   },
+   "p2028LogLines": 0,
+   "foreignCpu": [
+    57,
+    55
+   ]
+  },
+  {
+   "rep": 10,
+   "lines": 5000,
+   "status": 201,
+   "ms": 33910,
+   "insertPhaseMs": 2350,
+   "dbMs": 1431,
+   "queries": 20016,
+   "atomic": true,
+   "delta": {
+    "batches": 1,
+    "records": 5000,
+    "fileObjects": 1,
+    "transactions": 0,
+    "storedFiles": 1
+   },
+   "p2028LogLines": 0,
+   "foreignCpu": [
+    134,
+    53
+   ]
+  }
+ ]
+}

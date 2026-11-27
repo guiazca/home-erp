@@ -1,0 +1,22 @@
+history (14 daily sets): home-erp-20261028T030000Z .. home-erp-20261110T030000Z
+agent stopped; lastScheduledSlot=2026-11-10T03:00:00.000Z (16 days off). starting agent at 2026-11-26T21:17:17.585Z
+t+30s scheduled jobs=1 oldHistoryLeft=14
+t+60s scheduled jobs=2 oldHistoryLeft=13
+t+90s scheduled jobs=3 oldHistoryLeft=12
+t+120s scheduled jobs=4 oldHistoryLeft=11
+t+150s scheduled jobs=5 oldHistoryLeft=10
+t+180s scheduled jobs=6 oldHistoryLeft=8
+t+210s scheduled jobs=7 oldHistoryLeft=7
+t+240s scheduled jobs=8 oldHistoryLeft=6
+t+270s scheduled jobs=9 oldHistoryLeft=5
+t+301s scheduled jobs=10 oldHistoryLeft=4
+t+331s scheduled jobs=11 oldHistoryLeft=3
+t+361s scheduled jobs=12 oldHistoryLeft=2
+t+391s scheduled jobs=13 oldHistoryLeft=1
+t+421s scheduled jobs=14 oldHistoryLeft=0
+t+451s scheduled jobs=15 oldHistoryLeft=0
+t+481s scheduled jobs=16 oldHistoryLeft=0
+scheduled jobs=16 statuses=["succeeded"] span=450s
+sets on disk=14: home-erp-20261126T211848Z .. home-erp-20261126T212518Z
+old history surviving=0 of 14
+rc=1

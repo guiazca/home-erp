@@ -1,0 +1,17 @@
+[
+  {
+    "at": "2026-11-26T20:21:15.450Z",
+    "status": "skipped",
+    "error": "Backup agendado ignorado: o sistema está em manutenção."
+  },
+  {
+    "at": "2026-11-26T20:20:15.441Z",
+    "status": "succeeded",
+    "error": null
+  },
+  {
+    "at": "2026-11-26T20:17:28.468Z",
+    "status": "succeeded",
+    "error": null
+  }
+]

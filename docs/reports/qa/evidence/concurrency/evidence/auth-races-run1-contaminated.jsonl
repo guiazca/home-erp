@@ -1,0 +1,9 @@
+{"name":"first-registration race x2","rounds":20,"successes":{"0":1,"1":10,"2":9},"adminOutcome":{"admins=1 adminIsFirstCommitted=true households=2 owners=2 users=2":9,"admins=1 adminIsFirstCommitted=true households=1 owners=1 users=1":10,"admins=0 adminIsFirstCommitted=null households=0 owners=0 users=0":1},"other":{"409 Já existe um registo com estes valores.":10,"0 undefined":2}}
+{"name":"first-registration race x10","rounds":20,"successes":{"1":18,"6":1,"8":1},"adminOutcome":{"admins=1 adminIsFirstCommitted=true households=6 owners=6 users=6":1,"admins=1 adminIsFirstCommitted=true households=1 owners=1 users=1":18,"admins=1 adminIsFirstCommitted=true households=8 owners=8 users=8":1},"other":{"500 Prisma P2028":2,"429 Demasiadas tentativas falhadas. Tente novamente dentro de 10 minuto(s).":152,"409 Já existe um registo com estes valores.":14}}
+{"name":"same email registered 3x in parallel","rounds":10,"outcomes":{"201/409/409":10},"bad":0}
+{"name":"invite consumed 4x in parallel","rounds":10,"outcomes":{"201/404/404/404":10},"bad":0}
+{"name":"invite accept vs revoke","rounds":15,"outcomes":{"404/200":8,"201/404":7},"bad":0}
+{"name":"reset link consumed 3x; two links issued in parallel","rounds":15,"outcomes":{"200/404/404":15},"bad":[],"liveLinksAfterParallelIssue":{"1":8,"2":7},"issueStatuses":{"201":30},"bothParallelLinksUsable":0}
+{"name":"revoke during writes","rounds":10,"writeStatuses":{"201":775,"401":35},"committedAfterChange":254,"sentAfterResponseAccepted":0,"slowBodyAfterChange":{"401":10}}
+{"name":"downgrade during writes","rounds":10,"writeStatuses":{"201":792,"403":18},"committedAfterChange":253,"sentAfterResponseAccepted":0,"slowBodyAfterChange":{"403":10},"roles":"VIEWER"}
+{"name":"login vs revoke (then restore)","rounds":10,"outcomes":{"200/200/200/200/200":6,"401/200/200/401/200":2,"200/401/401/200/200":1,"200/200/401/200/200":1},"usableAfter":0,"usableAfterRestoreWithoutLogin":0}

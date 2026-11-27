@@ -1,0 +1,9 @@
+$ node repro/PRF-002.mjs http://127.0.0.1:3355/api/v1 33000
+control with 0 bank movements: HTTP 200
+created 0
+created 10000
+created 20000
+created 30000
+after 33000 movements: benefit report HTTP 500 (Ocorreu um erro inesperado.); for comparison /reports/balances HTTP 200
+DEFECT PRESENT
+exit code: 1

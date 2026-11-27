@@ -1,0 +1,10 @@
+== src-040
+no HOME_ERP_VERSION:                       guiazca/home-erp:api-0.2.0 guiazca/home-erp:backup-agent-0.2.0 guiazca/home-erp:web-0.2.0 postgres:17-bookworm 
+version only in a custom ENV_FILE:         guiazca/home-erp:api-0.2.0 guiazca/home-erp:backup-agent-0.2.0 guiazca/home-erp:web-0.2.0 postgres:17-bookworm 
+version in deploy/.env (interpolation file): guiazca/home-erp:api-0.3.0 guiazca/home-erp:backup-agent-0.3.0 guiazca/home-erp:web-0.3.0 postgres:17-bookworm 
+rc=1
+== src-030
+no HOME_ERP_VERSION:                       guiazca/home-erp:api-0.2.0 guiazca/home-erp:backup-agent-0.2.0 guiazca/home-erp:web-0.2.0 postgres:17-bookworm 
+version only in a custom ENV_FILE:         guiazca/home-erp:api-0.2.0 guiazca/home-erp:backup-agent-0.2.0 guiazca/home-erp:web-0.2.0 postgres:17-bookworm 
+version in deploy/.env (interpolation file): guiazca/home-erp:api-0.3.0 guiazca/home-erp:backup-agent-0.3.0 guiazca/home-erp:web-0.3.0 postgres:17-bookworm 
+rc=1

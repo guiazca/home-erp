@@ -1,0 +1,27 @@
+NOTICE:  database "probe_original_it" does not exist, skipping
+original	passed	P-M01 the ledger refuses a one-cent imbalance	
+original	passed	P-M03 a tie rounds to even	
+original	passed	P-M07 /reports/balances ignores a cancelled movement	
+original	passed	P-M08 the ledger itself refuses an account of another household	
+original	passed	P-M09 the ledger itself refuses a category of another household	
+original	passed	P-M21 the preview marks a line EXACT by bank identifier even when date and text changed	
+original	passed	P-M24 two simultaneous "separate movement" confirmations create one movement and report no line error	
+original	passed	P-M43 a charge is not reported missing on the last day of its tolerance	
+original	P-M24 detail: [{"imported":1,"skipped":0,"errors":[]},{"imported":0,"skipped":1,"errors":[]},{"imported":1,"skipped":0,"errors":[]},{"imported":0,"skipped":1,"errors":[]},{"imported":1,"skipped":0,"errors":[]},{"imported":0,"skipped":1,"errors":[]},{"imported":1,"skipped":0,"errors":[]},{"imported":0,"skipped":1,"errors":[]},{"imported":1,"skipped":0,"errors":[]},{"imported":0,"skipped":1,"errors":[]}]
+NOTICE:  database "probe_m01_it" does not exist, skipping
+M01	failed	P-M01 the ledger refuses a one-cent imbalance	Error: promise resolved "'01a21a9a-5ea3-7029-845a-f5d195ee4897'" instead of rejecting
+NOTICE:  database "probe_m03_it" does not exist, skipping
+M03	failed	P-M03 a tie rounds to even	AssertionError: expected '0.13' to be '0.12' // Object.is equality
+NOTICE:  database "probe_m07_it" does not exist, skipping
+M07	failed	P-M07 /reports/balances ignores a cancelled movement	AssertionError: expected '70.000000' to be '100.000000' // Object.is equality
+NOTICE:  database "probe_m08_it" does not exist, skipping
+M08	failed	P-M08 the ledger itself refuses an account of another household	Error: promise resolved "'01a21a9a-6c18-751e-bbc6-7675c34ec55d'" instead of rejecting
+NOTICE:  database "probe_m09_it" does not exist, skipping
+M09	failed	P-M09 the ledger itself refuses a category of another household	Error: promise resolved "'01a21a9a-7091-72b1-b3c6-c09e8576481e'" instead of rejecting
+NOTICE:  database "probe_m21_it" does not exist, skipping
+M21	failed	P-M21 the preview marks a line EXACT by bank identifier even when date and text changed	AssertionError: expected 'NEW' to be 'EXACT' // Object.is equality
+NOTICE:  database "probe_m24_it" does not exist, skipping
+M24	passed	P-M24 two simultaneous "separate movement" confirmations create one movement and report no line error	
+M24	P-M24 detail: [{"imported":1,"skipped":0,"errors":[]},"\nInvalid `client.transaction.create()` invocation in\n/private/tmp/claude-501/<project>",{"imported":1,"skipped":0,"errors":[]},"\nInvalid `client.transaction.create()` invocation in\n/private/tmp/claude-501/<project>",{"imported":1,"skipped":0,"errors":[]},"\nInvalid `client.transaction.create()` invocation in\n/private/tmp/claude-501/<project>",{"imported":1,"skipped":0,"errors":[]},"\nInvalid `client.transaction.create()` invocation in
+NOTICE:  database "probe_m43_it" does not exist, skipping
+M43	failed	P-M43 a charge is not reported missing on the last day of its tolerance	AssertionError: expected 1 to be +0 // Object.is equality

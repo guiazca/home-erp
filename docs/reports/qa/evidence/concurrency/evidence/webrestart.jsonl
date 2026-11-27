@@ -1,0 +1,3 @@
+{"scenario":"API process killed -9 and restarted behind nginx","writes":62,"matrix":{"201 -> stored 1":34,"502 (non-JSON body: 502 Bad Gateway 502 Bad Gateway nginx) -> stored 0":28},"webAfter":200,"apiThroughWebAfter":200,"invariants":[]}
+{"scenario":"nginx container restarted","writes":32,"matrix":{"201 -> stored 1":31,"0 -> stored 0":1},"webAfter":200,"apiThroughWebAfter":200,"invariants":[]}
+{"scenario":"API SIGTERM during writes (graceful stop)","writes":67,"matrix":{"201 -> stored 1":32,"502 (non-JSON body: 502 Bad Gateway 502 Bad Gateway nginx) -> stored 0":35},"webAfter":200,"apiThroughWebAfter":200,"invariants":[]}

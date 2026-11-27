@@ -1,0 +1,11 @@
+{
+  "fileValue1": "-12.50 with \",\"",
+  "parsed1": "-1250.000000",
+  "fileValue2": "-3,20 with \".\"",
+  "parsed2": "-320.000000",
+  "errors": [],
+  "warnings": [],
+  "balance": "-250.000000",
+  "expectedBalance": "987.500000"
+}
+IMP-005: DEFECT PRESENT

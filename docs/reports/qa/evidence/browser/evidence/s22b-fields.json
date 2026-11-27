@@ -1,0 +1,174 @@
+{
+ "sockets": {
+  "chromeProcessesInTree": 10,
+  "internetSockets": 9,
+  "nonLoopback": [],
+  "sample": [
+   "85473 TCP 127.0.0.1:9693 (LISTEN)",
+   "85473 TCP 127.0.0.1:9693->127.0.0.1:52055 (ESTABLISHED)",
+   "85473 TCP 127.0.0.1:9693->127.0.0.1:52056 (ESTABLISHED)",
+   "85498 TCP 127.0.0.1:52057->127.0.0.1:5185 (ESTABLISHED)",
+   "85498 TCP 127.0.0.1:52058->127.0.0.1:5185 (ESTABLISHED)",
+   "85498 TCP 127.0.0.1:52061->127.0.0.1:5185 (ESTABLISHED)"
+  ],
+  "offlineFlagsOnCommandLine": true
+ },
+ "calendar": {
+  "320": {
+   "gridMinHeight": 36,
+   "gridMinCentreDistance": 47,
+   "listLinkMinHeight": 21,
+   "listLinkMinCentreDistance": 124,
+   "statusSamples": [
+    {
+     "visibleText": "Evento A",
+     "name": "Evento A, 10/11/2026, Concluído",
+     "border": "rgb(74, 222, 128)",
+     "color": "rgb(241, 245, 249)",
+     "bg": "rgb(11, 18, 32)",
+     "deco": "none",
+     "before": "none"
+    },
+    {
+     "visibleText": "Evento B",
+     "name": "Evento B, 11/11/2026, Vencido",
+     "border": "rgb(248, 113, 113)",
+     "color": "rgb(241, 245, 249)",
+     "bg": "rgb(11, 18, 32)",
+     "deco": "none",
+     "before": "none"
+    }
+   ]
+  },
+  "390": {
+   "gridMinHeight": 36,
+   "gridMinCentreDistance": 38,
+   "listLinkMinHeight": 21,
+   "listLinkMinCentreDistance": 124,
+   "statusSamples": [
+    {
+     "visibleText": "Evento A",
+     "name": "Evento A, 10/11/2026, Concluído",
+     "border": "rgb(74, 222, 128)",
+     "color": "rgb(241, 245, 249)",
+     "bg": "rgb(11, 18, 32)",
+     "deco": "none",
+     "before": "none"
+    },
+    {
+     "visibleText": "Evento B",
+     "name": "Evento B, 11/11/2026, Vencido",
+     "border": "rgb(248, 113, 113)",
+     "color": "rgb(241, 245, 249)",
+     "bg": "rgb(11, 18, 32)",
+     "deco": "none",
+     "before": "none"
+    }
+   ]
+  },
+  "768": {
+   "gridMinHeight": 24,
+   "gridMinCentreDistance": 26,
+   "listLinkMinHeight": 21,
+   "listLinkMinCentreDistance": 56,
+   "statusSamples": [
+    {
+     "visibleText": "Evento A",
+     "name": "Evento A, 10/11/2026, Concluído",
+     "border": "rgb(74, 222, 128)",
+     "color": "rgb(241, 245, 249)",
+     "bg": "rgb(11, 18, 32)",
+     "deco": "none",
+     "before": "none"
+    },
+    {
+     "visibleText": "Evento B",
+     "name": "Evento B, 11/11/2026, Vencido",
+     "border": "rgb(248, 113, 113)",
+     "color": "rgb(241, 245, 249)",
+     "bg": "rgb(11, 18, 32)",
+     "deco": "none",
+     "before": "none"
+    }
+   ]
+  },
+  "1280": {
+   "gridMinHeight": 24,
+   "gridMinCentreDistance": 26,
+   "listLinkMinHeight": 21,
+   "listLinkMinCentreDistance": 56,
+   "statusSamples": [
+    {
+     "visibleText": "Evento A",
+     "name": "Evento A, 10/11/2026, Concluído",
+     "border": "rgb(74, 222, 128)",
+     "color": "rgb(241, 245, 249)",
+     "bg": "rgb(11, 18, 32)",
+     "deco": "none",
+     "before": "none"
+    },
+    {
+     "visibleText": "Evento B",
+     "name": "Evento B, 11/11/2026, Vencido",
+     "border": "rgb(248, 113, 113)",
+     "color": "rgb(241, 245, 249)",
+     "bg": "rgb(11, 18, 32)",
+     "deco": "none",
+     "before": "none"
+    }
+   ]
+  }
+ },
+ "debitShare": {
+  "typed": "1.234",
+  "debitTotal": "2000.00",
+  "sent": [
+   {
+    "body": "{\"transactionId\":\"01a21a5e-800a-722f-9945-8736ef39f1cd\",\"amount\":\"1.234\"}",
+    "status": 201
+   }
+  ],
+  "storedShare": "1.234000",
+  "billDebited": "1.234000",
+  "screen": [
+   "26/11/2026 · Debito extra sintetico · 1,23 € de um débito de 2000,00 € · Conta Extra"
+  ]
+ },
+ "settlement": {
+  "refundLinkStatus": 201,
+  "pendingBefore": "1500.000000",
+  "dialogText": "A fatura foi reduzida? O fornecedor faturou menos 1.234 EUR. A fatura passa a contar por esse valor a menos e nada fica em dívida. O total emitido não é alterado. Confirmar Voltar",
+  "sent": [
+   {
+    "body": "{\"kind\":\"REDUCTION\",\"amount\":\"1.234\"}",
+    "status": 201
+   }
+  ],
+  "stored": [
+   {
+    "kind": "REDUCTION",
+    "amount": "1.234000"
+   }
+  ],
+  "pendingAfter": "1498.766000",
+  "pendingAfterRevoke": "1500.000000",
+  "reopened": [
+   "REOPENED 10.000000"
+  ]
+ },
+ "ui027Workaround": {
+  "sent": [
+   {
+    "body": "{\"name\":\"ZZZ Editada\",\"notes\":\"\",\"institutionName\":null,\"openingBalance\":\"250.00\"}",
+    "status": 200
+   }
+  ],
+  "stored": "ZZZ Editada",
+  "openingBalanceAfter": "250.000000"
+ },
+ "loginOffline": {
+  "alerts": [],
+  "button": "Entrar",
+  "text": "Home ERP Entrar na sua casa Email Palavra-passe Entrar Ainda não tem conta? Criar"
+ }
+}

@@ -1,0 +1,2 @@
+TRC-011 DEFECT PRESENT
+{"bancoDoBrasil":{"datedLines":4,"records":1,"warnings":[]},"bradesco":{"datedLines":2,"records":1,"warnings":[]}}

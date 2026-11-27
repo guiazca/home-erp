@@ -1,0 +1,6 @@
+run 1 | CON-008.mjs | load: 3.35 4.49 9.88
+DEFECT PRESENT: {"expense":{"stored":2,"idempotencyKeyAccepted":false,"withKeyStatus":400},"income":{"stored":2,"idempotencyKeyAccepted":false,"withKeyStatus":400},"transfer":{"stored":2,"idempotencyKeyAccepted":false,"withKeyStatus":400}}
+exit=1
+run 2 | CON-008.mjs | load: 3.35 4.49 9.88
+DEFECT PRESENT: {"expense":{"stored":2,"idempotencyKeyAccepted":false,"withKeyStatus":400},"income":{"stored":2,"idempotencyKeyAccepted":false,"withKeyStatus":400},"transfer":{"stored":2,"idempotencyKeyAccepted":false,"withKeyStatus":400}}
+exit=1

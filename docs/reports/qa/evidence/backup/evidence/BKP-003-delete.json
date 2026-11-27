@@ -1,0 +1,32 @@
+{
+  "mode": "delete",
+  "good": [
+    "home-erp-20261126T203214Z",
+    "home-erp-20261126T203216Z"
+  ],
+  "after": [
+    {
+      "name": "home-erp-20261126T203220Z",
+      "backup": "succeeded"
+    },
+    {
+      "name": "home-erp-20261126T203222Z",
+      "backup": "succeeded"
+    }
+  ],
+  "states": [
+    {
+      "name": "home-erp-20261126T203222Z",
+      "listedComplete": true,
+      "verify": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "name": "home-erp-20261126T203220Z",
+      "listedComplete": true,
+      "verify": "succeeded",
+      "rehearsal": "failed"
+    }
+  ],
+  "restorable": 0
+}

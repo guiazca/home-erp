@@ -1,0 +1,10 @@
+canonical              /api/v1/auth/login                 401:1 429:11 404:0 other:[]  protected (limit_conn held)
+known_bslash_hash      /api/v1/auth/\..#/login            401:0 429:0 404:12 other:[]  not routed to login (harmless)
+trailing_dot           /api/v1/auth/login.                401:0 429:0 404:12 other:[]  not routed to login (harmless)
+semicolon              /api/v1/auth/login;x               401:0 429:0 404:12 other:[]  not routed to login (harmless)
+trailing_space_enc     /api/v1/auth/login%20              401:0 429:0 404:12 other:[]  not routed to login (harmless)
+hash_segment           /api/v1/auth/#/login               401:0 429:0 404:12 other:[]  not routed to login (harmless)
+unicode_slash          /api/v1/auth%c0%afauth/login       401:0 429:0 404:0 other:[400,400,400,400,400,400,400,400,400,400,400,400]  mixed/inconclusive
+extra_segment          /api/v1/auth/login/extra           401:0 429:0 404:12 other:[]  not routed to login (harmless)
+double_dot_enc         /api/v1/auth/%2e%2e/login          401:0 429:0 404:12 other:[]  not routed to login (harmless)
+encoded_bslash_hash    /api/v1/auth/%5c..%23/login        401:0 429:0 404:12 other:[]  not routed to login (harmless)

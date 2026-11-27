@@ -1,0 +1,29 @@
+{
+ "390": {
+  "hiddenPx": 441,
+  "focusable": true,
+  "headers": [
+   "Data",
+   "Descrição",
+   "Categoria",
+   "Conta",
+   "Tipo",
+   "Valor"
+  ],
+  "amountsOffscreen": 1
+ },
+ "860": {
+  "hiddenPx": 223,
+  "focusable": true,
+  "headers": [
+   "Data",
+   "Descrição",
+   "Categoria",
+   "Conta",
+   "Tipo",
+   "Valor"
+  ],
+  "amountsOffscreen": 1
+ },
+ "defectPresent": true
+}

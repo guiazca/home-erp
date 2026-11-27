@@ -1,0 +1,6 @@
+{
+  "nulByte": 500,
+  "hugeAmount": 500,
+  "loneSurrogate": 500
+}
+IMP-016: DEFECT PRESENT

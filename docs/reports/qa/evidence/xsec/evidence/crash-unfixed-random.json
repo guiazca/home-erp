@@ -1,0 +1,19 @@
+{
+ "apiDir": "<repo>/apps/api",
+ "NODE_ENV": "production",
+ "seed": 20261126,
+ "random": 100,
+ "concurrency": 1,
+ "ran": 100,
+ "deaths": [],
+ "randomStatuses": {
+  "400": 36,
+  "401": 1,
+  "413": 1,
+  "415": 46,
+  "none": 10,
+  "100,415": 3,
+  "100,400": 2,
+  "415,400": 1
+ }
+}

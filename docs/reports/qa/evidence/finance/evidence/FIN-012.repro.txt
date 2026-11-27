@@ -1,0 +1,8 @@
+DEFECT  90071992547409.93 is displayed with the same cents
+         expected: "90071992547409.93"
+         observed: "90071992547409.94"
+DEFECT  99999999999999.99 is displayed unchanged
+         expected: "99999999999999.99"
+         observed: "99999999999999.98"
+
+Defect PRESENT (exit 1)

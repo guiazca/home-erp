@@ -1,0 +1,25 @@
+open registration 200
+same content in another household is NOT flagged: NEW 0
+  B previews account of A: 404 "Conta não encontrada."
+  B reads preview of A: 404 "Importação não encontrada."
+  B confirms batch of A: 404 "Importação não encontrada."
+  A confirms with record id of B: 201 {"imported":0,"skipped":1,"errors":[]}
+  A uses category of B: 201 {"imported":0,"skipped":1,"errors":[{"recordId":"01a2193f-f990-75db-a2ed-e5d3cb788bc9","message":"Categoria não encontrada."}]}
+  A links to transaction of B: 201 {"imported":0,"skipped":1,"errors":[]}
+  A card payment from bank account of B: 201 {"imported":0,"skipped":1,"errors":[{"recordId":"01a2193f-f9f8-7165-a749-c690b2821e2b","message":"Conta não encontrada."}]}
+  A card payment on a foreign statement id: 201 {"imported":0,"skipped":1,"errors":[{"recordId":"01a2193f-f9f8-7165-a749-c690b2821e2b","message":"Fatura não encontrada."}]}
+B account untouched: 91.000000 1 | B history rows 2
+== original file, raw rows, audit
+  stored file found: true sha256 equals content: true name kept as metadata only: ../../etc/passwd.csv
+  BB rawData stored: {"Data": "01/10/2026", "Montante": "-1,00", "Descrição": "Compra LOJA EXEMPLO 123", "Referência": "123"}
+  duplicate-header rawData: {"date": "2026-10-01", "amount": "-999.00", "description": "DUP HEADER"}
+  audit actions for batch: import.confirmed
+  audit actions for movement: transaction.created.expense actor=true
+  movement provenance: NORMALIZED|t|1
+  duplicate verdicts persisted (isDuplicate true / duplicateOfId set): 0|0
+   DB ALLOWS UPDATE OF rawData (immutability only by application)
+UPDATE 1
+== whole-database invariants
+  unbalanced transaction/currency groups: 0
+  active movement lines claimed twice by one account: 0
+  postings currency different from account currency: 2

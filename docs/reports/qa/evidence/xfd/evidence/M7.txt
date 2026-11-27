@@ -1,0 +1,14 @@
+EUR total=100.00 n=3: parts=33.330000,33.330000,33.340000 sum=100.000000 statements=100.000000 diff=0.000000
+JPY total=1000 n=3: parts=333.000000,333.000000,334.000000 sum=1000.000000 statements=1000.000000 diff=0.000000
+KWD total=10.005 n=2: parts=5.002000,5.003000 sum=10.005000 statements=10.005000 diff=0.000000
+control ok   amounts within currency precision keep the total :: EUR/JPY/KWD
+EUR total=100.005 n=3: parts=33.330000,33.330000,33.340000 sum=100.000000 statements=100.000000 diff=-0.005000
+EUR total=100.015 n=3: parts=33.340000,33.340000,33.340000 sum=100.020000 statements=100.020000 diff=0.005000
+EUR total=99.999999 n=2: parts=50.000000,50.000000 sum=100.000000 statements=100.000000 diff=0.000001
+JPY total=1000.5 n=3: parts=333.000000,333.000000,334.000000 sum=1000.000000 statements=1000.000000 diff=-0.500000
+KWD total=10.0005 n=2: parts=5.000000,5.000000 sum=10.000000 statements=10.000000 diff=-0.000500
+EUR total=10.004 n=1: parts=10.000000 sum=10.000000 statements=10.000000 diff=-0.004000
+EUR total=100 financed=100.009 n=3: parts=33.330000,33.340000,33.340000 sum=100.010000 statements=100.010000 diff=0.001000
+ordinary expense 100.005 stored as 100.005000
+M7: DEFECT PRESENT — 6 purchases accepted with a different total: diffs -0.005000, 0.005000, 0.000001, -0.500000, -0.000500, -0.004000
+exit=1

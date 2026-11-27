@@ -1,0 +1,16 @@
+[clock] requested 2026-03-03; API reports today=2026-03-03
+[clock] requested 2026-03-10; API reports today=2026-03-10
+A bill paid  : planned=50.000000 spent=39.900000 committed=39.900000 availableAfterCommitted=-29.800000
+B + matched  : planned=50.000000 spent=39.900000 committed=0.000000 availableAfterCommitted=10.100000
+A calendar   : BILL:2026-03-10:PAID
+control ok   matched charge leaves committed :: planned=50.000000 spent=39.900000 committed=0.000000 availableAfterCommitted=10.100000
+[clock] requested 2026-03-20; API reports today=2026-03-20
+run-checks {"missingCharges":1,"uncategorized":0,"contractDivergences":0}
+A alerts: Internet (so fatura) não chegou | Esperada a 2026-03-10.; B alerts: 0
+A budget after the check: planned=50.000000 spent=39.900000 committed=0.000000 availableAfterCommitted=10.100000
+A calendar after the check: BILL:2026-03-10:PAID
+control ok   no alert for the matched one :: 0
+API workaround: GET /recurring shows MISSING; match -> 201; alerts left=0; calendar offers action before check: false
+R4-committed: DEFECT PRESENT — bill fully paid, yet planned=50.000000 spent=39.900000 committed=39.900000 availableAfterCommitted=-29.800000
+R4-alert: DEFECT PRESENT — 1 "did not arrive" alert(s) for a paid bill
+exit=1

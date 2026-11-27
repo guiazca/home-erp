@@ -1,0 +1,2 @@
+TRC-016 DEFECT PRESENT
+{"extraCellShiftsAmount":[["2026-10-02","123.000000",0]],"duplicateHeaderLastWins":[["2026-10-02","999.000000",0]],"debitAndCredit":[["2026-10-02","-100.000000",0]],"lettersInAmount":[["2026-10-02","1234.000000",0]],"exponent":[["2026-10-02","13.000000",0]],"yearZero":[["1900-01-01","-1.000000",0]]}

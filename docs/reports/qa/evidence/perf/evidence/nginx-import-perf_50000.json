@@ -1,0 +1,131 @@
+{
+ "db": "perf_50000",
+ "render": [
+  {
+   "lines": 100,
+   "totalMs": 1246,
+   "apiMs": 1099,
+   "rows": 100,
+   "errorBanner": null,
+   "nodes": 6055,
+   "options": 4800,
+   "longTaskMaxMs": 0,
+   "longTaskTotalMs": 0,
+   "heapMb": 6,
+   "button": "Importar 100 lançamentos",
+   "checkboxToggleToFrameMs": [
+    26,
+    32,
+    35,
+    33
+   ],
+   "foreignCpu": [
+    156,
+    95
+   ]
+  },
+  {
+   "lines": 1000,
+   "totalMs": 11663,
+   "apiMs": 10991,
+   "rows": 1000,
+   "errorBanner": null,
+   "nodes": 59158,
+   "options": 48000,
+   "longTaskMaxMs": 199,
+   "longTaskTotalMs": 271,
+   "heapMb": 22,
+   "button": "Importar 997 lançamentos",
+   "checkboxToggleToFrameMs": [
+    64,
+    72,
+    65,
+    68
+   ],
+   "foreignCpu": [
+    95,
+    184
+   ]
+  },
+  {
+   "lines": 5000,
+   "totalMs": 51673,
+   "apiMs": 48627,
+   "rows": 5000,
+   "errorBanner": null,
+   "nodes": 295164,
+   "options": 240000,
+   "longTaskMaxMs": 809,
+   "longTaskTotalMs": 1016,
+   "heapMb": 93,
+   "button": "Importar 4991 lançamentos",
+   "checkboxToggleToFrameMs": [
+    331,
+    321,
+    334,
+    327
+   ],
+   "foreignCpu": [
+    184,
+    175
+   ]
+  }
+ ],
+ "confirm": {
+  "preview": {
+   "lines": 5000,
+   "totalMs": 55345,
+   "apiMs": 52202,
+   "rows": 5000,
+   "errorBanner": null,
+   "nodes": 295163,
+   "options": 240000,
+   "longTaskMaxMs": 812,
+   "longTaskTotalMs": 1031,
+   "heapMb": 93,
+   "button": "Importar 4992 lançamentos"
+  },
+  "selected": "Importar 4992 lançamentos",
+  "seen": {
+   "afterMs": 60578,
+   "httpStatus": 504,
+   "alerts": [],
+   "buttons": [
+    "Recomeçar",
+    "Importar 4992 lançamentos"
+   ],
+   "heading": [
+    "Importar extrato",
+    "3. Rever antes de gravar"
+   ],
+   "importedWhenScreenAnswered": 3040
+  },
+  "finished": {
+   "importedWhenApiFinished": 4992,
+   "ledgerMoveExact": false,
+   "unbalanced": 0,
+   "apiLogLines": [
+    "{\"msg\":\"request\",\"correlationId\":\"01a21b68-7130-70b7-8302-c180c993daa3\",\"method\":\"POST\",\"path\":\"/api/v1/imports/00000000-0000-0000-0000-000000000000/confirm\",\"status\":401,\"durationMs\":2}"
+   ]
+  },
+  "screenLater": {
+   "alerts": [],
+   "buttons": [
+    "Recomeçar",
+    "Importar 4992 lançamentos"
+   ]
+  },
+  "nginx": [
+   "2026/11/27 04:03:36 [warn] 26#26: *15 a client request body is buffered to a temporary file /var/cache/nginx/client_temp/0000000002, client: 172.17.0.1, server: _, request: \"POST /api/v1/imports/01a21b2b-6dbd-733e-baea-1ec22f4c268d/confirm HTTP/1.1\", host: \"127.0.0.1:3357\", referrer: \"http://127.0.0",
+   "2026/11/27 04:04:36 [error] 26#26: *15 upstream timed out (110: Operation timed out) while reading response header from upstream, client: 172.17.0.1, server: _, request: \"POST /api/v1/imports/01a21b2b-6dbd-733e-baea-1ec22f4c268d/confirm HTTP/1.1\", upstream: \"http://192.168.65.254:3355/api/v1/imports",
+   "172.17.0.1 - - [27/Nov/2026:04:04:36 +0000] \"POST /api/v1/imports/01a21b2b-6dbd-733e-baea-1ec22f4c268d/confirm HTTP/1.1\" 504 562 \"http://127.0.0.1:3357/importar\" \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36\" \"-\""
+  ],
+  "browserProblems": [
+   "HTTP 401 http://127.0.0.1:3357/api/v1/auth/me",
+   "HTTP 504 http://127.0.0.1:3357/api/v1/imports/01a21b2b-6dbd-733e-baea-1ec22f4c268d/confirm"
+  ]
+ },
+ "confirmWait": {
+  "unresponsiveSlices": 0
+ }
+}

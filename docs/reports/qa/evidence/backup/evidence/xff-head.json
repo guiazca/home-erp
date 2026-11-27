@@ -1,0 +1,14 @@
+{
+  "burst of 40": {
+    "401": 8,
+    "429": 32
+  },
+  "burst of 40, backslash + fragment": {
+    "401": 8,
+    "429": 32
+  },
+  "burst of 40, backslash + fragment + spoofed XFF": {
+    "401": 8,
+    "429": 32
+  }
+}

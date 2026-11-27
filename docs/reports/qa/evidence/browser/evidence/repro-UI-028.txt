@@ -1,0 +1,6 @@
+{
+ "defectPresent": true,
+ "storedByApi": "99999999999999.990000",
+ "expectedDigits": "99999999999999,99",
+ "shown": "−99 999 999 999 999,98 €"
+}

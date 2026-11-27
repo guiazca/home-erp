@@ -1,0 +1,2 @@
+TRC-001 DEFECT PRESENT
+{"reimport":{"results":["EXACT",{"imported":1,"skipped":0,"errors":[]},{"imported":1,"skipped":0,"errors":[]}],"paymentsFromBank":2,"outstanding":"300.000000 -> 100.000000"},"concurrent":{"results":[{"imported":1,"skipped":0,"errors":[]},{"imported":1,"skipped":0,"errors":[]}],"paymentsFromBank":2,"outstanding":"300.000000 -> 100.000000"}}

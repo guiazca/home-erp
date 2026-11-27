@@ -1,0 +1,5 @@
+$ node repro/PRF-004.mjs http://127.0.0.1:3355/api/v1 5000
+preview of 5000 lines: 32583 ms
+confirm: 45545 ms, imported 5000; production proxy gives up after 60 s
+defect absent on this host
+exit code: 0

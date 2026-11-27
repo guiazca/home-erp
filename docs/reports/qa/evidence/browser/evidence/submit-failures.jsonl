@@ -1,0 +1,69 @@
+{"form":"expense","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"expense","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":2}
+{"form":"expense","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"income","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"income","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":2}
+{"form":"income","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"transfer","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"transfer","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":2}
+{"form":"transfer","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"installment","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"installment","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":2}
+{"form":"installment","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"account","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"account","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":2}
+{"form":"account","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"calendar","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"calendar","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":1}
+{"form":"calendar","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"budget","variant":"offline","writeRequests":["PUT FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"budget","variant":"lost","writeRequests":["PUT FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":1}
+{"form":"budget","variant":"proxy502","writeRequests":["PUT 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"portfolio","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"portfolio","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":1}
+{"form":"portfolio","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"asset","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"asset","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":1}
+{"form":"asset","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"benefitCard","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"benefitCard","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":2}
+{"form":"benefitCard","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"cardPayment","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"cardPayment","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":1}
+{"form":"cardPayment","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"cardRefund","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"cardRefund","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":1}
+{"form":"cardRefund","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"topUp","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"topUp","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":1}
+{"form":"topUp","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"benefitPurchase","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"benefitPurchase","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":1}
+{"form":"benefitPurchase","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"card","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"card","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":2}
+{"form":"card","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"rule","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"rule","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":2}
+{"form":"rule","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"rate","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"rate","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":2}
+{"form":"rate","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"recurring","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"recurring","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":1}
+{"form":"recurring","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"provider","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"provider","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":1}
+{"form":"provider","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"bill","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"bill","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":[],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":2}
+{"form":"bill","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":[],"formStillOpen":true,"buttonEnabled":true}
+{"form":"contract","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"contract","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":2}
+{"form":"contract","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"person","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"person","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":1}
+{"form":"person","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"invite","variant":"offline","writeRequests":["POST FAILED net::ERR_CONNECTION_FAILED"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}
+{"form":"invite","variant":"lost","writeRequests":["POST FAILED net::ERR_CONNECTION_RESET"],"rowsCreated":1,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true,"rowsAfterRetry":2}
+{"form":"invite","variant":"proxy502","writeRequests":["POST 502"],"rowsCreated":0,"alerts":["Não foi possível contactar o servidor."],"formStillOpen":true,"buttonEnabled":true}

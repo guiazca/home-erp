@@ -1,0 +1,40 @@
+== bodyparser 70e8d92 | node v24.15.0 (CI: 22) | 27/11 09:07
+install exit=0
+secret-scan exit=0
+    Secret scan limpo — 514 ficheiros verificados.
+release-check exit=0
+test-release exit=0
+    ℹ tests 19
+    ℹ pass 19
+    ℹ fail 0
+lint exit=0
+typecheck exit=0
+unit exit=0
+    apps/backup-agent test:       Tests  91 passed (91)
+    apps/web test:       Tests  102 passed (102)
+    apps/api test:       Tests  477 passed (477)
+build exit=0
+migrate exit=0
+migrate-diff exit=0
+integration exit=0
+          Tests  325 passed (325)
+== throttle 0756596 | node v24.15.0 (CI: 22) | 27/11 09:09
+install exit=0
+secret-scan exit=0
+    Secret scan limpo — 520 ficheiros verificados.
+release-check exit=0
+test-release exit=0
+    ℹ tests 19
+    ℹ pass 19
+    ℹ fail 0
+lint exit=0
+typecheck exit=0
+unit exit=0
+    apps/backup-agent test:       Tests  91 passed (91)
+    apps/web test:       Tests  102 passed (102)
+    apps/api test:       Tests  488 passed (488)
+build exit=0
+migrate exit=0
+migrate-diff exit=0
+integration exit=0
+          Tests  329 passed (329)

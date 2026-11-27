@@ -1,0 +1,13 @@
+# same range as the first push: excludes main 334040b and the remote heads before it (8907207, 6843ceb, 6967426)
+# audit branch limited to the commit published by that push (fd85212)
+new blobs scanned: 827 | .env secret values compared: 3
+REAL .env SECRET: 0 file(s)
+personal path or user name: 0 file(s)
+owner e-mail or name: 0 file(s)
+session cookie value: 0 file(s)
+bearer or jwt: 0 file(s)
+password hash: 0 file(s)
+private key: 0 file(s)
+IBAN-like: 0 file(s)
+e-mail outside fictitious domains: 0 file(s)
+non-fictitious-looking domains: {}

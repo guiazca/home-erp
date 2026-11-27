@@ -1,0 +1,103 @@
+[
+ {
+  "name": "M0 control (no change)",
+  "exit": 0,
+  "detected": false,
+  "failed": []
+ },
+ {
+  "name": "M1 rule removed, product",
+  "exit": 1,
+  "detected": true,
+  "failed": [
+   "deploy/nginx.conf refuses compressed request bodies for the whole server"
+  ]
+ },
+ {
+  "name": "M2 rule removed, mitigation",
+  "exit": 1,
+  "detected": true,
+  "failed": [
+   "deploy/mitigations/sec-001-0.3.0/nginx.conf refuses compressed request bodies for the whole server"
+  ]
+ },
+ {
+  "name": "M3 old form, product",
+  "exit": 1,
+  "detected": true,
+  "failed": [
+   "deploy/nginx.conf refuses compressed request bodies for the whole server"
+  ]
+ },
+ {
+  "name": "M4 old form, mitigation",
+  "exit": 1,
+  "detected": true,
+  "failed": [
+   "deploy/mitigations/sec-001-0.3.0/nginx.conf refuses compressed request bodies for the whole server",
+   "the 0.3.0 containment is the login mitigation plus that one rule, nothing else"
+  ]
+ },
+ {
+  "name": "M5 old form, both",
+  "exit": 1,
+  "detected": true,
+  "failed": [
+   "deploy/nginx.conf refuses compressed request bodies for the whole server",
+   "deploy/mitigations/sec-001-0.3.0/nginx.conf refuses compressed request bodies for the whole server",
+   "the 0.3.0 containment is the login mitigation plus that one rule, nothing else"
+  ]
+ },
+ {
+  "name": "M6 rule commented out, product",
+  "exit": 1,
+  "detected": true,
+  "failed": [
+   "deploy/nginx.conf refuses compressed request bodies for the whole server"
+  ]
+ },
+ {
+  "name": "M7 rule moved into location /api/, product",
+  "exit": 1,
+  "detected": true,
+  "failed": [
+   "deploy/nginx.conf refuses compressed request bodies for the whole server"
+  ]
+ },
+ {
+  "name": "M8 rule moved into location /api/, mitigation",
+  "exit": 1,
+  "detected": true,
+  "failed": [
+   "deploy/mitigations/sec-001-0.3.0/nginx.conf refuses compressed request bodies for the whole server"
+  ]
+ },
+ {
+  "name": "M9 rule duplicated, product",
+  "exit": 1,
+  "detected": true,
+  "failed": [
+   "deploy/nginx.conf refuses compressed request bodies for the whole server"
+  ]
+ },
+ {
+  "name": "M10 status 415 -> 200, product",
+  "exit": 1,
+  "detected": true,
+  "failed": [
+   "deploy/nginx.conf refuses compressed request bodies for the whole server"
+  ]
+ },
+ {
+  "name": "M11 second server without the rule, product",
+  "exit": 0,
+  "detected": false,
+  "failed": []
+ },
+ {
+  "name": "M12 server-level \"rewrite ... break\" before the rule, product",
+  "exit": 0,
+  "detected": false,
+  "failed": []
+ }
+]

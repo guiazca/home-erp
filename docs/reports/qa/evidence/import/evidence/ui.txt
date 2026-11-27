@@ -1,0 +1,43 @@
+register 201
+
+== UI-1 account already holds one purchase; new export has two (one is new)
+[
+  {
+    ticked: false,
+    text: '2 06/10/2026 MERCADO EXEMPLO Movimento idêntico já importado (mesma data, valor e descrição). -15,00 € Duplicado Escolher… Seguros / Automóvel Transporte / Combustível Saúde / Consultas Outros / Diversos Educação / Escola Impostos e taxas / IRS Telecomunicações / Internet Moradia / Renda Assinaturas / Streaming Alimentação / Supermercado Compras / Vestuário Lazer / Viagens Educação / Creche Lazer / Cultura Compras / Eletrónica Saúde / Farmácia Seguros / Habitação Impostos e taxas / IMI Moradia / Prestação Alimentação / Restaurantes Assinaturas / Software Telecomunicações / Telemóvel Transporte / Transportes públicos Alimentação / Café Compras / Casa Assinaturas / Cloud Moradia / Condomínio Lazer / Desporto Educação / Livros Transporte / Portagens Saúde / Seguro de saúde Impostos e taxas / Taxas bancárias Telecomunicações / Televisão Seguros / Vida Saúde / Dentista Moradia / Eletricidade Impostos e taxas / Encargos de financiamento Transporte / Estacionamento Educação / Formação Assinaturas / Ginásio Lazer / Hobbies Compras / Presentes Alimentação / Take-away Transporte / Manutenção Moradia / Água Moradia / Gás Moradia / Manutenção'
+  },
+  {
+    ticked: false,
+    text: '3 06/10/2026 MERCADO EXEMPLO Movimento idêntico já importado (mesma data, valor e descrição). -15,00 € Duplicado Escolher… Seguros / Automóvel Transporte / Combustível Saúde / Consultas Outros / Diversos Educação / Escola Impostos e taxas / IRS Telecomunicações / Internet Moradia / Renda Assinaturas / Streaming Alimentação / Supermercado Compras / Vestuário Lazer / Viagens Educação / Creche Lazer / Cultura Compras / Eletrónica Saúde / Farmácia Seguros / Habitação Impostos e taxas / IMI Moradia / Prestação Alimentação / Restaurantes Assinaturas / Software Telecomunicações / Telemóvel Transporte / Transportes públicos Alimentação / Café Compras / Casa Assinaturas / Cloud Moradia / Condomínio Lazer / Desporto Educação / Livros Transporte / Portagens Saúde / Seguro de saúde Impostos e taxas / Taxas bancárias Telecomunicações / Televisão Seguros / Vida Saúde / Dentista Moradia / Eletricidade Impostos e taxas / Encargos de financiamento Transporte / Estacionamento Educação / Formação Assinaturas / Ginásio Lazer / Hobbies Compras / Presentes Alimentação / Take-away Transporte / Manutenção Moradia / Água Moradia / Gás Moradia / Manutenção'
+  }
+] Importar 0 lançamentos [disabled]
+
+== UI-2 manual movement, then statement: any control to link?
+[
+  {
+    ticked: false,
+    text: '2 06/10/2026 LOJA EXEMPLO Existe um movimento do mesmo valor nesta conta em ±3 dias. -40,00 € Talvez duplicado Escolher… Seguros / Automóvel Transporte / Combustível Saúde / Consultas Outros / Diversos Educação / Escola Impostos e taxas / IRS Telecomunicações / Internet Moradia / Renda Assinaturas / Streaming Alimentação / Supermercado Compras / Vestuário Lazer / Viagens Educação / Creche Lazer / Cultura Compras / Eletrónica Saúde / Farmácia Seguros / Habitação Impostos e taxas / IMI Moradia / Prestação Alimentação / Restaurantes Assinaturas / Software Telecomunicações / Telemóvel Transporte / Transportes públicos Alimentação / Café Compras / Casa Assinaturas / Cloud Moradia / Condomínio Lazer / Desporto Educação / Livros Transporte / Portagens Saúde / Seguro de saúde Impostos e taxas / Taxas bancárias Telecomunicações / Televisão Seguros / Vida Saúde / Dentista Moradia / Eletricidade Impostos e taxas / Encargos de financiamento Transporte / Estacionamento Educação / Formação Assinaturas / Ginásio Lazer / Hobbies Compras / Presentes Alimentação / Take-away Transporte / Manutenção Moradia / Água Moradia / Gás Moradia / Manutenção'
+  }
+] Importar 0 lançamentos [disabled] mentions "Ligar": false
+
+== UI-3 inch marks swallow rows
+[
+  {
+    ticked: true,
+    text: '2 01/10/2026 TV 55 EXEMPLO 2026-10-02;-20.00;BB EXEMPLO 2026-10-03;-30.00;MONITOR 27 EXEMPLO -10,00 € Novo Escolher… Seguros / Automóvel Transporte / Combustível Saúde / Consultas Outros / Diversos Educação / Escola Impostos e taxas / IRS Telecomunicações / Internet Moradia / Renda Assinaturas / Streaming Alimentação / Supermercado Compras / Vestuário Lazer / Viagens Educação / Creche Lazer / Cultura Compras / Eletrónica Saúde / Farmácia Seguros / Habitação Impostos e taxas / IMI Moradia / Prestação Alimentação / Restaurantes Assinaturas / Software Telecomunicações / Telemóvel Transporte / Transportes públicos Alimentação / Café Compras / Casa Assinaturas / Cloud Moradia / Condomínio Lazer / Desporto Educação / Livros Transporte / Portagens Saúde / Seguro de saúde Impostos e taxas / Taxas bancárias Telecomunicações / Televisão Seguros / Vida Saúde / Dentista Moradia / Eletricidade Impostos e taxas / Encargos de financiamento Transporte / Estacionamento Educação / Formação Assinaturas / Ginásio Lazer / Hobbies Compras / Presentes Alimentação / Take-away Transporte / Manutenção Moradia / Água Moradia / Gás Moradia / Manutenção'
+  },
+  {
+    ticked: true,
+    text: '3 04/10/2026 DD EXEMPLO -40,00 € Novo Escolher… Seguros / Automóvel Transporte / Combustível Saúde / Consultas Outros / Diversos Educação / Escola Impostos e taxas / IRS Telecomunicações / Internet Moradia / Renda Assinaturas / Streaming Alimentação / Supermercado Compras / Vestuário Lazer / Viagens Educação / Creche Lazer / Cultura Compras / Eletrónica Saúde / Farmácia Seguros / Habitação Impostos e taxas / IMI Moradia / Prestação Alimentação / Restaurantes Assinaturas / Software Telecomunicações / Telemóvel Transporte / Transportes públicos Alimentação / Café Compras / Casa Assinaturas / Cloud Moradia / Condomínio Lazer / Desporto Educação / Livros Transporte / Portagens Saúde / Seguro de saúde Impostos e taxas / Taxas bancárias Telecomunicações / Televisão Seguros / Vida Saúde / Dentista Moradia / Eletricidade Impostos e taxas / Encargos de financiamento Transporte / Estacionamento Educação / Formação Assinaturas / Ginásio Lazer / Hobbies Compras / Presentes Alimentação / Take-away Transporte / Manutenção Moradia / Água Moradia / Gás Moradia / Manutenção'
+  }
+] Importar 2 lançamentos LINHAS LIDAS 2 NOVAS 2 DUPLICADOS 0 COM ERRO 0
+
+== UI-4 dot-decimal file with the untouched decimal default
+mapping defaults { dateFormat: 'DMY', decimal: ',' } [
+  {
+    ticked: true,
+    text: '2 01/10/2026 CAFE EXEMPLO -1250,00 € Novo Escolher… Seguros / Automóvel Transporte / Combustível Saúde / Consultas Outros / Diversos Educação / Escola Impostos e taxas / IRS Telecomunicações / Internet Moradia / Renda Assinaturas / Streaming Alimentação / Supermercado Compras / Vestuário Lazer / Viagens Educação / Creche Lazer / Cultura Compras / Eletrónica Saúde / Farmácia Seguros / Habitação Impostos e taxas / IMI Moradia / Prestação Alimentação / Restaurantes Assinaturas / Software Telecomunicações / Telemóvel Transporte / Transportes públicos Alimentação / Café Compras / Casa Assinaturas / Cloud Moradia / Condomínio Lazer / Desporto Educação / Livros Transporte / Portagens Saúde / Seguro de saúde Impostos e taxas / Taxas bancárias Telecomunicações / Televisão Seguros / Vida Saúde / Dentista Moradia / Eletricidade Impostos e taxas / Encargos de financiamento Transporte / Estacionamento Educação / Formação Assinaturas / Ginásio Lazer / Hobbies Compras / Presentes Alimentação / Take-away Transporte / Manutenção Moradia / Água Moradia / Gás Moradia / Manutenção'
+  }
+] Importar 1 lançamentos
+
+== UI-5 benefit card import of a Windows-1252 file

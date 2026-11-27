@@ -1,0 +1,266 @@
+{
+ "responsibleSetupError": "PATCH /transactions/01a21a5f-6d9f-765b-b3d9-2cf723224206/responsible {\"type\":\"https://home-erp.local/problems/bad-request\",\"title\":\"Pedido inválido\",\"status\":400,\"detail\":\"Um ou mais campos são inváli",
+ "manual": {
+  "before": {
+   "balances": {
+    "Manual Destino": "1077.000000",
+    "Manual Origem": "923.000000"
+   },
+   "monthReport": {
+    "income": "77.000000",
+    "expenses": "77.000000"
+   },
+   "uiRows": [
+    "27/11/2026 MAN reembolso do vizinho Rendimentos / Salário Rendimentos / Subsídios Rendimen",
+    "27/11/2026 MAN renda ao senhorio Senhorio Ficticio Seguros / Automóvel Transporte / Combus"
+   ],
+   "debitDetail": {
+    "description": "MAN renda ao senhorio",
+    "notes": null,
+    "merchant": "Senhorio Ficticio",
+    "responsible": null
+   }
+  },
+  "pair": {
+   "requests": [
+    "POST /api/v1/transfers/pair 201"
+   ],
+   "dialogShown": false,
+   "pageText": "Emparelhar transferências Um débito numa conta e um crédito noutra que parecem a mesma transferência (últimos 60 dias). Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita. Não há transferências por emparelhar. Pares ent"
+  },
+  "afterPair": {
+   "balances": {
+    "Manual Destino": "1077.000000",
+    "Manual Origem": "923.000000"
+   },
+   "monthReport": {
+    "income": "0",
+    "expenses": "0"
+   },
+   "uiRows": [
+    "27/11/2026 Transferência: MAN renda ao senhorio — Manual Origem → Manual Destino Transferê"
+   ]
+  },
+  "cancel": {
+   "dialogText": "Anular «Transferência: MAN renda ao senhorio»? Deixa de contar nos saldos, faturas e relatórios. O registo e o motivo ficam no histórico. Não se pode desfazer: se for engano, registe de novo. Motivo (pelo menos 3 caracteres) Anular movimento Voltar",
+   "requests": [
+    "DELETE 200"
+   ],
+   "alerts": []
+  },
+  "afterCancel": {
+   "balances": {
+    "Manual Destino": "1000.000000",
+    "Manual Origem": "1000.000000"
+   },
+   "monthReport": {
+    "income": "0",
+    "expenses": "0"
+   },
+   "uiRowsByDescription": [],
+   "pairingCandidates": 0,
+   "database": [
+    {
+     "id": "01a21a5f-6d9f-765b-b3d9-2cf723224206",
+     "description": "MAN renda ao senhorio",
+     "kind": "EXPENSE",
+     "status": "CANCELLED",
+     "category": "Combustível",
+     "revisions": 1,
+     "imported_links": 0
+    },
+    {
+     "id": "01a21a5f-6dac-703c-b349-a09639e2645e",
+     "description": "MAN reembolso do vizinho",
+     "kind": "INCOME",
+     "status": "CANCELLED",
+     "category": "Salário",
+     "revisions": 1,
+     "imported_links": 0
+    },
+    {
+     "id": "01a21a5f-7b84-755c-99fa-8bb3d3826238",
+     "description": "Transferência: MAN renda ao senhorio",
+     "kind": "TRANSFER",
+     "status": "CANCELLED",
+     "category": null,
+     "revisions": 1,
+     "imported_links": 0
+    }
+   ],
+   "debitDetailStillStored": {
+    "description": "MAN renda ao senhorio",
+    "notes": null,
+    "merchant": "Senhorio Ficticio",
+    "responsible": null
+   },
+   "exportContainsOriginals": false,
+   "secondCancelOfOriginal": {
+    "status": 400,
+    "detail": "A transação já está cancelada."
+   }
+  }
+ },
+ "imported": {
+  "importStatus": [
+   201,
+   201
+  ],
+  "before": {
+   "balances": {
+    "Importada Destino": "1041.000000",
+    "Importada Origem": "959.000000"
+   },
+   "uiRows": [
+    "27/11/2026 IMP credito banco B Rendimentos / Salário Rendimentos / Subsídios Rendimentos /",
+    "27/11/2026 IMP debito banco A Seguros / Automóvel Transporte / Combustível Saúde / Consult"
+   ]
+  },
+  "pair": {
+   "requests": [
+    "POST /api/v1/transfers/pair 201"
+   ],
+   "dialogShown": false,
+   "pageText": "Emparelhar transferências Um débito numa conta e um crédito noutra que parecem a mesma transferência (últimos 60 dias). Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita. Não há transferências por emparelhar. Pares ent"
+  },
+  "reimportWhilePaired": {
+   "a": [
+    "EXACT: Identificador ID-A-1 já importado."
+   ],
+   "c": [
+    "EXACT: Identificador ID-B-1 já importado."
+   ]
+  },
+  "cancel": {
+   "dialogText": "Anular «Transferência: IMP debito banco A»? Deixa de contar nos saldos, faturas e relatórios. O registo e o motivo ficam no histórico. Não se pode desfazer: se for engano, registe de novo. Motivo (pelo menos 3 caracteres) Anular movimento Voltar",
+   "requests": [
+    "DELETE 200"
+   ],
+   "alerts": []
+  },
+  "afterCancel": {
+   "balances": {
+    "Importada Destino": "1000.000000",
+    "Importada Origem": "1000.000000"
+   },
+   "uiRowsByDescription": [],
+   "pairingCandidates": 0,
+   "database": [
+    {
+     "id": "01a21a5f-a90a-76a6-ae92-468c4c9f8ea7",
+     "description": "IMP debito banco A",
+     "kind": "EXPENSE",
+     "status": "CANCELLED",
+     "category": "Consultas",
+     "revisions": 1,
+     "imported_links": 0
+    },
+    {
+     "id": "01a21a5f-a920-7038-8250-cd1cc9dbba6f",
+     "description": "IMP credito banco B",
+     "kind": "INCOME",
+     "status": "CANCELLED",
+     "category": "Salário",
+     "revisions": 1,
+     "imported_links": 0
+    },
+    {
+     "id": "01a21a5f-b685-743a-bbef-17734815dd08",
+     "description": "Transferência: IMP debito banco A",
+     "kind": "TRANSFER",
+     "status": "CANCELLED",
+     "category": null,
+     "revisions": 1,
+     "imported_links": 2
+    }
+   ]
+  },
+  "reconfirmOfOldBatch": {
+   "status": 400,
+   "body": "{\"type\":\"https://home-erp.local/problems/bad-request\",\"title\":\"Pedido inválido\",\"status\":400,\"detail\":\"Esta importação já foi confirmada.\",\"instance\":\"/api/v1/imports/01a21a5f-a8d4-77bc-a140-4a0ab9b0ad60/confirm\",\"correl"
+  },
+  "balancesAfterOldBatchRetry": {
+   "Importada Destino": "1000.000000",
+   "Importada Origem": "1000.000000"
+  },
+  "reimportAfterCancel": {
+   "verdicts": {
+    "a": [
+     "NEW"
+    ],
+    "c": [
+     "NEW"
+    ]
+   },
+   "confirm": [
+    201,
+    {
+     "imported": 1,
+     "skipped": 0
+    },
+    201,
+    {
+     "imported": 1,
+     "skipped": 0
+    }
+   ],
+   "balances": {
+    "Importada Destino": "1041.000000",
+    "Importada Origem": "959.000000"
+   },
+   "uiRows": [
+    "27/11/2026 IMP credito banco B Rendimentos / Salário Rendimentos / Subsídios Rendimentos /",
+    "27/11/2026 IMP debito banco A Seguros / Automóvel Transporte / Combustível Saúde / Consult"
+   ],
+   "database": [
+    {
+     "id": "01a21a5f-a90a-76a6-ae92-468c4c9f8ea7",
+     "description": "IMP debito banco A",
+     "kind": "EXPENSE",
+     "status": "CANCELLED",
+     "category": "Consultas",
+     "revisions": 1,
+     "imported_links": 0
+    },
+    {
+     "id": "01a21a5f-a920-7038-8250-cd1cc9dbba6f",
+     "description": "IMP credito banco B",
+     "kind": "INCOME",
+     "status": "CANCELLED",
+     "category": "Salário",
+     "revisions": 1,
+     "imported_links": 0
+    },
+    {
+     "id": "01a21a5f-b685-743a-bbef-17734815dd08",
+     "description": "Transferência: IMP debito banco A",
+     "kind": "TRANSFER",
+     "status": "CANCELLED",
+     "category": null,
+     "revisions": 1,
+     "imported_links": 2
+    },
+    {
+     "id": "01a21a5f-da84-74ab-bd97-f754374675e8",
+     "description": "IMP debito banco A",
+     "kind": "EXPENSE",
+     "status": "CLEARED",
+     "category": "Consultas",
+     "revisions": 0,
+     "imported_links": 0
+    },
+    {
+     "id": "01a21a5f-da97-729e-8a3d-3d74eeee35ab",
+     "description": "IMP credito banco B",
+     "kind": "INCOME",
+     "status": "CLEARED",
+     "category": "Salário",
+     "revisions": 0,
+     "imported_links": 0
+    }
+   ]
+  },
+  "importHistoryUi": "Importar extrato Nada é gravado antes de confirmar. 1. Escolher conta e ficheiro Conta Escolher… Manual Origem (EUR) Manual Destino (EUR) Importada Origem (EUR) Importada Destino (EUR) Ficheiro CSV Até 1 MB. O ficheiro é lido no seu browser antes de ser enviado. Importações anteriores DATA CONTA LINHAS DUPLICADOS IMPORTADAS ESTADO 27/11/2026 Importada Destino 1 0 1 Confirmada 27/11/2026 Importada Origem 1 0 1 Confirmada 27/11/2026 Importada Destino 1 1 0 Por confirmar 27/11/2026 Importada Origem",
+  "storedImportFiles": "6"
+ }
+}

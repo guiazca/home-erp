@@ -1,0 +1,100 @@
+[
+ {
+  "month": "2020-12",
+  "status": 200,
+  "p50ms": 268.4,
+  "transactions": 8748,
+  "postings": 9957
+ },
+ {
+  "month": "2022-12",
+  "status": 200,
+  "p50ms": 519.3,
+  "transactions": 17015,
+  "postings": 19389
+ },
+ {
+  "month": "2022-12",
+  "status": 200,
+  "p50ms": 497.6,
+  "transactions": 17015,
+  "postings": 19389
+ },
+ {
+  "month": "2023-12",
+  "status": 200,
+  "p50ms": 665,
+  "transactions": 21282,
+  "postings": 24219
+ },
+ {
+  "month": "2024-12",
+  "status": 200,
+  "p50ms": 833.6,
+  "transactions": 25454,
+  "postings": 29045
+ },
+ {
+  "month": "2024-12",
+  "status": 200,
+  "p50ms": 812.7,
+  "transactions": 25454,
+  "postings": 29045
+ },
+ {
+  "month": "2025-06",
+  "status": 200,
+  "p50ms": 923.2,
+  "transactions": 27642,
+  "postings": 31562
+ },
+ {
+  "month": "2025-12",
+  "status": 200,
+  "p50ms": 1019.9,
+  "transactions": 29803,
+  "postings": 34056
+ },
+ {
+  "month": "2025-12",
+  "status": 200,
+  "p50ms": 997.8,
+  "transactions": 29803,
+  "postings": 34056
+ },
+ {
+  "month": "2026-06",
+  "status": 200,
+  "p50ms": 1179.7,
+  "transactions": 31944,
+  "postings": 36481
+ },
+ {
+  "month": "2026-08",
+  "status": 200,
+  "p50ms": 1204.5,
+  "transactions": 32663,
+  "postings": 37315
+ },
+ {
+  "month": "2026-08",
+  "status": 200,
+  "p50ms": 1214.6,
+  "transactions": 32663,
+  "postings": 37315
+ },
+ {
+  "month": "2026-09",
+  "status": 500,
+  "p50ms": 280.4,
+  "transactions": 33078,
+  "postings": 37772
+ },
+ {
+  "month": "2026-09",
+  "status": 500,
+  "p50ms": 268.1,
+  "transactions": 33078,
+  "postings": 37772
+ }
+]

@@ -1,0 +1,19 @@
+
+=== $SP/agents/xci/lib/t3-extra.mjs (fresh database, API pid 35694)
+
+--- V9 whole-unit amounts (no decimals in the file)
+file: "date;description;amount\n10/10/2026;CAFE;-10\r11/10/2026;PAO;-5\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-1011102026.000000","description":"CAFE","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- V10 one decimal
+file: "date;description;amount\n10/10/2026;CAFE;-10,5\r11/10/2026;PAO;-5,0\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.511102","description":"CAFE","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- V11 lone CR inside a description (embedded CR)
+file: "date;description;amount\n10/10/2026;PAG\rSERVICOS;-10,00\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"PAGSERVICOS","verdict":"NEW","errors":[]}]
+warnings: []
+defect absent: extra variants, observation only
+=== exit code 0

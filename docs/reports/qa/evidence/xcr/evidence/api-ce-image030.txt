@@ -1,0 +1,6 @@
+/app/apps/api
+dist
+node_modules
+package.json
+prisma
+/app/apps/api

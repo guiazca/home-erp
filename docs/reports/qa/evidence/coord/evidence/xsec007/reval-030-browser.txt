@@ -1,0 +1,25 @@
+== 0.3.0 up, without containment
+up rc=0
+Pedido normal: 404 | pedido comprimido (valido): 404
+EXPOSTO (SEC-001): corpos comprimidos chegam a API.
+verify exit=1
+Content-Encoding: 0 -> 415, answered by the API
+== apply, as documented (web only)
+home-erp-local-qa:api-0.3.0
+home-erp-local-qa:backup-agent-0.3.0
+home-erp-local-qa:web-0.3.0
+postgres:17-bookworm
+apply rc=0
+Pedido normal: 404 | pedido comprimido (valido): 415
+CONTIDO (SEC-001): o nginx recusa corpos comprimidos.
+verify exit=0
+Content-Encoding: 0 -> 415, answered by nginx
+api container unchanged: yes
+grep check from document 24: 1 line(s) with != "" | inside the running web: 1
+== browser through the containment, routes of 0.3.0 only; the browser user registers FIRST
+routes taken from v0.3.0 App.tsx (redirect /configuracoes left out): 17
+browser: register 201; signed in via the form; 17/17 routes rendered without HTTP errors or exceptions; 415/5xx seen: 0
+network: 18 samples, up to 10 browser processes; non-loopback sockets seen: 0
+browser exit=0
+cleanup: containers=[] volumes=[] networks=[]
+my headless chrome left: 0

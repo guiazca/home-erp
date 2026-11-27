@@ -1,0 +1,12 @@
+
+=== $SP/agents/xci/repro/K1.mjs (fresh database, API pid 37299)
+CONTROL sequential second request: [409,"Já existe uma recorrência ativa com o mesmo nome, frequência, moeda e conta."]
+2 parallel requests, 10 trials: [{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2}]
+2 parallel: trials with duplicates: "10 of 10"
+10 parallel requests, 5 trials: [{"created201":3,"conflict409":7,"other":[],"activeRules":3},{"created201":9,"conflict409":1,"other":[],"activeRules":9},{"created201":10,"conflict409":0,"other":[],"activeRules":10},{"created201":10,"conflict409":0,"other":[],"activeRules":10},{"created201":10,"conflict409":0,"other":[],"activeRules":10}]
+10 parallel: trials with duplicates: "5 of 5"
+next charges per duplicate rule: [["2026-11-28 30.000000","2026-12-28 30.000000","2027-01-28 30.000000"],["2026-11-28 30.000000","2026-12-28 30.000000","2027-01-28 30.000000"],["2026-11-28 30.000000","2026-12-28 30.000000","2027-01-28 30.000000"]]
+calendar events with that title in November: {"events":3,"amounts":["30.000000","30.000000","30.000000"],"totalsByCurrency":[{"currency":"EUR","toPay":"1890.000000","withoutAmount":0}]}
+after pausing the extras: 1
+DEFECT PRESENT: 2 parallel: duplicates in 10/10 trials; 10 parallel: 5/5 trials
+=== exit code 1

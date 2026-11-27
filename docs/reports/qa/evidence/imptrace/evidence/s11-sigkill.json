@@ -1,0 +1,51 @@
+{
+ "lines": 3000,
+ "afterCrash": {
+  "batch": {
+   "status": "PREVIEWED",
+   "total": 3000,
+   "dup": 0,
+   "imported": 0,
+   "confirmedAt": null,
+   "error": null
+  },
+  "importedFlags": 107,
+  "ledger": 107,
+  "flagsWithoutMovement": 0,
+  "unbalancedTransactions": 0,
+  "confirmAudits": 0,
+  "listed": {
+   "id": "01a21a56-d18c-76c9-9064-407b02d823ae",
+   "account": "Conta mwy86btw5",
+   "format": "csv",
+   "adapter": "generic-csv",
+   "status": "PREVIEWED",
+   "totalRecords": 3000,
+   "duplicateRecords": 0,
+   "importedRecords": 0,
+   "createdAt": "2026-11-27T00:10:27.088Z",
+   "confirmedAt": null
+  }
+ },
+ "retry": {
+  "status": 201,
+  "imported": 2893,
+  "skipped": 107,
+  "errors": 0
+ },
+ "final": {
+  "batch": {
+   "status": "CONFIRMED",
+   "total": 3000,
+   "dup": 0,
+   "imported": 3000,
+   "confirmedAt": "2026-11-27 00:11:13.714+00",
+   "error": null
+  },
+  "importedFlags": 3000,
+  "ledger": 3000,
+  "flagsWithoutMovement": 0,
+  "unbalancedTransactions": 0,
+  "confirmAudits": 1
+ }
+}

@@ -1,0 +1,14 @@
+!! .env
+!! apps/api/.env
+!! apps/api/data/
+!! apps/api/dist/
+!! apps/api/node_modules/
+!! apps/api/tsconfig.typecheck.tsbuildinfo
+!! apps/backup-agent/dist/
+!! apps/backup-agent/node_modules/
+!! apps/web/dist/
+!! apps/web/node_modules/
+!! apps/web/tsconfig.tsbuildinfo
+!! data/
+!! deploy/.env.backup-agent.example
+!! node_modules/

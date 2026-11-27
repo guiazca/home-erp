@@ -1,0 +1,209 @@
+{
+ "shortNames": {
+  "768": {
+   "tableHiddenPx": 83,
+   "amountsOffscreen": 0,
+   "rows": 3
+  },
+  "820": {
+   "tableHiddenPx": 31,
+   "amountsOffscreen": 0,
+   "rows": 3
+  },
+  "821": {
+   "tableHiddenPx": 297,
+   "amountsOffscreen": 3,
+   "rows": 3
+  },
+  "900": {
+   "tableHiddenPx": 218,
+   "amountsOffscreen": 3,
+   "rows": 3
+  },
+  "1024": {
+   "tableHiddenPx": 94,
+   "amountsOffscreen": 0,
+   "rows": 3
+  },
+  "1180": {
+   "tableHiddenPx": 0,
+   "amountsOffscreen": 0,
+   "rows": 3
+  },
+  "1280": {
+   "tableHiddenPx": 0,
+   "amountsOffscreen": 0,
+   "rows": 3
+  },
+  "1366": {
+   "tableHiddenPx": 0,
+   "amountsOffscreen": 0,
+   "rows": 3
+  },
+  "1440": {
+   "tableHiddenPx": 0,
+   "amountsOffscreen": 0,
+   "rows": 3
+  }
+ },
+ "archivedContrast": {
+  "light /contas": [
+   {
+    "el": "td.muted",
+    "sample": "PoupançaPartilhado",
+    "fg": "#7e8896",
+    "bg": "#ffffff",
+    "ratio": 3.59,
+    "need": 4.5,
+    "opacity": 0.7
+   },
+   {
+    "el": "div.small",
+    "sample": "Partilhado",
+    "fg": "#7e8896",
+    "bg": "#ffffff",
+    "ratio": 3.59,
+    "need": 4.5,
+    "opacity": 0.7
+   },
+   {
+    "el": "td.num",
+    "sample": "-1 233 790,89 €",
+    "fg": "#ca6762",
+    "bg": "#ffffff",
+    "ratio": 3.73,
+    "need": 4.5,
+    "opacity": 0.7
+   }
+  ],
+  "light /cartoes": [
+   {
+    "el": "span.small",
+    "sample": "Fecha dia 25 · vence dia 8 · EUR",
+    "fg": "#7e8896",
+    "bg": "#ffffff",
+    "ratio": 3.59,
+    "need": 4.5,
+    "opacity": 0.7
+   },
+   {
+    "el": "div.stat__label",
+    "sample": "Dívida atual",
+    "fg": "#7e8896",
+    "bg": "#ffffff",
+    "ratio": 3.59,
+    "need": 4.5,
+    "opacity": 0.7
+   },
+   {
+    "el": "div.stat__value",
+    "sample": "1250,00 €",
+    "fg": "#ca6762",
+    "bg": "#ffffff",
+    "ratio": 3.73,
+    "need": 4.5,
+    "opacity": 0.7
+   },
+   {
+    "el": "div.stat__value",
+    "sample": "3750,00 €",
+    "fg": "#57a37e",
+    "bg": "#ffffff",
+    "ratio": 3.04,
+    "need": 4.5,
+    "opacity": 0.7
+   }
+  ],
+  "dark /contas": [
+   {
+    "el": "td.muted",
+    "sample": "PoupançaPartilhado",
+    "fg": "#6c798d",
+    "bg": "#0f172a",
+    "ratio": 4.05,
+    "need": 4.5,
+    "opacity": 0.7
+   },
+   {
+    "el": "div.small",
+    "sample": "Partilhado",
+    "fg": "#6c798d",
+    "bg": "#0f172a",
+    "ratio": 4.05,
+    "need": 4.5,
+    "opacity": 0.7
+   },
+   {
+    "el": "td.num",
+    "sample": "-1 233 790,89 €",
+    "fg": "#b2565c",
+    "bg": "#0f172a",
+    "ratio": 3.72,
+    "need": 4.5,
+    "opacity": 0.7
+   }
+  ],
+  "dark /cartoes": [
+   {
+    "el": "span.small",
+    "sample": "Fecha dia 25 · vence dia 8 · EUR",
+    "fg": "#6c798d",
+    "bg": "#0f172a",
+    "ratio": 4.05,
+    "need": 4.5,
+    "opacity": 0.7
+   },
+   {
+    "el": "div.stat__label",
+    "sample": "Dívida atual",
+    "fg": "#6c798d",
+    "bg": "#0f172a",
+    "ratio": 4.05,
+    "need": 4.5,
+    "opacity": 0.7
+   },
+   {
+    "el": "div.stat__value",
+    "sample": "1250,00 €",
+    "fg": "#b2565c",
+    "bg": "#0f172a",
+    "ratio": 3.72,
+    "need": 4.5,
+    "opacity": 0.7
+   }
+  ]
+ },
+ "familyDialog": [
+  {
+   "viewport": "320x568",
+   "fits": true,
+   "scrollable": false,
+   "h": 344
+  },
+  {
+   "viewport": "568x320",
+   "fits": true,
+   "scrollable": false,
+   "h": 269
+  },
+  {
+   "viewport": "1440x900",
+   "fits": true,
+   "scrollable": false,
+   "h": 269
+  }
+ ],
+ "viewerSavePreferences": {
+  "requests": [
+   200
+  ],
+  "alerts": [],
+  "saved": true
+ },
+ "viewerChangePassword": {
+  "requests": [
+   200
+  ],
+  "alerts": []
+ }
+}

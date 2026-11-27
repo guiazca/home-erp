@@ -1,0 +1,30 @@
+--- B) expired invite
+ok   preview of an expired invite is refused -> 404
+ok   registering with an expired invite is refused -> 404
+ok   no user was created -> 1
+ok   control: a valid invite works -> 201
+--- A) administrator-issued password reset
+ok   control: two sessions work before the reset -> both
+ok   issuing the link alone ends nothing -> session 1 still works
+ok   the link resets the password -> 200
+ok   session 1 is ended by the reset -> 401
+ok   session 2 is ended by the reset -> 401
+ok   an ended session cannot write -> 401
+ok   control: the administrator session survives -> admin ok
+ok   the old password is refused -> 401
+ok   the new password works -> 200
+ok   the same link cannot be used twice -> 404
+--- C) another origin
+ok   GET with Origin https://evil.example: not readable by that origin -> {"status":200,"acao":null,"acac":"true"}
+ok   preflight from https://evil.example: not allowed -> {"status":204,"acao":null,"acac":"true"}
+ok   write with Origin https://evil.example: refused, nothing created -> 403, accounts 0->0
+ok   GET with Origin null: not readable by that origin -> {"status":200,"acao":null,"acac":"true"}
+ok   preflight from null: not allowed -> {"status":204,"acao":null,"acac":"true"}
+ok   write with Origin null: refused, nothing created -> 403, accounts 0->0
+ok   GET with Origin http://localhost:5173.evil.example: not readable by that origin -> {"status":200,"acao":null,"acac":"true"}
+ok   preflight from http://localhost:5173.evil.example: not allowed -> {"status":204,"acao":null,"acac":"true"}
+ok   write with Origin http://localhost:5173.evil.example: refused, nothing created -> 403, accounts 0->0
+ok   GET with Origin http://localhost:5173: readable (declared origin) -> {"status":200,"acao":"http://localhost:5173","acac":"true"}
+ok   preflight from http://localhost:5173: allowed -> {"status":204,"acao":"http://localhost:5173","acac":"true"}
+ok   write with Origin http://localhost:5173: accepted -> 201, accounts 0->1
+all checks passed

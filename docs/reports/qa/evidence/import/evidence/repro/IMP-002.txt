@@ -1,0 +1,17 @@
+{
+  "verdicts": [
+    "NEW",
+    "NEW",
+    "NEW"
+  ],
+  "preselected": 3,
+  "response": {
+    "imported": 1,
+    "skipped": 2,
+    "errors": []
+  },
+  "movements": 1,
+  "balance": "990.000000",
+  "expected": "3 movements, 940.000000"
+}
+IMP-002: DEFECT PRESENT

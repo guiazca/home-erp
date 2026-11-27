@@ -1,0 +1,249 @@
+
+=== $SP/agents/xci/repro/T6.mjs (fresh database, API pid 45465)
+S1 empty selection list: {"sent":0,"imported":0,"skipped":0,"errors":[],"status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+S2 selected line without category: {"sent":1,"imported":0,"skipped":1,"errors":[],"status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+S3 unknown record id: {"sent":1,"imported":0,"skipped":1,"errors":[],"status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+S4 selected line with unreadable amount: {"sent":1,"imported":0,"skipped":1,"errors":[],"status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+S5 link to a movement that does not match: {"sent":1,"imported":0,"skipped":1,"errors":[],"status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+S8 second preview of an already imported line: {"imported":0,"skipped":1,"errors":[],"status":"CONFIRMED"}
+S9 one imported + one skipped (card account, positive line without choice is by design): {"sent":2,"imported":1,"skipped":1,"errors":[],"status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+CONTROL wrong category type: {"imported":0,"skipped":1,"errors":[{"recordId":"01a21b92-5b9d-75b4-bfe8-32828b152dee","message":"Uma saída precisa de uma categoria de despesa."}],"status":"PREVIEWED"}
+RECOVERY reload after empty confirmation: {"warnings":["Este ficheiro já foi carregado para esta conta em 2026-11-27. Os movimentos repetidos são marcados como duplicados."],"verdict":"NEW","confirm":{"imported":1,"skipped":0,"errors":[]}}
+silent+closed per scenario: [["S1 empty selection list",true],["S2 selected line without category",true],["S3 unknown record id",true],["S4 selected line with unreadable amount",true],["S5 link to a movement that does not match",true],["S8",true],["S9 one imported + one skipped (card account, positive line without choice is by design)",true]]
+DEFECT PRESENT: 7 of 7 scenarios skipped without reason
+=== exit code 1
+
+=== $SP/agents/xci/repro/T7.mjs (fresh database, API pid 45530)
+
+--- BB-1 movement with two-digit year, with balances
+   1 Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento
+   2 01/10/2026,Saldo Anterior,,0,"1.000,00",
+   3 02/10/2026,Pix - Enviado,LOJA EXEMPLO,111,"-100,00",Saída
+   4 02/10/26,Compra,MARCADORX,222,"-70,00",Saída
+   5 03/10/2026,Depósito,SALARIO FICTICIO,0,"500,00",Entrada
+   6 03/10/2026,S A L D O,,0,"1.330,00",
+records: [[3,"2026-10-02","-100.000000","Pix - Enviado LOJA EXEMPLO 111"],[5,"2026-10-03","500.000000","Depósito SALARIO FICTICIO"]]
+summary.total: 2
+warnings: ["Os saldos do extrato não batem com os movimentos (1 de 1 conferências falharam; primeira: linha 6: saldo do extrato 1.330,00, soma dos movimentos 1.400,00 (diferença -70,00)). Verifique se o ficheiro está completo e por ordem cronológica."]
+rows stored in imported_records / rows containing the dropped marker: [2,0]
+
+--- BB-2 movement with two-digit year, no balance lines
+   1 Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento
+   2 02/10/2026,Pix - Enviado,LOJA EXEMPLO,111,"-100,00",Saída
+   3 02/10/26,Compra,MARCADORX,222,"-70,00",Saída
+   4 03/10/2026,Depósito,SALARIO FICTICIO,0,"500,00",Entrada
+records: [[2,"2026-10-02","-100.000000","Pix - Enviado LOJA EXEMPLO 111"],[4,"2026-10-03","500.000000","Depósito SALARIO FICTICIO"]]
+summary.total: 2
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [2,0]
+
+--- BB-3 movement with empty date, no balance lines
+   1 Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento
+   2 02/10/2026,Pix - Enviado,LOJA EXEMPLO,111,"-100,00",Saída
+   3 ,Compra,MARCADORX,222,"-70,00",Saída
+   4 03/10/2026,Depósito,SALARIO FICTICIO,0,"500,00",Entrada
+records: [[2,"2026-10-02","-100.000000","Pix - Enviado LOJA EXEMPLO 111"],[4,"2026-10-03","500.000000","Depósito SALARIO FICTICIO"]]
+summary.total: 2
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [2,0]
+
+--- BB-4 movement with impossible date 31/09, no balance lines
+   1 Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento
+   2 02/10/2026,Pix - Enviado,LOJA EXEMPLO,111,"-100,00",Saída
+   3 31/09/2026,Compra,MARCADORX,222,"-70,00",Saída
+   4 03/10/2026,Depósito,SALARIO FICTICIO,0,"500,00",Entrada
+records: [[2,"2026-10-02","-100.000000","Pix - Enviado LOJA EXEMPLO 111"],[4,"2026-10-03","500.000000","Depósito SALARIO FICTICIO"]]
+summary.total: 2
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [2,0]
+
+--- BB-5 dated movement whose label starts with "Saldo", no balance lines
+   1 Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento
+   2 02/10/2026,Pix - Enviado,LOJA EXEMPLO,111,"-100,00",Saída
+   3 02/10/2026,Saldo devedor cobrado,MARCADORX,222,"-70,00",Saída
+   4 03/10/2026,Depósito,SALARIO FICTICIO,0,"500,00",Entrada
+records: [[2,"2026-10-02","-100.000000","Pix - Enviado LOJA EXEMPLO 111"],[4,"2026-10-03","500.000000","Depósito SALARIO FICTICIO"]]
+summary.total: 2
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [2,0]
+
+--- BB-CONTROL the documented balance lines only
+   1 Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento
+   2 01/10/2026,Saldo Anterior,,0,"1.000,00",
+   3 02/10/2026,Pix - Enviado,LOJA EXEMPLO,111,"-100,00",Saída
+   4 02/10/2026,Compra,LOJA B,222,"-70,00",Saída
+   5 03/10/2026,Depósito,SALARIO FICTICIO,0,"500,00",Entrada
+   6 03/10/2026,S A L D O,,0,"1.330,00",
+records: [[3,"2026-10-02","-100.000000","Pix - Enviado LOJA EXEMPLO 111"],[4,"2026-10-02","-70.000000","Compra LOJA B 222"],[5,"2026-10-03","500.000000","Depósito SALARIO FICTICIO"]]
+summary.total: 3
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [3,null]
+
+--- BR-1 continuation line (description complement, no date, no values)
+   1 Extrato de: Ag: 0000 | Conta: 0000000-0
+   2 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   3 01/10/2026;SALDO ANTERIOR;;;;1.000,00
+   4 02/10/2026;PIX ENVIADO;11;;100,00;900,00
+   5 ;DES: MARCADORX FICTICIO;;;;
+   6 Total;;;;;
+records: [[4,"2026-10-02","-100.000000","PIX ENVIADO 11"]]
+summary.total: 1
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [1,0]
+
+--- BR-2 movement row without date between two dated rows (balance check can notice)
+   1 Extrato de: Ag: 0000 | Conta: 0000000-0
+   2 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   3 01/10/2026;SALDO ANTERIOR;;;;1.000,00
+   4 02/10/2026;PIX ENVIADO;11;;100,00;900,00
+   5 ;MARCADORX;12;;70,00;830,00
+   6 05/10/2026;SALARIO FICTICIO;13;500,00;;1.330,00
+   7 Total;;;;;
+records: [[4,"2026-10-02","-100.000000","PIX ENVIADO 11"],[6,"2026-10-05","500.000000","SALARIO FICTICIO 13"]]
+summary.total: 2
+warnings: ["Os saldos do extrato não batem com os movimentos (1 de 2 conferências falharam; primeira: linha 6: saldo do extrato 1.330,00, soma dos movimentos 1.400,00 (diferença -70,00)). Verifique se o ficheiro está completo e por ordem cronológica."]
+rows stored in imported_records / rows containing the dropped marker: [2,0]
+
+--- BR-3 movement row without date as the LAST movement
+   1 Extrato de: Ag: 0000 | Conta: 0000000-0
+   2 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   3 01/10/2026;SALDO ANTERIOR;;;;1.000,00
+   4 02/10/2026;PIX ENVIADO;11;;100,00;900,00
+   5 ;MARCADORX;12;;70,00;830,00
+   6 Total;;;;;
+records: [[4,"2026-10-02","-100.000000","PIX ENVIADO 11"]]
+summary.total: 1
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [1,0]
+
+--- BR-4 two-digit year as the last movement
+   1 Extrato de: Ag: 0000 | Conta: 0000000-0
+   2 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   3 01/10/2026;SALDO ANTERIOR;;;;1.000,00
+   4 02/10/2026;PIX ENVIADO;11;;100,00;900,00
+   5 05/10/26;MARCADORX;12;;70,00;830,00
+   6 Total;;;;;
+records: [[4,"2026-10-02","-100.000000","PIX ENVIADO 11"]]
+summary.total: 1
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [1,0]
+
+--- BR-5 second table after the "Total" row
+   1 Extrato de: Ag: 0000 | Conta: 0000000-0
+   2 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   3 01/10/2026;SALDO ANTERIOR;;;;1.000,00
+   4 02/10/2026;PIX ENVIADO;11;;100,00;900,00
+   5 Total;;;;100,00;
+   6 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   7 06/10/2026;MARCADORX;14;;70,00;830,00
+   8 Total;;;;70,00;
+records: [[4,"2026-10-02","-100.000000","PIX ENVIADO 11"]]
+summary.total: 1
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [1,0]
+
+--- BR-CONTROL-6 periodic-entries section after the footer (excluded by design)
+   1 Extrato de: Ag: 0000 | Conta: 0000000-0
+   2 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   3 01/10/2026;SALDO ANTERIOR;;;;1.000,00
+   4 02/10/2026;PIX ENVIADO;11;;100,00;900,00
+   5 Os dados acima têm como base o processamento
+   6 Lançamentos periódicos
+   7 06/10/2026;MARCADORX;14;;70,00;830,00
+records: [[4,"2026-10-02","-100.000000","PIX ENVIADO 11"]]
+summary.total: 1
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [1,0]
+
+--- BR-7 every date with two-digit year
+   1 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   2 02/10/26;PIX;11;;100,00;900,00
+refused: [400,"O ficheiro não contém linhas de dados."]
+
+--- BR-CONTROL generic reader keeps an unreadable date as an error row
+   1 date;description;amount
+   2 31/09/2026;MARCADORX;-70,00
+records: [[2,null,"-70.000000","MARCADORX"]]
+summary.total: 1
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [1,1]
+movement-like or detail lines dropped with NO warning and NO record: ["BB-2","BB-3","BB-4","BB-5","BR-1","BR-3","BR-4","BR-5"]
+DEFECT PRESENT: 8 synthetic variants lose a line with no record and no warning: BB-2, BB-3, BB-4, BB-5, BR-1, BR-3, BR-4, BR-5
+=== exit code 1
+
+=== $SP/agents/xci/repro/K1.mjs (fresh database, API pid 45725)
+CONTROL sequential second request: [409,"Já existe uma recorrência ativa com o mesmo nome, frequência, moeda e conta."]
+2 parallel requests, 10 trials: [{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2},{"created201":2,"conflict409":0,"other":[],"activeRules":2}]
+2 parallel: trials with duplicates: "10 of 10"
+10 parallel requests, 5 trials: [{"created201":2,"conflict409":8,"other":[],"activeRules":2},{"created201":10,"conflict409":0,"other":[],"activeRules":10},{"created201":10,"conflict409":0,"other":[],"activeRules":10},{"created201":10,"conflict409":0,"other":[],"activeRules":10},{"created201":10,"conflict409":0,"other":[],"activeRules":10}]
+10 parallel: trials with duplicates: "5 of 5"
+next charges per duplicate rule: [["2026-11-28 30.000000","2026-12-28 30.000000","2027-01-28 30.000000"],["2026-11-28 30.000000","2026-12-28 30.000000","2027-01-28 30.000000"]]
+calendar events with that title in November: {"events":2,"amounts":["30.000000","30.000000"],"totalsByCurrency":[{"currency":"EUR","toPay":"1890.000000","withoutAmount":0}]}
+after pausing the extras: 1
+DEFECT PRESENT: 2 parallel: duplicates in 10/10 trials; 10 parallel: 5/5 trials
+=== exit code 1
+
+=== $SP/agents/xci/repro/K2.mjs (fresh database, API pid 45773)
+dismiss: 40 overdue charges, 10 requests during run-checks: {"sent":10,"acknowledged":10,"statuses":[201],"reverted":10,"revertedWithDismissStamp":10,"revertedWithPayment":0,"openMissingAlerts":10}
+match: 40 overdue charges, 10 requests during run-checks: {"sent":10,"acknowledged":10,"statuses":[201],"reverted":10,"revertedWithDismissStamp":0,"revertedWithPayment":10,"openMissingAlerts":10}
+dismiss: 1 overdue charge(s), fired together, trials that reverted the settled charge: "15 of 15"
+dismiss: 3 overdue charge(s), fired together, trials that reverted the settled charge: "15 of 15"
+match: 1 overdue charge(s), fired together, trials that reverted the settled charge: "0 of 15"
+match: 3 overdue charge(s), fired together, trials that reverted the settled charge: "15 of 15"
+CONTROL sequential dismiss: {"reverted":0,"revertedWithDismissStamp":0,"revertedWithPayment":0,"openMissingAlerts":0}
+CONTROL sequential match: {"reverted":0,"revertedWithDismissStamp":0,"revertedWithPayment":0,"openMissingAlerts":0}
+calendar entry of the PAID charge (status, amount still outstanding): [["2026-10-28","OVERDUE","30.000000"]]
+recovery: match same payment again / match another: [[400,"Esta transação já está ligada a outra cobrança."],[409,"Já existe um registo com estes valores."]]
+recovery: cancel the payment: 200
+state after cancel (status|linked transaction): "MISSING|none"
+recovery after cancel: match the other payment: [201,{"matched":true,"variancePercent":"0.00"}]
+final state: "MATCHED"
+EXTRA two simultaneous run-checks, MISSING_CHARGE alerts for 10 charges: 20
+DEFECT PRESENT: 65 acknowledged dismiss/match requests ended as MISSING
+=== exit code 1
+
+=== $SP/agents/xci/repro/K3.mjs (fresh database, API pid 47551)
+different amounts/accounts, same new merchant: trials with a 409: "20 of 20"
+sample: {"statuses":[201,409],"body":"Já existe um registo com estes valores."}
+accepted requests / money booked (EUR): [20,"260.00"]
+retry of the refused expense: 201
+CONTROL sequential: [201,201]
+CONTROL parallel, merchant already exists: trials with an error: "0 of 10"
+CONTROL parallel, no merchant: trials with an error: "0 of 10"
+DEFECT PRESENT: 20/20 pairs had one legitimate expense refused with 409
+=== exit code 1
+
+=== $SP/agents/xci/repro/K4.mjs (fresh database, API pid 47598)
+discount > contracted amount: invalid state stored: "20 of 20"
+sample: {"statuses":[204,204],"stored":{"contracted":"50.000000","discount":"80.000000","start":"2026-01-01","end":null}}
+CONTROL discount > contracted amount sequential: [[204,400,"O desconto exige um valor contratado igual ou superior a ele."],[204,400,"O desconto exige um valor contratado igual ou superior a ele."]]
+afterwards: rename-only PATCH on the broken contract: [400,"O desconto exige um valor contratado igual ou superior a ele."]
+recovery: PATCH that corrects the pair: 204
+end before start: invalid state stored: "20 of 20"
+sample: {"statuses":[204,204],"stored":{"contracted":"100.000000","discount":null,"start":"2026-06-01","end":"2026-03-01"}}
+CONTROL end before start sequential: [[204,400,"A data de fim não pode ser anterior à data de início."],[204,400,"A data de fim não pode ser anterior à data de início."]]
+afterwards: rename-only PATCH on the broken contract: [400,"A data de fim não pode ser anterior à data de início."]
+recovery: PATCH that corrects the pair: 204
+CONTROL calendar event (row lock before validating): invalid state stored: "0 of 20"
+DEFECT PRESENT: discount>amount 20/20, end<start 20/20
+=== exit code 1
+
+=== $SP/agents/xci/repro/K5.mjs (fresh database, API pid 47646)
+V1 PATCH day 28->10 + POST generate: {"doubleMonth":"12/20","chargesOnPausedRule":"0/20","httpErrors":0}
+  sample: {"id":"01a21b92-f0ec-717c-8f94-93a852805913","isActive":true,"dayOfMonth":10,"charges":["2026-12-10 EXPECTED","2027-01-10 EXPECTED","2027-02-10 EXPECTED","2027-03-10 EXPECTED","2027-04-10 EXPECTED","2027-04-28 EXPECTED","2027-05-10 EXPECTED"],"nextChargesFromApi":["2026-12-10","2027-01-10","2027-02-10"]}
+V2 PATCH day 28->10 + 6 x POST generate: {"doubleMonth":"14/20","chargesOnPausedRule":"0/20","httpErrors":0}
+  sample: {"id":"01a21b92-f795-72da-860a-c2434dd17018","isActive":true,"dayOfMonth":10,"charges":["2026-12-10 EXPECTED","2027-01-10 EXPECTED","2027-02-10 EXPECTED","2027-03-10 EXPECTED","2027-04-10 EXPECTED","2027-04-28 EXPECTED","2027-05-10 EXPECTED"],"nextChargesFromApi":["2026-12-10","2027-01-10","2027-02-10"]}
+V3 PATCH pause + 6 x POST generate: {"doubleMonth":"0/20","chargesOnPausedRule":"19/20","httpErrors":0}
+  sample: {"id":"01a21b92-febb-7603-bbd5-e59e2b8e509d","isActive":false,"dayOfMonth":28,"charges":["2027-04-28 EXPECTED"],"nextChargesFromApi":["2027-04-28"]}
+V4 web-reachable: two PATCHes with different days (10 and 15): {"doubleMonth":"20/20","chargesOnPausedRule":"0/20","httpErrors":0}
+  sample: {"id":"01a21b93-063c-71ec-96a7-72e30f316812","isActive":true,"dayOfMonth":15,"charges":["2026-12-10 EXPECTED","2026-12-15 EXPECTED","2027-01-10 EXPECTED","2027-01-15 EXPECTED","2027-02-10 EXPECTED","2027-02-15 EXPECTED","2027-03-10 EXPECTED","2027-03-15 EXPECTED","2027-04-10 EXPECTED","2027-04-15 EXPECTED","2027-05-10 EXPECTED","2027-05-15 EXPECTED"],"nextChargesFromApi":["2026-12-10","2026-12-15","2027-01-10"]}
+V5 web-reachable: PATCH day + PATCH pause: {"doubleMonth":"0/20","chargesOnPausedRule":"0/20","httpErrors":0}
+V6 web-reachable: PATCH pause + PATCH day (other order): {"doubleMonth":"0/20","chargesOnPausedRule":"0/20","httpErrors":0}
+CONTROL sequential edit, generate, pause, generate: {"doubleMonth":"0/5","chargesOnPausedRule":"0/5","httpErrors":0}
+calendar for the doubled month: [["2027-04-10","30.000000","FORECAST"],["2027-04-28","30.000000","FORECAST"]]
+after generate again + unrelated edit: months still doubled: 1
+after changing the day again (sequential): months doubled: 0
+calendar entries of a PAUSED rule with leftover charges: []
+after resume + pause (sequential): EXPECTED rows left: 0
+DEFECT PRESENT: {"V1 PATCH day 28->10 + POST generate":{"doubleMonth":"12/20","chargesOnPausedRule":"0/20","httpErrors":0},"V2 PATCH day 28->10 + 6 x POST generate":{"doubleMonth":"14/20","chargesOnPausedRule":"0/20","httpErrors":0},"V3 PATCH pause + 6 x POST generate":{"doubleMonth":"0/20","chargesOnPausedRule":"19/20","httpErrors":0},"V4 web-reachable: two PATCHes with different days (10 and 15)":{"doubleMonth":"20/20","chargesOnPausedRule":"0/20","httpErrors":0},"V5 web-reachable: PATCH day + PATCH pause":{"doubleMonth":"0/20","chargesOnPausedRule":"0/20","httpErrors":0},"V6 web-reachable: PATCH pause + PATCH day (other order)":{"doubleMonth":"0/20","chargesOnPausedRule":"0/20","httpErrors":0},"CONTROL sequential edit, generate, pause, generate":{"doubleMonth":"0/5","chargesOnPausedRule":"0/5","httpErrors":0}}
+=== exit code 1

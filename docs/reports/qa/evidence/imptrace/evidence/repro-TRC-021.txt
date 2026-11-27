@@ -1,0 +1,2 @@
+TRC-021 DEFECT PRESENT
+{"previewed":"PAGAMENTO REF 998877","saved":"Pagamento de fatura — Cartao 5","date":["2026-10-05","2026-10-05"],"amount":["100.000000","100.000000"]}

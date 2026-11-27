@@ -1,0 +1,16 @@
+{
+ "defectPresent": true,
+ "loginShown": false,
+ "accountStillVisible": true,
+ "inboxText": "Precisa de atenção\n\nO que o sistema encontrou e ainda não foi resolvido.\n\nVerificar agora\n\nNada precisa da sua atenção.\n\nQuando o sistema en",
+ "lastApiStatuses": [
+  200,
+  200,
+  200,
+  200,
+  200,
+  401,
+  401,
+  401
+ ]
+}

@@ -1,0 +1,110 @@
+{
+  "tables": 50,
+  "counts": {
+    "_prisma_migrations": 20,
+    "attachments": 0,
+    "audit_events": 96,
+    "bill_adjustments": 0,
+    "bill_lines": 0,
+    "bill_payments": 1,
+    "bills": 2,
+    "budget_lines": 0,
+    "budgets": 0,
+    "calendar_event_overrides": 1,
+    "calendar_events": 1,
+    "card_statements": 0,
+    "cards": 0,
+    "categories": 661,
+    "categorization_rules": 0,
+    "contract_price_versions": 2,
+    "contracts": 2,
+    "discrepancies": 2,
+    "exchange_rates": 0,
+    "expected_charges": 6,
+    "file_objects": 6,
+    "financial_accounts": 10,
+    "household_invites": 0,
+    "household_memberships": 10,
+    "households": 10,
+    "import_batches": 6,
+    "imported_record_links": 0,
+    "imported_records": 12,
+    "installment_plans": 0,
+    "installments": 0,
+    "instance_settings": 1,
+    "institutions": 1,
+    "investment_assets": 0,
+    "investment_portfolios": 0,
+    "merchants": 0,
+    "outbox_events": 0,
+    "password_reset_tokens": 0,
+    "people": 11,
+    "postings": 97,
+    "providers": 2,
+    "reconciliation_matches": 6,
+    "recurring_rules": 1,
+    "reporting_rates": 0,
+    "review_items": 2,
+    "sessions": 12,
+    "transaction_refund_links": 5,
+    "transaction_revisions": 1,
+    "transactions": 48,
+    "user_preferences": 1,
+    "users": 10
+  },
+  "differences": {
+    "backupVsRestored": [
+      "data:instance_settings 1:408d3890298c3aaa3c90ae04bda8273d -> 1:e28298100de1d3d3e7e300ca1cee53f2",
+      "data:sessions 13:749427c7059a82decc34a6eaaef4420b -> 14:f55ba58ea28591b684597e930ae76375",
+      "files"
+    ],
+    "preVsSafetyRestored": [
+      "data:audit_events 113:c1dd8c0f84b66e257b49dce922b6ab4b -> 116:5555356ae00193399548bfc5f255a9d7",
+      "data:household_memberships 12:3b54acd25845eb7dcd38156ef976b9e5 -> 12:75cd0f66244bb4132fecb1ad433b5eb0",
+      "data:instance_settings 1:408d3890298c3aaa3c90ae04bda8273d -> 1:e28298100de1d3d3e7e300ca1cee53f2",
+      "data:sessions 16:8209a0979ae0f33f362ab61eac635f27 -> 17:e4e4d1a48918b0d080cf87852199bb4d",
+      "files"
+    ]
+  },
+  "rowsExplained": {
+    "users": {
+      "missing": 0,
+      "extra": 0
+    },
+    "household_memberships": {
+      "missing": 0,
+      "extra": 0
+    },
+    "sessions_ignoring_revocation": {
+      "missing": 0,
+      "extra": 1
+    },
+    "invites_ignoring_revocation": {
+      "missing": 0,
+      "extra": 0
+    },
+    "resets_ignoring_revocation": {
+      "missing": 0,
+      "extra": 0
+    },
+    "instance_ignoring_registration": {
+      "missing": 0,
+      "extra": 0
+    },
+    "audit_events": {
+      "missing": 0,
+      "extra": 0
+    }
+  },
+  "getRoutes": 39,
+  "appDiff": [
+    "/api/v1/refunds/candidates",
+    "/api/v1/calendar",
+    "/api/v1/instance/public",
+    "/api/v1/instance"
+  ],
+  "databases": [
+    "homeerp",
+    "homeerp_pre_restore_20261126T201441Z"
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "phase": "backup-prerestore-after-files",
+  "how": "kill-agent",
+  "atInterruption": {
+    "maintenance": "on"
+  },
+  "after": {
+    "maintenance": true,
+    "apiAccounts": 503,
+    "job": "needs_attention",
+    "databases": [
+      "homeerp|t"
+    ],
+    "leftoverFiles": [],
+    "stateAtRisk": [
+      "db:homeerp"
+    ]
+  },
+  "recovery": [
+    {
+      "opts": "(none)",
+      "exit": 0,
+      "why": []
+    }
+  ],
+  "recovered": {
+    "maintenance": false,
+    "ledgerEqualsBackup": true,
+    "filesEqualBackup": true,
+    "adminCurrentPassword": 200,
+    "adminOldPasswordFromBackup": 401,
+    "databases": [
+      "homeerp|t",
+      "homeerp_pre_restore_20261126T195802Z|t"
+    ],
+    "leftoverFiles": [
+      ".pre-restore-20261126T195802Z"
+    ],
+    "stateBeforeRestoreStillExistsIn": [
+      "db:homeerp_pre_restore_20261126T195802Z",
+      "backup:home-erp-prerestore-20261126T195802Z"
+    ]
+  },
+  "converged": true
+}

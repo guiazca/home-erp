@@ -1,0 +1,5 @@
+{"route":"POST /invites","parallel":8,"rounds":5,"rowsPerRound":{"8":5},"statuses":{"201":40},"errors":{}}
+INVARIANTS []
+{"route":"POST /investments/assets","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":5,"409":5},"errors":{"409 Já existe um ativo desta classe com esse código.":5}}
+{"route":"POST /investments/assets (sem código)","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+INVARIANTS []

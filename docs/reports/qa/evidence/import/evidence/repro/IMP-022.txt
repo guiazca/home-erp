@@ -1,0 +1,5 @@
+{
+  "{\"externalId\":\"\"}": "400 Um ou mais campos são inválidos.",
+  "{\"debit\":\"\"}": "400 Um ou mais campos são inválidos."
+}
+IMP-022: DEFECT PRESENT

@@ -1,0 +1,34 @@
+--- CSRF: cross-site Origin must be refused on a write ---
+cross-site Origin: 403 expect 403
+--- CSRF: null Origin must be refused ---
+null Origin: 403 expect 403
+--- CSRF: Sec-Fetch-Site cross-site must be refused even with a same-origin-looking Origin header ---
+cross-site Sec-Fetch-Site: 200 expect 403
+--- CSRF: legit same-origin request must pass ---
+same-origin: 200 expect <300
+--- CSRF: GET with side effects? run-checks is POST; confirm GET truly has none tested elsewhere ---
+--- content-type games: text/plain write, no Origin/Sec-Fetch-Site (non-browser) must still pass (documented: scripts are not CSRF targets) ---
+--- SQL injection probes in free-text / like fields ---
+search= "' OR '1'='1" -> 200
+search= "x%' OR '1'='1" -> 200
+search= "'; DROP TABLE transactions; --" -> 200
+search= "x\\" -> 200
+search= "%" -> 200
+search= "_" -> 200
+create person with SQLi-looking name -> 201 created (safe, parametrised)
+--- mass assignment / prototype pollution ---
+unknown/forbidden fields (householdId,id) on create -> 400 expect 400 (forbidNonWhitelisted)
+__proto__ in body -> 201
+global prototype polluted? false
+--- huge / exotic numeric inputs on money fields ---
+amount= "1e308" -> 400
+amount= "Infinity" -> 400
+amount= "-Infinity" -> 400
+amount= "NaN" -> 400
+amount= "99999999999999999999999999999999999999" -> 400
+amount= "-5.00" -> 400
+amount= "0" -> 400
+amount= "0.0000001" -> 400
+amount= "1,5" -> 400
+amount as array -> 400
+description with NUL byte -> 500 

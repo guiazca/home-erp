@@ -1,0 +1,16 @@
+{
+  "verdict": "PROBABLE",
+  "apiLinkCandidate": {
+    "transactionId": "01a2195e-8d83-768d-9ac5-2362f35248dc",
+    "daysApart": 0,
+    "ambiguous": false
+  },
+  "preselected": 0,
+  "webFilesReadingLinkCandidate": [],
+  "afterTickingInWeb": {
+    "movements": 2,
+    "balance": "920.000000",
+    "expected": "1 movement, 960.000000"
+  }
+}
+IMP-010: DEFECT PRESENT

@@ -1,0 +1,52 @@
+{"route":"POST /accounts","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /categories (root)","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /categories (child)","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":5,"409":5},"errors":{"409 Já existe um registo com estes valores.":5}}
+{"route":"POST /cards","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /transactions/expense","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /transactions/expense (new merchant)","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":5,"409":5},"errors":{"409 Já existe um registo com estes valores.":5}}
+{"route":"POST /transactions/expense (card, new cycle)","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /transactions/income","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /transactions/transfer","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /transactions/card-payment (partial, no key)","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /transactions/card-payment (full, no key)","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":5,"400":5},"errors":{"400 Este cartão não tem valor em dívida. Para um pagamento antecipado, confirme que o valor fica como saldo a favor.":5}}
+{"route":"POST /transactions/card-payment (same idempotencyKey)","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /transactions/card-refund (same key)","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /transactions/installment-purchase","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /transactions/installment-purchase (new card, new merchant)","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":5,"409":5},"errors":{"409 Já existe um registo com estes valores.":5}}
+{"route":"POST /providers","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":5,"409":5},"errors":{"409 Já existe um registo com estes valores.":5}}
+{"route":"POST /providers (case differs)","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /contracts","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /bills","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /bills/{id}/payments","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /bills/{id}/adjustments","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /bills/{id}/analyse","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /bills/{id}/audit","parallel":2,"rounds":5,"rowsPerRound":{"0":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /contracts/{id}/debits/{tx}/audit","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /refunds/links","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":5,"409":5},"errors":{"409 Este crédito já está ligado a «exp-48506-mwy075u5-217». Para mudar o valor, desfaça a ligação e crie-a de novo.":1,"409 Este crédito já está ligado a «exp-48506-mwy075z5-219». Para mudar o valor, desfaça a ligação e crie-a de novo.":1,"409 Este crédito já está ligado a «exp-48506-mwy07640-221». Para mudar o valor, desfaça a ligação e crie-a de novo.":1,"409 Este crédito já está ligado a «exp-48506-mwy07687-223». Para mudar o valor, desfaça a ligação e crie-a de novo.":1,"409 Este crédito já está ligado a «exp-48506-mwy076e0-225». Para mudar o valor, desfaça a ligação e crie-a de novo.":1}}
+{"route":"POST /calendar/events (no key)","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /calendar/events (same key)","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":10},"errors":{}}
+{"route":"PUT /calendar/events/{id}/occurrences/{date}","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"200":10},"errors":{}}
+{"route":"POST /recurring","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /recurring/{id}/generate","parallel":2,"rounds":5,"rowsPerRound":{"6":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /inbox/run-checks (missing charge)","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /recurring/charges/{id}/match","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":5,"409":5},"errors":{"409 Esta cobrança já foi liquidada ou descartada.":5}}
+{"route":"POST /recurring/charges/{id}/dismiss","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":5,"409":5},"errors":{"409 Esta cobrança já foi liquidada ou descartada.":5}}
+{"route":"PUT /budgets/limits (new month)","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"200":10},"errors":{}}
+{"route":"POST /investments/portfolios","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":5,"409":5},"errors":{"409 Já existe uma carteira com esse nome.":5}}
+{"route":"POST /investments/assets","parallel":2,"rounds":5,"rowsPerRound":{"0":5},"statuses":{"400":10},"errors":{"400 O código só admite letras e números (até 12 caracteres), sem espaços.":10}}
+{"route":"POST /investments/assets (sem código)","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /benefit-cards","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /benefit-cards/{id}/top-ups (no key)","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /benefit-cards/{id}/top-ups (same key)","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /benefit-cards/{id}/purchases (no key)","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /benefit-cards/{id}/purchases (same key)","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /benefit-cards/{id}/purchases/{p}/reversals (no key)","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /people","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /exchange-rates","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /categorization/rules","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /imports (preview)","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /imports/{id}/confirm","parallel":2,"rounds":5,"rowsPerRound":{"3":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /transfers/pair","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":5,"409":5},"errors":{"409 As transações foram alteradas entretanto. Atualize e tente de novo.":5}}
+{"route":"POST /invites","parallel":2,"rounds":5,"rowsPerRound":{"2":5},"statuses":{"201":10},"errors":{}}
+{"route":"POST /cards/{id}/unassigned-movements/{tx}/assign","parallel":2,"rounds":5,"rowsPerRound":{"1":5},"statuses":{"201":5,"409":5},"errors":{"409 Este movimento já está numa fatura.":5}}
+INVARIANTS []

@@ -1,0 +1,48 @@
+M01	dinheiro	SOBREVIVEU (executada)	unit=0f/461	it=0f/325	hits={"unit":6,"integration":1342}	restored=sha-ok
+M02	dinheiro	MORTA	unit=4f/461	it=0f/325	hits={"unit":2469,"integration":63}	restored=sha-ok
+M03	dinheiro	SOBREVIVEU (executada)	unit=0f/461	it=0f/325	hits={"unit":237,"integration":10}	restored=sha-ok
+M04	dinheiro	MORTA	unit=0f/461	it=8f/325	hits={"unit":1,"integration":160}	restored=sha-ok
+M05	dinheiro	MORTA	unit=1f/461	it=0f/325	hits={"unit":2,"integration":215}	restored=sha-ok
+M06	relatórios	SOBREVIVEU (executada)	unit=0f/461	it=0f/325	hits={"unit":6,"integration":47}	restored=sha-ok
+M07	relatórios	SOBREVIVEU (executada)	unit=0f/461	it=0f/325	hits={"unit":1,"integration":8}	restored=sha-ok
+M08	isolamento	SOBREVIVEU (executada)	unit=0f/461	it=0f/325	hits={"unit":6,"integration":1341}	restored=sha-ok
+M09	isolamento	SOBREVIVEU (executada)	unit=0f/461	it=0f/325	hits={"unit":4,"integration":1267}	restored=sha-ok
+M10	isolamento	MORTA	unit=0f/461	it=1f/325	hits={"unit":0,"integration":51}	restored=sha-ok
+M11	isolamento	MORTA	unit=2f/461	it=1f/325	hits={"unit":3,"integration":5}	restored=sha-ok
+M12	isolamento	MORTA	unit=0f/461	it=5f/325	hits={"unit":1,"integration":8}	restored=sha-ok
+M13	permissões	SOBREVIVEU (NÃO executada)	unit=0f/461	it=0f/325	hits={"unit":0,"integration":0}	restored=sha-ok
+M14	permissões	MORTA	unit=0f/461	it=1f/325	hits={"unit":0,"integration":4}	restored=sha-ok
+M15	sessões	MORTA	unit=0f/461	it=5f/325	hits={"unit":0,"integration":13}	restored=sha-ok
+M16	sessões	MORTA	unit=0f/461	it=2f/325	hits={"unit":0,"integration":195}	restored=sha-ok
+M17	limites auth	MORTA	unit=1f/461	it=0f/325	hits={"unit":84,"integration":76}	restored=sha-ok
+M18	limites auth	MORTA	unit=5f/461	it=0f/325	hits={"unit":13250,"integration":262}	restored=sha-ok
+M19	limites auth	MORTA	unit=1f/461	it=0f/325	hits={"unit":508,"integration":132}	restored=sha-ok
+M20	limites auth	MORTA	unit=13f/461	it=2f/325	hits={"unit":26505,"integration":522}	restored=sha-ok
+M21	importação	SOBREVIVEU (executada)	unit=0f/461	it=0f/325	hits={"unit":0,"integration":106}	restored=sha-ok
+M22	importação	MORTA	unit=0f/461	it=8f/325	hits={"unit":0,"integration":96}	restored=sha-ok
+M23	importação	MORTA	unit=0f/461	it=2f/325	hits={"unit":0,"integration":76}	restored=sha-ok
+M24	importação	SOBREVIVEU (executada)	unit=0f/461	it=0f/325	hits={"unit":0,"integration":50}	restored=sha-ok
+M25	cartões	MORTA	unit=1f/461	it=2f/325	hits={"unit":11,"integration":3348}	restored=sha-ok
+M26	cartões	MORTA	unit=0f/461	it=6f/325	hits={"unit":0,"integration":616}	restored=sha-ok
+M27	cartões	MORTA	unit=0f/461	it=5f/325	hits={"unit":0,"integration":1216}	restored=sha-ok
+M28	cartões	MORTA	unit=0f/461	it=3f/325	hits={"unit":4,"integration":68}	restored=sha-ok
+M29	cartões	MORTA	unit=0f/461	it=1f/325	hits={"unit":0,"integration":3}	restored=sha-ok
+M30	cartões	MORTA	unit=5f/461	it=2f/325	hits={"unit":54,"integration":565}	restored=sha-ok
+M31	reembolsos	MORTA	unit=0f/461	it=3f/325	hits={"unit":0,"integration":156}	restored=sha-ok
+M32	reembolsos	MORTA	unit=0f/461	it=3f/325	hits={"unit":0,"integration":131}	restored=sha-ok
+M33	reembolsos	MORTA	unit=0f/461	it=7f/325	hits={"unit":0,"integration":297}	restored=sha-ok
+M34	reembolsos	MORTA	unit=0f/461	it=2f/325	hits={"unit":0,"integration":61}	restored=sha-ok
+M35	cartões	MORTA	unit=0f/461	it=3f/325	hits={"unit":0,"integration":37}	restored=sha-ok
+M36	faturas	MORTA	unit=2f/461	it=0f/325	hits={"unit":10,"integration":134}	restored=sha-ok
+M37	faturas	MORTA	unit=0f/461	it=1f/325	hits={"unit":0,"integration":45}	restored=sha-ok
+M38	faturas	MORTA	unit=0f/461	it=2f/325	hits={"unit":0,"integration":71}	restored=sha-ok
+M39	faturas	MORTA	unit=0f/461	it=2f/325	hits={"unit":0,"integration":157}	restored=sha-ok
+M40	recorrências	MORTA	unit=2f/461	it=1f/325	hits={"unit":59,"integration":545}	restored=sha-ok
+M41	recorrências	MORTA	unit=0f/461	it=1f/325	hits={"unit":24,"integration":314}	restored=sha-ok
+M42	recorrências	MORTA	unit=0f/461	it=2f/325	hits={"unit":0,"integration":8}	restored=sha-ok
+M43	recorrências	SOBREVIVEU (executada)	unit=0f/461	it=0f/325	hits={"unit":0,"integration":3}	restored=sha-ok
+M44	restauro	MORTA	unit=1f/91	it=-	hits={"unit":3}	restored=sha-ok
+M45	restauro	MORTA	unit=1f/91	it=-	hits={"unit":6}	restored=sha-ok
+M46	restauro	MORTA	unit=3f/91	it=-	hits={"unit":9}	restored=sha-ok
+M47	restauro	MORTA	unit=1f/91	it=-	hits={"unit":5}	restored=sha-ok
+M48	restauro	MORTA	unit=1f/91	it=-	hits={"unit":10}	restored=sha-ok

@@ -1,0 +1,47 @@
+{
+  "sequential, no header (12)": {
+    "401": 8,
+    "429": 4
+  },
+  "sequential, spoofed X-Forwarded-For (12)": {
+    "401": 8,
+    "429": 4
+  },
+  "sequential, spoofed XFF list + X-Real-IP + Forwarded (12)": {
+    "401": 8,
+    "429": 4
+  },
+  "burst of 40": {
+    "401": 1,
+    "429": 39
+  },
+  "burst of 40, mixed case + trailing slash": {
+    "401": 1,
+    "429": 39
+  },
+  "burst of 40, percent-encoded letter": {
+    "404": 1,
+    "429": 39
+  },
+  "burst of 40, double slash": {
+    "404": 1,
+    "429": 39
+  },
+  "burst of 40, dot segment": {
+    "404": 1,
+    "429": 39
+  },
+  "burst of 40, query string": {
+    "401": 1,
+    "429": 39
+  },
+  "burst of 40, fragment": {
+    "400": 40
+  },
+  "burst of 40, backslash + fragment": {
+    "400": 40
+  },
+  "burst of 40, backslash + fragment + spoofed XFF": {
+    "400": 40
+  }
+}

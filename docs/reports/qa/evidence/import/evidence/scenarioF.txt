@@ -1,0 +1,210 @@
+== amounts (preview parsedAmount) ==
+sep=, "1.234,56"               -> 1234.560000
+sep=, "1 234,56"               -> 1234.560000
+sep=, "1 234,56"               -> 1234.560000
+sep=, "1.234"                  -> 1234.000000
+sep=, "1,234"                  -> 1.234000
+sep=, "1,234.56"               -> 1.234560
+sep=, "12.50"                  -> 1250.000000
+sep=, "1234.56"                -> 123456.000000
+sep=, "12,50"                  -> 12.500000
+sep=, "-12,50"                 -> -12.500000
+sep=, "12,50-"                 -> -12.500000
+sep=, "(12,50)"                -> -12.500000
+sep=, "R$ -12,50"              -> -12.500000
+sep=, "€ 12,50"                -> 12.500000
+sep=, "+12,50"                 -> 12.500000
+sep=, "−12,50"                 -> 12.500000
+sep=, "–12,50"                 -> 12.500000
+sep=, "12,50 D"                -> 12.500000
+sep=, "12,50D"                 -> 12.500000
+sep=, "D 12,50"                -> 12.500000
+sep=, "12,50 DB"               -> 12.500000
+sep=, "-12,50 C"               -> -12.500000
+sep=, "1.5e3"                  -> 153.000000
+sep=, "1E+03"                  -> 103.000000
+sep=, "12,50 (2x)"             -> 12.502000
+sep=, "REF 123"                -> 123.000000
+sep=, "abc12def"               -> 12.000000
+sep=, "=1+2"                   -> 12.000000
+sep=, "12..50"                 -> 1250.000000
+sep=, "1.23.456,00"            -> 123456.000000
+sep=, "0,00"                   -> 0.000000
+sep=, "12,5000001"             -> 12.500000
+sep=, "999999999999999,00"     -> 500 
+Invalid `tx.importedRecord.create()` invocation in
+<repo>/apps/api/dist/imports/imports.service.js:139:45
+
+  136     },
+  137 });
+  138 for (const record of normalized) {
+→ 139     await tx.importedRecord.create(
+Error occurred during query execution:
+ConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "22003", message: "numeric field overflow", severity: "ERROR", detail: Some("A field with precision 20, scale 6 must round to an absolute value less than 10^14."), column: None, hint: None }), transient: false })
+sep=, "- 12,50"                -> -12.500000
+sep=, "CR 12,50"               -> 12.500000
+sep=, "12,50−"                 -> 12.500000
+sep=. "1.234,56"               -> 1.234560
+sep=. "1 234,56"               -> 123456.000000
+sep=. "1 234,56"               -> 123456.000000
+sep=. "1.234"                  -> 1.234000
+sep=. "1,234"                  -> 1234.000000
+sep=. "1,234.56"               -> 1234.560000
+sep=. "12.50"                  -> 12.500000
+sep=. "1234.56"                -> 1234.560000
+sep=. "12,50"                  -> 1250.000000
+sep=. "-12,50"                 -> -1250.000000
+sep=. "12,50-"                 -> -1250.000000
+sep=. "(12,50)"                -> -1250.000000
+sep=. "R$ -12,50"              -> -1250.000000
+sep=. "€ 12,50"                -> 1250.000000
+sep=. "+12,50"                 -> 1250.000000
+sep=. "−12,50"                 -> 1250.000000
+sep=. "–12,50"                 -> 1250.000000
+sep=. "12,50 D"                -> 1250.000000
+sep=. "12,50D"                 -> 1250.000000
+sep=. "D 12,50"                -> 1250.000000
+sep=. "12,50 DB"               -> 1250.000000
+sep=. "-12,50 C"               -> -1250.000000
+sep=. "1.5e3"                  -> 1.530000
+sep=. "1E+03"                  -> 103.000000
+sep=. "12,50 (2x)"             -> 12502.000000
+sep=. "REF 123"                -> 123.000000
+sep=. "abc12def"               -> 12.000000
+sep=. "=1+2"                   -> 12.000000
+sep=. "12..50"                 -> null (error)
+sep=. "1.23.456,00"            -> null (error)
+sep=. "0,00"                   -> 0.000000
+sep=. "12,5000001"             -> 125000001.000000
+sep=. "999999999999999,00"     -> 500 
+Invalid `tx.importedRecord.create()` invocation in
+<repo>/apps/api/dist/imports/imports.service.js:139:45
+
+  136     },
+  137 });
+  138 for (const record of normalized) {
+→ 139     await tx.importedRecord.create(
+Error occurred during query execution:
+ConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: "22003", message: "numeric field overflow", severity: "ERROR", detail: Some("A field with precision 20, scale 6 must round to an absolute value less than 10^14."), column: None, hint: None }), transient: false })
+sep=. "- 12,50"                -> -1250.000000
+sep=. "CR 12,50"               -> 1250.000000
+sep=. "12,50−"                 -> 1250.000000
+== dates ==
+DMY 31/02/2026         -> null (error)
+DMY 29/02/2028         -> 2028-02-29
+DMY 29/02/2026         -> null (error)
+DMY 13/13/2026         -> null (error)
+ISO 2026-02-30         -> null (error)
+DMY 1/1/26             -> 2026-01-01
+DMY 01/01/70           -> 1970-01-01
+DMY 01/01/202          -> 0202-01-01
+DMY 01/10/20261        -> 2026-10-01
+DMY 01-10-2026 lixo    -> 2026-10-01
+ISO 2026-10-011        -> 2026-10-01
+ISO 10/01/2026         -> 2026-01-10
+MDY 10/01/2026         -> 2026-10-01
+DMY 10/01/2026         -> 2026-01-10
+MDY 25/10/2026         -> null (error)
+DMY 20261001           -> null (error)
+DMY 01/10/0026         -> 2026-10-01
+DMY 01/10/9999         -> 9999-10-01
+== structure ==
+empty: HTTP 400 "Um ou mais campos são inválidos."
+blanks: HTTP 400 "O ficheiro não contém linhas de dados."
+headerOnly: HTTP 400 "O ficheiro não contém linhas de dados."
+bom: total=1 errors=0 warnings=0
+   2026-10-01 -1.000000 NEW "A EXEMPLO"
+comma: total=1 errors=0 warnings=0
+   2026-10-01 -1.000000 NEW "A EXEMPLO"
+tab: total=1 errors=0 warnings=0
+   2026-10-01 -1.000000 NEW "A EXEMPLO"
+pipe: total=1 errors=0 warnings=0
+   2026-10-01 -1.000000 NEW "A EXEMPLO"
+crOnly: HTTP 400 "O ficheiro não contém linhas de dados."
+quotedSepNewline: total=2 errors=0 warnings=0
+   2026-10-01 -1.000000 NEW "A; com \"aspas\"\ne quebra EXEMPLO"
+   2026-10-02 -2.000000 NEW "B EXEMPLO"
+unterminatedQuote: total=2 errors=1 warnings=0
+   2026-10-01 -1.000000 NEW "A EXEMPLO"
+   2026-10-02 null NEW ERR "B EXEMPLO;-2.00\n2026-10-03;C EXEMPLO;-3.00\n2026-10-04;D EXEMPLO;-4.00"
+twoStrayQuotesLastCol: total=2 errors=0 warnings=0
+   2026-10-01 -10.000000 NEW "TV 55 EXEMPLO\n2026-10-02;-20.00;B EXEMPLO\n2026-10-03;-30.00;MONITOR 27 EXEMPLO"
+   2026-10-04 -40.000000 NEW "D EXEMPLO"
+extraColumns: total=1 errors=0 warnings=0
+   2026-10-01 -1.000000 NEW "A EXEMPLO"
+truncated: total=2 errors=1 warnings=0
+   2026-10-01 -1.000000 NEW "A EXEMPLO"
+   2026-10-02 null NEW ERR "B EXE"
+unquotedSepInDescription: total=1 errors=0 warnings=0
+   2026-10-01 123.000000 NEW "COMPRA EXEMPLO"
+duplicateHeaders: total=1 errors=0 warnings=0
+   2026-10-01 999.000000 NEW "A EXEMPLO"
+missingColumn: HTTP 400 "A coluna indicada para \"description\" não existe no ficheiro. Colunas disponíveis: date, text, amount."
+html: HTTP 400 "A coluna indicada para \"date\" não existe no ficheiro. Colunas disponíveis: <html><body><table><tr><td>2026-10-01</td></tr></table></body></html>."
+binary: HTTP 400 "A coluna indicada para \"date\" não existe no ficheiro. Colunas disponíveis: PK\u0003\u0004\u0001\u0002, , , ."
+nulByte: HTTP 500 "\nInvalid `tx.importedRecord.create()` invocation in\n<repo>/apps/api/dist/imports/imports.service.js:139:45\n\n  136     },\n  137 });\n  138 for (const record o
+loneSurrogate: HTTP 500 "Prisma InvalidArg"
+formula: total=1 errors=0 warnings=0
+   2026-10-01 -1.000000 NEW "=HYPERLINK(http://127.0.0.1/x) EXEMPLO"
+formulaQuoted: total=1 errors=0 warnings=0
+   2026-10-01 -1.000000 NEW "=1+2 EXEMPLO"
+longDescription: total=1 errors=0 warnings=0
+   2026-10-01 -1.000000 NEW "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+hugeAmount: HTTP 500 "\nInvalid `tx.importedRecord.create()` invocation in\n<repo>/apps/api/dist/imports/imports.service.js:139:45\n\n  136     },\n  137 });\n  138 for (const record o
+== debit/credit columns ==
+debit="10,00" credit="" -> -10.000000
+debit="" credit="10,00" -> 10.000000
+debit="10,00" credit="10,00" -> -10.000000
+debit="-10,00" credit="" -> -10.000000
+debit="" credit="-10,00" -> 10.000000
+debit="0,00" credit="0,00" -> null (error)
+debit="abc" credit="10,00" -> 10.000000
+debit="" credit="" -> null (error)
+== size limits ==
+rows=5000 chars=167806 -> 500 "Prisma P2028" 5052ms
+rows=5001 chars=167840 -> 400 "Ficheiro demasiado grande: máximo de 5000 linhas por importação." 26ms
+rows=20000 chars=697807 -> 400 "Ficheiro demasiado grande: máximo de 5000 linhas por importação." 68ms
+rows=3000 chars=1299806 -> 413 O pedido é demasiado grande.
+== bank layouts: rows in file vs rows shown ==
+BB invalid/2-digit/ISO dates (4 movements in file): bank=BANCO_DO_BRASIL total=1 errors=0 warnings=[]
+   2026-10-01 -1.000000 NEW "Compra BOA EXEMPLO 1"
+BB movement whose label starts with "Saldo" (2 movements): bank=BANCO_DO_BRASIL total=1 errors=0 warnings=[]
+   2026-10-01 -1.000000 NEW "Compra A EXEMPLO 1"
+BB D/C suffix on value: bank=BANCO_DO_BRASIL total=3 errors=0 warnings=[]
+   2026-10-01 -50.000000 NEW "Compra DEBITO D EXEMPLO 1"
+   2026-10-01 60.000000 NEW "Compra DEBITO D SEM TIPO EXEMPLO 2"
+   2026-10-01 70.000000 NEW "Deposito CREDITO C EXEMPLO 3"
+BB D suffix with balances: bank=BANCO_DO_BRASIL total=1 errors=0 warnings=[]
+   2026-10-01 60.000000 NEW "Compra DEBITO D EXEMPLO 1"
+BB truncated line: bank=BANCO_DO_BRASIL total=2 errors=1 warnings=[]
+   2026-10-01 -1.000000 NEW "Compra A EXEMPLO 1"
+   2026-10-02 null NEW ERR "Compra B EX"
+BB unterminated quote: bank=BANCO_DO_BRASIL total=2 errors=1 warnings=[]
+   2026-10-01 -1.000000 NEW "Compra A EXEMPLO 1"
+   2026-10-02 null NEW ERR "Compra B EXEMPLO,2,-2,00,Saída\n03/10/2026,Compra,C EXEMPLO,3,-3 00,Saída"
+Bradesco invalid date and amount-less rows (3 movements): bank=BRADESCO total=1 errors=0 warnings=[]
+   2026-10-01 -1.000000 NEW "A EXEMPLO 1"
+Bradesco continuation line carries the payee: bank=BRADESCO total=2 errors=0 warnings=[]
+   2026-10-01 -1.000000 NEW "PIX ENVIADO 1"
+   2026-10-01 -5.000000 NEW "PIX ENVIADO"
+Bradesco "Ultimos Lancamentos" section after Total (3 movements): bank=BRADESCO total=1 errors=0 warnings=[]
+   2026-10-01 -1.000000 NEW "A EXEMPLO 1"
+Bradesco debit already negative, credit negative: bank=BRADESCO total=2 errors=0 warnings=[]
+   2026-10-01 -1.000000 NEW "A EXEMPLO 1"
+   2026-10-01 -2.000000 NEW "B EXEMPLO 2"
+Millennium EUR file into EUR account: 201 total=2 errors=1 warnings=[]
+Millennium EUR file into BRL account: 201 total=2 errors=1 warnings=["A moeda do extrato (EUR) difere da moeda da conta (BRL)."]
+  confirm with UI defaults -> 1 imported; 3.290000 BRL "COMPRA EXEMPLO"
+BB BRL file into EUR account: HTTP 400 Extrato em BRL, mas a conta está em EUR. Escolha uma conta em BRL: moedas diferentes nunca se somam.
+== currency column ==
+2026-10-01 -10.000000 NEW "MOEDA ERRADA EXEMPLO" USD {
+  total: 1,
+  exactDuplicates: 0,
+  probableDuplicates: 0,
+  withErrors: 0,
+  importable: 1
+} []
+  confirm -> {"imported":0,"skipped":1,"errors":[{"recordId":"01a21933-2b63-74aa-bc0a-fdea004298c8","message":"A linha está em USD e a conta em EUR."}]}
+== getPreview keeps errors? ==
+POST [ 1, 1 ] GET [ '0 NEW', '0 NEW' ]
+  confirm lines with errors by API -> {"imported":1,"skipped":1,"errors":[]}

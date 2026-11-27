@@ -1,0 +1,49 @@
+{
+ "AE-crash-during-confirm": {
+  "lines": 1200,
+  "response": {
+   "status": 500,
+   "bodyKeys": [
+    "type",
+    "title",
+    "status",
+    "detail",
+    "instance",
+    "correlationId"
+   ],
+   "saysHowManyImported": false
+  },
+  "afterRestart": {
+   "batchStatus": "PREVIEWED",
+   "batchImportedCounter": 0,
+   "confirmedAt": null,
+   "listedImportedRecords": 0,
+   "listedStatus": "PREVIEWED",
+   "importedFlagsInDb": 100,
+   "ledgerMovements": 100,
+   "auditEvents": [],
+   "previewVerdicts": {
+    "PROBABLE": 100,
+    "NEW": 1100
+   },
+   "previewExposesImportedFlag": false
+  },
+  "retry": {
+   "status": 201,
+   "imported": 1100,
+   "skipped": 100,
+   "errors": 0
+  },
+  "final": {
+   "ledgerMovements": 1200,
+   "batch": {
+    "status": "CONFIRMED",
+    "total": 1200,
+    "dup": 0,
+    "imported": 1200,
+    "confirmedAt": "2026-11-26 21:41:07.984+00",
+    "error": null
+   }
+  }
+ }
+}

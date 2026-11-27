@@ -1,0 +1,163 @@
+{
+  "routes": 22,
+  "matches": [],
+  "bundleCallsLogout": false,
+  "apiControl": {
+    "before": 200,
+    "out": 204,
+    "after": 401
+  },
+  "pages": {
+    "/": {
+      "controls": 22,
+      "matches": [],
+      "textMatches": []
+    },
+    "/atencao": {
+      "controls": 23,
+      "matches": [],
+      "textMatches": []
+    },
+    "/calendario": {
+      "controls": 44,
+      "matches": [],
+      "textMatches": []
+    },
+    "/transacoes": {
+      "controls": 33,
+      "matches": [],
+      "textMatches": []
+    },
+    "/importar": {
+      "controls": 24,
+      "matches": [],
+      "textMatches": []
+    },
+    "/conciliacao": {
+      "controls": 22,
+      "matches": [],
+      "textMatches": []
+    },
+    "/contas": {
+      "controls": 25,
+      "matches": [],
+      "textMatches": []
+    },
+    "/cartoes": {
+      "controls": 23,
+      "matches": [],
+      "textMatches": []
+    },
+    "/beneficios": {
+      "controls": 25,
+      "matches": [],
+      "textMatches": []
+    },
+    "/investimentos": {
+      "controls": 34,
+      "matches": [],
+      "textMatches": []
+    },
+    "/recorrencias": {
+      "controls": 23,
+      "matches": [],
+      "textMatches": []
+    },
+    "/servicos": {
+      "controls": 23,
+      "matches": [],
+      "textMatches": []
+    },
+    "/contratos": {
+      "controls": 25,
+      "matches": [],
+      "textMatches": []
+    },
+    "/orcamento": {
+      "controls": 25,
+      "matches": [],
+      "textMatches": []
+    },
+    "/relatorio": {
+      "controls": 24,
+      "matches": [],
+      "textMatches": []
+    },
+    "/relatorio-anual": {
+      "controls": 23,
+      "matches": [],
+      "textMatches": []
+    },
+    "/familia": {
+      "controls": 29,
+      "matches": [],
+      "textMatches": []
+    },
+    "/perfil": {
+      "controls": 37,
+      "matches": [],
+      "textMatches": [],
+      "allControls": [
+        "Menu",
+        "Dashboard",
+        "Precisa de atenção",
+        "Calendário",
+        "Transações",
+        "Importar",
+        "Conciliar",
+        "Contas",
+        "Cartões de crédito",
+        "Cartões alimentação",
+        "Investimentos",
+        "Recorrências",
+        "Contas de serviços",
+        "Contratos",
+        "Orçamento",
+        "Relatório",
+        "Relatório anual",
+        "Família",
+        "O meu perfil",
+        "Regras",
+        "Câmbio",
+        "Configurações",
+        "Guardar",
+        "Mudar palavra-passe"
+      ]
+    },
+    "/regras": {
+      "controls": 80,
+      "matches": [],
+      "textMatches": []
+    },
+    "/cambio": {
+      "controls": 23,
+      "matches": [],
+      "textMatches": []
+    },
+    "/configuracoes/backup": {
+      "controls": 23,
+      "matches": [],
+      "textMatches": []
+    },
+    "/configuracoes/utilizadores": {
+      "controls": 23,
+      "matches": [],
+      "textMatches": []
+    },
+    "narrow-768": {
+      "controls": 22,
+      "matches": [],
+      "menuButtonVisible": true
+    },
+    "narrow-375": {
+      "controls": 22,
+      "matches": [],
+      "menuButtonVisible": true
+    },
+    "narrow-320": {
+      "controls": 22,
+      "matches": [],
+      "menuButtonVisible": true
+    }
+  }
+}

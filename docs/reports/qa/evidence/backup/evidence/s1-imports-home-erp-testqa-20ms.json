@@ -1,0 +1,82 @@
+[
+  {
+    "round": 1,
+    "writesAcceptedMeanwhile": 13,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185508Z",
+    "rehearsal": "failed",
+    "why": "-file_objects 10 | +file_objects 7 | -import_batches 10 | +import_batches 7 | FALHA: contagens diferentes"
+  },
+  {
+    "round": 2,
+    "writesAcceptedMeanwhile": 14,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185511Z",
+    "rehearsal": "failed",
+    "why": "-file_objects 23 | +file_objects 19 | -import_batches 23 | +import_batches 19 | FALHA: contagens diferentes"
+  },
+  {
+    "round": 3,
+    "writesAcceptedMeanwhile": 14,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185514Z",
+    "rehearsal": "failed",
+    "why": "-file_objects 37 | +file_objects 34 | -import_batches 37 | +import_batches 34 | FALHA: contagens diferentes"
+  },
+  {
+    "round": 4,
+    "writesAcceptedMeanwhile": 12,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185518Z",
+    "rehearsal": "failed",
+    "why": "-file_objects 51 | +file_objects 48 | -import_batches 51 | +import_batches 48 | FALHA: contagens diferentes"
+  },
+  {
+    "round": 5,
+    "writesAcceptedMeanwhile": 13,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185521Z",
+    "rehearsal": "failed",
+    "why": "-file_objects 63 | +file_objects 60 | -import_batches 63 | +import_batches 60 | FALHA: contagens diferentes"
+  },
+  {
+    "round": 6,
+    "writesAcceptedMeanwhile": 13,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185524Z",
+    "rehearsal": "failed",
+    "why": "-file_objects 75 | +file_objects 73 | -import_batches 75 | +import_batches 73 | FALHA: contagens diferentes"
+  },
+  {
+    "round": 7,
+    "writesAcceptedMeanwhile": 12,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185527Z",
+    "rehearsal": "failed",
+    "why": "-file_objects 89 | +file_objects 86 | -import_batches 89 | +import_batches 86 | FALHA: contagens diferentes"
+  },
+  {
+    "round": 8,
+    "writesAcceptedMeanwhile": 13,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185530Z",
+    "rehearsal": "failed",
+    "why": "-file_objects 101 | +file_objects 98 | -import_batches 101 | +import_batches 98 | FALHA: contagens diferentes"
+  },
+  {
+    "round": 9,
+    "writesAcceptedMeanwhile": 13,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185533Z",
+    "rehearsal": "failed",
+    "why": "-file_objects 114 | +file_objects 111 | -import_batches 114 | +import_batches 111 | FALHA: contagens diferentes"
+  },
+  {
+    "round": 10,
+    "writesAcceptedMeanwhile": 12,
+    "backup": "succeeded",
+    "name": "home-erp-20261126T185537Z",
+    "rehearsal": "failed",
+    "why": "-file_objects 127 | +file_objects 124 | -import_batches 127 | +import_batches 124 | FALHA: contagens diferentes"
+  }
+]

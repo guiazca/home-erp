@@ -1,0 +1,17 @@
+smoke-test-people.mjs rc=0 | 27 verificações passaram, 0 falhas — pessoas e convites
+smoke-test.sh rc=0 | 29 verificações passaram, 0 falhas
+smoke-test-analysis.sh rc=0 | 27 verificações passaram, 0 falhas
+smoke-test-import.sh rc=0 | 21 verificações passaram, 0 falhas
+smoke-test-import-brazil.sh rc=0 | 14 verificações passaram, 0 falhas
+smoke-test-e2e-multicurrency.sh rc=0 | 49 verificações passaram, 0 falhas
+smoke-test-categorization.sh rc=0 | 23 verificações passaram, 0 falhas
+smoke-test-transfer-pairing.sh rc=0 | 24 verificações passaram, 0 falhas
+smoke-test-account-card-management.sh rc=0 | Resultado: 39 passaram, 0 falharam
+smoke-test-investments.sh rc=0 | Resultado: 52 passaram, 0 falharam
+smoke-test-benefit-cards.mjs rc=0 | 46 verificações passaram, 0 falhas — cartões alimentação
+smoke-test-null-patch.mjs rc=0 | 28 verificações passaram, 0 falhas — PATCH com null nunca devolve 5xx
+smoke-test-contracts.mjs rc=0 | 25 verificações passaram, 0 falhas — contratos
+smoke-test-calendar.mjs rc=0 | 23 verificações passaram, 0 falhas — calendário
+smoke-test-refunds.mjs rc=0 | 49 verificações passaram, 0 falhas — reembolsos
+audit-functional.mjs rc=0 | 172 verificações passaram, 0 falhas — auditoria funcional
+smoke-test-isolation.mjs rc=0 | 37 verificações passaram, 0 falhas — isolamento entre households

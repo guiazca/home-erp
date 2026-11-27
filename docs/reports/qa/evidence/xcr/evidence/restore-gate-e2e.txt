@@ -1,0 +1,88 @@
+migrations applied: 20
+
+### E1-control-gate-fires | backup app_version=9.9.9 | installed=0.4.0-alpha.0 | acks=''
+    [compat] exige reconhecimento «newer-version»: O backup foi criado por uma versão mais recente (9.9.9) que a instalada (0.4.0-alpha.0), embora com o mesmo esquema.
+    RESULT compat=blocked codes=newer-version
+    FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])
+VERDICT E1-control-gate-fires: exit=1 live=UNCHANGED maintenance_flag=absent
+
+### E2-installed-stable | backup app_version=9.9.9 | installed=stable | acks=''
+    [compat] esquema idêntico ao de destino e metadados coerentes
+    RESULT compat=compatible codes=-
+    [restore] RESTAURO ISOLADO OK (nada foi alterado em produção)
+    RESULT name=home-erp-prerestore-20261127T053924Z bytes=321090
+    [compat] esquema idêntico ao de destino e metadados coerentes
+    RESULT compat=compatible codes=-
+    [restore-live] RESTAURO CONCLUÍDO E VERIFICADO (estado anterior guardado em homeerp_pre_restore_20261127T053925Z e .pre-restore-20261127T053925Z)
+VERDICT E2-installed-stable: exit=0 live=REPLACED by the backup maintenance_flag=absent
+
+### E3-backup-stable | backup app_version=stable | installed=0.4.0-alpha.0 | acks=''
+    [compat] esquema idêntico ao de destino e metadados coerentes
+    RESULT compat=compatible codes=-
+    [restore] RESTAURO ISOLADO OK (nada foi alterado em produção)
+    RESULT name=home-erp-prerestore-20261127T053927Z bytes=321098
+    [compat] esquema idêntico ao de destino e metadados coerentes
+    RESULT compat=compatible codes=-
+    [restore-live] RESTAURO CONCLUÍDO E VERIFICADO (estado anterior guardado em homeerp_pre_restore_20261127T053927Z e .pre-restore-20261127T053927Z)
+VERDICT E3-backup-stable: exit=0 live=REPLACED by the backup maintenance_flag=absent
+
+### E4-backup-unknown | backup app_version=unknown | installed=0.2.0 | acks=''
+    [compat] esquema idêntico ao de destino e metadados coerentes
+    RESULT compat=compatible codes=-
+    [restore] RESTAURO ISOLADO OK (nada foi alterado em produção)
+    RESULT name=home-erp-prerestore-20261127T053929Z bytes=321089
+    [compat] esquema idêntico ao de destino e metadados coerentes
+    RESULT compat=compatible codes=-
+    [restore-live] RESTAURO CONCLUÍDO E VERIFICADO (estado anterior guardado em homeerp_pre_restore_20261127T053929Z e .pre-restore-20261127T053929Z)
+VERDICT E4-backup-unknown: exit=0 live=REPLACED by the backup maintenance_flag=absent
+
+### E5-prerelease-ignored | backup app_version=0.4.0 | installed=0.4.0-alpha.0 | acks=''
+    [compat] esquema idêntico ao de destino e metadados coerentes
+    RESULT compat=compatible codes=-
+    [restore] RESTAURO ISOLADO OK (nada foi alterado em produção)
+    RESULT name=home-erp-prerestore-20261127T053931Z bytes=321098
+    [compat] esquema idêntico ao de destino e metadados coerentes
+    RESULT compat=compatible codes=-
+    [restore-live] RESTAURO CONCLUÍDO E VERIFICADO (estado anterior guardado em homeerp_pre_restore_20261127T053931Z e .pre-restore-20261127T053931Z)
+VERDICT E5-prerelease-ignored: exit=0 live=REPLACED by the backup maintenance_flag=absent
+
+### E6-newer-schema | backup app_version=9.9.9 | installed=stable | acks='legacy,newer-version,older-schema,empty-target'
+    [compat] BLOQUEIA: O backup é de um esquema MAIS RECENTE que o da aplicação instalada. Atualize a aplicação antes de restaurar.
+    RESULT compat=blocked codes=newer-schema
+    FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])
+VERDICT E6-newer-schema: exit=1 live=UNCHANGED maintenance_flag=absent
+
+### E7-diverged | backup app_version=9.9.9 | installed=stable | acks='legacy,newer-version,older-schema,empty-target'
+    [compat] BLOQUEIA: O histórico de migrations do backup diverge do da base de destino: não são compatíveis.
+    RESULT compat=blocked codes=diverged
+    FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])
+VERDICT E7-diverged: exit=1 live=UNCHANGED maintenance_flag=absent
+
+### E8-older-schema-service-acks | backup app_version=9.9.9 | installed=stable | acks='legacy,newer-version'
+    [compat] exige reconhecimento «older-schema»: O backup é de um esquema mais antigo (1 migration(s) em falta). O restauro não altera o esquema: a aplicação só funciona depois de aplicar as migrations (reinício da API). Só pelo procedimento de recuperação (recover.sh --allow-older-schema).
+    RESULT compat=blocked codes=older-schema
+    FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])
+VERDICT E8-older-schema-service-acks: exit=1 live=UNCHANGED maintenance_flag=absent
+
+### E9-metadata-tampered | backup app_version=9.9.9 | installed=stable | acks='legacy,newer-version,older-schema,empty-target'
+    [compat] BLOQUEIA: Os metadados do backup não coincidem com as migrations do dump: o backup está inconsistente ou foi adulterado.
+    RESULT compat=blocked codes=metadata-mismatch
+    FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])
+VERDICT E9-metadata-tampered: exit=1 live=UNCHANGED maintenance_flag=absent
+
+### E10-unfinished-migration | backup app_version=9.9.9 | installed=stable | acks='legacy,newer-version,older-schema,empty-target'
+    [compat] BLOQUEIA: O backup tem 1 migration(s) por concluir ou falhada(s).
+    RESULT compat=blocked codes=unfinished-migrations
+    FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])
+VERDICT E10-unfinished-migration: exit=1 live=UNCHANGED maintenance_flag=absent
+
+### E11-same-names-other-schema | backup app_version=9.9.9 | installed=stable | acks=''
+    [compat] esquema idêntico ao de destino e metadados coerentes
+    RESULT compat=compatible codes=-
+    [restore] RESTAURO ISOLADO OK (nada foi alterado em produção)
+    RESULT name=home-erp-prerestore-20261127T053942Z bytes=321091
+    [compat] esquema idêntico ao de destino e metadados coerentes
+    RESULT compat=compatible codes=-
+    [restore-live] RESTAURO CONCLUÍDO E VERIFICADO (estado anterior guardado em homeerp_pre_restore_20261127T053942Z e .pre-restore-20261127T053942Z)
+VERDICT E11-same-names-other-schema: exit=0 live=REPLACED by the backup maintenance_flag=absent
+    after E11: users.qa_future_column in live = 1; checksum of 20261126290000_imported_record_links is zeros = t

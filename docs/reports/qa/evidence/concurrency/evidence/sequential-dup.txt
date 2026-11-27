@@ -1,0 +1,6 @@
+categories root                201 201 
+providers case differs         409 Já existe um fornecedor com este nome.
+recurring                      201 409 Já existe uma recorrência ativa com o mesmo nome, frequência, moeda e conta.
+recurring no account           201 409 Já existe uma recorrência ativa com o mesmo nome, frequência, moeda e conta.
+exchange-rates                 201 201 
+bills same number              201 201 

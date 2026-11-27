@@ -1,0 +1,243 @@
+{
+ "N": 100,
+ "seed": 20261127,
+ "rngSeed": 20261219,
+ "db": "perf_100",
+ "spanMonths": 3,
+ "from": "2026-09-01",
+ "today": "2026-11-27",
+ "createdByApi": 23,
+ "createdBySql": 74,
+ "apiTriggerRows": 3,
+ "householdId": "01a21ac2-2303-731c-a3f0-5aac1e5612c2",
+ "userId": "01a21ac2-2303-731c-a3f0-556adcc71de8",
+ "accounts": {
+  "main": {
+   "id": "01a21ac2-238d-728d-a1c3-5014dc97e092",
+   "currency": "EUR"
+  },
+  "joint": {
+   "id": "01a21ac2-2397-74e7-860b-29d44e7f717b",
+   "currency": "EUR"
+  },
+  "save": {
+   "id": "01a21ac2-239c-7017-be5a-b8daaf46e1d3",
+   "currency": "EUR"
+  },
+  "cash": {
+   "id": "01a21ac2-23a1-7778-aa1a-f0c4d7081461",
+   "currency": "EUR"
+  },
+  "br": {
+   "id": "01a21ac2-23a6-7077-96ce-a2e380c566a2",
+   "currency": "BRL"
+  },
+  "brsave": {
+   "id": "01a21ac2-23ab-770f-94e4-4858f0c06b6e",
+   "currency": "BRL"
+  }
+ },
+ "benefitId": "01a21ac2-2720-7304-9500-9c0f3e634e96",
+ "cards": [
+  {
+   "key": "A",
+   "id": "01a21ac2-23b1-7749-bbfc-eda3be1e6304",
+   "accountId": "01a21ac2-23b1-7749-bbfc-f0f33f93714f",
+   "currency": "EUR",
+   "pay": "main",
+   "closingDay": 25,
+   "dueDay": 8,
+   "statements": 8,
+   "transactions": 23
+  },
+  {
+   "key": "B",
+   "id": "01a21ac2-23b9-7659-b2f8-37801e506f63",
+   "accountId": "01a21ac2-23b9-7659-b2f8-3938bd92c213",
+   "currency": "EUR",
+   "pay": "joint",
+   "closingDay": 5,
+   "dueDay": 20,
+   "statements": 5,
+   "transactions": 17
+  },
+  {
+   "key": "BR",
+   "id": "01a21ac2-23bd-733b-a183-acb678bc75a5",
+   "accountId": "01a21ac2-23bd-733b-a183-b38868105500",
+   "currency": "BRL",
+   "pay": "br",
+   "closingDay": 15,
+   "dueDay": 25,
+   "statements": 3,
+   "transactions": 5
+  }
+ ],
+ "expCats": [
+  "01a21ac2-2337-740d-bee6-7529e4988792",
+  "01a21ac2-232b-744d-be4c-68f57160931b",
+  "01a21ac2-232e-73be-af42-9be4dcb588bb",
+  "01a21ac2-233f-7035-a129-f7351e852451",
+  "01a21ac2-2330-71ec-894b-acadab69fb58",
+  "01a21ac2-233d-76dc-bfa0-55e688fb0e61",
+  "01a21ac2-2333-706a-9a8f-e1eaaeced2dc",
+  "01a21ac2-231f-7391-9975-0f922e4af36b",
+  "01a21ac2-2334-7388-b11b-4463076f9751",
+  "01a21ac2-2327-7324-b210-14dac73ab510",
+  "01a21ac2-233b-70cc-8786-36a893ab0c39",
+  "01a21ac2-2338-723d-a5f2-b450ab66083f",
+  "01a21ac2-2331-736d-9866-f80a037e2540",
+  "01a21ac2-2339-712c-9364-98a8da8f43e6",
+  "01a21ac2-233b-70cc-8786-3add21cd6528",
+  "01a21ac2-232e-73be-af42-9ca522673d83",
+  "01a21ac2-2337-740d-bee6-78caf6b23a16",
+  "01a21ac2-233d-76dc-bfa0-583758b09973",
+  "01a21ac2-231c-7220-adeb-49cc22782692",
+  "01a21ac2-2321-734a-ba72-57c9a24b814c",
+  "01a21ac2-2328-75b8-84de-9f1b534185be",
+  "01a21ac2-2335-756a-8116-759b581ee38d",
+  "01a21ac2-2333-706a-9a8f-e731b60bd174",
+  "01a21ac2-232b-744d-be4c-6ee075ce0259",
+  "01a21ac2-2326-7343-9d44-5b0a13e4af3c",
+  "01a21ac2-2328-75b8-84de-a352b0af7872",
+  "01a21ac2-233c-70e9-9c1f-2c738baffd9f",
+  "01a21ac2-2335-756a-8116-781b66f7f80e",
+  "01a21ac2-2322-7526-a6bc-3acaf13e170b",
+  "01a21ac2-2339-712c-9364-9cf42a26f469",
+  "01a21ac2-2331-736d-9866-ff1968651e7d",
+  "01a21ac2-232c-7461-b66f-28338f1ee868",
+  "01a21ac2-232f-71db-a46b-77a0d45ac8bd",
+  "01a21ac2-233e-7724-818d-b617a2fbe132",
+  "01a21ac2-2333-706a-9a8f-e977a6044a90",
+  "01a21ac2-2337-740d-bee6-7e3913e04d31",
+  "01a21ac2-232f-71db-a46b-7a555b049e4f",
+  "01a21ac2-2323-76b9-acaa-3b2ae22bce0a",
+  "01a21ac2-233e-7724-818d-b8a2890a98f5",
+  "01a21ac2-232c-7461-b66f-2f7bb3c52ce4",
+  "01a21ac2-2332-7158-aa87-2e7b49927dd0",
+  "01a21ac2-2336-71db-941f-95e8caac98f4",
+  "01a21ac2-233a-711e-b64c-8034668c9906",
+  "01a21ac2-233c-70e9-9c1f-311fd1950176",
+  "01a21ac2-2329-7124-9220-0ccb47e1081f",
+  "01a21ac2-232a-736d-93c7-7abbff9830fc",
+  "01a21ac2-232d-70ee-ae53-d4cc416bd855",
+  "01a21ac2-232d-70ee-ae53-dab4cdf6fd4d",
+  "01a21ac2-2324-70ce-9991-e78b41b70656",
+  "01a21ac2-2330-71ec-894b-ab1072d19734",
+  "01a21ac2-2324-70ce-9991-ea6c83215680",
+  "01a21ac2-2325-72ae-bfae-91be87db8d60",
+  "01a21ac2-2332-7158-aa87-32abeaeb59bd",
+  "01a21ac2-2334-7388-b11b-437dca657b4d",
+  "01a21ac2-2336-71db-941f-9be8870eef05",
+  "01a21ac2-2338-723d-a5f2-b39df4c0eb96",
+  "01a21ac2-233a-711e-b64c-86e55188ec5e",
+  "01a21ac2-233c-70e9-9c1f-361235f838d9",
+  "01a21ac2-233e-7724-818d-bc032b762dec"
+ ],
+ "incCats": [
+  "01a21ac2-2340-73d3-af4c-56b5536a6bec",
+  "01a21ac2-233f-7035-a129-f8324ef62487",
+  "01a21ac2-2340-73d3-af4c-5858d55ba392",
+  "01a21ac2-2341-77cc-8a6e-eeefff37f03c",
+  "01a21ac2-2341-77cc-8a6e-f2729b020bff",
+  "01a21ac2-2342-7782-b024-b328beeb6908",
+  "01a21ac2-2342-7782-b024-b4f0843194dd"
+ ],
+ "providerIds": [
+  "01a21ac2-23d0-72f8-bc94-8934c0bc5f2d",
+  "01a21ac2-23df-7798-91cd-7941a8505a92",
+  "01a21ac2-23ee-741c-83c9-59fb8aa78334",
+  "01a21ac2-23f7-769d-ac27-d8c967f168c0",
+  "01a21ac2-2400-769b-8bf0-b15cf9138c19",
+  "01a21ac2-2408-721d-b48c-57c204b6ea01"
+ ],
+ "contractIds": [
+  "01a21ac2-23d7-706e-934c-ea2ad18200a8",
+  "01a21ac2-23e7-718d-9755-69ad87e28fe4",
+  "01a21ac2-23f3-74dc-a30c-16a608acfccc",
+  "01a21ac2-23fb-705f-9755-42bbf38c8e9a",
+  "01a21ac2-2403-76bf-bec2-98250e17c03f",
+  "01a21ac2-240b-71ff-a9a6-6990110e93cd"
+ ],
+ "billIds": [
+  "01a21ac2-2456-740e-a3db-230964aa5f3f",
+  "01a21ac2-245f-7479-9e7f-25e38b1cadab",
+  "01a21ac2-246b-75a2-acfd-aa4c64dc8973",
+  "01a21ac2-2474-7201-bbb1-b4603c4fe406",
+  "01a21ac2-247e-747c-bc2e-978236715a5f",
+  "01a21ac2-2487-7438-b719-dac3f209aab0",
+  "01a21ac2-2491-7085-ac85-6950cec79e87",
+  "01a21ac2-249d-730c-a970-d3f89ff5f4e9",
+  "01a21ac2-24ac-738a-9b8b-e2c2147ddf25",
+  "01a21ac2-24b5-76c1-b944-88499dcd52bf",
+  "01a21ac2-24c0-77dd-b407-e6da2d2a54a8",
+  "01a21ac2-24ca-7107-aa16-ce1f3f2dbf26"
+ ],
+ "people": [
+  "01a21ac2-237d-773d-9543-4a3589b4c2ac",
+  "01a21ac2-2384-7426-ae3e-8b1b1deea11e",
+  "01a21ac2-2388-74ff-9998-018dfaf5765a"
+ ],
+ "dbSize": "13 MB",
+ "tableRows": {
+  "audit_events": "252",
+  "postings": "210",
+  "categories": "133",
+  "merchants": "120",
+  "transactions": "100",
+  "expected_charges": "90",
+  "categorization_rules": "30",
+  "budget_lines": "30",
+  "calendar_events": "24",
+  "_prisma_migrations": "20",
+  "financial_accounts": "19",
+  "bills": "18",
+  "bill_lines": "18",
+  "card_statements": "16",
+  "recurring_rules": "15",
+  "installments": "11",
+  "imported_records": "10",
+  "reconciliation_matches": "10",
+  "people": "8",
+  "contract_price_versions": "6",
+  "cards": "6",
+  "contracts": "6",
+  "providers": "6",
+  "transaction_revisions": "5",
+  "review_items": "5",
+  "discrepancies": "5",
+  "institutions": "4",
+  "bill_payments": "4",
+  "budgets": "3",
+  "import_batches": "3",
+  "reporting_rates": "3",
+  "households": "2",
+  "transaction_refund_links": "2",
+  "sessions": "2",
+  "household_memberships": "2",
+  "installment_plans": "2",
+  "users": "2",
+  "file_objects": "1",
+  "instance_settings": "1",
+  "exchange_rates": "1"
+ },
+ "seconds": 4,
+ "pagesWalk": {
+  "pages": 1,
+  "firstPagesMs": [
+   28.1
+  ],
+  "lastPagesMs": [
+   28.1
+  ],
+  "maxMs": 28.1,
+  "summary": {
+   "n": 1,
+   "p50": 28.1,
+   "p95": 28.1,
+   "p99": 28.1,
+   "max": 28.1,
+   "mean": 28.1
+  }
+ }
+}

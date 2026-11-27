@@ -1,0 +1,54 @@
+{
+  "phase": "p2-after-create-db",
+  "how": "kill-postgres",
+  "atInterruption": {
+    "maintenance": "on"
+  },
+  "scriptLog": [
+    "[restore-live] 1/5 restaurar para a base nova homeerp_restore_20261126T200450Z",
+    "[restore-live] falhou antes de alterar o estado; nada foi alterado.",
+    "ERRO: O restauro falhou antes de alterar o sistema; nada foi substituído (backup de segurança: home-erp-prerestore-20261126T200450Z). Ver o registo."
+  ],
+  "after": {
+    "maintenance": false,
+    "apiAccounts": 401,
+    "job": "failed",
+    "databases": [
+      "homeerp|t",
+      "homeerp_restore_20261126T200450Z|t"
+    ],
+    "leftoverFiles": [],
+    "stateAtRisk": [
+      "db:homeerp",
+      "backup:home-erp-prerestore-20261126T200450Z"
+    ]
+  },
+  "recovery": [
+    {
+      "opts": "(none)",
+      "exit": 0,
+      "why": []
+    }
+  ],
+  "recovered": {
+    "maintenance": false,
+    "ledgerEqualsBackup": true,
+    "filesEqualBackup": true,
+    "adminCurrentPassword": 200,
+    "adminOldPasswordFromBackup": 401,
+    "databases": [
+      "homeerp|t",
+      "homeerp_pre_restore_20261126T200507Z|t",
+      "homeerp_restore_20261126T200450Z|t"
+    ],
+    "leftoverFiles": [
+      ".pre-restore-20261126T200507Z"
+    ],
+    "stateBeforeRestoreStillExistsIn": [
+      "db:homeerp_pre_restore_20261126T200507Z",
+      "backup:home-erp-prerestore-20261126T200450Z",
+      "backup:home-erp-prerestore-20261126T200506Z"
+    ]
+  },
+  "converged": true
+}

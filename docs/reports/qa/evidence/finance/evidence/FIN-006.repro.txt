@@ -1,0 +1,23 @@
+DEFECT  2025 is refused
+         expected: "400"
+         observed: "201 stored as 2025-01-01"
+DEFECT  2025-02-30 is refused
+         expected: "400"
+         observed: "201 stored as 2025-03-02"
+DEFECT  2025-02-29 is refused
+         expected: "400"
+         observed: "201 stored as 2025-03-01"
+DEFECT  2025-04-31 is refused
+         expected: "400"
+         observed: "201 stored as 2025-05-01"
+DEFECT  2025-001 is refused
+         expected: "400"
+         observed: "201 stored as 2025-01-01"
+DEFECT  an offset date-time keeps its civil day (or is refused)
+         expected: true
+         observed: false
+DEFECT  an offset date-time keeps its civil day (or is refused), positive offset
+         expected: true
+         observed: false
+
+Defect PRESENT (exit 1)

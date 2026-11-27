@@ -1,0 +1,25 @@
+{
+ "defectPresent": true,
+ "conta": {
+  "balance": {
+   "value": "1000.000000",
+   "pattern": "-?\\d+([.,]\\d{1,2})?",
+   "valid": false
+  },
+  "writeRequestsSent": [],
+  "validationMessage": "Please match the format requested.",
+  "appMessages": [],
+  "nameStored": "Conta Repro"
+ },
+ "cartão alimentação": {
+  "balance": {
+   "value": "50.000000",
+   "pattern": "\\d+([.,]\\d{1,2})?",
+   "valid": false
+  },
+  "writeRequestsSent": [],
+  "validationMessage": "Please match the format requested.",
+  "appMessages": [],
+  "nameStored": "[\"Refeição Repro\"]"
+ }
+}

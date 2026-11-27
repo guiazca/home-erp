@@ -1,0 +1,1890 @@
+[
+ {
+  "id": "base-lf",
+  "status": 201,
+  "physical": 4,
+  "content": "\"date,description,amount\\n2026-10-02,Loja K1x,-1.10\\n2026-10-03,Loja K2x,-2.10\\n2026-10-04,Loja K3x,-3.10\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "-1.100000",
+    "currency": "EUR",
+    "description": "Loja K1x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-03",
+    "amount": "-2.100000",
+    "currency": "EUR",
+    "description": "Loja K2x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 4,
+    "date": "2026-10-04",
+    "amount": "-3.100000",
+    "currency": "EUR",
+    "description": "Loja K3x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "-1.10",
+     "description": "Loja K1x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-03",
+     "amount": "-2.10",
+     "description": "Loja K2x"
+    }
+   },
+   {
+    "line": 4,
+    "raw": {
+     "date": "2026-10-04",
+     "amount": "-3.10",
+     "description": "Loja K3x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 3,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 3
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 4,
+   "header": 1,
+   "records": 3,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [],
+   "residual": 0
+  }
+ },
+ {
+  "id": "bom-crlf-nofinal",
+  "status": 201,
+  "physical": 4,
+  "content": "\"﻿date,description,amount\\r\\n2026-10-02,Loja K1x,-1.10\\r\\n2026-10-03,Loja K2x,-2.10\\r\\n2026-10-04,Loja K3x,-3.10\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "-1.100000",
+    "currency": "EUR",
+    "description": "Loja K1x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-03",
+    "amount": "-2.100000",
+    "currency": "EUR",
+    "description": "Loja K2x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 4,
+    "date": "2026-10-04",
+    "amount": "-3.100000",
+    "currency": "EUR",
+    "description": "Loja K3x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "-1.10",
+     "description": "Loja K1x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-03",
+     "amount": "-2.10",
+     "description": "Loja K2x"
+    }
+   },
+   {
+    "line": 4,
+    "raw": {
+     "date": "2026-10-04",
+     "amount": "-3.10",
+     "description": "Loja K3x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 3,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 3
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 4,
+   "header": 1,
+   "records": 3,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [],
+   "residual": 0
+  }
+ },
+ {
+  "id": "cr-only",
+  "status": 400,
+  "physical": 4,
+  "content": "\"date,description,amount\\r2026-10-02,Loja K1x,-1.10\\r2026-10-03,Loja K2x,-2.10\\r2026-10-04,Loja K3x,-3.10\"",
+  "refused": "O ficheiro não contém linhas de dados."
+ },
+ {
+  "id": "mixed-one-bare-cr",
+  "status": 201,
+  "physical": 5,
+  "content": "\"date,description,amount\\n2026-10-02,Loja K1x,-1.10\\n2026-10-03,Loja K2x,-2.10\\r2026-10-04,Loja K3x,-3.10\\n2026-10-05,Loja K4x,-4.10\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "-1.100000",
+    "currency": "EUR",
+    "description": "Loja K1x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-03",
+    "amount": "-2.102026",
+    "currency": "EUR",
+    "description": "Loja K2x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 4,
+    "date": "2026-10-05",
+    "amount": "-4.100000",
+    "currency": "EUR",
+    "description": "Loja K4x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "-1.10",
+     "description": "Loja K1x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-03",
+     "amount": "-2.102026-10-04",
+     "description": "Loja K2x"
+    }
+   },
+   {
+    "line": 4,
+    "raw": {
+     "date": "2026-10-05",
+     "amount": "-4.10",
+     "description": "Loja K4x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 3,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 3
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 5,
+   "header": 1,
+   "records": 3,
+   "dataLinesNotHeld": [
+    4
+   ],
+   "dataLinesWithWrongNumber": [
+    "5->4"
+   ],
+   "linesNeverReported": [],
+   "residual": 1
+  }
+ },
+ {
+  "id": "blank-lines",
+  "status": 201,
+  "physical": 7,
+  "content": "\"date,description,amount\\n2026-10-02,Loja K1x,-1.10\\n\\n2026-10-04,Loja K3x,-3.10\\n   \\n\\n2026-10-07,Loja K6x,-6.10\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "-1.100000",
+    "currency": "EUR",
+    "description": "Loja K1x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-04",
+    "amount": "-3.100000",
+    "currency": "EUR",
+    "description": "Loja K3x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 4,
+    "date": "2026-10-07",
+    "amount": "-6.100000",
+    "currency": "EUR",
+    "description": "Loja K6x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "-1.10",
+     "description": "Loja K1x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-04",
+     "amount": "-3.10",
+     "description": "Loja K3x"
+    }
+   },
+   {
+    "line": 4,
+    "raw": {
+     "date": "2026-10-07",
+     "amount": "-6.10",
+     "description": "Loja K6x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 3,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 3
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 7,
+   "header": 1,
+   "records": 3,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [
+    "4->3",
+    "7->4"
+   ],
+   "linesNeverReported": [
+    5,
+    6
+   ],
+   "residual": 3
+  }
+ },
+ {
+  "id": "leading-blank-before-header",
+  "status": 201,
+  "physical": 5,
+  "content": "\"\\n\\ndate,description,amount\\n2026-10-05,Loja K4x,-4.10\\n2026-10-06,Loja K5x,-5.10\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-05",
+    "amount": "-4.100000",
+    "currency": "EUR",
+    "description": "Loja K4x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-06",
+    "amount": "-5.100000",
+    "currency": "EUR",
+    "description": "Loja K5x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-05",
+     "amount": "-4.10",
+     "description": "Loja K4x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-06",
+     "amount": "-5.10",
+     "description": "Loja K5x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 2,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 2
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 5,
+   "header": 1,
+   "records": 2,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [
+    "4->2",
+    "5->3"
+   ],
+   "linesNeverReported": [
+    1
+   ],
+   "residual": 2
+  }
+ },
+ {
+  "id": "delimiter-only-lines",
+  "status": 201,
+  "physical": 5,
+  "content": "\"date,description,amount\\n2026-10-02,Loja K1x,-1.10\\n,,\\n , , \\n2026-10-05,Loja K4x,-4.10\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "-1.100000",
+    "currency": "EUR",
+    "description": "Loja K1x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-05",
+    "amount": "-4.100000",
+    "currency": "EUR",
+    "description": "Loja K4x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "-1.10",
+     "description": "Loja K1x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-05",
+     "amount": "-4.10",
+     "description": "Loja K4x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 2,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 2
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 5,
+   "header": 1,
+   "records": 2,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [
+    "5->3"
+   ],
+   "linesNeverReported": [
+    4
+   ],
+   "residual": 2
+  }
+ },
+ {
+  "id": "quoted-multiline",
+  "status": 201,
+  "physical": 5,
+  "content": "\"date,description,amount\\n2026-10-02,Loja K1x,-1.10\\n2026-10-05,\\\"Linha K3x\\ncontinua K4x\\\",-3.30\\n2026-10-06,Loja K5x,-5.10\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "-1.100000",
+    "currency": "EUR",
+    "description": "Loja K1x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-05",
+    "amount": "-3.300000",
+    "currency": "EUR",
+    "description": "Linha K3x\ncontinua K4x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 4,
+    "date": "2026-10-06",
+    "amount": "-5.100000",
+    "currency": "EUR",
+    "description": "Loja K5x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "-1.10",
+     "description": "Loja K1x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-05",
+     "amount": "-3.30",
+     "description": "Linha K3x\ncontinua K4x"
+    }
+   },
+   {
+    "line": 4,
+    "raw": {
+     "date": "2026-10-06",
+     "amount": "-5.10",
+     "description": "Loja K5x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 3,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 3
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 5,
+   "header": 1,
+   "records": 3,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [
+    "4->3",
+    "5->4"
+   ],
+   "linesNeverReported": [],
+   "residual": 1
+  }
+ },
+ {
+  "id": "quoted-delimiter-escaped",
+  "status": 201,
+  "physical": 3,
+  "content": "\"date,description,amount\\n2026-10-05,\\\"Cafe, \\\"\\\"Central\\\"\\\" K2x\\\",-3.30\\n2026-10-04,Loja K3x,-3.10\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-05",
+    "amount": "-3.300000",
+    "currency": "EUR",
+    "description": "Cafe, \"Central\" K2x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-04",
+    "amount": "-3.100000",
+    "currency": "EUR",
+    "description": "Loja K3x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-05",
+     "amount": "-3.30",
+     "description": "Cafe, \"Central\" K2x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-04",
+     "amount": "-3.10",
+     "description": "Loja K3x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 2,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 2
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 3,
+   "header": 1,
+   "records": 2,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [],
+   "residual": 0
+  }
+ },
+ {
+  "id": "stray-quote-once",
+  "status": 201,
+  "physical": 6,
+  "content": "\"date,description,amount\\n2026-10-02,Loja K1x,-1.10\\n2026-10-03,Monitor 27\\\" K3x,-199.00\\n2026-10-05,Loja K4x,-4.10\\n2026-10-06,Loja K5x,-5.10\\n2026-10-07,Loja K6x,-6.10\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "-1.100000",
+    "currency": "EUR",
+    "description": "Loja K1x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-03",
+    "amount": null,
+    "currency": "EUR",
+    "description": "Monitor 27 K3x,-199.00\n2026-10-05,Loja K4x,-4.10\n2026-10-06,Loja K5x,-5.10\n2026-10-07,Loja K6x,-6.10",
+    "verdict": "NEW",
+    "errors": [
+     "Montante inválido ou ausente."
+    ]
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "-1.10",
+     "description": "Loja K1x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-03",
+     "amount": "",
+     "description": "Monitor 27 K3x,-199.00\n2026-10-05,Loja K4x,-4.10\n2026-10-06,Loja K5x,-5.10\n2026-10-07,Loja K6x,-6.10"
+    }
+   }
+  ],
+  "summary": {
+   "total": 2,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 1,
+   "importable": 1
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 1,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 6,
+   "header": 1,
+   "records": 2,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [
+    "4->3",
+    "5->3",
+    "6->3"
+   ],
+   "linesNeverReported": [],
+   "residual": 3
+  }
+ },
+ {
+  "id": "stray-quote-twice",
+  "status": 201,
+  "physical": 7,
+  "content": "\"date,description,amount\\n2026-10-02,Loja K1x,-1.10\\n2026-10-03,Monitor 27\\\" K3x,-199.00\\n2026-10-05,Loja K4x,-4.10\\n2026-10-06,Loja K5x,-5.10\\n2026-10-07,Cabo 2\\\" K6x,-9.00\\n2026-10-08,Loja K7x,-7.10\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "-1.100000",
+    "currency": "EUR",
+    "description": "Loja K1x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-03",
+    "amount": "-9.000000",
+    "currency": "EUR",
+    "description": "Monitor 27 K3x,-199.00\n2026-10-05,Loja K4x,-4.10\n2026-10-06,Loja K5x,-5.10\n2026-10-07,Cabo 2 K6x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 4,
+    "date": "2026-10-08",
+    "amount": "-7.100000",
+    "currency": "EUR",
+    "description": "Loja K7x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "-1.10",
+     "description": "Loja K1x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-03",
+     "amount": "-9.00",
+     "description": "Monitor 27 K3x,-199.00\n2026-10-05,Loja K4x,-4.10\n2026-10-06,Loja K5x,-5.10\n2026-10-07,Cabo 2 K6x"
+    }
+   },
+   {
+    "line": 4,
+    "raw": {
+     "date": "2026-10-08",
+     "amount": "-7.10",
+     "description": "Loja K7x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 3,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 3
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 7,
+   "header": 1,
+   "records": 3,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [
+    "4->3",
+    "5->3",
+    "6->3",
+    "7->4"
+   ],
+   "linesNeverReported": [],
+   "residual": 3
+  }
+ },
+ {
+  "id": "unbalanced-field-start",
+  "status": 201,
+  "physical": 5,
+  "content": "\"date,description,amount\\n2026-10-02,Loja K1x,-1.10\\n2026-10-03,\\\"Sem fecho K3x,-3.00\\n2026-10-05,Loja K4x,-4.10\\n2026-10-06,Loja K5x,-5.10\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "-1.100000",
+    "currency": "EUR",
+    "description": "Loja K1x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-03",
+    "amount": null,
+    "currency": "EUR",
+    "description": "Sem fecho K3x,-3.00\n2026-10-05,Loja K4x,-4.10\n2026-10-06,Loja K5x,-5.10",
+    "verdict": "NEW",
+    "errors": [
+     "Montante inválido ou ausente."
+    ]
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "-1.10",
+     "description": "Loja K1x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-03",
+     "amount": "",
+     "description": "Sem fecho K3x,-3.00\n2026-10-05,Loja K4x,-4.10\n2026-10-06,Loja K5x,-5.10"
+    }
+   }
+  ],
+  "summary": {
+   "total": 2,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 1,
+   "importable": 1
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 1,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 5,
+   "header": 1,
+   "records": 2,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [
+    "4->3",
+    "5->3"
+   ],
+   "linesNeverReported": [],
+   "residual": 2
+  }
+ },
+ {
+  "id": "extra-cell-unquoted-delimiter",
+  "status": 201,
+  "physical": 3,
+  "content": "\"date;description;amount\\n2026-10-02;Fatura K2x;123;-45.00\\n2026-10-03;Loja K3x;-1.00;sobra K3x\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "123.000000",
+    "currency": "EUR",
+    "description": "Fatura K2x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-03",
+    "amount": "-1.000000",
+    "currency": "EUR",
+    "description": "Loja K3x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "123",
+     "description": "Fatura K2x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-03",
+     "amount": "-1.00",
+     "description": "Loja K3x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 2,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 2
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 3,
+   "header": 1,
+   "records": 2,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [],
+   "residual": 0
+  }
+ },
+ {
+  "id": "missing-cells",
+  "status": 201,
+  "physical": 5,
+  "content": "\"date,description,amount\\n2026-10-02,Loja K2x\\n2026-10-03\\nK4x\\n2026-10-06,Loja K5x,-5.10\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": null,
+    "currency": "EUR",
+    "description": "Loja K2x",
+    "verdict": "NEW",
+    "errors": [
+     "Montante inválido ou ausente."
+    ]
+   },
+   {
+    "line": 3,
+    "date": "2026-10-03",
+    "amount": null,
+    "currency": "EUR",
+    "description": null,
+    "verdict": "NEW",
+    "errors": [
+     "Montante inválido ou ausente.",
+     "Descrição vazia."
+    ]
+   },
+   {
+    "line": 4,
+    "date": null,
+    "amount": null,
+    "currency": "EUR",
+    "description": null,
+    "verdict": "NEW",
+    "errors": [
+     "Data inválida na coluna \"date\".",
+     "Montante inválido ou ausente.",
+     "Descrição vazia."
+    ]
+   },
+   {
+    "line": 5,
+    "date": "2026-10-06",
+    "amount": "-5.100000",
+    "currency": "EUR",
+    "description": "Loja K5x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "",
+     "description": "Loja K2x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-03",
+     "amount": "",
+     "description": ""
+    }
+   },
+   {
+    "line": 4,
+    "raw": {
+     "date": "K4x",
+     "amount": "",
+     "description": ""
+    }
+   },
+   {
+    "line": 5,
+    "raw": {
+     "date": "2026-10-06",
+     "amount": "-5.10",
+     "description": "Loja K5x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 4,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 3,
+   "importable": 1
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 3,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 5,
+   "header": 1,
+   "records": 4,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [],
+   "residual": 0
+  }
+ },
+ {
+  "id": "trailing-totals",
+  "status": 201,
+  "physical": 6,
+  "content": "\"date,description,amount\\n2026-10-02,Loja K1x,-1.10\\n2026-10-03,Loja K2x,-2.10\\n,TOTAL K4x,-3.20\\n2026-10-31,Saldo final K5x,996.80\\nProcessado por computador K6x\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "-1.100000",
+    "currency": "EUR",
+    "description": "Loja K1x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-03",
+    "amount": "-2.100000",
+    "currency": "EUR",
+    "description": "Loja K2x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 4,
+    "date": null,
+    "amount": "-3.200000",
+    "currency": "EUR",
+    "description": "TOTAL K4x",
+    "verdict": "NEW",
+    "errors": [
+     "Data inválida na coluna \"date\"."
+    ]
+   },
+   {
+    "line": 5,
+    "date": "2026-10-31",
+    "amount": "996.800000",
+    "currency": "EUR",
+    "description": "Saldo final K5x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 6,
+    "date": null,
+    "amount": null,
+    "currency": "EUR",
+    "description": null,
+    "verdict": "NEW",
+    "errors": [
+     "Data inválida na coluna \"date\".",
+     "Montante inválido ou ausente.",
+     "Descrição vazia."
+    ]
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "-1.10",
+     "description": "Loja K1x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-03",
+     "amount": "-2.10",
+     "description": "Loja K2x"
+    }
+   },
+   {
+    "line": 4,
+    "raw": {
+     "date": "",
+     "amount": "-3.20",
+     "description": "TOTAL K4x"
+    }
+   },
+   {
+    "line": 5,
+    "raw": {
+     "date": "2026-10-31",
+     "amount": "996.80",
+     "description": "Saldo final K5x"
+    }
+   },
+   {
+    "line": 6,
+    "raw": {
+     "date": "Processado por computador K6x",
+     "amount": "",
+     "description": ""
+    }
+   }
+  ],
+  "summary": {
+   "total": 5,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 2,
+   "importable": 3
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 2,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 6,
+   "header": 1,
+   "records": 5,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [],
+   "residual": 0
+  }
+ },
+ {
+  "id": "duplicate-header",
+  "status": 201,
+  "physical": 2,
+  "content": "\"date,description,amount,amount\\n2026-10-02,Loja K2x,-10.00,999.00\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "999.000000",
+    "currency": "EUR",
+    "description": "Loja K2x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "999.00",
+     "description": "Loja K2x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 1,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 1
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 2,
+   "header": 1,
+   "records": 1,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [],
+   "residual": 0
+  }
+ },
+ {
+  "id": "empty-header-names",
+  "status": 201,
+  "physical": 2,
+  "content": "\"date,description,amount,,\\n2026-10-02,Loja K2x,-10.00,nota K2x,outra\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "-10.000000",
+    "currency": "EUR",
+    "description": "Loja K2x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "": "outra",
+     "date": "2026-10-02",
+     "amount": "-10.00",
+     "description": "Loja K2x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 1,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 1
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 2,
+   "header": 1,
+   "records": 1,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [],
+   "residual": 0
+  }
+ },
+ {
+  "id": "debit-and-credit-same-line",
+  "status": 201,
+  "physical": 3,
+  "content": "\"date,description,debit,credit\\n2026-10-02,Ambos K2x,100.00,25.00\\n2026-10-03,ZeroZero K3x,0.00,0.00\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "-100.000000",
+    "currency": "EUR",
+    "description": "Ambos K2x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-03",
+    "amount": null,
+    "currency": "EUR",
+    "description": "ZeroZero K3x",
+    "verdict": "NEW",
+    "errors": [
+     "Montante inválido ou ausente."
+    ]
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "debit": "100.00",
+     "credit": "25.00",
+     "description": "Ambos K2x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-03",
+     "debit": "0.00",
+     "credit": "0.00",
+     "description": "ZeroZero K3x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 2,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 1,
+   "importable": 1
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 1,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 3,
+   "header": 1,
+   "records": 2,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [],
+   "residual": 0
+  }
+ },
+ {
+  "id": "wrong-decimal-separator",
+  "status": 201,
+  "physical": 3,
+  "content": "\"date;description;amount\\n2026-10-02;Loja K2x;-1,234.56\\n2026-10-03;Loja K3x;-5.00\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "-1.234560",
+    "currency": "EUR",
+    "description": "Loja K2x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-03",
+    "amount": "-500.000000",
+    "currency": "EUR",
+    "description": "Loja K3x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "-1,234.56",
+     "description": "Loja K2x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-03",
+     "amount": "-5.00",
+     "description": "Loja K3x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 2,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 2
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 3,
+   "header": 1,
+   "records": 2,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [],
+   "residual": 0
+  }
+ },
+ {
+  "id": "junk-amounts",
+  "status": 201,
+  "physical": 6,
+  "content": "\"date;description;amount\\n2026-10-02;A K2x;12abc34\\n2026-10-03;B K3x;1e3\\n2026-10-04;C K4x;5.00 (2x)\\n2026-10-05;D K5x;-0.1234567\\n2026-10-06abc;E K6x;-1.00\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "1234.000000",
+    "currency": "EUR",
+    "description": "A K2x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 3,
+    "date": "2026-10-03",
+    "amount": "13.000000",
+    "currency": "EUR",
+    "description": "B K3x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 4,
+    "date": "2026-10-04",
+    "amount": "5.002000",
+    "currency": "EUR",
+    "description": "C K4x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 5,
+    "date": "2026-10-05",
+    "amount": "-0.123457",
+    "currency": "EUR",
+    "description": "D K5x",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 6,
+    "date": "2026-10-06",
+    "amount": "-1.000000",
+    "currency": "EUR",
+    "description": "E K6x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "12abc34",
+     "description": "A K2x"
+    }
+   },
+   {
+    "line": 3,
+    "raw": {
+     "date": "2026-10-03",
+     "amount": "1e3",
+     "description": "B K3x"
+    }
+   },
+   {
+    "line": 4,
+    "raw": {
+     "date": "2026-10-04",
+     "amount": "5.00 (2x)",
+     "description": "C K4x"
+    }
+   },
+   {
+    "line": 5,
+    "raw": {
+     "date": "2026-10-05",
+     "amount": "-0.1234567",
+     "description": "D K5x"
+    }
+   },
+   {
+    "line": 6,
+    "raw": {
+     "date": "2026-10-06abc",
+     "amount": "-1.00",
+     "description": "E K6x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 5,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 5
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 6,
+   "header": 1,
+   "records": 5,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [],
+   "residual": 0
+  }
+ },
+ {
+  "id": "zero-amount",
+  "status": 201,
+  "physical": 2,
+  "content": "\"date,description,amount\\n2026-10-02,Zero K2x,0.00\\n\"",
+  "records": [
+   {
+    "line": 2,
+    "date": "2026-10-02",
+    "amount": "0.000000",
+    "currency": "EUR",
+    "description": "Zero K2x",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 2,
+    "raw": {
+     "date": "2026-10-02",
+     "amount": "0.00",
+     "description": "Zero K2x"
+    }
+   }
+  ],
+  "summary": {
+   "total": 1,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 1
+  },
+  "warnings": [],
+  "detectedBank": null,
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 2,
+   "header": 1,
+   "records": 1,
+   "dataLinesNotHeld": [],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [],
+   "residual": 0
+  }
+ },
+ {
+  "id": "millennium-metadata",
+  "status": 400,
+  "physical": 10,
+  "content": "\"Extrato sintetico:;K1x\\nMoeda:;EUR\\n\\nPeriodo:;Outubro K4x\\n\\nData lançamento;Data valor;Descrição;Montante;Saldo\\n02-10-2026;02-10-2026;Compra K7x;-10.00;990.00\\n\\n03-10-2026;03-10-2026;Compra K9x;-5.00;985.00\\nSaldo contabilístico:;985.00 K10x\\n\"",
+  "refused": "A coluna indicada para \"date\" não existe no ficheiro. Colunas disponíveis: Data lançamento, Data valor, Descrição, Montante, Saldo."
+ },
+ {
+  "id": "bb-silent-drops",
+  "status": 201,
+  "physical": 11,
+  "content": "\"\\\"Data\\\",\\\"Lançamento\\\",\\\"Detalhes\\\",\\\"N° documento\\\",\\\"Valor\\\",\\\"Tipo Lançamento\\\"\\n\\\"01/10/2026\\\",\\\"Saldo Anterior\\\",\\\"\\\",\\\"\\\",\\\"1.000,00\\\",\\\"\\\"\\n\\\"02/10/2026\\\",\\\"Pix enviado\\\",\\\"K3x\\\",\\\"111\\\",\\\"-10,00\\\",\\\"Saída\\\"\\n\\\"31/02/2026\\\",\\\"Compra com data impossivel\\\",\\\"K4x\\\",\\\"112\\\",\\\"-20,00\\\",\\\"Saída\\\"\\n\\\"5/10/26\\\",\\\"Compra com ano de dois digitos\\\",\\\"K5x\\\",\\\"113\\\",\\\"-30,00\\\",\\\"Saída\\\"\\n\\\"2026-10-06\\\",\\\"Compra com data ISO\\\",\\\"K6x\\\",\\\"114\\\",\\\"-40,00\\\",\\\"Saída\\\"\\n\\\"\\\",\\\"Compra sem data\\\",\\\"K7x\\\",\\\"115\\\",\\\"-50,00\\\",\\\"Saída\\\"\\n\\\"07/10/2026\\\",\\\"Saldo investido em CDB\\\",\\\"K8x\\\",\\\"116\\\",\\\"-60,00\\\",\\\"Sa",
+  "records": [
+   {
+    "line": 3,
+    "date": "2026-10-02",
+    "amount": "-10.000000",
+    "currency": "BRL",
+    "description": "Pix enviado K3x 111",
+    "verdict": "NEW",
+    "errors": []
+   },
+   {
+    "line": 9,
+    "date": "2026-10-08",
+    "amount": null,
+    "currency": "BRL",
+    "description": "Compra sem valor K9x 117",
+    "verdict": "NEW",
+    "errors": [
+     "Montante inválido ou ausente."
+    ]
+   },
+   {
+    "line": 10,
+    "date": "2026-10-09",
+    "amount": "70.000000",
+    "currency": "BRL",
+    "description": "Pix recebido K10x 118",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 3,
+    "raw": {
+     "Data": "02/10/2026",
+     "Montante": "-10,00",
+     "Descrição": "Pix enviado K3x 111",
+     "Referência": "111"
+    }
+   },
+   {
+    "line": 9,
+    "raw": {
+     "Data": "08/10/2026",
+     "Montante": "",
+     "Descrição": "Compra sem valor K9x 117",
+     "Referência": "117"
+    }
+   },
+   {
+    "line": 10,
+    "raw": {
+     "Data": "09/10/2026",
+     "Montante": "70,00",
+     "Descrição": "Pix recebido K10x 118",
+     "Referência": "118"
+    }
+   }
+  ],
+  "summary": {
+   "total": 3,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 1,
+   "importable": 2
+  },
+  "warnings": [],
+  "detectedBank": "BANCO_DO_BRASIL",
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 1,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 11,
+   "header": 1,
+   "records": 3,
+   "dataLinesNotHeld": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    11
+   ],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [
+    2,
+    4,
+    5,
+    6,
+    7,
+    8,
+    11
+   ],
+   "residual": 7
+  }
+ },
+ {
+  "id": "bradesco-silent-drops",
+  "status": 201,
+  "physical": 13,
+  "content": "\"Extrato de: Ag: 0000 | Conta: 0000-0 K1x\\nData;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)\\n01/10/2026;SALDO ANTERIOR K3x;;;;1.000,00\\n02/10/2026;COMPRA K4x;100;;-10,00;990,00\\n;Destinatario sintetico K5x;;;;\\n31/09/2026;COMPRA data impossivel K6x;101;;-20,00;\\n03/10/26;COMPRA ano curto K7x;102;;-30,00;\\n04/10/2026;COMPRA sem valor K8x;103;;;\\nTotal;K9x;;0,00;-60,00;\\n05/10/2026;COMPRA depois do total K10x;104;;-40,00;\\n06/10/2026;COMPRA depois do total K11x;105;;-50,00;\\nLançamentos periodicos K12x;;;;;\\n07/10/2026;COMPRA futura K13x;106;;-60,00;\\n\"",
+  "records": [
+   {
+    "line": 4,
+    "date": "2026-10-02",
+    "amount": "-10.000000",
+    "currency": "BRL",
+    "description": "COMPRA K4x 100",
+    "verdict": "NEW",
+    "errors": []
+   }
+  ],
+  "rawData": [
+   {
+    "line": 4,
+    "raw": {
+     "Data": "02/10/2026",
+     "Montante": "-10,00",
+     "Descrição": "COMPRA K4x 100",
+     "Referência": "100"
+    }
+   }
+  ],
+  "summary": {
+   "total": 1,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 1
+  },
+  "warnings": [],
+  "detectedBank": "BRADESCO",
+  "reload": {
+   "keys": [
+    "batchId",
+    "account",
+    "status",
+    "records"
+   ],
+   "errorsOnCreate": 0,
+   "errorsOnReload": 0
+  },
+  "reconciliation": {
+   "physical": 13,
+   "header": 1,
+   "records": 1,
+   "dataLinesNotHeld": [
+    1,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "dataLinesWithWrongNumber": [],
+   "linesNeverReported": [
+    1,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ],
+   "residual": 11
+  }
+ }
+]

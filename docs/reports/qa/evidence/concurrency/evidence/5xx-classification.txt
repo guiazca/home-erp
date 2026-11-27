@@ -1,0 +1,8 @@
+## api.log: 11764 requests, by class {2: 10292, 4: 1461, 5: 11}
+15 POST /api/v1/transactions/installment-purchase P2028 expired interactive transaction (>5 s)
+1 DELETE /api/v1/transactions/{id} P2028 expired interactive transaction (>5 s)
+## api-3344.log: 8248 requests, by class {2: 7051, 4: 1195, 5: 2}
+2 POST /api/v1/auth/register P2028 expired interactive transaction (>5 s)
+## api-repeat.log: 268 requests, by class {2: 266, 4: 2}
+## api-repro.log: 2136 requests, by class {2: 2074, 4: 44, 5: 2, 3: 16}
+2 POST /api/v1/transactions/installment-purchase P2028 expired interactive transaction (>5 s)

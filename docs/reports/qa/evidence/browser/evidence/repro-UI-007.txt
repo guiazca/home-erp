@@ -1,0 +1,10 @@
+{
+ "defectPresent": true,
+ "created": 130,
+ "ui": {
+  "rows": 100,
+  "oldestReachable": false,
+  "moreControls": [],
+  "notice": false
+ }
+}

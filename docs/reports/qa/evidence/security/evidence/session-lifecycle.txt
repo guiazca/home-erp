@@ -1,0 +1,11 @@
+--- baseline: session works --- 200
+--- idle expiry: lastSeenAt pushed 8 days back (limit is 7) ---
+401 expect 401
+--- absolute expiry: expiresAt pushed to the past (lastSeenAt left recent) ---
+401 expect 401
+--- revoked session (revokedAt set) must not be usable even though not expired ---
+401 expect 401
+--- password change: other sessions end, this one gets a new working token ---
+A after change (should still work, rotated token): 200
+B (other session, should be ended): 401
+--- password reset via admin-issued link ends every session ---

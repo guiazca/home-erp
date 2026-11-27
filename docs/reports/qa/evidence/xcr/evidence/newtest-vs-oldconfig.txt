@@ -1,0 +1,12 @@
+✔ deploy/nginx.conf replaces X-Forwarded-For with the connecting address (0.558916ms)
+✔ deploy/mitigations/xff-0.3.0/nginx.conf replaces X-Forwarded-For with the connecting address (0.48475ms)
+✔ the 0.3.0 mitigation lets one login at a time through, whatever the path spelling (0.218125ms)
+✖ deploy/nginx.conf refuses compressed request bodies for the whole server (0.85075ms)
+✖ deploy/mitigations/sec-001-0.3.0/nginx.conf refuses compressed request bodies for the whole server (0.218084ms)
+✖ the 0.3.0 containment is the login mitigation plus that one rule, nothing else (0.328708ms)
+ℹ pass 3
+ℹ fail 3
+✖ failing tests:
+✖ deploy/nginx.conf refuses compressed request bodies for the whole server (0.85075ms)
+✖ deploy/mitigations/sec-001-0.3.0/nginx.conf refuses compressed request bodies for the whole server (0.218084ms)
+✖ the 0.3.0 containment is the login mitigation plus that one rule, nothing else (0.328708ms)

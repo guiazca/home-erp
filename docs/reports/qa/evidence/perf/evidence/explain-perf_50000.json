@@ -1,0 +1,488 @@
+{
+ "db": "perf_50000",
+ "requests": [
+  {
+   "name": "tx page 2 (cursor right after page 1)",
+   "status": 200,
+   "ms": 254,
+   "statements": 169,
+   "dbMsLogged": 105,
+   "worst": [
+    {
+     "ms": 101.265,
+     "params": 6,
+     "endsWith": "E (\"public\".\"transactions\".\"id\") = ($5))))) ORDER BY \"public\".\"transactions\".\"date\" DESC, \"public\".\"transactions\".\"createdAt\" DESC OFFSET $6",
+     "hasLimit": false
+    },
+    {
+     "ms": 0.74,
+     "params": 4,
+     "endsWith": " AS \"public\".\"TransactionStatus\")) ORDER BY \"public\".\"transactions\".\"date\" DESC, \"public\".\"transactions\".\"createdAt\" DESC LIMIT $3 OFFSET $4",
+     "hasLimit": true
+    },
+    {
+     "ms": 0.556,
+     "params": 102,
+     "endsWith": "0,$71,$72,$73,$74,$75,$76,$77,$78,$79,$80,$81,$82,$83,$84,$85,$86,$87,$88,$89,$90,$91,$92,$93,$94,$95,$96,$97,$98,$99,$100,$101) OFFSET $102",
+     "hasLimit": false
+    }
+   ]
+  },
+  {
+   "name": "tx page at the middle",
+   "status": 200,
+   "ms": 114,
+   "statements": 10,
+   "dbMsLogged": 49,
+   "worst": [
+    {
+     "ms": 48.451,
+     "params": 6,
+     "endsWith": "E (\"public\".\"transactions\".\"id\") = ($5))))) ORDER BY \"public\".\"transactions\".\"date\" DESC, \"public\".\"transactions\".\"createdAt\" DESC OFFSET $6",
+     "hasLimit": false
+    },
+    {
+     "ms": 0.843,
+     "params": 102,
+     "endsWith": "0,$71,$72,$73,$74,$75,$76,$77,$78,$79,$80,$81,$82,$83,$84,$85,$86,$87,$88,$89,$90,$91,$92,$93,$94,$95,$96,$97,$98,$99,$100,$101) OFFSET $102",
+     "hasLimit": false
+    },
+    {
+     "ms": 0.036,
+     "params": 10,
+     "endsWith": "ccounts\".\"kind\"::text FROM \"public\".\"financial_accounts\" WHERE \"public\".\"financial_accounts\".\"id\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9) OFFSET $10",
+     "hasLimit": false
+    }
+   ]
+  },
+  {
+   "name": "accounts",
+   "status": 200,
+   "ms": 36,
+   "statements": 14,
+   "dbMsLogged": 74,
+   "worst": [
+    {
+     "ms": 48.451,
+     "params": 6,
+     "endsWith": "E (\"public\".\"transactions\".\"id\") = ($5))))) ORDER BY \"public\".\"transactions\".\"date\" DESC, \"public\".\"transactions\".\"createdAt\" DESC OFFSET $6",
+     "hasLimit": false
+    },
+    {
+     "ms": 22.483,
+     "params": 12,
+     "endsWith": "blic\".\"TransactionStatus\") AND (\"j0\".\"id\" IS NOT NULL))) GROUP BY \"public\".\"postings\".\"accountId\", \"public\".\"postings\".\"currency\" OFFSET $12",
+     "hasLimit": false
+    },
+    {
+     "ms": 1.521,
+     "params": 11,
+     "endsWith": "ic\".\"postings\" WHERE \"public\".\"postings\".\"accountId\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) GROUP BY \"public\".\"postings\".\"accountId\" OFFSET $11",
+     "hasLimit": false
+    }
+   ]
+  },
+  {
+   "name": "cards unassigned",
+   "status": 200,
+   "ms": 66,
+   "statements": 8,
+   "dbMsLogged": 53,
+   "worst": [
+    {
+     "ms": 52.91,
+     "params": 7,
+     "endsWith": " \"t0\".\"transactionId\" IS NOT NULL))) ORDER BY \"public\".\"transactions\".\"date\" ASC, \"public\".\"transactions\".\"createdAt\" ASC LIMIT $6 OFFSET $7",
+     "hasLimit": true
+    },
+    {
+     "ms": 0.16,
+     "params": 2,
+     "endsWith": "OM \"public\".\"card_statements\" WHERE \"public\".\"card_statements\".\"cardId\" = $1 ORDER BY \"public\".\"card_statements\".\"closingDate\" ASC OFFSET $2",
+     "hasLimit": false
+    },
+    {
+     "ms": 0.016,
+     "params": 3,
+     "endsWith": " IS NULL AND \"public\".\"household_memberships\".\"userId\" IN ($1)) ORDER BY \"public\".\"household_memberships\".\"createdAt\" ASC LIMIT $2 OFFSET $3",
+     "hasLimit": true
+    }
+   ]
+  },
+  {
+   "name": "installment 12 (card recalculation)",
+   "status": 201,
+   "ms": 331,
+   "statements": 199,
+   "dbMsLogged": 89,
+   "worst": [
+    {
+     "ms": 7.164,
+     "params": 1,
+     "endsWith": "tements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.status <> 'CANCELLED' GROUP BY t.\"cardStatementId\"",
+     "hasLimit": false
+    },
+    {
+     "ms": 6.979,
+     "params": 1,
+     "endsWith": "tements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.status <> 'CANCELLED' GROUP BY t.\"cardStatementId\"",
+     "hasLimit": false
+    },
+    {
+     "ms": 6.928,
+     "params": 1,
+     "endsWith": "tements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.status <> 'CANCELLED' GROUP BY t.\"cardStatementId\"",
+     "hasLimit": false
+    }
+   ]
+  },
+  {
+   "name": "import preview 100 lines",
+   "status": 201,
+   "ms": 1109,
+   "statements": 413,
+   "dbMsLogged": 456,
+   "worst": [
+    {
+     "ms": 3.379,
+     "params": 7,
+     "endsWith": "tatus\" <> CAST($4::text AS \"public\".\"TransactionStatus\") AND \"j0\".\"date\" >= $5 AND \"j0\".\"date\" <= $6 AND (\"j0\".\"id\" IS NOT NULL))) OFFSET $7",
+     "hasLimit": false
+    },
+    {
+     "ms": 2.855,
+     "params": 7,
+     "endsWith": "tatus\" <> CAST($4::text AS \"public\".\"TransactionStatus\") AND \"j0\".\"date\" >= $5 AND \"j0\".\"date\" <= $6 AND (\"j0\".\"id\" IS NOT NULL))) OFFSET $7",
+     "hasLimit": false
+    },
+    {
+     "ms": 2.822,
+     "params": 10,
+     "endsWith": "\"id\" IS NOT NULL) AND (\"j0\".\"id\") = (\"t3\".\"transactionId\") AND \"t3\".\"transactionId\" IS NOT NULL)))) AND (\"j0\".\"id\" IS NOT NULL))) OFFSET $10",
+     "hasLimit": false
+    }
+   ]
+  },
+  {
+   "name": "import confirm 100 lines",
+   "status": 201,
+   "ms": 1706,
+   "statements": 1508,
+   "dbMsLogged": 363,
+   "worst": [
+    {
+     "ms": 3.937,
+     "params": 10,
+     "endsWith": "\"id\" IS NOT NULL) AND (\"j0\".\"id\") = (\"t3\".\"transactionId\") AND \"t3\".\"transactionId\" IS NOT NULL)))) AND (\"j0\".\"id\" IS NOT NULL))) OFFSET $10",
+     "hasLimit": false
+    },
+    {
+     "ms": 3.912,
+     "params": 10,
+     "endsWith": "\"id\" IS NOT NULL) AND (\"j0\".\"id\") = (\"t3\".\"transactionId\") AND \"t3\".\"transactionId\" IS NOT NULL)))) AND (\"j0\".\"id\" IS NOT NULL))) OFFSET $10",
+     "hasLimit": false
+    },
+    {
+     "ms": 3.738,
+     "params": 10,
+     "endsWith": "\"id\" IS NOT NULL) AND (\"j0\".\"id\") = (\"t3\".\"transactionId\") AND \"t3\".\"transactionId\" IS NOT NULL)))) AND (\"j0\".\"id\" IS NOT NULL))) OFFSET $10",
+     "hasLimit": false
+    }
+   ]
+  }
+ ],
+ "plans": [
+  {
+   "title": "GET /transactions, 2nd page: main statement",
+   "loggedMs": 101.265,
+   "sql": "SELECT \"public\".\"transactions\".\"id\", \"public\".\"transactions\".\"householdId\", \"public\".\"transactions\".\"kind\"::text, \"public\".\"transactions\".\"status\"::text, \"public\".\"transactions\".\"description\", \"public\".\"transactions\".\"notes\", \"public\".\"transactions\".\"date\", \"public\".\"transactions\".\"bookedDate\", \"public\".\"transactions\".\"originalTimestamp\", \"public\".\"transactions\".\"originalTimezone\", \"public\".\"transactions\".\"merchantId\", \"public\".\"transactions\".\"tags\", \"public\".\"transactions\".\"provenance\"::text, \"public\".\"transactions\".\"installmentId\", \"public\".\"transactions\".\"cardStatementId\", \"public\".\"transactions\".\"expectedChargeId\", \"public\".\"transactions\".\"importedRecordId\", \"public\".\"transactions\".\"bill … lic\".\"transactions\".\"date\" FROM \"public\".\"transactions\" WHERE (\"public\".\"transactions\".\"id\") = ($5))))) ORDER BY \"public\".\"transactions\".\"date\" DESC, \"public\".\"transactions\".\"createdAt\" DESC OFFSET $6",
+   "paramCount": 6,
+   "plan": "PREPARE\nSort  (cost=6558.26..6599.15 rows=16355 width=443) (actual time=55.744..65.420 rows=48898 loops=1)\n  Sort Key: transactions.date DESC, transactions.\"createdAt\" DESC\n  Sort Method: external merge  Disk: 7808kB\n  Buffers: shared hit=1082, temp read=976 written=978\n  InitPlan 1\n    ->  Index Scan using transactions_pkey on transactions transactions_1  (cost=0.29..8.31 rows=1 width=4) (actual time=0.027..0.027 rows=1 loops=1)\n          Index Cond: (id = '0192b9ce-bc88-799e-8f40-eda3ca572b63'::uuid)\n          Buffers: shared hit=3\n  InitPlan 2\n    ->  Index Scan using transactions_pkey on transactions transactions_2  (cost=0.29..8.31 rows=1 width=8) (actual time=0.004..0.004 rows=1 loops=1)\n          Index Cond: (id = '0192b9ce-bc88-799e-8f40-eda3ca572b63'::uuid)\n          Buffers: shared hit=3\n  InitPlan 3\n    ->  Index Scan using transactions_pkey on transactions transactions_3  (cost=0.29..8.31 rows=1 width=4) (actual time=0.004..0.004 rows=1 loops=1)\n          Index Cond: (id = '0192b9ce-bc88-799e-8f40-eda3ca572b63'::uuid)\n          Buffers: shared hit=3\n  ->  Hash Left Join  (cost=299.20..2088.20 rows=16355 width=443) (actual time=1.329..26.642 rows=48898 loops=1)\n        Hash Cond: (transactions.id = \"aggr_selection_1_RefundLink\".\"creditTransactionId\")\n        Buffers: shared hit=1076\n        ->  Hash Left Join  (cost=293.40..1794.14 rows=16355 width=351) (actual time=1.238..15.654 rows=48898 loops=1)\n              Hash Cond: (transactions.id = \"aggr_selection_0_RefundLink\".\"expenseTransactionId\")\n              Buffers: shared hit=1057\n              ->  Bitmap Heap Scan on transactions  (cost=287.60..1745.41 rows=16355 width=343) (actual time=1.190..10.694 rows=48898 loops=1)\n                    Recheck Cond: (((\"householdId\" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND (date = (InitPlan 1).col1)) OR ((\"householdId\" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND (date < (InitPlan 3).col1)))\n                    Filter: ((status <> ('CANCELLED'::cstring)::\"TransactionStatus\") AND (((date = (InitPlan 1).col1) AND (\"createdAt\" <= (InitPlan 2).col1)) OR (date < (InitPlan 3).col1)))\n                    Rows Removed by Filter: 1011\n                    Heap Blocks: exact=966\n                    Buffers: shared hit=1055\n                    ->  BitmapOr  (cost=287.60..287.60 rows=16684 width=0) (actual time=1.111..1.111 rows=0 loops=1)\n                          Buffers: shared hit=86\n                          ->  Bitmap Index Scan on \"transactions_householdId_date_idx\"  (cost=0.00..4.46 rows=17 width=0) (actual time=0.042..0.042 rows=11 loops=1)\n                                Index Cond: ((\"householdId\" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND (date = (InitPlan 1).col1))\n                                Buffers: shared hit=5\n                          ->  Bitmap Index Scan on \"transactions_householdId_date_idx\"  (cost=0.00..274.96 rows=16667 width=0) (actual time=1.069..1.069 rows=49898 loops=1)\n                                Index Cond: ((\"householdId\" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND (date < (InitPlan 3).col1))\n                                Buffers: shared hit=81\n              ->  Hash  (cost=4.80..4.80 rows=80 width=24) (actual time=0.042..0.043 rows=80 loops=1)\n                    Buckets: 1024  Batches: 1  Memory Usage: 13kB\n                    Buffers: shared hit=2\n                    ->  Subquery Scan on \"aggr_selection_0_RefundLink\"  (cost=3.20..4.80 rows=80 width=24) (actual time=0.021..0.033 rows=80 loops=1)\n                          Buffers: shared hit=2\n                          ->  HashAggregate  (cost=3.20..4.00 rows=80 width=24) (actual time=0.021..0.028 rows=80 loops=1)\n                                Group Key: transaction_refund_links.\"expenseTransactionId\"\n                                Batches: 1  Memory Usage: 24kB\n                                Buffers: shared hit=2\n                                ->  Seq Scan on transaction_refund_links  (cost=0.00..2.80 rows=80 width=16) (actual time=0.003..0.006 rows=80 loops=1)\n                                      Buffers: shared hit=2\n        ->  Hash  (cost=4.80..4.80 rows=80 width=24) (actual time=0.041..0.042 rows=80 loops=1)\n              Buckets: 1024  Batches: 1  Memory Usage: 13kB\n              Buffers: shared hit=2\n              ->  Subquery Scan on \"aggr_selection_1_RefundLink\"  (cost=3.20..4.80 rows=80 width=24) (actual time=0.021..0.032 rows=80 loops=1)\n                    Buffers: shared hit=2\n                    ->  HashAggregate  (cost=3.20..4.00 rows=80 width=24) (actual time=0.021..0.026 rows=80 loops=1)\n                          Group Key: transaction_refund_links_1.\"creditTransactionId\"\n                          Batches: 1  Memory Usage: 24kB\n                          Buffers: shared hit=2\n                          ->  Seq Scan on transaction_refund_links transaction_refund_links_1  (cost=0.00..2.80 rows=80 width=16) (actual time=0.003..0.007 rows=80 loops=1)\n                                Buffers: shared hit=2\nPlanning:\n  Buffers: shared hit=450\nPlanning Time: 1.626 ms\nExecution Time: 67.090 ms\n"
+  },
+  {
+   "title": "GET /accounts: balance aggregate",
+   "loggedMs": 22.483,
+   "sql": "SELECT SUM(\"public\".\"postings\".\"amount\") AS \"_sum$amount\", \"public\".\"postings\".\"accountId\", \"public\".\"postings\".\"currency\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") WHERE (\"public\".\"postings\".\"accountId\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) AND (\"j0\".\"status\" <> CAST($11::text AS \"public\".\"TransactionStatus\") AND (\"j0\".\"id\" IS NOT NULL))) GROUP BY \"public\".\"postings\".\"accountId\", \"public\".\"postings\".\"currency\" OFFSET $12",
+   "paramCount": 12,
+   "plan": "PREPARE\nHashAggregate  (cost=5799.01..5799.26 rows=20 width=52) (actual time=29.880..29.884 rows=12 loops=1)\n  Group Key: postings.\"accountId\", postings.currency\n  Batches: 1  Memory Usage: 24kB\n  Buffers: shared hit=2413\n  ->  Hash Join  (cost=3069.18..5397.34 rows=53556 width=26) (actual time=12.020..23.275 rows=54083 loops=1)\n        Hash Cond: (postings.\"transactionId\" = j0.id)\n        Buffers: shared hit=2413\n        ->  Bitmap Heap Scan on postings  (cost=582.02..2766.87 rows=54590 width=42) (actual time=1.007..4.946 rows=55086 loops=1)\n              Recheck Cond: (\"accountId\" = ANY ('{01a21ac3-1496-7621-ad10-3f9d9d395d7b,01a21ac3-149e-707a-afe6-9f2604e63303,01a21ac3-14a3-772b-832b-21d0a7a0c33e,01a21ac3-1473-764b-98e0-a38a4d30d4f3,01a21ac3-147c-76b5-9cd8-2b1dccc3deeb,01a21ac3-1481-70dd-b08d-c …\n              Heap Blocks: exact=1366\n              Buffers: shared hit=1414\n              ->  Bitmap Index Scan on \"postings_accountId_idx\"  (cost=0.00..568.35 rows=54590 width=0) (actual time=0.888..0.888 rows=55086 loops=1)\n                    Index Cond: (\"accountId\" = ANY ('{01a21ac3-1496-7621-ad10-3f9d9d395d7b,01a21ac3-149e-707a-afe6-9f2604e63303,01a21ac3-14a3-772b-832b-21d0a7a0c33e,01a21ac3-1473-764b-98e0-a38a4d30d4f3,01a21ac3-147c-76b5-9cd8-2b1dccc3deeb,01a21ac3-1481-70dd-b0 …\n                    Buffers: shared hit=48\n        ->  Hash  (cost=1874.00..1874.00 rows=49053 width=16) (actual time=10.897..10.898 rows=48997 loops=1)\n              Buckets: 65536  Batches: 1  Memory Usage: 2809kB\n              Buffers: shared hit=999\n              ->  Seq Scan on transactions j0  (cost=0.00..1874.00 rows=49053 width=16) (actual time=0.009..6.289 rows=48997 loops=1)\n                    Filter: (status <> ('CANCELLED'::cstring)::\"TransactionStatus\")\n                    Rows Removed by Filter: 1003\n                    Buffers: shared hit=999\nPlanning:\n  Buffers: shared hit=374\nPlanning Time: 1.200 ms\nExecution Time: 30.063 ms\n"
+  },
+  {
+   "title": "GET /accounts: has-movements group by",
+   "loggedMs": 1.521,
+   "sql": "SELECT \"public\".\"postings\".\"accountId\" FROM \"public\".\"postings\" WHERE \"public\".\"postings\".\"accountId\" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) GROUP BY \"public\".\"postings\".\"accountId\" OFFSET $11",
+   "paramCount": 11,
+   "plan": "PREPARE\nGroup  (cost=0.29..1250.72 rows=10 width=16) (actual time=0.018..5.023 rows=10 loops=1)\n  Group Key: \"accountId\"\n  Buffers: shared hit=49\n  ->  Index Only Scan using \"postings_accountId_idx\" on postings  (cost=0.29..1114.25 rows=54590 width=16) (actual time=0.018..2.687 rows=55086 loops=1)\n        Index Cond: (\"accountId\" = ANY ('{01a21ac3-1496-7621-ad10-3f9d9d395d7b,01a21ac3-149e-707a-afe6-9f2604e63303,01a21ac3-14a3-772b-832b-21d0a7a0c33e,01a21ac3-1473-764b-98e0-a38a4d30d4f3,01a21ac3-147c-76b5-9cd8-2b1dccc3deeb,01a21ac3-1481-70dd-b08d-c5f4abe51 …\n        Heap Fetches: 0\n        Buffers: shared hit=49\nPlanning:\n  Buffers: shared hit=101\nPlanning Time: 0.383 ms\nExecution Time: 5.038 ms\n"
+  },
+  {
+   "title": "GET /cards/:id/unassigned-movements: worst statement",
+   "loggedMs": 52.91,
+   "sql": "SELECT \"public\".\"transactions\".\"id\", \"public\".\"transactions\".\"householdId\", \"public\".\"transactions\".\"kind\"::text, \"public\".\"transactions\".\"status\"::text, \"public\".\"transactions\".\"description\", \"public\".\"transactions\".\"notes\", \"public\".\"transactions\".\"date\", \"public\".\"transactions\".\"bookedDate\", \"public\".\"transactions\".\"originalTimestamp\", \"public\".\"transactions\".\"originalTimezone\", \"public\".\"transactions\".\"merchantId\", \"public\".\"transactions\".\"tags\", \"public\".\"transactions\".\"provenance\"::text, \"public\".\"transactions\".\"installmentId\", \"public\".\"transactions\".\"cardStatementId\", \"public\".\"transactions\".\"expectedChargeId\", \"public\".\"transactions\".\"importedRecordId\", \"public\".\"transactions\".\"bill …  (\"public\".\"transactions\".\"id\") = (\"t0\".\"transactionId\") AND \"t0\".\"transactionId\" IS NOT NULL))) ORDER BY \"public\".\"transactions\".\"date\" ASC, \"public\".\"transactions\".\"createdAt\" ASC LIMIT $6 OFFSET $7",
+   "paramCount": 7,
+   "plan": "PREPARE\nLimit  (cost=9.52..981.97 rows=200 width=427) (actual time=56.333..56.334 rows=0 loops=1)\n  Buffers: shared hit=172626\n  ->  Incremental Sort  (cost=9.52..26275.47 rows=5402 width=427) (actual time=56.333..56.333 rows=0 loops=1)\n        Sort Key: transactions.date, transactions.\"createdAt\"\n        Presorted Key: transactions.date\n        Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB\n        Buffers: shared hit=172626\n        ->  Nested Loop Semi Join  (cost=0.71..26117.61 rows=5402 width=427) (actual time=56.307..56.307 rows=0 loops=1)\n              Buffers: shared hit=172617\n              ->  Index Scan Backward using \"transactions_householdId_date_idx\" on transactions  (cost=0.29..4503.16 rows=31579 width=343) (actual time=0.035..20.987 rows=30659 loops=1)\n                    Index Cond: (\"householdId\" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid)\n                    Filter: ((\"cardStatementId\" IS NULL) AND (status <> ('CANCELLED'::cstring)::\"TransactionStatus\") AND (kind = ANY (ARRAY[('EXPENSE'::cstring)::\"TransactionKind\", ('INCOME'::cstring)::\"TransactionKind\"])))\n                    Rows Removed by Filter: 19341\n                    Buffers: shared hit=49572\n              ->  Index Scan using \"postings_transactionId_idx\" on postings t0  (cost=0.42..0.68 rows=1 width=16) (actual time=0.001..0.001 rows=0 loops=30659)\n                    Index Cond: (\"transactionId\" = transactions.id)\n                    Filter: (\"accountId\" = '01a21ac3-1496-7621-ad10-3f9d9d395d7b'::uuid)\n                    Rows Removed by Filter: 2\n                    Buffers: shared hit=123045\nPlanning:\n  Buffers: shared hit=569\nPlanning Time: 1.573 ms\nExecution Time: 56.379 ms\n"
+  },
+  {
+   "title": "Card recalculation aggregate (runs once per installment / card line)",
+   "loggedMs": 7.164,
+   "sql": " SELECT t.\"cardStatementId\" AS id, COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> 'CARD_PAYMENT'), 0) AS total, COALESCE(SUM(p.amount) FILTER (WHERE t.kind = 'CARD_PAYMENT'), 0) AS paid FROM transactions t JOIN postings p ON p.\"transactionId\" = t.id JOIN cards c ON c.\"accountId\" = p.\"accountId\" JOIN card_statements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.status <> 'CANCELLED' GROUP BY t.\"cardStatementId\"",
+   "paramCount": 1,
+   "plan": "PREPARE\nHashAggregate  (cost=3407.09..3412.10 rows=334 width=80) (actual time=9.846..9.869 rows=117 loops=1)\n  Group Key: t.\"cardStatementId\"\n  Batches: 1  Memory Usage: 157kB\n  Buffers: shared hit=14171\n  ->  Hash Join  (cost=1638.27..3379.52 rows=1838 width=26) (actual time=3.165..8.737 rows=8809 loops=1)\n        Hash Cond: (t.id = p.\"transactionId\")\n        Buffers: shared hit=14171\n        ->  Merge Join  (cost=17.57..1677.32 rows=16831 width=52) (actual time=0.296..4.736 rows=8809 loops=1)\n              Merge Cond: (t.\"cardStatementId\" = s.id)\n              Buffers: shared hit=13758\n              ->  Index Scan using \"transactions_cardStatementId_idx\" on transactions t  (cost=0.29..5048.99 rows=49053 width=36) (actual time=0.019..3.253 rows=15170 loops=1)\n                    Filter: (status <> 'CANCELLED'::\"TransactionStatus\")\n                    Rows Removed by Filter: 1\n                    Buffers: shared hit=13749\n              ->  Sort  (cost=17.28..17.57 rows=117 width=32) (actual time=0.055..0.063 rows=117 loops=1)\n                    Sort Key: s.id\n                    Sort Method: quicksort  Memory: 30kB\n                    Buffers: shared hit=9\n                    ->  Seq Scan on card_statements s  (cost=0.00..13.26 rows=117 width=32) (actual time=0.005..0.026 rows=117 loops=1)\n                          Filter: (\"cardId\" = '01a21ac3-1496-7621-ad10-39446aa97dd4'::uuid)\n                          Rows Removed by Filter: 224\n                          Buffers: shared hit=9\n        ->  Hash  (cost=1552.46..1552.46 rows=5459 width=38) (actual time=2.830..2.831 rows=8810 loops=1)\n              Buckets: 16384 (originally 8192)  Batches: 1 (originally 1)  Memory Usage: 739kB\n              Buffers: shared hit=413\n              ->  Nested Loop  (cost=62.60..1552.46 rows=5459 width=38) (actual time=0.170..1.862 rows=8810 loops=1)\n                    Buffers: shared hit=413\n                    ->  Seq Scan on cards c  (cost=0.00..1.04 rows=1 width=32) (actual time=0.006..0.007 rows=1 loops=1)\n                          Filter: (id = '01a21ac3-1496-7621-ad10-39446aa97dd4'::uuid)\n                          Rows Removed by Filter: 2\n                          Buffers: shared hit=1\n                    ->  Bitmap Heap Scan on postings p  (cost=62.60..1496.84 rows=5459 width=38) (actual time=0.162..1.217 rows=8810 loops=1)\n                          Recheck Cond: (\"accountId\" = c.\"accountId\")\n                          Heap Blocks: exact=404\n                          Buffers: shared hit=412\n                          ->  Bitmap Index Scan on \"postings_accountId_idx\"  (cost=0.00..61.23 rows=5459 width=0) (actual time=0.127..0.127 rows=8810 loops=1)\n                                Index Cond: (\"accountId\" = c.\"accountId\")\n                                Buffers: shared hit=8\nPlanning:\n  Buffers: shared hit=501\nPlanning Time: 1.913 ms\nExecution Time: 10.101 ms\n"
+  },
+  {
+   "title": "Import preview: weak duplicate probe by account + amount (once per line)",
+   "loggedMs": 3.379,
+   "sql": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"status\" <> CAST($4::text AS \"public\".\"TransactionStatus\") AND \"j0\".\"date\" >= $5 AND \"j0\".\"date\" <= $6 AND (\"j0\".\"id\" IS NOT NULL))) OFFSET $7",
+   "paramCount": 7,
+   "plan": "PREPARE\nNested Loop  (cost=0.71..1691.73 rows=1 width=32) (actual time=0.981..0.981 rows=0 loops=1)\n  Buffers: shared hit=671\n  ->  Index Scan using \"transactions_householdId_date_idx\" on transactions j0  (cost=0.29..230.40 rows=130 width=16) (actual time=0.017..0.321 rows=133 loops=1)\n        Index Cond: ((\"householdId\" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND (date >= '2026-10-07'::date) AND (date <= '2026-10-13'::date))\n        Filter: (status <> ('CANCELLED'::cstring)::\"TransactionStatus\")\n        Rows Removed by Filter: 5\n        Buffers: shared hit=138\n  ->  Index Scan using \"postings_transactionId_idx\" on postings  (cost=0.42..11.23 rows=1 width=32) (actual time=0.005..0.005 rows=0 loops=133)\n        Index Cond: (\"transactionId\" = j0.id)\n        Filter: ((\"accountId\" = '01a21ac3-1473-764b-98e0-a38a4d30d4f3'::uuid) AND (amount = '-84.01'::numeric))\n        Rows Removed by Filter: 2\n        Buffers: shared hit=533\nPlanning:\n  Buffers: shared hit=463\nPlanning Time: 1.282 ms\nExecution Time: 1.025 ms\n"
+  },
+  {
+   "title": "Import preview: recorded card payment probe (once per negative line)",
+   "loggedMs": 2.822,
+   "sql": "SELECT \"public\".\"postings\".\"id\", \"public\".\"postings\".\"transactionId\" FROM \"public\".\"postings\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"postings\".\"transactionId\") LEFT JOIN \"public\".\"imported_records\" AS \"j1\" ON (\"j1\".\"id\") = (\"j0\".\"importedRecordId\") LEFT JOIN \"public\".\"import_batches\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"batchId\") WHERE (\"public\".\"postings\".\"accountId\" = $1 AND \"public\".\"postings\".\"amount\" = $2 AND (\"j0\".\"householdId\" = $3 AND \"j0\".\"kind\" = CAST($4::text AS \"public\".\"TransactionKind\") AND \"j0\".\"status\" <> CAST($5::text AS \"public\".\"TransactionStatus\") AND \"j0\".\"date\" >= $6 AND \"j0\".\"date\" <= $7 AND (NOT ((\"j2\".\"accountId\" = $8 AND (\"j2\".\"id\" IS NOT N … \"j5\".\"accountId\" = $9 AND (\"j5\".\"id\" IS NOT NULL) AND (\"j4\".\"id\" IS NOT NULL) AND (\"j0\".\"id\") = (\"t3\".\"transactionId\") AND \"t3\".\"transactionId\" IS NOT NULL)))) AND (\"j0\".\"id\" IS NOT NULL))) OFFSET $10",
+   "paramCount": 10,
+   "plan": "PREPARE\nNested Loop Left Join  (cost=205.31..1892.98 rows=1 width=32) (actual time=2.482..2.483 rows=0 loops=1)\n  Filter: ((j2.\"accountId\" <> '01a21ac3-1473-764b-98e0-a38a4d30d4f3'::uuid) OR (j2.id IS NULL) OR (j1.id IS NULL))\n  Buffers: shared hit=980\n  ->  Nested Loop  (cost=204.75..1884.37 rows=1 width=48) (actual time=2.481..2.483 rows=0 loops=1)\n        Buffers: shared hit=980\n        ->  Bitmap Heap Scan on postings  (cost=204.46..1850.80 rows=1 width=32) (actual time=2.481..2.481 rows=0 loops=1)\n              Recheck Cond: (\"accountId\" = '01a21ac3-1473-764b-98e0-a38a4d30d4f3'::uuid)\n              Filter: (amount = '-84.01'::numeric)\n              Rows Removed by Filter: 18768\n              Heap Blocks: exact=964\n              Buffers: shared hit=980\n              ->  Bitmap Index Scan on \"postings_accountId_idx\"  (cost=0.00..204.46 rows=18689 width=0) (actual time=0.339..0.339 rows=18768 loops=1)\n                    Index Cond: (\"accountId\" = '01a21ac3-1473-764b-98e0-a38a4d30d4f3'::uuid)\n                    Buffers: shared hit=16\n        ->  Index Scan using transactions_pkey on transactions j0  (cost=0.29..16.93 rows=1 width=32) (never executed)\n              Index Cond: (id = postings.\"transactionId\")\n              Filter: ((date >= '2026-10-05'::date) AND (date <= '2026-10-15'::date) AND (\"householdId\" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND (status <> ('CANCELLED'::cstring)::\"TransactionStatus\") AND (kind = ('CARD_PAYMENT'::cstring)::\"Transact …\n              SubPlan 2\n                ->  Nested Loop  (cost=0.55..8.60 rows=1 width=16) (never executed)\n                      ->  Nested Loop  (cost=0.28..8.30 rows=1 width=32) (never executed)\n                            ->  Seq Scan on imported_record_links t3  (cost=0.00..0.00 rows=1 width=32) (never executed)\n                            ->  Index Scan using imported_records_pkey on imported_records j4  (cost=0.28..8.30 rows=1 width=32) (never executed)\n                                  Index Cond: (id = t3.\"importedRecordId\")\n                      ->  Index Scan using import_batches_pkey on import_batches j5  (cost=0.27..0.30 rows=1 width=16) (never executed)\n                            Index Cond: (id = j4.\"batchId\")\n                            Filter: (\"accountId\" = '01a21ac3-1473-764b-98e0-a38a4d30d4f3'::uuid)\n  ->  Nested Loop Left Join  (cost=0.55..8.60 rows=1 width=48) (never executed)\n        ->  Index Scan using imported_records_pkey on imported_records j1  (cost=0.28..8.30 rows=1 width=32) (never executed)\n              Index Cond: (id = j0.\"importedRecordId\")\n        ->  Index Scan using import_batches_pkey on import_batches j2  (cost=0.27..0.30 rows=1 width=32) (never executed)\n              Index Cond: (id = j1.\"batchId\")\nPlanning:\n  Buffers: shared hit=739\nPlanning Time: 2.549 ms\nExecution Time: 2.593 ms\n"
+  },
+  {
+   "title": "Import confirm: copies already on the account (once per line)",
+   "loggedMs": 1.767,
+   "sql": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\".\"imported_records\".\"batchId\") WHERE (\"public\".\"imported_records\".\"isImported\" = $1 AND ((\"j0\".\"status\" <> CAST($2::text AS \"public\".\"TransactionStatus\") AND (\"j0\".\"id\" IS NOT NULL)) OR (\"j2\".\"status\"  … ))) AND (\"j3\".\"householdId\" = $4 AND \"j3\".\"accountId\" = $5 AND (\"j3\".\"id\" IS NOT NULL)) AND \"public\".\"imported_records\".\"parsedDate\" = $6 AND \"public\".\"imported_records\".\"parsedAmount\" = $7) OFFSET $8",
+   "paramCount": 8,
+   "plan": "PREPARE\nNested Loop Left Join  (cost=0.85..405.91 rows=1 width=34) (actual time=0.957..0.963 rows=1 loops=1)\n  Join Filter: (j1.\"importedRecordId\" = imported_records.id)\n  Filter: (((j0.status <> ('CANCELLED'::cstring)::\"TransactionStatus\") AND (j0.id IS NOT NULL)) OR ((j2.status <> ('CANCELLED'::cstring)::\"TransactionStatus\") AND (j2.id IS NOT NULL) AND (j1.id IS NOT NULL)))\n  Buffers: shared hit=269\n  ->  Nested Loop Left Join  (cost=0.56..397.58 rows=1 width=54) (actual time=0.953..0.959 rows=1 loops=1)\n        Buffers: shared hit=269\n        ->  Nested Loop  (cost=0.27..389.27 rows=1 width=34) (actual time=0.947..0.953 rows=1 loops=1)\n              Buffers: shared hit=266\n              ->  Seq Scan on imported_records  (cost=0.00..380.81 rows=1 width=50) (actual time=0.940..0.945 rows=1 loops=1)\n                    Filter: (\"isImported\" AND (\"parsedDate\" = '2026-10-14'::date) AND (\"parsedAmount\" = '-64.59'::numeric))\n                    Rows Removed by Filter: 7863\n                    Buffers: shared hit=263\n              ->  Index Scan using import_batches_pkey on import_batches j3  (cost=0.27..8.30 rows=1 width=16) (actual time=0.006..0.006 rows=1 loops=1)\n                    Index Cond: (id = imported_records.\"batchId\")\n                    Filter: ((\"householdId\" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND (\"accountId\" = '01a21ac3-1473-764b-98e0-a38a4d30d4f3'::uuid))\n                    Buffers: shared hit=3\n        ->  Index Scan using \"transactions_importedRecordId_key\" on transactions j0  (cost=0.29..8.31 rows=1 width=36) (actual time=0.005..0.005 rows=1 loops=1)\n              Index Cond: (\"importedRecordId\" = imported_records.id)\n              Buffers: shared hit=3\n  ->  Nested Loop Left Join  (cost=0.29..8.31 rows=1 width=52) (actual time=0.002..0.002 rows=0 loops=1)\n        ->  Seq Scan on imported_record_links j1  (cost=0.00..0.00 rows=1 width=48) (actual time=0.002..0.002 rows=0 loops=1)\n        ->  Index Scan using transactions_pkey on transactions j2  (cost=0.29..8.31 rows=1 width=20) (never executed)\n              Index Cond: (id = j1.\"transactionId\")\nPlanning:\n  Buffers: shared hit=624\nPlanning Time: 1.839 ms\nExecution Time: 1.028 ms\n"
+  },
+  {
+   "title": "Import confirm: position inside the batch (once per line)",
+   "loggedMs": 0.051,
+   "sql": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" WHERE (\"public\".\"imported_records\".\"batchId\" = $1 AND \"public\".\"imported_records\".\"lineNumber\" <= $2 AND \"public\".\"imported_records\".\"parsedDate\" = $3 AND \"public\".\"imported_records\".\"parsedAmount\" = $4) OFFSET $5",
+   "paramCount": 5,
+   "plan": "PREPARE\nBitmap Heap Scan on imported_records  (cost=4.39..50.98 rows=1 width=34) (actual time=0.038..0.046 rows=1 loops=1)\n  Recheck Cond: (\"batchId\" = '01a21b19-b128-77ba-9c14-c14a72766b33'::uuid)\n  Filter: ((\"lineNumber\" <= 51) AND (\"parsedDate\" = '2026-10-14'::date) AND (\"parsedAmount\" = '-64.59'::numeric))\n  Rows Removed by Filter: 99\n  Heap Blocks: exact=5\n  Buffers: shared hit=7\n  ->  Bitmap Index Scan on \"imported_records_batchId_idx\"  (cost=0.00..4.39 rows=14 width=0) (actual time=0.012..0.012 rows=104 loops=1)\n        Index Cond: (\"batchId\" = '01a21b19-b128-77ba-9c14-c14a72766b33'::uuid)\n        Buffers: shared hit=2\nPlanning:\n  Buffers: shared hit=167\nPlanning Time: 0.533 ms\nExecution Time: 0.065 ms\n"
+  }
+ ],
+ "indexExperiment": [
+  {
+   "name": "weak duplicate probe",
+   "before": {
+    "executionMs": 2.868,
+    "buffers": 986,
+    "usesCandidate": false,
+    "seqScans": [
+     "Seq Scan on imported_record_links"
+    ]
+   },
+   "after": {
+    "executionMs": 0.11,
+    "buffers": 7,
+    "usesCandidate": true,
+    "seqScans": [
+     "Seq Scan on imported_record_links"
+    ]
+   }
+  },
+  {
+   "name": "copies on account",
+   "before": {
+    "executionMs": 1.056,
+    "buffers": 269,
+    "usesCandidate": false,
+    "seqScans": [
+     "Seq Scan on imported_records",
+     "Seq Scan on imported_record_links"
+    ]
+   },
+   "after": {
+    "executionMs": 0.105,
+    "buffers": 9,
+    "usesCandidate": true,
+    "seqScans": [
+     "Seq Scan on imported_record_links"
+    ]
+   }
+  }
+ ],
+ "indexes": [
+  [
+   "audit_events",
+   "audit_events_entityType_entityId_idx",
+   "0",
+   "3336 kB"
+  ],
+  [
+   "audit_events",
+   "audit_events_householdId_occurredAt_idx",
+   "0",
+   "2640 kB"
+  ],
+  [
+   "audit_events",
+   "audit_events_pkey",
+   "0",
+   "2192 kB"
+  ],
+  [
+   "card_statements",
+   "card_statements_cardId_closingDate_key",
+   "24",
+   "48 kB"
+  ],
+  [
+   "card_statements",
+   "card_statements_cardId_status_idx",
+   "0",
+   "16 kB"
+  ],
+  [
+   "card_statements",
+   "card_statements_pkey",
+   "62",
+   "40 kB"
+  ],
+  [
+   "import_batches",
+   "import_batches_householdId_createdAt_idx",
+   "1",
+   "16 kB"
+  ],
+  [
+   "import_batches",
+   "import_batches_pkey",
+   "339",
+   "40 kB"
+  ],
+  [
+   "imported_records",
+   "imported_records_batchId_idx",
+   "237",
+   "88 kB"
+  ],
+  [
+   "imported_records",
+   "imported_records_externalId_idx",
+   "0",
+   "72 kB"
+  ],
+  [
+   "imported_records",
+   "imported_records_fingerprint_idx",
+   "100",
+   "1024 kB"
+  ],
+  [
+   "imported_records",
+   "imported_records_pkey",
+   "261",
+   "368 kB"
+  ],
+  [
+   "imported_records",
+   "qa_candidate_imported_date_amount",
+   "7",
+   "264 kB"
+  ],
+  [
+   "installments",
+   "installments_dueDate_status_idx",
+   "0",
+   "56 kB"
+  ],
+  [
+   "installments",
+   "installments_pkey",
+   "42",
+   "144 kB"
+  ],
+  [
+   "installments",
+   "installments_planId_sequence_key",
+   "0",
+   "160 kB"
+  ],
+  [
+   "postings",
+   "postings_accountId_idx",
+   "278",
+   "696 kB"
+  ],
+  [
+   "postings",
+   "postings_categoryId_idx",
+   "0",
+   "888 kB"
+  ],
+  [
+   "postings",
+   "postings_pkey",
+   "0",
+   "4512 kB"
+  ],
+  [
+   "postings",
+   "postings_transactionId_idx",
+   "62019",
+   "3144 kB"
+  ],
+  [
+   "postings",
+   "qa_candidate_postings_account_amount",
+   "7",
+   "3672 kB"
+  ],
+  [
+   "transactions",
+   "transactions_cardStatementId_idx",
+   "27",
+   "360 kB"
+  ],
+  [
+   "transactions",
+   "transactions_expectedChargeId_key",
+   "0",
+   "336 kB"
+  ],
+  [
+   "transactions",
+   "transactions_householdId_date_idx",
+   "12",
+   "632 kB"
+  ],
+  [
+   "transactions",
+   "transactions_householdId_kind_idx",
+   "0",
+   "360 kB"
+  ],
+  [
+   "transactions",
+   "transactions_householdId_status_idx",
+   "0",
+   "336 kB"
+  ],
+  [
+   "transactions",
+   "transactions_idempotencyKey_key",
+   "0",
+   "352 kB"
+  ],
+  [
+   "transactions",
+   "transactions_importedRecordId_key",
+   "111",
+   "600 kB"
+  ],
+  [
+   "transactions",
+   "transactions_installmentId_key",
+   "0",
+   "424 kB"
+  ],
+  [
+   "transactions",
+   "transactions_pkey",
+   "536",
+   "2216 kB"
+  ],
+  [
+   "transactions",
+   "transactions_reversalOfId_idx",
+   "0",
+   "336 kB"
+  ]
+ ]
+}

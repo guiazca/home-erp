@@ -1,0 +1,107 @@
+{
+ "AB-selection-order": {
+  "file-order": {
+   "result": {
+    "status": 201,
+    "body": {
+     "imported": 2,
+     "skipped": 0,
+     "errors": []
+    }
+   },
+   "ledger": 2,
+   "batch": "CONFIRMED"
+  },
+  "reverse-order": {
+   "result": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 1,
+     "errors": []
+    }
+   },
+   "ledger": 1,
+   "batch": "CONFIRMED"
+  }
+ },
+ "AC-same-link-target-for-two-lines": {
+  "bankSide": {
+   "sameTargetOfferedTwice": true,
+   "ambiguousFlagShownForBankSide": "n/a (field not present)",
+   "result": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 1,
+     "errors": []
+    }
+   },
+   "fates": [
+    [
+     2,
+     true
+    ],
+    [
+     3,
+     false
+    ]
+   ]
+  },
+  "cardSide": {
+   "sameTargetOfferedTwice": true,
+   "ambiguous": [
+    true,
+    true
+   ],
+   "result": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 1,
+     "errors": []
+    }
+   },
+   "fates": [
+    [
+     2,
+     true
+    ],
+    [
+     3,
+     false
+    ]
+   ]
+  }
+ },
+ "AD-restart-between-preview-and-confirm": {
+  "errorsBefore": [
+   [],
+   [
+    "Data inválida na coluna \"date\"."
+   ]
+  ],
+  "errorsAfter": [
+   [],
+   []
+  ],
+  "verdictsAfter": [
+   "NEW",
+   "NEW"
+  ],
+  "warningsFieldAfter": null,
+  "summaryFieldAfter": null,
+  "result": {
+   "status": 201,
+   "body": {
+    "imported": 1,
+    "skipped": 0,
+    "errors": []
+   }
+  },
+  "movements": 1
+ },
+ "AE-crash-during-confirm": {
+  "harnessError": "fetch failed"
+ }
+}

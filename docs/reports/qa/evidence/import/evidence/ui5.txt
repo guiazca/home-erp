@@ -1,0 +1,50 @@
+login 200
+== UI-5 benefit card import of a Windows-1252 file
+columns offered: [
+  'Toda a família',
+  'QA Synthetic',
+  'Escolher…',
+  'Data',
+  'Descri��o',
+  'Montante',
+  'dia-mês-ano',
+  'ano-mês-dia',
+  'mês-dia-ano',
+  'vírgula',
+  'ponto'
+]
+tar carregamento
+Importar extrato
+Editar
+Arquivar
+Confirmar importação
+
+Escolha o que registar. Valor negativo é uma compra; num valor positivo tem de dizer se é um carregamento ou o estorno de uma compra. Linhas já importadas de outro ficheiro não entram, mesmo que as marque.
+
+Linhas do extrato
+LINHA	REPETIDA	VALOR	O QUE É
+
+06/10/2026 · PADARIA S�O JO�O EXEMPLO
+	
+—
+	
+-4,00 €
+	
+Categoria…
+Seguros / Automóvel
+Transporte / Combustível
+Saúde / Consultas
+Outros / Diversos
+Educação / Escola
+Impostos e taxas / IRS
+Telecomunicações / Internet
+Moradia / Renda
+Assinaturas / Streaming
+Alimentação / Supermercado
+Compras / Vestuário
+Lazer / Viagens
+Educação / Creche
+Lazer / Cultura
+Compras / Eletrónica
+
+browser problems: [ 'HTTP 401 http://127.0.0.1:3344/api/v1/auth/me' ]

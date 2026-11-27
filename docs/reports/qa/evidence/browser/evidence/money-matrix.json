@@ -1,0 +1,438 @@
+[
+ {
+  "field": "expense.amount",
+  "typed": "1.234,56",
+  "requestSent": false,
+  "status": null,
+  "stored": "",
+  "nativeBlock": [
+   {
+    "id": "e-amount",
+    "msg": "Please match the format requested."
+   }
+  ],
+  "alerts": []
+ },
+ {
+  "field": "expense.amount",
+  "typed": "1234.56",
+  "requestSent": true,
+  "sentBody": "{\"accountId\":\"01a21996-30b3-75d1-837a-196bb2b596e8\",\"categoryId\":\"01a21996-2f2b-7009-8b1a-4d41390ccf02\",\"amount\":\"1234.56\",\"currency\":\"EUR\",\"date\":\"2026-11-26\",\"description\":\"M-expenseamount-2\"}",
+  "status": 201,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "expense.amount",
+  "typed": "1,234.56",
+  "requestSent": false,
+  "status": null,
+  "stored": "",
+  "nativeBlock": [
+   {
+    "id": "e-amount",
+    "msg": "Please match the format requested."
+   }
+  ],
+  "alerts": []
+ },
+ {
+  "field": "expense.amount",
+  "typed": "1234,56",
+  "requestSent": true,
+  "sentBody": "{\"accountId\":\"01a21996-30b3-75d1-837a-196bb2b596e8\",\"categoryId\":\"01a21996-2f2b-7009-8b1a-4d41390ccf02\",\"amount\":\"1234.56\",\"currency\":\"EUR\",\"date\":\"2026-11-26\",\"description\":\"M-expenseamount-4\"}",
+  "status": 201,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "expense.amount",
+  "typed": "1.234",
+  "requestSent": false,
+  "status": null,
+  "stored": "",
+  "nativeBlock": [
+   {
+    "id": "e-amount",
+    "msg": "Please match the format requested."
+   }
+  ],
+  "alerts": []
+ },
+ {
+  "field": "account.openingBalance",
+  "typed": "1.234,56",
+  "requestSent": false,
+  "status": null,
+  "stored": "",
+  "nativeBlock": [
+   {
+    "id": "acc-balance",
+    "msg": "Please match the format requested."
+   }
+  ],
+  "alerts": []
+ },
+ {
+  "field": "account.openingBalance",
+  "typed": "1234.56",
+  "requestSent": true,
+  "sentBody": "{\"name\":\"M-accountopeningBalance-2\",\"kind\":\"ASSET\",\"type\":\"CHECKING\",\"currency\":\"EUR\",\"country\":\"PT\",\"openingBalance\":\"1234.56\",\"openingBalanceDate\":\"2026-11-26\"}",
+  "status": 201,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "account.openingBalance",
+  "typed": "1,234.56",
+  "requestSent": false,
+  "status": null,
+  "stored": "",
+  "nativeBlock": [
+   {
+    "id": "acc-balance",
+    "msg": "Please match the format requested."
+   }
+  ],
+  "alerts": []
+ },
+ {
+  "field": "account.openingBalance",
+  "typed": "1234,56",
+  "requestSent": true,
+  "sentBody": "{\"name\":\"M-accountopeningBalance-4\",\"kind\":\"ASSET\",\"type\":\"CHECKING\",\"currency\":\"EUR\",\"country\":\"PT\",\"openingBalance\":\"1234.56\",\"openingBalanceDate\":\"2026-11-26\"}",
+  "status": 201,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "account.openingBalance",
+  "typed": "1.234",
+  "requestSent": false,
+  "status": null,
+  "stored": "",
+  "nativeBlock": [
+   {
+    "id": "acc-balance",
+    "msg": "Please match the format requested."
+   }
+  ],
+  "alerts": []
+ },
+ {
+  "field": "card.creditLimit",
+  "typed": "1.234,56",
+  "requestSent": false,
+  "status": null,
+  "stored": "",
+  "nativeBlock": [
+   {
+    "id": "c-limit",
+    "msg": "Please match the format requested."
+   }
+  ],
+  "alerts": []
+ },
+ {
+  "field": "card.creditLimit",
+  "typed": "1234.56",
+  "requestSent": true,
+  "sentBody": "{\"name\":\"M-cardcreditLimit-2\",\"currency\":\"EUR\",\"closingDay\":25,\"dueDay\":8,\"creditLimit\":\"1234.56\"}",
+  "status": 201,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "card.creditLimit",
+  "typed": "1,234.56",
+  "requestSent": false,
+  "status": null,
+  "stored": "",
+  "nativeBlock": [
+   {
+    "id": "c-limit",
+    "msg": "Please match the format requested."
+   }
+  ],
+  "alerts": []
+ },
+ {
+  "field": "card.creditLimit",
+  "typed": "1234,56",
+  "requestSent": true,
+  "sentBody": "{\"name\":\"M-cardcreditLimit-4\",\"currency\":\"EUR\",\"closingDay\":25,\"dueDay\":8,\"creditLimit\":\"1234.56\"}",
+  "status": 201,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "card.creditLimit",
+  "typed": "1.234",
+  "requestSent": false,
+  "status": null,
+  "stored": "",
+  "nativeBlock": [
+   {
+    "id": "c-limit",
+    "msg": "Please match the format requested."
+   }
+  ],
+  "alerts": []
+ },
+ {
+  "field": "budget.limit",
+  "typed": "1.234,56",
+  "requestSent": false,
+  "status": null,
+  "stored": "",
+  "nativeBlock": [
+   {
+    "id": "bl-amt",
+    "msg": "Please match the format requested."
+   }
+  ],
+  "alerts": []
+ },
+ {
+  "field": "budget.limit",
+  "typed": "1234.56",
+  "requestSent": true,
+  "sentBody": "{\"month\":\"2026-11-15\",\"categoryId\":\"01a21996-2f48-70cc-9fbf-cb7cf046be05\",\"currency\":\"EUR\",\"plannedAmount\":\"1234.56\"}",
+  "status": 200,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "budget.limit",
+  "typed": "1,234.56",
+  "requestSent": false,
+  "status": null,
+  "stored": "",
+  "nativeBlock": [
+   {
+    "id": "bl-amt",
+    "msg": "Please match the format requested."
+   }
+  ],
+  "alerts": []
+ },
+ {
+  "field": "budget.limit",
+  "typed": "1234,56",
+  "requestSent": true,
+  "sentBody": "{\"month\":\"2026-11-15\",\"categoryId\":\"01a21996-2ebd-720e-95a1-a1c7a0b851f6\",\"currency\":\"EUR\",\"plannedAmount\":\"1234.56\"}",
+  "status": 200,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "budget.limit",
+  "typed": "1.234",
+  "requestSent": false,
+  "status": null,
+  "stored": "",
+  "nativeBlock": [
+   {
+    "id": "bl-amt",
+    "msg": "Please match the format requested."
+   }
+  ],
+  "alerts": []
+ },
+ {
+  "field": "rate.rate",
+  "typed": "1.234,56",
+  "requestSent": true,
+  "sentBody": "{\"fromCurrency\":\"BRL\",\"toCurrency\":\"EUR\",\"rate\":\"1.234.56\",\"referenceDate\":\"2026-11-26\",\"source\":\"M-raterate-1\"}",
+  "status": 400,
+  "stored": "",
+  "alerts": [
+   "Um ou mais campos são inválidos."
+  ]
+ },
+ {
+  "field": "rate.rate",
+  "typed": "1234.56",
+  "requestSent": true,
+  "sentBody": "{\"fromCurrency\":\"BRL\",\"toCurrency\":\"EUR\",\"rate\":\"1234.56\",\"referenceDate\":\"2026-11-26\",\"source\":\"M-raterate-2\"}",
+  "status": 201,
+  "stored": "1234.56",
+  "alerts": []
+ },
+ {
+  "field": "rate.rate",
+  "typed": "1,234.56",
+  "requestSent": true,
+  "sentBody": "{\"fromCurrency\":\"BRL\",\"toCurrency\":\"EUR\",\"rate\":\"1.234.56\",\"referenceDate\":\"2026-11-26\",\"source\":\"M-raterate-3\"}",
+  "status": 400,
+  "stored": "",
+  "alerts": [
+   "Um ou mais campos são inválidos."
+  ]
+ },
+ {
+  "field": "rate.rate",
+  "typed": "1234,56",
+  "requestSent": true,
+  "sentBody": "{\"fromCurrency\":\"BRL\",\"toCurrency\":\"EUR\",\"rate\":\"1234.56\",\"referenceDate\":\"2026-11-26\",\"source\":\"M-raterate-4\"}",
+  "status": 201,
+  "stored": "1234.56",
+  "alerts": []
+ },
+ {
+  "field": "rate.rate",
+  "typed": "1.234",
+  "requestSent": true,
+  "sentBody": "{\"fromCurrency\":\"BRL\",\"toCurrency\":\"EUR\",\"rate\":\"1.234\",\"referenceDate\":\"2026-11-26\",\"source\":\"M-raterate-5\"}",
+  "status": 201,
+  "stored": "1.234",
+  "alerts": []
+ },
+ {
+  "field": "recurring.expectedAmount",
+  "typed": "1.234,56",
+  "requestSent": true,
+  "sentBody": "{\"name\":\"M-recurringexpectedAmount-1\",\"frequency\":\"MONTHLY\",\"dayOfMonth\":26,\"toleranceDays\":5,\"variancePercent\":\"10\",\"currency\":\"EUR\",\"startDate\":\"2026-11-26\",\"isVariable\":false,\"expectedAmount\":\"1.234.56\"}",
+  "status": 400,
+  "stored": "",
+  "alerts": [
+   "Um ou mais campos são inválidos."
+  ]
+ },
+ {
+  "field": "recurring.expectedAmount",
+  "typed": "1234.56",
+  "requestSent": true,
+  "sentBody": "{\"name\":\"M-recurringexpectedAmount-2\",\"frequency\":\"MONTHLY\",\"dayOfMonth\":26,\"toleranceDays\":5,\"variancePercent\":\"10\",\"currency\":\"EUR\",\"startDate\":\"2026-11-26\",\"isVariable\":false,\"expectedAmount\":\"1234.56\"}",
+  "status": 201,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "recurring.expectedAmount",
+  "typed": "1,234.56",
+  "requestSent": true,
+  "sentBody": "{\"name\":\"M-recurringexpectedAmount-3\",\"frequency\":\"MONTHLY\",\"dayOfMonth\":26,\"toleranceDays\":5,\"variancePercent\":\"10\",\"currency\":\"EUR\",\"startDate\":\"2026-11-26\",\"isVariable\":false,\"expectedAmount\":\"1.234.56\"}",
+  "status": 400,
+  "stored": "",
+  "alerts": [
+   "Um ou mais campos são inválidos."
+  ]
+ },
+ {
+  "field": "recurring.expectedAmount",
+  "typed": "1234,56",
+  "requestSent": true,
+  "sentBody": "{\"name\":\"M-recurringexpectedAmount-4\",\"frequency\":\"MONTHLY\",\"dayOfMonth\":26,\"toleranceDays\":5,\"variancePercent\":\"10\",\"currency\":\"EUR\",\"startDate\":\"2026-11-26\",\"isVariable\":false,\"expectedAmount\":\"1234.56\"}",
+  "status": 201,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "recurring.expectedAmount",
+  "typed": "1.234",
+  "requestSent": true,
+  "sentBody": "{\"name\":\"M-recurringexpectedAmount-5\",\"frequency\":\"MONTHLY\",\"dayOfMonth\":26,\"toleranceDays\":5,\"variancePercent\":\"10\",\"currency\":\"EUR\",\"startDate\":\"2026-11-26\",\"isVariable\":false,\"expectedAmount\":\"1.234\"}",
+  "status": 201,
+  "stored": "1.234000",
+  "alerts": []
+ },
+ {
+  "field": "bill.totalAmount",
+  "typed": "1.234,56",
+  "requestSent": true,
+  "sentBody": "{\"providerId\":\"01a21996-5378-738c-9d14-be5f6053574f\",\"billNumber\":\"M-billtotalAmount-1\",\"periodStart\":\"2021-01-01\",\"periodEnd\":\"2021-01-31\",\"issueDate\":\"2026-11-26\",\"dueDate\":\"2026-11-26\",\"totalAmount\":\"1.234.56\",\"currency\":\"EUR\"}",
+  "status": 400,
+  "stored": "",
+  "alerts": [
+   "Um ou mais campos são inválidos."
+  ]
+ },
+ {
+  "field": "bill.totalAmount",
+  "typed": "1234.56",
+  "requestSent": true,
+  "sentBody": "{\"providerId\":\"01a21996-5378-738c-9d14-be5f6053574f\",\"billNumber\":\"M-billtotalAmount-2\",\"periodStart\":\"2022-01-01\",\"periodEnd\":\"2022-01-31\",\"issueDate\":\"2026-11-26\",\"dueDate\":\"2026-11-26\",\"totalAmount\":\"1234.56\",\"currency\":\"EUR\"}",
+  "status": 201,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "bill.totalAmount",
+  "typed": "1,234.56",
+  "requestSent": true,
+  "sentBody": "{\"providerId\":\"01a21996-5378-738c-9d14-be5f6053574f\",\"billNumber\":\"M-billtotalAmount-3\",\"periodStart\":\"2023-01-01\",\"periodEnd\":\"2023-01-31\",\"issueDate\":\"2026-11-26\",\"dueDate\":\"2026-11-26\",\"totalAmount\":\"1.234.56\",\"currency\":\"EUR\"}",
+  "status": 400,
+  "stored": "",
+  "alerts": [
+   "Um ou mais campos são inválidos."
+  ]
+ },
+ {
+  "field": "bill.totalAmount",
+  "typed": "1234,56",
+  "requestSent": true,
+  "sentBody": "{\"providerId\":\"01a21996-5378-738c-9d14-be5f6053574f\",\"billNumber\":\"M-billtotalAmount-4\",\"periodStart\":\"2024-01-01\",\"periodEnd\":\"2024-01-31\",\"issueDate\":\"2026-11-26\",\"dueDate\":\"2026-11-26\",\"totalAmount\":\"1234.56\",\"currency\":\"EUR\"}",
+  "status": 201,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "bill.totalAmount",
+  "typed": "1.234",
+  "requestSent": true,
+  "sentBody": "{\"providerId\":\"01a21996-5378-738c-9d14-be5f6053574f\",\"billNumber\":\"M-billtotalAmount-5\",\"periodStart\":\"2025-01-01\",\"periodEnd\":\"2025-01-31\",\"issueDate\":\"2026-11-26\",\"dueDate\":\"2026-11-26\",\"totalAmount\":\"1.234\",\"currency\":\"EUR\"}",
+  "status": 201,
+  "stored": "1.234000",
+  "alerts": []
+ },
+ {
+  "field": "bill.consumption",
+  "typed": "1.234,56",
+  "requestSent": true,
+  "sentBody": "{\"providerId\":\"01a21996-5378-738c-9d14-be5f6053574f\",\"billNumber\":\"M-billconsumption-1\",\"periodStart\":\"2011-01-01\",\"periodEnd\":\"2011-01-31\",\"issueDate\":\"2026-11-26\",\"dueDate\":\"2026-11-26\",\"totalAmount\":\"10\",\"currency\":\"EUR\",\"consumption\":\"1.234.56\",\"consumptionUnit\":\"kWh\"}",
+  "status": 400,
+  "stored": "",
+  "alerts": [
+   "Um ou mais campos são inválidos."
+  ]
+ },
+ {
+  "field": "bill.consumption",
+  "typed": "1234.56",
+  "requestSent": true,
+  "sentBody": "{\"providerId\":\"01a21996-5378-738c-9d14-be5f6053574f\",\"billNumber\":\"M-billconsumption-2\",\"periodStart\":\"2012-01-01\",\"periodEnd\":\"2012-01-31\",\"issueDate\":\"2026-11-26\",\"dueDate\":\"2026-11-26\",\"totalAmount\":\"10\",\"currency\":\"EUR\",\"consumption\":\"1234.56\",\"consumptionUnit\":\"kWh\"}",
+  "status": 201,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "bill.consumption",
+  "typed": "1,234.56",
+  "requestSent": true,
+  "sentBody": "{\"providerId\":\"01a21996-5378-738c-9d14-be5f6053574f\",\"billNumber\":\"M-billconsumption-3\",\"periodStart\":\"2013-01-01\",\"periodEnd\":\"2013-01-31\",\"issueDate\":\"2026-11-26\",\"dueDate\":\"2026-11-26\",\"totalAmount\":\"10\",\"currency\":\"EUR\",\"consumption\":\"1.234.56\",\"consumptionUnit\":\"kWh\"}",
+  "status": 400,
+  "stored": "",
+  "alerts": [
+   "Um ou mais campos são inválidos."
+  ]
+ },
+ {
+  "field": "bill.consumption",
+  "typed": "1234,56",
+  "requestSent": true,
+  "sentBody": "{\"providerId\":\"01a21996-5378-738c-9d14-be5f6053574f\",\"billNumber\":\"M-billconsumption-4\",\"periodStart\":\"2014-01-01\",\"periodEnd\":\"2014-01-31\",\"issueDate\":\"2026-11-26\",\"dueDate\":\"2026-11-26\",\"totalAmount\":\"10\",\"currency\":\"EUR\",\"consumption\":\"1234.56\",\"consumptionUnit\":\"kWh\"}",
+  "status": 201,
+  "stored": "1234.560000",
+  "alerts": []
+ },
+ {
+  "field": "bill.consumption",
+  "typed": "1.234",
+  "requestSent": true,
+  "sentBody": "{\"providerId\":\"01a21996-5378-738c-9d14-be5f6053574f\",\"billNumber\":\"M-billconsumption-5\",\"periodStart\":\"2015-01-01\",\"periodEnd\":\"2015-01-31\",\"issueDate\":\"2026-11-26\",\"dueDate\":\"2026-11-26\",\"totalAmount\":\"10\",\"currency\":\"EUR\",\"consumption\":\"1.234\",\"consumptionUnit\":\"kWh\"}",
+  "status": 201,
+  "stored": "1.234000",
+  "alerts": []
+ }
+]

@@ -1,0 +1,152 @@
+== ownership check for home-erp-testqaxb1
+  container /home-erp-testqaxb1-web-1|home-erp-testqaxb1|$SP/agents/xbackup/stacks/home-erp-testqaxb1/deploy
+  container /home-erp-testqaxb1-backup-agent-1|home-erp-testqaxb1|$SP/agents/xbackup/stacks/home-erp-testqaxb1/deploy
+  container /home-erp-testqaxb1-api-1|home-erp-testqaxb1|$SP/agents/xbackup/stacks/home-erp-testqaxb1/deploy
+  container /home-erp-testqaxb1-postgres-1|home-erp-testqaxb1|$SP/agents/xbackup/stacks/home-erp-testqaxb1/deploy
+  volume home-erp-testqaxb1-agent|home-erp-testqaxb1
+  volume home-erp-testqaxb1-files|home-erp-testqaxb1
+  volume home-erp-testqaxb1-pgdata|home-erp-testqaxb1
+  network home-erp-testqaxb1_backend|home-erp-testqaxb1
+  network home-erp-testqaxb1_frontend|home-erp-testqaxb1
+   Container home-erp-testqaxb1-backup-agent-1  Stopping
+   Container home-erp-testqaxb1-web-1  Stopping
+   Container home-erp-testqaxb1-backup-agent-1  Stopped
+   Container home-erp-testqaxb1-backup-agent-1  Removing
+   Container home-erp-testqaxb1-backup-agent-1  Removed
+   Container home-erp-testqaxb1-web-1  Stopped
+   Container home-erp-testqaxb1-web-1  Removing
+   Container home-erp-testqaxb1-web-1  Removed
+   Container home-erp-testqaxb1-api-1  Stopping
+   Container home-erp-testqaxb1-api-1  Stopped
+   Container home-erp-testqaxb1-api-1  Removing
+   Container home-erp-testqaxb1-api-1  Removed
+   Container home-erp-testqaxb1-postgres-1  Stopping
+   Container home-erp-testqaxb1-postgres-1  Stopped
+   Container home-erp-testqaxb1-postgres-1  Removing
+   Container home-erp-testqaxb1-postgres-1  Removed
+   Network home-erp-testqaxb1_backend  Removing
+   Volume home-erp-testqaxb1-pgdata  Removing
+   Volume home-erp-testqaxb1-agent  Removing
+   Network home-erp-testqaxb1_frontend  Removing
+   Volume home-erp-testqaxb1-files  Removing
+   Volume home-erp-testqaxb1-agent  Removed
+   Volume home-erp-testqaxb1-pgdata  Removed
+   Volume home-erp-testqaxb1-files  Removed
+   Network home-erp-testqaxb1_backend  Removed
+   Network home-erp-testqaxb1_frontend  Removed
+== after teardown of home-erp-testqaxb1
+  containers: 0  volumes: 0  networks: 0
+== ownership check for home-erp-testqaxb2
+  container /home-erp-testqaxb2-web-1|home-erp-testqaxb2|$SP/agents/xbackup/stacks/home-erp-testqaxb2/deploy
+  container /home-erp-testqaxb2-api-1|home-erp-testqaxb2|$SP/agents/xbackup/stacks/home-erp-testqaxb2/deploy
+  container /home-erp-testqaxb2-backup-agent-1|home-erp-testqaxb2|$SP/agents/xbackup/stacks/home-erp-testqaxb2/deploy
+  container /home-erp-testqaxb2-postgres-1|home-erp-testqaxb2|$SP/agents/xbackup/stacks/home-erp-testqaxb2/deploy
+  volume home-erp-testqaxb2-agent|home-erp-testqaxb2
+  volume home-erp-testqaxb2-files|home-erp-testqaxb2
+  volume home-erp-testqaxb2-pgdata|home-erp-testqaxb2
+  network home-erp-testqaxb2_backend|home-erp-testqaxb2
+  network home-erp-testqaxb2_frontend|home-erp-testqaxb2
+   Container home-erp-testqaxb2-web-1  Stopping
+   Container home-erp-testqaxb2-backup-agent-1  Stopping
+   Container home-erp-testqaxb2-backup-agent-1  Stopped
+   Container home-erp-testqaxb2-backup-agent-1  Removing
+   Container home-erp-testqaxb2-backup-agent-1  Removed
+   Container home-erp-testqaxb2-web-1  Stopped
+   Container home-erp-testqaxb2-web-1  Removing
+   Container home-erp-testqaxb2-web-1  Removed
+   Container home-erp-testqaxb2-api-1  Stopping
+   Container home-erp-testqaxb2-api-1  Stopped
+   Container home-erp-testqaxb2-api-1  Removing
+   Container home-erp-testqaxb2-api-1  Removed
+   Container home-erp-testqaxb2-postgres-1  Stopping
+   Container home-erp-testqaxb2-postgres-1  Stopped
+   Container home-erp-testqaxb2-postgres-1  Removing
+   Container home-erp-testqaxb2-postgres-1  Removed
+   Network home-erp-testqaxb2_backend  Removing
+   Volume home-erp-testqaxb2-pgdata  Removing
+   Volume home-erp-testqaxb2-agent  Removing
+   Volume home-erp-testqaxb2-files  Removing
+   Network home-erp-testqaxb2_frontend  Removing
+   Volume home-erp-testqaxb2-pgdata  Removed
+   Volume home-erp-testqaxb2-files  Removed
+   Volume home-erp-testqaxb2-agent  Removed
+   Network home-erp-testqaxb2_backend  Removed
+   Network home-erp-testqaxb2_frontend  Removed
+== after teardown of home-erp-testqaxb2
+  containers: 0  volumes: 0  networks: 0
+== ownership check for home-erp-testqaxb3
+  container /home-erp-testqaxb3-web-1|home-erp-testqaxb3|$SP/agents/xbackup/stacks/home-erp-testqaxb3/deploy
+  container /home-erp-testqaxb3-api-1|home-erp-testqaxb3|$SP/agents/xbackup/stacks/home-erp-testqaxb3/deploy
+  container /home-erp-testqaxb3-backup-agent-1|home-erp-testqaxb3|$SP/agents/xbackup/stacks/home-erp-testqaxb3/deploy
+  container /home-erp-testqaxb3-postgres-1|home-erp-testqaxb3|$SP/agents/xbackup/stacks/home-erp-testqaxb3/deploy
+  volume home-erp-testqaxb3-agent|home-erp-testqaxb3
+  volume home-erp-testqaxb3-files|home-erp-testqaxb3
+  volume home-erp-testqaxb3-pgdata|home-erp-testqaxb3
+  network home-erp-testqaxb3_backend|home-erp-testqaxb3
+  network home-erp-testqaxb3_frontend|home-erp-testqaxb3
+   Container home-erp-testqaxb3-backup-agent-1  Stopping
+   Container home-erp-testqaxb3-web-1  Stopping
+   Container home-erp-testqaxb3-backup-agent-1  Stopped
+   Container home-erp-testqaxb3-backup-agent-1  Removing
+   Container home-erp-testqaxb3-backup-agent-1  Removed
+   Container home-erp-testqaxb3-web-1  Stopped
+   Container home-erp-testqaxb3-web-1  Removing
+   Container home-erp-testqaxb3-web-1  Removed
+   Container home-erp-testqaxb3-api-1  Stopping
+   Container home-erp-testqaxb3-api-1  Stopped
+   Container home-erp-testqaxb3-api-1  Removing
+   Container home-erp-testqaxb3-api-1  Removed
+   Container home-erp-testqaxb3-postgres-1  Stopping
+   Container home-erp-testqaxb3-postgres-1  Stopped
+   Container home-erp-testqaxb3-postgres-1  Removing
+   Container home-erp-testqaxb3-postgres-1  Removed
+   Volume home-erp-testqaxb3-pgdata  Removing
+   Volume home-erp-testqaxb3-files  Removing
+   Network home-erp-testqaxb3_backend  Removing
+   Network home-erp-testqaxb3_frontend  Removing
+   Volume home-erp-testqaxb3-agent  Removing
+   Volume home-erp-testqaxb3-files  Removed
+   Volume home-erp-testqaxb3-pgdata  Removed
+   Volume home-erp-testqaxb3-agent  Removed
+   Network home-erp-testqaxb3_backend  Removed
+   Network home-erp-testqaxb3_frontend  Removed
+== after teardown of home-erp-testqaxb3
+  containers: 0  volumes: 0  networks: 0
+== ownership check for home-erp-testqaxb4
+  container /home-erp-testqaxb4-web-1|home-erp-testqaxb4|$SP/agents/xbackup/stacks/home-erp-testqaxb4/deploy
+  container /home-erp-testqaxb4-backup-agent-1|home-erp-testqaxb4|$SP/agents/xbackup/stacks/home-erp-testqaxb4/deploy
+  container /home-erp-testqaxb4-api-1|home-erp-testqaxb4|$SP/agents/xbackup/stacks/home-erp-testqaxb4/deploy
+  container /home-erp-testqaxb4-postgres-1|home-erp-testqaxb4|$SP/agents/xbackup/stacks/home-erp-testqaxb4/deploy
+  volume home-erp-testqaxb4-agent|home-erp-testqaxb4
+  volume home-erp-testqaxb4-files|home-erp-testqaxb4
+  volume home-erp-testqaxb4-pgdata|home-erp-testqaxb4
+  network home-erp-testqaxb4_backend|home-erp-testqaxb4
+  network home-erp-testqaxb4_frontend|home-erp-testqaxb4
+   Container home-erp-testqaxb4-web-1  Stopping
+   Container home-erp-testqaxb4-backup-agent-1  Stopping
+   Container home-erp-testqaxb4-backup-agent-1  Stopped
+   Container home-erp-testqaxb4-backup-agent-1  Removing
+   Container home-erp-testqaxb4-backup-agent-1  Removed
+   Container home-erp-testqaxb4-web-1  Stopped
+   Container home-erp-testqaxb4-web-1  Removing
+   Container home-erp-testqaxb4-web-1  Removed
+   Container home-erp-testqaxb4-api-1  Stopping
+   Container home-erp-testqaxb4-api-1  Stopped
+   Container home-erp-testqaxb4-api-1  Removing
+   Container home-erp-testqaxb4-api-1  Removed
+   Container home-erp-testqaxb4-postgres-1  Stopping
+   Container home-erp-testqaxb4-postgres-1  Stopped
+   Container home-erp-testqaxb4-postgres-1  Removing
+   Container home-erp-testqaxb4-postgres-1  Removed
+   Volume home-erp-testqaxb4-files  Removing
+   Network home-erp-testqaxb4_frontend  Removing
+   Volume home-erp-testqaxb4-pgdata  Removing
+   Network home-erp-testqaxb4_backend  Removing
+   Volume home-erp-testqaxb4-agent  Removing
+   Volume home-erp-testqaxb4-pgdata  Removed
+   Volume home-erp-testqaxb4-files  Removed
+   Volume home-erp-testqaxb4-agent  Removed
+   Network home-erp-testqaxb4_frontend  Removed
+   Network home-erp-testqaxb4_backend  Removed
+== after teardown of home-erp-testqaxb4
+  containers: 0  volumes: 0  networks: 0

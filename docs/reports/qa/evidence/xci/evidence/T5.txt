@@ -1,0 +1,15 @@
+
+=== $SP/agents/xci/repro/T5.mjs (fresh database, API pid 36211)
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"TARIFA PACOTE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-11","amount":"-55.300000","description":"SUPERMERCADO","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-12","amount":"-7.200000","description":"FARMACIA","verdict":"NEW","errors":[]}]
+summary: {"total":3,"exactDuplicates":0,"probableDuplicates":0,"withErrors":0,"importable":3}
+warnings: []
+confirm (what the web sends for NEW lines: no separateMovement): {"imported":1,"skipped":2,"errors":[]}
+balance (expected 1000 - 72.50 = 927.50): "990.000000"
+batch: "CONFIRMED"
+retry same batch: [400,"Esta importação já foi confirmada."]
+reload preview: [[2,"EXACT","Identificador 000000 já importado."],[3,"EXACT","Identificador 000000 já importado."],[4,"EXACT","Identificador 000000 já importado."]]
+recovery: tick lines 3 and 4 as another movement: [{"imported":2,"skipped":0,"errors":[]},"927.500000"]
+CONTROL distinct ids: [{"imported":3,"skipped":0,"errors":[]},"927.500000"]
+CONTROL id column not mapped: [{"imported":3,"skipped":0,"errors":[]},"927.500000"]
+DEFECT PRESENT: 3 lines all NEW (importable=3); confirm imported=1 skipped=2 errors=0; balance 990.000000 instead of 927.50
+=== exit code 1

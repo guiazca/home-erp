@@ -1,0 +1,420 @@
+{
+ "db": "perf_1000",
+ "target": "cardA",
+ "results": [
+  {
+   "lines": 100,
+   "rep": 1,
+   "target": "cardA",
+   "seed": 910101,
+   "preview": {
+    "status": 201,
+    "ms": 250,
+    "bytes": 37869,
+    "queries": 315,
+    "dbMs": 17,
+    "verdicts": {
+     "NEW": 100
+    }
+   },
+   "rssMb": [
+    162.3,
+    166.6,
+    192.9
+   ],
+   "confirmTop": [
+    {
+     "calls": 100,
+     "meanMs": 0.215,
+     "totalMs": 23,
+     "query": "SELECT t.\"cardStatementId\" AS id, COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> $2), $3) AS total, COALESCE(SUM(p.amount) FILTER (WHERE t.kind = $4), $5) AS paid FROM transactions t JOIN postings p ON p.\"transactionId\" = t.id JOIN cards c ON c.\"accountId\" = p.\"accountId\" JOIN card_statements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.status <> $6 GROUP BY t.\"cardStatementId\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.083,
+     "totalMs": 8,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.068,
+     "totalMs": 7,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"cardStatementId\",\"importedRecordId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12,$13) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.026,
+     "totalMs": 5,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 1082,
+    "requestBytes": 10416,
+    "imported": 100,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 2608,
+    "dbMs": 76,
+    "msPerLine": 10.8
+   },
+   "ledger": {
+    "expectedMove": "-10034.120000",
+    "actualMove": "-10034.120000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    56,
+    65
+   ]
+  },
+  {
+   "lines": 100,
+   "rep": 2,
+   "target": "cardA",
+   "seed": 910102,
+   "preview": {
+    "status": 201,
+    "ms": 258,
+    "bytes": 37861,
+    "queries": 315,
+    "dbMs": 20,
+    "verdicts": {
+     "NEW": 100
+    }
+   },
+   "rssMb": [
+    161.5,
+    165.5,
+    171.4
+   ],
+   "confirmTop": [
+    {
+     "calls": 100,
+     "meanMs": 0.215,
+     "totalMs": 24,
+     "query": "SELECT t.\"cardStatementId\" AS id, COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> $2), $3) AS total, COALESCE(SUM(p.amount) FILTER (WHERE t.kind = $4), $5) AS paid FROM transactions t JOIN postings p ON p.\"transactionId\" = t.id JOIN cards c ON c.\"accountId\" = p.\"accountId\" JOIN card_statements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.status <> $6 GROUP BY t.\"cardStatementId\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.082,
+     "totalMs": 8,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.063,
+     "totalMs": 6,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"cardStatementId\",\"importedRecordId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12,$13) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.048,
+     "totalMs": 5,
+     "query": "SELECT \"public\".\"card_statements\".\"id\", \"public\".\"card_statements\".\"cardId\", \"public\".\"card_statements\".\"periodStart\", \"public\".\"card_statements\".\"periodEnd\", \"public\".\"card_statements\".\"closingDate\", \"public\".\"card_statements\".\"dueDate\", \"public\".\"card_statements\".\"totalAmount\", \"public\".\"card_statements\".\"paidAmount\", \"public\".\"card_statements\".\"creditBroughtForward\", \"public\".\"card_statements\".\"creditApplied\", \"public\".\"card_statements\".\"currency\", \"public\".\"card_statements\".\"status\"::text, \""
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 1098,
+    "requestBytes": 10416,
+    "imported": 100,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 2608,
+    "dbMs": 75,
+    "msPerLine": 11
+   },
+   "ledger": {
+    "expectedMove": "-9822.910000",
+    "actualMove": "-9822.910000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    50,
+    46
+   ]
+  },
+  {
+   "lines": 100,
+   "rep": 3,
+   "target": "cardA",
+   "seed": 910103,
+   "preview": {
+    "status": 201,
+    "ms": 259,
+    "bytes": 37859,
+    "queries": 315,
+    "dbMs": 19,
+    "verdicts": {
+     "NEW": 100
+    }
+   },
+   "rssMb": [
+    162.4,
+    166.6,
+    174
+   ],
+   "confirmTop": [
+    {
+     "calls": 100,
+     "meanMs": 0.212,
+     "totalMs": 23,
+     "query": "SELECT t.\"cardStatementId\" AS id, COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> $2), $3) AS total, COALESCE(SUM(p.amount) FILTER (WHERE t.kind = $4), $5) AS paid FROM transactions t JOIN postings p ON p.\"transactionId\" = t.id JOIN cards c ON c.\"accountId\" = p.\"accountId\" JOIN card_statements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.status <> $6 GROUP BY t.\"cardStatementId\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.079,
+     "totalMs": 8,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.061,
+     "totalMs": 6,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"cardStatementId\",\"importedRecordId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12,$13) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 100,
+     "meanMs": 0.044,
+     "totalMs": 5,
+     "query": "SELECT \"public\".\"card_statements\".\"id\", \"public\".\"card_statements\".\"cardId\", \"public\".\"card_statements\".\"periodStart\", \"public\".\"card_statements\".\"periodEnd\", \"public\".\"card_statements\".\"closingDate\", \"public\".\"card_statements\".\"dueDate\", \"public\".\"card_statements\".\"totalAmount\", \"public\".\"card_statements\".\"paidAmount\", \"public\".\"card_statements\".\"creditBroughtForward\", \"public\".\"card_statements\".\"creditApplied\", \"public\".\"card_statements\".\"currency\", \"public\".\"card_statements\".\"status\"::text, \""
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 1044,
+    "requestBytes": 10416,
+    "imported": 100,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 2608,
+    "dbMs": 72,
+    "msPerLine": 10.4
+   },
+   "ledger": {
+    "expectedMove": "-9299.970000",
+    "actualMove": "-9299.970000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    57,
+    44
+   ]
+  },
+  {
+   "lines": 1000,
+   "rep": 1,
+   "target": "cardA",
+   "seed": 911001,
+   "preview": {
+    "status": 201,
+    "ms": 4326,
+    "bytes": 378473,
+    "queries": 3015,
+    "dbMs": 689,
+    "verdicts": {
+     "NEW": 1000
+    }
+   },
+   "rssMb": [
+    161.8,
+    177.8,
+    298.1
+   ],
+   "confirmTop": [
+    {
+     "calls": 1000,
+     "meanMs": 0.393,
+     "totalMs": 395,
+     "query": "SELECT t.\"cardStatementId\" AS id, COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> $2), $3) AS total, COALESCE(SUM(p.amount) FILTER (WHERE t.kind = $4), $5) AS paid FROM transactions t JOIN postings p ON p.\"transactionId\" = t.id JOIN cards c ON c.\"accountId\" = p.\"accountId\" JOIN card_statements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.status <> $6 GROUP BY t.\"cardStatementId\""
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.095,
+     "totalMs": 349,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.09,
+     "totalMs": 90,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" WHERE (\"public\".\"imported_records\".\"batchId\" = $1 AND \"public\".\"imported_records\".\"lineNumber\" <= $2 AND \"public\".\"imported_records\".\"parsedDate\" = $3 AND \"public\".\"imported_records\".\"parsedAmount\" = $4) OFFSET $5"
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.07,
+     "totalMs": 70,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 10472,
+    "requestBytes": 104016,
+    "imported": 1000,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 26009,
+    "dbMs": 1198,
+    "msPerLine": 10.5
+   },
+   "ledger": {
+    "expectedMove": "-98696.620000",
+    "actualMove": "-98696.620000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    51,
+    62
+   ]
+  },
+  {
+   "lines": 1000,
+   "rep": 2,
+   "target": "cardA",
+   "seed": 911002,
+   "preview": {
+    "status": 201,
+    "ms": 4466,
+    "bytes": 378486,
+    "queries": 3015,
+    "dbMs": 833,
+    "verdicts": {
+     "NEW": 1000
+    }
+   },
+   "rssMb": [
+    162.1,
+    177.7,
+    272.1
+   ],
+   "confirmTop": [
+    {
+     "calls": 1000,
+     "meanMs": 0.567,
+     "totalMs": 570,
+     "query": "SELECT t.\"cardStatementId\" AS id, COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> $2), $3) AS total, COALESCE(SUM(p.amount) FILTER (WHERE t.kind = $4), $5) AS paid FROM transactions t JOIN postings p ON p.\"transactionId\" = t.id JOIN cards c ON c.\"accountId\" = p.\"accountId\" JOIN card_statements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.status <> $6 GROUP BY t.\"cardStatementId\""
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.095,
+     "totalMs": 348,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.088,
+     "totalMs": 93,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" WHERE (\"public\".\"imported_records\".\"batchId\" = $1 AND \"public\".\"imported_records\".\"lineNumber\" <= $2 AND \"public\".\"imported_records\".\"parsedDate\" = $3 AND \"public\".\"imported_records\".\"parsedAmount\" = $4) OFFSET $5"
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.07,
+     "totalMs": 70,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 10763,
+    "requestBytes": 104016,
+    "imported": 1000,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 26009,
+    "dbMs": 1377,
+    "msPerLine": 10.8
+   },
+   "ledger": {
+    "expectedMove": "-100732.590000",
+    "actualMove": "-100732.590000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    52,
+    46
+   ]
+  },
+  {
+   "lines": 1000,
+   "rep": 3,
+   "target": "cardA",
+   "seed": 911003,
+   "preview": {
+    "status": 201,
+    "ms": 4998,
+    "bytes": 378481,
+    "queries": 3015,
+    "dbMs": 930,
+    "verdicts": {
+     "NEW": 1000
+    }
+   },
+   "rssMb": [
+    161.9,
+    177.4,
+    304.9
+   ],
+   "confirmTop": [
+    {
+     "calls": 1000,
+     "meanMs": 0.395,
+     "totalMs": 397,
+     "query": "SELECT t.\"cardStatementId\" AS id, COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> $2), $3) AS total, COALESCE(SUM(p.amount) FILTER (WHERE t.kind = $4), $5) AS paid FROM transactions t JOIN postings p ON p.\"transactionId\" = t.id JOIN cards c ON c.\"accountId\" = p.\"accountId\" JOIN card_statements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.status <> $6 GROUP BY t.\"cardStatementId\""
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.096,
+     "totalMs": 351,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"imported_record_links\" AS \"j1\" ON (\"j1\".\"importedRecordId\") = (\"public\".\"imported_records\".\"id\") LEFT JOIN \"public\".\"transactions\" AS \"j2\" ON (\"j2\".\"id\") = (\"j1\".\"transactionId\") LEFT JOIN \"public\".\"import_batches\" AS \"j3\" ON (\"j3\".\"id\") = (\"public\"."
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.09,
+     "totalMs": 90,
+     "query": "SELECT \"public\".\"imported_records\".\"id\", \"public\".\"imported_records\".\"parsedDescription\" FROM \"public\".\"imported_records\" WHERE (\"public\".\"imported_records\".\"batchId\" = $1 AND \"public\".\"imported_records\".\"lineNumber\" <= $2 AND \"public\".\"imported_records\".\"parsedDate\" = $3 AND \"public\".\"imported_records\".\"parsedAmount\" = $4) OFFSET $5"
+    },
+    {
+     "calls": 1000,
+     "meanMs": 0.069,
+     "totalMs": 69,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$13,$4,$5,$6), ($7,$8,$14,$9,$10,$11,$12)"
+    }
+   ],
+   "confirm": {
+    "status": 201,
+    "ms": 10476,
+    "requestBytes": 104016,
+    "imported": 1000,
+    "skipped": 0,
+    "errors": 0,
+    "queries": 26009,
+    "dbMs": 1196,
+    "msPerLine": 10.5
+   },
+   "ledger": {
+    "expectedMove": "-102485.950000",
+    "actualMove": "-102485.950000",
+    "exact": true,
+    "unbalanced": 0,
+    "p2028LogLines": 0
+   },
+   "foreignCpu": [
+    77,
+    44
+   ]
+  }
+ ]
+}

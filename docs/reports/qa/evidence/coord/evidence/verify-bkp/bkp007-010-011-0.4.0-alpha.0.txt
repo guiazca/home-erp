@@ -1,0 +1,107 @@
+copy used for the run is byte-identical to the shipped script: SAME
+
+=== 0.4.0-alpha.0 trial 0 ===
+baseline backup home-erp-20261127T002042Z taken (password P0)
+current password changed to P1 after the backup (POST /auth/password); login with P1 now: true
+attempt 1: direct restore-live.sh (unmodified, byte-identical copy), paused and KILLED between the two ALTER DATABASE RENAMEs
+  barrier reached (first RENAME has committed; second has not started)
+  confirmed: the flock on operation.lock is free (true kill freed it, not a graceful exit/cleanup)
+  pg_database after kill:
+   homeerp_pre_restore_20261127T002042Z|f
+   homeerp_restore_20261127T002042Z|t
+  homeerp exists=false oldDb(true previous state)=homeerp_pre_restore_20261127T002042Z newDb(freshly restored)=homeerp_restore_20261127T002042Z
+  .pre-restore-* folders present: 
+  previous-state copy (homeerp_pre_restore_20261127T002042Z) is a real, queryable database with the admin user: true
+attempt 2: repeat the restore of the SAME backup (as the documented recovery path instructs), unmodified
+  plain repeat exit code=1
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002046Z
+  RESULT compat=blocked codes=empty-target
+  FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])
+  [restore-live] falhou antes de alterar o estado; nada foi alterado.
+  plain repeat refused ("empty-target": the live db genuinely has no migrations table). The docs list `recover.sh --allow-empty-target` as the operator ack for exactly this refusal -- trying that, as a real operator following the error message would.
+  repeat with --allow-empty-target exit code=0
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002046Z
+  RESULT compat=compatible codes=empty-target
+  [restore-live] reconciliar acessos com o estado atual
+  [restore-live] AVISO: não foi possível ler os acessos atuais. Só o administrador pode entrar; reveja os restantes acessos.
+  [restore-live] 2/5 preparar e conferir os ficheiros
+  [restore-live] 3/5 a base de destino não existe: a restaurada toma o seu nome
+  [restore-live] 4/5 trocar os ficheiros (os atuais ficam em .pre-restore-20261127T002046Z)
+  [restore-live] 5/5 verificação final da stack restaurada
+  [restore-live] RESTAURO CONCLUÍDO E VERIFICADO (estado anterior guardado em homeerp_pre_restore_20261127T002046Z e .pre-restore-20261127T002046Z)
+  after 2 repeat(s): homeerp exists=true; homeerp_pre_restore_20261127T002042Z (the ONLY copy of the true previous state) still exists=false
+  .pre-restore-* folders now: /data/files/.pre-restore-20261127T002046Z (had: )
+  => BKP-007: the recovery that just SUCCEEDED deleted the only remaining copy of the true previous state.
+  admin login after recovery: with P1 (the real current password before any of this happened) = false; with P0 (the password at backup time) = true
+  => BKP-011: the backup-time password works again; the real current password (set after the backup, before the incident) does not.
+
+=== 0.4.0-alpha.0 trial 1 ===
+baseline backup home-erp-20261127T002051Z taken (password P0)
+current password changed to P1 after the backup (POST /auth/password); login with P1 now: true
+attempt 1: direct restore-live.sh (unmodified, byte-identical copy), paused and KILLED between the two ALTER DATABASE RENAMEs
+  barrier reached (first RENAME has committed; second has not started)
+  confirmed: the flock on operation.lock is free (true kill freed it, not a graceful exit/cleanup)
+  pg_database after kill:
+   homeerp_pre_restore_20261127T002052Z|f
+   homeerp_restore_20261127T002052Z|t
+  homeerp exists=false oldDb(true previous state)=homeerp_pre_restore_20261127T002052Z newDb(freshly restored)=homeerp_restore_20261127T002052Z
+  .pre-restore-* folders present: 
+  previous-state copy (homeerp_pre_restore_20261127T002052Z) is a real, queryable database with the admin user: true
+attempt 2: repeat the restore of the SAME backup (as the documented recovery path instructs), unmodified
+  plain repeat exit code=1
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002055Z
+  RESULT compat=blocked codes=empty-target
+  FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])
+  [restore-live] falhou antes de alterar o estado; nada foi alterado.
+  plain repeat refused ("empty-target": the live db genuinely has no migrations table). The docs list `recover.sh --allow-empty-target` as the operator ack for exactly this refusal -- trying that, as a real operator following the error message would.
+  repeat with --allow-empty-target exit code=0
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002056Z
+  RESULT compat=compatible codes=empty-target
+  [restore-live] reconciliar acessos com o estado atual
+  [restore-live] AVISO: não foi possível ler os acessos atuais. Só o administrador pode entrar; reveja os restantes acessos.
+  [restore-live] 2/5 preparar e conferir os ficheiros
+  [restore-live] 3/5 a base de destino não existe: a restaurada toma o seu nome
+  [restore-live] 4/5 trocar os ficheiros (os atuais ficam em .pre-restore-20261127T002056Z)
+  [restore-live] 5/5 verificação final da stack restaurada
+  [restore-live] RESTAURO CONCLUÍDO E VERIFICADO (estado anterior guardado em homeerp_pre_restore_20261127T002056Z e .pre-restore-20261127T002056Z)
+  after 2 repeat(s): homeerp exists=true; homeerp_pre_restore_20261127T002052Z (the ONLY copy of the true previous state) still exists=false
+  .pre-restore-* folders now: /data/files/.pre-restore-20261127T002056Z (had: )
+  => BKP-007: the recovery that just SUCCEEDED deleted the only remaining copy of the true previous state.
+  admin login after recovery: with P1 (the real current password before any of this happened) = false; with P0 (the password at backup time) = false
+
+=== 0.4.0-alpha.0 trial 2 ===
+baseline backup home-erp-20261127T002100Z taken (password P0)
+current password changed to P1 after the backup (POST /auth/password); login with P1 now: true
+attempt 1: direct restore-live.sh (unmodified, byte-identical copy), paused and KILLED between the two ALTER DATABASE RENAMEs
+  barrier reached (first RENAME has committed; second has not started)
+  confirmed: the flock on operation.lock is free (true kill freed it, not a graceful exit/cleanup)
+  pg_database after kill:
+   homeerp_pre_restore_20261127T002101Z|f
+   homeerp_restore_20261127T002101Z|t
+  homeerp exists=false oldDb(true previous state)=homeerp_pre_restore_20261127T002101Z newDb(freshly restored)=homeerp_restore_20261127T002101Z
+  .pre-restore-* folders present: 
+  previous-state copy (homeerp_pre_restore_20261127T002101Z) is a real, queryable database with the admin user: true
+attempt 2: repeat the restore of the SAME backup (as the documented recovery path instructs), unmodified
+  plain repeat exit code=1
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002104Z
+  RESULT compat=blocked codes=empty-target
+  FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])
+  [restore-live] falhou antes de alterar o estado; nada foi alterado.
+  plain repeat refused ("empty-target": the live db genuinely has no migrations table). The docs list `recover.sh --allow-empty-target` as the operator ack for exactly this refusal -- trying that, as a real operator following the error message would.
+  repeat with --allow-empty-target exit code=0
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002105Z
+  RESULT compat=compatible codes=empty-target
+  [restore-live] reconciliar acessos com o estado atual
+  [restore-live] AVISO: não foi possível ler os acessos atuais. Só o administrador pode entrar; reveja os restantes acessos.
+  [restore-live] 2/5 preparar e conferir os ficheiros
+  [restore-live] 3/5 a base de destino não existe: a restaurada toma o seu nome
+  [restore-live] 4/5 trocar os ficheiros (os atuais ficam em .pre-restore-20261127T002105Z)
+  [restore-live] 5/5 verificação final da stack restaurada
+  [restore-live] RESTAURO CONCLUÍDO E VERIFICADO (estado anterior guardado em homeerp_pre_restore_20261127T002105Z e .pre-restore-20261127T002105Z)
+  after 2 repeat(s): homeerp exists=true; homeerp_pre_restore_20261127T002101Z (the ONLY copy of the true previous state) still exists=false
+  .pre-restore-* folders now: /data/files/.pre-restore-20261127T002105Z (had: )
+  => BKP-007: the recovery that just SUCCEEDED deleted the only remaining copy of the true previous state.
+  admin login after recovery: with P1 (the real current password before any of this happened) = false; with P0 (the password at backup time) = true
+  => BKP-011: the backup-time password works again; the real current password (set after the backup, before the incident) does not.
+
+=== 0.4.0-alpha.0 summary: BKP-007 observed 3/3 trials; BKP-011 observed 2/3 trials ===

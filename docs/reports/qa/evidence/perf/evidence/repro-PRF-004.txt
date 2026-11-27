@@ -1,0 +1,6 @@
+$ node repro/PRF-004.mjs http://127.0.0.1:3355/api/v1 5000 1
+prior import 1: preview 34912 ms, confirm 44378 ms, imported 5000
+preview of 5000 lines: 48381 ms
+confirm: 90161 ms, imported 5000; production proxy gives up after 60 s
+DEFECT PRESENT
+exit code: 1

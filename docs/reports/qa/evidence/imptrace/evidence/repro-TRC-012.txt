@@ -1,0 +1,2 @@
+TRC-012 DEFECT PRESENT
+{"nonLatin":[["Пекарня","NEW"],["東京書店","EXACT"]],"punctuation":{"preview":"EXACT","confirm":{"imported":1,"skipped":0,"errors":[]}},"amountFormat":{"preview":"PROBABLE","confirm":{"imported":0,"skipped":1,"errors":[]}}}

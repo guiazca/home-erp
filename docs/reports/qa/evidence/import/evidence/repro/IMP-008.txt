@@ -1,0 +1,29 @@
+{
+  "overlap": {
+    "secondPreviewVerdict": "EXACT",
+    "suggestion": {
+      "kind": "PAYMENT",
+      "reason": "A descrição fala em pagamento."
+    },
+    "secondConfirm": {
+      "imported": 1,
+      "skipped": 0,
+      "errors": []
+    },
+    "bankMovements": 2,
+    "bankBalance": "4400.000000",
+    "cardBalance": "-400.000000",
+    "expected": "1 bank movement, 4700.000000 / -700.000000"
+  },
+  "twoTabs": {
+    "verdicts": [
+      "NEW",
+      "NEW"
+    ],
+    "bankMovements": 2,
+    "bankBalance": "4400.000000",
+    "cardBalance": "-400.000000",
+    "expected": "1 bank movement, 4700.000000 / -700.000000"
+  }
+}
+IMP-008: DEFECT PRESENT

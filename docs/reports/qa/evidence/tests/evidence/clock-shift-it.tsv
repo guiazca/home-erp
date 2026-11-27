@@ -1,0 +1,11 @@
+integration	+45d	exit=1	QA-NOW 2027-01-11T01:46:24.161Z	failed=5/326
+    access-control.itest.ts :: roles (decision R1-B) the administrator changes it later and it applies to the next request, without a new login :: TypeError: Cannot read properties of null (reading 'role')
+    access-control.itest.ts :: withdrawing access (decision R2-A) does not touch another household of the same user :: TypeError: Cannot read properties of null (reading 'householdId')
+    access-control.itest.ts :: changing and recovering passwords (decision R3) changing needs the current one and ends the other sessions, not this one :: AssertionError: expected [ false, false ] to deeply equal [ true, false ]
+    access-control.itest.ts :: audit of 26/11: sessions and the household records changing the password rotates the current session: a copy of the old cookie stops working :: AssertionError: expected false to be true // Object.is equality
+    recurring-audit.itest.ts :: recurring charges changing the day does not create a second charge for a period already settled :: AssertionError: expected 'EXPECTED' to be 'MATCHED' // Object.is equality
+integration	+400d	exit=1	QA-NOW 2028-01-01T01:46:58.659Z	failed=4/326
+    access-control.itest.ts :: roles (decision R1-B) the administrator changes it later and it applies to the next request, without a new login :: TypeError: Cannot read properties of null (reading 'role')
+    access-control.itest.ts :: withdrawing access (decision R2-A) does not touch another household of the same user :: TypeError: Cannot read properties of null (reading 'householdId')
+    access-control.itest.ts :: changing and recovering passwords (decision R3) changing needs the current one and ends the other sessions, not this one :: AssertionError: expected [ false, false ] to deeply equal [ true, false ]
+    access-control.itest.ts :: audit of 26/11: sessions and the household records changing the password rotates the current session: a copy of the old cookie stops working :: AssertionError: expected false to be true // Object.is equality

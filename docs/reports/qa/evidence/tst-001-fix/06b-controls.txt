@@ -1,0 +1,27 @@
+# A) fixed file, real clock (27/11/2026)
+ ✓ test/integration/recurring-audit.itest.ts > recurring charges > the window of future charges is topped up: a rule never runs out
+ ✓ test/integration/recurring-audit.itest.ts > recurring charges > cancelling the payment expects the charge again and drops what was said about its amount
+ ✓ test/integration/recurring-audit.itest.ts > recurring charges > paying a charge reported as missing closes that alert
+ ✓ changing the day (today 2026-12-05)
+ ✓ changing the day (today 2026-12-06)
+ ✓ changing the day (today 2026-12-25)
+ ✓ changing the day (today 2026-12-26)
+ ✓ test/integration/recurring-audit.itest.ts > recurring charges > a bill of zero asks for nothing and is never overdue
+
+# B) control: pinned days kept, old lookup (charges()[0]) restored
+ ✓ changing the day (today 2026-12-05)
+ × changing the day (today 2026-12-06)
+ × changing the day (today 2026-12-25)
+ ✓ changing the day (today 2026-12-26)
+
+# C) sweep, fixed assertions on every day 2026-12-01..2027-02-28 and 2028-02-29
+passed=91 failed=0
+
+# D) fixed test with the rule broken (mutation M41 planted in the service, then restored)
+ × changing the day (today 2026-12-05)
+ × changing the day (today 2026-12-06)
+ × changing the day (today 2026-12-25)
+ × changing the day (today 2026-12-26)
+
+# E) sweep with M41 planted
+passed=0 failed=91

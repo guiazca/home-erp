@@ -1,0 +1,54 @@
+{
+  "phase": "p9-old-files-moved",
+  "how": "kill-postgres",
+  "atInterruption": {
+    "maintenance": "on"
+  },
+  "scriptLog": [
+    "[restore-live] 3/5 trocar a base (a atual fica em homeerp_pre_restore_20261126T200711Z)",
+    "[restore-live] 4/5 trocar os ficheiros (os atuais ficam em .pre-restore-20261126T200711Z)",
+    "[restore-live] 5/5 verificação final da stack restaurada",
+    "[restore-live] ROLLBACK: a repor o estado anterior",
+    "[restore-live] falhou; estado anterior reposto.",
+    "ERRO: O restauro falhou e o estado anterior foi reposto (backup de segurança: home-erp-prerestore-20261126T200711Z). Ver o registo."
+  ],
+  "after": {
+    "maintenance": false,
+    "apiAccounts": 401,
+    "job": "failed",
+    "databases": [
+      "homeerp|t",
+      "homeerp_pre_restore_20261126T200711Z|t"
+    ],
+    "leftoverFiles": [],
+    "stateAtRisk": [
+      "db:homeerp_pre_restore_20261126T200711Z",
+      "backup:home-erp-prerestore-20261126T200711Z"
+    ]
+  },
+  "recovery": [
+    {
+      "opts": "(none)",
+      "exit": 0,
+      "why": []
+    }
+  ],
+  "recovered": {
+    "maintenance": false,
+    "ledgerEqualsBackup": true,
+    "filesEqualBackup": true,
+    "adminCurrentPassword": 200,
+    "adminOldPasswordFromBackup": 401,
+    "databases": [
+      "homeerp|t",
+      "homeerp_pre_restore_20261126T200728Z|t"
+    ],
+    "leftoverFiles": [
+      ".pre-restore-20261126T200728Z"
+    ],
+    "stateBeforeRestoreStillExistsIn": [
+      "backup:home-erp-prerestore-20261126T200711Z"
+    ]
+  },
+  "converged": true
+}

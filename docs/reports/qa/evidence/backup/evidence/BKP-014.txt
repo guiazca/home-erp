@@ -1,0 +1,5 @@
+# docker compose config --images with HOME_ERP_VERSION unset (read-only command, nothing started or pulled)
+guiazca/home-erp:backup-agent-0.2.0
+guiazca/home-erp:web-0.2.0
+postgres:17-bookworm
+guiazca/home-erp:api-0.2.0

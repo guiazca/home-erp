@@ -1,0 +1,16 @@
+{
+  "history": {
+    "id": "01a21960-0fad-7392-88f5-d418181f83a3",
+    "account": "kill",
+    "format": "csv",
+    "adapter": "generic-csv",
+    "status": "PREVIEWED",
+    "totalRecords": 600,
+    "duplicateRecords": 0,
+    "importedRecords": 0,
+    "createdAt": "2026-11-26T19:40:55.601Z",
+    "confirmedAt": null
+  },
+  "movementsReallyCreated": 52
+}
+IMP-014: DEFECT PRESENT

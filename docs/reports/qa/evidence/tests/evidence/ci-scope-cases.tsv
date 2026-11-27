@@ -1,0 +1,29 @@
+docs only	docs/a.md	exit=0	code=false database=false	
+web only	apps/web/src/App.tsx	exit=0	code=true database=false	
+api only	apps/api/src/x.ts	exit=0	code=true database=true	
+backup agent code	apps/backup-agent/src/jobs.ts	exit=0	code=true database=false	
+restore script (shell)	deploy/scripts/restore-live.sh	exit=0	code=true database=false	
+backup lib (shell)	deploy/scripts/lib.sh	exit=0	code=true database=false	
+access reconcile SQL	deploy/scripts/reconcile-access.sql	exit=0	code=true database=false	
+API Dockerfile	deploy/Dockerfile.api	exit=0	code=true database=false	
+API entrypoint (runs migrations)	deploy/api-entrypoint.sh	exit=0	code=true database=false	
+production compose	deploy/compose.prod.yaml	exit=0	code=true database=false	
+nginx config	deploy/nginx.conf	exit=0	code=true database=false	
+dev compose	compose.yaml	exit=0	code=true database=false	
+secret scan script	scripts/secret-scan.sh	exit=0	code=true database=false	
+release manifest script	scripts/release/manifest.mjs	exit=0	code=true database=false	
+release workflow	.github/workflows/release.yml	exit=0	code=true database=false	
+new workflow file	.github/workflows/extra.yml	exit=0	code=true database=false	
+smoke suite	scripts/smoke-test.sh	exit=0	code=true database=false	
+eslint config	eslint.config.mjs	exit=0	code=true database=false	
+npmrc (changes install)	.npmrc	exit=0	code=true database=false	
+dockerignore (changes image)	.dockerignore	exit=0	code=true database=false	
+markdown inside docs	docs/operations/14-contrato-releases.md	exit=0	code=false database=false	
+non-markdown under docs/	docs/tool.ts	exit=0	code=false database=false	
+CHANGELOG only (release check reads it)	CHANGELOG.md	exit=0	code=false database=false	
+markdown file inside API sources	apps/api/src/template.md	exit=0	code=false database=false	
+markdown migration note + nothing	apps/api/prisma/notes.md	exit=0	code=false database=false	
+rename API file into docs/	apps/api/src/guard.ts -> docs/guard.ts	exit=0	code=true database=true	
+base = unknown sha	docs/a.md	exit=0	code=true database=true	
+base = HEAD itself (empty diff)	apps/api/src/x.ts	exit=0	code=false database=false	
+base on unrelated history (no merge base)	apps/api/src/x.ts	exit=0	code=false database=false	fatal: 0d47adfc598bda42a2bda2d1a7fde2a10a33e1da...HEAD: no merge base

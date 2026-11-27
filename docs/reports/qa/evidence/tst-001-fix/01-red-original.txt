@@ -1,0 +1,6 @@
+red  2026-12-05  exit=0 |  Test Files 1 passed (1)| Tests 1 passed | 4 skipped (5)| clock seen: 2026-12-05  
+red  2026-12-06  exit=1 |  Test Files 1 failed (1)| Tests 1 failed | 4 skipped (5)| clock seen: 2026-12-06  | AssertionError: expected 'EXPECTED' to be 'MATCHED' // Object.is equality
+red  2026-12-15  exit=1 |  Test Files 1 failed (1)| Tests 1 failed | 4 skipped (5)| clock seen: 2026-12-15  | AssertionError: expected 'EXPECTED' to be 'MATCHED' // Object.is equality
+red  2026-12-25  exit=1 |  Test Files 1 failed (1)| Tests 1 failed | 4 skipped (5)| clock seen: 2026-12-25  | AssertionError: expected 'EXPECTED' to be 'MATCHED' // Object.is equality
+red  2026-12-26  exit=0 |  Test Files 1 passed (1)| Tests 1 passed | 4 skipped (5)| clock seen: 2026-12-26  
+red  2027-01-06  exit=1 |  Test Files 1 failed (1)| Tests 1 failed | 4 skipped (5)| clock seen: 2027-01-06  | AssertionError: expected 'EXPECTED' to be 'MATCHED' // Object.is equality

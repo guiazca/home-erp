@@ -1,0 +1,555 @@
+{
+ "slow": {
+  "/": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 11
+  },
+  "/atencao": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 11
+  },
+  "/calendario": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 548
+  },
+  "/transacoes": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 172
+  },
+  "/importar": {
+   "loadingText": false,
+   "claimsWhileLoading": [
+    "Nada é gravado antes de confirmar"
+   ],
+   "chars": 176
+  },
+  "/conciliacao": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 226
+  },
+  "/contas": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 11
+  },
+  "/cartoes": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 11
+  },
+  "/beneficios": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 11
+  },
+  "/investimentos": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 265
+  },
+  "/recorrencias": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 11
+  },
+  "/servicos": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 11
+  },
+  "/contratos": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 11
+  },
+  "/orcamento": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 142
+  },
+  "/relatorio": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 59
+  },
+  "/relatorio-anual": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 54
+  },
+  "/familia": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 742
+  },
+  "/perfil": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 198
+  },
+  "/regras": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 207
+  },
+  "/cambio": {
+   "loadingText": true,
+   "claimsWhileLoading": [
+    "Sem taxa"
+   ],
+   "chars": 307
+  },
+  "/configuracoes/utilizadores": {
+   "loadingText": false,
+   "claimsWhileLoading": [],
+   "chars": 523
+  },
+  "/configuracoes/backup": {
+   "loadingText": true,
+   "claimsWhileLoading": [],
+   "chars": 11
+  }
+ },
+ "slowForms": {
+  "cardPaymentWhileLoading": {
+   "options": [
+    "Nada em dívida: pagamento antecipado"
+   ],
+   "amount": ""
+  },
+  "cardPaymentLoaded": {
+   "options": [
+    "Fecho 25/11/2026 · em aberto 583,33 €",
+    "Fecho 25/12/2026 · em aberto 333,33 €",
+    "Fecho 25/01/2027 · em aberto 333,34 €"
+   ],
+   "amount": "583.33"
+  }
+ },
+ "empty": {
+  "/@1280": {
+   "text": "Dashboard | 01/11 — 30/11 | Ainda não há contas. | Comece por criar uma conta em “Contas”.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/atencao@1280": {
+   "text": "Precisa de atenção | O que o sistema encontrou e ainda não foi resolvido. | Verificar agora | Nada precisa da sua atenção. | Quando o sistema encontrar uma divergência, uma cobrança em falta ou algo por categorizar, aparece aqui — sempre com a evidência que su",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/calendario@1280": {
+   "text": "Calendário | Novo evento | Vencimentos calculados a partir dos seus registos, mais os eventos que escrever. O calendário não cria despesas nem faz pagamentos, e não inventa datas fiscais nem valores. Fuso: Europe/Lisbon. | Pessoa | Todas | Eva Vazia | Tipo | T",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/transacoes@1280": {
+   "text": "Transações | Despesa | Receita | Transferência | Parcelado | Exportar CSV | Pesquisar | Tipo | Todos | Despesa | Receita | Transferência | Pagamento de fatura | Carregamento de benefício | Sem transações. | Registe a primeira com os botões acima.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/importar@1280": {
+   "text": "Importar extrato | Nada é gravado antes de confirmar. | 1. Escolher conta e ficheiro | Conta | Escolher… | Ficheiro CSV | Até 1 MB. O ficheiro é lido no seu browser antes de ser enviado.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/conciliacao@1280": {
+   "text": "Emparelhar transferências | Um débito numa conta e um crédito noutra que parecem a mesma transferência (últimos 60 dias). Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita. | Não há transferências por emparelhar. | Par",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/contas@1280": {
+   "text": "Contas | Nova conta | Ainda não há contas. | Crie a primeira para começar a registar movimentos.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/cartoes@1280": {
+   "text": "Cartões | Novo cartão | Ainda não há cartões. | Crie um para registar compras e acompanhar faturas.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/beneficios@1280": {
+   "text": "Cartões alimentação | Novo cartão | Ver cartões de | Toda a família | Eva Vazia | Ainda não há cartões alimentação. | Crie um para registar carregamentos e compras.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/investimentos@1280": {
+   "text": "Investimentos | Cadastro de carteiras e ativos. Ainda não regista operações, posições nem valores — não há cotações nem rentabilidade. | Carteiras | Nova carteira | Ainda não há carteiras. | Crie uma carteira para cada corretora ou banco onde investe. | Ativos",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/recorrencias@1280": {
+   "text": "Recorrências | Nova recorrência | O que costuma ser cobrado todos os meses, anos… O sistema gera as próximas cobranças esperadas e avisa quando uma não chega ou vem com um valor muito diferente. Pausar uma recorrência suspende os avisos sem apagar o histórico.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/servicos@1280": {
+   "text": "Contas de serviços | Novo fornecedor | Registe as faturas de eletricidade, água, gás, internet… com o consumo. O histórico mostra o preço médio por unidade e a comparação separa quanto da variação veio do consumo e quanto do preço. | Ainda não há fornecedores.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/contratos@1280": {
+   "text": "Contratos | Fornecedores | Novo contrato | Fornecedores | Nome do novo fornecedor | Notas | Criar fornecedor | Ainda não há contratos. | Crie primeiro um fornecedor.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/orcamento@1280": {
+   "text": "Orçamentos | Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto. | Novo limite | ‹ | Novembro de 2026 | › | Sem limites nem despesas neste mês. | Use «Novo limite» para definir quanto quer gastar por categoria.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/relatorio@1280": {
+   "text": "Relatório mensal | Mês | Pessoa | Todos (consolidado) | Eva Vazia | Totais por moeda | Cada moeda é apresentada separadamente; nunca se somam euros e reais. | Sem movimentos neste mês. | Resumo na moeda base (EUR) | RECEITAS | 0,00 € | DESPESAS BRUTAS | 0,00 €",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/relatorio-anual@1280": {
+   "text": "Relatório anual | Ano | Descarregar CSV do ano | Sem movimentos neste ano. | Resumo na moeda base (EUR) | RECEITAS | 0,00 € | DESPESAS BRUTAS | 0,00 € | REEMBOLSOS | 0,00 € | DESPESAS LÍQUIDAS | 0,00 € | LÍQUIDO | 0,00 €",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/familia@1280": {
+   "text": "Família | Nova pessoa | Uma pessoa pode ser titular de contas, cartões, contratos ou despesas sem ter acesso à aplicação. Quem tem acesso vê todos os dados do agregado: filtrar por pessoa não esconde nada a ninguém. | Pessoas do agregado | PESSOA\tACESSO\tTITULA",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/perfil@1280": {
+   "text": "O meu perfil | Preferências pessoais | Entrou como ui-empty@exemplo.local. Estas escolhas são só suas: não alteram a moeda base do agregado (EUR), o fuso do agregado nem a moeda de nenhum registo. | Nome de apresentação | Formato de números e datas | O do agre",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/regras@1280": {
+   "text": "Regras de categorização | Sugerem a categoria quando importa um extrato. Não alteram movimentos já registados. | Quando a descrição | contém | começa por | é igual a | Texto | Categoria | Escolher… | Seguros / Automóvel | Transporte / Combustível | Saúde / Con",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/cambio@1280": {
+   "text": "Taxas de câmbio (relatórios) | Usadas apenas para converter valores nos relatórios, nunca para registar uma operação de câmbio. Uma taxa serve movimentos até 31 dias depois da sua data. Sem taxa, os valores ficam por converter. | De | Para | Taxa (1 BRL = ? EU",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/configuracoes/utilizadores@1280": {
+   "text": "Configurações › Utilizadores | Registo de novos utilizadores | Estado: Aberto | Qualquer pessoa que alcance esta aplicação (por exemplo, na rede local) pode criar uma conta e o seu próprio agregado. Recomendado: feche o registo depois de criar as contas da fam",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/configuracoes/backup@1280": {
+   "text": "Configurações › Backup e restauração | Utilizadores e registo → | Apenas o administrador da instância (o primeiro utilizador registado) pode gerir os backups.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/@390": {
+   "text": "Dashboard | 01/11 — 30/11 | Ainda não há contas. | Comece por criar uma conta em “Contas”.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/atencao@390": {
+   "text": "Precisa de atenção | O que o sistema encontrou e ainda não foi resolvido. | Verificar agora | Nada precisa da sua atenção. | Quando o sistema encontrar uma divergência, uma cobrança em falta ou algo por categorizar, aparece aqui — sempre com a evidência que su",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/calendario@390": {
+   "text": "Calendário | Novo evento | Vencimentos calculados a partir dos seus registos, mais os eventos que escrever. O calendário não cria despesas nem faz pagamentos, e não inventa datas fiscais nem valores. Fuso: Europe/Lisbon. | Pessoa | Todas | Eva Vazia | Tipo | T",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/transacoes@390": {
+   "text": "Transações | Despesa | Receita | Transferência | Parcelado | Exportar CSV | Pesquisar | Tipo | Todos | Despesa | Receita | Transferência | Pagamento de fatura | Carregamento de benefício | Sem transações. | Registe a primeira com os botões acima.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/importar@390": {
+   "text": "Importar extrato | Nada é gravado antes de confirmar. | 1. Escolher conta e ficheiro | Conta | Escolher… | Ficheiro CSV | Até 1 MB. O ficheiro é lido no seu browser antes de ser enviado.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/conciliacao@390": {
+   "text": "Emparelhar transferências | Um débito numa conta e um crédito noutra que parecem a mesma transferência (últimos 60 dias). Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita. | Não há transferências por emparelhar. | Par",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/contas@390": {
+   "text": "Contas | Nova conta | Ainda não há contas. | Crie a primeira para começar a registar movimentos.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/cartoes@390": {
+   "text": "Cartões | Novo cartão | Ainda não há cartões. | Crie um para registar compras e acompanhar faturas.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/beneficios@390": {
+   "text": "Cartões alimentação | Novo cartão | Ver cartões de | Toda a família | Eva Vazia | Ainda não há cartões alimentação. | Crie um para registar carregamentos e compras.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/investimentos@390": {
+   "text": "Investimentos | Cadastro de carteiras e ativos. Ainda não regista operações, posições nem valores — não há cotações nem rentabilidade. | Carteiras | Nova carteira | Ainda não há carteiras. | Crie uma carteira para cada corretora ou banco onde investe. | Ativos",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/recorrencias@390": {
+   "text": "Recorrências | Nova recorrência | O que costuma ser cobrado todos os meses, anos… O sistema gera as próximas cobranças esperadas e avisa quando uma não chega ou vem com um valor muito diferente. Pausar uma recorrência suspende os avisos sem apagar o histórico.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/servicos@390": {
+   "text": "Contas de serviços | Novo fornecedor | Registe as faturas de eletricidade, água, gás, internet… com o consumo. O histórico mostra o preço médio por unidade e a comparação separa quanto da variação veio do consumo e quanto do preço. | Ainda não há fornecedores.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/contratos@390": {
+   "text": "Contratos | Fornecedores | Novo contrato | Fornecedores | Nome do novo fornecedor | Notas | Criar fornecedor | Ainda não há contratos. | Crie primeiro um fornecedor.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/orcamento@390": {
+   "text": "Orçamentos | Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto. | Novo limite | ‹ | Novembro de 2026 | › | Sem limites nem despesas neste mês. | Use «Novo limite» para definir quanto quer gastar por categoria.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/relatorio@390": {
+   "text": "Relatório mensal | Mês | Pessoa | Todos (consolidado) | Eva Vazia | Totais por moeda | Cada moeda é apresentada separadamente; nunca se somam euros e reais. | Sem movimentos neste mês. | Resumo na moeda base (EUR) | RECEITAS | 0,00 € | DESPESAS BRUTAS | 0,00 €",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/relatorio-anual@390": {
+   "text": "Relatório anual | Ano | Descarregar CSV do ano | Sem movimentos neste ano. | Resumo na moeda base (EUR) | RECEITAS | 0,00 € | DESPESAS BRUTAS | 0,00 € | REEMBOLSOS | 0,00 € | DESPESAS LÍQUIDAS | 0,00 € | LÍQUIDO | 0,00 €",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/familia@390": {
+   "text": "Família | Nova pessoa | Uma pessoa pode ser titular de contas, cartões, contratos ou despesas sem ter acesso à aplicação. Quem tem acesso vê todos os dados do agregado: filtrar por pessoa não esconde nada a ninguém. | Pessoas do agregado | PESSOA\tACESSO\tTITULA",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/perfil@390": {
+   "text": "O meu perfil | Preferências pessoais | Entrou como ui-empty@exemplo.local. Estas escolhas são só suas: não alteram a moeda base do agregado (EUR), o fuso do agregado nem a moeda de nenhum registo. | Nome de apresentação | Formato de números e datas | O do agre",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/regras@390": {
+   "text": "Regras de categorização | Sugerem a categoria quando importa um extrato. Não alteram movimentos já registados. | Quando a descrição | contém | começa por | é igual a | Texto | Categoria | Escolher… | Seguros / Automóvel | Transporte / Combustível | Saúde / Con",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/cambio@390": {
+   "text": "Taxas de câmbio (relatórios) | Usadas apenas para converter valores nos relatórios, nunca para registar uma operação de câmbio. Uma taxa serve movimentos até 31 dias depois da sua data. Sem taxa, os valores ficam por converter. | De | Para | Taxa (1 BRL = ? EU",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/configuracoes/utilizadores@390": {
+   "text": "Configurações › Utilizadores | Registo de novos utilizadores | Estado: Aberto | Qualquer pessoa que alcance esta aplicação (por exemplo, na rede local) pode criar uma conta e o seu próprio agregado. Recomendado: feche o registo depois de criar as contas da fam",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/configuracoes/backup@390": {
+   "text": "Configurações › Backup e restauração | Utilizadores e registo → | Apenas o administrador da instância (o primeiro utilizador registado) pode gerir os backups.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/@320": {
+   "text": "Dashboard | 01/11 — 30/11 | Ainda não há contas. | Comece por criar uma conta em “Contas”.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/atencao@320": {
+   "text": "Precisa de atenção | O que o sistema encontrou e ainda não foi resolvido. | Verificar agora | Nada precisa da sua atenção. | Quando o sistema encontrar uma divergência, uma cobrança em falta ou algo por categorizar, aparece aqui — sempre com a evidência que su",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/calendario@320": {
+   "text": "Calendário | Novo evento | Vencimentos calculados a partir dos seus registos, mais os eventos que escrever. O calendário não cria despesas nem faz pagamentos, e não inventa datas fiscais nem valores. Fuso: Europe/Lisbon. | Pessoa | Todas | Eva Vazia | Tipo | T",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/transacoes@320": {
+   "text": "Transações | Despesa | Receita | Transferência | Parcelado | Exportar CSV | Pesquisar | Tipo | Todos | Despesa | Receita | Transferência | Pagamento de fatura | Carregamento de benefício | Sem transações. | Registe a primeira com os botões acima.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/importar@320": {
+   "text": "Importar extrato | Nada é gravado antes de confirmar. | 1. Escolher conta e ficheiro | Conta | Escolher… | Ficheiro CSV | Até 1 MB. O ficheiro é lido no seu browser antes de ser enviado.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/conciliacao@320": {
+   "text": "Emparelhar transferências | Um débito numa conta e um crédito noutra que parecem a mesma transferência (últimos 60 dias). Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita. | Não há transferências por emparelhar. | Par",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/contas@320": {
+   "text": "Contas | Nova conta | Ainda não há contas. | Crie a primeira para começar a registar movimentos.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/cartoes@320": {
+   "text": "Cartões | Novo cartão | Ainda não há cartões. | Crie um para registar compras e acompanhar faturas.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/beneficios@320": {
+   "text": "Cartões alimentação | Novo cartão | Ver cartões de | Toda a família | Eva Vazia | Ainda não há cartões alimentação. | Crie um para registar carregamentos e compras.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/investimentos@320": {
+   "text": "Investimentos | Cadastro de carteiras e ativos. Ainda não regista operações, posições nem valores — não há cotações nem rentabilidade. | Carteiras | Nova carteira | Ainda não há carteiras. | Crie uma carteira para cada corretora ou banco onde investe. | Ativos",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/recorrencias@320": {
+   "text": "Recorrências | Nova recorrência | O que costuma ser cobrado todos os meses, anos… O sistema gera as próximas cobranças esperadas e avisa quando uma não chega ou vem com um valor muito diferente. Pausar uma recorrência suspende os avisos sem apagar o histórico.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/servicos@320": {
+   "text": "Contas de serviços | Novo fornecedor | Registe as faturas de eletricidade, água, gás, internet… com o consumo. O histórico mostra o preço médio por unidade e a comparação separa quanto da variação veio do consumo e quanto do preço. | Ainda não há fornecedores.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/contratos@320": {
+   "text": "Contratos | Fornecedores | Novo contrato | Fornecedores | Nome do novo fornecedor | Notas | Criar fornecedor | Ainda não há contratos. | Crie primeiro um fornecedor.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/orcamento@320": {
+   "text": "Orçamentos | Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto. | Novo limite | ‹ | Novembro de 2026 | › | Sem limites nem despesas neste mês. | Use «Novo limite» para definir quanto quer gastar por categoria.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/relatorio@320": {
+   "text": "Relatório mensal | Mês | Pessoa | Todos (consolidado) | Eva Vazia | Totais por moeda | Cada moeda é apresentada separadamente; nunca se somam euros e reais. | Sem movimentos neste mês. | Resumo na moeda base (EUR) | RECEITAS | 0,00 € | DESPESAS BRUTAS | 0,00 €",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/relatorio-anual@320": {
+   "text": "Relatório anual | Ano | Descarregar CSV do ano | Sem movimentos neste ano. | Resumo na moeda base (EUR) | RECEITAS | 0,00 € | DESPESAS BRUTAS | 0,00 € | REEMBOLSOS | 0,00 € | DESPESAS LÍQUIDAS | 0,00 € | LÍQUIDO | 0,00 €",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/familia@320": {
+   "text": "Família | Nova pessoa | Uma pessoa pode ser titular de contas, cartões, contratos ou despesas sem ter acesso à aplicação. Quem tem acesso vê todos os dados do agregado: filtrar por pessoa não esconde nada a ninguém. | Pessoas do agregado | PESSOA\tACESSO\tTITULA",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/perfil@320": {
+   "text": "O meu perfil | Preferências pessoais | Entrou como ui-empty@exemplo.local. Estas escolhas são só suas: não alteram a moeda base do agregado (EUR), o fuso do agregado nem a moeda de nenhum registo. | Nome de apresentação | Formato de números e datas | O do agre",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/regras@320": {
+   "text": "Regras de categorização | Sugerem a categoria quando importa um extrato. Não alteram movimentos já registados. | Quando a descrição | contém | começa por | é igual a | Texto | Categoria | Escolher… | Seguros / Automóvel | Transporte / Combustível | Saúde / Con",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/cambio@320": {
+   "text": "Taxas de câmbio (relatórios) | Usadas apenas para converter valores nos relatórios, nunca para registar uma operação de câmbio. Uma taxa serve movimentos até 31 dias depois da sua data. Sem taxa, os valores ficam por converter. | De | Para | Taxa (1 BRL = ? EU",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/configuracoes/utilizadores@320": {
+   "text": "Configurações › Utilizadores | Registo de novos utilizadores | Estado: Aberto | Qualquer pessoa que alcance esta aplicação (por exemplo, na rede local) pode criar uma conta e o seu próprio agregado. Recomendado: feche o registo depois de criar as contas da fam",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/configuracoes/backup@320": {
+   "text": "Configurações › Backup e restauração | Utilizadores e registo → | Apenas o administrador da instância (o primeiro utilizador registado) pode gerir os backups.",
+   "clipped": 0,
+   "pageScroll": 0,
+   "problems": []
+  },
+  "/transacoes [Despesa]": {
+   "text": "Transações | Despesa | Receita | Transferência | Parcelado | Exportar CSV | Nova despesa | Valor | Descrição | Categoria | Escolher… | Seguros / Automóvel | Transporte / Combustível | Saúde / Consultas | Outros / Diversos | Educação / Escola | Impostos e taxas / IRS | Telecomunicações / Internet | M",
+   "selects": [
+    "Categoria:48",
+    "Pago com:1"
+   ],
+   "disabledButtons": []
+  },
+  "/transacoes [Parcelado]": {
+   "text": "Transações | Despesa | Receita | Transferência | Parcelado | Exportar CSV | Compra parcelada | Registada uma vez. A 1.ª parcela entra na fatura do ciclo da compra (conforme o fecho do cartão); as seguintes, uma por mês. | Crie primeiro um cartão em “Cartões”. | Cartão | Escolher… | Valor total | Par",
+   "selects": [
+    "Cartão:1",
+    "Categoria:48"
+   ],
+   "disabledButtons": []
+  },
+  "/contratos [Novo contrato]": {
+   "text": "Contratos | Fornecedores | Novo contrato | Fornecedores | Nome do novo fornecedor | Notas | Criar fornecedor | Ainda não há contratos. | Crie primeiro um fornecedor.",
+   "selects": [],
+   "disabledButtons": [
+    "Novo contrato"
+   ]
+  }
+ }
+}

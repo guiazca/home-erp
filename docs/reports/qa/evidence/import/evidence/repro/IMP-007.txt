@@ -1,0 +1,11 @@
+{
+  "bank": {
+    "code": "BANCO_DO_BRASIL",
+    "label": "Banco do Brasil"
+  },
+  "parsed": "60.000000",
+  "warnings": [],
+  "balance": "1060.000000",
+  "statementClosingBalance": "940.000000"
+}
+IMP-007: DEFECT PRESENT

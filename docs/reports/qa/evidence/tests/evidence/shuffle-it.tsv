@@ -1,0 +1,6 @@
+suite	seed	exit	passed	failed	total	failed_tests
+integration	11	1	324	1	325	people.itest.ts :: registration creates the person behind the login links membership and person
+integration	22	1	324	1	325	people.itest.ts :: registration creates the person behind the login links membership and person
+integration	33	1	324	1	325	people.itest.ts :: registration creates the person behind the login links membership and person
+integration	44	1	324	1	325	people.itest.ts :: registration creates the person behind the login links membership and person
+integration	55	0	325	0	325	-

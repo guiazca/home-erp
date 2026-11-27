@@ -1,0 +1,47 @@
+{
+ "defectPresent": true,
+ "falseEmptyScreens": 10,
+ "result": {
+  "/atencao": {
+   "claimsNoData": true,
+   "errorShown": false
+  },
+  "/transacoes": {
+   "claimsNoData": true,
+   "errorShown": false
+  },
+  "/contas": {
+   "claimsNoData": true,
+   "errorShown": false
+  },
+  "/cartoes": {
+   "claimsNoData": true,
+   "errorShown": false
+  },
+  "/investimentos": {
+   "claimsNoData": true,
+   "errorShown": false
+  },
+  "/recorrencias": {
+   "claimsNoData": true,
+   "errorShown": false
+  },
+  "/servicos": {
+   "claimsNoData": true,
+   "errorShown": false
+  },
+  "/orcamento": {
+   "claimsNoData": true,
+   "errorShown": false
+  },
+  "/regras": {
+   "claimsNoData": true,
+   "errorShown": false
+  },
+  "/cambio": {
+   "claimsNoData": true,
+   "errorShown": false
+  }
+ },
+ "dashboardAfter9s": "A carregar…"
+}

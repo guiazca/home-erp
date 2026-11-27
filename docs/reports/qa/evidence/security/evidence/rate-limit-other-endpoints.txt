@@ -1,0 +1,8 @@
+--- invite preview: 40 concurrent guesses, same address ---
+{"sent":40,"evaluated":8,"expectLE":8}
+--- password-reset: 40 concurrent guesses, same address ---
+{"sent":40,"evaluated":8,"expectLE":8}
+--- password change: 20 concurrent wrong currentPassword, same account+address ---
+{"sent":20,"evaluated":8,"expectLE":8}
+--- backup restore confirmPassword: 20 concurrent wrong passwords, same account+address ---
+{"sent":20,"evaluated":6,"expectLE":8,"statuses":[403,429]}

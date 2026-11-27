@@ -1,0 +1,13 @@
+{
+ "defectPresent": true,
+ "titles": {
+  "/": "Home ERP",
+  "/transacoes": "Home ERP",
+  "/contas": "Home ERP",
+  "/cartoes": "Home ERP",
+  "/calendario": "Home ERP",
+  "/orcamento": "Home ERP",
+  "/relatorio": "Home ERP",
+  "/perfil": "Home ERP"
+ }
+}

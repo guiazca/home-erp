@@ -1,0 +1,27 @@
+== before removal (ownership)
+home-erp-qa-imptrace-pg  Up 5 minutes  labels=desktop.docker.io/ports.scheme=v2,desktop.docker.io/ports/5432/tcp=127.0.0.1:5446,home-erp-qa=1
+  PID COMMAND
+75761 node dist/main.js
+node 75761 127.0.0.1:3350
+volume=b94f5faf5885d28259294d019dca6dad2bc7e8fc2169a011aa4328ad244df2a7
+killed 75761
+home-erp-qa-imptrace-pg removed
+$ docker ps -a
+home-erp-qa-coord-web  Up 28 seconds (healthy)
+home-erp-qa-coord-api  Up 28 seconds (healthy)
+home-erp-qa-coord-pg  Up About a minute
+home-erp-postgres  Up 10 hours (healthy)
+$ docker volume ls -q
+7a85a728ce5e87cc377293805ab7ab1a69db059c08460bcbba0a1400bf262e8a
+home-erp-postgres-data
+my volumes still listed: 0
+$ ps -p (API PIDs I started tonight)
+  PID COMMAND
+none of these PIDs is running
+$ processes of my area (node harness, repro, my Chrome profile dir)
+$ listeners 3350 3351 5446
+none
+$ my Chrome profile directories left in tmp/
+       0
+git status --porcelain lines:        0
+code diff vs 71db752:        0 lines; HEAD bfdc58d

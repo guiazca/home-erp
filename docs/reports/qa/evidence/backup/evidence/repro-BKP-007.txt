@@ -1,0 +1,6 @@
+after the cut: {"databases":["homeerp_pre_restore_20261126T201619Z|f","homeerp_restore_20261126T201619Z|t"],"markerIn":["db:homeerp_pre_restore_20261126T201619Z"]}
+{"opts":"(none)","exit":1}
+{"opts":"--skip-safety-backup","exit":1}
+{"opts":"--skip-safety-backup --allow-empty-target","exit":0}
+after the successful repetition: {"databases":["homeerp|t","homeerp_restore_20261126T201619Z|t"],"markerIn":[]}
+DEFECT PRESENT: the only copy of the previous state was destroyed by the recovery procedure

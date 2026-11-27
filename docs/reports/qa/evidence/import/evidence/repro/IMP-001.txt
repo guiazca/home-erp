@@ -1,0 +1,33 @@
+{
+  "webDefault": {
+    "verdicts": [
+      "EXACT Movimento idêntico já importado (mesma data, valor e descrição).",
+      "EXACT Movimento idêntico já importado (mesma data, valor e descrição)."
+    ],
+    "sameDuplicateOf": true,
+    "movements": 1,
+    "balance": "985.000000",
+    "expected": "2 movements, 970.000000"
+  },
+  "webTickBoth": {
+    "verdicts": [
+      "EXACT Movimento idêntico já importado (mesma data, valor e descrição).",
+      "EXACT Movimento idêntico já importado (mesma data, valor e descrição)."
+    ],
+    "sameDuplicateOf": true,
+    "movements": 3,
+    "balance": "955.000000",
+    "expected": "2 movements, 970.000000"
+  },
+  "apiAllNoFlag": {
+    "verdicts": [
+      "EXACT Movimento idêntico já importado (mesma data, valor e descrição).",
+      "EXACT Movimento idêntico já importado (mesma data, valor e descrição)."
+    ],
+    "sameDuplicateOf": true,
+    "movements": 2,
+    "balance": "970.000000",
+    "expected": "2 movements, 970.000000"
+  }
+}
+IMP-001: DEFECT PRESENT

@@ -1,0 +1,20 @@
+[
+ {
+  "title": "Eletricidade Fictícia — Valor faturado acima do contratado",
+  "description": "Contratado 80.00 EUR, faturado 119.30 EUR: diferença de 39.30 EUR.",
+  "explanation": "Contratado 80.00 EUR, faturado 119.30 EUR: diferença de 39.30 EUR.",
+  "financialImpact": "39.300000"
+ },
+ {
+  "title": "Eletricidade Fictícia — Valor faturado acima do contratado",
+  "description": "Contratado 80.00 EUR, faturado 95.80 EUR: diferença de 15.80 EUR.",
+  "explanation": "Contratado 80.00 EUR, faturado 95.80 EUR: diferença de 15.80 EUR.",
+  "financialImpact": "15.800000"
+ },
+ {
+  "title": "Eletricidade Fictícia — Valor faturado acima do contratado",
+  "description": "Contratado 80.00 EUR, faturado 82.10 EUR: diferença de 2.10 EUR.",
+  "explanation": "Contratado 80.00 EUR, faturado 82.10 EUR: diferença de 2.10 EUR.",
+  "financialImpact": "2.100000"
+ }
+]

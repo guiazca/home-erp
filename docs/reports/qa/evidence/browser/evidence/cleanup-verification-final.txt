@@ -1,0 +1,26 @@
+== confirmação antes de remover:
+name=/home-erp-qa-browser-pg label=1 port=5445 volume=f96e6613aefde37c0acdc3d01e5034414f1a88b63e032ebb73866a67458b390a
+home-erp-qa-browser-pg removed
+== 2026-11-27 00:36:29
+Chrome headless (processos principais): meus=0, de terceiros (não tocados)=0
+processos meus restantes (web, vite, orquestrador, cenários): 0
+docker ps -a:
+home-erp-qa-tests-pg | Up 10 minutes
+home-erp-postgres | Up 11 hours (healthy)
+docker volume ls:
+463edf3ede2f69730f61b507e9f8d748917ab485c49d4b6c0e771820ac37c3d8
+home-erp-postgres-data
+o meu volume ainda existe: 0
+docker network ls (não predefinidas):
+  home-erp_default
+escutas em 5445/3345/5185: 0
+repositório: alterados/não seguidos=0 HEAD=f610062 linhas de diff de código (apps packages scripts deploy) face a 71db752=0
+imports do controlador do repositório nos meus scripts: 1
+pesquisa de segredos no texto de evidence/ (ficheiros com correspondências):
+  palavra-passe-sintetica-123 -> 0
+  nova-palavra-sintetica -> 0
+  (convite|recuperar)=[A-Za-z0-9_-]{20,} -> 0
+  qa-synthetic-session-secret -> 0
+  "token":"[A-Za-z0-9_-]{20,} -> 0
+  home_erp_session=[A-Za-z0-9] -> 0
+evidence: 171 ficheiros, 73 capturas; repro: 28

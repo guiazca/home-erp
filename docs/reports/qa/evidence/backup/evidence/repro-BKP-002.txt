@@ -1,0 +1,12 @@
+import during backup: 201
+backup job: succeeded home-erp-20261126T203056Z
+verify: succeeded | rehearsal: failed
+[restore] contagens
+[restore] contagens iguais às do backup
+MISMATCH 01a2198d-d2a4-742c-9385-882f0b5a2ed8/01a2198d-e556-727f-bba0-9209edb67088
+2 ficheiros conferidos
+FALHA: 1 ficheiro(s) com SHA-256 diferente ou em falta
+restore from the UI: failed Falhou em «Restauro isolado (ensaio)» (código 1). Nada foi alterado.
+recover.sh with every override: exit 1 | MISMATCH 01a2198d-d2a4-742c-9385-882f0b5a2ed8/01a2198d-e556-727f-bba0-9209edb67088 ; FALHA: 1 ficheiro(s) com SHA-256 diferente ou em falta
+{"backup":"succeeded","verify":"succeeded","rehearsal":"failed","restore":"failed","recoverExit":1}
+DEFECT PRESENT

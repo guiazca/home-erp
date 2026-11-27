@@ -1,0 +1,86 @@
+# 03-card-payments 2026-11-26T20:29:09.044Z
+
+== partial / full / over / credit carried (hand values)
+  ok   partial 30 => 201
+  ok   Jan after partial: total|paid|applied|open|cf|status => "100.00 | 30.00 | 0.00 | 70.00 | 0.00 | PARTIALLY_PAID"
+  ok   no statementId goes to oldest owing => "01a2198c-3721-76cd-952a-ecee639e0027"
+  ok   Jan paid => "100.00 | 100.00 | 0.00 | 0.00 | 0.00 | PAID"
+  ok   over without confirmation refused => 400
+    400 O pagamento (250.00) excede o valor em dívida da fatura (200.00). Para pagar a mais, confirme que o excedente fica como saldo a favor.
+  ok   over without key refused => 400
+  ok   over confirmed => 201
+  ok   Feb: 200 paid 250 -> cf 50 => "200.00 | 250.00 | 0.00 | 0.00 | 50.00 | PAID"
+  ok   Mar settled by credit => "50.00 | 0.00 | 50.00 | 0.00 | 0.00 | PAID"
+  ok   same key replay: same id => "01a2198c-399b-71ad-b402-50860a98a048"
+  ok   same key other amount -> 409 => 409
+  ok   after cancelling over payment Mar owes 50 => "50.00 | 0.00 | 0.00 | 50.00 | 0.00"
+    replay of a cancelled payment key -> 409 Este formulário já registou um pagamento com dados diferentes. Feche-o, confirme o cartão e registe de novo se for preciso.
+  ok   excess on later statement while older owes refused => 400
+    400 Há uma fatura anterior ainda em dívida e o excedente não a pagaria. Pague primeiro essa fatura.
+
+== double submit
+  ok   12 concurrent same key: statuses all 201 => [201]
+  ok   12 concurrent same key: one id => 1
+  ok   one payment row => "1"
+  ok   12 concurrent FULL payments without key: exactly one accepted => 1
+  ok   two identical PARTIAL payments without key are two payments (ADR: key only mandatory for excess) => "300.00 | "
+
+== advance with nothing owed
+  ok   advance without confirmation refused => 400
+  ok   advance confirmed => 201
+  ok   placed on last closed cycle (paid 25/05 -> closed 20/05) => ["2027-05-20"]
+  ok   June uses the advance => "100.00 | 0.00 | 40.00 | 60.00 | 0.00 | PARTIALLY_PAID"
+  ok   purchase of the closed cycle recorded later is covered by the advance => ["15.00 | 40.00 | 0.00 | 0.00 | 25.00 | PAID","100.00 | 0.00 | 25.00 | 75.00 | 0.00 | PARTIALLY_PAID"]
+  ok   advance ON the closing day goes to the previous closed cycle => ["2027-04-20"]
+
+== return BEFORE the purchase; return after payment
+  ok   return with no statement yet => 201
+  ok   negative statement => "-40.00 | 0.00 | 0.00 | 0.00 | 40.00"
+  ok   Mar nets to 60 => "60.00 | 0.00 | 0.00 | 60.00 | 0.00"
+  ok   return after full payment -> cf 25 => "35.00 | 60.00 | 0.00 | 0.00 | 25.00 | PAID"
+  ok   credit consumed oldest first => ["10.00 | 0.00 | 10.00 | 0.00 | 15.00 | PAID","30.00 | 0.00 | 15.00 | 15.00 | 0.00 | PARTIALLY_PAID"]
+  ok   dashboard card shows May as the oldest owing => "2027-05-20"
+  ok   refund replay same key => [201,true]
+  ok   refund key reused with other data -> 409 => 409
+  ok   10 concurrent refunds same key: one id => [1,[201]]
+
+== C8 (known limitation, flag only): a later return does not settle an older unpaid statement
+  ok   Jan still owes 80, Feb carries 80, debt 0 => ["80.00","80.00","0.000000"]
+    paying Jan although debt is zero -> 201
+
+== cancel purchases after payment; cancel installments
+  ok   cancel after payment keeps payment as credit => "0.00 | 120.00 | 0.00 | 0.00 | 120.00 | PAID"
+  ok   plan consumes credit 100 on Feb, 20 on Mar => ["100.000000","20.000000","80.000000"]
+    cancel a single installment (2/3) -> 200
+    plan/installments after: [["f","1:BILLED,2:CANCELLED,3:BILLED"]]
+  ok   all cancelled: debt 0, credit 120 => "120.000000"
+  ok   calendar shows no installment of the cancelled plan => 0
+  ok   double cancel refused => 400
+
+== archived card
+  ok   archived: purchaseByCardId refused => 400
+  ok   archived: purchaseByAccountId refused => 400
+  ok   archived: installment refused => 400
+  ok   archived: income refused => 400
+  ok   archived: refund refused => 400
+  ok   archived: payment of debt allowed => 201
+    archived card still listed: [["ARCHIVED","0.000000","90.000000"]]
+
+== payment source rules
+  ok   payment from itself refused => 400
+  ok   payment from another card refused => 400
+  ok   payment from BRL account refused => 400
+  ok   payment from benefit card refused => 400
+  ok   payment from liability (loan) refused => 400
+    create account kind=ASSET type=CREDIT_CARD (no card) -> 201
+    payment from that account -> 201
+  ok   statement of another card refused => 404
+    payment of 0.000001 EUR -> 201 Jan: 100.00 | 1.000001 | 0.00 | 98.999999 | 0.00 | PARTIALLY_PAID
+
+== payment is neither income nor expense; bank and net worth
+  ok   Feb income/expenses => ["0.000000","0.000000"]
+  ok   Jan expenses => "300.000000"
+    balances Feb: [{"currency":"EUR","balance":"700.000000"}]
+  ok   bank after payment => "700.000000"
+
+79 passed, 0 failed

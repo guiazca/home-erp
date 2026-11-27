@@ -1,0 +1,43 @@
+== K1 card statement with a payment line, loaded again in the next (overlapping) export
+  first : [ 'EXACT', 'NEW' ] imp=1 skip=0 err=
+  card 2 mov/-700.000000 bank 1 mov/4700.000000 [ '2026-09-25 total=1000.000000 paid=300.000000 out=700.000000' ]
+  second preview: [ 'EXACT', 'EXACT' ] existingPayment null suggestion PAYMENT
+  web default sends 0 | person picks "Pagamento" on the line marked Duplicado (exact body the web builds, no separateMovement):
+   imp=1 skip=0 err=
+  card 3 mov/-400.000000 bank 2 mov/4400.000000 (correct: card 2 mov/-700, bank 1 mov/4700)
+== K2 two tabs: two previews of one card file, both confirm the payment (sequential, then parallel x10)
+  1: imp=1 skip=0 err=
+  2: imp=1 skip=0 err=
+  card 3 mov/-400.000000 bank 2 mov/4400.000000
+  parallel: duplicated payment in 10 of 10
+== K2b same batch, payment confirmed twice in parallel (x10)
+  wrong in 0 of 10
+== K3 card refund line: overlap and two tabs
+   imp=1 skip=0 err= | imp=0 skip=1 err= 2 mov/-980.000000 (correct 2 mov/-980)
+== K4 order BANK first (as expense), then card statement
+  bank preview NEW recordedCardPayment null imp=1 skip=0 err=
+  card payment while expense stands: imp=0 skip=1 err=Possível duplicado: já existe uma despesa com este valor, em datas próximas, na conta de origem. Se é este pagamento, anule essa despesa em Transações e confirme de novo; se é outro movimento, assinale-o.
+  after cancelling expense: imp=1 skip=0 err=
+  bank reimport PROBABLE recorded? true ui default sends 0
+  link: imp=1 skip=0 err=
+  reimport both: bank [ 'EXACT' ] card [ 'EXACT', 'EXACT' ] api bank: imp=0 skip=1 err= | bank 1 mov/4700.000000 card 2 mov/-700.000000
+== K5 order CARD first, then bank statement; direct API without link
+  bank preview PROBABLE ui default sends 0
+  api as plain expense: imp=0 skip=1 err=Possível duplicado: esta saída parece um pagamento de cartão já registado. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.
+  link: imp=1 skip=0 err=
+  reimport: bank EXACT card EXACT | bank 1 mov/4700.000000 card 2 mov/-700.000000
+== K5b bank line dated 6 days after the recorded payment (outside the 5-day window)
+   NEW null ui default sends 1 (documented limit of ADR-0021 if 1)
+== K6 race: bank line (expense) and card payment line confirmed at the same time, x20
+  money left the bank twice with no refusal in 20 of 20 {"201:1 / 201:1 bankMov=2":20}
+== K6b two previews made BEFORE either side was confirmed, then confirmed one after the other with web defaults
+  card: imp=1 skip=0 err=
+  bank: imp=0 skip=1 err=Possível duplicado: esta saída parece um pagamento de cartão já registado. Ligue a linha a esse pagamento; se é outro movimento, assinale-o. | bank 1 mov/4700.000000
+== H7 bank debit + card credit imported as refund, then paired -> card payment; reimport both
+  pair 201  | bank 1 mov/4700.000000 card 2 mov/-700.000000 [
+  '2026-10-25 total=0.000000 paid=0.000000 out=0.000000',
+  '2026-09-25 total=1000.000000 paid=300.000000 out=700.000000'
+]
+  reimport verdicts bank [ 'EXACT' ] card [ 'EXACT', 'EXACT' ]
+  api bank: imp=0 skip=1 err= | card as PAYMENT without separateMovement: imp=1 skip=0 err=
+  final bank 2 mov/4400.000000 card 3 mov/-400.000000 (correct: bank 1 mov/4700, card 2 mov/-700)

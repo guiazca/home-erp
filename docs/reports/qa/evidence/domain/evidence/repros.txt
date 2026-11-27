@@ -1,0 +1,225 @@
+=== DOM-001 exit 1
+{
+ "before": [
+  [
+   "2026-12-10",
+   "PAID",
+   "0.000000"
+  ]
+ ],
+ "after": [
+  [
+   "2026-12-10",
+   "PAID",
+   "0.000000",
+   "no charge id: cannot be matched or discarded"
+  ],
+  [
+   "2026-12-12",
+   "FORECAST",
+   "100.000000",
+   "no charge id: cannot be matched or discarded"
+  ]
+ ]
+}
+DEFECT PRESENT
+=== DOM-002 exit 1
+{
+ "before": [
+  [
+   "2026-11-06",
+   "OVERDUE",
+   "500.000000"
+  ]
+ ],
+ "paused": [],
+ "resumed": []
+}
+DEFECT PRESENT
+=== DOM-003 exit 1
+{
+ "today": "2026-11-26",
+ "before": [
+  [
+   "2026-11-26",
+   "FORECAST",
+   "80.000000"
+  ]
+ ],
+ "after": []
+}
+DEFECT PRESENT
+=== DOM-004 exit 1
+{
+ "calendar": [
+  [
+   "BILL",
+   "PAID",
+   "0.000000"
+  ]
+ ],
+ "budget": {
+  "planned": "150.000000",
+  "spent": "100.000000",
+  "committed": "100.000000",
+  "availableAfterCommitted": "-50.000000"
+ },
+ "missingAlerts": [
+  "Fibra não chegou"
+ ]
+}
+DEFECT PRESENT
+=== DOM-005 exit 1
+{
+ "weeksDue": 13,
+ "shown": 6,
+ "missing": [
+  "2026-10-08",
+  "2026-10-15",
+  "2026-10-22",
+  "2026-10-29",
+  "2026-11-05",
+  "2026-11-12",
+  "2026-11-19"
+ ]
+}
+DEFECT PRESENT
+=== DOM-006 exit 1
+{
+ "registered": 37,
+ "returned": 36,
+ "newestRegistered": "2026-01-28",
+ "newestReturned": "2025-12-28"
+}
+DEFECT PRESENT
+=== DOM-007 exit 1
+{
+ "internetBills": "40.00 -> 40.00",
+ "comparedWith": "Mobile",
+ "delta": "30.000000",
+ "narrative": "A fatura de Operadora subiu 30.000000 EUR (300.0%) face à anterior. Não é possível dizer se a causa foi o consumo ou a tarifa: a fatura não traz leituras de contador.",
+ "alertsRaised": 1
+}
+DEFECT PRESENT
+=== DOM-008 exit 1
+{
+ "priceEffect": "30.000000",
+ "unexplained": "0.000000",
+ "limitations": [],
+ "narrative": "A fatura de Eletricidade subiu 30.000000 EUR (150.0%) face à anterior. Cerca de 0.0 pontos vêm de menor consumo, e 150.0 pontos de tarifa mais alta.",
+ "alerts": [
+  "A fatura de Eletricidade subiu 30.000000 EUR (150.0%) face à anterior. Cerca de 0.0 pontos vêm de menor consumo, e 150.0 pontos de tarifa mais alta."
+ ]
+}
+DEFECT PRESENT
+=== DOM-009 exit 1
+{
+ "march": {
+  "period": "2027-02-21..2027-03-20",
+  "total": "10.000000"
+ },
+ "april": {
+  "period": "2027-03-21..2027-04-20",
+  "total": "10.000000",
+  "lines": [
+   {
+    "storedDate": "2027-03-20"
+   }
+  ]
+ }
+}
+DEFECT PRESENT
+=== DOM-010 exit 1
+{
+ "expense 2027-02-30": "201, stored 2027-03-02",
+ "bill dueDate 2027-02-31": "201, stored 2027-03-03",
+ "expense 2027-W12": 500,
+ "report month=2027-W10": 500
+}
+DEFECT PRESENT
+=== DOM-011 exit 1
+{
+ "tooSmall": 500,
+ "zero": 500,
+ "subCent": {
+  "status": 201,
+  "requested": "10.005",
+  "chargedToCard": "10.000000"
+ },
+ "firstStatementBeforePurchase": {
+  "status": 201,
+  "oldestStatement": "2020-01-20",
+  "purchaseDate": "2026-11-10"
+ },
+ "subCentPayment": {
+  "outstanding": "98.999999",
+  "shownInUiAs": "99.00",
+  "payingTheShownValue": 400
+ }
+}
+DEFECT PRESENT
+=== DOM-012 exit 1
+{
+ "status": 201,
+ "balances": [
+  [
+   "Banco",
+   "EUR",
+   "995.000000"
+  ],
+  [
+   "VR BRL",
+   "BRL",
+   "30.000000"
+  ]
+ ]
+}
+DEFECT PRESENT
+=== DOM-013 exit 1
+{
+ "upcomingTotal": {
+  "EUR": "80.000000"
+ },
+ "items": [
+  [
+   "Refeitorio (pago com VR)",
+   "40.000000",
+   false
+  ],
+  [
+   "Refeitorio (pago com VR)",
+   "40.000000",
+   false
+  ]
+ ]
+}
+DEFECT PRESENT
+=== DOM-014 exit 1
+{
+ "today": "2026-11-26",
+ "overdueOld": {
+  "closing": "2026-08-01",
+  "due": "2026-09-01",
+  "outstanding": "100.000000",
+  "status": "OPEN"
+ },
+ "openCycle": {
+  "closing": "2026-12-01",
+  "due": "2027-01-01",
+  "outstanding": "50.000000",
+  "status": "CLOSED"
+ }
+}
+DEFECT PRESENT
+=== DOM-015 exit 1
+{
+ "openAfterSaving": [
+  "500-day-old bill",
+  "recent bill"
+ ],
+ "openAfterRunChecks": [
+  "500-day-old bill"
+ ],
+ "oldBillExpectedNow": "45.000000"
+}
+DEFECT PRESENT

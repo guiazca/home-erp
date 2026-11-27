@@ -1,0 +1,2 @@
+=== CON-018 exit=1
+DEFECT PRESENT: {"mode":"504","first":{"formOpen":true,"alerts":[],"button":"Guardar","disabled":false,"description":"(still filled)","storedAfterFirstClick":1},"storedAfterSecondClick":2,"postsReceivedByProxy":["conn-request#7 (sabotaged)","conn-request#8"]}

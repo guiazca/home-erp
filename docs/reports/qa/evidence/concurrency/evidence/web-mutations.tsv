@@ -1,0 +1,85 @@
+pages/AccessSection.tsx:33	setRole	isPending-used	mutationFn: (v: { id: string; role: string }) => api.patch(`/members/${v.id}`, { role: v.role }),
+pages/AccessSection.tsx:37	revoke	NO-isPending-ref	mutationFn: (v: { id: string; reason: string }) => api.post(`/members/${v.id}/revoke`, { reason: v.reason }),
+pages/AccessSection.tsx:40	restore	NO-isPending-ref	const restore = useMutation({ mutationFn: (id: string) => api.post(`/members/${id}/restore`), onSuccess: refre
+pages/AccessSection.tsx:42	issue	NO-isPending-ref	mutationFn: (m: Member) => api.post<{ token: string; expiresAt: string }>(`/members/${m.membershipId}/password
+pages/AccountsPage.tsx:50	create	isPending-used	api.post('/accounts', {
+pages/AccountsPage.tsx:258	toggle	isPending-used	mutationFn: () => api.post(`/accounts/${account.id}/${archived ? 'reactivate' : 'archive'}`),
+pages/AccountsPage.tsx:328	save	isPending-used	api.patch(`/accounts/${account.id}`, {
+pages/BackupPage.tsx:110	save	isPending-used	return api.put('/backup/config', {
+pages/BackupPage.tsx:122	runNow	isPending-used	const runNow = useMutation({ mutationFn: () => api.post('/backup/backups'), onSuccess: refresh });
+pages/BackupPage.tsx:123	verify	NO-isPending-ref	const verify = useMutation({ mutationFn: (name: string) => api.post(`/backup/backups/${name}/verify`, {}), onS
+pages/BackupPage.tsx:124	rehearse	NO-isPending-ref	const rehearse = useMutation({ mutationFn: (name: string) => api.post(`/backup/backups/${name}/rehearse`, {}),
+pages/BackupPage.tsx:134	restore	isPending-used	api.post(`/backup/backups/${name}/restore`, {
+pages/BenefitCardsPage.tsx:251	save	isPending-used	return api.patch(`/benefit-cards/${card.id}`, {
+pages/BenefitCardsPage.tsx:261	save	isPending-used	return api.post('/benefit-cards', {
+pages/BenefitCardsPage.tsx:344	toggle	isPending-used	mutationFn: () => api.post(`/benefit-cards/${card.id}/${active ? 'archive' : 'reactivate'}`),
+pages/BenefitCardsPage.tsx:348	cancel	isPending-used	mutationFn: (v: { id: string; reason: string }) => api.del(`/transactions/${v.id}`, { reason: v.reason }),
+pages/BenefitCardsPage.tsx:496	None	NO-isPending-ref	mutationFn: () => api.post(path, { ...body(), idempotencyKey }),
+pages/BenefitImport.tsx:66	analyse	isPending-used	api.post<{ batchId: string; records: PreviewRecord[]; warnings: string[] }>('/imports', {
+pages/BenefitImport.tsx:94	confirm	isPending-used	api.post<{ imported: number; skipped: number; errors?: Array<{ recordId: string; message: string }> }>(`/impor
+pages/BillSettlement.tsx:32	decide	isPending-used	mutationFn: (v: { kind: Kind; amount: string }) => api.post(`/bills/${billId}/adjustments`, v),
+pages/BillSettlement.tsx:37	revoke	NO-isPending-ref	api.post(`/bills/${billId}/adjustments/${v.id}/revoke`, { reason: v.reason }),
+pages/BudgetPage.tsx:236	save	isPending-used	api.put('/budgets/limits', { month: `${month}-15`, categoryId: line.categoryId, currency, plannedAmount: dec(v
+pages/BudgetPage.tsx:244	remove	isPending-used	api.del(`/budgets/limits?month=${month}-15&categoryId=${line.categoryId}&currency=${currency}`),
+pages/BudgetPage.tsx:354	save	isPending-used	mutationFn: () => api.put('/budgets/limits', { month: `${month}-15`, categoryId, currency, plannedAmount: dec(
+pages/CalendarPage.tsx:229	occurrence	isPending-used	api.put(`/calendar/events/${event.manual!.eventId}/occurrences/${event.manual!.nominalDate}`, body),
+pages/CalendarPage.tsx:297	match	isPending-used	mutationFn: () => api.post(`/recurring/charges/${event.expectedChargeId}/match`, { transactionId }),
+pages/CalendarPage.tsx:384	save	isPending-used	? api.patch(`/calendar/events/${eventId}`, { ...body, ...(cancelSeries ? { isCancelled: true } : {}) })
+pages/CalendarPage.tsx:385	save	isPending-used	: api.post('/calendar/events', { ...body, idempotencyKey });
+pages/CardPaymentForm.tsx:56	pay	isPending-used	api.post('/transactions/card-payment', {
+pages/CardTools.tsx:48	save	isPending-used	api.post<{ linked: string; unidentified: string }>('/transactions/card-refund', {
+pages/CardTools.tsx:133	assign	isPending-used	mutationFn: (id: string) => api.post(`/cards/${card.id}/unassigned-movements/${id}/assign`),
+pages/CardsPage.tsx:39	create	isPending-used	api.post('/cards', {
+pages/CardsPage.tsx:360	save	isPending-used	api.patch(`/cards/${card.id}`, {
+pages/CardsPage.tsx:372	toggle	isPending-used	mutationFn: () => api.post(`/cards/${card.id}/${archived ? 'reactivate' : 'archive'}`),
+pages/ChangePassword.tsx:12	change	isPending-used	mutationFn: () => api.post<{ otherSessionsEnded: number }>('/auth/password', { currentPassword, newPassword })
+pages/ContractsPage.tsx:153	save	isPending-used	? api.patch(`/providers/${editing.id}`, { name, notes: notes || null })
+pages/ContractsPage.tsx:154	save	isPending-used	: api.post('/providers', { name, notes: notes || undefined }),
+pages/ContractsPage.tsx:162	toggle	isPending-used	mutationFn: (p: ProviderFull) => api.patch(`/providers/${p.id}`, { isActive: !p.isActive }),
+pages/ContractsPage.tsx:298	save	isPending-used	? api.patch(`/contracts/${contract.id}`, {
+pages/ContractsPage.tsx:303	save	isPending-used	: api.post('/contracts', common);
+pages/ContractsPage.tsx:574	record	isPending-used	const record = useMutation({ mutationFn: () => api.post<AuditResult>(path), onSuccess: refresh });
+pages/ContractsPage.tsx:577	link	isPending-used	api.post(`/bills/${billId}/payments`, { transactionId, amount: share ? dec(share) : undefined }),
+pages/ContractsPage.tsx:586	unlink	isPending-used	mutationFn: (transactionId: string) => api.del(`/bills/${billId}/payments/${transactionId}`),
+pages/DiscardCharge.tsx:14	discard	isPending-used	mutationFn: (reason: string) => api.post(`/recurring/charges/${chargeId}/dismiss`, { reason }),
+pages/FamilyPage.tsx:35	toggle	isPending-used	mutationFn: (p: Person) => api.patch(`/people/${p.id}`, { isActive: !p.isActive }),
+pages/FamilyPage.tsx:121	save	isPending-used	? api.patch(`/people/${person.id}`, { ...(nameLocked ? {} : { displayName }), relationship: relationship || nu
+pages/FamilyPage.tsx:122	save	isPending-used	: api.post('/people', { displayName, relationship: relationship || undefined }),
+pages/FamilyPage.tsx:155	create	isPending-used	api.post<{ token: string }>('/invites', { personId: personId || undefined, email: email || undefined, role }),
+pages/FamilyPage.tsx:164	revoke	isPending-used	const revoke = useMutation({ mutationFn: (id: string) => api.post(`/invites/${id}/revoke`), onSuccess: refresh
+pages/ImportPage.tsx:131	analyse	isPending-used	api.post<ImportPreview>("/imports", {
+pages/ImportPage.tsx:185	confirm	isPending-used	api.post<ImportOutcome>(
+pages/InboxPage.tsx:49	runChecks	isPending-used	mutationFn: () => api.post('/inbox/run-checks', {}),
+pages/InboxPage.tsx:55	resolve	isPending-used	api.patch(`/inbox/${id}/resolve`, { action }),
+pages/InboxPage.tsx:61	snooze	isPending-used	return api.patch(`/inbox/${id}/snooze`, { until: addIsoDays(todayIso(), 7) });
+pages/InvestmentsPage.tsx:113	toggle	isPending-used	mutationFn: () => api.post(`/investments/portfolios/${portfolio.id}/${archived ? 'reactivate' : 'archive'}`),
+pages/InvestmentsPage.tsx:170	save	isPending-used	? api.patch(`/investments/portfolios/${portfolio.id}`, {
+pages/InvestmentsPage.tsx:175	save	isPending-used	: api.post('/investments/portfolios', {
+pages/InvestmentsPage.tsx:281	toggle	isPending-used	mutationFn: () => api.post(`/investments/assets/${asset.id}/${archived ? 'reactivate' : 'archive'}`),
+pages/InvestmentsPage.tsx:339	save	isPending-used	return api.patch(`/investments/assets/${asset.id}`, {
+pages/InvestmentsPage.tsx:346	save	isPending-used	return api.post('/investments/assets', {
+pages/LoginPage.tsx:20	None	NO-isPending-ref	queryFn: () => api.post<InvitePreview>('/auth/invites/preview', { token: inviteToken }),
+pages/LoginPage.tsx:39	mutation	isPending-used	return api.post<Me>('/auth/login', { email, password });
+pages/LoginPage.tsx:41	mutation	isPending-used	return api.post<Me>('/auth/register', {
+pages/ProfilePage.tsx:51	save	isPending-used	api.patch('/profile', {
+pages/RatesPage.tsx:25	create	isPending-used	mutationFn: () => api.post('/exchange-rates', { fromCurrency, toCurrency, rate: dec(rate), referenceDate, sour
+pages/RecurringPage.tsx:53	toggle	isPending-used	mutationFn: (r: RecurringRule) => api.patch(`/recurring/${r.id}`, { isActive: !r.isActive }),
+pages/RecurringPage.tsx:249	save	isPending-used	return api.patch(`/recurring/${rule.id}`, {
+pages/RecurringPage.tsx:258	save	isPending-used	return api.post('/recurring', {
+pages/RefundPanel.tsx:37	unlink	NO-isPending-ref	mutationFn: (v: { id: string; reason: string }) => api.post(`/refunds/links/${v.id}/unlink`, { reason: v.reaso
+pages/RefundPanel.tsx:212	link	isPending-used	api.post('/refunds/links', {
+pages/ResetPasswordPage.tsx:14	reset	isPending-used	mutationFn: () => api.post('/auth/password-reset', { token, newPassword }),
+pages/RulesPage.tsx:34	create	isPending-used	mutationFn: () => api.post('/categorization/rules', { pattern, matchType, categoryId }),
+pages/RulesPage.tsx:41	toggle	NO-isPending-ref	mutationFn: (r: CategorizationRule) => api.patch(`/categorization/rules/${r.id}`, { isActive: !r.isActive }),
+pages/RulesPage.tsx:45	remove	NO-isPending-ref	mutationFn: (r: CategorizationRule) => api.del(`/categorization/rules/${r.id}`),
+pages/TransactionsPage.tsx:77	recategorize	isPending-used	await api.patch(`/transactions/${v.id}/category`, { categoryId: v.categoryId });
+pages/TransactionsPage.tsx:91	createRule	isPending-used	api.post('/categorization/rules', { matchType: p.matchType, pattern: p.pattern, categoryId: p.categoryId }),
+pages/TransactionsPage.tsx:101	cancel	NO-isPending-ref	mutationFn: (v: { id: string; reason: string }) => api.del(`/transactions/${v.id}`, { reason: v.reason }),
+pages/TransactionsPage.tsx:456	mutation	isPending-used	return api.post('/transactions/expense', {
+pages/TransactionsPage.tsx:564	mutation	isPending-used	api.post('/transactions/income', {
+pages/TransactionsPage.tsx:658	mutation	isPending-used	api.post('/transactions/transfer', {
+pages/TransactionsPage.tsx:794	mutation	isPending-used	api.post('/transactions/installment-purchase', {
+pages/TransferPairingPage.tsx:27	pair	isPending-used	api.post('/transfers/pair', {
+pages/UsersSettingsPage.tsx:16	toggle	isPending-used	mutationFn: (open: boolean) => api.patch<InstanceInfo>('/instance/registration', { open }),
+pages/UtilitiesPage.tsx:95	create	isPending-used	mutationFn: () => api.post<Provider>('/providers', { name, serviceType, country: country || undefined }),
+pages/UtilitiesPage.tsx:396	create	isPending-used	api.post('/bills', {

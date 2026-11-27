@@ -1,0 +1,6 @@
+api	exit=0	 Tests 461 passed (461) 
+web	exit=0	 Tests 102 passed (102) 
+agent	exit=0	 Tests 91 passed (91) 
+release	exit=0	✔ buildManifest recusa entradas incompletas ou incoerentes (0.205666ms) ℹ pass 15 ℹ fail 0 
+release-check	exit=0	✔ versão 0.4.0-alpha.0 (canal development) coerente em 4 pacotes 
+integration	exit=0	 Tests 325 passed (325) 

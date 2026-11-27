@@ -1,0 +1,18 @@
+{"route":"POST /accounts","status":201,"auditEvents":1}
+{"route":"POST /categories","status":201,"auditEvents":0}
+{"route":"PATCH /categories/{id}","status":200,"auditEvents":0}
+{"route":"POST /cards","status":201,"auditEvents":1}
+{"route":"POST /providers","status":201,"auditEvents":1}
+{"route":"POST /contracts","status":201,"auditEvents":1}
+{"route":"POST /bills","status":201,"auditEvents":1}
+{"route":"POST /recurring","status":201,"auditEvents":0}
+{"route":"POST /people","status":201,"auditEvents":1}
+{"route":"POST /exchange-rates","status":201,"auditEvents":0}
+{"route":"POST /calendar/events","status":201,"auditEvents":1}
+{"route":"POST /categorization/rules","status":201,"auditEvents":1}
+{"route":"PUT /budgets/limits","status":200,"auditEvents":1}
+{"route":"POST /transactions/expense","status":201,"auditEvents":1}
+{"route":"PATCH /transactions/{id}/category","status":200,"auditEvents":1}
+{"route":"PATCH /profile","status":200,"auditEvents":1}
+{"route":"POST /inbox/run-checks (nothing to do)","status":201,"auditEvents":0}
+HUMAN events without actorId in this household: [["account.created","1"],["bill.created","1"],["budget.limit.created","1"],["card.created","1"],["categorization_rule.created","1"],["contract.created","1"],["provider.created","1"]]

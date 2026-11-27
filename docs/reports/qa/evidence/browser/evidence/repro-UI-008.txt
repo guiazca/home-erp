@@ -1,0 +1,9 @@
+{
+ "defectPresent": true,
+ "expenses": 206,
+ "ui": {
+  "options": 200,
+  "hasBillDebit": false,
+  "searchField": false
+ }
+}

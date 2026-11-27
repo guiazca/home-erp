@@ -1,0 +1,27 @@
+{
+  "bbTwoDigitYearAndBadDate": {
+    "movementRowsInFile": 3,
+    "rowsInPreview": 1,
+    "withErrors": 0,
+    "warnings": []
+  },
+  "bbLabelStartingWithSaldo": {
+    "movementRowsInFile": 2,
+    "rowsInPreview": 1,
+    "withErrors": 0,
+    "warnings": []
+  },
+  "bradescoTwoDigitYear": {
+    "movementRowsInFile": 2,
+    "rowsInPreview": 1,
+    "withErrors": 0,
+    "warnings": []
+  },
+  "bradescoSectionAfterTotal": {
+    "movementRowsInFile": 3,
+    "rowsInPreview": 1,
+    "withErrors": 0,
+    "warnings": []
+  }
+}
+IMP-004: DEFECT PRESENT

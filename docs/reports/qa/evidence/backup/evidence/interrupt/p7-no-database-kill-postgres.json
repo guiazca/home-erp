@@ -1,0 +1,76 @@
+{
+  "phase": "p7-no-database",
+  "how": "kill-postgres",
+  "atInterruption": {
+    "maintenance": "on"
+  },
+  "scriptLog": [
+    "[restore-live] reconciliar acessos com o estado atual",
+    "[restore-live] 2/5 preparar e conferir os ficheiros",
+    "[restore-live] 3/5 trocar a base (a atual fica em homeerp_pre_restore_20261126T200624Z)",
+    "[restore-live] ROLLBACK: a repor o estado anterior",
+    "[restore-live] falhou; estado anterior reposto.",
+    "ERRO: O restauro falhou e o estado anterior foi reposto (backup de segurança: home-erp-prerestore-20261126T200624Z). Ver o registo."
+  ],
+  "after": {
+    "maintenance": false,
+    "apiAccounts": 401,
+    "job": "failed",
+    "databases": [
+      "homeerp_pre_restore_20261126T200624Z|f",
+      "homeerp_restore_20261126T200624Z|t"
+    ],
+    "leftoverFiles": [],
+    "stateAtRisk": [
+      "homeerp_pre_restore_20261126T200624Z:closed-to-connections",
+      "backup:home-erp-prerestore-20261126T200624Z"
+    ]
+  },
+  "recovery": [
+    {
+      "opts": "(none)",
+      "exit": 1,
+      "why": [
+        "[compat] exige reconhecimento «empty-target»: A base de destino não tem a tabela de migrations (base vazia ou nova): o esquema de destino é desconhecido.",
+        "FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
+      ]
+    },
+    {
+      "opts": "--skip-safety-backup",
+      "exit": 1,
+      "why": [
+        "[compat] exige reconhecimento «empty-target»: A base de destino não tem a tabela de migrations (base vazia ou nova): o esquema de destino é desconhecido.",
+        "FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
+      ]
+    },
+    {
+      "opts": "--skip-safety-backup --allow-empty-target",
+      "exit": 0,
+      "why": [
+        "[compat] reconhecido: A base de destino não tem a tabela de migrations (base vazia ou nova): o esquema de destino é desconhecido.",
+        "[restore-full] AVISO: sem backup de segurança do estado atual (pedido explicitamente).",
+        "[compat] reconhecido: A base de destino não tem a tabela de migrations (base vazia ou nova): o esquema de destino é desconhecido.",
+        "[restore-live] 3/5 a base de destino não existe: a restaurada toma o seu nome",
+        "[restore-live] AVISO: não foi possível ler os acessos atuais. Só o administrador pode entrar; reveja os restantes acessos."
+      ]
+    }
+  ],
+  "recovered": {
+    "maintenance": false,
+    "ledgerEqualsBackup": true,
+    "filesEqualBackup": true,
+    "adminCurrentPassword": 401,
+    "adminOldPasswordFromBackup": 200,
+    "databases": [
+      "homeerp|t",
+      "homeerp_restore_20261126T200624Z|t"
+    ],
+    "leftoverFiles": [
+      ".pre-restore-20261126T200642Z"
+    ],
+    "stateBeforeRestoreStillExistsIn": [
+      "backup:home-erp-prerestore-20261126T200624Z"
+    ]
+  },
+  "converged": true
+}

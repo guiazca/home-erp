@@ -1,0 +1,4 @@
+# 04b-c4-suggest 2026-11-26T20:30:17.707Z
+  PAGAMENTO: cardCredit={"suggestion":{"kind":"PAYMENT","reason":"A descrição fala em pagamento."},"existingPayment":null}
+  ESTORNO LOJA: cardCredit={"suggestion":{"kind":"REFUND","reason":"A descrição fala em devolução."},"existingPayment":null}
+  ESTORNO DE PAGAMENTO: cardCredit={"suggestion":null,"existingPayment":null}

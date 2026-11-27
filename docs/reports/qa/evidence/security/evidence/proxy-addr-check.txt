@@ -1,0 +1,4 @@
+{"config":["loopback","uniquelocal"],"tested":400027,"disagreements":0,"seed":20261126}
+{"config":["loopback"],"tested":400027,"disagreements":0,"seed":20261126}
+{"positiveControl":"::ffff:10.0.0.0/8","trusts_8_8_8_8":true,"version":"2.0.7"}
+{"positiveControl":"::/1","trusts_203_0_113_7":true}

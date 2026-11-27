@@ -1,0 +1,2 @@
+TRC-006 DEFECT PRESENT
+{"bankShows":3,"previewVerdicts":["EXACT","EXACT","EXACT"],"result":{"imported":3,"skipped":0,"errors":[]},"ledger":5}

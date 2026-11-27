@@ -1,0 +1,11 @@
+{
+ "defectPresent": true,
+ "typed": "1.234",
+ "stored": {
+  "billTotal": "1.234000",
+  "billConsumption": "2.5",
+  "billTotalShownOnScreen": "1,23 €",
+  "recurringExpectedAmount": "1.234000",
+  "expenseFieldValid": false
+ }
+}

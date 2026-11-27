@@ -1,0 +1,17 @@
+trial 0: restore job=succeeded acked writes during the window=95
+psql:<stdin>:1: NOTICE:  database "qa_bkp008" does not exist, skipping
+  safety backup=home-erp-prerestore-20261126T214416Z; in live restored db=0; in safety backup=86; acknowledged-but-in-NEITHER=9
+  => BKP-008: 9 write(s) got a 2xx from the API but are not recoverable from the restored db NOR the safety backup. First: bkp008-t0-86-1795729456641
+trial 1: restore job=succeeded acked writes during the window=93
+psql:<stdin>:1: NOTICE:  database "qa_bkp008" does not exist, skipping
+  safety backup=home-erp-prerestore-20261126T214428Z; in live restored db=0; in safety backup=78; acknowledged-but-in-NEITHER=15
+  => BKP-008: 15 write(s) got a 2xx from the API but are not recoverable from the restored db NOR the safety backup. First: bkp008-t1-78-1795729468937
+trial 2: restore job=succeeded acked writes during the window=128
+psql:<stdin>:1: NOTICE:  database "qa_bkp008" does not exist, skipping
+  safety backup=home-erp-prerestore-20261126T214439Z; in live restored db=0; in safety backup=128; acknowledged-but-in-NEITHER=0
+trial 3: restore job=succeeded acked writes during the window=132
+psql:<stdin>:1: NOTICE:  database "qa_bkp008" does not exist, skipping
+  safety backup=home-erp-prerestore-20261126T214448Z; in live restored db=0; in safety backup=129; acknowledged-but-in-NEITHER=3
+  => BKP-008: 3 write(s) got a 2xx from the API but are not recoverable from the restored db NOR the safety backup. First: bkp008-t3-129-1795729488515
+
+=== 0.4.0-alpha.0: 27 lost write(s) across 448 acknowledged writes in the restore-start window, over 4 trials ===
