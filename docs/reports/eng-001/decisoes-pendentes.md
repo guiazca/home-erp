@@ -33,7 +33,7 @@ página.
 | --- | --- | --- |
 | P1-1 | Integrar o [#36](https://github.com/guiazca/home-erp/pull/36), depois do #35 | Aprovar. Não protege a produção |
 | P1-2 | Integrar o [#37](https://github.com/guiazca/home-erp/pull/37), depois do #36 | Aprovar. Depois do #36 há um conflito em `01-current-state.md`, a resolver na branch do #37 antes de aprovar |
-| P1-3 | Integrar o PR da ENG-001 | Aprovar o conteúdo ou pedir alterações. Integrar **não** aprova o Standard nem o plano |
+| P1-3 | Integrar o [#38](https://github.com/guiazca/home-erp/pull/38) (ENG-001) | Aprovar o conteúdo ou pedir alterações. Integrar **não** aprova o Standard nem o plano. Tem um efeito imediato: a rotina passa a escolher **só** da lista de elegíveis do plano |
 | P1-4 | Aprovar o [Engineering Standard](../../engineering/01-engineering-standard.md) | Aprovar, alterar ou rejeitar. Ao aprovar, muda o seu estado e a frase no `AGENTS.md` |
 | P1-5 | D16 — aplicar a reserva por lista de permissão | Opção C, depois do #37, da ENG-001 e de ler a primeira execução |
 | P1-6 | Limite de trabalho em curso | 2 PR de produto e 3 da rotina |

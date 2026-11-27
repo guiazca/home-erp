@@ -44,9 +44,10 @@
   Node 24.
 - **Revisão do #36:** não construiu imagens a partir do PR, não correu o
   `nginx.conf` do produto ao vivo (só o da contenção, com a mesma regra), nem
-  integração local, `amd64`, Debian, 0.2.0 ou proxy à frente. **O commit de
-  documentação `e405724` é posterior à primeira revisão;** o veredicto sobre ele
-  está nos comentários do PR.
+  integração local, `amd64`, Debian, 0.2.0, Portainer, OnPromise ou proxy à
+  frente. Depois da primeira revisão houve dois commits só de documentação
+  (`e405724` e `9d68a28`), ambos revistos: **`APPROVE` em `9d68a28`**. As reversões
+  foram ensaiadas numa stack 0.3.0 descartável.
 - A versão **instalada** em produção e a sua topologia continuam desconhecidas.
 - O Standard, o plano, a reserva e os critérios da QA-002 **não tiveram revisão
   independente**: são propostas para a tua leitura.

@@ -20,7 +20,7 @@ deployment ou acesso à produção. A fase geral de correções **não começou*
 | 1 | [#35](https://github.com/guiazca/home-erp/pull/35) | TST-001, um ficheiro de teste |
 | 2 | [#36](https://github.com/guiazca/home-erp/pull/36) | SEC-001: `body-parser` e nginx, sem persistência |
 | 3 | [#37](https://github.com/guiazca/home-erp/pull/37) | Documentação QA-001 |
-| 4 | PR da ENG-001 | Esta pasta, o Standard, o plano, a rotina, `AGENTS.md` e registo diário |
+| 4 | [#38](https://github.com/guiazca/home-erp/pull/38) | Esta pasta, o Standard, o plano, a rotina, `AGENTS.md` e registo diário |
 
 O CI, a validação e as revisões do #35 e do #36 estão nos próprios PR.
 
