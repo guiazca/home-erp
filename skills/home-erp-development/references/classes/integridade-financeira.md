@@ -10,11 +10,11 @@ Pausar, editar ou regenerar apagou, ressuscitou ou esqueceu obrigações.
 - **Detetar:** pausar e retomar; mudar o dia para trás e para a frente; parar muito tempo e voltar; alterar com retroativos; confirmar que alertas antigos fecham.
 - **Rever:** `deleteMany` ou regeneração sem condição por período e estado; duas vistas que calculam «pendente» de formas diferentes.
 
-## Uma ação destrutiva tem de ter caminho de volta ou aviso
+## Ações destrutivas: o que se perde e o que se recupera
 QA-001: UI-019.
 - **Prevenir:** identificar o que cada ação destrói e o que a anulação repõe, e levá-lo ao proprietário. **Por decidir (D11):** confirmação que diga o que se perde (recomendação da QA), reposição dos originais (funcionalidade, em congelamento) ou outra.
 - **Detetar:** fazer e desfazer; verificar o que fica visível e recuperável depois, e se o ecrã o tinha dito.
-- **Rever:** um clique que cancela ou substitui registos sem confirmação.
+- **Rever:** um clique que cancela ou substitui registos; assinalar o que se perde. A solução exigida é **por decidir (D11)**.
 
 ## Uma linha auxiliar não é o valor principal
 QA-001: FIN-001, FIN-002, FIN-003, FIN-009, DOM-012, DOM-013.

@@ -99,3 +99,13 @@ test('every skill sends the agent to the checks that precede any task', () => {
     assert.match(readFileSync(join(SKILLS, name, 'SKILL.md'), 'utf8'), /\]\([^)]*references\/antes-de-comecar\.md\)/, name);
   }
 });
+
+// A new command is not safe by default: it has to be classified in the target map,
+// either as having no external target or with what selects its target.
+test('every root package.json script is classified in the safe environment procedure', () => {
+  const procedure = readFileSync(join(SKILLS, 'home-erp-testing/references/ambientes.md'), 'utf8');
+  const scripts = Object.keys(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts);
+  // `pnpm smoke` must not be satisfied by the mention of `pnpm smoke:isolation`.
+  const named = (name) => new RegExp(`pnpm ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w:-])`).test(procedure);
+  assert.deepEqual(scripts.filter((name) => !named(name)), []);
+});
