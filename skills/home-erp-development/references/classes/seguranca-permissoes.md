@@ -29,6 +29,9 @@ QA-001: SEC-003, SEC-004.
 - **Rever:** `|| true` numa instrução de build; serviço novo sem limites.
 
 ## Para um módulo novo
+Uma restrição nova (visibilidade, bloqueio, revogação) tem de
+[sobreviver a um restauro e a um rollback](backups-restauro.md).
+
 Isolamento em **cada** rota, incluindo ficheiros, exportações, pesquisa e
 pré-visualizações; ids aninhados de outro household; nome de ficheiro enviado
 pelo cliente nunca vira caminho (invariante I10); dados de saúde ou de menores

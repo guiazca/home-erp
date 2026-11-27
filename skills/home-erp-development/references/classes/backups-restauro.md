@@ -22,11 +22,11 @@ QA-001: BKP-007, BKP-008, BKP-010.
 - **Detetar:** interromper em **cada** fase, incluindo a do rollback; parar a base a meio; repetir a recuperação; escrever durante o restauro.
 - **Rever:** função que devolve falso em erro; `DROP` ou `rm` em limpezas; «estado reposto» sem o verificar; `migrate` no arranque.
 
-## Um restauro ou rollback não devolve acessos antigos
+## Backup, restauro e rollback preservam as restrições de segurança
 QA-001: BKP-009, BKP-011, BKP-012.
-Um restauro pode repor a palavra-passe antiga, um acesso retirado, uma sessão terminada ou o registo aberto.
+Um restauro pode repor a palavra-passe antiga, um acesso retirado, uma sessão terminada ou o registo aberto. Vale para **todas** as restrições aplicáveis: palavras-passe, papéis e acessos retirados, bloqueios, sessões, convites e ligações de recuperação, registo fechado, limites de tentativas, regras de visibilidade e o rasto de auditoria. Vale também para quem pode ler o backup e as cópias temporárias, com as mesmas proteções dos dados originais. **Um módulo novo que acrescente uma restrição acrescenta-a a esta verificação.**
 - **Prevenir:** reconciliar os acessos com o estado que vai ser substituído, ficando o **mais restritivo** (interpretação aprovada, ADR-0020); quando não houver estado para ler, parar ou dizê-lo; documentar os passos depois de um rollback. **Por decidir (D15):** a troca de administrador entre o backup e o restauro.
-- **Detetar:** comparar, antes e depois, palavra-passe, papéis, sessões, convites, ligações e registo, incluindo restauros repetidos, interrompidos e rollback para a versão anterior.
+- **Detetar:** listar as restrições em vigor antes; compará-las uma a uma depois, incluindo restauros repetidos, interrompidos e rollback para a versão anterior; confirmar quem consegue ler os conjuntos e as cópias que sobram.
 - **Rever:** caminho de recuperação que salta a reconciliação; dados novos de acesso que ela não abrange.
 
 ## Compatibilidade e restos

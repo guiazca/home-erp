@@ -11,6 +11,9 @@ Quem revê, quando e com que efeito:
 
 ## Método
 
+0. **[Antes de qualquer tarefa](../home-erp-development/references/antes-de-comecar.md):**
+   rever contra as regras de `origin/main`, não contra as do *checkout*. Verificar
+   se o diff regista como **aprovado** o que está proposto ou pendente.
 1. Partir do **requisito e do diff**, não das conclusões do autor.
 2. Abrir as classes que o diff toca (tabela na *skill*
    [`home-erp-development`](../home-erp-development/SKILL.md)) e procurar os

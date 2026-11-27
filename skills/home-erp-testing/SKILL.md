@@ -11,6 +11,10 @@ Aqui está como encontrar o que a suite deste projeto já deixou passar.
 
 ## Método
 
+0. **[Antes de qualquer tarefa](../home-erp-development/references/antes-de-comecar.md).**
+   Antes de criar, alterar ou apagar num ambiente, o
+   [procedimento seguro](references/ambientes.md): verificar o que os guiões fazem
+   de facto e confirmar o alvo. Um comando de uma referência não dispensa isso.
 1. Ver o que a alteração toca e abrir as classes correspondentes (tabela na
    *skill* [`home-erp-development`](../home-erp-development/SKILL.md)); aplicar
    **«Detetar»** de cada uma.
@@ -20,7 +24,7 @@ Aqui está como encontrar o que a suite deste projeto já deixou passar.
 3. Usar um **oráculo próprio**, nunca o código testado. Num teste novo, **vê-lo
    falhar** (na base ou com o defeito plantado).
 4. Escolher o que correr: [o que cada comando prova](references/o-que-correr.md).
-5. Montar ambientes: [ambientes descartáveis](references/ambientes.md).
+5. Montar e desmontar ambientes pelo procedimento do passo 0.
 
 ## Relatar
 

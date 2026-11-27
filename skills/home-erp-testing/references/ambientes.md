@@ -1,32 +1,79 @@
-# Ambientes descartáveis, na prática
+# Ambientes descartáveis: procedimento seguro
 
-**Nunca produção. Só dados sintéticos.** Na fase de remediação, por ordem do
-proprietário (27/11/2026), **não interferir com os dados de desenvolvimento
-existentes**: o contentor `home-erp-postgres` e o volume
-`home-erp-postgres-data` não se usam nem se alteram sem perguntar. A regra geral
-sobre dados de desenvolvimento continua no [AGENTS.md](../../../AGENTS.md).
+**Nunca produção. Só dados sintéticos.** O que se pode apagar está no
+[AGENTS.md](../../../AGENTS.md). Na fase de remediação, por ordem do proprietário
+(27/11/2026), **não interferir com os dados de desenvolvimento existentes**: o
+contentor `home-erp-postgres` e o volume `home-erp-postgres-data` não se usam nem
+se alteram sem perguntar.
 
-- **PostgreSQL:** contentor próprio com nome `home-erp-test-<tarefa>…`, porta só
-  em `127.0.0.1`, de preferência com `--tmpfs`. A base de integração tem de acabar
-  em `_it`; usar base nova e `prisma migrate deploy`.
-- **Stack completa:** `deploy/compose.prod.yaml` com `deploy/compose.build.yaml`.
-  ⚠️ **Exportar `COMPOSE_PROJECT_NAME=home-erp-test<sufixo>` (só letras e
-  algarismos no sufixo) e usar o mesmo valor em `-p`.** Os guiões de `deploy/`
-  (`lib.sh`, `recover.sh`) **ignoram o `-p`** e, sem a variável, assumem o projeto
-  `home-erp`; o `recover.sh` **substitui a base e os ficheiros** desse projeto. Os
-  nomes dos volumes também vêm da variável. Definir ainda `HOME_ERP_IMAGE` local (a
-  omissão é o nome da imagem publicada), `HOME_ERP_VERSION`, ficheiros de ambiente
-  próprios com segredos gerados, `WEB_BIND=127.0.0.1`, porta própria e
-  `BACKUP_HOST_DIR` temporário. Confirmar com `docker compose … config` antes de
-  arrancar.
-- **Em paralelo:** cada agente com prefixo e portas próprios.
-- **Limpeza:** `docker compose -p … down -v`; `docker rm -f -v`. **Verificar** com
-  `docker ps -a`, `docker volume ls` e `docker network ls`, sem filtros, comparando
-  com o estado anterior. Nunca `docker prune`.
-- **Armadilha:** `restore-isolated.sh` no modo do anfitrião pode deixar um
-  **volume anónimo com a base restaurada**: confirmar a origem e removê-lo.
-- **Relógio:** deslocar só o relógio do JavaScript não muda o da base.
-- **Browser:** usar o controlador sem rede de fundo da QA-001
+Um comando copiado não é seguro por si. Seguir os passos, nesta ordem.
+
+## 1. Descobrir quem decide o alvo
+**Nunca assumir que um parâmetro de isolamento é respeitado.** Ler cada guião que
+se vai correr, e os que ele chama: que variáveis e opções usa, **com que valor por
+omissão**, e se constrói os seus próprios comandos. O que se passa a uma
+ferramenta não chega necessariamente à seguinte.
+
+Caso deste repositório (comportamento verificado a 27/11/2026 com
+`docker compose config`, versão 2.40.3, e pela leitura dos guiões; reconfirmar se
+mudarem):
+- no **`docker compose` direto**, o `-p` define o projeto e os nomes dos volumes e
+  prevalece sobre `COMPOSE_PROJECT_NAME`; sem nenhum dos dois, o projeto é
+  **`home-erp`**, o do ERP;
+- **`deploy/scripts/lib.sh` e `recover.sh` não conhecem esse `-p`:** montam o seu
+  a partir de `COMPOSE_PROJECT_NAME`, **por omissão `home-erp`**. O `recover.sh`
+  **substitui a base e os ficheiros** desse projeto;
+- a imagem por omissão é a publicada (`guiazca/home-erp`), numa versão antiga.
+
+Por isso, para uma *stack* de teste: **exportar
+`COMPOSE_PROJECT_NAME=home-erp-test<sufixo>` (sufixo só com letras e algarismos) e
+passar o mesmo valor em `-p`.**
+
+## 2. Resolver a configuração efetiva sem agir
+Com as mesmas variáveis e ficheiros que se vão usar, `docker compose … config` e
+ler **projeto, volumes, imagens, montagens e portas**. Não publicar a saída: pode
+conter segredos. Num guião sem modo de ensaio, a resolução é a **leitura** das
+linhas que escolhem o alvo; não se experimenta num alvo duvidoso para ver o que
+faz.
+
+## 3. Inventariar antes
+`docker ps -a`, `docker volume ls` e `docker network ls`, **sem filtros**; que
+bases e portas estão em uso; outros agentes a trabalhar.
+
+## 4. Confirmar o alvo antes de cada operação destrutiva
+Vale para `down -v`, `rm`, `DROP`, restauro, *reset*, limpeza de pastas. Escrever,
+para cada recurso: **anfitrião, ligação, base, volume, projeto, caminho**, e como
+se sabe que é descartável **e meu** (criado nesta tarefa: nome, hora de criação,
+quem o usa). **Se algum for desconhecido, partilhado ou igual ao valor por
+omissão, parar e perguntar.** Uma variável vazia pode transformar um alvo de teste
+no real: exigir que esteja definida.
+
+## 5. Agir com o mínimo alcance
+Nomear o recurso. Nunca `docker prune` nem expressões que apanhem o que não se
+criou.
+
+## 6. Verificar depois
+Repetir o inventário e **comparar com o do passo 3**. Um recurso novo que sobre
+(incluindo volumes anónimos) só se apaga depois de confirmada a origem. Só então
+dizer que a limpeza está feita.
+
+## Montagem
+- **PostgreSQL:** contentor próprio `home-erp-test-<tarefa>…`, porta só em
+  `127.0.0.1`, de preferência com `--tmpfs`. A base de integração acaba em `_it`;
+  base nova e `prisma migrate deploy`.
+- **Stack completa:** `deploy/compose.prod.yaml` com `deploy/compose.build.yaml`;
+  `HOME_ERP_IMAGE` local, `HOME_ERP_VERSION`, ficheiros de ambiente próprios com
+  segredos gerados, `WEB_BIND=127.0.0.1`, porta própria e `BACKUP_HOST_DIR`
+  temporário.
+- **Em paralelo:** cada agente com prefixo e portas próprios, e sem medições de
+  tempo enquanto outro carrega a máquina.
+- **Limpeza:** `docker compose -p <o mesmo> … down -v`; `docker rm -f -v`.
+
+## Armadilhas já vistas
+- `restore-isolated.sh` no modo do anfitrião pode deixar um **volume anónimo com a
+  base restaurada**.
+- Deslocar só o relógio do JavaScript não muda o da base.
+- Browser: usar o controlador sem rede de fundo da QA-001
   (`docs/reports/qa/evidence/coord/harness/browser-offline.mjs`).
-- **Node:** o CI usa a 22. Sem Node 22 local, correr num contentor ou confiar no
-  CI do PR, **dizendo qual**.
+- O CI usa Node 22. Sem Node 22 local, correr num contentor ou confiar no CI do PR,
+  **dizendo qual**.

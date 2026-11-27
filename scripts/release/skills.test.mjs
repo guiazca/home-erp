@@ -88,3 +88,10 @@ test('every defect class is routed to, and each of its sections serves developer
   }
   assert.deepEqual(problems, []);
 });
+
+// Which rules apply, and what is only proposed, is checked before any task.
+test('every skill sends the agent to the checks that precede any task', () => {
+  for (const name of names) {
+    assert.match(readFileSync(join(SKILLS, name, 'SKILL.md'), 'utf8'), /\]\([^)]*references\/antes-de-comecar\.md\)/, name);
+  }
+});

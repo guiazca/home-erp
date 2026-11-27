@@ -1,5 +1,8 @@
 # O que cada verificação prova
 
+Antes de correr algo que use uma base, um contentor ou uma *stack*:
+[procedimento seguro](ambientes.md).
+
 | Comando | Prova | **Não** prova | No CI |
 | --- | --- | --- | --- |
 | `pnpm lint && pnpm typecheck && pnpm test` | Regras de fronteira, tipos, unitários (com Prisma simulado) | Nada contra PostgreSQL | quando há código |

@@ -12,6 +12,8 @@ os repetir.
 
 ## Antes de escrever código
 
+0. **[Antes de qualquer tarefa](references/antes-de-comecar.md):** que branch e que
+   versão das regras estou a ler; o que está aprovado, proposto e pendente.
 1. Classe de risco e critérios de aceitação (Standard, secções 1 e 2). Confirmar
    que a alteração cabe no que está autorizado.
 2. Carregar **só** as referências do que a alteração toca (tabela abaixo) e
