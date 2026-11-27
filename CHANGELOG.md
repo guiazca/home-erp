@@ -12,6 +12,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 
 ### Segurança
 
+- **Cópia da base deixada em disco:** cada ensaio de restauro corrido no anfitrião deixava um volume Docker anónimo com a base restaurada. O contentor temporário passa a ser removido com o seu volume. [Como encontrar os anteriores](docs/operations/09-backup-e-restauracao.md).
 - **Backups declarados com êxito que não restauravam** (BKP-001 e BKP-002): o *dump*, as contagens e a lista de originais passam a sair do mesmo *snapshot*, e os ficheiros são arquivados depois dele. Um original em falta ou alterado faz **falhar** o backup (parte da BKP-003; a proteção da retenção fica por fazer); o backup de segurança de um restauro guarda o que existe e fica marcado como incompleto.
 - **SEC-001:** um pedido sem autenticação, com o corpo comprimido seguido de bytes a mais, derrubava a API e repunha o limite de login. `body-parser` atualizado para 2.4.0 (CVE-2026-111181) e o nginx passa a recusar corpos comprimidos (415). [Contenção para a 0.3.0](docs/operations/24-contencao-sec-001.md).
 
