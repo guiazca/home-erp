@@ -44,6 +44,7 @@ executar; **reconfirmar**, porque muda):
 | `test-backup-restore.mjs` | verifica o projeto pela variável; o **endereço da API é à parte** | `http://127.0.0.1:18080`: pode ser outra *stack*. Muda a retenção e **restaura**: `BACKUP_HOST_DIR` novo e vazio. Não verifica imagem nem versão |
 | integração | `TEST_DATABASE_URL` (tem de acabar em `_it`) | `prisma migrate deploy` usa **`DATABASE_URL`**: defini-la explicitamente, ou pode usar a do `.env` |
 | `pnpm db:migrate`, `pnpm db:reset`, `pnpm db:seed` | a `DATABASE_URL` em vigor | a base de desenvolvimento; `db:reset` **apaga-a** |
+| `test-backup-consistency.mjs` | cria os seus próprios contentores e rede `home-erp-test-bkc…`, em *loopback*, e monta os guiões do *checkout* | autónomo; constrói a imagem do agente (ou usa `AGENT_IMAGE`); corre `prisma migrate deploy` com a sua própria `DATABASE_URL`; verifica a limpeza |
 | `test-upgrade.mjs` | exige projeto `home-erp-testupg…` e recusa se o volume da base já existir; a porta vem de `WEB_PORT` | `18095`. Não exige imagem local nem `BACKUP_AGENT_ENV_FILE`; restaura e substitui bases |
 | `test-registration.mjs` | contentor `he-test-registration-pg` e portas 5441 e 3398 **fixos** | faz `docker rm -f` desse nome no início e no fim **sem confirmar de quem é**: não correr com outra equipa a usá-lo |
 | qualquer `docker` | `DOCKER_HOST` e o contexto ativo escolhem **a máquina** | confirmar `docker context show` e que `DOCKER_HOST` está vazio ou é local |

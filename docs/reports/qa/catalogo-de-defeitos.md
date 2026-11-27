@@ -36,9 +36,9 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | --- | --- | --- | --- | --- |
 | SEC-001 | integrado | [#36](https://github.com/guiazca/home-erp/pull/36) | CI completo na `main` `e3e5af4` (477 unitários da API, 328 de integração); revisão final `APPROVE` | Reauditoria após integração; release e instalação |
 | TST-001 | integrado | [#35](https://github.com/guiazca/home-erp/pull/35) | CI na `main`; revisão com varrimento de 827 datas | Reauditoria após integração |
-| BKP-001 | em branch | [#39](https://github.com/guiazca/home-erp/pull/39) | `scripts/test-backup-consistency.mjs`: falha em `e3e5af4`, passa na branch; suite de backup 161/161 | Revisão, QA independente, integração, `amd64` real |
-| BKP-002 | em branch | [#39](https://github.com/guiazca/home-erp/pull/39) | O mesmo teste, com importação entre os passos e em contínuo | Idem |
-| BKP-003 | aberto | [#39](https://github.com/guiazca/home-erp/pull/39) (parte) | O backup falha com um original alterado ou em falta (mesmo teste) | **A retenção ainda não protege o último backup restaurável** (R1.3) |
+| BKP-001 | em branch | [#39](https://github.com/guiazca/home-erp/pull/39) | `scripts/test-backup-consistency.mjs` falha em `e3e5af4` e passa na branch (53/53); QA independente: 28 de 35 backups «com êxito» não restauravam na base, 0 de 39 na branch, e 32 de 32 restauraram sob carga em `b4a39ec`; suite de backup 161/161; revisão `APPROVE WITH NOTES` | Aprovação, integração, `amd64` real, release |
+| BKP-002 | em branch | [#39](https://github.com/guiazca/home-erp/pull/39) | O mesmo teste, com importações entre os passos, durante o arquivo e em contínuo; QA independente com a API real: 0 falhas em 32 backups sob importações em `b4a39ec` (carga contínua: 0 êxitos em 8 antes); tentativas de obter um conjunto irrecuperável pela tolerância do `tar`: nenhuma | Idem |
+| BKP-003 | aberto | [#39](https://github.com/guiazca/home-erp/pull/39) (parte) | Com um original alterado ou em falta o backup falha e não apaga nada (QA: 10/10, 55 conjuntos intactos com retenção 2) | **A retenção ainda não protege o último backup restaurável** (R1.3); o backup de segurança incompleto não se distingue no ecrã |
 
 ## Como ler a coluna «Prova»
 

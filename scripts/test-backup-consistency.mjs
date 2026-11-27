@@ -145,6 +145,8 @@ if [[ "$1" == czf && -f /inject/flags/during-pack ]]; then
     --checkpoint-action=exec='[ -f /inject/imported-during-pack ] || { /inject/add-import.sh >&2 && touch /inject/imported-during-pack; }' "\${@:3}"
 fi
 ${realTar} "$@"; status=$?
+# A real error from tar (2 and above), as opposed to "something changed".
+if [[ "$1" == czf && -f /inject/flags/tar-fatal ]]; then echo 'injected fatal tar error' >&2; exit 2; fi
 if [[ "$1" == czf && -f /inject/flags/after-pack ]]; then /inject/add-import.sh >&2; fi
 exit $status
 `, '755');
@@ -177,7 +179,13 @@ function scenarios() {
   section('D3. An import while the originals are being archived');
   const during = backup(['during-pack']);
   check('the import happened while archiving', 0, sh('test -f /inject/imported-during-pack').status);
+  // Without this the case could pass although tar never reported a change.
+  check('tar reported that something changed', true, /ficheiros mudaram durante o arquivo/.test(during.log));
   checkRestorable('import during archive', during);
+
+  section('D3b. A real tar error still fails the backup');
+  const beforeFatal = sets();
+  checkRefused('tar exits with 2', beforeFatal, backup(['tar-fatal']));
 
   section('D4. A row the originals check cannot parse is never skipped');
   sql(`insert into file_objects (id, "householdId", "storageKey", "originalName", "mimeDeclared", "sizeBytes", sha256) values (gen_random_uuid(), '${HOUSEHOLD}', 'has space', 'synthetic.csv', 'text/csv', 1, 'abc')`);

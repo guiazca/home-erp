@@ -13,6 +13,7 @@ mapa de alvos do passo 1.
 | `pnpm --filter @home-erp/api test:integration` | Concorrência e regras em PostgreSQL real, com dados sintéticos, numa base `*_it` | Rotas HTTP completas | quando toca na API |
 | `pnpm smoke`, `pnpm smoke:isolation` | HTTP ponta a ponta e isolamento | Ecrãs | **nunca** |
 | `pnpm test:e2e` | Percursos no ecrã com eventos sintéticos | Cliques e teclado reais | **nunca** |
+| `node scripts/test-backup-consistency.mjs` | Que um backup «com êxito» restaura, com escritas e importações injetadas | A API real; o modo do anfitrião | **nunca** |
 | `node scripts/test-backup-restore.mjs` | Backup e restauro numa *stack* isolada | `amd64` real, todas as interrupções | **nunca** |
 | `node scripts/test-upgrade.mjs` | Atualização e rollback | Idem | **nunca** |
 
