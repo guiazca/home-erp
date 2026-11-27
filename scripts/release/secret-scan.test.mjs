@@ -1,0 +1,129 @@
+// The secret scan is a gate, so it is tested with what it must catch and with
+// what it must leave alone. Every value is synthetic and assembled at run time:
+// this file must stay clean under the scan it tests.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { ROOT } from './packages.mjs';
+
+const SCRIPT = join(ROOT, 'scripts/secret-scan.sh');
+const FAKE = 'Zq7'.repeat(8);
+const quoted = `"${FAKE}"`;
+
+/** Runs the scan on a throwaway repository that tracks exactly `files`. */
+function scan(files, prepare) {
+  const dir = mkdtempSync(join(tmpdir(), 'secret-scan-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd: dir });
+    git('init', '-q');
+    for (const [file, body] of Object.entries(files)) {
+      mkdirSync(join(dir, dirname(file)), { recursive: true });
+      writeFileSync(join(dir, file), body);
+    }
+    git('add', '-f', '-A');
+    prepare?.(dir);
+    const result = spawnSync('bash', [SCRIPT], { cwd: dir, encoding: 'utf8' });
+    return { status: result.status, output: result.stdout + result.stderr };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** The finding is expected, and the report must never repeat the value. */
+function assertFound(files, value = FAKE) {
+  const { status, output } = scan(files);
+  assert.equal(status, 1, output);
+  assert.match(output, /\[SUSPEITO\]/);
+  assert.ok(!output.includes(value), 'the report must not print the value');
+}
+
+const pem = (kind) => `-----BEGIN ${kind}PRIVATE KEY-----\n`;
+const githubFineGrained = `github_pat_${'A1b2'.repeat(21)}`;
+const dockerHub = `dckr_pat_${'A1b2'.repeat(7)}`;
+
+// Assembled, so that no connection string with credentials is ever in this file.
+const url = (password) => ['postgresql:', '', `app:${password}@db:5432/app`].join('/');
+
+const mustFind = [
+  ['quoted assignment in code', 'a.ts', `const password = ${quoted};\n`],
+  ['private key block', 'a.txt', pem('RSA ')],
+  ['OpenSSH private key block', 'a.txt', pem('OPENSSH ')],
+  // TST-012
+  ['connection string with credentials', 'a.md', `DATABASE_URL=${url(FAKE)}\n`],
+  ['connection string with a short password', 'a.ts', `const target = '${url('Zq7Zq')}';\n`, 'Zq7Zq'],
+  // Known fixtures are excused only when the whole value matches.
+  ['a value that only starts like a known fixture', 'a.ts', `const password = 'synthetic-password-123-${FAKE}';\n`],
+  ['quoted JSON key', 'config.json', `{ "password": ${quoted} }\n`],
+  ['camelCase key', 'a.ts', `const options = { clientSecret: ${quoted} };\n`],
+  ['upper-case key in code', 'a.ts', `const API_KEY = ${quoted};\n`],
+  ['unquoted environment assignment', 'deploy/prod.env.sample', `SESSION_SECRET=${FAKE}\n`],
+  ['exported assignment in a shell script', 'deploy/run.sh', `export RESTIC_PASSWORD=${FAKE}\n`],
+  ['list entry in a compose file', 'deploy/compose.yaml', `      - POSTGRES_PASSWORD=${FAKE}\n`],
+  ['unquoted YAML value', 'deploy/compose.yaml', `      POSTGRES_PASSWORD: ${FAKE}\n`],
+  ['unquoted YAML value, lower-case key', 'config.yml', `  password: ${FAKE}  # database\n`],
+  ['GitHub fine-grained token', 'a.md', `${githubFineGrained}\n`, githubFineGrained],
+  ['Docker Hub token', 'a.md', `${dockerHub}\n`, dockerHub],
+  ['a comment saying "sample"', 'a.ts', `const secret = ${quoted}; // sample\n`],
+  ['a key name that holds a placeholder word', 'a.ts', `const dummySecret = ${quoted};\n`],
+  ['a placeholder beside a real value on one line', 'a.ts', `const a = { password: "changeme-changeme", secret: ${quoted} };\n`],
+];
+
+for (const [label, file, body, value] of mustFind) {
+  test(`finds: ${label}`, () => assertFound({ [file]: body, 'other.txt': 'nothing\n' }, value));
+}
+
+for (const file of ['deploy/prod.env', 'apps/api/.env', 'apps/api/.env.local', 'keys/id_rsa', 'keys/id_ed25519']) {
+  test(`finds: a tracked file named ${file}`, () => {
+    const { status, output } = scan({ [file]: 'X=1\n' });
+    assert.equal(status, 1, output);
+    assert.ok(output.includes(file), output);
+  });
+}
+
+test('a report never prints the value, even when only one file is scanned', () => {
+  assertFound({ 'a.ts': `const password = ${quoted};\n` });
+  assertFound({ 'a.md': `${dockerHub}\n` }, dockerHub);
+});
+
+test('finds a secret in a file whose name is not ASCII', () => {
+  assertFound({ 'docs/configuração.ts': `const password = ${quoted};\n` });
+});
+
+// A scan that could not read something has verified nothing.
+test('fails when a tracked file cannot be read', { skip: process.getuid?.() === 0 && 'root reads everything' }, () => {
+  const { status, output } = scan({ 'a.txt': 'x\n', 'b.txt': 'x\n' }, (dir) => chmodSync(join(dir, 'b.txt'), 0o000));
+  assert.equal(status, 1, output);
+  assert.doesNotMatch(output, /Secret scan limpo/);
+});
+
+test('leaves references, placeholders and ordinary code alone', () => {
+  const { status, output } = scan({
+    '.env.example': 'SESSION_SECRET=changeme-changeme-changeme\n',
+    'deploy/.env.example': 'POSTGRES_PASSWORD=\nSESSION_SECRET=<generate-a-long-value>\n',
+    'deploy/app.env.tmpl': 'SESSION_SECRET={{ .Value }}\n',
+    'deploy/compose.yaml': [
+      'secrets:',
+      '  environment:',
+      '    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}',
+      '    SESSION_SECRET: "${SESSION_SECRET}"',
+      '    password: ${{ secrets.DOCKERHUB_TOKEN }}',
+      '    POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password',
+      '    - RESTIC_PASSWORD=$RESTIC_PASSWORD',
+      '',
+    ].join('\n'),
+    'deploy/run.sh': 'SESSION_SECRET=$(openssl rand -hex 32)\nTOKEN="$1"\nPASSWORD=`cat /run/secrets/x`\n',
+    'a.ts': [
+      'const password = process.env.DATABASE_PASSWORD;',
+      "const secret = 'dummy-session-secret-for-tests';",
+      'login({ password: dto.currentPassword });',
+      'const passwordSchema = { password: PasswordFieldSchema };',
+      '',
+    ].join('\n'),
+    'a.json': '{ "password": "your-password-here" }\n',
+    'a.md': [url('${DB_PASSWORD}'), url('<password>'), url('***'), url('CHANGE_ME_dev_only'), ''].join('\n'),
+  });
+  assert.equal(status, 0, output);
+});
