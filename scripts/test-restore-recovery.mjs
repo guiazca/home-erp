@@ -75,12 +75,24 @@ function reset() {
 
 /** Runs the live restore; `fault` is "<action>|<text that the psql call contains>". */
 function restore({ fault, env = '' } = {}) {
-  must('rm -f /inject/pg-down /inject/fault');
+  must('rm -f /inject/pg-down /inject/fault /inject/cut-mkdir /inject/cut-mv');
   if (fault) writeInAgent('/inject/fault', `${fault}\n`);
   const r = sh(`PATH=/inject/bin:$PATH ${env} MAINTENANCE_FILE=${FLAG} MAINTENANCE_SETTLE_S=0 ${SCRIPTS}/restore-live.sh ${backupDir} --maintenance 2>&1`);
   const injected = sh('test -f /inject/fault').status !== 0;
   must('rm -f /inject/pg-down /inject/fault');
   return { status: r.status, output: r.stdout, injected: Boolean(fault) && injected };
+}
+
+/** As `restore`, but keeps the file-operation cut that was just armed. */
+function restoreKeepingCuts() {
+  const r = sh(`PATH=/inject/bin:$PATH COMPAT_ACK=empty-target MAINTENANCE_FILE=${FLAG} MAINTENANCE_SETTLE_S=0 ${SCRIPTS}/restore-live.sh ${backupDir} --maintenance 2>&1`);
+  must('rm -f /inject/cut-mkdir /inject/cut-mv');
+  return { status: r.status, output: r.stdout };
+}
+
+/** The SQL lines a refusal prints, to be run as they are. */
+function printedCommands(output) {
+  return output.split('\n').map((l) => l.trim()).filter((l) => /^(ALTER|COMMENT ON) DATABASE /.test(l));
 }
 
 function setUp() {
@@ -121,6 +133,7 @@ if [[ -f /inject/fault ]]; then
     rm -f /inject/fault
     case "$action" in
       down) touch /inject/pg-down; echo 'psql: error: connection refused (injected)' >&2; exit 2 ;;
+      down-after) /inject/real/psql "$@"; touch /inject/pg-down; echo 'psql: error: connection lost (injected)' >&2; exit 2 ;;
       fail) echo 'psql: error: injected failure' >&2; exit 1 ;;
       cut) kill -9 "$PPID"; exit 1 ;;
       drop-target) /inject/real/psql -X -q -d postgres -c 'drop database homeerp with (force)' >&2 ;;
@@ -128,6 +141,21 @@ if [[ -f /inject/fault ]]; then
   fi
 fi
 exec /inject/real/psql "$@"
+`, '755');
+  // The same power cut, at a file operation: before the folder for the replaced
+  // files is created, or at the first move into it.
+  writeInAgent('/inject/bin/mkdir', `#!/usr/bin/env bash
+if [[ -f /inject/cut-mkdir && "$*" == *"/.pre-restore-"* ]]; then rm -f /inject/cut-mkdir; kill -9 "$PPID"; exit 1; fi
+exec /bin/mkdir "$@"
+`, '755');
+  writeInAgent('/inject/bin/mv', `#!/usr/bin/env bash
+if [[ -f /inject/cut-mv && "$*" == *"/.pre-restore-"* ]]; then
+  rm -f /inject/cut-mv
+  # mv is run by find: both it and the script above it are cut.
+  kill -9 "$(awk '/^PPid/ { print $2 }' "/proc/$PPID/status")" "$PPID"
+  exit 1
+fi
+exec /bin/mv "$@"
 `, '755');
 
   sql('create database homeerp_schema template homeerp');
@@ -202,7 +230,7 @@ function interrupted() {
     check('the write block stays', true, flagExists());
 
     // The printed instructions are what the owner has to go on: follow them as written.
-    const commands = again.output.split('\n').map((l) => l.trim()).filter((l) => l.startsWith('ALTER DATABASE '));
+    const commands = printedCommands(again.output);
     check('it prints the commands that put the copy back', true, commands.length >= 2);
     for (const command of commands) sql(command);
     check('following them brings the previous state back', true, databases().includes('homeerp') && hasControl('homeerp'));
@@ -358,11 +386,108 @@ function repeatedRecovery() {
   sql('drop database homeerp with (force)');
   sql('create database homeerp template homeerp_schema');
   const refused = restore();
-  const proposed = refused.output.split('\n').map((l) => l.trim()).filter((l) => l.startsWith('ALTER DATABASE '));
+  const proposed = printedCommands(refused.output);
   check('it refuses and keeps the block', [3, true], [refused.status, flagExists()]);
   check('it lists every copy', true, refused.output.includes(old) && refused.output.includes(newest));
   check('the commands put back the newest one', [true, false], [proposed.some((l) => l.includes(newest)), proposed.some((l) => l.includes(old))]);
   check('and it does not claim that a restore was left unfinished', false, /posta de lado por um restauro que não terminou/.test(refused.output));
+}
+
+/** Second review: «unfinished» has to be recorded even when no copy can carry it. */
+function interruptedWithoutCopy() {
+  section('O. A restore over a missing database is interrupted: what is left of the files is never removed');
+  const cases = [
+    ['the server is lost right after the new database takes the name', () => restore({ env: 'COMPAT_ACK=empty-target', fault: `down-after|${SECOND_RENAME}` })],
+    ['cut before the folder for the replaced files exists', () => { must('touch /inject/cut-mkdir'); return restoreKeepingCuts(); }],
+    ['cut at the first file move', () => { must('touch /inject/cut-mv'); return restoreKeepingCuts(); }],
+  ];
+  for (const [label, interrupt] of cases) {
+    reset();
+    sql('drop database homeerp with (force)');
+    must('printf newer > /data/files/h/newer-than-the-backup');
+    const cut = interrupt();
+    check(`${label}: it was interrupted after the swap`, [true, true], [cut.status !== 0, databases().includes('homeerp')]);
+    spawnSync('sleep', ['1.1']);
+    const repeat = restore();
+    check(`${label}: the repeat succeeds and warns`, [0, true], [repeat.status, /AVISO/.test(repeat.output)]);
+    spawnSync('sleep', ['1.1']);
+    check(`${label}: one more restore succeeds`, 0, restore().status);
+    check(`${label}: the newer original still exists`, true, newerOriginalExists());
+  }
+
+  section('P. A cut at the first file move, with a database in place');
+  reset();
+  must('printf newer > /data/files/h/newer-than-the-backup');
+  must('touch /inject/cut-mv');
+  const cut = restoreKeepingCuts();
+  const [pending] = copies();
+  check('it was cut after both renames', [true, 1], [cut.status !== 0, copies().length]);
+  for (const _ of [1, 2]) { spawnSync('sleep', ['1.1']); check('a repeat succeeds', 0, restore().status); }
+  check('the copy with the newer data is intact', true, Boolean(pending) && copies().includes(pending) && hasControl(pending));
+  check('the newer original still exists', true, newerOriginalExists());
+
+  section('Q. An unfinished copy older than others is not offered as the one to put back');
+  sql('drop database homeerp with (force)');
+  sql('create database homeerp template homeerp_schema');
+  const refused = restore();
+  const commands = printedCommands(refused.output);
+  check('it refuses, with commands to complete', [3, true], [refused.status, commands.length >= 2]);
+  check('no command names a copy: the owner has to choose', [false, true], [commands.some((l) => /_pre_restore_\d/.test(l)), commands.some((l) => l.includes('<cópia escolhida>'))]);
+  check('it still lists them all', true, copies().every((c) => refused.output.includes(c)));
+}
+
+/** Second QA: putting a copy back must not leave its files disposable. */
+function puttingBack() {
+  for (const [label, wanted] of [
+    ['following every printed command', () => true],
+    ['running only the renames, as someone might', (line) => line.startsWith('ALTER DATABASE ')],
+  ]) {
+    section(`R. A copy replaced by a completed restore is put back, ${label}: its files stay`);
+    reset();
+    sql(`create database "homeerp_pre_restore_20200101T000000Z" template homeerp_seed`);
+    check('a restore', 0, restore().status);
+    // Work done after it: a row and a file that no backup has.
+    sql(`insert into households (id, name, "updatedAt") values (gen_random_uuid(), '${CONTROL}', now())`, 'homeerp');
+    must('printf newer > /data/files/h/newer-than-the-backup');
+    spawnSync('sleep', ['1.1']);
+    check('another, which moves them aside', 0, restore().status);
+    sql('drop database homeerp with (force)');
+    sql('create database homeerp template homeerp_schema');
+    spawnSync('sleep', ['1.1']);
+    const refused = restore();
+    check('it refuses', 3, refused.status);
+    for (const command of printedCommands(refused.output).filter(wanted)) sql(command);
+    check('the previous state is back', true, hasControl('homeerp'));
+    for (const round of ['the repeat', 'one more restore']) {
+      spawnSync('sleep', ['1.1']);
+      check(`${round} succeeds`, 0, restore().status);
+      check(`after ${round} the newer original still exists`, true, newerOriginalExists());
+    }
+    if (wanted('COMMENT ON DATABASE')) check('and so does the newer data, in a database', true, anyDatabaseHasControl());
+  }
+
+  section('S. Two cuts in a row: no copy is chosen for the owner');
+  reset();
+  restore({ fault: `cut|${REOPEN}` });
+  spawnSync('sleep', ['1.1']);
+  const second = restore({ fault: `cut|${FINAL_CHECK}` });
+  check('two copies of unfinished restores', [true, 2], [second.injected, copies().length]);
+  sql('drop database homeerp with (force)');
+  sql('create database homeerp template homeerp_schema');
+  const refused = restore();
+  const commands = printedCommands(refused.output);
+  check('it refuses', 3, refused.status);
+  check('no command names a copy', [false, true], [commands.some((l) => /_pre_restore_\d/.test(l)), commands.some((l) => l.includes('<cópia escolhida>'))]);
+
+  section('T. A copy that cannot be removed keeps its files');
+  reset();
+  must('printf newer > /data/files/h/newer-than-the-backup');
+  check('a restore', 0, restore().status);
+  const [firstFiles] = oldFileDirs();
+  spawnSync('sleep', ['1.1']);
+  const failed = restore({ fault: 'fail|DROP DATABASE IF EXISTS "homeerp_pre_restore_' });
+  check('the fault was injected and the restore still succeeds', [true, 0], [failed.injected, failed.status]);
+  check('the folder of the copy that stayed is still there', true, oldFileDirs().includes(firstFiles));
 }
 
 function tearDown() {
@@ -383,6 +508,8 @@ try {
   cleanupRules();
   marksNeverMislead();
   repeatedRecovery();
+  interruptedWithoutCopy();
+  puttingBack();
 } finally {
   tearDown();
 }
