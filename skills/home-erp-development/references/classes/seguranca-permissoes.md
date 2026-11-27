@@ -6,8 +6,8 @@ o que já falhou apesar delas.
 
 ## Um pedido não autenticado não pode derrubar o serviço nem repor proteções
 QA-001: SEC-001, SEC-002.
-- **Prevenir:** manter atualizado o que lê pedidos antes da autenticação; recusar no proxy o que o cliente nunca envia; texto livre validado (NUL, Unicode, tamanho) dá 400.
-- **Detetar:** corpos comprimidos, truncados e com bytes a mais; byte NUL; confirmar que o processo não reinicia.
+- **Prevenir:** manter atualizado o que lê pedidos antes da autenticação; recusar no proxy o que o cliente nunca envia. Relacionado, mas diferente (SEC-002, exige sessão com escrita e não derruba o serviço): texto livre com NUL ou Unicode inválido dá 400, não 500.
+- **Detetar:** corpos comprimidos, truncados e com bytes a mais, sem sessão, confirmando que o processo não reinicia; byte NUL em campos de texto autenticados.
 - **Rever:** proteção guardada só em memória (um reinício repõe-na); dependência nova no caminho antes da sessão.
 
 ## Um limite de tentativas contorna-se pela forma do pedido

@@ -15,8 +15,8 @@ Quem revê, quando e com que efeito:
 2. Abrir as classes que o diff toca (tabela na *skill*
    [`home-erp-development`](../home-erp-development/SKILL.md)) e procurar os
    sinais de **«Rever»**.
-3. Passar sempre estas, **mesmo que o diff pareça não lhes tocar**; são as que
-   uma revisão sem este guia deixou escapar:
+3. Passar sempre estas, **mesmo que o diff pareça não lhes tocar**; num ensaio
+   (uma execução por condição), revisões sem este guia deixaram-nas escapar:
    - uma data vinda de fora entra por `new Date(...)` ou só por um validador
      permissivo?
    - uma rota que cria não tem chave de idempotência: o que faz a resposta

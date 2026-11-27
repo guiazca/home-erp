@@ -1,7 +1,7 @@
 # Concorrência, atomicidade e idempotência
 
 Testes obrigatórios: [Standard §3.3](../../../../docs/engineering/01-engineering-standard.md).
-A suite verde da QA-001 testava **a mesma operação duas vezes**; o que falhava era
+A suite verde antes da QA-001 testava **a mesma operação duas vezes**; o que falhava era
 **uma operação contra a que a invalida**.
 
 ## Validar fora e escrever sem condição

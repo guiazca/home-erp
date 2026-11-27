@@ -13,7 +13,7 @@ QA-001: CON-017.
 
 ## Aprendizagens da própria auditoria e remediação
 Não são defeitos do produto: são falhas de quem trabalhou.
-- **Alvo:** confirmar projeto, contentor, base e volume **antes** de operar; em Compose indicar sempre `-p` (o projeto por omissão é o do ERP).
+- **Alvo:** confirmar projeto, contentor, base e volume **antes** de operar. Em Compose, `-p` **não chega**: definir também `COMPOSE_PROJECT_NAME`, porque os guiões de `deploy/` ignoram o `-p` e assumem o projeto do ERP.
 - **Limpeza:** remover o que se criou, **com volumes**, e **verificar por listagem sem filtros**; uma declaração de limpeza sem verificação já foi falsa.
 - **Disco e memória:** nada de escritas sem limite; vigiar o espaço.
 - **Bloqueios:** uma restrição de ferramenta ou de segurança documenta-se; não se contorna, repete ou delega.

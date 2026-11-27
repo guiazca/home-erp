@@ -33,5 +33,11 @@ Cada identificador do
 [catálogo](../../../docs/reports/qa/catalogo-de-defeitos.md) (126 defeitos
 confirmados, 2 suspeitas e 15 de testes e CI) está citado em pelo menos uma
 referência de classe. `scripts/release/skills.test.mjs` falha se um identificador
-do catálogo ficar sem classe. **Prova que foi classificado, não que o texto basta
-para o prevenir.**
+do catálogo ficar sem classe, se uma classe sair da tabela de encaminhamento ou se
+uma secção com origem não tiver Prevenir, Detetar e Rever.
+
+**Limites:** prova que foi classificado, **não** que o texto basta para o prevenir
+nem que está certo. Defeitos de módulos futuros, com outros prefixos, não são
+exigidos até entrarem no catálogo. O CI trata alterações só em `*.md` como
+documentação e **salta esta verificação**: depois de mexer no catálogo ou nas
+referências, correr `pnpm test:release` localmente.

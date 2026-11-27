@@ -34,7 +34,8 @@ test('the three project skills exist, with matching names, a trigger description
 
 for (const tool of ['.claude/skills', '.agents/skills']) {
   test(`${tool} holds only relative links to skills/`, () => {
-    assert.deepEqual(readdirSync(join(ROOT, tool)).sort(), names);
+    // Dot files (.DS_Store) are the operating system's, not skills.
+    assert.deepEqual(readdirSync(join(ROOT, tool)).filter((n) => !n.startsWith('.')).sort(), names);
     for (const name of names) {
       const link = join(ROOT, tool, name);
       assert.ok(lstatSync(link).isSymbolicLink(), `${tool}/${name} must be a symlink, never a copy`);
@@ -65,7 +66,25 @@ test('every identifier in the defect catalogue is cited in a defect class refere
   assert.ok(catalogued.length >= 143, `expected the full catalogue, found ${catalogued.length}`);
   const cited = new Set();
   for (const file of markdownUnder(CLASSES)) {
-    for (const [id] of readFileSync(file, 'utf8').matchAll(/(?:SEC|BKP|IMP|XIMP|TRC|FIN|DOM|CON|UI|PRF|TST)-\d{3}/g)) cited.add(id);
+    // The boundary keeps "XSEC-002" from counting as "SEC-002".
+    for (const [id] of readFileSync(file, 'utf8').matchAll(/\b(?:SEC|BKP|IMP|XIMP|TRC|FIN|DOM|CON|UI|PRF|TST)-\d{3}\b/g)) cited.add(id);
   }
   assert.deepEqual(catalogued.filter((id) => !cited.has(id)).sort(), []);
+});
+
+test('every defect class is routed to, and each of its sections serves developer, QA and reviewer', () => {
+  const routing = readFileSync(join(SKILLS, 'home-erp-development/SKILL.md'), 'utf8');
+  const problems = [];
+  for (const file of markdownUnder(CLASSES)) {
+    const name = relative(CLASSES, file);
+    if (!routing.includes(`](references/classes/${name})`)) problems.push(`${name}: not in the routing table`);
+    const sections = readFileSync(file, 'utf8').split(/^## /m).slice(1).filter((s) => /^QA-001:/m.test(s));
+    if (sections.length === 0) problems.push(`${name}: no section states its QA-001 origin`);
+    for (const section of sections) {
+      for (const role of ['Prevenir', 'Detetar', 'Rever']) {
+        if (!section.includes(`**${role}:**`)) problems.push(`${name} / ${section.split('\n')[0]}: no ${role}`);
+      }
+    }
+  }
+  assert.deepEqual(problems, []);
 });

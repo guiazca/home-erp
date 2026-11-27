@@ -24,7 +24,7 @@ QA-001: TST-008, TST-012.
 
 ## Verde tem de significar «foi verificado»
 QA-001: TST-009, TST-010, TST-011, TST-013, TST-014, TST-015.
-(TST-009, 011, 014 e 015 são suspeitas por leitura; a TST-009 foi **observada** a 27/11: um *push* seguinte cancelou o CI do código.)
+(TST-009, 011, 014 e 015 são suspeitas por leitura na QA-001. A TST-009 foi **observada** a 27/11: na `main`, o *push* seguinte cancelou o CI do *commit* `6b2cbaa`, que tinha código.)
 - **Prevenir:** falhar fechado quando não se sabe o que mudou; não cancelar a validação do que ainda não foi validado; a release exige a integração; sem `|| true` em passos que importam.
 - **Detetar:** ler quais passos **correram** (um passo saltado não conta); confrontar a documentação com os *workflows*.
 - **Rever:** `cancel-in-progress` na `main`; condição que salta tudo em erro; documento que promete uma verificação inexistente.

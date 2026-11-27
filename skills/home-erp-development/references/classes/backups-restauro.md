@@ -17,13 +17,20 @@ QA-001: BKP-004, BKP-006.
 - **Rever:** ordenar por nome e apagar o excedente sem validar.
 
 ## Um erro não é «não existe», e a dúvida bloqueia
-QA-001: BKP-007, BKP-008, BKP-010, BKP-011.
+QA-001: BKP-007, BKP-008, BKP-010.
 - **Prevenir:** distinguir consulta falhada de resultado vazio; nunca apagar o que a execução não criou; esperar que o bloqueio de escritas esteja ativo e sem pedidos em curso; uma instalação já iniciada nunca arranca vazia e aberta.
 - **Detetar:** interromper em **cada** fase, incluindo a do rollback; parar a base a meio; repetir a recuperação; escrever durante o restauro.
 - **Rever:** função que devolve falso em erro; `DROP` ou `rm` em limpezas; «estado reposto» sem o verificar; `migrate` no arranque.
 
+## Um restauro ou rollback não devolve acessos antigos
+QA-001: BKP-009, BKP-011, BKP-012.
+Um restauro pode repor a palavra-passe antiga, um acesso retirado, uma sessão terminada ou o registo aberto.
+- **Prevenir:** reconciliar os acessos com o estado que vai ser substituído, ficando o **mais restritivo** (interpretação aprovada, ADR-0020); quando não houver estado para ler, parar ou dizê-lo; documentar os passos depois de um rollback. **Por decidir (D15):** a troca de administrador entre o backup e o restauro.
+- **Detetar:** comparar, antes e depois, palavra-passe, papéis, sessões, convites, ligações e registo, incluindo restauros repetidos, interrompidos e rollback para a versão anterior.
+- **Rever:** caminho de recuperação que salta a reconciliação; dados novos de acesso que ela não abrange.
+
 ## Compatibilidade e restos
-QA-001: BKP-009, BKP-012, BKP-013, BKP-014, BKP-015, BKP-016, BKP-017, CON-016.
+QA-001: BKP-013, BKP-014, BKP-015, BKP-016, BKP-017, CON-016.
 (BKP-015 é uma suspeita por leitura.)
 - **Prevenir:** controlo que não percebe a entrada **recusa** (nunca passa); versão obtida do que foi construído, sem omissão silenciosa; apagar cópias temporárias (contentores **e volumes**); um só dono do bloqueio.
 - **Detetar:** versões não reconhecidas; variável em falta; procurar bases, pastas, volumes e ficheiros órfãos depois de falhas; duas recuperações ao mesmo tempo; executar a documentação à letra.

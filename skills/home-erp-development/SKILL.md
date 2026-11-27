@@ -38,8 +38,9 @@ Um módulo novo, financeiro ou não, tende a falhar aqui:
    quantos registos ficam?
 2. **Concorrência:** o que invalida esta operação, e o que acontece se chegar ao
    mesmo tempo?
-3. **Entrada:** `2027-02-30`, uma data com hora, «1.234» e um byte NUL são
-   recusados com 400?
+3. **Entrada:** uma data impossível ou com hora onde se espera um dia, e um byte
+   NUL, dão 400? Um montante ambíguo escrito no ecrã (como «1.234») alguma vez é
+   reinterpretado em silêncio?
 4. **Silêncio:** com a rede cortada ou uma resposta que não é JSON, o ecrã
    distingue erro de «sem dados»? Há alguma linha ou registo perdido sem aviso,
    incluindo por um limite de lista?

@@ -6,14 +6,14 @@ facto**: uma cobrança, um prazo, um pagamento, um estado «tratado».
 ## O que venceu ou aconteceu é um registo, não uma previsão
 QA-001: DOM-001, DOM-002, DOM-003, DOM-005, DOM-004, DOM-015, UI-019.
 Pausar, editar ou regenerar apagou, ressuscitou ou esqueceu obrigações.
-- **Prevenir:** identificar cada ocorrência pelo **período**; regenerar só o futuro; nunca apagar o vencido ou o liquidado; todas as vistas (orçamento, calendário, alertas) usam a mesma regra de «já está tratado».
+- **Prevenir:** identificar cada ocorrência pelo **período**; regenerar só o futuro; nunca apagar nem ressuscitar o liquidado; **por decidir (D10):** se uma ocorrência vencida e por pagar é um registo que nunca se apaga (a recomendação da QA é sim; confirmar antes de implementar); todas as vistas (orçamento, calendário, alertas) usam a mesma regra de «já está tratado».
 - **Detetar:** pausar e retomar; mudar o dia para trás e para a frente; parar muito tempo e voltar; alterar com retroativos; confirmar que alertas antigos fecham.
 - **Rever:** `deleteMany` ou regeneração sem condição por período e estado; duas vistas que calculam «pendente» de formas diferentes.
 
 ## Uma ação destrutiva tem de ter caminho de volta ou aviso
 QA-001: UI-019.
-- **Prevenir:** anular repõe o estado anterior; se não puder, o ecrã diz **antes** o que se perde.
-- **Detetar:** fazer e desfazer; confirmar que os registos originais voltam e continuam visíveis.
+- **Prevenir:** antes de uma ação sem volta, o ecrã diz o que se perde e pede confirmação. **Por decidir (D11):** repor os originais ao anular é a outra opção e, durante o congelamento, seria uma funcionalidade nova.
+- **Detetar:** fazer e desfazer; verificar o que fica visível e recuperável depois, e se o ecrã o tinha dito.
 - **Rever:** um clique que cancela ou substitui registos sem confirmação.
 
 ## Uma linha auxiliar não é o valor principal
@@ -30,11 +30,19 @@ QA-001: DOM-007, DOM-008, DOM-014.
 - **Rever:** resíduo sempre perto de zero por construção; estado gravado que o tempo invalida.
 
 ## Rasto de quem mudou o quê
-QA-001: CON-012, CON-013, FIN-013.
-- **Prevenir:** evento na **mesma transação**, com autor e o valor anterior lido sob bloqueio; documentação atualizada quando a regra muda.
+QA-001: CON-012, CON-013.
+- **Prevenir:** evento na **mesma transação**, com autor e o valor anterior lido sob bloqueio; a cadeia de eventos sem saltos.
 - **Detetar:** por cada rota de escrita, exigir evento e autor; duas alterações em paralelo formam uma cadeia sem saltos.
-- **Rever:** escrita sem evento; evento escrito fora da transação; documento que promete outra regra.
+- **Rever:** escrita sem evento; evento escrito fora da transação.
 
-O invariante I8 e as regras de dinheiro estão no
-[AGENTS.md](../../../../AGENTS.md); os testes obrigatórios no
+## A documentação diz o que o código faz
+QA-001: FIN-013.
+- **Prevenir:** mudar a regra e o documento no mesmo PR.
+- **Detetar:** confrontar cada afirmação com o comportamento.
+- **Rever:** documento que promete outra regra.
+
+O invariante I8 está nos
+[invariantes de segurança](../../../../docs/constitution/03-security-invariants.md),
+as regras de dinheiro no [AGENTS.md](../../../../AGENTS.md) e os testes
+obrigatórios no
 [Standard §3.2](../../../../docs/engineering/01-engineering-standard.md).

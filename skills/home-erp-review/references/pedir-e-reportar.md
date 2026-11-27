@@ -19,6 +19,5 @@
 4. **O que não foi verificado.**
 5. Limpeza verificada.
 
-Um commit posterior invalida o veredicto para as linhas que mudou: pedir
-confirmação. A independência é de contexto e instrumentos; entre agentes do mesmo
-modelo não é de juízo, por isso P0 e P1 pedem também olhos humanos.
+Efeito do veredicto, independência e revisão humana:
+[Standard §4 a §6](../../../docs/engineering/01-engineering-standard.md).
