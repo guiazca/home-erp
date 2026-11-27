@@ -34,6 +34,29 @@ correção que exija regra de negócio ou comportamento novo vai para «Dúvidas
 o proprietário». As áreas reservadas abaixo mantêm-se. Não alteres migrations,
 não publiques releases e não faças deployment.
 
+## Sessão interativa em curso — QA-001 (desde 26/11/2026)
+
+Auditoria QA profunda do commit `71db752` e correção da falha de segurança
+SEC-001, em sessão interativa. O plano, o estado e os achados estão na branch
+`docs/qa-001-deep-audit` (pasta `docs/reports/qa/`), **ainda sem merge**.
+**Há P0 abertos além do descrito na secção seguinte; nada disso está corrigido
+na `main`.**
+
+Até esta secção ser retirada, a rotina:
+
+- **não altera código:** `apps/`, `scripts/`, `deploy/`, `.github/`,
+  dependências, lockfile nem migrations;
+- **não altera:** `docs/reports/qa/`, `docs/decisions/`,
+  `docs/operations/01-current-state.md`,
+  `docs/operations/09-backup-e-restauracao.md`, os documentos `20-*` e `24-*`
+  de `docs/operations/` nem o `CHANGELOG.md`;
+- **não faz merge, rebase nem apaga** `docs/qa-001-deep-audit`,
+  `fix/sec-001-body-parser` nem `fix/sec-001-throttle-persistence`. A
+  autorização de merge automático **não se aplica** a estas branches: o merge
+  da correção de segurança aguarda autorização expressa do proprietário.
+
+Pode corrigir outra documentação. Sem tarefa útil, não altera nada.
+
 ## P0 e coordenação com sessões interativas
 
 **P0 (proprietário, 26/11/2026):** contorno do limite de login em produção
