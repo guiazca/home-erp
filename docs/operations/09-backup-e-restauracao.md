@@ -20,6 +20,7 @@ Browser → web (nginx) → api ──HTTP interno + token──> backup-agent �
 - **Agendamento:** vive no serviço (diário/semanal, hora no fuso `BACKUP_TZ`, omissão `Europe/Lisbon`); não depende de browser. Os horários perdidos com o serviço parado dão uma só execução ao arrancar. Se o relógio do servidor recuar, o agendamento recomeça a contar da hora atual.
 - **Segredos mínimos:** ficheiro de ambiente próprio (ver «Instalação»); verificado por teste na configuração efetiva do Compose e no ambiente do contentor.
 - **Estado fora da base:** configuração, histórico e registos (sanitizados: segredos, URLs com credenciais e Bearer são mascarados) ficam no volume `<projeto>-agent`, por isso sobrevivem a um restauro.
+- **Fim de um restauro:** quando a manutenção do serviço de backup termina, a API **continua em manutenção cerca de 16 a 20 s**, até o *pool* de ligações voltar a servir (o restauro termina-as à força). Há um limite de **45 s**: se as ligações não recuperarem, a manutenção termina na mesma e o registo da API fica com `maintenance_renewal_failed`. Não é preciso reiniciar nada; se esse erro aparecer e os pedidos continuarem a falhar, ver o estado do PostgreSQL.
 
 ## Correspondência base ↔ ficheiros
 
@@ -154,7 +155,7 @@ Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» 
 | Integração em Docker isolado (`home-erp-test*`, dados fictícios) | `node scripts/test-backup-restore.mjs` | 136 verificações (inclui a secção 13: compatível, antigo, versão mais recente, esquema mais recente/antigo, metadados adulterados, `recover.sh` com reconhecimentos) e o isolamento dos segredos do agente: autorização; backup, verificação, ensaio; caminhos inválidos; concorrência (409 e `flock`); retenção; 4 tipos de corrupção; restauro com manutenção observada (503); rollback após troca; interrupção (`kill -9`) a meio de um backup; agendamento sem browser; `recover.sh` com API e serviço parados |
 | Backup de um só instante, em Docker descartável | `node scripts/test-backup-consistency.mjs` | corre o `backup.sh` real em modo direto com escritas e importações injetadas depois do *dump* e do arquivo, e em contínuo; originais alterados e em falta; backup de segurança incompleto; cada backup com êxito é ensaiado |
 
-Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falhava (lista apagada cedo demais); o estado de manutenção devolvia 503 (prefixo do caminho); o pool do Prisma não era refeito depois do restauro; colisão de nome em dois backups no mesmo segundo; `$VAR»` mal interpretado no bash.
+Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falhava (lista apagada cedo demais); o estado de manutenção devolvia 503 (prefixo do caminho); o pool do Prisma não era refeito depois do restauro (a forma de o refazer então adotada causou depois a BKP-018); colisão de nome em dois backups no mesmo segundo; `$VAR»` mal interpretado no bash.
 
 ## Por validar no servidor real
 

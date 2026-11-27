@@ -52,6 +52,17 @@ sql(`update instance_settings set "adminUserId" = (select id from users where em
 r = await B.post('/auth/register', { email: uniqueEmail('outro'), password: PASSWORD, displayName: 'Outro' });
 const firstUserCheck = sql('select count(*) from users');
 
+/** The API stays in maintenance for a while after a restore, until its connections serve again. */
+const waitForService = async () => {
+  await sleep(1000); // time for the API to notice the flag
+  for (let i = 0; i < 90; i++) {
+    const m = await createClient(BASE).raw('GET', '/maintenance').catch(() => null);
+    if (m?.json && m.json.active === false) return;
+    await sleep(1000);
+  }
+  throw new Error('a manutenção não terminou');
+};
+
 // A restore ends every session: the administrator signs in again, as a person would.
 const signIn = () => A.post('/auth/login', { email: EMAIL_A, password: PASSWORD });
 let endedByRestore = 0;
@@ -299,7 +310,7 @@ section('9. Falha depois da troca: rollback automático');
   check('a base ficou como estava', before, counts());
   check('os ficheiros ficaram como estavam', filesBefore, agentSh('cd /data/files && find . -type f ! -path "./.*" | sort | xargs sha256sum | sha256sum').stdout.trim());
   check('sem restos *_restore_* nem *_failed_*', '0', sql("select count(*) from pg_database where datname like '%\\_failed\\_%' or datname ~ '_restore_[0-9]{8}T[0-9]{6}Z$' and datname !~ 'pre_restore'"));
-  check('a manutenção terminou e a API responde logo ao primeiro pedido', 200, await (async () => { await sleep(1500); return (await A.get('/accounts')).status; })());
+  check('a manutenção terminou e a API responde logo ao primeiro pedido', 200, await (async () => { await waitForService(); return (await A.get('/accounts')).status; })());
 }
 
 // ---------------------------------------------------------------------------
@@ -502,7 +513,7 @@ section('14. Acessos depois de um restauro (D12)');
   const blind = agentSh(`/opt/home-erp/scripts/restore-live.sh /backups/default/${second} --maintenance`, env);
   check('restauro com o estado atual ilegível conclui', 0, blind.status);
   check('… e avisa', true, /não foi possível ler os acessos atuais/.test(blind.stdout + blind.stderr));
-  await sleep(2000);
+  await waitForService();
   await signIn();
   check('o administrador entra', 200, (await A.get('/accounts')).status);
   check('todos os outros ficam bloqueados', [401, 401], [await revoked.login(), await reader.login(NEW_PASSWORD)]);

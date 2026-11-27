@@ -18,28 +18,15 @@ R2.1 e R1.6 a R1.8: **não confirmados**. Avaliação da data a **15/12**.
 
 | Pacote | Estado |
 | --- | --- |
-| R1.2 (BKP-001, 002, originais da 003) | [#39](https://github.com/guiazca/home-erp/pull/39) **integrado** (`f18a4ff`, CI verde) |
-| Volume do ensaio (BKP-019) | [#41](https://github.com/guiazca/home-erp/pull/41): revisão `APPROVE`, QA `PASS`, CI verde; **à espera de aprovação** |
-| R1.3 (retenção: BKP-003, 004, 006) | [#43](https://github.com/guiazca/home-erp/pull/43): revisão e QA favoráveis no código final, CI verde; **à espera de aprovação** |
-| R1.4 (BKP-007, 008, 010, 011, 015, **018**) | por fazer; **D6 decidida**; começar depois de o #43 e o #41 estarem decididos (mesmos ficheiros) |
-| R1.5 (BKP-005, UI-001, UI-005, CON-010, TST-003) | por fazer; BKP-005 pede a **D7** (revisão humana, **pendente**) e **não** se repete a procura de variantes bloqueada na QA-001 |
-| R1.9 (CI e release) | [#42](https://github.com/guiazca/home-erp/pull/42): TST-009, 010, 012, 015; revisão e QA favoráveis, CI verde; **à espera de aprovação** (inclui nota na constituição). **TST-011 e 013 esperam pela DE-4** |
+| R1.2, R1.3 e volume do ensaio (BKP-001 a 004, 006, 019) | [#39](https://github.com/guiazca/home-erp/pull/39), [#41](https://github.com/guiazca/home-erp/pull/41) e [#43](https://github.com/guiazca/home-erp/pull/43) **integrados** |
+| R1.9 (TST-009, 010, 012, 015) | [#42](https://github.com/guiazca/home-erp/pull/42) **integrado** (`4452457`) |
+| R1.9, segunda parte (TST-011; DE-4 aprovada) | [#44](https://github.com/guiazca/home-erp/pull/44) **integrado** (`c64f16d`). A TST-013 continua aberta; a release nova **nunca foi executada** |
+| R1.4, primeiro PR (**BKP-018**, P1) | [#45](https://github.com/guiazca/home-erp/pull/45), integração autorizada a 27/11 (confirmar o estado no GitHub) |
+| R1.4, resto (BKP-007, 008, 010, 011, 015) | a seguir; **D6 decidida**, DE-3 por decidir tecnicamente |
+| R1.5 (BKP-005, UI-001, UI-005, CON-010, TST-003) | por fazer; BKP-005 pede a **D7** (**pendente**) e **não** se repete a procura de variantes bloqueada na QA-001 |
 
-Ordem sugerida de integração: #41, #43 (leva a `main` e revalida), #42 (idem; o
-catálogo regenera-se).
+## Notas para o resto do R1.4
 
-## Notas para o R1.4
-
-- **Começar pela BKP-018:** não partilha ficheiros com o #41 nem com o #43, pode
-  deixar o ERP em baixo depois de um restauro e torna a suíte intermitente.
-- **BKP-018:** a religação em
-  [maintenance.module.ts](../../../apps/api/src/maintenance/maintenance.module.ts)
-  concorre com o `/health/ready`, que o middleware deixa passar. Reprodução:
-  ativar e remover a *flag* de manutenção, cortar as ligações e carregar o
-  `/health/ready` **de dentro do contentor da API** (porta 3333). Precisa de teste
-  de regressão que falhe antes.
-- A suite de backup pode falhar no §14 por esta corrida. **Não repetir até passar
-  sem o dizer.**
 - **BKP-015:** há um caminho plausível, lido pela QA do #43 (restauro pelo ecrã
   durante o ensaio do `recover.sh` pode retirar o bloqueio da recuperação). **Não
   está ensaiado:** o comando da QA que o ia fazer foi travado por uma verificação
@@ -49,6 +36,15 @@ catálogo regenera-se).
   `docker stop` simples mata o contentor ao fim de cerca de 1 s, **sem rollback** e
   com o bloqueio de escritas mantido. Só `docker kill --signal=TERM` provou o
   rollback. Relaciona-se com a BKP-007.
+- **BKP-008:** a geração periódica de cobranças
+  ([charge-top-up.ts](../../../apps/api/src/recurring/charge-top-up.ts)) escreve
+  na base **sem olhar para a manutenção**: ver se escreve durante um restauro.
+- Os testes da porta da release só conhecem os *jobs* atuais: um *job* novo de
+  publicação sem `needs` passaria.
+- No ensaio, um erro de leitura de uma cópia temporária extraída ainda retira a
+  marca (`check_files_sha`).
+- `scripts/test-restore-cleanup.mjs`: um erro transitório do Docker no vigia
+  rebenta o teste **sem limpar** (aconteceu a 27/11, com um 500 do Docker Desktop).
 - D6: ver o [texto da decisão](../eng-001/decisoes-pendentes.md). O teste «sem
   estado anterior, os restantes ficam por rever» passou **vazio** quando a base
   não foi recuperada (a API arrancou sobre uma base vazia): endurecer.
@@ -65,7 +61,5 @@ catálogo regenera-se).
   e `BACKUP_AGENT_ENV_FILE` próprios, endereço da própria *stack* passado ao teste,
   `BACKUP_HOST_DIR` novo; porta só em *loopback*; `down -v` com os mesmos `-p` e
   `-f`. A suite precisa de uma *stack* **nova**.
-- Até o #41 estar integrado, cada `restore-isolated.sh` em modo do anfitrião deixa
-  um volume anónimo: conferir `docker volume ls`.
 - Antes de qualquer ambiente, o
   [procedimento seguro](../../../skills/home-erp-testing/references/ambientes.md).

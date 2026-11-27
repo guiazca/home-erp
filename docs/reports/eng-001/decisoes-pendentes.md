@@ -21,6 +21,17 @@ página.
 | Limite de trabalho em curso da rotina | 3 correções por rever e 1 defeito por execução |
 | DE-14 | Aceite: **avaliação intermédia a 15/12** sobre a data de 31/12 |
 
+## Decidido a 27/11/2026 (integração da primeira onda)
+
+| Decisão | Estado |
+| --- | --- |
+| [#41](https://github.com/guiazca/home-erp/pull/41), [#43](https://github.com/guiazca/home-erp/pull/43), [#42](https://github.com/guiazca/home-erp/pull/42) | Integração autorizada e feita, por esta ordem |
+| Decisões técnicas da retenção (#43): protege o atual e o mais recente que passou um ensaio | **Aprovadas.** A DE-1 (quando um backup é «com êxito») não foi decidida |
+| **DE-4** | **Aprovada** na forma recomendada na altura: a própria release corre integração, migrations e *drift*. Substitui a recomendação antiga desta página («exigir o CI verde no mesmo *commit*») |
+| **BKP-018** | **P1** |
+| Nota de cobertura na constituição (#42) | Movida para a [cobertura dos testes](../../engineering/02-cobertura-dos-testes.md); o documento dos invariantes não mudou |
+| **D7** | Continua pendente |
+
 ## Decidido a 27/11/2026 (R1.3 e R1.4)
 
 **D6 — decidida pelo proprietário.** Texto da decisão:
@@ -56,7 +67,6 @@ danificado **não é apresentado como um backup normalmente restaurável**.
 | DE-1 | Quando é que um backup é «com êxito»? (a) mesmo snapshot e originais conferidos, com «ensaiado» como estado à parte; (b) só depois do ensaio | (a), e a retenção protege o último **ensaiado**. (b) custa tempo e disco em cada backup |
 | DE-2 | Restaurar com originais em falta (BKP-003) | Permitir a base com aceitação explícita e lista dos ficheiros em falta |
 | DE-3 | Como distinguir primeira instalação de base perdida (a D6, já decidida, fixa o comportamento) | Marca persistida fora da base, definida na instalação; em dúvida, o arranque falha |
-| DE-4 | O que sobe para o CI (custa minutos) | A release exige o CI com integração verde **no mesmo commit**; backup e browser continuam locais e obrigatórios pelo Standard |
 
 ## P3 — Antes das ondas 2 e 3 (dinheiro e importação)
 
