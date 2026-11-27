@@ -7,8 +7,9 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | Conjunto | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
-|   dos quais corrigidos só em branches isoladas | 1 | 0 | 0 | 0 | 1 |
-|   **dos quais abertos no código auditado ou na operação** | 5 | 22 | 58 | 40 | 125 |
+|   integrados na `main`, **sem release** | 1 | 0 | 0 | 0 | 1 |
+|   corrigidos em branch, por integrar | 1 | 1 | 0 | 0 | 2 |
+|   **sem correção completa** | 4 | 21 | 58 | 40 | 123 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
 | Verificação e CI (TST), suspeitas por código | 0 | 0 | 2 | 2 | 4 |
@@ -25,7 +26,19 @@ Nem todas as avaliações coincidem. A coluna G de cada tabela é a **proposta**
 
 Em **qualquer** dos cenários há P0 e P1 abertos.
 
-«Corrigido numa branch» **não** é corrigido: nada foi integrado, publicado ou instalado. A SEC-001 continua a existir na `main` e nas versões publicadas.
+«Em branch» **não** é corrigido, e «integrado» **não** é publicado nem instalado: sem uma release, **todos os defeitos continuam nas versões publicadas**.
+
+## Estado da remediação
+
+Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aberto → em branch → integrado → reauditado → publicado.
+
+| ID | Estado | PR | Prova | Falta |
+| --- | --- | --- | --- | --- |
+| SEC-001 | integrado | [#36](https://github.com/guiazca/home-erp/pull/36) | CI completo na `main` `e3e5af4` (477 unitários da API, 328 de integração); revisão final `APPROVE` | Reauditoria após integração; release e instalação |
+| TST-001 | integrado | [#35](https://github.com/guiazca/home-erp/pull/35) | CI na `main`; revisão com varrimento de 827 datas | Reauditoria após integração |
+| BKP-001 | em branch | [#39](https://github.com/guiazca/home-erp/pull/39) | `scripts/test-backup-consistency.mjs`: falha em `e3e5af4`, passa na branch; suite de backup 161/161 | Revisão, QA independente, integração, `amd64` real |
+| BKP-002 | em branch | [#39](https://github.com/guiazca/home-erp/pull/39) | O mesmo teste, com importação entre os passos e em contínuo | Idem |
+| BKP-003 | aberto | [#39](https://github.com/guiazca/home-erp/pull/39) (parte) | O backup falha com um original alterado ou em falta (mesmo teste) | **A retenção ainda não protege o último backup restaurável** (R1.3) |
 
 ## Como ler a coluna «Prova»
 
@@ -35,8 +48,8 @@ Em **qualquer** dos cenários há P0 e P1 abertos.
 
 | ID | Área | Defeito | Também registado como | Prova | Notas |
 | --- | --- | --- | --- | --- | --- |
-| SEC-001 | Segurança | Um pedido sem autenticação derruba a API e repõe o limite de login | — | C R | Corrigido só em branch. Afeta a 0.3.0. Produção por conter |
-| BKP-001 | Backup | Uma escrita durante o backup torna-o irrecuperável, com «sucesso» | — | C R | 0.3.0 também |
+| SEC-001 | Segurança | Um pedido sem autenticação derruba a API e repõe o limite de login | — | C R | Integrado na `main`, sem release. Afeta a 0.3.0. Produção por conter |
+| BKP-001 | Backup | Uma escrita durante o backup torna-o irrecuperável, com «sucesso» | — | C R | Em branch, por integrar. 0.3.0 também |
 | BKP-003 | Backup | Um original danificado leva a retenção a apagar todos os backups restauráveis | — | C R | 0.3.0 também |
 | BKP-005 | Segurança | A mitigação do login da 0.3.0 contorna-se | XSEC-002 | B | Duas execuções e uma orientada; **sem reprodução independente às cegas** |
 | BKP-007 | Restauro | A recuperação de um restauro interrompido apaga o estado anterior | — | C R | Não ocorre na 0.3.0 |
@@ -46,7 +59,7 @@ Em **qualquer** dos cenários há P0 e P1 abertos.
 
 | ID | Área | Defeito | Também registado como | Prova | Notas |
 | --- | --- | --- | --- | --- | --- |
-| BKP-002 | Backup | Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável | — | R | 0.3.0 também. Mesma causa que BKP-001 |
+| BKP-002 | Backup | Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável | — | R | Em branch, por integrar. 0.3.0 também. Mesma causa que BKP-001 |
 | BKP-004 | Backup | Um backup por cada hora perdida apaga os anteriores | — | R | 0.3.0: código idêntico |
 | BKP-006 | Backup | Pastas com data futura destroem a retenção, incluindo o backup novo | — | C R | 0.3.0 também |
 | BKP-008 | Restauro | Escritas confirmadas ficam fora do backup de segurança e da base restaurada | — | R | — |
@@ -183,7 +196,7 @@ Em **qualquer** dos cenários há P0 e P1 abertos.
 
 | ID | G | Defeito | Prova |
 | --- | --- | --- | --- |
-| TST-001 | P2 | Teste que falha entre os dias 6 e 25 (CI vermelho a partir de 06/12/2026). **Corrigido só em branch** (`1ba68df`), por integrar | C |
+| TST-001 | P2 | Teste que falha entre os dias 6 e 25 (CI vermelho a partir de 06/12/2026). **Integrado** na `main` a 27/11 ([#35](https://github.com/guiazca/home-erp/pull/35)) | C |
 | TST-002 | P2 | Nenhum teste falha se o livro aceitar desequilíbrio | U |
 | TST-003 | P2 | A guarda de sessão só de leitura nunca é executada por testes | U |
 | TST-004 | P2 | Filtro de household no livro sem teste | U |
@@ -204,8 +217,8 @@ Em **qualquer** dos cenários há P0 e P1 abertos.
 | ID | Razão |
 | --- | --- |
 | XSEC-005 | limitação conhecida: duas instâncias avaliam o dobro das tentativas |
-| XSEC-007 | defeito da própria correção da SEC-001 (P3), não do código auditado; corrigido só na branch |
-| XCR-001 | erro da própria auditoria no documento da contenção (P3); corrigido só na branch |
+| XSEC-007 | defeito da própria correção da SEC-001 (P3), não do código auditado; corrigido e integrado com ela |
+| XCR-001 | erro da própria auditoria no documento da contenção (P3); corrigido e integrado com a SEC-001 |
 | FIN-014 | decisão de negócio pendente (casas abaixo da unidade mínima) |
 | FIN-015 | limitação C8 observada |
 | DOM-016 | decisão de negócio pendente (vencimento no dia do fecho) |

@@ -10,19 +10,20 @@ import sys, collections
 # verification: C coordination repeated it | R independent cross-review |
 # D found independently by two auditors | U one auditor, reproduced |
 # S suspected from code review | B independent reproduction blocked
-# state: open | branch (fixed in an isolated branch, not merged)
+# state: open | branch (fixed in a branch, not merged) | integrated (merged into
+# main). Neither means released or installed. Evidence lives in REMEDIATION.
 E = []
 def d(i, sev, area, text, aliases=(), ver='U', state='open', note=''):
     E.append(dict(id=i, sev=sev, area=area, text=text, aliases=list(aliases), ver=ver, state=state, note=note))
 
 # ---------------------------------------------------------------- security
-d('SEC-001','P0','Segurança','Um pedido sem autenticação derruba a API e repõe o limite de login',ver='C R',state='branch',note='Afeta a 0.3.0. Produção por conter')
+d('SEC-001','P0','Segurança','Um pedido sem autenticação derruba a API e repõe o limite de login',ver='C R',state='integrated',note='Afeta a 0.3.0. Produção por conter')
 d('SEC-002','P2','Segurança','Byte NUL em texto livre dá 500; em desenvolvimento expõe caminhos',ver='R')
 d('SEC-003','P2','Operação','A imagem da API leva dependências de desenvolvimento',ver='R')
 d('SEC-004','P2','Operação','Só o backup-agent tem limites de recursos (contra o invariante I12)',ver='R')
 # ---------------------------------------------------------------- backup
-d('BKP-001','P0','Backup','Uma escrita durante o backup torna-o irrecuperável, com «sucesso»',ver='C R',note='0.3.0 também')
-d('BKP-002','P1','Backup','Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável',ver='R',note='0.3.0 também. Mesma causa que BKP-001')
+d('BKP-001','P0','Backup','Uma escrita durante o backup torna-o irrecuperável, com «sucesso»',ver='C R',state='branch',note='0.3.0 também')
+d('BKP-002','P1','Backup','Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável',ver='R',state='branch',note='0.3.0 também. Mesma causa que BKP-001')
 d('BKP-003','P0','Backup','Um original danificado leva a retenção a apagar todos os backups restauráveis',ver='C R',note='0.3.0 também')
 d('BKP-004','P1','Backup','Um backup por cada hora perdida apaga os anteriores',ver='R',note='0.3.0: código idêntico')
 d('BKP-005','P0','Segurança','A mitigação do login da 0.3.0 contorna-se',['XSEC-002'],ver='B',note='Duas execuções e uma orientada; **sem reprodução independente às cegas**')
@@ -154,7 +155,7 @@ d('PRF-007','P3','Desempenho','A paginação por cursor não limita as linhas na
 
 # Verification and CI defects: they do not change what the product does.
 T = [
- ('TST-001','P2','Teste que falha entre os dias 6 e 25 (CI vermelho a partir de 06/12/2026). **Corrigido só em branch** (`1ba68df`), por integrar','C'),
+ ('TST-001','P2','Teste que falha entre os dias 6 e 25 (CI vermelho a partir de 06/12/2026). **Integrado** na `main` a 27/11 ([#35](https://github.com/guiazca/home-erp/pull/35))','C'),
  ('TST-002','P2','Nenhum teste falha se o livro aceitar desequilíbrio','U'),
  ('TST-003','P2','A guarda de sessão só de leitura nunca é executada por testes','U'),
  ('TST-004','P2','Filtro de household no livro sem teste','U'),
@@ -172,13 +173,23 @@ T = [
 ]
 NOT_COUNTED = {
  'XSEC-005':'limitação conhecida: duas instâncias avaliam o dobro das tentativas',
- 'XSEC-007':'defeito da própria correção da SEC-001 (P3), não do código auditado; corrigido só na branch',
- 'XCR-001':'erro da própria auditoria no documento da contenção (P3); corrigido só na branch',
+ 'XSEC-007':'defeito da própria correção da SEC-001 (P3), não do código auditado; corrigido e integrado com ela',
+ 'XCR-001':'erro da própria auditoria no documento da contenção (P3); corrigido e integrado com a SEC-001',
  'FIN-014':'decisão de negócio pendente (casas abaixo da unidade mínima)',
  'FIN-015':'limitação C8 observada',
  'DOM-016':'decisão de negócio pendente (vencimento no dia do fecho)',
  'DOM-017':'limitação (fuso do agregado não configurável)',
  'PRF-008':'decisão pendente (limiares de desempenho)',
+}
+
+# Remediation evidence: identifier -> (state, pull request, evidence, still missing).
+PR = 'https://github.com/guiazca/home-erp/pull/'
+REMEDIATION = {
+ 'SEC-001': ('integrado', f'[#36]({PR}36)', 'CI completo na `main` `e3e5af4` (477 unitários da API, 328 de integração); revisão final `APPROVE`', 'Reauditoria após integração; release e instalação'),
+ 'TST-001': ('integrado', f'[#35]({PR}35)', 'CI na `main`; revisão com varrimento de 827 datas', 'Reauditoria após integração'),
+ 'BKP-001': ('em branch', f'[#39]({PR}39)', '`scripts/test-backup-consistency.mjs`: falha em `e3e5af4`, passa na branch; suite de backup 161/161', 'Revisão, QA independente, integração, `amd64` real'),
+ 'BKP-002': ('em branch', f'[#39]({PR}39)', 'O mesmo teste, com importação entre os passos e em contínuo', 'Idem'),
+ 'BKP-003': ('aberto', f'[#39]({PR}39) (parte)', 'O backup falha com um original alterado ou em falta (mesmo teste)', '**A retenção ainda não protege o último backup restaurável** (R1.3)'),
 }
 
 ORDER = ['P0','P1','P2','P3']
@@ -224,6 +235,10 @@ for e in E:
         e['note'] = ' '.join(keep + [f'Avaliações {hi}–{lo}. {why}'])
     e['hi'], e['lo'] = (RANGE[e['id']][0], RANGE[e['id']][1]) if e['id'] in RANGE else (e['sev'], e['sev'])
 assert not set(RANGE) - {e['id'] for e in E}
+STATE_NAMES = {'open': 'aberto', 'branch': 'em branch', 'integrated': 'integrado'}
+for e in E:
+    expected = REMEDIATION.get(e['id'], ('aberto',))[0]
+    assert STATE_NAMES[e['state']] == expected, (e['id'], e['state'], expected)
 def counts(rows):
     c = collections.Counter(r['sev'] for r in rows); return [c.get(s,0) for s in ORDER]
 
@@ -248,8 +263,9 @@ w('| Conjunto | P0 | P1 | P2 | P3 | Total |\n| --- | --- | --- | --- | --- | ---
 def line(name, rows):
     c = counts(rows); w(f'| {name} | ' + ' | '.join(map(str,c)) + f' | {sum(c)} |')
 line('**Defeitos de produto confirmados**', confirmed)
-line('  dos quais corrigidos só em branches isoladas', [e for e in confirmed if e['state']=='branch'])
-line('  **dos quais abertos no código auditado ou na operação**', [e for e in confirmed if e['state']=='open'])
+line('  integrados na `main`, **sem release**', [e for e in confirmed if e['state']=='integrated'])
+line('  corrigidos em branch, por integrar', [e for e in confirmed if e['state']=='branch'])
+line('  **sem correção completa**', [e for e in confirmed if e['state']=='open'])
 line('Suspeitas de produto por revisão de código', suspected)
 line('Verificação e CI (TST), confirmados', [dict(sev=t[1]) for t in T if t[3] != 'S'])
 line('Verificação e CI (TST), suspeitas por código', [dict(sev=t[1]) for t in T if t[3] == 'S'])
@@ -261,7 +277,12 @@ for name, key in (('Todas pela avaliação mais grave','hi'), ('**Proposta**','s
     c = counts([dict(sev=e[key]) for e in confirmed]); w(f'| {name} | ' + ' | '.join(map(str,c)) + ' |')
 w('')
 w('Em **qualquer** dos cenários há P0 e P1 abertos.\n')
-w('«Corrigido numa branch» **não** é corrigido: nada foi integrado, publicado ou instalado. A SEC-001 continua a existir na `main` e nas versões publicadas.\n')
+w('«Em branch» **não** é corrigido, e «integrado» **não** é publicado nem instalado: sem uma release, **todos os defeitos continuam nas versões publicadas**.\n')
+w('## Estado da remediação\n')
+w('Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aberto → em branch → integrado → reauditado → publicado.\n')
+w('| ID | Estado | PR | Prova | Falta |\n| --- | --- | --- | --- | --- |')
+for k, v in REMEDIATION.items(): w(f'| {k} | {v[0]} | {v[1]} | {v[2]} | {v[3]} |')
+w('')
 w('## Como ler a coluna «Prova»\n')
 w('**C** repetido pela coordenação · **R** revisão cruzada independente · **D** encontrado em separado por dois auditores · **U** um só auditor, com reprodução (ou, em documentação, comparação direta) · **S** suspeita por leitura de código · **B** reprodução independente bloqueada. Auditores, revisores e coordenação são o mesmo modelo de IA: a independência é de contexto e de instrumentos.\n')
 for sev in ORDER:
@@ -272,7 +293,8 @@ for sev in ORDER:
     w('| ID | Área | Defeito | Também registado como | Prova | Notas |\n| --- | --- | --- | --- | --- | --- |')
     for e in rows:
         note = e['note']
-        if e['state']=='branch': note = ('Corrigido só em branch. ' + note).strip()
+        label = {'branch': 'Em branch, por integrar. ', 'integrated': 'Integrado na `main`, sem release. '}.get(e['state'], '')
+        note = (label + note).strip()
         w(f"| {e['id']} | {e['area']} | {e['text']} | {', '.join(e['aliases']) or '—'} | {e['ver']} | {note or '—'} |")
     w('')
 w(f'## Verificação e CI ({len(T)})\n')
