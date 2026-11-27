@@ -8,7 +8,9 @@ name: CI
 #   - always: secret scan (documentation can leak a secret too);
 #   - code changes: lint, typecheck, unit and release tests, build;
 #   - API, database or dependency changes: also PostgreSQL integration tests.
-# A newer run for the same branch or pull request cancels the previous one.
+# A newer pull request run cancels the previous one of that pull request. Other
+# runs (main, manual) are never cancelled by a newer one: each push to main is
+# checked only for what it changed, so a cancelled run is code nobody verified.
 # Smoke, browser and Docker image tests stay local: they are too costly here.
 on:
   pull_request:
@@ -17,9 +19,11 @@ on:
     branches: [main]
   workflow_dispatch: {}
 
+# Outside pull requests every run has its own group. cancel-in-progress alone is
+# not enough: GitHub also cancels the older PENDING run of a shared group.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
