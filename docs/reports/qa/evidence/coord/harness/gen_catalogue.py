@@ -22,12 +22,12 @@ d('SEC-002','P2','Segurança','Byte NUL em texto livre dá 500; em desenvolvimen
 d('SEC-003','P2','Operação','A imagem da API leva dependências de desenvolvimento',ver='R')
 d('SEC-004','P2','Operação','Só o backup-agent tem limites de recursos (contra o invariante I12)',ver='R')
 # ---------------------------------------------------------------- backup
-d('BKP-001','P0','Backup','Uma escrita durante o backup torna-o irrecuperável, com «sucesso»',ver='C R',state='branch',note='0.3.0 também')
-d('BKP-002','P1','Backup','Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável',ver='R',state='branch',note='0.3.0 também. Mesma causa que BKP-001')
+d('BKP-001','P0','Backup','Uma escrita durante o backup torna-o irrecuperável, com «sucesso»',ver='C R',state='integrated',note='0.3.0 também')
+d('BKP-002','P1','Backup','Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável',ver='R',state='integrated',note='0.3.0 também. Mesma causa que BKP-001')
 d('BKP-003','P0','Backup','Um original danificado leva a retenção a apagar todos os backups restauráveis',ver='C R',note='0.3.0 também')
-d('BKP-004','P1','Backup','Um backup por cada hora perdida apaga os anteriores',ver='R',note='0.3.0: código idêntico')
+d('BKP-004','P1','Backup','Um backup por cada hora perdida apaga os anteriores',ver='R',state='branch',note='0.3.0: código idêntico')
 d('BKP-005','P0','Segurança','A mitigação do login da 0.3.0 contorna-se',['XSEC-002'],ver='B',note='Duas execuções e uma orientada; **sem reprodução independente às cegas**')
-d('BKP-006','P1','Backup','Pastas com data futura destroem a retenção, incluindo o backup novo',ver='C R',note='0.3.0 também')
+d('BKP-006','P1','Backup','Pastas com data futura destroem a retenção, incluindo o backup novo',ver='C R',state='branch',note='0.3.0 também')
 d('BKP-007','P0','Restauro','A recuperação de um restauro interrompido apaga o estado anterior',ver='C R',note='Não ocorre na 0.3.0')
 d('BKP-008','P1','Restauro','Escritas confirmadas ficam fora do backup de segurança e da base restaurada',ver='R')
 d('BKP-009','P3','Restauro','Troca de administrador entre backup e restauro (exige SQL)')
@@ -187,14 +187,16 @@ PR = 'https://github.com/guiazca/home-erp/pull/'
 REMEDIATION = {
  'SEC-001': ('integrado', f'[#36]({PR}36)', 'CI completo na `main` `e3e5af4` (477 unitários da API, 328 de integração); revisão final `APPROVE`', 'Reauditoria após integração; release e instalação'),
  'TST-001': ('integrado', f'[#35]({PR}35)', 'CI na `main`; revisão com varrimento de 827 datas', 'Reauditoria após integração'),
- 'BKP-001': ('em branch', f'[#39]({PR}39)', '`scripts/test-backup-consistency.mjs` falha em `e3e5af4` e passa na branch (53/53); QA independente: 28 de 35 backups «com êxito» não restauravam na base, 0 de 39 na branch, e 32 de 32 restauraram sob carga em `b4a39ec`; suite de backup 161/161; revisão `APPROVE WITH NOTES`', 'Aprovação, integração, `amd64` real, release'),
- 'BKP-002': ('em branch', f'[#39]({PR}39)', 'O mesmo teste, com importações entre os passos, durante o arquivo e em contínuo; QA independente com a API real: 0 falhas em 32 backups sob importações em `b4a39ec` (carga contínua: 0 êxitos em 8 antes); tentativas de obter um conjunto irrecuperável pela tolerância do `tar`: nenhuma', 'Idem'),
- 'BKP-003': ('aberto', f'[#39]({PR}39) (parte)', 'Com um original alterado ou em falta o backup falha e não apaga nada (QA: 10/10, 55 conjuntos intactos com retenção 2)', '**A retenção ainda não protege o último backup restaurável** (R1.3); o backup de segurança incompleto não se distingue no ecrã'),
+ 'BKP-001': ('integrado', f'[#39]({PR}39)', '`scripts/test-backup-consistency.mjs` falha em `e3e5af4` e passa na branch (53/53); QA independente: 28 de 35 backups «com êxito» não restauravam na base, 0 de 39 na branch, e 32 de 32 restauraram sob carga em `b4a39ec`; suite de backup 161/161; revisão `APPROVE WITH NOTES`; CI da `main` `f18a4ff`', 'Reauditoria após integração; `amd64` real, release'),
+ 'BKP-002': ('integrado', f'[#39]({PR}39)', 'O mesmo teste, com importações entre os passos, durante o arquivo e em contínuo; QA independente com a API real: 0 falhas em 32 backups sob importações em `b4a39ec` (carga contínua: 0 êxitos em 8 antes); tentativas de obter um conjunto irrecuperável pela tolerância do `tar`: nenhuma', 'Idem'),
+ 'BKP-003': ('aberto', f'[#39]({PR}39) (integrado, parte) e [#43]({PR}43)', '#39: com um original alterado ou em falta o backup falha e não apaga nada (QA: 10/10, 55 conjuntos intactos com retenção 2). #43: a retenção protege o atual e o último ensaiado; o backup de segurança incompleto aparece como «não restaurável» (13/13 em Chrome real) e o restauro recusa-o', '**Aberta até a correção completa estar integrada (#43)**, por decisão do proprietário. Restaurar com ficheiros em falta (DE-2)'),
+ 'BKP-004': ('em branch', f'[#43]({PR}43)', 'Teste com relógio falso que falhava antes; *stack* isolada: 5 horários diários perdidos deram exatamente 1 backup', 'Revisão, aprovação, integração'),
+ 'BKP-006': ('em branch', f'[#43]({PR}43)', '`test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 63/63; teste de paridade entre as duas implementações; suite 162/162', 'Revisão, aprovação, integração'),
 }
 
 # Found while remediating, outside the audit totals.
 POST_AUDIT = [
- ('BKP-018', 'P1', 'Depois de um restauro, a API pode ficar a responder 500 até ser reiniciada: uma consulta (o `/health/ready`, que o *healthcheck* chama) durante a religação deixa o motor do Prisma partido; o contentor fica `unhealthy` e não é reiniciado. Código da API igual ao da `main`', 'aberto', 'Suite de restauro: 6 falhas numa de duas execuções neste código (as duas anteriores, no R1.2, passaram). Reprodução isolada, sem restaurar: com carga no `/health/ready`, 500 permanente em 2 de 2; sem carga, 0 em 15 voltas', 'Correção e teste de regressão no R1.4'),
+ ('BKP-018', 'P1', 'Depois de um restauro, a API pode ficar a responder 500 até ser reiniciada: uma consulta (o `/health/ready`, que o *healthcheck* chama) durante a religação deixa o motor do Prisma partido; o contentor fica `unhealthy` e não é reiniciado. Código da API igual ao da `main`', 'aberto', 'Suite de restauro no [#43](' + PR + '43): 6 falhas numa de duas execuções (as duas anteriores, no R1.2, passaram). Reprodução isolada, sem restaurar: com carga no `/health/ready`, 500 permanente em 2 de 2; sem carga, 0 em 15 voltas', 'Correção e teste de regressão no R1.4'),
  ('BKP-019', 'P2', 'O ensaio de restauro em modo do anfitrião deixa um volume anónimo com a base restaurada (dados pessoais) na máquina', 'em branch', f'[#41]({PR}41): `scripts/test-restore-cleanup.mjs` (27/27), com sentinelas que sobrevivem; revisão final `APPROVE`', 'Aprovação e integração; volumes antigos removem-se pelo documento 09'),
 ]
 

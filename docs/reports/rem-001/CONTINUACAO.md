@@ -18,20 +18,31 @@ R2.1 e R1.6 a R1.8: **não confirmados**. Avaliação da data a **15/12**.
 
 | Pacote | Estado |
 | --- | --- |
-| R1.2 (BKP-001, 002, originais da 003) | [#39](https://github.com/guiazca/home-erp/pull/39): revisto e com QA; **à espera de aprovação** |
-| R1.3 (retenção: BKP-003, 004, 006) | por fazer; assenta no #39 (`backup.sh`) |
-| R1.4 (BKP-007, 008, 010, 011, 015) | por fazer; o arranque da API espera pela **D6** |
-| R1.5 (BKP-005, UI-001, UI-005, CON-010, TST-003) | por fazer; BKP-005 pede a **D7** (revisão humana) e **não** se repete a procura de variantes bloqueada na QA-001 |
-| R1.9 (CI e release) | por fazer. A TST-009 foi **observada** a 27/11: o CI do *push* do #36 foi cancelado pelo *push* seguinte; validou-se a `main` com uma execução manual |
+| R1.2 (BKP-001, 002, originais da 003) | [#39](https://github.com/guiazca/home-erp/pull/39) **integrado** (`f18a4ff`, CI verde) |
+| Volume do ensaio (BKP-019) | [#41](https://github.com/guiazca/home-erp/pull/41): revisão `APPROVE`, CI verde; **à espera de aprovação** |
+| R1.3 (retenção: BKP-003, 004, 006) | [#43](https://github.com/guiazca/home-erp/pull/43): **à espera de aprovação**; ver no PR o estado da revisão e da QA |
+| R1.4 (BKP-007, 008, 010, 011, 015, **018**) | por fazer; **D6 decidida**; começar depois de o #43 e o #41 estarem decididos (mesmos ficheiros) |
+| R1.5 (BKP-005, UI-001, UI-005, CON-010, TST-003) | por fazer; BKP-005 pede a **D7** (revisão humana, **pendente**) e **não** se repete a procura de variantes bloqueada na QA-001 |
+| R1.9 (CI e release) | [#42](https://github.com/guiazca/home-erp/pull/42): TST-009, 010, 012, 015; **TST-011 e 013 esperam pela DE-4** |
 
-## Notas para o R1.3
+Ordem sugerida de integração: #41, #43 (leva a `main` e revalida), #42 (idem; o
+catálogo regenera-se).
 
-- Há **duas** implementações da retenção: `backup.sh --prune` (a que apaga) e
-  `planRetention` em `apps/backup-agent/src/backups.ts` (a que o ecrã mostra).
-- `main.ts` consome uma hora agendada perdida por ciclo (BKP-004): extrair uma
-  função pura em `schedule.ts` e testá-la com relógio falso.
-- «Comprovadamente restaurável» não tem hoje registo no conjunto: o ensaio não
-  deixa marca. Relaciona-se com a DE-1.
+## Notas para o R1.4
+
+- **BKP-018:** a religação em
+  [maintenance.module.ts](../../../apps/api/src/maintenance/maintenance.module.ts)
+  concorre com o `/health/ready`, que o middleware deixa passar. Reprodução:
+  ativar e remover a *flag* de manutenção, cortar as ligações e carregar o
+  `/health/ready` **de dentro do contentor da API** (porta 3333). Precisa de teste
+  de regressão que falhe antes.
+- A suite de backup pode falhar no §14 por esta corrida. **Não repetir até passar
+  sem o dizer.**
+- D6: ver o [texto da decisão](../eng-001/decisoes-pendentes.md). O teste «sem
+  estado anterior, os restantes ficam por rever» passou **vazio** quando a base
+  não foi recuperada (a API arrancou sobre uma base vazia): endurecer.
+- Agendamento: segundo a QA (por leitura), um backup agendado que falhe **não é
+  repetido nesse horário**.
 
 ## Ambientes
 
@@ -42,11 +53,8 @@ R2.1 e R1.6 a R1.8: **não confirmados**. Avaliação da data a **15/12**.
   (`lib.sh` e `recover.sh` só leem a variável; por omissão `home-erp`), `ENV_FILE`
   e `BACKUP_AGENT_ENV_FILE` próprios, endereço da própria *stack* passado ao teste,
   `BACKUP_HOST_DIR` novo; porta só em *loopback*; `down -v` com os mesmos `-p` e
-  `-f`.
-- **Cada `restore-isolated.sh` em modo do anfitrião deixa um volume anónimo** com
-  a base restaurada (achado novo, ver o #39; correção **por autorizar**): conferir
-  `docker volume ls`.
-- Agendamento: segundo a QA (por leitura), um backup agendado que falhe **não é
-  repetido nesse horário**. A ter em conta no R1.3.
+  `-f`. A suite precisa de uma *stack* **nova**.
+- Até o #41 estar integrado, cada `restore-isolated.sh` em modo do anfitrião deixa
+  um volume anónimo: conferir `docker volume ls`.
 - Antes de qualquer ambiente, o
   [procedimento seguro](../../../skills/home-erp-testing/references/ambientes.md).
