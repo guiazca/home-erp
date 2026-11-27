@@ -22,7 +22,8 @@ function scopeOf(files, baseOverride) {
     }
     git('add', '-A');
     git('commit', '-q', '--allow-empty', '-m', 'change');
-    return execFileSync('bash', [SCRIPT, baseOverride ?? base], { cwd: dir, encoding: 'utf8' }).trim().split('\n').join(' ');
+    const from = typeof baseOverride === 'function' ? baseOverride(git) : (baseOverride ?? base);
+    return execFileSync('bash', [SCRIPT, from], { cwd: dir, encoding: 'utf8' }).trim().split('\n').join(' ');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -41,6 +42,19 @@ test('API, migrations and dependencies also run the integration tests', () => {
   for (const file of ['apps/api/src/a.ts', 'apps/api/prisma/migrations/1/migration.sql', 'pnpm-lock.yaml', '.github/workflows/ci.yml']) {
     assert.equal(scopeOf(['docs/a.md', file]), 'code=true database=true', file);
   }
+});
+
+// TST-010: a diff that fails says nothing about what changed.
+test('a git diff that fails runs everything', () => {
+  // A base that exists but shares no history with HEAD: `base...HEAD` has no merge base.
+  const unrelated = (git) => git('commit-tree', git('rev-parse', 'HEAD^{tree}').trim(), '-m', 'unrelated').trim();
+  assert.equal(scopeOf(['apps/api/src/a.ts'], unrelated), 'code=true database=true');
+});
+
+// git quotes such a path by default, and the quoted form matches no pattern.
+test('a non-ASCII file name is classified like any other', () => {
+  assert.equal(scopeOf(['apps/api/src/ação.ts']), 'code=true database=true');
+  assert.equal(scopeOf(['docs/decisão.md']), 'code=false database=false');
 });
 
 test('an unknown base runs everything', () => {
