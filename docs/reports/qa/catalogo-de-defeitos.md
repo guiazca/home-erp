@@ -7,9 +7,9 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | Conjunto | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
-|   integrados na `main`, **sem release** | 1 | 0 | 0 | 0 | 1 |
-|   corrigidos em branch, por integrar | 1 | 1 | 0 | 0 | 2 |
-|   **sem correção completa** | 4 | 21 | 58 | 40 | 123 |
+|   integrados na `main`, **sem release** | 2 | 1 | 0 | 0 | 3 |
+|   corrigidos em branch, por integrar | 0 | 2 | 0 | 0 | 2 |
+|   **sem correção completa** | 4 | 19 | 58 | 40 | 121 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
 | Verificação e CI (TST), suspeitas por código | 0 | 0 | 2 | 2 | 4 |
@@ -36,9 +36,23 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | --- | --- | --- | --- | --- |
 | SEC-001 | integrado | [#36](https://github.com/guiazca/home-erp/pull/36) | CI completo na `main` `e3e5af4` (477 unitários da API, 328 de integração); revisão final `APPROVE` | Reauditoria após integração; release e instalação |
 | TST-001 | integrado | [#35](https://github.com/guiazca/home-erp/pull/35) | CI na `main`; revisão com varrimento de 827 datas | Reauditoria após integração |
-| BKP-001 | em branch | [#39](https://github.com/guiazca/home-erp/pull/39) | `scripts/test-backup-consistency.mjs` falha em `e3e5af4` e passa na branch (53/53); QA independente: 28 de 35 backups «com êxito» não restauravam na base, 0 de 39 na branch, e 32 de 32 restauraram sob carga em `b4a39ec`; suite de backup 161/161; revisão `APPROVE WITH NOTES` | Aprovação, integração, `amd64` real, release |
-| BKP-002 | em branch | [#39](https://github.com/guiazca/home-erp/pull/39) | O mesmo teste, com importações entre os passos, durante o arquivo e em contínuo; QA independente com a API real: 0 falhas em 32 backups sob importações em `b4a39ec` (carga contínua: 0 êxitos em 8 antes); tentativas de obter um conjunto irrecuperável pela tolerância do `tar`: nenhuma | Idem |
-| BKP-003 | aberto | [#39](https://github.com/guiazca/home-erp/pull/39) (parte) | Com um original alterado ou em falta o backup falha e não apaga nada (QA: 10/10, 55 conjuntos intactos com retenção 2) | **A retenção ainda não protege o último backup restaurável** (R1.3); o backup de segurança incompleto não se distingue no ecrã |
+| BKP-001 | integrado | [#39](https://github.com/guiazca/home-erp/pull/39) | `scripts/test-backup-consistency.mjs` falha em `e3e5af4` e passa na branch (53/53); QA independente: 28 de 35 backups «com êxito» não restauravam na base, 0 de 39 na branch, e 32 de 32 restauraram sob carga em `b4a39ec`; suite de backup 161/161; revisão `APPROVE WITH NOTES`; CI da `main` `f18a4ff` | Reauditoria após integração; `amd64` real, release |
+| BKP-002 | integrado | [#39](https://github.com/guiazca/home-erp/pull/39) | O mesmo teste, com importações entre os passos, durante o arquivo e em contínuo; QA independente com a API real: 0 falhas em 32 backups sob importações em `b4a39ec` (carga contínua: 0 êxitos em 8 antes); tentativas de obter um conjunto irrecuperável pela tolerância do `tar`: nenhuma | Idem |
+| BKP-003 | aberto | [#39](https://github.com/guiazca/home-erp/pull/39) (integrado, parte) e [#43](https://github.com/guiazca/home-erp/pull/43) | #39: com um original alterado ou em falta o backup falha e não apaga nada (QA: 10/10, 55 conjuntos intactos com retenção 2). #43: a retenção protege o atual e o último ensaiado; o backup de segurança incompleto aparece como «não restaurável» (17/17 em Chrome real) e o restauro recusa-o. Revisão independente e QA no código final (consistência 71/71, suite 162/162) | **Aberta até a correção completa estar integrada (#43)**, por decisão do proprietário. Restaurar com ficheiros em falta (DE-2) |
+| BKP-004 | em branch | [#43](https://github.com/guiazca/home-erp/pull/43) | Teste com relógio falso que falhava antes; *stack* isolada: 5 horários diários perdidos deram exatamente 1 backup; QA independente: na base, 5 execuções que apagaram todos os conjuntos anteriores (diário e semanal); no candidato, 1 e nada apagado | Aprovação, integração |
+| BKP-006 | em branch | [#43](https://github.com/guiazca/home-erp/pull/43) | `test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 70/70; teste de paridade entre as duas implementações; suite 162/162; QA independente: na base o backup «com êxito» apagou-se a si próprio e a todos os reais; no candidato nada disso | Aprovação, integração |
+| BKP-015 | aberto | — | Continua **suspeita**. QA do #43, **só por leitura**: um restauro pelo ecrã começado enquanto o `recover.sh` ensaia pode substituir o bloqueio de escritas da recuperação e, quando o seu backup de segurança esbarra no bloqueio de operações, **retirá-lo**, talvez durante a troca. O tratamento do bloqueio não muda no #43 | Ensaio por fazer (o da QA foi travado por uma verificação de segurança da ferramenta e não se repetiu); R1.4 |
+
+<a id="achados-posteriores"></a>
+
+## Achados posteriores à QA-001
+
+Defeitos encontrados **durante** a remediação. **Não entram nas contagens** da auditoria.
+
+| ID | Gravidade proposta | Defeito | Estado | Prova | Falta |
+| --- | --- | --- | --- | --- | --- |
+| BKP-018 | P1 | Depois de um restauro, a API pode ficar a responder 500 até ser reiniciada: uma consulta (o `/health/ready`, que o *healthcheck* chama) durante a religação deixa o motor do Prisma partido; o contentor fica `unhealthy` e não é reiniciado. Código da API igual ao da `main` | aberto | Suite de restauro no [#43](https://github.com/guiazca/home-erp/pull/43): derrubou **2 das 4** execuções do implementador (§14 com 6 falhas; §13 com 500 depois de `recover.sh`); as duas do R1.2 e a da QA do #43 não a apanharam. Reprodução isolada, sem restaurar: com carga no `/health/ready`, 500 permanente em 2 de 2; sem carga, 0 em 15 voltas | Correção e teste de regressão no R1.4 |
+| BKP-019 | P2 | O ensaio de restauro em modo do anfitrião deixa um volume anónimo com a base restaurada (dados pessoais) na máquina | em branch | [#41](https://github.com/guiazca/home-erp/pull/41): `scripts/test-restore-cleanup.mjs` (27/27), com sentinelas que sobrevivem; revisão final `APPROVE`; QA independente `PASS` (fuga reproduzida na base, ausente no candidato) | Aprovação e integração; volumes antigos removem-se pelo documento 09 |
 
 ## Como ler a coluna «Prova»
 
@@ -49,7 +63,7 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | ID | Área | Defeito | Também registado como | Prova | Notas |
 | --- | --- | --- | --- | --- | --- |
 | SEC-001 | Segurança | Um pedido sem autenticação derruba a API e repõe o limite de login | — | C R | Integrado na `main`, sem release. Afeta a 0.3.0. Produção por conter |
-| BKP-001 | Backup | Uma escrita durante o backup torna-o irrecuperável, com «sucesso» | — | C R | Em branch, por integrar. 0.3.0 também |
+| BKP-001 | Backup | Uma escrita durante o backup torna-o irrecuperável, com «sucesso» | — | C R | Integrado na `main`, sem release. 0.3.0 também |
 | BKP-003 | Backup | Um original danificado leva a retenção a apagar todos os backups restauráveis | — | C R | 0.3.0 também |
 | BKP-005 | Segurança | A mitigação do login da 0.3.0 contorna-se | XSEC-002 | B | Duas execuções e uma orientada; **sem reprodução independente às cegas** |
 | BKP-007 | Restauro | A recuperação de um restauro interrompido apaga o estado anterior | — | C R | Não ocorre na 0.3.0 |
@@ -59,9 +73,9 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 
 | ID | Área | Defeito | Também registado como | Prova | Notas |
 | --- | --- | --- | --- | --- | --- |
-| BKP-002 | Backup | Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável | — | R | Em branch, por integrar. 0.3.0 também. Mesma causa que BKP-001 |
-| BKP-004 | Backup | Um backup por cada hora perdida apaga os anteriores | — | R | 0.3.0: código idêntico |
-| BKP-006 | Backup | Pastas com data futura destroem a retenção, incluindo o backup novo | — | C R | 0.3.0 também |
+| BKP-002 | Backup | Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável | — | R | Integrado na `main`, sem release. 0.3.0 também. Mesma causa que BKP-001 |
+| BKP-004 | Backup | Um backup por cada hora perdida apaga os anteriores | — | R | Em branch, por integrar. 0.3.0: código idêntico |
+| BKP-006 | Backup | Pastas com data futura destroem a retenção, incluindo o backup novo | — | C R | Em branch, por integrar. 0.3.0 também |
 | BKP-008 | Restauro | Escritas confirmadas ficam fora do backup de segurança e da base restaurada | — | R | — |
 | BKP-011 | Restauro | A recuperação documentada não converge e pode repor a palavra-passe antiga | — | C R | — |
 | IMP-001 | Importação | Compra legítima repetida vem «Duplicado»; com o pedido da web pode criar a mais | TRC-006 | D R | Avaliações P1–P2. P1: o pedido que a própria web monta cria a mais |

@@ -156,6 +156,9 @@ async function scenarios() {
   check('the rehearsal succeeds', 0, ok.code);
   if (ok.code !== 0) console.log(ok.output.split('\n').slice(-12).join('\n'));
   checkUntouched('success', before, ok);
+  // The same run also has to say that the set passed: retention relies on it.
+  const mark = path.join(set, 'REHEARSED');
+  check('a successful rehearsal marks the set', true, fs.existsSync(mark));
 
   section('B. A rehearsal that fails');
   const counts = path.join(set, 'counts.txt');
@@ -168,15 +171,18 @@ async function scenarios() {
   const bad = await rehearse();
   check('the rehearsal fails on different counts', true, bad.code !== 0 && /contagens diferentes/.test(bad.output));
   checkUntouched('failure', before, bad);
+  check('evidence against the set removes the mark', false, fs.existsSync(mark));
   fs.writeFileSync(counts, original);
   fs.writeFileSync(sumsFile, originalSums);
 
   section('C. A rehearsal that is terminated while its database runs');
+  fs.writeFileSync(mark, 'rehearsed_utc=2026-01-01T00:00:00Z\n');
   before = snapshot();
   const stopped = await rehearse({ terminate: true });
   check('it was terminated, and did not report success', [true, true], [stopped.terminated, stopped.code !== 0 || stopped.signal !== null]);
   spawnSync('sleep', ['2']);
   checkUntouched('terminated', before, stopped);
+  check('an interruption keeps the mark', true, fs.existsSync(mark));
 
   section("D. Someone else's container already uses a name derived from the process id");
   // The cleanup used to be armed for this name before the container existed.

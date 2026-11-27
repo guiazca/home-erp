@@ -79,23 +79,28 @@ rollback() {
 finish() {
   local rc=$?
   trap - EXIT
+  # Whatever the outcome, the last word is that the way back is not a restorable backup.
+  last_word() { [[ -z "${HOME_ERP_SAFETY_WARNING:-}" ]] || echo "$HOME_ERP_SAFETY_WARNING" >&2; }
   # O WORK só é apagado no fim: o rollback precisa da lista das entradas preparadas.
-  if [[ "$DONE" == 1 ]]; then rm -rf -- "$WORK"; exit 0; fi
+  if [[ "$DONE" == 1 ]]; then rm -rf -- "$WORK"; last_word; exit 0; fi
   if [[ "$SWAPPED" == 0 && "$OLD_MOVING" == 0 ]]; then
     adm -c "DROP DATABASE IF EXISTS \"$NEWDB\" WITH (FORCE)" >/dev/null 2>&1 || true
     rm -rf -- "$STAGE" "$WORK"
     [[ "$PREEXISTING" == 1 ]] || clear_maint
     echo "[restore-live] falhou antes de alterar o estado; nada foi alterado." >&2
+    last_word
     exit 1
   fi
   if rollback; then
     rm -rf -- "$STAGE" "$OLDF" "$WORK"
     [[ "$PREEXISTING" == 1 ]] || clear_maint
     echo "[restore-live] falhou; estado anterior reposto." >&2
+    last_word
     exit 2
   fi
   rm -rf -- "$WORK"
   echo "[restore-live] falhou (código $rc) e o rollback também falhou: INTERVENÇÃO MANUAL (ver docs/operations/09-backup-e-restauracao.md)." >&2
+  last_word
   exit 3
 }
 trap finish EXIT

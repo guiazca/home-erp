@@ -23,6 +23,16 @@ export function nextRun(schedule: Schedule, after: Date): Date | null {
   return null;
 }
 
+/**
+ * The most recent slot that is due: after `after` and not after `now`. Slots
+ * missed while the service was stopped collapse into this one, so they run once.
+ */
+export function latestDueSlot(schedule: Schedule, after: Date, now: Date): Date | null {
+  let due: Date | null = null;
+  for (let slot = nextRun(schedule, after); slot && slot.getTime() <= now.getTime(); slot = nextRun(schedule, slot)) due = slot;
+  return due;
+}
+
 export function validateSchedule(input: unknown): Schedule {
   const s = input as Partial<Schedule> | null;
   if (!s || typeof s !== 'object') throw new Error('Agendamento inválido.');

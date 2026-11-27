@@ -21,6 +21,25 @@ página.
 | Limite de trabalho em curso da rotina | 3 correções por rever e 1 defeito por execução |
 | DE-14 | Aceite: **avaliação intermédia a 15/12** sobre a data de 31/12 |
 
+## Decidido a 27/11/2026 (R1.3 e R1.4)
+
+**D6 — decidida pelo proprietário.** Texto da decisão:
+
+- Uma instalação genuinamente nova pode inicializar uma base vazia.
+- Uma instalação anteriormente inicializada que perdeu a base de dados deve falhar
+  de forma segura.
+- Não abrir automaticamente o registo de utilizadores.
+- Não substituir dados nem iniciar uma recuperação destrutiva automaticamente.
+- Apresentar instruções claras de recuperação.
+
+Implementa-se no **R1.4**. Continua por decidir **como** distinguir os dois casos
+(**DE-3**); a decisão não se pronuncia sobre o texto do invariante **I13**, e o
+R1.4 tem de confirmar se a implementação o exige (por ADR). **A D7 continua
+pendente.**
+
+**Requisito do proprietário (BKP-003, R1.3):** o backup de segurança de um estado
+danificado **não é apresentado como um backup normalmente restaurável**.
+
 ## P0 — Já
 
 | N.º | Decisão | Porquê | Recomendação |
@@ -33,11 +52,10 @@ página.
 | N.º | Decisão | Recomendação |
 | --- | --- | --- |
 | DE-16 | O R2.1 (testes que protegem o livro, REM-002) pode arrancar já? | Sim: só testes, sem colisões, e é condição para mexer em dinheiro |
-| **D6** | Invariante I13 contra o arranque que cria a base (BKP-010) | ADR que o substitua, com o arranque a **recusar** criar a base numa instalação já iniciada |
 | **D7** | BKP-005: revisão humana | Fazê-la antes de dar a correção por boa |
 | DE-1 | Quando é que um backup é «com êxito»? (a) mesmo snapshot e originais conferidos, com «ensaiado» como estado à parte; (b) só depois do ensaio | (a), e a retenção protege o último **ensaiado**. (b) custa tempo e disco em cada backup |
 | DE-2 | Restaurar com originais em falta (BKP-003) | Permitir a base com aceitação explícita e lista dos ficheiros em falta |
-| DE-3 | Como distinguir primeira instalação de base perdida (com a D6) | Marca persistida fora da base, definida na instalação; em dúvida, o arranque falha |
+| DE-3 | Como distinguir primeira instalação de base perdida (a D6, já decidida, fixa o comportamento) | Marca persistida fora da base, definida na instalação; em dúvida, o arranque falha |
 | DE-4 | O que sobe para o CI (custa minutos) | A release exige o CI com integração verde **no mesmo commit**; backup e browser continuam locais e obrigatórios pelo Standard |
 
 ## P3 — Antes das ondas 2 e 3 (dinheiro e importação)

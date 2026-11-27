@@ -17,7 +17,7 @@ Browser → web (nginx) → api ──HTTP interno + token──> backup-agent �
 - **Sem caminhos livres:** a interface só escolhe um *id* de destino. Os destinos são `BACKUP_DESTINATIONS` (por omissão `default=/backups/default`), validados no arranque (absolutos, normalizados, sem `..`). Um destino só é utilizável se existir, for gravável **e for um ponto de montagem** (senão os backups ficariam no contentor). Nomes de backup só aceitam `home-erp[-prerestore]-AAAAMMDDTHHMMSSZ`.
 - **Quem pode:** apenas o **administrador da instância** (o primeiro utilizador registado, papel OWNER/ADMIN). O registo da aplicação é aberto (qualquer pessoa na LAN cria conta), por isso o papel de proprietário do *próprio* agregado não chega: backup e restauro afetam a instância inteira. Restaurar exige a frase `RESTAURAR <nome>` e a palavra-passe do utilizador.
 - **Concorrência:** uma só operação de cada vez (409 na API; `flock` entre processos, também contra o `recover.sh`).
-- **Agendamento:** vive no serviço (diário/semanal, hora no fuso `BACKUP_TZ`, omissão `Europe/Lisbon`); não depende de browser. Uma execução perdida com o serviço parado corre uma vez ao arrancar.
+- **Agendamento:** vive no serviço (diário/semanal, hora no fuso `BACKUP_TZ`, omissão `Europe/Lisbon`); não depende de browser. Os horários perdidos com o serviço parado dão uma só execução ao arrancar. Se o relógio do servidor recuar, o agendamento recomeça a contar da hora atual.
 - **Segredos mínimos:** ficheiro de ambiente próprio (ver «Instalação»); verificado por teste na configuração efetiva do Compose e no ambiente do contentor.
 - **Estado fora da base:** configuração, histórico e registos (sanitizados: segredos, URLs com credenciais e Bearer são mascarados) ficam no volume `<projeto>-agent`, por isso sobrevivem a um restauro.
 
@@ -27,9 +27,17 @@ O *dump*, as contagens, as migrations e a lista dos originais saem do **mesmo *s
 
 **Um original em falta ou alterado faz falhar o backup**, sem criar conjunto nem apagar os anteriores. Enquanto o ficheiro não for reposto, **os backups normais continuam a falhar** e as alterações à base não ficam em backups novos: é preciso olhar para o histórico de backups. O **backup de segurança** (`prerestore`) é a exceção: guarda o que existe, escreve um aviso no registo, marca o `INFO.txt` com `originals_damaged=<n>` e **não passa o ensaio**; assim não impede o restauro, que pode ser a forma de recuperar o ficheiro.
 
-⚠️ **Nenhum caminho de restauro suportado aceita um backup de segurança incompleto**, mesmo que a base de dados nele esteja boa: tanto a interface como o `recover.sh` ensaiam primeiro, e o ensaio recusa-o. O **ecrã não mostra a marca**: aparece como outro backup de segurança. Recuperar dados dele é um trabalho manual, não documentado nem testado. Um restauro posterior com êxito apaga as cópias `pre_restore` mais antigas deixadas no servidor. **Antes de restaurar com um original danificado, copiar o volume de ficheiros e a base.**
+⚠️ **Nenhum caminho de restauro suportado aceita um backup de segurança incompleto**, mesmo que a base de dados nele esteja boa: tanto a interface como o `recover.sh` ensaiam primeiro, e o ensaio recusa-o. No ecrã aparece como **«Incompleto: não restaurável»**, com «Restaurar…» desativado, e o histórico das operações que o usaram diz o mesmo; a API recusa o restauro antes de criar a operação; os registos do restauro que o cria, do «Verificar» e do `recover.sh` avisam que não é restaurável. Recuperar dados dele é um trabalho manual, não documentado nem testado. Um restauro posterior com êxito apaga as cópias `pre_restore` mais antigas deixadas no servidor. **Antes de restaurar com um original danificado, copiar o volume de ficheiros e a base.**
 
 «Verificar» continua a conferir só o manifesto e a leitura do *dump* e do arquivo: **só o «Ensaiar restauro» prova que um backup restaura.** Backups feitos por versões anteriores a esta correção podem ter sido declarados com êxito sem serem restauráveis.
+
+## Retenção
+
+Corre só depois de um backup regular com êxito. **Só contam** os conjuntos regulares **completos**, com originais intactos e com data que não seja posterior à do backup atual. Ficam os `N` mais recentes **e o mais recente que passou um ensaio de restauro**, mesmo que seja mais antigo (por isso podem ficar `N+1`).
+
+O conjunto acabado de criar conta para os `N` e **nunca é apagado**. **Não contam nem são apagados:** os de segurança (`prerestore`), conjuntos incompletos (com um ficheiro em falta ou vazio), pastas com data futura, com originais danificados ou com outros nomes. Pastas assim **acumulam-se**: apagá-las é uma decisão manual. Se o relógio do servidor tiver estado adiantado, os conjuntos desse período ficam fora da retenção.
+
+Um ensaio com êxito grava o ficheiro `REHEARSED` no conjunto. Só o retira uma prova de que **o próprio conjunto está mau**: ficheiro em falta ou diferente do manifesto (no «Verificar» ou no ensaio), originais danificados, ou contagens ou ficheiros restaurados diferentes. Uma falha do ambiente (disco cheio, interrupção, `pg_restore` que falha) ou uma recusa de compatibilidade **mantêm a marca**. A marca diz que o conjunto **já passou** um ensaio, não que continua íntegro nem compatível com a versão instalada: **ensaiar de vez em quando** os conjuntos que se quer garantir e manter cópias fora da pasta da retenção. Se o destino não permitir escrever a marca, o ensaio avisa e a retenção não o protege. O `recover.sh` bloqueia **outros backups (e a sua retenção) e outros restauros** durante toda a recuperação, ensaio incluído, para que um backup agendado não apague o conjunto escolhido; «Verificar» e «Ensaiar restauro» continuam possíveis. A regra está em `plan_retention` (`deploy/scripts/lib.sh`), e o ecrã usa a mesma regra; um teste compara as duas.
 
 ## Compatibilidade backup ↔ aplicação
 
@@ -134,7 +142,7 @@ ENV_FILE=… BACKUP_AGENT_ENV_FILE=… ./scripts/recover.sh default home-erp-AAA
 
 Faz: verificar → ensaio isolado → backup de segurança → restauro com bloqueio (`--maintenance`). Só precisa de Docker. Se o próprio PostgreSQL estiver perdido: subir só o `postgres` com um volume novo (nova base vazia + migrations pela API) e correr o `recover.sh`; o dump traz `_prisma_migrations`.
 
-Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» e as escritas ficam bloqueadas. Repetir o restauro (do mesmo backup ou do `prerestore`) com `recover.sh` converge sempre; só depois, se necessário, «Desbloquear escritas».
+Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» e as escritas ficam bloqueadas. Repetir o restauro com `recover.sh`, do mesmo backup ou de um `prerestore` **completo** (um `prerestore` incompleto é recusado pelo ensaio); só depois, se necessário, «Desbloquear escritas». **Não está garantido que a repetição resolva todos os casos** (BKP-011, por corrigir): antes de repetir, copiar o volume de ficheiros e a base.
 
 ## Testes
 

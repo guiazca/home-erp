@@ -192,10 +192,13 @@ section('5. Concorrência');
 section('6. Retenção');
 {
   check('retenção guardada', 200, (await A.raw('PUT', '/backup/config', { retention: { keepLast: 2 } })).status);
-  for (let i = 0; i < 2; i++) { await sleep(1100); check(`backup extra ${i + 1}`, 'succeeded', (await runBackup()).job?.status); }
+  const extras = [];
+  for (let i = 0; i < 2; i++) { await sleep(1100); const run = await runBackup(); extras.push(run.job?.backupName); check(`backup extra ${i + 1}`, 'succeeded', run.job?.status); }
   const regular = (await listBackups()).filter((x) => x.kind === 'scheduled-or-manual');
-  check('só os 2 mais recentes ficam', 2, regular.length);
-  check('os apagados saíram do disco', 2, fs.readdirSync(HOST_DIR).filter((n) => /^home-erp-\d/.test(n)).length);
+  // B1 foi ensaiado na secção 3: a retenção guarda-o além dos 2 mais recentes.
+  check('ficam os 2 mais recentes e o último ensaiado', [B1, ...extras].sort(), regular.map((x) => x.name).sort());
+  check('o ensaiado está marcado na lista', true, Boolean(regular.find((x) => x.name === B1)?.rehearsedAt));
+  check('os apagados saíram do disco', 3, fs.readdirSync(HOST_DIR).filter((n) => /^home-erp-\d/.test(n)).length);
   check('nenhum conjunto parcial ficou', 0, fs.readdirSync(HOST_DIR).filter((n) => n.startsWith('.partial')).length);
   await A.raw('PUT', '/backup/config', { retention: { keepLast: 14 } });
   B1 = regular[0].name; // o mais recente, ainda existente
@@ -374,7 +377,7 @@ section('13. Compatibilidade entre backup e sistema de destino');
 {
   const sha = (f) => createHash('sha256').update(fs.readFileSync(f)).digest('hex');
   const writeSums = (d, files) => fs.writeFileSync(path.join(d, 'SHA256SUMS'), files.map((f) => `${sha(path.join(d, f))}  ${f}`).join('\n') + '\n');
-  const stamp = (n) => `home-erp-2098010${n}T000000Z`; // removidos no fim (e pela retenção)
+  const stamp = (n) => `home-erp-2098010${n}T000000Z`; // data futura: a retenção não lhes toca; removidos no fim
   const fresh = (await runBackup()).job?.backupName;
   const dirOf = (n) => path.join(HOST_DIR, n);
   const latestMig = sql(`select migration_name from _prisma_migrations where finished_at is not null order by migration_name desc limit 1`);

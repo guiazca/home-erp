@@ -14,7 +14,12 @@
 source "$(dirname "$0")/lib.sh"
 DIR="$(cd "${1:?Uso: restore-isolated.sh <diretório do backup>}" && pwd)"
 
+# REHEARSED says "this set has passed a restore rehearsal": retention never deletes
+# the newest marked set. Only evidence that the set itself is bad removes it
+# (bad_set); a full disk, an interruption or a compatibility refusal does not.
 "$DEPLOY_DIR/scripts/verify-backup.sh" "$DIR"
+damaged="$(damaged_originals "$DIR")"
+[[ -z "$damaged" ]] || bad_set "$DIR" "o conjunto está INCOMPLETO ($damaged ficheiro(s) original(is) em falta ou alterado(s) quando foi feito) e não pode ser restaurado."
 
 WORK="$(mktemp -d)"
 COUNTS="$WORK/counts.txt"; LIST="$WORK/files.list"
@@ -59,7 +64,7 @@ fi
 
 echo "[restore] contagens"
 iso_psql -c "$COUNT_SQL" > "$COUNTS"
-diff -u "$DIR/counts.txt" "$COUNTS" || die "contagens diferentes"
+diff -u "$DIR/counts.txt" "$COUNTS" || bad_set "$DIR" "contagens diferentes"
 echo "[restore] contagens iguais às do backup"
 echo "[restore] migrations registadas: $(iso_psql -c 'select count(*) from _prisma_migrations')"
 
@@ -76,5 +81,8 @@ mkdir "$WORK/files"
 tar xzf "$DIR/files.tar.gz" -C "$WORK/files"
 iso_psql -c "$FILES_SQL" > "$LIST"
 BAD="$(check_files_sha "$WORK/files" "$LIST")"
-[[ "$BAD" == "0" ]] || die "$BAD ficheiro(s) com SHA-256 diferente ou em falta"
+[[ "$BAD" == "0" ]] || bad_set "$DIR" "$BAD ficheiro(s) com SHA-256 diferente ou em falta"
+if ! { printf 'rehearsed_utc=%s\n' "$(date -u +%FT%TZ)" > "$DIR/REHEARSED"; } 2>/dev/null; then
+  echo "[restore] aviso: não foi possível marcar o conjunto como ensaiado (a retenção não o protege)"
+fi
 echo "[restore] RESTAURO ISOLADO OK (nada foi alterado em produção)"
