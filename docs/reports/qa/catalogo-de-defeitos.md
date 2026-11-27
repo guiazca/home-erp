@@ -8,8 +8,8 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
 |   integrados na `main`, **sem release** | 3 | 3 | 0 | 0 | 6 |
-|   corrigidos em branch, por integrar | 0 | 0 | 0 | 0 | 0 |
-|   **sem correção completa** | 3 | 19 | 58 | 40 | 120 |
+|   corrigidos em branch, por integrar | 1 | 0 | 0 | 0 | 1 |
+|   **sem correção completa** | 2 | 19 | 58 | 40 | 119 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
 | Verificação e CI (TST), suspeitas por código | 0 | 0 | 2 | 2 | 4 |
@@ -46,6 +46,9 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | BKP-003 | integrado | [#39](https://github.com/guiazca/home-erp/pull/39) (integrado, parte) e [#43](https://github.com/guiazca/home-erp/pull/43) | #39: com um original alterado ou em falta o backup falha e não apaga nada (QA: 10/10, 55 conjuntos intactos com retenção 2). #43: a retenção protege o atual e o último ensaiado; o backup de segurança incompleto aparece como «não restaurável» (17/17 em Chrome real) e o restauro recusa-o. Revisão independente e QA no código final (consistência 71/71, suite 162/162). **Integrada** em `23f92e5` (consistência 71/71 e suite 162/162 na árvore combinada) | Restaurar com ficheiros em falta (DE-2); reauditoria, `amd64` real, release |
 | BKP-004 | integrado | [#43](https://github.com/guiazca/home-erp/pull/43) | Teste com relógio falso que falhava antes; *stack* isolada: 5 horários diários perdidos deram exatamente 1 backup; QA independente: na base, 5 execuções que apagaram todos os conjuntos anteriores (diário e semanal); no candidato, 1 e nada apagado; integrada em `23f92e5` | Reauditoria, release |
 | BKP-006 | integrado | [#43](https://github.com/guiazca/home-erp/pull/43) | `test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 70/70; teste de paridade entre as duas implementações; suite 162/162; QA independente: na base o backup «com êxito» apagou-se a si próprio e a todos os reais; no candidato nada disso; integrada em `23f92e5` | Reauditoria, release |
+| BKP-007 | em branch | ver o PR do R1.4 (*scripts*) | `scripts/test-restore-recovery.mjs`: com o *script* anterior, o corte entre as trocas seguido de repetição termina com êxito e apaga a única cópia com os dados recentes (22 passam, 30 falham no total); com a correção, 52/52 | Revisão, QA, aprovação e integração |
+| BKP-010 | aberto | ver o PR do R1.4 (*scripts*), parte | **Parte do restauro** corrigida no mesmo PR: com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio (antes: 2, «estado reposto», bloqueio retirado) | **A instância que arranca vazia e aberta continua por corrigir** (arranque, D6) |
+| BKP-011 | aberto | ver o PR do R1.4 (*scripts*), parte | O caso da base em falta ou vazia depois de um corte passa a parar com instruções, sem repor acessos antigos | Os outros caminhos da recuperação documentada, por confirmar |
 | BKP-015 | aberto | — | Continua **suspeita**. QA do #43, **só por leitura**: um restauro pelo ecrã começado enquanto o `recover.sh` ensaia pode substituir o bloqueio de escritas da recuperação e, quando o seu backup de segurança esbarra no bloqueio de operações, **retirá-lo**, talvez durante a troca. O tratamento do bloqueio não muda no #43 | Ensaio por fazer (o da QA foi travado por uma verificação de segurança da ferramenta e não se repetiu); R1.4 |
 
 <a id="achados-posteriores"></a>
@@ -56,7 +59,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 
 | ID | Gravidade | Defeito | Estado | Prova | Falta |
 | --- | --- | --- | --- | --- | --- |
-| BKP-018 | P1 (decidida) | Depois de um restauro, a API podia ficar a responder 500 até ser reiniciada: uma consulta (a do `/health/ready`) a começar durante o `$disconnect()` deixava o motor do Prisma marcado como iniciado e nunca ligado, e voltar a desligar não o reparava | em branch | Causa lida no `LibraryEngine` do Prisma 6.19.3. Teste de integração que falha com o comportamento anterior e passa com a correção (a API deixa de desligar o motor e espera que o *pool* teste as ligações). [#45](https://github.com/guiazca/home-erp/pull/45): reprodução na *stack* real, 8/8 voltas com carga (antes, 500 permanente à 1.ª); suite 162/162 | Aprovação e integração; reauditoria. Custo: cerca de 16 s a mais de manutenção depois de um restauro |
+| BKP-018 | P1 (decidida) | Depois de um restauro, a API podia ficar a responder 500 até ser reiniciada: uma consulta (a do `/health/ready`) a começar durante o `$disconnect()` deixava o motor do Prisma marcado como iniciado e nunca ligado, e voltar a desligar não o reparava | integrado | Causa lida no `LibraryEngine` do Prisma 6.19.3. Teste de integração que falha com o comportamento anterior e passa com a correção (a API deixa de desligar o motor e espera que o *pool* teste as ligações). [#45](https://github.com/guiazca/home-erp/pull/45): reprodução na *stack* real, 8/8 voltas com carga (antes, 500 permanente à 1.ª); suite 162/162 | Integrada em `c3edc32` (QA `PASS WITH NOTES`, CI da `main` verde). Reauditoria. Custo: cerca de 16 s a mais de manutenção depois de um restauro |
 | BKP-019 | P2 (proposta) | O ensaio de restauro em modo do anfitrião deixa um volume anónimo com a base restaurada (dados pessoais) na máquina | integrado | [#41](https://github.com/guiazca/home-erp/pull/41), `8eb65b3`: `scripts/test-restore-cleanup.mjs` (27/27; 30/30 com a retenção), com sentinelas que sobrevivem; revisão final `APPROVE`; QA independente `PASS` (fuga reproduzida na base, ausente no candidato) | Reauditoria; volumes antigos removem-se pelo documento 09 |
 
 ## Como ler a coluna «Prova»
@@ -71,7 +74,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | BKP-001 | Backup | Uma escrita durante o backup torna-o irrecuperável, com «sucesso» | — | C R | Integrado na `main`, sem release. 0.3.0 também |
 | BKP-003 | Backup | Um original danificado leva a retenção a apagar todos os backups restauráveis | — | C R | Integrado na `main`, sem release. 0.3.0 também |
 | BKP-005 | Segurança | A mitigação do login da 0.3.0 contorna-se | XSEC-002 | B | Duas execuções e uma orientada; **sem reprodução independente às cegas** |
-| BKP-007 | Restauro | A recuperação de um restauro interrompido apaga o estado anterior | — | C R | Não ocorre na 0.3.0 |
+| BKP-007 | Restauro | A recuperação de um restauro interrompido apaga o estado anterior | — | C R | Em branch, por integrar. Não ocorre na 0.3.0 |
 | BKP-010 | Restauro | Rollback falso com o PostgreSQL em baixo; instância vazia e tomável | — | C R | 0.3.0 também |
 
 ## P1 (22)

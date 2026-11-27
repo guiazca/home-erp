@@ -22,6 +22,7 @@ QA-001: BKP-007, BKP-008, BKP-010.
 - **Prevenir:** distinguir consulta falhada de resultado vazio; nunca apagar o que a execução não criou; esperar que o bloqueio de escritas esteja ativo e sem pedidos em curso; uma instalação já iniciada nunca arranca vazia e aberta.
 - **Detetar:** interromper em **cada** fase, incluindo a do rollback; parar a base a meio; repetir a recuperação; escrever durante o restauro.
 - **Rever:** função que devolve falso em erro; `DROP` ou `rm` em limpezas; «estado reposto» sem o verificar; `migrate` no arranque.
+- **Aprendido no R1.4:** uma consulta tem três respostas (sim, não, não sei), e um `if funcao` em *shell* junta as duas últimas. Declarar um êxito (retirar um bloqueio) exige **prova positiva**; apagar exige uma **marca de que é descartável**, posta por quem o provou. Um nome com aspas e sem aspas não é o mesmo nome no PostgreSQL: um teste que planta uma base confirma que ela existe.
 
 ## Depois do restauro, o serviço volta a funcionar
 Achados da remediação: BKP-018, BKP-019.

@@ -75,7 +75,7 @@ Para os identificar, **sem apagar nada**:
 4. **backup de segurança** do estado atual (`home-erp-prerestore-…`, nunca apagado pela retenção; fica marcado como incompleto se houver originais em falta ou alterados);
 5. restaurar para uma base **nova**, conferir contagens; extrair ficheiros para uma pasta de preparação e conferir SHA-256;
 6. trocar: a base atual passa a `<db>_pre_restore_<data>` e a nova toma o nome; ficheiros atuais vão para `.pre-restore-<data>`;
-7. verificação final; se falhar, **rollback** automático (código 2). Só em caso de falha do próprio rollback o sistema fica bloqueado (`needs_attention`, código 3).
+7. verificação final; se falhar, **rollback** automático (código 2). O código 2, que retira o bloqueio, só se dá depois de o servidor **confirmar** que o estado anterior está de volta. Se o rollback falhar ou o PostgreSQL não responder, o sistema fica bloqueado (`needs_attention`, código 3). Uma consulta que falha nunca é lida como «a base não existe».
 
 ### Acessos depois de um restauro (D12)
 
@@ -119,7 +119,7 @@ escritas bloqueadas. Um bloqueio deixado por uma falha anterior só é retirado 
 um restauro que termine com sucesso. Um script morto (tempo limite ou sinal)
 mantém o bloqueio. Com o bloqueio ativo, o backup **agendado** é ignorado.
 
-Depois de um restauro bem-sucedido ficam guardadas a base e os ficheiros anteriores (apenas a cópia mais recente; as mais antigas são apagadas no restauro seguinte). Para libertar espaço: `DROP DATABASE homeerp_pre_restore_<data>` e `rm -r .pre-restore-<data>`, por decisão do proprietário.
+Depois de um restauro bem-sucedido ficam guardadas a base e os ficheiros anteriores, **marcados** como substituídos por um restauro concluído. Um restauro seguinte apaga só as cópias com essa marca, e apenas se o que ele substituiu tinha uma instalação (nunca depois de restaurar por cima de uma base vazia). **Nunca são apagadas automaticamente:** cópias deixadas por um restauro interrompido, as feitas por versões anteriores a esta regra e as bases `<db>_failed_*` de outras execuções. Acumulam-se: apagá-las é uma decisão manual. Para libertar espaço: `DROP DATABASE homeerp_pre_restore_<data>` e `rm -r .pre-restore-<data>`, por decisão do proprietário.
 
 ## Instalação / atualização (OnPromise)
 
@@ -144,6 +144,17 @@ ENV_FILE=… BACKUP_AGENT_ENV_FILE=… ./scripts/recover.sh default home-erp-AAA
 Faz: verificar → ensaio isolado → backup de segurança → restauro com bloqueio (`--maintenance`). Só precisa de Docker. Se o próprio PostgreSQL estiver perdido: subir só o `postgres` com um volume novo (nova base vazia + migrations pela API) e correr o `recover.sh`; o dump traz `_prisma_migrations`.
 
 Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» e as escritas ficam bloqueadas. Repetir o restauro com `recover.sh`, do mesmo backup ou de um `prerestore` **completo** (um `prerestore` incompleto é recusado pelo ensaio); só depois, se necessário, «Desbloquear escritas». **Não está garantido que a repetição resolva todos os casos** (BKP-011, por corrigir): antes de repetir, copiar o volume de ficheiros e a base.
+
+### Restauro interrompido: base em falta ou vazia
+
+Um corte entre a troca das duas bases deixa os dados só em `<db>_pre_restore_<data>`, com a base em falta (ou recriada vazia pelo que arrancar a seguir). Ao repetir, o restauro **para sem alterar nada**, mantém as escritas bloqueadas e escreve os comandos que repõem essa cópia:
+
+1. **parar a API** (`docker compose stop api`);
+2. executar, na base `postgres`, os comandos que a mensagem mostra (por exemplo com `docker compose exec postgres psql -U <utilizador> -d postgres`): se houver uma base vazia, mudam-lhe o nome; depois devolvem o nome à cópia e reabrem-na;
+3. se a mensagem referir uma pasta `.pre-restore-<data>`, confirmar se os ficheiros desse estado estão lá;
+4. repetir o restauro.
+
+Nada se recupera, renomeia ou apaga automaticamente. Se a cópia não prestar, dar-lhe um nome fora do formato (por exemplo `<db>_guardada`) para o restauro avançar. **Os outros casos de recuperação não convergentes continuam por tratar** (BKP-011).
 
 ## Testes
 
