@@ -17,13 +17,6 @@ privados é executada sem filtro por household.
 consegue ler, alterar nem apagar dados do household B, por nenhum endpoint. Estes
 testes são critério de aprovação do Gate 2 e correm em CI a partir daí.
 
-**Cobertura real (27/11/2026), que não altera o requisito:** há testes negativos
-entre households em várias áreas, unitários e de integração, **sem percorrer todos
-os endpoints**. O [CI](../../.github/workflows/ci.yml) corre os unitários quando
-há código e a integração quando mudam a API, as dependências ou o próprio CI. O
-varrimento rota a rota (`pnpm smoke:isolation`) é **manual**: não corre no CI nem
-na release.
-
 **Nota.** Utilizador e pessoa da família não são a mesma entidade. Memberships
 definem papel e estado. O acesso a dados médicos pode ser mais restrito do que o
 acesso ao resto do household.
