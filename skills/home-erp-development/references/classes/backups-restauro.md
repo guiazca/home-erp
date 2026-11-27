@@ -41,4 +41,4 @@ QA-001: BKP-013, BKP-014, BKP-015, BKP-016, BKP-017, CON-016.
 (BKP-015 é uma suspeita por leitura.)
 - **Prevenir:** um controlo nunca passa em silêncio o que não percebe; **por decidir (D15, BKP-017):** o que fazer a uma versão não reconhecida (a recomendação é exigir reconhecimento e gravar a versão da build); apagar cópias temporárias (contentores **e volumes**); um só dono do bloqueio.
 - **Detetar:** versões não reconhecidas; variável em falta; procurar bases, pastas, volumes e ficheiros órfãos depois de falhas; duas recuperações ao mesmo tempo; executar a documentação à letra.
-- **Rever:** `${VAR:-omissão}` num seletor de versão; `docker rm` sem `-v`; documento que promete o que o código não faz.
+- **Rever:** `${VAR:-omissão}` num seletor de versão; `docker rm` sem `-v`; limpeza armada para um **nome** antes de o recurso existir, que apaga o de outro (a posse prova-se com uma etiqueta própria da execução, e um teste de limpeza também só apaga o que provar ser seu); documento que promete o que o código não faz.
