@@ -31,6 +31,14 @@ O *dump*, as contagens, as migrations e a lista dos originais saem do **mesmo *s
 
 «Verificar» continua a conferir só o manifesto e a leitura do *dump* e do arquivo: **só o «Ensaiar restauro» prova que um backup restaura.** Backups feitos por versões anteriores a esta correção podem ter sido declarados com êxito sem serem restauráveis.
 
+## Retenção
+
+Corre só depois de um backup regular com êxito. **Só contam** os conjuntos regulares **completos**, com originais intactos e com data que não seja posterior à do backup atual. Ficam os `N` mais recentes **e o mais recente que passou um ensaio de restauro**, mesmo que seja mais antigo (por isso podem ficar `N+1`).
+
+**Nunca são apagados, nem contam:** o conjunto acabado de criar (é sempre dos mais recentes), os de segurança (`prerestore`), conjuntos incompletos, pastas com data futura, com originais danificados ou com outros nomes. Pastas assim **acumulam-se**: apagá-las é uma decisão manual. Se o relógio do servidor tiver estado adiantado, os conjuntos desse período ficam fora da retenção.
+
+Um ensaio com êxito grava o ficheiro `REHEARSED` no conjunto; um ensaio que falhe retira-o. A marca diz que o conjunto passou o **último** ensaio, não que continua íntegro: **ensaiar de vez em quando** os conjuntos que se quer garantir e manter cópias fora da pasta da retenção. Se o destino não permitir escrever a marca, o ensaio avisa e a retenção não o protege. A regra está em `plan_retention` (`deploy/scripts/lib.sh`), e o ecrã usa a mesma regra; um teste compara as duas.
+
 ## Compatibilidade backup ↔ aplicação
 
 Cada backup novo (`meta=2` em `INFO.txt`) traz a versão da aplicação, `schema_count`/`schema_latest` e `migrations.txt` (migrations Prisma aplicadas, coberto pelo manifesto SHA-256). **A decisão não se apoia na versão semântica nem só nos metadados:** o ensaio isolado e o restauro (`compat-cli`, a partir de `restore-isolated.sh`/`restore-live.sh`) leem as migrations da base **restaurada do próprio dump** e comparam-nas com as da base de destino.

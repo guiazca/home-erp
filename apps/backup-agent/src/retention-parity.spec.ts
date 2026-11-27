@@ -1,0 +1,71 @@
+// backup.sh deletes the sets and the service shows which ones will go. The two
+// rules are written twice (shell and TypeScript), so they are compared here.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { listBackups, planRetention } from './backups';
+
+const LIB = path.resolve(__dirname, '../../../deploy/scripts/lib.sh');
+const NOW = new Date('2026-11-20T00:00:00Z');
+const STAMP = '20261120T000000Z';
+
+interface Fixture {
+  name: string;
+  missing?: string;
+  damaged?: boolean;
+  rehearsed?: boolean;
+  legacy?: boolean;
+}
+
+function build(sets: Fixture[]): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'parity '));
+  for (const s of sets) {
+    const set = path.join(dir, s.name);
+    fs.mkdirSync(set);
+    const files = ['db.dump', 'files.tar.gz', 'counts.txt', 'SHA256SUMS', 'INFO.txt', ...(s.legacy ? [] : ['migrations.txt'])];
+    for (const f of files) if (f !== s.missing) fs.writeFileSync(path.join(set, f), 'x');
+    if (s.missing !== 'INFO.txt') {
+      fs.writeFileSync(path.join(set, 'INFO.txt'), `created_utc=x ${s.legacy ? '' : 'meta=2 '}${s.damaged ? 'originals_damaged=2' : ''}\n`);
+    }
+    if (s.rehearsed) fs.writeFileSync(path.join(set, 'REHEARSED'), 'rehearsed_utc=2026-11-01T04:00:00Z\n');
+  }
+  fs.mkdirSync(path.join(dir, 'unrelated folder'));
+  fs.mkdirSync(path.join(dir, '.partial-home-erp-20261119T030000Z'));
+  return dir;
+}
+
+const shellPlan = (dir: string, keep: number) =>
+  execFileSync('bash', ['-c', 'source "$1"; plan_retention "$2" "$3" "$4"', 'bash', LIB, dir, String(keep), STAMP], { encoding: 'utf8' })
+    .split('\n').filter(Boolean).sort();
+
+const serviceplan = (dir: string, keep: number) => planRetention(listBackups({ id: 'd', path: dir }), keep, NOW).sort();
+
+const day = (d: number) => `home-erp-202611${String(d).padStart(2, '0')}T030000Z`;
+
+const CASES: Record<string, Fixture[]> = {
+  plain: [1, 2, 3, 4, 5].map((d) => ({ name: day(d) })),
+  'future, incomplete, damaged, legacy and safety sets': [
+    { name: day(1), rehearsed: true }, { name: day(2) }, { name: day(3), legacy: true }, { name: day(4) },
+    { name: day(5), missing: 'db.dump' }, { name: day(6), missing: 'migrations.txt' }, { name: day(7), damaged: true, rehearsed: true },
+    { name: day(8) }, { name: 'home-erp-20990101T030000Z' }, { name: 'home-erp-prerestore-20261001T030000Z' },
+  ],
+  empty: [],
+};
+
+describe('retention: the script and the service agree', () => {
+  for (const [label, sets] of Object.entries(CASES)) {
+    for (const keep of [1, 2, 3, 20]) {
+      it(`${label}, keeping ${keep}`, () => {
+        const dir = build(sets);
+        expect(shellPlan(dir, keep)).toEqual(serviceplan(dir, keep));
+      });
+    }
+  }
+
+  it('the shell rule itself keeps the newest rehearsed set and every set it does not understand', () => {
+    const dir = build(CASES['future, incomplete, damaged, legacy and safety sets']!);
+    expect(shellPlan(dir, 2)).toEqual([day(2), day(3)]);
+  });
+});

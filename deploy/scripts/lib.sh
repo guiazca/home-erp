@@ -162,6 +162,34 @@ check_archive_sums() {
   ' "$1" "$2"
 }
 
+# plan_retention <destination> <keep> <current stamp>
+# Prints the sets retention may delete. Only complete regular sets with intact
+# originals and a date not after the current backup count; anything else is
+# neither counted nor deleted. Beyond the newest <keep>, the newest rehearsed set
+# is kept too: it is the one proven to restore. The backup-agent shows the same
+# rule (planRetention in backups.ts); a test compares the two.
+plan_retention() {
+  local root="$1" keep="$2" now="$3"
+  { cd "$root" 2>/dev/null && ls -1 | sort -r; } | {
+    local name set file kept=0 proven=0 is_proven complete
+    while IFS= read -r name; do
+      [[ "$name" =~ ^home-erp-[0-9]{8}T[0-9]{6}Z$ ]] || continue
+      set="$root/$name"
+      [[ -d "$set" && ! -L "$set" ]] || continue
+      [[ ! "${name#home-erp-}" > "$now" ]] || continue
+      complete=1
+      for file in db.dump files.tar.gz counts.txt SHA256SUMS INFO.txt; do [[ -f "$set/$file" ]] || complete=0; done
+      [[ "$complete" == 1 ]] || continue
+      if grep -qw 'meta=2' "$set/INFO.txt" && [[ ! -f "$set/migrations.txt" ]]; then continue; fi
+      if grep -qE 'originals_damaged=0*[1-9]' "$set/INFO.txt"; then continue; fi
+      kept=$((kept + 1))
+      is_proven=0
+      if [[ "$proven" == 0 && -f "$set/REHEARSED" ]]; then proven=1; is_proven=1; fi
+      if [[ "$kept" -gt "$keep" && "$is_proven" == 0 ]]; then printf '%s\n' "$name"; fi
+    done
+  }
+}
+
 # Confere o SHA-256 de cada ficheiro listado ("caminho sha") sob um diretório.
 # Imprime o número de falhas.
 check_files_sha() {

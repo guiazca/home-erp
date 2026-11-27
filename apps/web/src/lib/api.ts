@@ -608,6 +608,8 @@ export interface BackupSet {
   createdAt: string;
   sizeBytes: number;
   complete: boolean;
+  /** Originals missing or altered when a safety backup was made; above zero it cannot be restored. */
+  originalsDamaged: number;
   appVersion: string | null;
   legacy: boolean;
   schemaLatest: string | null;

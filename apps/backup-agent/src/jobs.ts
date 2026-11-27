@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AgentConfig, Destination } from './config';
-import { backupPath, BACKUP_NAME_RE, isBackupName } from './backups';
+import { backupPath, BACKUP_NAME_RE, isBackupName, listBackups } from './backups';
 import { checkDestination } from './destinations';
 import { SERVICE_ACKS } from './compat';
 import { scriptEnv, type Runner, type ScriptName } from './runner';
@@ -179,6 +179,11 @@ export class JobManager {
     });
   }
 
+  /** Originals missing when the set was made, from the set's own INFO.txt. */
+  private damagedOriginals(dest: Destination, name: string): number {
+    return listBackups(dest).find((b) => b.name === name)?.originalsDamaged ?? 0;
+  }
+
   private async backupStep(job: Job, dest: Destination, prerestore: boolean): Promise<string> {
     this.requireUsable(dest);
     const args = prerestore ? ['--label', 'prerestore'] : ['--prune'];
@@ -235,6 +240,12 @@ export class JobManager {
     if (confirm !== `RESTAURAR ${name}`) throw new InvalidRequestError('Confirmação em falta ou incorreta.');
     if (this.maintenance()) throw new InvalidRequestError('O sistema já está em manutenção; resolva a situação anterior primeiro.');
     const dir = backupPath(dest, name);
+    const damaged = this.damagedOriginals(dest, name);
+    if (damaged > 0) {
+      throw new InvalidRequestError(
+        `Este backup está incompleto: ${damaged} ficheiro(s) original(is) em falta ou alterado(s) quando foi feito. Não pode ser restaurado.`,
+      );
+    }
     const job = this.begin('restore', 'manual', dest.id, name);
     return this.launch(job, async () => {
       this.requireUsable(dest);
@@ -257,27 +268,35 @@ export class JobManager {
         throw e;
       }
       this.store.appendLog(job.id, `Backup de segurança criado: ${safety}`);
+      const safetyDamaged = this.damagedOriginals(dest, safety);
+      const safetyWarning = safetyDamaged > 0
+        ? `AVISO: o backup de segurança ${safety} está INCOMPLETO (${safetyDamaged} ficheiro(s) original(is) em falta ou alterado(s)) e não pode ser restaurado.`
+        : null;
+      if (safetyWarning) this.store.appendLog(job.id, safetyWarning);
+      const safetyNote = safetyDamaged > 0 ? `${safety}, INCOMPLETO e não restaurável` : safety;
 
       const r = await this.script(job, 'Restauro (escritas bloqueadas)', 'restore-live.sh', [dir], { COMPAT_ACK: ack }, 2 * HOUR);
       if (r.code === 0) {
         await this.settleAndClear();
         this.store.appendLog(job.id, 'Restauro concluído e verificado. Escritas reativadas.');
+        // Repeated last, where it is read: the way back is not a restorable backup.
+        if (safetyWarning) this.store.appendLog(job.id, safetyWarning);
         return;
       }
       if (r.code === 1 || r.code === 75) {
         // Falhou antes de alterar o que quer que fosse (ex.: base restaurada com contagens diferentes).
         await this.settleAndClear();
-        throw new Error(`O restauro falhou antes de alterar o sistema; nada foi substituído (backup de segurança: ${safety}). Ver o registo.`);
+        throw new Error(`O restauro falhou antes de alterar o sistema; nada foi substituído (backup de segurança: ${safetyNote}). Ver o registo.`);
       }
       if (r.code === 2) {
         // O script desfez a troca: o estado anterior foi reposto e verificado.
         await this.settleAndClear();
-        throw new Error(`O restauro falhou e o estado anterior foi reposto (backup de segurança: ${safety}). Ver o registo.`);
+        throw new Error(`O restauro falhou e o estado anterior foi reposto (backup de segurança: ${safetyNote}). Ver o registo.`);
       }
       this.store.updateJob(job, {
         status: 'needs_attention',
         finishedAt: new Date().toISOString(),
-        error: `O restauro falhou e o estado não pôde ser reposto automaticamente. As escritas continuam bloqueadas. Backup de segurança: ${safety}. Ver o procedimento de recuperação.`,
+        error: `O restauro falhou e o estado não pôde ser reposto automaticamente. As escritas continuam bloqueadas. Backup de segurança: ${safetyNote}. Ver o procedimento de recuperação.`,
         phase: null,
       });
     });

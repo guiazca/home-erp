@@ -14,6 +14,10 @@
 source "$(dirname "$0")/lib.sh"
 DIR="$(cd "${1:?Uso: restore-isolated.sh <diretório do backup>}" && pwd)"
 
+# The mark says "this set passed its last rehearsal": retention never deletes the
+# newest marked set. It is removed first, so that a failing rehearsal clears it.
+rm -f -- "$DIR/REHEARSED" 2>/dev/null || true
+
 "$DEPLOY_DIR/scripts/verify-backup.sh" "$DIR"
 
 WORK="$(mktemp -d)"
@@ -65,4 +69,7 @@ tar xzf "$DIR/files.tar.gz" -C "$WORK/files"
 iso_psql -c "$FILES_SQL" > "$LIST"
 BAD="$(check_files_sha "$WORK/files" "$LIST")"
 [[ "$BAD" == "0" ]] || die "$BAD ficheiro(s) com SHA-256 diferente ou em falta"
+if ! { printf 'rehearsed_utc=%s\n' "$(date -u +%FT%TZ)" > "$DIR/REHEARSED"; } 2>/dev/null; then
+  echo "[restore] aviso: não foi possível marcar o conjunto como ensaiado (a retenção não o protege)"
+fi
 echo "[restore] RESTAURO ISOLADO OK (nada foi alterado em produção)"

@@ -27,6 +27,10 @@ export interface BackupSummary {
   /** Sem metadados de compatibilidade (anterior à 0.2.0): exige reconhecimento explícito para restaurar. */
   legacy: boolean;
   schemaLatest: string | null;
+  /** Originals missing or altered when the set was made (only a safety backup may have them): it cannot be restored. */
+  originalsDamaged: number;
+  /** Last successful restore rehearsal of this set, or null. */
+  rehearsedAt: string | null;
 }
 
 function parseStamp(name: string): string {
@@ -60,13 +64,22 @@ export function listBackups(dest: Destination): BackupSummary[] {
     let appVersion: string | null = null;
     let legacy = true;
     let schemaLatest: string | null = null;
+    let originalsDamaged = 0;
     try {
       const info = fs.readFileSync(path.join(dir, 'INFO.txt'), 'utf8');
       appVersion = /app_version=(\S+)/.exec(info)?.[1] ?? null;
       legacy = !/\bmeta=2\b/.test(info);
       schemaLatest = /schema_latest=(\S+)/.exec(info)?.[1] ?? null;
+      originalsDamaged = Number(/originals_damaged=(\d+)/.exec(info)?.[1] ?? 0);
     } catch {
       /* sem INFO */
+    }
+    if (!legacy && !fs.existsSync(path.join(dir, 'migrations.txt'))) complete = false;
+    let rehearsedAt: string | null = null;
+    try {
+      rehearsedAt = /rehearsed_utc=(\S+)/.exec(fs.readFileSync(path.join(dir, REHEARSAL_MARK), 'utf8'))?.[1] ?? 'unknown';
+    } catch {
+      /* never rehearsed */
     }
     out.push({
       name: e.name,
@@ -77,16 +90,34 @@ export function listBackups(dest: Destination): BackupSummary[] {
       appVersion,
       legacy,
       schemaLatest,
+      originalsDamaged,
+      rehearsedAt,
     });
   }
   return out.sort((a, b) => b.name.localeCompare(a.name));
 }
 
-/** Conjuntos que a retenção apagaria: só `home-erp-<UTC>` completos, além dos `keepLast` mais recentes. */
-export function planRetention(backups: BackupSummary[], keepLast: number): string[] {
-  return backups
-    .filter((b) => b.kind === 'scheduled-or-manual')
-    .sort((a, b) => b.name.localeCompare(a.name))
+/** Written into a set by a successful restore rehearsal (restore-isolated.sh). */
+export const REHEARSAL_MARK = 'REHEARSED';
+
+const stampOf = (date: Date): string => `${date.toISOString().slice(0, 19).replace(/[-:]/g, '')}Z`;
+
+/**
+ * The sets retention would delete: the same rule as plan_retention in
+ * deploy/scripts/lib.sh, which is the one that deletes. Only complete regular sets
+ * with intact originals and a date that is not in the future count; anything else
+ * is neither counted nor deleted. Beyond the newest `keepLast`, the newest
+ * rehearsed set is kept too: it is the one proven to restore.
+ */
+export function planRetention(backups: BackupSummary[], keepLast: number, now: Date = new Date()): string[] {
+  const latest = stampOf(now);
+  const eligible = backups
+    .filter((b) => b.kind === 'scheduled-or-manual' && b.complete && b.originalsDamaged === 0)
+    .filter((b) => b.name.slice('home-erp-'.length) <= latest)
+    .sort((a, b) => b.name.localeCompare(a.name));
+  const proven = eligible.find((b) => b.rehearsedAt !== null);
+  return eligible
     .slice(keepLast)
+    .filter((b) => b !== proven)
     .map((b) => b.name);
 }

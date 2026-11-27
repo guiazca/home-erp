@@ -306,7 +306,8 @@ export function BackupPage({ me }: { me: Me }) {
             ? 'Sem backups automáticos.'
             : `Próximo backup automático: ${formatDateTime(st.config.nextRun, locale)}. Corre no servidor, sem precisar de nenhum browser aberto.`}{' '}
           Os backups automáticos e manuais mais antigos que os {st.config.retention.keepLast} mais recentes são apagados depois de
-          cada backup verificado; os backups de segurança pré-restauro nunca são apagados automaticamente.
+          cada backup verificado, exceto o mais recente que passou um ensaio de restauro. Os backups de segurança pré-restauro
+          e as pastas incompletas ou com data futura nunca são apagados automaticamente.
         </p>
         {problem(save.error) && <div className="alert alert--error" role="alert">{problem(save.error)}</div>}
         <div className="row">
@@ -353,7 +354,14 @@ export function BackupPage({ me }: { me: Me }) {
                   </td>
                   <td className="num">{formatBytes(b.sizeBytes)}</td>
                   <td>
-                    {!b.complete ? (
+                    {b.originalsDamaged > 0 ? (
+                      <>
+                        <span className="badge badge--negative">Incompleto: não restaurável</span>
+                        <div className="small muted">
+                          {b.originalsDamaged === 1 ? '1 ficheiro original em falta ou alterado' : `${b.originalsDamaged} ficheiros originais em falta ou alterados`} quando foi feito. Guarda o que existia, mas não pode ser restaurado.
+                        </div>
+                      </>
+                    ) : !b.complete ? (
                       <span className="badge badge--negative">Incompleto</span>
                     ) : b.lastVerify ? (
                       <span className={`badge ${b.lastVerify.ok ? 'badge--positive' : 'badge--negative'}`}>
@@ -373,7 +381,7 @@ export function BackupPage({ me }: { me: Me }) {
                       </button>
                       <button
                         className="secondary"
-                        disabled={busy || !b.complete}
+                        disabled={busy || !b.complete || b.originalsDamaged > 0}
                         onClick={() => {
                           setRestoring(restoring === b.name ? null : b.name);
                           setConfirm('');

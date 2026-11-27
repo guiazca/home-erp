@@ -19,7 +19,9 @@
 # O conjunto é construído em `.partial-<nome>`, verificado e só então renomeado;
 # um backup interrompido nunca aparece como válido.
 # --prune apaga apenas conjuntos antigos `home-erp-<data>`, mantendo os
-# ${KEEP_LAST:-14} mais recentes (os `prerestore` nunca são apagados aqui).
+# ${KEEP_LAST:-14} mais recentes e o último ensaiado com êxito (ver plan_retention
+# em lib.sh). Conjuntos incompletos, com originais danificados, com data futura ou
+# `prerestore` não contam nem são apagados.
 source "$(dirname "$0")/lib.sh"
 
 PRUNE=0; LABEL=""
@@ -95,11 +97,11 @@ rm -rf -- "$SCRATCH"
 BYTES=0; for f in db.dump files.tar.gz counts.txt migrations.txt SHA256SUMS INFO.txt; do BYTES=$((BYTES + $(size_of "$DEST/$f"))); done
 
 if [[ "$PRUNE" == 1 && -z "$LABEL" ]]; then
-  echo "[backup] retenção: a manter os $KEEP_LAST mais recentes"
-  # shellcheck disable=SC2012
-  ls -1d "$BACKUP_DIR"/home-erp-????????T??????Z 2>/dev/null | sort | head -n "-$KEEP_LAST" | while read -r old; do
-    echo "[backup] a apagar conjunto antigo: $(basename "$old")"
-    rm -rf -- "$old"
+  echo "[backup] retenção: a manter os $KEEP_LAST mais recentes e o último ensaiado"
+  plan_retention "$BACKUP_DIR" "$KEEP_LAST" "$STAMP" | while IFS= read -r old; do
+    [[ -n "$old" && "$old" != "$NAME" ]] || continue
+    echo "[backup] a apagar conjunto antigo: $old"
+    rm -rf -- "${BACKUP_DIR:?}/$old"
   done
 fi
 echo "[backup] concluído: $NAME"

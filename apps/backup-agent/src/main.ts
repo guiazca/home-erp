@@ -3,7 +3,7 @@ import { JobManager } from './jobs';
 import { makeRunner } from './runner';
 import { makeSanitizer } from './sanitize';
 import { createServer } from './server';
-import { nextRun } from './schedule';
+import { schedulerTick } from './scheduler';
 import { Store } from './state';
 
 const cfg = loadConfig();
@@ -20,21 +20,7 @@ jobs.recoverAfterRestart();
 // Agendamento: vive neste processo, não depende de nenhum browser aberto.
 // Uma execução perdida (serviço parado à hora marcada) corre uma vez ao arrancar.
 setInterval(() => {
-  const c = store.config;
-  const slot = nextRun(c.schedule, c.lastScheduledSlot ? new Date(c.lastScheduledSlot) : new Date());
-  if (!slot || slot.getTime() > Date.now()) return;
-  store.setConfig({ ...c, lastScheduledSlot: slot.toISOString() });
-  try {
-    jobs.startBackup('schedule');
-  } catch (e) {
-    store.createJob({
-      kind: 'backup',
-      trigger: 'schedule',
-      destinationId: c.destinationId,
-      status: 'skipped',
-      error: sanitize(e instanceof Error ? e.message : String(e)),
-    });
-  }
+  schedulerTick(store, jobs, sanitize, new Date());
 }, 30_000).unref();
 
 const server = createServer(cfg, store, jobs);

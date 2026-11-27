@@ -373,3 +373,34 @@ describe('audit of 26/11', () => {
     expect(await makeRunner(dir)('backup.sh', [], process.env, () => undefined, 5000)).toMatchObject({ code: KILLED });
   });
 });
+
+// A safety backup of a damaged state keeps what existed but cannot be restored.
+describe('a safety backup marked as incomplete', () => {
+  const writeSet = (dest: string, name: string, damaged: number) => {
+    fs.mkdirSync(path.join(dest, name), { recursive: true });
+    for (const f of ['db.dump', 'files.tar.gz', 'counts.txt', 'SHA256SUMS', 'migrations.txt']) fs.writeFileSync(path.join(dest, name, f), 'x');
+    fs.writeFileSync(path.join(dest, name, 'INFO.txt'), `created_utc=x meta=2 originals_damaged=${damaged}`);
+  };
+
+  it('is refused for restore before anything runs, whatever the screen offers', async () => {
+    const { jobs, calls, dest } = setup(okBackup);
+    writeSet(dest, SAFETY, 2);
+    expect(() => jobs.startRestore('default', SAFETY, `RESTAURAR ${SAFETY}`)).toThrow(/incompleto/i);
+    await jobs.idle();
+    expect(calls).toEqual([]);
+    expect(jobs.maintenance()).toBeNull();
+  });
+
+  it('is announced as incomplete by the restore that creates it', async () => {
+    const context = setup((c) => {
+      if (c.script === 'backup.sh') writeSet(context.dest, SAFETY, 1);
+      return okBackup(c);
+    });
+    const job = context.jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+    await context.jobs.idle();
+    expect(job.status).toBe('succeeded');
+    const log = context.store.readLog(job.id);
+    expect(log).toMatch(/INCOMPLETO/);
+    expect(log.trim().split('\n').at(-1)).toMatch(/INCOMPLETO/);
+  });
+});

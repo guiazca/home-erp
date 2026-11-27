@@ -49,10 +49,10 @@ const sets = () => must('ls -1A /backups').split('\n').filter(Boolean).sort();
 const fileCount = () => Number(sql('select count(*) from file_objects'));
 
 /** Runs backup.sh with the fault-injecting wrappers first on PATH. */
-const backup = (flags = [], args = '') => {
+const backup = (flags = [], args = '', env = '') => {
   must('rm -f /inject/flags/*');
   for (const flag of flags) must(`touch /inject/flags/${flag}`);
-  const r = sh(`PATH=/inject/bin:$PATH BACKUP_DIR=/backups ${SCRIPTS}/backup.sh ${args} 2>&1`);
+  const r = sh(`PATH=/inject/bin:$PATH BACKUP_DIR=/backups ${env} ${SCRIPTS}/backup.sh ${args} 2>&1`);
   must('rm -f /inject/flags/*');
   const name = /^RESULT name=(\S+)/m.exec(r.stdout)?.[1] ?? null;
   return { status: r.status, name, log: r.stdout };
@@ -244,6 +244,41 @@ function scenarios() {
   check('no database session left behind', 0, leftoverSessions());
 }
 
+/** QA-001 BKP-003 and BKP-006, with the real backup.sh --prune. */
+function retention() {
+  section('J. Retention never destroys the last way back');
+  must('find /backups -mindepth 1 -maxdepth 1 -exec rm -rf {} +');
+  const proven = backup();
+  check('first set rehearsed', true, rehearse(proven.name).ok);
+  const marked = (name) => sh(`test -f /backups/${name}/REHEARSED`).status === 0;
+  check('a successful rehearsal marks the set', true, marked(proven.name));
+
+  const older = backup();
+  // A failing rehearsal must clear an earlier mark.
+  const broken = backup();
+  check('second rehearsal succeeds', true, rehearse(broken.name).ok);
+  must(`cd /backups/${broken.name} && echo 'users 999' > counts.txt && sum=$(sha256sum counts.txt | cut -d' ' -f1) && sed -i "s/^[0-9a-f]*  counts.txt$/$sum  counts.txt/" SHA256SUMS`);
+  check('the altered set fails its rehearsal', false, rehearse(broken.name).ok);
+  check('a failing rehearsal removes the mark', false, marked(broken.name));
+  const recent = backup();
+
+  // Folders that must be neither counted nor deleted.
+  const future = ['home-erp-20990101T000000Z', 'home-erp-20990102T000000Z'];
+  for (const name of future) must(`cp -r /backups/${recent.name} /backups/${name}`);
+  const incomplete = 'home-erp-20200101T000000Z';
+  must(`mkdir /backups/${incomplete} && cp /backups/${recent.name}/INFO.txt /backups/${incomplete}/`);
+
+  const latest = backup([], '--prune', 'KEEP_LAST=2');
+  check('the backup with retention succeeds', 0, latest.status);
+  check(
+    'kept: the new set, the one before it, the rehearsed one and what retention does not understand',
+    [...future, incomplete, proven.name, recent.name, latest.name].sort(),
+    sets(),
+  );
+  check('the older unrehearsed sets are gone', [false, false], [older.name, broken.name].map((n) => sets().includes(n)));
+  checkRestorable('after retention', latest);
+}
+
 function tearDown() {
   quiet('rm', '-f', '-v', AGENT, PG);
   quiet('network', 'rm', NET);
@@ -259,6 +294,7 @@ if (!fs.existsSync(path.join(ROOT, 'deploy/scripts/backup.sh'))) throw new Error
 try {
   setUp();
   scenarios();
+  retention();
 } finally {
   tearDown();
 }
