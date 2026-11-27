@@ -10,7 +10,9 @@ import { connect } from './helpers';
  */
 const { prisma } = connect();
 // A second client, with one connection, plays the restore that terminates the others.
-const restore = new PrismaClient({ datasourceUrl: `${process.env.TEST_DATABASE_URL}&connection_limit=1` });
+const single = new URL(process.env.TEST_DATABASE_URL!);
+single.searchParams.set('connection_limit', '1');
+const restore = new PrismaClient({ datasourceUrl: single.toString() });
 
 const query = () => prisma.$queryRaw`SELECT 1`;
 

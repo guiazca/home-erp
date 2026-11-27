@@ -1,4 +1,4 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import fs from 'node:fs';
 
 export interface MaintenanceState {
@@ -18,6 +18,7 @@ export interface MaintenanceState {
  */
 @Injectable()
 export class MaintenanceService implements OnModuleDestroy {
+  private readonly logger = new Logger(MaintenanceService.name);
   private cache: { at: number; value: MaintenanceState | null } = { at: 0, value: null };
   private timer?: NodeJS.Timeout;
   private wasActive = false;
@@ -45,7 +46,8 @@ export class MaintenanceService implements OnModuleDestroy {
         // Continua em manutenção até as ligações estarem refeitas: nenhum pedido apanha o pool a meio.
         this.reconnecting = { since: new Date(now).toISOString(), phase: 'A reiniciar as ligações' };
         void this.onCleared()
-          .catch(() => undefined)
+          // Maintenance lifts anyway, so that the service is not stuck; the failure must be seen.
+          .catch((error: unknown) => this.logger.error(JSON.stringify({ msg: 'maintenance_renewal_failed', error: (error as Error).message })))
           .finally(() => {
             this.reconnecting = null;
             this.cache = { at: 0, value: null };

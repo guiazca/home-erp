@@ -41,15 +41,22 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   async renewConnections(settleMs = RETEST_WINDOW_MS, timeoutMs = 45_000): Promise<void> {
     const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
     const deadline = Date.now() + timeoutMs;
+    const gaveUp = () => new Error('As ligações à base de dados não recuperaram a tempo.');
     await pause(settleMs);
     for (let clean = 0; clean < 2; ) {
-      const round = await Promise.allSettled(Array.from({ length: ROUND_SIZE }, () => this.$executeRaw`SELECT pg_sleep(0.01)`));
+      let timer: NodeJS.Timeout | undefined;
+      // The limit holds even for a query that never answers.
+      const limit = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(gaveUp()), Math.max(0, deadline - Date.now()));
+      });
+      const queries = Promise.allSettled(Array.from({ length: ROUND_SIZE }, () => this.$executeRaw`SELECT pg_sleep(0.01)`));
+      const round = await Promise.race([queries, limit]).finally(() => clearTimeout(timer));
       if (round.every((r) => r.status === 'fulfilled')) {
         clean++;
         continue;
       }
       clean = 0;
-      if (Date.now() >= deadline) throw new Error('As ligações à base de dados não recuperaram a tempo.');
+      if (Date.now() >= deadline) throw gaveUp();
       await pause(500);
     }
   }

@@ -20,7 +20,7 @@ Browser → web (nginx) → api ──HTTP interno + token──> backup-agent �
 - **Agendamento:** vive no serviço (diário/semanal, hora no fuso `BACKUP_TZ`, omissão `Europe/Lisbon`); não depende de browser. Os horários perdidos com o serviço parado dão uma só execução ao arrancar. Se o relógio do servidor recuar, o agendamento recomeça a contar da hora atual.
 - **Segredos mínimos:** ficheiro de ambiente próprio (ver «Instalação»); verificado por teste na configuração efetiva do Compose e no ambiente do contentor.
 - **Estado fora da base:** configuração, histórico e registos (sanitizados: segredos, URLs com credenciais e Bearer são mascarados) ficam no volume `<projeto>-agent`, por isso sobrevivem a um restauro.
-- **Fim de um restauro:** quando a manutenção do serviço de backup termina, a API **continua em manutenção cerca de 16 a 20 s**, até o *pool* de ligações voltar a servir (o restauro termina-as à força). Não é preciso reiniciar nada.
+- **Fim de um restauro:** quando a manutenção do serviço de backup termina, a API **continua em manutenção cerca de 16 a 20 s**, até o *pool* de ligações voltar a servir (o restauro termina-as à força). Há um limite de **45 s**: se as ligações não recuperarem, a manutenção termina na mesma e o registo da API fica com `maintenance_renewal_failed`. Não é preciso reiniciar nada; se esse erro aparecer e os pedidos continuarem a falhar, ver o estado do PostgreSQL.
 
 ## Correspondência base ↔ ficheiros
 
