@@ -25,9 +25,9 @@ QA-001: BKP-007, BKP-008, BKP-010.
 
 ## Depois do restauro, o serviço volta a funcionar
 Achados da remediação: BKP-018, BKP-019.
-- **Prevenir:** religar à base sem consultas a meio (**incluindo** as das verificações de saúde, que passam à margem do modo de manutenção); `unhealthy` não reinicia nada sozinho. Um ensaio apaga o que criou, volumes incluídos.
+- **Prevenir:** **nunca chamar `$disconnect()` com a API a servir:** uma consulta que comece durante o `stop` do motor do Prisma deixa-o partido até ao reinício (lido no Prisma 6.19.3). Depois do restauro, esperar que o *pool* volte a servir. `unhealthy` não reinicia nada sozinho. Um ensaio apaga o que criou, volumes incluídos.
 - **Detetar:** restaurar **com carga** nas rotas que ficam abertas durante a manutenção e confirmar depois uma rota que use a base, passados vários segundos; uma execução verde não exclui uma corrida.
-- **Rever:** `$disconnect()` com pedidos em voo; caminho «que não toca na base» sem o confirmar no código.
+- **Rever:** `$disconnect()` fora do encerramento; caminho «que não toca na base» sem o confirmar no código; uma atualização do Prisma sem correr o teste da religação.
 
 ## Backup, restauro e rollback preservam as restrições de segurança
 QA-001: BKP-009, BKP-011, BKP-012.
