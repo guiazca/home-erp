@@ -43,11 +43,12 @@ a API trata-o como «sem compressão».
 
 > **Se já copiaste uma versão anterior destes ficheiros:** a primeira versão da
 > regra deixava passar `Content-Encoding: 0` (XSEC-007). Não se encontrou forma
-> de explorar isso — a API recusa esse valor com 415 —, mas volta a copiar o
-> `nginx.conf` e recria o `web`. O `verify.sh` **não distingue** as duas
-> versões: confirma com
-> `grep 'http_content_encoding' mitigations/sec-001-0.3.0/nginx.conf`, que tem de
-> mostrar `!= ""`.
+> de explorar isso (a API recusa esse valor com 415). Volta a copiar o
+> `nginx.conf` e repete o comando de [«Aplicar»](#aplicar), **com
+> `--force-recreate`**: sem essa opção o Compose não recria o `web` só porque o
+> conteúdo do ficheiro mudou, e o nginx continua a correr a regra antiga. Nem o
+> `verify.sh` nem a leitura do ficheiro mostram qual das duas regras está ativa:
+> usar a prova com `Content-Encoding: 0` da mesma secção.
 
 Ficheiros: [`deploy/mitigations/sec-001-0.3.0/`](../../deploy/mitigations/sec-001-0.3.0/).
 **Substitui** o `compose.yaml` da `xff-0.3.0`: usar um ou outro, **nunca os
@@ -81,14 +82,20 @@ mesmas variáveis de sempre (`ENV_FILE`, `BACKUP_AGENT_ENV_FILE`,
 cd <instalação>/deploy
 export HOME_ERP_VERSION=0.3.0
 docker compose -f compose.prod.yaml -f mitigations/sec-001-0.3.0/compose.yaml config --images   # tem de mostrar 0.3.0
-docker compose -f compose.prod.yaml -f mitigations/sec-001-0.3.0/compose.yaml up -d --no-deps web
+docker compose -f compose.prod.yaml -f mitigations/sec-001-0.3.0/compose.yaml up -d --force-recreate --no-deps web
 ./mitigations/sec-001-0.3.0/verify.sh http://<endereço do ERP>    # esperado: CONTIDO
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Content-Encoding: 0' http://<endereço do ERP>/healthz    # esperado: 415
 ```
+
+O último comando prova que o nginx **em execução** tem a regra atual: 415. Um
+200 significa que corre a regra antiga ou nenhuma. É um pedido vazio de
+verificação de estado, sem corpo comprimido.
 
 Depois, abrir o ERP no browser, entrar e navegar.
 
-`--no-deps web` recria só o `web`; base de dados, API e backups não são tocados.
-Há uma interrupção curta da interface.
+`--no-deps web` limita a ação ao `web`: base de dados, API e backups não são
+tocados. `--force-recreate` obriga a recriá-lo mesmo quando só mudou o conteúdo
+do `nginx.conf`. Há uma interrupção curta da interface.
 
 > ⚠️ **Qualquer `up` posterior sem o segundo `-f` desfaz a contenção.** Isto
 > inclui o Portainer, o OnPromise ou outro automatismo que recrie a stack. Usar
