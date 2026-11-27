@@ -1,5 +1,20 @@
 # P0 — Contorno do limite de login na 0.3.0
 
+> ## ⛔ Não confiar no `PROTEGIDO` deste documento (26/11/2026, auditoria QA-001)
+>
+> **1. Esta mitigação contorna-se.** Com um caminho de login escrito de outra
+> forma, uma rajada passa o `limit_conn`: 40 de 40 tentativas avaliadas e a
+> palavra-passe certa deu sessão, com o `verify.sh` a responder `PROTEGIDO`
+> (achado BKP-005, reproduzido localmente na 0.3.0). A substituição do
+> `X-Forwarded-For` continua eficaz. **Sem correção autorizada.**
+>
+> **2. Não protege contra a [SEC-001](24-contencao-sec-001.md)**, um pedido sem
+> autenticação que derruba a API e repõe os contadores do limite de login. Para
+> a SEC-001, usar a contenção do [documento 24](24-contencao-sec-001.md), que
+> inclui esta mitigação (e herda a falha 1).
+>
+> A tabela de evidência abaixo descreve só os ataques então testados.
+
 **Prioridade P0** (proprietário, 26/11/2026). **Nada foi executado em
 produção.** Aplicar é uma decisão e uma ação do proprietário. São **dois**
 defeitos: corrigir só o cabeçalho não chega.
@@ -81,6 +96,10 @@ pedidos por cada nova série de tentativas.
 
 ## Aplicar
 
+> ⛔ **Se já aplicaste a [contenção da SEC-001](24-contencao-sec-001.md), não
+> corras estes comandos:** os dois *overrides* montam o mesmo ficheiro, e este
+> retira a regra contra a SEC-001. A contenção já inclui esta mitigação.
+
 Copiar a pasta [`deploy/mitigations/xff-0.3.0/`](../../deploy/mitigations/xff-0.3.0/)
 para o `deploy/` da instalação (três ficheiros; não é preciso mudar o resto do
 código). O `nginx.conf` tem de ser legível por todos (`chmod 644`). Depois, com
@@ -116,6 +135,13 @@ aceitar o IP real apenas desse proxy (`set_real_ip_from` com o seu endereço),
 o que não está preparado.
 
 ## Reverter
+
+> ⛔ **Se aplicaste a [contenção da SEC-001](24-contencao-sec-001.md#reverter),
+> não corras este comando:** retira **as duas** proteções. Segue a secção
+> «Reverter» desse documento.
+
+Definir as mesmas variáveis usadas para aplicar, incluindo `WEB_BIND` e
+`WEB_PORT`; sem elas, o ERP deixa de ser acessível pela rede.
 
 ```bash
 HOME_ERP_VERSION=0.3.0 docker compose -f compose.prod.yaml up -d --no-deps web
