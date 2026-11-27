@@ -7,7 +7,7 @@ duplicações; pré-visualização igual à confirmação.**
 ## O leitor recusa o que não percebe
 QA-001: IMP-003, IMP-005, IMP-006, IMP-007, IMP-015, IMP-016, IMP-019, IMP-021, TRC-003, TRC-018, TRC-020, XIMP-003.
 Aspas soltas e um `CR` isolado fundiram linhas; um separador errado multiplicou por 100; o leitor apagava caracteres até «parecer» um número.
-- **Prevenir:** leitura estrita; o sinal aplica-se **uma** vez (um sufixo D/C não se inverte de novo na conferência, XIMP-003); moeda incompatível com a conta é recusada, não convertida 1:1; nada de limpar caracteres; separadores, formato de data, codificação e colunas explícitos e validados; preservar o original.
+- **Prevenir:** leitura estrita; o sinal aplica-se **uma** vez (um sufixo D/C não se inverte de novo na conferência, XIMP-003); uma moeda incompatível com a conta nunca é convertida 1:1 em silêncio (**por decidir, DE-9:** recusar ou outro tratamento); nada de limpar caracteres; separadores, formato de data, codificação e colunas explícitos e validados; preservar o original.
 - **Detetar:** corpus adverso (aspas, `CR`, `;` a mais, BOM, Windows-1252, UTF-16, NUL, colunas vazias ou repetidas, valores no outro formato).
 - **Rever:** `replace(/[^0-9…]/g, '')`; conversão que nunca falha; valor por omissão para o que não se reconhece.
 
@@ -17,9 +17,9 @@ QA-001: IMP-004, IMP-017, TRC-008, TRC-010, IMP-018, XIMP-002, IMP-014.
 - **Detetar:** reconciliar por contagem e soma com um oráculo próprio; matar o processo a meio; reler a pré-visualização.
 - **Rever:** `continue` ou `filter` sem registo; «ignoradas: N» sem motivo; contadores calculados antes de gravar.
 
-## A importação encontra o que já existe e deixa ligar
+## A importação encontra o que já existe
 QA-001: IMP-010, IMP-020.
-- **Prevenir:** procurar em todo o histórico ou dizer que há um limite; quando a pessoa reconhece um registo existente, não a obrigar a duplicá-lo (ligar no ecrã é decisão do proprietário, DE-11).
+- **Prevenir:** procurar em todo o histórico ou dizer que há um limite; a pessoa não pode ser levada a duplicar um registo que reconhece. **Por decidir (DE-11):** permitir ligar no ecrã, ou avisar e deixar a linha por marcar (recomendação para a 1.0.0).
 - **Detetar:** candidato fora do limite de pesquisa; movimento registado à mão e depois importado.
 - **Rever:** pesquisa com `take` fixo sem aviso.
 

@@ -32,6 +32,12 @@ os repetir.
 | acrescenta ou altera testes, guardas ou CI | [qualidade-dos-testes](references/classes/qualidade-dos-testes.md) |
 | arranca contentores, bases ou *stacks* | [ambientes-desenvolvimento](references/classes/ambientes-desenvolvimento.md) |
 
+**Estas referências não decidem nada.** Trazem técnicas e sinais. Onde uma
+direção depende de uma decisão em aberto, está marcada «**Por decidir**». Se uma
+direção mudar uma regra de negócio ou o comportamento que a pessoa vê e não houver
+aprovação registada, **tratá-la como pendente**, mesmo sem marca
+([antes de começar](references/antes-de-comecar.md)).
+
 ## Seis perguntas antes de dar por pronto
 
 Um módulo novo, financeiro ou não, tende a falhar aqui:

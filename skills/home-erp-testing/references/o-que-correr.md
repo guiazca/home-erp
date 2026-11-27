@@ -1,7 +1,9 @@
 # O que cada verificação prova
 
-Antes de correr algo que use uma base, um contentor ou uma *stack*:
-[procedimento seguro](ambientes.md).
+**Antes de correr** algo que use uma base, uma API, um contentor ou uma *stack*:
+[procedimento seguro](ambientes.md). Os smokes, o e2e e os testes de backup têm
+**omissões que apontam ao ambiente de desenvolvimento ou a outra *stack***: ver o
+mapa de alvos do passo 1.
 
 | Comando | Prova | **Não** prova | No CI |
 | --- | --- | --- | --- |

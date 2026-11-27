@@ -3,7 +3,9 @@
 **Quando:** um defeito confirmado em qualquer módulo, encontrado em testes,
 revisão, QA, uso ou auditoria; ou uma falha de processo que custou trabalho.
 
-No **mesmo PR** que corrige (ou num PR próprio, se for só a aprendizagem):
+No **mesmo PR** que corrige (ou num PR próprio, se for só a aprendizagem). A
+rotina diária **não** altera `skills/`: a [reserva de áreas](../../../docs/operations/03-registo-diario.md)
+não o permite, por isso regista a aprendizagem no corpo do PR.
 
 1. **Teste:** há um teste automático que falhe com este defeito? Se não, é ele a
    primeira entrega. Se não puder haver, dizer porquê.

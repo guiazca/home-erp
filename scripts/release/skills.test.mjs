@@ -72,14 +72,18 @@ test('every identifier in the defect catalogue is cited in a defect class refere
   assert.deepEqual(catalogued.filter((id) => !cited.has(id)).sort(), []);
 });
 
+const NOTES = new Set(['Para um módulo novo', 'Para módulos não financeiros', 'Aprendizagens da própria auditoria e remediação']);
+
 test('every defect class is routed to, and each of its sections serves developer, QA and reviewer', () => {
   const routing = readFileSync(join(SKILLS, 'home-erp-development/SKILL.md'), 'utf8');
   const problems = [];
   for (const file of markdownUnder(CLASSES)) {
     const name = relative(CLASSES, file);
     if (!routing.includes(`](references/classes/${name})`)) problems.push(`${name}: not in the routing table`);
-    const sections = readFileSync(file, 'utf8').split(/^## /m).slice(1).filter((s) => /^QA-001:/m.test(s));
-    if (sections.length === 0) problems.push(`${name}: no section states its QA-001 origin`);
+    const all = readFileSync(file, 'utf8').split(/^## /m).slice(1);
+    // Every section is a defect pattern, except these notes.
+    const sections = all.filter((s) => !NOTES.has(s.split('\n')[0]));
+    if (!sections.some((s) => /^QA-001:/m.test(s))) problems.push(`${name}: no section states its QA-001 origin`);
     for (const section of sections) {
       for (const role of ['Prevenir', 'Detetar', 'Rever']) {
         if (!section.includes(`**${role}:**`)) problems.push(`${name} / ${section.split('\n')[0]}: no ${role}`);

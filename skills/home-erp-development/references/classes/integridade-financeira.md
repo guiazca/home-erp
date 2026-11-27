@@ -3,16 +3,16 @@
 Vale para dinheiro e para qualquer **registo que represente uma obrigação ou um
 facto**: uma cobrança, um prazo, um pagamento, um estado «tratado».
 
-## O que venceu ou aconteceu é um registo, não uma previsão
+## Ocorrências geradas: o que acontece quando a regra muda
 QA-001: DOM-001, DOM-002, DOM-003, DOM-005, DOM-004, DOM-015, UI-019.
 Pausar, editar ou regenerar apagou, ressuscitou ou esqueceu obrigações.
-- **Prevenir:** identificar cada ocorrência pelo **período**; regenerar só o futuro; nunca apagar nem ressuscitar o liquidado; **por decidir (D10):** se uma ocorrência vencida e por pagar é um registo que nunca se apaga (a recomendação da QA é sim; confirmar antes de implementar); todas as vistas (orçamento, calendário, alertas) usam a mesma regra de «já está tratado».
+- **Prevenir:** identificar cada ocorrência pelo **período**; o que foi liquidado ou descartado não reaparece nem se apaga; **por decidir (D10):** se uma ocorrência vencida e por pagar é um registo que nunca se apaga e, portanto, se só se regenera o futuro (a recomendação da QA é sim); todas as vistas (orçamento, calendário, alertas) usam a mesma regra de «já está tratado».
 - **Detetar:** pausar e retomar; mudar o dia para trás e para a frente; parar muito tempo e voltar; alterar com retroativos; confirmar que alertas antigos fecham.
 - **Rever:** `deleteMany` ou regeneração sem condição por período e estado; duas vistas que calculam «pendente» de formas diferentes.
 
 ## Uma ação destrutiva tem de ter caminho de volta ou aviso
 QA-001: UI-019.
-- **Prevenir:** antes de uma ação sem volta, o ecrã diz o que se perde e pede confirmação. **Por decidir (D11):** repor os originais ao anular é a outra opção e, durante o congelamento, seria uma funcionalidade nova.
+- **Prevenir:** identificar o que cada ação destrói e o que a anulação repõe, e levá-lo ao proprietário. **Por decidir (D11):** confirmação que diga o que se perde (recomendação da QA), reposição dos originais (funcionalidade, em congelamento) ou outra.
 - **Detetar:** fazer e desfazer; verificar o que fica visível e recuperável depois, e se o ecrã o tinha dito.
 - **Rever:** um clique que cancela ou substitui registos sem confirmação.
 
@@ -25,7 +25,7 @@ A tarifa contou como capital; o destino perdeu-se por se identificar pelo nome; 
 
 ## Números derivados explicam a sua causa
 QA-001: DOM-007, DOM-008, DOM-014.
-- **Prevenir:** comparar só o comparável (o mesmo contrato); o que não se sabe fica «sem explicação», nunca atribuído por defeito; um estado que depende do tempo calcula-se na leitura ou é reavaliado.
+- **Prevenir:** comparar só o comparável (o mesmo contrato); não apresentar como explicado o que os dados não explicam (**por decidir, DE-13:** o que mostrar quando faltam dados); um estado que depende do tempo calcula-se na leitura ou é reavaliado.
 - **Detetar:** dados em falta, itens pontuais, avanço do relógio, ordem diferente das mesmas operações.
 - **Rever:** resíduo sempre perto de zero por construção; estado gravado que o tempo invalida.
 

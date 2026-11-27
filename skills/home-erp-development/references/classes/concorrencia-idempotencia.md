@@ -13,7 +13,7 @@ QA-001: CON-001, CON-002, CON-003, CON-004, CON-006, CON-007, CON-009, CON-014, 
 ## Cada pedido que cria tem um efeito, mesmo sem resposta
 QA-001: CON-008, UI-003, CON-018.
 O browser **reenviou sozinho** um `POST` quando a ligação caiu: um clique, dois registos.
-- **Prevenir:** chave de idempotência por formulário; a mesma chave com outro conteúdo é recusada; o ecrã diz «resultado incerto» e deixa confirmar.
+- **Prevenir:** repetir um pedido de criação não pode duplicar (a [estratégia da API](../../../../docs/architecture/03-api-strategy.md) pede chave de idempotência em mutações repetíveis); a mesma chave com outro conteúdo é recusada; o ecrã diz «resultado incerto» e deixa confirmar. **Por decidir (DE-7):** o desenho da chave, antes de acrescentar rotas ou tabelas.
 - **Detetar:** cortar a ligação **depois** de gravar; 504 em HTML; repetir em paralelo, após reinício e em dois separadores.
 - **Rever:** rota de criação sem chave; botão que volta a ficar ativo sem saber o resultado. Vale para qualquer criação, não só dinheiro.
 

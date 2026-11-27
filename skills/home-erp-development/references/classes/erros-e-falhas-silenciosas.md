@@ -19,7 +19,7 @@ Uma importação grande passou os 60 s do proxy: o ecrã não disse nada e a API
 ## Uma lista cortada é perda de informação
 QA-001: PRF-001, FIN-004, UI-008, IMP-020, PRF-007, FIN-005.
 Com `take` e ordem ascendente, os **mais recentes** desapareceram.
-- **Prevenir:** paginar com desempate único (id), ou dizer que a lista está cortada; escolher a ordem pelo que a pessoa precisa de ver; limitar na base, não depois.
+- **Prevenir:** paginar com desempate único (id), ou dizer que a lista está cortada (**por decidir, DE-12:** qual em cada ecrã); escolher a ordem pelo que a pessoa precisa de ver; limitar na base, não depois.
 - **Detetar:** limite + 1 registos; empates na chave de ordenação com página de 1; escritas durante a paginação; seletores e históricos, não só listas principais.
 - **Rever:** `take:` sem paginação; `orderBy … 'asc'` com `take`; ordenação sem chave única.
 
