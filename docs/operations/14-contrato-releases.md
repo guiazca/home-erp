@@ -297,6 +297,13 @@ real nunca foi executado nesta instalação: ensaiá-lo (`restore-isolated.sh`) 
 
 ## Verificação e limites
 
+**O que a release exige (decisão DE-4, 27/11/2026):** o job de verificação corre,
+no *commit* a publicar, *secret scan*, lint, *typecheck*, testes unitários e de
+release e o [passo de integração](../../scripts/ci-integration.sh) (migrations
+numa base vazia, *drift* do *schema* e testes de integração). `publish` depende
+dele. **Ainda não foi exercitado numa release.** Restauro, imagens, *smokes* e
+*browser* continuam manuais ([cobertura](../engineering/02-cobertura-dos-testes.md)).
+
 **Execução real (24/11/2026, canal development):** workflow
 [Release #45432830493](https://github.com/guiazca/home-erp/actions/runs/45432830493),
 commit `096079e`, versão `0.3.0-alpha.1`, dispararam-se pela `main`; os três jobs

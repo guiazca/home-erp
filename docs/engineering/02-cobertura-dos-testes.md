@@ -1,6 +1,6 @@
 # Cobertura dos testes — estado atual
 
-**Atualizado:** 27/11/2026. Descreve o que **existe**, não o que se exige: as
+**Atualizado:** 27/11/2026 (com a DE-4). Descreve o que **existe**, não o que se exige: as
 exigências estão no [Engineering Standard](01-engineering-standard.md#3-testes) e
 nos [invariantes de segurança](../constitution/03-security-invariants.md). Quem
 mudar o que corre no CI ou na release atualiza esta página.
@@ -16,8 +16,14 @@ está em [`ci-scope.sh`](../../scripts/ci-scope.sh).
 | Lint, *typecheck*, testes unitários e build | quando há código |
 | Integração em PostgreSQL, migrations e *drift* do *schema* | quando mudam a API, as dependências ou o próprio CI |
 
-A [release](../../.github/workflows/release.yml) corre *secret scan*, lint,
-*typecheck*, testes unitários e testes de release. **Não corre a integração.**
+O passo de integração é o *script* [`ci-integration.sh`](../../scripts/ci-integration.sh),
+que o CI e a release partilham e que só corre no GitHub Actions.
+
+A [release](../../.github/workflows/release.yml) verifica, no *commit* que vai
+publicar: *secret scan*, lint, *typecheck*, testes unitários e de release e,
+**sempre**, o passo de integração (migrations numa base vazia, *drift* e testes).
+Nada se publica se falhar. Esta versão da verificação **ainda não foi exercitada
+numa release**.
 
 Restauro, imagens Docker, *smokes*, varrimento de isolamento e *browser* são
 **manuais**: não correm no CI nem na release.
