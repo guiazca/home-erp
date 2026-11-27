@@ -1,0 +1,316 @@
+### GET /transactions, 2nd page: main statement
+logged 101.265 ms, 6 parameters
+SELECT "public"."transactions"."id", "public"."transactions"."householdId", "public"."transactions"."kind"::text, "public"."transactions"."status"::text, "public"."transactions"."description", "public"."transactions"."notes", "public"."transactions"."date", "public"."transactions"."bookedDate", "public"."transactions"."originalTimestamp", "public"."transactions"."originalTimezone", "public"."transactions"."merchantId", "public"."transactions"."tags", "public"."transactions"."provenance"::text, "public"."transactions"."installmentId", "public"."transactions"."cardStatementId", "public"."transactions"."expectedChargeId", "public"."transactions"."importedRecordId", "public"."transactions"."bill … lic"."transactions"."date" FROM "public"."transactions" WHERE ("public"."transactions"."id") = ($5))))) ORDER BY "public"."transactions"."date" DESC, "public"."transactions"."createdAt" DESC OFFSET $6
+
+PREPARE
+Sort  (cost=6558.26..6599.15 rows=16355 width=443) (actual time=55.744..65.420 rows=48898 loops=1)
+  Sort Key: transactions.date DESC, transactions."createdAt" DESC
+  Sort Method: external merge  Disk: 7808kB
+  Buffers: shared hit=1082, temp read=976 written=978
+  InitPlan 1
+    ->  Index Scan using transactions_pkey on transactions transactions_1  (cost=0.29..8.31 rows=1 width=4) (actual time=0.027..0.027 rows=1 loops=1)
+          Index Cond: (id = '0192b9ce-bc88-799e-8f40-eda3ca572b63'::uuid)
+          Buffers: shared hit=3
+  InitPlan 2
+    ->  Index Scan using transactions_pkey on transactions transactions_2  (cost=0.29..8.31 rows=1 width=8) (actual time=0.004..0.004 rows=1 loops=1)
+          Index Cond: (id = '0192b9ce-bc88-799e-8f40-eda3ca572b63'::uuid)
+          Buffers: shared hit=3
+  InitPlan 3
+    ->  Index Scan using transactions_pkey on transactions transactions_3  (cost=0.29..8.31 rows=1 width=4) (actual time=0.004..0.004 rows=1 loops=1)
+          Index Cond: (id = '0192b9ce-bc88-799e-8f40-eda3ca572b63'::uuid)
+          Buffers: shared hit=3
+  ->  Hash Left Join  (cost=299.20..2088.20 rows=16355 width=443) (actual time=1.329..26.642 rows=48898 loops=1)
+        Hash Cond: (transactions.id = "aggr_selection_1_RefundLink"."creditTransactionId")
+        Buffers: shared hit=1076
+        ->  Hash Left Join  (cost=293.40..1794.14 rows=16355 width=351) (actual time=1.238..15.654 rows=48898 loops=1)
+              Hash Cond: (transactions.id = "aggr_selection_0_RefundLink"."expenseTransactionId")
+              Buffers: shared hit=1057
+              ->  Bitmap Heap Scan on transactions  (cost=287.60..1745.41 rows=16355 width=343) (actual time=1.190..10.694 rows=48898 loops=1)
+                    Recheck Cond: ((("householdId" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND (date = (InitPlan 1).col1)) OR (("householdId" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND (date < (InitPlan 3).col1)))
+                    Filter: ((status <> ('CANCELLED'::cstring)::"TransactionStatus") AND (((date = (InitPlan 1).col1) AND ("createdAt" <= (InitPlan 2).col1)) OR (date < (InitPlan 3).col1)))
+                    Rows Removed by Filter: 1011
+                    Heap Blocks: exact=966
+                    Buffers: shared hit=1055
+                    ->  BitmapOr  (cost=287.60..287.60 rows=16684 width=0) (actual time=1.111..1.111 rows=0 loops=1)
+                          Buffers: shared hit=86
+                          ->  Bitmap Index Scan on "transactions_householdId_date_idx"  (cost=0.00..4.46 rows=17 width=0) (actual time=0.042..0.042 rows=11 loops=1)
+                                Index Cond: (("householdId" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND (date = (InitPlan 1).col1))
+                                Buffers: shared hit=5
+                          ->  Bitmap Index Scan on "transactions_householdId_date_idx"  (cost=0.00..274.96 rows=16667 width=0) (actual time=1.069..1.069 rows=49898 loops=1)
+                                Index Cond: (("householdId" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND (date < (InitPlan 3).col1))
+                                Buffers: shared hit=81
+              ->  Hash  (cost=4.80..4.80 rows=80 width=24) (actual time=0.042..0.043 rows=80 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 13kB
+                    Buffers: shared hit=2
+                    ->  Subquery Scan on "aggr_selection_0_RefundLink"  (cost=3.20..4.80 rows=80 width=24) (actual time=0.021..0.033 rows=80 loops=1)
+                          Buffers: shared hit=2
+                          ->  HashAggregate  (cost=3.20..4.00 rows=80 width=24) (actual time=0.021..0.028 rows=80 loops=1)
+                                Group Key: transaction_refund_links."expenseTransactionId"
+                                Batches: 1  Memory Usage: 24kB
+                                Buffers: shared hit=2
+                                ->  Seq Scan on transaction_refund_links  (cost=0.00..2.80 rows=80 width=16) (actual time=0.003..0.006 rows=80 loops=1)
+                                      Buffers: shared hit=2
+        ->  Hash  (cost=4.80..4.80 rows=80 width=24) (actual time=0.041..0.042 rows=80 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 13kB
+              Buffers: shared hit=2
+              ->  Subquery Scan on "aggr_selection_1_RefundLink"  (cost=3.20..4.80 rows=80 width=24) (actual time=0.021..0.032 rows=80 loops=1)
+                    Buffers: shared hit=2
+                    ->  HashAggregate  (cost=3.20..4.00 rows=80 width=24) (actual time=0.021..0.026 rows=80 loops=1)
+                          Group Key: transaction_refund_links_1."creditTransactionId"
+                          Batches: 1  Memory Usage: 24kB
+                          Buffers: shared hit=2
+                          ->  Seq Scan on transaction_refund_links transaction_refund_links_1  (cost=0.00..2.80 rows=80 width=16) (actual time=0.003..0.007 rows=80 loops=1)
+                                Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=450
+Planning Time: 1.626 ms
+Execution Time: 67.090 ms
+
+
+### GET /accounts: balance aggregate
+logged 22.483 ms, 12 parameters
+SELECT SUM("public"."postings"."amount") AS "_sum$amount", "public"."postings"."accountId", "public"."postings"."currency" FROM "public"."postings" LEFT JOIN "public"."transactions" AS "j0" ON ("j0"."id") = ("public"."postings"."transactionId") WHERE ("public"."postings"."accountId" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) AND ("j0"."status" <> CAST($11::text AS "public"."TransactionStatus") AND ("j0"."id" IS NOT NULL))) GROUP BY "public"."postings"."accountId", "public"."postings"."currency" OFFSET $12
+
+PREPARE
+HashAggregate  (cost=5799.01..5799.26 rows=20 width=52) (actual time=29.880..29.884 rows=12 loops=1)
+  Group Key: postings."accountId", postings.currency
+  Batches: 1  Memory Usage: 24kB
+  Buffers: shared hit=2413
+  ->  Hash Join  (cost=3069.18..5397.34 rows=53556 width=26) (actual time=12.020..23.275 rows=54083 loops=1)
+        Hash Cond: (postings."transactionId" = j0.id)
+        Buffers: shared hit=2413
+        ->  Bitmap Heap Scan on postings  (cost=582.02..2766.87 rows=54590 width=42) (actual time=1.007..4.946 rows=55086 loops=1)
+              Recheck Cond: ("accountId" = ANY ('{01a21ac3-1496-7621-ad10-3f9d9d395d7b,01a21ac3-149e-707a-afe6-9f2604e63303,01a21ac3-14a3-772b-832b-21d0a7a0c33e,01a21ac3-1473-764b-98e0-a38a4d30d4f3,01a21ac3-147c-76b5-9cd8-2b1dccc3deeb,01a21ac3-1481-70dd-b08d-c …
+              Heap Blocks: exact=1366
+              Buffers: shared hit=1414
+              ->  Bitmap Index Scan on "postings_accountId_idx"  (cost=0.00..568.35 rows=54590 width=0) (actual time=0.888..0.888 rows=55086 loops=1)
+                    Index Cond: ("accountId" = ANY ('{01a21ac3-1496-7621-ad10-3f9d9d395d7b,01a21ac3-149e-707a-afe6-9f2604e63303,01a21ac3-14a3-772b-832b-21d0a7a0c33e,01a21ac3-1473-764b-98e0-a38a4d30d4f3,01a21ac3-147c-76b5-9cd8-2b1dccc3deeb,01a21ac3-1481-70dd-b0 …
+                    Buffers: shared hit=48
+        ->  Hash  (cost=1874.00..1874.00 rows=49053 width=16) (actual time=10.897..10.898 rows=48997 loops=1)
+              Buckets: 65536  Batches: 1  Memory Usage: 2809kB
+              Buffers: shared hit=999
+              ->  Seq Scan on transactions j0  (cost=0.00..1874.00 rows=49053 width=16) (actual time=0.009..6.289 rows=48997 loops=1)
+                    Filter: (status <> ('CANCELLED'::cstring)::"TransactionStatus")
+                    Rows Removed by Filter: 1003
+                    Buffers: shared hit=999
+Planning:
+  Buffers: shared hit=374
+Planning Time: 1.200 ms
+Execution Time: 30.063 ms
+
+
+### GET /accounts: has-movements group by
+logged 1.521 ms, 11 parameters
+SELECT "public"."postings"."accountId" FROM "public"."postings" WHERE "public"."postings"."accountId" IN ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) GROUP BY "public"."postings"."accountId" OFFSET $11
+
+PREPARE
+Group  (cost=0.29..1250.72 rows=10 width=16) (actual time=0.018..5.023 rows=10 loops=1)
+  Group Key: "accountId"
+  Buffers: shared hit=49
+  ->  Index Only Scan using "postings_accountId_idx" on postings  (cost=0.29..1114.25 rows=54590 width=16) (actual time=0.018..2.687 rows=55086 loops=1)
+        Index Cond: ("accountId" = ANY ('{01a21ac3-1496-7621-ad10-3f9d9d395d7b,01a21ac3-149e-707a-afe6-9f2604e63303,01a21ac3-14a3-772b-832b-21d0a7a0c33e,01a21ac3-1473-764b-98e0-a38a4d30d4f3,01a21ac3-147c-76b5-9cd8-2b1dccc3deeb,01a21ac3-1481-70dd-b08d-c5f4abe51 …
+        Heap Fetches: 0
+        Buffers: shared hit=49
+Planning:
+  Buffers: shared hit=101
+Planning Time: 0.383 ms
+Execution Time: 5.038 ms
+
+
+### GET /cards/:id/unassigned-movements: worst statement
+logged 52.91 ms, 7 parameters
+SELECT "public"."transactions"."id", "public"."transactions"."householdId", "public"."transactions"."kind"::text, "public"."transactions"."status"::text, "public"."transactions"."description", "public"."transactions"."notes", "public"."transactions"."date", "public"."transactions"."bookedDate", "public"."transactions"."originalTimestamp", "public"."transactions"."originalTimezone", "public"."transactions"."merchantId", "public"."transactions"."tags", "public"."transactions"."provenance"::text, "public"."transactions"."installmentId", "public"."transactions"."cardStatementId", "public"."transactions"."expectedChargeId", "public"."transactions"."importedRecordId", "public"."transactions"."bill …  ("public"."transactions"."id") = ("t0"."transactionId") AND "t0"."transactionId" IS NOT NULL))) ORDER BY "public"."transactions"."date" ASC, "public"."transactions"."createdAt" ASC LIMIT $6 OFFSET $7
+
+PREPARE
+Limit  (cost=9.52..981.97 rows=200 width=427) (actual time=56.333..56.334 rows=0 loops=1)
+  Buffers: shared hit=172626
+  ->  Incremental Sort  (cost=9.52..26275.47 rows=5402 width=427) (actual time=56.333..56.333 rows=0 loops=1)
+        Sort Key: transactions.date, transactions."createdAt"
+        Presorted Key: transactions.date
+        Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 25kB  Peak Memory: 25kB
+        Buffers: shared hit=172626
+        ->  Nested Loop Semi Join  (cost=0.71..26117.61 rows=5402 width=427) (actual time=56.307..56.307 rows=0 loops=1)
+              Buffers: shared hit=172617
+              ->  Index Scan Backward using "transactions_householdId_date_idx" on transactions  (cost=0.29..4503.16 rows=31579 width=343) (actual time=0.035..20.987 rows=30659 loops=1)
+                    Index Cond: ("householdId" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid)
+                    Filter: (("cardStatementId" IS NULL) AND (status <> ('CANCELLED'::cstring)::"TransactionStatus") AND (kind = ANY (ARRAY[('EXPENSE'::cstring)::"TransactionKind", ('INCOME'::cstring)::"TransactionKind"])))
+                    Rows Removed by Filter: 19341
+                    Buffers: shared hit=49572
+              ->  Index Scan using "postings_transactionId_idx" on postings t0  (cost=0.42..0.68 rows=1 width=16) (actual time=0.001..0.001 rows=0 loops=30659)
+                    Index Cond: ("transactionId" = transactions.id)
+                    Filter: ("accountId" = '01a21ac3-1496-7621-ad10-3f9d9d395d7b'::uuid)
+                    Rows Removed by Filter: 2
+                    Buffers: shared hit=123045
+Planning:
+  Buffers: shared hit=569
+Planning Time: 1.573 ms
+Execution Time: 56.379 ms
+
+
+### Card recalculation aggregate (runs once per installment / card line)
+logged 7.164 ms, 1 parameters
+ SELECT t."cardStatementId" AS id, COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> 'CARD_PAYMENT'), 0) AS total, COALESCE(SUM(p.amount) FILTER (WHERE t.kind = 'CARD_PAYMENT'), 0) AS paid FROM transactions t JOIN postings p ON p."transactionId" = t.id JOIN cards c ON c."accountId" = p."accountId" JOIN card_statements s ON s.id = t."cardStatementId" AND s."cardId" = c.id WHERE c.id = $1::uuid AND t.status <> 'CANCELLED' GROUP BY t."cardStatementId"
+
+PREPARE
+HashAggregate  (cost=3407.09..3412.10 rows=334 width=80) (actual time=9.846..9.869 rows=117 loops=1)
+  Group Key: t."cardStatementId"
+  Batches: 1  Memory Usage: 157kB
+  Buffers: shared hit=14171
+  ->  Hash Join  (cost=1638.27..3379.52 rows=1838 width=26) (actual time=3.165..8.737 rows=8809 loops=1)
+        Hash Cond: (t.id = p."transactionId")
+        Buffers: shared hit=14171
+        ->  Merge Join  (cost=17.57..1677.32 rows=16831 width=52) (actual time=0.296..4.736 rows=8809 loops=1)
+              Merge Cond: (t."cardStatementId" = s.id)
+              Buffers: shared hit=13758
+              ->  Index Scan using "transactions_cardStatementId_idx" on transactions t  (cost=0.29..5048.99 rows=49053 width=36) (actual time=0.019..3.253 rows=15170 loops=1)
+                    Filter: (status <> 'CANCELLED'::"TransactionStatus")
+                    Rows Removed by Filter: 1
+                    Buffers: shared hit=13749
+              ->  Sort  (cost=17.28..17.57 rows=117 width=32) (actual time=0.055..0.063 rows=117 loops=1)
+                    Sort Key: s.id
+                    Sort Method: quicksort  Memory: 30kB
+                    Buffers: shared hit=9
+                    ->  Seq Scan on card_statements s  (cost=0.00..13.26 rows=117 width=32) (actual time=0.005..0.026 rows=117 loops=1)
+                          Filter: ("cardId" = '01a21ac3-1496-7621-ad10-39446aa97dd4'::uuid)
+                          Rows Removed by Filter: 224
+                          Buffers: shared hit=9
+        ->  Hash  (cost=1552.46..1552.46 rows=5459 width=38) (actual time=2.830..2.831 rows=8810 loops=1)
+              Buckets: 16384 (originally 8192)  Batches: 1 (originally 1)  Memory Usage: 739kB
+              Buffers: shared hit=413
+              ->  Nested Loop  (cost=62.60..1552.46 rows=5459 width=38) (actual time=0.170..1.862 rows=8810 loops=1)
+                    Buffers: shared hit=413
+                    ->  Seq Scan on cards c  (cost=0.00..1.04 rows=1 width=32) (actual time=0.006..0.007 rows=1 loops=1)
+                          Filter: (id = '01a21ac3-1496-7621-ad10-39446aa97dd4'::uuid)
+                          Rows Removed by Filter: 2
+                          Buffers: shared hit=1
+                    ->  Bitmap Heap Scan on postings p  (cost=62.60..1496.84 rows=5459 width=38) (actual time=0.162..1.217 rows=8810 loops=1)
+                          Recheck Cond: ("accountId" = c."accountId")
+                          Heap Blocks: exact=404
+                          Buffers: shared hit=412
+                          ->  Bitmap Index Scan on "postings_accountId_idx"  (cost=0.00..61.23 rows=5459 width=0) (actual time=0.127..0.127 rows=8810 loops=1)
+                                Index Cond: ("accountId" = c."accountId")
+                                Buffers: shared hit=8
+Planning:
+  Buffers: shared hit=501
+Planning Time: 1.913 ms
+Execution Time: 10.101 ms
+
+
+### Import preview: weak duplicate probe by account + amount (once per line)
+logged 3.379 ms, 7 parameters
+SELECT "public"."postings"."id", "public"."postings"."transactionId" FROM "public"."postings" LEFT JOIN "public"."transactions" AS "j0" ON ("j0"."id") = ("public"."postings"."transactionId") WHERE ("public"."postings"."accountId" = $1 AND "public"."postings"."amount" = $2 AND ("j0"."householdId" = $3 AND "j0"."status" <> CAST($4::text AS "public"."TransactionStatus") AND "j0"."date" >= $5 AND "j0"."date" <= $6 AND ("j0"."id" IS NOT NULL))) OFFSET $7
+
+PREPARE
+Nested Loop  (cost=0.71..1691.73 rows=1 width=32) (actual time=0.981..0.981 rows=0 loops=1)
+  Buffers: shared hit=671
+  ->  Index Scan using "transactions_householdId_date_idx" on transactions j0  (cost=0.29..230.40 rows=130 width=16) (actual time=0.017..0.321 rows=133 loops=1)
+        Index Cond: (("householdId" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND (date >= '2026-10-07'::date) AND (date <= '2026-10-13'::date))
+        Filter: (status <> ('CANCELLED'::cstring)::"TransactionStatus")
+        Rows Removed by Filter: 5
+        Buffers: shared hit=138
+  ->  Index Scan using "postings_transactionId_idx" on postings  (cost=0.42..11.23 rows=1 width=32) (actual time=0.005..0.005 rows=0 loops=133)
+        Index Cond: ("transactionId" = j0.id)
+        Filter: (("accountId" = '01a21ac3-1473-764b-98e0-a38a4d30d4f3'::uuid) AND (amount = '-84.01'::numeric))
+        Rows Removed by Filter: 2
+        Buffers: shared hit=533
+Planning:
+  Buffers: shared hit=463
+Planning Time: 1.282 ms
+Execution Time: 1.025 ms
+
+
+### Import preview: recorded card payment probe (once per negative line)
+logged 2.822 ms, 10 parameters
+SELECT "public"."postings"."id", "public"."postings"."transactionId" FROM "public"."postings" LEFT JOIN "public"."transactions" AS "j0" ON ("j0"."id") = ("public"."postings"."transactionId") LEFT JOIN "public"."imported_records" AS "j1" ON ("j1"."id") = ("j0"."importedRecordId") LEFT JOIN "public"."import_batches" AS "j2" ON ("j2"."id") = ("j1"."batchId") WHERE ("public"."postings"."accountId" = $1 AND "public"."postings"."amount" = $2 AND ("j0"."householdId" = $3 AND "j0"."kind" = CAST($4::text AS "public"."TransactionKind") AND "j0"."status" <> CAST($5::text AS "public"."TransactionStatus") AND "j0"."date" >= $6 AND "j0"."date" <= $7 AND (NOT (("j2"."accountId" = $8 AND ("j2"."id" IS NOT N … "j5"."accountId" = $9 AND ("j5"."id" IS NOT NULL) AND ("j4"."id" IS NOT NULL) AND ("j0"."id") = ("t3"."transactionId") AND "t3"."transactionId" IS NOT NULL)))) AND ("j0"."id" IS NOT NULL))) OFFSET $10
+
+PREPARE
+Nested Loop Left Join  (cost=205.31..1892.98 rows=1 width=32) (actual time=2.482..2.483 rows=0 loops=1)
+  Filter: ((j2."accountId" <> '01a21ac3-1473-764b-98e0-a38a4d30d4f3'::uuid) OR (j2.id IS NULL) OR (j1.id IS NULL))
+  Buffers: shared hit=980
+  ->  Nested Loop  (cost=204.75..1884.37 rows=1 width=48) (actual time=2.481..2.483 rows=0 loops=1)
+        Buffers: shared hit=980
+        ->  Bitmap Heap Scan on postings  (cost=204.46..1850.80 rows=1 width=32) (actual time=2.481..2.481 rows=0 loops=1)
+              Recheck Cond: ("accountId" = '01a21ac3-1473-764b-98e0-a38a4d30d4f3'::uuid)
+              Filter: (amount = '-84.01'::numeric)
+              Rows Removed by Filter: 18768
+              Heap Blocks: exact=964
+              Buffers: shared hit=980
+              ->  Bitmap Index Scan on "postings_accountId_idx"  (cost=0.00..204.46 rows=18689 width=0) (actual time=0.339..0.339 rows=18768 loops=1)
+                    Index Cond: ("accountId" = '01a21ac3-1473-764b-98e0-a38a4d30d4f3'::uuid)
+                    Buffers: shared hit=16
+        ->  Index Scan using transactions_pkey on transactions j0  (cost=0.29..16.93 rows=1 width=32) (never executed)
+              Index Cond: (id = postings."transactionId")
+              Filter: ((date >= '2026-10-05'::date) AND (date <= '2026-10-15'::date) AND ("householdId" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND (status <> ('CANCELLED'::cstring)::"TransactionStatus") AND (kind = ('CARD_PAYMENT'::cstring)::"Transact …
+              SubPlan 2
+                ->  Nested Loop  (cost=0.55..8.60 rows=1 width=16) (never executed)
+                      ->  Nested Loop  (cost=0.28..8.30 rows=1 width=32) (never executed)
+                            ->  Seq Scan on imported_record_links t3  (cost=0.00..0.00 rows=1 width=32) (never executed)
+                            ->  Index Scan using imported_records_pkey on imported_records j4  (cost=0.28..8.30 rows=1 width=32) (never executed)
+                                  Index Cond: (id = t3."importedRecordId")
+                      ->  Index Scan using import_batches_pkey on import_batches j5  (cost=0.27..0.30 rows=1 width=16) (never executed)
+                            Index Cond: (id = j4."batchId")
+                            Filter: ("accountId" = '01a21ac3-1473-764b-98e0-a38a4d30d4f3'::uuid)
+  ->  Nested Loop Left Join  (cost=0.55..8.60 rows=1 width=48) (never executed)
+        ->  Index Scan using imported_records_pkey on imported_records j1  (cost=0.28..8.30 rows=1 width=32) (never executed)
+              Index Cond: (id = j0."importedRecordId")
+        ->  Index Scan using import_batches_pkey on import_batches j2  (cost=0.27..0.30 rows=1 width=32) (never executed)
+              Index Cond: (id = j1."batchId")
+Planning:
+  Buffers: shared hit=739
+Planning Time: 2.549 ms
+Execution Time: 2.593 ms
+
+
+### Import confirm: copies already on the account (once per line)
+logged 1.767 ms, 8 parameters
+SELECT "public"."imported_records"."id", "public"."imported_records"."parsedDescription" FROM "public"."imported_records" LEFT JOIN "public"."transactions" AS "j0" ON ("j0"."importedRecordId") = ("public"."imported_records"."id") LEFT JOIN "public"."imported_record_links" AS "j1" ON ("j1"."importedRecordId") = ("public"."imported_records"."id") LEFT JOIN "public"."transactions" AS "j2" ON ("j2"."id") = ("j1"."transactionId") LEFT JOIN "public"."import_batches" AS "j3" ON ("j3"."id") = ("public"."imported_records"."batchId") WHERE ("public"."imported_records"."isImported" = $1 AND (("j0"."status" <> CAST($2::text AS "public"."TransactionStatus") AND ("j0"."id" IS NOT NULL)) OR ("j2"."status"  … ))) AND ("j3"."householdId" = $4 AND "j3"."accountId" = $5 AND ("j3"."id" IS NOT NULL)) AND "public"."imported_records"."parsedDate" = $6 AND "public"."imported_records"."parsedAmount" = $7) OFFSET $8
+
+PREPARE
+Nested Loop Left Join  (cost=0.85..405.91 rows=1 width=34) (actual time=0.957..0.963 rows=1 loops=1)
+  Join Filter: (j1."importedRecordId" = imported_records.id)
+  Filter: (((j0.status <> ('CANCELLED'::cstring)::"TransactionStatus") AND (j0.id IS NOT NULL)) OR ((j2.status <> ('CANCELLED'::cstring)::"TransactionStatus") AND (j2.id IS NOT NULL) AND (j1.id IS NOT NULL)))
+  Buffers: shared hit=269
+  ->  Nested Loop Left Join  (cost=0.56..397.58 rows=1 width=54) (actual time=0.953..0.959 rows=1 loops=1)
+        Buffers: shared hit=269
+        ->  Nested Loop  (cost=0.27..389.27 rows=1 width=34) (actual time=0.947..0.953 rows=1 loops=1)
+              Buffers: shared hit=266
+              ->  Seq Scan on imported_records  (cost=0.00..380.81 rows=1 width=50) (actual time=0.940..0.945 rows=1 loops=1)
+                    Filter: ("isImported" AND ("parsedDate" = '2026-10-14'::date) AND ("parsedAmount" = '-64.59'::numeric))
+                    Rows Removed by Filter: 7863
+                    Buffers: shared hit=263
+              ->  Index Scan using import_batches_pkey on import_batches j3  (cost=0.27..8.30 rows=1 width=16) (actual time=0.006..0.006 rows=1 loops=1)
+                    Index Cond: (id = imported_records."batchId")
+                    Filter: (("householdId" = '01a21ac3-13e4-73c8-8f8e-5c2dc75886b4'::uuid) AND ("accountId" = '01a21ac3-1473-764b-98e0-a38a4d30d4f3'::uuid))
+                    Buffers: shared hit=3
+        ->  Index Scan using "transactions_importedRecordId_key" on transactions j0  (cost=0.29..8.31 rows=1 width=36) (actual time=0.005..0.005 rows=1 loops=1)
+              Index Cond: ("importedRecordId" = imported_records.id)
+              Buffers: shared hit=3
+  ->  Nested Loop Left Join  (cost=0.29..8.31 rows=1 width=52) (actual time=0.002..0.002 rows=0 loops=1)
+        ->  Seq Scan on imported_record_links j1  (cost=0.00..0.00 rows=1 width=48) (actual time=0.002..0.002 rows=0 loops=1)
+        ->  Index Scan using transactions_pkey on transactions j2  (cost=0.29..8.31 rows=1 width=20) (never executed)
+              Index Cond: (id = j1."transactionId")
+Planning:
+  Buffers: shared hit=624
+Planning Time: 1.839 ms
+Execution Time: 1.028 ms
+
+
+### Import confirm: position inside the batch (once per line)
+logged 0.051 ms, 5 parameters
+SELECT "public"."imported_records"."id", "public"."imported_records"."parsedDescription" FROM "public"."imported_records" WHERE ("public"."imported_records"."batchId" = $1 AND "public"."imported_records"."lineNumber" <= $2 AND "public"."imported_records"."parsedDate" = $3 AND "public"."imported_records"."parsedAmount" = $4) OFFSET $5
+
+PREPARE
+Bitmap Heap Scan on imported_records  (cost=4.39..50.98 rows=1 width=34) (actual time=0.038..0.046 rows=1 loops=1)
+  Recheck Cond: ("batchId" = '01a21b19-b128-77ba-9c14-c14a72766b33'::uuid)
+  Filter: (("lineNumber" <= 51) AND ("parsedDate" = '2026-10-14'::date) AND ("parsedAmount" = '-64.59'::numeric))
+  Rows Removed by Filter: 99
+  Heap Blocks: exact=5
+  Buffers: shared hit=7
+  ->  Bitmap Index Scan on "imported_records_batchId_idx"  (cost=0.00..4.39 rows=14 width=0) (actual time=0.012..0.012 rows=104 loops=1)
+        Index Cond: ("batchId" = '01a21b19-b128-77ba-9c14-c14a72766b33'::uuid)
+        Buffers: shared hit=2
+Planning:
+  Buffers: shared hit=167
+Planning Time: 0.533 ms
+Execution Time: 0.065 ms
+

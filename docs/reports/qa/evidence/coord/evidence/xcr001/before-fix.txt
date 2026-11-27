@@ -1,0 +1,5 @@
+compose:  Container home-erp-qa-xcr-web-1  Running
+compose:  Container home-erp-qa-xcr-web-1  Waiting
+compose:  Container home-erp-qa-xcr-web-1  Healthy
+GET /healthz with 'Content-Encoding: 0': before update=200 after documented update=200 (415 = new rule loaded)
+PRESENT: file on disk has: if ($http_content_encoding != "") { return 415; }; nginx still runs the previous rule

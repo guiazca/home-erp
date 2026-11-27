@@ -1,0 +1,100 @@
+# 07-contracts-bills 2026-11-26T20:37:02.398Z
+
+== discount expiry boundary (39.90 - 5.00 until 2027-06-30)
+  ok   last discounted day: conformant side (no payment yet) => ["34.90","34.90","PAYMENT_NOT_FOUND",""]
+  ok   day after expiry: 34.90 billed vs 39.90 expected => ["39.90","34.90","DIVERGENT","CONTRACT_MISMATCH:-5.00"]
+  ok   discount missing while valid => ["34.90","39.90","DIVERGENT","DISCOUNT_DISAPPEARED:5.00"]
+  ok   full price after expiry => ["39.90","39.90","PAYMENT_NOT_FOUND",""]
+
+== D13: price versions (today = 2027-08-15)
+  ok   change without date accepted => 204
+  ok   versions: from start + from today => ["2027-01-01:39.90:false","2027-08-15:45.00:false"]
+  ok   period ending day before change uses old price => ["39.90","39.90","PAYMENT_NOT_FOUND",""]
+  ok   period ending on change day uses new price => ["45.00","45.00","PAYMENT_NOT_FOUND",""]
+  ok   historical comparison unchanged by the new price (July 39.90) => ["39.90","39.90","PAYMENT_NOT_FOUND",""]
+  ok   future version accepted => 204
+  with a future version: list contractedAmount=50.00 expectedToday=45.00
+  correcting today's price while a future one exists: 400 Já há um preço válido desde 2027-08-20: uma alteração não pode começar antes dele.
+  ok   alert raised on create => ["CONTRACT_MISMATCH:OPEN"]
+  ok   past date without confirmation refused => 400
+  ok   nothing changed after refusal => ["60.00",1]
+  ok   confirmPastPrice=false refused => 400
+  ok   past with confirmation => 204
+  ok   March now compares with 66 => ["66.00","66.00","PAYMENT_NOT_FOUND",""]
+  stored alert right after the retroactive change (before any re-audit): ["CONTRACT_MISMATCH:OPEN"]
+  ok   after "run checks" the stale alert is closed => ["CONTRACT_MISMATCH:RESOLVED"]
+  ok   before first version start refused => 400
+  ok   earlier than latest version refused => 400
+  ok   same date = correction, old version kept as superseded => [204,["2027-01-01:60.00:false","2027-03-01:66.00:true","2027-03-01:67.00:false"]]
+  ok   invalid calendar date refused => 400
+  ok   5 concurrent changes on same date: one live version for that date => "1"
+  statuses 204,204,204,204,204
+  ok   change of non-price field creates no version => true
+  ok   variable contract: not comparable => [null,"31.00","PAYMENT_NOT_FOUND",""]
+  ok   variable -> fixed today does not re-compare July => [null,"NOT"]
+
+== D17: negative bill
+  ok   calendar: INFO, NONE, no outstanding, not in totals => ["INFO","NONE",null,false]
+  ok   expected charge of 10/09 not replaced by the credit => 1
+  ok   September to pay = recurring 20 only => [["EUR","20.00"]]
+  ok   audit: not comparable, no findings => ["NOT_COMPARABLE",0]
+  ok   negative bill accepts no debit => 400
+  ok   no income created by a negative bill => "0"
+  FAIL variance skips the credit as previous bill
+       expected "01a75cfc-550b-733c-8876-1172d8732225"
+       actual   "01a75cfc-448d-774a-9935-27a38b76a8b1"
+  ok   analyse on a negative bill raises nothing => 0
+
+== D17: zero bill
+  zero bill in calendar: status PAID direction OUT amount 0.000000 outstanding 0.000000
+  zero bill audit: ["20.00","0.00","DIVERGENT","CONTRACT_MISMATCH:-20.00"]
+  "-0.00" bill: calendar [["PAID","OUT"]]
+
+== one debit split across several bills
+  ok   allocate 40 => 201
+  ok   over-allocation 60.01 refused => 400
+  ok   allocate 35, 25 => [201,201]
+  ok   nothing left => 400
+  ok   bill 40.00: paid 40.00, conformant-no-contract => ["40.00","0.00"]
+  ok   bill 35.00: paid 35.00, conformant-no-contract => ["35.00","0.00"]
+  ok   bill 25.00: paid 25.00, conformant-no-contract => ["25.00","0.00"]
+  ok   8 concurrent allocations of 40 on a 100 debit: 2 accepted => 2
+  ok   sum of allocations never exceeds the debit => "true"
+
+== ADR-0022: money returned on a paid bill (bill 100, debit 100, refund 30)
+  ok   pending: billed|paid|out|pending => ["100.00","100.00","0.00","30.00"]
+  ok   calendar keeps PAID and says pending settlement => ["PAID",true]
+  ok   order independence: refund BEFORE linking debit gives the same => ["100.00","100.00","0.00","30.00"]
+  ok   above pending refused => 400
+  ok   reduction 20 => 201
+  ok   after reduction 20 => ["80.00","80.00","0.00","10.00"]
+  ok   reopen 10 => 201
+  ok   after reopen 10 => ["80.00","70.00","10.00","0.00"]
+  ok   reopened + past due -> OVERDUE 10 => ["OVERDUE","10.00"]
+  ok   ledger untouched: bill total still 100, debit still 100 => ["100.000000","100.000000"]
+  ok   unlinking refund revokes both decisions (audited) => [["100.00","100.00","0.00","0.00"],"2","2"]
+  ok   6 concurrent decisions over the same pending: one => 1
+  ok   cancel credit -> decision revoked, bill back to 100/100 => ["100.00","100.00","0.00","0.00"]
+  ok   cancel debit -> bill unpaid again => ["100.00","0.00","100.00","0.00"]
+
+== ADR-0022: excess consumed first; proportional split exact
+  ok   overpayment visible => ["100.00","120.00","0.00","0.00"]
+  ok   refund of the excess: nothing pending => ["100.00","100.00","0.00","0.00"]
+  ok   further 5 becomes pending => ["100.00","100.00","0.00","5.00"]
+  ok   pending shares sum = 10.00 - 0.01 unallocated => "9.990000"
+  shares 3.330000 / 3.330000 / 3.330000
+
+== reversal of a benefit-card purchase that paid a bill
+  ok   reversal is pending, bill stays paid => ["45.00","45.00","0.00","15.00"]
+  open alerts of W: ["SETTLEMENT_PENDING:OPEN"]
+
+== contract x debit without bill + currency/mismatch guards
+  ok   mandatory scenario 39.90 vs 49.90 => ["39.90","10.00","DIVERGENT"]
+  ok   bill in other currency than contract refused => 400
+  ok   BRL debit cannot pay a EUR bill => 400
+  bill periodEnd before start: 400
+  bill impossible date 2027-02-30: 201 stored due 2027-03-02
+  bill week date: 500
+  bill datetime with offset: 201 stored due 2027-09-11
+
+63 passed, 1 failed

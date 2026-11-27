@@ -1,0 +1,21 @@
+# 12-statement-status 2026-11-26T20:44:09.150Z
+  today 2027-03-02: 2027-01-20 due 2027-02-05 total 100.000000 paid 0.000000 bf 0.000000 applied 0.000000 cf 0.000000 open 100.000000 OPEN
+  today 2027-03-02: 2027-03-20 due 2027-04-05 total 50.000000 paid 0.000000 bf 0.000000 applied 0.000000 cf 0.000000 open 50.000000 CLOSED
+  FAIL open cycle (closes 20/03) must not be reported CLOSED after cancelling a payment
+       expected "OPEN"
+       actual   "CLOSED"
+  statement closed on 20/01 and overdue since 06/02 reports status OPEN
+  calendar: 2027-02-05:OVERDUE:100.000000 2027-04-05:FORECAST:50.000000
+  ok   calendar: January statement overdue, March forecast => ["2027-02-05:OVERDUE:100.000000","2027-04-05:FORECAST:50.000000"]
+
+== due-day boundary of a card statement
+  ok   on 2027-02-05 January statement is CONFIRMED => "CONFIRMED"
+  ok   on 2027-02-06 January statement is OVERDUE => "OVERDUE"
+
+== missing-charge tolerance boundary (due 10/04 + 5 days)
+  ok   run-checks on 2027-04-15: newly missing => 0
+  ok   run-checks on 2027-04-16: newly missing => 1
+  ok   run-checks on 2027-04-17: newly missing => 0
+  ok   invariants => []
+
+7 passed, 1 failed

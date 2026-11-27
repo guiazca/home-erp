@@ -1,0 +1,21 @@
+control ok   same holder + fee :: {"ana":"2.500000"}
+control ok   different holders, no fee :: []
+M1 same-ccy total 52.500000 byPerson {"ana":"1002.500000","rui":"-950.000000"} oracle {"ana":"2.500000","rui":"50.000000"}
+M1 sum(byPerson)= 52.500000 category rows [["Mercado QA","50.000000"],["Tarifas QA","2.500000"]]
+M1 person view ana: expenses=2.500000 byPerson={"ana":"1002.500000","rui":"-1000.000000"}
+M1 person view rui: expenses=50.000000 byPerson={"rui":"50.000000"}
+M1 cross-ccy total 2.500000 byPerson {"ana":"502.500000","rui":"-500.000000"}
+control ok   list: transfer without fee shows principal :: 1000.000000 null
+M3 same-ccy: amount=2.500000 EUR category=Tarifas QA accounts=[["Conta Ana","-1000.000000"],["Conta Rui","1000.000000"]]
+M3 cross-ccy: amount=2.500000 EUR category=Tarifas QA accounts=[["Conta Ana","-500.000000"],["Conta Rui BRL","3100.000000"]]
+M4 simple CSV:
+date,kind,status,description,account,category,amount,currency,to_account,to_amount,to_currency,fee_amount,fee_category
+2026-05-10,TRANSFER,CLEARED,Entre contas homonimas,Conta a ordem,,-300,EUR,,,,,
+2026-05-11,TRANSFER,CLEARED,Entre nomes diferentes,Conta Ana,,-301,EUR,Conta Rui,301,EUR,,
+2026-05-12,TRANSFER,CLEARED,Homonimas com tarifa,Conta a ordem,,-302,EUR,,,,2.5,Tarifas QA
+2026-05-13,TRANSFER,CLEARED,Homonimas EUR-BRL,Conta a ordem,,-100,EUR,,,,,
+control ok   csv: different names has destination :: {"to":"Conta Rui","toAmount":"301","toCcy":"EUR"}
+M1: DEFECT PRESENT — expected {"ana":"2.500000","rui":"50.000000"}, got {"ana":"1002.500000","rui":"-950.000000"}; household total correct=true
+M3: DEFECT PRESENT — list amount=2.500000 category=Tarifas QA for a 1000.00 transfer
+M4: DEFECT PRESENT — destination='' amount=''
+exit=1

@@ -1,0 +1,37 @@
+[
+  {
+    "label": "destination mounted read-only",
+    "destinationOk": false,
+    "problem": "Sem permissão de leitura e escrita.",
+    "backup": "failed",
+    "error": "Destino indisponível: Sem permissão de leitura e escrita."
+  },
+  {
+    "label": "destination directory missing",
+    "destinationOk": false,
+    "problem": "O diretório não existe no servidor.",
+    "backup": "failed",
+    "error": "Destino indisponível: O diretório não existe no servidor."
+  },
+  {
+    "label": "destination exists but is not a mount from the host",
+    "destinationOk": true,
+    "problem": null,
+    "backup": "succeeded",
+    "error": null
+  },
+  {
+    "label": "plain directory of the container image (not a mount)",
+    "destinationOk": false,
+    "problem": "Sem permissão de leitura e escrita.",
+    "backup": "failed",
+    "error": "Destino indisponível: Sem permissão de leitura e escrita."
+  },
+  {
+    "label": "destination FULL (3 MiB tmpfs, ~8 KiB free)",
+    "destinationOk": true,
+    "problem": null,
+    "backup": "failed",
+    "error": "O backup falhou (código 1). Ver o registo."
+  }
+]

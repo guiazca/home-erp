@@ -1,0 +1,7 @@
+{
+  "adminBackupPassword": 200,
+  "adminCurrentPassword": 401,
+  "revokedU2": 200,
+  "registrationOpen": "t",
+  "sessionLoggedOutAfterTheBackup": 200
+}

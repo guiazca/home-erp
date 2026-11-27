@@ -1,0 +1,5 @@
+postgres:17-bookworm
+guiazca/home-erp:api-0.2.0
+guiazca/home-erp:backup-agent-0.2.0
+guiazca/home-erp:web-0.2.0
+DEFECT PRESENT: defaults to 0.2.0 images (code is 0.4.0-alpha.0)

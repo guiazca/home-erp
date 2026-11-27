@@ -1,0 +1,7 @@
+{"label":"fresh","usedMB":"130/38/92"}
+{"label":"filler stopped","after":65,"error":"ERROR:  could not extend file \"base/16384/17731\": No space left on device\nHINT:  Check free disk space.","usedMB":"130/130/0"}
+{"label":"while full","postgresRunning":"true","apiAlive":true,"readStatus":200,"health":200,"usedMB":"130/130/0"}
+{"label":"postgres log","noSpace":13,"panic":0,"sample":"2026-11-26 21:17:16.770 UTC [578] ERROR:  could not extend file \"base/16384/17731\": No space left on device"}
+{"label":"space freed","truncateError":"ERROR:  could not extend file \"base/16384/17801\": No space left on device\nHINT:  Check free disk space.","usedMB":"130/126/4"}
+{"label":"outcome","apiRecoveredWithoutRestartMs":400,"writeAfter":201,"matrix":{"inst 500 -> none":3,"expense 500 -> none":9},"invariants":[]}
+{"label":"client messages (production mode)","samples":["500 Erro interno | Ocorreu um erro inesperado."]}

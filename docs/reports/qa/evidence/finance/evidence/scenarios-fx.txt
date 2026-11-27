@@ -1,0 +1,13 @@
+ok    Jan base = only the same-day BRL expense (20.000000 + 0 USD) -> "20.000000"
+ok    Jan unconverted keeps both currencies apart -> ["BRL:100.000000","USD:11.000000"]
+ok    Jan original totals never add currencies -> ["BRL:200.000000","USD:11.000000"]
+ok    Feb: day +31 converted, day +32 not -> ["20.000000",1]
+ok    same reference date: latest record wins (Jan 10 now 30) -> "30.000000"
+ok    tie rounds half-even at 6 decimals (0.1234565 -> 0.123456) -> "0.123456"
+ok    tie rounds half-even at 6 decimals (0.1234575 -> 0.123458) -> "0.123458"
+ok    annual 2025 uses the December rate for 5 January -> ["2.000000",0]
+ok    annual 2025 previous-year comparison converts 2024 with 2024 rates -> true
+ok    net worth: base currency only, BRL/USD never added -> ["1000.000000",true]
+ok    dashboard expense field is EUR only (no EUR movements in Jan) -> "0.000000"
+ok    dashboard has no cross-currency total field -> ["BRL","EUR","USD"]
+assertions=491 failed=0 {}

@@ -1,0 +1,23 @@
+node v24.15.0 (CI: 22) | base main 334040b
+secret-scan exit=0
+    Secret scan limpo — 508 ficheiros verificados.
+release-check exit=0
+test-release exit=0
+    ℹ tests 15
+    ℹ pass 15
+    ℹ fail 0
+lint exit=0
+typecheck exit=0
+unit exit=0
+    apps/backup-agent test:  Test Files  7 passed (7)
+    apps/backup-agent test:       Tests  91 passed (91)
+    apps/web test:  Test Files  19 passed (19)
+    apps/web test:       Tests  102 passed (102)
+    apps/api test:  Test Files  53 passed (53)
+    apps/api test:       Tests  461 passed (461)
+build exit=0
+migrate exit=0
+migrate-diff exit=0
+integration exit=0
+     Test Files  23 passed (23)
+          Tests  328 passed (328)

@@ -1,0 +1,175 @@
+[
+ {
+  "id": "tx.expense.merchant",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transactions/expense 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "tx.installment.firstStatementMonth",
+  "check": {
+   "ok": true,
+   "statementMonths": "2027-02,2027-03,2027-04"
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transactions/installment-purchase 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "tx.transfer.crossCurrency",
+  "check": {
+   "ok": false,
+   "postings": "BRL 61.23 | BRL -61.23 | EUR -10.00 | EUR 10.00"
+  },
+  "ok": false,
+  "writes": [
+   "POST /api/v1/transactions/transfer 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "tx.transferForm.toCard.pay",
+  "check": {
+   "ok": true,
+   "cardFormShown": true,
+   "sourcePrefilled": true
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transactions/card-payment 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "tx.ruleProposal.create",
+  "check": {
+   "ok": true,
+   "proposalShown": true
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/transactions/:id/category 200",
+   "POST /api/v1/categorization/rules 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "tx.refund.installments.fillAll+note",
+  "check": {
+   "ok": true,
+   "button": "Preencher as 3 prestações",
+   "links": "3"
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/refunds/links 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "card.pay.excessWithConsent",
+  "check": {
+   "ok": true,
+   "oldestOwedPrefill": "582.26",
+   "creditBalance": "0.000000",
+   "currentDebt": "438.930000"
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transactions/card-payment 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "card.refund.linkedToPurchase",
+  "check": {
+   "ok": true,
+   "message": "Devolução registada. Associados à compra: 5,00 €. "
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transactions/card-refund 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "card.unassigned.reviewAndAssign",
+  "check": {
+   "ok": false,
+   "reachableThroughApi": false,
+   "createStatus": 201
+  },
+  "ok": false,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "pairing.cardPayment (C6-A)",
+  "check": {
+   "ok": false,
+   "statementSelect": true,
+   "disabledBeforeChoice": false
+  },
+  "ok": false,
+  "writes": [
+   "POST /api/v1/transfers/pair 400"
+  ],
+  "alerts": [
+   "O pagamento (44.440000) excede o valor em dívida da fatura (13.92). Para pagar a mais, confirme que o excedente fica como saldo a favor."
+  ]
+ },
+ {
+  "id": "pairing.crossCurrency",
+  "check": {
+   "ok": false,
+   "text": "Emparelhar transferências Um débito numa conta e um crédito noutra que parecem a mesma transferência (últimos 60 dias). Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita. SAIU DE CTL saida para cartao 26/11/2026 · Conta Corrente Sintética com um nome deliberadamente muito comprido -44,44 € ENTROU EM CTL entrada no cartao 26/11/2026 · Cartão Sintético 44,44"
+  },
+  "ok": false,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "account.create.type+currency+holder",
+  "check": {
+   "ok": true,
+   "stored": "SAVINGS BRL Bruno Sintético"
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/accounts 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "card.create.days+holder+paymentAccount",
+  "check": {
+   "ok": true,
+   "stored": [
+    10,
+    20,
+    "Poupança"
+   ]
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/cards 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "display.14digitAmount",
+  "check": {
+   "ok": false,
+   "stored": "99999999999999.99",
+   "shown": "−99 999 999 999 999,98 €"
+  },
+  "ok": false,
+  "writes": [],
+  "alerts": []
+ }
+]

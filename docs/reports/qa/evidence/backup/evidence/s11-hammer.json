@@ -1,0 +1,52 @@
+[
+  {
+    "round": 1,
+    "restore": "succeeded",
+    "acceptedWrites": 224,
+    "answered201ButNeitherInSafetyBackupNorRestored": 72,
+    "ofThoseAcceptedAfterTheLock": 72,
+    "safetyBackup": "home-erp-prerestore-20261126T201002Z",
+    "safetyBackupRestorable": false,
+    "why": "-postings 330 | -transactions 165 | +postings 306 | +transactions 153 | FALHA: contagens diferentes"
+  },
+  {
+    "round": 2,
+    "restore": "succeeded",
+    "acceptedWrites": 220,
+    "answered201ButNeitherInSafetyBackupNorRestored": 61,
+    "ofThoseAcceptedAfterTheLock": 61,
+    "safetyBackup": "home-erp-prerestore-20261126T201011Z",
+    "safetyBackupRestorable": false,
+    "why": "-postings 346 | -transactions 173 | +postings 320 | +transactions 160 | FALHA: contagens diferentes"
+  },
+  {
+    "round": 3,
+    "restore": "succeeded",
+    "acceptedWrites": 180,
+    "answered201ButNeitherInSafetyBackupNorRestored": 12,
+    "ofThoseAcceptedAfterTheLock": 12,
+    "safetyBackup": "home-erp-prerestore-20261126T201020Z",
+    "safetyBackupRestorable": false,
+    "why": "-postings 362 | -transactions 181 | +postings 338 | +transactions 169 | FALHA: contagens diferentes"
+  },
+  {
+    "round": 4,
+    "restore": "succeeded",
+    "acceptedWrites": 161,
+    "answered201ButNeitherInSafetyBackupNorRestored": 8,
+    "ofThoseAcceptedAfterTheLock": 8,
+    "safetyBackup": "home-erp-prerestore-20261126T201030Z",
+    "safetyBackupRestorable": false,
+    "why": "-postings 324 | -transactions 162 | +postings 308 | +transactions 154 | FALHA: contagens diferentes"
+  },
+  {
+    "round": 5,
+    "restore": "succeeded",
+    "acceptedWrites": 146,
+    "answered201ButNeitherInSafetyBackupNorRestored": 0,
+    "ofThoseAcceptedAfterTheLock": 0,
+    "safetyBackup": "home-erp-prerestore-20261126T201039Z",
+    "safetyBackupRestorable": true,
+    "why": ""
+  }
+]

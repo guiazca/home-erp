@@ -1,0 +1,2049 @@
+[
+ {
+  "key": "GET /accounts",
+  "flags": [],
+  "request": "GET /accounts",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /accounts",
+  "flags": [],
+  "request": "POST /accounts",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "financial_accounts"
+  ]
+ },
+ {
+  "key": "GET /accounts/totals",
+  "flags": [],
+  "request": "GET /accounts/totals",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "GET /accounts/{id}",
+  "flags": [],
+  "request": "GET /accounts/01a2192f-c3f5-7747-ab47-257b5d23684d",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "PATCH /accounts/{id}",
+  "flags": [],
+  "request": "PATCH /accounts/01a2192f-c5b9-71a6-ba9f-5b142efe2bf8",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "financial_accounts"
+  ]
+ },
+ {
+  "key": "POST /accounts/{id}/archive",
+  "flags": [],
+  "request": "POST /accounts/01a2192f-c792-774a-8aed-ed9cb6ab9323/archive",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "financial_accounts"
+  ]
+ },
+ {
+  "key": "POST /accounts/{id}/reactivate",
+  "flags": [],
+  "request": "POST /accounts/01a2192f-c963-746c-8c92-ed72af9102d9/reactivate",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "financial_accounts"
+  ]
+ },
+ {
+  "key": "POST /auth/invites/preview",
+  "flags": [
+   "pub"
+  ],
+  "request": "POST /auth/invites/preview",
+  "anon": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /auth/login",
+  "flags": [
+   "pub"
+  ],
+  "request": "POST /auth/login",
+  "anon": 200,
+  "anonChanged": [
+   "sessions"
+  ],
+  "legit": 200,
+  "legitChanged": [
+   "sessions"
+  ]
+ },
+ {
+  "key": "POST /auth/logout",
+  "flags": [
+   "self",
+   "special"
+  ],
+  "request": "POST /auth/logout"
+ },
+ {
+  "key": "GET /auth/me",
+  "flags": [],
+  "request": "GET /auth/me",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "GET /auth/members",
+  "flags": [],
+  "request": "GET /auth/members",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /auth/password",
+  "flags": [
+   "self",
+   "special"
+  ],
+  "request": "POST /auth/password"
+ },
+ {
+  "key": "POST /auth/password-reset",
+  "flags": [
+   "pub",
+   "special"
+  ],
+  "request": "POST /auth/password-reset"
+ },
+ {
+  "key": "POST /auth/register",
+  "flags": [
+   "pub"
+  ],
+  "request": "POST /auth/register",
+  "anon": 201,
+  "anonChanged": [
+   "audit_events",
+   "household_invites",
+   "household_memberships",
+   "people",
+   "sessions",
+   "users"
+  ],
+  "legit": 404,
+  "legitBody": "{\"type\":\"https://home-erp.local/problems/not-found\",\"title\":\"Não encontrado\",\"status\":404,\"detail\":\"Este convite não é válido. Peça um novo a quem o convidou.\",\"instance\":\"/api/v1/auth/register\",\"correlationId\":\"01a2192f-d2ae-707f-8897-9664306620e2\"}"
+ },
+ {
+  "key": "GET /backup/backups",
+  "flags": [
+   "admin"
+  ],
+  "request": "GET /backup/backups?destination=default",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 200,
+  "legitAgentCalls": 1
+ },
+ {
+  "key": "POST /backup/backups",
+  "flags": [
+   "admin"
+  ],
+  "request": "POST /backup/backups",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 202,
+  "legitChanged": [
+   "audit_events"
+  ],
+  "legitAgentCalls": 1
+ },
+ {
+  "key": "POST /backup/backups/{name}/rehearse",
+  "flags": [
+   "admin"
+  ],
+  "request": "POST /backup/backups/home-erp-20261101T000000Z/rehearse",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 202,
+  "legitAgentCalls": 1
+ },
+ {
+  "key": "POST /backup/backups/{name}/restore",
+  "flags": [
+   "admin"
+  ],
+  "request": "POST /backup/backups/home-erp-20261101T000000Z/restore",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 202,
+  "legitChanged": [
+   "audit_events"
+  ],
+  "legitAgentCalls": 1
+ },
+ {
+  "key": "POST /backup/backups/{name}/verify",
+  "flags": [
+   "admin"
+  ],
+  "request": "POST /backup/backups/home-erp-20261101T000000Z/verify",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 202,
+  "legitAgentCalls": 1
+ },
+ {
+  "key": "PUT /backup/config",
+  "flags": [
+   "admin"
+  ],
+  "request": "PUT /backup/config",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events"
+  ],
+  "legitAgentCalls": 1
+ },
+ {
+  "key": "GET /backup/jobs",
+  "flags": [
+   "admin"
+  ],
+  "request": "GET /backup/jobs",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 200,
+  "legitAgentCalls": 1
+ },
+ {
+  "key": "GET /backup/jobs/{id}",
+  "flags": [
+   "admin"
+  ],
+  "request": "GET /backup/jobs/00000000-0000-0000-0000-000000000001",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 200,
+  "legitAgentCalls": 1
+ },
+ {
+  "key": "GET /backup/status",
+  "flags": [
+   "admin"
+  ],
+  "request": "GET /backup/status",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 200,
+  "legitAgentCalls": 1
+ },
+ {
+  "key": "GET /benefit-cards",
+  "flags": [],
+  "request": "GET /benefit-cards?holderPersonId=01a2192f-e53c-7195-b18d-1b6a43e3b928",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "otherHHBody": "{\"period\":{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"},\"cards\":[],\"totalsByCurrency\":[],\"monthByCategory\":[]}",
+  "legit": 200
+ },
+ {
+  "key": "POST /benefit-cards",
+  "flags": [],
+  "request": "POST /benefit-cards",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "financial_accounts"
+  ]
+ },
+ {
+  "key": "GET /benefit-cards/report",
+  "flags": [],
+  "request": "GET /benefit-cards/report?holderPersonId=01a2192f-e8d4-7303-995c-566e07fe4df5",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "otherHHBody": "{\"period\":{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"},\"cards\":[],\"topUps\":[],\"byCategory\":[],\"spendingPower\":[]}",
+  "legit": 200
+ },
+ {
+  "key": "PATCH /benefit-cards/{id}",
+  "flags": [],
+  "request": "PATCH /benefit-cards/01a2192f-eadf-77bb-9e92-b4e956bc0116",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "financial_accounts"
+  ]
+ },
+ {
+  "key": "POST /benefit-cards/{id}/archive",
+  "flags": [],
+  "request": "POST /benefit-cards/01a2192f-ecc3-74fa-b637-52c0fc2301db/archive",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "financial_accounts"
+  ]
+ },
+ {
+  "key": "POST /benefit-cards/{id}/reactivate",
+  "flags": [],
+  "request": "POST /benefit-cards/01a2192f-ee77-718e-9dc7-a6b349a771da/reactivate",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "financial_accounts"
+  ]
+ },
+ {
+  "key": "GET /benefit-cards/{id}/movements",
+  "flags": [],
+  "request": "GET /benefit-cards/01a2192f-f050-77ca-ac0e-89c528201a40/movements",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "POST /benefit-cards/{id}/purchases",
+  "flags": [],
+  "request": "POST /benefit-cards/01a2192f-f209-700f-9628-d15149fe3f63/purchases",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "postings",
+   "transactions"
+  ]
+ },
+ {
+  "key": "POST /benefit-cards/{id}/purchases/{purchaseId}/reversals",
+  "flags": [],
+  "request": "POST /benefit-cards/01a2192f-f3e7-7648-a22b-b0917e07d1ea/purchases/01a2192f-f3f1-713a-aafc-50f72d89b26a/reversals",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "postings",
+   "transactions"
+  ]
+ },
+ {
+  "key": "POST /benefit-cards/{id}/top-ups",
+  "flags": [],
+  "request": "POST /benefit-cards/01a2192f-f5b1-77bf-9d89-6c8b9b9f0c2e/top-ups",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "categories",
+   "postings",
+   "transactions"
+  ]
+ },
+ {
+  "key": "POST /bills",
+  "flags": [],
+  "request": "POST /bills",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "bills",
+   "discrepancies",
+   "review_items"
+  ]
+ },
+ {
+  "key": "GET /bills/history/{providerId}",
+  "flags": [],
+  "request": "GET /bills/history/01a2192f-f95e-77a8-aa53-43ace7d8689c",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "otherHHBody": "[]",
+  "legit": 200
+ },
+ {
+  "key": "POST /bills/{id}/adjustments",
+  "flags": [],
+  "request": "POST /bills/01a2192f-fb6a-75b3-b48c-937fa983ef92/adjustments",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "bill_adjustments",
+   "discrepancies",
+   "review_items"
+  ]
+ },
+ {
+  "key": "POST /bills/{id}/adjustments/{adjustmentId}/revoke",
+  "flags": [],
+  "request": "POST /bills/01a2192f-fe44-72d6-80d3-5e4f941ba8ab/adjustments/01a2192f-feb4-7441-a4a1-6cd504a2e406/revoke",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "bill_adjustments",
+   "review_items"
+  ]
+ },
+ {
+  "key": "POST /bills/{id}/analyse",
+  "flags": [],
+  "request": "POST /bills/01a21930-010d-70ae-b909-95800ca7920e/analyse",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201
+ },
+ {
+  "key": "GET /bills/{id}/audit",
+  "flags": [],
+  "request": "GET /bills/01a21930-02e1-76e9-882f-410ea8f10d9a/audit",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "POST /bills/{id}/audit",
+  "flags": [],
+  "request": "POST /bills/01a21930-04b5-73af-9d52-dc5df585ad71/audit",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201
+ },
+ {
+  "key": "POST /bills/{id}/payments",
+  "flags": [],
+  "request": "POST /bills/01a21930-067d-75eb-b34b-814ee3c0689a/payments",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "bill_payments"
+  ]
+ },
+ {
+  "key": "DELETE /bills/{id}/payments/{transactionId}",
+  "flags": [],
+  "request": "DELETE /bills/01a21930-0861-72da-b2fc-4e407da67c0f/payments/01a21930-0875-7339-a097-726e9753cf54",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "bill_payments"
+  ]
+ },
+ {
+  "key": "GET /bills/{id}/settlement",
+  "flags": [],
+  "request": "GET /bills/01a21930-0a56-76bc-a5ec-6986fc019e8f/settlement",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "GET /bills/{id}/variance",
+  "flags": [],
+  "request": "GET /bills/01a21930-0c35-70d4-a27d-cfdb16789081/variance?previousBillId=01a21930-0c4a-77ce-a481-1dfec992be3b",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 400,
+  "otherHH": 404,
+  "legit": 400,
+  "legitBody": "{\"type\":\"https://home-erp.local/problems/bad-request\",\"title\":\"Pedido inválido\",\"status\":400,\"detail\":\"Só se comparam faturas do mesmo fornecedor e na mesma moeda.\",\"instance\":\"/api/v1/bills/01a21930-0c35-70d4-a27d-cfdb16789081/variance?previousBillId=01a21930-0c4a-77ce-a481-1dfec992be3b\",\"correlati"
+ },
+ {
+  "key": "GET /budgets",
+  "flags": [],
+  "request": "GET /budgets",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "PUT /budgets/limits",
+  "flags": [],
+  "request": "PUT /budgets/limits",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "budget_lines"
+  ]
+ },
+ {
+  "key": "DELETE /budgets/limits",
+  "flags": [],
+  "request": "DELETE /budgets/limits?month=2026-11-01&categoryId=01a2192f-baad-752e-b71d-7308e39b7f7b&currency=EUR",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "budget_lines"
+  ]
+ },
+ {
+  "key": "GET /budgets/status",
+  "flags": [],
+  "request": "GET /budgets/status?month=2026-11-01",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "GET /calendar",
+  "flags": [],
+  "request": "GET /calendar?from=2026-10-27&to=2026-12-26&personId=01a21930-1573-7090-99fc-fd8479706cd7",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "otherHHBody": "{\"from\":\"2026-10-27\",\"to\":\"2026-12-26\",\"today\":\"2026-11-26\",\"timezone\":\"Europe/Lisbon\",\"events\":[],\"totalsByCurrency\":[]}",
+  "legit": 200
+ },
+ {
+  "key": "POST /calendar/events",
+  "flags": [],
+  "request": "POST /calendar/events",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "calendar_events"
+  ]
+ },
+ {
+  "key": "GET /calendar/events/{id}",
+  "flags": [],
+  "request": "GET /calendar/events/01a21930-1c0b-7399-9e79-d15a1a1bd876",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "PATCH /calendar/events/{id}",
+  "flags": [],
+  "request": "PATCH /calendar/events/01a21930-1dde-713b-b85c-415d986924db",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "calendar_events"
+  ]
+ },
+ {
+  "key": "PUT /calendar/events/{id}/occurrences/{date}",
+  "flags": [],
+  "request": "PUT /calendar/events/01a21930-205a-70d3-b062-6cbbe1be1b7f/occurrences/2026-12-06",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "calendar_event_overrides"
+  ]
+ },
+ {
+  "key": "GET /cards",
+  "flags": [],
+  "request": "GET /cards",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /cards",
+  "flags": [],
+  "request": "POST /cards",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "cards",
+   "financial_accounts"
+  ]
+ },
+ {
+  "key": "GET /cards/statements/{statementId}",
+  "flags": [],
+  "request": "GET /cards/statements/01a21930-281f-742c-a421-a6f22d2410f5",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "PATCH /cards/{id}",
+  "flags": [],
+  "request": "PATCH /cards/01a21930-2a7f-713e-a5f5-f15e8fd8584f",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "cards",
+   "financial_accounts"
+  ]
+ },
+ {
+  "key": "POST /cards/{id}/archive",
+  "flags": [],
+  "request": "POST /cards/01a21930-2cc0-72b8-883a-a69aabcfd198/archive",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "cards",
+   "financial_accounts"
+  ]
+ },
+ {
+  "key": "POST /cards/{id}/reactivate",
+  "flags": [],
+  "request": "POST /cards/01a21930-2ede-7423-aa2f-edb80a3c488b/reactivate",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "cards",
+   "financial_accounts"
+  ]
+ },
+ {
+  "key": "GET /cards/{id}/statements",
+  "flags": [],
+  "request": "GET /cards/01a21930-310f-7593-b619-8adeb9babcb2/statements",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "GET /cards/{id}/unassigned-movements",
+  "flags": [],
+  "request": "GET /cards/01a21930-3374-755e-9085-b4e4419b0acb/unassigned-movements",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "POST /cards/{id}/unassigned-movements/{transactionId}/assign",
+  "flags": [],
+  "request": "POST /cards/01a21932-0674-75cd-ac8f-f837b27bb943/unassigned-movements/01a21932-07ed-72a8-9f9a-35a2cfd263a9/assign",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "transaction_revisions",
+   "transactions"
+  ]
+ },
+ {
+  "key": "GET /categories",
+  "flags": [],
+  "request": "GET /categories",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "GET /categories/flat",
+  "flags": [],
+  "request": "GET /categories/flat",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /categories",
+  "flags": [],
+  "request": "POST /categories",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "categories"
+  ]
+ },
+ {
+  "key": "PATCH /categories/{id}",
+  "flags": [],
+  "request": "PATCH /categories/01a21932-16cb-71c8-927c-109ead0d3603",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "categories"
+  ]
+ },
+ {
+  "key": "GET /categorization/rules",
+  "flags": [],
+  "request": "GET /categorization/rules",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /categorization/rules",
+  "flags": [],
+  "request": "POST /categorization/rules",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "categorization_rules"
+  ]
+ },
+ {
+  "key": "PATCH /categorization/rules/{id}",
+  "flags": [],
+  "request": "PATCH /categorization/rules/01a21932-1dc3-75eb-aed9-2d9c0882809c",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 204,
+  "legitChanged": [
+   "audit_events",
+   "categorization_rules"
+  ]
+ },
+ {
+  "key": "DELETE /categorization/rules/{id}",
+  "flags": [],
+  "request": "DELETE /categorization/rules/01a21932-2028-728f-8188-38a2826e8320",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 204,
+  "legitChanged": [
+   "audit_events",
+   "categorization_rules"
+  ]
+ },
+ {
+  "key": "GET /contracts",
+  "flags": [],
+  "request": "GET /contracts",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /contracts",
+  "flags": [],
+  "request": "POST /contracts",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "contract_price_versions",
+   "contracts"
+  ]
+ },
+ {
+  "key": "PATCH /contracts/{id}",
+  "flags": [],
+  "request": "PATCH /contracts/01a21932-309b-72e6-a47c-d56b1a01a8bc",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 204,
+  "legitChanged": [
+   "audit_events",
+   "contracts"
+  ]
+ },
+ {
+  "key": "PATCH /contracts/{id}#provider",
+  "flags": [],
+  "request": "PATCH /contracts/01a21932-345e-720f-9cc9-f8826f624f40",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 204,
+  "legitChanged": [
+   "audit_events",
+   "contracts"
+  ]
+ },
+ {
+  "key": "GET /contracts/{id}/bills",
+  "flags": [],
+  "request": "GET /contracts/01a21932-3812-70fd-a2e2-99d2b85fcff1/bills",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "GET /contracts/{id}/debits/{transactionId}/audit",
+  "flags": [],
+  "request": "GET /contracts/01a21932-3d81-704d-a571-95f37135cf62/debits/01a21932-3da6-758f-b281-f7f01a2683c2/audit",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "POST /contracts/{id}/debits/{transactionId}/audit",
+  "flags": [],
+  "request": "POST /contracts/01a21932-415c-757c-9729-768a37fabe0a/debits/01a21932-4185-77cc-99b3-7d73e92a70e6/audit",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "discrepancies",
+   "review_items"
+  ]
+ },
+ {
+  "key": "GET /contracts/{id}/history",
+  "flags": [],
+  "request": "GET /contracts/01a21932-44fe-7771-b142-ebb5f59e463c/history",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "GET /dashboard/summary",
+  "flags": [],
+  "request": "GET /dashboard/summary",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "GET /exchange-rates",
+  "flags": [],
+  "request": "GET /exchange-rates",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /exchange-rates",
+  "flags": [],
+  "request": "POST /exchange-rates",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 201,
+  "otherHHChanged": [
+   "reporting_rates"
+  ],
+  "legit": 201,
+  "legitChanged": [
+   "reporting_rates"
+  ]
+ },
+ {
+  "key": "GET /imports",
+  "flags": [],
+  "request": "GET /imports",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /imports",
+  "flags": [],
+  "request": "POST /imports",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "file_objects",
+   "import_batches",
+   "imported_records"
+  ]
+ },
+ {
+  "key": "POST /imports/{id}/confirm",
+  "flags": [],
+  "request": "POST /imports/01a21932-5d21-743c-b285-221f7abacd07/confirm",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "import_batches",
+   "imported_records",
+   "postings",
+   "reconciliation_matches",
+   "transactions"
+  ]
+ },
+ {
+  "key": "POST /imports/{id}/confirm#link",
+  "flags": [],
+  "request": "POST /imports/01a21932-60ed-743c-8f77-1b9c76398559/confirm",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "import_batches"
+  ]
+ },
+ {
+  "key": "GET /imports/{id}/preview",
+  "flags": [],
+  "request": "GET /imports/01a21932-64f5-71c7-8632-6342194ce3fe/preview",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "GET /inbox",
+  "flags": [],
+  "request": "GET /inbox",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "GET /inbox/counts",
+  "flags": [],
+  "request": "GET /inbox/counts",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /inbox/run-checks",
+  "flags": [],
+  "request": "POST /inbox/run-checks",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 201,
+  "legit": 201
+ },
+ {
+  "key": "PATCH /inbox/{id}/resolve",
+  "flags": [],
+  "request": "PATCH /inbox/afa2640f-6e8c-4941-aeb1-afd7aef6e22b/resolve",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "review_items"
+  ]
+ },
+ {
+  "key": "PATCH /inbox/{id}/snooze",
+  "flags": [],
+  "request": "PATCH /inbox/69f7352f-84a0-46f3-a691-20313264ffae/snooze",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "review_items"
+  ]
+ },
+ {
+  "key": "GET /instance",
+  "flags": [],
+  "request": "GET /instance",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "GET /instance/public",
+  "flags": [
+   "pub"
+  ],
+  "request": "GET /instance/public",
+  "anon": 200,
+  "legit": 200
+ },
+ {
+  "key": "PATCH /instance/registration",
+  "flags": [
+   "admin"
+  ],
+  "request": "PATCH /instance/registration",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "instance_settings"
+  ]
+ },
+ {
+  "key": "GET /investments/institutions",
+  "flags": [],
+  "request": "GET /investments/institutions",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "GET /investments/assets",
+  "flags": [],
+  "request": "GET /investments/assets",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /investments/assets",
+  "flags": [],
+  "request": "POST /investments/assets",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 201,
+  "otherHHChanged": [
+   "audit_events",
+   "investment_assets"
+  ],
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "investment_assets"
+  ]
+ },
+ {
+  "key": "GET /investments/assets/{id}",
+  "flags": [],
+  "request": "GET /investments/assets/01a21932-8e5b-7449-aeb5-a70f191617fa",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "PATCH /investments/assets/{id}",
+  "flags": [],
+  "request": "PATCH /investments/assets/01a21932-9253-70c7-b23f-875d08bd5f15",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "investment_assets"
+  ]
+ },
+ {
+  "key": "POST /investments/assets/{id}/archive",
+  "flags": [],
+  "request": "POST /investments/assets/01a21932-9591-77ec-927d-fe11ae42ba75/archive",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "investment_assets"
+  ]
+ },
+ {
+  "key": "POST /investments/assets/{id}/reactivate",
+  "flags": [],
+  "request": "POST /investments/assets/01a21932-98a9-7455-bb65-f90738522bce/reactivate",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "investment_assets"
+  ]
+ },
+ {
+  "key": "GET /investments/portfolios",
+  "flags": [],
+  "request": "GET /investments/portfolios",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /investments/portfolios",
+  "flags": [],
+  "request": "POST /investments/portfolios",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "investment_portfolios"
+  ]
+ },
+ {
+  "key": "GET /investments/portfolios/{id}",
+  "flags": [],
+  "request": "GET /investments/portfolios/01a21932-a10a-748f-aaf6-401c40425bf8",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "PATCH /investments/portfolios/{id}",
+  "flags": [],
+  "request": "PATCH /investments/portfolios/01a21932-a419-718b-882d-cb632fcc23e5",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "investment_portfolios"
+  ]
+ },
+ {
+  "key": "POST /investments/portfolios/{id}/archive",
+  "flags": [],
+  "request": "POST /investments/portfolios/01a21932-a81f-716c-a5e1-da189c3227f9/archive",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "investment_portfolios"
+  ]
+ },
+ {
+  "key": "POST /investments/portfolios/{id}/reactivate",
+  "flags": [],
+  "request": "POST /investments/portfolios/01a21932-ab66-756e-aa5f-874b83e1bcb3/reactivate",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "investment_portfolios"
+  ]
+ },
+ {
+  "key": "GET /invites",
+  "flags": [
+   "admin"
+  ],
+  "request": "GET /invites",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 200
+ },
+ {
+  "key": "POST /invites",
+  "flags": [
+   "admin"
+  ],
+  "request": "POST /invites",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "household_invites"
+  ]
+ },
+ {
+  "key": "POST /invites/{id}/revoke",
+  "flags": [
+   "admin"
+  ],
+  "request": "POST /invites/01a21932-b550-75ac-8f52-7c1c21a58045/revoke",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "household_invites"
+  ]
+ },
+ {
+  "key": "GET /maintenance",
+  "flags": [
+   "pub"
+  ],
+  "request": "GET /maintenance",
+  "anon": 200,
+  "legit": 200
+ },
+ {
+  "key": "GET /members",
+  "flags": [
+   "admin"
+  ],
+  "request": "GET /members",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 200
+ },
+ {
+  "key": "PATCH /members/{id}",
+  "flags": [
+   "admin"
+  ],
+  "request": "PATCH /members/01a21932-beda-7368-89e6-9ae16ddd6e3c",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "household_memberships"
+  ]
+ },
+ {
+  "key": "POST /members/{id}/password-reset",
+  "flags": [
+   "admin"
+  ],
+  "request": "POST /members/01a21932-c330-745f-9e02-35b9582fe8d4/password-reset",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "password_reset_tokens"
+  ]
+ },
+ {
+  "key": "POST /members/{id}/restore",
+  "flags": [
+   "admin"
+  ],
+  "request": "POST /members/01a21932-c758-726f-84f2-f05a62d9b787/restore",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "household_memberships"
+  ]
+ },
+ {
+  "key": "POST /members/{id}/revoke",
+  "flags": [
+   "admin"
+  ],
+  "request": "POST /members/01a21932-cb9e-717c-af56-dfe5dfd54496/revoke",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 403,
+  "memberOnAdmin": 403,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "household_memberships",
+   "sessions"
+  ]
+ },
+ {
+  "key": "GET /people",
+  "flags": [],
+  "request": "GET /people",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /people",
+  "flags": [],
+  "request": "POST /people",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 201,
+  "otherHHChanged": [
+   "audit_events",
+   "people"
+  ],
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "people"
+  ]
+ },
+ {
+  "key": "PATCH /people/{id}",
+  "flags": [],
+  "request": "PATCH /people/01a21932-d4fb-712a-87f6-6818ae40e358",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "people"
+  ]
+ },
+ {
+  "key": "GET /profile",
+  "flags": [],
+  "request": "GET /profile",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "PATCH /profile",
+  "flags": [
+   "self"
+  ],
+  "request": "PATCH /profile",
+  "anon": 401,
+  "revoked": 401,
+  "otherHH": 200,
+  "otherHHChanged": [
+   "audit_events",
+   "user_preferences"
+  ],
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "user_preferences"
+  ]
+ },
+ {
+  "key": "GET /providers",
+  "flags": [],
+  "request": "GET /providers",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /providers",
+  "flags": [],
+  "request": "POST /providers",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 201,
+  "otherHHChanged": [
+   "audit_events",
+   "providers"
+  ],
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "providers"
+  ]
+ },
+ {
+  "key": "PATCH /providers/{id}",
+  "flags": [],
+  "request": "PATCH /providers/01a21932-e3c9-778b-9968-38c113db5058",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "providers"
+  ]
+ },
+ {
+  "key": "GET /recurring",
+  "flags": [],
+  "request": "GET /recurring",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /recurring",
+  "flags": [],
+  "request": "POST /recurring",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "expected_charges",
+   "recurring_rules"
+  ]
+ },
+ {
+  "key": "POST /recurring/charges/{chargeId}/dismiss",
+  "flags": [],
+  "request": "POST /recurring/charges/01a21932-ef12-7724-8965-d466ac26df6c/dismiss",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "expected_charges"
+  ]
+ },
+ {
+  "key": "POST /recurring/charges/{chargeId}/match",
+  "flags": [],
+  "request": "POST /recurring/charges/01a21932-f213-7180-93c8-ea07a7f531e0/match",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "expected_charges",
+   "transactions"
+  ]
+ },
+ {
+  "key": "PATCH /recurring/{id}",
+  "flags": [],
+  "request": "PATCH /recurring/01a21932-f4d6-773a-845d-de0a6fd35ce3",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "recurring_rules"
+  ]
+ },
+ {
+  "key": "POST /recurring/{id}/generate",
+  "flags": [],
+  "request": "POST /recurring/01a21932-f76f-766c-89fb-8d16ec5fb1a1/generate",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201
+ },
+ {
+  "key": "GET /refunds/candidates",
+  "flags": [],
+  "request": "GET /refunds/candidates?creditId=01a21932-fa6e-761f-9c81-fbb3237976b0",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "POST /refunds/links",
+  "flags": [],
+  "request": "POST /refunds/links",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "transaction_refund_links"
+  ]
+ },
+ {
+  "key": "POST /refunds/links/{id}/unlink",
+  "flags": [],
+  "request": "POST /refunds/links/01a21933-01b4-735d-a201-4709899ba418/unlink",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "transaction_refund_links"
+  ]
+ },
+ {
+  "key": "GET /reports/annual",
+  "flags": [],
+  "request": "GET /reports/annual",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "GET /reports/balances",
+  "flags": [],
+  "request": "GET /reports/balances?holderPersonId=01a21933-145f-715c-a458-08971fc48a1e",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "otherHHBody": "{\"baseCurrency\":\"EUR\",\"byCurrency\":[],\"accounts\":[],\"netWorth\":\"0.000000\",\"unconvertedCount\":0,\"benefits\":{\"accounts\":[],\"byCurrency\":[]},\"transferCandidateCount\":0}",
+  "legit": 200
+ },
+ {
+  "key": "GET /reports/monthly",
+  "flags": [],
+  "request": "GET /reports/monthly?holderPersonId=01a21933-176a-75b9-b8db-8a32ce162c4d",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "otherHHBody": "{\"baseCurrency\":\"EUR\",\"byCurrency\":[],\"unconverted\":[],\"income\":\"0.000000\",\"expenses\":\"0.000000\",\"grossExpenses\":\"0.000000\",\"net\":\"0.000000\",\"expensesByCategory\":[],\"expensesByPerson\":[],\"refunds\":\"0.000000\",\"dailyFlow\":[],\"unconvertedCount\":0,\"ratesUsed\":[],\"conversionPolicy\":\"Taxa direta mais rece",
+  "legit": 200
+ },
+ {
+  "key": "GET /reports/export/annual",
+  "flags": [],
+  "request": "GET /reports/export/annual",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "GET /reports/export/transactions",
+  "flags": [],
+  "request": "GET /reports/export/transactions?accountId=01a21933-1d12-7715-b875-b6b46f5db08a&categoryId=01a2192f-baad-752e-b71d-7308e39b7f7b&holderPersonId=01a21933-1d2f-710d-8afa-62b55ba119f0&from=2026-08-28&to=2026-11-27",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "otherHHBody": "date,kind,status,description,account,category,amount,currency\r\n",
+  "legit": 200
+ },
+ {
+  "key": "GET /reports/export/transactions.json",
+  "flags": [],
+  "request": "GET /reports/export/transactions.json?accountId=01a21933-2018-7175-a1db-ce862631404c&from=2026-08-28&to=2026-11-27",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "otherHHBody": "{\"from\":\"2026-08-28\",\"to\":\"2026-11-27\",\"mode\":\"ledger\",\"rows\":[]}",
+  "legit": 200
+ },
+ {
+  "key": "GET /system/version",
+  "flags": [
+   "pub",
+   "special"
+  ],
+  "request": "GET /system/version"
+ },
+ {
+  "key": "GET /health/live",
+  "flags": [
+   "pub"
+  ],
+  "anon": 200,
+  "legit": 200
+ },
+ {
+  "key": "GET /health/ready",
+  "flags": [
+   "pub"
+  ],
+  "anon": 200,
+  "legit": 200
+ },
+ {
+  "key": "GET /transactions",
+  "flags": [],
+  "request": "GET /transactions?accountId=01a21933-2307-7079-9f51-1ba547148c64",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "otherHHBody": "{\"items\":[],\"nextCursor\":null}",
+  "legit": 200
+ },
+ {
+  "key": "GET /transactions#filters",
+  "flags": [],
+  "request": "GET /transactions?categoryId=01a2192f-baad-752e-b71d-7308e39b7f7b&holderPersonId=01a21933-2607-754b-9faf-5dc16154f5a4&responsiblePersonId=01a21933-2610-73a3-a8b1-d8ab428a74bd&cursor=01a21933-262b-71ff-a518-52d4aea88810",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "otherHHBody": "{\"items\":[],\"nextCursor\":null}",
+  "legit": 200
+ },
+ {
+  "key": "POST /transactions/card-payment",
+  "flags": [],
+  "request": "POST /transactions/card-payment",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "card_statements",
+   "postings",
+   "transactions"
+  ]
+ },
+ {
+  "key": "POST /transactions/card-refund",
+  "flags": [],
+  "request": "POST /transactions/card-refund",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "card_statements",
+   "postings",
+   "transaction_refund_links",
+   "transactions"
+  ]
+ },
+ {
+  "key": "POST /transactions/expense",
+  "flags": [],
+  "request": "POST /transactions/expense",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "postings",
+   "transactions"
+  ]
+ },
+ {
+  "key": "POST /transactions/expense#card",
+  "flags": [],
+  "request": "POST /transactions/expense",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "card_statements",
+   "postings",
+   "transactions"
+  ]
+ },
+ {
+  "key": "POST /transactions/income",
+  "flags": [],
+  "request": "POST /transactions/income",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "postings",
+   "transactions"
+  ]
+ },
+ {
+  "key": "POST /transactions/installment-purchase",
+  "flags": [],
+  "request": "POST /transactions/installment-purchase",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "card_statements",
+   "installment_plans",
+   "installments",
+   "postings",
+   "transactions"
+  ]
+ },
+ {
+  "key": "POST /transactions/transfer",
+  "flags": [],
+  "request": "POST /transactions/transfer",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "postings",
+   "transactions"
+  ]
+ },
+ {
+  "key": "DELETE /transactions/{id}",
+  "flags": [],
+  "request": "DELETE /transactions/01a21933-3dc8-731b-8e88-0cc52f4aad4c",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "transaction_revisions",
+   "transactions"
+  ]
+ },
+ {
+  "key": "PATCH /transactions/{id}/category",
+  "flags": [],
+  "request": "PATCH /transactions/01a21933-40a9-74f0-85cf-f4fa51e844e8/category",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "postings"
+  ]
+ },
+ {
+  "key": "GET /transactions/{id}/refunds",
+  "flags": [],
+  "request": "GET /transactions/01a21933-4359-76a5-9145-e2b06c5bc5cb/refunds",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "PATCH /transactions/{id}/responsible",
+  "flags": [],
+  "request": "PATCH /transactions/01a21933-4686-705b-ae9e-a1fea9a85ac9/responsible",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 200,
+  "legitChanged": [
+   "audit_events",
+   "transactions"
+  ]
+ },
+ {
+  "key": "GET /transactions/{id}/rule-proposal",
+  "flags": [],
+  "request": "GET /transactions/01a21933-48f2-705a-bab1-e592041fb2df/rule-proposal",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 404,
+  "legit": 200
+ },
+ {
+  "key": "GET /transfers/candidates",
+  "flags": [],
+  "request": "GET /transfers/candidates",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 200,
+  "otherHH": 200,
+  "legit": 200
+ },
+ {
+  "key": "POST /transfers/pair",
+  "flags": [],
+  "request": "POST /transfers/pair",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 201,
+  "legitChanged": [
+   "audit_events",
+   "postings",
+   "transaction_revisions",
+   "transactions"
+  ]
+ },
+ {
+  "key": "POST /transfers/pair#card",
+  "flags": [],
+  "request": "POST /transfers/pair",
+  "anon": 401,
+  "revoked": 401,
+  "viewer": 403,
+  "otherHH": 404,
+  "legit": 400,
+  "legitBody": "{\"type\":\"https://home-erp.local/problems/bad-request\",\"title\":\"Pedido inválido\",\"status\":400,\"detail\":\"Só o emparelhamento com um cartão tem fatura.\",\"instance\":\"/api/v1/transfers/pair\",\"correlationId\":\"01a21933-54cf-7069-8ed7-a29c92fa25c5\"}"
+ }
+]

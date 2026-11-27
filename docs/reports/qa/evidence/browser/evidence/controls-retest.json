@@ -1,0 +1,48 @@
+{
+ "refund": {
+  "candidates": 50,
+  "linked": true,
+  "undone": true,
+  "closed": true
+ },
+ "shortReasonTyped": {
+  "dialogStillOpen": true,
+  "validation": "Please lengthen this text to 3 characters or more (you are currently using 2 characters)."
+ },
+ "reasonOnlySpaces": {
+  "requests": [
+   400
+  ],
+  "alert": "Um ou mais campos são inválidos. reason must be longer than or equal to 3 characters"
+ },
+ "yearBackspace": [
+  "2026",
+  "2026",
+  "2026",
+  "2026"
+ ],
+ "yearSelectAllAndType": {
+  "typed": "2025",
+  "fieldShows": "2026025",
+  "alert": "Não foi possível carregar o relatório.",
+  "requested": [
+   "2026 200",
+   "20260 400",
+   "202602 400",
+   "2026025 400"
+  ]
+ },
+ "yearArrowWorks": "2025",
+ "calendar": {
+  "all": 3,
+  "Tipo=Fatura de serviço": [],
+  "Tipo=Recorrência": [],
+  "Tipo=Evento manual": [
+   "Prazo fiscal sintético"
+  ],
+  "Estado=Atrasad": "sem essa opção: Todos,Previsto,Confirmado,Pago em parte,Pago,Vencido,Cancelado,Informação",
+  "Estado=Pago em parte": [],
+  "Moeda=BRL": 0,
+  "Moeda=EUR": 3
+ }
+}

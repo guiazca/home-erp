@@ -1,0 +1,209 @@
+{
+ "simple": {
+  "downloaded": true,
+  "file": "transactions.csv",
+  "bytes": 19661,
+  "bom": false,
+  "sep": ",",
+  "header": [
+   "date",
+   "kind",
+   "status",
+   "description",
+   "account",
+   "category",
+   "amount",
+   "currency",
+   "to_account",
+   "to_amount",
+   "to_currency",
+   "fee_amount",
+   "fee_category"
+  ],
+  "dataRows": 139,
+  "sample": [
+   [
+    "2026-02-01",
+    "EXPENSE",
+    "CLEARED",
+    "AGULHA movimento mais antigo",
+    "Conta Corrente Sintética com um nome deliberadamente muito comprido",
+    "Automóvel",
+    "-11.11",
+    "EUR",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "2026-10-01",
+    "EXPENSE",
+    "CLEARED",
+    "Primeira compra na loja",
+    "Conta Corrente Sintética com um nome deliberadamente muito comprido",
+    "Automóvel",
+    "-1",
+    "EUR",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  ]
+ },
+ "ledger": {
+  "downloaded": true,
+  "file": "transactions.csv",
+  "bytes": 27384,
+  "bom": false,
+  "sep": ",",
+  "header": [
+   "date",
+   "kind",
+   "status",
+   "description",
+   "account",
+   "category",
+   "amount",
+   "currency"
+  ],
+  "dataRows": 278,
+  "sample": [
+   [
+    "2026-02-01",
+    "EXPENSE",
+    "CLEARED",
+    "AGULHA movimento mais antigo",
+    "Conta Corrente Sintética com um nome deliberadamente muito comprido",
+    "",
+    "-11.11",
+    "EUR"
+   ],
+   [
+    "2026-02-01",
+    "EXPENSE",
+    "CLEARED",
+    "AGULHA movimento mais antigo",
+    "",
+    "Automóvel",
+    "11.11",
+    "EUR"
+   ]
+  ]
+ },
+ "filtered": {
+  "downloaded": true,
+  "file": "transactions.csv",
+  "bytes": 18500,
+  "bom": false,
+  "sep": ",",
+  "header": [
+   "date",
+   "kind",
+   "status",
+   "description",
+   "account",
+   "category",
+   "amount",
+   "currency",
+   "to_account",
+   "to_amount",
+   "to_currency",
+   "fee_amount",
+   "fee_category"
+  ],
+  "dataRows": 129,
+  "sample": [
+   [
+    "2026-11-01",
+    "EXPENSE",
+    "CLEARED",
+    "Compra sintética 046",
+    "Conta Corrente Sintética com um nome deliberadamente muito comprido",
+    "Manutenção",
+    "-1.51",
+    "EUR",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ],
+   [
+    "2026-11-01",
+    "EXPENSE",
+    "CLEARED",
+    "Compra sintética 043",
+    "Conta Corrente Sintética com um nome deliberadamente muito comprido",
+    "Manutenção",
+    "-44.81",
+    "EUR",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  ]
+ },
+ "annual": {
+  "downloaded": true,
+  "file": "annual-report.csv",
+  "bytes": 5527,
+  "bom": false,
+  "sep": ",",
+  "header": [
+   "section",
+   "period",
+   "currency",
+   "income",
+   "expenses",
+   "net",
+   "cumulative_net",
+   "gross_expenses",
+   "refunds"
+  ],
+  "dataRows": 83,
+  "sample": [
+   [
+    "month",
+    "2026-01",
+    "EUR",
+    "0.000000",
+    "0.000000",
+    "0.000000",
+    "0.000000",
+    "0.000000",
+    "0.000000"
+   ],
+   [
+    "month",
+    "2026-02",
+    "EUR",
+    "0.000000",
+    "11.110000",
+    "-11.110000",
+    "-11.110000",
+    "11.110000",
+    "0.000000"
+   ]
+  ]
+ },
+ "comparison": {
+  "columns": {
+   "description": 3,
+   "amount": 6,
+   "currency": 7
+  },
+  "simpleRows": 139,
+  "dbRows": 139,
+  "filteredRows": 129,
+  "dbFiltered": 129,
+  "filteredSumMicro": "5664150000",
+  "dbSumMicro": "5664150000",
+  "sumsEqual": true
+ }
+}

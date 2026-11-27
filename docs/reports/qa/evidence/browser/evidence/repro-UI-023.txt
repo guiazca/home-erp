@@ -1,0 +1,8 @@
+{
+ "defectPresent": true,
+ "signedIn": {
+  "dashboard": true,
+  "mentionsInvite": false
+ },
+ "openLoginTabSubtitle": "Entrar na sua casa"
+}

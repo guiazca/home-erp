@@ -1,0 +1,21 @@
+
+=== $SP/agents/xci/repro/T1.mjs (fresh database, API pid 44997)
+A first confirm: {"imported":1,"skipped":0,"errors":[]}
+A reload preview: {"verdict":"EXACT","reason":"Movimento idêntico já importado (mesma data, valor e descrição).","recordedPaymentOffered":null,"suggestion":"PAYMENT"}
+A second confirm (no separateMovement): {"imported":1,"skipped":0,"errors":[]}
+A state: {"bank":"4800.000000","statements":[{"closing":"2026-10-05","paid":"200.000000","outstanding":"100.000000"}]}
+B previews: ["NEW","NEW"]
+B confirms: [{"imported":1,"skipped":0,"errors":[]},{"imported":1,"skipped":0,"errors":[]}]
+B state: {"bank":"4600.000000","statements":[{"closing":"2026-10-05","paid":"200.000000","outstanding":"100.000000"}]}
+C parallel confirmations that created two payments: "5 of 5"
+CONTROL refund first: {"imported":1,"skipped":0,"errors":[]}
+CONTROL refund reload: {"imported":0,"skipped":1,"errors":[]}
+CONTROL manual payment then import as new: {"imported":0,"skipped":1,"errors":[{"recordId":"01a21b91-fb96-704d-86a3-9db6180f102a","message":"Possível duplicado: já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento; se é outro movimento, assinale-o."}]}
+CONTROL same batch twice: [{"imported":0,"skipped":1,"errors":[]},{"imported":1,"skipped":0,"errors":[]}]
+G full payment, reload, same statement: {"imported":0,"skipped":1,"errors":[{"recordId":"01a21b91-fc2e-73b2-9024-747de9efa23b","message":"O pagamento (300) excede o valor em dívida da fatura (0.00). Para pagar a mais, confirme que o excedente fica como saldo a favor."}]}
+G full payment, reload as "Antecipado" + allowExcess: {"imported":1,"skipped":0,"errors":[]}
+G bank before/after: ["3100.000000","2800.000000"]
+RECOVERY cancel one payment: [200,"2800.000000","3100.000000"]
+bank balance before all / after A: ["5000.000000","4800.000000"]
+DEFECT PRESENT: one bank line of 100.00 loaded twice: second confirm imported=1; bank went 5000.000000 -> 4800.000000; paid on statements=200
+=== exit code 1

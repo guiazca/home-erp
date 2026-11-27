@@ -1,0 +1,13 @@
+UPDATE only (rename account, counted table): write=200 job=succeeded rehearse=succeeded
+PATCH transaction category: write=200 job=succeeded rehearse=succeeded
+DELETE a transaction: write=400 job=succeeded rehearse=succeeded
+INSERT in NON-counted table (category): write=201 job=succeeded rehearse=succeeded
+login (sessions table): write=200 job=succeeded rehearse=succeeded
+bad set: home-erp-20261126T205830Z
+product restore of bad set: http=202 job=failed error=Falhou em «Restauro isolado (ensaio)» (código 1). Nada foi alterado.; live counts unchanged=true; dbs=homeerp allowconn=true; postgres allowconn=true
+psql:<stdin>:1: NOTICE:  database "qa_scratch" does not exist, skipping
+manual pg_restore: RESTORED  rc 0
+counts.txt           : file_objects 1, financial_accounts 1, households 1, import_batches 1, postings 200008, transactions 100004, users 1
+counts inside dump   : file_objects 1, financial_accounts 1, households 1, import_batches 1, postings 200006, transactions 100003, users 1
+unbalanced tx in dump: 0  tx without postings: 0
+rehearsal of repaired COPY rc= 0 RESULT compat=compatible codes=- | [restore] ficheiros: extrair para pasta temporária e conferir SHA-256 | [restore] RESTAURO ISOLADO OK (nada foi alterado em produção) 

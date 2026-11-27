@@ -1,0 +1,54 @@
+DEFECT  expense date 20250101 -> 4xx
+         expected: true
+         observed: false
+         status 500
+DEFECT  expense date 2025-W05 -> 4xx
+         expected: true
+         observed: false
+         status 500
+DEFECT  monthly report month=2025-W05 -> 4xx
+         expected: true
+         observed: false
+         status 500
+DEFECT  dashboard month=20250101 -> 4xx
+         expected: true
+         observed: false
+         status 500
+DEFECT  budget status month=2025-W05 -> 4xx
+         expected: true
+         observed: false
+         status 500
+DEFECT  CSV export from=20250101 -> 4xx
+         expected: true
+         observed: false
+         status 500
+DEFECT  budget limit month=2025-W05 -> 4xx
+         expected: true
+         observed: false
+         status 500
+DEFECT  bill periodStart 2025-W05 -> 4xx
+         expected: true
+         observed: false
+         status 500
+DEFECT  installment total 0 -> 4xx
+         expected: true
+         observed: false
+         status 500
+DEFECT  installment 0.01 in 2 -> 4xx
+         expected: true
+         observed: false
+         status 500
+DEFECT  installment financedAmount 0 -> 4xx
+         expected: true
+         observed: false
+         status 500
+DEFECT  transfer exchangeRate "0" -> 4xx
+         expected: true
+         observed: false
+         status 500
+DEFECT  second maximal purchase on one statement -> 4xx
+         expected: true
+         observed: false
+         status 500
+
+Defect PRESENT (exit 1)

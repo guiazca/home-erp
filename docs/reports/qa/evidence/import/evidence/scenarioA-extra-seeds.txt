@@ -1,0 +1,25 @@
+generic-unique-ui-4242                   expected=60 got=60 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+generic-unique-review-4242               expected=60 got=60 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+generic-unique-api-4242                  expected=60 got=60 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+generic-repeats-ui-4242                  expected=73 got=65 lost=8 dup=0 balDiffMicro=39800000 firstDivDay=4 refused=0
+generic-repeats-review-4242              expected=73 got=69 lost=4 dup=0 balDiffMicro=35000000 firstDivDay=8 refused=0
+generic-repeats-api-4242                 expected=73 got=73 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+bradesco-unique-ui-4242                  expected=60 got=60 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+bradesco-unique-review-4242              expected=60 got=60 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+bradesco-unique-api-4242                 expected=60 got=60 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+bradesco-repeats-ui-4242                 expected=73 got=65 lost=8 dup=0 balDiffMicro=39800000 firstDivDay=4 refused=0
+bradesco-repeats-review-4242             expected=73 got=69 lost=4 dup=0 balDiffMicro=35000000 firstDivDay=8 refused=0
+bradesco-repeats-api-4242                expected=73 got=73 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+card-unique-ui-99                        expected=63 got=61 lost=2 dup=0 balDiffMicro=-3508400000 firstDivDay=1 refused=0
+card-unique-review-99                    expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+card-unique-api-99                       expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+card-repeats-ui-99                       expected=76 got=66 lost=10 dup=0 balDiffMicro=-3468600000 firstDivDay=1 refused=0
+card-repeats-review-99                   expected=76 got=72 lost=4 dup=0 balDiffMicro=35000000 firstDivDay=8 refused=0
+card-repeats-api-99                      expected=76 got=76 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+benefit-unique-ui-99                     expected=63 got=61 lost=2 dup=0 balDiffMicro=-3508400000 firstDivDay=1 refused=0
+benefit-unique-review-99                 expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+benefit-unique-api-99                    expected=63 got=63 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+benefit-repeats-ui-99                    expected=76 got=66 lost=10 dup=0 balDiffMicro=-3468600000 firstDivDay=1 refused=0
+benefit-repeats-review-99                expected=76 got=72 lost=4 dup=0 balDiffMicro=35000000 firstDivDay=8 refused=0
+benefit-repeats-api-99                   expected=76 got=76 lost=0 dup=0 balDiffMicro=0 firstDivDay=- refused=0
+RUNA2_DONE

@@ -1,14 +1,16 @@
 # Estado Atual
 
-**Última atualização:** 26 de novembro de 2026
+**Última atualização:** 27 de novembro de 2026
 **Estado:** vertical financeiro funcional em desenvolvimento local. A última release é a `v0.3.0` (24/11/2026). A `main` está em `0.4.0-alpha.0`; o trabalho de 25 e 26/11 está em `origin/main`, **sem tag, imagens publicadas ou release**.
 
 **Fase:** [congelamento funcional](../plans/14-congelamento-funcional-1.0.0.md) desde 26/11/2026; alvo 1.0.0 Stable a 31/12/2026.
 
+**⛔ Auditoria QA-001 (27/11/2026): NO-GO para a 1.0.0**, com P0 e P1 abertos no código atual da `main`. A SEC-001 foi corrigida na `main` a 27/11 ([#36](https://github.com/guiazca/home-erp/pull/36)), **sem release**. Ver o [relatório](../reports/qa/relatorio-executivo.md).
+
 **⚠️ Dois P0 abertos em produção:**
 
-1. A 0.2.0 e a 0.3.0 permitem contornar o limite de login. Corrigido só na `main`; a [mitigação](20-mitigacao-login-0.3.0.md) está por aplicar, sem confirmação em contrário, e **a auditoria QA-001 encontrou um contorno dessa mitigação**.
-2. **SEC-001:** um pedido sem autenticação derruba a API e repõe o limite de login (0.3.0 reproduzida; 0.2.0 presumida). [Contenção](24-contencao-sec-001.md) por aplicar.
+1. A 0.2.0 e a 0.3.0 permitem contornar o limite de login. Corrigido só na `main`; a [mitigação](20-mitigacao-login-0.3.0.md) está por aplicar, sem confirmação em contrário, e **a auditoria QA-001 encontrou um contorno dessa mitigação** (BKP-005).
+2. **SEC-001:** um pedido sem autenticação derruba a API e repõe o limite de login (0.3.0 reproduzida; 0.2.0 presumida). Corrigido na `main`, sem release: as versões publicadas continuam expostas. [Contenção](24-contencao-sec-001.md) por aplicar.
 
 **Operação:** a 26/11/2026 o proprietário confirmou a validação do Home ERP no OnPromise no contexto da atualização para a Stable 0.3.0 ([comentário na #7](https://github.com/guiazca/home-erp/issues/7)). É uma **confirmação do proprietário**, sem verificação técnica independente, sem versão ou digests recolhidos e sem resultados teste a teste. A [lista de validação](11-pendente-validacao-0.2.0.md) não foi percorrida nem atualizada ponto a ponto. Nada do trabalho posterior à 0.3.0 está instalado.
 

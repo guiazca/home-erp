@@ -1,0 +1,386 @@
+{
+ "expense/enter-gap10ms": {
+  "form": "expense",
+  "variant": "enter-gap10ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "expense/enter-gap50ms": {
+  "form": "expense",
+  "variant": "enter-gap50ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "expense/enter-autorepeat33ms": {
+  "form": "expense",
+  "variant": "enter-autorepeat33ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "expense/dblclick-80ms": {
+  "form": "expense",
+  "variant": "dblclick-80ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "expense/dblclick-80ms-cpu6x": {
+  "form": "expense",
+  "variant": "dblclick-80ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "expense/dblclick-150ms-cpu6x": {
+  "form": "expense",
+  "variant": "dblclick-150ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "transfer/enter-gap10ms": {
+  "form": "transfer",
+  "variant": "enter-gap10ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "transfer/enter-gap50ms": {
+  "form": "transfer",
+  "variant": "enter-gap50ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "transfer/enter-autorepeat33ms": {
+  "form": "transfer",
+  "variant": "enter-autorepeat33ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "transfer/dblclick-80ms": {
+  "form": "transfer",
+  "variant": "dblclick-80ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "transfer/dblclick-80ms-cpu6x": {
+  "form": "transfer",
+  "variant": "dblclick-80ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "transfer/dblclick-150ms-cpu6x": {
+  "form": "transfer",
+  "variant": "dblclick-150ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "installment/enter-gap10ms": {
+  "form": "installment",
+  "variant": "enter-gap10ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "installment/enter-gap50ms": {
+  "form": "installment",
+  "variant": "enter-gap50ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "installment/enter-autorepeat33ms": {
+  "form": "installment",
+  "variant": "enter-autorepeat33ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "installment/dblclick-80ms": {
+  "form": "installment",
+  "variant": "dblclick-80ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "installment/dblclick-80ms-cpu6x": {
+  "form": "installment",
+  "variant": "dblclick-80ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "installment/dblclick-150ms-cpu6x": {
+  "form": "installment",
+  "variant": "dblclick-150ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "account/enter-gap10ms": {
+  "form": "account",
+  "variant": "enter-gap10ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "account/enter-gap50ms": {
+  "form": "account",
+  "variant": "enter-gap50ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "account/enter-autorepeat33ms": {
+  "form": "account",
+  "variant": "enter-autorepeat33ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "account/dblclick-80ms": {
+  "form": "account",
+  "variant": "dblclick-80ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "account/dblclick-80ms-cpu6x": {
+  "form": "account",
+  "variant": "dblclick-80ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "account/dblclick-150ms-cpu6x": {
+  "form": "account",
+  "variant": "dblclick-150ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "rule/enter-gap10ms": {
+  "form": "rule",
+  "variant": "enter-gap10ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "rule/enter-gap50ms": {
+  "form": "rule",
+  "variant": "enter-gap50ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "rule/enter-autorepeat33ms": {
+  "form": "rule",
+  "variant": "enter-autorepeat33ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "rule/dblclick-80ms": {
+  "form": "rule",
+  "variant": "dblclick-80ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "rule/dblclick-80ms-cpu6x": {
+  "form": "rule",
+  "variant": "dblclick-80ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "rule/dblclick-150ms-cpu6x": {
+  "form": "rule",
+  "variant": "dblclick-150ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "bill/enter-gap10ms": {
+  "form": "bill",
+  "variant": "enter-gap10ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "bill/enter-gap50ms": {
+  "form": "bill",
+  "variant": "enter-gap50ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "bill/enter-autorepeat33ms": {
+  "form": "bill",
+  "variant": "enter-autorepeat33ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "bill/dblclick-80ms": {
+  "form": "bill",
+  "variant": "dblclick-80ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "bill/dblclick-80ms-cpu6x": {
+  "form": "bill",
+  "variant": "dblclick-80ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "bill/dblclick-150ms-cpu6x": {
+  "form": "bill",
+  "variant": "dblclick-150ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "contract/enter-gap10ms": {
+  "form": "contract",
+  "variant": "enter-gap10ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "contract/enter-gap50ms": {
+  "form": "contract",
+  "variant": "enter-gap50ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "contract/enter-autorepeat33ms": {
+  "form": "contract",
+  "variant": "enter-autorepeat33ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "contract/dblclick-80ms": {
+  "form": "contract",
+  "variant": "dblclick-80ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "contract/dblclick-80ms-cpu6x": {
+  "form": "contract",
+  "variant": "dblclick-80ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "contract/dblclick-150ms-cpu6x": {
+  "form": "contract",
+  "variant": "dblclick-150ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "person/enter-gap10ms": {
+  "form": "person",
+  "variant": "enter-gap10ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "person/enter-gap50ms": {
+  "form": "person",
+  "variant": "enter-gap50ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "person/enter-autorepeat33ms": {
+  "form": "person",
+  "variant": "enter-autorepeat33ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "person/dblclick-80ms": {
+  "form": "person",
+  "variant": "dblclick-80ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "person/dblclick-80ms-cpu6x": {
+  "form": "person",
+  "variant": "dblclick-80ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "person/dblclick-150ms-cpu6x": {
+  "form": "person",
+  "variant": "dblclick-150ms-cpu6x",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ }
+}

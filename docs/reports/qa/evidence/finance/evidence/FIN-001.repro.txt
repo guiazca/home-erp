@@ -1,0 +1,8 @@
+DEFECT  domestic transfer of 500.00 EUR
+         expected: {"amount":"500.000000","currency":"EUR","category":null}
+         observed: {"amount":"2.500000","currency":"EUR","category":"Taxas bancárias"}
+DEFECT  cross-currency transfer of 100.00 EUR (amount sent, source currency)
+         expected: {"amount":"100.000000","currency":"EUR"}
+         observed: {"amount":"3.750000","currency":"EUR"}
+
+Defect PRESENT (exit 1)

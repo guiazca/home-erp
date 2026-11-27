@@ -1,0 +1,12 @@
+{
+  "routes": 155,
+  "requests": 306,
+  "not503": [
+    {
+      "method": "GET",
+      "route": "/api/v1/maintenance",
+      "variant": "plain",
+      "status": 200
+    }
+  ]
+}

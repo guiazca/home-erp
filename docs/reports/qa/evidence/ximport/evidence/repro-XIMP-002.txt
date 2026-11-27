@@ -1,0 +1,5 @@
+same file: [ '[x] Novo', '[ ] Duplicado' ]
+Importadas: 1. Ignoradas: 0. | balance -1.200000 (truth -2.40)
+new purchases: [ '07/10/2026 [ ] Talvez duplicado', '20/10/2026 [x] Novo' ]
+Importadas: 1. Ignoradas: 0. | balance -2.400000 (truth -4.80)
+DEFECT PRESENT

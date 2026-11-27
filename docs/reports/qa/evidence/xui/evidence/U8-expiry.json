@@ -1,0 +1,9 @@
+{
+  "me": 401,
+  "after": {
+    "path": "/contas",
+    "loginForm": false,
+    "cachedVisible": true,
+    "messages": []
+  }
+}

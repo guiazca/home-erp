@@ -1,0 +1,8 @@
+date,kind,status,description,account,category,amount,currency,to_account,to_amount,to_currency,fee_amount,fee_category
+2026-03-10,TRANSFER,CLEARED,entre poupancas,Poupança,,-250,EUR,,,,,
+
+DEFECT  destination columns of the transfer
+         expected: {"to_account":"Poupança","to_amount":"250","to_currency":"EUR"}
+         observed: {"to_account":"","to_amount":"","to_currency":""}
+
+Defect PRESENT (exit 1)

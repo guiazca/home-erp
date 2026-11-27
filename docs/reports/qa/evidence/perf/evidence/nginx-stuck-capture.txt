@@ -1,0 +1,91 @@
+captured 2026-11-27T05:08:18Z from perf_50000_n (read only)
+--- ps
+  PID  PPID  ELAPSED    RSS COMMAND
+59987 59985 01:05:43  28224 node nginx-import.mjs perf_50000 none 5000
+60000 59987 01:05:42  42400 <home>/.nvm/versions/node/v24.15.0/bin/node dist/main.js
+60029 59987 01:05:41  18176 docker logs -f home-erp-qa-perf-nginx
+60034 59987 01:05:41 136576 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome --headless=new --remote-debugging-port=9593 --user-data-dir=/private/tmp/claude-501/<project>/60336bf6-1bf6
+--- newest batches (id|status|total|dup|importedRecords|createdAt|confirmedAt)
+01921b8c-216c-7092-83da-47b90a2f5331 | CONFIRMED | 11 | 0 | 11 | 2026-11-28 10:00:00+00 | 2026-11-28 10:05:00+00
+01929b33-189d-7d46-85e1-67673004a473 | CONFIRMED | 34 | 0 | 34 | 2026-11-28 10:00:00+00 | 2026-11-28 10:05:00+00
+019200e0-0f1d-7257-89f6-a3ff69442903 | CONFIRMED | 10 | 0 | 10 | 2026-11-28 10:00:00+00 | 2026-11-28 10:05:00+00
+--- records of the newest batch (total|isImported|with transaction)
+11 | 11 | 11
+--- ledger: sum of the imported file vs sum of account postings created by this batch
+-666.020000 | -666.020000 | -666.020000
+--- unbalanced groups / duplicated imports
+0 | 0
+--- audit events of the newest batch
+--- creation window of this batch transactions
+11 | 2026-11-01 10:12:00.064+00 | 2026-11-27 18:23:46.537+00
+--- sessions
+idle | 10 | 0 | 2026-11-27 04:05:14.065608+00 | SELECT SUM("amount") AS "_sum$amount" FROM (SELECT "public".
+--- API log of THIS run (pid 60000): lines mentioning imports
+[Nest] 60000  - 11/27/2026, 4:02:36 AM     LOG [RoutesResolver] ImportsController {/api/v1/imports}: +0ms
+[Nest] 60000  - 11/27/2026, 4:02:36 AM     LOG [RouterExplorer] Mapped {/api/v1/imports, GET} route +0ms
+[Nest] 60000  - 11/27/2026, 4:02:36 AM     LOG [RouterExplorer] Mapped {/api/v1/imports, POST} route +0ms
+[Nest] 60000  - 11/27/2026, 4:02:36 AM     LOG [RouterExplorer] Mapped {/api/v1/imports/:id/preview, GET} route +0ms
+[Nest] 60000  - 11/27/2026, 4:02:36 AM     LOG [RouterExplorer] Mapped {/api/v1/imports/:id/confirm, POST} route +0ms
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6a4b-741c-864d-443ec3702b16","method":"GET","path":"/api/v1/imports","status":200,"durationMs":14}
+[Nest] 60000  - 11/27/2026, 4:03:32 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6d8d-727b-afba-ab2b49f12f25","method":"POST","path":"/api/v1/imports","status":201,"durationMs":52162}
+--- API log of this run: errors
+0
+=== corrected: the stuck run's own batch
+--- batch (id|status|total|duplicate|importedRecords|createdAt|confirmedAt)
+01a21b2b-6dbd-733e-baea-1ec22f4c268d | CONFIRMED | 5000 | 8 | 4992 | 2026-11-27 04:02:40.707+00 | 2026-11-27 04:05:14.063+00
+--- records (total|isImported|linked to a transaction)
+5000 | 4992 | 4992
+--- verdict of the lines left out (lines never selected by the screen are expected here)
+8 | 495 | 4944
+--- ledger (imported lines sum | account postings created from them | equal)
+-499257.630000 | -499257.630000 | t
+--- audit events
+import.confirmed | 1 | 2026-11-27 04:05:14.066+00 | 2026-11-27 04:05:14.066+00
+--- transaction audit events for these lines
+transaction.created.expense | 4992 | 2026-11-27 04:03:36.564+00 | 2026-11-27 04:05:14.058+00
+--- whole database: unbalanced groups | records used twice
+0 | 0
+--- API log lines of pid 60000 from 04:03:30 on, excluding GET maintenance polls
+[Nest] 60000  - 11/27/2026, 4:02:36 AM     LOG [RoutesResolver] SystemController {/api/v1/system}: +0ms
+[Nest] 60000  - 11/27/2026, 4:02:36 AM     LOG [RouterExplorer] Mapped {/api/v1/system/version, GET} route +0ms
+[Nest] 60000  - 11/27/2026, 4:02:36 AM     LOG [PrismaService] Ligado ao PostgreSQL
+[Nest] 60000  - 11/27/2026, 4:02:36 AM     LOG [NestApplication] Nest application successfully started +1ms
+[Nest] 60000  - 11/27/2026, 4:02:36 AM     LOG [Bootstrap] API em http://127.0.0.1:3355/api/v1
+[Nest] 60000  - 11/27/2026, 4:02:36 AM     LOG [Bootstrap] Health em http://127.0.0.1:3355/health/ready
+[Nest] 60000  - 11/27/2026, 4:02:37 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-5ff4-7722-8b7c-cc51cc7e96e0","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":45}
+[Nest] 60000  - 11/27/2026, 4:02:37 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-602a-76dd-bf14-1b7047d07b29","method":"POST","path":"/api/v1/categorization/rules","status":201,"durationMs":14}
+[Nest] 60000  - 11/27/2026, 4:02:38 AM    WARN [HTTP] {"msg":"request_failed","correlationId":"01a21b2b-653d-725c-85fb-ae9c968bb611","path":"/api/v1/auth/me","status":401,"title":"Não autenticado"}
+[Nest] 60000  - 11/27/2026, 4:02:38 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-653d-725c-85fb-ae9c968bb611","method":"GET","path":"/api/v1/auth/me","status":401,"durationMs":1}
+[Nest] 60000  - 11/27/2026, 4:02:38 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6544-749b-a579-e2d5b4ebc8e0","method":"GET","path":"/api/v1/instance/public","status":200,"durationMs":5}
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-675b-7590-803c-fbe4bb5237c9","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":42}
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-678c-7488-be76-6be6bb9f9798","method":"GET","path":"/api/v1/instance/public","status":304,"durationMs":18}
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-678c-7488-be76-647c25cd6593","method":"GET","path":"/api/v1/auth/me","status":200,"durationMs":25}
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6791-73e3-9615-603b8abf64c4","method":"GET","path":"/api/v1/instance","status":200,"durationMs":27}
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6790-7241-a8d8-64f47fe8243e","method":"GET","path":"/api/v1/inbox/counts","status":200,"durationMs":32}
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6790-7241-a8d8-61a0dc4f1c16","method":"GET","path":"/api/v1/dashboard/summary","status":200,"durationMs":118}
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6a32-77f3-950e-96f5798d6387","method":"GET","path":"/api/v1/auth/me","status":304,"durationMs":14}
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6a4a-7055-bc12-3a1de855a5dd","method":"GET","path":"/api/v1/inbox/counts","status":304,"durationMs":14}
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6a4b-741c-864d-443ec3702b16","method":"GET","path":"/api/v1/imports","status":200,"durationMs":14}
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6a49-7688-a4e2-24cd5cbeed41","method":"GET","path":"/api/v1/categories/flat","status":200,"durationMs":22}
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6a4b-741c-864d-40a01724d91c","method":"GET","path":"/api/v1/instance","status":304,"durationMs":29}
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6a49-7688-a4e2-2c835781e7ee","method":"GET","path":"/api/v1/cards","status":200,"durationMs":40}
+[Nest] 60000  - 11/27/2026, 4:02:39 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6a49-7688-a4e2-2822bc8e700f","method":"GET","path":"/api/v1/accounts","status":200,"durationMs":58}
+[Nest] 60000  - 11/27/2026, 4:03:32 AM     LOG [HTTP] {"msg":"request","correlationId":"01a21b2b-6d8d-727b-afba-ab2b49f12f25","method":"POST","path":"/api/v1/imports","status":201,"durationMs":52162}
+--- counts by path in that log (pid 60000)
+   1 "method":"GET","path":"/api/v1/accounts
+   3 "method":"GET","path":"/api/v1/auth/me
+   1 "method":"GET","path":"/api/v1/cards
+   1 "method":"GET","path":"/api/v1/categories/flat
+   1 "method":"GET","path":"/api/v1/dashboard/summary
+   1 "method":"GET","path":"/api/v1/imports
+   2 "method":"GET","path":"/api/v1/inbox/counts
+   2 "method":"GET","path":"/api/v1/instance
+   2 "method":"GET","path":"/api/v1/instance/public
+ 134 "method":"GET","path":"/api/v1/maintenance
+   2 "method":"POST","path":"/api/v1/auth/login
+   1 "method":"POST","path":"/api/v1/categorization/rules
+   1 "method":"POST","path":"/api/v1/imports
+--- nginx access/error lines
+2026/11/27 04:03:36 [warn] 26#26: *15 a client request body is buffered to a temporary file /var/cache/nginx/client_temp/0000000002, client: 172.17.0.1, server: _, request: "POST /api/v1/imports/01a21b2b-6dbd-733e-baea-1ec22f4c268d/confirm HTTP/1.1", host: "127.0.0.1:3357", referrer: "http://127.0.0.1:3357/importar"
+2026/11/27 04:04:36 [error] 26#26: *15 upstream timed out (110: Operation timed out) while reading response header from upstream, client: 172.17.0.1, server: _, request: "POST /api/v1/imports/01a21b2b-6dbd-733e-baea-1ec22f4c268d/confirm HTTP/1.1", upstream: "http://192.168.65.254:3355/api/v1/imports/01a21b2b-6dbd-733e-baea-1ec22f4c268d/confirm", host: "127.0.0.1:3357", referrer: "http://127.0.0.1:3357/importar"
+172.17.0.1 - - [27/Nov/2026:04:04:36 +0000] "POST /api/v1/imports/01a21b2b-6dbd-733e-baea-1ec22f4c268d/confirm HTTP/1.1" 504 562 "http://127.0.0.1:3357/importar" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36" "-"

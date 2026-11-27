@@ -1,0 +1,14 @@
+
+=== $SP/agents/xci/repro/T6.mjs (fresh database, API pid 48673)
+S1 empty selection list: {"sent":0,"imported":0,"skipped":0,"errors":[],"status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+S2 selected line without category: {"sent":1,"imported":0,"skipped":1,"errors":[],"status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+S3 unknown record id: {"sent":1,"imported":0,"skipped":1,"errors":[],"status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+S4 selected line with unreadable amount: {"sent":1,"imported":0,"skipped":1,"errors":[],"status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+S5 link to a movement that does not match: {"sent":1,"imported":0,"skipped":1,"errors":[],"status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+S8 second preview of an already imported line: {"imported":0,"skipped":1,"errors":[],"status":"CONFIRMED"}
+S9 bank account: one line imported + one selected without category: {"sent":2,"imported":1,"skipped":1,"errors":[],"status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+CONTROL wrong category type: {"imported":0,"skipped":1,"errors":[{"recordId":"01a21b93-7239-73cb-a556-f518f97b5bc1","message":"Uma saída precisa de uma categoria de despesa."}],"status":"PREVIEWED"}
+RECOVERY reload after empty confirmation: {"warnings":["Este ficheiro já foi carregado para esta conta em 2026-11-27. Os movimentos repetidos são marcados como duplicados."],"verdict":"NEW","confirm":{"imported":1,"skipped":0,"errors":[]}}
+silent+closed per scenario: [["S1 empty selection list",true],["S2 selected line without category",true],["S3 unknown record id",true],["S4 selected line with unreadable amount",true],["S5 link to a movement that does not match",true],["S8",true],["S9 bank account: one line imported + one selected without category",true]]
+DEFECT PRESENT: 7 of 7 scenarios skipped without reason
+=== exit code 1

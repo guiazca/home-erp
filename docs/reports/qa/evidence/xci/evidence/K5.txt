@@ -1,0 +1,21 @@
+
+=== $SP/agents/xci/repro/K5.mjs (fresh database, API pid 42069)
+V1 PATCH day 28->10 + POST generate: {"doubleMonth":"11/20","chargesOnPausedRule":"0/20","httpErrors":0}
+  sample: {"id":"01a21b90-f559-778d-9591-36792d6eaec6","isActive":true,"dayOfMonth":10,"charges":["2026-12-10 EXPECTED","2027-01-10 EXPECTED","2027-02-10 EXPECTED","2027-03-10 EXPECTED","2027-03-28 EXPECTED","2027-04-10 EXPECTED","2027-04-28 EXPECTED","2027-05-10 EXPECTED"],"nextChargesFromApi":["2026-12-10","2027-01-10","2027-02-10"]}
+V2 PATCH day 28->10 + 6 x POST generate: {"doubleMonth":"13/20","chargesOnPausedRule":"0/20","httpErrors":0}
+  sample: {"id":"01a21b90-fd80-75e3-ae31-561be60f2568","isActive":true,"dayOfMonth":10,"charges":["2026-12-10 EXPECTED","2027-01-10 EXPECTED","2027-02-10 EXPECTED","2027-03-10 EXPECTED","2027-03-28 EXPECTED","2027-04-10 EXPECTED","2027-04-28 EXPECTED","2027-05-10 EXPECTED"],"nextChargesFromApi":["2026-12-10","2027-01-10","2027-02-10"]}
+V3 PATCH pause + 6 x POST generate: {"doubleMonth":"0/20","chargesOnPausedRule":"16/20","httpErrors":0}
+  sample: {"id":"01a21b91-0524-724f-9420-cba29b2b1b8d","isActive":false,"dayOfMonth":28,"charges":["2026-11-28 EXPECTED","2026-12-28 EXPECTED","2027-01-28 EXPECTED","2027-02-28 EXPECTED","2027-03-28 EXPECTED","2027-04-28 EXPECTED"],"nextChargesFromApi":["2026-11-28","2026-12-28","2027-01-28"]}
+V4 web-reachable: two PATCHes with different days (10 and 15): {"doubleMonth":"20/20","chargesOnPausedRule":"0/20","httpErrors":0}
+  sample: {"id":"01a21b91-0c28-71ac-8afd-a90037d7f2bd","isActive":true,"dayOfMonth":10,"charges":["2026-12-10 EXPECTED","2026-12-15 EXPECTED","2027-01-10 EXPECTED","2027-01-15 EXPECTED","2027-02-10 EXPECTED","2027-02-15 EXPECTED","2027-03-10 EXPECTED","2027-03-15 EXPECTED","2027-04-10 EXPECTED","2027-04-15 EXPECTED","2027-05-10 EXPECTED","2027-05-15 EXPECTED"],"nextChargesFromApi":["2026-12-10","2026-12-15","2027-01-10"]}
+V5 web-reachable: PATCH day + PATCH pause: {"doubleMonth":"0/20","chargesOnPausedRule":"1/20","httpErrors":0}
+  sample: {"id":"01a21b91-15be-759b-b89b-060b7d3603c8","isActive":false,"dayOfMonth":10,"charges":["2026-12-10 EXPECTED","2027-01-10 EXPECTED","2027-02-10 EXPECTED","2027-03-10 EXPECTED","2027-04-10 EXPECTED","2027-05-10 EXPECTED"],"nextChargesFromApi":["2026-12-10","2027-01-10","2027-02-10"]}
+V6 web-reachable: PATCH pause + PATCH day (other order): {"doubleMonth":"0/20","chargesOnPausedRule":"0/20","httpErrors":0}
+CONTROL sequential edit, generate, pause, generate: {"doubleMonth":"0/5","chargesOnPausedRule":"0/5","httpErrors":0}
+calendar for the doubled month: [["2027-03-10","30.000000","FORECAST"],["2027-03-28","30.000000","FORECAST"]]
+after generate again + unrelated edit: months still doubled: 2
+after changing the day again (sequential): months doubled: 0
+calendar entries of a PAUSED rule with leftover charges: [["2026-12-28","FORECAST"],["2027-01-28","FORECAST"],["2027-02-28","FORECAST"]]
+after resume + pause (sequential): EXPECTED rows left: 0
+DEFECT PRESENT: {"V1 PATCH day 28->10 + POST generate":{"doubleMonth":"11/20","chargesOnPausedRule":"0/20","httpErrors":0},"V2 PATCH day 28->10 + 6 x POST generate":{"doubleMonth":"13/20","chargesOnPausedRule":"0/20","httpErrors":0},"V3 PATCH pause + 6 x POST generate":{"doubleMonth":"0/20","chargesOnPausedRule":"16/20","httpErrors":0},"V4 web-reachable: two PATCHes with different days (10 and 15)":{"doubleMonth":"20/20","chargesOnPausedRule":"0/20","httpErrors":0},"V5 web-reachable: PATCH day + PATCH pause":{"doubleMonth":"0/20","chargesOnPausedRule":"1/20","httpErrors":0},"V6 web-reachable: PATCH pause + PATCH day (other order)":{"doubleMonth":"0/20","chargesOnPausedRule":"0/20","httpErrors":0},"CONTROL sequential edit, generate, pause, generate":{"doubleMonth":"0/5","chargesOnPausedRule":"0/5","httpErrors":0}}
+=== exit code 1

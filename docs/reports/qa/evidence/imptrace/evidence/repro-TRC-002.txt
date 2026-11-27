@@ -1,0 +1,2 @@
+TRC-002 DEFECT PRESENT
+{"dataLines":6,"previewRecords":3,"records":[[2,"2026-10-02","-1.100000","Loja A","NEW",[]],[3,"2026-10-03","-9.000000","Monitor 27,-199.00\n2026-10-04,Loja B,-4.10\n2026-10-05,Loja C,-5.10\n2026-10-07,Cabo 2","NEW",[]],[4,"2026-10-08","-7.100000","Loja D","NEW",[]]],"summary":{"total":3,"exactDuplicates":0,"probableDuplicates":0,"withErrors":0,"importable":3},"warnings":[]}

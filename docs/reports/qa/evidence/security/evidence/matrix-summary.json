@@ -1,0 +1,101 @@
+{
+ "base": "http://127.0.0.1:3341",
+ "openapiOperations": 155,
+ "missingFromHarness": [],
+ "harnessNotInOpenapi": [],
+ "routeSpecs": 160,
+ "validPayloadProven": 153,
+ "validPayloadOperations": 149,
+ "onlyReached": [
+  {
+   "key": "POST /auth/logout",
+   "special": false
+  },
+  {
+   "key": "POST /auth/password",
+   "special": false
+  },
+  {
+   "key": "POST /auth/password-reset",
+   "special": false
+  },
+  {
+   "key": "POST /auth/register",
+   "legit": 404,
+   "special": false,
+   "body": "{\"type\":\"https://home-erp.local/problems/not-found\",\"title\":\"Não encontrado\",\"status\":404,\"detail\":\"Este convite não é válido. Peça um novo a quem o convidou.\",\"instance\":\"/api/v1/auth/register\",\"correlationId\":\"01a2192f-d2ae-707f-8897-9664306620e2\"}"
+  },
+  {
+   "key": "GET /bills/{id}/variance",
+   "legit": 400,
+   "special": false,
+   "body": "{\"type\":\"https://home-erp.local/problems/bad-request\",\"title\":\"Pedido inválido\",\"status\":400,\"detail\":\"Só se comparam faturas do mesmo fornecedor e na mesma moeda.\",\"instance\":\"/api/v1/bills/01a21930-0c35-70d4-a27d-cfdb16789081/variance?previousBillId=01a21930-0c4a-77ce-a481-1dfec992be3b\",\"correlati"
+  },
+  {
+   "key": "GET /system/version",
+   "special": false
+  },
+  {
+   "key": "POST /transfers/pair#card",
+   "legit": 400,
+   "special": false,
+   "body": "{\"type\":\"https://home-erp.local/problems/bad-request\",\"title\":\"Pedido inválido\",\"status\":400,\"detail\":\"Só o emparelhamento com um cartão tem fatura.\",\"instance\":\"/api/v1/transfers/pair\",\"correlationId\":\"01a21933-54cf-7069-8ed7-a29c92fa25c5\"}"
+  }
+ ],
+ "nestedCases": 168,
+ "nestedRefused": 144,
+ "nestedFixtureErrors": 5,
+ "getSideEffects": [],
+ "crossHouseholdOracle": {
+  "checked": 65,
+  "findings": []
+ },
+ "problems": [
+  {
+   "route": "GET /bills/{id}/variance",
+   "persona": "viewer",
+   "what": "read refused 400",
+   "body": "{\"type\":\"https://home-erp.local/problems/bad-request\",\"title\":\"Pedido inválido\",\"status\":400,\"detail\":\"Só se comparam faturas do mesmo fornecedor e na mesma moeda.\",\"instance\":\"/api/v1/bills/01a21930-"
+  },
+  {
+   "route": "POST /imports/{id}/confirm",
+   "persona": "nested",
+   "what": "write accepted foreign body.selections[0].recordId (201)",
+   "changed": [
+    "audit_events",
+    "import_batches"
+   ],
+   "body": "{\"imported\":0,\"skipped\":1,\"errors\":[]}"
+  },
+  {
+   "route": "POST /imports/{id}/confirm",
+   "persona": "nested",
+   "what": "write accepted foreign body.selections[0].categoryId (201)",
+   "changed": [
+    "audit_events",
+    "import_batches"
+   ],
+   "body": "{\"imported\":0,\"skipped\":1,\"errors\":[{\"recordId\":\"01a21933-b9a2-76e4-a227-892d58a091cd\",\"message\":\"Categoria não encontrada.\"}]}"
+  },
+  {
+   "route": "POST /imports/{id}/confirm#link",
+   "persona": "nested",
+   "what": "write accepted foreign body.selections[0].recordId (201)",
+   "changed": [
+    "audit_events",
+    "import_batches"
+   ],
+   "body": "{\"imported\":0,\"skipped\":1,\"errors\":[]}"
+  },
+  {
+   "route": "POST /imports/{id}/confirm#link",
+   "persona": "nested",
+   "what": "write accepted foreign body.selections[0].linkToTransactionId (201)",
+   "changed": [
+    "audit_events",
+    "import_batches"
+   ],
+   "body": "{\"imported\":0,\"skipped\":1,\"errors\":[]}"
+  }
+ ]
+}

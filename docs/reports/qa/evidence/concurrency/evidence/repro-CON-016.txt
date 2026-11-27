@@ -1,0 +1,2 @@
+=== CON-016 exit=1
+DEFECT PRESENT: statuses 500,500,500 "ENOSPC: no space left on device, write"; import batches listed: 1; files left by the 3 failed uploads: 3 (sizes 719,0,0,0)

@@ -1,0 +1,88 @@
+# 06-meal-cards 2026-11-26T20:35:53.627Z
+
+== monthly flow with hand-computed expectations (March 2027)
+  ok   balances k1,k2,k3,bank => ["105.00","200.00","57.78","913.89"]
+  ok   /accounts/totals EUR is bank only => "913.89"
+  ok   /accounts/totals has no BRL (only benefit is BRL) => undefined
+  ok   dashboard bank / benefits by currency => [{"EUR":"913.89"},{"BRL":"300.00","EUR":"362.78"}]
+  ok   dashboard month income/expense (top-ups and self top-up excluded) => ["0.00","183.33"]
+  ok   monthly report income/expenses/gross/refunds => ["0.00","183.33","198.33","15.00"]
+  ok   net worth excludes benefits => [["EUR","913.89"]]
+  ok   benefits listed apart => [["BRL","300.00"],["EUR","362.78"]]
+  ok   budget spend EUR counts each purchase once, net of reversal => "183.33"
+  annual 2027 EUR: [{"c":"EUR","income":"0.000000","expenses":"183.330000"}]
+  ok   benefit report: k1 => ["10.00","120.00","0.00","40.00","15.00","105.00"]
+  ok   spending power EUR (money, benefits, total) => ["913.89","362.78","1276.67"]
+  ok   report byCategory EUR = benefit-paid only (40-15+100+22.22) => "147.22"
+
+== person views: mixed payments are split, nothing counted twice
+  ok   me + dependent + unowned(36.11) = total 193.33 => "193.33"
+  me=132.000000 dependent=25.220000 total=193.330000
+  ok   benefit report holder filter: only my cards => ["VA-2","VR-1"]
+
+== rules: money cannot leave a benefit card or become free income
+  income: 400 Um cartão de benefício não recebe receitas: registe um carregamento.
+  transferOut: 400 O saldo de um cartão de benefício não pode sair por transferência. Só é aceite carregá-lo a partir de uma conta na mesma moeda.
+  transferOutNegativeViaCross: 400 O saldo de um cartão de benefício não pode sair por transferência. Só é aceite carregá-lo a partir de uma conta na mesma moeda.
+  crossIntoBenefit: 201 
+  negativeAmountTransfer: 400 Um ou mais campos são inválidos.
+  feeFromBenefit: 400 O saldo de um cartão de benefício não pode sair por transferência. Só é aceite carregá-lo a partir de uma conta na mesma moeda.
+  topUpOnBank: 404 Cartão de benefício não encontrado.
+  otherWithBenefit: 400 O outro meio de pagamento tem de ser uma conta bancária ou dinheiro.
+  otherEqualTotal: 400 O valor pago por outro meio tem de ser inferior ao total da compra.
+  otherBRL: 400 As duas partes do pagamento têm de ser em EUR.
+  zeroTopUp: 400 O montante tem de ser maior do que zero.
+  badDate: 400 Um ou mais campos são inválidos.
+  FAIL all refused except none
+       expected []
+       actual   ["crossIntoBenefit"]
+  FAIL balances unchanged by refused attempts
+       expected {"01a4e8b4-cdc2-72f3-bedb-6aaa6b379ba4":"913.890000","01a4e8b4-cdc2-72f3-bedb-86d1d58d50dd":"98.000000","01a4e8b4-cdc2-72f3-bedb-938529fcd7c5":"200.000000","01a4e8b4-cdc2-72f3-bedb-9d4b43e12927":"57.780000","01a4e8b4-cdc2-72f3-bedb-a827c30f7d0d":"300.000000","01a4e8b4-cdc2-72f3-bedc-8375408dd3bf":"97.000000"}
+       actual   {"01a4e8b4-cdc2-72f3-bedb-6aaa6b379ba4":"908.890000","01a4e8b4-cdc2-72f3-bedb-86d1d58d50dd":"98.000000","01a4e8b4-cdc2-72f3-bedb-938529fcd7c5":"200.000000","01a4e8b4-cdc2-72f3-bedb-9d4b43e12927":"57.780000","01a4e8b4-cdc2-72f3-bedb-a827c30f7d0d":"330.000000","01a4e8b4-cdc2-72f3-bedc-8375408dd3bf":"97.000000"}
+
+== reversal limits and ordering
+  ok   reversal before purchase date refused => 400
+  ok   reversal above card part refused (40-15=25 left) => 400
+  ok   10 concurrent full remaining reversals without key: exactly one => 1
+  ok   purchase with active reversals cannot be cancelled => 400
+  ok   reversing a reversal refused => 400
+  ok   reversal through another card refused => 404
+  ok   link 90 of 100 to benefit purchase => 201
+  ok   reversal + links never exceed gross: reversal 10.01 refused => 400
+  ok   reversal of the last 10 accepted => 201
+
+== idempotency
+  ok   12 concurrent top-ups same key: one movement => [1,1]
+  ok   same key other amount -> 409 => 409
+  ok   same key other card -> 409 => 409
+  ok   same key used for a purchase -> 409 => 409
+  retry with the key of a cancelled purchase: 409 Este formulário já registou um movimento com dados diferentes. Feche-o, confirme o histórico e registe de novo se for preciso.
+  ok   without key two equal top-ups are two movements (accepted risk, ADR-0017) => true
+
+== expected recurring top-ups (calendar), day 31, with controlled clock
+  2027-01-05 VA-2 OVERDUE amount 250.000000 outstanding 250.000000
+  2027-01-31 VR-1 OVERDUE amount 120.000000 outstanding 120.000000
+  2027-02-05 VA-2 OVERDUE amount 250.000000 outstanding 250.000000
+  2027-02-28 VR-1 OVERDUE amount 120.000000 outstanding 120.000000
+  2027-03-05 VA-2 PAID amount 250.000000 outstanding 0.000000
+  2027-03-31 VR-1 PAID amount 120.000000 outstanding 0.000000
+  2027-04-05 VA-2 OVERDUE amount 250.000000 outstanding 250.000000
+  2027-04-30 VR-1 FORECAST amount 120.000000 outstanding 120.000000
+  2027-05-05 VA-2 FORECAST amount 250.000000 outstanding 250.000000
+  2027-05-31 VR-1 FORECAST amount 120.000000 outstanding 120.000000
+  ok   VR-1 day 31: Jan31, Feb28, Mar31, Apr30 => ["2027-01-31","2027-02-28","2027-03-31","2027-04-30","2027-05-31"]
+  ok   VR-1 March received 120 of 120 -> PAID; April forecast; February overdue => ["PAID","FORECAST","OVERDUE"]
+  ok   VA-2 March: load 250 -> PAID => "PAID"
+  ok   benefit top-ups never in money to pay => []
+  ok   dashboard upcoming does not list top-ups => 0
+
+== recurrence assigned to a benefit card account
+  create: 201
+  dashboard upcoming totals: {"EUR":"40.000000"} items: RECURRING:Refeitorio mensal:40.000000
+
+== cancel top-up after spending; archive
+  ok   negative balance is shown, not hidden (accepted risk) => "-45.00"
+  ok   archived benefit card refuses top-up => 400
+  ok   archived benefit card refuses purchase => 400
+
+40 passed, 2 failed

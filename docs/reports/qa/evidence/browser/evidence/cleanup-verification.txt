@@ -1,0 +1,16 @@
+== time 21:47:45
+== PIDs I started and stopped, still alive: 0
+  profile removed: home-erp-e2e-VAbpK0
+  profile removed: home-erp-e2e-8pFDTS
+  profile removed: home-erp-e2e-d7blZu
+== headless Chrome main processes: mine=0, not mine (untouched)=0
+  79795 tee $SP/
+== vite/web server/repro/script processes referencing my area: 1
+== docker ps -a:
+home-erp-postgres | Up 8 hours (healthy)
+== docker volume ls:
+home-erp-postgres-data
+== docker network ls (non-default):
+home-erp_default
+== listeners on 5445/3345/5185: 0
+== repo: modified/untracked=0 HEAD=65490d3

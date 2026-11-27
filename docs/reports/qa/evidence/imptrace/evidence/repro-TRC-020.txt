@@ -1,0 +1,2 @@
+TRC-020 DEFECT PRESENT
+{"activeMovements":1,"batchImportedRecords":2,"unknownCurrencyColumn":{"status":201,"currencyUsed":"EUR"}}

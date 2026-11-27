@@ -1,0 +1,11 @@
+{"mode":"cut","first":{"formOpen":false,"storedAfterFirstClick":2},"storedAfterSecondClick":2,"postsReceivedByProxy":["conn-request#5 (sabotaged)","conn-request#4"]}
+{"mode":"504","first":{"formOpen":true,"alerts":[],"button":"Guardar","disabled":false,"description":"(still filled)","storedAfterFirstClick":1},"storedAfterSecondClick":2,"postsReceivedByProxy":["conn-request#2 (sabotaged)","conn-request#3"]}
+{"mode":"cut","first":{"formOpen":false,"storedAfterFirstClick":2},"storedAfterSecondClick":2,"postsReceivedByProxy":["conn-request#7 (sabotaged)","conn-request#10"]}
+{"mode":"504","first":{"formOpen":true,"alerts":[],"button":"Guardar","disabled":false,"description":"(still filled)","storedAfterFirstClick":1},"storedAfterSecondClick":2,"postsReceivedByProxy":["conn-request#16 (sabotaged)","conn-request#17"]}
+{"mode":"cut","first":{"formOpen":false,"storedAfterFirstClick":2},"storedAfterSecondClick":2,"postsReceivedByProxy":["conn-request#12 (sabotaged)","conn-request#14"]}
+{"mode":"504","first":{"formOpen":true,"alerts":[],"button":"Guardar","disabled":false,"description":"(still filled)","storedAfterFirstClick":1},"storedAfterSecondClick":2,"postsReceivedByProxy":["conn-request#2 (sabotaged)","conn-request#3"]}
+{"mode":"cut","first":{"formOpen":false,"storedAfterFirstClick":2},"storedAfterSecondClick":2,"postsReceivedByProxy":["conn-request#16 (sabotaged)","conn-request#20"]}
+{"mode":"504","first":{"formOpen":true,"alerts":[],"button":"Guardar","disabled":false,"description":"(still filled)","storedAfterFirstClick":1},"storedAfterSecondClick":2,"postsReceivedByProxy":["conn-request#10 (sabotaged)","conn-request#11"]}
+{"mode":"cut","first":{"formOpen":false,"storedAfterFirstClick":2},"storedAfterSecondClick":2,"postsReceivedByProxy":["conn-request#15 (sabotaged)","conn-request#25"]}
+{"mode":"504","first":{"formOpen":true,"alerts":[],"button":"Guardar","disabled":false,"description":"(still filled)","storedAfterFirstClick":1},"storedAfterSecondClick":2,"postsReceivedByProxy":["conn-request#28 (sabotaged)","conn-request#29"]}
+API answered 201,201,201,201,201,201,201,201,201,201,201,201,201,201,201,201,201,201,201,201

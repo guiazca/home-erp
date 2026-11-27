@@ -1,0 +1,152 @@
+{
+ "/atencao": {
+  "path": "/atencao",
+  "text": "Precisa de atenção | O que o sistema encontrou e ainda não foi resolvido. | Verificar agora | Nada precisa da sua atenção. | Quando o sistema encontrar uma divergência, uma cobrança em falta ou algo por categorizar, aparece aqui — sempre com a evidência que sustenta a conclusão.",
+  "alerts": [],
+  "exceptions": []
+ },
+ "/calendario": {
+  "path": "/calendario",
+  "text": "Calendário | Novo evento | Vencimentos calculados a partir dos seus registos, mais os eventos que escrever. O calendário não cria despesas nem faz pagamentos, e não inventa datas fiscais nem valores. Fuso: Europe/Lisbon. | Pessoa | Todas | Tipo | Todos | Fatura de cartão | Fecho de cartão | Parcela | Fatura de serviço | Recorrência | Contrato | Carregamento previsto | Evento manual | Estado | Todos | Previsto | Confi",
+  "alerts": [
+   "Erro interno sintético",
+   "Erro interno sintético"
+  ],
+  "exceptions": []
+ },
+ "/transacoes": {
+  "path": "/transacoes",
+  "text": "Transações | Despesa | Receita | Transferência | Parcelado | Exportar CSV | Pesquisar | Tipo | Todos | Despesa | Receita | Transferência | Pagamento de fatura | Carregamento de benefício | Sem transações. | Registe a primeira com os botões acima.",
+  "alerts": [],
+  "exceptions": []
+ },
+ "/importar": {
+  "path": "/importar",
+  "text": "Importar extrato | Nada é gravado antes de confirmar. | 1. Escolher conta e ficheiro | Conta | Escolher… | Ficheiro CSV | Até 1 MB. O ficheiro é lido no seu browser antes de ser enviado.",
+  "alerts": [],
+  "exceptions": []
+ },
+ "/conciliacao": {
+  "path": "/conciliacao",
+  "text": "Emparelhar transferências | Um débito numa conta e um crédito noutra que parecem a mesma transferência (últimos 60 dias). Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita. | Não foi possível carregar os candidatos. | Não há transferências por emparelhar.",
+  "alerts": [
+   "Não foi possível carregar os candidatos."
+  ],
+  "exceptions": []
+ },
+ "/contas": {
+  "path": "/contas",
+  "text": "Contas | Nova conta | Ainda não há contas. | Crie a primeira para começar a registar movimentos.",
+  "alerts": [],
+  "exceptions": []
+ },
+ "/cartoes": {
+  "path": "/cartoes",
+  "text": "Cartões | Novo cartão | Ainda não há cartões. | Crie um para registar compras e acompanhar faturas.",
+  "alerts": [],
+  "exceptions": []
+ },
+ "/beneficios": {
+  "path": "/beneficios",
+  "text": "Erro interno sintético",
+  "alerts": [
+   "Erro interno sintético"
+  ],
+  "exceptions": []
+ },
+ "/investimentos": {
+  "path": "/investimentos",
+  "text": "Investimentos | Cadastro de carteiras e ativos. Ainda não regista operações, posições nem valores — não há cotações nem rentabilidade. | Carteiras | Nova carteira | Ainda não há carteiras. | Crie uma carteira para cada corretora ou banco onde investe. | Ativos | Novo ativo | Classe | Todas | Tesouro Direto | CDB | LCI | LCA | Ação | FII | ETF | Fundo | Outro | Ainda não há ativos. | Cadastre ações, FIIs, ETFs, Tesour",
+  "alerts": [],
+  "exceptions": []
+ },
+ "/recorrencias": {
+  "path": "/recorrencias",
+  "text": "Recorrências | Nova recorrência | O que costuma ser cobrado todos os meses, anos… O sistema gera as próximas cobranças esperadas e avisa quando uma não chega ou vem com um valor muito diferente. Pausar uma recorrência suspende os avisos sem apagar o histórico. | Próximos vencimentos | Sem vencimentos previstos. | Todas as recorrências | Ainda não há recorrências. | Ex.: renda, ginásio, seguros, subscrições, contas de",
+  "alerts": [],
+  "exceptions": []
+ },
+ "/servicos": {
+  "path": "/servicos",
+  "text": "Contas de serviços | Novo fornecedor | Registe as faturas de eletricidade, água, gás, internet… com o consumo. O histórico mostra o preço médio por unidade e a comparação separa quanto da variação veio do consumo e quanto do preço. | Ainda não há fornecedores. | Crie o primeiro (ex.: o fornecedor de eletricidade) para registar as suas faturas.",
+  "alerts": [],
+  "exceptions": []
+ },
+ "/contratos": {
+  "path": "/contratos",
+  "text": "Erro interno sintético",
+  "alerts": [
+   "Erro interno sintético"
+  ],
+  "exceptions": []
+ },
+ "/orcamento": {
+  "path": "/orcamento",
+  "text": "Orçamentos | Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto. | Novo limite | ‹ | Novembro de 2026 | › | Sem limites nem despesas neste mês. | Use «Novo limite» para definir quanto quer gastar por categoria.",
+  "alerts": [],
+  "exceptions": []
+ },
+ "/relatorio": {
+  "path": "/relatorio",
+  "text": "Relatório mensal | Mês | Pessoa | Todos (consolidado) | Não foi possível carregar o relatório.",
+  "alerts": [
+   "Não foi possível carregar o relatório."
+  ],
+  "exceptions": []
+ },
+ "/relatorio-anual": {
+  "path": "/relatorio-anual",
+  "text": "Relatório anual | Ano | Descarregar CSV do ano | Não foi possível carregar o relatório.",
+  "alerts": [
+   "Não foi possível carregar o relatório."
+  ],
+  "exceptions": []
+ },
+ "/familia": {
+  "path": "/familia",
+  "text": "Família | Nova pessoa | Uma pessoa pode ser titular de contas, cartões, contratos ou despesas sem ter acesso à aplicação. Quem tem acesso vê todos os dados do agregado: filtrar por pessoa não esconde nada a ninguém. | Erro interno sintético | Acessos | «Só leitura» vê os dados do agregado e não os altera. Retirar o acesso termina as sessões; a pessoa e tudo o que registou mantêm-se. | Erro interno sintético | Convite",
+  "alerts": [
+   "Erro interno sintético",
+   "Erro interno sintético",
+   "Erro interno sintético"
+  ],
+  "exceptions": []
+ },
+ "/perfil": {
+  "path": "/perfil",
+  "text": "O meu perfil | Erro interno sintético | Mudar a palavra-passe | As outras sessões abertas terminam; esta continua. | Palavra-passe atual | Nova palavra-passe | Mínimo de 12 caracteres. | Repetir a nova | Mudar palavra-passe",
+  "alerts": [
+   "Erro interno sintético"
+  ],
+  "exceptions": []
+ },
+ "/regras": {
+  "path": "/regras",
+  "text": "Regras de categorização | Sugerem a categoria quando importa um extrato. Não alteram movimentos já registados. | Quando a descrição | contém | começa por | é igual a | Texto | Categoria | Escolher… | Criar regra | Ainda não há regras. | Corrija a categoria de um movimento em «Transações» e o sistema propõe uma regra.",
+  "alerts": [],
+  "exceptions": []
+ },
+ "/cambio": {
+  "path": "/cambio",
+  "text": "Taxas de câmbio (relatórios) | Usadas apenas para converter valores nos relatórios, nunca para registar uma operação de câmbio. Uma taxa serve movimentos até 31 dias depois da sua data. Sem taxa, os valores ficam por converter. | De | Para | Taxa (1 BRL = ? EUR) | Data de referência | Fonte | Registar taxa | Ainda não há taxas registadas. | Sem taxa, os valores em BRL ficam por converter nos relatórios.",
+  "alerts": [],
+  "exceptions": []
+ },
+ "/configuracoes/utilizadores": {
+  "path": "/configuracoes/utilizadores",
+  "text": "Configurações › Utilizadores | Registo de novos utilizadores | Estado: Aberto | Fechar o registo | Qualquer pessoa que alcance esta aplicação (por exemplo, na rede local) pode criar uma conta e o seu próprio agregado. Recomendado: feche o registo depois de criar as contas da família. | O administrador da instância é distinto do papel de proprietário de um agregado: gere o que afeta toda a instalação (backups, registo",
+  "alerts": [],
+  "exceptions": []
+ },
+ "/configuracoes/backup": {
+  "path": "/configuracoes/backup",
+  "text": "Configurações › Backup e restauração | Utilizadores e registo → | Erro interno sintético | Verifique se o contentor backup-agent está em execução (docs/operations/09-backup-e-restauracao.md).",
+  "alerts": [],
+  "exceptions": []
+ },
+ "/": {
+  "text": "Dashboard\n01/11 — 30/11\nSALDO TOTAL EUR\n-1 250 320,47 €\nContas de ativo\nSALDO TOTAL BRL\n1 123 455 554,44 R$\nContas de ativo\nCARTÕES ALIMENTAÇÃO EUR\n187,50 €\nNão incluído no saldo\nRECEITAS DO MÊS BRL\n123 456 789,01 R$\nDESPESAS DO MÊS BRL\n1234,56 R$\nTransferências não contam\nRESULTADO DO MÊS BRL\n123 455 554,45 R$\nRECEITAS DO MÊS EUR\n3277,00 €\nDESPESAS DO MÊS EUR\n21 476,24 €\nTransferências não contam\nRESULTADO DO MÊS EUR\n-18 199,24 €\nPróximos 30 dias\n1065,53 €\nVENCIMENTO\tCOMPROMISSO\tVALOR\n28/11\tPrazo fiscal sintético Evento\t150,00 €\n05/12\tGinásio sintético Recorrente\t35,00 €\n08/12\tFatura — Cartão Sintético Fatura de cartão\t583,33 €\n08/12\tParcelado sintético (1/3) Parcela · já na fatura\t333,33 €\n10/12\tEletricidade Fictícia — Contrato de luz sintético Fatura de serviço\t82,10 €\n10/12\tEletricidade Fictícia — Contrato de luz sintético Fatura de serviço\t95,80 €\n10/12\tEletricidade Fictícia — Contrato de luz sintético Fatura de serviço\t119,30 €\nMaiores categorias do mês\nTransporte / Combustível\t1234,56 R$\nSeguros / Automóvel\t1211,09 €\nSaúde / Consultas\t867,96 €\nMoradia / Renda\t591,54 €\nTelecomunicações / Internet\t591,45 €\nTransporte / Transportes públicos\t552,11 €\nAssinaturas / Software\t550,93 €\nCompras / Vestuário\t528,07 €\nCartões\nCARTÃO\tFECHO\tVENCIMENTO\tFATURA\tEM ABERTO\tESTADO\nCartão Sintético\t25/11\t08/12\t583,33 €\t583,33 €\tEm aberto",
+  "alerts": []
+ },
+ "reload": "Home ERP\nCasa Sintética UI\nDIA A DIA\nDashboard\nPrecisa de atenção\nCalendário\nTransações\nImportar\nConciliar\nDINHEIRO\nContas\nCartões de crédito\nCartões alimentação\nInvestimentos\nCOMPROMISSOS\nRecorrências\nContas de serviços\nContratos\nOrçamento\nANÁLISE\nRelatório\nRelatório anual\nCASA\nFamília\nO meu perfil"
+}

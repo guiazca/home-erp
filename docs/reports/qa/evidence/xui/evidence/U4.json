@@ -1,0 +1,256 @@
+{
+  "manualBefore": {
+    "transactions": [
+      {
+        "id": "01a21ba0-5e07-761c-a0cf-e6460f8c7d6f",
+        "kind": "INCOME",
+        "description": "Manual entrada",
+        "amount": "300.000000",
+        "category": "Salário",
+        "merchant": null
+      },
+      {
+        "id": "01a21ba0-5dfd-72d9-b572-2303b1c881a0",
+        "kind": "EXPENSE",
+        "description": "Manual saida",
+        "amount": "300.000000",
+        "category": "Diversos",
+        "merchant": "Loja Sintetica"
+      }
+    ],
+    "balances": {
+      "Conta Ordem": "700.000000",
+      "Conta Poupanca": "300.000000"
+    },
+    "billPayments": [
+      "Manual saida"
+    ],
+    "charge": [
+      "PAID"
+    ]
+  },
+  "manualPair": {
+    "screenBefore": "Emparelhar transferências Um débito numa conta e um crédito noutra que parecem a mesma transferência (últimos 60 dias). Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita. SAIU DE Manual saida 27/11/2026 · Conta Ordem -300,00 € ENTROU EM Manual entrada 27/11/2026 · Conta Poupanca 300,00 € Confirmar: é uma transferência Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par.",
+    "dialogAfterClick": false,
+    "requests": [
+      "POST /api/v1/transfers/pair 201"
+    ],
+    "messagesAfter": [],
+    "screenAfter": "Emparelhar transferências Um débito numa conta e um crédito noutra que parecem a mesma transferência (últimos 60 dias). Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita. Não há transferências por emparelhar. Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par."
+  },
+  "manualPaired": {
+    "transactions": [
+      {
+        "id": "01a21ba0-7015-758e-902d-7e87c4c30137",
+        "kind": "TRANSFER",
+        "description": "Transferência: Manual saida",
+        "amount": "300.000000",
+        "category": null,
+        "merchant": null
+      }
+    ],
+    "balances": {
+      "Conta Ordem": "700.000000",
+      "Conta Poupanca": "300.000000"
+    },
+    "billPayments": [],
+    "charge": [
+      "FORECAST"
+    ]
+  },
+  "manualCancel": {
+    "dialog": "Anular «Transferência: Manual saida»? Deixa de contar nos saldos, faturas e relatórios. O registo e o motivo ficam no histórico. Não se pode desfazer: se for engano, registe de novo. Motivo (pelo menos 3 caracteres) Anular movimento Voltar"
+  },
+  "manualCancelled": {
+    "transactions": [],
+    "balances": {
+      "Conta Ordem": "1000.000000",
+      "Conta Poupanca": "0.000000"
+    },
+    "billPayments": [],
+    "charge": [
+      "FORECAST"
+    ]
+  },
+  "candidatesAfterCancel": 0,
+  "manualRelinkMessages": [],
+  "manualChargeRelink": "feito no ecrã Calendário",
+  "manualRecovered": {
+    "transactions": [
+      {
+        "id": "01a21ba0-a14a-75bd-bfe6-b7b914edc35e",
+        "kind": "INCOME",
+        "description": "Manual entrada",
+        "amount": "300.000000",
+        "category": "Salário",
+        "merchant": null
+      },
+      {
+        "id": "01a21ba0-96cf-744d-9fb6-dd9838059ab0",
+        "kind": "EXPENSE",
+        "description": "Manual saida",
+        "amount": "300.000000",
+        "category": "Diversos",
+        "merchant": "Loja Sintetica"
+      }
+    ],
+    "balances": {
+      "Conta Ordem": "700.000000",
+      "Conta Poupanca": "300.000000"
+    },
+    "billPayments": [
+      "Manual saida"
+    ],
+    "charge": [
+      "PAID"
+    ]
+  },
+  "importedBefore": {
+    "transactions": [
+      {
+        "id": "01a21ba0-cf3c-70f9-ab02-ca6a203c10e5",
+        "kind": "INCOME",
+        "description": "Importado entrada",
+        "amount": "120.000000",
+        "category": "Salário",
+        "merchant": null
+      },
+      {
+        "id": "01a21ba0-cf08-744b-916f-41003e7de0bf",
+        "kind": "EXPENSE",
+        "description": "Importado saida",
+        "amount": "120.000000",
+        "category": "Diversos",
+        "merchant": null
+      },
+      {
+        "id": "01a21ba0-a14a-75bd-bfe6-b7b914edc35e",
+        "kind": "INCOME",
+        "description": "Manual entrada",
+        "amount": "300.000000",
+        "category": "Salário",
+        "merchant": null
+      },
+      {
+        "id": "01a21ba0-96cf-744d-9fb6-dd9838059ab0",
+        "kind": "EXPENSE",
+        "description": "Manual saida",
+        "amount": "300.000000",
+        "category": "Diversos",
+        "merchant": "Loja Sintetica"
+      }
+    ],
+    "balances": {
+      "Conta Ordem": "580.000000",
+      "Conta Poupanca": "420.000000"
+    },
+    "billPayments": [
+      "Importado saida"
+    ],
+    "charge": [
+      "PAID"
+    ]
+  },
+  "importedPair": {
+    "screenBefore": "Emparelhar transferências Um débito numa conta e um crédito noutra que parecem a mesma transferência (últimos 60 dias). Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita. SAIU DE Manual saida 27/11/2026 · Conta Ordem -300,00 € ENTROU EM Manual entrada 27/11/2026 · Conta Poupanca 300,00 € Confirmar: é uma transferência SAIU DE Importado saida 27/11/2026 · Conta Ordem -120,00 € ENTROU EM Importado entrada 27/11/2026 · Conta Poupanca 120,00 € Confirmar: é uma transferência Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par.",
+    "dialogAfterClick": false,
+    "requests": [
+      "POST /api/v1/transfers/pair 201"
+    ],
+    "messagesAfter": [],
+    "screenAfter": "Emparelhar transferências Um débito numa conta e um crédito noutra que parecem a mesma transferência (últimos 60 dias). Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita. SAIU DE Manual saida 27/11/2026 · Conta Ordem -300,00 € ENTROU EM Manual entrada 27/11/2026 · Conta Poupanca 300,00 € Confirmar: é uma transferência Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par."
+  },
+  "importedCancel": {
+    "dialog": "Anular «Transferência: Importado saida»? Deixa de contar nos saldos, faturas e relatórios. O registo e o motivo ficam no histórico. Não se pode desfazer: se for engano, registe de novo. Motivo (pelo menos 3 caracteres) Anular movimento Voltar"
+  },
+  "importedCancelled": {
+    "transactions": [
+      {
+        "id": "01a21ba0-a14a-75bd-bfe6-b7b914edc35e",
+        "kind": "INCOME",
+        "description": "Manual entrada",
+        "amount": "300.000000",
+        "category": "Salário",
+        "merchant": null
+      },
+      {
+        "id": "01a21ba0-96cf-744d-9fb6-dd9838059ab0",
+        "kind": "EXPENSE",
+        "description": "Manual saida",
+        "amount": "300.000000",
+        "category": "Diversos",
+        "merchant": "Loja Sintetica"
+      }
+    ],
+    "balances": {
+      "Conta Ordem": "700.000000",
+      "Conta Poupanca": "300.000000"
+    },
+    "billPayments": [],
+    "charge": [
+      "PAID"
+    ]
+  },
+  "importedRecoveryA": {
+    "preview": "",
+    "messages": [
+      "Importadas: 1. Ignoradas: 0."
+    ]
+  },
+  "importedRecoveryB": {
+    "preview": "",
+    "messages": [
+      "Importadas: 1. Ignoradas: 0."
+    ]
+  },
+  "importedRelinkMessages": [],
+  "importedRecovered": {
+    "transactions": [
+      {
+        "id": "01a21ba1-25ae-711d-853f-48c2aa2349cc",
+        "kind": "INCOME",
+        "description": "Importado entrada",
+        "amount": "120.000000",
+        "category": "Salário",
+        "merchant": null
+      },
+      {
+        "id": "01a21ba1-075d-7333-8166-962b7a5d04a9",
+        "kind": "EXPENSE",
+        "description": "Importado saida",
+        "amount": "120.000000",
+        "category": "Diversos",
+        "merchant": null
+      },
+      {
+        "id": "01a21ba0-a14a-75bd-bfe6-b7b914edc35e",
+        "kind": "INCOME",
+        "description": "Manual entrada",
+        "amount": "300.000000",
+        "category": "Salário",
+        "merchant": null
+      },
+      {
+        "id": "01a21ba0-96cf-744d-9fb6-dd9838059ab0",
+        "kind": "EXPENSE",
+        "description": "Manual saida",
+        "amount": "300.000000",
+        "category": "Diversos",
+        "merchant": "Loja Sintetica"
+      }
+    ],
+    "balances": {
+      "Conta Ordem": "580.000000",
+      "Conta Poupanca": "420.000000"
+    },
+    "billPayments": [
+      "Importado saida"
+    ],
+    "charge": [
+      "PAID"
+    ]
+  },
+  "reloadAfterRecovery": [
+    "EXACT"
+  ]
+}

@@ -1,0 +1,11 @@
+DEFECT  100.005 EUR in 3: sum of installments equals the amount accepted
+         expected: "100.005000"
+         observed: "100.000000"
+DEFECT  10.999999 EUR in 3: sum of installments equals the amount accepted
+         expected: "10.999999"
+         observed: "11.000000"
+DEFECT  100.5 JPY in 2: sum of installments equals the amount accepted
+         expected: "100.500000"
+         observed: "100.000000"
+
+Defect PRESENT (exit 1)

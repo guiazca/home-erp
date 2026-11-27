@@ -1,0 +1,4 @@
+{"case":"CON-015 one 500.00 payment, two charges","matchStatuses":[201,201],"calendar":[{"status":"PAID","outstanding":"0.000000"},{"status":"PAID","outstanding":"0.000000"}],"paymentsInLedger":1}
+{"case":"CON-004 charge paid, then forced to MISSING","matchStatus":201,"calendar":{"status":"OVERDUE","outstanding":"10.000000"}}
+{"case":"CON-009 paused rule","expectedChargesLeft":6,"calendarEvents":6,"calendarStatuses":["FORECAST"],"dashboardUpcomingItems":1}
+{"case":"CON-002 duplicate rule","dashboardUpcomingItems":2,"upcomingTotalByCurrency":{"EUR":"1000.000000"}}

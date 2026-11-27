@@ -1,0 +1,2 @@
+full-before  real  exit=0 |  Test Files 23 passed (23)| Tests 325 passed (325)| clock seen: real | Error occurred during query execution:
+full-before  2026-12-15  exit=1 |  Test Files 2 failed | 21 passed (23)| Tests 5 failed | 320 passed (325)| clock seen: 2026-12-15  | Error occurred during query execution:

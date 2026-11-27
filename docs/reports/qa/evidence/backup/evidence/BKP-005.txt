@@ -1,0 +1,4 @@
+run 1: evaluated 40/40, refused 0; guess #31 (right password): HTTP 200, session cookie: true
+run 2: evaluated 40/40, refused 0; guess #31 (right password): HTTP 200, session cookie: true
+run 3: evaluated 40/40, refused 0; guess #31 (right password): HTTP 200, session cookie: true
+bypass in 3/3 runs

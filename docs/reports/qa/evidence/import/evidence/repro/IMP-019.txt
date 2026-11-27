@@ -1,0 +1,23 @@
+[
+  {
+    "value": "01/01/202",
+    "parsed": "0202-01-01",
+    "errors": []
+  },
+  {
+    "value": "01/10/20261",
+    "parsed": "2026-10-01",
+    "errors": []
+  },
+  {
+    "value": "01-10-2026 lixo",
+    "parsed": "2026-10-01",
+    "errors": []
+  },
+  {
+    "value": "01/10/0026",
+    "parsed": "2026-10-01",
+    "errors": []
+  }
+]
+IMP-019: DEFECT PRESENT

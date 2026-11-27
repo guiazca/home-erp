@@ -1,0 +1,15 @@
+{
+  "during": {
+    "maintenanceActive": true,
+    "newWriteStatus": 503
+  },
+  "inflightAnswer": {
+    "status": 201,
+    "ms": 1420
+  },
+  "restore": "succeeded",
+  "inSafetyBackup": false,
+  "inRestoredDb": "0",
+  "inPreRestoreDb": "1",
+  "safetyRehearsal": "failed"
+}

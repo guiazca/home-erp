@@ -1,0 +1,63 @@
+SEC-001 coordinator verification, 2026-11-26, arm64, loopback only, synthetic data
+
+== Direct to API (dist of 71db752): development 10/10 and production 10/10 runs: process exited
+== Through nginx:1.28-alpine with deploy/nginx.conf (only upstream port changed), production: 20/20 runs: process exited
+   (first nginx attempt was INVALID: wrong upstream port, the attack never reached the API)
+== Controls (valid gzip, invalid gzip, large valid gzip) on 0.3.0 and 0.4.0-alpha.0 images: API stayed up
+== Release images built locally from source, api+web, restart=unless-stopped: 0.3.0 and 0.4.0-alpha.0: 5 attacks -> restart count 0->5 each
+   (attack 4 printed 'not reproduced' in both: the container was back before the liveness check)
+
+== Login limiter reset chain, 0.4.0-alpha.0
+register synthetic account: 201
+cycle 0: evaluated=8 then=429; correct password while blocked => 429
+   anonymous crash request -> DEFECT PRESENT: the API process died
+cycle 1: evaluated=8 then=429; correct password while blocked => 429
+   anonymous crash request -> DEFECT PRESENT: the API process died
+cycle 2: evaluated=8 then=429; correct password while blocked => 429
+   anonymous crash request -> DEFECT PRESENT: the API process died
+cycle 3: evaluated=8 then=429; correct password while blocked => 429
+   anonymous crash request -> DEFECT PRESENT: the API process died
+cycle 4: evaluated=8 then=429; correct password while blocked => 429
+   anonymous crash request -> DEFECT PRESENT: the API process died
+cycle 5: evaluated=8 then=429; correct password while blocked => 429
+TOTAL passwords evaluated for ONE account from ONE address: 48 in 66s (documented limit: 8 per 10 minutes)
+right password right after a forced reset => 200
+
+== Login limiter reset chain, 0.3.0
+register synthetic account: 201
+cycle 0: evaluated=8 then=429; correct password while blocked => 429
+   anonymous crash request -> DEFECT PRESENT: the API process died
+cycle 1: evaluated=8 then=429; correct password while blocked => 429
+   anonymous crash request -> DEFECT PRESENT: the API process died
+cycle 2: evaluated=8 then=429; correct password while blocked => 429
+   anonymous crash request -> DEFECT PRESENT: the API process died
+cycle 3: evaluated=8 then=429; correct password while blocked => 429
+   anonymous crash request -> DEFECT PRESENT: the API process died
+cycle 4: evaluated=8 then=429; correct password while blocked => 429
+   anonymous crash request -> DEFECT PRESENT: the API process died
+cycle 5: evaluated=8 then=429; correct password while blocked => 429
+TOTAL passwords evaluated for ONE account from ONE address: 48 in 66s (documented limit: 8 per 10 minutes)
+right password right after a forced reset => 200
+
+== 0.3.0 with the official xff-0.3.0 mitigation ONLY
+   anonymous crash request -> DEFECT PRESENT: the API process died
+cycle 5: evaluated=8 then=429; correct password while blocked => 429
+TOTAL passwords evaluated for ONE account from ONE address: 48 in 66s (documented limit: 8 per 10 minutes)
+right password right after a forced reset => 200
+
+== 0.3.0 with the mitigation PLUS the candidate containment (15 attacks, bypass attempts, legitimate use, verify.sh)
+  15 defect not reproduced
+lowercase gzip: HTTP/1.1 415 Unsupported Media Type
+UPPERCASE: HTTP/1.1 415 Unsupported Media Type
+deflate: HTTP/1.1 415 Unsupported Media Type
+br: HTTP/1.1 415 Unsupported Media Type
+empty header then gzip: HTTP/1.1 415 Unsupported Media Type
+identity then gzip: HTTP/1.1 415 Unsupported Media Type
+underscore name: HTTP/1.1 400 Bad Request
+obs-fold: HTTP/1.1 400 Bad Request
+restart count after 15 attacks + bypass attempts: 0
+--- legitimate use through the same proxy
+register 201 login 200 create account 201 list 200 1
+Respostas: 401 401 401 401 401 401 401 401 429 429 429 429
+Rajada de 30: avaliadas 1, recusadas 29
+PROTEGIDO: o limite atuou com o cabeçalho falsificado e com pedidos simultâneos.

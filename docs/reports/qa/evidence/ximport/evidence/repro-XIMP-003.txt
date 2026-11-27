@@ -1,0 +1,4 @@
+amount -60.000000 warnings [
+  'Os saldos do extrato não batem com os movimentos (1 de 1 conferências falharam; primeira: linha 4: saldo do extrato 940,00, soma dos movimentos 1.060,00 (diferença -120,00)). Verifique se o ficheiro está completo e por ordem cronológica.'
+]
+DEFECT PRESENT

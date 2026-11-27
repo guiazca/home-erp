@@ -1,0 +1,8 @@
+{
+ "defectPresent": true,
+ "hint": true,
+ "preference": "BRL",
+ "accountDefault": "EUR",
+ "cardCurrencyField": false,
+ "cardStored": "EUR"
+}

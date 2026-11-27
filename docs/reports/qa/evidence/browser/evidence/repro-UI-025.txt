@@ -1,0 +1,12 @@
+{
+ "defectPresent": true,
+ "afterStep": {
+  "step": "3. Rever antes de gravar",
+  "focus": "BODY",
+  "live": 0
+ },
+ "final": {
+  "disabled": true,
+  "reason": false
+ }
+}

@@ -1,0 +1,30 @@
+20:52  up 5 days, 13:10, 1 user, load averages: 19.12 15.64 16.29
+--- A) brand new card each time
+{"n":12,"status":201,"ms":2899}
+{"n":24,"status":201,"ms":3168}
+{"n":36,"status":201,"ms":855}
+{"n":48,"status":201,"ms":676}
+{"n":60,"status":201,"ms":1074}
+{"n":72,"status":201,"ms":1209}
+{"n":96,"status":201,"ms":1925}
+{"n":120,"status":201,"ms":2217}
+--- B) same card, 12x purchases repeated (realistic household history)
+{"purchase":5,"status":201,"ms":138,"statements":16,"movements":60}
+{"purchase":10,"status":201,"ms":166,"statements":21,"movements":120}
+{"purchase":15,"status":201,"ms":223,"statements":22,"movements":180}
+{"purchase":20,"status":201,"ms":138,"statements":22,"movements":240}
+{"purchase":25,"status":201,"ms":137,"statements":22,"movements":300}
+{"purchase":30,"status":201,"ms":125,"statements":22,"movements":360}
+{"purchase":35,"status":201,"ms":198,"statements":22,"movements":420}
+{"purchase":40,"status":201,"ms":318,"statements":22,"movements":480}
+--- C) card with 36 months x 25 ordinary purchases, then one installment purchase
+{"statements":37,"movements":900}
+{"n":1,"status":201,"ms":68}
+{"n":3,"status":201,"ms":163}
+{"n":6,"status":201,"ms":166}
+{"n":12,"status":201,"ms":437}
+{"n":24,"status":201,"ms":629}
+{"n":36,"status":201,"ms":1077}
+single card expense ms on old card 22,24,21,28,42
+INVARIANTS []
+20:52  up 5 days, 13:11, 1 user, load averages: 18.38 16.11 16.44

@@ -1,0 +1,19 @@
+
+=== $SP/agents/xci/repro/K2.mjs (fresh database, API pid 42961)
+dismiss: 40 overdue charges, 10 requests during run-checks: {"sent":10,"acknowledged":10,"statuses":[201],"reverted":10,"revertedWithDismissStamp":10,"revertedWithPayment":0,"openMissingAlerts":10}
+match: 40 overdue charges, 10 requests during run-checks: {"sent":10,"acknowledged":10,"statuses":[201],"reverted":9,"revertedWithDismissStamp":0,"revertedWithPayment":9,"openMissingAlerts":9}
+dismiss: 1 overdue charge(s), fired together, trials that reverted the settled charge: "15 of 15"
+dismiss: 3 overdue charge(s), fired together, trials that reverted the settled charge: "15 of 15"
+match: 1 overdue charge(s), fired together, trials that reverted the settled charge: "0 of 15"
+match: 3 overdue charge(s), fired together, trials that reverted the settled charge: "15 of 15"
+CONTROL sequential dismiss: {"reverted":0,"revertedWithDismissStamp":0,"revertedWithPayment":0,"openMissingAlerts":0}
+CONTROL sequential match: {"reverted":0,"revertedWithDismissStamp":0,"revertedWithPayment":0,"openMissingAlerts":0}
+calendar entry of the PAID charge (status, amount still outstanding): [["2026-10-28","OVERDUE","30.000000"]]
+recovery: match same payment again / match another: [[400,"Esta transação já está ligada a outra cobrança."],[409,"Já existe um registo com estes valores."]]
+recovery: cancel the payment: 200
+state after cancel (status|linked transaction): "MISSING|none"
+recovery after cancel: match the other payment: [201,{"matched":true,"variancePercent":"0.00"}]
+final state: "MATCHED"
+EXTRA two simultaneous run-checks, MISSING_CHARGE alerts for 10 charges: 20
+DEFECT PRESENT: 64 acknowledged dismiss/match requests ended as MISSING
+=== exit code 1

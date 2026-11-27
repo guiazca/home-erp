@@ -1,0 +1,325 @@
+{
+ "pages": {
+  "/": {
+   "banner": true,
+   "enabledWriteControls": 0,
+   "disabledWriteControls": 0,
+   "names": [],
+   "url": "/"
+  },
+  "/atencao": {
+   "banner": true,
+   "enabledWriteControls": 10,
+   "disabledWriteControls": 0,
+   "names": [
+    "Verificar agora",
+    "Resolvido",
+    "Adiar 7 dias",
+    "Ignorar"
+   ],
+   "url": "/atencao"
+  },
+  "/calendario": {
+   "banner": true,
+   "enabledWriteControls": 3,
+   "disabledWriteControls": 0,
+   "names": [
+    "Novo evento",
+    "Parcelado sintético (1/3)",
+    "Parcelado sintético (2/3)"
+   ],
+   "url": "/calendario"
+  },
+  "/transacoes": {
+   "banner": true,
+   "enabledWriteControls": 206,
+   "disabledWriteControls": 0,
+   "names": [
+    "Despesa",
+    "Receita",
+    "Transferência",
+    "Parcelado",
+    "Categoria",
+    "Anular Parcelado sintético (3/3)",
+    "Anular Parcelado sintético (2/3)",
+    "Anular Parcelado sintético (1/3)",
+    "Anular Almoço sintético",
+    "Reembolso",
+    "Anular TRF entrada sintética",
+    "Anular TRF saída sintética",
+    "Anular Despesa em reais",
+    "Anular Carregamento — Refeição Sintética",
+    "Anular Salário sintético",
+    "Anular Compra sintética 439",
+    "Anular Compra sintética 391",
+    "Anular Compra sintética 365",
+    "Anular Compra sintética 345",
+    "Anular Compra sintética 306"
+   ],
+   "url": "/transacoes"
+  },
+  "/importar": {
+   "banner": true,
+   "enabledWriteControls": 0,
+   "disabledWriteControls": 1,
+   "names": [],
+   "url": "/importar"
+  },
+  "/conciliacao": {
+   "banner": true,
+   "enabledWriteControls": 1,
+   "disabledWriteControls": 0,
+   "names": [
+    "Confirmar: é uma transferência"
+   ],
+   "url": "/conciliacao"
+  },
+  "/contas": {
+   "banner": true,
+   "enabledWriteControls": 7,
+   "disabledWriteControls": 0,
+   "names": [
+    "Nova conta",
+    "Editar",
+    "Arquivar"
+   ],
+   "url": "/contas"
+  },
+  "/cartoes": {
+   "banner": true,
+   "enabledWriteControls": 5,
+   "disabledWriteControls": 0,
+   "names": [
+    "Novo cartão",
+    "Editar",
+    "Arquivar",
+    "Pagar cartão",
+    "Registar devolução"
+   ],
+   "url": "/cartoes"
+  },
+  "/beneficios": {
+   "banner": true,
+   "enabledWriteControls": 1,
+   "disabledWriteControls": 0,
+   "names": [
+    "Novo cartão"
+   ],
+   "url": "/beneficios"
+  },
+  "/investimentos": {
+   "banner": true,
+   "enabledWriteControls": 6,
+   "disabledWriteControls": 0,
+   "names": [
+    "Nova carteira",
+    "Editar",
+    "Arquivar",
+    "Novo ativo"
+   ],
+   "url": "/investimentos"
+  },
+  "/recorrencias": {
+   "banner": true,
+   "enabledWriteControls": 6,
+   "disabledWriteControls": 0,
+   "names": [
+    "Nova recorrência",
+    "Descartar a cobrança Ginásio sintético",
+    "Editar",
+    "Pausar"
+   ],
+   "url": "/recorrencias"
+  },
+  "/servicos": {
+   "banner": true,
+   "enabledWriteControls": 2,
+   "disabledWriteControls": 0,
+   "names": [
+    "Novo fornecedor",
+    "Registar fatura"
+   ],
+   "url": "/servicos"
+  },
+  "/contratos": {
+   "banner": true,
+   "enabledWriteControls": 3,
+   "disabledWriteControls": 0,
+   "names": [
+    "Fornecedores",
+    "Novo contrato",
+    "Editar"
+   ],
+   "url": "/contratos"
+  },
+  "/orcamento": {
+   "banner": true,
+   "enabledWriteControls": 5,
+   "disabledWriteControls": 0,
+   "names": [
+    "Novo limite",
+    "Editar limite",
+    "Eliminar limite"
+   ],
+   "url": "/orcamento"
+  },
+  "/relatorio": {
+   "banner": true,
+   "enabledWriteControls": 0,
+   "disabledWriteControls": 0,
+   "names": [],
+   "url": "/relatorio"
+  },
+  "/relatorio-anual": {
+   "banner": true,
+   "enabledWriteControls": 0,
+   "disabledWriteControls": 0,
+   "names": [],
+   "url": "/relatorio-anual"
+  },
+  "/familia": {
+   "banner": true,
+   "enabledWriteControls": 4,
+   "disabledWriteControls": 0,
+   "names": [
+    "Nova pessoa",
+    "Editar Ana Sintética",
+    "Editar Bruno Sintético",
+    "Editar Vera Leitora"
+   ],
+   "url": "/familia"
+  },
+  "/perfil": {
+   "banner": true,
+   "enabledWriteControls": 2,
+   "disabledWriteControls": 0,
+   "names": [
+    "Guardar",
+    "Mudar palavra-passe"
+   ],
+   "url": "/perfil"
+  },
+  "/regras": {
+   "banner": true,
+   "enabledWriteControls": 3,
+   "disabledWriteControls": 0,
+   "names": [
+    "Criar regra",
+    "Desativar",
+    "Apagar a regra"
+   ],
+   "url": "/regras"
+  },
+  "/cambio": {
+   "banner": true,
+   "enabledWriteControls": 1,
+   "disabledWriteControls": 0,
+   "names": [
+    "Registar taxa"
+   ],
+   "url": "/cambio"
+  },
+  "/configuracoes/utilizadores": {
+   "banner": true,
+   "enabledWriteControls": 0,
+   "disabledWriteControls": 0,
+   "names": [],
+   "url": "/configuracoes/utilizadores"
+  },
+  "/configuracoes/backup": {
+   "banner": true,
+   "enabledWriteControls": 0,
+   "disabledWriteControls": 0,
+   "names": [],
+   "url": "/configuracoes/backup"
+  }
+ },
+ "clicks": [
+  {
+   "action": "Inbox: Verificar agora",
+   "requests": [
+    [
+     "POST",
+     "/api/v1/inbox/run-checks",
+     403
+    ]
+   ],
+   "alertsShown": [],
+   "dialogOpen": false
+  },
+  {
+   "action": "Inbox: Resolvido",
+   "requests": [
+    [
+     "PATCH",
+     "/api/v1/inbox/01a21998-bb05-75eb-b54c-30f4160ccd2f/resolve",
+     403
+    ]
+   ],
+   "alertsShown": [],
+   "dialogOpen": false
+  },
+  {
+   "action": "Inbox: Adiar 7 dias",
+   "requests": [
+    [
+     "PATCH",
+     "/api/v1/inbox/01a21998-bb05-75eb-b54c-30f4160ccd2f/snooze",
+     403
+    ]
+   ],
+   "alertsShown": [],
+   "dialogOpen": false
+  },
+  {
+   "action": "Inbox: Ignorar",
+   "requests": [
+    [
+     "PATCH",
+     "/api/v1/inbox/01a21998-bb05-75eb-b54c-30f4160ccd2f/resolve",
+     403
+    ]
+   ],
+   "alertsShown": [],
+   "dialogOpen": false
+  },
+  {
+   "action": "Regras: Desativar",
+   "requests": [
+    [
+     "PATCH",
+     "/api/v1/categorization/rules/01a21998-bc42-7275-8058-28c39d4a0f20",
+     403
+    ]
+   ],
+   "alertsShown": [
+    "O seu acesso é só de leitura."
+   ],
+   "dialogOpen": false
+  },
+  {
+   "action": "Transações: guardar despesa",
+   "requests": [
+    [
+     "POST",
+     "/api/v1/transactions/expense",
+     403
+    ]
+   ],
+   "alertsShown": [
+    "O seu acesso é só de leitura."
+   ],
+   "dialogOpen": false
+  }
+ ],
+ "importAccountOptions": [
+  "Escolher…",
+  "Cartão Sintético (EUR)",
+  "Conta Corrente Sintética com um nome deliberadamente muito comprido (EUR)",
+  "Poupança (EUR)",
+  "Conta BR (BRL)"
+ ],
+ "viewerUsersSettings": "O seu acesso é só de leitura: pode consultar tudo, mas não alterar os dados do agregado.\nConfigurações › Utilizadores\nRegisto de novos utilizadores\n\nEstado: Aberto\n\nQualquer pessoa que alcance esta aplicação (por exemplo, na rede local) pode criar uma conta e o seu próprio agregado. Recomendado: feche o registo depois de criar as contas da família.\n\nSó o administrador da instância (o primeiro utilizador) pode alterar isto.\n\nO administrador da instância é distinto do papel de proprietário de um agregado: gere o que afeta toda a instalação (backups, registo e convites). Para acrescentar alguém à sua casa sem reabrir o registo a todos, crie um convite em «Família».",
+ "viewerBackup": "O seu acesso é só de leitura: pode consultar tudo, mas não alterar os dados do agregado.\nConfigurações › Backup e restauração\n\nUtilizadores e registo →\n\nApenas o administrador da instância (o primeiro utilizador registado) pode gerir os backups.",
+ "rowsWritten": "0"
+}

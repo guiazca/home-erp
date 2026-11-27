@@ -1,0 +1,20 @@
+UPDATE only (PATCH description) in counted table: write=404 job=succeeded rehearse=succeeded
+INSERT in NON-counted table (category): write=201 job=succeeded rehearse=succeeded
+login (sessions table): write=200 job=succeeded rehearse=succeeded
+bad set: home-erp-20261126T205322Z
+2026-11-26T20:53:28.450Z --- /backups/default/home-erp-20261126T205322Z/counts.txt	2026-11-26 20:53:24.410727154 +0000
+2026-11-26T20:53:28.450Z +++ /tmp/tmp.iDRXL6gh6r/counts.txt	2026-11-26 20:53:28.444653007 +0000
+2026-11-26T20:53:28.450Z @@ -2,6 +2,6 @@
+2026-11-26T20:53:28.450Z -postings 200008
+2026-11-26T20:53:28.451Z -transactions 100004
+2026-11-26T20:53:28.451Z +postings 200006
+2026-11-26T20:53:28.451Z +transactions 100003
+2026-11-26T20:53:28.451Z FALHA: contagens diferentes
+2026-11-26T20:53:28.577Z ERRO: O ensaio de restauro falhou. Ver o registo.
+product restore of bad set: http=202 job=failed error=Falhou em «Restauro isolado (ensaio)» (código 1). Nada foi alterado.; live counts unchanged=true; dbs=homeerp allowconn=true; postgres allowconn=true
+psql:<stdin>:1: NOTICE:  database "qa_scratch" does not exist, skipping
+manual pg_restore: RESTORED  rc 0
+counts.txt           : file_objects 1, financial_accounts 1, households 1, import_batches 1, postings 200008, transactions 100004, users 1
+counts inside dump   : file_objects 1, financial_accounts 1, households 1, import_batches 1, postings 200006, transactions 100003, users 1
+unbalanced tx in dump: 0  tx without postings: 0
+rehearsal of repaired COPY rc= 0 RESULT compat=compatible codes=- | [restore] ficheiros: extrair para pasta temporária e conferir SHA-256 | [restore] RESTAURO ISOLADO OK (nada foi alterado em produção) 

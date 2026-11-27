@@ -1,0 +1,18 @@
+
+== V1-brl-card
+{"rounds":[["NEW",{"status":201,"body":{"imported":1,"skipped":0,"errors":[]}}],["EXACT",{"status":201,"body":{"imported":1,"skipped":0,"errors":[]}}]],"bankPayments":[["2026-10-05","-100.000000","BRL"],["2026-10-05","-100.000000","BRL"]]}
+
+== V2-linked-then-reimported-as-new
+{"link":{"status":201,"body":{"imported":1,"skipped":0,"errors":[]}},"secondPreview":["EXACT",null],"second":{"status":201,"body":{"imported":1,"skipped":0,"errors":[]}},"realPayments":1,"bankPayments":[["2026-10-05","-100.000000","EUR"],["2026-10-05","-100.000000","EUR"]]}
+
+== V3-fully-paid-statement
+{"onlyStatement":{"first":{"status":201,"body":{"imported":1,"skipped":0,"errors":[]}},"sameStatement":{"status":201,"body":{"imported":0,"skipped":1,"errors":[{"recordId":"01a21a55-f0c2-71c9-985a-718bb0f5421d","message":"O pagamento (300) excede o valor em dívida da fatura (0.00). Para pagar a mais, confirme que o excedente fica como saldo a favor."}]}},"asAdvanceWithAllowExcess":{"status":201,"body":{"imported":1,"skipped":0,"errors":[]}},"bankPayments":[["2026-10-05","-300.000000","EUR"],["2026-10-05","-300.000000","EUR"]]},"anotherOwing":{"owingStatements":2,"first":{"status":201,"body":{"imported":1,"skipped":0,"errors":[]}},"second":{"status":201,"body":{"imported":1,"skipped":0,"errors":[]}},"bankPayments":[["2026-10-05","-300.000000","EUR"],["2026-10-05","-300.000000","EUR"]]}}
+
+== V4-account-holder-changed-between
+{"peopleBefore":1,"changeStatus":200,"result":{"status":201,"body":{"imported":1,"skipped":0,"errors":[]}},"previewRecordHasPerson":[],"persisted":[{"responsible":null,"accountHasNewHolder":true}]}
+
+== V5-trc014-workaround
+{"first":{"status":201,"body":{"imported":1,"skipped":1,"errors":[]}},"reupload":[["EXACT","57c2cc"],["EXACT","57c2cc"]],"second":{"status":201,"body":{"imported":1,"skipped":1,"errors":[]}},"bankPayments":2,"linesStanding":2}
+
+== V6-size-limits
+{"rows5001":{"chars":113937,"status":400,"detail":"Ficheiro demasiado grande: máximo de 5000 linhas por importação.","batchesStored":0},"over1MBpayload":{"chars":1164914,"status":413,"detail":"O pedido é demasiado grande.","batchesStored":0}}

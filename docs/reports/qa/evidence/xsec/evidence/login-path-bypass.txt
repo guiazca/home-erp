@@ -1,0 +1,25 @@
+canonical                /api/v1/auth/login                         -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+canonical_slash          /api/v1/auth/login/                        -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+upper                    /API/V1/AUTH/LOGIN                         -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+mixed                    /Api/v1/Auth/Login                         -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+known_bslash_hash        /api/v1/auth/\..#/login                    -> 200:12 429:0 404:0 other:[]  *** BYPASS (unlimited) ***
+known_variant2           /api/v1/auth/%5c..%23/login                -> 200:12 429:0 404:0 other:[]  *** BYPASS (unlimited) ***
+double_slash             /api//v1/auth/login                        -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+trailing_dot             /api/v1/auth/login.                        -> 200:12 429:0 404:0 other:[]  *** BYPASS (unlimited) ***
+dot_segment              /api/v1/./auth/login                       -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+dotdot_segment           /api/v1/auth/x/../login                    -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+encoded_slash            /api/v1/auth%2Flogin                       -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+encoded_dot_segment      /api/v1/auth/%2e/login                     -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+encoded_dotdot           /api/v1/auth/x/%2e%2e/login                -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+semicolon                /api/v1/auth/login;x                       -> 200:12 429:0 404:0 other:[]  *** BYPASS (unlimited) ***
+query                    /api/v1/auth/login?x=1                     -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+trailing_space_enc       /api/v1/auth/login%20                      -> 200:12 429:0 404:0 other:[]  *** BYPASS (unlimited) ***
+null_enc                 /api/v1/auth/login%00                      -> 200:0 429:0 404:0 other:[400,400,400,400,400,400,400,400,400,400,400,400]  inconclusive
+backslash_only           /api/v1/auth\login                         -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+double_backslash         /api\v1\auth\login                         -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+hash_only                /api/v1/auth/login#                        -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+hash_segment             /api/v1/auth/#/login                       -> 200:12 429:0 404:0 other:[]  *** BYPASS (unlimited) ***
+unicode_slash            /api/v1/auth%c0%afauth/login               -> 200:12 429:0 404:0 other:[]  *** BYPASS (unlimited) ***
+case_login_upper_only    /api/v1/auth/LOGIN                         -> 200:1 429:11 404:0 other:[]  LIMITED (ok)
+extra_segment            /api/v1/auth/login/extra                   -> 200:12 429:0 404:0 other:[]  *** BYPASS (unlimited) ***
+percent_encoded_everything %2fapi%2fv1%2fauth%2flogin                 -> 200:0 429:0 404:0 other:[0,0,0,0,0,0,0,0,0,0,0,0]  inconclusive

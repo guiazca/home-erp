@@ -1,0 +1,229 @@
+
+1. Autorização e superfície de ataque
+  ok  sem sessão: /backup/status (401)
+  ok  sem sessão: /backup/backups (401)
+  ok  sem sessão: /backup/jobs (401)
+  ok  POST backup sem sessão (401)
+  ok  o primeiro utilizador é administrador da instância (200)
+  ok  segundo utilizador registado: GET status recusado (403)
+  ok  segundo utilizador: backup recusado (403)
+  ok  segundo utilizador: restauro recusado (403)
+  ok  o agente não publica portas no anfitrião ("")
+  ok  o contentor web (exposto) não alcança o agente (true)
+  ok  o agente recusa pedidos sem token (mesmo vindos da API) ("401")
+  ok  a API não tem o socket Docker (true)
+  ok  o agente não tem socket nem CLI Docker (true)
+  ok  o agente NÃO recebe SESSION_SECRET nem DATABASE_URL (false)
+  ok  o agente recebe só o que precisa (PG + token) (true)
+  ok  configuração efetiva do compose: sem SESSION_SECRET no agente (false)
+  ok  o agente corre como uid 1000 sem capacidades (true)
+
+2. Dados fictícios (contas, transações e um extrato importado)
+  ok  extrato importado (3)
+  ok  há transações e ficheiros guardados (true)
+  ok  havia pelo menos dois utilizadores (true)
+
+3. Estado, destino e backup agora
+  ok  destino padrão utilizável (true)
+  ok  o estado não revela caminhos do servidor (false)
+  ok  backup manual aceite (202)
+  ok  backup concluído com sucesso ("succeeded")
+  ok  tamanho registado (true)
+  ok  aparece no histórico/lista (true)
+  ok  ficheiros do conjunto no destino montado (["INFO.txt","SHA256SUMS","counts.txt","db.dump","files.tar.gz","migrations.txt"])
+  ok  o registo não contém credenciais (false)
+  ok  verificação aceite (202)
+  ok  verificação OK ("succeeded")
+  ok  ensaio de restauro isolado OK (PostgreSQL temporário) ("succeeded")
+
+4. Caminhos e pedidos inválidos
+  ok  destino com caminho livre recusado (400)
+  ok  destino com ../ recusado (400)
+  ok  destino inexistente na lista recusado (400)
+  ok  campo desconhecido (path) recusado (400)
+  ok  nome de backup com ../ recusado (400)
+  ok  nome de backup com shell recusado (400)
+  ok  nome inexistente: a verificação falha sem rebentar ("failed")
+  ok  agendamento inválido recusado (400)
+  ok  retenção inválida recusada (400)
+
+5. Concorrência
+  ok  dois backups em simultâneo: um aceite, outro 409 ([202,409])
+  ok  o aceite termina com sucesso ("succeeded")
+  ok  depois de terminar nova operação é aceite (202)
+  ok  um segundo processo a pedir o bloqueio entre processos sai com 75 (75)
+  ok  … e não deixou conjunto parcial (0)
+
+6. Retenção
+  ok  retenção guardada (200)
+  ok  backup extra 1 ("succeeded")
+  ok  backup extra 2 ("succeeded")
+  ok  só os 2 mais recentes ficam (2)
+  ok  os apagados saíram do disco (2)
+  ok  nenhum conjunto parcial ficou (0)
+
+7. Backups corrompidos e manifestos adulterados
+  ok  verificação detecta: files.tar.gz truncado ("failed")
+  ok  restauro recusado: files.tar.gz truncado ("failed")
+  ok    … sem entrar em manutenção (false)
+  ok  verificação detecta: db.dump adulterado ("failed")
+  ok  restauro recusado: db.dump adulterado ("failed")
+  ok    … sem entrar em manutenção (false)
+  ok  verificação detecta: SHA256SUMS truncado ("failed")
+  ok  restauro recusado: SHA256SUMS truncado ("failed")
+  ok    … sem entrar em manutenção (false)
+  ok  verificação detecta: counts.txt em falta ("failed")
+  ok  restauro recusado: counts.txt em falta ("failed")
+  ok    … sem entrar em manutenção (false)
+  ok  dados intactos após tentativas com backups corrompidos ("8|16|1|1")
+  ok  restauro sem confirmação exata → 400 (400)
+  ok  restauro com palavra-passe errada → 403 (403)
+
+8. Restauro completo com escritas bloqueadas
+  ok  o estado mudou depois do backup (true)
+  ok  restauro aceite (202)
+  ok  manutenção observada durante o restauro (true)
+  ok  leituras bloqueadas (503) durante a manutenção (true)
+  ok  escritas bloqueadas (503) durante a manutenção (true)
+  ok  restauro concluído com sucesso ("succeeded")
+  ok  manutenção terminou (false)
+  ok  estado do banco = o do backup (as 3 compras posteriores e a escrita bloqueada desapareceram) ("8|16|1|1")
+  ok  backup de segurança criado antes de restaurar (true)
+  ok  registo contém a sequência (verificar, ensaiar, segurança, restaurar, verificar) (true)
+  ok  a sessão anterior ao restauro terminou: foi preciso entrar de novo (true)
+  ok  depois de entrar de novo, a API responde (200)
+  ok  o backup não deixa sessões antigas ativas ("1")
+  ok  escritas voltam a ser aceites (201)
+  ok  os ficheiros importados estão íntegros (SHA-256 = file_objects) ("0")
+  ok  a base anterior ficou guardada (pre_restore) ("1")
+  ok  os ficheiros anteriores ficaram guardados (.pre-restore) (true)
+  ok  o histórico do serviço sobreviveu ao restauro (true)
+
+9. Falha depois da troca: rollback automático
+  ok  restore-live falha com código 2 (reposto) (2)
+  ok  a base ficou como estava ("9|18|1|1")
+  ok  os ficheiros ficaram como estavam ("062db0acbb52f12847def3add85f4c18debe996b6983d7c5604d2aa3f1611a2f  -")
+  ok  sem restos *_restore_* nem *_failed_* ("0")
+  ok  a manutenção terminou e a API responde logo ao primeiro pedido (200)
+
+10. Interrupção a meio de um backup
+  ok  havia um conjunto parcial no destino (true)
+  ok  a operação interrompida ficou registada como tal ("interrupted")
+  ok  o conjunto parcial foi limpo no arranque (0)
+  ok  nenhum backup parcial aparece como válido (true)
+  ok  o bloqueio entre processos foi libertado ("livre")
+  ok  novo backup funciona depois da interrupção ("succeeded")
+  ok  ficheiro de teste removido (true)
+
+11. Agendamento sem navegador
+  ok  agendamento diário guardado (200)
+  ok  próxima execução calculada (true)
+  ok  um backup agendado correu sozinho (true)
+  ok  … e terminou com sucesso ("succeeded")
+
+12. Recuperação independente (API e serviço de backup parados)
+  ok  o estado mudou depois do backup (true)
+ Container home-erp-testqafix2-web-1  Stopping
+ Container home-erp-testqafix2-backup-agent-1  Stopping
+ Container home-erp-testqafix2-backup-agent-1  Stopped
+ Container home-erp-testqafix2-web-1  Stopped
+ Container home-erp-testqafix2-api-1  Stopping
+ Container home-erp-testqafix2-api-1  Stopped
+  ok  recover.sh recusa sem a confirmação escrita (1)
+  ok  recover.sh recusa um destino fora do formato (1)
+  ok  recover.sh recusa um nome de backup inválido (1)
+  ok  recover.sh termina com sucesso (a API estava parada) (0)
+  ok  … e verifica a stack restaurada (true)
+  ok  … sem expor credenciais na saída (false)
+  ok  as escritas continuam desbloqueadas (bandeira removida) ("")
+  ok  a base ficou como no backup (a alteração posterior desapareceu) ("9|18|1|1")
+ Container home-erp-testqafix2-postgres-1  Waiting
+ Container home-erp-testqafix2-postgres-1  Waiting
+ Container home-erp-testqafix2-postgres-1  Healthy
+ Container home-erp-testqafix2-backup-agent-1  Starting
+ Container home-erp-testqafix2-postgres-1  Healthy
+ Container home-erp-testqafix2-api-1  Starting
+ Container home-erp-testqafix2-backup-agent-1  Started
+ Container home-erp-testqafix2-api-1  Started
+ Container home-erp-testqafix2-api-1  Waiting
+ Container home-erp-testqafix2-api-1  Healthy
+ Container home-erp-testqafix2-web-1  Starting
+ Container home-erp-testqafix2-web-1  Started
+  ok  depois de recuperar, a sessão anterior já não serve (401)
+  ok  depois de entrar de novo, a API responde (200)
+  ok  o serviço de backup volta a responder (200)
+  ok  o histórico do serviço sobreviveu (true)
+
+13. Compatibilidade entre backup e sistema de destino
+  ok  backup novo traz metadados (meta=2, versão, esquema) (true)
+  ok  backup novo inclui migrations.txt coberto pelo manifesto (true)
+  ok  a lista do backup tem o último esquema ("20261126300000_credential_failures")
+  ok  listagem: backup novo não é «antigo» (false)
+  ok  backup antigo continua a passar a verificação de integridade ("succeeded")
+  ok  listagem marca-o como antigo (true)
+  ok  backup antigo sem reconhecimento: recusado, com a razão (true)
+  ok    … sem manutenção nem alterações (false)
+  ok    … dados intactos ("9|18|1|1")
+  ok  o ensaio isolado também recusa (sem reconhecimento) ("failed")
+  ok  o ensaio com reconhecimento «legacy» passa (esquema igual, comprovado pelo dump) ("succeeded")
+  ok  reconhecimento «older-schema» recusado pela API (400) (400)
+  ok  backup antigo COM reconhecimento explícito: restaurado ("succeeded")
+  ok  metadados adulterados (manifesto recalculado): verificação passa mas… ("succeeded")
+  ok  … o restauro é recusado por inconsistência (mesmo com reconhecimentos) (true)
+  ok    … sem manutenção nem alterações (false)
+ FAIL versão mais recente (mesmo esquema) sem reconhecimento: recusado
+      esperado: true
+      obtido:   false
+  ok  … com reconhecimento explícito: restaurado (o esquema foi provado igual) ("succeeded")
+  ok  backup de esquema mais recente: recusado, reconhecimentos não ajudam (true)
+  ok    … sem manutenção nem alterações (false)
+  ok  backup de esquema mais antigo: recusado pela interface (true)
+  ok    … sem manutenção nem alterações (false)
+  ok  recover.sh --allow-older-schema aceita-o (reconhecimento explícito no anfitrião) (0)
+  ok  … e não alterou o esquema: a migration futura não existe no backup restaurado ("0")
+  ok  recover.sh recusa opções desconhecidas (1)
+  ok  a API responde no fim (200)
+
+14. Acessos depois de um restauro (D12)
+  ok  restauro aceite (202)
+  ok  restauro concluído ("succeeded")
+  ok  o administrador entra com a palavra-passe atual (200)
+  ok  o acesso retirado depois do backup continua retirado (401)
+  ok  … e aparece como retirado, para o administrador rever (true)
+  ok  a passagem a só leitura mantém-se ("VIEWER")
+  ok  a palavra-passe antiga não volta (401)
+  ok  a palavra-passe atual continua a servir (200)
+  ok  o registo público fica fechado (false)
+  ok  quem só existia depois do backup não entra (401)
+  ok  o bloqueio fica na auditoria (true)
+  ok  depois de revisto pelo administrador, o acesso volta (200)
+  ok  restauro com o estado atual ilegível conclui (0)
+  ok  … e avisa (true)
+  ok  o administrador entra (200)
+  ok  todos os outros ficam bloqueados ([401,401])
+  ok  o comando do servidor lista os bloqueados (true)
+  ok  … e repõe um acesso revisto (200)
+  ok  … sem repor os outros (401)
+ Container home-erp-testqafix2-web-1  Stopping
+ Container home-erp-testqafix2-backup-agent-1  Stopping
+ Container home-erp-testqafix2-backup-agent-1  Stopped
+ Container home-erp-testqafix2-web-1  Stopped
+ Container home-erp-testqafix2-api-1  Stopping
+ Container home-erp-testqafix2-api-1  Stopped
+  ok  recover.sh com a base em falta conclui (0)
+ Container home-erp-testqafix2-postgres-1  Waiting
+ Container home-erp-testqafix2-postgres-1  Waiting
+ Container home-erp-testqafix2-postgres-1  Healthy
+ Container home-erp-testqafix2-api-1  Starting
+ Container home-erp-testqafix2-postgres-1  Healthy
+ Container home-erp-testqafix2-backup-agent-1  Starting
+ Container home-erp-testqafix2-backup-agent-1  Started
+ Container home-erp-testqafix2-api-1  Started
+ Container home-erp-testqafix2-api-1  Waiting
+ Container home-erp-testqafix2-api-1  Healthy
+ Container home-erp-testqafix2-web-1  Starting
+ Container home-erp-testqafix2-web-1  Started
+  ok  o administrador entra na base recuperada (200)
+  ok  sem estado anterior, os restantes ficam por rever (401)
+
+160 verificações passaram, 1 falhas — backup e restauração (Docker isolado)

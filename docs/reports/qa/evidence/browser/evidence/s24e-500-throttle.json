@@ -1,0 +1,94 @@
+[
+ {
+  "id": "500.expense",
+  "check": {
+   "ok": true,
+   "messageShown": true
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transactions/expense 500"
+  ],
+  "alerts": [
+   "Erro interno sintético na escrita"
+  ]
+ },
+ {
+  "id": "500.person",
+  "check": {
+   "ok": true,
+   "messageShown": true
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/people 500"
+  ],
+  "alerts": [
+   "Erro interno sintético na escrita"
+  ]
+ },
+ {
+  "id": "500.inbox.resolve",
+  "check": {
+   "ok": true,
+   "messageShown": false
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/inbox/:id/resolve 500"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "500.rules.toggle",
+  "check": {
+   "ok": true,
+   "messageShown": true
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/categorization/rules/:id 500"
+  ],
+  "alerts": [
+   "Erro interno sintético na escrita"
+  ]
+ },
+ {
+  "id": "500.family.archive",
+  "ok": false,
+  "harnessError": "elemento não encontrado: [...document.querySelectorAll('main tr button')].find((x) => x.textContent === 'Arquivar')",
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "500.users.registrationToggle",
+  "check": {
+   "ok": true,
+   "messageShown": true
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/instance/registration 500"
+  ],
+  "alerts": [
+   "Erro interno sintético na escrita"
+  ]
+ },
+ {
+  "id": "throttle.cdp.submit+secondClick",
+  "check": {
+   "ok": true,
+   "during": {
+    "label": "A guardar…",
+    "disabled": true
+   },
+   "rows": "1",
+   "elapsedMs": 2820
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transactions/expense 201"
+  ],
+  "alerts": []
+ }
+]

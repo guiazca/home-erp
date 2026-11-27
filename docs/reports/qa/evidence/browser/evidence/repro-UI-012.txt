@@ -1,0 +1,37 @@
+{
+ "defectPresent": true,
+ "fieldBoundaryFailures": {
+  "light": [
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "dark": [
+   {
+    "el": "input",
+    "border": "#334155",
+    "outer": "#0f172a",
+    "borderRatio": 1.72,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#334155",
+    "outer": "#0f172a",
+    "borderRatio": 1.72,
+    "fillRatio": 1
+   }
+  ]
+ }
+}

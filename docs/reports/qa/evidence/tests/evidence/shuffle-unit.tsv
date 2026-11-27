@@ -1,0 +1,16 @@
+suite	seed	exit	passed	failed	total	failed_tests
+api	101	0	461	0	461	-
+web	101	0	102	0	102	-
+agent	101	0	91	0	91	-
+api	102	0	461	0	461	-
+web	102	0	102	0	102	-
+agent	102	0	91	0	91	-
+api	103	0	461	0	461	-
+web	103	0	102	0	102	-
+agent	103	0	91	0	91	-
+api	104	0	461	0	461	-
+web	104	0	102	0	102	-
+agent	104	0	91	0	91	-
+api	105	0	461	0	461	-
+web	105	0	102	0	102	-
+agent	105	0	91	0	91	-

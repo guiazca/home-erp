@@ -1,0 +1,2 @@
+=== CON-015 exit=1
+DEFECT PRESENT: match+match: 8/8 rounds left a charge "paid" without payment; match+cancel: 3/8; {"statuses":[201,201],"openAgainAfterCancellingThePayment":[true,false],"recoveryAttempts":{"dismiss":"409 Esta cobrança já foi liquidada ou descartada.","matchAgain":"409 Esta cobrança já foi liquidada ou descartada."}}; sequential control: 400 Esta transação já está ligada a outra cobrança.

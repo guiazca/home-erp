@@ -1,0 +1,6 @@
+round 1: socket-ready=392988.81 tcp-ready=392990.51 samples_socket_ok_but_tcp_refused=10
+round 2: socket-ready=392996.76 tcp-ready=392997.09 samples_socket_ok_but_tcp_refused=17
+round 3: socket-ready=392999.57 tcp-ready=392999.88 samples_socket_ok_but_tcp_refused=20
+round 4: socket-ready=393002.25 tcp-ready=393002.66 samples_socket_ok_but_tcp_refused=10
+round 5: socket-ready=393007.44 tcp-ready=393008.15 samples_socket_ok_but_tcp_refused=17
+round 6: socket-ready=393011.74 tcp-ready=393012.19 samples_socket_ok_but_tcp_refused=20

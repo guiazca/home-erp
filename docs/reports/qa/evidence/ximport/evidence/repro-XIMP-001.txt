@@ -1,0 +1,4 @@
+A: decimal separator shown = Ponto — 1,234.56 | preview [ '[x] -1250,00 €' ] | balance -1253.290000 (truth -15.79)
+B: same statement reloaded: [ '[x] 04/03/2026 Novo' ]
+B: balance -41.000000 (truth -21.00)
+DEFECT PRESENT

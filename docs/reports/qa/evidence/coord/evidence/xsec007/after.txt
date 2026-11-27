@@ -1,0 +1,33 @@
+== AFTER the fix | product configuration in home-erp-local-qafix:web-fix1-arm64 | nginx version: nginx/1.28.0 | nginx -t: nginx: configuration file /etc/nginx/nginx.conf test is successful
+no header              200  reached the API with null
+empty value            200  reached the API with ""
+"0"                    415  stopped at nginx
+"0" no space           415  stopped at nginx
+lower-case name, "0"   415  stopped at nginx
+"0" padded             415  stopped at nginx
+"00"                   415  stopped at nginx
+"false"                415  stopped at nginx
+identity               415  stopped at nginx
+gzip                   415  stopped at nginx
+GZIP                   415  stopped at nginx
+br                     415  stopped at nginx
+twice: empty, gzip     415  stopped at nginx
+twice: 0, gzip         415  stopped at nginx
+twice: gzip, empty     415  stopped at nginx
+== AFTER the fix | containment configuration in home-erp-local-qa:web-0.3.0 | nginx version: nginx/1.28.0 | nginx -t: nginx: configuration file /etc/nginx/nginx.conf test is successful
+no header              200  reached the API with null
+empty value            200  reached the API with ""
+"0"                    415  stopped at nginx
+"0" no space           415  stopped at nginx
+lower-case name, "0"   415  stopped at nginx
+"0" padded             415  stopped at nginx
+"00"                   415  stopped at nginx
+"false"                415  stopped at nginx
+identity               415  stopped at nginx
+gzip                   415  stopped at nginx
+GZIP                   415  stopped at nginx
+br                     415  stopped at nginx
+twice: empty, gzip     415  stopped at nginx
+twice: 0, gzip         415  stopped at nginx
+twice: gzip, empty     415  stopped at nginx
+cleanup: containers=[] networks=[]

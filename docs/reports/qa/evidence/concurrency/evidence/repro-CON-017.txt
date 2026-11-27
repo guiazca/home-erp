@@ -1,0 +1,5 @@
+FATAL:  terminating connection due to administrator command
+round 1: socket-ready=393711.11 tcp-ready=393711.36 samples_socket_ok_but_tcp_refused=17
+round 2: socket-ready=393713.24 tcp-ready=393713.62 samples_socket_ok_but_tcp_refused=14
+round 3: socket-ready=393715.18 tcp-ready=393715.71 samples_socket_ok_but_tcp_refused=26
+DEFECT PRESENT

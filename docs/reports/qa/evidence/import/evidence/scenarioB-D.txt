@@ -1,0 +1,23 @@
+B1 sequential x10 api-all OK 85 85/0 | 0/85 exact=85/85 | 0/85 exact=85/85 | 0/85 exact=85/85 | 0/85 exact=85/85 | 0/85 exact=85/85 | 0/85 exact=85/85 | 0/85 exact=85/85 | 0/85 exact=85/85 | 0/85 exact=85/85
+B2 sequential x10 ui-defaults 81 of 85 | 81/0 | nothing preselected | nothing preselected | nothing preselected | nothing preselected | nothing preselected | nothing preselected | nothing preselected | nothing preselected | nothing preselected
+B3 two tabs, sequential confirm OK 85 0 | 0 85 errors 0
+B4 same-batch small(20) x2: count=20 OK {"imported":20,"skipped":20,"errors":0,"status":[201]} 389ms []
+B4 different-batches small(20) x2: count=20 OK {"imported":20,"skipped":20,"errors":0,"status":[201]} 624ms []
+B4 same-batch small(20) x10: count=20 OK {"imported":20,"skipped":180,"errors":0,"status":[201]} 1357ms []
+B4 different-batches small(20) x10: count=20 OK {"imported":20,"skipped":180,"errors":0,"status":[201]} 1213ms []
+B4 same-batch large(600) x2: count=600 OK {"imported":600,"skipped":600,"errors":0,"status":[201]} 10146ms []
+B4 different-batches large(600) x2: count=600 OK {"imported":600,"skipped":600,"errors":0,"status":[201]} 14557ms []
+B4 same-batch large(600) x10: count=600 OK {"imported":600,"skipped":5400,"errors":0,"status":[201]} 41470ms []
+B4 different-batches large(600) x10: count=600 OK {"imported":600,"skipped":5400,"errors":0,"status":[201]} 44784ms []
+D api:
+  1-15: imp=48 skip=0 count=48/48 balDiff=0
+  10-20: imp=17 skip=19 count=65/65 balDiff=0
+  15-31: imp=20 skip=20 count=85/85 balDiff=0
+  1-31: imp=0 skip=85 count=85/85 balDiff=0
+  1-31: imp=0 skip=85 count=85/85 balDiff=0
+D ui:
+  1-15: imp=46 skip=0 count=46/48 balDiff=30000000
+  10-20: imp=15 skip=0 count=61/65 balDiff=35000000
+  15-31: imp=20 skip=0 count=81/85 balDiff=35000000
+  1-31: imp=0 skip=0 count=81/85 balDiff=35000000
+  1-31: imp=0 skip=0 count=81/85 balDiff=35000000

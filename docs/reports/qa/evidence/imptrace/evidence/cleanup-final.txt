@@ -1,0 +1,22 @@
+== before removal (ownership)
+home-erp-qa-imptrace-pg  Up 10 seconds  labels=desktop.docker.io/ports.scheme=v2,desktop.docker.io/ports/5432/tcp=127.0.0.1:5446,home-erp-qa=1
+  PID COMMAND
+75636 node dist/main.js
+volume=fb4dc04237d9faf5f6b5a605b260903dbb5ca54332c8c6f13605838ce35a9284
+killed 75636
+home-erp-qa-imptrace-pg removed
+$ docker ps -a
+home-erp-qa-browser-pg  Up About an hour
+home-erp-postgres  Up 8 hours (healthy)
+$ docker volume ls -q
+807fa2027a4b102a3156f91bb6988f11cb73ea8d5bfb45c961c252a9138bc27a
+home-erp-postgres-data
+my volumes still listed: 0
+$ ps -p (my API PIDs)
+  PID COMMAND
+none of these PIDs is running
+$ processes of my area
+none
+$ listeners 3350/5446
+none
+git status --porcelain lines:        0

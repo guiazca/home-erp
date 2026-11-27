@@ -1,0 +1,6 @@
+
+=== $SP/agents/xci/lib/obs-bb-dot.mjs (fresh database, API pid 49143)
+preview: [{"line":3,"date":"2026-10-10","amount":"-30000.000000","description":"Compra LOJA 1","verdict":"NEW","errors":[]}]
+warnings: []
+defect absent: observation only
+=== exit code 0

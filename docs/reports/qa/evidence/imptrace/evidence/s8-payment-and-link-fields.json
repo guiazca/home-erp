@@ -1,0 +1,33 @@
+{
+ "newCardPayment": [
+  {
+   "lineDate": "2026-10-05",
+   "lineAmount": "100.000000",
+   "lineDescription": "PAGAMENTO REF 998877",
+   "kind": "CARD_PAYMENT",
+   "date": "2026-10-05",
+   "description": "Pagamento de fatura — Cartao mwy30hf25",
+   "person": null,
+   "amount": "100.000000",
+   "categoryLines": 0
+  }
+ ],
+ "linkPreview": {
+  "transactionId": "01a219d2-8414-77f5-9f55-6a521b2fccd2",
+  "daysApart": 2,
+  "ambiguous": false
+ },
+ "linked": [
+  {
+   "lineDate": "2026-10-03",
+   "lineAmount": "-44.000000",
+   "lineDescription": "COMPRA 1234 LOJA",
+   "kind": "EXPENSE",
+   "date": "2026-10-01",
+   "description": "Texto escrito a mao",
+   "person": null,
+   "amount": "-44.000000",
+   "categoryLines": 1
+  }
+ ]
+}

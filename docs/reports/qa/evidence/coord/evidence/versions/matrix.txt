@@ -1,0 +1,20 @@
+control: newer backup, both X.Y.Z          backup="9.9.9"         installed="0.3.0"           cmp=9     -> blocked    newer-version
+control: same version                      backup="0.3.0"         installed="0.3.0"           cmp=0     -> compatible -
+control: older backup                      backup="0.2.0"         installed="0.3.0"           cmp=-1    -> compatible -
+installed = channel tag "stable"           backup="9.9.9"         installed="stable"          cmp=null  -> compatible -
+installed = channel tag "development"      backup="9.9.9"         installed="development"     cmp=null  -> compatible -
+installed = commit sha tag                 backup="9.9.9"         installed="71db752404a2…"   cmp=null  -> compatible -
+installed = "latest"                       backup="9.9.9"         installed="latest"          cmp=null  -> compatible -
+installed = "v0.3.0"                       backup="9.9.9"         installed="v0.3.0"          cmp=null  -> compatible -
+installed = my test tag                    backup="9.9.9"         installed="fix2-arm64"      cmp=null  -> compatible -
+installed unset (agent default "unknown")  backup="9.9.9"         installed="unknown"         cmp=null  -> compatible -
+installed empty string                     backup="9.9.9"         installed=""                cmp=null  -> compatible -
+backup recorded "stable"                   backup="stable"        installed="0.3.0"           cmp=null  -> compatible -
+backup recorded "unknown"                  backup="unknown"       installed="0.3.0"           cmp=null  -> compatible -
+backup recorded "v9.9.9"                   backup="v9.9.9"        installed="0.3.0"           cmp=null  -> compatible -
+backup recorded garbage                    backup="abc"           installed="0.3.0"           cmp=null  -> compatible -
+stable backup into its alpha               backup="0.4.0"         installed="0.4.0-alpha.0"   cmp=0     -> compatible -
+stable backup into its beta                backup="1.0.0"         installed="1.0.0-beta.1"    cmp=0     -> compatible -
+later beta into earlier beta               backup="1.0.0-beta.2"  installed="1.0.0-beta.1"    cmp=0     -> compatible -
+trailing junk accepted as version          backup="9.9.9lixo"     installed="0.3.0"           cmp=9     -> blocked    newer-version
+installed sha starting like a version      backup="9.9.9"         installed="1.2.3abc"        cmp=8     -> blocked    newer-version

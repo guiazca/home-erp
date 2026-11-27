@@ -1,0 +1,1362 @@
+[
+ {
+  "key": "POST /accounts",
+  "index": 0,
+  "field": "body.holderPersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /accounts",
+  "index": 1,
+  "field": "body.institutionId",
+  "kind": "institution.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /accounts/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /accounts/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /accounts/{id}",
+  "index": 1,
+  "field": "body.holderPersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /accounts/{id}",
+  "index": 2,
+  "field": "body.institutionId",
+  "kind": "institution.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /accounts/{id}/archive",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /accounts/{id}/reactivate",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /benefit-cards",
+  "index": 0,
+  "field": "query.holderPersonId",
+  "kind": "person.id",
+  "status": 200,
+  "changed": [],
+  "body": "{\"period\":{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"},\"cards\":[],\"totalsByCurrency\":[],\"monthByCategory\":[]}"
+ },
+ {
+  "key": "POST /benefit-cards",
+  "index": 0,
+  "field": "body.holderPersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /benefit-cards/report",
+  "index": 0,
+  "field": "query.holderPersonId",
+  "kind": "person.id",
+  "status": 200,
+  "changed": [],
+  "body": "{\"period\":{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"},\"cards\":[],\"topUps\":[],\"byCategory\":[],\"spendingPower\":[]}"
+ },
+ {
+  "key": "PATCH /benefit-cards/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "benefitCard.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /benefit-cards/{id}",
+  "index": 1,
+  "field": "body.holderPersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /benefit-cards/{id}/archive",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "benefitCard.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /benefit-cards/{id}/reactivate",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "benefitCard.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /benefit-cards/{id}/movements",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "benefitCard.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /benefit-cards/{id}/purchases",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "benefitCard.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /benefit-cards/{id}/purchases",
+  "index": 1,
+  "field": "body.categoryId",
+  "kind": "expenseCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /benefit-cards/{id}/purchases",
+  "index": 2,
+  "field": "body.otherPayment.accountId",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /benefit-cards/{id}/purchases/{purchaseId}/reversals",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "benefitPurchase.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /benefit-cards/{id}/purchases/{purchaseId}/reversals",
+  "index": 1,
+  "field": "path[3]",
+  "kind": "benefitPurchase.purchaseId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /benefit-cards/{id}/top-ups",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "benefitCard.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /bills",
+  "index": 0,
+  "field": "body.providerId",
+  "kind": "contract.providerId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /bills",
+  "index": 1,
+  "field": "body.contractId",
+  "kind": "contract.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /bills/history/{providerId}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "bill.providerId",
+  "status": 200,
+  "changed": [],
+  "body": "[]"
+ },
+ {
+  "key": "POST /bills/{id}/adjustments",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "returnedBill.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /bills/{id}/adjustments/{adjustmentId}/revoke",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "adjustment.billId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /bills/{id}/adjustments/{adjustmentId}/revoke",
+  "index": 1,
+  "field": "path[3]",
+  "kind": "adjustment.adjustmentId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /bills/{id}/analyse",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "bill.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /bills/{id}/audit",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "bill.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /bills/{id}/audit",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "bill.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /bills/{id}/payments",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "bill.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /bills/{id}/payments",
+  "index": 1,
+  "field": "body.transactionId",
+  "kind": "expense.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "DELETE /bills/{id}/payments/{transactionId}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "paidBill.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "DELETE /bills/{id}/payments/{transactionId}",
+  "index": 1,
+  "field": "path[3]",
+  "kind": "paidBill.transactionId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /bills/{id}/settlement",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "bill.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /bills/{id}/variance",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "bill.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /bills/{id}/variance",
+  "index": 1,
+  "field": "query.previousBillId",
+  "kind": "bill.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PUT /budgets/limits",
+  "index": 0,
+  "field": "body.categoryId",
+  "kind": "freshCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "DELETE /budgets/limits",
+  "index": 0,
+  "field": "query.categoryId",
+  "kind": "budgetLine.categoryId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /calendar",
+  "index": 0,
+  "field": "query.personId",
+  "kind": "person.id",
+  "status": 200,
+  "changed": [],
+  "body": "{\"from\":\"2026-10-27\",\"to\":\"2026-12-26\",\"today\":\"2026-11-26\",\"timezone\":\"Europe/Lisbon\",\"events\":[],\"totalsByCurrency\":[]}"
+ },
+ {
+  "key": "POST /calendar/events",
+  "index": 0,
+  "field": "body.personId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /calendar/events/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "calendarEvent.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /calendar/events/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "calendarEvent.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /calendar/events/{id}",
+  "index": 1,
+  "field": "body.personId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PUT /calendar/events/{id}/occurrences/{date}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "calendarEvent.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /cards",
+  "index": 0,
+  "field": "body.paymentAccountId",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /cards",
+  "index": 1,
+  "field": "body.holderPersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /cards",
+  "index": 2,
+  "field": "body.institutionId",
+  "kind": "institution.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /cards/statements/{statementId}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "cardWithPurchase.statementId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /cards/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "card.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /cards/{id}",
+  "index": 1,
+  "field": "body.paymentAccountId",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /cards/{id}",
+  "index": 2,
+  "field": "body.holderPersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /cards/{id}/archive",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "card.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /cards/{id}/reactivate",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "card.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /cards/{id}/statements",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "cardWithPurchase.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /cards/{id}/unassigned-movements",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "unassigned.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /cards/{id}/unassigned-movements/{transactionId}/assign",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "unassigned.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /cards/{id}/unassigned-movements/{transactionId}/assign",
+  "index": 1,
+  "field": "path[3]",
+  "kind": "unassigned.transactionId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /categories",
+  "index": 0,
+  "field": "body.parentId",
+  "kind": "freshCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /categories/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "freshCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /categorization/rules",
+  "index": 0,
+  "field": "body.categoryId",
+  "kind": "expenseCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /categorization/rules/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "rule.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /categorization/rules/{id}",
+  "index": 1,
+  "field": "body.categoryId",
+  "kind": "expenseCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "DELETE /categorization/rules/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "rule.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /contracts",
+  "index": 0,
+  "field": "body.providerId",
+  "kind": "provider.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /contracts",
+  "index": 1,
+  "field": "body.categoryId",
+  "kind": "expenseCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /contracts",
+  "index": 2,
+  "field": "body.holderPersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /contracts",
+  "index": 3,
+  "field": "body.responsiblePersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /contracts/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "contract.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /contracts/{id}",
+  "index": 1,
+  "field": "body.categoryId",
+  "kind": "expenseCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /contracts/{id}",
+  "index": 2,
+  "field": "body.holderPersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /contracts/{id}",
+  "index": 3,
+  "field": "body.responsiblePersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /contracts/{id}#provider",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "contract.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /contracts/{id}#provider",
+  "index": 1,
+  "field": "body.providerId",
+  "kind": "provider.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /contracts/{id}/bills",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "bill.contractId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /contracts/{id}/debits/{transactionId}/audit",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "contractDebit.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /contracts/{id}/debits/{transactionId}/audit",
+  "index": 1,
+  "field": "path[3]",
+  "kind": "contractDebit.transactionId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /contracts/{id}/debits/{transactionId}/audit",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "contractDebit.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /contracts/{id}/debits/{transactionId}/audit",
+  "index": 1,
+  "field": "path[3]",
+  "kind": "contractDebit.transactionId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /contracts/{id}/history",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "contract.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /imports",
+  "index": 0,
+  "field": "body.accountId",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /imports/{id}/confirm",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "importBatch.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /imports/{id}/confirm",
+  "index": 1,
+  "field": "body.selections[0].recordId",
+  "kind": "importBatch.recordId",
+  "status": 201,
+  "changed": [
+   "audit_events",
+   "import_batches"
+  ],
+  "body": "{\"imported\":0,\"skipped\":1,\"errors\":[]}"
+ },
+ {
+  "key": "POST /imports/{id}/confirm",
+  "index": 2,
+  "field": "body.selections[0].categoryId",
+  "kind": "expenseCategory.id",
+  "status": 201,
+  "changed": [
+   "audit_events",
+   "import_batches"
+  ],
+  "body": "{\"imported\":0,\"skipped\":1,\"errors\":[{\"recordId\":\"01a21933-b9a2-76e4-a227-892d58a091cd\",\"message\":\"Categoria não encontrada.\"}]}"
+ },
+ {
+  "key": "POST /imports/{id}/confirm#link",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "importBatch.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /imports/{id}/confirm#link",
+  "index": 1,
+  "field": "body.selections[0].recordId",
+  "kind": "importBatch.recordId",
+  "status": 201,
+  "changed": [
+   "audit_events",
+   "import_batches"
+  ],
+  "body": "{\"imported\":0,\"skipped\":1,\"errors\":[]}"
+ },
+ {
+  "key": "POST /imports/{id}/confirm#link",
+  "index": 2,
+  "field": "body.selections[0].linkToTransactionId",
+  "kind": "expense.id",
+  "status": 201,
+  "changed": [
+   "audit_events",
+   "import_batches"
+  ],
+  "body": "{\"imported\":0,\"skipped\":1,\"errors\":[]}"
+ },
+ {
+  "key": "GET /imports/{id}/preview",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "importBatch.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /inbox/{id}/resolve",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "reviewItem.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /inbox/{id}/snooze",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "reviewItem.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /investments/assets/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "asset.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /investments/assets/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "asset.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /investments/assets/{id}/archive",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "asset.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /investments/assets/{id}/reactivate",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "asset.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /investments/portfolios",
+  "index": 0,
+  "field": "body.institutionId",
+  "kind": "institution.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /investments/portfolios",
+  "index": 1,
+  "field": "body.holderPersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /investments/portfolios/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "portfolio.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /investments/portfolios/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "portfolio.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /investments/portfolios/{id}",
+  "index": 1,
+  "field": "body.institutionId",
+  "kind": "institution.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /investments/portfolios/{id}",
+  "index": 2,
+  "field": "body.holderPersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /investments/portfolios/{id}/archive",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "portfolio.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /investments/portfolios/{id}/reactivate",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "portfolio.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /invites",
+  "index": 0,
+  "field": "body.personId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /invites/{id}/revoke",
+  "index": 0,
+  "fixtureError": "HHB POST /invites: HTTP 403 {\"type\":\"https://home-erp.local/problems/forbidden\",\"title\":\"Sem permissão\",\"status\":403,\"detail\":\"Apenas o administrador da instância pode gerir convites.\",\"instance\":\"/api/v1/invites\",\"correlationId\":\"01a21933-cf61-720f-a3de-5e8ba46b308d\"}"
+ },
+ {
+  "key": "PATCH /members/{id}",
+  "index": 0,
+  "fixtureError": "invite: HTTP 403 {\"type\":\"https://home-erp.local/problems/forbidden\",\"title\":\"Sem permissão\",\"status\":403,\"detail\":\"Apenas o administrador da instância pode gerir convites.\",\"instance\":\"/api/v1/invites\",\"correlationId\":\"01a21933-cf82-71ae-a7f3-759795f57524\"}"
+ },
+ {
+  "key": "POST /members/{id}/password-reset",
+  "index": 0,
+  "fixtureError": "invite: HTTP 403 {\"type\":\"https://home-erp.local/problems/forbidden\",\"title\":\"Sem permissão\",\"status\":403,\"detail\":\"Apenas o administrador da instância pode gerir convites.\",\"instance\":\"/api/v1/invites\",\"correlationId\":\"01a21933-cfa1-7565-b3a6-2a1daf1202e8\"}"
+ },
+ {
+  "key": "POST /members/{id}/restore",
+  "index": 0,
+  "fixtureError": "invite: HTTP 403 {\"type\":\"https://home-erp.local/problems/forbidden\",\"title\":\"Sem permissão\",\"status\":403,\"detail\":\"Apenas o administrador da instância pode gerir convites.\",\"instance\":\"/api/v1/invites\",\"correlationId\":\"01a21933-cfc5-770e-9e03-a4971a68f6c0\"}"
+ },
+ {
+  "key": "POST /members/{id}/revoke",
+  "index": 0,
+  "fixtureError": "invite: HTTP 403 {\"type\":\"https://home-erp.local/problems/forbidden\",\"title\":\"Sem permissão\",\"status\":403,\"detail\":\"Apenas o administrador da instância pode gerir convites.\",\"instance\":\"/api/v1/invites\",\"correlationId\":\"01a21933-cfe3-74bf-acf7-9efc7f2aa3e0\"}"
+ },
+ {
+  "key": "PATCH /people/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /providers/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "provider.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /recurring",
+  "index": 0,
+  "field": "body.categoryId",
+  "kind": "expenseCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /recurring",
+  "index": 1,
+  "field": "body.accountId",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /recurring",
+  "index": 2,
+  "field": "body.contractId",
+  "kind": "contract.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /recurring",
+  "index": 3,
+  "field": "body.responsiblePersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /recurring/charges/{chargeId}/dismiss",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "charge.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /recurring/charges/{chargeId}/match",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "charge.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /recurring/charges/{chargeId}/match",
+  "index": 1,
+  "field": "body.transactionId",
+  "kind": "charge.transactionId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /recurring/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "recurring.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /recurring/{id}",
+  "index": 1,
+  "field": "body.categoryId",
+  "kind": "expenseCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /recurring/{id}",
+  "index": 2,
+  "field": "body.accountId",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /recurring/{id}",
+  "index": 3,
+  "field": "body.contractId",
+  "kind": "contract.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /recurring/{id}",
+  "index": 4,
+  "field": "body.responsiblePersonId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /recurring/{id}/generate",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "recurring.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /refunds/candidates",
+  "index": 0,
+  "field": "query.creditId",
+  "kind": "refundable.creditId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /refunds/links",
+  "index": 0,
+  "field": "body.creditTransactionId",
+  "kind": "refundable.creditId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /refunds/links",
+  "index": 1,
+  "field": "body.allocations[0].expenseTransactionId",
+  "kind": "refundable.expenseId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /refunds/links/{id}/unlink",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "refundLink.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /reports/balances",
+  "index": 0,
+  "field": "query.holderPersonId",
+  "kind": "person.id",
+  "status": 200,
+  "changed": [],
+  "body": "{\"baseCurrency\":\"EUR\",\"byCurrency\":[],\"accounts\":[],\"netWorth\":\"0.000000\",\"unconvertedCount\":0,\"benefits\":{\"accounts\":[],\"byCurrency\":[]},\"transferCandidateCount\":0}"
+ },
+ {
+  "key": "GET /reports/monthly",
+  "index": 0,
+  "field": "query.holderPersonId",
+  "kind": "person.id",
+  "status": 200,
+  "changed": [],
+  "body": "{\"baseCurrency\":\"EUR\",\"byCurrency\":[],\"unconverted\":[],\"income\":\"0.000000\",\"expenses\":\"0.000000\",\"grossExpenses\":\"0.000000\",\"net\":\"0.000000\",\"expensesByCategory\":[],\"expensesByPerson\":[],\"refunds\":\"0.000000\",\"dailyFlow\":[],\"unconvertedCount\":0,\"ratesUsed\":[],\"conversionPolicy\":\"Taxa direta mais rece"
+ },
+ {
+  "key": "GET /reports/export/transactions",
+  "index": 0,
+  "field": "query.accountId",
+  "kind": "expense.accountId",
+  "status": 200,
+  "changed": [],
+  "body": "date,kind,status,description,account,category,amount,currency\r\n"
+ },
+ {
+  "key": "GET /reports/export/transactions",
+  "index": 1,
+  "field": "query.categoryId",
+  "kind": "expenseCategory.id",
+  "status": 200,
+  "changed": [],
+  "body": "date,kind,status,description,account,category,amount,currency\r\n"
+ },
+ {
+  "key": "GET /reports/export/transactions",
+  "index": 2,
+  "field": "query.holderPersonId",
+  "kind": "person.id",
+  "status": 200,
+  "changed": [],
+  "body": "date,kind,status,description,account,category,amount,currency\r\n"
+ },
+ {
+  "key": "GET /reports/export/transactions.json",
+  "index": 0,
+  "field": "query.accountId",
+  "kind": "expense.accountId",
+  "status": 200,
+  "changed": [],
+  "body": "{\"from\":\"2026-08-28\",\"to\":\"2026-11-27\",\"mode\":\"ledger\",\"rows\":[]}"
+ },
+ {
+  "key": "GET /transactions",
+  "index": 0,
+  "field": "query.accountId",
+  "kind": "expense.accountId",
+  "status": 200,
+  "changed": [],
+  "body": "{\"items\":[],\"nextCursor\":null}"
+ },
+ {
+  "key": "GET /transactions#filters",
+  "index": 0,
+  "field": "query.categoryId",
+  "kind": "expenseCategory.id",
+  "status": 200,
+  "changed": [],
+  "body": "{\"items\":[],\"nextCursor\":null}"
+ },
+ {
+  "key": "GET /transactions#filters",
+  "index": 1,
+  "field": "query.holderPersonId",
+  "kind": "person.id",
+  "status": 200,
+  "changed": [],
+  "body": "{\"items\":[],\"nextCursor\":null}"
+ },
+ {
+  "key": "GET /transactions#filters",
+  "index": 2,
+  "field": "query.responsiblePersonId",
+  "kind": "person.id",
+  "status": 200,
+  "changed": [],
+  "body": "{\"items\":[],\"nextCursor\":null}"
+ },
+ {
+  "key": "GET /transactions#filters",
+  "index": 3,
+  "field": "query.cursor",
+  "kind": "expense.id",
+  "status": 200,
+  "changed": [],
+  "body": "{\"items\":[],\"nextCursor\":null}"
+ },
+ {
+  "key": "POST /transactions/card-payment",
+  "index": 0,
+  "field": "body.cardId",
+  "kind": "cardWithPurchase.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/card-payment",
+  "index": 1,
+  "field": "body.fromAccountId",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/card-payment",
+  "index": 2,
+  "field": "body.statementId",
+  "kind": "cardWithPurchase.statementId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/card-refund",
+  "index": 0,
+  "field": "body.cardId",
+  "kind": "cardWithPurchase.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/card-refund",
+  "index": 1,
+  "field": "body.categoryId",
+  "kind": "incomeCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/card-refund",
+  "index": 2,
+  "field": "body.purchaseTransactionId",
+  "kind": "cardWithPurchase.purchaseId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/expense",
+  "index": 0,
+  "field": "body.accountId",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/expense",
+  "index": 1,
+  "field": "body.categoryId",
+  "kind": "expenseCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/expense#card",
+  "index": 0,
+  "field": "body.cardId",
+  "kind": "card.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/expense#card",
+  "index": 1,
+  "field": "body.categoryId",
+  "kind": "expenseCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/income",
+  "index": 0,
+  "field": "body.accountId",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/income",
+  "index": 1,
+  "field": "body.categoryId",
+  "kind": "incomeCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/installment-purchase",
+  "index": 0,
+  "field": "body.cardId",
+  "kind": "card.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/installment-purchase",
+  "index": 1,
+  "field": "body.categoryId",
+  "kind": "expenseCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/transfer",
+  "index": 0,
+  "field": "body.fromAccountId",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/transfer",
+  "index": 1,
+  "field": "body.toAccountId",
+  "kind": "account.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transactions/transfer",
+  "index": 2,
+  "field": "body.feeCategoryId",
+  "kind": "expenseCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "DELETE /transactions/{id}",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "expense.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /transactions/{id}/category",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "expense.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /transactions/{id}/category",
+  "index": 1,
+  "field": "body.categoryId",
+  "kind": "freshCategory.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /transactions/{id}/refunds",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "refundLink.creditId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /transactions/{id}/responsible",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "expense.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "PATCH /transactions/{id}/responsible",
+  "index": 1,
+  "field": "body.personId",
+  "kind": "person.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "GET /transactions/{id}/rule-proposal",
+  "index": 0,
+  "field": "path[1]",
+  "kind": "expense.id",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transfers/pair",
+  "index": 0,
+  "field": "body.debitTransactionId",
+  "kind": "pair.debitId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transfers/pair",
+  "index": 1,
+  "field": "body.creditTransactionId",
+  "kind": "pair.creditId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transfers/pair#card",
+  "index": 0,
+  "field": "body.debitTransactionId",
+  "kind": "pair.debitId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transfers/pair#card",
+  "index": 1,
+  "field": "body.creditTransactionId",
+  "kind": "pair.creditId",
+  "status": 404,
+  "changed": []
+ },
+ {
+  "key": "POST /transfers/pair#card",
+  "index": 2,
+  "field": "body.statementId",
+  "kind": "cardWithPurchase.statementId",
+  "status": 400,
+  "changed": []
+ }
+]

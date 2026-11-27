@@ -1,0 +1,222 @@
+[
+ {
+  "viewport": "320x568",
+  "page": "/contas",
+  "open": true,
+  "w": 271,
+  "h": 357,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "320x568",
+  "page": "/transacoes",
+  "open": true,
+  "w": 267,
+  "h": 463,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "320x568",
+  "page": "/regras",
+  "open": true,
+  "w": 267,
+  "h": 223,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "320x568",
+  "page": "/orcamento",
+  "open": true,
+  "w": 267,
+  "h": 298,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "320x568",
+  "page": "/recorrencias",
+  "open": true,
+  "w": 271,
+  "h": 369,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "320x568",
+  "page": "/familia",
+  "harnessError": "tempo esgotado: botão Retirar acesso\nHome ERP\nCasa Sintética UI\nMenu\nFamília\nNova pessoa\n\nUma pessoa pode ser titular de contas, cartões, contratos ou"
+ },
+ {
+  "viewport": "390x664",
+  "page": "/contas",
+  "open": true,
+  "w": 341,
+  "h": 288,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "390x664",
+  "page": "/transacoes",
+  "open": true,
+  "w": 337,
+  "h": 392,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "390x664",
+  "page": "/regras",
+  "open": true,
+  "w": 337,
+  "h": 196,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "390x664",
+  "page": "/orcamento",
+  "open": true,
+  "w": 337,
+  "h": 247,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "390x664",
+  "page": "/recorrencias",
+  "open": true,
+  "w": 341,
+  "h": 301,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "390x664",
+  "page": "/familia",
+  "harnessError": "tempo esgotado: botão Retirar acesso\nHome ERP\nCasa Sintética UI\nMenu\nFamília\nNova pessoa\n\nUma pessoa pode ser titular de contas, cartões, contratos ou"
+ },
+ {
+  "viewport": "568x320",
+  "page": "/contas",
+  "open": true,
+  "w": 448,
+  "h": 261,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "568x320",
+  "page": "/transacoes",
+  "open": true,
+  "w": 448,
+  "h": 282,
+  "fits": true,
+  "scrollable": true,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "568x320",
+  "page": "/regras",
+  "open": true,
+  "w": 448,
+  "h": 172,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "568x320",
+  "page": "/orcamento",
+  "open": true,
+  "w": 448,
+  "h": 223,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "568x320",
+  "page": "/recorrencias",
+  "open": true,
+  "w": 448,
+  "h": 280,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "568x320",
+  "page": "/familia",
+  "harnessError": "tempo esgotado: botão Retirar acesso\nHome ERP\nCasa Sintética UI\nMenu\nFamília\nNova pessoa\n\nUma pessoa pode ser titular de contas, cartões, contratos ou"
+ },
+ {
+  "viewport": "1440x900",
+  "page": "/contas",
+  "open": true,
+  "w": 448,
+  "h": 261,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "1440x900",
+  "page": "/transacoes",
+  "open": true,
+  "w": 448,
+  "h": 317,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "1440x900",
+  "page": "/regras",
+  "open": true,
+  "w": 448,
+  "h": 172,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "1440x900",
+  "page": "/orcamento",
+  "open": true,
+  "w": 448,
+  "h": 223,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "1440x900",
+  "page": "/recorrencias",
+  "open": true,
+  "w": 448,
+  "h": 280,
+  "fits": true,
+  "scrollable": false,
+  "buttonsVisible": true
+ },
+ {
+  "viewport": "1440x900",
+  "page": "/familia",
+  "harnessError": "tempo esgotado: botão Retirar acesso\nHome ERP\nCasa Sintética UI\nDIA A DIA\nDashboard\nPrecisa de atenção\n3\nCalendário\nTransações\nImportar\nConciliar\nDINH"
+ }
+]

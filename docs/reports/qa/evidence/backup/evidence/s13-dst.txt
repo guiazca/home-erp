@@ -1,0 +1,54 @@
+Europe/Lisbon spring forward daily 00:30: gaps(h)=24,23,24,24 duplicated-days=0 skipped-day=false
+Europe/Lisbon spring forward daily 01:30: gaps(h)=24,23,24,24 duplicated-days=0 skipped-day=false
+    2027-03-27 01:30:00 (2027-03-27T01:30Z) | 2027-03-28 02:30:00 (2027-03-28T01:30Z) | 2027-03-29 01:30:00 (2027-03-29T00:30Z) | 2027-03-30 01:30:00 (2027-03-30T00:30Z) | 2027-03-31 01:30:00 (2027-03-31T00:30Z)
+Europe/Lisbon spring forward daily 02:30: gaps(h)=23,24,24,24 duplicated-days=0 skipped-day=false
+Europe/Lisbon spring forward daily 03:00: gaps(h)=23,24,24,24 duplicated-days=0 skipped-day=false
+   30 s polling at 01:30: 5 runs in 5 days, distinct days 5
+Europe/Lisbon fall back daily 00:30: gaps(h)=24,25,24,24 duplicated-days=0 skipped-day=false
+Europe/Lisbon fall back daily 01:30: gaps(h)=24,25,24,24 duplicated-days=0 skipped-day=false
+    2026-10-24 01:30:00 (2026-10-24T00:30Z) | 2026-10-25 01:30:00 (2026-10-25T00:30Z) | 2026-10-26 01:30:00 (2026-10-26T01:30Z) | 2026-10-27 01:30:00 (2026-10-27T01:30Z) | 2026-10-28 01:30:00 (2026-10-28T01:30Z)
+Europe/Lisbon fall back daily 02:30: gaps(h)=25,24,24,24 duplicated-days=0 skipped-day=false
+Europe/Lisbon fall back daily 03:00: gaps(h)=25,24,24,24 duplicated-days=0 skipped-day=false
+   30 s polling at 01:30: 5 runs in 5 days, distinct days 5
+weekly Sunday 01:30 across spring forward: 2027-03-21 01:30:00 (2027-03-21T01:30Z) | 2027-03-28 02:30:00 (2027-03-28T01:30Z) | 2027-04-04 01:30:00 (2027-04-04T00:30Z) | 2027-04-11 01:30:00 (2027-04-11T00:30Z)
+no duplicated or skipped day
+(node:41684) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://$SP/agents/backup/src-head/apps/backup-agent/src/schedule.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to $SP/agents/backup/src-head/apps/backup-agent/package.json.
+
+America/Sao_Paulo spring forward daily 00:30: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+America/Sao_Paulo spring forward daily 01:30: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+    2027-03-27 01:30:00 (2027-03-27T04:30Z) | 2027-03-28 01:30:00 (2027-03-28T04:30Z) | 2027-03-29 01:30:00 (2027-03-29T04:30Z) | 2027-03-30 01:30:00 (2027-03-30T04:30Z) | 2027-03-31 01:30:00 (2027-03-31T04:30Z)
+America/Sao_Paulo spring forward daily 02:30: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+America/Sao_Paulo spring forward daily 03:00: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+   30 s polling at 01:30: 5 runs in 5 days, distinct days 5
+America/Sao_Paulo fall back daily 00:30: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+America/Sao_Paulo fall back daily 01:30: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+    2026-10-24 01:30:00 (2026-10-24T04:30Z) | 2026-10-25 01:30:00 (2026-10-25T04:30Z) | 2026-10-26 01:30:00 (2026-10-26T04:30Z) | 2026-10-27 01:30:00 (2026-10-27T04:30Z) | 2026-10-28 01:30:00 (2026-10-28T04:30Z)
+America/Sao_Paulo fall back daily 02:30: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+America/Sao_Paulo fall back daily 03:00: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+   30 s polling at 01:30: 5 runs in 5 days, distinct days 5
+weekly Sunday 01:30 across spring forward: 2027-03-21 01:30:00 (2027-03-21T04:30Z) | 2027-03-28 01:30:00 (2027-03-28T04:30Z) | 2027-04-04 01:30:00 (2027-04-04T04:30Z) | 2027-04-11 01:30:00 (2027-04-11T04:30Z)
+no duplicated or skipped day
+(node:41697) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://$SP/agents/backup/src-head/apps/backup-agent/src/schedule.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to $SP/agents/backup/src-head/apps/backup-agent/package.json.
+
+UTC spring forward daily 00:30: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+UTC spring forward daily 01:30: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+    2027-03-27 01:30:00 (2027-03-27T01:30Z) | 2027-03-28 01:30:00 (2027-03-28T01:30Z) | 2027-03-29 01:30:00 (2027-03-29T01:30Z) | 2027-03-30 01:30:00 (2027-03-30T01:30Z) | 2027-03-31 01:30:00 (2027-03-31T01:30Z)
+UTC spring forward daily 02:30: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+UTC spring forward daily 03:00: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+   30 s polling at 01:30: 5 runs in 5 days, distinct days 5
+UTC fall back daily 00:30: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+UTC fall back daily 01:30: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+    2026-10-24 01:30:00 (2026-10-24T01:30Z) | 2026-10-25 01:30:00 (2026-10-25T01:30Z) | 2026-10-26 01:30:00 (2026-10-26T01:30Z) | 2026-10-27 01:30:00 (2026-10-27T01:30Z) | 2026-10-28 01:30:00 (2026-10-28T01:30Z)
+UTC fall back daily 02:30: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+UTC fall back daily 03:00: gaps(h)=24,24,24,24 duplicated-days=0 skipped-day=false
+   30 s polling at 01:30: 5 runs in 5 days, distinct days 5
+weekly Sunday 01:30 across spring forward: 2027-03-21 01:30:00 (2027-03-21T01:30Z) | 2027-03-28 01:30:00 (2027-03-28T01:30Z) | 2027-04-04 01:30:00 (2027-04-04T01:30Z) | 2027-04-11 01:30:00 (2027-04-11T01:30Z)
+no duplicated or skipped day
+(node:41709) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file://$SP/agents/backup/src-head/apps/backup-agent/src/schedule.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to $SP/agents/backup/src-head/apps/backup-agent/package.json.
+

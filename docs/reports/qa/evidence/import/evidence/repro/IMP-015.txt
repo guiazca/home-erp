@@ -1,0 +1,9 @@
+{
+  "warnings": [
+    "A moeda do extrato (EUR) difere da moeda da conta (BRL)."
+  ],
+  "preselectedAndImported": 1,
+  "booked": "3.290000 BRL",
+  "statementCurrency": "EUR"
+}
+IMP-015: DEFECT PRESENT

@@ -1,0 +1,5 @@
+{
+  "runs": 10,
+  "moneyLeftBankTwice": 10
+}
+IMP-009: DEFECT PRESENT

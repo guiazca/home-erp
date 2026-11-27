@@ -1,0 +1,1468 @@
+[
+ {
+  "theme": "light",
+  "page": "/",
+  "textChecked": 142,
+  "textFailures": [],
+  "boundaryFailures": [],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 3,
+  "unnamedTables": 3,
+  "headerlessTables": 1,
+  "axUnnamed": [],
+  "axDuplicateNames": [],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/atencao",
+  "textChecked": 59,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 0,
+  "unnamedTables": 0,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Resolvido»",
+    3
+   ],
+   [
+    "button «Adiar 7 dias»",
+    3
+   ],
+   [
+    "button «Ignorar»",
+    3
+   ],
+   [
+    "button «Ver evidência»",
+    3
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/calendario",
+  "textChecked": 224,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 2,
+  "unnamedTables": 0,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Eletricidade Fictícia»",
+    6
+   ],
+   [
+    "button «Eletricidade Fictícia, 26/11/2026, Confirmado»",
+    6
+   ],
+   [
+    "button «Eletricidade Fictícia — Contrato de luz sintético»",
+    3
+   ],
+   [
+    "button «DS-failures-provider-14-42660»",
+    2
+   ],
+   [
+    "button «DS-failures-recurring-11-30467»",
+    2
+   ],
+   [
+    "button «Ginásio sintético»",
+    2
+   ],
+   [
+    "button «Fatura — Cartão Sintético»",
+    2
+   ],
+   [
+    "button «Carregamento previsto — Refeição Sintética»",
+    2
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/transacoes",
+  "textChecked": 785,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   },
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 1,
+  "unnamedTables": 1,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "combobox «Categoria de DS-failures-installment-11-97334 (3/3)»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-installment-11-97334 (3/3) de 08/03/2027»",
+    2
+   ],
+   [
+    "combobox «Categoria de DS-failures-installment-11-97334 (2/3)»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-installment-11-97334 (2/3) de 08/02/2027»",
+    2
+   ],
+   [
+    "combobox «Categoria de DS-failures-installment-11-97334 (1/3)»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-installment-11-97334 (1/3) de 08/01/2027»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-transfer-8-78185 de 26/11/2026»",
+    2
+   ],
+   [
+    "combobox «Categoria de DS-failures-income-5-60089»",
+    2
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/importar",
+  "textChecked": 36,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 0,
+  "unnamedTables": 0,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/conciliacao",
+  "textChecked": 41,
+  "textFailures": [],
+  "boundaryFailures": [],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 0,
+  "unnamedTables": 0,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/contas",
+  "textChecked": 151,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 2,
+  "unnamedTables": 2,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Editar»",
+    11
+   ],
+   [
+    "button «Arquivar»",
+    11
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/cartoes",
+  "textChecked": 62,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 0,
+  "unnamedTables": 0,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Ver faturas»",
+    3
+   ],
+   [
+    "button «Pagar cartão»",
+    3
+   ],
+   [
+    "button «Registar devolução»",
+    3
+   ],
+   [
+    "button «Editar»",
+    3
+   ],
+   [
+    "button «Arquivar»",
+    3
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/beneficios",
+  "textChecked": 125,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 6,
+  "unnamedTables": 2,
+  "headerlessTables": 1,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «DS-failures-benefitCard-14-65748»",
+    2
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/investimentos",
+  "textChecked": 85,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 2,
+  "unnamedTables": 2,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Editar»",
+    7
+   ],
+   [
+    "button «Arquivar»",
+    7
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/recorrencias",
+  "textChecked": 89,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 1,
+  "tables": 2,
+  "unnamedTables": 2,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Editar»",
+    2
+   ],
+   [
+    "button «Pausar»",
+    2
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/servicos",
+  "textChecked": 53,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 1,
+  "unnamedTables": 1,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/contratos",
+  "textChecked": 99,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 1,
+  "unnamedTables": 1,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Conferir cobranças»",
+    9
+   ],
+   [
+    "button «Editar»",
+    9
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/orcamento",
+  "textChecked": 74,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   },
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 0,
+  "unnamedTables": 0,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Editar limite»",
+    3
+   ],
+   [
+    "button «Eliminar limite»",
+    3
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/relatorio",
+  "textChecked": 587,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 5,
+  "unnamedTables": 2,
+  "headerlessTables": 1,
+  "axUnnamed": [],
+  "axDuplicateNames": [],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/relatorio-anual",
+  "textChecked": 225,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 2,
+  "unnamedTables": 2,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/familia",
+  "textChecked": 143,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 3,
+  "unnamedTables": 0,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Arquivar»",
+    7
+   ],
+   [
+    "button «Anular»",
+    2
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/perfil",
+  "textChecked": 59,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 0,
+  "unnamedTables": 0,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/regras",
+  "textChecked": 95,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 1,
+  "tables": 1,
+  "unnamedTables": 1,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Desativar»",
+    9
+   ],
+   [
+    "button «Apagar a regra «DS-failures-rule-5-5687»»",
+    2
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/cambio",
+  "textChecked": 78,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 1,
+  "unnamedTables": 1,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/configuracoes/utilizadores",
+  "textChecked": 37,
+  "textFailures": [],
+  "boundaryFailures": [],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 0,
+  "unnamedTables": 0,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/configuracoes/backup",
+  "textChecked": 35,
+  "textFailures": [],
+  "boundaryFailures": [],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 0,
+  "unnamedTables": 0,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/transacoes [Despesa]",
+  "textChecked": 799,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   },
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 1,
+  "unnamedTables": 1,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "combobox «Categoria de DS-failures-installment-11-97334 (3/3)»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-installment-11-97334 (3/3) de 08/03/2027»",
+    2
+   ],
+   [
+    "combobox «Categoria de DS-failures-installment-11-97334 (2/3)»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-installment-11-97334 (2/3) de 08/02/2027»",
+    2
+   ],
+   [
+    "combobox «Categoria de DS-failures-installment-11-97334 (1/3)»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-installment-11-97334 (1/3) de 08/01/2027»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-transfer-8-78185 de 26/11/2026»",
+    2
+   ],
+   [
+    "combobox «Categoria de DS-failures-income-5-60089»",
+    2
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/transacoes [Exportar CSV]",
+  "textChecked": 794,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   },
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 1,
+  "unnamedTables": 1,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Show date picker Show date picker»",
+    2
+   ],
+   [
+    "combobox «Categoria de DS-failures-installment-11-97334 (3/3)»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-installment-11-97334 (3/3) de 08/03/2027»",
+    2
+   ],
+   [
+    "combobox «Categoria de DS-failures-installment-11-97334 (2/3)»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-installment-11-97334 (2/3) de 08/02/2027»",
+    2
+   ],
+   [
+    "combobox «Categoria de DS-failures-installment-11-97334 (1/3)»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-installment-11-97334 (1/3) de 08/01/2027»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-transfer-8-78185 de 26/11/2026»",
+    2
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/transacoes [Reembolso]",
+  "textChecked": 799,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   },
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#f1f5f9",
+    "borderRatio": 1.36,
+    "fillRatio": 1.1
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f1f5f9",
+    "borderRatio": 1.36,
+    "fillRatio": 1.1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 1,
+  "unnamedTables": 1,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "combobox «Categoria de DS-failures-installment-11-97334 (3/3)»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-installment-11-97334 (3/3) de 08/03/2027»",
+    2
+   ],
+   [
+    "combobox «Categoria de DS-failures-installment-11-97334 (2/3)»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-installment-11-97334 (2/3) de 08/02/2027»",
+    2
+   ],
+   [
+    "combobox «Categoria de DS-failures-installment-11-97334 (1/3)»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-installment-11-97334 (1/3) de 08/01/2027»",
+    2
+   ],
+   [
+    "button «Anular DS-failures-transfer-8-78185 de 26/11/2026»",
+    2
+   ],
+   [
+    "combobox «Categoria de DS-failures-income-5-60089»",
+    2
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/transacoes [Anular]",
+  "textChecked": 791,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   },
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 1,
+  "unnamedTables": 1,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/atencao [Ver evidência]",
+  "textChecked": 69,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 1,
+  "unnamedTables": 1,
+  "headerlessTables": 1,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Resolvido»",
+    3
+   ],
+   [
+    "button «Adiar 7 dias»",
+    3
+   ],
+   [
+    "button «Ignorar»",
+    3
+   ],
+   [
+    "button «Ver evidência»",
+    2
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/cartoes [Ver faturas]",
+  "textChecked": 96,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 1,
+  "tables": 1,
+  "unnamedTables": 1,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Pagar»",
+    4
+   ],
+   [
+    "button «Pagar cartão»",
+    3
+   ],
+   [
+    "button «Registar devolução»",
+    3
+   ],
+   [
+    "button «Editar»",
+    3
+   ],
+   [
+    "button «Arquivar»",
+    3
+   ],
+   [
+    "button «Ver faturas»",
+    2
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/cartoes [Pagar cartão]",
+  "textChecked": 76,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 0,
+  "unnamedTables": 0,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Ver faturas»",
+    3
+   ],
+   [
+    "button «Pagar cartão»",
+    3
+   ],
+   [
+    "button «Registar devolução»",
+    3
+   ],
+   [
+    "button «Editar»",
+    3
+   ],
+   [
+    "button «Arquivar»",
+    3
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/beneficios [Refeição Sintética]",
+  "textChecked": 159,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f1f5f9",
+    "borderRatio": 1.36,
+    "fillRatio": 1
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 7,
+  "unnamedTables": 3,
+  "headerlessTables": 1,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Anular»",
+    4
+   ],
+   [
+    "button «DS-failures-benefitCard-14-65748»",
+    2
+   ],
+   [
+    "button «Estornar»",
+    2
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/contratos [Conferir cobranças]",
+  "textChecked": 105,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f8fafc",
+    "borderRatio": 1.42,
+    "fillRatio": 1.05
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#f1f5f9",
+    "borderRatio": 1.36,
+    "fillRatio": 1.1
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 1,
+  "unnamedTables": 1,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Conferir cobranças»",
+    9
+   ],
+   [
+    "button «Editar»",
+    9
+   ]
+  ],
+  "title": "Home ERP"
+ },
+ {
+  "theme": "light",
+  "page": "/contas [Editar]",
+  "textChecked": 163,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "input",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "select",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   },
+   {
+    "el": "button",
+    "border": "#cbd5e1",
+    "outer": "#ffffff",
+    "borderRatio": 1.48,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 2,
+  "unnamedTables": 2,
+  "headerlessTables": 0,
+  "axUnnamed": [],
+  "axDuplicateNames": [
+   [
+    "button «Editar»",
+    11
+   ],
+   [
+    "button «Arquivar»",
+    11
+   ]
+  ],
+  "title": "Home ERP"
+ }
+]

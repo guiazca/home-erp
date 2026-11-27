@@ -1,0 +1,5 @@
+control ok   36 bills: all returned :: 36 2023-01..2025-12
+40 bills: returned 36, 2023-01..2025-12; newest missing: 2026-01,2026-02,2026-03,2026-04; last total shown 135.000000 (newest saved: 139.00)
+after saving 2026-05: present=false
+M2: DEFECT PRESENT — history ends at 2025-12; 4 newest hidden
+exit=1

@@ -1,0 +1,46 @@
+two card payments (random amounts, 4 parallel) | 0/20 violating | 400/201/400/400x1 201/400/400/400x3 201/201/201/400x3 400/201/201/400x2 | 5xx {}
+two card payments on two statements without statementId | 0/20 violating | 201/400/201x9 400/201/201x3 201/201/400x8 | 5xx {}
+pay vs cancel purchase | 0/20 violating | 201/200x19 201/500x1 | 5xx {"500 Prisma P2028":1}
+pay vs cancel previous payment vs purchase | 0/20 violating | 201/200/201/201x20 | 5xx {}
+two cancels of one movement | 0/20 violating | 200/400x8 400/200x12 | 5xx {}
+two benefit reversals exceeding purchase | 0/20 violating | 400/201/400x6 201/400/400x7 400/400/201x7 | 5xx {}
+benefit reversal vs cancel purchase | 0/20 violating | 201/400x11 400/200x9 | 5xx {}
+benefit purchases draining balance | 20/20 violating | 201/201/201/201x20 | 5xx {}
+one credit linked to two expenses beyond credit | 0/20 violating | 201/400x10 400/201x10 | 5xx {}
+two credits to one expense beyond expense | 0/20 violating | 400/201x11 201/400x9 | 5xx {}
+crossed multi-expense links (deadlock probe) | 0/20 violating | 201/201/201x20 | 5xx {}
+refund link vs cancel expense / credit | 0/20 violating | 201/200x3 400/200x11 201/400x6 | 5xx {}
+unlink twice + cancel credit | 0/20 violating | 400/400/200x17 201/400/200x1 400/201/200x2 | 5xx {}
+one debit allocated to 3 bills beyond debit | 0/20 violating | 400/201/400x6 201/400/400x10 400/400/201x4 | 5xx {}
+two debits to one bill + unlink + cancel | 0/20 violating | 201/200/200x20 | 5xx {}
+bill adjustments beyond pending (3 parallel) | 0/19 violating | 400/400/201x8 201/400/400x7 400/201/400x4 | 5xx {} | harness errors ["prov: 0 ECONNRESET"]
+bill adjustment vs unlink refund | 16/20 violating | 201/201x20 | 5xx {}
+bill adjustment vs cancel credit | 2/20 violating | 201/200x20 | 5xx {}
+bill adjustment vs unlink payment | 11/20 violating | 400/200x9 201/200x11 | 5xx {}
+revoke adjustment twice | 0/20 violating | 400/201x9 201/400x11 | 5xx {}
+two shared-debit bills: adjustments + relink (deadlock probe) | 15/20 violating | 400/201/201/201/200x5 201/201/201/201/200x14 400/400/201/201/200x1 | 5xx {}
+50 mixed concurrent movements | 0/20 violating | {"201":45,"400":5}x4 {"201":48,"400":2}x9 {"201":50}x1 {"201":44,"400":6}x1 | 5xx {}
+archive account vs expense/income/transfer | 0/20 violating | 201/201/201/201/201/201/201x5 400/400/400/400/400/400/201x14 201/201/400/201/400/400/201x1 | 5xx {}
+archive card vs card purchase/installment | 0/20 violating | 400/400/400/400/201x12 201/400/400/400/201x2 400/400/400/201/201x4 400/400/201/400/201x2 | 5xx {}
+account opening balance edit vs first movement | 4/20 violating | 200/201x20 | 5xx {}
+account archive vs reactivate vs archive | 0/20 violating | 409/201/409/409x3 409/400/400/201x1 409/409/409/201x4 400/201/400/400x2 | 5xx {}
+recategorize same movement (2 targets) | 20/20 violating | 200/200x20 | 5xx {}
+recategorize vs cancel | 20/20 violating | 200/200x20 | 5xx {}
+contract price: 4 concurrent changes | 20/20 violating | 204/204/204/204x20 | 5xx {}
+contract partial updates: amount lowered + discount raised | 20/20 violating | 204/204x20 | 5xx {}
+contract partial updates: startDate vs endDate | 20/20 violating | 204/204x20 | 5xx {}
+contract currency change vs bill creation | 0/20 violating | 204/400x13 400/201x7 | 5xx {}
+recurring generate (8 parallel) | 0/20 violating | 201/201/201/201/201/201/201/201x20 | 5xx {}
+recurring dayOfMonth change vs generate | 11/20 violating | 200/201/201/201/201/201/201x20 | 5xx {}
+recurring pause vs generate | 18/20 violating | 200/201/201/201/201/201/201x20 | 5xx {}
+run-checks twice (duplicate alerts) | 20/20 violating | 201/201x20 | 5xx {}
+run-checks vs pay (match charge) | 15/20 violating | 201/201:MISSINGx15 201/201:MATCHEDx5 | 5xx {}
+run-checks vs dismiss charge | 15/20 violating | 201/201:MISSINGx15 201/201:DISMISSEDx5 | 5xx {}
+dismiss vs match | 0/20 violating | 409/201x19 201/409x1 | 5xx {}
+one movement matched to two charges | 20/20 violating | 201/201x20 | 5xx {}
+match charge vs cancel movement | 18/20 violating | 201/200x20 | 5xx {}
+overlapping pairs (same debit, two credits) | 0/20 violating | 201/409x12 409/201x8 | 5xx {}
+pair vs cancel / refund link | 0/20 violating | 201/400x14 409/200x6 | 5xx {}
+pair vs recategorize | 0/20 violating | 201/200x20 | 5xx {}
+budget concurrent set/remove | 0/20 violating | 200/200/200x20 | 5xx {}
+provider rename to same name | 20/20 violating | 200/200x20 | 5xx {}

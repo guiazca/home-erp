@@ -1,0 +1,10 @@
+{
+ "defectPresent": true,
+ "emptySearchSaysRegisterFirst": true,
+ "whileLoading": [
+  "Nada em dívida: pagamento antecipado"
+ ],
+ "loaded": [
+  "Fecho 25/11/2026 · em aberto 90,00 €"
+ ]
+}

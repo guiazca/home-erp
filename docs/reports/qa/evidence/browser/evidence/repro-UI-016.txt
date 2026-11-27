@@ -1,0 +1,66 @@
+{
+ "defectPresent": true,
+ "light /contas": [
+  {
+   "sample": "Conta correntePartilhado",
+   "ratio": 3.59,
+   "opacity": 0.7
+  },
+  {
+   "sample": "Partilhado",
+   "ratio": 3.59,
+   "opacity": 0.7
+  }
+ ],
+ "light /cartoes": [
+  {
+   "sample": "Fecha dia 25 · vence dia 8 · EUR",
+   "ratio": 3.59,
+   "opacity": 0.7
+  },
+  {
+   "sample": "Dívida atual",
+   "ratio": 3.59,
+   "opacity": 0.7
+  },
+  {
+   "sample": "0,00 €",
+   "ratio": 3.73,
+   "opacity": 0.7
+  },
+  {
+   "sample": "500,00 €",
+   "ratio": 3.04,
+   "opacity": 0.7
+  }
+ ],
+ "dark /contas": [
+  {
+   "sample": "Conta correntePartilhado",
+   "ratio": 4.05,
+   "opacity": 0.7
+  },
+  {
+   "sample": "Partilhado",
+   "ratio": 4.05,
+   "opacity": 0.7
+  }
+ ],
+ "dark /cartoes": [
+  {
+   "sample": "Fecha dia 25 · vence dia 8 · EUR",
+   "ratio": 4.05,
+   "opacity": 0.7
+  },
+  {
+   "sample": "Dívida atual",
+   "ratio": 4.05,
+   "opacity": 0.7
+  },
+  {
+   "sample": "0,00 €",
+   "ratio": 3.72,
+   "opacity": 0.7
+  }
+ ]
+}

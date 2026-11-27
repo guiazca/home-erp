@@ -1,0 +1,11 @@
+body-parser 2.4.0
+absent       application/json                   200 {"got":{"a":1}}
+absent       application/x-www-form-urlencoded  200 {"got":{"a":"1"}}
+empty        application/json                   200 {"got":{"a":1}}
+empty        application/x-www-form-urlencoded  200 {"got":{"a":"1"}}
+spaces       application/json                   200 {"got":{"a":1}}
+spaces       application/x-www-form-urlencoded  200 {"got":{"a":"1"}}
+empty+empty  application/json                   415 {"error":"unsupported content encoding \", \""}
+empty+empty  application/x-www-form-urlencoded  415 {"error":"unsupported content encoding \", \""}
+"0"          application/json                   415 {"error":"unsupported content encoding \"0\""}
+"0"          application/x-www-form-urlencoded  415 {"error":"unsupported content encoding \"0\""}

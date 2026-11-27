@@ -1,0 +1,6 @@
+run	mode	db	exit	passed	failed	total	failed_files	start_utc	end_utc	secs	db_size	load1
+1	reused	reuse_c3_it	0	325	0	325	-	2026-11-27T00:47:58Z	2026-11-27T00:48:29Z	31	15595187	3.48
+2	reused	reuse_c3_it	0	325	0	325	-	2026-11-27T00:48:29Z	2026-11-27T00:49:02Z	33	19437235	2.85
+3	reused	reuse_c3_it	0	325	0	325	-	2026-11-27T00:49:02Z	2026-11-27T00:49:35Z	33	22279859	2.65
+4	reused	reuse_c3_it	0	325	0	325	-	2026-11-27T00:49:36Z	2026-11-27T00:50:11Z	35	26015411	2.78
+5	reused	reuse_c3_it	0	325	0	325	-	2026-11-27T00:50:11Z	2026-11-27T00:50:43Z	32	29636275	2.90

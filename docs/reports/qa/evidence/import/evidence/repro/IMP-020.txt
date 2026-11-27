@@ -1,0 +1,9 @@
+{
+  "candidatesBefore": 1,
+  "candidatesAfter2000NewerMovements": 0,
+  "responseKeys": [
+    "candidates",
+    "crossCurrencyNote"
+  ]
+}
+IMP-020: DEFECT PRESENT

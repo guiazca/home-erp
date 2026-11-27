@@ -1,0 +1,147 @@
+{
+  "seed": 20261126,
+  "N": 100000,
+  "durationMs": 2246,
+  "out": [
+    {
+      "round": 1,
+      "delayMs": 1088,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 2,
+      "delayMs": 1556,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 3,
+      "delayMs": 895,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 4,
+      "delayMs": 2069,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "succeeded"
+    },
+    {
+      "round": 5,
+      "delayMs": 465,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 6,
+      "delayMs": 1597,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 7,
+      "delayMs": 2168,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 8,
+      "delayMs": 525,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 9,
+      "delayMs": 2075,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "succeeded"
+    },
+    {
+      "round": 10,
+      "delayMs": 1680,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 11,
+      "delayMs": 735,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 12,
+      "delayMs": 887,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 13,
+      "delayMs": 532,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 14,
+      "delayMs": 1496,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 15,
+      "delayMs": 1410,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 16,
+      "delayMs": 1305,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 17,
+      "delayMs": 1123,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 18,
+      "delayMs": 1660,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 19,
+      "delayMs": 1663,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    },
+    {
+      "round": 20,
+      "delayMs": 1587,
+      "write": 201,
+      "backup": "succeeded",
+      "rehearsal": "failed"
+    }
+  ]
+}

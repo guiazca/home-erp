@@ -1,0 +1,2 @@
+{"gap":0,"encoding":"gzip","label":"NUL padding glued to frame","status":"HTTP/1.1 404 Not Found","apiAliveAfter":false}
+DEFECT PRESENT: one anonymous request killed the API process

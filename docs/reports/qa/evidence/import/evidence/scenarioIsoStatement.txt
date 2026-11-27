@@ -1,0 +1,3 @@
+open 200
+foreign statement exists: true -> 201 ["Fatura não encontrada."] imported 0
+B statement unchanged: 0.000000 | A bank 100.000000

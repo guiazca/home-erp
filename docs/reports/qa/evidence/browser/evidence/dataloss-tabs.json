@@ -1,0 +1,19 @@
+{
+ "afterSidebarNavigation": "(formulário fechado)",
+ "afterSwitchingFormType": "",
+ "backGoesTo": "/contas",
+ "afterBackForward": "(formulário fechado)",
+ "afterReload": "(formulário fechado)",
+ "nativeBeforeUnloadPrompts": 0,
+ "urlWithFilters": "/transacoes",
+ "filtersAfterReturn": [
+  "",
+  ""
+ ],
+ "budgetMonthAfterReload": "2026-11",
+ "unknownRoute": "/",
+ "tabs_notesAfterTab1": "NOTA IMPORTANTE escrita no separador 1",
+ "tabs_tab2Result": "sem erro",
+ "tabs_notesAfterTab2": "nota sintética",
+ "tabs_tab2SeesNewRowOnFocus": false
+}

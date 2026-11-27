@@ -1,0 +1,2 @@
+{"externalId":""} 400 Um ou mais campos são inválidos. {"mapping.externalId":["mapping.externalId must be longer than or equal to 1 characters"]}
+{"debit":""} 400 Um ou mais campos são inválidos. {"mapping.debit":["mapping.debit must be longer than or equal to 1 characters"]}

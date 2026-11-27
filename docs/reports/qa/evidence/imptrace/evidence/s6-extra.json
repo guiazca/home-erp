@@ -1,0 +1,109 @@
+{
+ "bbDropWithClosingBalance": {
+  "status": 201,
+  "detectedBank": "BANCO_DO_BRASIL",
+  "records": [
+   [
+    3,
+    "-10.000000",
+    "Pix enviado A 1",
+    0
+   ]
+  ],
+  "warnings": [
+   "Os saldos do extrato não batem com os movimentos (1 de 1 conferências falharam; primeira: linha 5: saldo do extrato 970,00, soma dos movimentos 990,00 (diferença -20,00)). Verifique se o ficheiro está completo e por ordem cronológica."
+  ],
+  "summary": {
+   "total": 1,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 1
+  }
+ },
+ "bbDropWithoutBalanceLines": {
+  "status": 201,
+  "detectedBank": "BANCO_DO_BRASIL",
+  "records": [
+   [
+    2,
+    "-10.000000",
+    "Pix enviado A 1",
+    0
+   ]
+  ],
+  "warnings": [],
+  "summary": {
+   "total": 1,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 1
+  }
+ },
+ "bbMovementLabelledSaldo": {
+  "status": 201,
+  "detectedBank": "BANCO_DO_BRASIL",
+  "records": [
+   [
+    2,
+    "-10.000000",
+    "Pix enviado A 1",
+    0
+   ]
+  ],
+  "warnings": [],
+  "summary": {
+   "total": 1,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 1
+  }
+ },
+ "commaHeavySemicolonFile": {
+  "status": 400,
+  "detail": "A coluna indicada para \"date\" não existe no ficheiro. Colunas disponíveis: date;description;amount."
+ },
+ "commaHeavyWebWouldUse": [
+  "date",
+  "description",
+  "amount"
+ ],
+ "unknownOptionalColumns": {
+  "status": 201,
+  "detectedBank": null,
+  "records": [
+   [
+    2,
+    "-1.000000",
+    "Linha",
+    0
+   ]
+  ],
+  "warnings": [],
+  "summary": {
+   "total": 1,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 1
+  }
+ },
+ "errorLineNumber": {
+  "physicalLineOfBadRow": 5,
+  "lineShownToPerson": [
+   3
+  ],
+  "result": {
+   "imported": 1,
+   "skipped": 1,
+   "errors": [
+    {
+     "recordId": "01a219ce-8875-773f-befd-e0080c0af992",
+     "message": "Uma entrada ou devolução precisa de uma categoria de receita."
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,25 @@
+# 02-date-inputs 2026-11-26T20:28:16.038Z
+
+== POST /transactions/expense on card, closing day 20: same civil day sent in different ISO 8601 forms
+  "2027-03-20" -> HTTP 201 stored date=2027-03-20 statement closing=2027-03-20 period 2027-02-21..2027-03-20 
+  "2027-03-20T00:00:00Z" -> HTTP 201 stored date=2027-03-20 statement closing=2027-03-20 period 2027-02-21..2027-03-20 
+  "2027-03-20T00:00:00.001Z" -> HTTP 201 stored date=2027-03-20 statement closing=2027-04-20 period 2027-03-21..2027-04-20   <-- STORED DATE OUTSIDE ITS STATEMENT PERIOD
+  "2027-03-20T10:30:00Z" -> HTTP 201 stored date=2027-03-20 statement closing=2027-04-20 period 2027-03-21..2027-04-20   <-- STORED DATE OUTSIDE ITS STATEMENT PERIOD
+  "2027-03-20T23:30:00-03:00" -> HTTP 201 stored date=2027-03-21 statement closing=2027-04-20 period 2027-03-21..2027-04-20 
+  "2027-03-20T00:30:00+01:00" -> HTTP 201 stored date=2027-03-19 statement closing=2027-03-20 period 2027-02-21..2027-03-20 
+  "2027-02-30" -> HTTP 201 stored date=2027-03-02 statement closing=2027-03-20 period 2027-02-21..2027-03-20 
+  "2027-02-31" -> HTTP 201 stored date=2027-03-03 statement closing=2027-03-20 period 2027-02-21..2027-03-20 
+  "2027-04-31" -> HTTP 201 stored date=2027-05-01 statement closing=2027-05-20 period 2027-04-21..2027-05-20 
+  "2027-13-01" -> HTTP 400 "Um ou mais campos são inválidos."
+  "2027-W12" -> HTTP 500 "\nInvalid `prisma.$executeRaw()` invocation:\n\n{\n  query: \"\\n      INSERT INTO card_statements\\n        (id, \\\"cardId\\\", \\\"perio
+  "2027-079" -> HTTP 500 "\nInvalid `prisma.$executeRaw()` invocation:\n\n{\n  query: \"\\n      INSERT INTO card_statements\\n        (id, \\\"cardId\\\", \\\"perio
+  "20270320" -> HTTP 500 "\nInvalid `prisma.$executeRaw()` invocation:\n\n{\n  query: \"\\n      INSERT INTO card_statements\\n        (id, \\\"cardId\\\", \\\"perio
+  "+275760-09-13" -> HTTP 400 "Um ou mais campos são inválidos."
+
+== non-card routes with an invalid civil date
+  /transactions/expense 2027-02-30 -> HTTP 201 stored date 2027-03-02
+  /transactions/income 2027-02-31 -> HTTP 201 stored date 2027-03-03
+  /transactions/installment-purchase 2027-02-30 -> HTTP 201 plan purchaseDate 2027-03-02
+  invariants after: []
+
+0 passed, 0 failed

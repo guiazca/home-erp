@@ -1,0 +1,15 @@
+{
+ "defectPresent": true,
+ "dialog": false,
+ "unpairOffered": false,
+ "balancesBefore": [
+  "Conta Repro=923.000000",
+  "Poupança=77.000000"
+ ],
+ "balancesAfterCancellingTheTransfer": [
+  "Conta Repro=1000.000000",
+  "Poupança=0.000000"
+ ],
+ "listAfterCancel": [],
+ "exportStillHasOriginals": false
+}

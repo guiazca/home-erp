@@ -1,0 +1,32 @@
+{
+ "defectPresent": true,
+ "writeButtonsOfferedOnTransactions": [
+  "Despesa",
+  "Receita",
+  "Transferência",
+  "Parcelado",
+  "Exportar CSV"
+ ],
+ "inbox": [
+  {
+   "action": "Verificar agora",
+   "status": 403,
+   "messages": []
+  },
+  {
+   "action": "Resolvido",
+   "status": 403,
+   "messages": []
+  },
+  {
+   "action": "Adiar 7 dias",
+   "status": 403,
+   "messages": []
+  },
+  {
+   "action": "Ignorar",
+   "status": 403,
+   "messages": []
+  }
+ ]
+}

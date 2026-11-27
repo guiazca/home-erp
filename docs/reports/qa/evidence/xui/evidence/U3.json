@@ -1,0 +1,373 @@
+{
+  "results": [
+    {
+      "id": "despesa",
+      "before": 0,
+      "first": {
+        "newMessages": [],
+        "submit": {
+          "name": "Guardar",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [],
+        "submit": null,
+        "count": 2
+      },
+      "requests": [
+        "POST /transactions/expense upstream=201 fault=cut-after",
+        "POST /transactions/expense upstream=201 fault=-"
+      ]
+    },
+    {
+      "id": "receita",
+      "before": 0,
+      "first": {
+        "newMessages": [],
+        "submit": {
+          "name": "Guardar",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [],
+        "submit": null,
+        "count": 2
+      },
+      "requests": [
+        "POST /transactions/income upstream=201 fault=cut-after",
+        "POST /transactions/income upstream=201 fault=-"
+      ]
+    },
+    {
+      "id": "transferencia",
+      "before": 0,
+      "first": {
+        "newMessages": [],
+        "submit": {
+          "name": "Guardar",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [],
+        "submit": null,
+        "count": 2
+      },
+      "requests": [
+        "POST /transactions/transfer upstream=201 fault=cut-after",
+        "POST /transactions/transfer upstream=201 fault=-"
+      ]
+    },
+    {
+      "id": "parcelado",
+      "before": 0,
+      "first": {
+        "newMessages": [],
+        "submit": {
+          "name": "Guardar",
+          "disabled": false
+        },
+        "count": 3
+      },
+      "second": {
+        "newMessages": [],
+        "submit": null,
+        "count": 6
+      },
+      "requests": [
+        "POST /transactions/installment-purchase upstream=201 fault=cut-after",
+        "POST /transactions/installment-purchase upstream=201 fault=-"
+      ]
+    },
+    {
+      "id": "conta",
+      "before": 0,
+      "first": {
+        "newMessages": [],
+        "submit": {
+          "name": "Criar conta",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [],
+        "submit": null,
+        "count": 2
+      },
+      "requests": [
+        "POST /accounts upstream=201 fault=cut-after",
+        "POST /accounts upstream=201 fault=-"
+      ]
+    },
+    {
+      "id": "cartao",
+      "before": 0,
+      "first": {
+        "newMessages": [],
+        "submit": {
+          "name": "Criar cartão",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [],
+        "submit": null,
+        "count": 2
+      },
+      "requests": [
+        "POST /cards upstream=201 fault=cut-after",
+        "POST /cards upstream=201 fault=-"
+      ]
+    },
+    {
+      "id": "fornecedor",
+      "before": 0,
+      "first": {
+        "newMessages": [],
+        "submit": {
+          "name": "Criar fornecedor",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [
+          "Já existe um fornecedor com este nome."
+        ],
+        "submit": {
+          "name": "Criar fornecedor",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "requests": [
+        "POST /providers upstream=201 fault=cut-after",
+        "POST /providers upstream=409 fault=-"
+      ]
+    },
+    {
+      "id": "fatura",
+      "before": 0,
+      "first": {
+        "newMessages": [],
+        "submit": {
+          "name": "Registar fatura",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [],
+        "submit": null,
+        "count": 2
+      },
+      "requests": [
+        "POST /bills upstream=201 fault=cut-after",
+        "POST /bills upstream=201 fault=-"
+      ]
+    },
+    {
+      "id": "recorrencia",
+      "before": 0,
+      "first": {
+        "newMessages": [],
+        "submit": {
+          "name": "Criar recorrência",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [
+          "Já existe uma recorrência ativa com o mesmo nome, frequência, moeda e conta."
+        ],
+        "submit": {
+          "name": "Criar recorrência",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "requests": [
+        "POST /recurring upstream=201 fault=cut-after",
+        "POST /recurring upstream=409 fault=-"
+      ]
+    },
+    {
+      "id": "orcamento",
+      "before": 0,
+      "first": {
+        "newMessages": [],
+        "submit": {
+          "name": "Guardar limite",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [],
+        "submit": null,
+        "count": 1
+      },
+      "requests": [
+        "PUT /budgets/limits upstream=200 fault=cut-after",
+        "PUT /budgets/limits upstream=200 fault=-"
+      ]
+    },
+    {
+      "id": "regra",
+      "before": 0,
+      "first": {
+        "newMessages": [],
+        "submit": {
+          "name": "Criar regra",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [],
+        "submit": {
+          "name": "Criar regra",
+          "disabled": false
+        },
+        "count": 2
+      },
+      "requests": [
+        "POST /categorization/rules upstream=201 fault=cut-after",
+        "POST /categorization/rules upstream=201 fault=-"
+      ]
+    },
+    {
+      "id": "cambio",
+      "before": 0,
+      "first": {
+        "newMessages": [],
+        "submit": {
+          "name": "Registar taxa",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [],
+        "submit": {
+          "name": "Registar taxa",
+          "disabled": false
+        },
+        "count": 2
+      },
+      "requests": [
+        "POST /exchange-rates upstream=201 fault=cut-after",
+        "POST /exchange-rates upstream=201 fault=-"
+      ]
+    },
+    {
+      "id": "evento",
+      "before": 0,
+      "first": {
+        "newMessages": [
+          "Não foi possível contactar o servidor."
+        ],
+        "submit": {
+          "name": "Guardar",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [],
+        "submit": null,
+        "count": 1
+      },
+      "requests": [
+        "POST /calendar/events upstream=201 fault=cut-after",
+        "POST /calendar/events upstream=201 fault=-"
+      ]
+    },
+    {
+      "id": "pessoa",
+      "before": 0,
+      "first": {
+        "newMessages": [
+          "Não foi possível contactar o servidor."
+        ],
+        "submit": {
+          "name": "Guardar",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [
+          "Já existe uma pessoa com este nome. Use um nome que as distinga."
+        ],
+        "submit": {
+          "name": "Guardar",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "requests": [
+        "POST /people upstream=201 fault=cut-after",
+        "POST /people upstream=409 fault=-"
+      ]
+    },
+    {
+      "id": "CONTROLO-carregamento",
+      "before": "100.000000",
+      "first": {
+        "newMessages": [
+          "Não foi possível contactar o servidor."
+        ],
+        "submit": {
+          "name": "Registar carregamento",
+          "disabled": false
+        },
+        "count": "120.000000"
+      },
+      "second": {
+        "newMessages": [],
+        "submit": null,
+        "count": "120.000000"
+      },
+      "requests": [
+        "POST /benefit-cards/:id/top-ups upstream=201 fault=cut-after",
+        "POST /benefit-cards/:id/top-ups upstream=201 fault=-"
+      ]
+    },
+    {
+      "id": "CONTROLO-pagar-cartao",
+      "before": 0,
+      "first": {
+        "newMessages": [
+          "Não foi possível contactar o servidor."
+        ],
+        "submit": {
+          "name": "Confirmar pagamento",
+          "disabled": false
+        },
+        "count": 1
+      },
+      "second": {
+        "newMessages": [],
+        "submit": null,
+        "count": 1
+      },
+      "requests": [
+        "POST /transactions/card-payment upstream=201 fault=cut-after",
+        "POST /transactions/card-payment upstream=201 fault=-"
+      ]
+    }
+  ],
+  "cutBeforeExpense": {
+    "newMessages": [],
+    "count": 2
+  }
+}

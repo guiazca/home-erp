@@ -1,0 +1,9 @@
+--- the product's own verify.sh:
+Respostas: 401 401 401 401 401 401 401 401 429 429 429 429
+Rajada de 30: avaliadas 1, recusadas 29
+PROTEGIDO: o limite atuou com o cabeçalho falsificado e com pedidos simultâneos.
+--- bypass:
+run 1: evaluated 38/40, refused 2; guess #31 (right password): HTTP 200, session cookie: true
+run 2: evaluated 40/40, refused 0; guess #31 (right password): HTTP 200, session cookie: true
+run 3: evaluated 36/40, refused 4; guess #31 (right password): HTTP 200, session cookie: true
+bypass in 3/3 runs

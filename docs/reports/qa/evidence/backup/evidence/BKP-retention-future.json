@@ -1,0 +1,10 @@
+{
+  "reported": "succeeded",
+  "name": "home-erp-20261126T203632Z",
+  "stillExists": false,
+  "olderGoodSurviving": 0,
+  "left": [
+    "home-erp-20991231T000002Z complete=false",
+    "home-erp-20991231T000001Z complete=false"
+  ]
+}

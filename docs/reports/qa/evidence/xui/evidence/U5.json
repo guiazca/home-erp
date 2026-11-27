@@ -1,0 +1,27 @@
+{
+  "rowsShown": 100,
+  "first": "08/12/2031 | Frigorifico (60/60) 60/60",
+  "last": "08/11/2027 | Sofa (11/60) 11/60",
+  "todayVisible": false,
+  "formClosed": true,
+  "messages": [],
+  "pagingControls": [],
+  "dateFilterOnScreen": 0,
+  "totalCountOnScreen": null,
+  "api": {
+    "items": 100,
+    "nextCursor": true
+  },
+  "totalInApi": 122,
+  "search": [
+    "27/11/2026 | Padaria hoje"
+  ],
+  "cancelFromSearch": true,
+  "typeFilterShowsToday": false,
+  "csv": {
+    "href": "/api/v1/reports/export/transactions?from=2026-11-01&to=2026-11-27&mode=simple",
+    "hasToday": true,
+    "lines": 3
+  },
+  "apiTop200HasToday": true
+}

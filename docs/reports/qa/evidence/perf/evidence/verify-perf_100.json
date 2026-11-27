@@ -1,0 +1,245 @@
+{
+ "checks": [
+  {
+   "name": "transaction rows",
+   "ok": true,
+   "expected": "100",
+   "actual": "100"
+  },
+  {
+   "name": "unbalanced (transaction, currency) groups",
+   "ok": true,
+   "expected": "0",
+   "actual": "0"
+  },
+  {
+   "name": "transactions with fewer than 2 postings",
+   "ok": true,
+   "expected": "0",
+   "actual": "0"
+  },
+  {
+   "name": "balance Cartão A (histórico longo) EUR",
+   "ok": true,
+   "expected": "-579.130000",
+   "actual": "-579.130000"
+  },
+  {
+   "name": "balance Cartão B EUR",
+   "ok": true,
+   "expected": "-552.790000",
+   "actual": "-552.790000"
+  },
+  {
+   "name": "balance Cartão BR BRL",
+   "ok": true,
+   "expected": "0.000000",
+   "actual": "0.000000"
+  },
+  {
+   "name": "balance Conta Principal EUR",
+   "ok": true,
+   "expected": "251693.870000",
+   "actual": "251693.870000"
+  },
+  {
+   "name": "balance Conta Conjunta EUR",
+   "ok": true,
+   "expected": "79792.070000",
+   "actual": "79792.070000"
+  },
+  {
+   "name": "balance Poupança EUR EUR",
+   "ok": true,
+   "expected": "40397.770000",
+   "actual": "40397.770000"
+  },
+  {
+   "name": "balance Carteira EUR",
+   "ok": true,
+   "expected": "892.870000",
+   "actual": "892.870000"
+  },
+  {
+   "name": "balance Conta BR BRL",
+   "ok": true,
+   "expected": "910981.400000",
+   "actual": "910981.400000"
+  },
+  {
+   "name": "balance Poupança BR BRL",
+   "ok": true,
+   "expected": "100435.740000",
+   "actual": "100435.740000"
+  },
+  {
+   "name": "balance Alimentação EUR",
+   "ok": true,
+   "expected": "137.500000",
+   "actual": "137.500000"
+  },
+  {
+   "name": "card A: statements total - paid = -(oracle card balance)",
+   "ok": true,
+   "expected": "579.130000",
+   "actual": "579.130000"
+  },
+  {
+   "name": "card A: currentDebt",
+   "ok": true,
+   "expected": "579.130000",
+   "actual": "579.130000"
+  },
+  {
+   "name": "card A: no oracle statement missing in API",
+   "ok": true,
+   "expected": "0",
+   "actual": "0"
+  },
+  {
+   "name": "card B: statements total - paid = -(oracle card balance)",
+   "ok": true,
+   "expected": "552.790000",
+   "actual": "552.790000"
+  },
+  {
+   "name": "card B: currentDebt",
+   "ok": true,
+   "expected": "552.790000",
+   "actual": "552.790000"
+  },
+  {
+   "name": "card B: no oracle statement missing in API",
+   "ok": true,
+   "expected": "0",
+   "actual": "0"
+  },
+  {
+   "name": "card BR: statements total - paid = -(oracle card balance)",
+   "ok": true,
+   "expected": "0.000000",
+   "actual": "0.000000"
+  },
+  {
+   "name": "card BR: currentDebt",
+   "ok": true,
+   "expected": "0.000000",
+   "actual": "0.000000"
+  },
+  {
+   "name": "card BR: no oracle statement missing in API",
+   "ok": true,
+   "expected": "0",
+   "actual": "0"
+  },
+  {
+   "name": "statement total/paid mismatches",
+   "ok": true,
+   "expected": "0",
+   "actual": "0",
+   "samples": [],
+   "statementsChecked": 16
+  },
+  {
+   "name": "dashboard 2026-11 EUR income",
+   "ok": true,
+   "expected": "3347.740000",
+   "actual": "3347.740000"
+  },
+  {
+   "name": "dashboard 2026-11 EUR expense",
+   "ok": true,
+   "expected": "1711.400000",
+   "actual": "1711.400000"
+  },
+  {
+   "name": "dashboard 2026-11 BRL income",
+   "ok": true,
+   "expected": "2338.120000",
+   "actual": "2338.120000"
+  },
+  {
+   "name": "dashboard 2026-11 BRL expense",
+   "ok": true,
+   "expected": "0.000000",
+   "actual": "0.000000"
+  },
+  {
+   "name": "list pages: unique rows = non cancelled rows",
+   "ok": true,
+   "expected": "95",
+   "actual": "95",
+   "pages": 1
+  },
+  {
+   "name": "list pages: duplicates",
+   "ok": true,
+   "expected": "0",
+   "actual": "0"
+  }
+ ],
+ "balanceEvidence": [
+  {
+   "account": "Cartão A (histórico longo)",
+   "currency": "EUR",
+   "oracle": "-579.130000",
+   "api": "-579.130000"
+  },
+  {
+   "account": "Cartão B",
+   "currency": "EUR",
+   "oracle": "-552.790000",
+   "api": "-552.790000"
+  },
+  {
+   "account": "Cartão BR",
+   "currency": "BRL",
+   "oracle": "0.000000",
+   "api": "0.000000"
+  },
+  {
+   "account": "Conta Principal",
+   "currency": "EUR",
+   "oracle": "251693.870000",
+   "api": "251693.870000"
+  },
+  {
+   "account": "Conta Conjunta",
+   "currency": "EUR",
+   "oracle": "79792.070000",
+   "api": "79792.070000"
+  },
+  {
+   "account": "Poupança EUR",
+   "currency": "EUR",
+   "oracle": "40397.770000",
+   "api": "40397.770000"
+  },
+  {
+   "account": "Carteira",
+   "currency": "EUR",
+   "oracle": "892.870000",
+   "api": "892.870000"
+  },
+  {
+   "account": "Conta BR",
+   "currency": "BRL",
+   "oracle": "910981.400000",
+   "api": "910981.400000"
+  },
+  {
+   "account": "Poupança BR",
+   "currency": "BRL",
+   "oracle": "100435.740000",
+   "api": "100435.740000"
+  },
+  {
+   "account": "Alimentação",
+   "currency": "EUR",
+   "oracle": "137.500000",
+   "api": "137.500000"
+  }
+ ],
+ "statementsChecked": 16,
+ "accountsChecked": 10
+}

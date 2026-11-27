@@ -1,0 +1,9 @@
+== pay-vs-cancel (40 rounds) 21:14  up 5 days, 13:33, 1 user, load averages: 6.48 14.70 17.82
+{"name":"pay vs cancel purchase","rounds":40,"violatingRounds":0,"outcomes":{"201/200":38,"400/200":2},"violations":{},"server5xx":{},"errors":[]}
+== dashboard, 20 parallel x3 21:14  up 5 days, 13:33, 1 user, load averages: 6.81 14.49 17.71
+{"requests":60,"statuses":{"200":60},"p50ms":109,"maxms":160}
+== 5xx in the repeat API log: 0
+== CON-011 again 21:14  up 5 days, 13:33, 1 user, load averages: 6.81 14.49 17.71
+=== CON-011 exit=0
+defect absent: #1 (120x, 0 earlier installments on the card): 201 1538ms ; #5 (120x, 480 earlier installments on the card): 201 1369ms ; #10 (120x, 1080 earlier installments on the card): 201 1432ms ; #15 (120x, 1680 earlier installments on the card): 201 1422ms ; #20 (120x, 2280 earlier installments on the card): 201 1665ms ; #25 (120x, 2880 earlier installments on the card): 201 1978ms ; #30 (120x, 3480 earlier installments on the card): 201 1974ms ; #35 (120x, 4080 earlier installments on the card): 201 2112ms ; #40 (120x, 4680 earlier installments on the card): 201 2435ms ; #45 (120x, 5280 earlier installments on the card): 201 2270ms ; #50 (120x, 5880 earlier installments on the card): 201 2526ms ; #55 (120x, 6480 earlier installments on the card): 201 2744ms ; #60 (120x, 7080 earlier installments on the card): 201 3601ms ;
+== done 21:16  up 5 days, 13:35, 1 user, load averages: 5.52 11.01 15.82

@@ -1,0 +1,11 @@
+canonical                    "/api/v1/auth/login"                       401,429,429,429,429,429,429,429,429,429,429,429 protected (limit_conn holds)
+raw_bslash_hash_1            "/api/v1/auth/\\..#/login"                 404,404,404,404,404,404,404,404,404,404,404,404 not routed to login
+raw_bslash_hash_2            "/api/v1\\auth/login#x"                    401,401,401,401,401,401,401,401,401,401,401,401 *** REAL BYPASS: reaches login, unlimited ***
+raw_bslash_hash_3            "/api/v1/auth\\login#x"                    429,429,429,429,429,429,429,429,429,429,429,429 protected (limit_conn holds)
+raw_bslash_only              "/api/v1/auth\\login"                      404,404,404,404,404,404,404,404,404,404,404,404 not routed to login
+raw_hash_only                "/api/v1/auth/login#x"                     429,429,429,429,429,429,429,429,429,429,429,429 protected (limit_conn holds)
+raw_bslash_updown            "/api/v1/auth/x\\..\\login#y"              404,404,404,404,404,404,404,404,404,404,404,404 not routed to login
+raw_double_bslash            "/api\\v1\\auth\\login"                    405,405,405,405,405,405,405,405,405,405,405,405 mixed/other:["405","405","405","405","405","405","405","405","405","405","405","405"]
+raw_bslash_dotdot_slash      "/api/v1/auth/\\../login"                  404,404,404,404,404,404,404,404,404,404,404,404 not routed to login
+raw_bslash_dotdot_slash_hash "/api/v1/auth/\\../login#"                 404,404,404,404,404,404,404,404,404,404,404,404 not routed to login
+raw_semicolon_hash           "/api/v1/auth/login;x#y"                   404,404,404,404,404,404,404,404,404,404,404,404 not routed to login

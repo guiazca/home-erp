@@ -1,0 +1,56 @@
+{
+  "base": "http://127.0.0.1:3342",
+  "known": [
+    "api.list.transfer-with-fee",
+    "api.monthly.expensesByPerson",
+    "api.monthly-person.expensesByPerson"
+  ],
+  "server5xx": [],
+  "results": [
+    {
+      "seed": "1",
+      "steps": 40,
+      "seconds": 21.624,
+      "ok": true,
+      "executed": 36,
+      "assertions": 4664,
+      "known": {
+        "api.monthly.expensesByPerson": 16,
+        "api.monthly-person.expensesByPerson": 2,
+        "api.list.transfer-with-fee.amount+currency": 2
+      }
+    },
+    {
+      "seed": "2",
+      "steps": 40,
+      "seconds": 22.908,
+      "ok": true,
+      "executed": 37,
+      "assertions": 4870,
+      "known": {}
+    },
+    {
+      "seed": "3",
+      "steps": 40,
+      "seconds": 22.595,
+      "ok": true,
+      "executed": 37,
+      "assertions": 5482,
+      "known": {
+        "api.list.transfer-with-fee-cross.amount+currency": 4
+      }
+    },
+    {
+      "seed": "4",
+      "steps": 40,
+      "seconds": 24.613,
+      "ok": true,
+      "executed": 40,
+      "assertions": 5640,
+      "known": {
+        "api.monthly.expensesByPerson": 16,
+        "api.list.transfer-with-fee.amount+currency": 3
+      }
+    }
+  ]
+}

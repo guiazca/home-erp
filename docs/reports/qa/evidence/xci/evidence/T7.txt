@@ -1,0 +1,158 @@
+
+=== $SP/agents/xci/repro/T7.mjs (fresh database, API pid 37001)
+
+--- BB-1 movement with two-digit year, with balances
+   1 Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento
+   2 01/10/2026,Saldo Anterior,,0,"1.000,00",
+   3 02/10/2026,Pix - Enviado,LOJA EXEMPLO,111,"-100,00",Saída
+   4 02/10/26,Compra,MARCADORX,222,"-70,00",Saída
+   5 03/10/2026,Depósito,SALARIO FICTICIO,0,"500,00",Entrada
+   6 03/10/2026,S A L D O,,0,"1.330,00",
+records: [[3,"2026-10-02","-100.000000","Pix - Enviado LOJA EXEMPLO 111"],[5,"2026-10-03","500.000000","Depósito SALARIO FICTICIO"]]
+summary.total: 2
+warnings: ["Os saldos do extrato não batem com os movimentos (1 de 1 conferências falharam; primeira: linha 6: saldo do extrato 1.330,00, soma dos movimentos 1.400,00 (diferença -70,00)). Verifique se o ficheiro está completo e por ordem cronológica."]
+rows stored in imported_records / rows containing the dropped marker: [2,0]
+
+--- BB-2 movement with two-digit year, no balance lines
+   1 Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento
+   2 02/10/2026,Pix - Enviado,LOJA EXEMPLO,111,"-100,00",Saída
+   3 02/10/26,Compra,MARCADORX,222,"-70,00",Saída
+   4 03/10/2026,Depósito,SALARIO FICTICIO,0,"500,00",Entrada
+records: [[2,"2026-10-02","-100.000000","Pix - Enviado LOJA EXEMPLO 111"],[4,"2026-10-03","500.000000","Depósito SALARIO FICTICIO"]]
+summary.total: 2
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [2,0]
+
+--- BB-3 movement with empty date, no balance lines
+   1 Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento
+   2 02/10/2026,Pix - Enviado,LOJA EXEMPLO,111,"-100,00",Saída
+   3 ,Compra,MARCADORX,222,"-70,00",Saída
+   4 03/10/2026,Depósito,SALARIO FICTICIO,0,"500,00",Entrada
+records: [[2,"2026-10-02","-100.000000","Pix - Enviado LOJA EXEMPLO 111"],[4,"2026-10-03","500.000000","Depósito SALARIO FICTICIO"]]
+summary.total: 2
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [2,0]
+
+--- BB-4 movement with impossible date 31/09, no balance lines
+   1 Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento
+   2 02/10/2026,Pix - Enviado,LOJA EXEMPLO,111,"-100,00",Saída
+   3 31/09/2026,Compra,MARCADORX,222,"-70,00",Saída
+   4 03/10/2026,Depósito,SALARIO FICTICIO,0,"500,00",Entrada
+records: [[2,"2026-10-02","-100.000000","Pix - Enviado LOJA EXEMPLO 111"],[4,"2026-10-03","500.000000","Depósito SALARIO FICTICIO"]]
+summary.total: 2
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [2,0]
+
+--- BB-5 dated movement whose label starts with "Saldo", no balance lines
+   1 Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento
+   2 02/10/2026,Pix - Enviado,LOJA EXEMPLO,111,"-100,00",Saída
+   3 02/10/2026,Saldo devedor cobrado,MARCADORX,222,"-70,00",Saída
+   4 03/10/2026,Depósito,SALARIO FICTICIO,0,"500,00",Entrada
+records: [[2,"2026-10-02","-100.000000","Pix - Enviado LOJA EXEMPLO 111"],[4,"2026-10-03","500.000000","Depósito SALARIO FICTICIO"]]
+summary.total: 2
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [2,0]
+
+--- BB-CONTROL the documented balance lines only
+   1 Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento
+   2 01/10/2026,Saldo Anterior,,0,"1.000,00",
+   3 02/10/2026,Pix - Enviado,LOJA EXEMPLO,111,"-100,00",Saída
+   4 02/10/2026,Compra,LOJA B,222,"-70,00",Saída
+   5 03/10/2026,Depósito,SALARIO FICTICIO,0,"500,00",Entrada
+   6 03/10/2026,S A L D O,,0,"1.330,00",
+records: [[3,"2026-10-02","-100.000000","Pix - Enviado LOJA EXEMPLO 111"],[4,"2026-10-02","-70.000000","Compra LOJA B 222"],[5,"2026-10-03","500.000000","Depósito SALARIO FICTICIO"]]
+summary.total: 3
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [3,null]
+
+--- BR-1 continuation line (description complement, no date, no values)
+   1 Extrato de: Ag: 0000 | Conta: 0000000-0
+   2 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   3 01/10/2026;SALDO ANTERIOR;;;;1.000,00
+   4 02/10/2026;PIX ENVIADO;11;;100,00;900,00
+   5 ;DES: MARCADORX FICTICIO;;;;
+   6 Total;;;;;
+records: [[4,"2026-10-02","-100.000000","PIX ENVIADO 11"]]
+summary.total: 1
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [1,0]
+
+--- BR-2 movement row without date between two dated rows (balance check can notice)
+   1 Extrato de: Ag: 0000 | Conta: 0000000-0
+   2 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   3 01/10/2026;SALDO ANTERIOR;;;;1.000,00
+   4 02/10/2026;PIX ENVIADO;11;;100,00;900,00
+   5 ;MARCADORX;12;;70,00;830,00
+   6 05/10/2026;SALARIO FICTICIO;13;500,00;;1.330,00
+   7 Total;;;;;
+records: [[4,"2026-10-02","-100.000000","PIX ENVIADO 11"],[6,"2026-10-05","500.000000","SALARIO FICTICIO 13"]]
+summary.total: 2
+warnings: ["Os saldos do extrato não batem com os movimentos (1 de 2 conferências falharam; primeira: linha 6: saldo do extrato 1.330,00, soma dos movimentos 1.400,00 (diferença -70,00)). Verifique se o ficheiro está completo e por ordem cronológica."]
+rows stored in imported_records / rows containing the dropped marker: [2,0]
+
+--- BR-3 movement row without date as the LAST movement
+   1 Extrato de: Ag: 0000 | Conta: 0000000-0
+   2 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   3 01/10/2026;SALDO ANTERIOR;;;;1.000,00
+   4 02/10/2026;PIX ENVIADO;11;;100,00;900,00
+   5 ;MARCADORX;12;;70,00;830,00
+   6 Total;;;;;
+records: [[4,"2026-10-02","-100.000000","PIX ENVIADO 11"]]
+summary.total: 1
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [1,0]
+
+--- BR-4 two-digit year as the last movement
+   1 Extrato de: Ag: 0000 | Conta: 0000000-0
+   2 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   3 01/10/2026;SALDO ANTERIOR;;;;1.000,00
+   4 02/10/2026;PIX ENVIADO;11;;100,00;900,00
+   5 05/10/26;MARCADORX;12;;70,00;830,00
+   6 Total;;;;;
+records: [[4,"2026-10-02","-100.000000","PIX ENVIADO 11"]]
+summary.total: 1
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [1,0]
+
+--- BR-5 second table after the "Total" row
+   1 Extrato de: Ag: 0000 | Conta: 0000000-0
+   2 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   3 01/10/2026;SALDO ANTERIOR;;;;1.000,00
+   4 02/10/2026;PIX ENVIADO;11;;100,00;900,00
+   5 Total;;;;100,00;
+   6 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   7 06/10/2026;MARCADORX;14;;70,00;830,00
+   8 Total;;;;70,00;
+records: [[4,"2026-10-02","-100.000000","PIX ENVIADO 11"]]
+summary.total: 1
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [1,0]
+
+--- BR-CONTROL-6 periodic-entries section after the footer (excluded by design)
+   1 Extrato de: Ag: 0000 | Conta: 0000000-0
+   2 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   3 01/10/2026;SALDO ANTERIOR;;;;1.000,00
+   4 02/10/2026;PIX ENVIADO;11;;100,00;900,00
+   5 Os dados acima têm como base o processamento
+   6 Lançamentos periódicos
+   7 06/10/2026;MARCADORX;14;;70,00;830,00
+records: [[4,"2026-10-02","-100.000000","PIX ENVIADO 11"]]
+summary.total: 1
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [1,0]
+
+--- BR-7 every date with two-digit year
+   1 Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)
+   2 02/10/26;PIX;11;;100,00;900,00
+refused: [400,"O ficheiro não contém linhas de dados."]
+
+--- BR-CONTROL generic reader keeps an unreadable date as an error row
+   1 date;description;amount
+   2 31/09/2026;MARCADORX;-70,00
+records: [[2,null,"-70.000000","MARCADORX"]]
+summary.total: 1
+warnings: []
+rows stored in imported_records / rows containing the dropped marker: [1,1]
+movement-like or detail lines dropped with NO warning and NO record: ["BB-2","BB-3","BB-4","BB-5","BR-1","BR-3","BR-4","BR-5"]
+DEFECT PRESENT: 8 synthetic variants lose a line with no record and no warning: BB-2, BB-3, BB-4, BB-5, BR-1, BR-3, BR-4, BR-5
+=== exit code 1

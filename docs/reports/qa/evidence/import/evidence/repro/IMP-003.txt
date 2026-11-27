@@ -1,0 +1,17 @@
+{
+  "rowsInFile": 4,
+  "rowsInPreview": 2,
+  "summary": {
+    "total": 2,
+    "exactDuplicates": 0,
+    "probableDuplicates": 0,
+    "withErrors": 0,
+    "importable": 2
+  },
+  "warnings": [],
+  "firstDescription": "TV 55 EXEMPLO\n2026-10-02;-20.00;BB EXEMPLO\n2026-10-03;-30.00;MONITOR 27 EXEMPLO",
+  "movements": 2,
+  "balance": "950.000000",
+  "expected": "4 movements, 900.000000"
+}
+IMP-003: DEFECT PRESENT

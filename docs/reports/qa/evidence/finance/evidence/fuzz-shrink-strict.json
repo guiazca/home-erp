@@ -1,0 +1,218 @@
+{
+  "base": "http://127.0.0.1:3342",
+  "known": [
+    "api.list.transfer-with-fee",
+    "api.monthly.expensesByPerson",
+    "api.monthly-person.expensesByPerson"
+  ],
+  "server5xx": [],
+  "results": [
+    {
+      "seed": "31",
+      "steps": 80,
+      "seconds": 44.032,
+      "ok": true,
+      "executed": 76,
+      "assertions": 13452,
+      "known": {
+        "api.monthly.expensesByPerson": 13,
+        "api.list.transfer-with-fee.amount+currency": 6
+      },
+      "tally": {
+        "expense": {
+          "accepted": 14,
+          "refused": 0
+        },
+        "cardRefund": {
+          "accepted": 2,
+          "refused": 1
+        },
+        "cardPurchase": {
+          "accepted": 6,
+          "refused": 0
+        },
+        "transfer": {
+          "accepted": 8,
+          "refused": 0
+        },
+        "pair": {
+          "accepted": 1,
+          "refused": 0
+        },
+        "income": {
+          "accepted": 7,
+          "refused": 0
+        },
+        "invalid": {
+          "accepted": 0,
+          "refused": 7
+        },
+        "recategorize": {
+          "accepted": 4,
+          "refused": 2
+        },
+        "pay": {
+          "accepted": 6,
+          "refused": 2
+        },
+        "topUp": {
+          "accepted": 4,
+          "refused": 0
+        },
+        "link": {
+          "accepted": 0,
+          "refused": 1
+        },
+        "installments": {
+          "accepted": 1,
+          "refused": 0
+        },
+        "cancel": {
+          "accepted": 4,
+          "refused": 0
+        },
+        "archive": {
+          "accepted": 2,
+          "refused": 0
+        },
+        "benefitPurchase": {
+          "accepted": 1,
+          "refused": 0
+        },
+        "rate": {
+          "accepted": 1,
+          "refused": 0
+        },
+        "budget": {
+          "accepted": 1,
+          "refused": 0
+        }
+      }
+    },
+    {
+      "seed": "32",
+      "steps": 80,
+      "seconds": 0.851,
+      "ok": false,
+      "executed": 1,
+      "assertions": 76,
+      "known": {},
+      "failedAtStep": 2,
+      "failure": {
+        "kind": "acceptance",
+        "checks": [
+          {
+            "check": "invalid input accepted: \"impossible date 2025-02-30\" -> 201 {\"id\":\"01a2197d-159c-779a-8dd5-df40fed722ae\"}"
+          }
+        ]
+      },
+      "trace": [
+        "1: benefit purchase 50.460000 other= 2025-03-24",
+        "2: invalid: impossible date 2025-02-30"
+      ],
+      "shrunk": {
+        "ops": [
+          {
+            "type": "invalid",
+            "s": "32:2"
+          }
+        ],
+        "runs": 4,
+        "trace": [
+          "0: invalid: impossible date 2025-02-30"
+        ],
+        "failure": {
+          "kind": "acceptance",
+          "checks": [
+            {
+              "check": "invalid input accepted: \"impossible date 2025-02-30\" -> 201 {\"id\":\"01a2197d-1b0c-74c5-9072-eaa1283f832a\"}"
+            }
+          ]
+        },
+        "signature": "acceptance:invalid input accepted: \"impossible date"
+      }
+    },
+    {
+      "seed": "33",
+      "steps": 80,
+      "seconds": 44.485,
+      "ok": true,
+      "executed": 78,
+      "assertions": 12677,
+      "known": {
+        "api.list.transfer-with-fee-cross.amount+currency": 7,
+        "api.monthly.expensesByPerson": 12
+      },
+      "tally": {
+        "transfer": {
+          "accepted": 3,
+          "refused": 1
+        },
+        "income": {
+          "accepted": 11,
+          "refused": 0
+        },
+        "pay": {
+          "accepted": 0,
+          "refused": 2
+        },
+        "benefitPurchase": {
+          "accepted": 3,
+          "refused": 0
+        },
+        "invalid": {
+          "accepted": 0,
+          "refused": 4
+        },
+        "expense": {
+          "accepted": 13,
+          "refused": 0
+        },
+        "cardRefund": {
+          "accepted": 2,
+          "refused": 2
+        },
+        "cancel": {
+          "accepted": 12,
+          "refused": 0
+        },
+        "recategorize": {
+          "accepted": 6,
+          "refused": 1
+        },
+        "pair": {
+          "accepted": 1,
+          "refused": 0
+        },
+        "cardPurchase": {
+          "accepted": 5,
+          "refused": 0
+        },
+        "archive": {
+          "accepted": 2,
+          "refused": 0
+        },
+        "reverse": {
+          "accepted": 1,
+          "refused": 0
+        },
+        "link": {
+          "accepted": 1,
+          "refused": 1
+        },
+        "importFile": {
+          "accepted": 1,
+          "refused": 0
+        },
+        "budget": {
+          "accepted": 5,
+          "refused": 0
+        },
+        "unlink": {
+          "accepted": 1,
+          "refused": 0
+        }
+      }
+    }
+  ]
+}

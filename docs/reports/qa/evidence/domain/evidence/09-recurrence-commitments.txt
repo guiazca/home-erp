@@ -1,0 +1,84 @@
+# 09-recurrence-commitments 2026-11-26T20:39:19.676Z
+
+== S1: pay November (match), then change the day of month from 25 to 28
+  ok   before edit: November is paid, nothing to pay in 30 days (Dec 25 is outside 02/11+30 = 02/12) => [["RECURRING:2027-11-25:PAID:0.00"],{}]
+  charges: 2027-11-25:MATCHED 2027-12-28:EXPECTED 2028-01-28:EXPECTED 2028-02-28:EXPECTED 2028-03-28:EXPECTED 2028-04-28:EXPECTED
+  FAIL after edit: the paid November charge must not reappear as a commitment
+       expected ["RECURRING:2027-11-25:PAID:0.00"]
+       actual   ["RECURRING:2027-11-25:PAID:0.00","RECURRING:2027-11-28:FORECAST:100.00"]
+  FAIL after edit: dashboard has nothing to pay
+       expected {}
+       actual   {"EUR":"100.000000"}
+
+== S2: same with a DISMISSED charge
+  FAIL discarded November must not come back as forecast
+       expected ["RECURRING:2027-11-25:CANCELLED:100.00"]
+       actual   ["RECURRING:2027-11-25:CANCELLED:100.00","RECURRING:2027-11-28:FORECAST:100.00"]
+  FAIL dashboard has nothing to pay
+       expected {}
+       actual   {"EUR":"100.000000"}
+
+== S3: pause after the due date passed (unpaid, checks not run yet), then reactivate
+  ok   Nov 05 unpaid shows overdue => ["RECURRING:2027-11-05:OVERDUE:100.00"]
+  charges after pause: 
+  FAIL pausing keeps the unpaid, already due November charge
+       expected ["RECURRING:2027-11-05:OVERDUE:100.00"]
+       actual   []
+  FAIL after reactivation November is still owed
+       expected ["RECURRING:2027-11-05:OVERDUE:100.00"]
+       actual   []
+  audit trail of the rule: recurring.paused, recurring.resumed
+
+== S3b: same pause, but after "run checks" had flagged it MISSING
+  ok   MISSING charge survives pause => ["RECURRING:2027-11-05:OVERDUE:100.00"]
+
+== S4: day of month moved to a day already past this month (today 10/11, 25 -> 5)
+  ok   before: November pending in dashboard => {"EUR":"100.000000"}
+  charges: 2027-12-05:EXPECTED 2028-01-05:EXPECTED 2028-02-05:EXPECTED
+  calendar Nov: []  dashboard: ["2027-12-05"]
+  FAIL November commitment does not silently disappear
+       expected 1
+       actual   0
+
+== S4b: amount change on the due day keeps one charge
+  ok   today charge updated => ["RECURRING:2027-11-25:FORECAST:120.00"]
+
+== S5: contract bill paid by a linked debit while the recurrence charge stays open
+  ok   calendar shows only the paid bill => ["BILL:2027-11-10:PAID:0.00"]
+  ok   dashboard: nothing to pay => {}
+  FAIL budget: paid bill is not "committed" again (committed, spent)
+       expected ["0.000000","100.000000"]
+       actual   ["100.000000","100.000000"]
+  budget line: {"categoryId":"01b34ffd-b437-763c-a4ec-992f5e404a28","categoryName":"Seguros / Automóvel","planned":"150.000000","spent":"100.000000","grossSpent":"100.000000","refunded":"0.000000","available":"50.000000","committed":"100.000000","availableAfterCommitted":"-50.000000","usedPercent":"66.6","status":"OK"}
+  run-checks {"missingCharges":1,"uncategorized":0,"contractDivergences":0}; inbox: ["MISSING_CHARGE: Fibra não chegou"]
+  FAIL no "charge did not arrive" alert for a period whose bill is paid
+       expected 0
+       actual   1
+
+== S5b: charge matched AND bill linked to the same debit
+  ok   only the bill, paid => ["BILL:2027-11-10:PAID:0.00"]
+
+== S6: cancelling the paying movement re-opens the commitment
+  ok   bill unpaid again, charge expected again => [["BILL:2027-11-10:CONFIRMED:100.00"],"EXPECTED"]
+
+== S7: D17 dismiss: validations, audit, alert, no regeneration, race with payment
+  ok   reason "" refused => 400
+  ok   reason "  " refused => 400
+  ok   reason "ab" refused => 400
+  ok   reason "     " refused => 400
+  reason "x" padded with spaces (1 real char): 201
+  ok   alert closed with reason => true
+  ok   who/when/why stored + audit => [true,"1"]
+  ok   not regenerated after generate/pause/reactivate/checks => ["2027-11-05:DISMISSED"]
+  ok   no transaction created by dismissing => "0"
+  ok   dismissed charge cannot be matched => 409
+  ok   match vs dismiss race: never both => 0
+  {"match":0,"dismiss":6,"both":0,"none":0}
+
+== S8: D14 dashboard "next 30 days" equals calendar (bills, manual, recurrences, statements, installments)
+  ok   dashboard total = 100 + 210.55 + 61.20 => "371.750000"
+  ok   same items as calendar => ["Regra|2027-11-15|100.000000","EDP|2027-11-18|61.200000","sem valor|2027-11-28|null","IMI|2027-11-30|210.550000"]
+  ok   item without amount counted apart => 1
+  ok   on 06/11 the card statement due 05/12 enters: +100 (installment inside not double counted) => "471.750000"
+
+23 passed, 9 failed

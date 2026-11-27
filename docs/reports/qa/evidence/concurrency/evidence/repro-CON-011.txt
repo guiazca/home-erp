@@ -1,0 +1,4 @@
+20:53  up 5 days, 13:11, 1 user, load averages: 14.84 15.43 16.19
+=== CON-011 exit=1
+DEFECT PRESENT: #1 (120x, 0 earlier installments on the card): 201 1494ms ; #5 (120x, 480 earlier installments on the card): 201 3095ms ; #10 (120x, 1080 earlier installments on the card): 201 2603ms ; #15 (120x, 1680 earlier installments on the card): 201 3746ms ; #20 (120x, 2280 earlier installments on the card): 201 3538ms ; #25 (120x, 2880 earlier installments on the card): 201 4024ms ; #30 (120x, 3480 earlier installments on the card): 201 3232ms ; #35 (120x, 4080 earlier installments on the card): 201 3674ms ; #38 (120x, 4440 earlier installments on the card): 500 5089ms Erro interno; retry 120x 500 5092ms; retry 120x 201 4671ms; retry 120x 201 4035ms; 24x 201 732ms; 12x 201 383ms
+20:55  up 5 days, 13:14, 1 user, load averages: 11.60 13.46 15.25

@@ -1,0 +1,5 @@
+--- invite claim race: 15 concurrent registrations with the SAME single-use token ---
+{"sent":15,"succeeded":1,"expect":1}
+members created from this invite round (by displayName Racer*): 1 expect 1
+--- password-reset race: 15 concurrent uses of the SAME recovery token ---
+{"sent":15,"succeeded":1,"expect":1}

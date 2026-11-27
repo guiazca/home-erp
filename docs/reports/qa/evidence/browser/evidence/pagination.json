@@ -1,0 +1,22 @@
+{
+ "dbPosted": 633,
+ "apiNextCursor": true,
+ "uiRows": 100,
+ "uiRowsAfterScrollToEnd": 100,
+ "paginationControls": [],
+ "mentionsTruncation": false,
+ "oldestShownInUi": "20/11/2026",
+ "agulhaWithoutSearch": false,
+ "rows_filter_Despesa": 100,
+ "agulha_filter_Despesa": false,
+ "rows_filter_Receita": 3,
+ "agulha_filter_Receita": false,
+ "agulhaBySearch": true,
+ "otherFilters": [
+  "Pesquisar",
+  "Tipo"
+ ],
+ "contractDebitOptions": 199,
+ "contractDebitOptionsIncludeAgulha": false,
+ "dbEurExpenses": 629
+}

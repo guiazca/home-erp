@@ -1,0 +1,92 @@
+
+Cartões alimentação
+  ok   o cartão não é oferecido como segundo meio
+  ok   compra mista debita 40 do cartão
+  ok   estorno repõe 275 e o excesso é recusado
+  ok   o relatório separa poder de compra de património
+  ok   anular pede confirmação num diálogo da aplicação
+  ok   sem exceções, diálogos nativos ou respostas inesperadas
+
+Contratos: contratado 39,90, debitado 49,90
+  ok   os três níveis explicam a diferença de 10,00
+  ok   repetir não cria outro alerta
+  ok   sem exceções, diálogos nativos ou respostas inesperadas
+
+Calendário: evento manual
+  ok   concluir não cria despesa
+  ok   sem exceções, diálogos nativos ou respostas inesperadas
+
+Reembolsos: identificar, repartir e desfazer
+  ok   nenhum valor vem preenchido
+  ok   pedir sugestões não liga nada
+  ok   acima do recebido é recusado e nada fica ligado
+  ok   repartido por duas despesas, com 5,00 por identificar
+  ok   painel aberto sem problemas a 1280px (0)
+  ok   painel aberto sem problemas a 390px (0)
+  ok   desfazer devolve o valor a «por identificar»
+  ok   o histórico continua acessível na despesa sem ligações ativas
+  ok   o relatório separa bruto, reembolsos e líquido
+  ok   sem exceções, diálogos nativos ou respostas inesperadas
+
+Família, perfil e convite
+  ok   pessoa sem acesso criada
+  ok   a preferência não prende: o Dashboard continua acessível
+  ok   com o registo fechado, o convidado entra na mesma casa
+  ok   o token sai da barra de endereço
+  ok   o convidado não vê Configurações
+  ok   o convidado vê o aviso e continua a consultar
+  ok   o servidor recusa a escrita
+  ok   o token de recuperação sai da barra de endereço
+  ok   entra com a palavra-passe nova
+  ok   a sessão do convidado é recusada no pedido seguinte
+  ok   e não volta a entrar
+  ok   restaurado, volta a entrar
+  ok   sem exceções, diálogos nativos ou respostas inesperadas
+
+Cartões de crédito: saldo a favor, importação e conciliação
+  ok   devolução acima da compra: 30,00 a favor
+  ok   a sugestão não vem escolhida
+  ok   com a escolha incompleta não se importa
+  ok   pré-visualização do cartão sem problemas a 1280px (0)
+  ok   pré-visualização do cartão sem problemas a 390px (0)
+  ok   a linha confirmada é um pagamento da fatura
+  ok   a conciliação liquida a fatura
+  ok   a API recusa uma transferência para o cartão
+  ok   a origem escolhida mantém-se
+  ok   acima da dívida sem confirmar: nada é registado
+  ok   pagamento aberto sem problemas a 1280px (0)
+  ok   pagamento aberto sem problemas a 390px (0)
+  ok   confirmado: fatura paga e 7,00 a favor
+  ok   sem dívida, o pagamento é apresentado como antecipado
+  ok   sem exceções, diálogos nativos ou respostas inesperadas
+
+Contas de serviços: regularização pendente
+  ok   pendente: nada fica em dívida
+  ok   aviso sem problemas a 1280px (0)
+  ok   aviso sem problemas a 390px (0)
+  ok   confirmado: 20,00 voltam a estar em dívida
+  ok   anulada: volta a ficar pendente
+  ok   sem exceções, diálogos nativos ou respostas inesperadas
+
+Teclado
+  ok   Tab percorre a navegação
+  ok   o foco é sempre visível
+  ok   telemóvel: o menu abre com Enter
+  ok   telemóvel: Escape fecha o menu
+  ok   o foco fica dentro do diálogo
+  ok   Escape cancela o diálogo sem arquivar
+  ok   sem exceções, diálogos nativos ou respostas inesperadas
+
+Acessibilidade e layout: 22 páginas, 1280px, tema claro
+  ok   sem problemas (0)
+
+Acessibilidade e layout: 22 páginas, 390px, tema claro
+  ok   sem problemas (0)
+
+Acessibilidade e layout: 22 páginas, 1280px, tema escuro
+  ok   sem problemas (0)
+
+Acessibilidade e layout: 22 páginas, 390px, tema escuro
+  ok   sem problemas (0)
+
+66 verificações passaram, 0 falhas — percursos de browser

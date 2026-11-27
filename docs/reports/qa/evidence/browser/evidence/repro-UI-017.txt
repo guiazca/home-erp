@@ -1,0 +1,10 @@
+{
+ "defectPresent": true,
+ "before": "2026",
+ "afterBackspace": "2026",
+ "typed": "2025",
+ "afterTyping": "2026025",
+ "alerts": [
+  "Não foi possível carregar o relatório."
+ ]
+}

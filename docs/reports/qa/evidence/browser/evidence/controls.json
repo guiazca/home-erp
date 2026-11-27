@@ -1,0 +1,577 @@
+[
+ {
+  "id": "accounts.edit.cancel",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "accounts.edit.save",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/accounts/:id 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "accounts.archive.cancel",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "accounts.archive.confirm+reactivate",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "POST /api/v1/accounts/:id/archive 201",
+   "POST /api/v1/accounts/:id/reactivate 201"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "cards.edit",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/cards/:id 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "cards.editCancel",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "cards.archive+reactivate",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "POST /api/v1/cards/:id/archive 201",
+   "POST /api/v1/cards/:id/reactivate 201"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "cards.statements",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "cards.statement.payButton",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "cards.pay.cancel",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "cards.pay.excessWithoutConsent",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transactions/card-payment 400"
+  ],
+  "alerts": [
+   "O pagamento (999999.00) excede o valor em dívida da fatura (583.33). Para pagar a mais, confirme que o excedente fica como saldo a favor."
+  ],
+  "exceptions": []
+ },
+ {
+  "id": "tx.search.noResults",
+  "check": {
+   "ok": false,
+   "text": "fatura\nCarregamento de benefício\n\nSem transações.\n\nRegiste a primeira com os botões acima."
+  },
+  "ok": false,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "tx.filter.kinds",
+  "check": {
+   "Despesa": 100,
+   "Receita": 3,
+   "Transferência": 0,
+   "Pagamento de fatura": 0,
+   "Carregamento de benefício": 1,
+   "Todos": 100
+  },
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "tx.recategorize+ruleProposal.dismiss",
+  "check": {
+   "ok": true,
+   "proposalShown": true
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/transactions/:id/category 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "tx.cancel.dialogBack",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "tx.cancel.shortReason",
+  "ok": false,
+  "harnessError": "tempo esgotado: diálogo\nHome ERP\nCasa Sintética UI\nDIA A DIA\nDashboard\nPrecisa de atenção\n3\nCalendário\nTransações\nImportar\nConciliar\nDINHEIRO\nContas\nCartões de crédito\nCartões alimentação\nInvestimentos\nCOMPROMISSOS\nRecorrências\nContas de serviços\nContratos\nOrçamento\nANÁLISE\nRelatório\nRelatório anual\nCASA\nFamília\nO meu perfil\nRegras\nCâmbio\nConfigura",
+  "writes": [
+   "DELETE /api/v1/transactions/:id 400"
+  ],
+  "alerts": [
+   "Um ou mais campos são inválidos. reason must be longer than or equal to 3 characters"
+  ],
+  "exceptions": []
+ },
+ {
+  "id": "tx.cancel.confirm",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "DELETE /api/v1/transactions/:id 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "tx.refundPanel.open+candidates+link+unlink",
+  "ok": false,
+  "harnessError": "elemento não encontrado: [...document.querySelector(\"main\").querySelectorAll('button,a')].find((el) => nameOf(el).startsWith(\"Preencher elegível\"))",
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "tx.export.invalidRange",
+  "check": {
+   "disabled": true,
+   "explanation": false
+  },
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "inbox.evidence",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "inbox.runChecks",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "POST /api/v1/inbox/run-checks 201"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "inbox.snooze+resolve+dismiss",
+  "check": {
+   "ok": true,
+   "before": 3,
+   "after": 0
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/inbox/:id/snooze 200",
+   "PATCH /api/v1/inbox/:id/resolve 200",
+   "PATCH /api/v1/inbox/:id/resolve 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "calendar.monthNav",
+  "check": {
+   "ok": true,
+   "a": "novembro de 2026",
+   "next": "dezembro de 2026"
+  },
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "calendar.filters",
+  "check": {
+   "Tipo": 0,
+   "Estado": 0,
+   "Pessoa": 0,
+   "partialCurrency": "BR",
+   "brl": 0
+  },
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "calendar.manualEvent.done+reopen+move+editSeries+cancelDate",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "PUT /api/v1/calendar/events/:id/occurrences/2026-11-28 200",
+   "PUT /api/v1/calendar/events/:id/occurrences/2026-11-28 200",
+   "PUT /api/v1/calendar/events/:id/occurrences/2026-11-28 200",
+   "PATCH /api/v1/calendar/events/:id 200",
+   "PUT /api/v1/calendar/events/:id/occurrences/2026-11-28 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "calendar.newEvent.endSeries",
+  "check": {
+   "ok": true,
+   "confirmationAsked": false,
+   "cancelled": "t"
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/calendar/events 201",
+   "PATCH /api/v1/calendar/events/:id 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "calendar.event.link",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "budget.monthNav+picker+current",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "budget.edit.cancel+save+delete.cancel+confirm",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "PUT /api/v1/budgets/limits 200",
+   "DELETE /api/v1/budgets/limits?month=2026-11-15&categoryId=:id&currency=BRL 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "rules.toggle+delete",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/categorization/rules/:id 204",
+   "PATCH /api/v1/categorization/rules/:id 204",
+   "DELETE /api/v1/categorization/rules/:id 204"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "rules.shortPattern",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "POST /api/v1/categorization/rules 400"
+  ],
+  "alerts": [
+   "Um ou mais campos são inválidos."
+  ],
+  "exceptions": []
+ },
+ {
+  "id": "recurring.pause+reactivate+edit+discard",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/recurring/:id 200",
+   "PATCH /api/v1/recurring/:id 200",
+   "PATCH /api/v1/recurring/:id 200",
+   "POST /api/v1/recurring/charges/:id/dismiss 201"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "utilities.compare",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "contracts.providers.create+edit+cancel+archive",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "POST /api/v1/providers 201",
+   "PATCH /api/v1/providers/:id 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "contracts.edit.priceChange.history",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/contracts/:id 204"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "contracts.audit.link+unlink+inbox",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "POST /api/v1/bills/:id/payments 201",
+   "POST /api/v1/bills/:id/audit 201",
+   "DELETE /api/v1/bills/:id/payments/:id 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "benefit.edit+archive+reactivate",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/benefit-cards/:id 200",
+   "POST /api/v1/benefit-cards/:id/archive 201",
+   "POST /api/v1/benefit-cards/:id/reactivate 201"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "benefit.reversal+cancel+mixed",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "POST /api/v1/benefit-cards/:id/purchases/:id/reversals 201",
+   "POST /api/v1/benefit-cards/:id/purchases 201",
+   "DELETE /api/v1/transactions/:id 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "benefit.filterPerson+reportMonth",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "benefit.import.open+cancel (UX only)",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "invest.portfolio.edit+archive+showArchived+reactivate",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/investments/portfolios/:id 200",
+   "POST /api/v1/investments/portfolios/:id/archive 201",
+   "POST /api/v1/investments/portfolios/:id/reactivate 201"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "invest.asset.edit+filter+archive",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "POST /api/v1/investments/assets/:id/archive 201"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "family.person.edit+archive",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "POST /api/v1/people 201",
+   "PATCH /api/v1/people/:id 200",
+   "PATCH /api/v1/people/:id 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "family.invite.create+revoke",
+  "check": {
+   "ok": true,
+   "link": "http://127.0.0.1:5185/#convite=<mascarado>",
+   "confirmationAsked": false,
+   "status": "REVOKED"
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/invites 201",
+   "POST /api/v1/invites/:id/revoke 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "family.access.role+revoke+restore+recoveryLink",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/members/:id 200",
+   "PATCH /api/v1/members/:id 200",
+   "POST /api/v1/members/:id/revoke 200",
+   "POST /api/v1/members/:id/restore 200",
+   "POST /api/v1/members/:id/password-reset 201"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "users.registration.toggle",
+  "check": {
+   "ok": true,
+   "confirmAskedOnClose": false,
+   "confirmAskedOnOpen": false
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/instance/registration 200",
+   "PATCH /api/v1/instance/registration 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "profile.save",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/profile 200"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "profile.invalid",
+  "check": {
+   "ok": true,
+   "alerts": [
+    "Fuso horário desconhecido (use, por exemplo, Europe/Lisbon)."
+   ]
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/profile 400"
+  ],
+  "alerts": [
+   "Fuso horário desconhecido (use, por exemplo, Europe/Lisbon)."
+  ],
+  "exceptions": []
+ },
+ {
+  "id": "pairing.confirm",
+  "check": {
+   "ok": true,
+   "confirmationDialog": false,
+   "undoOffered": false,
+   "cancelledOriginals": "2"
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transfers/pair 201"
+  ],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "report.month+person",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "report.annual.year",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": [],
+  "exceptions": []
+ },
+ {
+  "id": "report.annual.year.typing",
+  "check": {
+   "ok": false,
+   "typed": "2025",
+   "fieldShows": "20262025"
+  },
+  "ok": false,
+  "writes": [],
+  "alerts": [
+   "Não foi possível carregar o relatório."
+  ],
+  "exceptions": []
+ }
+]

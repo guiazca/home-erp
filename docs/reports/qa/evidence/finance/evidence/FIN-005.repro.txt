@@ -1,0 +1,9 @@
+limit=1: {"rowsReturned":521,"distinct":521,"repeated":0,"neverShown":79}
+limit=2: {"rowsReturned":581,"distinct":550,"repeated":31,"neverShown":50}
+limit=7: {"rowsReturned":596,"distinct":581,"repeated":15,"neverShown":19}
+limit=50: {"rowsReturned":600,"distinct":598,"repeated":2,"neverShown":2}
+DEFECT  every movement is returned exactly once for every page size
+         expected: true
+         observed: false
+
+Defect PRESENT (exit 1)

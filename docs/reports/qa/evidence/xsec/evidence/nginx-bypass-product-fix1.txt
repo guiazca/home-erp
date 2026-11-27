@@ -1,0 +1,55 @@
+control_plain                -> 404 | upstream: POST /api/v1/sec-001-probe ce=null
+control_gzip                 -> 415 | upstream: -
+upper                        -> 415 | upstream: -
+value_zero                   -> 404 | upstream: POST /api/v1/sec-001-probe ce="0"   <== CE REACHED
+value_empty                  -> 404 | upstream: POST /api/v1/sec-001-probe ce=""
+value_spaces                 -> 404 | upstream: POST /api/v1/sec-001-probe ce=""
+zero_then_gzip               -> 415 | upstream: -
+empty_then_gzip              -> 415 | upstream: -
+gzip_then_empty              -> 415 | upstream: -
+empty_empty                  -> 415 | upstream: -
+space_before_colon           -> 400 | upstream: -
+tab_before_colon             -> 400 | upstream: -
+leading_space_line           -> 400 | upstream: -
+obs_fold_value               -> 400 | upstream: -
+obs_fold_tab                 -> 400 | upstream: -
+obs_fold_prev                -> 400 | upstream: -
+underscore                   -> 404 | upstream: POST /api/v1/sec-001-probe ce=null
+lf_only                      -> 415 | upstream: -
+lf_inside                    -> 415 | upstream: -
+bare_cr_inside               -> 400 | upstream: -
+bare_cr_empty_ce             -> 400 | upstream: -
+cr_cr_lf                     -> 415 | upstream: -
+nul_in_value                 -> 400 | upstream: -
+nul_in_name                  -> 400 | upstream: -
+ctl_in_name                  -> 400 | upstream: -
+high_byte_name               -> 404 | upstream: POST /api/v1/sec-001-probe ce=null
+dot_in_name                  -> 404 | upstream: POST /api/v1/sec-001-probe ce=null
+long_value                   -> 415 | upstream: -
+too_long_value               -> 400 | upstream: -
+many_headers_then_ce         -> 415 | upstream: -
+multi_host                   -> 400 | upstream: -
+http10                       -> 415 | upstream: -
+http10_nohost                -> 415 | upstream: -
+http09                       -> (none) | upstream: -
+absolute_uri                 -> 415 | upstream: -
+h2c                          -> 415 | upstream: -
+websocket                    -> 415 | upstream: -
+h2_preface                   -> 400 | upstream: -
+expect100                    -> 415 | upstream: -
+chunked_trailer_ce           -> 404 | upstream: POST /api/v1/sec-001-probe ce=null
+chunk_ext                    -> 400 | upstream: -
+te_gzip_chunked              -> 501 | upstream: -
+cl_te_smuggle                -> 400 | upstream: -
+te_cl_smuggle_obf            -> 400 | upstream: -
+te_xchunked                  -> 501 | upstream: -
+dup_cl                       -> 400 | upstream: -
+pipelined                    -> 404,415 | upstream: GET /api/v1/a ce=null
+get_cl0_then_smuggled_body   -> 404 | upstream: GET /api/v1/a ce=null
+location_assets              -> 415 | upstream: -
+weird_paths                  -> 415 | upstream: -
+hash_path                    -> 415 | upstream: GET /health/ready ce=null
+
+named cases: 51, with a Content-Encoding reaching upstream: 1
+fuzz (seed 99, 3000 requests): Content-Encoding reached upstream in 1 cases; distinct values: "0"
+{"ce":"0","lines":["X-A: 1\r\nContent-Encoding:0"],"forwardedHead":"POST /api/v1/f2055 HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Real-IP: 172.28.0.1\r\nX-Forwarded-For: 172.28.0.1\r\nX-Forwarded-Proto: http\r\nConnection: close\r\nContent-Length: 22\r\nContent-Type: application/json\r\nX-A: 1\r\nContent-Encoding: 0"}

@@ -1,0 +1,2 @@
+TRC-007 DEFECT PRESENT
+{"result":{"imported":0,"skipped":1,"errors":[]},"retryStatus":400,"retry":"Esta importação já foi confirmada.","ledger":0}

@@ -1,0 +1,19 @@
+{
+  "punctuation": {
+    "previewVerdict": "EXACT",
+    "confirmWithoutFlag": {
+      "imported": 1,
+      "skipped": 0,
+      "errors": []
+    },
+    "movements": 2,
+    "expectedConsistent": "EXACT => not imported without separateMovement"
+  },
+  "nonLatin": {
+    "verdicts": [
+      "Ψωμί: NEW null",
+      "東京ラーメン: EXACT Linha repetida dentro do próprio ficheiro."
+    ]
+  }
+}
+IMP-012: DEFECT PRESENT

@@ -1,0 +1,41 @@
+{
+  "runs": [
+    {
+      "lines": 4000,
+      "chars": 126013,
+      "status": 201,
+      "ms": 13274
+    },
+    {
+      "lines": 4500,
+      "chars": 142013,
+      "status": 201,
+      "ms": 14191
+    },
+    {
+      "lines": 5000,
+      "chars": 158013,
+      "status": 201,
+      "ms": 15474
+    },
+    {
+      "lines": 4000,
+      "chars": 126013,
+      "status": 201,
+      "ms": 12702
+    },
+    {
+      "lines": 4500,
+      "chars": 142013,
+      "status": 201,
+      "ms": 14107
+    },
+    {
+      "lines": 5000,
+      "chars": 158013,
+      "status": 201,
+      "ms": 16595
+    }
+  ]
+}
+IMP-013: defect absent

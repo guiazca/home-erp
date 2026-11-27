@@ -1,0 +1,732 @@
+{
+ "db": "perf_10000",
+ "samples": 30,
+ "warmup": 3,
+ "results": [
+  {
+   "name": "expense.account",
+   "n": 30,
+   "p50": 7.9,
+   "p95": 10.9,
+   "p99": 12.8,
+   "max": 12.8,
+   "mean": 8.3,
+   "attempts": 30,
+   "errors": 0,
+   "errorCodes": {},
+   "queries": 15,
+   "dbMs": 0.3,
+   "historyBefore": {
+    "cardATx": 1822,
+    "cardAStatements": 51,
+    "transactions": 10003
+   },
+   "historyAfter": {
+    "cardATx": 1822,
+    "cardAStatements": 51,
+    "transactions": 10033
+   },
+   "foreignCpu": [
+    49,
+    46
+   ],
+   "top": [
+    {
+     "calls": 1,
+     "meanMs": 0.103,
+     "totalMs": 3,
+     "rows": 60,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,null,$4,$5,$6), ($7,$8,null,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.062,
+     "totalMs": 2,
+     "rows": 30,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.011,
+     "totalMs": 2,
+     "rows": 30,
+     "query": "SELECT \"public\".\"transactions\".\"id\", \"public\".\"transactions\".\"householdId\", \"public\".\"transactions\".\"kind\"::text, \"public\".\"transactions\".\"status\"::text, \"public\".\"transactions\".\"description\", \"public\".\"transactions\".\"notes\", \"public\".\"transactions\".\"date\", \"public\".\"transactions\".\"bookedDate\", \"public\".\"transactions\".\"originalTimestamp\", \"public\".\"transactions\".\"originalTimezone\", \"public\".\"trans"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.028,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "INSERT INTO \"public\".\"audit_events\" (\"id\",\"householdId\",\"actorType\",\"actorId\",\"action\",\"entityType\",\"entityId\",\"changedFields\",\"occurredAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"ActorType\"),$4,$5,$6,$7,$8,$9) RETURNING \"public\".\"audit_events\".\"id\", \"public\".\"audit_events\".\"householdId\", \"public\".\"audit_events\".\"actorType\"::text, \"public\".\"audit_events\".\"actorId\", \"public\".\"audit_events\".\"actio"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.017,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "SELECT id, name, status::text AS status, type::text AS type FROM financial_accounts WHERE id = ANY($1::uuid[]) AND \"householdId\" = $2::uuid FOR SHARE"
+    }
+   ]
+  },
+  {
+   "name": "expense.cardLongHistory",
+   "n": 30,
+   "p50": 11.5,
+   "p95": 16.6,
+   "p99": 17.3,
+   "max": 17.3,
+   "mean": 12.1,
+   "attempts": 30,
+   "errors": 0,
+   "errorCodes": {},
+   "queries": 23,
+   "dbMs": 1.8,
+   "historyBefore": {
+    "cardATx": 1825,
+    "cardAStatements": 51,
+    "transactions": 10036
+   },
+   "historyAfter": {
+    "cardATx": 1855,
+    "cardAStatements": 51,
+    "transactions": 10066
+   },
+   "foreignCpu": [
+    78,
+    48
+   ],
+   "top": [
+    {
+     "calls": 1,
+     "meanMs": 1.329,
+     "totalMs": 41,
+     "rows": 1530,
+     "query": "SELECT t.\"cardStatementId\" AS id, COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> 'CARD_PAYMENT'), 0) AS total, COALESCE(SUM(p.amount) FILTER (WHERE t.kind = 'CARD_PAYMENT'), 0) AS paid FROM transactions t JOIN postings p ON p.\"transactionId\" = t.id JOIN cards c ON c.\"accountId\" = p.\"accountId\" JOIN card_statements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.s"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.076,
+     "totalMs": 2,
+     "rows": 60,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,null,$4,$5,$6), ($7,$8,null,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.06,
+     "totalMs": 2,
+     "rows": 1530,
+     "query": "SELECT \"public\".\"card_statements\".\"id\", \"public\".\"card_statements\".\"cardId\", \"public\".\"card_statements\".\"periodStart\", \"public\".\"card_statements\".\"periodEnd\", \"public\".\"card_statements\".\"closingDate\", \"public\".\"card_statements\".\"dueDate\", \"public\".\"card_statements\".\"totalAmount\", \"public\".\"card_statements\".\"paidAmount\", \"public\".\"card_statements\".\"creditBroughtForward\", \"public\".\"card_statements\"."
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.057,
+     "totalMs": 2,
+     "rows": 30,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"cardStatementId\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.008,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "SELECT \"public\".\"transactions\".\"id\", \"public\".\"transactions\".\"householdId\", \"public\".\"transactions\".\"kind\"::text, \"public\".\"transactions\".\"status\"::text, \"public\".\"transactions\".\"description\", \"public\".\"transactions\".\"notes\", \"public\".\"transactions\".\"date\", \"public\".\"transactions\".\"bookedDate\", \"public\".\"transactions\".\"originalTimestamp\", \"public\".\"transactions\".\"originalTimezone\", \"public\".\"trans"
+    }
+   ]
+  },
+  {
+   "name": "transfer.withFee",
+   "n": 30,
+   "p50": 7.2,
+   "p95": 9.1,
+   "p99": 11.2,
+   "max": 11.2,
+   "mean": 7.6,
+   "attempts": 30,
+   "errors": 0,
+   "errorCodes": {},
+   "queries": 18,
+   "dbMs": 0.3,
+   "historyBefore": {
+    "cardATx": 1855,
+    "cardAStatements": 51,
+    "transactions": 10069
+   },
+   "historyAfter": {
+    "cardATx": 1855,
+    "cardAStatements": 51,
+    "transactions": 10099
+   },
+   "foreignCpu": [
+    50,
+    44
+   ],
+   "top": [
+    {
+     "calls": 1,
+     "meanMs": 0.114,
+     "totalMs": 3,
+     "rows": 120,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,null,$4,$5,$6), ($7,$8,$9,null,$10,$11,$12), ($13,$14,$15,null,$16,$17,$18), ($19,$20,null,$21,$22,$23,$24)"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.009,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "SELECT \"public\".\"transactions\".\"id\", \"public\".\"transactions\".\"householdId\", \"public\".\"transactions\".\"kind\"::text, \"public\".\"transactions\".\"status\"::text, \"public\".\"transactions\".\"description\", \"public\".\"transactions\".\"notes\", \"public\".\"transactions\".\"date\", \"public\".\"transactions\".\"bookedDate\", \"public\".\"transactions\".\"originalTimestamp\", \"public\".\"transactions\".\"originalTimezone\", \"public\".\"trans"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.04,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.024,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "INSERT INTO \"public\".\"audit_events\" (\"id\",\"householdId\",\"actorType\",\"actorId\",\"action\",\"entityType\",\"entityId\",\"changedFields\",\"occurredAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"ActorType\"),$4,$5,$6,$7,$8,$9) RETURNING \"public\".\"audit_events\".\"id\", \"public\".\"audit_events\".\"householdId\", \"public\".\"audit_events\".\"actorType\"::text, \"public\".\"audit_events\".\"actorId\", \"public\".\"audit_events\".\"actio"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.017,
+     "totalMs": 0,
+     "rows": 60,
+     "query": "SELECT id, name, status::text AS status, type::text AS type FROM financial_accounts WHERE id = ANY($1::uuid[]) AND \"householdId\" = $2::uuid FOR SHARE"
+    }
+   ]
+  },
+  {
+   "name": "card.payment",
+   "n": 30,
+   "p50": 15.3,
+   "p95": 19.5,
+   "p99": 20.7,
+   "max": 20.7,
+   "mean": 15.7,
+   "attempts": 30,
+   "errors": 0,
+   "errorCodes": {},
+   "queries": 22,
+   "dbMs": 2.4,
+   "historyBefore": {
+    "cardATx": 1858,
+    "cardAStatements": 51,
+    "transactions": 10102
+   },
+   "historyAfter": {
+    "cardATx": 1888,
+    "cardAStatements": 51,
+    "transactions": 10132
+   },
+   "foreignCpu": [
+    43,
+    47
+   ],
+   "top": [
+    {
+     "calls": 1,
+     "meanMs": 1.767,
+     "totalMs": 53,
+     "rows": 1530,
+     "query": "SELECT t.\"cardStatementId\" AS id, COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> 'CARD_PAYMENT'), 0) AS total, COALESCE(SUM(p.amount) FILTER (WHERE t.kind = 'CARD_PAYMENT'), 0) AS paid FROM transactions t JOIN postings p ON p.\"transactionId\" = t.id JOIN cards c ON c.\"accountId\" = p.\"accountId\" JOIN card_statements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.s"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.097,
+     "totalMs": 3,
+     "rows": 60,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,$4,$5,$6), ($7,$8,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.081,
+     "totalMs": 3,
+     "rows": 1530,
+     "query": "SELECT \"public\".\"card_statements\".\"id\", \"public\".\"card_statements\".\"cardId\", \"public\".\"card_statements\".\"periodStart\", \"public\".\"card_statements\".\"periodEnd\", \"public\".\"card_statements\".\"closingDate\", \"public\".\"card_statements\".\"dueDate\", \"public\".\"card_statements\".\"totalAmount\", \"public\".\"card_statements\".\"paidAmount\", \"public\".\"card_statements\".\"creditBroughtForward\", \"public\".\"card_statements\"."
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.072,
+     "totalMs": 2,
+     "rows": 1530,
+     "query": "SELECT \"public\".\"card_statements\".\"id\", \"public\".\"card_statements\".\"cardId\", \"public\".\"card_statements\".\"periodStart\", \"public\".\"card_statements\".\"periodEnd\", \"public\".\"card_statements\".\"closingDate\", \"public\".\"card_statements\".\"dueDate\", \"public\".\"card_statements\".\"totalAmount\", \"public\".\"card_statements\".\"paidAmount\", \"public\".\"card_statements\".\"creditBroughtForward\", \"public\".\"card_statements\"."
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.071,
+     "totalMs": 2,
+     "rows": 30,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"cardStatementId\",\"idempotencyKey\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12) RETURNING \"public\".\"transactions\".\"id\""
+    }
+   ]
+  },
+  {
+   "name": "refund.link",
+   "n": 30,
+   "p50": 7.3,
+   "p95": 11.5,
+   "p99": 12.8,
+   "max": 12.8,
+   "mean": 7.7,
+   "attempts": 30,
+   "errors": 0,
+   "errorCodes": {},
+   "queries": 19,
+   "dbMs": 0.3,
+   "historyBefore": {
+    "cardATx": 1888,
+    "cardAStatements": 51,
+    "transactions": 10198
+   },
+   "historyAfter": {
+    "cardATx": 1888,
+    "cardAStatements": 51,
+    "transactions": 10198
+   },
+   "foreignCpu": [
+    42,
+    48
+   ],
+   "top": [
+    {
+     "calls": 1,
+     "meanMs": 0.059,
+     "totalMs": 2,
+     "rows": 30,
+     "query": "INSERT INTO \"public\".\"transaction_refund_links\" (\"id\",\"householdId\",\"creditTransactionId\",\"expenseTransactionId\",\"amount\",\"currency\",\"note\",\"createdAt\",\"createdByUserId\") VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING \"public\".\"transaction_refund_links\".\"id\", \"public\".\"transaction_refund_links\".\"householdId\", \"public\".\"transaction_refund_links\".\"creditTransactionId\", \"public\".\"transaction_refund_li"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.023,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "INSERT INTO \"public\".\"audit_events\" (\"id\",\"householdId\",\"actorType\",\"actorId\",\"action\",\"entityType\",\"entityId\",\"changedFields\",\"reason\",\"occurredAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"ActorType\"),$4,$5,$6,$7,$8,$9,$10) RETURNING \"public\".\"audit_events\".\"id\", \"public\".\"audit_events\".\"householdId\", \"public\".\"audit_events\".\"actorType\"::text, \"public\".\"audit_events\".\"actorId\", \"public\".\"audit_e"
+    },
+    {
+     "calls": 2,
+     "meanMs": 0.012,
+     "totalMs": 1,
+     "rows": 60,
+     "query": "SELECT id FROM transactions WHERE id = $1::uuid AND \"householdId\" = $2::uuid FOR UPDATE"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.01,
+     "totalMs": 0,
+     "rows": 60,
+     "query": "SELECT \"public\".\"transactions\".\"id\", \"public\".\"transactions\".\"kind\"::text, \"public\".\"transactions\".\"status\"::text, \"public\".\"transactions\".\"date\", \"public\".\"transactions\".\"description\", \"public\".\"transactions\".\"reversalOfId\", \"public\".\"transactions\".\"installmentId\" FROM \"public\".\"transactions\" WHERE (\"public\".\"transactions\".\"id\" IN ($1,$2) AND \"public\".\"transactions\".\"householdId\" = $3) OFFSET $4"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.012,
+     "totalMs": 0,
+     "rows": 0,
+     "query": "SELECT \"public\".\"discrepancies\".\"id\", \"public\".\"discrepancies\".\"evidence\" FROM \"public\".\"discrepancies\" WHERE (\"public\".\"discrepancies\".\"householdId\" = $1 AND \"public\".\"discrepancies\".\"detectedByRule\" = $2 AND \"public\".\"discrepancies\".\"billId\" IS NULL AND (\"public\".\"discrepancies\".\"evidence\"#>ARRAY[$3]::text[])::jsonb::jsonb = $4) OFFSET $5"
+    }
+   ]
+  },
+  {
+   "name": "cancel.accountExpense",
+   "n": 30,
+   "p50": 8.3,
+   "p95": 14,
+   "p99": 14.4,
+   "max": 14.4,
+   "mean": 9.1,
+   "attempts": 30,
+   "errors": 0,
+   "errorCodes": {},
+   "queries": 22,
+   "dbMs": 0.3,
+   "historyBefore": {
+    "cardATx": 1888,
+    "cardAStatements": 51,
+    "transactions": 10231
+   },
+   "historyAfter": {
+    "cardATx": 1888,
+    "cardAStatements": 51,
+    "transactions": 10231
+   },
+   "foreignCpu": [
+    59,
+    57
+   ],
+   "top": [
+    {
+     "calls": 1,
+     "meanMs": 0.008,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "SELECT \"public\".\"transactions\".\"id\", \"public\".\"transactions\".\"householdId\", \"public\".\"transactions\".\"kind\"::text, \"public\".\"transactions\".\"status\"::text, \"public\".\"transactions\".\"description\", \"public\".\"transactions\".\"notes\", \"public\".\"transactions\".\"date\", \"public\".\"transactions\".\"bookedDate\", \"public\".\"transactions\".\"originalTimestamp\", \"public\".\"transactions\".\"originalTimezone\", \"public\".\"trans"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.041,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "UPDATE \"public\".\"transactions\" SET \"status\" = CAST($1::text AS \"public\".\"TransactionStatus\"), \"updatedAt\" = $2 WHERE (\"public\".\"transactions\".\"id\" = $3 AND 1=1) RETURNING \"public\".\"transactions\".\"id\", \"public\".\"transactions\".\"householdId\", \"public\".\"transactions\".\"kind\"::text, \"public\".\"transactions\".\"status\"::text, \"public\".\"transactions\".\"description\", \"public\".\"transactions\".\"notes\", \"public\".\""
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.033,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "INSERT INTO \"public\".\"transaction_revisions\" (\"id\",\"transactionId\",\"revision\",\"previousState\",\"reason\",\"actorType\",\"actorId\",\"createdAt\") VALUES ($1,$2,$3,$4,$5,CAST($6::text AS \"public\".\"ActorType\"),$7,$8) RETURNING \"public\".\"transaction_revisions\".\"id\", \"public\".\"transaction_revisions\".\"transactionId\", \"public\".\"transaction_revisions\".\"revision\", \"public\".\"transaction_revisions\".\"previousState\","
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.022,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "INSERT INTO \"public\".\"audit_events\" (\"id\",\"householdId\",\"actorType\",\"actorId\",\"action\",\"entityType\",\"entityId\",\"changedFields\",\"reason\",\"occurredAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"ActorType\"),$4,$5,$6,$7,$8,$9,$10) RETURNING \"public\".\"audit_events\".\"id\", \"public\".\"audit_events\".\"householdId\", \"public\".\"audit_events\".\"actorType\"::text, \"public\".\"audit_events\".\"actorId\", \"public\".\"audit_e"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.01,
+     "totalMs": 1,
+     "rows": 0,
+     "query": "SELECT \"public\".\"review_items\".\"id\" FROM \"public\".\"review_items\" LEFT JOIN \"public\".\"discrepancies\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"review_items\".\"discrepancyId\") WHERE (\"public\".\"review_items\".\"householdId\" = $1 AND \"public\".\"review_items\".\"subjectType\" = $2 AND \"public\".\"review_items\".\"subjectId\" = $3 AND \"public\".\"review_items\".\"status\" IN (CAST($4::text AS \"public\".\"ReviewItemStatus\"),CAST"
+    }
+   ]
+  },
+  {
+   "name": "cancel.cardExpense",
+   "n": 30,
+   "p50": 12.9,
+   "p95": 19.2,
+   "p99": 21.8,
+   "max": 21.8,
+   "mean": 14,
+   "attempts": 30,
+   "errors": 0,
+   "errorCodes": {},
+   "queries": 27,
+   "dbMs": 1.8,
+   "historyBefore": {
+    "cardATx": 1921,
+    "cardAStatements": 51,
+    "transactions": 10264
+   },
+   "historyAfter": {
+    "cardATx": 1921,
+    "cardAStatements": 51,
+    "transactions": 10264
+   },
+   "foreignCpu": [
+    57,
+    51
+   ],
+   "top": [
+    {
+     "calls": 1,
+     "meanMs": 1.375,
+     "totalMs": 41,
+     "rows": 1530,
+     "query": "SELECT t.\"cardStatementId\" AS id, COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> 'CARD_PAYMENT'), 0) AS total, COALESCE(SUM(p.amount) FILTER (WHERE t.kind = 'CARD_PAYMENT'), 0) AS paid FROM transactions t JOIN postings p ON p.\"transactionId\" = t.id JOIN cards c ON c.\"accountId\" = p.\"accountId\" JOIN card_statements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.s"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.055,
+     "totalMs": 2,
+     "rows": 1530,
+     "query": "SELECT \"public\".\"card_statements\".\"id\", \"public\".\"card_statements\".\"cardId\", \"public\".\"card_statements\".\"periodStart\", \"public\".\"card_statements\".\"periodEnd\", \"public\".\"card_statements\".\"closingDate\", \"public\".\"card_statements\".\"dueDate\", \"public\".\"card_statements\".\"totalAmount\", \"public\".\"card_statements\".\"paidAmount\", \"public\".\"card_statements\".\"creditBroughtForward\", \"public\".\"card_statements\"."
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.009,
+     "totalMs": 2,
+     "rows": 30,
+     "query": "SELECT \"public\".\"transactions\".\"id\", \"public\".\"transactions\".\"householdId\", \"public\".\"transactions\".\"kind\"::text, \"public\".\"transactions\".\"status\"::text, \"public\".\"transactions\".\"description\", \"public\".\"transactions\".\"notes\", \"public\".\"transactions\".\"date\", \"public\".\"transactions\".\"bookedDate\", \"public\".\"transactions\".\"originalTimestamp\", \"public\".\"transactions\".\"originalTimezone\", \"public\".\"trans"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.044,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "UPDATE \"public\".\"transactions\" SET \"status\" = CAST($1::text AS \"public\".\"TransactionStatus\"), \"updatedAt\" = $2 WHERE (\"public\".\"transactions\".\"id\" = $3 AND 1=1) RETURNING \"public\".\"transactions\".\"id\", \"public\".\"transactions\".\"householdId\", \"public\".\"transactions\".\"kind\"::text, \"public\".\"transactions\".\"status\"::text, \"public\".\"transactions\".\"description\", \"public\".\"transactions\".\"notes\", \"public\".\""
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.03,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "INSERT INTO \"public\".\"transaction_revisions\" (\"id\",\"transactionId\",\"revision\",\"previousState\",\"reason\",\"actorType\",\"actorId\",\"createdAt\") VALUES ($1,$2,$3,$4,$5,CAST($6::text AS \"public\".\"ActorType\"),$7,$8) RETURNING \"public\".\"transaction_revisions\".\"id\", \"public\".\"transaction_revisions\".\"transactionId\", \"public\".\"transaction_revisions\".\"revision\", \"public\".\"transaction_revisions\".\"previousState\","
+    }
+   ]
+  },
+  {
+   "name": "inbox.runChecks",
+   "n": 30,
+   "p50": 398.9,
+   "p95": 422.9,
+   "p99": 511.4,
+   "max": 511.4,
+   "mean": 406.1,
+   "attempts": 30,
+   "errors": 0,
+   "errorCodes": {},
+   "queries": 1240,
+   "dbMs": 18.7,
+   "historyBefore": {
+    "cardATx": 1921,
+    "cardAStatements": 51,
+    "transactions": 10264
+   },
+   "historyAfter": {
+    "cardATx": 1921,
+    "cardAStatements": 51,
+    "transactions": 10264
+   },
+   "foreignCpu": [
+    46,
+    49
+   ],
+   "top": [
+    {
+     "calls": 1,
+     "meanMs": 7.735,
+     "totalMs": 238,
+     "rows": 0,
+     "query": "SELECT \"public\".\"transactions\".\"id\", \"public\".\"transactions\".\"description\", \"public\".\"transactions\".\"date\" FROM \"public\".\"transactions\" WHERE (\"public\".\"transactions\".\"householdId\" = $1 AND \"public\".\"transactions\".\"status\" <> CAST($2::text AS \"public\".\"TransactionStatus\") AND \"public\".\"transactions\".\"kind\" IN (CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionKind\""
+    },
+    {
+     "calls": 72,
+     "meanMs": 0.03,
+     "totalMs": 64,
+     "rows": 630,
+     "query": "SELECT \"public\".\"discrepancies\".\"id\", \"public\".\"discrepancies\".\"householdId\", \"public\".\"discrepancies\".\"billId\", \"public\".\"discrepancies\".\"type\"::text, \"public\".\"discrepancies\".\"severity\"::text, \"public\".\"discrepancies\".\"title\", \"public\".\"discrepancies\".\"explanation\", \"public\".\"discrepancies\".\"evidence\", \"public\".\"discrepancies\".\"expectedAmount\", \"public\".\"discrepancies\".\"actualAmount\", \"public\".\""
+    },
+    {
+     "calls": 72,
+     "meanMs": 0.009,
+     "totalMs": 60,
+     "rows": 2160,
+     "query": "SELECT \"public\".\"bills\".\"id\", \"public\".\"bills\".\"householdId\", \"public\".\"bills\".\"providerId\", \"public\".\"bills\".\"contractId\", \"public\".\"bills\".\"billNumber\", \"public\".\"bills\".\"periodStart\", \"public\".\"bills\".\"periodEnd\", \"public\".\"bills\".\"issueDate\", \"public\".\"bills\".\"dueDate\", \"public\".\"bills\".\"totalAmount\", \"public\".\"bills\".\"currency\", \"public\".\"bills\".\"previousReading\", \"public\".\"bills\".\"currentRea"
+    },
+    {
+     "calls": 72,
+     "meanMs": 0.017,
+     "totalMs": 37,
+     "rows": 1800,
+     "query": "SELECT \"public\".\"bill_payments\".\"id\", \"public\".\"bill_payments\".\"householdId\", \"public\".\"bill_payments\".\"billId\", \"public\".\"bill_payments\".\"transactionId\", \"public\".\"bill_payments\".\"amount\", \"public\".\"bill_payments\".\"createdAt\", \"public\".\"bill_payments\".\"createdById\" FROM \"public\".\"bill_payments\" LEFT JOIN \"public\".\"transactions\" AS \"j0\" ON (\"j0\".\"id\") = (\"public\".\"bill_payments\".\"transactionId\") W"
+    },
+    {
+     "calls": 72,
+     "meanMs": 0.011,
+     "totalMs": 24,
+     "rows": 2160,
+     "query": "SELECT id FROM bills WHERE id = $1::uuid AND \"householdId\" = $2::uuid FOR UPDATE"
+    }
+   ]
+  },
+  {
+   "name": "login",
+   "n": 30,
+   "p50": 27.9,
+   "p95": 30.5,
+   "p99": 36.5,
+   "max": 36.5,
+   "mean": 28.2,
+   "attempts": 30,
+   "errors": 0,
+   "errorCodes": {},
+   "queries": 11,
+   "dbMs": 0.3,
+   "historyBefore": {
+    "cardATx": 1921,
+    "cardAStatements": 51,
+    "transactions": 10264
+   },
+   "historyAfter": {
+    "cardATx": 1921,
+    "cardAStatements": 51,
+    "transactions": 10264
+   },
+   "foreignCpu": [
+    50,
+    49
+   ],
+   "top": [
+    {
+     "calls": 1,
+     "meanMs": 0.088,
+     "totalMs": 3,
+     "rows": 30,
+     "query": "INSERT INTO \"public\".\"sessions\" (\"id\",\"userId\",\"tokenHash\",\"userAgent\",\"ipAddress\",\"createdAt\",\"lastSeenAt\",\"expiresAt\") VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING \"public\".\"sessions\".\"id\", \"public\".\"sessions\".\"userId\", \"public\".\"sessions\".\"tokenHash\", \"public\".\"sessions\".\"userAgent\", \"public\".\"sessions\".\"ipAddress\", \"public\".\"sessions\".\"createdAt\", \"public\".\"sessions\".\"lastSeenAt\", \"public\".\"sess"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.05,
+     "totalMs": 2,
+     "rows": 30,
+     "query": "SELECT id FROM users WHERE id = $1::uuid FOR UPDATE"
+    },
+    {
+     "calls": 2,
+     "meanMs": 0.032,
+     "totalMs": 2,
+     "rows": 60,
+     "query": "SELECT \"public\".\"household_memberships\".\"id\", \"public\".\"household_memberships\".\"householdId\", \"public\".\"household_memberships\".\"userId\", \"public\".\"household_memberships\".\"role\", \"public\".\"household_memberships\".\"revokedAt\", \"public\".\"household_memberships\".\"revokedById\", \"public\".\"household_memberships\".\"personId\", \"public\".\"household_memberships\".\"createdAt\" FROM \"public\".\"household_memberships\" "
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.012,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "SELECT \"public\".\"households\".\"id\", \"public\".\"households\".\"name\", \"public\".\"households\".\"baseCurrency\", \"public\".\"households\".\"timezone\", \"public\".\"households\".\"locale\" FROM \"public\".\"households\" WHERE (\"public\".\"households\".\"id\" = $1 AND 1=1) LIMIT $2 OFFSET $3"
+    },
+    {
+     "calls": 1,
+     "meanMs": 0.011,
+     "totalMs": 1,
+     "rows": 30,
+     "query": "SELECT \"public\".\"users\".\"id\", \"public\".\"users\".\"passwordHash\", \"public\".\"users\".\"isActive\" FROM \"public\".\"users\" WHERE (\"public\".\"users\".\"id\" = $1 AND 1=1) LIMIT $2 OFFSET $3"
+    }
+   ]
+  },
+  {
+   "name": "installment.12",
+   "n": 30,
+   "p50": 135.3,
+   "p95": 281.3,
+   "p99": 298.1,
+   "max": 298.1,
+   "mean": 169.5,
+   "attempts": 30,
+   "errors": 0,
+   "errorCodes": {},
+   "queries": 201,
+   "dbMs": 29.5,
+   "historyBefore": {
+    "cardATx": 1834,
+    "cardAStatements": 51,
+    "transactions": 10012
+   },
+   "historyAfter": {
+    "cardATx": 2194,
+    "cardAStatements": 51,
+    "transactions": 10372
+   },
+   "foreignCpu": [
+    57,
+    45
+   ],
+   "extra": {
+    "plans": 31,
+    "partialPlans": 0,
+    "unbalanced": 0
+   },
+   "top": [
+    {
+     "calls": 12,
+     "meanMs": 1.903,
+     "totalMs": 685,
+     "rows": 18360,
+     "query": "SELECT t.\"cardStatementId\" AS id, COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> 'CARD_PAYMENT'), 0) AS total, COALESCE(SUM(p.amount) FILTER (WHERE t.kind = 'CARD_PAYMENT'), 0) AS paid FROM transactions t JOIN postings p ON p.\"transactionId\" = t.id JOIN cards c ON c.\"accountId\" = p.\"accountId\" JOIN card_statements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.s"
+    },
+    {
+     "calls": 12,
+     "meanMs": 0.116,
+     "totalMs": 42,
+     "rows": 18360,
+     "query": "SELECT \"public\".\"card_statements\".\"id\", \"public\".\"card_statements\".\"cardId\", \"public\".\"card_statements\".\"periodStart\", \"public\".\"card_statements\".\"periodEnd\", \"public\".\"card_statements\".\"closingDate\", \"public\".\"card_statements\".\"dueDate\", \"public\".\"card_statements\".\"totalAmount\", \"public\".\"card_statements\".\"paidAmount\", \"public\".\"card_statements\".\"creditBroughtForward\", \"public\".\"card_statements\"."
+    },
+    {
+     "calls": 12,
+     "meanMs": 0.099,
+     "totalMs": 36,
+     "rows": 720,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,null,$4,$5,$6), ($7,$8,null,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 12,
+     "meanMs": 0.075,
+     "totalMs": 27,
+     "rows": 360,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"installmentId\",\"cardStatementId\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 12,
+     "meanMs": 0.011,
+     "totalMs": 17,
+     "rows": 360,
+     "query": "SELECT \"public\".\"transactions\".\"id\", \"public\".\"transactions\".\"householdId\", \"public\".\"transactions\".\"kind\"::text, \"public\".\"transactions\".\"status\"::text, \"public\".\"transactions\".\"description\", \"public\".\"transactions\".\"notes\", \"public\".\"transactions\".\"date\", \"public\".\"transactions\".\"bookedDate\", \"public\".\"transactions\".\"originalTimestamp\", \"public\".\"transactions\".\"originalTimezone\", \"public\".\"trans"
+    }
+   ]
+  },
+  {
+   "name": "installment.120",
+   "n": 30,
+   "p50": 1479.3,
+   "p95": 1645.3,
+   "p99": 1705.1,
+   "max": 1705.1,
+   "mean": 1484.3,
+   "attempts": 30,
+   "errors": 0,
+   "errorCodes": {},
+   "queries": 1929,
+   "dbMs": 353.9,
+   "historyBefore": {
+    "cardATx": 1942,
+    "cardAStatements": 156,
+    "transactions": 10120
+   },
+   "historyAfter": {
+    "cardATx": 5542,
+    "cardAStatements": 156,
+    "transactions": 13720
+   },
+   "foreignCpu": [
+    55,
+    112
+   ],
+   "extra": {
+    "plans": 31,
+    "partialPlans": 0,
+    "unbalanced": 0
+   },
+   "top": [
+    {
+     "calls": 120,
+     "meanMs": 2.437,
+     "totalMs": 8773,
+     "rows": 561600,
+     "query": "SELECT t.\"cardStatementId\" AS id, COALESCE(SUM(-p.amount) FILTER (WHERE t.kind <> 'CARD_PAYMENT'), 0) AS total, COALESCE(SUM(p.amount) FILTER (WHERE t.kind = 'CARD_PAYMENT'), 0) AS paid FROM transactions t JOIN postings p ON p.\"transactionId\" = t.id JOIN cards c ON c.\"accountId\" = p.\"accountId\" JOIN card_statements s ON s.id = t.\"cardStatementId\" AND s.\"cardId\" = c.id WHERE c.id = $1::uuid AND t.s"
+    },
+    {
+     "calls": 120,
+     "meanMs": 0.156,
+     "totalMs": 563,
+     "rows": 561600,
+     "query": "SELECT \"public\".\"card_statements\".\"id\", \"public\".\"card_statements\".\"cardId\", \"public\".\"card_statements\".\"periodStart\", \"public\".\"card_statements\".\"periodEnd\", \"public\".\"card_statements\".\"closingDate\", \"public\".\"card_statements\".\"dueDate\", \"public\".\"card_statements\".\"totalAmount\", \"public\".\"card_statements\".\"paidAmount\", \"public\".\"card_statements\".\"creditBroughtForward\", \"public\".\"card_statements\"."
+    },
+    {
+     "calls": 120,
+     "meanMs": 0.078,
+     "totalMs": 279,
+     "rows": 7200,
+     "query": "INSERT INTO \"public\".\"postings\" (\"id\",\"transactionId\",\"accountId\",\"categoryId\",\"amount\",\"currency\",\"createdAt\") VALUES ($1,$2,$3,null,$4,$5,$6), ($7,$8,null,$9,$10,$11,$12)"
+    },
+    {
+     "calls": 120,
+     "meanMs": 0.069,
+     "totalMs": 248,
+     "rows": 3600,
+     "query": "INSERT INTO \"public\".\"transactions\" (\"id\",\"householdId\",\"kind\",\"status\",\"description\",\"date\",\"tags\",\"provenance\",\"installmentId\",\"cardStatementId\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,CAST($3::text AS \"public\".\"TransactionKind\"),CAST($4::text AS \"public\".\"TransactionStatus\"),$5,$6,$7,CAST($8::text AS \"public\".\"Provenance\"),$9,$10,$11,$12) RETURNING \"public\".\"transactions\".\"id\""
+    },
+    {
+     "calls": 120,
+     "meanMs": 0.045,
+     "totalMs": 163,
+     "rows": 3600,
+     "query": "INSERT INTO \"public\".\"installments\" (\"id\",\"planId\",\"sequence\",\"amount\",\"currency\",\"dueDate\",\"status\",\"cardStatementId\",\"createdAt\",\"updatedAt\") VALUES ($1,$2,$3,$4,$5,$6,CAST($7::text AS \"public\".\"InstallmentStatus\"),$8,$9,$10) RETURNING \"public\".\"installments\".\"id\", \"public\".\"installments\".\"planId\", \"public\".\"installments\".\"sequence\", \"public\".\"installments\".\"amount\", \"public\".\"installments\".\"cur"
+    }
+   ]
+  }
+ ]
+}

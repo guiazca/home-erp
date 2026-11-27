@@ -1,0 +1,8 @@
+{
+ "defectPresent": true,
+ "mocked": true,
+ "createdAtUtc": "2026-11-26T02:30:00Z",
+ "browserZone": "America/Sao_Paulo",
+ "header": "Data (UTC)",
+ "value": "25/11/26, 23:30"
+}

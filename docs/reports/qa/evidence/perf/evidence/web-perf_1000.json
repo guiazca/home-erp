@@ -1,0 +1,377 @@
+{
+ "db": "perf_1000",
+ "loads": 10,
+ "pages": [
+  {
+   "page": "dashboard",
+   "first": {
+    "usable": 83.89999997615814,
+    "domContentLoaded": 6.899999976158142,
+    "longTasks": 0,
+    "longTaskTotal": 0,
+    "longTaskMax": 0,
+    "blocking": 0,
+    "nodes": 290,
+    "options": 0,
+    "rows": 21,
+    "heapMb": 4,
+    "pageHeight": 1412,
+    "apiRequests": 5,
+    "apiBytes": 0,
+    "apiErrors": 0,
+    "api": [
+     "304 /api/v1/maintenance 0B 1ms",
+     "304 /api/v1/auth/me 0B 14ms",
+     "304 /api/v1/inbox/counts 0B 9ms",
+     "304 /api/v1/instance 0B 12ms",
+     "304 /api/v1/dashboard/summary 0B 29ms"
+    ]
+   },
+   "usable": {
+    "n": 10,
+    "p50": 78.2,
+    "p95": 92.6,
+    "p99": 92.6,
+    "max": 92.6,
+    "mean": 79.5
+   },
+   "longTaskMax": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "longTaskTotal": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "blocking": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "longTasks": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "nodes": 290,
+   "options": 0,
+   "rows": 21,
+   "heapMb": 13,
+   "pageHeight": 1412,
+   "apiRequests": 5,
+   "apiBytes": 0,
+   "apiErrors": 0,
+   "foreignCpu": [
+    87,
+    75
+   ]
+  },
+  {
+   "page": "transactions",
+   "first": {
+    "usable": 98.39999997615814,
+    "domContentLoaded": 5.800000011920929,
+    "longTasks": 0,
+    "longTaskTotal": 0,
+    "longTaskMax": 0,
+    "blocking": 0,
+    "nodes": 5867,
+    "options": 4530,
+    "rows": 100,
+    "heapMb": 15,
+    "pageHeight": 8081,
+    "apiRequests": 8,
+    "apiBytes": 73484,
+    "apiErrors": 0,
+    "api": [
+     "304 /api/v1/maintenance 0B 1ms",
+     "304 /api/v1/auth/me 0B 6ms",
+     "304 /api/v1/inbox/counts 0B 8ms",
+     "200 /api/v1/categories/flat 10409B 10ms",
+     "304 /api/v1/instance 0B 10ms",
+     "200 /api/v1/accounts 3363B 13ms",
+     "200 /api/v1/cards 1412B 15ms",
+     "200 /api/v1/transactions?limit=100 58300B 26ms"
+    ]
+   },
+   "usable": {
+    "n": 10,
+    "p50": 114.7,
+    "p95": 130.3,
+    "p99": 130.3,
+    "max": 130.3,
+    "mean": 118.6
+   },
+   "longTaskMax": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "longTaskTotal": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "blocking": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "longTasks": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "nodes": 5867,
+   "options": 4530,
+   "rows": 100,
+   "heapMb": 5,
+   "pageHeight": 8081,
+   "apiRequests": 8,
+   "apiBytes": 0,
+   "apiErrors": 0,
+   "visibleDates": {
+    "first": [
+     "20/06/2028",
+     "20/05/2028",
+     "20/04/2028"
+    ],
+    "last": [
+     "20/11/2026",
+     "20/11/2026",
+     "19/11/2026"
+    ],
+    "count": 100
+   },
+   "paginationControls": [],
+   "filterControls": [
+    "Descrição…",
+    "select-one"
+   ],
+   "typing": {
+    "keyToFrameMs": [
+     11,
+     34,
+     34,
+     33,
+     51,
+     17,
+     42,
+     27,
+     29,
+     53,
+     14,
+     34
+    ],
+    "longTasksDuring": 0,
+    "requestsSent": 12,
+    "bytes": 379910,
+    "longTasksAfter": {
+     "n": 0,
+     "max": 0
+    }
+   },
+   "foreignCpu": [
+    73,
+    90
+   ]
+  },
+  {
+   "page": "calendar",
+   "first": {
+    "usable": 80.39999997615814,
+    "domContentLoaded": 6.399999976158142,
+    "longTasks": 0,
+    "longTaskTotal": 0,
+    "longTaskMax": 0,
+    "blocking": 0,
+    "nodes": 2015,
+    "options": 22,
+    "rows": 169,
+    "heapMb": 8,
+    "pageHeight": 10413,
+    "apiRequests": 7,
+    "apiBytes": 116519,
+    "apiErrors": 0,
+    "api": [
+     "304 /api/v1/maintenance 0B 1ms",
+     "304 /api/v1/auth/me 0B 7ms",
+     "200 /api/v1/people 818B 17ms",
+     "304 /api/v1/instance 0B 15ms",
+     "304 /api/v1/inbox/counts 0B 21ms",
+     "200 /api/v1/calendar?from=2026-11-01&to=2026-11-30 9704B 24ms",
+     "200 /api/v1/calendar?from=2025-12-22&to=2027-01-26 105997B 39ms"
+    ]
+   },
+   "usable": {
+    "n": 10,
+    "p50": 95.7,
+    "p95": 105.7,
+    "p99": 105.7,
+    "max": 105.7,
+    "mean": 96.8
+   },
+   "longTaskMax": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "longTaskTotal": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "blocking": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "longTasks": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "nodes": 2015,
+   "options": 22,
+   "rows": 169,
+   "heapMb": 7,
+   "pageHeight": 10413,
+   "apiRequests": 7,
+   "apiBytes": 0,
+   "apiErrors": 0,
+   "foreignCpu": [
+    90,
+    76
+   ]
+  },
+  {
+   "page": "annualReport",
+   "first": {
+    "usable": 140.30000001192093,
+    "domContentLoaded": 5.399999976158142,
+    "longTasks": 0,
+    "longTaskTotal": 0,
+    "longTaskMax": 0,
+    "blocking": 0,
+    "nodes": 392,
+    "options": 0,
+    "rows": 24,
+    "heapMb": 7,
+    "pageHeight": 2287,
+    "apiRequests": 5,
+    "apiBytes": 31546,
+    "apiErrors": 0,
+    "api": [
+     "304 /api/v1/maintenance 0B 1ms",
+     "304 /api/v1/auth/me 0B 6ms",
+     "304 /api/v1/inbox/counts 0B 7ms",
+     "304 /api/v1/instance 0B 9ms",
+     "200 /api/v1/reports/annual?year=2026 31546B 108ms"
+    ]
+   },
+   "usable": {
+    "n": 10,
+    "p50": 143.9,
+    "p95": 174.1,
+    "p99": 174.1,
+    "max": 174.1,
+    "mean": 147.8
+   },
+   "longTaskMax": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "longTaskTotal": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "blocking": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "longTasks": {
+    "n": 10,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "nodes": 392,
+   "options": 0,
+   "rows": 24,
+   "heapMb": 11,
+   "pageHeight": 2287,
+   "apiRequests": 5,
+   "apiBytes": 0,
+   "apiErrors": 0,
+   "foreignCpu": [
+    76,
+    146
+   ]
+  }
+ ],
+ "browserProblems": [
+  "HTTP 401 http://127.0.0.1:3356/api/v1/auth/me"
+ ],
+ "assets": {
+  "assets/index-DYoyHa14.js": {
+   "bytes": 543105,
+   "gzip": 152098
+  },
+  "assets/index-DPSp-3Mf.css": {
+   "bytes": 11834,
+   "gzip": 3080
+  }
+ }
+}

@@ -1,0 +1,28 @@
+=== CON-001 exit=1
+DEFECT PRESENT: [{"mode":"unlink","kind":"REDUCTION","corrupted":"11/12","sample":{"statuses":[201,201],"billTotal":"50.000000","billed":"30.000000","paid":"30.000000","outstanding":"0.000000","reduced":"20.000000","reopened":"0.000000"}},{"mode":"unlink","kind":"REOPENED","corrupted":"12/12","sample":{"statuses":[201,201],"billTotal":"50.000000","billed":"50.000000","paid":"30.000000","outstanding":"20.000000","reduced":"0.000000","reopened":"20.000000"}},{"mode":"cancel-credit","kind":"REDUCTION","corrupted":"0/12"},{"mode":"cancel-credit","kind":"REOPENED","corrupted":"0/12"},{"mode":"unlink-payment","kind":"REDUCTION","corrupted":"7/12","sample":{"statuses":[201,200],"billTotal":"50.000000","billed":"30.000000","paid":"-20.000000","outstanding":"50.000000","reduced":"20.000000","reopened":"0.000000"}},{"mode":"unlink-payment","kind":"REOPENED","corrupted":"8/12","sample":{"statuses":[201,200],"billTotal":"50.000000","billed":"50.000000","paid":"-20.000000","outstanding":"70.000000","reduced":"0.000000","reopened":"20.000000"}}]
+=== CON-002 exit=1
+DEFECT PRESENT: parallel statuses 201,201; sequential repeat 409; active rules with same name/account: 2; next charges per rule: 3,3
+=== CON-003 exit=1
+DEFECT PRESENT: open inbox alerts for one missing charge, per round: 2,2,2,2,2 (expected 1)
+=== CON-004 exit=1
+DEFECT PRESENT: [{"rematch":null,"action":"dismiss","actionStatus":201,"finalStatus":"MISSING","linkedMovements":0,"openMissingAlerts":1,"dismissReasonKept":true,"corrupted":true},{"rematch":"400 Esta transação já está ligada a outra cobrança.","action":"match","actionStatus":201,"finalStatus":"MISSING","linkedMovements":1,"openMissingAlerts":1,"dismissReasonKept":false,"corrupted":true},{"rematch":null,"action":"dismiss","actionStatus":201,"finalStatus":"MISSING","linkedMovements":0,"openMissingAlerts":1,"dismissReasonKept":true,"corrupted":true},{"rematch":"400 Esta transação já está ligada a outra cobrança.","action":"match","actionStatus":201,"finalStatus":"MISSING","linkedMovements":1,"openMissingAlerts":1,"dismissReasonKept":false,"corrupted":true},{"rematch":null,"action":"dismiss","actionStatus":201,"finalStatus":"MISSING","linkedMovements":0,"openMissingAlerts":1,"dismissReasonKept":true,"corrupted":true},{"rematch":"400 Esta transação já está ligada a outra cobrança.","action":"match","actionStatus":201,"finalStatus":"MISSING","linkedMovements":1,"openMissingAlerts":1,"dismissReasonKept":false,"corrupted":true}]
+=== CON-005 exit=1
+DEFECT PRESENT: 5 of 10 legitimate, different expenses refused. e.g. 201 | 409 Já existe um registo com estes valores.
+=== CON-006 exit=1
+DEFECT PRESENT: {"discountAboveAmount":12,"endBeforeStart":12,"brokenAuditChain":12,"rounds":12,"samples":{"discount":{"statuses":[204,204],"contractedAmount":"10.000000","discountAmount":"50.000000"},"dates":{"statuses":[204,204],"startDate":"2026-10-01","endDate":"2026-03-01"},"audit":["30→31","30→32"]},"sequentialControlStatus":400}
+=== CON-007 exit=1
+DEFECT PRESENT: duplicate providers in 5 of 5 parallel rounds; sequential control answered 409
+=== CON-008 exit=1
+DEFECT PRESENT: {"expense":{"stored":2,"idempotencyKeyAccepted":false,"withKeyStatus":400},"income":{"stored":2,"idempotencyKeyAccepted":false,"withKeyStatus":400},"transfer":{"stored":2,"idempotencyKeyAccepted":false,"withKeyStatus":400}}
+=== CON-009 exit=1
+DEFECT PRESENT: two charges in one month: 12/12; paused rule left with expected charges: 12/12; {"month":["2026-12-05","2026-12-25","2027-01-05"],"paused":["2026-12-05","2027-01-05","2027-02-05"]}
+=== CON-010 exit=1
+DEFECT PRESENT: valid links after each parallel pair: 2,2,2,2,2,2,2,2,2,2,2,2; after one later sequential issue: 1
+=== CON-012 exit=1
+DEFECT PRESENT: both audit events claim the same previous category in 10/10 rounds; e.g. ["Categoria: Automóvel → Combustível","Categoria: Automóvel → Consultas"]
+=== CON-013 exit=1
+DEFECT PRESENT: audit events per successful write: {"POST /categories":0,"PATCH /categories/{id}":0,"POST /recurring":0,"POST /exchange-rates":0}; HUMAN events without actor: account.created, contract.created, provider.created
+=== CON-014 exit=1
+DEFECT PRESENT: opening balance changed after a committed movement in 13/40 rounds; sequential control answers 400
+=== CON-015 exit=1
+DEFECT PRESENT: match+match: 8/8 rounds left a charge "paid" without payment; match+cancel: 4/8; {"statuses":[201,201],"openAgainAfterCancellingThePayment":[false,true]}; sequential control: 400 Esta transação já está ligada a outra cobrança.

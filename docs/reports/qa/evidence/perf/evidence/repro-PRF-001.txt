@@ -1,0 +1,5 @@
+$ node repro/PRF-001.mjs http://127.0.0.1:3355/api/v1 
+{"today":"2026-11-27","rowsOnOnlyPage":100,"futureDatedRows":100,"newest":"2027-12-08","oldest":"2027-03-08","todaysExpenseOnPage":false,"apiHasMore":true}
+web TransactionsPage.tsx: limit=100 fixed: true; sends a cursor: false
+DEFECT PRESENT
+exit code: 1

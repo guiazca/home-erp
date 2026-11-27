@@ -1,0 +1,7 @@
+{"peakServerWide":10,"peakAllAt":"2026-11-27 00:39:44.146","peakPerSuiteDb":10,"suiteDbs":3,"connectionsOpened":2425,"stillOpen":0}
+{
+ "ERROR: forced failure": 40,
+ "ERROR: duplicate key value violates unique constraint \"…\"": 500,
+ "ERROR: new row for relation \"…\" violates check constraint \"…\"": 100
+}
+lock-wait/deadlock/slot lines: 0

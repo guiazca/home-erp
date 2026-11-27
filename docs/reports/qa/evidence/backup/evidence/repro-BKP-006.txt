@@ -1,0 +1,7 @@
+{"reported":"succeeded","name":"home-erp-20261126T203632Z","stillExists":false,"olderGoodSurviving":0,"left":["home-erp-20991231T000002Z complete=false","home-erp-20991231T000001Z complete=false"]}
+[backup] retenção: a manter os 2 mais recentes
+[backup] a apagar conjunto antigo: home-erp-20261126T203628Z
+[backup] a apagar conjunto antigo: home-erp-20261126T203630Z
+[backup] a apagar conjunto antigo: home-erp-20261126T203632Z
+[backup] concluído: home-erp-20261126T203632Z
+DEFECT PRESENT: the backup reported as succeeded was deleted by its own retention step

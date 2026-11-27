@@ -1,0 +1,9 @@
+[clock] requested 2026-03-15; API reports today=2026-03-15
+M2 workaround /contracts/:id/bills: 36 rows 2023-05-28..2026-04-28
+M2: variance of the hidden newest bill by id works; previous=2026-03-28
+R3 revert before old date: after 20->5 [], after back to 20 [2026-03-20]
+[clock] requested 2026-03-21; API reports today=2026-03-21
+R3 revert after old date passed: []
+C1 manual previousBillId: previous=20.000000 delta=15.000000
+C2 no lines (+15 one-off inside total): price=15.000000 narrative="A fatura de Q subiu 15.000000 EUR (75.0%) face à anterior. Cerca de 0.0 pontos vêm de menor consumo, e 75.0 pontos de tarifa mais alta." limitations=["Faturas sem linhas detalhadas: não é possível separar impostos e taxas do resto."]
+exit=0

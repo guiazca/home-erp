@@ -1,0 +1,4 @@
+$ node repro/PRF-007.mjs http://127.0.0.1:3355/api/v1 home-erp-qa-perf-pg repro_prf007 1000
+{"movements":1000,"firstPage":{"items":10,"rowsReturnedByDatabase":11},"secondPage":{"items":10,"rowsReturnedByDatabase":991}}
+DEFECT PRESENT
+exit code: 1

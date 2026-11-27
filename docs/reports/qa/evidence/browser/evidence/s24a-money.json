@@ -1,0 +1,69 @@
+[
+ {
+  "id": "extreme.expense 99999999999999,99",
+  "check": {
+   "ok": true,
+   "stored": "99999999999999.990000",
+   "fieldStillValid": null
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transactions/expense 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "extreme.expense 999999999999999999,99",
+  "check": {
+   "ok": true,
+   "stored": null,
+   "fieldStillValid": true
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transactions/expense 400"
+  ],
+  "alerts": [
+   "Um ou mais campos são inválidos."
+  ]
+ },
+ {
+  "id": "extreme.expense 0",
+  "check": {
+   "ok": true,
+   "stored": null,
+   "fieldStillValid": true
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transactions/expense 400"
+  ],
+  "alerts": [
+   "Uma linha não pode ter montante zero."
+  ]
+ },
+ {
+  "id": "extreme.expense 0,001",
+  "check": {
+   "ok": true,
+   "stored": null,
+   "fieldStillValid": false
+  },
+  "ok": true,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "negative.openingBalance",
+  "check": {
+   "ok": true,
+   "balance": "-98765.430000",
+   "shown": "-98 765,43 €"
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/accounts 201"
+  ],
+  "alerts": []
+ }
+]

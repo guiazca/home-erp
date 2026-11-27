@@ -1,0 +1,576 @@
+{
+ "expense/dblclick-0ms": {
+  "form": "expense",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "expense/dblclick-40ms": {
+  "form": "expense",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "expense/enter-x2": {
+  "form": "expense",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "income/dblclick-0ms": {
+  "form": "income",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "income/dblclick-40ms": {
+  "form": "income",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "income/enter-x2": {
+  "form": "income",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "transfer/dblclick-0ms": {
+  "form": "transfer",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "transfer/dblclick-40ms": {
+  "form": "transfer",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "transfer/enter-x2": {
+  "form": "transfer",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "installment/dblclick-0ms": {
+  "form": "installment",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "installment/dblclick-40ms": {
+  "form": "installment",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "installment/enter-x2": {
+  "form": "installment",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "account/dblclick-0ms": {
+  "form": "account",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "account/dblclick-40ms": {
+  "form": "account",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "account/enter-x2": {
+  "form": "account",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "card/dblclick-0ms": {
+  "form": "card",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "card/dblclick-40ms": {
+  "form": "card",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "card/enter-x2": {
+  "form": "card",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "rule/dblclick-0ms": {
+  "form": "rule",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "rule/dblclick-40ms": {
+  "form": "rule",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "rule/enter-x2": {
+  "form": "rule",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "rate/dblclick-0ms": {
+  "harnessError": "Command failed: docker exec home-erp-qa-browser-pg psql -U qa -d ui_main -At -c select count(*) from exchange_rates where source='DS-double-rate-22-94597'\nERROR:  invalid input value for enum \"RateSource\": \"DS-double-rate-22-94597\"\nLINE 1: select count(*) from exchange_rates where source='DS-double-"
+ },
+ "rate/dblclick-40ms": {
+  "harnessError": "Command failed: docker exec home-erp-qa-browser-pg psql -U qa -d ui_main -At -c select count(*) from exchange_rates where source='DS-double-rate-23-96299'\nERROR:  invalid input value for enum \"RateSource\": \"DS-double-rate-23-96299\"\nLINE 1: select count(*) from exchange_rates where source='DS-double-"
+ },
+ "rate/enter-x2": {
+  "harnessError": "Command failed: docker exec home-erp-qa-browser-pg psql -U qa -d ui_main -At -c select count(*) from exchange_rates where source='DS-double-rate-24-97982'\nERROR:  invalid input value for enum \"RateSource\": \"DS-double-rate-24-97982\"\nLINE 1: select count(*) from exchange_rates where source='DS-double-"
+ },
+ "recurring/dblclick-0ms": {
+  "form": "recurring",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "recurring/dblclick-40ms": {
+  "form": "recurring",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "recurring/enter-x2": {
+  "form": "recurring",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "provider/dblclick-0ms": {
+  "form": "provider",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 409"
+  ],
+  "rowsCreated": 1
+ },
+ "provider/dblclick-40ms": {
+  "form": "provider",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "provider/enter-x2": {
+  "form": "provider",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 409",
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "bill/dblclick-0ms": {
+  "form": "bill",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "bill/dblclick-40ms": {
+  "form": "bill",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "bill/enter-x2": {
+  "form": "bill",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "contract/dblclick-0ms": {
+  "form": "contract",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "contract/dblclick-40ms": {
+  "form": "contract",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "contract/enter-x2": {
+  "form": "contract",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "person/dblclick-0ms": {
+  "form": "person",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "person/dblclick-40ms": {
+  "form": "person",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "person/enter-x2": {
+  "form": "person",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "invite/dblclick-0ms": {
+  "form": "invite",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "invite/dblclick-40ms": {
+  "form": "invite",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "invite/enter-x2": {
+  "form": "invite",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "calendar/dblclick-0ms": {
+  "form": "calendar",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "calendar/dblclick-40ms": {
+  "form": "calendar",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "calendar/enter-x2": {
+  "form": "calendar",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "budget/dblclick-0ms": {
+  "form": "budget",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "PUT 200",
+   "PUT 200"
+  ],
+  "rowsCreated": 1
+ },
+ "budget/dblclick-40ms": {
+  "form": "budget",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "PUT 200"
+  ],
+  "rowsCreated": 0
+ },
+ "budget/enter-x2": {
+  "form": "budget",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "PUT 200",
+   "PUT 200"
+  ],
+  "rowsCreated": 0
+ },
+ "portfolio/dblclick-0ms": {
+  "form": "portfolio",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 409"
+  ],
+  "rowsCreated": 1
+ },
+ "portfolio/dblclick-40ms": {
+  "form": "portfolio",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "portfolio/enter-x2": {
+  "form": "portfolio",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 409",
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "asset/dblclick-0ms": {
+  "form": "asset",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 400",
+   "POST 400"
+  ],
+  "rowsCreated": 0
+ },
+ "asset/dblclick-40ms": {
+  "form": "asset",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 400"
+  ],
+  "rowsCreated": 0
+ },
+ "asset/enter-x2": {
+  "form": "asset",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 400",
+   "POST 400"
+  ],
+  "rowsCreated": 0
+ },
+ "benefitCard/dblclick-0ms": {
+  "form": "benefitCard",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "benefitCard/dblclick-40ms": {
+  "form": "benefitCard",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "benefitCard/enter-x2": {
+  "form": "benefitCard",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 2
+ },
+ "cardPayment/dblclick-0ms": {
+  "form": "cardPayment",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "cardPayment/dblclick-40ms": {
+  "form": "cardPayment",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "cardPayment/enter-x2": {
+  "form": "cardPayment",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "cardRefund/dblclick-0ms": {
+  "form": "cardRefund",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "cardRefund/dblclick-40ms": {
+  "form": "cardRefund",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "cardRefund/enter-x2": {
+  "form": "cardRefund",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "topUp/dblclick-0ms": {
+  "form": "topUp",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "topUp/dblclick-40ms": {
+  "form": "topUp",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "topUp/enter-x2": {
+  "form": "topUp",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "benefitPurchase/dblclick-0ms": {
+  "form": "benefitPurchase",
+  "variant": "dblclick-0ms",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "benefitPurchase/dblclick-40ms": {
+  "form": "benefitPurchase",
+  "variant": "dblclick-40ms",
+  "writeRequests": [
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ },
+ "benefitPurchase/enter-x2": {
+  "form": "benefitPurchase",
+  "variant": "enter-x2",
+  "writeRequests": [
+   "POST 201",
+   "POST 201"
+  ],
+  "rowsCreated": 1
+ }
+}

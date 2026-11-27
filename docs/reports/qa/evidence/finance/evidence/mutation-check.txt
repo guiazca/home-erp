@@ -1,0 +1,4 @@
+DETECTED  one micro-unit on one expense (2023): 52 extra failed checks, e.g. api.list.row.amount+currency, api.list.account-amount-is-own-currency-line, api.accounts.balance, api.accounts.totals-by-currency
+DETECTED  one expense moved from last day of a month to the next day: 38 extra failed checks, e.g. api.monthly.expenses, api.monthly.gross, api.monthly.net, api.monthly.categories
+DETECTED  one active refund link forgotten: 46 extra failed checks, e.g. api.monthly.income, api.monthly.expenses, api.monthly.refunds, api.monthly.categories
+DETECTED  one manual FX rate forgotten: 22 extra failed checks, e.g. api.monthly.base.income, api.monthly.base.expenses, api.monthly.base.net, api.monthly.base.categories

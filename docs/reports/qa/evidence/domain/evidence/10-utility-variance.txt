@@ -1,0 +1,39 @@
+# 10-utility-variance 2026-11-26T20:40:34.254Z
+
+== seeded random decomposition (seed 9091, 60 pairs) against exact rational oracle
+  ok   60 decompositions equal the rational oracle (±2 micro) => []
+
+== degradation without data
+  ok   no readings: no effects, says so => [null,null,true]
+  ok   zero previous consumption: not decomposed => [null,null]
+  previous total 0 -> totalDelta 80.000000, percent 0.00, narrative: A fatura de anterior zero subiu 80.000000 EUR (0.0%) face à anterior. Não é possível dizer se a causa foi o consumo ou a tarifa: a fatura não traz leituras de contador.
+  ok   consumption derived from readings (50 -> 60) => ["10.000000","4.000000","0.000000"]
+
+== a NEW non-energy line with identical unit price: is it called a tariff change?
+  priceEffect=30.000000 unexplained=0.000000 limitations=[]
+  narrative: A fatura de linha nova subiu 30.000000 EUR (150.0%) face à anterior. Cerca de 0.0 pontos vêm de menor consumo, e 150.0 pontos de tarifa mais alta.
+  FAIL unit price unchanged: one-off line must not be reported as price effect
+       expected ["0.000000","30.000000"]
+       actual   ["30.000000","0.000000"]
+  analyse -> {"discrepancies":1} alert type "linha nova subiu 150%" / TARIFF_INCREASE
+
+== one provider, two contracts: what is the "previous bill"?
+  Internet 40 -> 40; compared with MOVEL: A fatura de Operadora com 2 contratos subiu 30.000000 EUR (300.0%) face à anterior. Não é possível dizer se a causa foi o consumo ou a tarifa: a fatura não traz leituras de contador.
+  FAIL previous bill belongs to the same contract
+       expected "01b34ffd-b437-763c-a503-b34ec8a7676f"
+       actual   "01b34ffd-b437-763c-a503-bc432e641d00"
+  FAIL unchanged bill raises no variance alert
+       expected 0
+       actual   1
+
+== history of one provider with 40 monthly bills
+  returned 36: first 2024-01-28 100.000000, last 2026-12-28 135.000000; newest registered 2027-04-28 139.00
+  FAIL history includes the newest bill
+       expected "2027-04-28"
+       actual   "2026-12-28"
+  ok   average unit price of bill 0 = 100/10 => "10.000000"
+
+== currencies are never compared
+  ok   BRL bill has no EUR previous => null
+
+6 passed, 4 failed

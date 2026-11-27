@@ -1,0 +1,6 @@
+# local simulation, disposable clones. Sandbox on 27/11: no merge base, 60 ahead / 50 behind.
+shallow=true | merge-base='' | ahead/behind: 70/50
+old step 1:
+fatal: Not possible to fast-forward, aborting.
+new step 1:
+exit=0 | main=334040b | shallow=false

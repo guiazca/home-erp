@@ -1,0 +1,2 @@
+TRC-018 DEFECT PRESENT
+{"status":400,"detail":"A coluna indicada para \"date\" não existe no ficheiro. Colunas disponíveis: date;description;amount."}

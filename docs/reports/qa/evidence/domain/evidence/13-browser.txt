@@ -1,0 +1,40 @@
+# 13-browser 2026-11-26T20:46:05.938Z
+
+== Browser 1: contract price change with a PAST effective date (D13)
+  today=2026-11-26; bill period ends 2026-09-27 total 43.90 vs contracted 39.90; new price from 2026-08-28
+  ok   initial: one version, one open alert => [["2026-01-01|39.90|false"],["OPEN"]]
+  ok   date field appears and defaults to today => "2026-11-26"
+  ok   no confirmation box for today => false
+  ok   submit WITHOUT confirmation: error shown, database unchanged => [true,["2026-01-01|39.90|false"]]
+  after ticking and then moving the date to 2026-06-29, the confirmation stays ticked: true
+  ok   with confirmation: new version stored with the chosen date => ["2026-01-01|39.90|false","2026-08-28|43.90|false"]
+  ok   audit says from when the price applies => true
+  ok   past bill now compared with 43.90 => ["43.900000","PAYMENT_NOT_FOUND"]
+  stored alert right after saving in the UI (no re-audit yet): OPEN
+  /atencao still lists the old divergence: true
+
+== Browser 1b: name-only edit creates no version; earlier-than-latest refused in the UI
+  ok   no new version => 2
+  ok   earlier than the latest version: error, unchanged => [true,2]
+
+== Browser 2: discard an expected charge from /recorrencias (D17)
+  opened: Descartar a cobrança Ginasio QA de 29/11/2026
+  ok   "Voltar" changes nothing => ["2026-11-29|EXPECTED|","2026-12-29|EXPECTED|","2027-01-29|EXPECTED|","2027-02-28|EXPECTED|","2027-03-29|EXPECTED|","2027-04-29|EXPECTED|"]
+  2-character reason passes browser validation: true
+  ok   first charge DISMISSED with reason; others untouched => ["2026-11-29|DISMISSED|Contrato do ginásio terminado","2026-12-29|EXPECTED|","2027-01-29|EXPECTED|","2027-02-28|EXPECTED|","2027-03-29|EXPECTED|","2027-04-29|EXPECTED|"]
+  ok   no movement created; one audit event; who and when stored => ["0","1","t"]
+
+== Browser 2b: discard an OVERDUE/missing charge from the calendar event detail
+  ok   missing alert open => "OPEN|"
+  calendar buttons for the rule: ["Revista QA","Revista QA","Revista QA"]
+  ok   DB: dismissed with reason; alert closed with the reason => ["DISMISSED","Assinatura cancelada",true]
+  ok   calendar: CANCELLED with reason, no discard action left => ["CANCELLED",true,null]
+  /recorrencias shows discarded history/reason: true; reason visible: false
+
+== Browser 3: phone width (390px) for the two flows
+  ok   /contratos: no horizontal page scroll at 390 => true
+  ok   /recorrencias: no horizontal page scroll at 390 => true
+  ok   /calendario: no horizontal page scroll at 390 => true
+  browser problems: ["HTTP 401 http://127.0.0.1:5187/api/v1/auth/me","HTTP 404 http://127.0.0.1:5187/favicon.ico","HTTP 400 http://127.0.0.1:5187/api/v1/contracts/01ab5bc3-fd35-7745-a4f0-b33a50cce2fb"]
+
+18 passed, 0 failed

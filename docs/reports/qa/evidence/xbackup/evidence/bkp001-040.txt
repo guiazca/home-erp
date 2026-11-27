@@ -1,0 +1,27 @@
+control (no writes): succeeded verify succeeded rehearse succeeded
+det 0: dumpBytesAtWrite=163840 write=201 job=succeeded verify=succeeded rehearse=failed tx_in_counts=100004
+det 1: dumpBytesAtWrite=163840 write=201 job=succeeded verify=succeeded rehearse=failed tx_in_counts=100005
+det 2: dumpBytesAtWrite=16384 write=201 job=succeeded verify=succeeded rehearse=failed tx_in_counts=100006
+det 3: dumpBytesAtWrite=159744 write=201 job=succeeded verify=succeeded rehearse=failed tx_in_counts=100007
+det 4: dumpBytesAtWrite=163840 write=201 job=succeeded verify=succeeded rehearse=failed tx_in_counts=100008
+rnd 0: delay=1322ms write=201 job=succeeded rehearse=failed
+rnd 1: delay=1891ms write=201 job=succeeded rehearse=failed
+rnd 2: delay=1087ms write=201 job=succeeded rehearse=failed
+rnd 3: delay=2514ms write=201 job=succeeded rehearse=succeeded
+rnd 4: delay=565ms write=201 job=succeeded rehearse=failed
+rnd 5: delay=1940ms write=201 job=succeeded rehearse=succeeded
+rnd 6: delay=2633ms write=201 job=succeeded rehearse=succeeded
+rnd 7: delay=638ms write=201 job=succeeded rehearse=failed
+rnd 8: delay=2520ms write=201 job=succeeded rehearse=succeeded
+rnd 9: delay=2040ms write=201 job=succeeded rehearse=succeeded
+rnd 10: delay=892ms write=201 job=succeeded rehearse=failed
+rnd 11: delay=1078ms write=201 job=succeeded rehearse=failed
+rnd 12: delay=646ms write=201 job=succeeded rehearse=failed
+rnd 13: delay=1818ms write=201 job=succeeded rehearse=succeeded
+rnd 14: delay=1713ms write=201 job=succeeded rehearse=failed
+rnd 15: delay=1586ms write=201 job=succeeded rehearse=succeeded
+rnd 16: delay=1364ms write=201 job=succeeded rehearse=failed
+rnd 17: delay=2016ms write=201 job=succeeded rehearse=failed
+rnd 18: delay=2020ms write=201 job=succeeded rehearse=succeeded
+rnd 19: delay=1928ms write=201 job=succeeded rehearse=succeeded
+quiet duration=2728ms; deterministic bad=5/5; random-delay bad=11/20 seed=20261126

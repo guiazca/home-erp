@@ -1,0 +1,443 @@
+{
+ "formats": {
+  "agregado(pt-PT)": {
+   "patch": 200,
+   "/": {
+    "money": [
+     "744,15 €",
+     "554,44 R$",
+     "EUR\n188,50 €",
+     "BRL\n123 ",
+     "789,01 R$"
+    ],
+    "dates": [
+     "01/11",
+     "30/11",
+     "30 dias",
+     "08/12",
+     "10/12"
+    ]
+   },
+   "/transacoes": {
+    "money": [
+     "333,34 €",
+     "333,33 €",
+     "\t777,00 €",
+     "1,00 €",
+     "12,50 €"
+    ],
+    "dates": [
+     "08/02/2027",
+     "08/01/2027",
+     "08/12/2026",
+     "26/11/2026",
+     "25/11/2026"
+    ]
+   },
+   "/contas": {
+    "money": [
+     "EUR\t6046,74 €",
+     "790,89 €",
+     "554,44 R$",
+     "EUR\t-1250,00 €"
+    ],
+    "dates": []
+   },
+   "/cartoes": {
+    "money": [
+     "\n1250,00 €",
+     "\n6000,00 €",
+     "\n4750,00 €",
+     "333,34 €",
+     "\t0,00 €"
+    ],
+    "dates": [
+     "25/01/2027",
+     "08/02/2027",
+     "25/12/2026",
+     "08/01/2027",
+     "25/11/2026"
+    ]
+   },
+   "/orcamento": {
+    "money": [
+     "\n0,00 R$",
+     "\n1234,56 R$",
+     " 1234,56 R$",
+     "\n100,00 €",
+     "\n133,99 €"
+    ],
+    "dates": []
+   },
+   "/relatorio": {
+    "money": [
+     "789,01 R$",
+     "\n1234,56 R$",
+     "\n0,00 R$",
+     "554,45 R$",
+     "\n2500,00 €"
+    ],
+    "dates": [
+     "31 dias",
+     "1 BRL",
+     "2 movimento"
+    ]
+   },
+   "/calendario": {
+    "money": [
+     "\n583,33 €",
+     "\n333,33 €",
+     "\n82,10 €",
+     "\n95,80 €",
+     "\n119,30 €"
+    ],
+    "dates": [
+     "60 dias",
+     "08/12/2026",
+     "10/12/2026",
+     "25/12/2026",
+     "05/01/2027"
+    ]
+   }
+  },
+  "pt-BR": {
+   "patch": 200,
+   "/": {
+    "money": [
+     "-€ 1.227.744,15\n",
+     "R$ 1.123.455.554,44\n",
+     "€ 188,50\n",
+     "R$ 123.456.789,01\n",
+     "R$ 1.234,56\n"
+    ],
+    "dates": [
+     "30 dias"
+    ]
+   },
+   "/transacoes": {
+    "money": [
+     "€ 333,34\t",
+     "€ 333,33\t",
+     "€ 777,00\t",
+     "€ 1,00\t",
+     "€ 12,50\t"
+    ],
+    "dates": []
+   },
+   "/contas": {
+    "money": [
+     "€ 6.046,74\n",
+     "-€ 1.233.790,89\n",
+     "R$ 1.123.455.554,44\n",
+     "-€ 1.250,00"
+    ],
+    "dates": []
+   },
+   "/cartoes": {
+    "money": [
+     "€ 1.250,00\n",
+     "€ 6.000,00\n",
+     "€ 4.750,00\n",
+     " 2027\t€",
+     " 333,34\t€"
+    ],
+    "dates": []
+   },
+   "/orcamento": {
+    "money": [
+     "R$ 0,00\n",
+     "R$ 1.234,56\n",
+     "€ 100,00\n",
+     "€ 133,99\n",
+     "-€ 33,99\n"
+    ],
+    "dates": []
+   },
+   "/relatorio": {
+    "money": [
+     "R$ 123.456.789,01\n",
+     "R$ 1.234,56\n",
+     "R$ 0,00\n",
+     "R$ 123.455.554,45\n",
+     "R$ 1.234,56\nEUR"
+    ],
+    "dates": [
+     "31 dias",
+     "1 BRL",
+     "2 movimento"
+    ]
+   },
+   "/calendario": {
+    "money": [
+     "€ 583,33\n",
+     "€ 333,33\n",
+     "€ 82,10\n",
+     "€ 95,80\n",
+     "€ 119,30\n"
+    ],
+    "dates": [
+     "60 dias"
+    ]
+   }
+  },
+  "en-GB": {
+   "patch": 200,
+   "/": {
+    "money": [
+     "-€1,227,744.15\n",
+     "R$1,123,455,554.44\n",
+     "€188.50\n",
+     "R$123,456,789.01\n",
+     "R$1,234.56\n"
+    ],
+    "dates": [
+     "01 Nov",
+     "30 Nov",
+     "30 dias",
+     "08 Dec",
+     "10 Dec"
+    ]
+   },
+   "/transacoes": {
+    "money": [
+     "€333.34\t",
+     "€333.33\t",
+     "€777.00\t",
+     "€1.00\t",
+     "€12.50\t"
+    ],
+    "dates": [
+     "08 Feb 2027",
+     "08 Jan 2027",
+     "08 Dec 2026",
+     "26 Nov 2026",
+     "25 Nov 2026"
+    ]
+   },
+   "/contas": {
+    "money": [
+     "€6,046.74\n",
+     "-€1,233,790.89\n",
+     "R$1,123,455,554.44\n",
+     "-€1,250.00"
+    ],
+    "dates": []
+   },
+   "/cartoes": {
+    "money": [
+     "€1,250.00\n",
+     "€6,000.00\n",
+     "€4,750.00\n",
+     " 2027\t€",
+     "333.34\t€"
+    ],
+    "dates": [
+     "25 Jan 2027",
+     "08 Feb 2027",
+     "25 Dec 2026",
+     "08 Jan 2027",
+     "25 Nov 2026"
+    ]
+   },
+   "/orcamento": {
+    "money": [
+     "R$0.00\n",
+     "R$1,234.56\n",
+     "€100.00\n",
+     "€133.99\n",
+     "-€33.99\n"
+    ],
+    "dates": []
+   },
+   "/relatorio": {
+    "money": [
+     "R$123,456,789.01\n",
+     "R$1,234.56\n",
+     "R$0.00\n",
+     "R$123,455,554.45\n",
+     "R$1,234.56\nEUR"
+    ],
+    "dates": [
+     "31 dias",
+     "1 BRL",
+     "2 movimento"
+    ]
+   },
+   "/calendario": {
+    "money": [
+     "€583.33\n",
+     "€333.33\n",
+     "€82.10\n",
+     "€95.80\n",
+     "€119.30\n"
+    ],
+    "dates": [
+     "60 dias",
+     "08 Dec 2026",
+     "10 Dec 2026",
+     "25 Dec 2026",
+     "05 Jan 2027"
+    ]
+   }
+  }
+ },
+ "raw": {
+  "/orcamento": {
+   "isoDates": [],
+   "dotDecimals": [
+    "133.9%"
+   ],
+   "englishWords": []
+  },
+  "/relatorio": {
+   "isoDates": [
+    "2026-11-01",
+    "2026-11-02",
+    "2026-11-03",
+    "2026-11-04",
+    "2026-11-05",
+    "2026-11-06"
+   ],
+   "dotDecimals": [
+    "0.165 EUR"
+   ],
+   "englishWords": []
+  },
+  "/relatorio-anual": {
+   "isoDates": [
+    "2026-11-01"
+   ],
+   "dotDecimals": [
+    "0.165 EUR"
+   ],
+   "englishWords": []
+  },
+  "/familia": {
+   "isoDates": [
+    "2026-12-03"
+   ],
+   "dotDecimals": [],
+   "englishWords": []
+  },
+  "/cambio": {
+   "isoDates": [
+    "2026-11-01"
+   ],
+   "dotDecimals": [
+    "0.165"
+   ],
+   "englishWords": []
+  }
+ },
+ "today": [
+  {
+   "user": "ui-admin@exemplo.local",
+   "household": "Europe/Lisbon",
+   "browser": "America/Sao_Paulo",
+   "instant": "2026-12-01T00:30:00Z",
+   "overrideVerified": {
+    "now": "2026-12-01T00:30:01.739Z",
+    "tz": "America/Sao_Paulo",
+    "local": "Mon Nov 30 2026 21:30"
+   },
+   "expectedHouseholdDate": "2026-12-01",
+   "browserDate": "2026-11-30",
+   "forms": {
+    "/transacoes Despesa · Data": "2026-12-01",
+    "/transacoes Receita · Data": "2026-12-01",
+    "/transacoes Transferência · Data": "2026-12-01",
+    "/transacoes Parcelado · Data da compra": "2026-12-01",
+    "/transacoes Exportar CSV · Até": "2026-12-01",
+    "/cartoes Pagar cartão · Data do pagamento": "2026-12-01",
+    "/cartoes Registar devolução · Data": "2026-12-01",
+    "/recorrencias Nova recorrência · Primeira data": "2026-12-01",
+    "/servicos Registar fatura · Data de emissão": "2026-12-01",
+    "/contratos Novo contrato · Início": "2026-12-01",
+    "/beneficios Registar compra · Data": "2026-12-01",
+    "/beneficios Registar carregamento · Data": "2026-12-01",
+    "/cambio  · Data de referência": "2026-12-01",
+    "/orcamento month": "2026-12",
+    "/relatorio month": "2026-12",
+    "/calendario month": "dezembro de 2026"
+   },
+   "firstListDate": "07/02/2027",
+   "mismatches": []
+  },
+  {
+   "user": "ui-admin@exemplo.local",
+   "household": "Europe/Lisbon",
+   "browser": "Pacific/Auckland",
+   "instant": "2026-11-30T23:30:00Z",
+   "overrideVerified": {
+    "now": "2026-11-30T23:30:01.734Z",
+    "tz": "Pacific/Auckland",
+    "local": "Tue Dec 01 2026 12:30"
+   },
+   "expectedHouseholdDate": "2026-11-30",
+   "browserDate": "2026-12-01",
+   "forms": {
+    "/transacoes Despesa · Data": "2026-11-30",
+    "/transacoes Receita · Data": "2026-11-30",
+    "/transacoes Transferência · Data": "2026-11-30",
+    "/transacoes Parcelado · Data da compra": "2026-11-30",
+    "/transacoes Exportar CSV · Até": "2026-11-30",
+    "/cartoes Pagar cartão · Data do pagamento": "2026-11-30",
+    "/cartoes Registar devolução · Data": "2026-11-30",
+    "/recorrencias Nova recorrência · Primeira data": "2026-11-30",
+    "/servicos Registar fatura · Data de emissão": "2026-11-30",
+    "/contratos Novo contrato · Início": "2026-11-30",
+    "/beneficios Registar compra · Data": "2026-11-30",
+    "/beneficios Registar carregamento · Data": "2026-11-30",
+    "/cambio  · Data de referência": "2026-11-30",
+    "/orcamento month": "2026-11",
+    "/relatorio month": "2026-11",
+    "/calendario month": "novembro de 2026"
+   },
+   "firstListDate": "08/02/2027",
+   "mismatches": []
+  },
+  {
+   "user": "ui-admin@exemplo.local",
+   "household": "America/Sao_Paulo",
+   "browser": "Europe/Lisbon",
+   "instant": "2026-12-01T01:30:00Z",
+   "overrideVerified": {
+    "now": "2026-12-01T01:30:01.733Z",
+    "tz": "Europe/Lisbon",
+    "local": "Tue Dec 01 2026 01:30"
+   },
+   "expectedHouseholdDate": "2026-11-30",
+   "browserDate": "2026-12-01",
+   "forms": {
+    "/transacoes Despesa · Data": "2026-11-30",
+    "/transacoes Receita · Data": "2026-11-30",
+    "/transacoes Transferência · Data": "2026-11-30",
+    "/transacoes Parcelado · Data da compra": "2026-11-30",
+    "/transacoes Exportar CSV · Até": "2026-11-30",
+    "/cartoes Pagar cartão · Data do pagamento": "2026-11-30",
+    "/cartoes Registar devolução · Data": "2026-11-30",
+    "/recorrencias Nova recorrência · Primeira data": "2026-11-30",
+    "/servicos Registar fatura · Data de emissão": "2026-11-30",
+    "/contratos Novo contrato · Início": "2026-11-30",
+    "/beneficios Registar compra · Data": "2026-11-30",
+    "/beneficios Registar carregamento · Data": "2026-11-30",
+    "/cambio  · Data de referência": "2026-11-30",
+    "/orcamento month": "2026-11",
+    "/relatorio month": "2026-11",
+    "/calendario month": "novembro de 2026"
+   },
+   "firstListDate": "08/02/2027",
+   "mismatches": []
+  }
+ ],
+ "preferredCurrency": {
+  "preference": "BRL",
+  "household": "EUR",
+  "newAccountDefault": "EUR",
+  "newCardHasCurrencyField": false,
+  "newCardStoredCurrency": "EUR",
+  "calendarEventDefault": "BRL",
+  "benefitCardDefault": "BRL"
+ },
+ "startPage": "/contas"
+}

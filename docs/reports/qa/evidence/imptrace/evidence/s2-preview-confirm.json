@@ -1,0 +1,915 @@
+{
+ "A-skip-without-reason": {
+  "preview": [
+   {
+    "line": 2,
+    "date": "2026-10-01",
+    "amount": "-10.000000",
+    "description": "Sem categoria",
+    "verdict": "NEW",
+    "reason": null,
+    "errors": [],
+    "linkCandidate": null
+   },
+   {
+    "line": 3,
+    "date": "2026-10-02",
+    "amount": "-11.000000",
+    "description": "Escolhida normal",
+    "verdict": "NEW",
+    "reason": null,
+    "errors": [],
+    "linkCandidate": null
+   },
+   {
+    "line": 4,
+    "date": "2026-10-04",
+    "amount": "-12.000000",
+    "description": "Ligacao invalida",
+    "verdict": "NEW",
+    "reason": null,
+    "errors": [],
+    "linkCandidate": null
+   },
+   {
+    "line": 5,
+    "date": null,
+    "amount": "-13.000000",
+    "description": "Linha com erro",
+    "verdict": "NEW",
+    "reason": null,
+    "errors": [
+     "Data inválida na coluna \"date\"."
+    ],
+    "linkCandidate": null
+   },
+   {
+    "line": 6,
+    "date": "2026-10-05",
+    "amount": "-14.000000",
+    "description": "Nao escolhida",
+    "verdict": "NEW",
+    "reason": null,
+    "errors": [],
+    "linkCandidate": null
+   }
+  ],
+  "result": {
+   "status": 201,
+   "body": {
+    "imported": 1,
+    "skipped": 4,
+    "errors": []
+   }
+  },
+  "after": {
+   "batch": {
+    "status": "CONFIRMED",
+    "total": 5,
+    "dup": 0,
+    "imported": 1,
+    "confirmedAt": "2026-11-26 21:33:57.404+00",
+    "error": null
+   },
+   "lines": [
+    {
+     "line": 2,
+     "amount": "-10.000000",
+     "imported": false,
+     "ownTx": null,
+     "linkTx": null
+    },
+    {
+     "line": 3,
+     "amount": "-11.000000",
+     "imported": true,
+     "ownTx": "CLEARED",
+     "linkTx": null
+    },
+    {
+     "line": 4,
+     "amount": "-12.000000",
+     "imported": false,
+     "ownTx": null,
+     "linkTx": null
+    },
+    {
+     "line": 5,
+     "amount": "-13.000000",
+     "imported": false,
+     "ownTx": null,
+     "linkTx": null
+    },
+    {
+     "line": 6,
+     "amount": "-14.000000",
+     "imported": false,
+     "ownTx": null,
+     "linkTx": null
+    }
+   ]
+  },
+  "retrySkippedLine": {
+   "status": 400,
+   "body": "Esta importação já foi confirmada."
+  },
+  "audit": [
+   {
+    "action": "import.confirmed",
+    "reason": null,
+    "fields": [
+     "status",
+     "importedRecords"
+    ]
+   }
+  ]
+ },
+ "B-empty-confirm-locks": {
+  "result": {
+   "status": 201,
+   "body": {
+    "imported": 0,
+    "skipped": 0,
+    "errors": []
+   }
+  },
+  "retry": {
+   "status": 400,
+   "body": "Esta importação já foi confirmada."
+  },
+  "after": {
+   "batch": {
+    "status": "CONFIRMED",
+    "total": 1,
+    "dup": 0,
+    "imported": 0,
+    "confirmedAt": "2026-11-26 21:33:57.644+00",
+    "error": null
+   },
+   "lines": [
+    {
+     "line": 2,
+     "amount": "-10.000000",
+     "imported": false,
+     "ownTx": null,
+     "linkTx": null
+    }
+   ]
+  }
+ },
+ "C-description-empty-confirmable": {
+  "preview": [
+   {
+    "line": 2,
+    "date": "2026-10-01",
+    "amount": "-10.000000",
+    "description": null,
+    "verdict": "NEW",
+    "reason": null,
+    "errors": [
+     "Descrição vazia."
+    ],
+    "linkCandidate": null
+   }
+  ],
+  "result": {
+   "status": 201,
+   "body": {
+    "imported": 1,
+    "skipped": 0,
+    "errors": []
+   }
+  },
+  "ledger": [
+   [
+    "Movimento importado",
+    "-10.000000"
+   ]
+  ]
+ },
+ "D-duplicate-external-id-same-file": {
+  "preview": [
+   {
+    "line": 2,
+    "date": "2026-10-01",
+    "amount": "-3.200000",
+    "description": "Padaria",
+    "verdict": "NEW",
+    "reason": null,
+    "errors": [],
+    "linkCandidate": null
+   },
+   {
+    "line": 3,
+    "date": "2026-10-09",
+    "amount": "-45.900000",
+    "description": "Farmacia",
+    "verdict": "NEW",
+    "reason": null,
+    "errors": [],
+    "linkCandidate": null
+   },
+   {
+    "line": 4,
+    "date": "2026-10-12",
+    "amount": "-60.000000",
+    "description": "Combustivel",
+    "verdict": "NEW",
+    "reason": null,
+    "errors": [],
+    "linkCandidate": null
+   }
+  ],
+  "summary": {
+   "total": 3,
+   "exactDuplicates": 0,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 3
+  },
+  "result": {
+   "status": 201,
+   "body": {
+    "imported": 1,
+    "skipped": 2,
+    "errors": []
+   }
+  },
+  "after": {
+   "batch": {
+    "status": "CONFIRMED",
+    "total": 3,
+    "dup": 0,
+    "imported": 1,
+    "confirmedAt": "2026-11-26 21:33:57.947+00",
+    "error": null
+   },
+   "lines": [
+    {
+     "line": 2,
+     "amount": "-3.200000",
+     "imported": true,
+     "ownTx": "CLEARED",
+     "linkTx": null
+    },
+    {
+     "line": 3,
+     "amount": "-45.900000",
+     "imported": false,
+     "ownTx": null,
+     "linkTx": null
+    },
+    {
+     "line": 4,
+     "amount": "-60.000000",
+     "imported": false,
+     "ownTx": null,
+     "linkTx": null
+    }
+   ]
+  },
+  "ledger": [
+   [
+    "2026-10-01",
+    "Padaria",
+    "-3.200000"
+   ]
+  ],
+  "reimportPreview": [
+   [
+    2,
+    "EXACT",
+    "Identificador 000123 já importado."
+   ],
+   [
+    3,
+    "EXACT",
+    "Identificador 000123 já importado."
+   ],
+   [
+    4,
+    "EXACT",
+    "Identificador 000123 já importado."
+   ]
+  ]
+ },
+ "E-amount-format-previewNew-confirmSkips": {
+  "preview": [
+   {
+    "line": 2,
+    "date": "2026-10-01",
+    "amount": "-30.000000",
+    "description": "Mensalidade ginasio",
+    "verdict": "PROBABLE",
+    "reason": "Existe um movimento do mesmo valor nesta conta em ±3 dias.",
+    "errors": [],
+    "linkCandidate": "01a219c7-8e23-758b-a2ad-0592c075b970"
+   }
+  ],
+  "summary": {
+   "total": 1,
+   "exactDuplicates": 0,
+   "probableDuplicates": 1,
+   "withErrors": 0,
+   "importable": 0
+  },
+  "result": {
+   "status": 201,
+   "body": {
+    "imported": 0,
+    "skipped": 1,
+    "errors": []
+   }
+  },
+  "after": {
+   "batch": {
+    "status": "CONFIRMED",
+    "total": 1,
+    "dup": 1,
+    "imported": 0,
+    "confirmedAt": "2026-11-26 21:33:58.201+00",
+    "error": null
+   },
+   "lines": [
+    {
+     "line": 2,
+     "amount": "-30.000000",
+     "imported": false,
+     "ownTx": null,
+     "linkTx": null
+    }
+   ]
+  }
+ },
+ "F-punctuation-previewExact-confirmImports": {
+  "preview": [
+   {
+    "line": 2,
+    "date": "2026-10-01",
+    "amount": "-20.000000",
+    "description": "PAG LOJA A",
+    "verdict": "EXACT",
+    "reason": "Movimento idêntico já importado (mesma data, valor e descrição).",
+    "errors": [],
+    "linkCandidate": null
+   }
+  ],
+  "result": {
+   "status": 201,
+   "body": {
+    "imported": 1,
+    "skipped": 0,
+    "errors": []
+   }
+  },
+  "activeCopies": 2
+ },
+ "G-non-latin-false-duplicate": {
+  "preview": [
+   [
+    2,
+    "Аптека №",
+    "NEW",
+    null
+   ],
+   [
+    3,
+    "Пекарня",
+    "EXACT",
+    "Linha repetida dentro do próprio ficheiro."
+   ],
+   [
+    4,
+    "東京書店",
+    "EXACT",
+    "Linha repetida dentro do próprio ficheiro."
+   ],
+   [
+    5,
+    "مخبز",
+    "EXACT",
+    "Linha repetida dentro do próprio ficheiro."
+   ],
+   [
+    6,
+    "Φαρμακείο",
+    "NEW",
+    null
+   ],
+   [
+    7,
+    "Αρτοποιείο",
+    "EXACT",
+    "Linha repetida dentro do próprio ficheiro."
+   ]
+  ],
+  "summary": {
+   "total": 6,
+   "exactDuplicates": 4,
+   "probableDuplicates": 0,
+   "withErrors": 0,
+   "importable": 2
+  },
+  "result": {
+   "status": 201,
+   "body": {
+    "imported": 2,
+    "skipped": 0,
+    "errors": []
+   }
+  },
+  "otherFile": [
+   [
+    "Кофейня",
+    "EXACT",
+    "Movimento idêntico já importado (mesma data, valor e descrição)."
+   ]
+  ],
+  "importedOfSix": 2
+ },
+ "H-manual-entry-between-preview-and-confirm": {
+  "bank": {
+   "previewShown": "NEW",
+   "result": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 0,
+     "errors": []
+    }
+   },
+   "activeMovements": 2,
+   "previewAfter": [
+    "PROBABLE"
+   ]
+  },
+  "card": {
+   "previewShown": "NEW",
+   "result": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 0,
+     "errors": []
+    }
+   },
+   "activeMovements": 2
+  },
+  "meal": {
+   "previewShown": "NEW",
+   "result": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 0,
+     "errors": []
+    }
+   },
+   "activeMovements": 2
+  }
+ },
+ "I-two-batches-same-line": {
+  "bankExpense": {
+   "sequential": {
+    "previewSecond": "NEW",
+    "first": {
+     "status": 201,
+     "body": {
+      "imported": 1,
+      "skipped": 0,
+      "errors": []
+     }
+    },
+    "second": {
+     "status": 201,
+     "body": {
+      "imported": 0,
+      "skipped": 1,
+      "errors": []
+     }
+    },
+    "copies": 1
+   },
+   "concurrent10": {
+    "copies": "1111111111",
+    "statuses": [
+     "201/201"
+    ]
+   }
+  },
+  "cardPurchase": {
+   "sequential": {
+    "previewSecond": "NEW",
+    "first": {
+     "status": 201,
+     "body": {
+      "imported": 1,
+      "skipped": 0,
+      "errors": []
+     }
+    },
+    "second": {
+     "status": 201,
+     "body": {
+      "imported": 0,
+      "skipped": 1,
+      "errors": []
+     }
+    },
+    "copies": 1
+   },
+   "concurrent10": {
+    "copies": "1111111111",
+    "statuses": [
+     "201/201"
+    ]
+   }
+  },
+  "cardRefund": {
+   "sequential": {
+    "previewSecond": "NEW",
+    "first": {
+     "status": 201,
+     "body": {
+      "imported": 1,
+      "skipped": 0,
+      "errors": []
+     }
+    },
+    "second": {
+     "status": 201,
+     "body": {
+      "imported": 0,
+      "skipped": 1,
+      "errors": []
+     }
+    },
+    "copies": 1
+   },
+   "concurrent10": {
+    "copies": "1111111111",
+    "statuses": [
+     "201/201"
+    ]
+   }
+  },
+  "mealPurchase": {
+   "sequential": {
+    "previewSecond": "NEW",
+    "first": {
+     "status": 201,
+     "body": {
+      "imported": 1,
+      "skipped": 0,
+      "errors": []
+     }
+    },
+    "second": {
+     "status": 201,
+     "body": {
+      "imported": 0,
+      "skipped": 1,
+      "errors": []
+     }
+    },
+    "copies": 1
+   },
+   "concurrent10": {
+    "copies": "1111111111",
+    "statuses": [
+     "201/201"
+    ]
+   }
+  },
+  "mealTopUp": {
+   "sequential": {
+    "previewSecond": "NEW",
+    "first": {
+     "status": 201,
+     "body": {
+      "imported": 1,
+      "skipped": 0,
+      "errors": []
+     }
+    },
+    "second": {
+     "status": 201,
+     "body": {
+      "imported": 0,
+      "skipped": 1,
+      "errors": []
+     }
+    },
+    "copies": 1
+   },
+   "concurrent10": {
+    "copies": "1111111111",
+    "statuses": [
+     "201/201"
+    ]
+   }
+  }
+ },
+ "J-same-confirm-twice": {
+  "sequential": {
+   "first": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 0,
+     "errors": []
+    }
+   },
+   "second": {
+    "status": 400,
+    "body": "Esta importação já foi confirmada."
+   }
+  },
+  "concurrent15": {
+   "{\"r\":\"201:0+4s+0e | 201:4+0s+0e\",\"copies\":4,\"batch\":\"CONFIRMED/4\",\"audits\":2}": 15
+  }
+ },
+ "K-account-and-category-changes": {
+  "archivedAccount": {
+   "result": {
+    "status": 400,
+    "body": "A conta está arquivada e não aceita importações. Reative-a para continuar."
+   },
+   "movements": 0
+  },
+  "archivedCategory": {
+   "archiveStatus": 200,
+   "listed": false,
+   "result": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 0,
+     "errors": []
+    }
+   },
+   "movements": 1
+  },
+  "renamedAccount": {
+   "result": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 0,
+     "errors": []
+    }
+   },
+   "movements": 1
+  },
+  "archivedCard": {
+   "archiveStatus": 201,
+   "result": {
+    "status": 400,
+    "body": "A conta está arquivada e não aceita importações. Reative-a para continuar."
+   },
+   "movements": 0
+  }
+ },
+ "L-line-currency": {
+  "shown": "BRL",
+  "create": {
+   "status": 201,
+   "body": {
+    "imported": 0,
+    "skipped": 1,
+    "errors": [
+     {
+      "recordId": "01a219c7-bdab-70c7-a632-d66cf6d9347c",
+      "message": "A linha está em BRL e a conta em EUR."
+     }
+    ]
+   }
+  },
+  "linkBrlLineToEurMovement": {
+   "status": 201,
+   "body": {
+    "imported": 1,
+    "skipped": 0,
+    "errors": []
+   }
+  },
+  "after": {
+   "batch": {
+    "status": "CONFIRMED",
+    "total": 1,
+    "dup": 1,
+    "imported": 1,
+    "confirmedAt": "2026-11-26 21:34:10.388+00",
+    "error": null
+   },
+   "lines": [
+    {
+     "line": 2,
+     "amount": "-100.000000",
+     "imported": true,
+     "ownTx": "CLEARED",
+     "linkTx": null
+    }
+   ]
+  },
+  "fourLetterCurrency": {
+   "status": 500,
+   "body": "Prisma P2000"
+  }
+ },
+ "M-link-any-date-and-cancelled-target": {
+  "linkFar": {
+   "status": 201,
+   "body": {
+    "imported": 1,
+    "skipped": 0,
+    "errors": []
+   }
+  },
+  "linkFarState": {
+   "batch": {
+    "status": "CONFIRMED",
+    "total": 1,
+    "dup": 0,
+    "imported": 1,
+    "confirmedAt": "2026-11-26 21:34:10.553+00",
+    "error": null
+   },
+   "lines": [
+    {
+     "line": 2,
+     "amount": "-33.000000",
+     "imported": true,
+     "ownTx": "CLEARED",
+     "linkTx": null
+    }
+   ]
+  },
+  "linkCancelled": {
+   "status": 201,
+   "body": {
+    "imported": 0,
+    "skipped": 1,
+    "errors": []
+   }
+  },
+  "linkCancelledState": {
+   "batch": {
+    "status": "CONFIRMED",
+    "total": 1,
+    "dup": 1,
+    "imported": 0,
+    "confirmedAt": "2026-11-26 21:34:10.599+00",
+    "error": null
+   },
+   "lines": [
+    {
+     "line": 2,
+     "amount": "-44.000000",
+     "imported": false,
+     "ownTx": null,
+     "linkTx": null
+    }
+   ]
+  },
+  "retry": {
+   "status": 400,
+   "body": "Esta importação já foi confirmada."
+  }
+ },
+ "N-card-payment-duplicate-two-batches": {
+  "reimport": {
+   "previewSecond": {
+    "verdict": "EXACT",
+    "reason": "Movimento idêntico já importado (mesma data, valor e descrição).",
+    "cardCredit": {
+     "suggestion": {
+      "kind": "PAYMENT",
+      "reason": "A descrição fala em pagamento."
+     },
+     "existingPayment": null
+    },
+    "warnings": [
+     "Este ficheiro já foi carregado para esta conta em 2026-11-26. Os movimentos repetidos são marcados como duplicados."
+    ]
+   },
+   "first": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 0,
+     "errors": []
+    }
+   },
+   "second": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 0,
+     "errors": []
+    }
+   },
+   "bankDebits": [
+    [
+     "2026-10-05",
+     "-100.000000"
+    ],
+    [
+     "2026-10-05",
+     "-100.000000"
+    ]
+   ],
+   "outstandingBefore": "300.000000",
+   "outstandingAfter": "100.000000",
+   "overrideAudits": 0
+  },
+  "twoPreviews": {
+   "first": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 0,
+     "errors": []
+    }
+   },
+   "second": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 0,
+     "errors": []
+    }
+   },
+   "payments": 2,
+   "outstandingAfter": "100.000000"
+  },
+  "concurrent5": [
+   "201/201:2",
+   "201/201:2",
+   "201/201:2",
+   "201/201:2",
+   "201/201:2"
+  ]
+ },
+ "O-card-positive-and-payment-changes": {
+  "positiveWithoutChoice": {
+   "result": {
+    "status": 201,
+    "body": {
+     "imported": 1,
+     "skipped": 1,
+     "errors": []
+    }
+   },
+   "after": {
+    "batch": {
+     "status": "CONFIRMED",
+     "total": 2,
+     "dup": 0,
+     "imported": 1,
+     "confirmedAt": "2026-11-26 21:34:12.139+00",
+     "error": null
+    },
+    "lines": [
+     {
+      "line": 2,
+      "amount": "25.000000",
+      "imported": false,
+      "ownTx": null,
+      "linkTx": null
+     },
+     {
+      "line": 3,
+      "amount": "-5.000000",
+      "imported": true,
+      "ownTx": "CLEARED",
+      "linkTx": null
+     }
+    ]
+   }
+  },
+  "paidBetween": {
+   "previewExisting": null,
+   "result": {
+    "status": 201,
+    "body": {
+     "imported": 0,
+     "skipped": 1,
+     "errors": [
+      {
+       "recordId": "01a219c7-c540-75ee-a857-628636e1012b",
+       "message": "Possível duplicado: já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento; se é outro movimento, assinale-o."
+      }
+     ]
+    }
+   },
+   "payments": 1
+  }
+ },
+ "P-bill-settled-between": {
+  "harnessError": "provider: 400 {\"type\":\"https://home-erp.local/problems/bad-request\",\"title\":\"Pedido inválido\",\"status\":400,\"detail\":\"Um ou mais campos são inválidos.\",\"instance\":\"/api/v1/providers\",\"correlationId\":\"01a219c7-c5b1-743a-a26e-4d8dbc31d056\",\"errors\":{\"property\":[\"property type should not exist\"]}}"
+ },
+ "Q-member-revoked-between": {
+  "blocked": "{\"type\":\"https://home-erp.local/problems/bad-request\",\"title\":\"Pedido inválido\",\"status\":400,\"detail\":\"Um ou mais campos são inválidos.\",\"instance\":\"/api/v1/invites\",\"correlationId\":\"01a219c7-c5b4-76b4-b163-8367ed592420\",\"errors\":{\"role\":[\"role must be one of the following values: MEMBER, VIEWER\"]}}"
+ }
+}

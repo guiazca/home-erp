@@ -1,0 +1,13 @@
+{
+ "defectPresent": true,
+ "billsCreated": 40,
+ "newestPeriod": "2026-11",
+ "apiReturns": 36,
+ "apiNewestPeriod": "2026-07-01",
+ "ui": {
+  "rows": 36,
+  "topRow": "01/07/2026 → 28/07/2026",
+  "newestBillVisible": false,
+  "compareOptions": 36
+ }
+}

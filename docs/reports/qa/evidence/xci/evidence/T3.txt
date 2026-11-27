@@ -1,0 +1,76 @@
+
+=== $SP/agents/xci/repro/T3.mjs (fresh database, API pid 49502)
+
+--- V1 LF file with one lone CR, amount is the last column
+file: "date;description;amount\n10/10/2026;CAFE;-10,00\r11/10/2026;PAO;-5,00\n12/10/2026;AGUA;-2,00\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.001110","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+V1 confirm: {"imported":2,"skipped":0,"errors":[]}
+V1 balance (expected 5000 - 17.00 = 4983.00): ["5000.000000","4987.998890"]
+V1 batch: "CONFIRMED"
+
+--- V2 same with CRLF elsewhere (one CRLF replaced by CR)
+file: "date;description;amount\r\n10/10/2026;CAFE;-10,00\r11/10/2026;PAO;-5,00\r\n12/10/2026;AGUA;-2,00\r\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.001110","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- V3 dot decimal, DMY slash dates
+file: "date;description;amount\n10/10/2026;CAFE;-10.00\r11/10/2026;PAO;-5.00\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.001110","description":"CAFE","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- V4 ISO dates (the dashes of the glued date are stripped too)
+file: "date;description;amount\n2026-10-10;CAFE;-10,00\r2026-10-11;PAO;-5,00\n2026-10-12;AGUA;-2,00\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.002026","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- V5 a balance column after the amount: amount intact, next line vanishes
+file: "date;description;amount;balance\n10/10/2026;CAFE;-10,00;990,00\r11/10/2026;PAO;-5,00;985,00\n12/10/2026;AGUA;-2,00;983,00\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- V6 Millennium layout, lone CR
+file: "Conta:;000\nMoeda:;EUR\nData lançamento;Data valor;Descrição;Montante;Saldo\n09-10-2026;09-10-2026;LUZ;-1.00;1000.00\n10-10-2026;10-10-2026;CAFE;-10.00;990.00\r11-10-2026;11-10-2026;PAO;-5.00;985.00\n12-10-2026;12-10-2026;AGUA;-2.00;983.00\n"
+preview: [{"line":4,"date":"2026-10-09","amount":"-1.000000","description":"LUZ","verdict":"NEW","errors":[]},{"line":5,"date":"2026-10-10","amount":"-10.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":6,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- V7 Bradesco layout, lone CR (control: balance check)
+file: "Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)\n01/10/2026;SALDO ANTERIOR;;;;1.000,00\n10/10/2026;CAFE;11;;10,00;990,00\r11/10/2026;PAO;12;;5,00;985,00\n12/10/2026;AGUA;13;;2,00;983,00\nTotal;;;;;\n"
+preview: [{"line":3,"date":"2026-10-10","amount":"-10.000000","description":"CAFE 11","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-12","amount":"-2.000000","description":"AGUA 13","verdict":"NEW","errors":[]}]
+warnings: ["Os saldos do extrato não batem com os movimentos (1 de 1 conferências falharam; primeira: linha 4: saldo do extrato 983,00, soma dos movimentos 988,00 (diferença -5,00)). Verifique se o ficheiro está completo e por ordem cronológica."]
+
+--- V8 Banco do Brasil layout, lone CR
+file: "Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento\n10/10/2026,Compra,CAFE,1,\"-10,00\",Saída\r11/10/2026,Compra,PAO,2,\"-5,00\",Saída\n12/10/2026,Compra,AGUA,3,\"-2,00\",Saída\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"Compra CAFE 1","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-12","amount":"-2.000000","description":"Compra AGUA 3","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- CONTROL LF
+file: "date;description;amount\n10/10/2026;CAFE;-10,00\n11/10/2026;PAO;-5,00\n12/10/2026;AGUA;-2,00\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-11","amount":"-5.000000","description":"PAO","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- CONTROL CRLF
+file: "date;description;amount\r\n10/10/2026;CAFE;-10,00\r\n11/10/2026;PAO;-5,00\r\n12/10/2026;AGUA;-2,00\r\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-11","amount":"-5.000000","description":"PAO","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- CONTROL CR CR LF
+file: "date;description;amount\r\r\n10/10/2026;CAFE;-10,00\r\r\n11/10/2026;PAO;-5,00\r\r\n12/10/2026;AGUA;-2,00\r\r\n"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-11","amount":"-5.000000","description":"PAO","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- CONTROL mixed LF and CRLF
+file: "date;description;amount\r\n10/10/2026;CAFE;-10,00\n11/10/2026;PAO;-5,00\r\n12/10/2026;AGUA;-2,00"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.000000","description":"CAFE","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-11","amount":"-5.000000","description":"PAO","verdict":"NEW","errors":[]},{"line":4,"date":"2026-10-12","amount":"-2.000000","description":"AGUA","verdict":"NEW","errors":[]}]
+warnings: []
+
+--- MIX CR-only file (classic Mac)
+file: "date;description;amount\r10/10/2026;CAFE;-10,00\r11/10/2026;PAO;-5,00\r12/10/2026;AGUA;-2,00\r"
+refused: [400,"O ficheiro não contém linhas de dados."]
+
+--- MIX LF header, CR-only body
+file: "date;description;amount\n10/10/2026;CAFE;-10,00\r11/10/2026;PAO;-5,00\r12/10/2026;AGUA;-2,00\r"
+preview: [{"line":2,"date":"2026-10-10","amount":"-10.001110","description":"CAFE","verdict":"NEW","errors":[]}]
+warnings: []
+DEFECT PRESENT: V1: 3 data lines -> 2 records, amounts ["-10.001110","-2.000000"], balance 5000.000000 -> 4987.998890
+=== exit code 1

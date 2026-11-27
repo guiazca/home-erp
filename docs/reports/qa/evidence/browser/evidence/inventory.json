@@ -1,0 +1,1202 @@
+{
+ "/": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Dashboard",
+   "H2 Próximos 30 dias",
+   "H2 Maiores categorias do mês",
+   "H2 Cartões"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 1,
+  "controls": [
+   [
+    "a «Não incluído no saldo»",
+    1
+   ]
+  ],
+  "text": "Dashboard\n01/11 — 30/11\nSALDO TOTAL EUR\n-1 250 320,47 €\nContas de ativo\nSALDO TOTAL BRL\n1 123 455 554,44 R$\nContas de ativo\nCARTÕES ALIMENTAÇÃO EUR\n187,50 €\nNão incluído no saldo\nRECEITAS DO MÊS BRL\n123 456 789,01 R$\nDESPESAS DO MÊS BRL\n1234,56 R$\nTransferências não contam\nRESULTADO DO MÊS BRL\n123 455 554,45 R$\nRECEITAS DO MÊS EUR\n3277,00 €\nDESPESAS DO MÊS EUR\n21 476,24 €\nTransferências não contam\nRESULTADO DO MÊS EUR\n-18 199,24 €\nPróximos 30 dias\n1065,53 €\nVENCIMENTO\tCOMPROMISSO\tVALOR\n28/11\tPra",
+  "problems": [],
+  "url": "/"
+ },
+ "/atencao": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Precisa de atenção",
+   "H2 Eletricidade Fictícia — Valor faturado acima do contratado",
+   "H2 Eletricidade Fictícia — Valor faturado acima do contratado",
+   "H2 Eletricidade Fictícia — Valor faturado acima do contratado"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 13,
+  "controls": [
+   [
+    "button:submit «Verificar agora»",
+    1
+   ],
+   [
+    "button:submit «Ver evidência»",
+    3
+   ],
+   [
+    "button:submit «Resolvido»",
+    3
+   ],
+   [
+    "button:submit «Adiar 7 dias»",
+    3
+   ],
+   [
+    "button:submit «Ignorar»",
+    3
+   ]
+  ],
+  "text": "Precisa de atenção\n\nO que o sistema encontrou e ainda não foi resolvido.\n\nVerificar agora\nAtenção\nDivergência\nimpacto 39,30 €\nEletricidade Fictícia — Valor faturado acima do contratado\n\nContratado 80.00 EUR, faturado 119.30 EUR: diferença de 39.30 EUR.\n\nVer evidência\nResolvido\nAdiar 7 dias\nIgnorar\nAtenção\nDivergência\nimpacto 15,80 €\nEletricidade Fictícia — Valor faturado acima do contratado\n\nContratado 80.00 EUR, faturado 95.80 EUR: diferença de 15.80 EUR.\n\nVer evidência\nResolvido\nAdiar 7 dias\nI",
+  "problems": [],
+  "url": "/atencao"
+ },
+ "/calendario": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Calendário",
+   "H2 novembro de 2026",
+   "H2 Por resolver: atrasados (até 340 dias) e próximos 60 dias"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main",
+   "section",
+   "section"
+  ],
+  "total": 22,
+  "controls": [
+   [
+    "button:button «Novo evento»",
+    1
+   ],
+   [
+    "select:select-one «Pessoa»",
+    1
+   ],
+   [
+    "select:select-one «Tipo»",
+    1
+   ],
+   [
+    "select:select-one «Estado»",
+    1
+   ],
+   [
+    "input:text «Moeda»",
+    1
+   ],
+   [
+    "button:button «Mês anterior»",
+    1
+   ],
+   [
+    "button:button «Mês seguinte»",
+    1
+   ],
+   [
+    "button:button «Carregamento previsto — Refeição Sintética, 25/11/2026, Recebido»",
+    1
+   ],
+   [
+    "button:button «Fecho do cartão — Cartão Sintético, 25/11/2026, Informação»",
+    1
+   ],
+   [
+    "button:button «Prazo fiscal sintético, 28/11/2026, Previsto»",
+    1
+   ],
+   [
+    "button:button «Prazo fiscal sintético»",
+    1
+   ],
+   [
+    "button:button «Ginásio sintético»",
+    2
+   ],
+   [
+    "button:button «Fatura — Cartão Sintético»",
+    2
+   ],
+   [
+    "button:button «Parcelado sintético (1/3)»",
+    1
+   ],
+   [
+    "button:button «Eletricidade Fictícia — Contrato de luz sintético»",
+    3
+   ],
+   [
+    "button:button «Carregamento previsto — Refeição Sintética»",
+    2
+   ],
+   [
+    "button:button «Parcelado sintético (2/3)»",
+    1
+   ]
+  ],
+  "text": "Calendário\nNovo evento\n\nVencimentos calculados a partir dos seus registos, mais os eventos que escrever. O calendário não cria despesas nem faz pagamentos, e não inventa datas fiscais nem valores. Fuso: Europe/Lisbon.\n\nPessoa\nTodas\nAna Sintética\nBruno Sintético\nVera Leitora\nTipo\nTodos\nFatura de cartão\nFecho de cartão\nParcela\nFatura de serviço\nRecorrência\nContrato\nCarregamento previsto\nEvento manual\nEstado\nTodos\nPrevisto\nConfirmado\nPago em parte\nPago\nVencido\nCancelado\nInformação\nMoeda\n‹\nNovembro ",
+  "problems": [],
+  "url": "/calendario"
+ },
+ "/transacoes": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Transações"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 209,
+  "controls": [
+   [
+    "button:submit «Despesa»",
+    1
+   ],
+   [
+    "button:submit «Receita»",
+    1
+   ],
+   [
+    "button:submit «Transferência»",
+    1
+   ],
+   [
+    "button:submit «Parcelado»",
+    1
+   ],
+   [
+    "button:submit «Exportar CSV»",
+    1
+   ],
+   [
+    "input:text «Pesquisar»",
+    1
+   ],
+   [
+    "select:select-one «Tipo»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Parcelado sintético (3/3)»",
+    1
+   ],
+   [
+    "button:button «Anular Parcelado sintético (3/3) de 08/02/2027»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Parcelado sintético (2/3)»",
+    1
+   ],
+   [
+    "button:button «Anular Parcelado sintético (2/3) de 08/01/2027»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Parcelado sintético (1/3)»",
+    1
+   ],
+   [
+    "button:button «Anular Parcelado sintético (1/3) de 08/12/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Almoço sintético»",
+    1
+   ],
+   [
+    "button:button «Anular Almoço sintético de 26/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de TRF entrada sintética»",
+    1
+   ],
+   [
+    "button:button «Reembolso de TRF entrada sintética»",
+    1
+   ],
+   [
+    "button:button «Anular TRF entrada sintética de 26/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de TRF saída sintética»",
+    1
+   ],
+   [
+    "button:button «Anular TRF saída sintética de 26/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Despesa em reais»",
+    1
+   ],
+   [
+    "button:button «Anular Despesa em reais de 26/11/2026»",
+    1
+   ],
+   [
+    "button:button «Anular Carregamento — Refeição Sintética de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Salário sintético»",
+    1
+   ],
+   [
+    "button:button «Reembolso de Salário sintético»",
+    1
+   ],
+   [
+    "button:button «Anular Salário sintético de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 439»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 439 de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 391»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 391 de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 365»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 365 de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 345»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 345 de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 306»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 306 de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 290»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 290 de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 284»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 284 de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 248»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 248 de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 206»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 206 de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 118»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 118 de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 113»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 113 de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 105»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 105 de 25/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Receita BRL muito grande»",
+    1
+   ],
+   [
+    "button:button «Reembolso de Receita BRL muito grande»",
+    1
+   ],
+   [
+    "button:button «Anular Receita BRL muito grande de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 415»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 415 de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 386»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 386 de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 361»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 361 de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 359»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 359 de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 353»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 353 de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 334»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 334 de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 298»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 298 de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 236»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 236 de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 215»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 215 de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 211»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 211 de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 165»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 165 de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 146»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 146 de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 066»",
+    1
+   ],
+   [
+    "button:button «Anular Compra sintética 066 de 24/11/2026»",
+    1
+   ],
+   [
+    "select:select-one «Categoria de Compra sintética 048»",
+    1
+   ]
+  ],
+  "text": "Transações\nDespesa\nReceita\nTransferência\nParcelado\nExportar CSV\nPesquisar\nTipo\nTodos\nDespesa\nReceita\nTransferência\nPagamento de fatura\nCarregamento de benefício\nDATA\tDESCRIÇÃO\tCATEGORIA\tCONTA\tTIPO\tVALOR\t\n08/02/2027\tParcelado sintético (3/3) 3/3\t\nSeguros / Automóvel\nTransporte / Combustível\nSaúde / Consultas\nOutros / Diversos\nEducação / Escola\nImpostos e taxas / IRS\nTelecomunicações / Internet\nMoradia / Renda\nAssinaturas / Streaming\nAlimentação / Supermercado\nCompras / Vestuário\nLazer / Viagens\nE",
+  "problems": [],
+  "url": "/transacoes"
+ },
+ "/importar": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Importar extrato",
+   "H2 1. Escolher conta e ficheiro"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 2,
+  "controls": [
+   [
+    "select:select-one «Conta»",
+    1
+   ],
+   [
+    "input:file «Ficheiro CSV» [disabled]",
+    1
+   ]
+  ],
+  "text": "Importar extrato\n\nNada é gravado antes de confirmar.\n\n1. Escolher conta e ficheiro\nConta\nEscolher…\nCartão Sintético (EUR)\nConta Corrente Sintética com um nome deliberadamente muito comprido (EUR)\nPoupança (EUR)\nConta BR (BRL)\nFicheiro CSV\nAté 1 MB. O ficheiro é lido no seu browser antes de ser enviado.",
+  "problems": [],
+  "url": "/importar"
+ },
+ "/conciliacao": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Emparelhar transferências"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 1,
+  "controls": [
+   [
+    "button:submit «Confirmar: é uma transferência»",
+    1
+   ]
+  ],
+  "text": "Emparelhar transferências\n\nUm débito numa conta e um crédito noutra que parecem a mesma transferência (últimos 60 dias). Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita.\n\nSAIU DE\nTRF saída sintética\n26/11/2026 · Conta Corrente Sintética com um nome deliberadamente muito comprido\n-777,00 €\nENTROU EM\nTRF entrada sintética\n26/11/2026 · Poupança\n777,00 €\nConfirmar: é uma transferência\n\nPares entre moedas diferentes só são propostos quando existe uma taxa d",
+  "problems": [],
+  "url": "/conciliacao"
+ },
+ "/contas": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Contas",
+   "H2 Ativos",
+   "H2 Passivos"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 7,
+  "controls": [
+   [
+    "button:submit «Nova conta»",
+    1
+   ],
+   [
+    "button:submit «Editar»",
+    3
+   ],
+   [
+    "button:submit «Arquivar»",
+    3
+   ]
+  ],
+  "text": "Contas\nNova conta\nAtivos\nCONTA\tTIPO / TITULAR\tINSTITUIÇÃO\tPAÍS\tMOEDA\tSALDO\nConta Corrente Sintética com um nome deliberadamente muito comprido\nEditar Arquivar\n\tConta corrente\nPartilhado\n\tBanco Sintético Português de Poupanças\tPT\tEUR\t-16 529,58 €\nPoupança\nEditar Arquivar\n\tPoupança\nPartilhado\n\t—\tPT\tEUR\t-1 233 790,89 €\nConta BR\nEditar Arquivar\n\tConta corrente\nPartilhado\n\tBanco Fictício\tBR\tBRL\t1 123 455 554,44 R$\nPassivos\n\nSaldo negativo significa dívida.\n\nCONTA\tMOEDA\tSALDO\nCartão Sintético\tEUR\t-125",
+  "problems": [],
+  "url": "/contas"
+ },
+ "/cartoes": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Cartões",
+   "H2 Cartão Sintético"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 6,
+  "controls": [
+   [
+    "button:submit «Novo cartão»",
+    1
+   ],
+   [
+    "button:submit «Ver faturas»",
+    1
+   ],
+   [
+    "button:submit «Editar»",
+    1
+   ],
+   [
+    "button:submit «Arquivar»",
+    1
+   ],
+   [
+    "button:submit «Pagar cartão»",
+    1
+   ],
+   [
+    "button:submit «Registar devolução»",
+    1
+   ]
+  ],
+  "text": "Cartões\nNovo cartão\nCartão Sintético\nFecha dia 25 · vence dia 8 · EUR\nVer faturas\nEditar Arquivar\nPagar cartãoRegistar devolução\nDÍVIDA ATUAL\n1250,00 €\nLIMITE\n5000,00 €\nDISPONÍVEL\n3750,00 €",
+  "problems": [],
+  "url": "/cartoes"
+ },
+ "/beneficios": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Cartões alimentação",
+   "H2 Relatório mensal de benefícios",
+   "H3 Poder de compra no fim do mês",
+   "H3 Carregamentos do mês",
+   "H3 Despesas pagas com benefícios, por categoria",
+   "H2 Pago com benefícios este mês, por categoria"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main",
+   "section"
+  ],
+  "total": 4,
+  "controls": [
+   [
+    "button:submit «Novo cartão»",
+    1
+   ],
+   [
+    "select:select-one «Ver cartões de»",
+    1
+   ],
+   [
+    "button:submit «Refeição Sintética •••• 1234»",
+    1
+   ],
+   [
+    "input:month «Mês do relatório»",
+    1
+   ]
+  ],
+  "text": "Cartões alimentação\nNovo cartão\nVer cartões de\nToda a família\nAna Sintética\nBruno Sintético\nVera Leitora\nTOTAL EM BENEFÍCIOS EUR\n187,50 €\nSeparado do dinheiro no banco\nCARTÃO\tSALDO\tTITULAR\tCARREGADO NO MÊS\tGASTO NO MÊS\nRefeição Sintética •••• 1234\nEmissor Fictício\n\t187,50 €\tPartilhado\t150,00 €\nprevisto 150,00 € (dia 25)\n\t12,50 €\nRelatório mensal de benefícios\nMês do relatório\nMovimento de cada cartão no mês\nCARTÃO\tINÍCIO\tCARREGADO\tOUTRAS ENTRADAS\tCOMPRAS\tESTORNOS\tFIM\n\nRefeição Sintética\n\t\n50,00 ",
+  "problems": [],
+  "url": "/beneficios"
+ },
+ "/investimentos": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Investimentos",
+   "H2 Carteiras",
+   "H2 Ativos"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main",
+   "section",
+   "section"
+  ],
+  "total": 7,
+  "controls": [
+   [
+    "button:submit «Nova carteira»",
+    1
+   ],
+   [
+    "button:submit «Editar»",
+    2
+   ],
+   [
+    "button:submit «Arquivar»",
+    2
+   ],
+   [
+    "button:submit «Novo ativo»",
+    1
+   ],
+   [
+    "select:select-one «Classe»",
+    1
+   ]
+  ],
+  "text": "Investimentos\n\nCadastro de carteiras e ativos. Ainda não regista operações, posições nem valores — não há cotações nem rentabilidade.\n\nCarteiras\nNova carteira\nCARTEIRA\tINSTITUIÇÃO\tMOEDA\nCarteira Sintética\nEditar Arquivar\n\tBanco Fictício\tBRL\nAtivos\nNovo ativo\nClasse\nTodas\nTesouro Direto\nCDB\nLCI\nLCA\nAção\nFII\nETF\nFundo\nOutro\nATIVO\tCLASSE\tCÓDIGO\tVENCIMENTO\nCDB Fictício 2030\nCDI · 102% do CDI\nEditar Arquivar\n\tCDB\t—\t15/01/2030",
+  "problems": [],
+  "url": "/investimentos"
+ },
+ "/recorrencias": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Recorrências",
+   "H2 Próximos vencimentos",
+   "H2 Todas as recorrências"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 6,
+  "controls": [
+   [
+    "button:submit «Nova recorrência»",
+    1
+   ],
+   [
+    "button:button «Descartar a cobrança Ginásio sintético de 05/12/2026»",
+    1
+   ],
+   [
+    "button:button «Descartar a cobrança Ginásio sintético de 05/01/2027»",
+    1
+   ],
+   [
+    "button:button «Descartar a cobrança Ginásio sintético de 05/02/2027»",
+    1
+   ],
+   [
+    "button:submit «Editar»",
+    1
+   ],
+   [
+    "button:submit «Pausar»",
+    1
+   ]
+  ],
+  "text": "Recorrências\nNova recorrência\n\nO que costuma ser cobrado todos os meses, anos… O sistema gera as próximas cobranças esperadas e avisa quando uma não chega ou vem com um valor muito diferente. Pausar uma recorrência suspende os avisos sem apagar o histórico.\n\nPróximos vencimentos\nDATA\tRECORRÊNCIA\tVALOR ESPERADO\tESTADO\t\n05/12/2026\tGinásio sintético\t35,00 €\tEsperada\tDescartar\n05/01/2027\tGinásio sintético\t35,00 €\tEsperada\tDescartar\n05/02/2027\tGinásio sintético\t35,00 €\tEsperada\tDescartar\nTodas as rec",
+  "problems": [],
+  "url": "/recorrencias"
+ },
+ "/servicos": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Contas de serviços",
+   "H2 Eletricidade Fictícia",
+   "H2 Comparar períodos"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 5,
+  "controls": [
+   [
+    "button:submit «Novo fornecedor»",
+    1
+   ],
+   [
+    "select:select-one «Fornecedor»",
+    1
+   ],
+   [
+    "button:submit «Registar fatura»",
+    1
+   ],
+   [
+    "select:select-one «Fatura»",
+    1
+   ],
+   [
+    "select:select-one «Comparar com»",
+    1
+   ]
+  ],
+  "text": "Contas de serviços\nNovo fornecedor\n\nRegiste as faturas de eletricidade, água, gás, internet… com o consumo. O histórico mostra o preço médio por unidade e a comparação separa quanto da variação veio do consumo e quanto do preço.\n\nFornecedor\nEletricidade Fictícia — Eletricidade\nEletricidade Fictícia\nRegistar fatura\nPERÍODO\tTOTAL\tCONSUMO\tPREÇO MÉDIO / UNID.\t\n01/10/2026 → 31/10/2026\t119,30 €\t289 kWh\t0,41 €\t\n\n01/09/2026 → 30/09/2026\t95,80 €\t271 kWh\t0,35 €\t\n\n01/08/2026 → 31/08/2026\t82,10 €\t241 kWh\t0,",
+  "problems": [],
+  "url": "/servicos"
+ },
+ "/contratos": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Contratos"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 4,
+  "controls": [
+   [
+    "button:submit «Fornecedores»",
+    1
+   ],
+   [
+    "button:submit «Novo contrato»",
+    1
+   ],
+   [
+    "button:submit «Conferir cobranças»",
+    1
+   ],
+   [
+    "button:submit «Editar»",
+    1
+   ]
+  ],
+  "text": "Contratos\nFornecedores\nNovo contrato\nCONTRATO\tESPERADO HOJE\tPERIODICIDADE\tVIGÊNCIA\nContrato de luz sintético\nEletricidade Fictícia · Diversos\nConferir cobranças\nEditar\n\t80,00 €\tMensal\t01/01/2026 → sem fim",
+  "problems": [],
+  "url": "/contratos"
+ },
+ "/orcamento": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Orçamentos",
+   "H2 BRL",
+   "H2 EUR"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 8,
+  "controls": [
+   [
+    "button:submit «Novo limite»",
+    1
+   ],
+   [
+    "button:submit «Mês anterior»",
+    1
+   ],
+   [
+    "button:submit «Mês seguinte»",
+    1
+   ],
+   [
+    "input:month «Escolher mês»",
+    1
+   ],
+   [
+    "button:submit «Editar limite»",
+    2
+   ],
+   [
+    "button:submit «Eliminar limite»",
+    2
+   ]
+  ],
+  "text": "Orçamentos\n\nLimite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto.\n\nNovo limite\n‹\nNovembro de 2026\n›\nBRL\nORÇAMENTADO\n5000,00 R$\nGASTO\n1234,56 R$\nDISPONÍVEL\n3765,44 R$\nDentro do limite\n24.6% do total orçamentado\nTransporte / Combustível\nDentro do limite\n1234,56 R$ de 5000,00 R$ · disponível 3765,44 R$ · 24.6%\nEditar limite Eliminar limite\nEUR\nORÇAMENTADO\n100,00 €\nGASTO\n1211,09 €\nDISPONÍVEL\n-1111,09 €\nLimite atingido\n1211.0% do total orçamentado\n\nGasto em categorias s",
+  "problems": [],
+  "url": "/orcamento"
+ },
+ "/relatorio": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Relatório mensal",
+   "H2 Totais por moeda",
+   "H3 BRL",
+   "H3 EUR",
+   "H2 Saldos por moeda (até ao fim do mês)",
+   "H2 Cartões alimentação (não incluídos nos saldos acima)",
+   "H2 Resumo na moeda base (EUR)",
+   "H2 Despesas por categoria (EUR)",
+   "H2 Por pessoa (titular da conta)",
+   "H2 Fluxo diário"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 2,
+  "controls": [
+   [
+    "input:month «Mês»",
+    1
+   ],
+   [
+    "select:select-one «Pessoa»",
+    1
+   ]
+  ],
+  "text": "Relatório mensal\nMês\nPessoa\nTodos (consolidado)\nAna Sintética\nBruno Sintético\nVera Leitora\nTotais por moeda\n\nCada moeda é apresentada separadamente; nunca se somam euros e reais.\n\nBRL\nRECEITAS\n123 456 789,01 R$\nDESPESAS BRUTAS\n1234,56 R$\nREEMBOLSOS\n0,00 R$\nNo mês em que o dinheiro chegou\nDESPESAS LÍQUIDAS\n1234,56 R$\nLÍQUIDO\n123 455 554,45 R$\nDespesas por categoria em BRL\nCATEGORIA\tBRUTAS\tREEMBOLSOS\tLÍQUIDAS\n\nCombustível\n\t\n1234,56 R$\n\t\n0,00 R$\n\t\n1234,56 R$\nEUR\nRECEITAS\n3277,00 €\nDESPESAS BRUTAS\n2",
+  "problems": [],
+  "url": "/relatorio"
+ },
+ "/relatorio-anual": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Relatório anual",
+   "H2 BRL",
+   "H2 EUR",
+   "H2 Resumo na moeda base (EUR)"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 2,
+  "controls": [
+   [
+    "input:number «Ano»",
+    1
+   ],
+   [
+    "a «Descarregar CSV do ano»",
+    1
+   ]
+  ],
+  "text": "Relatório anual\nAno\nDescarregar CSV do ano\nBRL\nRECEITAS\n123 456 789,01 R$\nDESPESAS BRUTAS\n1234,56 R$\nREEMBOLSOS\n0,00 R$\nDESPESAS LÍQUIDAS\n1234,56 R$\nLÍQUIDO\n123 455 554,45 R$\nMÊS\tRECEITAS\tDESPESAS BRUTAS\tREEMBOLSOS\tDESPESAS LÍQUIDAS\tLÍQUIDO\nJan\t0,00 R$\t0,00 R$\t0,00 R$\t0,00 R$\t0,00 R$\nFev\t0,00 R$\t0,00 R$\t0,00 R$\t0,00 R$\t0,00 R$\nMar\t0,00 R$\t0,00 R$\t0,00 R$\t0,00 R$\t0,00 R$\nAbr\t0,00 R$\t0,00 R$\t0,00 R$\t0,00 R$\t0,00 R$\nMai\t0,00 R$\t0,00 R$\t0,00 R$\t0,00 R$\t0,00 R$\nJun\t0,00 R$\t0,00 R$\t0,00 R$\t0,00 R$\t0,0",
+  "problems": [],
+  "url": "/relatorio-anual"
+ },
+ "/familia": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Família",
+   "H2 Acessos",
+   "H2 Convites",
+   "H2 Novo convite"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main",
+   "section",
+   "section"
+  ],
+  "total": 14,
+  "controls": [
+   [
+    "button:button «Nova pessoa»",
+    1
+   ],
+   [
+    "button:button «Editar Ana Sintética»",
+    1
+   ],
+   [
+    "button:button «Editar Bruno Sintético»",
+    1
+   ],
+   [
+    "button:button «Editar Vera Leitora»",
+    1
+   ],
+   [
+    "select:select-one «Permissão de Vera Leitora»",
+    1
+   ],
+   [
+    "button:button «Recuperar a palavra-passe de Vera Leitora»",
+    1
+   ],
+   [
+    "button:button «Retirar o acesso de Vera Leitora»",
+    1
+   ],
+   [
+    "select:select-one «Permissão de Bruno Sintético»",
+    1
+   ],
+   [
+    "button:button «Recuperar a palavra-passe de Bruno Sintético»",
+    1
+   ],
+   [
+    "button:button «Retirar o acesso de Bruno Sintético»",
+    1
+   ],
+   [
+    "select:select-one «Para a pessoa (opcional)»",
+    1
+   ],
+   [
+    "input:email «Só este email (opcional)»",
+    1
+   ],
+   [
+    "select:select-one «Permissão»",
+    1
+   ],
+   [
+    "button:submit «Criar convite»",
+    1
+   ]
+  ],
+  "text": "Família\nNova pessoa\n\nUma pessoa pode ser titular de contas, cartões, contratos ou despesas sem ter acesso à aplicação. Quem tem acesso vê todos os dados do agregado: filtrar por pessoa não esconde nada a ninguém.\n\nPessoas do agregado\nPESSOA\tACESSO\tTITULAR DE\tAÇÕES\n\nAna Sintética Eu\n\t\nCom acesso\n\t\n0 conta(s) · 0 contrato(s)\n\t\nEditar\n\n\nBruno Sintético\nCônjuge\n\t\nCom acesso\n\t\n0 conta(s) · 0 contrato(s)\n\t\nEditar\n\n\nVera Leitora\n\t\nCom acesso\n\t\n0 conta(s) · 0 contrato(s)\n\t\nEditar\nAcessos\n\n«Só leitura» v",
+  "problems": [],
+  "url": "/familia"
+ },
+ "/perfil": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 O meu perfil",
+   "H2 Preferências pessoais",
+   "H2 Mudar a palavra-passe"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 11,
+  "controls": [
+   [
+    "input:text «Nome de apresentação»",
+    1
+   ],
+   [
+    "select:select-one «Formato de números e datas»",
+    1
+   ],
+   [
+    "input:text «País»",
+    1
+   ],
+   [
+    "input:text «Moeda preferida»",
+    1
+   ],
+   [
+    "input:text «Fuso horário»",
+    1
+   ],
+   [
+    "select:select-one «Página inicial»",
+    1
+   ],
+   [
+    "button:submit «Guardar»",
+    1
+   ],
+   [
+    "input:password «Palavra-passe atual»",
+    1
+   ],
+   [
+    "input:password «Nova palavra-passe»",
+    1
+   ],
+   [
+    "input:password «Repetir a nova»",
+    1
+   ],
+   [
+    "button:submit «Mudar palavra-passe»",
+    1
+   ]
+  ],
+  "text": "O meu perfil\nPreferências pessoais\n\nEntrou como ui-admin@exemplo.local. Estas escolhas são só suas: não alteram a moeda base do agregado (EUR), o fuso do agregado nem a moeda de nenhum registo.\n\nNome de apresentação\nFormato de números e datas\nO do agregado (pt-PT)\nPortuguês (Portugal)\nPortuguês (Brasil)\nInglês (Reino Unido)\nA aplicação está apenas em português.\nPaís\nMoeda preferida\nSugerida ao criar contas e cartões.\nFuso horário\nO calendário usa o fuso do agregado.\nPágina inicial\nDashboard\nPrec",
+  "problems": [],
+  "url": "/perfil"
+ },
+ "/regras": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Regras de categorização"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 6,
+  "controls": [
+   [
+    "select:select-one «Quando a descrição»",
+    1
+   ],
+   [
+    "input:text «Texto»",
+    1
+   ],
+   [
+    "select:select-one «Categoria»",
+    1
+   ],
+   [
+    "button:submit «Criar regra»",
+    1
+   ],
+   [
+    "button:submit «Desativar»",
+    1
+   ],
+   [
+    "button:submit «Apagar a regra «sintética»»",
+    1
+   ]
+  ],
+  "text": "Regras de categorização\n\nSugerem a categoria quando importa um extrato. Não alteram movimentos já registados.\n\nQuando a descrição\ncontém\ncomeça por\né igual a\nTexto\nCategoria\nEscolher…\nSeguros / Automóvel\nTransporte / Combustível\nSaúde / Consultas\nOutros / Diversos\nEducação / Escola\nImpostos e taxas / IRS\nTelecomunicações / Internet\nMoradia / Renda\nRendimentos / Salário\nAssinaturas / Streaming\nAlimentação / Supermercado\nCompras / Vestuário\nLazer / Viagens\nEducação / Creche\nLazer / Cultura\nCompras",
+  "problems": [],
+  "url": "/regras"
+ },
+ "/cambio": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Taxas de câmbio (relatórios)"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 6,
+  "controls": [
+   [
+    "input:text «De»",
+    1
+   ],
+   [
+    "input:text «Para»",
+    1
+   ],
+   [
+    "input:text «Taxa (1 BRL = ? EUR)»",
+    1
+   ],
+   [
+    "input:date «Data de referência»",
+    1
+   ],
+   [
+    "input:text «Fonte»",
+    1
+   ],
+   [
+    "button:submit «Registar taxa»",
+    1
+   ]
+  ],
+  "text": "Taxas de câmbio (relatórios)\n\nUsadas apenas para converter valores nos relatórios, nunca para registar uma operação de câmbio. Uma taxa serve movimentos até 31 dias depois da sua data. Sem taxa, os valores ficam por converter.\n\nDe\nPara\nTaxa (1 BRL = ? EUR)\nData de referência\nFonte\nRegistar taxa\nDATA\tPAR\tTAXA\tFONTE\n2026-11-01\tBRL → EUR\t0.165\tFonte sintética",
+  "problems": [],
+  "url": "/cambio"
+ },
+ "/configuracoes/utilizadores": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Configurações › Utilizadores",
+   "H2 Registo de novos utilizadores"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 1,
+  "controls": [
+   [
+    "button:submit «Fechar o registo»",
+    1
+   ]
+  ],
+  "text": "Configurações › Utilizadores\nRegisto de novos utilizadores\n\nEstado: Aberto\n\nFechar o registo\n\nQualquer pessoa que alcance esta aplicação (por exemplo, na rede local) pode criar uma conta e o seu próprio agregado. Recomendado: feche o registo depois de criar as contas da família.\n\nO administrador da instância é distinto do papel de proprietário de um agregado: gere o que afeta toda a instalação (backups, registo e convites). Para acrescentar alguém à sua casa sem reabrir o registo a todos, crie u",
+  "problems": [],
+  "url": "/configuracoes/utilizadores"
+ },
+ "/configuracoes/backup": {
+  "title": "Home ERP",
+  "lang": "pt-PT",
+  "h": [
+   "H1 Configurações › Backup e restauração"
+  ],
+  "landmarks": [
+   "aside",
+   "nav",
+   "main"
+  ],
+  "total": 1,
+  "controls": [
+   [
+    "a «Utilizadores e registo →»",
+    1
+   ]
+  ],
+  "text": "Configurações › Backup e restauração\n\nUtilizadores e registo →\n\nO serviço de backup não está configurado neste ambiente.\n\nVerifique se o contentor backup-agent está em execução (docs/operations/09-backup-e-restauracao.md).",
+  "problems": [
+   "HTTP 503 http://127.0.0.1:5185/api/v1/backup/status"
+  ],
+  "url": "/configuracoes/backup"
+ }
+}

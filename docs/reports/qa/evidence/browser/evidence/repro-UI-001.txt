@@ -1,0 +1,13 @@
+{
+ "defectPresent": true,
+ "pagesSearched": 22,
+ "widths": [
+  1280,
+  390
+ ],
+ "logoutControls": [],
+ "apiLogoutThenMe": [
+  204,
+  401
+ ]
+}

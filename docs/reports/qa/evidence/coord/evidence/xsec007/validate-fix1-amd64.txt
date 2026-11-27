@@ -1,0 +1,27 @@
+image arch: linux/amd64 | container: x64 node v22.23.5
+body-parser in image: body-parser@2.4.0 
+-- API DIRECT
+defect not reproduced
+   9 defect not reproduced
+40 attack requests (gzip/deflate/br/zstd): statuses {"gzip":["404"],"deflate":["404"],"br":["404"],"zstd":["404"]}; API stopped answering 0 time(s)
+-- THROUGH NGINX (product image)
+  10 {"anonymousRequestStatus":"HTTP/1.1 415 Unsupported Media Type","apiAnsweringAfter":true}
+40 attack requests (gzip/deflate/br/zstd): statuses {"gzip":["415"],"deflate":["415"],"br":["415"],"zstd":["415"]}; API stopped answering 0 time(s)
+verify.sh via nginx:
+Pedido normal: 404 | pedido comprimido (valido): 415
+CONTIDO (SEC-001): o nginx recusa corpos comprimidos.
+verify.sh direct to API (no proxy rule there):
+Pedido normal: 404 | pedido comprimido (valido): 404
+EXPOSTO (SEC-001): corpos comprimidos chegam a API.
+legitimate use: register 201 login 200 account 201 list 200(1) import-preview 201 -> OK
+restart count: 0 | crash lines in log: 0
+Content-Encoding: 0 via nginx -> 415, answered by nginx | rule in web image: 1
+migrations applied: 20 | credential_failures table: 0
+-- LIMIT ACROSS API RESTARTS (through nginx)
+register 201
+burst 1 (40 simultaneous): {"evaluated":8,"refused":32,"other":0}
+after restart 1: {"evaluated":8,"refused":32,"other":0}; right password => 429
+after restart 2: {"evaluated":8,"refused":32,"other":0}; right password => 429
+after kill + restart 1: {"evaluated":8,"refused":32,"other":0}; right password => 429
+after kill + restart 2: {"evaluated":8,"refused":32,"other":0}; right password => 429
+TOTAL wrong passwords evaluated across 4 restarts: 40 (limit 8 per 10 minutes)

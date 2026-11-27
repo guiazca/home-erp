@@ -1,0 +1,129 @@
+{
+ "fileDisabledBeforeAccount": true,
+ "oneColumnFile": [
+  "Não foi possível reconhecer colunas neste ficheiro."
+ ],
+ "over1MB": [
+  "Ficheiro demasiado grande. O limite é 1 MB."
+ ],
+ "mappingStep": {
+  "h2": "2. Indicar o que é cada coluna",
+  "selects": [
+   "Data=Data",
+   "Formato da data=Dia/Mês/Ano — 15/08/2026",
+   "Descrição=Descrição",
+   "Separador decimal=Vírgula — 1.234,56",
+   "Débito (saídas)=Nenhuma",
+   "Crédito (entradas)=Nenhuma",
+   "Identificador do banco (opcional)=Nenhuma"
+  ],
+  "focus": "BODY"
+ },
+ "mappingLayout": {
+  "320": {
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "tables": []
+  },
+  "390": {
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "tables": []
+  },
+  "768": {
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "tables": []
+  },
+  "1280": {
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "tables": []
+  }
+ },
+ "defaultAmountMode": "Colunas separadas de débito e crédito",
+ "preview": {
+  "h2": "3. Rever antes de gravar",
+  "rows": 3,
+  "checkboxes": [
+   "Importar linha 2",
+   "Importar linha 4 [disabled]"
+  ],
+  "categorySelects": 3,
+  "confirm": "Importar 0 lançamentos disabled=true",
+  "focusAfterStepChange": "BODY",
+  "liveRegions": 0,
+  "text": "Importar extrato\n\nNada é gravado antes de confirmar.\n\nRecomeçar\n3. Rever antes de gravar\nLINHAS LIDAS\n3\nNOVAS\n2\nDUPLICADOS\n0\nCOM ERRO\n1\nIMPORTAR\tLINHA\tDATA\tDESCRIÇÃO\tVALOR\tESTADO\tCATEGORIA\n\t2\t10/11/2026\tSupermercado Fictício\t-12,34 €\tNovo\t\nEscolher…\nSeguros / Automóvel\nTransporte / Combustível\nSaúde / Consultas\nOutros / Diversos\nEducação / Escola\nImpostos e taxas / IRS\nTelecomunicações / Internet\nMoradia / Renda\nAssinaturas / Streaming\nAlimentação / Supermercado\nCompras / Vestuário\nLazer / Viagens\nEducação / Creche\nLazer / Cultura\nCompras / Eletrónica\nSaúde / Farmácia\nSeguros / Habitação\nImpostos e taxas / IMI\nMoradia / Prestação\nAlimentação / Restaurantes\nAssinaturas / Software\nTelecomunica"
+ },
+ "previewAlerts": [],
+ "previewLayout": {
+  "320": {
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "tables": [
+    {
+     "hiddenPx": 387,
+     "amountsOffscreen": 3
+    }
+   ]
+  },
+  "390": {
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "tables": [
+    {
+     "hiddenPx": 317,
+     "amountsOffscreen": 3
+    }
+   ]
+  },
+  "768": {
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "tables": []
+  },
+  "1280": {
+   "clipped": 0,
+   "clippedInteractive": 0,
+   "tables": []
+  }
+ },
+ "previewA11y": {
+  "textChecked": 66,
+  "textFailures": [],
+  "boundaryFailures": [
+   {
+    "el": "button",
+    "border": "#334155",
+    "outer": "#020617",
+    "borderRatio": 1.95,
+    "fillRatio": 1.13
+   },
+   {
+    "el": "select",
+    "border": "#334155",
+    "outer": "#0f172a",
+    "borderRatio": 1.72,
+    "fillRatio": 1
+   }
+  ],
+  "unlabeled": [],
+  "duplicateIds": [],
+  "h1": 1,
+  "headingSkips": 0,
+  "emptyTh": 0,
+  "tables": 1,
+  "unnamedTables": 1,
+  "headerlessTables": 0
+ },
+ "rowsDom": [
+  " 2 10/11/2026 Supermercado Fictício -12,34 € Novo Escolher… Seguros / Automóvel Transporte / Combustível Saúde / Consultas Outros / Diversos Educação / Escola I | inputs=INPUT,SELECT(disabled)",
+  "Não 3 11/11/2026 Transferência recebida sintética 100,00 € Novo Ignorar (não importar) Devolução Pagamento da fatura | inputs=SELECT",
+  " 4 — Linha inválida Data inválida na coluna \"Data\". -1,00 € Novo Escolher… Seguros / Automóvel Transporte / Combustível Saúde / Consultas Outros / Diversos Educ | inputs=INPUT(disabled),SELECT(disabled)"
+ ],
+ "confirmExplainsWhyDisabled": {
+  "disabled": true,
+  "explanation": false
+ },
+ "afterNavigatingAway": "1. Escolher conta e ficheiro"
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "name": "E1 current admin B was REVOKED in the backup",
+    "restoreJob": "succeeded",
+    "instanceAdminIsB": "t",
+    "B_row_role_revoked_active": "MEMBER|true|true",
+    "B_http": "login 401",
+    "oldAdminA_http": "login 200, /backup/status 403, /members 403",
+    "cliResetPasswordForB": "exit 1: Não há nenhuma conta com acesso para esse email.",
+    "cliRestoreAccessForB": "exit 0: Acesso reposto. Confirme o nível de permissão em Família → Acessos.",
+    "B_afterRestoreAccess": "login 200, /backup/status 403, /members 200"
+  },
+  {
+    "name": "E2 current admin B was READ-ONLY in the backup",
+    "restoreJob": "succeeded",
+    "instanceAdminIsB": "t",
+    "B_row_role_revoked_active": "VIEWER|false|true",
+    "B_http": "login 200, /backup/status 403, /members 200",
+    "oldAdminA_http": "login 200, /backup/status 403, /members 403",
+    "cliResetPasswordForB": "exit 0: Abra, no endereço do Home ERP:",
+    "cliRestoreAccessForB": "exit 0: Acesso reposto. Confirme o nível de permissão em Família → Acessos.",
+    "B_afterRestoreAccess": "login 200, /backup/status 403, /members 200"
+  },
+  {
+    "name": "E3 current admin B was DISABLED in the backup",
+    "restoreJob": "succeeded",
+    "instanceAdminIsB": "t",
+    "B_row_role_revoked_active": "MEMBER|false|false",
+    "B_http": "login 401",
+    "oldAdminA_http": "login 200, /backup/status 403, /members 403",
+    "cliResetPasswordForB": "exit 1: Não há nenhuma conta com acesso para esse email.",
+    "cliRestoreAccessForB": "exit 0: Acesso reposto. Confirme o nível de permissão em Família → Acessos.",
+    "B_afterRestoreAccess": "login 200, /backup/status 403, /members 200"
+  },
+  {
+    "name": "E4 current admin unknown to the backup; backup admin A revoked now",
+    "restoreJob": "succeeded",
+    "A_beforeRestore": "login 401",
+    "A_afterRestore": "login 200, /backup/status 200, /members 200",
+    "A_row": "OWNER|false|true"
+  }
+]

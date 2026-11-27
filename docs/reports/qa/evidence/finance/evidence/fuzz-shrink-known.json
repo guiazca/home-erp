@@ -1,0 +1,193 @@
+{
+  "base": "http://127.0.0.1:3342",
+  "known": [
+    "none"
+  ],
+  "server5xx": [],
+  "results": [
+    {
+      "seed": "7",
+      "steps": 120,
+      "seconds": 16.165,
+      "ok": false,
+      "executed": 27,
+      "assertions": 3506,
+      "known": {},
+      "failedAtStep": 30,
+      "failure": {
+        "kind": "invariant",
+        "checks": [
+          {
+            "check": "api.monthly.expensesByPerson",
+            "sample": {
+              "where": "w7n120/2025-03",
+              "expected": [
+                "01a2197a-c66f-7328-9d9d-4bce6783e681:999999.999999",
+                "01a2197a-c674-723b-a49e-2eb3763a489b:3.900000"
+              ],
+              "actual": [
+                "01a2197a-c66f-7328-9d9d-4bce6783e681:999979.479999",
+                "01a2197a-c674-723b-a49e-2eb3763a489b:24.420000"
+              ]
+            }
+          }
+        ]
+      },
+      "trace": [
+        "4: card purchase k1 206.710000 2025-02-05",
+        "5: expense c 2025-02-10",
+        "6: pay k2 from c 49.350000 2025-02-02 statement=auto allowExcess=true (owing )",
+        "7: income br1 60.190000 2025-04-21",
+        "8: card refund k2 113.150000 2025-04-16 purchase=-()",
+        "9: cancel t2 EXPENSE 2025-02-05",
+        "10: pay k1 from c 17.520000 2025-06-05 statement=auto allowExcess=false (owing ) [rules say REJECT: nothing owed and no confirmation]",
+        "11: cancel t3 EXPENSE 2025-02-10",
+        "12: cancel t6 INCOME 2025-04-16",
+        "13: invalid: foreign account",
+        "14: expense br1 2025-04-27",
+        "16: pair a->b 15.860000 2025-04-15/2025-04-17 statement= excess=false",
+        "17: invalid: income category on expense",
+        "18: transfer b->c 999999.999999/ fee= 2025-06-23",
+        "19: cancel pr11 TRANSFER 2025-04-15",
+        "20: card refund k2 22.910000 2025-05-07 purchase=-()",
+        "21: cancel t12 TRANSFER 2025-06-23",
+        "22: pair c->k1:acct 153.020000 2025-04-30/2025-05-03 statement= excess=true",
+        "24: cancel t5 INCOME 2025-04-21",
+        "25: expense b 2025-03-12",
+        "26: benefit purchase 33.420000 other= 2025-04-23",
+        "27: card purchase k1 999999.999999 2025-03-09",
+        "28: pair c->k1:acct 69.870000 2025-03-14/2025-03-14 statement=2025-03-31 excess=false",
+        "29: pair c->a 65.660000 2025-03-16/2025-03-16 statement= excess=false",
+        "30: transfer b->br1 20.520000/0.01 fee=3.890000 2025-03-15"
+      ],
+      "shrunk": {
+        "ops": [
+          {
+            "type": "transfer",
+            "s": "7:30"
+          }
+        ],
+        "runs": 7,
+        "trace": [
+          "0: transfer b->br1 20.520000/0.01 fee=3.890000 2025-03-15"
+        ],
+        "failure": {
+          "kind": "invariant",
+          "checks": [
+            {
+              "check": "api.monthly.expensesByPerson",
+              "sample": {
+                "where": "w7n120s2/2025-03",
+                "expected": [
+                  "01a2197b-2cfd-7198-a6e7-30ccc56d53c3:3.890000"
+                ],
+                "actual": [
+                  "01a2197b-2cfa-70ef-a05e-26d13f5bf5d3:-20.520000",
+                  "01a2197b-2cfd-7198-a6e7-30ccc56d53c3:24.410000"
+                ]
+              }
+            },
+            {
+              "check": "api.monthly-person.expensesByPerson",
+              "sample": {
+                "where": "w7n120s2/2025-03/p2",
+                "expected": [
+                  "01a2197b-2cfd-7198-a6e7-30ccc56d53c3:3.890000"
+                ],
+                "actual": [
+                  "01a2197b-2cfa-70ef-a05e-26d13f5bf5d3:-20.520000",
+                  "01a2197b-2cfd-7198-a6e7-30ccc56d53c3:24.410000"
+                ]
+              }
+            },
+            {
+              "check": "api.list.transfer-with-fee-cross.amount+currency",
+              "sample": {
+                "where": "w7n120s2/2025-03-15/g1 transferencia",
+                "expected": "20.520000 EUR",
+                "actual": "3.890000 EUR"
+              }
+            }
+          ]
+        },
+        "signature": "invariant:api.monthly.expensesByPerson"
+      }
+    },
+    {
+      "seed": "14",
+      "steps": 120,
+      "seconds": 16.57,
+      "ok": false,
+      "executed": 29,
+      "assertions": 3964,
+      "known": {},
+      "failedAtStep": 29,
+      "failure": {
+        "kind": "invariant",
+        "checks": [
+          {
+            "check": "api.list.transfer-with-fee.amount+currency",
+            "sample": {
+              "where": "w14n120/2025-02-25/g16 transferencia",
+              "expected": "292.790000 BRL",
+              "actual": "3.520000 BRL"
+            }
+          }
+        ]
+      },
+      "trace": [
+        "4: benefit purchase 28.590000 other=4.000000 2025-03-28",
+        "5: transfer br1->c 180.560000/292.550000 fee= 2025-04-15",
+        "6: card purchase k1 273.730000 2025-05-10",
+        "7: link credit t1(2025-04-01 rem 268.910000) -> t3(2025-05-16 eligible 1234567.890000) 1234567.960000 [rules say REJECT: credit before purchase]",
+        "8: invalid: bad month report",
+        "9: link credit t1(2025-04-01 rem 268.910000) -> t3(2025-05-16 eligible 1234567.890000) 1234568.420000 [rules say REJECT: credit before purchase]",
+        "10: transfer br2->c 109.350000/3.110000 fee= 2025-03-01",
+        "11: card refund k1 213.630000 2025-04-03 purchase=t6(2025-05-10) [rules say REJECT: refund before the purchase (C10)]",
+        "12: card purchase k2 60.830000 2025-03-15",
+        "13: expense br2 2025-03-06",
+        "14: pay k2 from b 8.930000 2025-03-31 statement=2025-03-15 allowExcess=true (owing 2025-03-15:60.830000)",
+        "15: income br1 215.650000 2025-05-11",
+        "16: invalid: foreign category",
+        "17: income br1 111.830000 2025-04-11",
+        "19: recategorize t9 EXPENSE -> Lazer / Cultura",
+        "20: recategorize t9 EXPENSE -> Lazer / Cultura",
+        "21: invalid: zero amount",
+        "22: expense a 2025-03-15",
+        "23: expense a 2025-03-01",
+        "24: transfer br2->br1 292.790000/ fee=3.520000 2025-02-25",
+        "25: import a date;description;amount / 2025-07-01;imp 14:25 0;31.32 / 2025-03-01;imp 14:25 1;63.02 / 2025-03-31;imp 14:25 2;-29.51 twice=true",
+        "26: cancel t5 TRANSFER 2025-04-15",
+        "27: invalid: 7 decimals",
+        "28: transfer br2->a 162.700000/231.370000 fee= 2025-05-26",
+        "29: cancel t11 CARD_PAYMENT 2025-03-31"
+      ],
+      "shrunk": {
+        "ops": [
+          {
+            "type": "transfer",
+            "s": "14:24"
+          }
+        ],
+        "runs": 11,
+        "trace": [
+          "0: transfer br2->br1 292.790000/ fee=3.520000 2025-02-25"
+        ],
+        "failure": {
+          "kind": "invariant",
+          "checks": [
+            {
+              "check": "api.list.transfer-with-fee.amount+currency",
+              "sample": {
+                "where": "w14n120s9/2025-02-25/g1 transferencia",
+                "expected": "292.790000 BRL",
+                "actual": "3.520000 BRL"
+              }
+            }
+          ]
+        },
+        "signature": "invariant:api.list.transfer-with-fee.amount+curren"
+      }
+    }
+  ]
+}

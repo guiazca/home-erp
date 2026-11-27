@@ -1,0 +1,10 @@
+Controlo sem linha extra: delta=0.000000 consumption=0.000000 price=0.000000 tax=0.000000 unexplained=0.000000
+control ok   same tariff, same consumption -> no price effect :: 0.000000
+Linha pontual OTHER: delta=15.000000 consumption=0.000000 price=15.000000 tax=0.000000 unexplained=0.000000
+narrative: A fatura de Linha pontual OTHER subiu 15.000000 EUR (75.0%) face à anterior. Cerca de 0.0 pontos vêm de menor consumo, e 75.0 pontos de tarifa mais alta.
+Linha pontual sem tipo: delta=15.000000 consumption=0.000000 price=15.000000 tax=0.000000 unexplained=0.000000
+Linha pontual ONE_OFF: delta=15.000000 consumption=0.000000 price=15.000000 tax=0.000000 unexplained=0.000000
+Linha pontual FIXED_FEE: delta=15.000000 consumption=0.000000 price=0.000000 tax=15.000000 unexplained=0.000000
+alert: Linha pontual OTHER subiu 75% | A fatura de Linha pontual OTHER subiu 15.000000 EUR (75.0%) face à anterior. Cerca de 0.0 pontos vêm de menor consumo, e 75.0 pontos de tarifa mais alta.
+C2: DEFECT PRESENT — unit price unchanged (0.20) but priceEffect=15.000000
+exit=1

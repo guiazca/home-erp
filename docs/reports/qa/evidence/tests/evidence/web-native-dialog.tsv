@@ -1,0 +1,3 @@
+window.confirm (control)	exit=1	test FAILED (detected)
+bare confirm()	exit=0	test PASSED (not detected)
+globalThis.confirm()	exit=0	test PASSED (not detected)

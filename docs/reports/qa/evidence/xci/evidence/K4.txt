@@ -1,0 +1,15 @@
+
+=== $SP/agents/xci/repro/K4.mjs (fresh database, API pid 41829)
+discount > contracted amount: invalid state stored: "20 of 20"
+sample: {"statuses":[204,204],"stored":{"contracted":"50.000000","discount":"80.000000","start":"2026-01-01","end":null}}
+CONTROL discount > contracted amount sequential: [[204,400,"O desconto exige um valor contratado igual ou superior a ele."],[204,400,"O desconto exige um valor contratado igual ou superior a ele."]]
+afterwards: rename-only PATCH on the broken contract: [400,"O desconto exige um valor contratado igual ou superior a ele."]
+recovery: PATCH that corrects the pair: 204
+end before start: invalid state stored: "20 of 20"
+sample: {"statuses":[204,204],"stored":{"contracted":"100.000000","discount":null,"start":"2026-06-01","end":"2026-03-01"}}
+CONTROL end before start sequential: [[204,400,"A data de fim não pode ser anterior à data de início."],[204,400,"A data de fim não pode ser anterior à data de início."]]
+afterwards: rename-only PATCH on the broken contract: [400,"A data de fim não pode ser anterior à data de início."]
+recovery: PATCH that corrects the pair: 204
+CONTROL calendar event (row lock before validating): invalid state stored: "0 of 20"
+DEFECT PRESENT: discount>amount 20/20, end<start 20/20
+=== exit code 1

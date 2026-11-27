@@ -1,0 +1,2 @@
+   2 "error":"EACCES: permission denied
+   2 "error":"ENOSPC: no space left on device

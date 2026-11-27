@@ -1,0 +1,344 @@
+{
+ "calendar/offline": {
+  "form": "calendar",
+  "variant": "offline",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_FAILED"
+  ],
+  "rowsCreated": 0,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "calendar/lost": {
+  "form": "calendar",
+  "variant": "lost",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_RESET"
+  ],
+  "rowsCreated": 1,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true,
+  "rowsAfterRetry": 1
+ },
+ "calendar/proxy502": {
+  "form": "calendar",
+  "variant": "proxy502",
+  "writeRequests": [
+   "POST 502"
+  ],
+  "rowsCreated": 0,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "budget/offline": {
+  "form": "budget",
+  "variant": "offline",
+  "writeRequests": [
+   "PUT FAILED net::ERR_CONNECTION_FAILED"
+  ],
+  "rowsCreated": 0,
+  "alerts": [],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "budget/lost": {
+  "form": "budget",
+  "variant": "lost",
+  "writeRequests": [
+   "PUT FAILED net::ERR_CONNECTION_RESET"
+  ],
+  "rowsCreated": 1,
+  "alerts": [],
+  "formStillOpen": true,
+  "buttonEnabled": true,
+  "rowsAfterRetry": 1
+ },
+ "budget/proxy502": {
+  "form": "budget",
+  "variant": "proxy502",
+  "writeRequests": [
+   "PUT 502"
+  ],
+  "rowsCreated": 0,
+  "alerts": [],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "portfolio/offline": {
+  "form": "portfolio",
+  "variant": "offline",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_FAILED"
+  ],
+  "rowsCreated": 0,
+  "alerts": [],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "portfolio/lost": {
+  "form": "portfolio",
+  "variant": "lost",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_RESET"
+  ],
+  "rowsCreated": 1,
+  "alerts": [],
+  "formStillOpen": true,
+  "buttonEnabled": true,
+  "rowsAfterRetry": 1
+ },
+ "portfolio/proxy502": {
+  "form": "portfolio",
+  "variant": "proxy502",
+  "writeRequests": [
+   "POST 502"
+  ],
+  "rowsCreated": 0,
+  "alerts": [],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "asset/offline": {
+  "form": "asset",
+  "variant": "offline",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_FAILED"
+  ],
+  "rowsCreated": 0,
+  "alerts": [],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "asset/lost": {
+  "form": "asset",
+  "variant": "lost",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_RESET"
+  ],
+  "rowsCreated": 1,
+  "alerts": [],
+  "formStillOpen": true,
+  "buttonEnabled": true,
+  "rowsAfterRetry": 1
+ },
+ "asset/proxy502": {
+  "form": "asset",
+  "variant": "proxy502",
+  "writeRequests": [
+   "POST 502"
+  ],
+  "rowsCreated": 0,
+  "alerts": [],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "benefitCard/offline": {
+  "form": "benefitCard",
+  "variant": "offline",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_FAILED"
+  ],
+  "rowsCreated": 0,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "benefitCard/lost": {
+  "form": "benefitCard",
+  "variant": "lost",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_RESET"
+  ],
+  "rowsCreated": 1,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true,
+  "rowsAfterRetry": 2
+ },
+ "benefitCard/proxy502": {
+  "form": "benefitCard",
+  "variant": "proxy502",
+  "writeRequests": [
+   "POST 502"
+  ],
+  "rowsCreated": 0,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "cardPayment/offline": {
+  "form": "cardPayment",
+  "variant": "offline",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_FAILED"
+  ],
+  "rowsCreated": 0,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "cardPayment/lost": {
+  "form": "cardPayment",
+  "variant": "lost",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_RESET"
+  ],
+  "rowsCreated": 1,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true,
+  "rowsAfterRetry": 1
+ },
+ "cardPayment/proxy502": {
+  "form": "cardPayment",
+  "variant": "proxy502",
+  "writeRequests": [
+   "POST 502"
+  ],
+  "rowsCreated": 0,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "cardRefund/offline": {
+  "form": "cardRefund",
+  "variant": "offline",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_FAILED"
+  ],
+  "rowsCreated": 0,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "cardRefund/lost": {
+  "form": "cardRefund",
+  "variant": "lost",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_RESET"
+  ],
+  "rowsCreated": 1,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true,
+  "rowsAfterRetry": 1
+ },
+ "cardRefund/proxy502": {
+  "form": "cardRefund",
+  "variant": "proxy502",
+  "writeRequests": [
+   "POST 502"
+  ],
+  "rowsCreated": 0,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "topUp/offline": {
+  "form": "topUp",
+  "variant": "offline",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_FAILED"
+  ],
+  "rowsCreated": 0,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "topUp/lost": {
+  "form": "topUp",
+  "variant": "lost",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_RESET"
+  ],
+  "rowsCreated": 1,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true,
+  "rowsAfterRetry": 1
+ },
+ "topUp/proxy502": {
+  "form": "topUp",
+  "variant": "proxy502",
+  "writeRequests": [
+   "POST 502"
+  ],
+  "rowsCreated": 0,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "benefitPurchase/offline": {
+  "form": "benefitPurchase",
+  "variant": "offline",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_FAILED"
+  ],
+  "rowsCreated": 0,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ },
+ "benefitPurchase/lost": {
+  "form": "benefitPurchase",
+  "variant": "lost",
+  "writeRequests": [
+   "POST FAILED net::ERR_CONNECTION_RESET"
+  ],
+  "rowsCreated": 1,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true,
+  "rowsAfterRetry": 1
+ },
+ "benefitPurchase/proxy502": {
+  "form": "benefitPurchase",
+  "variant": "proxy502",
+  "writeRequests": [
+   "POST 502"
+  ],
+  "rowsCreated": 0,
+  "alerts": [
+   "Não foi possível contactar o servidor."
+  ],
+  "formStillOpen": true,
+  "buttonEnabled": true
+ }
+}

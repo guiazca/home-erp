@@ -1,0 +1,62 @@
+copy used for the run is byte-identical to the shipped script: SAME
+
+=== 0.3.0 trial 0 ===
+baseline backup home-erp-20261127T002129Z taken (password P0; 0.3.0 has no password-change API, so P1 is skipped)
+attempt 1: direct restore-live.sh (unmodified, byte-identical copy), paused and KILLED between the two ALTER DATABASE RENAMEs
+  barrier reached (first RENAME has committed; second has not started)
+  confirmed: the flock on operation.lock is free (true kill freed it, not a graceful exit/cleanup)
+  pg_database after kill:
+   homeerp_pre_restore_20261127T002130Z|f
+   homeerp_restore_20261127T002130Z|t
+  homeerp exists=false oldDb(true previous state)=homeerp_pre_restore_20261127T002130Z newDb(freshly restored)=homeerp_restore_20261127T002130Z
+  .pre-restore-* folders present: 
+  previous-state copy (homeerp_pre_restore_20261127T002130Z) is a real, queryable database with the admin user: true
+attempt 2: repeat the restore of the SAME backup (as the documented recovery path instructs), unmodified
+  plain repeat exit code=1
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002133Z
+  RESULT compat=blocked codes=empty-target
+  FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])
+  [restore-live] falhou antes de alterar o estado; nada foi alterado.
+  plain repeat refused ("empty-target": the live db genuinely has no migrations table). The docs list `recover.sh --allow-empty-target` as the operator ack for exactly this refusal -- trying that, as a real operator following the error message would.
+  repeat with --allow-empty-target exit code=1
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002137Z
+  RESULT compat=compatible codes=empty-target
+  [restore-live] 2/5 preparar e conferir os ficheiros
+  [restore-live] 3/5 trocar a base (a atual fica em homeerp_pre_restore_20261127T002137Z)
+  [restore-live] falhou antes de alterar o estado; nada foi alterado.
+  after 2 repeat(s): homeerp exists=false; homeerp_pre_restore_20261127T002130Z (the ONLY copy of the true previous state) still exists=true
+  .pre-restore-* folders now: (none) (had: )
+  => this version did not converge to a successful restore in 2 repeat(s) from this exact interruption point (exit 1); BKP-007's specific mechanism (success + cleanup deletes the old copy) was not observed here.
+  admin login after recovery with the only password this version ever had (P0) = false (0.3.0 has no password-change API, so P0==P1 always and this scenario cannot be told apart from a plain restore)
+
+=== 0.3.0 trial 1 ===
+  (harness) homeerp is absent after the previous trial; restarting api to get a clean db before this trial
+baseline backup home-erp-20261127T002143Z taken (password P0; 0.3.0 has no password-change API, so P1 is skipped)
+attempt 1: direct restore-live.sh (unmodified, byte-identical copy), paused and KILLED between the two ALTER DATABASE RENAMEs
+  barrier reached (first RENAME has committed; second has not started)
+  confirmed: the flock on operation.lock is free (true kill freed it, not a graceful exit/cleanup)
+  pg_database after kill:
+   homeerp_pre_restore_20261127T002143Z|f
+   homeerp_restore_20261127T002143Z|t
+  homeerp exists=false oldDb(true previous state)=homeerp_pre_restore_20261127T002143Z newDb(freshly restored)=homeerp_restore_20261127T002143Z
+  .pre-restore-* folders present: 
+  previous-state copy (homeerp_pre_restore_20261127T002143Z) is a real, queryable database with the admin user: true
+attempt 2: repeat the restore of the SAME backup (as the documented recovery path instructs), unmodified
+  plain repeat exit code=1
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002147Z
+  RESULT compat=blocked codes=empty-target
+  FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])
+  [restore-live] falhou antes de alterar o estado; nada foi alterado.
+  plain repeat refused ("empty-target": the live db genuinely has no migrations table). The docs list `recover.sh --allow-empty-target` as the operator ack for exactly this refusal -- trying that, as a real operator following the error message would.
+  repeat with --allow-empty-target exit code=1
+  [restore-live] 1/5 restaurar para a base nova homeerp_restore_20261127T002150Z
+  RESULT compat=compatible codes=empty-target
+  [restore-live] 2/5 preparar e conferir os ficheiros
+  [restore-live] 3/5 trocar a base (a atual fica em homeerp_pre_restore_20261127T002150Z)
+  [restore-live] falhou antes de alterar o estado; nada foi alterado.
+  after 2 repeat(s): homeerp exists=false; homeerp_pre_restore_20261127T002143Z (the ONLY copy of the true previous state) still exists=true
+  .pre-restore-* folders now: (none) (had: )
+  => this version did not converge to a successful restore in 2 repeat(s) from this exact interruption point (exit 1); BKP-007's specific mechanism (success + cleanup deletes the old copy) was not observed here.
+  admin login after recovery with the only password this version ever had (P0) = false (0.3.0 has no password-change API, so P0==P1 always and this scenario cannot be told apart from a plain restore)
+
+=== 0.3.0 summary: BKP-007 observed 0/2 trials; BKP-011 observed 0/2 trials ===

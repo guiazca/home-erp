@@ -1,0 +1,26 @@
+$ docker ps -a --format {{.Names}} {{.Status}}
+home-erp-testqaxb2-web-1  Up 52 seconds (healthy)
+home-erp-testqaxb2-api-1  Up 58 seconds (healthy)
+home-erp-testqaxb2-backup-agent-1  Up 58 seconds (healthy)
+home-erp-testqaxb2-postgres-1  Up About a minute (healthy)
+home-erp-qa-browser-pg  Up About an hour
+home-erp-postgres  Up 8 hours (healthy)
+$ docker volume ls
+DRIVER    VOLUME NAME
+local     807fa2027a4b102a3156f91bb6988f11cb73ea8d5bfb45c961c252a9138bc27a
+local     home-erp-postgres-data
+local     home-erp-testqaxb2-agent
+local     home-erp-testqaxb2-files
+local     home-erp-testqaxb2-pgdata
+$ my anonymous volume still listed?
+0
+$ ps for my PIDs (APIs started by this auditor: 41750 68453 68666 71467-runner, last 73850)
+  PID COMMAND
+none of these PIDs is running
+$ processes referring to my area or my runner
+none
+$ listeners on 3350 / 5446
+none
+$ git status --porcelain (repository)
+       0
+63d5212 docs(qa): add the safe continuation point and the release candidate blockers

@@ -1,0 +1,15 @@
+
+=== $SP/agents/xci/repro/T4.mjs (fresh database, API pid 35898)
+preview: [{"line":2,"date":"2026-10-10","amount":"-2.500000","description":"CAFE CENTRAL","verdict":"NEW","errors":[]},{"line":3,"date":"2026-10-10","amount":"-2.500000","description":"CAFE CENTRAL","verdict":"EXACT","errors":[]}]
+preview reason line 2: "Linha repetida dentro do próprio ficheiro."
+CONTROL file order, no flags: [{"imported":2,"skipped":0,"errors":[]},"95.000000"]
+CONTROL web order when line 1 is preselected or ticked first: [L1, L2+separate]: [{"imported":2,"skipped":0,"errors":[]},"95.000000"]
+API reverse order, no flags: {"res":{"imported":1,"skipped":1,"errors":[]},"balance":"97.500000","status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+reverse order losing one line: "5 of 5"
+web order [L2+separate, L1]: {"res":{"imported":1,"skipped":1,"errors":[]},"balance":"97.500000","status":"CONFIRMED","retry":[400,"Esta importação já foi confirmada."]}
+web order losing one line: "5 of 5"
+recovery preview: [{"line":2,"date":"2026-10-10","amount":"-2.500000","description":"CAFE CENTRAL","verdict":"EXACT","errors":[]},{"line":3,"date":"2026-10-10","amount":"-2.500000","description":"CAFE CENTRAL","verdict":"EXACT","errors":[]}]
+recovery without the override flag: {"imported":0,"skipped":1,"errors":[]}
+recovery ticking one "Duplicado" line (web sends separateMovement): [{"imported":1,"skipped":0,"errors":[]},"95.000000"]
+DEFECT PRESENT: expected balance 95.00 after two coffees of 2.50 from 100.00; got 97.500000 with imported=1, errors=[] and batch CONFIRMED (API 5/5, web-shaped payload 5/5)
+=== exit code 1

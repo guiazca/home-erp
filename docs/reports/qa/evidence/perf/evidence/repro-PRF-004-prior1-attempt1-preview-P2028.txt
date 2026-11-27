@@ -1,0 +1,12 @@
+$ node repro/PRF-004.mjs http://127.0.0.1:3355/api/v1 5000 1
+file://$SP/agents/perf/repro/PRF-004.mjs:31
+const must = async (...a) => { const r = await call(...a); if (r.status > 299) throw new Error(`${a[0]} ${a[1]}: ${r.status} ${JSON.stringify(r.json)}`); return r; };
+                                                                                     ^
+
+Error: POST /imports: 500 {"type":"https://home-erp.local/problems/internal-server-error","title":"Erro interno","status":500,"detail":"Ocorreu um erro inesperado.","instance":"/api/v1/imports","correlationId":"01a21b6d-336b-766c-a545-c7008fb19c32"}
+    at must (file://$SP/agents/perf/repro/PRF-004.mjs:31:86)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async file://$SP/agents/perf/repro/PRF-004.mjs:40:13
+
+Node.js v24.15.0
+exit code: 1

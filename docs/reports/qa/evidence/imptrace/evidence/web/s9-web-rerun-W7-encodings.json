@@ -1,0 +1,46 @@
+{
+ "chromeNetwork": {
+  "chromePids": 10,
+  "sockets": 8,
+  "nonLoopback": []
+ },
+ "W7-encodings": {
+  "windows1252": {
+   "previewDescriptions": [
+    "Pão e café no Açougue João",
+    "Óptica Conceição – nº 5 €"
+   ],
+   "savedDescriptions": [
+    "Pão e café no Açougue João",
+    "Óptica Conceição – nº 5 €"
+   ],
+   "exact": true
+  },
+  "utf8bom": {
+   "previewDescriptions": [
+    "Pão e café no Açougue João",
+    "Óptica Conceição – nº 5 €"
+   ],
+   "savedDescriptions": [
+    "Pão e café no Açougue João",
+    "Óptica Conceição – nº 5 €"
+   ],
+   "exact": true
+  },
+  "utf16le": {
+   "columnsShownToPerson": [
+    "Escolher…",
+    "ÿþd\\0a\\0t\\0e\\0",
+    "\\0d\\0e\\0s\\0c\\0r\\0i\\0p\\0t\\0i\\0o\\0n\\0",
+    "\\0a\\0m\\0o\\0u\\0n\\0t\\0 \\0"
+   ],
+   "serverAnswer": {
+    "status": 500,
+    "shownError": "Invalid `tx.importBatch.create()` invocation in <repo>/apps/api/dist/imports/imports.service.js:121:38 118 sha256: fileHash, 119 }, 120 }); → 121 await tx.importBatch.create( Error occurred during query execution: ConnectorError(ConnectorError { user_facing_error"
+   }
+  },
+  "browserProblems": [
+   "HTTP 500 http://127.0.0.1:3351/api/v1/imports"
+  ]
+ }
+}

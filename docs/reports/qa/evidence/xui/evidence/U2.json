@@ -1,0 +1,117 @@
+{
+  "control": {
+    "field": {
+      "value": "1.234",
+      "pattern": "\\d+([.,]\\d{1,2})?",
+      "valid": false,
+      "message": "Please match the format requested.",
+      "inForm": true
+    },
+    "requests": []
+  },
+  "billTotal": {
+    "messagesBeforeSave": [],
+    "requests": [
+      {
+        "req": "POST /bills",
+        "body": "{\"providerId\":\"01a21b9e-3a67-7707-aba1-e0dd589242db\",\"billNumber\":\"UI-1234\",\"periodStart\":\"2026-11-18\",\"periodEnd\":\"2026-11-27\",\"issueDate\":\"2026-11-27\",\"dueDate\":\"2026-11-27\",\"totalAmount\":\"1.234\",\"currency\":\"EUR\"}",
+        "status": 201
+      }
+    ],
+    "stored": [
+      "2000.000000",
+      "1500.000000",
+      "1.234000"
+    ],
+    "screenRows": [
+      "18/11/2026 → 27/11/2026 1,23 € — —",
+      "18/10/2026 → 17/11/2026 1500,00 € — —",
+      "08/09/2026 → 08/10/2026 2000,00 € Regularização pendente — —"
+    ],
+    "controlsOnScreen": [
+      "Novo fornecedor",
+      "Registar fatura",
+      "Regularização pendente na fatura de 08/09/2026"
+    ]
+  },
+  "billRoutes": [
+    "GET,POST /api/v1/bills/{id}/audit",
+    "POST /api/v1/bills/{id}/payments",
+    "DELETE /api/v1/bills/{id}/payments/{transactionId}",
+    "POST /api/v1/bills",
+    "GET /api/v1/bills/{id}/settlement",
+    "POST /api/v1/bills/{id}/adjustments",
+    "POST /api/v1/bills/{id}/adjustments/{adjustmentId}/revoke",
+    "GET /api/v1/bills/history/{providerId}",
+    "GET /api/v1/bills/{id}/variance",
+    "POST /api/v1/bills/{id}/analyse"
+  ],
+  "recurrence": {
+    "requests": [
+      {
+        "req": "POST /recurring",
+        "body": "{\"name\":\"Renda UI\",\"frequency\":\"MONTHLY\",\"dayOfMonth\":27,\"toleranceDays\":5,\"variancePercent\":\"10\",\"currency\":\"EUR\",\"startDate\":\"2026-11-27\",\"isVariable\":false,\"expectedAmount\":\"2.500\"}",
+        "status": 201
+      }
+    ],
+    "stored": [
+      [
+        "Renda UI",
+        "2.500000"
+      ]
+    ],
+    "screen": [
+      "27/11/2026 Renda UI 2,50 € Esperada Descartar",
+      "27/12/2026 Renda UI 2,50 € Esperada Descartar",
+      "27/01/2027 Renda UI 2,50 € Esperada Descartar"
+    ],
+    "editable": true
+  },
+  "split": {
+    "field": {
+      "value": "1.234",
+      "pattern": "\\d+([.,]\\d{1,2})?",
+      "valid": false,
+      "message": "Please match the format requested.",
+      "inForm": false
+    },
+    "requests": [
+      {
+        "req": "POST /bills/:id/payments",
+        "body": "{\"transactionId\":\"01a21b9e-3aa1-73e8-a4bf-9fbc3f55619a\",\"amount\":\"1.234\"}",
+        "status": 201
+      }
+    ],
+    "screen": [
+      "27/11/2026 · Debito conjunto · 1,23 € de um débito de 3000,00 € · Conta Ordem"
+    ],
+    "unlinkOffered": true
+  },
+  "settlement": {
+    "field": {
+      "value": "1.234",
+      "pattern": "\\d+([.,]\\d{1,2})?",
+      "valid": false,
+      "message": "Please match the format requested.",
+      "inForm": false
+    },
+    "dialog": "A fatura foi reduzida? O fornecedor faturou menos 1.234 EUR. A fatura passa a contar por esse valor a menos e nada fica em dívida. O total emitido não é alterado. Confirmar Voltar",
+    "requests": [
+      {
+        "req": "POST /bills/:id/adjustments",
+        "body": "{\"kind\":\"REDUCTION\",\"amount\":\"1.234\"}",
+        "status": 201
+      }
+    ],
+    "stored": {
+      "reduced": "1.234000",
+      "pending": "1998.766000",
+      "adjustments": [
+        "1.234000"
+      ]
+    },
+    "screen": [
+      "27/11/2026 · Fatura reduzida · 1,23 €Anular"
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+compose 2.40.3-desktop.1
+
+=== Cenario: ficheiro actualizado por cp (mesmo inode)
+[1] versao antiga aplicada
+  contentor: 8e31eead6f9e StartedAt=2026-11-27T05:36:45.159525053Z
+  GET /healthz + 'Content-Encoding: 0'  -> 200   (415 = regra nova activa; 200 = regra antiga)
+  POST /api/  + 'Content-Encoding: 0'   -> 502   (415 = recusado no nginx; 502 = encaminhado para a API, que aqui nao existe)
+  grep no anfitriao (verificacao do doc): if ($http_content_encoding) { return 415; }
+  ficheiro visto dentro do contentor    : if ($http_content_encoding) { return 415; }
+[2] ficheiro novo copiado; comando documentado: up -d --no-deps web
+  compose:  Container home-erp-qa-xcr-web-1  Running
+  contentor: 8e31eead6f9e StartedAt=2026-11-27T05:36:45.159525053Z
+  GET /healthz + 'Content-Encoding: 0'  -> 200   (415 = regra nova activa; 200 = regra antiga)
+  POST /api/  + 'Content-Encoding: 0'   -> 502   (415 = recusado no nginx; 502 = encaminhado para a API, que aqui nao existe)
+  grep no anfitriao (verificacao do doc): if ($http_content_encoding != "") { return 415; }
+  ficheiro visto dentro do contentor    : if ($http_content_encoding != "") { return 415; }
+[3] controlo: up -d --force-recreate --no-deps web (nao consta do documento)
+  contentor: b004083b69d0 StartedAt=2026-11-27T05:36:47.542345804Z
+  GET /healthz + 'Content-Encoding: 0'  -> 415   (415 = regra nova activa; 200 = regra antiga)
+  POST /api/  + 'Content-Encoding: 0'   -> 415   (415 = recusado no nginx; 502 = encaminhado para a API, que aqui nao existe)
+  grep no anfitriao (verificacao do doc): if ($http_content_encoding != "") { return 415; }
+  ficheiro visto dentro do contentor    : if ($http_content_encoding != "") { return 415; }
+
+=== Cenario: ficheiro actualizado por mv/rename (inode novo, como rsync, scp com temporario ou git checkout)
+[1] versao antiga aplicada
+  contentor: 2efb37276dd9 StartedAt=2026-11-27T05:36:49.66701493Z
+  GET /healthz + 'Content-Encoding: 0'  -> 200   (415 = regra nova activa; 200 = regra antiga)
+  POST /api/  + 'Content-Encoding: 0'   -> 502   (415 = recusado no nginx; 502 = encaminhado para a API, que aqui nao existe)
+  grep no anfitriao (verificacao do doc): if ($http_content_encoding) { return 415; }
+  ficheiro visto dentro do contentor    : if ($http_content_encoding) { return 415; }
+[2] ficheiro novo copiado; comando documentado: up -d --no-deps web
+  compose:  Container home-erp-qa-xcr-web-1  Running
+  contentor: 2efb37276dd9 StartedAt=2026-11-27T05:36:49.66701493Z
+  GET /healthz + 'Content-Encoding: 0'  -> 200   (415 = regra nova activa; 200 = regra antiga)
+  POST /api/  + 'Content-Encoding: 0'   -> 502   (415 = recusado no nginx; 502 = encaminhado para a API, que aqui nao existe)
+  grep no anfitriao (verificacao do doc): if ($http_content_encoding != "") { return 415; }
+grep: /etc/nginx/conf.d/default.conf: No such file or directory
+  ficheiro visto dentro do contentor    : 
+[3] controlo: up -d --force-recreate --no-deps web (nao consta do documento)
+  contentor: a08f60d367a4 StartedAt=2026-11-27T05:36:51.982767583Z
+  GET /healthz + 'Content-Encoding: 0'  -> 415   (415 = regra nova activa; 200 = regra antiga)
+  POST /api/  + 'Content-Encoding: 0'   -> 415   (415 = recusado no nginx; 502 = encaminhado para a API, que aqui nao existe)
+  grep no anfitriao (verificacao do doc): if ($http_content_encoding != "") { return 415; }
+  ficheiro visto dentro do contentor    : if ($http_content_encoding != "") { return 415; }

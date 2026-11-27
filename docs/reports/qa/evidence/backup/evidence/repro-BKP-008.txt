@@ -1,0 +1,10 @@
+{"during":{"maintenanceActive":true,"newWriteStatus":503},"inflightAnswer":{"status":201,"ms":1420},"restore":"succeeded","inSafetyBackup":false,"inRestoredDb":"0","inPreRestoreDb":"1","safetyRehearsal":"failed"}
+  ok   a new request during the lock is refused (503)
+  FAIL an acknowledged (201) request is part of the safety backup
+       expected: true
+       actual:   false
+  FAIL the safety backup is restorable
+       expected: "succeeded"
+       actual:   "failed"
+
+1 passed, 2 failed — writes during restore: inflight

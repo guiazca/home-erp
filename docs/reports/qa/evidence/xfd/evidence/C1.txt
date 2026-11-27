@@ -1,0 +1,7 @@
+control ok   single contract: no variation :: 0.000000
+internet Feb 30.00 vs default previous total=80.000000 (2026-01-28) delta=-50.000000 (-62.50%)
+narrative: A fatura de Fornecedor dois contratos desceu 50.000000 EUR (62.5%) face à anterior. Não é possível dizer se a causa foi o consumo ou a tarifa: a fatura não traz leituras de contador.
+analyse -> {"discrepancies":1}; inbox alerts: ["Fornecedor dois contratos desceu 62%"]
+same period end: A Apr 10.00 compared with 90.000000 (delta -80.000000)
+C1: DEFECT PRESENT — contract Internet (30 -> 30) reported as -50.000000 against the Movel bill; alerts=1
+exit=1

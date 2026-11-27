@@ -1,0 +1,420 @@
+{
+ "S-api-surface-of-a-confirmed-line": {
+  "result": {
+   "status": 201,
+   "body": {
+    "imported": 1,
+    "skipped": 0,
+    "errors": []
+   }
+  },
+  "reloadTopKeys": [
+   "batchId",
+   "account",
+   "status",
+   "records"
+  ],
+  "reloadRecordKeys": [
+   "recordedCardPayment",
+   "cardCredit",
+   "id",
+   "lineNumber",
+   "date",
+   "amount",
+   "currency",
+   "description",
+   "externalId",
+   "verdict",
+   "duplicateReason",
+   "duplicateOfId",
+   "errors",
+   "suggestedCategoryId",
+   "suggestedCategoryName",
+   "linkCandidate"
+  ],
+  "reloadRecords": [
+   {
+    "line": 2,
+    "verdict": "PROBABLE",
+    "reason": "Existe um movimento do mesmo valor nesta conta em ±3 dias.",
+    "errors": [],
+    "linkCandidateIsOwnTx": true
+   },
+   {
+    "line": 3,
+    "verdict": "NEW",
+    "reason": null,
+    "errors": [],
+    "linkCandidateIsOwnTx": false
+   },
+   {
+    "line": 4,
+    "verdict": "NEW",
+    "reason": null,
+    "errors": [],
+    "linkCandidateIsOwnTx": false
+   }
+  ],
+  "listEntry": {
+   "id": "01a219c8-81c9-7222-903e-6beb9702a549",
+   "account": "Conta mwy2mfg75",
+   "format": "csv",
+   "adapter": "generic-csv",
+   "status": "CONFIRMED",
+   "totalRecords": 3,
+   "duplicateRecords": 0,
+   "importedRecords": 1,
+   "createdAt": "2026-11-26T21:35:00.556Z",
+   "confirmedAt": "2026-11-26T21:35:00.589Z"
+  },
+  "transactionKeys": [
+   "id",
+   "kind",
+   "status",
+   "description",
+   "date",
+   "merchant",
+   "category",
+   "accounts",
+   "amount",
+   "currency",
+   "refundLinked",
+   "refundHistory",
+   "reversalOfId",
+   "responsiblePersonId",
+   "installment"
+  ],
+  "exportMentionsRecord": false,
+  "probes": {
+   "/imports/:batch": 404,
+   "/imports/:batch/records": 404,
+   "/imports/:batch/file": 404,
+   "/transactions/:tx": 404
+  },
+  "dbAfter": [
+   [
+    2,
+    "-10.000000",
+    true,
+    "CLEARED",
+    null
+   ],
+   [
+    3,
+    "-2.000000",
+    false,
+    null,
+    null
+   ],
+   [
+    4,
+    "-3.000000",
+    false,
+    null,
+    null
+   ]
+  ]
+ },
+ "T-cancel-and-correct": {
+  "afterCancel": {
+   "db": [
+    [
+     2,
+     "-10.000000",
+     true,
+     "CANCELLED",
+     null
+    ],
+    [
+     3,
+     "-11.000000",
+     true,
+     "CLEARED",
+     null
+    ]
+   ],
+   "batch": {
+    "status": "CONFIRMED",
+    "total": 2,
+    "dup": 0,
+    "imported": 2,
+    "confirmedAt": "2026-11-26 21:35:00.777+00",
+    "error": null
+   },
+   "listCounter": 2
+  },
+  "reloadVerdicts": [
+   "NEW",
+   "PROBABLE"
+  ],
+  "oldBatchAgain": {
+   "status": 400,
+   "body": "Esta importação já foi confirmada."
+  },
+  "reimportPreview": [
+   [
+    2,
+    "NEW",
+    null
+   ],
+   [
+    3,
+    "EXACT",
+    "Movimento idêntico já importado (mesma data, valor e descrição)."
+   ]
+  ],
+  "reimport": {
+   "status": 201,
+   "body": {
+    "imported": 1,
+    "skipped": 1,
+    "errors": []
+   }
+  },
+  "activeCopies": [
+   [
+    "Anular depois",
+    "-10.000000"
+   ],
+   [
+    "Recategorizar depois",
+    "-11.000000"
+   ]
+  ]
+ },
+ "U-transfer-pairing-provenance": {
+  "pairStatus": 201,
+  "afterPair": {
+   "a": [
+    [
+     2,
+     "-250.000000",
+     true,
+     "CANCELLED",
+     "CLEARED"
+    ]
+   ],
+   "z": [
+    [
+     2,
+     "250.000000",
+     true,
+     "CANCELLED",
+     "CLEARED"
+    ]
+   ]
+  },
+  "reimport": {
+   "a": [
+    [
+     2,
+     "EXACT",
+     "Movimento idêntico já importado (mesma data, valor e descrição)."
+    ]
+   ],
+   "z": [
+    [
+     2,
+     "EXACT",
+     "Movimento idêntico já importado (mesma data, valor e descrição)."
+    ]
+   ],
+   "confirmA": {
+    "status": 201,
+    "body": {
+     "imported": 0,
+     "skipped": 1,
+     "errors": []
+    }
+   },
+   "confirmZ": {
+    "status": 201,
+    "body": {
+     "imported": 0,
+     "skipped": 1,
+     "errors": []
+    }
+   }
+  },
+  "activeA": 0,
+  "activeZ": 0
+ },
+ "V-overlap-with-one-new-identical-line": {
+  "firstPreview": [
+   [
+    2,
+    "NEW",
+    null
+   ],
+   [
+    3,
+    "EXACT",
+    "Linha repetida dentro do próprio ficheiro."
+   ]
+  ],
+  "first": {
+   "status": 201,
+   "body": {
+    "imported": 2,
+    "skipped": 0,
+    "errors": []
+   }
+  },
+  "secondPreview": [
+   [
+    2,
+    "EXACT",
+    "Movimento idêntico já importado (mesma data, valor e descrição)."
+   ],
+   [
+    3,
+    "EXACT",
+    "Movimento idêntico já importado (mesma data, valor e descrição)."
+   ],
+   [
+    4,
+    "EXACT",
+    "Movimento idêntico já importado (mesma data, valor e descrição)."
+   ]
+  ],
+  "noOverride": {
+   "status": 201,
+   "body": {
+    "imported": 1,
+    "skipped": 2,
+    "errors": []
+   }
+  },
+  "afterNoOverride": 3,
+  "webLike": {
+   "status": 201,
+   "body": {
+    "imported": 3,
+    "skipped": 0,
+    "errors": []
+   }
+  },
+  "afterWebLike": 5,
+  "bankShows": 3
+ },
+ "W-same-file-web-like-override": {
+  "preview": [
+   [
+    2,
+    "EXACT",
+    "Movimento idêntico já importado (mesma data, valor e descrição)."
+   ]
+  ],
+  "warnings": [
+   "Este ficheiro já foi carregado para esta conta em 2026-11-26. Os movimentos repetidos são marcados como duplicados."
+  ],
+  "result": {
+   "status": 201,
+   "body": {
+    "imported": 1,
+    "skipped": 0,
+    "errors": []
+   }
+  },
+  "copies": 2
+ },
+ "X-same-externalid-override": {
+  "preview": [
+   [
+    2,
+    "EXACT",
+    "Identificador FIT-1 já importado."
+   ]
+  ],
+  "result": {
+   "status": 201,
+   "body": {
+    "imported": 1,
+    "skipped": 0,
+    "errors": []
+   }
+  },
+  "copiesWithSameBankId": 2
+ },
+ "Y-archive-after-import-and-old-batches": {
+  "reloadAfterArchive": 200,
+  "dbAfterArchive": [
+   [
+    2,
+    "-10.000000",
+    true,
+    "CLEARED",
+    null
+   ]
+  ],
+  "listLength": 50,
+  "olderBatchesStillListed": false,
+  "totalBatchesInDb": 258
+ },
+ "Z-original-file-and-rawdata": {
+  "inputLine": "2026-10-01,\"  Texto com espacos  \",-10.00,COLUNA-A-MAIS,outra",
+  "rawData": {
+   "date": "2026-10-01",
+   "amount": "-10.00",
+   "description": "Texto com espacos"
+  },
+  "extraCellsKept": false,
+  "storedFileBytes": 86,
+  "inputBytes": 86,
+  "storageKey": "01a219c8-8d77-73bf-8e62-b3a0dc21285e",
+  "batchId": "01a219c8-8d77-73bf-8e62-ab70f803b0d8"
+ },
+ "AA-encodings-and-hostile-bytes": {
+  "nul": {
+   "status": 500,
+   "detail": "\nInvalid `tx.importedRecord.create()` invocation in\n<repo>/apps/api/dist/imports/imports.service.js:139:45\n\n  136     },\n  137 });\n  138 for (const record of normalized) {\n→ 139     await tx.importedRecord.create(\nError occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: \"22P05\", message: \"unsupported Unicode escape sequence\", severity: \"ERROR\", detail: Some(\"\\\\u0000 cannot be converted to text.\"), column: None, hint: None }), transient: false })",
+   "batchesStored": 0
+  },
+  "utf16ReadAsLatin1": {
+   "status": 400,
+   "detail": "A coluna indicada para \"date\" não existe no ficheiro. Colunas disponíveis: d\u0000a\u0000t\u0000e\u0000, \u0000d\u0000e\u0000s\u0000c\u0000r\u0000i\u0000p\u0000t\u0000i\u0000o\u0000n\u0000, \u0000a\u0000m\u0000o\u0000u\u0000n\u0000t\u0000.",
+   "batchesStored": 0
+  },
+  "loneSurrogate": {
+   "status": 500,
+   "detail": "Prisma InvalidArg",
+   "batchesStored": 0
+  },
+  "replacementChar": {
+   "status": 201,
+   "detail": [
+    [
+     2,
+     "2026-10-01",
+     "-1.000000",
+     "Caf�",
+     0
+    ]
+   ],
+   "batchesStored": 1
+  },
+  "huge": {
+   "status": 500,
+   "detail": "\nInvalid `tx.importedRecord.create()` invocation in\n<repo>/apps/api/dist/imports/imports.service.js:139:45\n\n  136     },\n  137 });\n  138 for (const record of normalized) {\n→ 139     await tx.importedRecord.create(\nError occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: \"22003\", message: \"numeric field overflow\", severity: \"ERROR\", detail: Some(\"A field with precision 20, scale 6 must round to an absolute value less than 10^14.\"), column: None, hint: None }), transient: false })",
+   "batchesStored": 0
+  },
+  "badLineAmongGood": {
+   "status": 500,
+   "detail": "\nInvalid `tx.importedRecord.create()` invocation in\n<repo>/apps/api/dist/imports/imports.service.js:139:45\n\n  136     },\n  137 });\n  138 for (const record of normalized) {\n→ 139     await tx.importedRecord.create(\nError occurred during query execution:\nConnectorError(ConnectorError { user_facing_error: None, kind: QueryError(PostgresError { code: \"22003\", message: \"numeric field overflow\", severity: \"ERROR\", detail: Some(\"A field with precision 20, scale 6 must round to an absolute value less than 10^14.\"), column: None, hint: None }), transient: false })",
+   "batchesStored": 0
+  },
+  "yearZero": {
+   "status": 201,
+   "detail": [
+    [
+     2,
+     "1900-01-01",
+     "-1.000000",
+     "Ano zero",
+     0
+    ]
+   ],
+   "batchesStored": 1
+  }
+ }
+}

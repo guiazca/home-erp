@@ -1,0 +1,92 @@
+{
+  "account": {
+    "openingBalanceField": {
+      "value": "250.000000",
+      "pattern": "-?\\d+([.,]\\d{1,2})?",
+      "valid": false,
+      "message": "Please match the format requested.",
+      "inForm": true
+    },
+    "requests": [],
+    "editorStillOpen": true,
+    "messages": [],
+    "storedNames": [
+      "Nova sem movimentos"
+    ]
+  },
+  "accountWorkaround": {
+    "requests": [
+      {
+        "url": "/api/v1/accounts/:id",
+        "body": "{\"name\":\"Renomeada 1\",\"notes\":\"\",\"institutionName\":null,\"openingBalance\":\"250.00\"}",
+        "status": 200
+      }
+    ],
+    "stored": [
+      [
+        "Renomeada 1",
+        "250.000000"
+      ]
+    ]
+  },
+  "accountControl": {
+    "openingBalanceField": null,
+    "requests": [
+      {
+        "url": "/api/v1/accounts/:id",
+        "body": "{\"name\":\"Renomeada 2\",\"notes\":\"\",\"institutionName\":null}",
+        "status": 200
+      }
+    ],
+    "editorStillOpen": false,
+    "messages": [],
+    "storedNames": [
+      "Renomeada 2"
+    ]
+  },
+  "card": {
+    "openingBalanceField": {
+      "value": "0.000000",
+      "pattern": "\\d+([.,]\\d{1,2})?",
+      "valid": false,
+      "message": "Please match the format requested.",
+      "inForm": true
+    },
+    "requests": [],
+    "editorStillOpen": true,
+    "messages": [],
+    "storedNames": [
+      "Vale sem movimentos"
+    ]
+  },
+  "cardWorkaround": {
+    "requests": [
+      {
+        "url": "/api/v1/benefit-cards/:id",
+        "body": "{\"name\":\"Vale renomeado 1\",\"issuerName\":null,\"lastFour\":null,\"holderPersonId\":null,\"expectedTopUpAmount\":null,\"expectedTopUpDay\":null,\"openingBalance\":\"0\"}",
+        "status": 200
+      }
+    ],
+    "stored": [
+      [
+        "Vale renomeado 1",
+        "0.000000"
+      ]
+    ]
+  },
+  "cardControl": {
+    "openingBalanceField": null,
+    "requests": [
+      {
+        "url": "/api/v1/benefit-cards/:id",
+        "body": "{\"name\":\"Vale renomeado 2\",\"issuerName\":null,\"lastFour\":null,\"holderPersonId\":null,\"expectedTopUpAmount\":null,\"expectedTopUpDay\":null}",
+        "status": 200
+      }
+    ],
+    "editorStillOpen": false,
+    "messages": [],
+    "storedNames": [
+      "Vale renomeado 2"
+    ]
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "phase": "p7-no-database",
+  "how": "kill-agent",
+  "atInterruption": {
+    "maintenance": "on"
+  },
+  "after": {
+    "maintenance": true,
+    "apiAccounts": 503,
+    "job": "needs_attention",
+    "databases": [
+      "homeerp_pre_restore_20261126T204141Z|f",
+      "homeerp_restore_20261126T204141Z|t"
+    ],
+    "leftoverFiles": [
+      ".restore-staging-20261126T204141Z"
+    ],
+    "stateAtRisk": [
+      "homeerp_pre_restore_20261126T204141Z:closed-to-connections",
+      "backup:home-erp-prerestore-20261126T204140Z"
+    ]
+  },
+  "recovery": [
+    {
+      "opts": "(none)",
+      "exit": 1,
+      "why": [
+        "[compat] exige reconhecimento «empty-target»: A base de destino não tem a tabela de migrations (base vazia ou nova): o esquema de destino é desconhecido.",
+        "FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
+      ]
+    },
+    {
+      "opts": "--skip-safety-backup",
+      "exit": 1,
+      "why": [
+        "[compat] exige reconhecimento «empty-target»: A base de destino não tem a tabela de migrations (base vazia ou nova): o esquema de destino é desconhecido.",
+        "FALHA: backup incompatível ou não comprovadamente seguro para este sistema (ver [compat])"
+      ]
+    },
+    {
+      "opts": "--skip-safety-backup --allow-empty-target",
+      "exit": 0,
+      "why": [
+        "[compat] reconhecido: A base de destino não tem a tabela de migrations (base vazia ou nova): o esquema de destino é desconhecido.",
+        "[restore-full] AVISO: sem backup de segurança do estado atual (pedido explicitamente).",
+        "[compat] reconhecido: A base de destino não tem a tabela de migrations (base vazia ou nova): o esquema de destino é desconhecido.",
+        "[restore-live] 3/5 a base de destino não existe: a restaurada toma o seu nome",
+        "[restore-live] AVISO: não foi possível ler os acessos atuais. Só o administrador pode entrar; reveja os restantes acessos."
+      ]
+    }
+  ],
+  "recovered": {
+    "maintenance": false,
+    "ledgerEqualsBackup": true,
+    "filesEqualBackup": true,
+    "adminCurrentPassword": 401,
+    "adminOldPasswordFromBackup": 200,
+    "databases": [
+      "homeerp|t",
+      "homeerp_restore_20261126T204141Z|t"
+    ],
+    "leftoverFiles": [
+      ".pre-restore-20261126T204215Z",
+      ".restore-staging-20261126T204141Z"
+    ],
+    "stateBeforeRestoreStillExistsIn": [
+      "backup:home-erp-prerestore-20261126T204140Z"
+    ]
+  },
+  "converged": true
+}

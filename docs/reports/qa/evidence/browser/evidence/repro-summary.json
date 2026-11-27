@@ -1,0 +1,122 @@
+[
+ {
+  "id": "UI-001",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-002",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-003",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-004",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-005",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-006",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-007",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-008",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-009",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-010",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-011",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-012",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-013",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-014",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-015",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-016",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-017",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-018",
+  "exitCode": 0,
+  "meaning": "ausente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-019",
+  "exitCode": 1,
+  "meaning": "defeito presente",
+  "apiReady": true
+ },
+ {
+  "id": "UI-020",
+  "exitCode": 2,
+  "meaning": "não executado",
+  "apiReady": true
+ }
+]

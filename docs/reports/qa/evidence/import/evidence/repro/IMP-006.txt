@@ -1,0 +1,63 @@
+{
+  "wronglyAccepted": [
+    "unicode minus U+2212 \"−12,50\"",
+    "en dash \"–12,50\"",
+    "debit suffix \"12,50 D\"",
+    "exponent \"1.5e3\" (separator \".\")",
+    "annotation \"12,50 (2x)\"",
+    "text \"REF 123\"",
+    "unquoted \";\" in description shifts columns (real amount -45.00)",
+    "duplicate \"amount\" header (first column -1.00)"
+  ],
+  "cases": [
+    {
+      "label": "unicode minus U+2212 \"−12,50\"",
+      "parsed": "12.500000",
+      "acceptable": "-12.500000 or an error",
+      "errors": []
+    },
+    {
+      "label": "en dash \"–12,50\"",
+      "parsed": "12.500000",
+      "acceptable": "-12.500000 or an error",
+      "errors": []
+    },
+    {
+      "label": "debit suffix \"12,50 D\"",
+      "parsed": "12.500000",
+      "acceptable": "-12.500000 or an error",
+      "errors": []
+    },
+    {
+      "label": "exponent \"1.5e3\" (separator \".\")",
+      "parsed": "1.530000",
+      "acceptable": "1500.000000 or an error",
+      "errors": []
+    },
+    {
+      "label": "annotation \"12,50 (2x)\"",
+      "parsed": "12.502000",
+      "acceptable": "12.500000 or an error",
+      "errors": []
+    },
+    {
+      "label": "text \"REF 123\"",
+      "parsed": "123.000000",
+      "acceptable": "null or an error",
+      "errors": []
+    },
+    {
+      "label": "unquoted \";\" in description shifts columns (real amount -45.00)",
+      "parsed": "123.000000",
+      "acceptable": "-45.000000 or an error",
+      "errors": []
+    },
+    {
+      "label": "duplicate \"amount\" header (first column -1.00)",
+      "parsed": "999.000000",
+      "acceptable": "-1.000000 or an error",
+      "errors": []
+    }
+  ]
+}
+IMP-006: DEFECT PRESENT

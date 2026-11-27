@@ -1,0 +1,4 @@
+{"name":"expense","rounds":12,"abortRightAfterFullSend":{"FIN: applied 1/1":6,"RST/destroy: applied 1/1":6},"afterClientRetry":{"retry 201 -> 2/1":12},"halfBody":{"applied 0":12},"bodyOneByteShort":{"applied 0":12}}
+{"name":"installment 60x","rounds":12,"abortRightAfterFullSend":{"FIN: applied 0/60":6,"RST/destroy: applied 0/60":6},"afterClientRetry":{"retry 500 -> 60/60":5,"retry 201 -> 120/60":2,"retry 500 -> 0/60":5},"halfBody":{"applied 0":12},"bodyOneByteShort":{"applied 0":12}}
+{"name":"40 unfinished bodies held open","probes":["200/201 118+100ms","200/201 38+53ms","200/201 43+116ms","200/201 29+56ms","200/201 40+113ms"]}
+INVARIANTS []

@@ -1,0 +1,30 @@
+DEFECT  same-currency transfer with receivedAmount=999 (ignored, 10 is moved) is refused
+         expected: true
+         observed: false
+         status 201
+DEFECT  same-currency transfer with receivedCurrency=EUR and receivedAmount=999 is refused
+         expected: true
+         observed: false
+         status 201
+DEFECT  installments whose first statement (1900-01) precedes the purchase by 126 years is refused
+         expected: true
+         observed: false
+         status 201
+DEFECT  financedAmount 1 below principal 100 (expense recorded: 1) is refused
+         expected: true
+         observed: false
+         status 201
+DEFECT  account of type CREDIT_CARD, kind ASSET, without a card is refused
+         expected: true
+         observed: false
+         status 201
+DEFECT  account in currency ZZZ is refused
+         expected: true
+         observed: false
+         status 201
+DEFECT  budget limit in currency ZZZ is refused
+         expected: true
+         observed: false
+         status 200
+
+Defect PRESENT (exit 1)

@@ -1,0 +1,70 @@
+
+S1 archived accounts / cards
+ok    S1 expense on archived account refused -> 400
+ok    S1 income on archived account refused -> 400
+ok    S1 transfer from archived refused -> 400
+ok    S1 transfer to archived refused -> 400
+ok    S1 card purchase on archived card refused -> 400
+ok    S1 expense on archived card account refused -> 400
+ok    S1 installments on archived card refused -> 400
+ok    S1 card refund on archived card refused -> 400
+ok    S1 card payment FROM archived account refused -> 400
+ok    S1 top-up on archived benefit refused -> 400
+ok    S1 purchase on archived benefit refused -> 400
+ok    S1 reversal on archived benefit refused -> 400
+ok    S1 archived card can still be paid: debt -> "0.000000"
+ok    S1 balance of reactivated account (50 - 5 - 1) -> "44.000000"
+
+S2 full return of an installment purchase
+ok    S2 card-refund naming one installment links only that installment -> ["83.330000","916.670000"]
+ok    S2 Oct 2025: installment 83.33 - refund 1000.00 => net expenses -> "-916.670000"
+ok    S2 Oct 2025: refunded credit is not income -> "0.000000"
+ok    S2 2025 + 2026 net expense of a fully returned purchase -> "0.000000"
+ok    S2 card debt after full return -> "0.000000"
+FAIL  S2 no statement still asks for money after full return
+      expected "0.000000"
+      actual   "166.660000"
+
+S3 contract price history
+ok    S3 refused: past price without confirmation -> 400
+      audit response keys: currency,contracted,billed,debited,toleranceAmount,status,findings,notes,billId,contractId,payments,settlement,alerts
+      findings per bill: {"2024-03":[],"2024-07":[],"2025-03":["CONTRACT_MISMATCH"],"2025-04":[]}
+ok    S3 bill before change still matches old price with discount (no contract mismatch) -> false
+ok    S3 bill after discount ended matches 40.00 -> false
+ok    S3 2025-03 bill at 40.00 vs new price 45.00 flagged -> true
+ok    S3 2025-04 bill matches new price -> false
+
+S4 recurring charges and calendar
+ok    S4 first materialised charge is the end of the current month -> "2026-11-30"
+ok    S4 one occurrence per month for 12 months, on the last day -> ["2026-11-30","2026-12-31","2027-01-31","2027-02-28","2027-03-31","2027-04-30","2027-05-31","2027-06-30","2027-07-31","2027-08-31","2027-09-30","2027-10-31"]
+ok    S4 calendar total = 12 x 30 -> [{"currency":"EUR","toPay":"360.000000","withoutAmount":0}]
+ok    S4 matched occurrence leaves the total -> "330.000000"
+ok    S4 cancelling the payment re-opens the charge -> "360.000000"
+ok    S4 dismissed charge leaves the total -> "330.000000"
+ok    S4 dashboard 30-day total excludes dismissed (only nothing left until 26 Dec) -> {}
+
+S5 calendar recurrence edges
+ok    S5 29 Feb yearly falls on 28 in common years -> ["2025-02-28"]
+ok    S5 29 Feb returns in leap year -> ["2028-02-29"]
+ok    S5 biweekly across year end, inclusive end date -> ["2025-12-29","2026-01-12","2026-01-26","2026-02-09"]
+
+S6 household time zone month boundary (timezone set directly in the DB: no API route)
+ok    S6 Etc/GMT-14: calendar today / dashboard month / budget month follow the civil date 2026-11-27 -> ["2026-11-27","2026-11-01","2026-11-01"]
+ok    S6 Etc/GMT+12: calendar today / dashboard month / budget month follow the civil date 2026-11-26 -> ["2026-11-26","2026-11-01","2026-11-01"]
+ok    S6 America/Sao_Paulo: calendar today / dashboard month / budget month follow the civil date 2026-11-26 -> ["2026-11-26","2026-11-01","2026-11-01"]
+ok    S6 Europe/Lisbon: calendar today / dashboard month / budget month follow the civil date 2026-11-26 -> ["2026-11-26","2026-11-01","2026-11-01"]
+
+S7 utility variance
+ok    S7 automatic previous bill skips the BRL one -> "01a21973-5991-771a-a63e-cef7955defd2"
+ok    S7 consumption + price + tax + unexplained = total delta (to 1e-6) -> true
+ok    S7 explicit EUR x BRL comparison refused -> 400
+      history of one provider carries mixed currencies: ["82.100000 EUR","500.000000 BRL","119.300000 EUR"]
+
+S8 simultaneous requests against money limits (10 rounds each)
+ok    S8 rounds where parallel payments exceeded the statement -> 0
+ok    S8 rounds where parallel refund links exceeded the expense -> 0
+ok    S8 rounds where a transaction was cancelled twice -> 0
+ok    S8 5xx -> 0
+
+assertions=624 failedChecks=1
+FAIL S2 no statement still asks for money after full return {"where":"S2 no statement still asks for money after full return","expected":"0.000000","actual":"166.660000"}

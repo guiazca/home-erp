@@ -1,0 +1,12 @@
+{"label":"control import (space available)","status":201,"fileRows":1,"batches":1,"blobs":1,"blobSizes":[7064]}
+{"freeBytesAfterFill":40960}
+{"label":"disk full: import preview","status":500,"body":{"title":"Erro interno","detail":"Ocorreu um erro inesperado."},"fileRows":1,"batches":1,"blobs":2,"blobSizes":[7064,0]}
+{"label":"disk full: same request again","status":500,"body":{"title":"Erro interno","detail":"Ocorreu um erro inesperado."},"fileRows":1,"batches":1,"blobs":3,"blobSizes":[7064,0,0]}
+{"label":"disk full: ordinary expense still works","status":201,"fileRows":1,"batches":1,"blobs":3,"blobSizes":[7064,0,0]}
+{"label":"health during disk full","status":200}
+{"label":"space freed: retry","status":201,"fileRows":2,"batches":2,"blobs":4,"blobSizes":[7064,0,0,427914]}
+{"label":"household directory read-only: import preview","status":500,"body":{"title":"Erro interno","detail":"Ocorreu um erro inesperado."},"fileRows":2,"batches":2,"blobs":4,"blobSizes":[7064,0,0,427914]}
+{"label":"STORAGE_DIR mode 000: import preview","status":500,"title":"Erro interno","detail":"Ocorreu um erro inesperado."}
+{"label":"STORAGE_DIR mode 000: health","status":200}
+{"label":"permissions restored","status":201,"fileRows":3,"batches":3,"blobs":5,"blobSizes":[7064,0,0,427914,1424]}
+{"apiAlive":true}

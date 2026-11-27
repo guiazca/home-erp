@@ -1,0 +1,10 @@
+2026-12-31	failed=4/325
+    access-control.itest.ts :: roles (decision R1-B) the administrator changes it later and it applies to the next request, without a new login
+    access-control.itest.ts :: withdrawing access (decision R2-A) does not touch another household of the same user
+    access-control.itest.ts :: changing and recovering passwords (decision R3) changing needs the current one and ends the other sessions, not this one
+    access-control.itest.ts :: audit of 26/11: sessions and the household records changing the password rotates the current session: a copy of the old cookie stops working
+2027-02-28	failed=4/325
+    access-control.itest.ts :: roles (decision R1-B) the administrator changes it later and it applies to the next request, without a new login
+    access-control.itest.ts :: withdrawing access (decision R2-A) does not touch another household of the same user
+    access-control.itest.ts :: changing and recovering passwords (decision R3) changing needs the current one and ends the other sessions, not this one
+    access-control.itest.ts :: audit of 26/11: sessions and the household records changing the password rotates the current session: a copy of the old cookie stops working

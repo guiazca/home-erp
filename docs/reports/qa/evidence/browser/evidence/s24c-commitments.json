@@ -1,0 +1,210 @@
+[
+ {
+  "id": "retest.transfer.crossCurrency",
+  "check": {
+   "ok": false,
+   "ownAccountPostings": "BRL 61.23 | BRL -61.23 | EUR -10.00 | EUR 10.00"
+  },
+  "ok": false,
+  "writes": [
+   "POST /api/v1/transactions/transfer 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "retest.pairing.cardPayment+excess",
+  "check": {
+   "ok": true,
+   "refusedWithoutConsent": "O pagamento (4444.440000) excede o valor em dívida da fatura (583.33). Para pagar a mais, confirme que o excedente fica como saldo a favor.",
+   "confirmationDialog": false
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/transfers/pair 400",
+   "POST /api/v1/transfers/pair 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "retest.pairing.crossCurrency",
+  "check": {
+   "ok": false,
+   "offered": [
+    "TRF saída sintética>TRF entrada sintética"
+   ],
+   "rates": [
+    "BRL>EUR 0.165 2026-11-01"
+   ]
+  },
+  "ok": false,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "calendar.newEvent.cancel",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "calendar.personFilter",
+  "check": {
+   "ok": true,
+   "all": 4,
+   "filtered": [
+    "CTL evento do Bruno"
+   ]
+  },
+  "ok": true,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "calendar.upcomingListLink",
+  "check": {
+   "ok": true,
+   "detailInViewport": false
+  },
+  "ok": true,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "calendar.matchCharge",
+  "check": {
+   "ok": true,
+   "chargeStatus": "MATCHED"
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/recurring/charges/:id/match 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "calendar.discardFromCalendar",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "POST /api/v1/recurring/charges/:id/dismiss 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "calendar.goToSource",
+  "check": {
+   "ok": true,
+   "path": "/cartoes"
+  },
+  "ok": true,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "recurring.variableAmount",
+  "check": {
+   "ok": true
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/recurring 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "recurring.dismissedHistory",
+  "check": {
+   "ok": true,
+   "text": "Cobranças descartadas (1) 05/01/2027: motivo calendario"
+  },
+  "ok": true,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "services.provider.switch+billWithContractUnitReadings+compareWith",
+  "check": {
+   "ok": true,
+   "billsStored": "3"
+  },
+  "ok": true,
+  "writes": [
+   "POST /api/v1/bills 201",
+   "POST /api/v1/bills 201",
+   "POST /api/v1/bills 201"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "contracts.form.cancel",
+  "check": true,
+  "ok": true,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "contracts.provider.archive+reactivate",
+  "check": {
+   "ok": true,
+   "askedForConfirmation": false
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/providers/:id 200",
+   "PATCH /api/v1/providers/:id 200"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "contracts.pastPrice.refusedThenConfirmed",
+  "check": {
+   "ok": true,
+   "refusal": "Um preço válido desde 2026-03-01 muda comparações de períodos passados. Confirme que o quer fazer, ou use uma data a partir de hoje."
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/contracts/:id 400",
+   "PATCH /api/v1/contracts/:id 204"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "contracts.histories+terminate",
+  "check": {
+   "ok": true,
+   "summaries": [
+    "Preços por data de início (2)",
+    "Histórico de alterações (1)"
+   ],
+   "sample": [
+    "Preços por data de início (2) Desde 2026-01-01: 80.00 EUR, tolerância 0.00 Desde 2026-03-01: 77.00 EUR, tolerância 0.00",
+    "Histórico de alterações (1) 2026-11-27 — contractedAmount: 80.000000 → 77.000000; preço válido desde 2026-03-01"
+   ],
+   "askedForConfirmation": false
+  },
+  "ok": true,
+  "writes": [
+   "PATCH /api/v1/contracts/:id 204"
+  ],
+  "alerts": []
+ },
+ {
+  "id": "contracts.debitWithoutInvoice.audit",
+  "check": {
+   "ok": true
+  },
+  "ok": true,
+  "writes": [],
+  "alerts": []
+ },
+ {
+  "id": "budget.newLimit.otherCurrency",
+  "check": true,
+  "ok": true,
+  "writes": [
+   "PUT /api/v1/budgets/limits 200"
+  ],
+  "alerts": []
+ }
+]

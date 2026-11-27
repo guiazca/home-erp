@@ -1,0 +1,125 @@
+
+=== product-new (nginx/1.28.3, upstreams rewritten: 1) verify.sh exit 0: Pedido normal: 404 | pedido comprimido (valido): 415 / CONTIDO (SEC-001): o nginx recusa corpos comprimidos.
+ ordinary: GET /healthz=200; GET /=200; GET spa route=200; GET asset, Accept-Encoding gzip=200 gz; GET api, Accept-Encoding gzip,br=200(api,0B); HEAD api=200(api,0B); POST api JSON=200(api,7B); PUT api JSON=200(api,7B); PATCH api JSON=200(api,7B); DELETE api=200(api,0B); POST login JSON (canonical path)=200(api,7B); POST api 1.5 MiB, no encoding=200(api,1572864B)
+ gzip                     | 415 | 415 | 415 | 415 | 415
+ deflate                  | 415 | 415 | 415 | 415 | 415
+ br                       | 415 | 415 | 415 | 415 | 415
+ zstd                     | 415 | 415 | 415 | 415 | 415
+ compress                 | 415 | 415 | 415 | 415 | 415
+ identity                 | 415 | 415 | 415 | 415 | 415
+ "0"                      | 415 | 415 | 415 | 415 | 415
+ "0" with spaces around   | 415 | 415 | 415 | 415 | 415
+ "00"                     | 415 | 415 | 415 | 415 | 415
+ "0.0"                    | 415 | 415 | 415 | 415 | 415
+ "false"                  | 415 | 415 | 415 | 415 | 415
+ GZIP, upper-case name    | 415 | 415 | 415 | 415 | 415
+ empty                    | 200 ->api ce=[""] | 200 ->api ce=[""] | 200 | 200 | 200
+ spaces only              | 200 ->api ce=[""] | 200 ->api ce=[""] | 200 | 200 | 200
+ tab only                 | 415 | 415 | 415 | 415 | 415
+ comma only               | 415 | 415 | 415 | 415 | 415
+ dup empty+empty          | 415 | 415 | 415 | 415 | 415
+ dup empty+gzip           | 415 | 415 | 415 | 415 | 415
+ dup gzip+empty           | 415 | 415 | 415 | 415 | 415
+ dup 0+empty              | 415 | 415 | 415 | 415 | 415
+ dup empty+0              | 415 | 415 | 415 | 415 | 415
+ dup 0+gzip               | 415 | 415 | 415 | 415 | 415
+
+=== mitigation-new (nginx/1.28.3, upstreams rewritten: 2) verify.sh exit 0: Pedido normal: 404 | pedido comprimido (valido): 415 / CONTIDO (SEC-001): o nginx recusa corpos comprimidos.
+ ordinary: GET /healthz=200; GET /=200; GET spa route=200; GET asset, Accept-Encoding gzip=200 gz; GET api, Accept-Encoding gzip,br=200(api,0B); HEAD api=200(api,0B); POST api JSON=200(api,7B); PUT api JSON=200(api,7B); PATCH api JSON=200(api,7B); DELETE api=200(api,0B); POST login JSON (canonical path)=200(api,7B); POST api 1.5 MiB, no encoding=200(api,1572864B)
+ gzip                     | 415 | 415 | 415 | 415 | 415
+ deflate                  | 415 | 415 | 415 | 415 | 415
+ br                       | 415 | 415 | 415 | 415 | 415
+ zstd                     | 415 | 415 | 415 | 415 | 415
+ compress                 | 415 | 415 | 415 | 415 | 415
+ identity                 | 415 | 415 | 415 | 415 | 415
+ "0"                      | 415 | 415 | 415 | 415 | 415
+ "0" with spaces around   | 415 | 415 | 415 | 415 | 415
+ "00"                     | 415 | 415 | 415 | 415 | 415
+ "0.0"                    | 415 | 415 | 415 | 415 | 415
+ "false"                  | 415 | 415 | 415 | 415 | 415
+ GZIP, upper-case name    | 415 | 415 | 415 | 415 | 415
+ empty                    | 200 ->api ce=[""] | 200 ->api ce=[""] | 200 | 200 | 200
+ spaces only              | 200 ->api ce=[""] | 200 ->api ce=[""] | 200 | 200 | 200
+ tab only                 | 415 | 415 | 415 | 415 | 415
+ comma only               | 415 | 415 | 415 | 415 | 415
+ dup empty+empty          | 415 | 415 | 415 | 415 | 415
+ dup empty+gzip           | 415 | 415 | 415 | 415 | 415
+ dup gzip+empty           | 415 | 415 | 415 | 415 | 415
+ dup 0+empty              | 415 | 415 | 415 | 415 | 415
+ dup empty+0              | 415 | 415 | 415 | 415 | 415
+ dup 0+gzip               | 415 | 415 | 415 | 415 | 415
+
+=== product-old (nginx/1.28.3, upstreams rewritten: 1) verify.sh exit 0: Pedido normal: 404 | pedido comprimido (valido): 415 / CONTIDO (SEC-001): o nginx recusa corpos comprimidos.
+ ordinary: GET /healthz=200; GET /=200; GET spa route=200; GET asset, Accept-Encoding gzip=200 gz; GET api, Accept-Encoding gzip,br=200(api,0B); HEAD api=200(api,0B); POST api JSON=200(api,7B); PUT api JSON=200(api,7B); PATCH api JSON=200(api,7B); DELETE api=200(api,0B); POST login JSON (canonical path)=200(api,7B); POST api 1.5 MiB, no encoding=200(api,1572864B)
+ gzip                     | 415 | 415 | 415 | 415 | 415
+ deflate                  | 415 | 415 | 415 | 415 | 415
+ br                       | 415 | 415 | 415 | 415 | 415
+ zstd                     | 415 | 415 | 415 | 415 | 415
+ compress                 | 415 | 415 | 415 | 415 | 415
+ identity                 | 415 | 415 | 415 | 415 | 415
+ "0"                      | 200 ->api ce=["0"] | 200 ->api ce=["0"] | 200 | 200 | 200
+ "0" with spaces around   | 200 ->api ce=["0"] | 200 ->api ce=["0"] | 200 | 200 | 200
+ "00"                     | 415 | 415 | 415 | 415 | 415
+ "0.0"                    | 415 | 415 | 415 | 415 | 415
+ "false"                  | 415 | 415 | 415 | 415 | 415
+ GZIP, upper-case name    | 415 | 415 | 415 | 415 | 415
+ empty                    | 200 ->api ce=[""] | 200 ->api ce=[""] | 200 | 200 | 200
+ spaces only              | 200 ->api ce=[""] | 200 ->api ce=[""] | 200 | 200 | 200
+ tab only                 | 415 | 415 | 415 | 415 | 415
+ comma only               | 415 | 415 | 415 | 415 | 415
+ dup empty+empty          | 415 | 415 | 415 | 415 | 415
+ dup empty+gzip           | 415 | 415 | 415 | 415 | 415
+ dup gzip+empty           | 415 | 415 | 415 | 415 | 415
+ dup 0+empty              | 415 | 415 | 415 | 415 | 415
+ dup empty+0              | 415 | 415 | 415 | 415 | 415
+ dup 0+gzip               | 415 | 415 | 415 | 415 | 415
+
+=== mitigation-old (nginx/1.28.3, upstreams rewritten: 2) verify.sh exit 0: Pedido normal: 404 | pedido comprimido (valido): 415 / CONTIDO (SEC-001): o nginx recusa corpos comprimidos.
+ ordinary: GET /healthz=200; GET /=200; GET spa route=200; GET asset, Accept-Encoding gzip=200 gz; GET api, Accept-Encoding gzip,br=200(api,0B); HEAD api=200(api,0B); POST api JSON=200(api,7B); PUT api JSON=200(api,7B); PATCH api JSON=200(api,7B); DELETE api=200(api,0B); POST login JSON (canonical path)=200(api,7B); POST api 1.5 MiB, no encoding=200(api,1572864B)
+ gzip                     | 415 | 415 | 415 | 415 | 415
+ deflate                  | 415 | 415 | 415 | 415 | 415
+ br                       | 415 | 415 | 415 | 415 | 415
+ zstd                     | 415 | 415 | 415 | 415 | 415
+ compress                 | 415 | 415 | 415 | 415 | 415
+ identity                 | 415 | 415 | 415 | 415 | 415
+ "0"                      | 200 ->api ce=["0"] | 200 ->api ce=["0"] | 200 | 200 | 200
+ "0" with spaces around   | 200 ->api ce=["0"] | 200 ->api ce=["0"] | 200 | 200 | 200
+ "00"                     | 415 | 415 | 415 | 415 | 415
+ "0.0"                    | 415 | 415 | 415 | 415 | 415
+ "false"                  | 415 | 415 | 415 | 415 | 415
+ GZIP, upper-case name    | 415 | 415 | 415 | 415 | 415
+ empty                    | 200 ->api ce=[""] | 200 ->api ce=[""] | 200 | 200 | 200
+ spaces only              | 200 ->api ce=[""] | 200 ->api ce=[""] | 200 | 200 | 200
+ tab only                 | 415 | 415 | 415 | 415 | 415
+ comma only               | 415 | 415 | 415 | 415 | 415
+ dup empty+empty          | 415 | 415 | 415 | 415 | 415
+ dup empty+gzip           | 415 | 415 | 415 | 415 | 415
+ dup gzip+empty           | 415 | 415 | 415 | 415 | 415
+ dup 0+empty              | 415 | 415 | 415 | 415 | 415
+ dup empty+0              | 415 | 415 | 415 | 415 | 415
+ dup 0+gzip               | 415 | 415 | 415 | 415 | 415
+
+=== xff-base-no-rule (nginx/1.28.3, upstreams rewritten: 2) verify.sh exit 1: Pedido normal: 404 | pedido comprimido (valido): 404 / EXPOSTO (SEC-001): corpos comprimidos chegam a API.
+ ordinary: GET /healthz=200; GET /=200; GET spa route=200; GET asset, Accept-Encoding gzip=200 gz; GET api, Accept-Encoding gzip,br=200(api,0B); HEAD api=200(api,0B); POST api JSON=200(api,7B); PUT api JSON=200(api,7B); PATCH api JSON=200(api,7B); DELETE api=200(api,0B); POST login JSON (canonical path)=200(api,7B); POST api 1.5 MiB, no encoding=200(api,1572864B)
+ gzip                     | 200 ->api ce=["gzip"] | 200 ->api ce=["gzip"] | 200 | 200 | 200
+ deflate                  | 200 ->api ce=["deflate"] | 200 ->api ce=["deflate"] | 200 | 200 | 200
+ br                       | 200 ->api ce=["br"] | 200 ->api ce=["br"] | 200 | 200 | 200
+ zstd                     | 200 ->api ce=["zstd"] | 200 ->api ce=["zstd"] | 200 | 200 | 200
+ compress                 | 200 ->api ce=["compress"] | 200 ->api ce=["compress"] | 200 | 200 | 200
+ identity                 | 200 ->api ce=["identity"] | 200 ->api ce=["identity"] | 200 | 200 | 200
+ "0"                      | 200 ->api ce=["0"] | 200 ->api ce=["0"] | 200 | 200 | 200
+ "0" with spaces around   | 200 ->api ce=["0"] | 200 ->api ce=["0"] | 200 | 200 | 200
+ "00"                     | 200 ->api ce=["00"] | 200 ->api ce=["00"] | 200 | 200 | 200
+ "0.0"                    | 200 ->api ce=["0.0"] | 200 ->api ce=["0.0"] | 200 | 200 | 200
+ "false"                  | 200 ->api ce=["false"] | 200 ->api ce=["false"] | 200 | 200 | 200
+ GZIP, upper-case name    | 200 ->api ce=["GZIP"] | 200 ->api ce=["GZIP"] | 200 | 200 | 200
+ empty                    | 200 ->api ce=[""] | 200 ->api ce=[""] | 200 | 200 | 200
+ spaces only              | 200 ->api ce=[""] | 200 ->api ce=[""] | 200 | 200 | 200
+ tab only                 | 200 ->api ce=[""] | 200 ->api ce=[""] | 200 | 200 | 200
+ comma only               | 200 ->api ce=[","] | 200 ->api ce=[","] | 200 | 200 | 200
+ dup empty+empty          | 200 ->api ce=["",""] | 200 ->api ce=["",""] | 200 | 200 | 200
+ dup empty+gzip           | 200 ->api ce=["","gzip"] | 200 ->api ce=["","gzip"] | 200 | 200 | 200
+ dup gzip+empty           | 200 ->api ce=["gzip",""] | 200 ->api ce=["gzip",""] | 200 | 200 | 200
+ dup 0+empty              | 200 ->api ce=["0",""] | 200 ->api ce=["0",""] | 200 | 200 | 200
+ dup empty+0              | 200 ->api ce=["","0"] | 200 ->api ce=["","0"] | 200 | 200 | 200
+ dup 0+gzip               | 200 ->api ce=["0","gzip"] | 200 ->api ce=["0","gzip"] | 200 | 200 | 200

@@ -1,0 +1,152 @@
+{
+ "mode": "installment",
+ "db": "perf_50000",
+ "results": [
+  {
+   "size": 120,
+   "parallel": 3,
+   "spread": "different",
+   "history": {
+    "cardATx": 8798,
+    "cardAStatements": 117,
+    "importedRecords": 7764
+   },
+   "attempts": 9,
+   "failed": 0,
+   "statuses": {},
+   "okMs": {
+    "n": 9,
+    "p50": 2146,
+    "p95": 2424,
+    "p99": 2424,
+    "max": 2424,
+    "mean": 2206.8
+   },
+   "failMs": {
+    "n": 0,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "allAtomic": true,
+   "unbalanced": 0,
+   "p2028LogLines": 0,
+   "insertPhaseMs": [],
+   "maxForeignCpu": 49,
+   "raw": [
+    {
+     "round": 1,
+     "status": 201,
+     "ms": 2424
+    },
+    {
+     "round": 1,
+     "status": 201,
+     "ms": 2176
+    },
+    {
+     "round": 1,
+     "status": 201,
+     "ms": 2146
+    },
+    {
+     "round": 2,
+     "status": 201,
+     "ms": 2347
+    },
+    {
+     "round": 2,
+     "status": 201,
+     "ms": 2122
+    },
+    {
+     "round": 2,
+     "status": 201,
+     "ms": 2076
+    },
+    {
+     "round": 3,
+     "status": 201,
+     "ms": 2344
+    },
+    {
+     "round": 3,
+     "status": 201,
+     "ms": 2137
+    },
+    {
+     "round": 3,
+     "status": 201,
+     "ms": 2089
+    }
+   ],
+   "rounds": [
+    {
+     "round": 1,
+     "okCount": 3,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 360,
+      "plans": 3,
+      "installments": 360,
+      "statements": 307
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      44,
+      49
+     ]
+    },
+    {
+     "round": 2,
+     "okCount": 3,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 360,
+      "plans": 3,
+      "installments": 360,
+      "statements": 307
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      45,
+      45
+     ]
+    },
+    {
+     "round": 3,
+     "okCount": 3,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 360,
+      "plans": 3,
+      "installments": 360,
+      "statements": 307
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      45,
+      49
+     ]
+    }
+   ]
+  }
+ ]
+}

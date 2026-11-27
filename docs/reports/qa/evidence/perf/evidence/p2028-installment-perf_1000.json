@@ -1,0 +1,585 @@
+{
+ "mode": "installment",
+ "db": "perf_1000",
+ "results": [
+  {
+   "size": 120,
+   "parallel": 1,
+   "spread": "same",
+   "history": {
+    "cardATx": 172,
+    "cardAStatements": 23,
+    "importedRecords": 180
+   },
+   "attempts": 5,
+   "failed": 0,
+   "statuses": {},
+   "okMs": {
+    "n": 5,
+    "p50": 1072,
+    "p95": 1447,
+    "p99": 1447,
+    "max": 1447,
+    "mean": 1131.4
+   },
+   "failMs": {
+    "n": 0,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "allAtomic": true,
+   "unbalanced": 0,
+   "p2028LogLines": 0,
+   "insertPhaseMs": [],
+   "maxForeignCpu": 121,
+   "raw": [
+    {
+     "round": 1,
+     "status": 201,
+     "ms": 1082
+    },
+    {
+     "round": 2,
+     "status": 201,
+     "ms": 1072
+    },
+    {
+     "round": 3,
+     "status": 201,
+     "ms": 1447
+    },
+    {
+     "round": 4,
+     "status": 201,
+     "ms": 1027
+    },
+    {
+     "round": 5,
+     "status": 201,
+     "ms": 1029
+    }
+   ],
+   "rounds": [
+    {
+     "round": 1,
+     "okCount": 1,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 120,
+      "plans": 1,
+      "installments": 120,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      47,
+      47
+     ]
+    },
+    {
+     "round": 2,
+     "okCount": 1,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 120,
+      "plans": 1,
+      "installments": 120,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      94,
+      46
+     ]
+    },
+    {
+     "round": 3,
+     "okCount": 1,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 120,
+      "plans": 1,
+      "installments": 120,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      121,
+      46
+     ]
+    },
+    {
+     "round": 4,
+     "okCount": 1,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 120,
+      "plans": 1,
+      "installments": 120,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      44,
+      47
+     ]
+    },
+    {
+     "round": 5,
+     "okCount": 1,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 120,
+      "plans": 1,
+      "installments": 120,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      51,
+      46
+     ]
+    }
+   ]
+  },
+  {
+   "size": 120,
+   "parallel": 2,
+   "spread": "same",
+   "history": {
+    "cardATx": 172,
+    "cardAStatements": 23,
+    "importedRecords": 180
+   },
+   "attempts": 10,
+   "failed": 0,
+   "statuses": {},
+   "okMs": {
+    "n": 10,
+    "p50": 1083,
+    "p95": 2192,
+    "p99": 2192,
+    "max": 2192,
+    "mean": 1615.2
+   },
+   "failMs": {
+    "n": 0,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "allAtomic": true,
+   "unbalanced": 0,
+   "p2028LogLines": 0,
+   "insertPhaseMs": [],
+   "maxForeignCpu": 57,
+   "raw": [
+    {
+     "round": 1,
+     "status": 201,
+     "ms": 2177
+    },
+    {
+     "round": 1,
+     "status": 201,
+     "ms": 1054
+    },
+    {
+     "round": 2,
+     "status": 201,
+     "ms": 2178
+    },
+    {
+     "round": 2,
+     "status": 201,
+     "ms": 1061
+    },
+    {
+     "round": 3,
+     "status": 201,
+     "ms": 2192
+    },
+    {
+     "round": 3,
+     "status": 201,
+     "ms": 1026
+    },
+    {
+     "round": 4,
+     "status": 201,
+     "ms": 2175
+    },
+    {
+     "round": 4,
+     "status": 201,
+     "ms": 1050
+    },
+    {
+     "round": 5,
+     "status": 201,
+     "ms": 1083
+    },
+    {
+     "round": 5,
+     "status": 201,
+     "ms": 2156
+    }
+   ],
+   "rounds": [
+    {
+     "round": 1,
+     "okCount": 2,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 240,
+      "plans": 2,
+      "installments": 240,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      45,
+      46
+     ]
+    },
+    {
+     "round": 2,
+     "okCount": 2,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 240,
+      "plans": 2,
+      "installments": 240,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      51,
+      39
+     ]
+    },
+    {
+     "round": 3,
+     "okCount": 2,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 240,
+      "plans": 2,
+      "installments": 240,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      45,
+      49
+     ]
+    },
+    {
+     "round": 4,
+     "okCount": 2,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 240,
+      "plans": 2,
+      "installments": 240,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      51,
+      44
+     ]
+    },
+    {
+     "round": 5,
+     "okCount": 2,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 240,
+      "plans": 2,
+      "installments": 240,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      57,
+      42
+     ]
+    }
+   ]
+  },
+  {
+   "size": 120,
+   "parallel": 3,
+   "spread": "same",
+   "history": {
+    "cardATx": 172,
+    "cardAStatements": 23,
+    "importedRecords": 180
+   },
+   "attempts": 15,
+   "failed": 0,
+   "statuses": {},
+   "okMs": {
+    "n": 15,
+    "p50": 2123,
+    "p95": 3287,
+    "p99": 3287,
+    "max": 3287,
+    "mean": 2132.1
+   },
+   "failMs": {
+    "n": 0,
+    "p50": 0,
+    "p95": 0,
+    "p99": 0,
+    "max": 0,
+    "mean": 0
+   },
+   "allAtomic": true,
+   "unbalanced": 0,
+   "p2028LogLines": 0,
+   "insertPhaseMs": [],
+   "maxForeignCpu": 60,
+   "raw": [
+    {
+     "round": 1,
+     "status": 201,
+     "ms": 2105
+    },
+    {
+     "round": 1,
+     "status": 201,
+     "ms": 3268
+    },
+    {
+     "round": 1,
+     "status": 201,
+     "ms": 978
+    },
+    {
+     "round": 2,
+     "status": 201,
+     "ms": 3202
+    },
+    {
+     "round": 2,
+     "status": 201,
+     "ms": 1029
+    },
+    {
+     "round": 2,
+     "status": 201,
+     "ms": 2122
+    },
+    {
+     "round": 3,
+     "status": 201,
+     "ms": 1032
+    },
+    {
+     "round": 3,
+     "status": 201,
+     "ms": 2123
+    },
+    {
+     "round": 3,
+     "status": 201,
+     "ms": 3237
+    },
+    {
+     "round": 4,
+     "status": 201,
+     "ms": 3229
+    },
+    {
+     "round": 4,
+     "status": 201,
+     "ms": 1019
+    },
+    {
+     "round": 4,
+     "status": 201,
+     "ms": 2159
+    },
+    {
+     "round": 5,
+     "status": 201,
+     "ms": 3287
+    },
+    {
+     "round": 5,
+     "status": 201,
+     "ms": 1023
+    },
+    {
+     "round": 5,
+     "status": 201,
+     "ms": 2169
+    }
+   ],
+   "rounds": [
+    {
+     "round": 1,
+     "okCount": 3,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 360,
+      "plans": 3,
+      "installments": 360,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      40,
+      43
+     ]
+    },
+    {
+     "round": 2,
+     "okCount": 3,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 360,
+      "plans": 3,
+      "installments": 360,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      51,
+      47
+     ]
+    },
+    {
+     "round": 3,
+     "okCount": 3,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 360,
+      "plans": 3,
+      "installments": 360,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      60,
+      49
+     ]
+    },
+    {
+     "round": 4,
+     "okCount": 3,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 360,
+      "plans": 3,
+      "installments": 360,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      60,
+      43
+     ]
+    },
+    {
+     "round": 5,
+     "okCount": 3,
+     "delta": {
+      "batches": 0,
+      "records": 0,
+      "fileObjects": 0,
+      "storedFiles": 0,
+      "transactions": 360,
+      "plans": 3,
+      "installments": 360,
+      "statements": 109
+     },
+     "atomic": true,
+     "unbalanced": 0,
+     "p2028LogLines": 0,
+     "foreignCpu": [
+      53,
+      51
+     ]
+    }
+   ]
+  }
+ ]
+}
