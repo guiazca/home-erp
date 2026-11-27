@@ -1,0 +1,37 @@
+# Aprendizagem contínua
+
+**Quando:** um defeito confirmado em qualquer módulo, encontrado em testes,
+revisão, QA, uso ou auditoria; ou uma falha de processo que custou trabalho.
+
+No **mesmo PR** que corrige (ou num PR próprio, se for só a aprendizagem):
+
+1. **Teste:** há um teste automático que falhe com este defeito? Se não, é ele a
+   primeira entrega. Se não puder haver, dizer porquê.
+2. **Automatizar antes de escrever:** uma regra de *lint*, uma guarda, uma
+   restrição na base ou uma verificação no CI apanha a classe inteira? Se sim,
+   preferi-la, e encurtar o texto que ela torna dispensável.
+3. **Classe:** pertence a uma [referência](classes/)?
+   - **Padrão já descrito:** juntar o identificador à linha de origem. Se escapou
+     apesar do texto, melhorar o sinal de «Detetar» ou «Rever».
+   - **Padrão novo numa classe existente:** nova secção curta, com Prevenir,
+     Detetar e Rever.
+   - **Nenhuma classe serve:** propor uma nova no PR.
+4. **Pergunta de pronto:** só muda nas
+   [seis perguntas](../SKILL.md#seis-perguntas-antes-de-dar-por-pronto) se o padrão
+   atravessar módulos. Trocar uma, não acumular.
+5. **Verificar:** `pnpm test:release` (inclui a verificação das *skills*).
+
+**No fecho de cada onda de remediação** (Standard, secções 11 e 15): ver o que
+voltou a aparecer, o que as referências não apanharam e o que se pode **retirar**.
+
+Uma entrada generaliza: diz o padrão e o sinal. A história do incidente fica no PR
+e no catálogo.
+
+## Cobertura da QA-001
+
+Cada identificador do
+[catálogo](../../../docs/reports/qa/catalogo-de-defeitos.md) (126 defeitos
+confirmados, 2 suspeitas e 15 de testes e CI) está citado em pelo menos uma
+referência de classe. `scripts/release/skills.test.mjs` falha se um identificador
+do catálogo ficar sem classe. **Prova que foi classificado, não que o texto basta
+para o prevenir.**

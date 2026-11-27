@@ -1,0 +1,18 @@
+# O que cada verificação prova
+
+| Comando | Prova | **Não** prova | No CI |
+| --- | --- | --- | --- |
+| `pnpm lint && pnpm typecheck && pnpm test` | Regras de fronteira, tipos, unitários (com Prisma simulado) | Nada contra PostgreSQL | quando há código |
+| `pnpm release:check && pnpm test:release` | Versões, nginx **como texto**, workflows, *skills* | Comportamento do proxy | quando há código |
+| `pnpm secret-scan` (**depois** de `git add`) | Padrões conhecidos de segredos | Todas as formas (TST-012) | sempre |
+| `pnpm --filter @home-erp/api test:integration` | Concorrência e dados reais, numa base `*_it` | Rotas HTTP completas | quando toca na API |
+| `pnpm smoke`, `pnpm smoke:isolation` | HTTP ponta a ponta e isolamento | Ecrãs | **nunca** |
+| `pnpm test:e2e` | Percursos no ecrã com eventos sintéticos | Cliques e teclado reais | **nunca** |
+| `node scripts/test-backup-restore.mjs` | Backup e restauro numa *stack* isolada | `amd64` real, todas as interrupções | **nunca** |
+| `node scripts/test-upgrade.mjs` | Atualização e rollback | Idem | **nunca** |
+
+Um conjunto verde coexistiu com 126 defeitos. Para cada regra crítica, confirmar
+que **algum teste falha** quando ela se parte.
+
+Scripts de backup acrescentados pela remediação: ver
+`scripts/test-backup-*.mjs` no repositório.

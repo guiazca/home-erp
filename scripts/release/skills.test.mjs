@@ -1,0 +1,71 @@
+// Guards for the project skills (skills/): one source, discoverable by Claude Code
+// (.claude/skills) and Codex (.agents/skills) through relative symlinks, working
+// links, and every QA-001 identifier classified in a defect reference.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, lstatSync, readFileSync, readdirSync, readlinkSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { ROOT } from './packages.mjs';
+
+const SKILLS = join(ROOT, 'skills');
+const CLASSES = join(SKILLS, 'home-erp-development/references/classes');
+const CATALOGUE = join(ROOT, 'docs/reports/qa/catalogo-de-defeitos.md');
+const names = readdirSync(SKILLS, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+
+const markdownUnder = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? markdownUnder(join(dir, e.name)) : e.name.endsWith('.md') ? [join(dir, e.name)] : [],
+  );
+
+test('the three project skills exist, with matching names, a trigger description and a short body', () => {
+  assert.deepEqual(names, ['home-erp-development', 'home-erp-review', 'home-erp-testing']);
+  for (const name of names) {
+    const text = readFileSync(join(SKILLS, name, 'SKILL.md'), 'utf8');
+    const front = /^---\n([\s\S]*?)\n---\n/.exec(text);
+    assert.ok(front, `${name}: frontmatter`);
+    assert.match(front[1], new RegExp(`^name: ${name}$`, 'm'));
+    const description = /^description: (.+)$/m.exec(front[1])?.[1] ?? '';
+    assert.match(description, /^Usar quando /, `${name}: the description says when to use it`);
+    assert.ok(description.length <= 1024, `${name}: description too long`);
+    // SKILL.md routes to the references; detail belongs there.
+    assert.ok(text.split('\n').length <= 80, `${name}: SKILL.md must stay short`);
+  }
+});
+
+for (const tool of ['.claude/skills', '.agents/skills']) {
+  test(`${tool} holds only relative links to skills/`, () => {
+    assert.deepEqual(readdirSync(join(ROOT, tool)).sort(), names);
+    for (const name of names) {
+      const link = join(ROOT, tool, name);
+      assert.ok(lstatSync(link).isSymbolicLink(), `${tool}/${name} must be a symlink, never a copy`);
+      assert.equal(readlinkSync(link), `../../skills/${name}`);
+      assert.ok(existsSync(join(link, 'SKILL.md')), `${tool}/${name} does not resolve`);
+    }
+  });
+}
+
+test('every relative link inside the skills points to a file that exists', () => {
+  const broken = [];
+  for (const file of markdownUnder(SKILLS)) {
+    for (const [, target] of readFileSync(file, 'utf8').matchAll(/\]\(([^)\s]+)\)/g)) {
+      if (/^(https?:|mailto:|#)/.test(target)) continue;
+      if (!existsSync(join(dirname(file), target.split('#')[0]))) broken.push(`${relative(ROOT, file)} -> ${target}`);
+    }
+  }
+  assert.deepEqual(broken, []);
+});
+
+// Classified, not proven prevented: this only guarantees that no catalogued defect
+// is left outside the references when the catalogue grows.
+test('every identifier in the defect catalogue is cited in a defect class reference', () => {
+  const identifiers = [
+    ...readFileSync(CATALOGUE, 'utf8').matchAll(/^\| ((?:SEC|BKP|IMP|XIMP|TRC|FIN|DOM|CON|UI|PRF|TST)-\d{3}) \| (?:P[0-3] \||[^|]+\| [^|]+\|)/gm),
+  ].map((m) => m[1]);
+  const catalogued = [...new Set(identifiers)];
+  assert.ok(catalogued.length >= 143, `expected the full catalogue, found ${catalogued.length}`);
+  const cited = new Set();
+  for (const file of markdownUnder(CLASSES)) {
+    for (const [id] of readFileSync(file, 'utf8').matchAll(/(?:SEC|BKP|IMP|XIMP|TRC|FIN|DOM|CON|UI|PRF|TST)-\d{3}/g)) cited.add(id);
+  }
+  assert.deepEqual(catalogued.filter((id) => !cited.has(id)).sort(), []);
+});

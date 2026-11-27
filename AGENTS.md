@@ -111,6 +111,16 @@ Nunca faças estas coisas por iniciativa própria:
 - Reescrever silenciosamente um registo financeiro já contabilizado.
 - Usar `sudo` ou executar como root.
 
+## Skills do projeto
+
+Em [`skills/`](skills/) está o saber prático sobre os erros que este projeto já
+cometeu: `home-erp-development` (antes de escrever código),
+`home-erp-testing` (testar e fazer QA) e `home-erp-review` (rever). **Não criam
+regras:** em caso de conflito prevalece este ficheiro. A fonte é `skills/`;
+`.claude/skills/` e `.agents/skills/` são ligações para lá. Um defeito de um padrão
+novo segue a
+[aprendizagem contínua](skills/home-erp-development/references/aprendizagem.md).
+
 ## Convenções
 
 **Idioma.** Documentação em português europeu. Código, identificadores,
