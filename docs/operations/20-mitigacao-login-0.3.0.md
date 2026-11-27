@@ -136,6 +136,13 @@ o que não está preparado.
 
 ## Reverter
 
+> ⛔ **Se aplicaste a [contenção da SEC-001](24-contencao-sec-001.md#reverter),
+> não corras este comando:** retira **as duas** proteções. Segue a secção
+> «Reverter» desse documento.
+
+Definir as mesmas variáveis usadas para aplicar, incluindo `WEB_BIND` e
+`WEB_PORT`; sem elas, o ERP deixa de ser acessível pela rede.
+
 ```bash
 HOME_ERP_VERSION=0.3.0 docker compose -f compose.prod.yaml up -d --no-deps web
 ```

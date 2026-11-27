@@ -116,6 +116,12 @@ do `nginx.conf`. Há uma interrupção curta da interface.
 
 ## Reverter
 
+Antes de qualquer um destes comandos, definir **as mesmas variáveis** de
+[«Aplicar»](#aplicar). Sem `WEB_BIND` e `WEB_PORT`, o `web` é recriado em
+`127.0.0.1:8080` e o ERP **deixa de ser acessível pela rede**. Voltar à
+`xff-0.3.0` exige a pasta dela em `deploy/mitigations/`: quem nunca a instalou
+tem de a copiar primeiro.
+
 **Se tinhas a `xff-0.3.0` aplicada antes, ou queres manter a correção do
 `X-Forwarded-For`,** volta a ela, e não ao Compose simples:
 
