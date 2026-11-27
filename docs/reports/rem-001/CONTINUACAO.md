@@ -21,7 +21,7 @@ R2.1 e R1.6 a R1.8: **não confirmados**. Avaliação da data a **15/12**.
 | R1.2, R1.3 e volume do ensaio (BKP-001 a 004, 006, 019) | [#39](https://github.com/guiazca/home-erp/pull/39), [#41](https://github.com/guiazca/home-erp/pull/41) e [#43](https://github.com/guiazca/home-erp/pull/43) **integrados** |
 | R1.9 (TST-009, 010, 012, 015) | [#42](https://github.com/guiazca/home-erp/pull/42) **integrado** (`4452457`) |
 | R1.9, segunda parte (TST-011; DE-4 aprovada) | [#44](https://github.com/guiazca/home-erp/pull/44), por aprovar. A TST-013 continua aberta |
-| R1.4, primeiro PR (**BKP-018**, P1) | PR próprio, por aprovar |
+| R1.4, primeiro PR (**BKP-018**, P1) | [#45](https://github.com/guiazca/home-erp/pull/45), por aprovar |
 | R1.4, resto (BKP-007, 008, 010, 011, 015) | a seguir; **D6 decidida**, DE-3 por decidir tecnicamente |
 | R1.5 (BKP-005, UI-001, UI-005, CON-010, TST-003) | por fazer; BKP-005 pede a **D7** (**pendente**) e **não** se repete a procura de variantes bloqueada na QA-001 |
 
