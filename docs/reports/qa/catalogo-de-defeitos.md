@@ -34,6 +34,10 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 
 | ID | Estado | PR | Prova | Falta |
 | --- | --- | --- | --- | --- |
+| TST-009 | em branch | [#42](https://github.com/guiazca/home-erp/pull/42) | Testes sobre o *workflow*: só um PR cancela a execução anterior desse PR | Observar no GitHub depois da integração. **Resto:** CI de código falhado na `main` seguido de um *push* só de documentação deixa a ponta verde |
+| TST-010 | em branch | [#42](https://github.com/guiazca/home-erp/pull/42) | Teste que falhava antes: `git diff` falhado, diff vazio ou base desconhecida correm tudo | Aprovação e integração |
+| TST-012 | em branch | [#42](https://github.com/guiazca/home-erp/pull/42) | Testes com valores sintéticos, vermelhos nos *scripts* anteriores; falha quando não consegue ver tudo; revisão independente `APPROVE` do bloqueante | Aprovação e integração. Limites conhecidos no PR (apanha o óbvio) |
+| TST-015 | em branch | [#42](https://github.com/guiazca/home-erp/pull/42) | Documentação alinhada com o *workflow*; revisão conferiu os factos | Aprovação, em especial da nota no documento da constituição |
 | SEC-001 | integrado | [#36](https://github.com/guiazca/home-erp/pull/36) | CI completo na `main` `e3e5af4` (477 unitários da API, 328 de integração); revisão final `APPROVE` | Reauditoria após integração; release e instalação |
 | TST-001 | integrado | [#35](https://github.com/guiazca/home-erp/pull/35) | CI na `main`; revisão com varrimento de 827 datas | Reauditoria após integração |
 | BKP-001 | em branch | [#39](https://github.com/guiazca/home-erp/pull/39) | `scripts/test-backup-consistency.mjs` falha em `e3e5af4` e passa na branch (53/53); QA independente: 28 de 35 backups «com êxito» não restauravam na base, 0 de 39 na branch, e 32 de 32 restauraram sob carga em `b4a39ec`; suite de backup 161/161; revisão `APPROVE WITH NOTES` | Aprovação, integração, `amd64` real, release |

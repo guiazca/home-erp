@@ -8,7 +8,7 @@ mapa de alvos do passo 1.
 | Comando | Prova | **Não** prova | No CI |
 | --- | --- | --- | --- |
 | `pnpm lint && pnpm typecheck && pnpm test` | Regras de fronteira, tipos, unitários (com Prisma simulado) | Nada contra PostgreSQL | quando há código |
-| `pnpm release:check && pnpm test:release` | Versões, nginx **como texto**, workflows, *skills* | Comportamento do proxy | quando há código |
+| `pnpm release:check && pnpm test:release` | Versões, nginx **como texto**, workflows, *skills* | Comportamento do proxy | sempre |
 | `pnpm secret-scan` (**depois** de `git add`) | Padrões conhecidos de segredos | Todas as formas (TST-012) | sempre |
 | `pnpm --filter @home-erp/api test:integration` | Concorrência e regras em PostgreSQL real, com dados sintéticos, numa base `*_it` | Rotas HTTP completas | quando toca na API |
 | `pnpm smoke`, `pnpm smoke:isolation` | HTTP ponta a ponta e isolamento | Ecrãs | **nunca** |
