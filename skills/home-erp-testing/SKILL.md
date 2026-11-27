@@ -9,6 +9,9 @@ O que é **obrigatório** está no
 [Standard](../../docs/engineering/01-engineering-standard.md), secções 3, 5 e 11.
 Aqui está como encontrar o que a suite deste projeto já deixou passar.
 
+**O esforço de teste segue o risco**
+([proporção e autonomia](../home-erp-development/references/proporcao.md)).
+
 ## Método
 
 0. **[Antes de qualquer tarefa](../home-erp-development/references/antes-de-comecar.md).**

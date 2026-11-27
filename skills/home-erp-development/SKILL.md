@@ -10,6 +10,10 @@ As **regras** estão no [AGENTS.md](../../AGENTS.md) e no
 repetem aqui. Esta *skill* traz os **erros que este projeto já cometeu**, para não
 os repetir.
 
+**Proporção primeiro:** o esforço segue o risco, e as decisões técnicas simples
+tomam-se sem perguntar ([proporção e autonomia](references/proporcao.md)). Estas
+referências orientam; não são obstáculos.
+
 ## Antes de escrever código
 
 0. **[Antes de qualquer tarefa](references/antes-de-comecar.md):** que branch e que
@@ -32,15 +36,16 @@ os repetir.
 | acrescenta ou altera testes, guardas ou CI | [qualidade-dos-testes](references/classes/qualidade-dos-testes.md) |
 | arranca contentores, bases ou *stacks* | [ambientes-desenvolvimento](references/classes/ambientes-desenvolvimento.md) |
 
-**Estas referências não decidem nada.** Trazem técnicas e sinais. Onde uma
-direção depende de uma decisão em aberto, está marcada «**Por decidir**». Se uma
-direção mudar uma regra de negócio ou o comportamento que a pessoa vê e não houver
-aprovação registada, **tratá-la como pendente**, mesmo sem marca
-([antes de começar](references/antes-de-comecar.md)).
+**Estas referências não decidem regras de negócio.** Trazem técnicas e sinais.
+Onde uma direção depende de uma decisão em aberto, está marcada «**Por decidir**».
+Uma **regra de negócio ou comportamento novo** sem aprovação registada é pendente,
+mesmo sem marca ([antes de começar](references/antes-de-comecar.md)). Corrigir um
+defeito para cumprir uma regra já escrita **não** é pendente.
 
 ## Seis perguntas antes de dar por pronto
 
-Um módulo novo, financeiro ou não, tende a falhar aqui:
+Um módulo novo, financeiro ou não, tende a falhar aqui. Responder às que se aplicam
+à alteração:
 
 1. **Repetição:** se a resposta de uma criação se perder e o pedido se repetir,
    quantos registos ficam?

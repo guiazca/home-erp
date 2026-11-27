@@ -116,3 +116,10 @@ test('every root package.json script is classified in the safe environment proce
   const named = (name) => new RegExp(`pnpm ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w:-])`).test(classified);
   assert.deepEqual(scripts.filter((name) => !named(name)), []);
 });
+
+// The skills guide; they must not turn into a checklist applied to every change.
+test('every skill points to the proportionality principle', () => {
+  for (const name of names) {
+    assert.match(readFileSync(join(SKILLS, name, 'SKILL.md'), 'utf8'), /\]\([^)]*proporcao\.md\)/, name);
+  }
+});

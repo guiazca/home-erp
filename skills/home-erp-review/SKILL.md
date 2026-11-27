@@ -18,8 +18,9 @@ Quem revê, quando e com que efeito:
 2. Abrir as classes que o diff toca (tabela na *skill*
    [`home-erp-development`](../home-erp-development/SKILL.md)) e procurar os
    sinais de **«Rever»**.
-3. Passar sempre estas, **mesmo que o diff pareça não lhes tocar**; num ensaio
-   (uma execução por condição), revisões sem este guia deixaram-nas escapar:
+3. Quando há código (R1 a R3), passar estas quatro, **mesmo que o diff pareça não
+   lhes tocar**; num ensaio (uma execução por condição), revisões sem este guia
+   deixaram-nas escapar:
    - uma data vinda de fora entra por `new Date(...)` ou só por um validador
      permissivo?
    - uma rota que cria não tem chave de idempotência: o que faz a resposta
@@ -30,4 +31,6 @@ Quem revê, quando e com que efeito:
    sem a correção? A correção parte outra coisa (um restauro que deixa de ser
    possível, um fluxo que passa a bloquear)? Que mudou fora do âmbito?
 5. Reportar no formato de
-   [pedir e reportar](references/pedir-e-reportar.md).
+   [pedir e reportar](references/pedir-e-reportar.md), com a
+   [proporção](../home-erp-development/references/proporcao.md) devida: bloquear
+   só o que causa dano ou viola uma regra.
