@@ -52,11 +52,21 @@ a API trata-o como «sem compressão».
 
 Ficheiros: [`deploy/mitigations/sec-001-0.3.0/`](../../deploy/mitigations/sec-001-0.3.0/).
 **Substitui** o `compose.yaml` da `xff-0.3.0`: usar um ou outro, **nunca os
-dois**.
+dois**. Montam o mesmo ficheiro e **ganha o último `-f`**: com a `xff-0.3.0`
+depois, o nginx fica sem a regra desta contenção.
+
+**Quem já tiver a `xff-0.3.0` aplicada** tem de **trocar** a referência, e não
+acrescentar outra, em todos os sítios onde esteja guardada: `COMPOSE_FILE` (no
+ambiente ou no `.env`), Portainer, OnPromise, guiões ou unidades de arranque.
 
 ## Antes de aplicar
 
-1. Confirmar a versão instalada. Só foi testada com a **0.3.0**.
+1. Confirmar a versão **em execução**, nos contentores e não nas variáveis:
+   `docker ps --format '{{.Names}}  {{.Image}}'` mostra a etiqueta de cada um.
+   Só foi testada com a **0.3.0**. **Se a API não correr a 0.3.0, parar aqui:**
+   os comandos abaixo poriam um `web` 0.3.0 à frente de outra versão da API.
+   Confirmar também o nome do projeto com `docker compose ls`. Se não for
+   `home-erp`, definir `COMPOSE_PROJECT_NAME` com esse nome em todos os comandos.
 2. `HOME_ERP_VERSION` tem de estar definida com a versão instalada. Sem ela, o
    `compose.prod.yaml` assume 0.2.0 e um `up` faz **regredir** a aplicação.
 3. Medir o estado atual, de outro dispositivo da rede:
@@ -76,7 +86,9 @@ dois**.
 Copiar a pasta `sec-001-0.3.0` para `deploy/mitigations/` da instalação (três
 ficheiros). O `nginx.conf` tem de ser legível por todos (`chmod 644`). Com as
 mesmas variáveis de sempre (`ENV_FILE`, `BACKUP_AGENT_ENV_FILE`,
-`BACKUP_HOST_DIR`, `WEB_BIND`, `WEB_PORT`):
+`BACKUP_HOST_DIR`, `WEB_BIND`, `WEB_PORT` e, se a instalação as usar,
+`HOME_ERP_IMAGE` e `COMPOSE_PROJECT_NAME`). Os comandos assumem que a
+verificação anterior confirmou a **0.3.0**:
 
 ```bash
 cd <instalação>/deploy
@@ -104,11 +116,25 @@ do `nginx.conf`. Há uma interrupção curta da interface.
 
 ## Reverter
 
+**Se tinhas a `xff-0.3.0` aplicada antes, ou queres manter a correção do
+`X-Forwarded-For`,** volta a ela, e não ao Compose simples:
+
 ```bash
-HOME_ERP_VERSION=0.3.0 docker compose -f compose.prod.yaml up -d --no-deps web
+HOME_ERP_VERSION=0.3.0 docker compose -f compose.prod.yaml -f mitigations/xff-0.3.0/compose.yaml up -d --force-recreate --no-deps web
+```
+
+Repõe **só** a SEC-001; mantém a mitigação do login, com a falha BKP-005.
+
+Para retirar **as duas** proteções:
+
+```bash
+HOME_ERP_VERSION=0.3.0 docker compose -f compose.prod.yaml up -d --force-recreate --no-deps web
 ```
 
 Repõe os dois defeitos (SEC-001 e o contorno original do limite de login).
+
+Em qualquer dos casos, atualizar também a referência guardada (`COMPOSE_FILE`,
+Portainer, OnPromise ou outro automatismo).
 
 ## Antes de atualizar a aplicação
 
@@ -140,7 +166,8 @@ expor.** Não há release autorizada.
 ## Correção no código (em desenvolvimento)
 
 `body-parser` 2.4.0 (a versão corrigida da linha 2.x), com teste de regressão, e
-a mesma regra no `nginx.conf` do produto. Está na branch
-`fix/sec-001-body-parser`, **sem merge, release ou instalação**. A 2.4.0 passa a
-aceitar também `zstd`; essa via está coberta pelo teste e é recusada pela regra
+a mesma regra no `nginx.conf` do produto. **Integrar no código não protege
+nenhuma instalação:** até haver uma release com a correção, instalada e
+verificada, a produção continua como estava. A 2.4.0 passa a aceitar também
+`zstd`; essa via está coberta pelo teste e é recusada pela regra
 do nginx.

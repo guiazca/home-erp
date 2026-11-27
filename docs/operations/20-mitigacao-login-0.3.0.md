@@ -96,6 +96,10 @@ pedidos por cada nova série de tentativas.
 
 ## Aplicar
 
+> ⛔ **Se já aplicaste a [contenção da SEC-001](24-contencao-sec-001.md), não
+> corras estes comandos:** os dois *overrides* montam o mesmo ficheiro, e este
+> retira a regra contra a SEC-001. A contenção já inclui esta mitigação.
+
 Copiar a pasta [`deploy/mitigations/xff-0.3.0/`](../../deploy/mitigations/xff-0.3.0/)
 para o `deploy/` da instalação (três ficheiros; não é preciso mudar o resto do
 código). O `nginx.conf` tem de ser legível por todos (`chmod 644`). Depois, com
