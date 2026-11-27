@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { ROOT } from './packages.mjs';
@@ -14,7 +14,7 @@ const FAKE = 'Zq7'.repeat(8);
 const quoted = `"${FAKE}"`;
 
 /** Runs the scan on a throwaway repository that tracks exactly `files`. */
-function scan(files, prepare) {
+function scan(files, prepare, restore) {
   const dir = mkdtempSync(join(tmpdir(), 'secret-scan-'));
   try {
     const git = (...args) => execFileSync('git', args, { cwd: dir });
@@ -25,9 +25,11 @@ function scan(files, prepare) {
     }
     git('add', '-f', '-A');
     prepare?.(dir);
-    const result = spawnSync('bash', [SCRIPT], { cwd: dir, encoding: 'utf8' });
+    // No stdin and a time limit: a scan that waits for input must fail the test, not hang it.
+    const result = spawnSync('bash', [SCRIPT], { cwd: dir, encoding: 'utf8', input: '', timeout: 60_000 });
     return { status: result.status, output: result.stdout + result.stderr };
   } finally {
+    restore?.();
     rmSync(dir, { recursive: true, force: true });
   }
 }
@@ -66,6 +68,8 @@ const mustFind = [
   ['unquoted YAML value, lower-case key', 'config.yml', `  password: ${FAKE}  # database\n`],
   ['GitHub fine-grained token', 'a.md', `${githubFineGrained}\n`, githubFineGrained],
   ['Docker Hub token', 'a.md', `${dockerHub}\n`, dockerHub],
+  ['quoted *_TOKEN variable', 'a.sh', `SYSTEM_INFO_TOKEN=${quoted}\n`],
+  ['quoted *_TOKEN constant', 'a.ts', `const BACKUP_AGENT_TOKEN = '${FAKE}';\n`],
   ['a comment saying "sample"', 'a.ts', `const secret = ${quoted}; // sample\n`],
   ['a key name that holds a placeholder word', 'a.ts', `const dummySecret = ${quoted};\n`],
   ['a placeholder beside a real value on one line', 'a.ts', `const a = { password: "changeme-changeme", secret: ${quoted} };\n`],
@@ -97,6 +101,37 @@ test('fails when a tracked file cannot be read', { skip: process.getuid?.() === 
   const { status, output } = scan({ 'a.txt': 'x\n', 'b.txt': 'x\n' }, (dir) => chmodSync(join(dir, 'b.txt'), 0o000));
   assert.equal(status, 1, output);
   assert.doesNotMatch(output, /Secret scan limpo/);
+});
+
+test('fails when the files cannot be listed', () => {
+  const { status, output } = scan({ 'a.ts': `const password = ${quoted};\n` }, (dir) => writeFileSync(join(dir, '.git/index'), 'garbage'));
+  assert.equal(status, 1, output);
+  assert.doesNotMatch(output, /Secret scan limpo|Nada para verificar/);
+});
+
+// A folder without search permission looks like a deleted file to `test -f`.
+test('fails when a tracked file is inside a folder that cannot be entered', { skip: process.getuid?.() === 0 && 'root reads everything' }, () => {
+  let locked;
+  const prepare = (dir) => {
+    locked = join(dir, 'sub');
+    chmodSync(locked, 0o000);
+  };
+  const { status, output } = scan({ 'sub/deep/a.ts': `const password = ${quoted};\n`, 'b.txt': 'x\n' }, (dir) => prepare(dir), () => chmodSync(locked, 0o755));
+  assert.equal(status, 1, output);
+  assert.doesNotMatch(output, /Secret scan limpo|Nada para verificar/);
+});
+
+test('a tracked file deleted from the work tree, or a link to a folder, is not an error', () => {
+  const { status, output } = scan({ 'gone/a.txt': 'x\n', 'dir/b.txt': 'x\n' }, (dir) => {
+    rmSync(join(dir, 'gone'), { recursive: true });
+    symlinkSync('dir', join(dir, 'link'));
+    execFileSync('git', ['add', 'link'], { cwd: dir });
+  });
+  assert.equal(status, 0, output);
+});
+
+test('scans a tracked file named "-" instead of reading standard input', () => {
+  assertFound({ '-': `const password = ${quoted};\n` });
 });
 
 test('leaves references, placeholders and ordinary code alone', () => {

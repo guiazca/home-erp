@@ -127,8 +127,8 @@ quando muda a API ou as dependências. Só num PR uma execução nova cancela a
 anterior; na `main` e nas execuções manuais não (R1.9, 27/11/2026; este
 comportamento está por observar no GitHub). A decisão do que correr
 (`scripts/ci-scope.sh`) tem testes. Verificado no GitHub, antes da R1.9, em dois
-pushes à `main` (a primeira execução completa demorou 3 min 13 s). **O gatilho de
-pull request não foi exercitado.** Smokes, varrimento de isolamento, browser e
+pushes à `main` (a primeira execução completa demorou 3 min 13 s); o gatilho de
+*pull request* correu com êxito em PR de 27/11/2026. Smokes, varrimento de isolamento, browser e
 imagens Docker continuam manuais.
 
 ## 7. Interface: usabilidade e acessibilidade

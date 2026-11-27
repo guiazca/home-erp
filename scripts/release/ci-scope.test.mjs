@@ -57,6 +57,11 @@ test('a non-ASCII file name is classified like any other', () => {
   assert.equal(scopeOf(['docs/decisão.md']), 'code=false database=false');
 });
 
+// Nothing listed is not "nothing to check": the base may be ahead of HEAD.
+test('an empty diff runs everything', () => {
+  assert.equal(scopeOf([]), 'code=true database=true');
+});
+
 test('an unknown base runs everything', () => {
   for (const base of ['', '0'.repeat(40), 'f'.repeat(40)]) {
     assert.equal(scopeOf(['docs/a.md'], base), 'code=true database=true', JSON.stringify(base));

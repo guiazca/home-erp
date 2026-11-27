@@ -3,8 +3,10 @@
 # secret-scan.sh — verificação de segredos antes de commit.
 #
 # Uso:
-#   scripts/secret-scan.sh            # verifica ficheiros versionados e em staging
-#   scripts/secret-scan.sh --all      # verifica toda a árvore de trabalho
+#   scripts/secret-scan.sh            # ficheiros conhecidos do git (commit ou staging)
+#   scripts/secret-scan.sh --all      # o mesmo; fora de um repositório, toda a pasta
+#
+# Lê o conteúdo que está na árvore de trabalho, não o que está em staging.
 #
 # Saída: 0 se limpo, 1 se encontrar algo suspeito.
 #
@@ -19,14 +21,38 @@ findings=0
 repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$repo_root"
 
+# Um scan que não conseguiu ver tudo não pode dar nada como limpo.
+incomplete() {
+  echo "${RED}Secret scan incompleto: $1. Nada foi dado como limpo.${NC}" >&2
+  exit 1
+}
+
 # Compatível com bash 3.2 (o que o macOS traz) — sem mapfile.
 # Separados por NUL: sem isso o git cita nomes não ASCII e esses ficheiros
-# ficavam por verificar.
-if [[ "${1:-}" == "--all" ]]; then
-  list_files() { git ls-files -z 2>/dev/null || find . -type f -not -path './.git/*' -print0; }
-else
-  list_files() { git ls-files -z; }
+# ficavam por verificar. A lista vai para um ficheiro porque o estado de uma
+# substituição de processo perde-se: uma listagem falhada lia-se como vazia.
+list="$(mktemp "${TMPDIR:-/tmp}/secret-scan.XXXXXX")" || incomplete 'não foi possível criar um ficheiro temporário'
+trap 'rm -f "$list"' EXIT
+if ! git ls-files -z > "$list"; then
+  [[ "${1:-}" == "--all" ]] || incomplete 'o git ls-files falhou'
+  find . -type f -not -path './.git/*' -print0 > "$list" || incomplete 'o find falhou'
 fi
+
+# «Não é um ficheiro» pode ser: apagado na árvore de trabalho, uma ligação, um
+# submódulo — ou uma pasta onde não se consegue entrar, que esconde o conteúdo.
+reachable() {
+  local dir="$1"
+  while :; do
+    case "$dir" in
+      */*) dir="${dir%/*}" ;;
+      *) return 0 ;;
+    esac
+    if [[ -d "$dir" ]]; then
+      [[ -x "$dir" ]]
+      return
+    fi
+  done
+}
 
 # Excluir o próprio script e a política, que contêm os padrões por definição.
 filtered=()
@@ -34,10 +60,14 @@ yaml_files=()
 while IFS= read -r -d '' f; do
   [[ "$f" == "scripts/secret-scan.sh" ]] && continue
   [[ "$f" == "docs/security/03-secrets-policy.md" ]] && continue
-  [[ -f "$f" ]] || continue
+  if [[ ! -f "$f" ]]; then
+    reachable "$f" || incomplete "não foi possível examinar $f"
+    continue
+  fi
+  [[ "$f" == "-" ]] && f="./-" # «-» seria a entrada padrão para o grep
   filtered+=("$f")
   case "$f" in *.yml|*.yaml) yaml_files+=("$f") ;; esac
-done < <(list_files)
+done < "$list"
 
 if [[ ${#filtered[@]} -eq 0 ]]; then
   echo "${GRN}Nada para verificar.${NC}"
@@ -55,10 +85,7 @@ hits=''
 search() {
   local status=0
   hits=$(grep "$@") || status=$?
-  if [[ $status -gt 1 ]]; then
-    echo "${RED}Secret scan incompleto: o grep falhou (código $status). Nada foi dado como limpo.${NC}" >&2
-    exit 1
-  fi
+  [[ $status -le 1 ]] || incomplete "o grep falhou (código $status)"
 }
 
 # --- 1. Ficheiros que nunca devem estar versionados ----------------------------
@@ -168,6 +195,11 @@ literals 'string de ligação com credenciais' url -IHnoE "$connection" "${filte
 # 3a. Valor entre aspas, em qualquer ficheiro; a chave pode vir entre aspas (JSON).
 quoted='(password|passwd|secret|api_?key|apikey|access_?token|auth_?token|private_?key|encryption_?key)["'"'"']?[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"'$\{[:space:]]{12,}["'"'"']'
 literals 'atribuição com valor literal longo' quoted -IHnoiE "$quoted" "${filtered[@]}"
+
+# Nomes de variável terminados em _TOKEN, em maiúsculas (em minúsculas seria
+# código normal: tokenType, csrfTokenHeader).
+quoted_token='[A-Z0-9_]+_TOKEN["'"'"']?[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"'$\{[:space:]]{12,}["'"'"']'
+literals 'token com valor literal' quoted -IHnoE "$quoted_token" "${filtered[@]}"
 
 # 3b. Sem aspas. Um valor que começa ou contém «$», crase ou aspas é uma
 # referência ou uma expressão, não um literal.

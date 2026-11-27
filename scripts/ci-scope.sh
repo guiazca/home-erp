@@ -2,7 +2,7 @@
 # Prints `code=` and `database=` (true/false) for the changes since <base>.
 #   scripts/ci-scope.sh <base commit>
 # Anything unknown runs everything: a first push, a manual run, a base that is
-# no longer in the history or a diff that fails.
+# no longer in the history, a diff that fails or one that lists nothing.
 set -euo pipefail
 base="${1:-}"
 
@@ -22,6 +22,10 @@ if ! changed="$(git -c core.quotePath=false diff --name-only --no-renames "${bas
   echo "ci-scope: git diff failed, running everything" >&2
   everything
 fi
+
+# Nothing listed is not "nothing to check": after a forced push backwards the
+# base is ahead of HEAD and the diff from their merge base is empty.
+[[ -n "$changed" ]] || everything
 
 code=false
 database=false
