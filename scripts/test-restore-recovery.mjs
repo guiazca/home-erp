@@ -8,7 +8,8 @@
 // backup-agent image, against a disposable PostgreSQL with the real migrations
 // and a synthetic installation. A psql wrapper injects the faults at exact steps.
 // Everything it creates is named home-erp-test-rrc* and is removed at the end.
-// AGENT_IMAGE reuses an already built backup-agent image.
+// AGENT_IMAGE reuses an already built backup-agent image. SCRIPTS_SRC mounts
+// another copy of deploy/scripts, to see these checks fail against older ones.
 import { execFileSync, spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +23,7 @@ const AGENT = `${RUN}-agent`;
 const IMAGE = process.env.AGENT_IMAGE ?? 'home-erp-test-rrc-agent:local';
 const PASSWORD = 'dummy-recovery-only';
 const SCRIPTS = '/opt/home-erp/scripts';
+const SCRIPTS_SRC = process.env.SCRIPTS_SRC ?? path.join(ROOT, 'deploy/scripts');
 const FLAG = '/data/agent/maintenance.json';
 const CONTROL = 'control-written-after-the-backup';
 
@@ -102,7 +104,7 @@ function setUp() {
 
   const owned = (dir) => ['--tmpfs', `${dir}:uid=1000,gid=1000,exec`];
   docker('run', '-d', '--name', AGENT, '--network', NET, '--entrypoint', 'sleep',
-    '-v', `${path.join(ROOT, 'deploy/scripts')}:${SCRIPTS}:ro`,
+    '-v', `${SCRIPTS_SRC}:${SCRIPTS}:ro`,
     ...owned('/data/files'), ...owned('/data/agent'), ...owned('/backups'), ...owned('/inject'),
     '-e', 'HOME_ERP_MODE=direct', '-e', `PGHOST=${PG}`, '-e', 'PGUSER=postgres', '-e', `PGPASSWORD=${PASSWORD}`, '-e', 'PGDATABASE=homeerp',
     '-e', 'FILES_DIR=/data/files', '-e', 'OPERATION_LOCK=/data/agent/operation.lock', '-e', 'HOME_ERP_VERSION=0.4.0',
@@ -121,6 +123,7 @@ if [[ -f /inject/fault ]]; then
       down) touch /inject/pg-down; echo 'psql: error: connection refused (injected)' >&2; exit 2 ;;
       fail) echo 'psql: error: injected failure' >&2; exit 1 ;;
       cut) kill -9 "$PPID"; exit 1 ;;
+      drop-target) /inject/real/psql -X -q -d postgres -c 'drop database homeerp with (force)' >&2 ;;
     esac
   fi
 fi
@@ -176,7 +179,8 @@ function postgresDown() {
 
   reset();
   const asked = restore({ fault: "fail|datname='homeerp'" });
-  check('a first query that fails is not «the database does not exist»: nothing is changed', [1, ['homeerp'], true], [asked.status, databases(), hasControl('homeerp')]);
+  // 3: in doubt the block stays. Never read as «there is no database».
+  check('a first query that fails is not «the database does not exist»: nothing is changed', [3, ['homeerp'], true], [asked.status, databases(), hasControl('homeerp')]);
 }
 
 /** QA-001 BKP-007: the restore is cut between the two renames. */
@@ -191,7 +195,8 @@ function interrupted() {
 
     // The documented recovery: `recover.sh --allow-empty-target`, since the database may be missing.
     const again = restore({ env: 'COMPAT_ACK=empty-target' });
-    check('running again refuses, and says nothing was changed', [1, true], [again.status, /nada foi alterado/i.test(again.output)]);
+    // 3, not 1: on 1 the backup-agent says «nothing changed» and lifts the write block.
+    check('running again refuses, and says nothing was changed', [3, true], [again.status, /nada foi alterado/i.test(again.output)]);
     check('it names the copy left by the interrupted restore', true, Boolean(left) && again.output.includes(left));
     check('that copy is intact, with the newer data', [true, true], [copies().includes(left), copies().includes(left) && hasControl(left)]);
     check('the write block stays', true, flagExists());
@@ -238,6 +243,128 @@ function cleanupRules() {
   check('the older copy with data is still there', true, copies().includes(kept));
 }
 
+/** Review findings: the mark that makes a copy disposable must never sit on the only one. */
+function marksNeverMislead() {
+  const comment = (db) => sql(`select coalesce(shobj_description(oid, 'pg_database'), '') from pg_database where datname = '${db}'`);
+
+  section('G. A failure while tidying up does not undo, nor mislabel, a completed restore');
+  reset();
+  check('first restore', 0, restore().status);
+  // An older folder that cannot be removed: its contents are not writable.
+  const [firstFiles] = oldFileDirs();
+  must(`mkdir -p /data/files/${firstFiles}/locked && touch /data/files/${firstFiles}/locked/x && chmod 500 /data/files/${firstFiles}/locked`);
+  spawnSync('sleep', ['1.1']);
+  const tidy = restore();
+  check('the restore is complete: exit 0, block lifted', [0, false], [tidy.status, flagExists()]);
+  check('the database in use carries no mark', '', comment('homeerp'));
+  must(`chmod 700 /data/files/${firstFiles}/locked`);
+
+  section('H. A marked copy put back by hand, then a cut restore');
+  reset();
+  check('a restore', 0, restore().status);
+  const [marked] = copies();
+  sql('drop database homeerp with (force)');
+  sql(`alter database "${marked}" rename to homeerp`);
+  spawnSync('sleep', ['1.1']);
+  restore({ fault: `cut|${SECOND_RENAME}` });
+  const [onlyCopy] = copies();
+  check('the copy left by the cut is not marked as replaced', [true, false], [Boolean(onlyCopy), Boolean(onlyCopy) && /replaced by a completed restore/.test(comment(onlyCopy))]);
+  const again = restore({ env: 'COMPAT_ACK=empty-target' });
+  check('so running again refuses', 3, again.status);
+
+  section('I. The only copy of a file is never marked as disposable');
+  for (const [label, prepare] of [
+    ['over an empty database', () => { sql('drop database homeerp with (force)'); sql('create database homeerp template homeerp_schema'); }],
+    ['with the database missing', () => sql('drop database homeerp with (force)')],
+  ]) {
+    reset();
+    must('printf newer > /data/files/h/newer-than-the-backup');
+    prepare();
+    check(`${label}: first restore`, 0, restore({ env: 'COMPAT_ACK=empty-target' }).status);
+    spawnSync('sleep', ['1.1']);
+    check(`${label}: a second restore`, 0, restore().status);
+    check(`${label}: the newer original still exists`, true, sh('find /data/files -name newer-than-the-backup | grep -q .').status === 0);
+  }
+
+  section('J. The database disappears while the restore is preparing');
+  // Dropped by someone else: before the compatibility check, and after it.
+  for (const [label, pattern] of [['early', '-d homeerp_restore_'], ['late', 'UPDATE sessions']]) {
+    reset();
+    const gone = restore({ fault: `drop-target|${pattern}` });
+    check(`${label}: the fault was injected`, true, gone.injected);
+    check(`${label}: it stops as uncertain and keeps the block`, [3, true], [gone.status, flagExists()]);
+    check(`${label}: it never says the previous state was put back`, false, /estado anterior reposto/.test(gone.output));
+  }
+
+  section('K. The host recovery stops before its safety backup, whatever options it was given');
+  reset();
+  restore({ fault: `cut|${SECOND_RENAME}` });
+  must(`rm -f ${FLAG}`);
+  const before = must('ls -1 /backups').split('\n').length;
+  const full = sh(`MAINTENANCE_FILE=${FLAG} MAINTENANCE_SETTLE_S=0 ${SCRIPTS}/restore-full.sh ${backupDir} 2>&1`);
+  check('restore-full stops as uncertain, with the commands', [3, true], [full.status, /ALTER DATABASE/.test(full.stdout)]);
+  check('it blocks writes, even if nothing had blocked them', true, flagExists());
+  check('no backup of the broken state was added', before, must('ls -1 /backups').split('\n').length);
+}
+
+const hostRecovery = (options = '') => sh(`PATH=/inject/bin:$PATH MAINTENANCE_FILE=${FLAG} MAINTENANCE_SETTLE_S=0 ${SCRIPTS}/restore-full.sh ${backupDir} ${options} 2>&1`);
+const newerOriginalExists = () => sh('find /data/files -name newer-than-the-backup | grep -q .').status === 0;
+
+/** QA of this change: the paths a repeated recovery really takes. */
+function repeatedRecovery() {
+  section('L. A cut before the first rename leaves the database closed: the plain host recovery works');
+  reset();
+  sql(`update users set "passwordHash" = 'current-dummy-hash'`, 'homeerp');
+  const cut = restore({ fault: `cut|${FIRST_RENAME}` });
+  check('the cut left the database closed and no copy', [true, 'f', 0], [cut.injected, sql("select datallowconn from pg_database where datname = 'homeerp'"), copies().length]);
+  const sets = must('ls -1 /backups').split('\n').length;
+  const full = hostRecovery();
+  check('it succeeds with no option, so no safety step is skipped', 0, full.status);
+  if (full.status !== 0) console.log(full.stdout.split('\n').slice(-12).join('\n'));
+  check('it made its safety backup', sets + 1, must('ls -1 /backups').split('\n').length);
+  const passwordHash = () => {
+    try { return sql('select "passwordHash" from users', 'homeerp'); } catch { return 'unreadable'; }
+  };
+  check('the access of the state being replaced is kept (D12)', 'current-dummy-hash', passwordHash());
+  check('and the newer data is in the copy it kept', true, anyDatabaseHasControl());
+
+  section('M. A cut after both renames: repeating keeps the newer data and its files, and says so');
+  reset();
+  must('printf newer > /data/files/h/newer-than-the-backup');
+  const late = restore({ fault: `cut|${REOPEN}` });
+  const [pending] = copies();
+  check('the cut happened after both renames', [true, true, 1], [late.injected, databases().includes('homeerp'), copies().length]);
+  for (const round of ['first', 'second']) {
+    spawnSync('sleep', ['1.1']);
+    const r = restore();
+    check(`${round} repeat: succeeds`, 0, r.status);
+    check(`${round} repeat: warns and names the copy that was never finished`, true, Boolean(pending) && /AVISO/.test(r.output) && r.output.includes(pending));
+  }
+  check('that copy is intact', true, Boolean(pending) && copies().includes(pending) && hasControl(pending));
+  check('the newer original still exists', true, newerOriginalExists());
+  // The owner looks at it and sets it aside; cleaning up starts again.
+  sql(`alter database "${pending}" rename to homeerp_guardada`);
+  for (const _ of [1, 2]) { spawnSync('sleep', ['1.1']); restore(); }
+  check('what was replaced while it was pending is still never removed', true, newerOriginalExists());
+
+  section('N. After an upgrade, the refusal never proposes an older copy over a newer one');
+  reset();
+  const old = 'homeerp_pre_restore_20200101T000000Z';
+  sql(`create database "${old}" template homeerp_seed`);
+  check('a restore', 0, restore().status);
+  spawnSync('sleep', ['1.1']);
+  check('another', 0, restore().status);
+  const newest = copies().sort().at(-1);
+  sql('drop database homeerp with (force)');
+  sql('create database homeerp template homeerp_schema');
+  const refused = restore();
+  const proposed = refused.output.split('\n').map((l) => l.trim()).filter((l) => l.startsWith('ALTER DATABASE '));
+  check('it refuses and keeps the block', [3, true], [refused.status, flagExists()]);
+  check('it lists every copy', true, refused.output.includes(old) && refused.output.includes(newest));
+  check('the commands put back the newest one', [true, false], [proposed.some((l) => l.includes(newest)), proposed.some((l) => l.includes(old))]);
+  check('and it does not claim that a restore was left unfinished', false, /posta de lado por um restauro que não terminou/.test(refused.output));
+}
+
 function tearDown() {
   quiet('rm', '-f', '-v', AGENT, PG);
   quiet('network', 'rm', NET);
@@ -254,6 +381,8 @@ try {
   postgresDown();
   interrupted();
   cleanupRules();
+  marksNeverMislead();
+  repeatedRecovery();
 } finally {
   tearDown();
 }
