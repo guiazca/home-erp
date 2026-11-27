@@ -20,7 +20,9 @@ else
   [[ "$LISTED" == "counts.txt db.dump files.tar.gz " ]] || bad_set . "SHA256SUMS não cobre db.dump, files.tar.gz e counts.txt"
 fi
 while read -r sum file; do
-  [[ "$(sha256_of "$file")" == "$sum" ]] || bad_set . "$file não confere com SHA256SUMS"
+  # A file that cannot be read proves nothing about the set: the mark stays.
+  got="$(sha256_of "$file")" || die "não foi possível ler $file"
+  [[ "$got" == "$sum" ]] || bad_set . "$file não confere com SHA256SUMS"
 done < SHA256SUMS
 
 echo "[verify] dump legível (pg_restore --list)"

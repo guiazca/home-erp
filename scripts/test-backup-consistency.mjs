@@ -296,6 +296,13 @@ echo $? > /inject/other.rc
 `, '755');
   writeInAgent(`${stubs}/restore-live.sh`, `#!/usr/bin/env bash
 echo '[stub] live restore'
+if [[ -n "\${STUB_WAIT:-}" ]]; then
+  trap 'echo rollback > /inject/signal; exit 2' TERM
+  touch /inject/ready
+  sleep 30 & wait
+fi
+# The real script prints it last (covered by rehearsal-scripts.spec.ts).
+[[ -z "\${HOME_ERP_SAFETY_WARNING:-}" ]] || echo "$HOME_ERP_SAFETY_WARNING"
 exit \${STUB_LIVE_RC:-0}
 `, '755');
   const recover = (env = '') => sh(`${env} ${stubs}/restore-full.sh /backups/${chosen.name} 2>&1`);
@@ -312,6 +319,12 @@ exit \${STUB_LIVE_RC:-0}
   const victim = sql('select "householdId" || chr(47) || "storageKey" from file_objects order by "storageKey" limit 1');
   must(`cp /data/files/${victim} /inject/original && printf 'altered' >> /data/files/${victim}`);
   const damaged = recover('STUB_LIVE_RC=2');
+  // A signal sent to the recovery must reach the live restore, whose trap rolls back.
+  must('rm -f /inject/signal /inject/ready');
+  const stopped = sh(`STUB_WAIT=1 ${stubs}/restore-full.sh /backups/${chosen.name} >/dev/null 2>&1 & pid=$!
+    for _ in $(seq 1 300); do [[ -f /inject/ready ]] && break; sleep 0.1; done
+    kill -TERM $pid; wait $pid; echo "rc=$? signal=$(cat /inject/signal 2>/dev/null)"`);
+  check('SIGTERM reaches the live restore when the safety backup is damaged', 'rc=2 signal=rollback', stopped.stdout.trim());
   must(`cp /inject/original /data/files/${victim}`);
   check('the exit code of the live restore is preserved', 2, damaged.status);
   check(

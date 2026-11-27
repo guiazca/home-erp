@@ -46,13 +46,10 @@ else
   rm -f -- "$OUT"
   damaged="$(damaged_originals "$(dirname "$DIR")/$SAFETY")"
   if [[ -n "$SAFETY" && -n "$damaged" ]]; then
-    warning="[restore-full] AVISO: o backup de segurança $SAFETY está INCOMPLETO ($damaged ficheiro(s) original(is) em falta ou alterado(s)) e NÃO pode ser restaurado."
-    echo "$warning"
-    # Not `exec`: the warning is repeated as the last line, whatever the outcome.
-    rc=0
-    "$S/restore-live.sh" "$DIR" --maintenance || rc=$?
-    echo "$warning"
-    exit "$rc"
+    # restore-live.sh repeats it as its last line. It is handed over, not printed
+    # after: `exec` below keeps signals reaching the rollback of the live restore.
+    export HOME_ERP_SAFETY_WARNING="[restore-full] AVISO: o backup de segurança $SAFETY está INCOMPLETO ($damaged ficheiro(s) original(is) em falta ou alterado(s)) e NÃO pode ser restaurado."
+    echo "$HOME_ERP_SAFETY_WARNING"
   fi
 fi
 exec "$S/restore-live.sh" "$DIR" --maintenance

@@ -33,7 +33,7 @@ function makeSet(info = ''): string {
 }
 
 /** Runs a script in direct mode with stub PostgreSQL tools; `stubs` overrides their bodies. */
-function run(script: string, set: string, stubs: Record<string, string> = {}) {
+function run(script: string, set: string, stubs: Record<string, string> = {}, extra: Record<string, string> = {}) {
   const bin = tmp('rehearsal-bin-');
   const all = {
     pg_restore: 'case "$*" in *--list*) cat >/dev/null; echo "1; 0 0 TABLE public users" ;; *) cat >/dev/null ;; esac',
@@ -46,7 +46,7 @@ function run(script: string, set: string, stubs: Record<string, string> = {}) {
   for (const [name, body] of Object.entries(all)) fs.writeFileSync(path.join(bin, name), `#!/usr/bin/env bash\n${body}\n`, { mode: 0o755 });
   const r = spawnSync('bash', [path.join(SCRIPTS, script), set], {
     encoding: 'utf8',
-    env: { PATH: `${bin}:${process.env.PATH}`, HOME_ERP_MODE: 'direct', FILES_DIR: tmp('rehearsal-live-'), TMPDIR: tmp('rehearsal-work-') },
+    env: { PATH: `${bin}:${process.env.PATH}`, HOME_ERP_MODE: 'direct', FILES_DIR: tmp('rehearsal-live-'), TMPDIR: tmp('rehearsal-work-'), ...extra },
   });
   return { status: r.status, output: r.stdout + r.stderr, marked: fs.existsSync(path.join(set, 'REHEARSED')) };
 }
@@ -71,6 +71,16 @@ describe('the rehearsal mark', () => {
     expect(r.output).toContain('contagens diferentes');
     expect(r.status).not.toBe(0);
     expect(r.marked).toBe(false);
+  });
+
+  it('survives a set that could not be read, which proves nothing about it', () => {
+    const r = run('verify-backup.sh', makeSet(), {
+      sha256sum: 'echo "sha256sum: Input/output error" >&2; exit 1',
+      shasum: 'echo "shasum: Input/output error" >&2; exit 1',
+    });
+    expect(r.output).toContain('não foi possível ler');
+    expect(r.status).not.toBe(0);
+    expect(r.marked).toBe(true);
   });
 
   for (const script of ['verify-backup.sh', 'restore-isolated.sh']) {
@@ -103,5 +113,22 @@ describe('a damaged set, seen from the host scripts', () => {
     expect(r.output).toMatch(/FALHA: .*INCOMPLETO.*não pode ser restaurado/);
     expect(r.output).not.toContain('INITDB-RAN');
     expect(r.marked).toBe(false);
+  });
+});
+
+// restore-full.sh hands the warning to the live restore, which it replaces itself
+// with (`exec`), so that signals still reach the rollback.
+describe('the live restore after a damaged safety backup', () => {
+  const WARNING = '[restore-full] AVISO: o backup de segurança dummy está INCOMPLETO';
+
+  it('repeats the warning as its last line, also when it fails', () => {
+    const r = run('restore-live.sh', makeSet(), { psql: 'exit 1', pg_restore: 'exit 1' }, { PGDATABASE: 'homeerp', HOME_ERP_SAFETY_WARNING: WARNING });
+    expect(r.status).not.toBe(0);
+    expect(r.output.trim().split('\n').at(-1)).toBe(WARNING);
+  });
+
+  it('control: says nothing about it otherwise', () => {
+    const r = run('restore-live.sh', makeSet(), { psql: 'exit 1', pg_restore: 'exit 1' }, { PGDATABASE: 'homeerp' });
+    expect(r.output).not.toContain('INCOMPLETO');
   });
 });
