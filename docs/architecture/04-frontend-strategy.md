@@ -63,7 +63,8 @@ silenciosamente.
 ## Acessibilidade e responsividade
 
 - Interface responsiva é requisito do MVP.
-- `axe-core` corre em CI a partir do Gate 1.
+- `axe-core` em CI está previsto desde o Gate 0, mas **não existe** (estado a
+  27/11/2026): não é dependência do projeto e nenhum workflow o corre.
 - Componentes testados por comportamento observável, não por detalhe de
   implementação.
 

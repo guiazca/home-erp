@@ -27,7 +27,7 @@ const PG = `${RUN}-pg`;
 const SENTINEL_CONTAINER = `${RUN}-sentinel`;
 const SENTINEL_VOLUME = `${RUN}-sentinel-data`;
 const IMAGE = 'postgres:17-bookworm';
-const PASSWORD = 'synthetic-cleanup-only';
+const PASSWORD = 'dummy-cleanup-only';
 const SCRIPT = path.join(ROOT, 'deploy/scripts/restore-isolated.sh');
 
 const t = createChecker('cleanup of the host-mode restore rehearsal');
