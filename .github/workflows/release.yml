@@ -7,7 +7,8 @@ name: Release
 #   Development              → execução manual (workflow_dispatch) a partir da main
 #
 # Nunca corre sozinha a cada commit. Só publica código que passou secret-scan,
-# lint, typecheck e testes, e que está na main.
+# lint, typecheck, testes unitários e de integração (com migrations e drift) e que
+# está na main.
 on:
   push:
     tags: ["v*"]
@@ -88,6 +89,10 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:release
+      # On the commit being published, whatever CI did or did not run on it:
+      # migrations on an empty database, schema drift and the integration tests.
+      - name: Integration tests, migrations and schema drift
+        run: bash scripts/ci-integration.sh
 
   publish:
     name: Construir e publicar imagens (linux/amd64)

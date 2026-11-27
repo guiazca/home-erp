@@ -34,7 +34,7 @@ while IFS= read -r file; do
     # Documentation only. A README next to code does not change behaviour either.
     docs/* | *.md) ;;
     # What the integration tests depend on.
-    apps/api/* | package.json | pnpm-lock.yaml | pnpm-workspace.yaml | tsconfig*.json | .github/workflows/ci.yml | scripts/ci-scope.sh)
+    apps/api/* | package.json | pnpm-lock.yaml | pnpm-workspace.yaml | tsconfig*.json | .github/workflows/ci.yml | scripts/ci-scope.sh | scripts/ci-integration.sh)
       code=true
       database=true
       ;;

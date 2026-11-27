@@ -39,7 +39,7 @@ test('web or deploy changes run the checks without a database', () => {
 });
 
 test('API, migrations and dependencies also run the integration tests', () => {
-  for (const file of ['apps/api/src/a.ts', 'apps/api/prisma/migrations/1/migration.sql', 'pnpm-lock.yaml', '.github/workflows/ci.yml']) {
+  for (const file of ['apps/api/src/a.ts', 'apps/api/prisma/migrations/1/migration.sql', 'pnpm-lock.yaml', '.github/workflows/ci.yml', 'scripts/ci-integration.sh']) {
     assert.equal(scopeOf(['docs/a.md', file]), 'code=true database=true', file);
   }
 });
