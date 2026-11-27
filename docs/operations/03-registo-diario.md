@@ -1,86 +1,78 @@
 # Registo diário do desenvolvimento autónomo
 
-**Função deste ficheiro:** memória compacta do agente diário. É o **único**
-documento que o agente lê por omissão em cada execução. Manter curto. Quando
-o histórico passar de 30 linhas, mover as mais antigas para
-[docs/history/](../history/).
+**Função deste ficheiro:** regras e reservas em vigor para a rotina diária, que o
+lê em cada execução mas **já não o escreve**. Manter curto. Muda só por PR.
 
 **Objetivo:** módulo financeiro familiar completo, integrado e testado até
 **2026-12-31**, para utilização pela família a partir de janeiro de 2027.
 Requisitos detalhados: issue #1 do GitHub (`guiazca/home-erp`). Não reler
 diariamente; só quando uma tarefa o exigir.
 
-**Autorizações do proprietário (2026-11-03):** commits em branches isoladas e
-**merge automático na `main`** depois de lint, typecheck e testes verdes.
-Sem dados reais, sem operações destrutivas, sem dependências estruturais novas
-sem registo prévio em «Dúvidas para o proprietário».
+**Autorizações do proprietário (27/11/2026):** a autorização de 03/11 para merge
+automático está **revogada**. Sem commits na `main`, incluindo neste ficheiro: tudo
+por branch e pull request, com merge só com aprovação do proprietário. A rotina
+segue a [missão corretiva](04-rotina-diaria.md) e regista cada correção no corpo do
+PR. Tudo o que está a partir de «Como verificar» é referência ou histórico: **as
+filas, prioridades, autorizações e referências a merges que lá estejam não estão em
+vigor.**
+Sem dados reais, sem operações destrutivas e sem dependências estruturais novas
+sem aprovação.
 
 ## ⛔ Congelamento funcional (26/11/2026) — prevalece sobre tudo abaixo
 
 Ordem do proprietário ([decisão](../plans/14-congelamento-funcional-1.0.0.md)):
 **sem funcionalidades, módulos ou expansão de escopo**. Alvo: 1.0.0 Stable a
-31/12/2026. A rotina continua ativa, mas **não executa nada do backlog** nem das
-secções antigas de prioridades abaixo.
+31/12/2026.
 
-Em cada execução, **uma** destas tarefas, por esta ordem:
+**Rotina diária:** a missão em vigor é a do
+[documento da rotina](04-rotina-diaria.md), só corretiva. **Sem trabalho elegível,
+termina sem alterações e sem registar nada aqui.** Não altera migrations, não
+publica releases e não faz deployment. Uma dúvida de negócio vai para o resumo da
+execução ou para o corpo do PR.
 
-1. Corrigir um defeito **reproduzível**, com o teste de regressão primeiro.
-2. Acrescentar um teste que falte a uma regra **existente** de integridade
-   financeira ou de isolamento entre households.
-3. Corrigir documentação que não corresponda ao código.
+## Áreas reservadas (ENG-001, D16, 27/11/2026)
 
-Sem tarefa útil, **não alteres nada**: regista-o no histórico e termina. Uma
-correção que exija regra de negócio ou comportamento novo vai para «Dúvidas para
-o proprietário». As áreas reservadas abaixo mantêm-se. Não alteres migrations,
-não publiques releases e não faças deployment.
+Uma secção de **sessão interativa em curso** prevalece sobre a lista de
+elegíveis. Uma frente que precise de um ficheiro da lista retira primeiro a linha;
+com um PR da rotina aberto nesse ficheiro, decide-se esse antes. Em
+`apps/web/src/styles.css`, um PR da rotina de cada vez.
 
-## Sessão interativa em curso — QA-001 (desde 26/11/2026)
-
-Auditoria QA profunda do commit `71db752` e correção da falha de segurança
-SEC-001, em sessão interativa. O plano, o estado e os achados estão na branch
-`docs/qa-001-deep-audit` (pasta `docs/reports/qa/`), **ainda sem merge**.
-**Há P0 abertos além do descrito na secção seguinte; nada disso está corrigido
-na `main`.**
-
-Até esta secção ser retirada, a rotina:
-
-- **não altera código:** `apps/`, `scripts/`, `deploy/`, `.github/`,
-  dependências, lockfile nem migrations;
-- **não altera:** `docs/reports/qa/`, `docs/decisions/`,
-  `docs/operations/01-current-state.md`,
-  `docs/operations/09-backup-e-restauracao.md`, os documentos `20-*` e `24-*`
-  de `docs/operations/` nem o `CHANGELOG.md`;
-- **não faz merge, rebase nem apaga** `docs/qa-001-deep-audit`,
-  `fix/sec-001-body-parser` nem `fix/sec-001-throttle-persistence`. A
-  autorização de merge automático **não se aplica** a estas branches: o merge
-  da correção de segurança aguarda autorização expressa do proprietário.
-
-Pode corrigir outra documentação. Sem tarefa útil, não altera nada.
+**Tudo está reservado** para as frentes de remediação, exceto o que a
+[lista de elegíveis](../plans/15-plano-de-remediacao-1.0.0.md#rotina) permite: a
+rotina diária só altera os ficheiros da linha do identificador que escolher e, se
+precisar, um ficheiro de teste novo ao lado. Não altera `AGENTS.md`,
+`docs/constitution/`, `docs/decisions/` nem `docs/reports/`. Não altera, integra
+nem apaga `docs/qa-001-deep-audit` nem `fix/sec-001-throttle-persistence`. A
+reserva muda só por PR aprovado.
 
 ## P0 e coordenação com sessões interativas
 
 **P0 (proprietário, 26/11/2026):** contorno do limite de login em produção
-(0.2.0/0.3.0). São dois defeitos (cabeçalho falsificado e pedidos em simultâneo), ambos corrigidos na `main`; a mitigação para a 0.3.0 está em
-[20](20-mitigacao-login-0.3.0.md) e aplicá-la é do proprietário. **Sem release
-nem deployment sem autorização.** É tratado em sessão interativa: a rotina não
-altera `deploy/`, `.github/`, `scripts/ci-scope.sh` nem `apps/api/src/auth/`.
+(0.2.0/0.3.0). São dois defeitos (cabeçalho falsificado e pedidos em simultâneo),
+ambos corrigidos na `main`; a mitigação para a 0.3.0 está em
+[20](20-mitigacao-login-0.3.0.md) e aplicá-la é do proprietário. A auditoria
+QA-001 mostrou que **essa mitigação se contorna** (BKP-005, por corrigir). **Sem
+release nem deployment sem autorização.**
 
 **Em espera por ordem do proprietário:** os incrementos 2–5 de investimentos.
 
-**Rotina diária:** continua ativa, com as autorizações existentes.
+**Rotina diária:** continua ativa, sem autorização de merge.
 
 1. `git pull --ff-only` antes de começar. Se o push for recusado, não forces:
-   publica a tua branch e termina.
+   termina.
 2. Respeita as áreas reservadas acima e na secção «Sessão interativa em curso»,
    quando existir. Se a tua tarefa precisar delas, escolhe outra.
 3. Antes do push, corre também `pnpm secret-scan` (**depois** de `git add`) e
    `pnpm test:release`: o [CI](../../.github/workflows/ci.yml) corre-os na `main`.
 
-**Sessão de auditoria:** ao começar, publica uma secção «Sessão interativa em
-curso» com a data e as áreas reservadas; ao fechar, retira-a. Reserva só o que
-está a mexer, módulo a módulo.
+**Sessões interativas:** uma reserva publica-se ou retira-se **por PR**. Reserva só
+o que está a mexer, módulo a módulo. Até o PR ser integrado, os PR abertos contam
+como trabalho em curso.
 
 ## Como verificar
+
+> **A partir daqui é referência e histórico.** Nada abaixo dá instruções,
+> prioridades ou autorizações em vigor, salvo os comandos de verificação.
 
 ```
 pnpm install --frozen-lockfile && pnpm db:generate
