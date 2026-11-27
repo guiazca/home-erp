@@ -50,14 +50,26 @@ FILES_SQL='select "householdId" || chr(47) || "storageKey", sha256 from file_obj
 TAR_EXCLUDES=(--exclude='./.pre-restore-*' --exclude='./.restore-staging-*')
 
 # ---- Operações sobre a stack em execução ----------------------------------
-# db_dump > ficheiro ; db_counts > ficheiro ; files_pack <saída.tar.gz>
+# db_session < sql ; db_dump <snapshot> > ficheiro ; files_pack <saída.tar.gz> ;
+# archive_sums <arquivo> (imprime "caminho sha" de cada ficheiro arquivado)
+#
+# The command run by GNU tar for each archived file (see archive_sums).
+TAR_SUM_CMD='printf "%s %s\n" "$TAR_FILENAME" "$(sha256sum | cut -d" " -f1)"'
+
 if [[ "$MODE" == direct ]]; then
   : "${FILES_DIR:?FILES_DIR em falta}"
-  db_dump()   { pg_dump -Fc --no-owner; }
-  db_counts() { psql -X -q -At -F' ' -v ON_ERROR_STOP=1 -c "$COUNT_SQL"; }
+  db_session() { psql -X -q -At -F' ' -v ON_ERROR_STOP=1; }
+  db_dump()    { pg_dump -Fc --no-owner --snapshot="$1"; }
   files_pack() { tar czf "$1" "${TAR_EXCLUDES[@]}" -C "$FILES_DIR" .; }
+  # An empty scratch directory: with --to-command, tar still creates directories.
+  archive_sums() {
+    local scratch rc=0
+    scratch="$(mktemp -d)"
+    tar -xzf "$1" -C "$scratch" --to-command="$TAR_SUM_CMD" || rc=$?
+    rm -rf -- "$scratch"
+    return "$rc"
+  }
   dump_tables() { pg_restore --list < "$1" | grep -c ' TABLE ' || true; }
-  db_migrations() { psql -X -q -At -v ON_ERROR_STOP=1 -c "$MIG_SQL"; }
 
   # run_compat <dir do backup> <ficheiro com as migrations da base restaurada> <n.º por concluir> <pasta de trabalho>
   # Compara o esquema do backup (lido do dump restaurado) com o da base de destino e
@@ -72,16 +84,68 @@ if [[ "$MODE" == direct ]]; then
       --current-version "${HOME_ERP_VERSION:-unknown}" --ack "${COMPAT_ACK:-}"
   }
 else
-  db_dump()   { "${COMPOSE[@]}" exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --no-owner'; }
-  db_counts() { "${COMPOSE[@]}" exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -F" " -c "'"$COUNT_SQL"'"'; }
+  db_session() {
+    "${COMPOSE[@]}" exec -T postgres sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X -q -At -F" " -v ON_ERROR_STOP=1'
+  }
+  db_dump() {
+    "${COMPOSE[@]}" exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --no-owner --snapshot="$1"' sh "$1"
+  }
+  archive_sums() {
+    docker run --rm -i -w /tmp "$TOOLS_IMAGE" tar -xzf - --to-command="$TAR_SUM_CMD" < "$1"
+  }
   files_pack() {
     docker run --rm -v "${PROJECT}-files:/data:ro" -v "$(dirname "$1"):/out" "$TOOLS_IMAGE" \
       tar czf "/out/$(basename "$1")" "${TAR_EXCLUDES[@]}" -C /data .
   }
   dump_tables() { docker run --rm -i "$TOOLS_IMAGE" pg_restore --list < "$1" | grep -c ' TABLE ' || true; }
-  db_migrations() { "${COMPOSE[@]}" exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -At -c "'"$MIG_SQL"'"'; }
   run_compat() { echo "[compat] verificação de compatibilidade só disponível no modo direto (backup-agent)"; }
 fi
+
+# ---- One instant of the database ------------------------------------------
+# The dump and everything it is compared with must describe the same instant:
+# otherwise a write in between makes a "successful" backup unrestorable. A
+# session exports a snapshot and stays open while it is in use. It reads from a
+# pipe, so it ends (and releases the snapshot) if this script dies.
+SNAPSHOT_ID=""; SNAPSHOT_PID=""; SNAPSHOT_DIR=""
+snapshot_open() {
+  SNAPSHOT_DIR="$(mktemp -d)"
+  mkfifo "$SNAPSHOT_DIR/in" "$SNAPSHOT_DIR/out"
+  # 9>&-: the session must not keep the operation lock if it outlives the script.
+  db_session < "$SNAPSHOT_DIR/in" > "$SNAPSHOT_DIR/out" 9>&- &
+  SNAPSHOT_PID=$!
+  exec 7> "$SNAPSHOT_DIR/in" 8< "$SNAPSHOT_DIR/out"
+  printf '%s\n' 'begin isolation level repeatable read read only;' 'select pg_export_snapshot();' >&7
+  IFS= read -r -t 60 SNAPSHOT_ID <&8 || die "não foi possível obter um instante consistente da base"
+  [[ "$SNAPSHOT_ID" =~ ^[0-9A-F]+(-[0-9A-F]+)+$ ]] || die "identificador de snapshot inesperado"
+}
+
+snapshot_close() {
+  [[ -n "$SNAPSHOT_PID" ]] || return 0
+  # If the session already died the writes fail; the wait below reports it.
+  { printf '%s\n' 'commit;' '\q' >&7; } 2>/dev/null || true
+  exec 7>&- 8<&-
+  local rc=0
+  wait "$SNAPSHOT_PID" || rc=$?
+  SNAPSHOT_PID=""
+  rm -rf -- "$SNAPSHOT_DIR"
+  return "$rc"
+}
+
+# Runs one query as of the exported snapshot.
+snapshot_query() {
+  printf '%s\n' 'begin isolation level repeatable read read only;' \
+    "set transaction snapshot '$SNAPSHOT_ID';" "$1;" 'commit;' | db_session
+}
+
+# check_archive_sums <"caminho sha" do arquivo> <"caminho sha" esperados>
+# Prints how many expected files are missing from the archive or differ.
+check_archive_sums() {
+  awk '
+    FILENAME == ARGV[1] { path = $1; sub(/^\.\//, "", path); archived[path] = $2; next }
+    NF == 2 && archived[$1] != $2 { print "MISMATCH " $1 > "/dev/stderr"; bad++ }
+    END { print bad + 0 }
+  ' "$1" "$2"
+}
 
 # Confere o SHA-256 de cada ficheiro listado ("caminho sha") sob um diretório.
 # Imprime o número de falhas.

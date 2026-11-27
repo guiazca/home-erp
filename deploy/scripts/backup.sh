@@ -4,12 +4,17 @@
 #
 #   BACKUP_DIR=/srv/backups/home-erp ./scripts/backup.sh [--prune] [--label prerestore]
 #
-# Não pára a aplicação (pg_dump é consistente). Os backups vão para um diretório
-# FORA do repositório; copie-os também para outro disco/máquina.
+# Não pára a aplicação. Os backups vão para um diretório FORA do repositório;
+# copie-os também para outro disco/máquina.
 #
-# Correspondência entre base e ficheiros: os ficheiros são copiados ANTES da
-# base. Um ficheiro importado entre os dois passos fica no arquivo sem linha na
-# base (inofensivo); nunca o contrário (linha na base sem ficheiro).
+# Um só instante: o dump, as contagens, as migrations e a lista dos originais
+# saem do mesmo snapshot do PostgreSQL. Os ficheiros são arquivados DEPOIS desse
+# instante, por isso cada linha de file_objects no dump já tem o ficheiro no
+# disco; um ficheiro importado entretanto fica a mais no arquivo (inofensivo).
+# No fim, cada original é conferido DENTRO do arquivo (SHA-256). Um original em
+# falta ou alterado faz falhar o backup. Exceção: o backup de segurança
+# (`prerestore`) guarda o que existe e fica marcado como incompleto, para não
+# impedir o restauro que pode ser a forma de recuperar o ficheiro.
 #
 # O conjunto é construído em `.partial-<nome>`, verificado e só então renomeado;
 # um backup interrompido nunca aparece como válido.
@@ -44,30 +49,49 @@ for _ in 1 2 3 4 5; do
 done
 [[ ! -e "$DEST" && ! -e "$TMP" ]] || die "$NAME já existe"
 mkdir "$TMP"
-trap 'rm -rf -- "$TMP"' EXIT
+# Working lists stay outside the set.
+SCRATCH="$(mktemp -d)"
+trap 'rm -rf -- "$TMP" "$SCRATCH" ${SNAPSHOT_DIR:+"$SNAPSHOT_DIR"}' EXIT
 echo "[backup] destino: $DEST"
+
+snapshot_open
+
+echo "[backup] base de dados (pg_dump -Fc)"
+db_dump "$SNAPSHOT_ID" > "$TMP/db.dump"
+
+echo "[backup] contagens de referência"
+snapshot_query "$COUNT_SQL" > "$TMP/counts.txt"
+
+echo "[backup] esquema (migrations Prisma aplicadas)"
+snapshot_query "$MIG_SQL" > "$TMP/migrations.txt"
+[[ -s "$TMP/migrations.txt" ]] || die "não foi possível ler as migrations da base (_prisma_migrations vazia)"
+
+snapshot_query "$FILES_SQL" > "$SCRATCH/originals.list"
+snapshot_close || die "a sessão do snapshot falhou; o backup não é de um só instante"
 
 echo "[backup] ficheiros importados"
 files_pack "$TMP/files.tar.gz"
 
-echo "[backup] base de dados (pg_dump -Fc)"
-db_dump > "$TMP/db.dump"
-
-echo "[backup] contagens de referência"
-db_counts > "$TMP/counts.txt"
-
-echo "[backup] esquema (migrations Prisma aplicadas)"
-db_migrations > "$TMP/migrations.txt"
-[[ -s "$TMP/migrations.txt" ]] || die "não foi possível ler as migrations da base (_prisma_migrations vazia)"
+echo "[backup] originais: conferir cada um dentro do arquivo"
+archive_sums "$TMP/files.tar.gz" > "$SCRATCH/archive.list" || die "não foi possível ler o arquivo de ficheiros"
+BAD_ORIGINALS="$(check_archive_sums "$SCRATCH/archive.list" "$SCRATCH/originals.list")"
+echo "[backup] $(grep -c . "$SCRATCH/originals.list" || true) originais referidos pela base"
+ORIGINALS_NOTE=""
+if [[ "$BAD_ORIGINALS" != 0 ]]; then
+  [[ "$LABEL" == prerestore ]] || die "$BAD_ORIGINALS ficheiro(s) original(is) em falta ou alterado(s): este backup não seria restaurável. Os backups anteriores não foram alterados."
+  echo "[backup] AVISO: $BAD_ORIGINALS ficheiro(s) original(is) em falta ou alterado(s). O backup de segurança guarda o que existe, mas está INCOMPLETO e não passa o ensaio de restauro."
+  ORIGINALS_NOTE=" originals_damaged=$BAD_ORIGINALS"
+fi
 
 (cd "$TMP" && for f in db.dump files.tar.gz counts.txt migrations.txt; do echo "$(sha256_of "$f")  $f"; done > SHA256SUMS)
 # meta=2: metadados de compatibilidade presentes (versão da aplicação e esquema).
-echo "created_utc=$STAMP project=$PROJECT app_version=${HOME_ERP_VERSION:-unknown} kind=${LABEL:-regular} meta=2 schema_count=$(wc -l < "$TMP/migrations.txt" | tr -d ' ') schema_latest=$(tail -1 "$TMP/migrations.txt")" > "$TMP/INFO.txt"
+echo "created_utc=$STAMP project=$PROJECT app_version=${HOME_ERP_VERSION:-unknown} kind=${LABEL:-regular} meta=2 schema_count=$(wc -l < "$TMP/migrations.txt" | tr -d ' ') schema_latest=$(tail -1 "$TMP/migrations.txt")$ORIGINALS_NOTE" > "$TMP/INFO.txt"
 
 "$DEPLOY_DIR/scripts/verify-backup.sh" "$TMP"
 
 mv -- "$TMP" "$DEST"
 trap - EXIT
+rm -rf -- "$SCRATCH"
 BYTES=0; for f in db.dump files.tar.gz counts.txt migrations.txt SHA256SUMS INFO.txt; do BYTES=$((BYTES + $(size_of "$DEST/$f"))); done
 
 if [[ "$PRUNE" == 1 && -z "$LABEL" ]]; then
