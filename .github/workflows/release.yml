@@ -28,6 +28,7 @@ jobs:
   verify:
     name: Verificar e decidir versão
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       version: ${{ steps.plan.outputs.version }}
       channel: ${{ steps.plan.outputs.channel }}

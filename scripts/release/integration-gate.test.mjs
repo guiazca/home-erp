@@ -64,3 +64,54 @@ test('the gate refuses to run outside GitHub Actions, before touching Docker', (
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// A job-level condition or tolerance would publish after a failed verification
+// without touching any step.
+test('no job of the release tolerates a failure or runs regardless of one', () => {
+  assert.doesNotMatch(lines('.github/workflows/release.yml').join('\n'), /continue-on-error/);
+  for (const name of ['verify', 'publish', 'release']) {
+    assert.doesNotMatch(job('.github/workflows/release.yml', name), /^    if:/m, name);
+  }
+});
+
+test('the release verification has a time limit, so a hung test cannot block the release queue', () => {
+  assert.match(job('.github/workflows/release.yml', 'verify'), /^    timeout-minutes: [1-9]\d?$/m);
+});
+
+/** Runs the real script with `docker` and `pnpm` replaced; `fail` is the command that exits 1. */
+function runGate(fail = '') {
+  const dir = mkdtempSync(join(tmpdir(), 'gate-run-'));
+  try {
+    const calls = join(dir, 'calls');
+    for (const name of ['docker', 'pnpm']) {
+      writeFileSync(join(dir, name), `#!/usr/bin/env bash\necho "${name} $*" >> ${JSON.stringify(calls)}\n[[ -n "$FAIL" && "${name} $*" == *"$FAIL"* ]] && exit 1\nexit 0\n`);
+      chmodSync(join(dir, name), 0o755);
+    }
+    const env = { ...process.env, PATH: `${dir}:/usr/bin:/bin`, GITHUB_ACTIONS: 'true', FAIL: fail };
+    const result = spawnSync('bash', [SCRIPT], { env, encoding: 'utf8', timeout: 30_000 });
+    return { status: result.status, calls: existsSync(calls) ? readFileSync(calls, 'utf8') : '' };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const STEPS = ['migrate deploy', 'migrate diff', 'pnpm test:integration'];
+
+test('the gate succeeds only after running every step', () => {
+  const { status, calls } = runGate();
+  assert.equal(status, 0, calls);
+  for (const step of STEPS) assert.ok(calls.includes(step), `${step} ran`);
+});
+
+for (const [fail, mustNotRun] of [
+  ['docker run', STEPS],
+  ['migrate deploy', STEPS.slice(1)],
+  ['migrate diff', STEPS.slice(2)],
+  ['pnpm test:integration', []],
+]) {
+  test(`the gate fails, and goes no further, when «${fail}» fails`, () => {
+    const { status, calls } = runGate(fail);
+    assert.notEqual(status, 0, calls);
+    for (const step of mustNotRun) assert.ok(!calls.includes(step), `${step} must not run`);
+  });
+}
