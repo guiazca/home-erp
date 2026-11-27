@@ -1,5 +1,5 @@
 /** Regressions from the functional audit of 26/11: recurring charges. Synthetic data only. */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { RecurringService } from '../../src/recurring/recurring.service';
 import { ChargeTopUp } from '../../src/recurring/charge-top-up';
@@ -13,6 +13,9 @@ const calendar = new CalendarService(prisma);
 
 beforeAll(async () => {
   await prisma.$connect();
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 afterAll(async () => {
   await prisma.$disconnect();
@@ -69,14 +72,20 @@ describe('recurring charges', () => {
     expect(await open()).toBe(before - 1);
   });
 
-  it('changing the day does not create a second charge for a period already settled', async () => {
+  // "Today" is pinned because it decides which charge comes first: after the move to day 25,
+  // a current-month charge can be due before the settled one. These are the edges of
+  // that window (days 6 to 25).
+  it.each(['2026-12-05', '2026-12-06', '2026-12-25', '2026-12-26'])('changing the day does not create a second charge for a period already settled (today %s)', async (today) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(`${today}T12:00:00.000Z`));
     const w = await world('REC-DAY');
     const charge = (await w.charges())[0]!;
     await recurring.matchCharge(w.h, charge.id, (await w.spend()).id);
     await recurring.update(w.h, w.rule.id, { dayOfMonth: 25 });
-    const months = (await w.charges()).map((c) => iso(c.dueDate).slice(0, 7));
+    const after = await w.charges();
+    const months = after.map((c) => iso(c.dueDate).slice(0, 7));
     expect(new Set(months).size).toBe(months.length);
-    expect((await w.charges())[0]!.status).toBe('MATCHED');
+    expect(after.find((c) => c.id === charge.id)?.status).toBe('MATCHED');
   });
 
   it('a bill of zero asks for nothing and is never overdue', async () => {

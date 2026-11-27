@@ -10,6 +10,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convites, reembolsos) segue para a 0.4.0.
 
+### Segurança
+
+- **SEC-001:** um pedido sem autenticação, com o corpo comprimido seguido de bytes a mais, derrubava a API e repunha o limite de login. `body-parser` atualizado para 2.4.0 (CVE-2026-111181) e o nginx passa a recusar corpos comprimidos (415). [Contenção para a 0.3.0](docs/operations/24-contencao-sec-001.md).
+
 ### Adicionado
 
 - **Decisões C11 e D12–D17**: um restauro reconcilia os acessos e fecha o registo; transferências a partir de cartões recusadas; preços de contrato com data de vigência; compromissos do dashboard vindos do calendário; tarifas de transferência como despesa (CSV simples com `fee_amount` e `fee_category`); as duas linhas importadas ficam ligadas ao movimento conciliado; faturas negativas informativas; descartar cobranças com motivo. Retirado o desbloqueio de manutenção pelo browser. Migrations aditivas `dismissed_charges`, `contract_price_versions` e `imported_record_links`.
