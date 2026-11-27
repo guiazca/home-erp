@@ -47,6 +47,8 @@ Cada backup novo (`meta=2` em `INFO.txt`) traz a versão da aplicação, `schema
 
 A interface só oferece os reconhecimentos `legacy` e `newer-version`; `older-schema` e `empty-target` são recusados pela API e pelo serviço. A recusa acontece no ensaio, **antes** do bloqueio, do backup de segurança e de qualquer alteração.
 
+**Volumes deixados por versões anteriores.** Até esta correção, cada ensaio corrido **no anfitrião** (`restore-isolated.sh`) deixava um volume Docker anónimo com a **base restaurada completa**. A correção não apaga os que já existem. Para os encontrar: `docker volume ls -q --filter dangling=true` e, antes de apagar um, confirmar a data de criação (`docker volume inspect`) e que o conteúdo é uma cópia do PostgreSQL de um ensaio. **Nunca `docker volume prune`.** O ensaio pelo ecrã não é afetado: usa uma pasta temporária dentro do serviço.
+
 ## Fluxo de um restauro
 
 1. verificar integridade (manifesto SHA-256, `pg_restore --list`, `tar`);

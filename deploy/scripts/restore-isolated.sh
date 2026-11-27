@@ -35,7 +35,10 @@ if [[ "$MODE" == direct ]]; then
   iso pg_restore -h "$SOCK" -p 5499 -U postgres -d restore --no-owner --exit-on-error < "$DIR/db.dump"
 else
   NAME="home-erp-restore-$$"
-  cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; rm -rf -- "$WORK"; }
+  # -v: the PostgreSQL image declares a volume for its data, and without it every
+  # rehearsal would leave a full copy of the restored database on this disk. It
+  # removes only the anonymous volumes of this container, never a named one.
+  cleanup() { docker rm -f -v "$NAME" >/dev/null 2>&1 || true; rm -rf -- "$WORK"; }
   trap cleanup EXIT
   echo "[restore] PostgreSQL temporário ($NAME), sem rede"
   docker run -d --name "$NAME" --network none -e POSTGRES_PASSWORD=restore-test-only -e POSTGRES_DB=restore "$TOOLS_IMAGE" >/dev/null
