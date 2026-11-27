@@ -156,3 +156,15 @@ test('the 0.3.0 containment is the login mitigation plus that one rule, nothing 
   const contained = directivesOf('deploy/mitigations/sec-001-0.3.0/nginx.conf');
   assert.deepEqual(contained.filter((line) => line !== RULE), base);
 });
+
+// XCR-001: nginx reads its configuration when the container starts, and Compose
+// does not recreate a container just because a mounted file changed. A plain
+// `up` therefore keeps the previous rule running after the file is replaced.
+test('the SEC-001 containment procedure recreates web and checks the running rule', () => {
+  const doc = readFileSync(join(ROOT, 'docs/operations/24-contencao-sec-001.md'), 'utf8');
+  const applies = doc.split('\n').filter((line) => /sec-001-0\.3\.0\/compose\.yaml up\b/.test(line));
+  assert.ok(applies.length > 0, 'the document gives the command that applies the override');
+  for (const line of applies) assert.match(line, / up -d --force-recreate --no-deps web\b/);
+  // A check of the file on disk cannot tell which rule nginx is running.
+  assert.match(doc, /-H 'Content-Encoding: 0' http:\/\/<endereço do ERP>\/healthz/);
+});
