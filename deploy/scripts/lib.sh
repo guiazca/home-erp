@@ -56,11 +56,22 @@ TAR_EXCLUDES=(--exclude='./.pre-restore-*' --exclude='./.restore-staging-*')
 # The command run by GNU tar for each archived file (see archive_sums).
 TAR_SUM_CMD='printf "%s %s\n" "$TAR_FILENAME" "$(sha256sum | cut -d" " -f1)"'
 
+# GNU tar exits with 1 when something changed while it was reading, which an
+# import during the backup does. That alone must not fail the backup: every
+# original the database refers to is then checked inside the archive. 2 and above
+# are real errors.
+pack_status() {
+  local rc=0
+  "$@" || rc=$?
+  [[ "$rc" -le 1 ]] || return "$rc"
+  [[ "$rc" == 0 ]] || echo "[backup] ficheiros mudaram durante o arquivo (ex.: uma importação); os originais são conferidos a seguir" >&2
+}
+
 if [[ "$MODE" == direct ]]; then
   : "${FILES_DIR:?FILES_DIR em falta}"
   db_session() { psql -X -q -At -F' ' -v ON_ERROR_STOP=1; }
   db_dump()    { pg_dump -Fc --no-owner --snapshot="$1"; }
-  files_pack() { tar czf "$1" "${TAR_EXCLUDES[@]}" -C "$FILES_DIR" .; }
+  files_pack() { pack_status tar czf "$1" "${TAR_EXCLUDES[@]}" -C "$FILES_DIR" .; }
   # An empty scratch directory: with --to-command, tar still creates directories.
   archive_sums() {
     local scratch rc=0
@@ -94,7 +105,7 @@ else
     docker run --rm -i -w /tmp "$TOOLS_IMAGE" tar -xzf - --to-command="$TAR_SUM_CMD" < "$1"
   }
   files_pack() {
-    docker run --rm -v "${PROJECT}-files:/data:ro" -v "$(dirname "$1"):/out" "$TOOLS_IMAGE" \
+    pack_status docker run --rm -v "${PROJECT}-files:/data:ro" -v "$(dirname "$1"):/out" "$TOOLS_IMAGE" \
       tar czf "/out/$(basename "$1")" "${TAR_EXCLUDES[@]}" -C /data .
   }
   dump_tables() { docker run --rm -i "$TOOLS_IMAGE" pg_restore --list < "$1" | grep -c ' TABLE ' || true; }
@@ -121,8 +132,9 @@ snapshot_open() {
 
 snapshot_close() {
   [[ -n "$SNAPSHOT_PID" ]] || return 0
-  # If the session already died the writes fail; the wait below reports it.
-  { printf '%s\n' 'commit;' '\q' >&7; } 2>/dev/null || true
+  # If the session already died the write fails and the wait below reports it.
+  # SIGPIPE is ignored, in a subshell, so that it does not end this script first.
+  ( trap '' PIPE; printf '%s\n' 'commit;' '\q' >&7 ) 2>/dev/null || true
   exec 7>&- 8<&-
   local rc=0
   wait "$SNAPSHOT_PID" || rc=$?
@@ -138,11 +150,14 @@ snapshot_query() {
 }
 
 # check_archive_sums <"caminho sha" do arquivo> <"caminho sha" esperados>
-# Prints how many expected files are missing from the archive or differ.
+# Prints how many expected files are missing from the archive or differ. A line
+# that cannot be read as "path sha" counts as bad: nothing is skipped.
 check_archive_sums() {
   awk '
     FILENAME == ARGV[1] { path = $1; sub(/^\.\//, "", path); archived[path] = $2; next }
-    NF == 2 && archived[$1] != $2 { print "MISMATCH " $1 > "/dev/stderr"; bad++ }
+    NF == 0 { next }
+    NF != 2 { print "UNREADABLE original row" > "/dev/stderr"; bad++; next }
+    archived[$1] != $2 { print "MISMATCH " $1 > "/dev/stderr"; bad++ }
     END { print bad + 0 }
   ' "$1" "$2"
 }

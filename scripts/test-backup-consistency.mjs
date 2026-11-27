@@ -131,12 +131,19 @@ SQL
 
   writeInAgent('/inject/bin/pg_dump', `#!/usr/bin/env bash
 if [[ -f /inject/flags/fail-dump ]]; then echo 'injected pg_dump failure' >&2; exit 1; fi
+if [[ -f /inject/flags/before-dump ]]; then /inject/add-import.sh >&2; fi
 ${realPgDump} "$@"; status=$?
 if [[ -f /inject/flags/after-dump ]]; then /inject/add-import.sh >&2; fi
 exit $status
 `, '755');
 
   writeInAgent('/inject/bin/tar', `#!/usr/bin/env bash
+if [[ "$1" == czf && -f /inject/flags/during-pack ]]; then
+  # One import while tar is reading the directory it will land in.
+  rm -f /inject/imported-during-pack
+  exec ${realTar} czf "$2" --checkpoint=1 \\
+    --checkpoint-action=exec='[ -f /inject/imported-during-pack ] || { /inject/add-import.sh >&2 && touch /inject/imported-during-pack; }' "\${@:3}"
+fi
 ${realTar} "$@"; status=$?
 if [[ "$1" == czf && -f /inject/flags/after-pack ]]; then /inject/add-import.sh >&2; fi
 exit $status
@@ -144,6 +151,8 @@ exit $status
 
   sql(`insert into households (id, name, "updatedAt") values ('${HOUSEHOLD}', 'synthetic', now())`);
   for (let i = 0; i < 3; i++) must('/inject/add-import.sh');
+  // Enough bytes for tar to reach several checkpoints while it reads the directory.
+  must(`for i in 1 2 3 4; do head -c 262144 /dev/urandom > /data/files/${HOUSEHOLD}/filler-$i; done`);
 }
 
 function scenarios() {
@@ -158,6 +167,23 @@ function scenarios() {
 
   section('D. Both injections in the same backup');
   checkRestorable('both', backup(['after-dump', 'after-pack']));
+
+  section('D2. A write and an import between the snapshot and the dump');
+  const beforeGap = fileCount();
+  const gap = backup(['before-dump']);
+  check('the injection really happened', beforeGap + 1, fileCount());
+  checkRestorable('between snapshot and dump', gap);
+
+  section('D3. An import while the originals are being archived');
+  const during = backup(['during-pack']);
+  check('the import happened while archiving', 0, sh('test -f /inject/imported-during-pack').status);
+  checkRestorable('import during archive', during);
+
+  section('D4. A row the originals check cannot parse is never skipped');
+  sql(`insert into file_objects (id, "householdId", "storageKey", "originalName", "mimeDeclared", "sizeBytes", sha256) values (gen_random_uuid(), '${HOUSEHOLD}', 'has space', 'synthetic.csv', 'text/csv', 1, 'abc')`);
+  const beforeOdd = sets();
+  checkRefused('unreadable row without a file', beforeOdd, backup());
+  sql(`delete from file_objects where "storageKey" = 'has space'`);
 
   section('E. BKP-003: a stored original was altered');
   const victim = sql('select "householdId" || chr(47) || "storageKey" from file_objects order by "storageKey" limit 1');

@@ -36,7 +36,12 @@ R2.1 e R1.6 a R1.8: **não confirmados**. Avaliação da data a **15/12**.
 ## Ambientes
 
 - `node scripts/test-backup-consistency.mjs`: autónomo; limpa e verifica.
-- Suite de backup: *stack* com projeto `home-erp-test…`, sempre com `-p`, valores
-  sintéticos e porta só em *loopback*; `down -v` no fim.
+- Suite de backup: *stack* com `-f deploy/compose.prod.yaml` **sempre** (o
+  `compose.yaml` da raiz aponta ao ambiente de desenvolvimento e o `-p` não o
+  isola), `COMPOSE_PROJECT_NAME=home-erp-test<sufixo>` **e** o mesmo valor em `-p`
+  (`lib.sh` e `recover.sh` só leem a variável; por omissão `home-erp`), `ENV_FILE`
+  e `BACKUP_AGENT_ENV_FILE` próprios, endereço da própria *stack* passado ao teste,
+  `BACKUP_HOST_DIR` novo; porta só em *loopback*; `down -v` com os mesmos `-p` e
+  `-f`.
 - **Cada `restore-isolated.sh` em modo do anfitrião deixa um volume anónimo** com
   a base restaurada (achado novo, ver o #39): conferir `docker volume ls`.
