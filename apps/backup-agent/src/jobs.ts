@@ -194,7 +194,9 @@ export class JobManager {
     if (r.code !== 0 || !r.result?.name) throw new Error(`O backup falhou (código ${r.code}). Ver o registo.`);
     const name = r.result.name;
     if (!BACKUP_NAME_RE.test(name)) throw new Error('O script devolveu um nome de backup inválido.');
-    this.store.updateJob(job, { backupName: name, sizeBytes: Number(r.result.bytes ?? 0) || null });
+    // A restore keeps the name of the set it restores. Its safety backup is named
+    // in the log and in the error messages, where its state is stated too.
+    if (!prerestore) this.store.updateJob(job, { backupName: name, sizeBytes: Number(r.result.bytes ?? 0) || null });
     return name;
   }
 

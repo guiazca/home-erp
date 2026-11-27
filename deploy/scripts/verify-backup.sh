@@ -7,7 +7,7 @@ DIR="${1:?Uso: verify-backup.sh <diretório do backup>}"
 cd "$DIR"
 
 for f in db.dump files.tar.gz counts.txt SHA256SUMS INFO.txt; do
-  [[ -f "$f" ]] || die "$f em falta no conjunto"
+  [[ -f "$f" ]] || bad_set . "$f em falta no conjunto"
 done
 
 echo "[verify] SHA-256"
@@ -15,12 +15,12 @@ echo "[verify] SHA-256"
 # Backups antigos: 3 ficheiros. Backups 0.2.0+ (meta=2): 4, incluindo migrations.txt.
 LISTED="$(cut -c67- SHA256SUMS | sort | tr '\n' ' ')"
 if grep -q 'meta=2' INFO.txt; then
-  [[ "$LISTED" == "counts.txt db.dump files.tar.gz migrations.txt " ]] || die "SHA256SUMS não cobre db.dump, files.tar.gz, counts.txt e migrations.txt"
+  [[ "$LISTED" == "counts.txt db.dump files.tar.gz migrations.txt " ]] || bad_set . "SHA256SUMS não cobre db.dump, files.tar.gz, counts.txt e migrations.txt"
 else
-  [[ "$LISTED" == "counts.txt db.dump files.tar.gz " ]] || die "SHA256SUMS não cobre db.dump, files.tar.gz e counts.txt"
+  [[ "$LISTED" == "counts.txt db.dump files.tar.gz " ]] || bad_set . "SHA256SUMS não cobre db.dump, files.tar.gz e counts.txt"
 fi
 while read -r sum file; do
-  [[ "$(sha256_of "$file")" == "$sum" ]] || die "$file não confere com SHA256SUMS"
+  [[ "$(sha256_of "$file")" == "$sum" ]] || bad_set . "$file não confere com SHA256SUMS"
 done < SHA256SUMS
 
 echo "[verify] dump legível (pg_restore --list)"
@@ -30,4 +30,10 @@ echo "[verify] $n tabelas no dump"
 
 echo "[verify] arquivo de ficheiros legível"
 tar tzf files.tar.gz >/dev/null || die "files.tar.gz corrompido"
-echo "[verify] OK"
+# A damaged set is intact as stored, which must not read as «this restores».
+damaged="$(damaged_originals .)"
+if [[ -n "$damaged" ]]; then
+  echo "[verify] AVISO: conjunto INCOMPLETO ($damaged ficheiro(s) original(is) em falta ou alterado(s)): o que guardou está íntegro, mas NÃO é restaurável."
+else
+  echo "[verify] OK"
+fi

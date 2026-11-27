@@ -16,6 +16,15 @@ TOOLS_IMAGE="${TOOLS_IMAGE:-postgres:17-bookworm}"   # tem pg_dump, pg_restore, 
 
 die() { echo "FALHA: $*" >&2; exit 1; }
 
+# bad_set <set> <reason>: the set itself is shown to be bad, so it loses its
+# rehearsal mark. A failure of the environment must use `die`: the mark is what
+# keeps retention away from the set that is proven to restore.
+bad_set() { rm -f -- "$1/REHEARSED" 2>/dev/null || true; shift; die "$@"; }
+
+# Originals missing or altered when the set was made (a safety backup may have
+# them). Prints the number, or nothing.
+damaged_originals() { sed -nE 's/.*originals_damaged=0*([1-9][0-9]*).*/\1/p' "$1/INFO.txt" 2>/dev/null | head -1; }
+
 sha256_of() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
   else shasum -a 256 "$1" | cut -d' ' -f1; fi
@@ -26,6 +35,8 @@ size_of() { wc -c < "$1" | tr -d ' '; }
 # Uma só operação destrutiva/volumosa de cada vez, mesmo entre processos.
 lock_operation() {
   [[ -n "${OPERATION_LOCK:-}" ]] || return 0
+  # restore-full.sh holds the lock for the whole recovery, scripts it calls included.
+  [[ "${HOME_ERP_LOCK_HELD:-}" != 1 ]] || return 0
   exec 9>"$OPERATION_LOCK"
   flock -n 9 || { echo "FALHA: já existe outra operação de backup/restauro em curso." >&2; exit 75; }
 }
@@ -178,7 +189,7 @@ plan_retention() {
       [[ -d "$set" && ! -L "$set" ]] || continue
       [[ ! "${name#home-erp-}" > "$now" ]] || continue
       complete=1
-      for file in db.dump files.tar.gz counts.txt SHA256SUMS INFO.txt; do [[ -f "$set/$file" ]] || complete=0; done
+      for file in db.dump files.tar.gz counts.txt SHA256SUMS INFO.txt; do [[ -f "$set/$file" && -s "$set/$file" ]] || complete=0; done
       [[ "$complete" == 1 ]] || continue
       if grep -qw 'meta=2' "$set/INFO.txt" && [[ ! -f "$set/migrations.txt" ]]; then continue; fi
       if grep -qE 'originals_damaged=0*[1-9]' "$set/INFO.txt"; then continue; fi

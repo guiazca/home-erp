@@ -56,7 +56,9 @@ export function listBackups(dest: Destination): BackupSummary[] {
     let complete = true;
     for (const f of FILES) {
       try {
-        size += fs.statSync(path.join(dir, f)).size;
+        const bytes = fs.statSync(path.join(dir, f)).size;
+        if (bytes === 0) complete = false;
+        size += bytes;
       } catch {
         complete = false;
       }
@@ -75,11 +77,15 @@ export function listBackups(dest: Destination): BackupSummary[] {
       /* sem INFO */
     }
     if (!legacy && !fs.existsSync(path.join(dir, 'migrations.txt'))) complete = false;
+    // The script that deletes only looks for the file, so one that cannot be read counts too.
     let rehearsedAt: string | null = null;
-    try {
-      rehearsedAt = /rehearsed_utc=(\S+)/.exec(fs.readFileSync(path.join(dir, REHEARSAL_MARK), 'utf8'))?.[1] ?? 'unknown';
-    } catch {
-      /* never rehearsed */
+    const mark = path.join(dir, REHEARSAL_MARK);
+    if (fs.existsSync(mark)) {
+      try {
+        rehearsedAt = /rehearsed_utc=(\S+)/.exec(fs.readFileSync(mark, 'utf8'))?.[1] ?? 'unknown';
+      } catch {
+        rehearsedAt = 'unknown';
+      }
     }
     out.push({
       name: e.name,

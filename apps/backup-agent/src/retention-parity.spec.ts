@@ -17,6 +17,7 @@ interface Fixture {
   damaged?: boolean;
   rehearsed?: boolean;
   legacy?: boolean;
+  empty?: boolean;
 }
 
 function build(sets: Fixture[]): string {
@@ -25,8 +26,8 @@ function build(sets: Fixture[]): string {
     const set = path.join(dir, s.name);
     fs.mkdirSync(set);
     const files = ['db.dump', 'files.tar.gz', 'counts.txt', 'SHA256SUMS', 'INFO.txt', ...(s.legacy ? [] : ['migrations.txt'])];
-    for (const f of files) if (f !== s.missing) fs.writeFileSync(path.join(set, f), 'x');
-    if (s.missing !== 'INFO.txt') {
+    for (const f of files) if (f !== s.missing) fs.writeFileSync(path.join(set, f), s.empty ? '' : 'x');
+    if (s.missing !== 'INFO.txt' && !s.empty) {
       fs.writeFileSync(path.join(set, 'INFO.txt'), `created_utc=x ${s.legacy ? '' : 'meta=2 '}${s.damaged ? 'originals_damaged=2' : ''}\n`);
     }
     if (s.rehearsed) fs.writeFileSync(path.join(set, 'REHEARSED'), 'rehearsed_utc=2026-11-01T04:00:00Z\n');
@@ -52,6 +53,7 @@ const CASES: Record<string, Fixture[]> = {
     { name: day(8) }, { name: 'home-erp-20990101T030000Z' }, { name: 'home-erp-prerestore-20261001T030000Z' },
   ],
   empty: [],
+  'a set made only of empty files': [{ name: day(1) }, { name: day(2) }, { name: day(3), empty: true }, { name: day(4), empty: true }],
 };
 
 describe('retention: the script and the service agree', () => {
@@ -63,6 +65,24 @@ describe('retention: the script and the service agree', () => {
       });
     }
   }
+
+  it('sets made only of empty files never push a good one out', () => {
+    expect(shellPlan(build(CASES['a set made only of empty files']!), 2)).toEqual([]);
+  });
+
+  it('a linked set is neither counted nor deleted', () => {
+    const dir = build([1, 2, 3].map((d) => ({ name: day(d) })));
+    fs.symlinkSync(path.join(dir, day(1)), path.join(dir, day(9)));
+    expect(shellPlan(dir, 2)).toEqual([day(1)]);
+    expect(serviceplan(dir, 2)).toEqual([day(1)]);
+  });
+
+  it.skipIf(process.getuid?.() === 0)('a mark that cannot be read protects the set in both', () => {
+    const dir = build([{ name: day(1), rehearsed: true }, { name: day(2) }, { name: day(3) }]);
+    fs.chmodSync(path.join(dir, day(1), 'REHEARSED'), 0o000);
+    expect(shellPlan(dir, 2)).toEqual([]);
+    expect(serviceplan(dir, 2)).toEqual([]);
+  });
 
   it('the shell rule itself keeps the newest rehearsed set and every set it does not understand', () => {
     const dir = build(CASES['future, incomplete, damaged, legacy and safety sets']!);

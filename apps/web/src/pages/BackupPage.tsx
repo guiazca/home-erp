@@ -146,6 +146,7 @@ export function BackupPage({ me }: { me: Me }) {
     },
   });
   const restoringSet = (sets.data ?? []).find((b) => b.name === restoring);
+  const damagedSets = new Set((sets.data ?? []).filter((b) => b.originalsDamaged > 0).map((b) => b.name));
   const [openJob, setOpenJob] = useState<string | null>(null);
   const jobDetail = useQuery<BackupJob>({
     queryKey: ['backup-job', openJob],
@@ -499,6 +500,7 @@ export function BackupPage({ me }: { me: Me }) {
                       {JOB_KIND[j.kind]}
                       {j.trigger === 'schedule' && <span className="small muted"> (agendado)</span>}
                       {j.backupName && <div className="small muted">{j.backupName}</div>}
+                      {j.backupName && damagedSets.has(j.backupName) && <span className="badge badge--negative">Conjunto incompleto: não restaurável</span>}
                     </td>
                     <td>
                       <span className={`badge ${JOB_STATUS[j.status].badge}`}>{JOB_STATUS[j.status].label}</span>

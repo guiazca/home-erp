@@ -279,6 +279,48 @@ function retention() {
   checkRestorable('after retention', latest);
 }
 
+/**
+ * The real restore-full.sh (what recover.sh runs), with the rehearsal and the
+ * live restore replaced: the stub rehearsal starts the backup a schedule would
+ * start at that moment.
+ */
+function recoveryLock() {
+  section('K. A recovery holds the operation lock, and repeats a damaged safety backup warning');
+  must('find /backups -mindepth 1 -maxdepth 1 -exec rm -rf {} +');
+  const chosen = backup();
+  const stubs = '/inject/recovery/scripts';
+  must(`mkdir -p ${stubs} && cp ${SCRIPTS}/{lib.sh,restore-full.sh,backup.sh,verify-backup.sh} ${stubs}/`);
+  writeInAgent(`${stubs}/restore-isolated.sh`, `#!/usr/bin/env bash
+env -u HOME_ERP_LOCK_HELD BACKUP_DIR=/backups KEEP_LAST=1 ${SCRIPTS}/backup.sh --prune > /inject/other.log 2>&1
+echo $? > /inject/other.rc
+`, '755');
+  writeInAgent(`${stubs}/restore-live.sh`, `#!/usr/bin/env bash
+echo '[stub] live restore'
+exit \${STUB_LIVE_RC:-0}
+`, '755');
+  const recover = (env = '') => sh(`${env} ${stubs}/restore-full.sh /backups/${chosen.name} 2>&1`);
+
+  const before = sets();
+  const clean = recover();
+  check('the recovery runs to the end, its own safety backup included', 0, clean.status);
+  check('a backup that fires during the rehearsal is refused by the lock', '75', must('cat /inject/other.rc'));
+  const added = sets().filter((n) => !before.includes(n));
+  check('the chosen set is still there and only the safety backup was added', [true, 1, true], [sets().includes(chosen.name), added.length, added[0]?.startsWith('home-erp-prerestore-') ?? false]);
+  check('control: an undamaged safety backup gets no warning', false, /INCOMPLETO/.test(clean.stdout));
+  check('the lock is free after the recovery', 0, backup().status);
+
+  const victim = sql('select "householdId" || chr(47) || "storageKey" from file_objects order by "storageKey" limit 1');
+  must(`cp /data/files/${victim} /inject/original && printf 'altered' >> /data/files/${victim}`);
+  const damaged = recover('STUB_LIVE_RC=2');
+  must(`cp /inject/original /data/files/${victim}`);
+  check('the exit code of the live restore is preserved', 2, damaged.status);
+  check(
+    'the last line repeats that the safety backup cannot be restored',
+    true,
+    /AVISO: o backup de segurança home-erp-prerestore-\S+ está INCOMPLETO .*NÃO pode ser restaurado/.test(damaged.stdout.trim().split('\n').at(-1)),
+  );
+}
+
 function tearDown() {
   quiet('rm', '-f', '-v', AGENT, PG);
   quiet('network', 'rm', NET);
@@ -295,6 +337,7 @@ try {
   setUp();
   scenarios();
   retention();
+  recoveryLock();
 } finally {
   tearDown();
 }

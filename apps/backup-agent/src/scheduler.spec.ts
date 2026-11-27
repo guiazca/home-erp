@@ -37,6 +37,17 @@ describe('schedulerTick', () => {
     expect(startBackup).toHaveBeenCalledTimes(2);
   });
 
+  // A clock that jumps forward and is then corrected must not silence the schedule
+  // until real time catches up with the stored slot.
+  it('keeps scheduling after the clock was ahead and went back', () => {
+    const s = store(at(25, 3).toISOString());
+    const startBackup = vi.fn();
+    schedulerTick(s, { startBackup }, (x) => x, at(10, 12));
+    expect(startBackup).not.toHaveBeenCalled();
+    schedulerTick(s, { startBackup }, (x) => x, at(11, 3));
+    expect(startBackup).toHaveBeenCalledTimes(1);
+  });
+
   it('records a skipped run when the backup cannot start, without retrying every tick', () => {
     const s = store(at(1, 3).toISOString());
     const startBackup = vi.fn(() => {

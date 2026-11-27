@@ -403,4 +403,17 @@ describe('a safety backup marked as incomplete', () => {
     expect(log).toMatch(/INCOMPLETO/);
     expect(log.trim().split('\n').at(-1)).toMatch(/INCOMPLETO/);
   });
+
+  // The history showed «Restauro <safety backup>, Concluído»: the set that cannot
+  // be restored read as the one that had been restored.
+  it('never takes the place of the restored backup in the history', async () => {
+    const context = setup((c) => {
+      if (c.script === 'backup.sh') writeSet(context.dest, SAFETY, 1);
+      return okBackup(c);
+    });
+    const job = context.jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+    await context.jobs.idle();
+    expect(job.backupName).toBe(NAME);
+    expect(context.store.readLog(job.id)).toContain(`Backup de segurança criado: ${SAFETY}`);
+  });
 });
