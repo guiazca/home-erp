@@ -88,24 +88,7 @@ jobs:
         run: pnpm build
 
       # Started only when needed (a `services:` container would start always).
-      # Trust authentication: a throwaway server on the runner, with no data.
+      # The same script is part of the release verification.
       - name: Integration tests on PostgreSQL
         if: steps.scope.outputs.database == 'true'
-        env:
-          URL: postgresql://postgres@127.0.0.1:5432/homeerp_ci_it?schema=public
-        run: |
-          set -euo pipefail
-          docker run -d --name ci-postgres -p 127.0.0.1:5432:5432 \
-            -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=homeerp_ci_it -e TZ=UTC -e PGTZ=UTC \
-            postgres:17-alpine >/dev/null
-          # Over TCP: during initialisation the server answers only on its socket.
-          for _ in $(seq 1 60); do
-            docker exec ci-postgres pg_isready -h 127.0.0.1 -U postgres -d homeerp_ci_it -q && break
-            sleep 1
-          done
-          cd apps/api
-          DATABASE_URL="$URL" pnpm exec prisma migrate deploy
-          # The migrations must produce exactly the schema.
-          DATABASE_URL="$URL" pnpm exec prisma migrate diff --from-url "$URL" \
-            --to-schema-datamodel prisma/schema.prisma --exit-code
-          DATABASE_URL="$URL" TEST_DATABASE_URL="$URL" pnpm test:integration
+        run: bash scripts/ci-integration.sh
