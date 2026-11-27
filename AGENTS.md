@@ -17,10 +17,23 @@ React, PostgreSQL em Docker). O estado real está em
 O desenvolvimento diário autónomo segue
 [docs/operations/03-registo-diario.md](docs/operations/03-registo-diario.md).
 
-**Autorização permanente (3 de novembro de 2026):** o proprietário autorizou o
-agente diário a fazer commits em branches isoladas e merge na `main` depois de
-lint, typecheck e testes unitários passarem. As restantes regras deste ficheiro
-mantêm-se.
+**Integração (27 de novembro de 2026, substitui a autorização de 3 de novembro):**
+a autorização do agente diário para fazer merge na `main` está **revogada**.
+**Ninguém faz commit direto na `main`**, incluindo documentação, reservas e registo
+diário. Todo o trabalho vai em branches isoladas e entra por pull request.
+**Nenhum agente integra um PR** sem ordem expressa do proprietário para esse PR; CI
+verde e revisão favorável não são aprovação.
+
+O agente diário tem autorização para fazer push das **suas** branches
+(`fix/rot-*`, `docs/rot-*`) e abrir o respetivo PR, quando as verificações
+necessárias estiverem concluídas, dentro da sua
+[missão](docs/operations/04-rotina-diaria.md). Esta autorização não vale para
+outras sessões.
+
+**Padrão de engenharia:** o
+[Engineering Standard](docs/engineering/01-engineering-standard.md) complementa
+este ficheiro. Está **proposto**; é vinculativo quando o proprietário o aprovar
+expressamente.
 
 **Autorização expressa do proprietário (22 de novembro de 2026): dados de
 DESENVOLVIMENTO descartáveis.** O código-fonte e o ambiente de desenvolvimento
@@ -110,7 +123,8 @@ Tipos: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`, `build`, `ci`
 Âmbitos: o nome do módulo ou pacote.
 
 **Branches.** `feat/`, `fix/`, `docs/`, `chore/` seguidas de descrição curta em
-kebab-case. `main` é protegida — nunca faças commit direto para `main`.
+kebab-case. `main` é protegida — nunca faças commit direto para `main`. A proteção
+é **política**: o plano atual do GitHub não a impõe.
 
 **Estrutura em camadas.** Cada módulo do backend segue interface → application →
 domain → infrastructure, proporcionalmente à sua complexidade. Controllers não

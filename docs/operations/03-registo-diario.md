@@ -10,8 +10,11 @@ o histórico passar de 30 linhas, mover as mais antigas para
 Requisitos detalhados: issue #1 do GitHub (`guiazca/home-erp`). Não reler
 diariamente; só quando uma tarefa o exigir.
 
-**Autorizações do proprietário (2026-11-03):** commits em branches isoladas e
-**merge automático na `main`** depois de lint, typecheck e testes verdes.
+**Autorizações do proprietário (27/11/2026):** a autorização de 03/11 para merge
+automático está **revogada**. Sem commits na `main`, incluindo neste ficheiro: tudo
+por branch e pull request, com merge só com aprovação do proprietário. A rotina
+segue a [missão corretiva](04-rotina-diaria.md) e regista cada correção no corpo do
+PR. O histórico abaixo, e o que nele se diz sobre merges, é um registo do passado.
 Sem dados reais, sem operações destrutivas, sem dependências estruturais novas
 sem registo prévio em «Dúvidas para o proprietário».
 
@@ -67,18 +70,18 @@ altera `deploy/`, `.github/`, `scripts/ci-scope.sh` nem `apps/api/src/auth/`.
 
 **Em espera por ordem do proprietário:** os incrementos 2–5 de investimentos.
 
-**Rotina diária:** continua ativa, com as autorizações existentes.
+**Rotina diária:** continua ativa, sem autorização de merge.
 
 1. `git pull --ff-only` antes de começar. Se o push for recusado, não forces:
-   publica a tua branch e termina.
+   termina.
 2. Respeita as áreas reservadas acima e na secção «Sessão interativa em curso»,
    quando existir. Se a tua tarefa precisar delas, escolhe outra.
 3. Antes do push, corre também `pnpm secret-scan` (**depois** de `git add`) e
    `pnpm test:release`: o [CI](../../.github/workflows/ci.yml) corre-os na `main`.
 
-**Sessão de auditoria:** ao começar, publica uma secção «Sessão interativa em
-curso» com a data e as áreas reservadas; ao fechar, retira-a. Reserva só o que
-está a mexer, módulo a módulo.
+**Sessões interativas:** uma reserva publica-se ou retira-se **por PR**. Reserva só
+o que está a mexer, módulo a módulo. Até o PR ser integrado, os PR abertos contam
+como trabalho em curso.
 
 ## Como verificar
 
