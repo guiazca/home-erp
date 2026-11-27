@@ -14,8 +14,9 @@ Toda a complexidade adicionada tem de ser mantida por essa pessoa durante anos.
 **Estado atual:** vertical financeiro em desenvolvimento (API NestJS, frontend
 React, PostgreSQL em Docker). O estado real está em
 [docs/operations/01-current-state.md](docs/operations/01-current-state.md).
-O desenvolvimento diário autónomo segue
-[docs/operations/03-registo-diario.md](docs/operations/03-registo-diario.md).
+O desenvolvimento diário autónomo segue a
+[missão da rotina](docs/operations/04-rotina-diaria.md) e as reservas do
+[registo diário](docs/operations/03-registo-diario.md).
 
 **Integração (27 de novembro de 2026, substitui a autorização de 3 de novembro):**
 a autorização do agente diário para fazer merge na `main` está **revogada**.

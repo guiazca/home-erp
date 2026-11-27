@@ -13,8 +13,8 @@ página.
 | D1, D5, D19 — [#35](https://github.com/guiazca/home-erp/pull/35), [#36](https://github.com/guiazca/home-erp/pull/36), [#37](https://github.com/guiazca/home-erp/pull/37) | Integração autorizada. **O ADR-0025 continua Proposto** e a branch da persistência não se integra |
 | #38 (ENG-001) | Integração autorizada **se** a revisão independente não tiver objeções relevantes |
 | D3 | Feita na QA-001 |
-| D4 | **Onda 1 (REM-001) autorizada**; as restantes por autorizar. Novos PR de remediação **sem** integração automática |
-| D16 | Aprovada (opção C) e aplicada |
+| D4 | **Início da REM-001, primeira onda:** R1.2 a R1.5 e R1.9. R2.1 por confirmar; o resto por autorizar. Novos PR de remediação **sem** integração automática |
+| D16 | Aprovada e aplicada como **lista de permissão** (opção C da [proposta ENG-001](reserva-de-areas-proposta.md), não a opção c da QA-001) |
 | D17 | Aplicada: *prompt* da rotina, `AGENTS.md` e registo diário |
 | D18 | Feita: a rotina ficou **sem conectores** e sem `WebSearch` nem `WebFetch` (por confirmar na primeira execução) |
 | Engineering Standard | Aprovado, sob condição da revisão e validação do #38 |
@@ -28,10 +28,11 @@ página.
 | P0-2 | **D2 — proteger a produção** (ação tua) | Há P0 abertos nas versões publicadas | Limitar a redes de confiança e aplicar a contenção da SEC-001 pelo [documento 24](../../operations/24-contencao-sec-001.md) |
 | P0-4 | Proteger a `main` de facto | Hoje nada impede um push direto | GitHub Pro com *ruleset* (PR e `Verify` obrigatórios); em alternativa, aceitar por escrito |
 
-## P2 — Antes da onda 1 (recuperação)
+## P2 — Necessárias durante a onda 1 (recuperação)
 
 | N.º | Decisão | Recomendação |
 | --- | --- | --- |
+| DE-16 | O R2.1 (testes que protegem o livro, REM-002) pode arrancar já? | Sim: só testes, sem colisões, e é condição para mexer em dinheiro |
 | **D6** | Invariante I13 contra o arranque que cria a base (BKP-010) | ADR que o substitua, com o arranque a **recusar** criar a base numa instalação já iniciada |
 | **D7** | BKP-005: revisão humana | Fazê-la antes de dar a correção por boa |
 | DE-1 | Quando é que um backup é «com êxito»? (a) mesmo snapshot e originais conferidos, com «ensaiado» como estado à parte; (b) só depois do ensaio | (a), e a retenção protege o último **ensaiado**. (b) custa tempo e disco em cada backup |

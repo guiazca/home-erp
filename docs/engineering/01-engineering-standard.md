@@ -131,7 +131,9 @@ ambientes locais descartáveis. Se um controlo de segurança bloquear uma opera�
 ### 3.5 Browser
 
 Quando a alteração é visível ou muda o que o ecrã envia, prova-se num **browser
-real** contra a API real: o percurso, o erro e a falha de rede quando houver
+real** contra a API real. A rotina diária não tem browser: nas correções visuais da
+sua lista pode abrir o PR com a prova automática, declarando o browser **por
+verificar**, e **essa prova continua obrigatória antes do *merge***. Prova-se: o percurso, o erro e a falha de rede quando houver
 escrita; teclado e os dois temas quando mudar a interface; uma largura estreita
 quando mudar a disposição. Testes `jsdom` complementam, não substituem. Usa-se o
 controlador sem rede de fundo da QA-001

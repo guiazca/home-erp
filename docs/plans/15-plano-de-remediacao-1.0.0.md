@@ -1,15 +1,23 @@
 # Plano de remediação para a 1.0.0
 
-**Estado (27/11/2026):** o proprietário autorizou a transição para a remediação e
-o **início da onda 1** (REM-001), com prioridade a backups, restauro e P0. **As
-ondas 2 a 5 continuam por autorizar.** Cada PR de remediação precisa de aprovação
-para ser integrado. A [lista da rotina diária](#rotina) segue a missão da rotina.
-**Avaliação intermédia a 15/12** para decidir se a data de 31/12 se mantém.
+**Estado (27/11/2026):** plano **proposto** no seu detalhe (agrupamento, ordem e
+direções). O proprietário autorizou a transição para a remediação e o **início da
+REM-001, com a primeira onda**, dando prioridade a backups, restauro e P0.
+
+| Pacotes | Autorização |
+| --- | --- |
+| **R1.2, R1.3, R1.4, R1.5, R1.9** (REM-001 na onda 1) | **Autorizados** a iniciar |
+| R2.1 (REM-002, só testes; este plano punha-o na onda 1) | **Por confirmar:** não é REM-001 |
+| R1.6 a R1.8 (REM-001, onda 5) e todos os outros pacotes das ondas 2 a 5 | **Por autorizar** |
+
+Cada PR de remediação precisa de aprovação para ser integrado. A
+[lista da rotina diária](#rotina) segue a missão da rotina. **Avaliação intermédia
+a 15/12** para decidir se a data de 31/12 se mantém.
 
 **Base:** [catálogo QA-001](../reports/qa/catalogo-de-defeitos.md) e
 [achados](../reports/qa/achados/), observados em `71db752`. **Cada defeito
 reconfirma-se na base atual antes de ser corrigido.** Regras de trabalho:
-[Engineering Standard](../engineering/01-engineering-standard.md) (proposto).
+[Engineering Standard](../engineering/01-engineering-standard.md).
 Decisões: [lista por prioridade](../reports/eng-001/decisoes-pendentes.md).
 
 **Natureza do agrupamento.** As causas comuns e os ficheiros vêm dos achados, da
@@ -56,7 +64,7 @@ que tudo cabe até 31/12/2026.**
 | **Final** | [QA-002](../reports/eng-001/qa-002-criterios.md) | — | ondas fechadas ou riscos aceites |
 
 - A onda 2 pode andar em paralelo com a 1: não toca em backup nem em restauro.
-- A **onda 1 é a que protege os dados** e é a primeira a pedir.
+- A **onda 1 é a que protege os dados**.
 - **Cada onda fecha com auditoria incremental** (secção 11 do Standard).
 - **Limite de trabalho em curso (proposto):** no máximo **2 PR de produto** à espera
   de aprovação, mais os da rotina (máximo 3). O gargalo é a revisão por uma pessoa.
@@ -99,12 +107,23 @@ execução; todas as condições do *prompt* continuam a aplicar-se.
 | --- | --- | --- | --- | --- |
 | FIN-013 | P3 | R2.10 | `docs/operations/05-politica-cambio-relatorios.md`, `docs/operations/08-regra-parcelamentos.md` | comparação com o código |
 | TST-008 | P3 | R3.6 | `apps/web/src/pages/confirmations.test.tsx` | teste |
-| UI-017 | P3 | R3.4 | `apps/web/src/pages/AnnualReportPage.tsx` e o seu teste | componente |
+| UI-017 | P3 | R3.4 | `apps/web/src/pages/AnnualReportPage.tsx` e um teste novo | componente |
 | UI-011 | P2 | R3.3 | `apps/web/src/App.tsx` e um teste | componente |
 | UI-012 | P2 | R3.3 | `apps/web/src/styles.css`, `apps/web/src/ui/contrast.test.ts` | cálculo de contraste |
 | UI-016 | P2 | R3.3 | `apps/web/src/styles.css`, `apps/web/src/ui/contrast.test.ts` | cálculo de contraste |
 | UI-024 | P2 | R3.3 | `apps/web/src/pages/CalendarPage.tsx`, o seu teste, `apps/web/src/styles.css` | componente |
 | PRF-006 | P3 | R3.5 | `apps/api/src/http/correlation.middleware.ts` e um teste | unitário |
+
+**Colisões:** uma frente que precise de um destes ficheiros **retira primeiro a
+linha da lista**, no seu primeiro PR; se já houver um PR da rotina aberto nesse
+ficheiro, decide-se esse antes (por exemplo, o R1.5 e o `App.tsx` do UI-011). Em
+`apps/web/src/styles.css` há **um PR da rotina de cada vez**. A lista **nunca**
+inclui livro, transações, importação, recorrências, contratos, cartões, faturas,
+orçamentos, relatórios em código, autenticação, backups, restauro, `deploy/`,
+`scripts/`, `.github/`, esquema, migrations ou dependências.
+
+No FIN-013 corrige-se **só a descrição** para corresponder ao código; a decisão do
+proprietário no documento 08 (a fatura da primeira prestação) não muda.
 
 A [reserva de áreas](../operations/03-registo-diario.md) (D16, aplicada a
 27/11) permite à rotina exatamente estes ficheiros. A correção visual de UI-012,
@@ -146,7 +165,7 @@ fecho de cada onda.
 | [R3.2](#r32) | R3 | Interface coerente com as permissões | UI-009 P2, UI-023 P3 |
 | [R3.3](#r33) | R1 | Acessibilidade e disposição | UI-010 P2, UI-011 P2, UI-012 P2, UI-013 P2, UI-016 P2, UI-024 P2 |
 | [R3.4](#r34) | R2 | Apresentação em português | UI-015 P2, UI-017 P3, UI-020 P3, UI-026 P3 |
-| [R3.5](#r35) | R2 | Desempenho e operação | PRF-002 P2, PRF-003 P2, CON-016 P3, PRF-006 P3 |
+| [R3.5](#r35) | R3 | Desempenho e operação | PRF-002 P2, PRF-003 P2, CON-016 P3, PRF-006 P3 |
 | [R3.6](#r36) | R1 | Higiene dos testes | TST-007 P3, TST-008 P3 |
 
 ## Pacotes da REM-001
@@ -471,7 +490,7 @@ fecho de cada onda.
 <a id="r35"></a>
 ### R3.5 — Desempenho e operação
 
-- **Identificadores** (R2): PRF-002 P2, PRF-003 P2, CON-016 P3, PRF-006 P3.
+- **Identificadores** (R3): PRF-002 P2, PRF-003 P2, CON-016 P3, PRF-006 P3.
 - **Causa raiz:** Consulta que excede o limite de parâmetros, transações com 5 s, pedidos sem registo, ficheiros órfãos.
 - **Direção:** PRF-002: reescrever a consulta. PRF-003: reduzir o trabalho dentro da transação antes de alargar o prazo.
 - **Depende de:** PRF-003 depois de R2.2 e R2.7.
@@ -500,7 +519,9 @@ fecho de cada onda.
 4. Reproduzir cada identificador na base atual. Se não se reproduzir, regista-se
    com a prova e não se «corrige».
 5. Critérios de aceitação, teste a falhar, correção, revisão e, em R3, QA.
-6. PR; aprovação do proprietário; atualização do catálogo pelo gerador.
+6. Atualizar o catálogo pelo gerador, **no próprio PR**, com a evidência e o estado
+   «em branch»; abrir o PR e esperar pela aprovação. Só passa a «integrado» depois
+   do *merge*.
 
 ## O que este plano não cobre
 

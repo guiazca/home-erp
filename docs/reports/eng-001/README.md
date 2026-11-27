@@ -8,7 +8,7 @@ Sem release, deployment ou acesso à produção.
 
 1. [Decisões pendentes](decisoes-pendentes.md)
 2. [Riscos e limitações](riscos-e-limitacoes.md)
-3. [Engineering Standard](../../engineering/01-engineering-standard.md) (proposto)
+3. [Engineering Standard](../../engineering/01-engineering-standard.md) (aprovado)
 4. [Plano de remediação](../../plans/15-plano-de-remediacao-1.0.0.md) (proposto)
 5. [Reserva de áreas](reserva-de-areas-proposta.md) (D16, aplicada)
 6. [Critérios da QA-002](qa-002-criterios.md) (proposta)

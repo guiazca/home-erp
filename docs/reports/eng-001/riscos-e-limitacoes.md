@@ -49,6 +49,8 @@
   (`e405724` e `9d68a28`), ambos revistos: **`APPROVE` em `9d68a28`**. As reversões
   foram ensaiadas numa stack 0.3.0 descartável.
 - A versão **instalada** em produção e a sua topologia continuam desconhecidas.
-- O Standard, o plano, a reserva e os critérios da QA-002 **não tiveram revisão
-  independente**: são propostas para a tua leitura.
+- Na entrega inicial, o Standard, o plano, a reserva e os critérios da QA-002 não
+  tinham revisão independente. A revisão do #38 fez-se antes da integração; o
+  veredicto está nos comentários do PR. Não leu todos os achados, ADR e
+  documentos da constituição.
 - Continuam válidas as [limitações da QA-001](../qa/limitacoes.md).
