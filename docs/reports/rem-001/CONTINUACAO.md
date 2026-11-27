@@ -19,17 +19,19 @@ R2.1 e R1.6 a R1.8: **não confirmados**. Avaliação da data a **15/12**.
 | Pacote | Estado |
 | --- | --- |
 | R1.2 (BKP-001, 002, originais da 003) | [#39](https://github.com/guiazca/home-erp/pull/39) **integrado** (`f18a4ff`, CI verde) |
-| Volume do ensaio (BKP-019) | [#41](https://github.com/guiazca/home-erp/pull/41): revisão `APPROVE`, CI verde; **à espera de aprovação** |
+| Volume do ensaio (BKP-019) | [#41](https://github.com/guiazca/home-erp/pull/41): revisão `APPROVE`, QA `PASS`, CI verde; **à espera de aprovação** |
 | R1.3 (retenção: BKP-003, 004, 006) | [#43](https://github.com/guiazca/home-erp/pull/43): **à espera de aprovação**; ver no PR o estado da revisão e da QA |
 | R1.4 (BKP-007, 008, 010, 011, 015, **018**) | por fazer; **D6 decidida**; começar depois de o #43 e o #41 estarem decididos (mesmos ficheiros) |
 | R1.5 (BKP-005, UI-001, UI-005, CON-010, TST-003) | por fazer; BKP-005 pede a **D7** (revisão humana, **pendente**) e **não** se repete a procura de variantes bloqueada na QA-001 |
-| R1.9 (CI e release) | [#42](https://github.com/guiazca/home-erp/pull/42): TST-009, 010, 012, 015; **TST-011 e 013 esperam pela DE-4** |
+| R1.9 (CI e release) | [#42](https://github.com/guiazca/home-erp/pull/42): TST-009, 010, 012, 015; revisão e QA favoráveis, CI verde; **à espera de aprovação** (inclui nota na constituição). **TST-011 e 013 esperam pela DE-4** |
 
 Ordem sugerida de integração: #41, #43 (leva a `main` e revalida), #42 (idem; o
 catálogo regenera-se).
 
 ## Notas para o R1.4
 
+- **Começar pela BKP-018:** não partilha ficheiros com o #41 nem com o #43, pode
+  deixar o ERP em baixo depois de um restauro e torna a suíte intermitente.
 - **BKP-018:** a religação em
   [maintenance.module.ts](../../../apps/api/src/maintenance/maintenance.module.ts)
   concorre com o `/health/ready`, que o middleware deixa passar. Reprodução:

@@ -15,7 +15,7 @@ QA-001: BKP-004, BKP-006.
 - **Prevenir:** a retenção não pode deixar a instalação sem um conjunto que restaure. Direções **propostas** (critérios da 1.0.0 por aprovar, D13; ver DE-1): contar só conjuntos completos, nunca apagar o atual nem o último comprovadamente restaurável. Horas perdidas dão **uma** execução (é o que o documento 09 promete).
 - **Detetar:** pastas estranhas ou com data futura; paragem longa com relógio falso; backups maus seguidos.
 - **Rever:** ordenar por nome e apagar o excedente sem validar.
-- **Aprendido no R1.3:** há duas implementações da retenção (o *script* que apaga e a que o ecrã mostra): um teste de paridade corre as duas sobre as mesmas pastas. Um conjunto de segurança feito de um estado danificado guarda-se, mas **nunca se apresenta como restaurável**.
+- **Aprendido no R1.3:** há duas implementações da retenção (o *script* que apaga e a que o ecrã mostra): um teste de paridade corre as duas sobre as mesmas pastas. Um conjunto de segurança feito de um estado danificado guarda-se, mas **nunca se apresenta como restaurável** (ecrã, API, registos e *scripts*). Uma marca de proteção só se retira com **prova contra o próprio conjunto**: uma falha do ambiente não é prova.
 
 ## Um erro não é «não existe», e a dúvida bloqueia
 QA-001: BKP-007, BKP-008, BKP-010.
