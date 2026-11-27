@@ -40,6 +40,17 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | BKP-002 | em branch | [#39](https://github.com/guiazca/home-erp/pull/39) | O mesmo teste, com importações entre os passos, durante o arquivo e em contínuo; QA independente com a API real: 0 falhas em 32 backups sob importações em `b4a39ec` (carga contínua: 0 êxitos em 8 antes); tentativas de obter um conjunto irrecuperável pela tolerância do `tar`: nenhuma | Idem |
 | BKP-003 | aberto | [#39](https://github.com/guiazca/home-erp/pull/39) (parte) | Com um original alterado ou em falta o backup falha e não apaga nada (QA: 10/10, 55 conjuntos intactos com retenção 2) | **A retenção ainda não protege o último backup restaurável** (R1.3); o backup de segurança incompleto não se distingue no ecrã |
 
+<a id="achados-posteriores"></a>
+
+## Achados posteriores à QA-001
+
+Defeitos encontrados **durante** a remediação. **Não entram nas contagens** da auditoria.
+
+| ID | Gravidade proposta | Defeito | Estado | Prova | Falta |
+| --- | --- | --- | --- | --- | --- |
+| BKP-018 | P1 | Depois de um restauro, a API pode ficar a responder 500 até ser reiniciada: uma consulta (o `/health/ready`, que o *healthcheck* chama) durante a religação deixa o motor do Prisma partido; o contentor fica `unhealthy` e não é reiniciado. Código da API igual ao da `main` | aberto | Suite de restauro: 6 falhas numa de duas execuções neste código (as duas anteriores, no R1.2, passaram). Reprodução isolada, sem restaurar: com carga no `/health/ready`, 500 permanente em 2 de 2; sem carga, 0 em 15 voltas | Correção e teste de regressão no R1.4 |
+| BKP-019 | P2 | O ensaio de restauro em modo do anfitrião deixa um volume anónimo com a base restaurada (dados pessoais) na máquina | em branch | [#41](https://github.com/guiazca/home-erp/pull/41): `scripts/test-restore-cleanup.mjs` (27/27), com sentinelas que sobrevivem; revisão final `APPROVE` | Aprovação e integração; volumes antigos removem-se pelo documento 09 |
+
 ## Como ler a coluna «Prova»
 
 **C** repetido pela coordenação · **R** revisão cruzada independente · **D** encontrado em separado por dois auditores · **U** um só auditor, com reprodução (ou, em documentação, comparação direta) · **S** suspeita por leitura de código · **B** reprodução independente bloqueada. Auditores, revisores e coordenação são o mesmo modelo de IA: a independência é de contexto e de instrumentos.

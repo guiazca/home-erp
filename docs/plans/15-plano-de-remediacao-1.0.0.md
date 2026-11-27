@@ -205,7 +205,15 @@ fecho de cada onda.
 - **Ficheiros:** `apps/backup-agent/src/{main,backups,schedule,destinations}.ts`, `backup.sh`
 - **Regressão:** Originais apagados e corrompidos; pastas com data futura; relógio falso com N horas perdidas.
 - **Colisões:** `backup.sh` com R1.2.
-- **Decisões:** DE-2 (restaurar com ficheiros em falta). **PR previstos:** 2 (verificação de originais; retenção e agenda).
+- **Requisito do proprietário (27/11/2026):** o backup de segurança de um estado
+  danificado **não é apresentado como um backup normalmente restaurável**. No
+  ecrã, na API e no registo da operação tem de aparecer como incompleto, e o
+  restauro pela interface recusa-o antes de alterar o que quer que seja.
+- **Decisões:** DE-2 (restaurar com ficheiros em falta) continua por decidir; até lá,
+  a interface recusa. A DE-1 também: a retenção usa a marca de ensaio como «último
+  comprovadamente restaurável», sem mudar o que «com êxito» significa. **PR
+  previstos:** 2; a verificação de originais foi no R1.2, falta o da retenção e da
+  agenda.
 
 <a id="r14"></a>
 ### R1.4 — Restauro interrompido e arranque que não cria base vazia
@@ -217,7 +225,15 @@ fecho de cada onda.
 - **Ficheiros:** `deploy/scripts/{restore-live,restore-full,recover}.sh`, `reconcile-access.sql`, `api-entrypoint.sh`, `apps/backup-agent/src/jobs.ts`, `apps/api/src/maintenance/`
 - **Regressão:** Injeção de falha em **cada fase**, com `kill -9` e queda do PostgreSQL, nas versões do estado anterior e do rollback; escritas contínuas durante o restauro. Instrumentos em `evidence/xbackup` e `coord/harness/verify-bkp`.
 - **Colisões:** Não paralelizar com R1.2, R1.3 ou R1.6.
-- **Decisões:** D6 (I13), DE-3 (migrations por job). **PR previstos:** 3 (scripts; arranque; bloqueio de escritas).
+- **D6 decidida (27/11/2026):** instalação genuinamente nova inicializa uma base
+  vazia; instalação já iniciada que perdeu a base **falha de forma segura**; o
+  registo não se abre sozinho; nada se substitui nem se recupera destrutivamente
+  de forma automática; há instruções claras de recuperação.
+  [Texto completo](../reports/eng-001/decisoes-pendentes.md).
+- **Achado novo, a tratar neste pacote:** BKP-018 (a API fica em 500 depois de um
+  restauro se o `/health/ready` consultar a base durante a religação). Ver o
+  [catálogo](../reports/qa/catalogo-de-defeitos.md#achados-posteriores).
+- **Decisões:** DE-3 (como distinguir os dois casos; migrations por job). **PR previstos:** 3 (scripts; arranque; bloqueio de escritas).
 
 <a id="r15"></a>
 ### R1.5 — Autenticação e sessões

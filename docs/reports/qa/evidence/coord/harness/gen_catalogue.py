@@ -192,6 +192,12 @@ REMEDIATION = {
  'BKP-003': ('aberto', f'[#39]({PR}39) (parte)', 'Com um original alterado ou em falta o backup falha e não apaga nada (QA: 10/10, 55 conjuntos intactos com retenção 2)', '**A retenção ainda não protege o último backup restaurável** (R1.3); o backup de segurança incompleto não se distingue no ecrã'),
 }
 
+# Found while remediating, outside the audit totals.
+POST_AUDIT = [
+ ('BKP-018', 'P1', 'Depois de um restauro, a API pode ficar a responder 500 até ser reiniciada: uma consulta (o `/health/ready`, que o *healthcheck* chama) durante a religação deixa o motor do Prisma partido; o contentor fica `unhealthy` e não é reiniciado. Código da API igual ao da `main`', 'aberto', 'Suite de restauro: 6 falhas numa de duas execuções neste código (as duas anteriores, no R1.2, passaram). Reprodução isolada, sem restaurar: com carga no `/health/ready`, 500 permanente em 2 de 2; sem carga, 0 em 15 voltas', 'Correção e teste de regressão no R1.4'),
+ ('BKP-019', 'P2', 'O ensaio de restauro em modo do anfitrião deixa um volume anónimo com a base restaurada (dados pessoais) na máquina', 'em branch', f'[#41]({PR}41): `scripts/test-restore-cleanup.mjs` (27/27), com sentinelas que sobrevivem; revisão final `APPROVE`', 'Aprovação e integração; volumes antigos removem-se pelo documento 09'),
+]
+
 ORDER = ['P0','P1','P2','P3']
 for e in E:
     if e['id'].startswith('IMP-') and 'R' not in e['ver']:
@@ -282,6 +288,14 @@ w('## Estado da remediação\n')
 w('Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aberto → em branch → integrado → reauditado → publicado.\n')
 w('| ID | Estado | PR | Prova | Falta |\n| --- | --- | --- | --- | --- |')
 for k, v in REMEDIATION.items(): w(f'| {k} | {v[0]} | {v[1]} | {v[2]} | {v[3]} |')
+w('')
+w('<a id="achados-posteriores"></a>\n')
+w('## Achados posteriores à QA-001\n')
+w('Defeitos encontrados **durante** a remediação. **Não entram nas contagens** da auditoria.\n')
+w('| ID | Gravidade proposta | Defeito | Estado | Prova | Falta |')
+w('| --- | --- | --- | --- | --- | --- |')
+for row in POST_AUDIT:
+    w('| ' + ' | '.join(row) + ' |')
 w('')
 w('## Como ler a coluna «Prova»\n')
 w('**C** repetido pela coordenação · **R** revisão cruzada independente · **D** encontrado em separado por dois auditores · **U** um só auditor, com reprodução (ou, em documentação, comparação direta) · **S** suspeita por leitura de código · **B** reprodução independente bloqueada. Auditores, revisores e coordenação são o mesmo modelo de IA: a independência é de contexto e de instrumentos.\n')
