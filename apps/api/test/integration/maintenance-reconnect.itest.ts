@@ -73,7 +73,8 @@ describe('renewing the connections after a restore', () => {
       await expect(unreachable.renewConnections(0, 1_500)).rejects.toThrow(/não recuperaram/);
     } finally {
       process.env.DATABASE_URL = real;
-      await unreachable.$disconnect();
+      // Giving up leaves connection attempts under way, and disconnecting reports them.
+      await unreachable.$disconnect().catch(() => undefined);
     }
   }, 60_000);
 });
