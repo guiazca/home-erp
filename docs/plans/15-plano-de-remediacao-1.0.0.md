@@ -119,7 +119,7 @@ linha da lista**, no seu primeiro PR; se já houver um PR da rotina aberto nesse
 ficheiro, decide-se esse antes (por exemplo, o R1.5 e o `App.tsx` do UI-011). Em
 `apps/web/src/styles.css` há **um PR da rotina de cada vez**. A lista **nunca**
 inclui livro, transações, importação, recorrências, contratos, cartões, faturas,
-orçamentos, relatórios em código, autenticação, backups, restauro, `deploy/`,
+orçamentos, cálculo e API de relatórios, autenticação, backups, restauro, `deploy/`,
 `scripts/`, `.github/`, esquema, migrations ou dependências.
 
 No FIN-013 corrige-se **só a descrição** para corresponder ao código; a decisão do
