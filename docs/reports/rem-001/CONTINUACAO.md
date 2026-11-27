@@ -37,6 +37,10 @@ R2.1 e R1.6 a R1.8: **não confirmados**. Avaliação da data a **15/12**.
   `docker stop` simples mata o contentor ao fim de cerca de 1 s, **sem rollback** e
   com o bloqueio de escritas mantido. Só `docker kill --signal=TERM` provou o
   rollback. Relaciona-se com a BKP-007.
+- **Recusa de um restauro (#46):** o ecrã mostra uma mensagem genérica; as
+  instruções estão no registo da operação. Nenhum teste atravessa o agente com a
+  saída 3 de ponta a ponta (há o teste unitário do agente). O corte a meio da
+  movimentação dos ficheiros só foi ensaiado pela QA, na versão `da6b839`.
 - **BKP-008:** a geração periódica de cobranças
   ([charge-top-up.ts](../../../apps/api/src/recurring/charge-top-up.ts)) escreve
   na base **sem olhar para a manutenção**: ver se escreve durante um restauro.

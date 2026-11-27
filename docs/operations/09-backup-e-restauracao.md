@@ -119,7 +119,7 @@ escritas bloqueadas. Um bloqueio deixado por uma falha anterior só é retirado 
 um restauro que termine com sucesso. Um script morto (tempo limite ou sinal)
 mantém o bloqueio. Com o bloqueio ativo, o backup **agendado** é ignorado.
 
-Depois de um restauro bem-sucedido ficam guardadas a base e os ficheiros anteriores, **marcados** como substituídos por um restauro concluído. Um restauro seguinte apaga só as cópias com essa marca, e apenas se o que ele substituiu tinha uma instalação (nunca depois de restaurar por cima de uma base vazia). **Nunca são apagadas automaticamente:** cópias deixadas por um restauro interrompido, as feitas por versões anteriores a esta regra e as bases `<db>_failed_*` de outras execuções. Acumulam-se: apagá-las é uma decisão manual. Para libertar espaço: `DROP DATABASE homeerp_pre_restore_<data>` e `rm -r .pre-restore-<data>`, por decisão do proprietário.
+A cópia que a troca põe de lado é marcada **antes** de mudar de nome, como pertencendo a um restauro por terminar. Só passa a **substituída por um restauro concluído** depois da verificação final. Um restauro seguinte apaga apenas cópias com esta segunda marca, e só se o que ele substituiu tinha uma instalação (nunca depois de restaurar por cima de uma base vazia). Uma cópia reposta à mão mantém a marca que tinha até ao restauro seguinte, que a substitui antes da troca. **Nunca são apagadas automaticamente:** cópias de um restauro por terminar; as feitas por versões anteriores a esta regra; tudo o que for substituído enquanto existir uma cópia por terminar; e as bases `<db>_failed_*` de outras execuções. Acumulam-se: apagá-las é uma decisão manual. Para libertar espaço: `DROP DATABASE homeerp_pre_restore_<data>` e `rm -r .pre-restore-<data>`, por decisão do proprietário.
 
 ## Instalação / atualização (OnPromise)
 
@@ -145,16 +145,32 @@ Faz: verificar → ensaio isolado → backup de segurança → restauro com bloq
 
 Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» e as escritas ficam bloqueadas. Repetir o restauro com `recover.sh`, do mesmo backup ou de um `prerestore` **completo** (um `prerestore` incompleto é recusado pelo ensaio); só depois, se necessário, «Desbloquear escritas». **Não está garantido que a repetição resolva todos os casos** (BKP-011, por corrigir): antes de repetir, copiar o volume de ficheiros e a base.
 
-### Restauro interrompido: base em falta ou vazia
+### Restauro interrompido
 
-Um corte entre a troca das duas bases deixa os dados só em `<db>_pre_restore_<data>`, com a base em falta (ou recriada vazia pelo que arrancar a seguir). Ao repetir, o restauro **para sem alterar nada**, mantém as escritas bloqueadas e escreve os comandos que repõem essa cópia:
+Um corte (PostgreSQL, contentor ou máquina) pode deixar a base fechada a ligações, em falta, ou já trocada com os ficheiros por trocar. Repetir o restauro com `recover.sh`. Antes de qualquer outro passo, e com quaisquer opções, o *script* verifica o estado:
 
-1. **parar a API** (`docker compose stop api`);
-2. executar, na base `postgres`, os comandos que a mensagem mostra (por exemplo com `docker compose exec postgres psql -U <utilizador> -d postgres`): se houver uma base vazia, mudam-lhe o nome; depois devolvem o nome à cópia e reabrem-na;
-3. se a mensagem referir uma pasta `.pre-restore-<data>`, confirmar se os ficheiros desse estado estão lá;
-4. repetir o restauro.
+| O que encontra | O que faz |
+| --- | --- |
+| Base fechada a ligações | Reabre-a, sem alterar dados, para que o backup de segurança e os acessos atuais possam ser lidos |
+| Base com uma instalação, sem cópias por terminar | Segue o procedimento normal |
+| Base com uma instalação e uma cópia por terminar | Avança com um **AVISO** que identifica a cópia; não marca nem apaga nenhuma cópia |
+| Base em falta ou vazia, com cópias que nenhum restauro concluído substituiu | **Para** antes do backup de segurança. Mantém ou cria o bloqueio de escritas (código 3; no ecrã, «Requer atenção») |
+| Não consegue consultar o PostgreSQL | Para, com o bloqueio |
 
-Nada se recupera, renomeia ou apaga automaticamente. Se a cópia não prestar, dar-lhe um nome fora do formato (por exemplo `<db>_guardada`) para o restauro avançar. **Os outros casos de recuperação não convergentes continuam por tratar** (BKP-011).
+Numa base que devia ter dados, **não usar `--skip-safety-backup` nem `--allow-empty-target`** sem perceber primeiro porque são pedidos.
+
+**Quando para**, a mensagem lista as cópias e o estado de cada uma, e escreve os comandos que repõem a de um restauro por terminar ou, se não houver nenhuma, a mais recente. **Confirmar que é a certa.** Depois, na pasta `deploy/`, com as mesmas variáveis do `recover.sh` (`ENV_FILE`, `BACKUP_AGENT_ENV_FILE`):
+
+1. parar a API: `docker compose -f compose.prod.yaml stop api`;
+2. abrir o PostgreSQL com `docker compose -f compose.prod.yaml exec postgres psql -U <utilizador> -d postgres` e executar os comandos da mensagem: se houver uma base vazia, mudam-lhe o nome; depois devolvem o nome à cópia e reabrem-na;
+3. se a mensagem referir uma pasta `.pre-restore-<data>`, confirmar onde estão os ficheiros desse estado;
+4. repetir o restauro e, no fim, `docker compose -f compose.prod.yaml start api`.
+
+**O `-f compose.prod.yaml` é obrigatório** (com `-p <projeto>` se o projeto não for `home-erp`). Sem ele, o Docker Compose pode escolher o `compose.yaml` da raiz do repositório, que é o do ambiente de desenvolvimento.
+
+**Quando avança com um aviso** (o corte foi depois da troca das bases), a cópia por terminar pode ter dados mais recentes do que a base em uso. Os ficheiros desse estado podem estar no volume, na pasta `.pre-restore-<data>` dessa cópia ou na de uma repetição posterior, e podem estar divididos. **O backup de segurança dessa repetição pode ficar incompleto** (é marcado como tal). Antes de repetir, copiar a base e o volume de ficheiros. Depois de confirmar o que a cópia contém, dar-lhe um nome fora do formato (por exemplo `<db>_guardada`) ou apagá-la; a limpeza volta a funcionar, mas não abrange o que foi substituído entretanto.
+
+Nada se recupera, renomeia ou apaga automaticamente. Se não se quiser repor nenhuma das cópias listadas, dar a cada uma sem a marca de substituída um nome fora do formato, para o restauro avançar. **Os outros casos de recuperação não convergente continuam por tratar** (BKP-011). O corte a meio da movimentação dos ficheiros não tem teste automático.
 
 ## Testes
 
@@ -164,6 +180,7 @@ Nada se recupera, renomeia ou apaga automaticamente. Se a cópia não prestar, d
 | Unitários da API (admin da instância, proxy, manutenção, palavra-passe) | `apps/api/src/backup` | 17 passam |
 | Compatibilidade (puro) | `apps/backup-agent/src/compat.spec.ts` | 11 passam |
 | Integração em Docker isolado (`home-erp-test*`, dados fictícios) | `node scripts/test-backup-restore.mjs` | 136 verificações (inclui a secção 13: compatível, antigo, versão mais recente, esquema mais recente/antigo, metadados adulterados, `recover.sh` com reconhecimentos) e o isolamento dos segredos do agente: autorização; backup, verificação, ensaio; caminhos inválidos; concorrência (409 e `flock`); retenção; 4 tipos de corrupção; restauro com manutenção observada (503); rollback após troca; interrupção (`kill -9`) a meio de um backup; agendamento sem browser; `recover.sh` com API e serviço parados |
+| Restauro que falha ou é cortado, em Docker descartável | `node scripts/test-restore-recovery.mjs` | corre o `restore-live.sh` e o `restore-full.sh` reais em modo direto, com falhas do PostgreSQL e cortes injetados em passos exatos; confirma o código de saída, o bloqueio, as marcas das cópias e que os dados e ficheiros mais recentes continuam a existir |
 | Backup de um só instante, em Docker descartável | `node scripts/test-backup-consistency.mjs` | corre o `backup.sh` real em modo direto com escritas e importações injetadas depois do *dump* e do arquivo, e em contínuo; originais alterados e em falta; backup de segurança incompleto; cada backup com êxito é ensaiado |
 
 Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falhava (lista apagada cedo demais); o estado de manutenção devolvia 503 (prefixo do caminho); o pool do Prisma não era refeito depois do restauro (a forma de o refazer então adotada causou depois a BKP-018); colisão de nome em dois backups no mesmo segundo; `$VAR»` mal interpretado no bash.
