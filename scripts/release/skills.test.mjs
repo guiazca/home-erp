@@ -105,7 +105,14 @@ test('every skill sends the agent to the checks that precede any task', () => {
 test('every root package.json script is classified in the safe environment procedure', () => {
   const procedure = readFileSync(join(SKILLS, 'home-erp-testing/references/ambientes.md'), 'utf8');
   const scripts = Object.keys(JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts);
+  // Classified means listed as having no external target, or named in the first
+  // column of the target map; a mention in prose does not count. This cannot prove
+  // that the classification is right, and workspace scripts are not covered.
+  const safeList = /\*\*Sem alvo externo\*\*([\s\S]*?)\*\*Tudo o que não esteja/.exec(procedure)?.[1];
+  assert.ok(safeList, 'the list of commands without an external target');
+  const firstColumn = procedure.split('\n').filter((line) => line.startsWith('| ')).map((line) => line.split('|')[1]).join('\n');
+  const classified = `${safeList}\n${firstColumn}`;
   // `pnpm smoke` must not be satisfied by the mention of `pnpm smoke:isolation`.
-  const named = (name) => new RegExp(`pnpm ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w:-])`).test(procedure);
+  const named = (name) => new RegExp(`pnpm ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w:-])`).test(classified);
   assert.deepEqual(scripts.filter((name) => !named(name)), []);
 });
