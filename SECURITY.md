@@ -59,7 +59,9 @@ Ver [Política de segredos](docs/security/03-secrets-policy.md).
 
 Alterações estruturais de dependências exigem ADR. Dependências novas são
 avaliadas por manutenção ativa, superfície de ataque e facilidade de remoção.
-Verificação de vulnerabilidades corre em CI a partir do Gate 1.
+**Não há verificação automática de vulnerabilidades** (estado a 27/11/2026): nem o
+[CI](.github/workflows/ci.yml) nem o
+[workflow de release](.github/workflows/release.yml) a correm.
 
 ## Divulgação
 

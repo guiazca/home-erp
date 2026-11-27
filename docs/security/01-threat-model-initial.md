@@ -120,8 +120,9 @@ obrigatórios como critério de Gate.
 Declarado explicitamente, para não gerar falsa confiança:
 
 - Comprometimento do dispositivo pessoal do proprietário.
-- Comprometimento da cadeia de fornecimento de dependências, para além da
-  verificação automática em CI.
+- Comprometimento da cadeia de fornecimento de dependências. **Hoje não há
+  verificação automática de dependências** no CI nem na release (estado a
+  27/11/2026).
 - Adversário com acesso físico persistente ao host.
 - Ataques a nível de hipervisor ou de firmware.
 - Coação sobre o proprietário.
