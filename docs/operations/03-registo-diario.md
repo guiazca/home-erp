@@ -37,36 +37,24 @@ correção que exija regra de negócio ou comportamento novo vai para «Dúvidas
 o proprietário». As áreas reservadas abaixo mantêm-se. Não alteres migrations,
 não publiques releases e não faças deployment.
 
-## Sessão interativa em curso — QA-001 (desde 26/11/2026)
+## Áreas reservadas (ENG-001, D16, 27/11/2026)
 
-Auditoria QA profunda do commit `71db752` e correção da falha de segurança
-SEC-001, em sessão interativa. O plano, o estado e os achados estão na branch
-`docs/qa-001-deep-audit` (pasta `docs/reports/qa/`), **ainda sem merge**.
-**Há P0 abertos além do descrito na secção seguinte; nada disso está corrigido
-na `main`.**
-
-Até esta secção ser retirada, a rotina:
-
-- **não altera código:** `apps/`, `scripts/`, `deploy/`, `.github/`,
-  dependências, lockfile nem migrations;
-- **não altera:** `docs/reports/qa/`, `docs/decisions/`,
-  `docs/operations/01-current-state.md`,
-  `docs/operations/09-backup-e-restauracao.md`, os documentos `20-*` e `24-*`
-  de `docs/operations/` nem o `CHANGELOG.md`;
-- **não faz merge, rebase nem apaga** `docs/qa-001-deep-audit`,
-  `fix/sec-001-body-parser` nem `fix/sec-001-throttle-persistence`. A
-  autorização de merge automático **não se aplica** a estas branches: o merge
-  da correção de segurança aguarda autorização expressa do proprietário.
-
-Pode corrigir outra documentação. Sem tarefa útil, não altera nada.
+**Tudo está reservado** para as frentes de remediação, exceto o que a
+[lista de elegíveis](../plans/15-plano-de-remediacao-1.0.0.md#rotina) permite: a
+rotina diária só altera os ficheiros da linha do identificador que escolher e, se
+precisar, um ficheiro de teste novo ao lado. Não altera `AGENTS.md`,
+`docs/constitution/`, `docs/decisions/` nem `docs/reports/`. Não altera, integra
+nem apaga `docs/qa-001-deep-audit` nem `fix/sec-001-throttle-persistence`. A
+reserva muda só por PR aprovado.
 
 ## P0 e coordenação com sessões interativas
 
 **P0 (proprietário, 26/11/2026):** contorno do limite de login em produção
-(0.2.0/0.3.0). São dois defeitos (cabeçalho falsificado e pedidos em simultâneo), ambos corrigidos na `main`; a mitigação para a 0.3.0 está em
-[20](20-mitigacao-login-0.3.0.md) e aplicá-la é do proprietário. **Sem release
-nem deployment sem autorização.** É tratado em sessão interativa: a rotina não
-altera `deploy/`, `.github/`, `scripts/ci-scope.sh` nem `apps/api/src/auth/`.
+(0.2.0/0.3.0). São dois defeitos (cabeçalho falsificado e pedidos em simultâneo),
+ambos corrigidos na `main`; a mitigação para a 0.3.0 está em
+[20](20-mitigacao-login-0.3.0.md) e aplicá-la é do proprietário. A auditoria
+QA-001 mostrou que **essa mitigação se contorna** (BKP-005, por corrigir). **Sem
+release nem deployment sem autorização.**
 
 **Em espera por ordem do proprietário:** os incrementos 2–5 de investimentos.
 

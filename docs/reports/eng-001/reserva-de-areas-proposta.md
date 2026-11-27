@@ -1,8 +1,10 @@
 # D16 — Proposta de reserva de áreas
 
-**Estado:** **por aprovar. Não aplicada:** a reserva QA-001 no
-[registo diário](../../operations/03-registo-diario.md) continua em vigor, e com
-ela a rotina não altera código.
+**Estado:** **aprovada e aplicada** (opção C), por ordem do proprietário de
+27/11/2026. O texto em vigor está no
+[registo diário](../../operations/03-registo-diario.md). O que se segue é o
+registo da proposta; as «condições para aplicar» foram substituídas pela ordem
+direta, antes da primeira execução da rotina nova.
 
 ## Problema
 
@@ -37,33 +39,6 @@ fazer. Retirá-la inteira daria à rotina os ficheiros onde as frentes vão trab
    `docs/decisions/`, `docs/reports/`, `AGENTS.md`.
 6. As branches `docs/qa-001-deep-audit` e `fix/sec-001-throttle-persistence` não
    se alteram, integram nem apagam.
-
-## Texto a pôr no registo diário, se aprovares
-
-Substitui as secções «Sessão interativa em curso — QA-001» e «P0 e coordenação com
-sessões interativas». O parágrafo sobre o P0 de login em produção mantém-se.
-
-```markdown
-## Áreas reservadas (ENG-001)
-
-**Tudo está reservado** para as frentes de remediação, exceto o que a
-[lista de elegíveis](../plans/15-plano-de-remediacao-1.0.0.md#rotina) permite:
-a rotina diária só altera os ficheiros da linha do identificador que escolher e,
-se precisar, um ficheiro de teste novo ao lado. Não altera `AGENTS.md`,
-`docs/constitution/`, `docs/decisions/` nem `docs/reports/`. Não altera, integra
-nem apaga `docs/qa-001-deep-audit` nem `fix/sec-001-throttle-persistence`.
-A reserva muda só por PR aprovado.
-```
-
-O *prompt* da rotina já manda respeitar as reservas e escolher só da lista: **não
-precisa de mudar**.
-
-## Condições para aplicar
-
-- [#37](https://github.com/guiazca/home-erp/pull/37) e o PR da ENG-001
-  integrados (a lista tem de estar na `main`);
-- o registo da primeira execução da rotina nova lido, sem desvios;
-- um PR só de documentação com o texto acima, aprovado por ti.
 
 ## Risco que fica
 

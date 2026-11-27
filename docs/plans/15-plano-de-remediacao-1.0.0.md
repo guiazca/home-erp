@@ -1,8 +1,10 @@
 # Plano de remediação para a 1.0.0
 
-**Estado:** **Proposto** (ENG-001, 27/11/2026). **Não autoriza nenhuma
-correção.** Cada onda precisa de autorização do proprietário. A única exceção é a
-[lista da rotina diária](#rotina), nos limites da missão já em vigor.
+**Estado (27/11/2026):** o proprietário autorizou a transição para a remediação e
+o **início da onda 1** (REM-001), com prioridade a backups, restauro e P0. **As
+ondas 2 a 5 continuam por autorizar.** Cada PR de remediação precisa de aprovação
+para ser integrado. A [lista da rotina diária](#rotina) segue a missão da rotina.
+**Avaliação intermédia a 15/12** para decidir se a data de 31/12 se mantém.
 
 **Base:** [catálogo QA-001](../reports/qa/catalogo-de-defeitos.md) e
 [achados](../reports/qa/achados/), observados em `71db752`. **Cada defeito
@@ -93,20 +95,20 @@ por isso a cadeia de restauro (onda 1) vem **antes** da primeira.
 identificador estiver aqui, a frente do seu pacote **não** o corrige. Um por
 execução; todas as condições do *prompt* continuam a aplicar-se.
 
-| ID | G | Pacote | Ficheiros permitidos | Prova possível na cloud | Pode correr com a reserva atual? |
-| --- | --- | --- | --- | --- | --- |
-| FIN-013 | P3 | R2.10 | `docs/operations/05-politica-cambio-relatorios.md`, `docs/operations/08-regra-parcelamentos.md` | comparação com o código | **Sim** |
-| TST-008 | P3 | R3.6 | `apps/web/src/pages/confirmations.test.tsx` | teste | Não (`apps/`) |
-| UI-017 | P3 | R3.4 | `AnnualReportPage.tsx` e o seu teste | componente | Não (`apps/`) |
-| UI-011 | P2 | R3.3 | `apps/web/src/App.tsx` e um teste | componente | Não (`apps/`) |
-| UI-012 | P2 | R3.3 | `styles.css`, `ui/contrast.test.ts` | cálculo de contraste | Não (`apps/`) |
-| UI-016 | P2 | R3.3 | `styles.css`, `ui/contrast.test.ts` | cálculo de contraste | Não (`apps/`) |
-| UI-024 | P2 | R3.3 | `CalendarPage.tsx`, o seu teste, `styles.css` | componente | Não (`apps/`) |
-| PRF-006 | P3 | R3.5 | `apps/api/src/http/correlation.middleware.ts` e um teste | unitário | Não (`apps/`) |
+| ID | G | Pacote | Ficheiros permitidos | Prova possível na cloud |
+| --- | --- | --- | --- | --- |
+| FIN-013 | P3 | R2.10 | `docs/operations/05-politica-cambio-relatorios.md`, `docs/operations/08-regra-parcelamentos.md` | comparação com o código |
+| TST-008 | P3 | R3.6 | `apps/web/src/pages/confirmations.test.tsx` | teste |
+| UI-017 | P3 | R3.4 | `apps/web/src/pages/AnnualReportPage.tsx` e o seu teste | componente |
+| UI-011 | P2 | R3.3 | `apps/web/src/App.tsx` e um teste | componente |
+| UI-012 | P2 | R3.3 | `apps/web/src/styles.css`, `apps/web/src/ui/contrast.test.ts` | cálculo de contraste |
+| UI-016 | P2 | R3.3 | `apps/web/src/styles.css`, `apps/web/src/ui/contrast.test.ts` | cálculo de contraste |
+| UI-024 | P2 | R3.3 | `apps/web/src/pages/CalendarPage.tsx`, o seu teste, `apps/web/src/styles.css` | componente |
+| PRF-006 | P3 | R3.5 | `apps/api/src/http/correlation.middleware.ts` e um teste | unitário |
 
-A coluna final depende da [proposta de reserva](../reports/eng-001/reserva-de-areas-proposta.md)
-(D16), **por aprovar**. A correção visual de UI-012, UI-016 e UI-024 fica com o
-browser **por verificar**, e o PR tem de o dizer.
+A [reserva de áreas](../operations/03-registo-diario.md) (D16, aplicada a
+27/11) permite à rotina exatamente estes ficheiros. A correção visual de UI-012,
+UI-016 e UI-024 fica com o browser **por verificar**, e o PR tem de o dizer.
 
 **Excluídos de propósito**, apesar de P3: os de dinheiro, importação,
 autenticação, backup ou concorrência; os que precisam de PostgreSQL ou browser para

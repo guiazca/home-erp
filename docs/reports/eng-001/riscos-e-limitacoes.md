@@ -8,10 +8,10 @@
 | --- | --- | --- | --- | --- |
 | R-01 | **A produção continua exposta.** SEC-001, BKP-005 e os P0 de backup existem nas versões publicadas; a produção não foi vista | Perda de dados ou acesso indevido | D2 (ação tua). **Integrar PR não protege nada** sem release instalada | Aberto |
 | R-02 | **31/12/2026 pode não ser alcançável.** 34 dias; o plano propõe 68 a 71 PR em 28 pacotes, cerca de 2 por dia, **com um só aprovador**, e ainda a QA-002 e a validação em hardware. Não há base para estimar o esforço | Pressão para baixar critérios ou juntar correções em PR grandes | Ondas por risco, limite de trabalho em curso, ponto de controlo a 15/12 (DE-14). A qualidade prevalece | Aberto |
-| R-03 | O #35 não ser integrado antes de **06/12** | CI vermelho nos dias 6 a 25, que esconde falhas reais | P0-1 | Aberto |
+| R-03 | O #35 não ser integrado antes de **06/12** | CI vermelho nos dias 6 a 25, que esconde falhas reais | Integrado a 27/11 | **Fechado** |
 | R-04 | **`main` sem proteção técnica.** O GitHub Pro não está ativo; a D17 na rotina é só *prompt*; a credencial da rotina pode escrever na `main` | Uma alteração entra sem revisão | P0-4; entretanto, verificar `git log origin/main` depois de cada execução | Aberto |
 | R-05 | A configuração nova da rotina **ainda não correu** | Conectores, `gh` e cumprimento do *prompt* por confirmar; sem `gh`, publica a branch e o PR fica por abrir | Ler o registo de 28/11 | Aberto |
-| R-06 | Privilégios que sobram na rotina: Claude Code Remote, `WebSearch`, `WebFetch` | Alteração de rotinas ou instruções vindas da web, junto de uma credencial com escrita | P0-3 | Aberto |
+| R-06 | O `Bash` da rotina mantém acesso à rede | Instruções vindas de fora, junto de uma credencial com escrita | Conectores e ferramentas de web já retirados (27/11); o resto só pelo *prompt* e pela P0-4 | Reduzido |
 | R-07 | **Um só modelo de IA** implementa, revê e faz QA | Pontos cegos comuns | Instrumentos independentes; revisão humana dos P0 e P1 | Permanente |
 | R-08 | As correções criam regressões, sobretudo em dinheiro, restauro e importação | Novos defeitos com a suite verde (a QA-001 mostrou que ela não protege) | R2.1 antes de tocar no livro; QA independente em R3; auditoria por onda; zonas de colisão | Mitigado em plano |
 | R-09 | Cada migration torna os backups anteriores «de esquema antigo» | Restauro mais delicado durante a remediação | Cadeia de restauro antes da primeira migration; uma de cada vez | Mitigado em plano |

@@ -6,43 +6,32 @@ novos, do [plano de remediação](../../plans/15-plano-de-remediacao-1.0.0.md).
 **Nenhuma recomendação é uma autorização.** Para o estado atual das D, vale esta
 página.
 
-## Estado das decisões já tratadas
+## Decidido a 27/11/2026 (segunda ordem do proprietário)
 
-| D | Estado |
+| Decisão | Estado |
 | --- | --- |
-| D1 (TST-001) | Executada até à aprovação: [#35](https://github.com/guiazca/home-erp/pull/35). **Falta o merge** |
-| D3 (push das branches) | Feita na QA-001 |
-| D5 (SEC-001) | PR [#36](https://github.com/guiazca/home-erp/pull/36). **Falta o merge.** ADR-0025 continua **Proposto** |
-| D16 (reserva) | [Proposta](reserva-de-areas-proposta.md), **não aplicada** |
-| D17 (merge automático) | Aplicada ao *prompt* da rotina; texto do `AGENTS.md` e do registo diário no PR da ENG-001 |
-| D18 (conectores) | **Feita no que pediste:** os quatro retirados (por confirmar na 1.ª execução). Sobram outros privilégios: P0-3 |
-| D19 (catálogo) | PR [#37](https://github.com/guiazca/home-erp/pull/37). **Falta o merge** |
+| D1, D5, D19 — [#35](https://github.com/guiazca/home-erp/pull/35), [#36](https://github.com/guiazca/home-erp/pull/36), [#37](https://github.com/guiazca/home-erp/pull/37) | Integração autorizada. **O ADR-0025 continua Proposto** e a branch da persistência não se integra |
+| #38 (ENG-001) | Integração autorizada **se** a revisão independente não tiver objeções relevantes |
+| D3 | Feita na QA-001 |
+| D4 | **Onda 1 (REM-001) autorizada**; as restantes por autorizar. Novos PR de remediação **sem** integração automática |
+| D16 | Aprovada (opção C) e aplicada |
+| D17 | Aplicada: *prompt* da rotina, `AGENTS.md` e registo diário |
+| D18 | Feita: a rotina ficou **sem conectores** e sem `WebSearch` nem `WebFetch` (por confirmar na primeira execução) |
+| Engineering Standard | Aprovado, sob condição da revisão e validação do #38 |
+| Limite de trabalho em curso da rotina | 3 correções por rever e 1 defeito por execução |
+| DE-14 | Aceite: **avaliação intermédia a 15/12** sobre a data de 31/12 |
 
 ## P0 — Já
 
-| N.º | Decisão | Porquê agora | Recomendação |
+| N.º | Decisão | Porquê | Recomendação |
 | --- | --- | --- | --- |
-| P0-1 | **Integrar o [#35](https://github.com/guiazca/home-erp/pull/35)** | A partir de **06/12** a integração falha nos dias 6 a 25 | Aprovar |
-| P0-2 | **D2 — proteger a produção** (ação tua) | Há P0 abertos nas versões publicadas | Limitar a redes de confiança e aplicar a contenção da SEC-001 pelo documento 24 **na versão atual do #36** (o procedimento foi corrigido depois da revisão) |
-| P0-3 | Retirar da rotina o conector Claude Code Remote e as ferramentas `WebSearch` e `WebFetch` | Privilégios que a missão não precisa; o *prompt* não os bloqueia | Retirar ([como](../../operations/04-rotina-diaria.md#como-fechar-manual-pelo-proprietário)) |
+| P0-2 | **D2 — proteger a produção** (ação tua) | Há P0 abertos nas versões publicadas | Limitar a redes de confiança e aplicar a contenção da SEC-001 pelo [documento 24](../../operations/24-contencao-sec-001.md) |
 | P0-4 | Proteger a `main` de facto | Hoje nada impede um push direto | GitHub Pro com *ruleset* (PR e `Verify` obrigatórios); em alternativa, aceitar por escrito |
-
-## P1 — Esta semana
-
-| N.º | Decisão | Alternativas e recomendação |
-| --- | --- | --- |
-| P1-1 | Integrar o [#36](https://github.com/guiazca/home-erp/pull/36), depois do #35 | Aprovar. Não protege a produção |
-| P1-2 | Integrar o [#37](https://github.com/guiazca/home-erp/pull/37), depois do #36 | Aprovar. Depois do #36 há um conflito em `01-current-state.md`, a resolver na branch do #37 antes de aprovar |
-| P1-3 | Integrar o [#38](https://github.com/guiazca/home-erp/pull/38) (ENG-001) | Aprovar o conteúdo ou pedir alterações. Integrar **não** aprova o Standard nem o plano. Tem um efeito imediato: a rotina passa a escolher **só** da lista de elegíveis do plano |
-| P1-4 | Aprovar o [Engineering Standard](../../engineering/01-engineering-standard.md) | Aprovar, alterar ou rejeitar. Ao aprovar, muda o seu estado e a frase no `AGENTS.md` |
-| P1-5 | D16 — aplicar a reserva por lista de permissão | Opção C, depois do #37, da ENG-001 e de ler a primeira execução |
-| P1-6 | Limite de trabalho em curso | 2 PR de produto e 3 da rotina |
 
 ## P2 — Antes da onda 1 (recuperação)
 
 | N.º | Decisão | Recomendação |
 | --- | --- | --- |
-| **D4** | Autorizar a fase de correções e **que ondas** | Autorizar **só as ondas 0 e 1**, mais o R2.1 (testes) |
 | **D6** | Invariante I13 contra o arranque que cria a base (BKP-010) | ADR que o substitua, com o arranque a **recusar** criar a base numa instalação já iniciada |
 | **D7** | BKP-005: revisão humana | Fazê-la antes de dar a correção por boa |
 | DE-1 | Quando é que um backup é «com êxito»? (a) mesmo snapshot e originais conferidos, com «ensaiado» como estado à parte; (b) só depois do ensaio | (a), e a retenção protege o último **ensaiado**. (b) custa tempo e disco em cada backup |
@@ -82,5 +71,5 @@ página.
 | --- | --- | --- |
 | **D13** | Critérios C-01 a C-23 e os números de C-09 e C-16 | Aprovar os critérios já; os números depois de medir |
 | D5 (resto) | ADR-0025 | Só depois da cadeia de restauro corrigida |
-| DE-14 | **Ponto de controlo da data**, proposto para **15/12**: o que cabe em 31/12? | Se a onda 1 e os P1 não estiverem fechados, mover a data por escrito. **Não baixar critérios** |
+| DE-14 | **Avaliação de 15/12** (aceite): o que cabe em 31/12? | Se a onda 1 e os P1 não estiverem fechados, mover a data por escrito. **Não baixar critérios** |
 | DE-15 | Afrouxar a proteção de `home-erp-postgres` (regra fixada na QA-001) | Manter: as correções usam bases descartáveis |

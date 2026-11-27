@@ -32,8 +32,7 @@ outras sessões.
 
 **Padrão de engenharia:** o
 [Engineering Standard](docs/engineering/01-engineering-standard.md) complementa
-este ficheiro. Está **proposto**; é vinculativo quando o proprietário o aprovar
-expressamente.
+este ficheiro e é **vinculativo** (aprovado pelo proprietário a 27/11/2026).
 
 **Autorização expressa do proprietário (22 de novembro de 2026): dados de
 DESENVOLVIMENTO descartáveis.** O código-fonte e o ambiente de desenvolvimento

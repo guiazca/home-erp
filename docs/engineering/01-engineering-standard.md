@@ -1,7 +1,8 @@
 # Home ERP — Engineering Standard
 
-**Estado:** **Proposto** (ENG-001, 27/11/2026). Passa a vinculativo quando o
-proprietário o aprovar expressamente.
+**Estado:** **Aprovado** pelo proprietário a 27/11/2026, sob a condição de o
+[PR #38](https://github.com/guiazca/home-erp/pull/38) passar a revisão e a
+validação. É vinculativo quando está na `main`.
 
 **Posição.** Complementa o [AGENTS.md](../../AGENTS.md) e a
 [constituição](../constitution/). Não os substitui, nem os
@@ -16,7 +17,9 @@ critério de aceitação, testes da mesma operação repetida mas não de opera�
 conflito, e integração sem leitura independente.
 
 **Regra de proporção.** Mantém-no uma única pessoa. A exigência segue o risco: uma
-correção de texto não paga o processo de uma alteração no livro.
+correção de texto não paga o processo de uma alteração no livro. **Não se duplica
+documentação:** o PR é o registo do trabalho; os outros documentos ligam para ele
+em vez de o repetirem.
 
 ---
 
