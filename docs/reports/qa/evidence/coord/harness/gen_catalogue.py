@@ -22,12 +22,12 @@ d('SEC-002','P2','Segurança','Byte NUL em texto livre dá 500; em desenvolvimen
 d('SEC-003','P2','Operação','A imagem da API leva dependências de desenvolvimento',ver='R')
 d('SEC-004','P2','Operação','Só o backup-agent tem limites de recursos (contra o invariante I12)',ver='R')
 # ---------------------------------------------------------------- backup
-d('BKP-001','P0','Backup','Uma escrita durante o backup torna-o irrecuperável, com «sucesso»',ver='C R',state='branch',note='0.3.0 também')
-d('BKP-002','P1','Backup','Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável',ver='R',state='branch',note='0.3.0 também. Mesma causa que BKP-001')
+d('BKP-001','P0','Backup','Uma escrita durante o backup torna-o irrecuperável, com «sucesso»',ver='C R',state='integrated',note='0.3.0 também')
+d('BKP-002','P1','Backup','Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável',ver='R',state='integrated',note='0.3.0 também. Mesma causa que BKP-001')
 d('BKP-003','P0','Backup','Um original danificado leva a retenção a apagar todos os backups restauráveis',ver='C R',note='0.3.0 também')
-d('BKP-004','P1','Backup','Um backup por cada hora perdida apaga os anteriores',ver='R',note='0.3.0: código idêntico')
+d('BKP-004','P1','Backup','Um backup por cada hora perdida apaga os anteriores',ver='R',state='branch',note='0.3.0: código idêntico')
 d('BKP-005','P0','Segurança','A mitigação do login da 0.3.0 contorna-se',['XSEC-002'],ver='B',note='Duas execuções e uma orientada; **sem reprodução independente às cegas**')
-d('BKP-006','P1','Backup','Pastas com data futura destroem a retenção, incluindo o backup novo',ver='C R',note='0.3.0 também')
+d('BKP-006','P1','Backup','Pastas com data futura destroem a retenção, incluindo o backup novo',ver='C R',state='branch',note='0.3.0 também')
 d('BKP-007','P0','Restauro','A recuperação de um restauro interrompido apaga o estado anterior',ver='C R',note='Não ocorre na 0.3.0')
 d('BKP-008','P1','Restauro','Escritas confirmadas ficam fora do backup de segurança e da base restaurada',ver='R')
 d('BKP-009','P3','Restauro','Troca de administrador entre backup e restauro (exige SQL)')
@@ -191,10 +191,19 @@ REMEDIATION = {
  'TST-015': ('em branch', f'[#42]({PR}42)', 'Documentação alinhada com o *workflow*; revisão conferiu os factos', 'Aprovação, em especial da nota no documento da constituição'),
  'SEC-001': ('integrado', f'[#36]({PR}36)', 'CI completo na `main` `e3e5af4` (477 unitários da API, 328 de integração); revisão final `APPROVE`', 'Reauditoria após integração; release e instalação'),
  'TST-001': ('integrado', f'[#35]({PR}35)', 'CI na `main`; revisão com varrimento de 827 datas', 'Reauditoria após integração'),
- 'BKP-001': ('em branch', f'[#39]({PR}39)', '`scripts/test-backup-consistency.mjs` falha em `e3e5af4` e passa na branch (53/53); QA independente: 28 de 35 backups «com êxito» não restauravam na base, 0 de 39 na branch, e 32 de 32 restauraram sob carga em `b4a39ec`; suite de backup 161/161; revisão `APPROVE WITH NOTES`', 'Aprovação, integração, `amd64` real, release'),
- 'BKP-002': ('em branch', f'[#39]({PR}39)', 'O mesmo teste, com importações entre os passos, durante o arquivo e em contínuo; QA independente com a API real: 0 falhas em 32 backups sob importações em `b4a39ec` (carga contínua: 0 êxitos em 8 antes); tentativas de obter um conjunto irrecuperável pela tolerância do `tar`: nenhuma', 'Idem'),
- 'BKP-003': ('aberto', f'[#39]({PR}39) (parte)', 'Com um original alterado ou em falta o backup falha e não apaga nada (QA: 10/10, 55 conjuntos intactos com retenção 2)', '**A retenção ainda não protege o último backup restaurável** (R1.3); o backup de segurança incompleto não se distingue no ecrã'),
+ 'BKP-001': ('integrado', f'[#39]({PR}39)', '`scripts/test-backup-consistency.mjs` falha em `e3e5af4` e passa na branch (53/53); QA independente: 28 de 35 backups «com êxito» não restauravam na base, 0 de 39 na branch, e 32 de 32 restauraram sob carga em `b4a39ec`; suite de backup 161/161; revisão `APPROVE WITH NOTES`; CI da `main` `f18a4ff`', 'Reauditoria após integração; `amd64` real, release'),
+ 'BKP-002': ('integrado', f'[#39]({PR}39)', 'O mesmo teste, com importações entre os passos, durante o arquivo e em contínuo; QA independente com a API real: 0 falhas em 32 backups sob importações em `b4a39ec` (carga contínua: 0 êxitos em 8 antes); tentativas de obter um conjunto irrecuperável pela tolerância do `tar`: nenhuma', 'Idem'),
+ 'BKP-003': ('aberto', f'[#39]({PR}39) (integrado, parte) e [#43]({PR}43)', '#39: com um original alterado ou em falta o backup falha e não apaga nada (QA: 10/10, 55 conjuntos intactos com retenção 2). #43: a retenção protege o atual e o último ensaiado; o backup de segurança incompleto aparece como «não restaurável» (17/17 em Chrome real) e o restauro recusa-o. Revisão independente e QA no código final (consistência 71/71, suite 162/162)', '**Aberta até a correção completa estar integrada (#43)**, por decisão do proprietário. Restaurar com ficheiros em falta (DE-2)'),
+ 'BKP-004': ('em branch', f'[#43]({PR}43)', 'Teste com relógio falso que falhava antes; *stack* isolada: 5 horários diários perdidos deram exatamente 1 backup; QA independente: na base, 5 execuções que apagaram todos os conjuntos anteriores (diário e semanal); no candidato, 1 e nada apagado', 'Aprovação, integração'),
+ 'BKP-006': ('em branch', f'[#43]({PR}43)', '`test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 70/70; teste de paridade entre as duas implementações; suite 162/162; QA independente: na base o backup «com êxito» apagou-se a si próprio e a todos os reais; no candidato nada disso', 'Aprovação, integração'),
+ 'BKP-015': ('aberto', '—', 'Continua **suspeita**. QA do #43, **só por leitura**: um restauro pelo ecrã começado enquanto o `recover.sh` ensaia pode substituir o bloqueio de escritas da recuperação e, quando o seu backup de segurança esbarra no bloqueio de operações, **retirá-lo**, talvez durante a troca. O tratamento do bloqueio não muda no #43', 'Ensaio por fazer (o da QA foi travado por uma verificação de segurança da ferramenta e não se repetiu); R1.4'),
 }
+
+# Found while remediating, outside the audit totals.
+POST_AUDIT = [
+ ('BKP-018', 'P1', 'Depois de um restauro, a API pode ficar a responder 500 até ser reiniciada: uma consulta (o `/health/ready`, que o *healthcheck* chama) durante a religação deixa o motor do Prisma partido; o contentor fica `unhealthy` e não é reiniciado. Código da API igual ao da `main`', 'aberto', 'Suite de restauro no [#43](' + PR + '43): derrubou **2 das 4** execuções do implementador (§14 com 6 falhas; §13 com 500 depois de `recover.sh`); as duas do R1.2 e a da QA do #43 não a apanharam. Reprodução isolada, sem restaurar: com carga no `/health/ready`, 500 permanente em 2 de 2; sem carga, 0 em 15 voltas', 'Correção e teste de regressão no R1.4'),
+ ('BKP-019', 'P2', 'O ensaio de restauro em modo do anfitrião deixa um volume anónimo com a base restaurada (dados pessoais) na máquina', 'em branch', f'[#41]({PR}41): `scripts/test-restore-cleanup.mjs` (27/27), com sentinelas que sobrevivem; revisão final `APPROVE`; QA independente `PASS` (fuga reproduzida na base, ausente no candidato)', 'Aprovação e integração; volumes antigos removem-se pelo documento 09'),
+]
 
 ORDER = ['P0','P1','P2','P3']
 for e in E:
@@ -286,6 +295,14 @@ w('## Estado da remediação\n')
 w('Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aberto → em branch → integrado → reauditado → publicado.\n')
 w('| ID | Estado | PR | Prova | Falta |\n| --- | --- | --- | --- | --- |')
 for k, v in REMEDIATION.items(): w(f'| {k} | {v[0]} | {v[1]} | {v[2]} | {v[3]} |')
+w('')
+w('<a id="achados-posteriores"></a>\n')
+w('## Achados posteriores à QA-001\n')
+w('Defeitos encontrados **durante** a remediação. **Não entram nas contagens** da auditoria.\n')
+w('| ID | Gravidade proposta | Defeito | Estado | Prova | Falta |')
+w('| --- | --- | --- | --- | --- | --- |')
+for row in POST_AUDIT:
+    w('| ' + ' | '.join(row) + ' |')
 w('')
 w('## Como ler a coluna «Prova»\n')
 w('**C** repetido pela coordenação · **R** revisão cruzada independente · **D** encontrado em separado por dois auditores · **U** um só auditor, com reprodução (ou, em documentação, comparação direta) · **S** suspeita por leitura de código · **B** reprodução independente bloqueada. Auditores, revisores e coordenação são o mesmo modelo de IA: a independência é de contexto e de instrumentos.\n')

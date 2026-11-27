@@ -49,10 +49,10 @@ const sets = () => must('ls -1A /backups').split('\n').filter(Boolean).sort();
 const fileCount = () => Number(sql('select count(*) from file_objects'));
 
 /** Runs backup.sh with the fault-injecting wrappers first on PATH. */
-const backup = (flags = [], args = '') => {
+const backup = (flags = [], args = '', env = '') => {
   must('rm -f /inject/flags/*');
   for (const flag of flags) must(`touch /inject/flags/${flag}`);
-  const r = sh(`PATH=/inject/bin:$PATH BACKUP_DIR=/backups ${SCRIPTS}/backup.sh ${args} 2>&1`);
+  const r = sh(`PATH=/inject/bin:$PATH BACKUP_DIR=/backups ${env} ${SCRIPTS}/backup.sh ${args} 2>&1`);
   must('rm -f /inject/flags/*');
   const name = /^RESULT name=(\S+)/m.exec(r.stdout)?.[1] ?? null;
   return { status: r.status, name, log: r.stdout };
@@ -244,6 +244,96 @@ function scenarios() {
   check('no database session left behind', 0, leftoverSessions());
 }
 
+/** QA-001 BKP-003 and BKP-006, with the real backup.sh --prune. */
+function retention() {
+  section('J. Retention never destroys the last way back');
+  must('find /backups -mindepth 1 -maxdepth 1 -exec rm -rf {} +');
+  const proven = backup();
+  check('first set rehearsed', true, rehearse(proven.name).ok);
+  const marked = (name) => sh(`test -f /backups/${name}/REHEARSED`).status === 0;
+  check('a successful rehearsal marks the set', true, marked(proven.name));
+
+  const older = backup();
+  // A failing rehearsal must clear an earlier mark.
+  const broken = backup();
+  check('second rehearsal succeeds', true, rehearse(broken.name).ok);
+  must(`cd /backups/${broken.name} && echo 'users 999' > counts.txt && sum=$(sha256sum counts.txt | cut -d' ' -f1) && sed -i "s/^[0-9a-f]*  counts.txt$/$sum  counts.txt/" SHA256SUMS`);
+  check('the altered set fails its rehearsal', false, rehearse(broken.name).ok);
+  check('a failing rehearsal removes the mark', false, marked(broken.name));
+  const recent = backup();
+
+  // Folders that must be neither counted nor deleted.
+  const future = ['home-erp-20990101T000000Z', 'home-erp-20990102T000000Z'];
+  for (const name of future) must(`cp -r /backups/${recent.name} /backups/${name}`);
+  const incomplete = 'home-erp-20200101T000000Z';
+  must(`mkdir /backups/${incomplete} && cp /backups/${recent.name}/INFO.txt /backups/${incomplete}/`);
+
+  const latest = backup([], '--prune', 'KEEP_LAST=2');
+  check('the backup with retention succeeds', 0, latest.status);
+  check(
+    'kept: the new set, the one before it, the rehearsed one and what retention does not understand',
+    [...future, incomplete, proven.name, recent.name, latest.name].sort(),
+    sets(),
+  );
+  check('the older unrehearsed sets are gone', [false, false], [older.name, broken.name].map((n) => sets().includes(n)));
+  checkRestorable('after retention', latest);
+}
+
+/**
+ * The real restore-full.sh (what recover.sh runs), with the rehearsal and the
+ * live restore replaced: the stub rehearsal starts the backup a schedule would
+ * start at that moment.
+ */
+function recoveryLock() {
+  section('K. A recovery holds the operation lock, and repeats a damaged safety backup warning');
+  must('find /backups -mindepth 1 -maxdepth 1 -exec rm -rf {} +');
+  const chosen = backup();
+  const stubs = '/inject/recovery/scripts';
+  must(`mkdir -p ${stubs} && cp ${SCRIPTS}/{lib.sh,restore-full.sh,backup.sh,verify-backup.sh} ${stubs}/`);
+  writeInAgent(`${stubs}/restore-isolated.sh`, `#!/usr/bin/env bash
+env -u HOME_ERP_LOCK_HELD BACKUP_DIR=/backups KEEP_LAST=1 ${SCRIPTS}/backup.sh --prune > /inject/other.log 2>&1
+echo $? > /inject/other.rc
+`, '755');
+  writeInAgent(`${stubs}/restore-live.sh`, `#!/usr/bin/env bash
+echo '[stub] live restore'
+if [[ -n "\${STUB_WAIT:-}" ]]; then
+  trap 'echo rollback > /inject/signal; exit 2' TERM
+  touch /inject/ready
+  sleep 30 & wait
+fi
+# The real script prints it last (covered by rehearsal-scripts.spec.ts).
+[[ -z "\${HOME_ERP_SAFETY_WARNING:-}" ]] || echo "$HOME_ERP_SAFETY_WARNING"
+exit \${STUB_LIVE_RC:-0}
+`, '755');
+  const recover = (env = '') => sh(`${env} ${stubs}/restore-full.sh /backups/${chosen.name} 2>&1`);
+
+  const before = sets();
+  const clean = recover();
+  check('the recovery runs to the end, its own safety backup included', 0, clean.status);
+  check('a backup that fires during the rehearsal is refused by the lock', '75', must('cat /inject/other.rc'));
+  const added = sets().filter((n) => !before.includes(n));
+  check('the chosen set is still there and only the safety backup was added', [true, 1, true], [sets().includes(chosen.name), added.length, added[0]?.startsWith('home-erp-prerestore-') ?? false]);
+  check('control: an undamaged safety backup gets no warning', false, /INCOMPLETO/.test(clean.stdout));
+  check('the lock is free after the recovery', 0, backup().status);
+
+  const victim = sql('select "householdId" || chr(47) || "storageKey" from file_objects order by "storageKey" limit 1');
+  must(`cp /data/files/${victim} /inject/original && printf 'altered' >> /data/files/${victim}`);
+  const damaged = recover('STUB_LIVE_RC=2');
+  // A signal sent to the recovery must reach the live restore, whose trap rolls back.
+  must('rm -f /inject/signal /inject/ready');
+  const stopped = sh(`STUB_WAIT=1 ${stubs}/restore-full.sh /backups/${chosen.name} >/dev/null 2>&1 & pid=$!
+    for _ in $(seq 1 300); do [[ -f /inject/ready ]] && break; sleep 0.1; done
+    kill -TERM $pid; wait $pid; echo "rc=$? signal=$(cat /inject/signal 2>/dev/null)"`);
+  check('SIGTERM reaches the live restore when the safety backup is damaged', 'rc=2 signal=rollback', stopped.stdout.trim());
+  must(`cp /inject/original /data/files/${victim}`);
+  check('the exit code of the live restore is preserved', 2, damaged.status);
+  check(
+    'the last line repeats that the safety backup cannot be restored',
+    true,
+    /AVISO: o backup de segurança home-erp-prerestore-\S+ está INCOMPLETO .*NÃO pode ser restaurado/.test(damaged.stdout.trim().split('\n').at(-1)),
+  );
+}
+
 function tearDown() {
   quiet('rm', '-f', '-v', AGENT, PG);
   quiet('network', 'rm', NET);
@@ -259,6 +349,8 @@ if (!fs.existsSync(path.join(ROOT, 'deploy/scripts/backup.sh'))) throw new Error
 try {
   setUp();
   scenarios();
+  retention();
+  recoveryLock();
 } finally {
   tearDown();
 }

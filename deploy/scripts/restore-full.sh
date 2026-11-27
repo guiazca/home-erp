@@ -12,6 +12,11 @@ source "$(dirname "$0")/lib.sh"
 DIR="$(cd "${1:?Uso: restore-full.sh <diretório do backup> [--skip-safety-backup]}" && pwd)"
 S="$DEPLOY_DIR/scripts"
 
+# One lock for the whole recovery: a scheduled backup must not run, and prune,
+# while the chosen set is still being rehearsed.
+lock_operation
+export HOME_ERP_LOCK_HELD=1
+
 "$S/verify-backup.sh" "$DIR"
 "$S/restore-isolated.sh" "$DIR"
 
@@ -30,10 +35,21 @@ if [[ "${2:-}" == "--skip-safety-backup" ]]; then
   echo "[restore-full] AVISO: sem backup de segurança do estado atual (pedido explicitamente)."
 else
   echo "[restore-full] backup de segurança do estado atual"
-  BACKUP_DIR="$(dirname "$DIR")" "$S/backup.sh" --label prerestore \
+  OUT="$(mktemp)"
+  BACKUP_DIR="$(dirname "$DIR")" "$S/backup.sh" --label prerestore | tee "$OUT" \
     || {
+      rm -f -- "$OUT"
       [[ "$HOME_ERP_MAINT_PREEXISTING" == 0 && -n "$MAINT_FILE" ]] && rm -f "$MAINT_FILE"
       die "o backup de segurança falhou; repita com --skip-safety-backup só se o estado atual for irrecuperável."
     }
+  SAFETY="$(sed -nE 's/^RESULT name=([^ ]+) .*/\1/p' "$OUT")"
+  rm -f -- "$OUT"
+  damaged="$(damaged_originals "$(dirname "$DIR")/$SAFETY")"
+  if [[ -n "$SAFETY" && -n "$damaged" ]]; then
+    # restore-live.sh repeats it as its last line. It is handed over, not printed
+    # after: `exec` below keeps signals reaching the rollback of the live restore.
+    export HOME_ERP_SAFETY_WARNING="[restore-full] AVISO: o backup de segurança $SAFETY está INCOMPLETO ($damaged ficheiro(s) original(is) em falta ou alterado(s)) e NÃO pode ser restaurado."
+    echo "$HOME_ERP_SAFETY_WARNING"
+  fi
 fi
 exec "$S/restore-live.sh" "$DIR" --maintenance

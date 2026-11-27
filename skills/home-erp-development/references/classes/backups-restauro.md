@@ -15,12 +15,19 @@ QA-001: BKP-004, BKP-006.
 - **Prevenir:** a retenção não pode deixar a instalação sem um conjunto que restaure. Direções **propostas** (critérios da 1.0.0 por aprovar, D13; ver DE-1): contar só conjuntos completos, nunca apagar o atual nem o último comprovadamente restaurável. Horas perdidas dão **uma** execução (é o que o documento 09 promete).
 - **Detetar:** pastas estranhas ou com data futura; paragem longa com relógio falso; backups maus seguidos.
 - **Rever:** ordenar por nome e apagar o excedente sem validar.
+- **Aprendido no R1.3:** há duas implementações da retenção (o *script* que apaga e a que o ecrã mostra): um teste de paridade corre as duas sobre as mesmas pastas. Um conjunto de segurança feito de um estado danificado guarda-se, mas **nunca se apresenta como restaurável** (ecrã, API, registos e *scripts*). Uma marca de proteção só se retira com **prova contra o próprio conjunto**: uma falha do ambiente não é prova.
 
 ## Um erro não é «não existe», e a dúvida bloqueia
 QA-001: BKP-007, BKP-008, BKP-010.
 - **Prevenir:** distinguir consulta falhada de resultado vazio; nunca apagar o que a execução não criou; esperar que o bloqueio de escritas esteja ativo e sem pedidos em curso; uma instalação já iniciada nunca arranca vazia e aberta.
 - **Detetar:** interromper em **cada** fase, incluindo a do rollback; parar a base a meio; repetir a recuperação; escrever durante o restauro.
 - **Rever:** função que devolve falso em erro; `DROP` ou `rm` em limpezas; «estado reposto» sem o verificar; `migrate` no arranque.
+
+## Depois do restauro, o serviço volta a funcionar
+Achados da remediação: BKP-018, BKP-019.
+- **Prevenir:** religar à base sem consultas a meio (**incluindo** as das verificações de saúde, que passam à margem do modo de manutenção); `unhealthy` não reinicia nada sozinho. Um ensaio apaga o que criou, volumes incluídos.
+- **Detetar:** restaurar **com carga** nas rotas que ficam abertas durante a manutenção e confirmar depois uma rota que use a base, passados vários segundos; uma execução verde não exclui uma corrida.
+- **Rever:** `$disconnect()` com pedidos em voo; caminho «que não toca na base» sem o confirmar no código.
 
 ## Backup, restauro e rollback preservam as restrições de segurança
 QA-001: BKP-009, BKP-011, BKP-012.
@@ -34,4 +41,4 @@ QA-001: BKP-013, BKP-014, BKP-015, BKP-016, BKP-017, CON-016.
 (BKP-015 é uma suspeita por leitura.)
 - **Prevenir:** um controlo nunca passa em silêncio o que não percebe; **por decidir (D15, BKP-017):** o que fazer a uma versão não reconhecida (a recomendação é exigir reconhecimento e gravar a versão da build); apagar cópias temporárias (contentores **e volumes**); um só dono do bloqueio.
 - **Detetar:** versões não reconhecidas; variável em falta; procurar bases, pastas, volumes e ficheiros órfãos depois de falhas; duas recuperações ao mesmo tempo; executar a documentação à letra.
-- **Rever:** `${VAR:-omissão}` num seletor de versão; `docker rm` sem `-v`; documento que promete o que o código não faz.
+- **Rever:** `${VAR:-omissão}` num seletor de versão; `docker rm` sem `-v`; limpeza armada para um **nome** antes de o recurso existir, que apaga o de outro (a posse prova-se com uma etiqueta própria da execução, e um teste de limpeza também só apaga o que provar ser seu); documento que promete o que o código não faz.
