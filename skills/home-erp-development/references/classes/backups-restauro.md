@@ -7,7 +7,7 @@ Testes obrigatórios: [Standard §3.6](../../../../docs/engineering/01-engineeri
 ## «Êxito» tem de significar «restaura»
 QA-001: BKP-001, BKP-002, BKP-003.
 - **Prevenir:** tudo o que se compara sai do **mesmo instante** (snapshot); copiar ficheiros depois desse instante; conferir cada original no artefacto final.
-- **Detetar:** escrever e importar **durante** o backup, em pontos fixos e em contínuo; alterar e apagar um original; ensaiar **cada** backup declarado com êxito.
+- **Detetar:** escrever e importar **entre** os passos **e dentro de cada um** (por exemplo, enquanto se arquiva), com volume para o passo demorar, e em contínuo; alterar e apagar um original; ensaiar **cada** backup declarado com êxito.
 - **Rever:** passos em instantes diferentes; verificação que só confere o que o próprio backup produziu; armazenamento novo fora do que o backup copia e o ensaio confere.
 
 ## A retenção nunca destrói o último ponto de regresso

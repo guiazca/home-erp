@@ -7,7 +7,7 @@ falhar quando a regra se parte.**
 QA-001: TST-002, TST-003, TST-004, TST-005, TST-006.
 Um bloco testava uma função **definida no próprio teste**; um livro desequilibrado passava.
 - **Prevenir:** oráculo independente; fronteiras explícitas; o nome promete só o que se verifica.
-- **Detetar:** plantar o defeito numa cópia e ver o teste falhar (equilíbrio, filtro de household, estados cancelados, guardas, arredondamento).
+- **Detetar:** plantar o defeito numa cópia e ver o teste falhar (equilíbrio, filtro de household, estados cancelados, guardas, arredondamento). Retirar **cada parte** da correção: se só um cenário dependente do tempo der por isso, falta um caso determinístico.
 - **Rever:** lógica declarada no `spec`; *mock* que devolve a resposta esperada; guarda ou filtro sem um teste que o exerça; teste que nunca foi visto vermelho.
 
 ## O teste é determinístico
