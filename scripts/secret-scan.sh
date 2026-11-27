@@ -68,6 +68,10 @@ while IFS= read -r -d '' f; do
   filtered+=("$f")
   case "$f" in *.yml|*.yaml) yaml_files+=("$f") ;; esac
 done < "$list"
+# Sem «trap» daqui para a frente: no bash 3.2, com um trap EXIT, um erro de
+# «set -u» sai com 0.
+rm -f "$list"
+trap - EXIT
 
 if [[ ${#filtered[@]} -eq 0 ]]; then
   echo "${GRN}Nada para verificar.${NC}"

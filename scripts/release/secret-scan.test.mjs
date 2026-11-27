@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { ROOT } from './packages.mjs';
@@ -14,7 +14,7 @@ const FAKE = 'Zq7'.repeat(8);
 const quoted = `"${FAKE}"`;
 
 /** Runs the scan on a throwaway repository that tracks exactly `files`. */
-function scan(files, prepare, restore) {
+function scan(files, prepare, restore, script = SCRIPT) {
   const dir = mkdtempSync(join(tmpdir(), 'secret-scan-'));
   try {
     const git = (...args) => execFileSync('git', args, { cwd: dir });
@@ -26,7 +26,7 @@ function scan(files, prepare, restore) {
     git('add', '-f', '-A');
     prepare?.(dir);
     // No stdin and a time limit: a scan that waits for input must fail the test, not hang it.
-    const result = spawnSync('bash', [SCRIPT], { cwd: dir, encoding: 'utf8', input: '', timeout: 60_000 });
+    const result = spawnSync('bash', [script], { cwd: dir, encoding: 'utf8', input: '', timeout: 60_000 });
     return { status: result.status, output: result.stdout + result.stderr };
   } finally {
     restore?.();
@@ -132,6 +132,24 @@ test('a tracked file deleted from the work tree, or a link to a folder, is not a
 
 test('scans a tracked file named "-" instead of reading standard input', () => {
   assertFound({ '-': `const password = ${quoted};\n` });
+});
+
+// bash 3.2 (macOS) exits 0 on an unbound variable while an EXIT trap is set: a
+// later mistake in the script must not read as a clean scan.
+test('an error in the script itself never reads as clean', () => {
+  const source = readFileSync(SCRIPT, 'utf8');
+  const marker = '# --- Resultado';
+  assert.ok(source.includes(marker));
+  const dir = mkdtempSync(join(tmpdir(), 'secret-scan-broken-'));
+  try {
+    const broken = join(dir, 'broken.sh');
+    writeFileSync(broken, source.replace(marker, `: "$INJECTED_UNBOUND"\n${marker}`));
+    const { status, output } = scan({ 'a.ts': `const password = ${quoted};\n` }, undefined, undefined, broken);
+    assert.match(output, /INJECTED_UNBOUND/);
+    assert.notEqual(status, 0, output);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('leaves references, placeholders and ordinary code alone', () => {
