@@ -1,0 +1,48 @@
+# Integridade financeira e de obrigações
+
+Vale para dinheiro e para qualquer **registo que represente uma obrigação ou um
+facto**: uma cobrança, um prazo, um pagamento, um estado «tratado».
+
+## Ocorrências geradas: o que acontece quando a regra muda
+QA-001: DOM-001, DOM-002, DOM-003, DOM-005, DOM-004, DOM-015, UI-019.
+Pausar, editar ou regenerar apagou, ressuscitou ou esqueceu obrigações.
+- **Prevenir:** identificar cada ocorrência pelo **período**; o que foi liquidado ou descartado não reaparece nem se apaga; **por decidir (D10):** se uma ocorrência vencida e por pagar é um registo que nunca se apaga e, portanto, se só se regenera o futuro (a recomendação da QA é sim); todas as vistas (orçamento, calendário, alertas) usam a mesma regra de «já está tratado».
+- **Detetar:** pausar e retomar; mudar o dia para trás e para a frente; parar muito tempo e voltar; alterar com retroativos; confirmar que alertas antigos fecham.
+- **Rever:** `deleteMany` ou regeneração sem condição por período e estado; duas vistas que calculam «pendente» de formas diferentes.
+
+## Ações destrutivas: o que se perde e o que se recupera
+QA-001: UI-019.
+- **Prevenir:** identificar o que cada ação destrói e o que a anulação repõe, e levá-lo ao proprietário. **Por decidir (D11):** confirmação que diga o que se perde (recomendação da QA), reposição dos originais (funcionalidade, em congelamento) ou outra.
+- **Detetar:** fazer e desfazer; verificar o que fica visível e recuperável depois, e se o ecrã o tinha dito.
+- **Rever:** um clique que cancela ou substitui registos; assinalar o que se perde. A solução exigida é **por decidir (D11)**.
+
+## Uma linha auxiliar não é o valor principal
+QA-001: FIN-001, FIN-002, FIN-003, FIN-009, DOM-012, DOM-013.
+A tarifa contou como capital; o destino perdeu-se por se identificar pelo nome; entradas contraditórias foram aceites; um tipo de conta misturou-se noutro total.
+- **Prevenir:** classificar cada parcela pelo seu tipo; identificar por **id**, nunca pelo nome; recusar combinações incoerentes na fronteira; cada total diz o que inclui e o que exclui.
+- **Detetar:** cenário com parcela acessória; dois registos com o mesmo nome; verificar **cada parcela**, não só a soma (o total certo escondeu o erro).
+- **Rever:** somas sobre todas as linhas sem filtrar o tipo; junções por texto; campos opcionais que se contradizem.
+
+## Números derivados explicam a sua causa
+QA-001: DOM-007, DOM-008, DOM-014.
+- **Prevenir:** comparar só o comparável (o mesmo contrato); não apresentar como explicado o que os dados não explicam (**por decidir, DE-13:** o que mostrar quando faltam dados); um estado que depende do tempo calcula-se na leitura ou é reavaliado.
+- **Detetar:** dados em falta, itens pontuais, avanço do relógio, ordem diferente das mesmas operações.
+- **Rever:** resíduo sempre perto de zero por construção; estado gravado que o tempo invalida.
+
+## Rasto de quem mudou o quê
+QA-001: CON-012, CON-013.
+- **Prevenir:** evento na **mesma transação**, com autor e o valor anterior lido sob bloqueio; a cadeia de eventos sem saltos.
+- **Detetar:** por cada rota de escrita, exigir evento e autor; duas alterações em paralelo formam uma cadeia sem saltos.
+- **Rever:** escrita sem evento; evento escrito fora da transação.
+
+## A documentação diz o que o código faz
+QA-001: FIN-013.
+- **Prevenir:** mudar a regra e o documento no mesmo PR.
+- **Detetar:** confrontar cada afirmação com o comportamento.
+- **Rever:** documento que promete outra regra.
+
+O invariante I8 está nos
+[invariantes de segurança](../../../../docs/constitution/03-security-invariants.md),
+as regras de dinheiro no [AGENTS.md](../../../../AGENTS.md) e os testes
+obrigatórios no
+[Standard §3.2](../../../../docs/engineering/01-engineering-standard.md).
