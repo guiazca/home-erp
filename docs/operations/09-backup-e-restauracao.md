@@ -119,7 +119,7 @@ escritas bloqueadas. Um bloqueio deixado por uma falha anterior só é retirado 
 um restauro que termine com sucesso. Um script morto (tempo limite ou sinal)
 mantém o bloqueio. Com o bloqueio ativo, o backup **agendado** é ignorado.
 
-A cópia que a troca põe de lado é marcada **antes** de mudar de nome, como pertencendo a um restauro por terminar. Só passa a **substituída por um restauro concluído** depois da verificação final. Um restauro seguinte apaga apenas cópias com esta segunda marca, e só se o que ele substituiu tinha uma instalação (nunca depois de restaurar por cima de uma base vazia). Uma cópia reposta à mão mantém a marca que tinha até ao restauro seguinte, que a substitui antes da troca. **Nunca são apagadas automaticamente:** cópias de um restauro por terminar; as feitas por versões anteriores a esta regra; tudo o que for substituído enquanto existir uma cópia por terminar; e as bases `<db>_failed_*` de outras execuções. Acumulam-se: apagá-las é uma decisão manual. Para libertar espaço: `DROP DATABASE homeerp_pre_restore_<data>` e `rm -r .pre-restore-<data>`, por decisão do proprietário.
+A troca marca **antes** de mudar os nomes as duas bases, a que é posta de lado e a restaurada, como pertencendo a um restauro por terminar. Só a verificação final retira a marca à base em uso e passa a cópia a **substituída por um restauro concluído**. Um restauro seguinte apaga apenas cópias com esta segunda marca, e só se o que ele substituiu tinha uma instalação (nunca depois de restaurar por cima de uma base vazia). A pasta `.pre-restore-<data>` só é apagada **junto com** a cópia da base da mesma data: se essa cópia já não tiver esse nome (reposta, renomeada ou apagada à mão), a pasta nunca é apagada. **Nunca são apagadas automaticamente:** cópias de um restauro por terminar; as feitas por versões anteriores a esta regra; tudo o que for substituído enquanto existir uma cópia por terminar, ou quando a própria base substituída está marcada como por terminar; e as bases `<db>_failed_*` de outras execuções. Um corte também pode deixar `<db>_restore_<data>` (uma cópia dos dados do backup), `<db>_empty_<data>` (criada pelos comandos de recuperação) e pastas `.restore-staging-<data>`, que também ficam. Acumulam-se: apagá-las é uma decisão manual. Para libertar espaço: `DROP DATABASE homeerp_pre_restore_<data>` e `rm -r .pre-restore-<data>`, por decisão do proprietário.
 
 ## Instalação / atualização (OnPromise)
 
@@ -147,30 +147,32 @@ Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» 
 
 ### Restauro interrompido
 
-Um corte (PostgreSQL, contentor ou máquina) pode deixar a base fechada a ligações, em falta, ou já trocada com os ficheiros por trocar. Repetir o restauro com `recover.sh`. Antes de qualquer outro passo, e com quaisquer opções, o *script* verifica o estado:
+Um corte (PostgreSQL, contentor ou máquina) pode deixar a base fechada a ligações, em falta, ou já trocada com os ficheiros por trocar. Repetir o restauro com `recover.sh`. Nele, antes de qualquer outro passo e com quaisquer opções, o estado é verificado:
 
 | O que encontra | O que faz |
 | --- | --- |
 | Base fechada a ligações | Reabre-a, sem alterar dados, para que o backup de segurança e os acessos atuais possam ser lidos |
 | Base com uma instalação, sem cópias por terminar | Segue o procedimento normal |
-| Base com uma instalação e uma cópia por terminar | Avança com um **AVISO** que identifica a cópia; não marca nem apaga nenhuma cópia |
-| Base em falta ou vazia, com cópias que nenhum restauro concluído substituiu | **Para** antes do backup de segurança. Mantém ou cria o bloqueio de escritas (código 3; no ecrã, «Requer atenção») |
-| Não consegue consultar o PostgreSQL | Para, com o bloqueio |
+| Base com uma instalação e uma cópia por terminar, ou a própria base marcada como por terminar | Avança com um **AVISO**; não marca nem apaga nenhuma cópia |
+| Base em falta ou vazia, com cópias que nenhum restauro concluído substituiu | **Para** antes do backup de segurança. Mantém ou cria o bloqueio de escritas (código 3) |
+| Não consegue consultar o PostgreSQL nesta verificação | Para, com o bloqueio |
+
+Se o PostgreSQL deixar de responder mais tarde, antes de o restauro ter alterado alguma coisa, este sai com o código 1 e o bloqueio que criou é retirado. Num restauro **pelo ecrã** a verificação só corre no restauro real, depois do ensaio e do backup de segurança: se parar, o ecrã mostra «Requer atenção»; os avisos e as instruções ficam apenas no registo da operação, e um restauro com aviso termina com êxito. Com o `recover.sh` estão no terminal, e o ecrã não explica o bloqueio.
 
 Numa base que devia ter dados, **não usar `--skip-safety-backup` nem `--allow-empty-target`** sem perceber primeiro porque são pedidos.
 
-**Quando para**, a mensagem lista as cópias e o estado de cada uma, e escreve os comandos que repõem a de um restauro por terminar ou, se não houver nenhuma, a mais recente. **Confirmar que é a certa.** Depois, na pasta `deploy/`, com as mesmas variáveis do `recover.sh` (`ENV_FILE`, `BACKUP_AGENT_ENV_FILE`):
+**Quando para**, a mensagem lista as cópias e o estado de cada uma, e escreve os comandos para repor uma. Se não houver cópia por terminar, usam a mais recente; se a cópia por terminar for a mais recente, usam essa. Se houver cópias **mais recentes** do que a cópia por terminar, ou **mais do que uma** por terminar, os comandos trazem `<cópia escolhida>`: é preciso compará-las e escolher. **Confirmar sempre que é a certa.** O último comando marca a base reposta como **não verificada**: o restauro seguinte guarda o que substituir como cópia por terminar e não apaga nada. Depois dele, essa cópia mantém os restauros seguintes sem apagar, com aviso, até ser resolvida como se explica abaixo. Depois, na pasta `deploy/`, com as mesmas variáveis do `recover.sh` (`ENV_FILE`, `BACKUP_AGENT_ENV_FILE`):
 
 1. parar a API: `docker compose -f compose.prod.yaml stop api`;
 2. abrir o PostgreSQL com `docker compose -f compose.prod.yaml exec postgres psql -U <utilizador> -d postgres` e executar os comandos da mensagem: se houver uma base vazia, mudam-lhe o nome; depois devolvem o nome à cópia e reabrem-na;
-3. se a mensagem referir uma pasta `.pre-restore-<data>`, confirmar onde estão os ficheiros desse estado;
+3. se a mensagem referir uma pasta `.pre-restore-<data>`, confirmar onde estão os ficheiros desse estado e copiar a base e o volume de ficheiros antes de continuar. O restauro não apaga essa pasta, mas não junta os ficheiros: se faltarem no volume, o backup de segurança da repetição fica incompleto;
 4. repetir o restauro e, no fim, `docker compose -f compose.prod.yaml start api`.
 
 **O `-f compose.prod.yaml` é obrigatório** (com `-p <projeto>` se o projeto não for `home-erp`). Sem ele, o Docker Compose pode escolher o `compose.yaml` da raiz do repositório, que é o do ambiente de desenvolvimento.
 
-**Quando avança com um aviso** (o corte foi depois da troca das bases), a cópia por terminar pode ter dados mais recentes do que a base em uso. Os ficheiros desse estado podem estar no volume, na pasta `.pre-restore-<data>` dessa cópia ou na de uma repetição posterior, e podem estar divididos. **O backup de segurança dessa repetição pode ficar incompleto** (é marcado como tal). Antes de repetir, copiar a base e o volume de ficheiros. Depois de confirmar o que a cópia contém, dar-lhe um nome fora do formato (por exemplo `<db>_guardada`) ou apagá-la; a limpeza volta a funcionar, mas não abrange o que foi substituído entretanto.
+**Quando avança com um aviso** (o corte foi depois da troca das bases), a cópia por terminar, se existir, pode ter dados mais recentes do que a base em uso. Os ficheiros desse estado podem estar no volume, na pasta `.pre-restore-<data>` dessa cópia ou na de uma repetição posterior, e podem estar divididos. **O backup de segurança dessa repetição pode ficar incompleto** (é marcado como tal). Antes de repetir, copiar a base e o volume de ficheiros. Depois de confirmar o que a cópia contém, dar-lhe um nome fora do formato (por exemplo `<db>_guardada`) ou apagá-la; a limpeza volta a funcionar, mas não abrange o que foi substituído entretanto.
 
-Nada se recupera, renomeia ou apaga automaticamente. Se não se quiser repor nenhuma das cópias listadas, dar a cada uma sem a marca de substituída um nome fora do formato, para o restauro avançar. **Os outros casos de recuperação não convergente continuam por tratar** (BKP-011). O corte a meio da movimentação dos ficheiros não tem teste automático.
+Nada se recupera, renomeia ou apaga automaticamente. Se não se quiser repor nenhuma das cópias listadas, dar a cada uma sem a marca de substituída um nome fora do formato, para o restauro avançar. **Os outros casos de recuperação não convergente continuam por tratar** (BKP-011). Com a base em falta no início, não há cópia: a marca fica só na base restaurada, e a repetição que a substituir guarda-a como cópia por terminar. Os ficheiros que ficaram divididos não são juntados automaticamente. Se o PostgreSQL falhar durante a limpeza, já depois da verificação final, a cópia pode continuar marcada como por terminar: o efeito é os restauros seguintes avisarem e não apagarem. Uma instalação vazia em que alguém já se registou conta como instalação, e a verificação não para (BKP-010, arranque).
 
 ## Testes
 
