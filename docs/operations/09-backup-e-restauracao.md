@@ -47,7 +47,16 @@ Cada backup novo (`meta=2` em `INFO.txt`) traz a versão da aplicação, `schema
 
 A interface só oferece os reconhecimentos `legacy` e `newer-version`; `older-schema` e `empty-target` são recusados pela API e pelo serviço. A recusa acontece no ensaio, **antes** do bloqueio, do backup de segurança e de qualquer alteração.
 
-**Volumes deixados por versões anteriores.** Até esta correção, cada ensaio corrido **no anfitrião** (`restore-isolated.sh`) deixava um volume Docker anónimo com a **base restaurada completa**. A correção não apaga os que já existem. Para os encontrar: `docker volume ls -q --filter dangling=true` e, antes de apagar um, confirmar a data de criação (`docker volume inspect`) e que o conteúdo é uma cópia do PostgreSQL de um ensaio. **Nunca `docker volume prune`.** O ensaio pelo ecrã não é afetado: usa uma pasta temporária dentro do serviço.
+**Volumes deixados por versões anteriores.** Até esta correção, cada ensaio corrido **no anfitrião** (`restore-isolated.sh`) deixava um volume Docker anónimo com a **base restaurada completa**. A correção não apaga os que já existem. O ensaio pelo ecrã não é afetado: usa uma pasta temporária dentro do serviço.
+
+Para os identificar, **sem apagar nada**:
+
+1. Listar só volumes **anónimos** sem uso (nome de 64 carateres hexadecimais): `docker volume ls -q --filter dangling=true | grep -E '^[0-9a-f]{64}$'`. **Volumes com nome ficam de fora**: um volume com nome sem uso pode ser a base ou os ficheiros de uma instalação parada.
+2. Para cada um, ver a data (`docker volume inspect -f '{{.CreatedAt}}' <volume>`) e confirmar que corresponde a um ensaio.
+3. Confirmar o conteúdo **só em leitura**: `docker run --rm --network none -v <volume>:/v:ro postgres:17-bookworm sh -c 'cat /v/PG_VERSION; grep -aqw restore /v/global/1262 && echo base-restore'`. Um ensaio mostra a versão e `base-restore` (a base temporária do ensaio chama-se `restore`).
+4. **Só então** apagar esse volume pelo nome (`docker volume rm <volume>`). **Em caso de dúvida, guardar. Nunca `docker volume prune`.**
+
+**Quando a limpeza não corre:** com `kill -9` ao guião, ou se o terminar no instante em que o contentor está a ser criado, podem ficar o contentor e o volume. O contentor tem a etiqueta `home-erp.rehearsal`: `docker ps -a --filter label=home-erp.rehearsal`.
 
 ## Fluxo de um restauro
 

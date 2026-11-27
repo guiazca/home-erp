@@ -8,9 +8,11 @@
 // Needs Docker. Builds a small synthetic backup set from a disposable PostgreSQL
 // with the real migrations, runs deploy/scripts/restore-isolated.sh in host mode,
 // and compares the unfiltered lists of containers and volumes before and after.
-// Do not run while something else is creating Docker containers or volumes.
-// Everything this test creates is named home-erp-test-rcl* (plus one anonymous
-// sentinel volume) and is removed at the end.
+// Run it alone: it compares unfiltered lists, so anything else creating Docker
+// resources makes it fail. It never removes what it cannot prove to be its own or
+// the rehearsal's: other differences are only reported. It removes what it
+// creates: home-erp-test-rcl*, one anonymous sentinel volume, and the stand-in of
+// case D.
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -41,6 +43,8 @@ const removed = (before, after) => before.filter((item) => !after.includes(item)
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'home-erp-rcl-'));
 const set = path.join(work, 'home-erp-20260101T000000Z');
 let anonymousSentinel = null;
+/** Containers this test creates with a rehearsal-like name; never the rehearsal's own. */
+const foreignNames = [];
 
 const fromLib = (name) =>
   execFileSync('bash', ['-c', `source "$1"; printf '%s' "$${name}"`, 'bash', path.join(ROOT, 'deploy/scripts/lib.sh')], { encoding: 'utf8' });
@@ -86,37 +90,54 @@ function createSentinels() {
   docker('create', '--name', SENTINEL_CONTAINER, '--network', 'none', '-e', 'POSTGRES_PASSWORD=x', IMAGE);
 }
 
-function checkUntouched(label, before) {
-  const after = { containers: containers(), volumes: volumes() };
-  check(`${label}: no container left behind`, [], added(before.containers, after.containers));
-  check(`${label}: no volume left behind`, [], added(before.volumes, after.volumes));
-  check(`${label}: no container that existed before is gone`, [], removed(before.containers, after.containers));
-  check(`${label}: no volume that existed before is gone`, [], removed(before.volumes, after.volumes));
-  // A failed check must not make the next case compare against leftovers.
-  for (const name of added(before.containers, after.containers)) quiet('rm', '-f', '-v', name);
-  for (const name of added(before.volumes, after.volumes)) quiet('volume', 'rm', name);
-}
-
-const snapshot = () => ({ containers: containers(), volumes: volumes() });
-const rehearse = () => spawnSync('bash', [SCRIPT, set], { encoding: 'utf8' });
-
-/** Terminates the rehearsal once its temporary container exists. */
-function rehearseAndTerminate(before) {
+/**
+ * Runs the rehearsal and records which volumes belong to its temporary container
+ * while that container exists. Only those are proven to be the rehearsal's own.
+ */
+function rehearse({ terminate = false, onStart } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn('bash', [SCRIPT, set], { stdio: 'ignore', detached: true });
+    const known = new Set(containers());
+    const own = { containers: new Set(), volumes: new Set(), terminated: false, output: '' };
+    const child = spawn('bash', [SCRIPT, set], { detached: true });
+    child.stdout.on('data', (d) => (own.output += d));
+    child.stderr.on('data', (d) => (own.output += d));
+    onStart?.(child.pid);
+    own.foreign = foreignNames.find((n) => n.endsWith(`-${child.pid}`));
     const watch = setInterval(() => {
-      if (added(before.containers, containers()).some((n) => n.startsWith('home-erp-restore-'))) {
-        clearInterval(watch);
-        process.kill(-child.pid, 'SIGTERM');
+      for (const name of added([...known], containers())) {
+        // The rehearsal's database, and not a stand-in this test created itself.
+        if (!name.startsWith('home-erp-restore-') || name === own.foreign) continue;
+        const mounts = quiet('inspect', name, '--format', '{{range .Mounts}}{{.Name}} {{end}}');
+        if (mounts.status !== 0) continue;
+        own.containers.add(name);
+        for (const v of mounts.stdout.trim().split(/\s+/).filter(Boolean)) own.volumes.add(v);
+        if (terminate && !own.terminated) {
+          own.terminated = true;
+          process.kill(-child.pid, 'SIGTERM');
+        }
       }
     }, 100);
     child.on('error', reject);
     child.on('exit', (code, signal) => {
       clearInterval(watch);
-      resolve({ code, signal });
+      resolve({ ...own, code, signal });
     });
   });
 }
+
+/** Reports every difference; removes only what the rehearsal was seen to own. */
+function checkUntouched(label, before, run) {
+  const after = snapshot();
+  check(`${label}: no container left behind`, [], added(before.containers, after.containers));
+  check(`${label}: no volume left behind`, [], added(before.volumes, after.volumes));
+  check(`${label}: no container that existed before is gone`, [], removed(before.containers, after.containers));
+  check(`${label}: no volume that existed before is gone`, [], removed(before.volumes, after.volumes));
+  check(`${label}: the temporary database was observed`, true, run.volumes.size > 0);
+  for (const name of run.containers) if (containers().includes(name)) quiet('rm', '-f', '-v', name);
+  for (const name of run.volumes) if (volumes().includes(name)) quiet('volume', 'rm', name);
+}
+
+const snapshot = () => ({ containers: containers(), volumes: volumes() });
 
 async function scenarios() {
   buildSet();
@@ -124,10 +145,10 @@ async function scenarios() {
 
   section('A. A successful rehearsal');
   let before = snapshot();
-  const ok = rehearse();
-  check('the rehearsal succeeds', 0, ok.status);
-  if (ok.status !== 0) console.log(`${ok.stdout}${ok.stderr}`.split('\n').slice(-12).join('\n'));
-  checkUntouched('success', before);
+  const ok = await rehearse();
+  check('the rehearsal succeeds', 0, ok.code);
+  if (ok.code !== 0) console.log(ok.output.split('\n').slice(-12).join('\n'));
+  checkUntouched('success', before, ok);
 
   section('B. A rehearsal that fails');
   const counts = path.join(set, 'counts.txt');
@@ -137,26 +158,44 @@ async function scenarios() {
   fs.writeFileSync(counts, 'users 999\n');
   fs.writeFileSync(sumsFile, originalSums.toString().replace(/^\S+(  counts\.txt)$/m, `${createHash('sha256').update('users 999\n').digest('hex')}$1`));
   before = snapshot();
-  const bad = rehearse();
-  check('the rehearsal fails on different counts', true, bad.status !== 0 && /contagens diferentes/.test(bad.stderr + bad.stdout));
-  checkUntouched('failure', before);
+  const bad = await rehearse();
+  check('the rehearsal fails on different counts', true, bad.code !== 0 && /contagens diferentes/.test(bad.output));
+  checkUntouched('failure', before, bad);
   fs.writeFileSync(counts, original);
   fs.writeFileSync(sumsFile, originalSums);
 
   section('C. A rehearsal that is terminated while its database runs');
   before = snapshot();
-  await rehearseAndTerminate(before);
+  const stopped = await rehearse({ terminate: true });
+  check('it was terminated, and did not report success', [true, true], [stopped.terminated, stopped.code !== 0 || stopped.signal !== null]);
   spawnSync('sleep', ['2']);
-  checkUntouched('terminated', before);
+  checkUntouched('terminated', before, stopped);
 
-  section('D. The sentinels');
+  section("D. Someone else's container already uses a name derived from the process id");
+  // The cleanup used to be armed for this name before the container existed.
+  let foreign = null;
+  let foreignVolume = null;
+  const clash = await rehearse({
+    onStart: (pid) => {
+      foreign = `home-erp-restore-${pid}`;
+      docker('create', '--name', foreign, '--network', 'none', '-e', 'POSTGRES_PASSWORD=x', IMAGE);
+      foreignVolume = docker('inspect', foreign, '--format', '{{range .Mounts}}{{.Name}}{{end}}');
+      foreignNames.push(foreign);
+    },
+  });
+  check("the other container survives", true, containers().includes(foreign));
+  check("the other container's data volume survives", true, volumes().includes(foreignVolume));
+  check('the rehearsal still succeeds', 0, clash.code);
+  if (foreign) quiet('rm', '-f', '-v', foreign);
+
+  section('E. The sentinels');
   check('the named volume is still there', true, volumes().includes(SENTINEL_VOLUME));
   check('the unrelated anonymous volume is still there', true, volumes().includes(anonymousSentinel));
   check('the unrelated stopped container is still there', true, containers().includes(SENTINEL_CONTAINER));
 }
 
 function tearDown() {
-  quiet('rm', '-f', '-v', PG, SENTINEL_CONTAINER);
+  quiet('rm', '-f', '-v', PG, SENTINEL_CONTAINER, ...foreignNames);
   quiet('volume', 'rm', SENTINEL_VOLUME, ...(anonymousSentinel ? [anonymousSentinel] : []));
   fs.rmSync(work, { recursive: true, force: true });
   const left = [...containers(), ...volumes()].filter((name) => name.startsWith(RUN) || name === anonymousSentinel);
