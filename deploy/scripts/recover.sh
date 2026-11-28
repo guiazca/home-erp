@@ -50,9 +50,9 @@ read -r -p "Escreva RESTAURAR $NAME para continuar: " answer
 
 cd "$DEPLOY_DIR"
 # The write block only asks the API to stop writing; requests already being
-# handled would go on. From the host, the proof is that it is not running.
+# handled would go on. From the host, the proof asked for is that it is not running.
 COMPOSE=(docker compose -p "$PROJECT" -f compose.prod.yaml)
-refuse() { echo "FALHA: $1 Nada foi alterado nos dados." >&2; exit 1; }
+refuse() { echo "FALHA: $1 Nada foi alterado nos dados. Se a API ficou parada: docker compose -f compose.prod.yaml up -d --wait (com as mesmas variáveis)." >&2; exit 1; }
 echo "A parar a API: nada pode ser escrito durante o restauro."
 "${COMPOSE[@]}" stop api || refuse "não foi possível parar a API."
 running="$("${COMPOSE[@]}" ps -q --status running --status restarting --status paused api)" \

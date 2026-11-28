@@ -50,6 +50,7 @@ describe('recover.sh', () => {
     expect(r.status).not.toBe(0);
     expect(r.calls.map(verb)).toEqual(expected);
     expect(r.output).toMatch(/nada foi alterado/i);
+    expect(r.output).toMatch(/up -d --wait/);
   });
 
   it('touches nothing without the typed confirmation, the API included', () => {

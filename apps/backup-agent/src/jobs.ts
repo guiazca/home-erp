@@ -96,10 +96,18 @@ export class JobManager {
     fs.renameSync(tmp, this.cfg.maintenanceFile);
   }
 
+  /**
+   * An operation only lifts the block it set. Another one (a recovery from the
+   * host, or one left on purpose over an uncertain state) is not its to remove.
+   */
+  private liftOwnBlock(job: Job): void {
+    if (this.maintenance()?.jobId === job.id) this.setMaintenance(null);
+  }
+
   /** Mantém a bandeira um pouco mais, para a API a ver e reiniciar as ligações à base de dados. */
-  private async settleAndClear(): Promise<void> {
+  private async settleAndClear(job: Job): Promise<void> {
     if (this.cfg.maintenanceSettleMs > 0) await new Promise((r) => setTimeout(r, this.cfg.maintenanceSettleMs));
-    this.setMaintenance(null);
+    this.liftOwnBlock(job);
   }
 
   clearMaintenance(): void {
@@ -239,7 +247,7 @@ export class JobManager {
     try {
       await this.waitForApi(job.id);
     } catch (e) {
-      await this.settleAndClear();
+      await this.settleAndClear(job);
       throw new Error(
         `A API não confirmou que as escritas estavam paradas (${e instanceof Error ? e.message : String(e)}). ` +
           'O restauro não começou e nada foi alterado. Tente de novo; se se repetir, reinicie o contentor da API.',
@@ -282,6 +290,11 @@ export class JobManager {
       };
       await must('Verificação de integridade', 'verify-backup.sh', [dir], HOUR);
       await must('Restauro isolado (ensaio)', 'restore-isolated.sh', [dir], 2 * HOUR);
+      // Asked again: verification and rehearsal take long enough for a recovery
+      // from the host to have started and set its own block.
+      if (this.maintenance()) {
+        throw new Error('Entretanto apareceu outro bloqueio de escritas (por exemplo, uma recuperação no anfitrião). O restauro não começou e nada foi alterado.');
+      }
       // Bloqueio ANTES do backup de segurança: nada pode ser escrito entre o
       // estado guardado e o estado substituído.
       this.setMaintenance({ since: new Date().toISOString(), phase: 'Restauro', jobId: job.id });
@@ -290,7 +303,7 @@ export class JobManager {
       try {
         safety = await this.backupStep(job, dest, true);
       } catch (e) {
-        this.setMaintenance(null);
+        this.liftOwnBlock(job);
         throw e;
       }
       this.store.appendLog(job.id, `Backup de segurança criado: ${safety}`);
@@ -303,7 +316,7 @@ export class JobManager {
 
       const r = await this.script(job, 'Restauro (escritas bloqueadas)', 'restore-live.sh', [dir], { COMPAT_ACK: ack }, 2 * HOUR);
       if (r.code === 0) {
-        await this.settleAndClear();
+        await this.settleAndClear(job);
         this.store.appendLog(job.id, 'Restauro concluído e verificado. Escritas reativadas.');
         // Repeated last, where it is read: the way back is not a restorable backup.
         if (safetyWarning) this.store.appendLog(job.id, safetyWarning);
@@ -311,12 +324,12 @@ export class JobManager {
       }
       if (r.code === 1 || r.code === 75) {
         // Falhou antes de alterar o que quer que fosse (ex.: base restaurada com contagens diferentes).
-        await this.settleAndClear();
+        await this.settleAndClear(job);
         throw new Error(`O restauro falhou antes de alterar o sistema; nada foi substituído (backup de segurança: ${safetyNote}). Ver o registo.`);
       }
       if (r.code === 2) {
         // O script desfez a troca: o estado anterior foi reposto e verificado.
-        await this.settleAndClear();
+        await this.settleAndClear(job);
         throw new Error(`O restauro falhou e o estado anterior foi reposto (backup de segurança: ${safetyNote}). Ver o registo.`);
       }
       this.store.updateJob(job, {
