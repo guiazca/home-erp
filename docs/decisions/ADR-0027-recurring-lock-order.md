@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 | --- | --- |
-| **Estado** | Proposto (aceite com o *merge* do PR que o introduz) |
+| **Estado** | Aceite |
 | **Data** | 2026-11-28 |
 | **Gate** | Remediação 1.0.0 (REM-002: R2.2, parte, e R2.5) |
-| **Aprovador** | Proprietário, por aprovar (DE-5 e DE-8) |
+| **Aprovador** | Proprietário, 28/11/2026 (DE-5 e DE-8, sem *migration*) |
 | **Substitui** | — |
 | **Substituído por** | — |
 
