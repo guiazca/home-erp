@@ -131,6 +131,8 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
     const created = await recurring.create(w.h, { ...rule, expectedAmount: '100.00' });
     await refused(w.h, () => recurring.update(w.h, created.id, { expectedAmount: '100.001' }), /casas decimais/);
     await refused(w.h, () => calendar.createManual(w.h, { title: 'IRS', startDate: day('2026-04-01'), amount: '1.001', currency: 'EUR' }), /casas decimais/);
+    const entry = await calendar.createManual(w.h, { title: 'IUC', startDate: day('2026-04-01'), amount: '1.00', currency: 'EUR' });
+    await refused(w.h, () => calendar.updateManual(w.h, entry.id, { amount: '1.001' }), /casas decimais/);
     await refused(w.h, () => w.account('EUR', '1.001'), /casas decimais/);
     await refused(w.h, () => w.account('JPY', '100.5'), /casas decimais/);
     await refused(w.h, () => accounts.update(w.h, w.bank, { openingBalance: '1.001' }), /casas decimais/);
@@ -154,6 +156,9 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
     const id = (card as { id: string }).id;
     await refused(w.h, () => benefits.topUp(w.h, id, { amount: '1.001', date: day('2026-03-10') }), /casas decimais/);
     await refused(w.h, () => benefits.purchase(w.h, id, { amount: '1.001', date: day('2026-03-10'), description: 'c', categoryId: w.expenseCategoryId }), /casas decimais/);
+    const bank = w.bank;
+    // The part paid by other means is an amount too, even when the total is whole.
+    await refused(w.h, () => benefits.purchase(w.h, id, { amount: '10.00', date: day('2026-03-10'), description: 'c', categoryId: w.expenseCategoryId, otherPayment: { accountId: bank, amount: '1.001' } }), /otherPayment.*casas decimais/);
     const bought = await benefits.purchase(w.h, id, { amount: '10.00', date: day('2026-03-10'), description: 'c', categoryId: w.expenseCategoryId });
     await refused(w.h, () => benefits.reverse(w.h, id, (bought as { id: string }).id, { amount: '0.001', date: day('2026-03-11') }), /casas decimais/);
   });

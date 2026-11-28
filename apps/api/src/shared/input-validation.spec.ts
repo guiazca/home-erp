@@ -4,6 +4,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { CreateExpenseDto, CreateIncomeDto, CreateInstallmentDto, CreateTransferDto, ListTransactionsQuery, PayCardDto } from '../transactions/transactions.controller';
 import { CreateBillDto } from '../bills/bills.controller';
+import { LinkRefundDto } from '../refunds/refunds.controller';
 import { CreateRecurringDto } from '../recurring/recurring.controller';
 import { CreateAccountDto } from '../accounts/accounts.controller';
 import { BudgetStatusQuery, SetLimitDto } from '../budgets/budgets.controller';
@@ -79,6 +80,10 @@ describe('values that failed further in, with a 500', () => {
   it('every bill line has to be an object', async () => {
     for (const value of [[[]], [null], ['x'], [1]]) expect([value, await invalid(CreateBillDto, 'lines', value)]).toEqual([value, true]);
     expect(await invalid(CreateBillDto, 'lines', [{ description: 'l', amount: '1.00' }])).toBe(false);
+  });
+
+  it('every refund allocation has to be an object', async () => {
+    for (const value of [[[]], [null], ['x'], [1]]) expect([value, await invalid(LinkRefundDto, 'allocations', value)]).toEqual([value, true]);
   });
 });
 
