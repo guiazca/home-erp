@@ -40,6 +40,8 @@ function setup(handler: (c: Call) => Outcome | Promise<Outcome> = () => ({ code:
     requireMount: false,
     appVersion: 't',
     maintenanceSettleMs: 0,
+    apiUrl: 'http://127.0.0.1:1',
+    drainTimeoutMs: 1,
   };
   const store = new Store(cfg.stateDir, {
     destinationId: 'default',
@@ -55,7 +57,8 @@ function setup(handler: (c: Call) => Outcome | Promise<Outcome> = () => ({ code:
     const r = await handler(c);
     return { code: r.code, result: r.result ?? null };
   };
-  const jobs = new JobManager(cfg, store, run, (s) => s.replace('dummy-super-secret-pw', '***'));
+  // The wait for the API has its own tests, in quiescence.spec.ts.
+  const jobs = new JobManager(cfg, store, run, (s) => s.replace('dummy-super-secret-pw', '***'), undefined, () => Promise.resolve());
   return { cfg, store, jobs, calls, dest };
 }
 

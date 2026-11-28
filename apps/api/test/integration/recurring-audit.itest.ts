@@ -3,12 +3,14 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { connect, makeHousehold } from './helpers';
 import { RecurringService } from '../../src/recurring/recurring.service';
 import { ChargeTopUp } from '../../src/recurring/charge-top-up';
+import { MaintenanceService } from '../../src/maintenance/maintenance.service';
 import { CalendarService } from '../../src/calendar/calendar.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions } = connect();
 const recurring = new RecurringService(prisma);
-const topUp = new ChargeTopUp(prisma, recurring);
+// Without MAINTENANCE_FILE: no restore is ever on.
+const topUp = new ChargeTopUp(prisma, recurring, new MaintenanceService(undefined));
 const calendar = new CalendarService(prisma);
 
 beforeAll(async () => {

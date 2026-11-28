@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { AgentConfig, Destination } from './config';
 import { backupPath, BACKUP_NAME_RE, isBackupName, listBackups } from './backups';
 import { checkDestination } from './destinations';
+import { waitForDrainedApi } from './quiescence';
 import { SERVICE_ACKS } from './compat';
 import { scriptEnv, type Runner, type ScriptName } from './runner';
 import type { Job, JobKind, Store } from './state';
@@ -56,6 +57,8 @@ export class JobManager {
     private readonly sanitize: (s: string) => string,
     private readonly destCheck: (d: Destination) => ReturnType<typeof checkDestination> = (d) =>
       checkDestination(d, { requireMount: cfg.requireMount }),
+    private readonly waitForApi: (blockId: string) => Promise<void> = (blockId) =>
+      waitForDrainedApi(blockId, { url: cfg.apiUrl, timeoutMs: cfg.drainTimeoutMs }),
   ) {}
 
   get running(): Job | null {
@@ -225,6 +228,26 @@ export class JobManager {
     });
   }
 
+  /**
+   * The flag only asks the API to stop. Without its confirmation nothing is
+   * saved or replaced, and the block is lifted: nothing was changed.
+   */
+  private async awaitQuietApi(job: Job): Promise<void> {
+    const phase = 'A aguardar o fim das escritas';
+    this.store.updateJob(job, { phase });
+    this.store.appendLog(job.id, `== ${phase}`);
+    try {
+      await this.waitForApi(job.id);
+    } catch (e) {
+      await this.settleAndClear();
+      throw new Error(
+        `A API não confirmou que as escritas estavam paradas (${e instanceof Error ? e.message : String(e)}). ` +
+          'O restauro não começou e nada foi alterado. Tente de novo; se se repetir, reinicie o contentor da API.',
+      );
+    }
+    this.store.appendLog(job.id, 'A API confirmou: escritas bloqueadas e nenhuma em curso.');
+  }
+
   /** O serviço só aceita reconhecimentos «seguros»; os restantes só pelo recover.sh no anfitrião. */
   private validateAcks(list: string[]): string {
     for (const a of list) {
@@ -262,6 +285,7 @@ export class JobManager {
       // Bloqueio ANTES do backup de segurança: nada pode ser escrito entre o
       // estado guardado e o estado substituído.
       this.setMaintenance({ since: new Date().toISOString(), phase: 'Restauro', jobId: job.id });
+      await this.awaitQuietApi(job);
       let safety: string;
       try {
         safety = await this.backupStep(job, dest, true);
