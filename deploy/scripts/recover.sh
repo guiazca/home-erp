@@ -14,7 +14,9 @@
 #   --allow-older-schema     aceita um backup de esquema mais antigo (NÃO altera o esquema:
 #                            depois, reiniciar a API para aplicar as migrations)
 #   --allow-empty-target     aceita restaurar sobre uma base sem tabela de migrations
-# Um backup de esquema mais recente, divergente ou inconsistente é SEMPRE recusado.
+# Um backup inconsistente (metadados que não correspondem ao dump, migrations por
+# concluir ou em falta) é SEMPRE recusado. Um de esquema mais recente ou divergente
+# também, desde que a base de destino tenha as tabelas: sem elas não há com que comparar.
 #
 # <destino> é o identificador do destino autorizado (ex.: default), tal como
 # em BACKUP_DESTINATIONS. É DESTRUTIVO: pede confirmação escrita.

@@ -45,6 +45,7 @@ um ADR é obrigatório.
 | [0022](ADR-0022-bill-settlement.md) | Dinheiro devolvido numa fatura paga: redução da fatura ou nova dívida, decidido por uma pessoa | Aceite | 3 |
 | [0023](ADR-0023-contract-prices-and-informative-items.md) | Preços de contrato com data de vigência; faturas negativas informativas; cobranças descartadas com motivo | Aceite | 3 |
 | [0024](ADR-0024-commitments-fees-and-provenance.md) | Uma fonte de compromissos; tarifas de transferência como despesa; proveniência das duas linhas importadas | Aceite | 3 |
+| [0026](ADR-0026-lost-database-startup.md) | Uma instalação que perdeu a base de dados não arranca vazia (o 0025 está reservado num ramo por integrar) | Aceite (28/11/2026) | Remediação |
 
 ## Template
 

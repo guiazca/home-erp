@@ -213,6 +213,9 @@ rm -f "$WORK"/cur_*.csv
 echo "[restore-live] 2/5 preparar e conferir os ficheiros"
 mkdir -p "$STAGE"
 tar xzf "$DIR/files.tar.gz" -C "$STAGE"
+# A set made by an earlier version may carry it: moved in, it would replace the
+# mark of this installation, and a rollback would then delete it.
+rm -f -- "$STAGE/$INSTALLATION_MARKER"
 app_psql "$NEWDB" -c "$FILES_SQL" > "$WORK/files.list"
 BAD="$(check_files_sha "$STAGE" "$WORK/files.list")"
 [[ "$BAD" == "0" ]] || die "$BAD ficheiro(s) preparados com SHA-256 diferente ou em falta"
@@ -265,6 +268,15 @@ BAD="$(check_files_sha "$FILES_DIR" "$WORK/files.live")"
 
 # Verified: from here on nothing may undo this restore.
 DONE=1
+# The installation is recorded outside the database (instance/installation.ts in
+# the API). On a new server nothing else in these volumes may say it had data.
+record_installation() {
+  local users
+  users="$(user_count "$DB")" || return 1
+  [[ "$users" == 0 || -e "$FILES_DIR/$INSTALLATION_MARKER" ]] || : > "$FILES_DIR/$INSTALLATION_MARKER"
+}
+record_installation \
+  || echo "[restore-live] aviso: não foi possível registar a instalação no volume de ficheiros; reinicie a API para a registar" >&2
 # If this cannot be cleared, the next restore keeps everything.
 adm -c "COMMENT ON DATABASE \"$DB\" IS NULL" >/dev/null \
   || echo "[restore-live] aviso: a base em uso ficou marcada como não verificada; o próximo restauro não apaga cópias" >&2
