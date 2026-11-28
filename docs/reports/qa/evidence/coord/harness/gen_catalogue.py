@@ -102,11 +102,11 @@ d('DOM-014','P3','Cartões','O estado da fatura de cartão não segue o tempo')
 d('DOM-015','P3','Faturas','Alertas antigos ficam abertos após preço retroativo')
 # ---------------------------------------------------------------- concurrency
 d('CON-001','P1','Concorrência','Decisão sobre dinheiro devolvido fica ativa sem dinheiro devolvido',ver='C',note='**Bloqueador da RC**')
-d('CON-015','P1','Concorrência','A mesma despesa liquida duas cobranças, sem saída pela API',ver='C',note='**Bloqueador da RC**')
+d('CON-015','P1','Concorrência','A mesma despesa liquida duas cobranças, sem saída pela API',ver='C',note='**Bloqueador da RC**',state='branch')
 d('CON-008','P1','Concorrência','Sem idempotência, uma resposta perdida duplica o movimento',ver='C',note='**Bloqueador da RC**')
 d('CON-002','P2','Concorrência','Criações em paralelo geram recorrências duplicadas',ver='R')
-d('CON-003','P3','Concorrência','Alertas de cobrança em falta duplicados')
-d('CON-004','P2','Concorrência','As verificações repõem como em falta uma cobrança paga ou descartada',ver='R')
+d('CON-003','P3','Concorrência','Alertas de cobrança em falta duplicados',state='branch')
+d('CON-004','P2','Concorrência','As verificações repõem como em falta uma cobrança paga ou descartada',ver='R',state='branch')
 d('CON-005','P2','Concorrência','Duas despesas diferentes com comerciante novo: uma recusada',ver='R',note='Gravidade divergente: P2 / P3')
 d('CON-006','P2','Concorrência','`PATCH` parciais concorrentes gravam um contrato inválido',ver='R',note='Gravidade divergente: P2 / P3; só pela API')
 d('CON-007','P3','Concorrência','Fornecedores que só diferem em maiúsculas, em paralelo')
@@ -208,6 +208,9 @@ REMEDIATION = {
  'BKP-010': ('integrado', f'[#46]({PR}46) (restauro) e [#47]({PR}47) (arranque, D6, ADR-0026)', '**Restauro:** com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs` 33/33 (contra a imagem anterior, a API arrancava vazia e um estranho registava-se); QA ensaiou numa *stack* completa os procedimentos de recuperação e o *rollback* para a 0.3.0', 'Reauditoria, release. Não detetados: os dois volumes perdidos ou um nome de projeto errado'),
  'BKP-011': ('aberto', f'[#46]({PR}46) (parte)', 'Dois caminhos corrigidos: a base em falta ou vazia depois de um corte passa a parar com instruções; a base deixada fechada é reaberta, em vez de a recuperação levar a saltar o backup de segurança e repor a palavra-passe antiga (reproduzido pela QA na pilha completa)', 'Os outros caminhos da recuperação documentada; o corte a meio da movimentação dos ficheiros não tem teste automático'),
  'BKP-015': ('aberto', '—', 'Continua **suspeita**, não ensaiada (o comando foi travado por uma verificação de segurança e não se repete). Com o #52, o serviço só escreve e retira o bloqueio que criou e o `recover.sh` para a API; os *scripts* que o `recover.sh` corre não mudaram, e **não se afirma corrigida**', 'Decisão do proprietário sobre como a verificar'),
+ 'CON-015': ('em branch', f'[#57]({PR}57)', 'Antes e depois em PostgreSQL; QA: ligar o mesmo movimento 30/30 na base e 0/30; ligar enquanto se anula 68/80 e 0/80; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria; dados já corrompidos não são reparados'),
+ 'CON-004': ('em branch', f'[#57]({PR}57)', 'QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria'),
+ 'CON-003': ('em branch', f'[#57]({PR}57)', 'QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria'),
 }
 
 # Found while remediating, outside the audit totals.
