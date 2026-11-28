@@ -43,6 +43,7 @@ export interface AuthenticatedContext {
 
 /** Neutral: it does not say who the administrator is. */
 const REGISTRATION_CLOSED = 'O registo de novos utilizadores está fechado. Peça ao administrador da instância.';
+const DATABASE_LOST = 'O registo está bloqueado: esta instalação já tinha dados e a base de dados está vazia. É preciso recuperá-la no servidor.';
 
 @Injectable()
 export class AuthService {
@@ -56,9 +57,11 @@ export class AuthService {
     private readonly throttle: CredentialThrottle,
   ) {}
 
-  private async registrationAccepted(client: PrismaService): Promise<boolean> {
+  /** Why a registration without an invitation is refused now; null when it is not. */
+  private async refusal(client: PrismaService): Promise<string | null> {
     const settings = await this.instance.settings(client);
-    return settings.registrationOpen || (await client.user.count()) === 0;
+    if ((await client.user.count()) === 0) return (await this.instance.lostDatabase()) ? DATABASE_LOST : null;
+    return settings.registrationOpen ? null : REGISTRATION_CLOSED;
   }
 
   /**
@@ -86,9 +89,8 @@ export class AuthService {
       ? await this.invites.assertUsable(input.inviteToken, ipAddress)
       : this.throttle.begin(ipAddress, 'register');
     // Refused before the expensive hash. Checked again inside the transaction.
-    if (!input.inviteToken && !(await this.registrationAccepted(this.prisma))) {
-      throw new ForbiddenException(REGISTRATION_CLOSED);
-    }
+    const refused = input.inviteToken ? null : await this.refusal(this.prisma);
+    if (refused) throw new ForbiddenException(refused);
 
     const passwordHash = await argon2.hash(input.password, ARGON2_OPTIONS);
     const userId = newId();
@@ -103,6 +105,9 @@ export class AuthService {
       const settings = await this.instance.settings(tx);
       const userCount = await tx.user.count();
       const firstUser = userCount === 0;
+      // Before the invitation too: one left over in an emptied database would let
+      // its holder in, and registration would then read as open again.
+      if (firstUser && (await this.instance.lostDatabase())) throw new ForbiddenException(DATABASE_LOST);
       if (input.inviteToken) {
         householdId = await this.joinByInvite(tx, { ...input, inviteToken: input.inviteToken }, email, userId, passwordHash);
         return;
@@ -195,6 +200,7 @@ export class AuthService {
     if (input.inviteToken) attempt.succeeded();
     else attempt.cancelled();
 
+    await this.instance.recordInstallation();
     this.logger.log(JSON.stringify({ msg: 'user_registered', userId, householdId }));
     return { userId, householdId };
   }

@@ -8,8 +8,8 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
 |   integrados na `main`, **sem release** | 3 | 3 | 0 | 0 | 6 |
-|   corrigidos em branch, por integrar | 1 | 0 | 0 | 0 | 1 |
-|   **sem correção completa** | 2 | 19 | 58 | 40 | 119 |
+|   corrigidos em branch, por integrar | 2 | 0 | 0 | 0 | 2 |
+|   **sem correção completa** | 1 | 19 | 58 | 40 | 118 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
 | Verificação e CI (TST), suspeitas por código | 0 | 0 | 2 | 2 | 4 |
@@ -47,7 +47,7 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | BKP-004 | integrado | [#43](https://github.com/guiazca/home-erp/pull/43) | Teste com relógio falso que falhava antes; *stack* isolada: 5 horários diários perdidos deram exatamente 1 backup; QA independente: na base, 5 execuções que apagaram todos os conjuntos anteriores (diário e semanal); no candidato, 1 e nada apagado; integrada em `23f92e5` | Reauditoria, release |
 | BKP-006 | integrado | [#43](https://github.com/guiazca/home-erp/pull/43) | `test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 70/70; teste de paridade entre as duas implementações; suite 162/162; QA independente: na base o backup «com êxito» apagou-se a si próprio e a todos os reais; no candidato nada disso; integrada em `23f92e5` | Reauditoria, release |
 | BKP-007 | em branch | [#46](https://github.com/guiazca/home-erp/pull/46) | `scripts/test-restore-recovery.mjs`: com o *script* da `main`, o corte entre as trocas seguido de repetição termina com êxito e apaga a única cópia com os dados recentes. A revisão e a QA reprovaram as duas primeiras versões do PR (`da6b839` e `1edeedf`; contra a `1edeedf`, o teste atual dá 121 passam, 14 falham); com as correções, 135/135 | Revisão e QA da versão final, aprovação e integração |
-| BKP-010 | aberto | [#46](https://github.com/guiazca/home-erp/pull/46) (parte) | **Parte do restauro** corrigida no mesmo PR: com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio (antes: 2, «estado reposto», bloqueio retirado) | **A instância que arranca vazia e aberta continua por corrigir** (arranque, D6) |
+| BKP-010 | em branch | [#46](https://github.com/guiazca/home-erp/pull/46) (restauro) e PR seguinte (arranque) | **Restauro** (#46): com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs`, 33/33 com a correção; contra a imagem da `main`, a API cria a base em falta, arranca sobre bases vazias e aceita o registo de um estranho | Revisão e QA do PR do arranque, aprovação do ADR-0026 e integração |
 | BKP-011 | aberto | [#46](https://github.com/guiazca/home-erp/pull/46) (parte) | Dois caminhos corrigidos: a base em falta ou vazia depois de um corte passa a parar com instruções; a base deixada fechada é reaberta, em vez de a recuperação levar a saltar o backup de segurança e repor a palavra-passe antiga (reproduzido pela QA na pilha completa) | Os outros caminhos da recuperação documentada; o corte a meio da movimentação dos ficheiros não tem teste automático |
 | BKP-015 | aberto | — | Continua **suspeita**. QA do #43, **só por leitura**: um restauro pelo ecrã começado enquanto o `recover.sh` ensaia pode substituir o bloqueio de escritas da recuperação e, quando o seu backup de segurança esbarra no bloqueio de operações, **retirá-lo**, talvez durante a troca. O tratamento do bloqueio não muda no #43 | Ensaio por fazer (o da QA foi travado por uma verificação de segurança da ferramenta e não se repetiu); R1.4 |
 
@@ -75,7 +75,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | BKP-003 | Backup | Um original danificado leva a retenção a apagar todos os backups restauráveis | — | C R | Integrado na `main`, sem release. 0.3.0 também |
 | BKP-005 | Segurança | A mitigação do login da 0.3.0 contorna-se | XSEC-002 | B | Duas execuções e uma orientada; **sem reprodução independente às cegas** |
 | BKP-007 | Restauro | A recuperação de um restauro interrompido apaga o estado anterior | — | C R | Em branch, por integrar. Não ocorre na 0.3.0 |
-| BKP-010 | Restauro | Rollback falso com o PostgreSQL em baixo; instância vazia e tomável | — | C R | 0.3.0 também |
+| BKP-010 | Restauro | Rollback falso com o PostgreSQL em baixo; instância vazia e tomável | — | C R | Em branch, por integrar. 0.3.0 também |
 
 ## P1 (22)
 
