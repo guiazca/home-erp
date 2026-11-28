@@ -167,7 +167,8 @@ export class AccountsService {
     if (input.type === 'CREDIT_CARD') {
       throw new BadRequestException('Um cartão de crédito cria-se na página de cartões.');
     }
-    if (input.openingBalance !== undefined) {
+    // The body allows null here, which means the same as leaving it out.
+    if (input.openingBalance) {
       assertCurrencyPrecision(input.openingBalance, input.currency, 'openingBalance');
     }
     if (input.institutionId) {

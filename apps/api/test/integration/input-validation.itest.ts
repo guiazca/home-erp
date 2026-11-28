@@ -229,3 +229,20 @@ describe('FIN-007: a zero exchange rate', () => {
     );
   });
 });
+
+// The bodies allow null on optional fields, and the services treat it as absent.
+describe('an optional field sent as null is the same as leaving it out', () => {
+  const none = null as unknown as undefined;
+
+  it('on an opening balance, a financed amount and an exchange rate', async () => {
+    const w = await world('NULLS');
+    await expect(
+      accounts.create(w.h, { name: 'Sem saldo', kind: 'ASSET', type: 'CASH', currency: 'EUR', openingBalance: none }),
+    ).resolves.toBeTruthy();
+    await expect(w.plan({ financedAmount: none, firstStatementMonth: none })).resolves.toBeTruthy();
+    const other = await w.account();
+    await expect(
+      transactions.createTransfer(w.h, { fromAccountId: w.bank, toAccountId: other, amount: '1.00', currency: 'EUR', receivedAmount: none, exchangeRate: none, feeAmount: none, date: day('2026-03-10'), description: 't' }),
+    ).resolves.toBeTruthy();
+  });
+});

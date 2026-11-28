@@ -365,7 +365,7 @@ export class TransactionsService {
         'Na mesma moeda, o valor recebido tem de ser igual ao enviado. Uma tarifa indica-se à parte.',
       );
     }
-    if (input.exchangeRate !== undefined && !toDecimal(input.exchangeRate).greaterThan(0)) {
+    if (input.exchangeRate && !toDecimal(input.exchangeRate).greaterThan(0)) {
       throw new BadRequestException('A taxa de câmbio tem de ser maior do que zero.');
     }
 
@@ -690,7 +690,8 @@ export class TransactionsService {
       throw new BadRequestException('O número de parcelas tem de estar entre 1 e 120.');
     }
     assertCurrencyPrecision(input.totalAmount, input.currency, 'totalAmount');
-    if (input.financedAmount !== undefined) {
+    // The body allows null on optional fields: the same as leaving them out.
+    if (input.financedAmount) {
       assertCurrencyPrecision(input.financedAmount, input.currency, 'financedAmount');
     }
     const total = toDecimal(input.totalAmount);
