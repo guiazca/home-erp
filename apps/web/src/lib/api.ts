@@ -27,10 +27,10 @@ export class ApiError extends Error {
 
 const BASE = '/api/v1';
 
-// Which session in this page a request belongs to. An answer to a request of an
-// earlier one says nothing about the session open now.
+// Which session in this page a request belongs to. An answer to a request sent
+// before the last sign-out or sign-in says nothing about the session open now.
 let session = 0;
-export const leaveSession = (): void => {
+export const sessionChanged = (): void => {
   session += 1;
 };
 

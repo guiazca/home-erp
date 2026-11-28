@@ -7,7 +7,7 @@ import { Alert, NavMenu } from './ui';
 import { FamilyPage } from './pages/FamilyPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { ProfilePage, START_PAGE_LABELS } from './pages/ProfilePage';
-import { api, ApiError, leaveSession, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
+import { api, ApiError, sessionChanged, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AccountsPage } from './pages/AccountsPage';
@@ -59,7 +59,7 @@ function MaintenanceScreen({ info }: { info?: MaintenanceInfo }) {
  * the `pageshow` handler in App.
  */
 async function forgetSession(queryClient: QueryClient): Promise<void> {
-  leaveSession();
+  sessionChanged();
   // First, or an answer still on its way would put data back.
   await queryClient.cancelQueries();
   queryClient.setQueryData(['me'], null);
@@ -97,7 +97,10 @@ export function App() {
   // it was, data included, whatever happened to the session since: load it again.
   useEffect(() => {
     const on = (event: Event) => {
-      if ((event as PageTransitionEvent).persisted) window.location.reload();
+      if (!(event as PageTransitionEvent).persisted) return;
+      // The old page stays on screen until the server answers: show nothing of it.
+      document.documentElement.style.visibility = 'hidden';
+      window.location.reload();
     };
     window.addEventListener('pageshow', on);
     return () => window.removeEventListener('pageshow', on);

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, type Me } from '../lib/api';
+import { api, ApiError, type Me, sessionChanged } from '../lib/api';
 
 /** `/#convite=<token>`: the fragment never reaches a server or its logs. */
 const inviteFromUrl = () => /^#convite=([A-Za-z0-9_-]{20,100})$/.exec(window.location.hash)?.[1] ?? null;
@@ -49,6 +49,8 @@ export function LoginPage() {
     onSuccess: (data) => {
       // The token is spent: take it out of the address bar and history.
       if (inviteToken) window.history.replaceState(null, '', window.location.pathname);
+      // Anything still on its way was sent without this session.
+      sessionChanged();
       queryClient.setQueryData(['me'], data);
       void queryClient.invalidateQueries();
     },

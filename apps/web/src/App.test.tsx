@@ -242,42 +242,66 @@ describe('what a signed-out browser may still show', () => {
 
     window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false }));
     expect(reload).not.toHaveBeenCalled();
+    expect(document.documentElement.style.visibility).toBe('');
     window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
     expect(reload).toHaveBeenCalledTimes(1);
+    // The old page stays on screen until the server answers the reload.
+    expect(document.documentElement.style.visibility).toBe('hidden');
+    document.documentElement.style.visibility = '';
   });
 
-  it('a late 401 from the previous session does not end the new one', async () => {
+  // Requests of the old session, and ones sent while nobody was signed in, can all
+  // be answered after the next sign-in.
+  it('late 401s of requests sent before the new sign-in do not end it', async () => {
     const { routes } = signedIn({ 'POST /auth/login': { body: ME } });
-    // One request of the first session stays on its way until the end of the test.
-    let answerLate!: () => void;
-    const held = new Promise<Response>((resolve) => {
-      answerLate = () => resolve(new Response(JSON.stringify(unauthorized.body), { status: 401 }));
-    });
+    // Everything asked of /accounts before the new sign-in stays on its way.
+    const held: Array<() => void> = [];
+    let holding = true;
     const server = globalThis.fetch;
-    let holdNext = true;
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
-      if (holdNext && url.endsWith('/accounts')) {
-        holdNext = false;
-        return held;
+      if (holding && url.endsWith('/accounts')) {
+        return new Promise<Response>((resolve) => {
+          held.push(() => resolve(new Response(JSON.stringify(unauthorized.body), { status: 401 })));
+        });
       }
       return server(url, init);
     });
     openApp();
     await screen.findByRole('button', { name: 'Terminar sessão' });
-    await waitFor(() => expect(holdNext).toBe(false));
+    await waitFor(() => expect(held.length).toBeGreaterThan(0));
 
     routes['GET /auth/me'] = unauthorized;
     signOut();
     await loginShown();
+    // In a real browser the page still on screen asked again after the session had
+    // ended (seen by QA); jsdom does not, so that request is made here.
+    const before = held.length;
+    void api.get('/accounts').catch(() => undefined);
+    expect(held.length).toBe(before + 1);
+    holding = false;
     routes['GET /auth/me'] = { body: ME };
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'teste@exemplo.local' } });
     fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'dummy-password' } });
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
     await screen.findByRole('button', { name: 'Terminar sessão' });
 
-    answerLate();
+    for (const answer of held) answer();
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(screen.getByRole('button', { name: 'Terminar sessão' })).toBeTruthy();
     expect(screen.queryByLabelText('Palavra-passe')).toBeNull();
+  });
+
+  it('a session revoked right after signing in is still noticed', async () => {
+    const { routes } = signedIn({ 'GET /auth/me': unauthorized, 'POST /auth/login': { body: ME } });
+    openApp('/contas');
+    await loginShown();
+    routes['GET /auth/me'] = { body: ME };
+    routes['GET /accounts'] = unauthorized;
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'teste@exemplo.local' } });
+    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'dummy-password' } });
+    routes['GET /auth/me'] = unauthorized;
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Terminar sessão' })).toBeNull());
+    expect(await loginShown()).toBeTruthy();
   });
 });
