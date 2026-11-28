@@ -30,13 +30,23 @@ Os commits posteriores a estes só alteram documentação e o gerador do catálo
 
 ## Confirmação final, nos commits a integrar
 
-QA por um agente novo, **sem isolamento de *worktree* e sem nenhuma recusa**, em
-`eda8952` (#57, passa), `5bf79d0` (#58, passa com ressalvas) e `70f3546` (#59,
-passa com ressalvas), **sem regressão bloqueante**. *Smokes* 17/17 em cada uma
-dessas três árvores. A condição da aceitação provisória **cumpre-se** nos quatro
-cenários (e na mudança de valor) em `5bf79d0` e `70f3546`: nenhuma cobrança
-vencida, paga ou descartada, ligação ou lançamento foi apagado ou alterado.
-Browser em `5bf79d0` e `70f3546`.
+**QA** por um agente novo, **sem isolamento de *worktree* e sem nenhuma recusa**,
+em `eda8952` (#57, passa), `5bf79d0` (#58, passa com ressalvas) e `70f3546` (#59,
+passa com ressalvas), **sem regressão bloqueante**. Browser em `5bf79d0` e
+`70f3546`.
+
+**Ressalvas desta QA:** mudar o dia para um já passado, pausar e reativar no mesmo
+dia deixa o mês sem cobrança (`5bf79d0` e `70f3546`); uma fatura fora de
+`max(tolerância, 10)` dias não substitui a cobrança (observado em `70f3546`).
+
+**Condição da aceitação provisória: cumpre-se** nos quatro cenários (e na mudança
+de valor) em `5bf79d0` e `70f3546`: nenhuma cobrança vencida, paga ou descartada,
+ligação ou lançamento foi apagado ou alterado, salvo a passagem esperada de
+`EXPECTED` a `MISSING` pelas verificações. «Vencida» é a anterior a hoje; a que
+vence hoje recebe o valor novo.
+
+**Fora desta QA**, o implementador correu os *smokes*: 17/17 em cada uma das três
+árvores, uma base nova por guião (não verificado pela QA).
 
 ## Decisões do proprietário
 
@@ -109,14 +119,15 @@ Browser em `5bf79d0` e `70f3546`.
 
 **Verificado a 28/11** pela QA final, arrancando `5bf79d0`, `eda8952` e `df4d12e`
 sobre dados escritos por `70f3546` (commits anteriores, não *commits* de
-`git revert`): todos arrancam, leem e operam sem 5xx, e o arranque não altera os
-dados. **Uma versão anterior deste texto dizia só que os dados continuavam válidos.
-Estava incompleta:**
+`git revert`): todos arrancam, leem e operam sem 5xx, e o arranque não alterou as
+cobranças, regras e alertas semeados, nem os movimentos e lançamentos. **Uma
+versão anterior deste texto dizia só que os dados continuavam válidos. Estava
+incompleta:**
 
 | Voltar a | Efeito |
 | --- | --- |
 | `5bf79d0` (reverter só o #59) | Sem perda de dados observada. As verificações voltam a dar como em falta uma cobrança faturada e paga, e o orçamento volta ao comportamento antigo |
-| `eda8952` ou `df4d12e` (abaixo do #58) | **Reativar uma regra apaga cobranças vencidas preservadas; mudar o valor apaga a do período corrente preservada**, sem a recriar e sem forma conhecida de as recuperar pela aplicação. Volta o previsto fantasma num mês pago |
+| `eda8952` ou `df4d12e` (abaixo do #58) | Além dos efeitos da linha anterior: **reativar uma regra apaga as cobranças vencidas preservadas que ainda estejam `EXPECTED`** (no ensaio, uma já `MISSING` sobreviveu); **mudar o valor apaga a do período corrente mantida após uma mudança de dia** (no ensaio, ainda por vencer), sem a recriar. Não se conhece forma de as recuperar pela aplicação. Volta o previsto fantasma num mês pago |
 
 **Antes de reverter o #58:** cópia de segurança, e não editar nem reativar
 recorrências com o código antigo. Não se verificou se voltar a avançar recupera o
