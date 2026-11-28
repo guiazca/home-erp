@@ -22,8 +22,9 @@ R2.1 e R1.6 a R1.8: **não confirmados**. Avaliação da data a **15/12**.
 | R1.9 (TST-009, 010, 012, 015) | [#42](https://github.com/guiazca/home-erp/pull/42) **integrado** (`4452457`) |
 | R1.9, segunda parte (TST-011; DE-4 aprovada) | [#44](https://github.com/guiazca/home-erp/pull/44) **integrado** (`c64f16d`). A TST-013 continua aberta; a release nova **nunca foi executada** |
 | R1.4, primeiro PR (**BKP-018**, P1) | [#45](https://github.com/guiazca/home-erp/pull/45) **integrado** (`c3edc32`) |
-| R1.4, segundo PR (*scripts* de restauro: BKP-007 e parte da 010 e 011) | [#46](https://github.com/guiazca/home-erp/pull/46), por aprovar |
-| R1.4, o que falta | arranque que não cria base vazia (BKP-010, **D6**, DE-3); bloqueio de escritas (BKP-008); BKP-011 (resto); BKP-015 (suspeita) |
+| R1.4, segundo PR (*scripts* de restauro: BKP-007 e parte da 010 e 011) | [#46](https://github.com/guiazca/home-erp/pull/46) **integrado** |
+| R1.4, terceiro PR (arranque, BKP-010, **D6**, DE-3) | [#47](https://github.com/guiazca/home-erp/pull/47); [ADR-0026](../../decisions/ADR-0026-lost-database-startup.md) **Aceite** (28/11) |
+| R1.4, o que falta | bloqueio de escritas (BKP-008); BKP-011 (resto); BKP-015 (suspeita) |
 | R1.5 (BKP-005, UI-001, UI-005, CON-010, TST-003) | por fazer; BKP-005 pede a **D7** (**pendente**) e **não** se repete a procura de variantes bloqueada na QA-001 |
 
 ## Notas para o resto do R1.4
@@ -44,6 +45,12 @@ R2.1 e R1.6 a R1.8: **não confirmados**. Avaliação da data a **15/12**.
   saída continua a ser 1 e o bloqueio que este restauro criou sai. Com o bloqueio ativo a web mostra só
   «Em manutenção» (e «Nada é perdido»), mesmo com a operação em «Requer
   atenção»; é código da `main`, por decidir.
+- **Backup de uma base sem utilizadores** (revisão do #47, já assim na `main`): um
+  backup agendado com êxito sobre ela conta para a retenção e pode empurrar os
+  conjuntos bons. O documento 09 manda parar o serviço; uma proteção no código
+  fica por decidir.
+- **Compatibilidade com o destino sem tabelas** (já assim na `main`): comparar com
+  as migrations que vêm na imagem evitaria depender do passo manual.
 - **BKP-008:** a geração periódica de cobranças
   ([charge-top-up.ts](../../../apps/api/src/recurring/charge-top-up.ts)) escreve
   na base **sem olhar para a manutenção**: ver se escreve durante um restauro.

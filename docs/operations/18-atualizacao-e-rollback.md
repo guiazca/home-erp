@@ -64,6 +64,12 @@ conta dos cartões alimentação).
 **Perde-se tudo o que foi registado depois do backup anterior à atualização.**
 Antes de decidir, comparar este custo com o de corrigir a versão nova.
 
+⚠️ **Obrigatório antes do passo 1, se já houve algum restauro:** um restauro feito
+pela 0.3.0, incluindo o deste rollback, **apaga as cópias de recuperação** (bases
+e pastas de ficheiros). Guardá-las primeiro, como descreve o
+[documento 09](09-backup-e-restauracao.md#antes-de-voltar-à-030-ou-anterior). Em
+dúvida, fazê-lo na mesma.
+
 ```bash
 cd deploy
 # 1. Parar tudo menos o PostgreSQL.

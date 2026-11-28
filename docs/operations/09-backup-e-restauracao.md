@@ -50,9 +50,9 @@ Cada backup novo (`meta=2` em `INFO.txt`) traz a versão da aplicação, `schema
 | Esquema igual, versão da aplicação mais recente que a instalada | exige reconhecimento `newer-version` |
 | Backup **sem metadados** (anterior à 0.2.0) | exige reconhecimento `legacy` (a compatibilidade é apurada só pelo dump) |
 | Esquema do backup **mais recente** que o da aplicação | **recusado sempre** (atualizar a aplicação primeiro) |
-| Histórico divergente, migrations falhadas/ausentes, metadados ≠ dump | **recusado sempre** |
+| Histórico divergente, migrations falhadas/ausentes, metadados ≠ dump | **recusado sempre** (a divergência só se deteta com as tabelas no destino) |
 | Esquema do backup **mais antigo** | só por `recover.sh --allow-older-schema` no anfitrião; **o restauro não altera o esquema** — depois é preciso reiniciar a API (o entrypoint aplica `migrate deploy`). Não há migração automática nem testada de dados antigos |
-| Base de destino sem tabela de migrations | só por `recover.sh --allow-empty-target` |
+| Base de destino sem tabela de migrations | só por `recover.sh --allow-empty-target`. **O esquema do destino é desconhecido: não se aplicam as recusas por esquema mais recente, antigo ou divergente, nem o aviso de versão mais recente.** Para as manter, aplicar antes as migrations ([Arranque recusado](#arranque-recusado)) |
 
 A interface só oferece os reconhecimentos `legacy` e `newer-version`; `older-schema` e `empty-target` são recusados pela API e pelo serviço. A recusa acontece no ensaio, **antes** do bloqueio, do backup de segurança e de qualquer alteração.
 
@@ -110,7 +110,8 @@ docker compose -f compose.prod.yaml exec api node dist/cli/restore-access.js <em
 (`--allow-older-schema`) não permite retirar por household: as contas a bloquear
 são **desativadas** por inteiro. (2) Um backup anterior à 0.2.0 não tem a
 definição do registo: **fechá-lo à mão** depois. (3) Um **rollback para a 0.3.0**
-usa os scripts da 0.3.0, que **não reconciliam nada**: rever os acessos à mão.
+usa os scripts da 0.3.0, que **não reconciliam nada**: rever os acessos à mão, e,
+**antes**, guardar as cópias de recuperação ([abaixo](#antes-de-voltar-à-030-ou-anterior)).
 (4) A reconciliação protege acessos, não o resto dos dados: titulares, pessoas e
 valores voltam ao momento do backup.
 
@@ -122,6 +123,34 @@ de segurança falhar ou for morto, antes de qualquer alteração, o serviço ret
 bloqueio. Com o bloqueio ativo, o backup **agendado** é ignorado.
 
 A troca marca **antes** de mudar os nomes as duas bases, a que é posta de lado e a restaurada, como pertencendo a um restauro por terminar. Só a verificação final retira a marca à base em uso e passa a cópia a **substituída por um restauro concluído**. Um restauro seguinte apaga apenas cópias com esta segunda marca, e só se o que ele substituiu tinha uma instalação (nunca depois de restaurar por cima de uma base vazia). A pasta `.pre-restore-<data>` só é apagada **junto com** a cópia da base da mesma data: se essa cópia já não tiver esse nome (reposta, renomeada ou apagada à mão), a pasta nunca é apagada. **Nunca são apagadas automaticamente:** cópias de um restauro por terminar; as feitas por versões anteriores a esta regra; tudo o que for substituído enquanto existir uma cópia por terminar, ou quando a própria base substituída está marcada como por terminar; e as bases `<db>_failed_*` de outras execuções. Um corte também pode deixar `<db>_restore_<data>` (uma cópia dos dados do backup), `<db>_empty_<data>` (criada pelos comandos de recuperação), pastas `.restore-staging-<data>` e, se o corte for entre as duas remoções, uma pasta `.pre-restore-<data>` cuja base já foi apagada. Também ficam. Acumulam-se: apagá-las é uma decisão manual. ⚠️ **A data não prova a que cópia pertencem os ficheiros de uma pasta** ([Restauro interrompido](#restauro-interrompido)): uma pasta pode guardar o único exemplar de um ficheiro de uma cópia com outra data. A limpeza automática descrita acima também não compara o conteúdo do que apaga com outras cópias. Para libertar espaço à mão, só apagar o que esteja **comprovadamente** íntegro noutro sítio, ou que se saiba não ser preciso, base e **cada ficheiro** incluídos; em dúvida, não apagar. Não há um procedimento ensaiado para essa comprovação. Os comandos são `DROP DATABASE homeerp_pre_restore_<data>` e `rm -r .pre-restore-<data>`, um de cada vez, por decisão do proprietário.
+
+## Antes de voltar à 0.3.0 (ou anterior)
+
+⚠️ **Um restauro concluído pelos *scripts* da 0.3.0 apaga todas as cópias de recuperação anteriores:** as bases `<base>_pre_restore_<data>` e `<base>_failed_<data>` e as pastas `.pre-restore-*` do volume de ficheiros. Só ficam as do próprio restauro. Isso inclui o restauro feito durante um *rollback*. Nada do que se diz noutras secções sobre cópias que não são apagadas vale para essas versões.
+
+Antes do *rollback*, na pasta `deploy/`, com **todas as variáveis da instalação** exportadas ([lista](#arranque-recusado)):
+
+**1. Parar o que escreve**, deixando o PostgreSQL: `docker compose -f compose.prod.yaml stop web api backup-agent`.
+
+**2. Guardar o volume de ficheiros fora dele e conferir a cópia.** O comando só termina com `COPIA CONFERIDA` se o arquivo corresponder ao volume. Sem essa linha, **não fazer o rollback**. `<projeto>` é o nome do projeto Compose, `home-erp` se `COMPOSE_PROJECT_NAME` não estiver definida: **confirmar com `docker volume ls` que `<projeto>-files` é o volume desta instalação.** `<pasta>` é um caminho absoluto, fora do repositório e das pastas de backups, com espaço suficiente; o arquivo tem dados sensíveis.
+
+```bash
+docker volume inspect <projeto>-files >/dev/null && docker run --rm -v <projeto>-files:/data:ro -v <pasta>:/out postgres:17-bookworm sh -c \
+  'umask 077 && test -n "$(ls -A /data)" && test ! -e /out/ficheiros-antes-do-rollback.tar.gz && tar czf /out/ficheiros-antes-do-rollback.tar.gz -C /data . && tar dzf /out/ficheiros-antes-do-rollback.tar.gz -C /data && echo COPIA CONFERIDA'
+```
+
+Sem a linha de confirmação: o volume com esse nome não existe (o Docker diz qual), está vazio, já há um arquivo com esse nome na pasta (de uma tentativa anterior, que pode estar incompleto: conferir o que é e dar-lhe outro nome), ou a cópia falhou. Uma instalação com utilizadores que já arrancou nesta versão nunca tem o volume vazio.
+
+**3. Pôr as bases de cópia fora do formato que a 0.3.0 apaga.** Listar:
+
+```bash
+docker compose -f compose.prod.yaml exec postgres psql -U <utilizador> -d postgres -At \
+  -c "select datname from pg_database where datname ~ '_(pre_restore|failed)_[0-9]{8}T[0-9]{6}Z$' order by 1"
+```
+
+Para **cada** nome listado, na base `postgres`, trocar `_pre_restore_` por `_guardada_`, ou `_failed_` por `_guardada_falhada_`: `ALTER DATABASE "<nome>" RENAME TO "<nome novo>";`. Repetir a listagem: **tem de vir vazia**. Os dados não são copiados nem alterados. Com o nome novo, também os *scripts* desta versão deixam de as ver, na verificação de um [restauro interrompido](#restauro-interrompido) inclusive.
+
+**4. Fazer o rollback**, com os comandos do [documento 18](18-atualizacao-e-rollback.md#rollback). Guardar o arquivo do passo 2 até confirmar que nada do que lá está faz falta. Repor ficheiros a partir dele é um trabalho manual, sem procedimento ensaiado.
 
 ## Instalação / atualização (OnPromise)
 
@@ -139,13 +168,59 @@ Se a API não arranca ou o serviço está parado, a partir do anfitrião, com o 
 
 ```bash
 cd deploy
+# se o projeto não for «home-erp»: export COMPOSE_PROJECT_NAME=<projeto> (o recover.sh não aceita -p)
 ENV_FILE=… BACKUP_AGENT_ENV_FILE=… ./scripts/recover.sh default home-erp-AAAAMMDDTHHMMSSZ
 # pede «RESTAURAR <nome>»; corre um contentor descartável com a imagem do backup-agent
 ```
 
-Faz: verificar → ensaio isolado → backup de segurança → restauro com bloqueio (`--maintenance`). Só precisa de Docker. Se o próprio PostgreSQL estiver perdido: subir só o `postgres` com um volume novo (nova base vazia + migrations pela API) e correr o `recover.sh`; o dump traz `_prisma_migrations`.
+Faz: verificar → ensaio isolado → backup de segurança → restauro com bloqueio (`--maintenance`). Só precisa de Docker e do PostgreSQL a correr. Se o volume do PostgreSQL se perdeu, ver [Arranque recusado](#arranque-recusado).
 
 Se o serviço morreu a meio de um restauro **depois de bloquear as escritas** (durante a verificação e o ensaio ainda não há bloqueio): as escritas ficam bloqueadas e, enquanto o bloqueio durar, a aplicação mostra apenas «Em manutenção». Repetir o restauro com `recover.sh`, do mesmo backup ou de um `prerestore` **completo** (um `prerestore` incompleto é recusado pelo ensaio). Nesta recuperação, o bloqueio sai com um restauro que termine com sucesso. **Não está garantido que a repetição resolva todos os casos** (BKP-011, por corrigir): antes de repetir, copiar o volume de ficheiros e todas as bases, cópias incluídas.
+
+### Arranque recusado
+
+Numa instalação que já tinha dados, a API **não arranca** se a base estiver em falta, sem tabelas ou sem utilizadores: não a cria, não corre migrations, não abre o registo e não recupera nada sozinha. Também não arranca se não conseguir consultar o PostgreSQL, nem, com a base sem utilizadores, se não conseguir ler o volume de ficheiros (com utilizadores arranca e avisa). O registo do contentor `api` começa por `[arranque] PARADO` e diz o que encontrou. Como o contentor volta a tentar, a mensagem repete-se; o `web` não arranca ou, se já estava a correr, responde 502 ([ADR-0026](../decisions/ADR-0026-lost-database-startup.md)).
+
+Sabe que a instalação tinha dados pela marca `.home-erp-installation` no volume de ficheiros, ou por qualquer outro conteúdo desse volume. A marca é escrita no arranque com utilizadores, no registo de um utilizador e no fim de um restauro verificado. Não entra nos backups. **Voltar a imagens anteriores a esta versão retira a proteção.**
+
+**Não apagar volumes.** Todos os comandos correm na pasta `deploy/`, os do Compose sempre com `-f compose.prod.yaml`, e todos com **as mesmas variáveis da instalação** exportadas: `ENV_FILE`, `BACKUP_AGENT_ENV_FILE`, `HOME_ERP_VERSION`, e também as que a instalação defina entre `HOME_ERP_IMAGE`, `HOME_ERP_API_IMAGE_DIGEST`, `BACKUP_HOST_DIR`, `BACKUP_TZ`, `WEB_BIND` e `WEB_PORT`; e `COMPOSE_PROJECT_NAME` se o projeto não for `home-erp`. Uma variável em falta toma o valor por omissão do `compose.prod.yaml`: sem `HOME_ERP_VERSION`, uma versão antiga; sem `BACKUP_HOST_DIR`, outra pasta de backups. **O `recover.sh` não aceita `-p`:** só conhece o projeto pela variável `COMPOSE_PROJECT_NAME` e, sem ela, atua sobre `home-erp`. **Confirmar o nome do projeto que ele mostra antes de escrever a confirmação.**
+
+**1. Parar o que continua a correr**, deixando só o PostgreSQL: `docker compose -f compose.prod.yaml stop web api backup-agent`. A API volta a tentar sozinha, e um backup agendado sobre uma base sem utilizadores conta para a retenção, que pode acabar por apagar os conjuntos bons.
+
+**2. Perceber onde estão os dados**, com `docker volume ls` e com a lista das bases e das suas marcas:
+
+```bash
+docker compose -f compose.prod.yaml exec postgres psql -U <utilizador> -d postgres \
+  -c "select datname, shobj_description(oid, 'pg_database') as marca from pg_database order by 1"
+```
+
+| Situação | O que fazer |
+| --- | --- |
+| Um dos volumes foi trocado, ou o PostgreSQL usa outro (volume renomeado ou reapontado) | Corrigir a configuração e voltar a subir. Não há nada a restaurar |
+| Há uma cópia `<base>_pre_restore_<data>` **sem a marca de substituída** (de um restauro por terminar, ou sem marca) | Pode ser a única com os dados atuais. Correr `./scripts/recover.sh <destino> <backup>` **antes** do passo 3: para sem alterar dados e escreve os comandos. Seguir [Restauro interrompido](#restauro-interrompido) |
+| Só há cópias marcadas como **substituídas** por um restauro concluído | O `recover.sh` **não para** por causa delas: restaura o backup, e um restauro seguinte pode apagá-las. **Antes**, dar um nome fora do formato às que quer guardar (ver abaixo) |
+| Não há nenhuma cópia que interesse | Restaurar um backup (passo 3) |
+
+**Um nome de projeto errado não é detetado:** muda os **dois** volumes, e a API arranca como instalação nova, **com o registo aberto**. Se uma instalação conhecida pedir o primeiro registo, parar e confirmar o nome do projeto antes de fazer qualquer outra coisa.
+
+**Guardar uma cópia:** na base `postgres`, `ALTER DATABASE "<cópia>" RENAME TO "<base>_guardada_<data>";`. Com outro nome, nenhum restauro a apaga, nem a pasta `.pre-restore-<data>` com a mesma data (que pode não ter os ficheiros dessa cópia, ver [Restauro interrompido](#restauro-interrompido)), e pode ser consultada mais tarde; apagá-la, só nas condições descritas para [libertar espaço](#fluxo-de-um-restauro). **Passar a usar uma cópia diretamente, sem restauro, não é um procedimento suportado:** ficariam o bloqueio de escritas que houvesse, os ficheiros por repor no volume e os acessos por reconciliar (voltariam as sessões, os convites e os acessos que a cópia tinha).
+
+Se a base estiver **fechada a ligações**, o passo 3 falha. Reabri-la primeiro, na base `postgres`: `ALTER DATABASE "<base>" WITH ALLOW_CONNECTIONS true;` (não altera dados), e voltar a ver a tabela acima. **Não usar o `recover.sh` só para a reabrir:** depois da confirmação, se não encontrar razão para parar, segue com o restauro completo.
+
+**3. Restaurar um backup.** Primeiro, **aplicar as migrations à mão**, num contentor descartável da API. Cria a base se faltar; a API continua parada e o registo fechado:
+
+```bash
+docker compose -f compose.prod.yaml run --rm --no-deps --entrypoint node_modules/.bin/prisma api \
+  migrate deploy --schema prisma/schema.prisma
+```
+
+Depois, `./scripts/recover.sh <destino> <backup>`, **sem opções**. Com as tabelas criadas, a compatibilidade do esquema é verificada e o backup de segurança é possível (inclui os ficheiros na raiz do volume, **não** as pastas `.pre-restore-*` nem `.restore-staging-*`). **Não saltar este passo para usar `--allow-empty-target`:** sobre uma base sem tabelas o esquema do backup **não é comparado** com o do sistema, e um backup mais recente ou divergente seria aceite. Se o `recover.sh` pedir um reconhecimento (`--allow-older-schema`, `--accept-newer-version`), ver a [compatibilidade](#compatibilidade-backup--aplicação). No fim, `docker compose -f compose.prod.yaml up -d --wait`.
+
+Neste caminho o estado atual não tem contas, por isso **só o administrador entra, com a palavra-passe que tinha no backup**; as outras contas ficam bloqueadas até as rever ([acessos](#acessos-depois-de-um-restauro-d12)), e o registo fica fechado. Os ficheiros que estavam na raiz do volume ficam no backup de segurança dessa recuperação e numa pasta `.pre-restore-<data>`: os mais recentes do que o backup restaurado **não voltam ao volume**.
+
+**Servidor novo** (os dois volumes novos): arranca como uma instalação nova, **com o registo aberto**; fazer o restauro antes de a expor. **Começar do zero** num servidor já usado exige um volume de ficheiros novo; não há opção que contorne a recusa.
+
+**Limites:** perdidos os dois volumes, nada distingue o caso de um servidor novo; e uma instalação anterior a esta versão, sem nenhum ficheiro, que perca a base antes de arrancar uma vez com ela intacta, ainda parece nova.
 
 ### Restauro interrompido
 
@@ -153,7 +228,7 @@ Um corte (PostgreSQL, contentor ou máquina) pode deixar a base fechada a ligaç
 
 | O que encontra | O que faz |
 | --- | --- |
-| Base fechada a ligações | Reabre-a, sem alterar dados, para que o backup de segurança e os acessos atuais possam ser lidos |
+| Base fechada a ligações | Reabre-a, sem alterar dados, para que o backup de segurança e os acessos atuais possam ser lidos; **o restauro continua**, salvo se uma das linhas abaixo o parar |
 | Base com uma instalação, sem cópias por terminar | Segue o procedimento normal |
 | Base com uma instalação e uma cópia por terminar, ou a própria base marcada como por terminar | Avança com um **AVISO**; não marca nem apaga nenhuma cópia |
 | Base em falta ou vazia, com cópias que nenhum restauro concluído substituiu | **Para** antes do backup de segurança. Mantém ou cria o bloqueio de escritas (código 3) |
@@ -163,15 +238,15 @@ Se o PostgreSQL deixar de responder mais tarde, antes de o restauro ter alterado
 
 Numa base que devia ter dados, **não usar `--skip-safety-backup` nem `--allow-empty-target`** sem perceber primeiro porque são pedidos.
 
-**Quando para**, a mensagem lista as cópias e o estado de cada uma, e escreve os comandos para repor uma. Se não houver cópia por terminar, usam a mais recente; se a cópia por terminar for a mais recente, usam essa. Se houver cópias **mais recentes** do que a cópia por terminar, ou **mais do que uma** por terminar, os comandos trazem `<cópia escolhida>`: é preciso compará-las e escolher. **Confirmar sempre que é a certa.** Para comparar uma cópia fechada a ligações, reabri-la com `ALTER DATABASE "<cópia>" WITH ALLOW_CONNECTIONS true;`. ⚠️ **A data no nome de uma pasta `.pre-restore-<data>` é a do restauro que a criou:** a pasta guarda o que estava no volume nesse momento, que pode pertencer a outra cópia. A pasta com a mesma data de uma cópia pode não existir, estar vazia ou não ter os ficheiros dela. O último comando marca a base reposta como **não verificada**: o restauro seguinte não apaga nada, e o que substituir nunca é apagado automaticamente. Normalmente isso fica como cópia por terminar, que mantém os restauros seguintes sem apagar, com aviso, até ser resolvida como se explica abaixo. Se já houver outra cópia por terminar, fica sem marca, e é essa outra que os mantém sem apagar. Depois, na pasta `deploy/`, com as mesmas variáveis do `recover.sh` (`ENV_FILE`, `BACKUP_AGENT_ENV_FILE`):
+**Quando para**, a mensagem lista as cópias e o estado de cada uma, e escreve os comandos para repor uma. Se não houver cópia por terminar, usam a mais recente; se a cópia por terminar for a mais recente, usam essa. Se houver cópias **mais recentes** do que a cópia por terminar, ou **mais do que uma** por terminar, os comandos trazem `<cópia escolhida>`: é preciso compará-las e escolher. **Confirmar sempre que é a certa.** Para comparar uma cópia fechada a ligações, reabri-la com `ALTER DATABASE "<cópia>" WITH ALLOW_CONNECTIONS true;`. ⚠️ **A data no nome de uma pasta `.pre-restore-<data>` é a do restauro que a criou:** a pasta guarda o que estava no volume nesse momento, que pode pertencer a outra cópia. A pasta com a mesma data de uma cópia pode não existir, estar vazia ou não ter os ficheiros dela. O último comando marca a base reposta como **não verificada**: o restauro seguinte não apaga nada, e o que substituir nunca é apagado automaticamente. Normalmente isso fica como cópia por terminar, que mantém os restauros seguintes sem apagar, com aviso, até ser resolvida como se explica abaixo. Se já houver outra cópia por terminar, fica sem marca, e é essa outra que os mantém sem apagar. Depois, na pasta `deploy/`, com **todas as variáveis da instalação** exportadas ([lista](#arranque-recusado)):
 
-1. parar a API: `docker compose -f compose.prod.yaml stop api`;
+1. parar o que escreve ou agenda: `docker compose -f compose.prod.yaml stop web api backup-agent`;
 2. **antes de executar qualquer comando**, copiar **todas as bases** com o nome começado pelo da base em uso (as cópias incluídas, que podem ser o único sítio com os dados) e o volume de ficheiros inteiro, com as pastas começadas por ponto. ⚠️ **Confirmar que a cópia tem todas as bases:** uma base fechada a ligações, como a pode deixar um restauro interrompido, fica de fora do `pg_dumpall`, **que mesmo assim termina com êxito**. Essa base pode ser a única com os dados recentes. Para a copiar, reabri-la primeiro, na base `postgres`, com `ALTER DATABASE "<base>" WITH ALLOW_CONNECTIONS true;` (não altera dados): é o único comando a correr antes de copiar;
 3. abrir o PostgreSQL com `docker compose -f compose.prod.yaml exec postgres psql -U <utilizador> -d postgres` e executar **todos** os comandos da mensagem: se houver uma base vazia, mudam-lhe o nome; depois devolvem o nome à cópia, reabrem-na e marcam-na como não verificada. **Não saltar o último (`COMMENT ON DATABASE`):** sem ele, uma cópia sem marca ou marcada como substituída passa por verificada, e o segundo restauro seguinte pode apagar a cópia com os dados repostos e os ficheiros que só estavam no volume;
 4. confirmar onde estão os ficheiros do estado reposto, procurando **na raiz do volume e em todas as pastas `.pre-restore-*` e `.restore-staging-*`**, seja qual for a data. Podem estar na raiz (é o normal quando o corte foi entre as duas trocas de nome, antes de os ficheiros serem mexidos), na pasta com a data da cópia, numa anterior ou posterior, ou numa pasta `.restore-staging-<data>`, **e podem estar divididos**. Com a cópia da base reposta, o restauro não apaga essa pasta, mas também não junta os ficheiros: se faltarem no volume, o backup de segurança da repetição fica incompleto;
-5. repetir o restauro e, no fim, `docker compose -f compose.prod.yaml start api`.
+5. repetir o restauro e, no fim, `docker compose -f compose.prod.yaml up -d --wait`, que volta a pôr a correr a API, o `web` e o serviço de backup (e o agendamento).
 
-**O `-f compose.prod.yaml` é obrigatório** (com `-p <projeto>` se o projeto não for `home-erp`). Sem ele, o Docker Compose pode escolher o `compose.yaml` da raiz do repositório, que é o do ambiente de desenvolvimento.
+**O `-f compose.prod.yaml` é obrigatório** nos comandos do Compose (com `-p <projeto>`, ou `COMPOSE_PROJECT_NAME` exportada, se o projeto não for `home-erp`; o `recover.sh` **só** lê a variável). Sem ele, o Docker Compose pode escolher o `compose.yaml` da raiz do repositório, que é o do ambiente de desenvolvimento.
 
 **Quando avança com um aviso** (o corte foi depois da troca das bases), a cópia por terminar, se existir, pode ter dados mais recentes do que a base em uso. Os ficheiros desse estado podem estar na raiz do volume ou em qualquer pasta `.pre-restore-*` ou `.restore-staging-*`, e podem estar divididos. **O backup de segurança dessa repetição pode ficar incompleto** (é marcado como tal). Antes de repetir, copiar todas as bases, cópias incluídas, e o volume de ficheiros inteiro. Depois de confirmar o que a cópia contém, dar-lhe um nome fora do formato (por exemplo `<db>_guardada`); apagá-la só nas condições descritas [acima](#fluxo-de-um-restauro) para libertar espaço; a limpeza volta a funcionar, mas não abrange o que foi substituído entretanto.
 
@@ -186,6 +261,7 @@ Nada se recupera, renomeia ou apaga automaticamente. Se não se quiser repor nen
 | Compatibilidade (puro) | `apps/backup-agent/src/compat.spec.ts` | 11 passam |
 | Integração em Docker isolado (`home-erp-test*`, dados fictícios) | `node scripts/test-backup-restore.mjs` | 136 verificações (inclui a secção 13: compatível, antigo, versão mais recente, esquema mais recente/antigo, metadados adulterados, `recover.sh` com reconhecimentos) e o isolamento dos segredos do agente: autorização; backup, verificação, ensaio; caminhos inválidos; concorrência (409 e `flock`); retenção; 4 tipos de corrupção; restauro com manutenção observada (503); rollback após troca; interrupção (`kill -9`) a meio de um backup; agendamento sem browser; `recover.sh` com API e serviço parados |
 | Restauro que falha ou é cortado, em Docker descartável | `node scripts/test-restore-recovery.mjs` | corre o `restore-live.sh` e o `restore-full.sh` reais em modo direto, com falhas do PostgreSQL e cortes injetados em passos exatos; confirma o código de saída, o bloqueio, as marcas das cópias e que os dados e ficheiros mais recentes continuam a existir |
+| Arranque sobre uma base perdida, em Docker descartável | `node scripts/test-boot-guard.mjs` | a imagem real da API, com o *entrypoint*, sistema de ficheiros só de leitura e um volume de ficheiros próprio: instalação nova, base esvaziada com a API a correr, sem utilizadores, sem tabelas, em falta, sem a marca mas com ficheiros, PostgreSQL parado e servidor novo |
 | Backup de um só instante, em Docker descartável | `node scripts/test-backup-consistency.mjs` | corre o `backup.sh` real em modo direto com escritas e importações injetadas depois do *dump* e do arquivo, e em contínuo; originais alterados e em falta; backup de segurança incompleto; cada backup com êxito é ensaiado |
 
 Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falhava (lista apagada cedo demais); o estado de manutenção devolvia 503 (prefixo do caminho); o pool do Prisma não era refeito depois do restauro (a forma de o refazer então adotada causou depois a BKP-018); colisão de nome em dois backups no mesmo segundo; `$VAR»` mal interpretado no bash.
