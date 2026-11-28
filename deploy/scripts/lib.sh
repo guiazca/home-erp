@@ -286,8 +286,8 @@ check_archive_sums() {
 
 # plan_retention <destination> <keep> <current stamp>
 # Prints the sets retention may delete. Only complete regular sets with intact
-# originals and a date not after the current backup count; anything else is
-# neither counted nor deleted. Beyond the newest <keep>, the newest rehearsed set
+# originals, at least one user in their counts and a date not after the current
+# backup count; anything else is neither counted nor deleted. Beyond the newest <keep>, the newest rehearsed set
 # is kept too: it is the one proven to restore. The backup-agent shows the same
 # rule (planRetention in backups.ts); a test compares the two.
 plan_retention() {
@@ -304,6 +304,9 @@ plan_retention() {
       [[ "$complete" == 1 ]] || continue
       if grep -qw 'meta=2' "$set/INFO.txt" && [[ ! -f "$set/migrations.txt" ]]; then continue; fi
       if grep -qE 'originals_damaged=0*[1-9]' "$set/INFO.txt"; then continue; fi
+      # A database that lost every user still makes backups that succeed. Counted,
+      # they would push the good ones out; what does not show a user never counts.
+      grep -qE '^users [1-9][0-9]*$' "$set/counts.txt" 2>/dev/null || continue
       kept=$((kept + 1))
       is_proven=0
       if [[ "$proven" == 0 && -f "$set/REHEARSED" ]]; then proven=1; is_proven=1; fi

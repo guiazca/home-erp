@@ -29,6 +29,8 @@ export interface BackupSummary {
   schemaLatest: string | null;
   /** Originals missing or altered when the set was made (only a safety backup may have them): it cannot be restored. */
   originalsDamaged: number;
+  /** The counts of the set show at least one user: only such a set takes part in retention. */
+  holdsInstallation: boolean;
   /** Last successful restore rehearsal of this set, or null. */
   rehearsedAt: string | null;
 }
@@ -77,6 +79,12 @@ export function listBackups(dest: Destination): BackupSummary[] {
       /* sem INFO */
     }
     if (!legacy && !fs.existsSync(path.join(dir, 'migrations.txt'))) complete = false;
+    let holdsInstallation = false;
+    try {
+      holdsInstallation = /^users [1-9]\d*$/m.test(fs.readFileSync(path.join(dir, 'counts.txt'), 'utf8'));
+    } catch {
+      /* without readable counts the set takes no part in retention */
+    }
     // The script that deletes only looks for the file, so one that cannot be read counts too.
     let rehearsedAt: string | null = null;
     const mark = path.join(dir, REHEARSAL_MARK);
@@ -97,6 +105,7 @@ export function listBackups(dest: Destination): BackupSummary[] {
       legacy,
       schemaLatest,
       originalsDamaged,
+      holdsInstallation,
       rehearsedAt,
     });
   }
@@ -111,14 +120,14 @@ const stampOf = (date: Date): string => `${date.toISOString().slice(0, 19).repla
 /**
  * The sets retention would delete: the same rule as plan_retention in
  * deploy/scripts/lib.sh, which is the one that deletes. Only complete regular sets
- * with intact originals and a date that is not in the future count; anything else
- * is neither counted nor deleted. Beyond the newest `keepLast`, the newest
+ * with intact originals, at least one user and a date that is not in the future
+ * count; anything else is neither counted nor deleted. Beyond the newest `keepLast`, the newest
  * rehearsed set is kept too: it is the one proven to restore.
  */
 export function planRetention(backups: BackupSummary[], keepLast: number, now: Date = new Date()): string[] {
   const latest = stampOf(now);
   const eligible = backups
-    .filter((b) => b.kind === 'scheduled-or-manual' && b.complete && b.originalsDamaged === 0)
+    .filter((b) => b.kind === 'scheduled-or-manual' && b.complete && b.originalsDamaged === 0 && b.holdsInstallation)
     .filter((b) => b.name.slice('home-erp-'.length) <= latest)
     .sort((a, b) => b.name.localeCompare(a.name));
   const proven = eligible.find((b) => b.rehearsedAt !== null);
