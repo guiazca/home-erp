@@ -1007,7 +1007,7 @@ export class TransactionsService {
     }
 
     await closeDebitAlerts(tx, householdId, id);
-    await releaseCharge(tx, householdId, { id, expectedChargeId: existing.expectedChargeId });
+    await releaseCharge(tx, householdId, id);
     // Cancelling money returned (a credit or a reversal) or a debit may leave a
     // decision about a bill without the money it was about.
     const credited = await tx.refundLink.findMany({

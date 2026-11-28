@@ -8,8 +8,8 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
 |   integrados na `main`, **sem release** | 6 | 4 | 0 | 2 | 12 |
-|   corrigidos em branch, por integrar | 0 | 1 | 1 | 0 | 2 |
-|   **sem correção completa** | 0 | 17 | 57 | 38 | 112 |
+|   corrigidos em branch, por integrar | 0 | 2 | 2 | 1 | 5 |
+|   **sem correção completa** | 0 | 16 | 56 | 37 | 109 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
 | Verificação e CI (TST), suspeitas por código | 0 | 0 | 2 | 2 | 4 |
@@ -57,6 +57,9 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | BKP-010 | integrado | [#46](https://github.com/guiazca/home-erp/pull/46) (restauro) e [#47](https://github.com/guiazca/home-erp/pull/47) (arranque, D6, ADR-0026) | **Restauro:** com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs` 33/33 (contra a imagem anterior, a API arrancava vazia e um estranho registava-se); QA ensaiou numa *stack* completa os procedimentos de recuperação e o *rollback* para a 0.3.0 | Reauditoria, release. Não detetados: os dois volumes perdidos ou um nome de projeto errado |
 | BKP-011 | aberto | [#46](https://github.com/guiazca/home-erp/pull/46) (parte) | Dois caminhos corrigidos: a base em falta ou vazia depois de um corte passa a parar com instruções; a base deixada fechada é reaberta, em vez de a recuperação levar a saltar o backup de segurança e repor a palavra-passe antiga (reproduzido pela QA na pilha completa) | Os outros caminhos da recuperação documentada; o corte a meio da movimentação dos ficheiros não tem teste automático |
 | BKP-015 | aberto | — | Continua **suspeita**, não ensaiada (o comando foi travado por uma verificação de segurança e não se repete). Com o #52, o serviço só escreve e retira o bloqueio que criou e o `recover.sh` para a API; os *scripts* que o `recover.sh` corre não mudaram, e **não se afirma corrigida** | Decisão do proprietário sobre como a verificar |
+| CON-015 | em branch | [#57](https://github.com/guiazca/home-erp/pull/57) | Antes e depois em PostgreSQL; QA: ligar o mesmo movimento 30/30 na base e 0/30; ligar enquanto se anula 68/80 e 0/80; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; dados já corrompidos não são reparados |
+| CON-004 | em branch | [#57](https://github.com/guiazca/home-erp/pull/57) | QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria |
+| CON-003 | em branch | [#57](https://github.com/guiazca/home-erp/pull/57) | QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria |
 
 <a id="achados-posteriores"></a>
 
@@ -108,7 +111,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | FIN-002 | Relatórios | «Despesas por pessoa» fica errado e negativo com tarifa | — | R | — |
 | FIN-004 | Faturas | O histórico devolve as 36 faturas mais antigas | DOM-006, UI-006 | D R | Avaliações P1–P2. **P1, contra a revisão cruzada:** o contorno que ela aponta é pela API (faturas com contrato) ou o calendário, que não serve para comparar. 2 avaliações P1, 2 P2 |
 | CON-001 | Concorrência | Decisão sobre dinheiro devolvido fica ativa sem dinheiro devolvido | — | C | **Bloqueador da RC** |
-| CON-015 | Concorrência | A mesma despesa liquida duas cobranças, sem saída pela API | — | C | **Bloqueador da RC** |
+| CON-015 | Concorrência | A mesma despesa liquida duas cobranças, sem saída pela API | — | C | Em branch, por integrar. **Bloqueador da RC** |
 | CON-008 | Concorrência | Sem idempotência, uma resposta perdida duplica o movimento | — | C | **Bloqueador da RC** |
 | UI-001 | Interface | A web não permite terminar sessão | — | R | Em branch, por integrar. Avaliações P1–P2. **P1, contra a revisão cruzada:** o contorno dela (apagar os dados do site) não revoga a sessão no servidor |
 | UI-002 | Interface | «1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização | — | R | — |
@@ -157,7 +160,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | DOM-007 | Faturas | A variação compara contratos diferentes | — | R | — |
 | DOM-008 | Faturas | Uma linha pontual, ou a falta de linhas, é atribuída à tarifa | — | R | — |
 | CON-002 | Concorrência | Criações em paralelo geram recorrências duplicadas | — | R | — |
-| CON-004 | Concorrência | As verificações repõem como em falta uma cobrança paga ou descartada | — | R | — |
+| CON-004 | Concorrência | As verificações repõem como em falta uma cobrança paga ou descartada | — | R | Em branch, por integrar. |
 | CON-009 | Concorrência | Gerar cobranças durante uma edição deixa duas no mesmo mês | — | R | Reproduz-se pela rota da web (dois PATCH) |
 | CON-018 | Interface | 504 em HTML: sem mensagem; novo envio duplica | — | C | — |
 | UI-004 | Interface | Erro da API apresentado como «não há dados» | — | R | — |
@@ -204,7 +207,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | DOM-013 | Benefícios | Recorrência de benefício soma no «a pagar» do banco | — | U | — |
 | DOM-014 | Cartões | O estado da fatura de cartão não segue o tempo | — | U | — |
 | DOM-015 | Faturas | Alertas antigos ficam abertos após preço retroativo | — | U | — |
-| CON-003 | Concorrência | Alertas de cobrança em falta duplicados | — | U | — |
+| CON-003 | Concorrência | Alertas de cobrança em falta duplicados | — | U | Em branch, por integrar. |
 | CON-005 | Concorrência | Duas despesas diferentes com comerciante novo: uma recusada | — | R | Avaliações P2–P3. P3: revisão cruzada; erro visível e repetir resulta |
 | CON-006 | Concorrência | `PATCH` parciais concorrentes gravam um contrato inválido | — | R | Avaliações P2–P3. P3: revisão cruzada; só pela API e recuperável |
 | CON-007 | Concorrência | Fornecedores que só diferem em maiúsculas, em paralelo | — | U | — |

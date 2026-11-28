@@ -46,6 +46,7 @@ um ADR é obrigatório.
 | [0023](ADR-0023-contract-prices-and-informative-items.md) | Preços de contrato com data de vigência; faturas negativas informativas; cobranças descartadas com motivo | Aceite | 3 |
 | [0024](ADR-0024-commitments-fees-and-provenance.md) | Uma fonte de compromissos; tarifas de transferência como despesa; proveniência das duas linhas importadas | Aceite | 3 |
 | [0026](ADR-0026-lost-database-startup.md) | Uma instalação que perdeu a base de dados não arranca vazia (o 0025 está reservado num ramo por integrar) | Aceite (28/11/2026) | Remediação |
+| [0027](ADR-0027-recurring-lock-order.md) | Ordem única de bloqueios nas recorrências e na liquidação; um período, uma cobrança, sem migration | Aceite (28/11/2026) | Remediação |
 
 ## Template
 

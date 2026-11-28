@@ -420,11 +420,14 @@ export class RecurringService {
       const deadline = addDays(charge.dueDate, charge.rule.toleranceDays);
       if (now <= deadline) continue;
 
-      await this.prisma.$transaction(async (tx) => {
-        await tx.expectedCharge.update({
-          where: { id: charge.id },
+      const raised = await this.prisma.$transaction(async (tx) => {
+        // Conditional: the candidates were read before. A charge paid, dismissed,
+        // removed or already reported since then is left alone (CON-004, CON-003).
+        const { count } = await tx.expectedCharge.updateMany({
+          where: { id: charge.id, status: 'EXPECTED', dueDate: charge.dueDate, rule: { isActive: true } },
           data: { status: 'MISSING' },
         });
+        if (count !== 1) return false;
 
         const discrepancyId = newId();
         await tx.discrepancy.create({
@@ -467,9 +470,10 @@ export class RecurringService {
             discrepancyId,
           },
         });
+        return true;
       });
 
-      flagged += 1;
+      if (raised) flagged += 1;
     }
 
     return flagged;
@@ -484,38 +488,47 @@ export class RecurringService {
     chargeId: string,
     transactionId: string,
   ): Promise<{ matched: boolean; variancePercent: string | null }> {
-    const charge = await this.prisma.expectedCharge.findFirst({
-      where: { id: chargeId, rule: { householdId } },
-      include: { rule: true },
-    });
-    if (!charge) throw new NotFoundException('Cobrança esperada não encontrada.');
-
-    const transaction = await this.prisma.transaction.findFirst({
-      where: { id: transactionId, householdId },
-      include: { postings: { where: { categoryId: { not: null } } } },
-    });
-    if (!transaction) throw new NotFoundException('Transação não encontrada.');
-
-    const line = transaction.postings[0];
-    if (transaction.status === 'CANCELLED' || (transaction.kind !== 'EXPENSE' && transaction.kind !== 'INCOME') || !line) {
-      throw new BadRequestException('Só uma despesa ou receita ativa pode liquidar uma cobrança.');
-    }
-    if (line.currency !== charge.currency) {
-      throw new BadRequestException(`A transação tem de ser em ${charge.currency}.`);
-    }
-    if (transaction.expectedChargeId) throw new BadRequestException('Esta transação já está ligada a outra cobrança.');
-
-    const actual = line.amount.abs();
-
     let variancePercent: string | null = null;
 
     await this.prisma.$transaction(async (tx) => {
+      // Lock order (ADR-0027): the movement, then the charge. Everything that is
+      // validated is read after the lock, so a second match, a cancellation or a
+      // pairing of this movement waits for this one, or is seen by it (CON-015).
+      await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+
+      const found = await tx.expectedCharge.findFirst({
+        where: { id: chargeId, rule: { householdId } },
+        select: { id: true },
+      });
+      if (!found) throw new NotFoundException('Cobrança esperada não encontrada.');
+
+      const transaction = await tx.transaction.findFirst({
+        where: { id: transactionId, householdId },
+        include: { postings: { where: { categoryId: { not: null } } } },
+      });
+      if (!transaction) throw new NotFoundException('Transação não encontrada.');
+
+      const line = transaction.postings[0];
+      if (transaction.status === 'CANCELLED' || (transaction.kind !== 'EXPENSE' && transaction.kind !== 'INCOME') || !line) {
+        throw new BadRequestException('Só uma despesa ou receita ativa pode liquidar uma cobrança.');
+      }
+      if (transaction.expectedChargeId) throw new BadRequestException('Esta transação já está ligada a outra cobrança.');
+
       // Conditional: two matches of the same charge cannot both succeed.
       const { count } = await tx.expectedCharge.updateMany({
         where: { id: chargeId, status: { in: ['EXPECTED', 'MISSING'] } },
         data: { status: 'MATCHED' },
       });
       if (count !== 1) throw new ConflictException('Esta cobrança já foi liquidada ou descartada.');
+
+      // Read after the write: the row cannot change until commit. A refusal below
+      // rolls the status back.
+      const charge = await tx.expectedCharge.findUniqueOrThrow({ where: { id: chargeId }, include: { rule: true } });
+      if (line.currency !== charge.currency) {
+        throw new BadRequestException(`A transação tem de ser em ${charge.currency}.`);
+      }
+      const actual = line.amount.abs();
+
       await tx.transaction.update({
         where: { id: transactionId },
         data: { expectedChargeId: chargeId },
