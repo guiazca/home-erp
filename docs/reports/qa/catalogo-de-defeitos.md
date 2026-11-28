@@ -7,8 +7,8 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | Conjunto | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
-|   integrados na `main`, **sem release** | 6 | 4 | 0 | 2 | 12 |
-|   corrigidos em branch, por integrar | 0 | 2 | 9 | 1 | 12 |
+|   integrados na `main`, **sem release** | 6 | 5 | 8 | 3 | 22 |
+|   corrigidos em branch, por integrar | 0 | 1 | 1 | 0 | 2 |
 |   **sem correção completa** | 0 | 16 | 49 | 37 | 102 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
@@ -57,16 +57,16 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | BKP-010 | integrado | [#46](https://github.com/guiazca/home-erp/pull/46) (restauro) e [#47](https://github.com/guiazca/home-erp/pull/47) (arranque, D6, ADR-0026) | **Restauro:** com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs` 33/33 (contra a imagem anterior, a API arrancava vazia e um estranho registava-se); QA ensaiou numa *stack* completa os procedimentos de recuperação e o *rollback* para a 0.3.0 | Reauditoria, release. Não detetados: os dois volumes perdidos ou um nome de projeto errado |
 | BKP-011 | aberto | [#46](https://github.com/guiazca/home-erp/pull/46) (parte) | Dois caminhos corrigidos: a base em falta ou vazia depois de um corte passa a parar com instruções; a base deixada fechada é reaberta, em vez de a recuperação levar a saltar o backup de segurança e repor a palavra-passe antiga (reproduzido pela QA na pilha completa) | Os outros caminhos da recuperação documentada; o corte a meio da movimentação dos ficheiros não tem teste automático |
 | BKP-015 | aberto | — | Continua **suspeita**, não ensaiada (o comando foi travado por uma verificação de segurança e não se repete). Com o #52, o serviço só escreve e retira o bloqueio que criou e o `recover.sh` para a API; os *scripts* que o `recover.sh` corre não mudaram, e **não se afirma corrigida** | Decisão do proprietário sobre como a verificar |
-| CON-015 | em branch | [#57](https://github.com/guiazca/home-erp/pull/57) | Antes e depois em PostgreSQL; QA: ligar o mesmo movimento 30/30 na base e 0/30; ligar enquanto se anula 68/80 e 0/80; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; dados já corrompidos não são reparados |
-| CON-004 | em branch | [#57](https://github.com/guiazca/home-erp/pull/57) | QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria |
-| CON-003 | em branch | [#57](https://github.com/guiazca/home-erp/pull/57) | QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria |
-| CON-002 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | QA: 25/25 na base, 0/25; nomes com espaços incluídos; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; nome antigo com espaços não é normalizado |
-| CON-009 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | QA: 25/25 por variante na base, 0/25; teste determinístico do bloqueio da regra; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria |
-| DOM-001 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes (base e calendário); QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria |
-| DOM-002 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | D10: teste que falhava antes; QA por HTTP e browser; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; cobranças já apagadas não se reconstroem |
-| DOM-003 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes; QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; decidir os casos que combinam mudança e pausa |
-| DOM-005 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes; QA com relógio falso, semanal a anual; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; buracos anteriores à última cobrança ficam |
-| DOM-004 | em branch | [#59](https://github.com/guiazca/home-erp/pull/59) | Teste que falhava antes; QA: cadeia de 24 faturas com 24/24 meses errados na base e 0/24; 40 cenários aleatórios sem divergências; browser na 1.ª ronda; código `63e72a8`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; custo cresce com o histórico de faturas |
+| CON-015 | integrado | [#57](https://github.com/guiazca/home-erp/pull/57) | Antes e depois em PostgreSQL; QA: ligar o mesmo movimento 30/30 na base e 0/30; ligar enquanto se anula 68/80 e 0/80; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `af536d3`, CI da `main` verde | Reauditoria após integração; release e instalação; dados já corrompidos não são reparados |
+| CON-004 | integrado | [#57](https://github.com/guiazca/home-erp/pull/57) | QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `af536d3`, CI da `main` verde | Reauditoria após integração; release e instalação |
+| CON-003 | integrado | [#57](https://github.com/guiazca/home-erp/pull/57) | QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `af536d3`, CI da `main` verde | Reauditoria após integração; release e instalação |
+| CON-002 | integrado | [#58](https://github.com/guiazca/home-erp/pull/58) | QA: 25/25 na base, 0/25; nomes com espaços incluídos; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde | Reauditoria após integração; release e instalação; nome antigo com espaços não é normalizado |
+| CON-009 | integrado | [#58](https://github.com/guiazca/home-erp/pull/58) | QA: 25/25 por variante na base, 0/25; teste determinístico do bloqueio da regra; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde | Reauditoria após integração; release e instalação |
+| DOM-001 | integrado | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes (base e calendário); QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde | Reauditoria após integração; release e instalação |
+| DOM-002 | integrado | [#58](https://github.com/guiazca/home-erp/pull/58) | D10: teste que falhava antes; QA por HTTP e browser; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde | Reauditoria após integração; release e instalação; cobranças já apagadas não se reconstroem |
+| DOM-003 | integrado | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes; QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde | Reauditoria após integração; release e instalação; decidir os casos que combinam mudança e pausa |
+| DOM-005 | integrado | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes; QA com relógio falso, semanal a anual; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde | Reauditoria após integração; release e instalação; buracos anteriores à última cobrança ficam |
+| DOM-004 | integrado | [#59](https://github.com/guiazca/home-erp/pull/59) | Teste que falhava antes; QA: cadeia de 24 faturas com 24/24 meses errados na base e 0/24; 40 cenários aleatórios sem divergências; browser na 1.ª ronda; código `63e72a8`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `8d0f327`, CI da `main` verde | Reauditoria após integração; release e instalação; custo cresce com o histórico de faturas |
 
 <a id="achados-posteriores"></a>
 
@@ -118,7 +118,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | FIN-002 | Relatórios | «Despesas por pessoa» fica errado e negativo com tarifa | — | R | — |
 | FIN-004 | Faturas | O histórico devolve as 36 faturas mais antigas | DOM-006, UI-006 | D R | Avaliações P1–P2. **P1, contra a revisão cruzada:** o contorno que ela aponta é pela API (faturas com contrato) ou o calendário, que não serve para comparar. 2 avaliações P1, 2 P2 |
 | CON-001 | Concorrência | Decisão sobre dinheiro devolvido fica ativa sem dinheiro devolvido | — | C | **Bloqueador da RC** |
-| CON-015 | Concorrência | A mesma despesa liquida duas cobranças, sem saída pela API | — | C | Em branch, por integrar. **Bloqueador da RC** |
+| CON-015 | Concorrência | A mesma despesa liquida duas cobranças, sem saída pela API | — | C | Integrado na `main`, sem release. **Bloqueador da RC** |
 | CON-008 | Concorrência | Sem idempotência, uma resposta perdida duplica o movimento | — | C | **Bloqueador da RC** |
 | UI-001 | Interface | A web não permite terminar sessão | — | R | Em branch, por integrar. Avaliações P1–P2. **P1, contra a revisão cruzada:** o contorno dela (apagar os dados do site) não revoga a sessão no servidor |
 | UI-002 | Interface | «1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização | — | R | — |
@@ -159,16 +159,16 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | FIN-003 | Exportação | CSV simples perde o destino, valor e moeda entre contas com o mesmo nome | — | R | — |
 | FIN-005 | API | Paginação por cursor omite e repete linhas quando há empates | — | R | — |
 | FIN-006 | Datas | Datas impossíveis ou com hora mudam de dia, mês ou fatura de cartão | DOM-009, DOM-010 | D R | — |
-| DOM-001 | Recorrências | Cobrança paga ou descartada reaparece ao mudar o dia | — | R | Em branch, por integrar. |
-| DOM-002 | Recorrências | Pausar apaga cobranças vencidas por pagar | — | R | Em branch, por integrar. Avaliações P1–P2. P2; P1 se o proprietário tratar as cobranças vencidas como registos |
-| DOM-003 | Recorrências | Mudar para um dia já passado faz desaparecer o período corrente | — | R | Em branch, por integrar. |
-| DOM-004 | Orçamento | Fatura paga continua comprometida e gera «não chegou» | — | R | Em branch, por integrar. |
-| DOM-005 | Recorrências | Buraco de períodos após uma paragem longa | — | R | Em branch, por integrar. |
+| DOM-001 | Recorrências | Cobrança paga ou descartada reaparece ao mudar o dia | — | R | Integrado na `main`, sem release. |
+| DOM-002 | Recorrências | Pausar apaga cobranças vencidas por pagar | — | R | Integrado na `main`, sem release. Avaliações P1–P2. P2; P1 se o proprietário tratar as cobranças vencidas como registos |
+| DOM-003 | Recorrências | Mudar para um dia já passado faz desaparecer o período corrente | — | R | Integrado na `main`, sem release. |
+| DOM-004 | Orçamento | Fatura paga continua comprometida e gera «não chegou» | — | R | Integrado na `main`, sem release. |
+| DOM-005 | Recorrências | Buraco de períodos após uma paragem longa | — | R | Integrado na `main`, sem release. |
 | DOM-007 | Faturas | A variação compara contratos diferentes | — | R | — |
 | DOM-008 | Faturas | Uma linha pontual, ou a falta de linhas, é atribuída à tarifa | — | R | — |
-| CON-002 | Concorrência | Criações em paralelo geram recorrências duplicadas | — | R | Em branch, por integrar. |
-| CON-004 | Concorrência | As verificações repõem como em falta uma cobrança paga ou descartada | — | R | Em branch, por integrar. |
-| CON-009 | Concorrência | Gerar cobranças durante uma edição deixa duas no mesmo mês | — | R | Em branch, por integrar. Reproduz-se pela rota da web (dois PATCH) |
+| CON-002 | Concorrência | Criações em paralelo geram recorrências duplicadas | — | R | Integrado na `main`, sem release. |
+| CON-004 | Concorrência | As verificações repõem como em falta uma cobrança paga ou descartada | — | R | Integrado na `main`, sem release. |
+| CON-009 | Concorrência | Gerar cobranças durante uma edição deixa duas no mesmo mês | — | R | Integrado na `main`, sem release. Reproduz-se pela rota da web (dois PATCH) |
 | CON-018 | Interface | 504 em HTML: sem mensagem; novo envio duplica | — | C | — |
 | UI-004 | Interface | Erro da API apresentado como «não há dados» | — | R | — |
 | UI-005 | Interface | Sessão revogada não leva ao login; dados em cache visíveis | — | R | Em branch, por integrar. |
@@ -214,7 +214,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | DOM-013 | Benefícios | Recorrência de benefício soma no «a pagar» do banco | — | U | — |
 | DOM-014 | Cartões | O estado da fatura de cartão não segue o tempo | — | U | — |
 | DOM-015 | Faturas | Alertas antigos ficam abertos após preço retroativo | — | U | — |
-| CON-003 | Concorrência | Alertas de cobrança em falta duplicados | — | U | Em branch, por integrar. |
+| CON-003 | Concorrência | Alertas de cobrança em falta duplicados | — | U | Integrado na `main`, sem release. |
 | CON-005 | Concorrência | Duas despesas diferentes com comerciante novo: uma recusada | — | R | Avaliações P2–P3. P3: revisão cruzada; erro visível e repetir resulta |
 | CON-006 | Concorrência | `PATCH` parciais concorrentes gravam um contrato inválido | — | R | Avaliações P2–P3. P3: revisão cruzada; só pela API e recuperável |
 | CON-007 | Concorrência | Fornecedores que só diferem em maiúsculas, em paralelo | — | U | — |
