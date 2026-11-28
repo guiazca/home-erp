@@ -51,7 +51,7 @@ reserva muda só por PR aprovado.
 (0.2.0/0.3.0). São dois defeitos (cabeçalho falsificado e pedidos em simultâneo),
 ambos corrigidos na `main`; a mitigação para a 0.3.0 está em
 [20](20-mitigacao-login-0.3.0.md) e aplicá-la é do proprietário. A auditoria
-QA-001 mostrou que **essa mitigação se contorna** (BKP-005, por corrigir). **Sem
+QA-001 mostrou que a versão anterior dessa mitigação se contornava (BKP-005, corrigida a 28/11; voltar a aplicá-la é do proprietário). **Sem
 release nem deployment sem autorização.**
 
 **Em espera por ordem do proprietário:** os incrementos 2–5 de investimentos.
