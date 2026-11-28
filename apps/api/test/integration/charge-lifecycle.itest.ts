@@ -179,6 +179,15 @@ describe('DOM-003: changing the day keeps the current period', () => {
     expect((await w.charges(id)).map((c) => c.id)).toEqual(before);
   });
 
+  it('from weekly to monthly leaves no weekly charge that was not due yet', async () => {
+    setToday('2026-11-01');
+    const w = await world('LIFE-003-W2M');
+    const id = await w.rule({ frequency: 'WEEKLY', startDate: day('2026-11-02'), dayOfMonth: undefined });
+    setToday('2026-11-10');
+    await recurring.update(w.h, id, { frequency: 'MONTHLY' });
+    expect((await w.dates(id)).slice(0, 3)).toEqual(['2026-11-02', '2026-11-09', '2026-12-02']);
+  });
+
   it('a new amount applies to the charges still to come, not to what was already due', async () => {
     setToday('2026-10-01');
     const w = await world('LIFE-AMOUNT');
@@ -258,6 +267,19 @@ describe('CON-002: twin rules cannot be created in parallel', () => {
       expect(rules).toHaveLength(1);
       expect(rules[0]!.charges).toHaveLength(6);
     }
+  });
+
+  it('spaces around the name do not make a different rule', async () => {
+    setToday('2026-11-10');
+    const w = await world('LIFE-C002-TRIM');
+    const results = await Promise.allSettled([
+      recurring.create(w.h, w.input({ name: 'Renda ' })),
+      recurring.create(w.h, w.input({ name: ' Renda' })),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    await expect(recurring.create(w.h, w.input({ name: 'Renda  ' }))).rejects.toMatchObject({ status: 409 });
+    expect((await prisma.recurringRule.findMany({ where: { householdId: w.h } })).map((r) => r.name)).toEqual(['Renda']);
+    await expect(recurring.create(w.h, w.input({ name: '   ' }))).rejects.toMatchObject({ status: 400 });
   });
 
   it('two renames to the same name, or two reactivations of twins, leave one active', async () => {
