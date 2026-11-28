@@ -132,12 +132,14 @@ Antes do *rollback*, na pasta `deploy/`, com **todas as variáveis da instalaç�
 
 **1. Parar o que escreve**, deixando o PostgreSQL: `docker compose -f compose.prod.yaml stop web api backup-agent`.
 
-**2. Guardar o volume de ficheiros fora dele e conferir a cópia.** O comando só termina com `COPIA CONFERIDA` se o arquivo corresponder ao volume. Sem essa linha, **não fazer o rollback**. `<pasta>` é um caminho absoluto, fora do repositório e das pastas de backups, com espaço suficiente; o arquivo tem dados sensíveis.
+**2. Guardar o volume de ficheiros fora dele e conferir a cópia.** O comando só termina com `COPIA CONFERIDA` se o arquivo corresponder ao volume. Sem essa linha, **não fazer o rollback**. `<projeto>` é o nome do projeto Compose, `home-erp` se `COMPOSE_PROJECT_NAME` não estiver definida: **confirmar com `docker volume ls` que `<projeto>-files` é o volume desta instalação.** `<pasta>` é um caminho absoluto, fora do repositório e das pastas de backups, com espaço suficiente; o arquivo tem dados sensíveis.
 
 ```bash
-docker run --rm -v <projeto>-files:/data:ro -v <pasta>:/out postgres:17-bookworm sh -c \
-  'umask 077 && test ! -e /out/ficheiros-antes-do-rollback.tar.gz && tar czf /out/ficheiros-antes-do-rollback.tar.gz -C /data . && tar dzf /out/ficheiros-antes-do-rollback.tar.gz -C /data && echo COPIA CONFERIDA'
+docker volume inspect <projeto>-files >/dev/null && docker run --rm -v <projeto>-files:/data:ro -v <pasta>:/out postgres:17-bookworm sh -c \
+  'umask 077 && test -n "$(ls -A /data)" && test ! -e /out/ficheiros-antes-do-rollback.tar.gz && tar czf /out/ficheiros-antes-do-rollback.tar.gz -C /data . && tar dzf /out/ficheiros-antes-do-rollback.tar.gz -C /data && echo COPIA CONFERIDA'
 ```
+
+Sem a linha de confirmação: o volume com esse nome não existe (o Docker diz qual), está vazio, já há um arquivo com esse nome na pasta (de uma tentativa anterior, que pode estar incompleto: conferir o que é e dar-lhe outro nome), ou a cópia falhou. Uma instalação com utilizadores que já arrancou nesta versão nunca tem o volume vazio.
 
 **3. Pôr as bases de cópia fora do formato que a 0.3.0 apaga.** Listar:
 
@@ -148,7 +150,7 @@ docker compose -f compose.prod.yaml exec postgres psql -U <utilizador> -d postgr
 
 Para **cada** nome listado, na base `postgres`, trocar `_pre_restore_` por `_guardada_`, ou `_failed_` por `_guardada_falhada_`: `ALTER DATABASE "<nome>" RENAME TO "<nome novo>";`. Repetir a listagem: **tem de vir vazia**. Os dados não são copiados nem alterados. Com o nome novo, também os *scripts* desta versão deixam de as ver, na verificação de um [restauro interrompido](#restauro-interrompido) inclusive.
 
-**4. Fazer o rollback.** Guardar o arquivo do passo 2 até confirmar que nada do que lá está faz falta. Repor ficheiros a partir dele é um trabalho manual, sem procedimento ensaiado.
+**4. Fazer o rollback**, com os comandos do [documento 18](18-atualizacao-e-rollback.md#rollback). Guardar o arquivo do passo 2 até confirmar que nada do que lá está faz falta. Repor ficheiros a partir dele é um trabalho manual, sem procedimento ensaiado.
 
 ## Instalação / atualização (OnPromise)
 
