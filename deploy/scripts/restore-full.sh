@@ -17,6 +17,15 @@ S="$DEPLOY_DIR/scripts"
 lock_operation
 export HOME_ERP_LOCK_HELD=1
 
+# Before anything, whatever the options: a restore left unfinished needs the owner.
+# Without this, a missing database stopped at the safety backup with other advice,
+# and the block could be removed on the way out.
+if ! check_interrupted_state "$PGDATABASE" "$(date -u +%Y%m%dT%H%M%SZ)"; then
+  [[ -z "${MAINTENANCE_FILE:-}" || -f "$MAINTENANCE_FILE" ]] \
+    || echo "{\"since\":\"$(date -u +%FT%TZ)\",\"phase\":\"Restauro\",\"jobId\":\"cli\"}" > "$MAINTENANCE_FILE"
+  exit 3
+fi
+
 "$S/verify-backup.sh" "$DIR"
 "$S/restore-isolated.sh" "$DIR"
 

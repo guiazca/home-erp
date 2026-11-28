@@ -39,41 +39,76 @@ DB="$PGDATABASE"
 NEWDB="${DB}_restore_${STAMP}"; OLDDB="${DB}_pre_restore_${STAMP}"
 STAGE="$FILES_DIR/.restore-staging-$STAMP"; OLDF="$FILES_DIR/.pre-restore-$STAMP"
 WORK="$(mktemp -d)"
-adm() { psql -X -q -At -v ON_ERROR_STOP=1 -d postgres "$@"; }
-app_psql() { psql -X -q -At -F' ' -v ON_ERROR_STOP=1 -d "$1" "${@:2}"; }
-
-SWAPPED=0; OLD_MOVING=0; STAGED_MOVING=0; DONE=0; HAD_DB=1
+SWAPPED=0; OLD_MOVING=0; STAGED_MOVING=0; DONE=0; HAD_DB=1; STAY_BLOCKED=0; LIVE_UNVERIFIED=0
 set_maint() { [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]] && echo "{\"since\":\"$(date -u +%FT%TZ)\",\"phase\":\"Restauro\",\"jobId\":\"cli\"}" > "$MAINT_FILE" || true; }
 # Folga antes de remover a bandeira: a API observa-a de 500 em 500 ms e reinicia as ligações à base de dados.
 clear_maint() { if [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]]; then sleep "${MAINTENANCE_SETTLE_S:-3}"; rm -f "$MAINT_FILE"; fi; }
 
-db_exists() { [[ "$(adm -c "select 1 from pg_database where datname='$1'")" == "1" ]]; }
+db_exists() {
+  local rc=0
+  db_state "$1" || rc=$?
+  [[ "$rc" != 2 ]] || die "não foi possível consultar o PostgreSQL"
+  return "$rc"
+}
+
 kill_sessions() { adm -c "ALTER DATABASE \"$1\" WITH ALLOW_CONNECTIONS false" -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname='$1' AND pid<>pg_backend_pid()" >/dev/null; }
 
 # Desfaz o que a troca já fez, passo a passo e só com o que realmente existe.
+# Falha (e o bloqueio fica) sempre que não consiga perguntar ao servidor.
 rollback() {
   echo "[restore-live] ROLLBACK: a repor o estado anterior" >&2
-  local ok=1
+  local ok=1 old=0 cur=0
   # Without a previous database there is no previous state to put back.
   [[ "$SWAPPED" == 1 && "$HAD_DB" == 0 ]] && return 1
-  if [[ "$SWAPPED" == 1 ]] && db_exists "$OLDDB"; then
-    { if db_exists "$DB"; then kill_sessions "$DB" && adm -c "ALTER DATABASE \"$DB\" RENAME TO \"${DB}_failed_${STAMP}\""; fi \
-      && adm -c "ALTER DATABASE \"$OLDDB\" RENAME TO \"$DB\"" \
-      && adm -c "ALTER DATABASE \"$DB\" WITH ALLOW_CONNECTIONS true"; } || ok=0
+  if [[ "$SWAPPED" == 1 ]]; then
+    db_state "$OLDDB" || old=$?
+    db_state "$DB" || cur=$?
+    [[ "$old" != 2 && "$cur" != 2 ]] || return 1
+    # Neither the previous copy nor a database under the name: nothing to put back.
+    [[ "$old" == 0 || "$cur" == 0 ]] || return 1
+    if [[ "$old" == 0 ]]; then
+      { if [[ "$cur" == 0 ]]; then kill_sessions "$DB" && adm -c "ALTER DATABASE \"$DB\" RENAME TO \"${DB}_failed_${STAMP}\""; fi \
+        && adm -c "ALTER DATABASE \"$OLDDB\" RENAME TO \"$DB\""; } || ok=0
+    fi
   fi
   if [[ "$STAGED_MOVING" == 1 && -f "$WORK/staged.list" ]]; then
-    while IFS= read -r name; do [[ -n "$name" ]] && rm -rf -- "${FILES_DIR:?}/$name"; done < "$WORK/staged.list" || ok=0
+    while IFS= read -r name; do [[ -z "$name" ]] || rm -rf -- "${FILES_DIR:?}/$name" || ok=0; done < "$WORK/staged.list"
   fi
   if [[ "$OLD_MOVING" == 1 && -d "$OLDF" ]]; then
     find "$OLDF" -mindepth 1 -maxdepth 1 -exec mv -t "$FILES_DIR" {} + || ok=0
   fi
   if [[ "$SWAPPED" == 1 ]]; then
-    db_exists "$DB" && { adm -c "ALTER DATABASE \"$DB\" WITH ALLOW_CONNECTIONS true" || ok=0; }
-    # A base que falhou a verificação não tem valor: a fonte de verdade é o backup.
-    [[ "$ok" == 1 ]] && db_exists "${DB}_failed_${STAMP}" && { adm -c "DROP DATABASE \"${DB}_failed_${STAMP}\" WITH (FORCE)" || true; }
-    db_exists "$NEWDB" && { adm -c "DROP DATABASE \"$NEWDB\" WITH (FORCE)" || true; }
+    adm -c "ALTER DATABASE \"$DB\" WITH ALLOW_CONNECTIONS true" || ok=0
   fi
-  [[ "$ok" == 1 ]]
+  [[ "$ok" == 1 ]] && previous_state_is_back || return 1
+  # Back under its own name with the mark it had: none, or still unfinished.
+  local was="NULL"
+  [[ "$LIVE_UNVERIFIED" == 0 ]] || was="'$PENDING_MARK'"
+  [[ "$SWAPPED" == 0 ]] || adm -c "COMMENT ON DATABASE \"$DB\" IS $was" >/dev/null 2>&1 || true
+  if [[ "$SWAPPED" == 1 ]]; then
+    # A base que falhou a verificação não tem valor: a fonte de verdade é o backup.
+    # As duas foram criadas por esta execução.
+    adm -c "DROP DATABASE IF EXISTS \"${DB}_failed_${STAMP}\" WITH (FORCE)" || true
+    adm -c "DROP DATABASE IF EXISTS \"$NEWDB\" WITH (FORCE)" || true
+  fi
+}
+
+# Positive proof, asked of the server and of the disk: only this lets the block go.
+previous_state_is_back() {
+  if [[ "$SWAPPED" == 1 ]]; then
+    local open old=0
+    open="$(adm -c "select datallowconn from pg_database where datname='$DB'")" || return 1
+    [[ "$open" == t ]] || return 1
+    db_state "$OLDDB" || old=$?
+    [[ "$old" == 1 ]] || return 1
+    app_psql "$DB" -c 'select 1' >/dev/null || return 1
+  fi
+  [[ "$OLD_MOVING" == 0 ]] && return 0
+  # The folder the files were moved into has to be there, and empty again.
+  [[ -d "$OLDF" ]] || return 1
+  local left
+  left="$(ls -A "$OLDF")" || return 1
+  [[ -z "$left" ]]
 }
 
 finish() {
@@ -82,10 +117,27 @@ finish() {
   # Whatever the outcome, the last word is that the way back is not a restorable backup.
   last_word() { [[ -z "${HOME_ERP_SAFETY_WARNING:-}" ]] || echo "$HOME_ERP_SAFETY_WARNING" >&2; }
   # O WORK só é apagado no fim: o rollback precisa da lista das entradas preparadas.
-  if [[ "$DONE" == 1 ]]; then rm -rf -- "$WORK"; last_word; exit 0; fi
+  if [[ "$DONE" == 1 ]]; then rm -rf -- "$WORK"; clear_maint; last_word; exit 0; fi
+  # Stopped on a state that only the owner can sort out. 3, and never 1: on 1 the
+  # backup-agent reports «nothing changed» and lifts the write block.
+  if [[ "$STAY_BLOCKED" == 1 ]]; then
+    adm -c "DROP DATABASE IF EXISTS \"$NEWDB\" WITH (FORCE)" >/dev/null 2>&1 || true
+    rm -rf -- "$STAGE" "$WORK"
+    last_word
+    exit 3
+  fi
   if [[ "$SWAPPED" == 0 && "$OLD_MOVING" == 0 ]]; then
     adm -c "DROP DATABASE IF EXISTS \"$NEWDB\" WITH (FORCE)" >/dev/null 2>&1 || true
     rm -rf -- "$STAGE" "$WORK"
+    # «Nothing changed» also has to mean that the database is still there. If
+    # someone else removed it during this run, the block stays.
+    local now=0
+    [[ "$HAD_DB" == 0 ]] || db_state "$DB" || now=$?
+    if [[ "$now" == 1 ]]; then
+      echo "[restore-live] a base de destino desapareceu durante o restauro: as escritas ficam bloqueadas." >&2
+      last_word
+      exit 3
+    fi
     [[ "$PREEXISTING" == 1 ]] || clear_maint
     echo "[restore-live] falhou antes de alterar o estado; nada foi alterado." >&2
     last_word
@@ -106,6 +158,7 @@ finish() {
 trap finish EXIT
 
 set_maint
+check_interrupted_state "$DB" "$STAMP" || { STAY_BLOCKED=1; exit 3; }
 db_exists "$DB" || HAD_DB=0
 "$DEPLOY_DIR/scripts/verify-backup.sh" "$DIR"
 
@@ -164,16 +217,28 @@ app_psql "$NEWDB" -c "$FILES_SQL" > "$WORK/files.list"
 BAD="$(check_files_sha "$STAGE" "$WORK/files.list")"
 [[ "$BAD" == "0" ]] || die "$BAD ficheiro(s) preparados com SHA-256 diferente ou em falta"
 
+# The restored database takes the name already marked as not verified.
+adm -c "COMMENT ON DATABASE \"$NEWDB\" IS '$PENDING_MARK'"
+
 if db_exists "$DB"; then
+  live_mark="$(adm -c "select $MARK_SQL from pg_database where datname='$DB'")"
+  if [[ "$live_mark" == "$PENDING_MARK" ]]; then LIVE_UNVERIFIED=1; fi
   echo "[restore-live] 3/5 trocar a base (a atual fica em $OLDDB)"
-  kill_sessions "$DB"
+  # From here on the database may be closed or renamed: a failure has to roll back.
   SWAPPED=1
+  kill_sessions "$DB"
+  # The mark goes through the rename with it: from here on the copy says it belongs
+  # to an unfinished restore. This also removes any older mark, such as the one a
+  # copy put back by hand still has.
+  adm -c "COMMENT ON DATABASE \"$DB\" IS '$PENDING_MARK'"
   adm -c "ALTER DATABASE \"$DB\" RENAME TO \"$OLDDB\""
   adm -c "ALTER DATABASE \"$NEWDB\" RENAME TO \"$DB\""
   adm -c "ALTER DATABASE \"$DB\" WITH ALLOW_CONNECTIONS true"
   adm -c "ALTER DATABASE \"$OLDDB\" WITH ALLOW_CONNECTIONS true"
 else
   # Nothing to keep or to roll back to: a failure from here on stays blocked.
+  # It was there when this run started: someone else removed it meanwhile.
+  if [[ "$HAD_DB" == 1 ]]; then STAY_BLOCKED=1; die "a base de destino desapareceu durante o restauro"; fi
   echo "[restore-live] 3/5 a base de destino não existe: a restaurada toma o seu nome"
   SWAPPED=1
   adm -c "ALTER DATABASE \"$NEWDB\" RENAME TO \"$DB\""
@@ -198,13 +263,55 @@ app_psql "$DB" -c "$FILES_SQL" > "$WORK/files.live"
 BAD="$(check_files_sha "$FILES_DIR" "$WORK/files.live")"
 [[ "$BAD" == "0" ]] || die "$BAD ficheiro(s) finais com SHA-256 diferente ou em falta"
 
-# Limpeza: mantém só a cópia anterior mais recente (a deste restauro).
-while read -r old; do
-  [[ "$old" == "$OLDDB" || ! "$old" =~ ^${DB}_(pre_restore|failed)_[0-9]{8}T[0-9]{6}Z$ ]] && continue
-  adm -c "DROP DATABASE IF EXISTS \"$old\" WITH (FORCE)" >/dev/null || true
-done < <(adm -c "select datname from pg_database where datname like '${DB}\_pre\_restore\_%' or datname like '${DB}\_failed\_%'")
-for d in "$FILES_DIR"/.pre-restore-*; do [[ -e "$d" && "$d" != "$OLDF" ]] && rm -rf -- "$d"; done
-
+# Verified: from here on nothing may undo this restore.
 DONE=1
+# If this cannot be cleared, the next restore keeps everything.
+adm -c "COMMENT ON DATABASE \"$DB\" IS NULL" >/dev/null \
+  || echo "[restore-live] aviso: a base em uso ficou marcada como não verificada; o próximo restauro não apaga cópias" >&2
+
+# What it replaced may be removed by a later restore, and what an earlier completed
+# restore replaced may be removed now. Both only when the replaced database held an
+# installation: after restoring over an empty or missing one, the copies and the
+# files left behind may be the only ones, so the files are not marked and nothing
+# is removed. A failure here leaves more behind, never less.
+tidy_copies() {
+  local pending replaced old d
+  [[ "$HAD_DB" == 1 ]] || return 0
+  # While an earlier restore stays unfinished, what this one replaced may hold the
+  # files that the copy of that one needs: nothing is marked and nothing removed.
+  # If this cannot be asked, the copy stays as unfinished, which also keeps all.
+  pending="$(newest_copy "$DB" "datname <> '$OLDDB' and $MARK_SQL = '$PENDING_MARK'")" || return 1
+  if [[ -n "$pending" ]]; then
+    adm -c "COMMENT ON DATABASE \"$OLDDB\" IS NULL" >/dev/null || true
+    echo "[restore-live] AVISO: «${pending}», de um restauro que não terminou, continua por resolver: nenhuma cópia foi marcada nem apagada, e as deste restauro nunca serão apagadas automaticamente." >&2
+    return 0
+  fi
+  # What was just replaced had itself never been verified: its copy stays marked
+  # as unfinished, which also keeps everything in the restores that follow.
+  if [[ "$LIVE_UNVERIFIED" == 1 ]]; then
+    echo "[restore-live] AVISO: a base substituída vinha de um restauro que não terminou. «${OLDDB}» fica marcada como tal, e nenhuma cópia foi apagada: enquanto tiver esse nome, nenhum restauro apaga cópias." >&2
+    return 0
+  fi
+  adm -c "COMMENT ON DATABASE \"$OLDDB\" IS '$REPLACED_MARK'" >/dev/null \
+    || echo "[restore-live] aviso: não foi possível marcar $OLDDB; nunca será apagada automaticamente" >&2
+  replaced="$(user_count "$OLDDB")" || return 1
+  [[ "$replaced" != 0 ]] || return 0
+  : > "$OLDF/$REPLACED_FILE" || echo "[restore-live] aviso: não foi possível marcar $OLDF; nunca será apagada automaticamente" >&2
+  while read -r old; do
+    [[ -n "$old" && "$old" != "$OLDDB" ]] || continue
+    # Checked by hand: `set -e` is off in here, and the folder must not go if the
+    # database stayed.
+    adm -c "DROP DATABASE IF EXISTS \"$old\" WITH (FORCE)" >/dev/null \
+      || { echo "[restore-live] aviso: não foi possível apagar a base $old; os seus ficheiros ficam" >&2; continue; }
+    # The files go only together with their copy. A folder whose copy no longer has
+    # that name (put back, set aside or removed by hand) is never removed.
+    d="$FILES_DIR/.pre-restore-${old#"${DB}"_pre_restore_}"
+    [[ -e "$d/$REPLACED_FILE" ]] || continue
+    rm -rf -- "$d" || echo "[restore-live] aviso: não foi possível apagar $d" >&2
+  done < <(adm -c "select datname from pg_database where $(pre_restore_where "$DB") and $MARK_SQL = '$REPLACED_MARK'")
+}
+# In a «||» list on purpose: no failure in there may reach the rollback.
+tidy_copies || echo "[restore-live] aviso: a limpeza de cópias antigas não terminou" >&2
+
 clear_maint
 echo "[restore-live] RESTAURO CONCLUÍDO E VERIFICADO (estado anterior guardado em $OLDDB e .pre-restore-$STAMP)"
