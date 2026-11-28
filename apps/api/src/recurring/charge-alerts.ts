@@ -17,21 +17,29 @@ export function closeMissingAlert(tx: Prisma.TransactionClient, householdId: str
 /**
  * A cancelled payment no longer settles its charge: the charge is expected
  * again (and can be reported missing), and what was said about the amount goes.
+ *
+ * The caller holds the lock of the movement (ADR-0027). The link is read here,
+ * under that lock: a caller may hold a copy of the movement read before it, and
+ * a match made in between would be missed (CON-015).
  */
 export async function releaseCharge(
   tx: Prisma.TransactionClient,
   householdId: string,
-  transaction: { id: string; expectedChargeId: string | null },
+  transactionId: string,
 ): Promise<void> {
-  if (!transaction.expectedChargeId) return;
-  await tx.transaction.update({ where: { id: transaction.id }, data: { expectedChargeId: null } });
+  const current = await tx.transaction.findFirst({
+    where: { id: transactionId, householdId },
+    select: { expectedChargeId: true },
+  });
+  if (!current?.expectedChargeId) return;
+  await tx.transaction.update({ where: { id: transactionId }, data: { expectedChargeId: null } });
   await tx.expectedCharge.updateMany({
-    where: { id: transaction.expectedChargeId, status: 'MATCHED', rule: { householdId } },
+    where: { id: current.expectedChargeId, status: 'MATCHED', rule: { householdId } },
     data: { status: 'EXPECTED' },
   });
   await close(tx, householdId, {
     subjectType: 'Transaction',
-    subjectId: transaction.id,
+    subjectId: transactionId,
     discrepancy: { detectedByRule: 'expected-vs-actual-variance' },
   });
 }
