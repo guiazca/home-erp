@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { App } from './App';
-import type { Account } from './lib/api';
+import { api, type Account } from './lib/api';
 import { ME, mockApi } from './test-utils';
 
 afterEach(() => {
@@ -112,5 +112,120 @@ describe('signing out (QA-001 UI-001)', () => {
 
     expect(await loginShown()).toBeTruthy();
     expect(cached(client)).not.toContain(ACCOUNT_NAME);
+  });
+});
+
+describe('a session that ended on the server (QA-001 UI-005)', () => {
+  /** Revoked or expired: from now on every private route answers 401. */
+  const endOnServer = (routes: Record<string, Reply | (() => Reply)>) => {
+    for (const key of Object.keys(routes)) {
+      if (!key.endsWith('/maintenance') && !key.endsWith('/instance/public')) routes[key] = unauthorized;
+    }
+  };
+
+  async function expectNothingLeft(client: QueryClient) {
+    expect(await loginShown()).toBeTruthy();
+    expect(screen.queryByText(ACCOUNT_NAME)).toBeNull();
+    expect(screen.queryByText(ME.household.name)).toBeNull();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(cached(client)).not.toContain(ACCOUNT_NAME);
+    expect(cached(client)).not.toContain(ME.user.email);
+  }
+
+  it('leads to the login screen at the next request, and cached data goes', async () => {
+    const { routes } = signedIn({ 'GET /transactions?limit=100': { body: [] } });
+    const client = openApp();
+    await screen.findByText(ACCOUNT_NAME);
+
+    endOnServer(routes);
+    // Another screen asks the server; the accounts are still fresh in the cache.
+    fireEvent.click(screen.getByRole('link', { name: 'Transações' }));
+
+    await expectNothingLeft(client);
+  });
+
+  it('is noticed on a write too', async () => {
+    const { routes } = signedIn();
+    const client = openApp();
+    await screen.findByText(ACCOUNT_NAME);
+
+    endOnServer(routes);
+    routes['POST /accounts'] = unauthorized;
+    await expect(api.post('/accounts', {})).rejects.toMatchObject({ status: 401 });
+
+    await expectNothingLeft(client);
+  });
+
+  it('is noticed when the 401 is not JSON, as from a proxy', async () => {
+    signedIn();
+    const client = openApp();
+    await screen.findByText(ACCOUNT_NAME);
+
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('<html><body>401</body></html>', { status: 401 }))));
+    await expect(api.get('/accounts')).rejects.toThrow();
+
+    await expectNothingLeft(client);
+  });
+
+  it('does not show the previous data to whoever signs in next', async () => {
+    const { routes } = signedIn();
+    const working = { ...routes };
+    openApp();
+    await screen.findByText(ACCOUNT_NAME);
+    endOnServer(routes);
+    await expect(api.get('/accounts')).rejects.toMatchObject({ status: 401 });
+    await loginShown();
+
+    const other = { ...ME, user: { id: 'u2', email: 'outra@exemplo.local', displayName: 'Outra' }, household: { ...ME.household, id: 'h2', name: 'Outra Casa' } };
+    Object.assign(routes, working, {
+      'POST /auth/login': { body: other },
+      'GET /auth/me': { body: other },
+      'GET /accounts': { body: [{ ...account, id: 'a2', name: 'Conta da outra casa' }] },
+    });
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'outra@exemplo.local' } });
+    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'dummy-palavra-passe' } });
+    // Watches every change of the page, so that a flash of old data counts too.
+    let flashed = false;
+    const watch = new MutationObserver(() => {
+      flashed ||= document.body.textContent.includes(ACCOUNT_NAME);
+    });
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(await screen.findByText('Conta da outra casa')).toBeTruthy();
+    watch.disconnect();
+    expect(flashed).toBe(false);
+  });
+
+  it('keeps the user signed in when the server only refuses the action (403)', async () => {
+    signedIn({ 'POST /accounts': { status: 403, body: { type: 'about:blank', title: 'Forbidden', status: 403, detail: 'O seu acesso é só de leitura.' } } });
+    openApp();
+    await screen.findByText(ACCOUNT_NAME);
+
+    await expect(api.post('/accounts', {})).rejects.toMatchObject({ status: 403 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getByText(ACCOUNT_NAME)).toBeTruthy();
+    expect(screen.queryByLabelText('Palavra-passe')).toBeNull();
+  });
+
+  it('leaves the login form alone when the password is wrong', async () => {
+    const { calls } = signedIn({
+      'GET /auth/me': unauthorized,
+      'POST /auth/login': { status: 401, body: { type: 'about:blank', title: 'Unauthorized', status: 401, detail: 'Credenciais inválidas.' } },
+    });
+    openApp('/');
+    await loginShown();
+
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'teste@exemplo.local' } });
+    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'dummy-errada' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe('Credenciais inválidas.');
+    expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('teste@exemplo.local');
+    // Nothing of the login screen is thrown away and asked for again, and there is
+    // no loop: each of these is asked once, also after the form renders again.
+    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'dummy-outra' } });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    for (const path of ['/auth/me', '/instance/public']) expect(calls.filter((c) => c.path === path), path).toHaveLength(1);
   });
 });

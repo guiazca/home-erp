@@ -145,6 +145,16 @@ export function App() {
   }, [me, location.pathname, navigate]);
 
   const queryClient = useQueryClient();
+  // The session was revoked or expired: whatever request found out, leave.
+  useEffect(() => {
+    const on = () => {
+      // Only while signed in: a wrong password also answers 401.
+      if (queryClient.getQueryData(['me'])) void forgetSession(queryClient);
+    };
+    window.addEventListener('home-erp:unauthorized', on);
+    return () => window.removeEventListener('home-erp:unauthorized', on);
+  }, [queryClient]);
+
   const signedOut = async () => {
     await forgetSession(queryClient);
     // The next person to sign in starts at their own start page.
