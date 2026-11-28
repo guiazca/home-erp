@@ -8,8 +8,8 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
 |   integrados na `main`, **sem release** | 6 | 4 | 0 | 2 | 12 |
-|   corrigidos em branch, por integrar | 0 | 2 | 8 | 1 | 11 |
-|   **sem correção completa** | 0 | 16 | 50 | 37 | 103 |
+|   corrigidos em branch, por integrar | 0 | 2 | 9 | 1 | 12 |
+|   **sem correção completa** | 0 | 16 | 49 | 37 | 102 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
 | Verificação e CI (TST), suspeitas por código | 0 | 0 | 2 | 2 | 4 |
@@ -66,6 +66,7 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | DOM-002 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | D10: teste que falhava antes; QA por HTTP e browser; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; cobranças já apagadas não se reconstroem |
 | DOM-003 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes; QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; decidir os casos que combinam mudança e pausa |
 | DOM-005 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes; QA com relógio falso, semanal a anual; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; buracos anteriores à última cobrança ficam |
+| DOM-004 | em branch | [#59](https://github.com/guiazca/home-erp/pull/59) | Teste que falhava antes; QA: cadeia de 24 faturas com 24/24 meses errados na base e 0/24; 40 cenários aleatórios sem divergências; browser na 1.ª ronda; código `63e72a8`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; custo cresce com o histórico de faturas |
 
 <a id="achados-posteriores"></a>
 
@@ -161,7 +162,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | DOM-001 | Recorrências | Cobrança paga ou descartada reaparece ao mudar o dia | — | R | Em branch, por integrar. |
 | DOM-002 | Recorrências | Pausar apaga cobranças vencidas por pagar | — | R | Em branch, por integrar. Avaliações P1–P2. P2; P1 se o proprietário tratar as cobranças vencidas como registos |
 | DOM-003 | Recorrências | Mudar para um dia já passado faz desaparecer o período corrente | — | R | Em branch, por integrar. |
-| DOM-004 | Orçamento | Fatura paga continua comprometida e gera «não chegou» | — | R | — |
+| DOM-004 | Orçamento | Fatura paga continua comprometida e gera «não chegou» | — | R | Em branch, por integrar. |
 | DOM-005 | Recorrências | Buraco de períodos após uma paragem longa | — | R | Em branch, por integrar. |
 | DOM-007 | Faturas | A variação compara contratos diferentes | — | R | — |
 | DOM-008 | Faturas | Uma linha pontual, ou a falta de linhas, é atribuída à tarifa | — | R | — |

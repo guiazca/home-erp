@@ -71,45 +71,26 @@ Em todos: o livro não muda; outro *household* não lê nem altera.
 **Fora do âmbito:** DOM-007, DOM-013, listas cortadas, validação de datas, reparar
 dados já corrompidos pelos defeitos.
 
-## Estado
+## Estado (sessão concluída a 28/11/2026)
+
+**Trabalho do agente terminado; os três PR esperam a aprovação do proprietário.**
+Resultados, decisões, limitações e achados: [relatório](relatorio.md).
 
 | Passo | Estado |
 | --- | --- |
-| Blocos 1 a 3 | feitos e publicados: PR #57 (`af41d0e`), #58 (`9c5d0a2`), #59 (`63e72a8` mais documentação) |
-| Revisão, 1.ª ronda (`8901222`) | `APPROVE WITH NOTES` nos três, sem bloqueantes |
-| QA, 1.ª ronda (`8901222`) | #57 passa; #58 e #59 passam com ressalvas; os 10 presentes na base e ausentes no candidato; browser feito |
-| Correções das notas | nome sem espaços, pausa sem gerar futuras, semanais sem «período corrente», atribuição de faturas independente da janela |
-| Verificação em `63e72a8` | CI verde em `af41d0e`, `9c5d0a2` e `63e72a8`; local: lint, typecheck, unitários, build, release, integração 378/378, 17 *smokes* |
-| Revisão e QA da diferença (`a3aeb34..9c5d0a2`, `8901222..63e72a8`) | **em curso**: sem veredicto |
-| Publicar veredictos nos PRs, catálogo (gerador), CHANGELOG, `01-current-state`, calendário, relatório | por fazer |
-| Remover ambientes | por fazer |
+| Código | `af41d0e` (#57), `9c5d0a2` (#58), `63e72a8` (#59); depois só documentação |
+| Revisão e QA nesses commits | favoráveis, nos comentários dos PR; sem bloqueantes |
+| Catálogo | os 10 em «em branch», pelo gerador, em cada PR |
+| Integração | **por fazer, só pelo proprietário**, pela ordem #57, #58, #59 |
 
-**Para retomar sem a conversa:** se não houver veredicto da diferença nos PRs, pedir
-nova revisão e QA só dessa diferença; depois o fecho acima. Nada está integrado.
+Depois de cada *merge* (*squash*): o GitHub passa o PR seguinte para a `main`;
+juntar a `main` na branch dele (sem *force push*), esperar o CI e só então integrar.
+Passar a «integrado» no catálogo é um passo posterior ao *merge*.
 
-Ordem de *merge*: #57, #58, #59 (o ADR-0027 do #57 já descreve o que chega no #58).
+## Ambientes
 
-## Decisões e achados a levar ao proprietário
-
-- Mudar o dia, pausar e reativar no mesmo dia pode deixar o mês corrente sem cobrança; retomar depois do vencimento também (já na base).
-- Cobrança vencida sem fatura sai do comprometido quando passa a em falta; a preservada por uma pausa conta enquanto não for assinalada (a primeira parte já na base).
-- Na primeira execução sobre dados antigos, o atraso recuperado gera muitos avisos de uma vez (QA: 46).
-- Não se reparam: cobranças órfãs do CON-015, buracos anteriores à última cobrança, cobranças apagadas por pausas antigas.
-- Vencida de recorrência pausada não aparece no ecrã de recorrências (aparece no calendário).
-- Já na base: fatura fora de `max(tolerância, 10)` dias não substitui; uma receita pode liquidar uma cobrança de despesa; o calendário propõe movimentos já ligados.
-- Isolamento do *worktree* recusou 4 comandos do QA por «demasiado complexos»; 3 foram refeitos como comandos simples e 1 não se repetiu.
-
-## Ambientes criados
-
-`home-erp-test-recur` (PostgreSQL 17, `127.0.0.1:5461`, dados em `tmpfs`, base
-`homeerp_it`). **Por remover no fim.** Os agentes usam `home-erp-test-rev2` e `home-erp-test-qa2` (removem-nos eles; confirmar) e um *worktree* do QA em `.claude/worktrees/`. `home-erp-postgres` não se usa.
-
-```
-export TEST_DATABASE_URL=...   # base homeerp_it em 127.0.0.1:5461; credenciais fictícias definidas na criação do contentor
-DATABASE_URL=$TEST_DATABASE_URL pnpm --filter @home-erp/api exec prisma migrate deploy
-pnpm --filter @home-erp/api test:integration
-```
-
-## Achados novos fora do âmbito
-
-Ver a lista acima.
+Contentores descartáveis desta sessão (`home-erp-test-recur`, `-rev2`, `-qa2`) e
+o *worktree* da QA: removidos no fecho. Para repetir, criar um PostgreSQL novo
+segundo o [procedimento seguro](../../../skills/home-erp-testing/references/ambientes.md),
+com base terminada em `_it`, e correr `pnpm --filter @home-erp/api test:integration`
+com `DATABASE_URL` e `TEST_DATABASE_URL` definidos no mesmo comando.
