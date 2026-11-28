@@ -101,7 +101,7 @@ describe('paying a card (C9)', () => {
       'POST /transactions/card-payment': { status: 201, body: { id: 'p' } },
     });
     render();
-    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100.00'));
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
     expect(screen.getByLabelText<HTMLSelectElement>('Fatura').value).toBe('nov');
     expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(false);
     fireEvent.change(screen.getByLabelText('Pagar a partir de'), { target: { value: 'b1' } });

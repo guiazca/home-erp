@@ -1,3 +1,4 @@
+import { amountRule, readField, type DecimalRule } from '../lib/amount';
 import {
   useEffect,
   useId,
@@ -130,15 +131,66 @@ export function TextField({ label, hint, onChange, ...rest }: InputProps) {
   );
 }
 
-/**
- * The one amount pattern of the application: up to two decimals, comma or dot.
- * The value stays a string; it is never parsed into a number here.
- */
-export const AMOUNT_PATTERN = '\\d+([.,]\\d{1,2})?';
-export const SIGNED_AMOUNT_PATTERN = '-?\\d+([.,]\\d{1,2})?';
+type DecimalInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value' | 'pattern' | 'type'> & {
+  value: string;
+  onChange: (value: string) => void;
+  rule: DecimalRule;
+  /** What the field was filled with from a stored value; see `readField`. */
+  prefilled?: string;
+};
 
-export function MoneyField({ signed, placeholder = '0.00', ...rest }: InputProps & { signed?: boolean }) {
-  return <TextField {...rest} inputMode="decimal" pattern={signed ? SIGNED_AMOUNT_PATTERN : AMOUNT_PATTERN} placeholder={placeholder} />;
+/**
+ * The one decimal input of the application. The browser blocks the form while
+ * the text cannot be read exactly, and the reason is shown. When thousands
+ * separators were read, the number understood is shown too: never silently.
+ * The value stays the typed text.
+ */
+export function DecimalInput({ value, onChange, rule, prefilled, ...rest }: DecimalInputProps) {
+  const ref = useRef<HTMLInputElement>(null);
+  const noteId = useId();
+  const reading = value.trim() === '' ? null : readField(value, rule, prefilled);
+  const error = reading && !reading.ok ? reading.error : '';
+  const understood = reading?.ok && reading.grouped ? `Lido como ${reading.value.replace('.', ',')}${rule.unit ? ` ${rule.unit}` : ''}.` : '';
+  useEffect(() => {
+    ref.current?.setCustomValidity(error);
+  }, [error]);
+  const note = error || understood;
+  return (
+    <>
+      <input
+        {...rest}
+        ref={ref}
+        value={value}
+        inputMode="decimal"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={[rest['aria-describedby'], note ? noteId : undefined].filter(Boolean).join(' ') || undefined}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {note && (
+        <span id={noteId} className={error ? 'small negative' : 'small muted'} aria-live="polite">
+          {note}
+        </span>
+      )}
+    </>
+  );
+}
+
+export function MoneyField({
+  label,
+  hint,
+  currency,
+  signed,
+  prefilled,
+  placeholder = '0,00',
+  ...rest
+}: Omit<DecimalInputProps, 'rule' | 'id'> & { label: string; hint?: string; currency: string; signed?: boolean }) {
+  return (
+    <Field label={label} hint={hint}>
+      {(id, describedBy) => (
+        <DecimalInput {...rest} id={id} aria-describedby={describedBy} placeholder={placeholder} prefilled={prefilled} rule={amountRule(currency, signed)} />
+      )}
+    </Field>
+  );
 }
 
 export function SelectField({

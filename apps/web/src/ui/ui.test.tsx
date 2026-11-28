@@ -20,7 +20,7 @@ describe('ui components', () => {
     render(
       <>
         <TextField label="Nome" hint="Como aparece" value="" onChange={() => {}} />
-        <MoneyField label="Valor" value="" onChange={onChange} />
+        <MoneyField label="Valor" currency="EUR" value="" onChange={onChange} />
       </>,
     );
     const name = screen.getByLabelText('Nome');

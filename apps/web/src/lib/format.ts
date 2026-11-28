@@ -4,8 +4,8 @@
  * A persistência NUNCA depende destas strings. O valor viaja como decimal em
  * string e só aqui, no último momento, se torna texto para um humano ler.
  *
- * `Number(value)` aparece apenas nesta camada — é a única fronteira onde é
- * seguro, porque o resultado não volta a ser usado em cálculo.
+ * Os montantes nunca passam por `number`, nem para apresentar: um valor grande
+ * perderia cêntimos (ADR-0013). A leitura do que se escreve está em `amount.ts`.
  */
 
 const MINOR_UNITS: Record<string, number> = {
@@ -24,12 +24,15 @@ const MINOR_UNITS: Record<string, number> = {
 
 export function formatMoney(amount: string, currency: string, locale = 'pt-PT'): string {
   const digits = MINOR_UNITS[currency] ?? 2;
-  return new Intl.NumberFormat(locale, {
+  const formatter = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  }).format(Number(amount));
+  });
+  // A string is formatted as the exact decimal it spells (ECMA-402 2023); the
+  // ES2022 typings still only declare numbers.
+  return (formatter.format as unknown as (value: string) => string)(amount);
 }
 
 export function formatDate(iso: string, locale = 'pt-PT'): string {

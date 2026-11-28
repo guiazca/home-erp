@@ -11,16 +11,16 @@ import {
   type ContractItem,
   type ProviderFull,
 } from '../lib/contracts';
-import { dec, formatDate, formatMoney, todayIso } from '../lib/format';
+import { formatDate, formatMoney, todayIso } from '../lib/format';
+import { amountFieldText, amountRule, readDecimal, toApiDecimal } from '../lib/amount';
 import { PersonSelect } from '../lib/people';
-import { ErrorAlert, MoneyField } from '../ui';
+import { DecimalInput, ErrorAlert, MoneyField } from '../ui';
 import { BillSettlement } from './BillSettlement';
 
 /**
  * Contratos e fornecedores, com a conferência contrato × fatura × banco.
  * A comparação e as explicações vêm da API; este ecrã só as mostra.
  */
-const MONEY_PATTERN = '\\d+([.,]\\d{1,2})?';
 
 function useRefresh() {
   const queryClient = useQueryClient();
@@ -245,6 +245,11 @@ function ContractForm({
 }) {
   const refresh = useRefresh();
   const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
+  const [stored] = useState(() => ({
+    contractedAmount: contract ? amountFieldText(contract.contractedAmount, contract.currency) : '',
+    discountAmount: contract ? amountFieldText(contract.discountAmount, contract.currency) : '',
+    toleranceAmount: contract ? amountFieldText(contract.toleranceAmount, contract.currency) : '0',
+  }));
   const [f, setF] = useState({
     providerId: contract?.provider.id ?? providers.find((p) => p.isActive)?.id ?? '',
     name: contract?.name ?? '',
@@ -252,14 +257,14 @@ function ContractForm({
     holderPersonId: contract?.holderPersonId ?? '',
     responsiblePersonId: contract?.responsiblePersonId ?? '',
     priceType: contract?.priceType ?? 'FIXED',
-    contractedAmount: editable(contract?.contractedAmount ?? null),
+    contractedAmount: stored.contractedAmount,
     currency: contract?.currency ?? me.household.baseCurrency,
     frequency: contract?.frequency ?? 'MONTHLY',
     startDate: contract?.startDate ?? todayIso(),
     endDate: contract?.endDate ?? '',
-    discountAmount: editable(contract?.discountAmount ?? null),
+    discountAmount: stored.discountAmount,
     promoEndsOn: contract?.promoEndsOn ?? '',
-    toleranceAmount: contract ? editable(contract.toleranceAmount) : '0',
+    toleranceAmount: stored.toleranceAmount,
     customerRef: '',
     isActive: contract?.isActive ?? true,
   });
@@ -283,10 +288,10 @@ function ContractForm({
         holderPersonId: f.holderPersonId || empty,
         responsiblePersonId: f.responsiblePersonId || empty,
         priceType: f.priceType,
-        contractedAmount: fixed && f.contractedAmount ? dec(f.contractedAmount) : empty,
-        discountAmount: fixed && f.discountAmount ? dec(f.discountAmount) : empty,
+        contractedAmount: fixed && f.contractedAmount ? toApiDecimal(f.contractedAmount, amountRule(f.currency), stored.contractedAmount) : empty,
+        discountAmount: fixed && f.discountAmount ? toApiDecimal(f.discountAmount, amountRule(f.currency), stored.discountAmount) : empty,
         promoEndsOn: f.promoEndsOn || empty,
-        toleranceAmount: dec(f.toleranceAmount || '0'),
+        toleranceAmount: toApiDecimal(f.toleranceAmount || '0', amountRule(f.currency), stored.toleranceAmount),
         currency: f.currency.toUpperCase(),
         frequency: f.frequency,
         startDate: f.startDate,
@@ -376,11 +381,11 @@ function ContractForm({
           <>
             <div className="field">
               <label htmlFor="ct-amount">Valor por período, sem desconto</label>
-              <input id="ct-amount" value={f.contractedAmount} onChange={set('contractedAmount')} inputMode="decimal" pattern={MONEY_PATTERN} />
+              <DecimalInput id="ct-amount" value={f.contractedAmount} onChange={(v) => setF({ ...f, contractedAmount: v })} rule={amountRule(f.currency)} prefilled={stored.contractedAmount} />
             </div>
             <div className="field">
               <label htmlFor="ct-discount">Desconto por período</label>
-              <input id="ct-discount" value={f.discountAmount} onChange={set('discountAmount')} inputMode="decimal" pattern={MONEY_PATTERN} placeholder="Opcional" />
+              <DecimalInput id="ct-discount" value={f.discountAmount} onChange={(v) => setF({ ...f, discountAmount: v })} rule={amountRule(f.currency)} prefilled={stored.discountAmount} placeholder="Opcional" />
             </div>
             <div className="field">
               <label htmlFor="ct-promo">Desconto válido até</label>
@@ -390,7 +395,7 @@ function ContractForm({
         )}
         <div className="field">
           <label htmlFor="ct-tolerance">Diferença tolerada (sem alerta)</label>
-          <input id="ct-tolerance" value={f.toleranceAmount} onChange={set('toleranceAmount')} inputMode="decimal" pattern={MONEY_PATTERN} />
+          <DecimalInput id="ct-tolerance" value={f.toleranceAmount} onChange={(v) => setF({ ...f, toleranceAmount: v })} rule={amountRule(f.currency)} prefilled={stored.toleranceAmount} />
         </div>
         <div className="field">
           <label htmlFor="ct-start">Início</label>
@@ -574,7 +579,8 @@ function AuditPanel({ path, locale, billId, options }: { path: string; locale: s
   const record = useMutation({ mutationFn: () => api.post<AuditResult>(path), onSuccess: refresh });
   const link = useMutation({
     mutationFn: (transactionId: string) =>
-      api.post(`/bills/${billId}/payments`, { transactionId, amount: share ? dec(share) : undefined }),
+      // `r` exists whenever this can be pressed: the panel renders nothing without it.
+      api.post(`/bills/${billId}/payments`, { transactionId, amount: share ? toApiDecimal(share, amountRule(audit.data!.currency)) : undefined }),
     onSuccess: () => {
       setToLink('');
       setShare('');
@@ -595,6 +601,7 @@ function AuditPanel({ path, locale, billId, options }: { path: string; locale: s
   const r = audit.data;
   const status = AUDIT_STATUS[r.status];
   const money = (v: string | null) => (v === null ? '—' : formatMoney(v, r.currency, locale));
+  const shareReadable = share === '' || readDecimal(share, amountRule(r.currency)).ok;
   const linked = new Set(r.payments.map((p) => p.transactionId));
 
   return (
@@ -648,6 +655,7 @@ function AuditPanel({ path, locale, billId, options }: { path: string; locale: s
           <div className="form-row">
             <DebitSelect id="ck-link" label="Ligar um débito a esta fatura" value={toLink} onChange={setToLink} options={options.filter((t) => !linked.has(t.id))} locale={locale} />
             <MoneyField
+              currency={r.currency}
               label="Valor para esta fatura"
               value={share}
               onChange={setShare}
@@ -655,7 +663,7 @@ function AuditPanel({ path, locale, billId, options }: { path: string; locale: s
               hint="Preencha só se este débito pagar várias faturas."
             />
             <div className="field" style={{ justifyContent: 'flex-end' }}>
-              <button className="secondary" disabled={!toLink || link.isPending} onClick={() => link.mutate(toLink)}>
+              <button className="secondary" disabled={!toLink || !shareReadable || link.isPending} onClick={() => link.mutate(toLink)}>
                 Ligar débito
               </button>
             </div>
