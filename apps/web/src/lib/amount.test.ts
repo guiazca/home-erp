@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { amountFieldText, amountRule, installmentPreview, quantityRule, readDecimal, readField, sameDecimal, toApiDecimal, toFieldText } from './amount';
+import { formatMoney } from './format';
+import { amountFieldText, amountRule, installmentPreview, minorUnits, quantityRule, readDecimal, readField, sameDecimal, toApiDecimal, toFieldText } from './amount';
 
 const read = (text: string, currency = 'EUR', signed = false) => {
   const r = readDecimal(text, amountRule(currency, signed));
@@ -76,6 +77,28 @@ describe('reading Portuguese monetary notation (D8)', () => {
   it('says when thousands separators were read', () => {
     expect(readDecimal('1.234', amountRule('EUR'))).toMatchObject({ grouped: true });
     expect(readDecimal('12.50', amountRule('EUR'))).toMatchObject({ grouped: false });
+  });
+});
+
+// ISO 4217, written out here: the API keeps the same list in shared/money.ts.
+describe('decimals per currency', () => {
+  it.each([
+    [0, 'BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX UYI VND VUV XAF XOF XPF'],
+    [3, 'BHD IQD JOD KWD LYD OMR TND'],
+    [4, 'CLF UYW'],
+    [2, 'EUR BRL USD GBP CHF HUF'],
+  ])('%i for %s', (places, codes) => {
+    for (const code of codes.split(' ')) expect([code, minorUnits(code)]).toEqual([code, places]);
+  });
+
+  it('asks, with three or four decimals, instead of guessing what «1.234» is', () => {
+    for (const currency of ['KWD', 'LYD', 'CLF']) expect(read('1.234', currency)).toBeNull();
+    expect(read('1,234', 'LYD')).toBe('1.234');
+  });
+
+  it('formats with the decimals of the currency', () => {
+    expect(formatMoney('1.500000', 'LYD').replace(/[^0-9,]/g, '')).toBe('1,500');
+    expect(formatMoney('1500.000000', 'XOF').replace(/[^0-9,]/g, '')).toBe('1500');
   });
 });
 

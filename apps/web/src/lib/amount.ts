@@ -9,18 +9,12 @@
  * Text in, text out. No `number` is involved (ADR-0013).
  */
 
+// ISO 4217. Every currency not listed has two. The API keeps the same table.
 const MINOR_UNITS: Record<string, number> = {
-  JPY: 0,
-  KRW: 0,
-  CLP: 0,
-  ISK: 0,
-  VND: 0,
-  BHD: 3,
-  IQD: 3,
-  JOD: 3,
-  KWD: 3,
-  OMR: 3,
-  TND: 3,
+  BIF: 0, CLP: 0, DJF: 0, GNF: 0, ISK: 0, JPY: 0, KMF: 0, KRW: 0, PYG: 0, RWF: 0,
+  UGX: 0, UYI: 0, VND: 0, VUV: 0, XAF: 0, XOF: 0, XPF: 0,
+  BHD: 3, IQD: 3, JOD: 3, KWD: 3, LYD: 3, OMR: 3, TND: 3,
+  CLF: 4, UYW: 4,
 };
 
 export const minorUnits = (currency: string): number => MINOR_UNITS[currency.toUpperCase()] ?? 2;
@@ -64,8 +58,8 @@ export function readDecimal(text: string, rule: DecimalRule): DecimalReading {
   }
 
   const dotted = DOT_GROUPED.exec(body);
-  // With three decimal places, «1.234» could be either reading: ask, do not guess.
-  if (dotted && rule.maxDecimals === 3 && /^[^.,]+\.\d{3}$/.test(body)) {
+  // With three or four decimal places, «1.234» could be either reading: ask, do not guess.
+  if (dotted && (rule.maxDecimals === 3 || rule.maxDecimals === 4) && /^[^.,]+\.\d{3}$/.test(body)) {
     return fail(
       `«${body}» é ambíguo em ${rule.unit ?? 'três casas decimais'}: use a vírgula para as decimais, ou escreva o número sem separador de milhares.`,
     );

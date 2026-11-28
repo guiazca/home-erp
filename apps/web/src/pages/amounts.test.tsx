@@ -7,6 +7,7 @@ import { UtilitiesPage } from './UtilitiesPage';
 import { RecurringPage } from './RecurringPage';
 import { BillSettlement } from './BillSettlement';
 import { BenefitCardsPage } from './BenefitCardsPage';
+import { EventForm } from './CalendarPage';
 import { formatMoney } from '../lib/format';
 import type { Account } from '../lib/api';
 import { ME, mockApi, renderWithClient } from '../test-utils';
@@ -143,12 +144,31 @@ describe('UI-027: editing without movements', () => {
     renderWithClient(<BenefitCardsPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Refeição Ficticia' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    expect(input('Saldo inicial').value).toBe('50,00');
     expect(input('Saldo inicial').validity.valid).toBe(true);
     type('Nome', 'Refeição Renomeada');
     submit('Guardar');
     const body = await sent(calls, 'PATCH /benefit-cards/m1');
     expect(body).toMatchObject({ name: 'Refeição Renomeada' });
     expect(body).not.toHaveProperty('openingBalance');
+  });
+});
+
+describe('a calendar series is not ended with an amount that cannot be read', () => {
+  it('disables the button and sends nothing', async () => {
+    const calls = mockApi({
+      'GET /calendar/events/ev1': {
+        body: { id: 'ev1', title: 'Série Fictícia', kind: 'OTHER', description: null, startDate: '2026-01-10', frequency: 'MONTHLY', endDate: null, amount: '10.000000', currency: 'EUR', amountIsEstimate: true, personId: null },
+      },
+      'GET /people': { body: [] },
+    });
+    renderWithClient(<EventForm me={ME} eventId="ev1" onDone={() => {}} />);
+    await screen.findByLabelText('Valor (opcional)');
+    const end = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Terminar a série' });
+    expect(end().disabled).toBe(false);
+    type('Valor (opcional)', '1,234');
+    expect(end().disabled).toBe(true);
+    expect(calls.every((c) => c.method === 'GET')).toBe(true);
   });
 });
 

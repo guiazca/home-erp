@@ -15,7 +15,7 @@ import {
 } from '../lib/calendar';
 import { newIdempotencyKey } from '../lib/benefits';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
-import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
+import { amountFieldText, amountRule, readField, toApiDecimal } from '../lib/amount';
 import { PersonSelect, personName, usePeople } from '../lib/people';
 import { Button, DataTable, ErrorAlert, FormCard, Loading, MoneyField, SelectField, StatCard, TextField } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
@@ -338,7 +338,7 @@ interface ManualEvent {
   isCancelled: boolean;
 }
 
-function EventForm({ me, eventId, onDone }: { me: Me; eventId: string | null; onDone: () => void }) {
+export function EventForm({ me, eventId, onDone }: { me: Me; eventId: string | null; onDone: () => void }) {
   const existing = useQuery<ManualEvent>({
     queryKey: ['calendar-event', eventId],
     queryFn: () => api.get<ManualEvent>(`/calendar/events/${eventId}`),
@@ -366,6 +366,7 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
     personId: event?.personId ?? '',
   });
   const set = (key: keyof typeof f) => (value: string) => setF({ ...f, [key]: value });
+  const amountReadable = !f.amount || readField(f.amount, amountRule(f.currency), storedAmount).ok;
 
   const save = useMutation({
     mutationFn: (cancelSeries: boolean) => {
@@ -431,7 +432,8 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
       <TextField label="Notas (opcional)" value={f.description} onChange={set('description')} maxLength={1000} />
       {eventId && (
         <p>
-          <Button variant="secondary" onClick={() => save.mutate(true)}>
+          {/* Not a form submit: the amount has to be checked here too. */}
+          <Button variant="secondary" disabled={!amountReadable || save.isPending} onClick={() => save.mutate(true)}>
             Terminar a série
           </Button>{' '}
           <span className="small muted">Mantém as datas já marcadas; deixa de mostrar as outras.</span>

@@ -646,7 +646,8 @@ function ReversalForm({ card, purchase, onDone }: { card: BenefitCard; purchase:
     () => ({ amount: toApiDecimal(amount, amountRule(card.currency)), date }),
     onDone,
   );
-  const remaining = purchase.reversibleAmount.replace(/(\.\d\d)0+$/, '$1');
+  // Written as the field takes it, so it can be copied into it.
+  const remaining = amountFieldText(purchase.reversibleAmount, card.currency);
   return (
     <Form
       title={`Estorno de «${purchase.description}»`}

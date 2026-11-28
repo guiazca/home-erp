@@ -1,3 +1,5 @@
+import { minorUnits } from './amount';
+
 /**
  * Formatação.
  *
@@ -8,22 +10,8 @@
  * perderia cêntimos (ADR-0013). A leitura do que se escreve está em `amount.ts`.
  */
 
-const MINOR_UNITS: Record<string, number> = {
-  JPY: 0,
-  KRW: 0,
-  CLP: 0,
-  ISK: 0,
-  VND: 0,
-  BHD: 3,
-  IQD: 3,
-  JOD: 3,
-  KWD: 3,
-  OMR: 3,
-  TND: 3,
-};
-
 export function formatMoney(amount: string, currency: string, locale = 'pt-PT'): string {
-  const digits = MINOR_UNITS[currency] ?? 2;
+  const digits = minorUnits(currency);
   const formatter = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
