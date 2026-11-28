@@ -25,6 +25,11 @@ describe('parseDestinations', () => {
 });
 
 describe('loadConfig', () => {
+  it.each(['abc', '0', '-1', 'Infinity', ''])('a wait of %j for the API falls back to the default', (raw) => {
+    const cfg = loadConfig({ BACKUP_AGENT_TOKEN: 'x'.repeat(32), BACKUP_DESTINATIONS: 'default=/b', POSTGRES_USER: 'u', POSTGRES_PASSWORD: 'dummy', POSTGRES_DB: 'd', MAINTENANCE_DRAIN_TIMEOUT_MS: raw });
+    expect(cfg.drainTimeoutMs).toBe(60_000);
+  });
+
   const base = {
     BACKUP_AGENT_TOKEN: 'x'.repeat(32),
     BACKUP_DESTINATIONS: 'default=/backups/default',

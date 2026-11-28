@@ -21,6 +21,10 @@ export interface AgentConfig {
   appVersion: string;
   /** Tempo que a bandeira de manutenção se mantém depois do restauro, para a API a observar e reiniciar as ligações. */
   maintenanceSettleMs: number;
+  /** A API, para confirmar que não há escritas em curso antes de um restauro. */
+  apiUrl: string;
+  /** Quanto tempo se espera por essa confirmação antes de desistir sem alterar nada. */
+  drainTimeoutMs: number;
 }
 
 const ID_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
@@ -45,6 +49,12 @@ export function parseDestinations(raw: string | undefined): Destination[] {
     seen.add(id);
     return { id, path: path.normalize(p) };
   });
+}
+
+/** A value that is not a positive number would make the wait endless or empty. */
+function positive(raw: string | undefined, fallback: number): number {
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AgentConfig {
@@ -74,5 +84,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AgentConfig {
     requireMount: env.BACKUP_REQUIRE_MOUNT !== 'false',
     appVersion: env.HOME_ERP_VERSION ?? 'unknown',
     maintenanceSettleMs: Number(env.MAINTENANCE_SETTLE_MS ?? 3000),
+    apiUrl: (env.BACKUP_API_URL || 'http://api:3333').replace(/\/+$/, ''),
+    drainTimeoutMs: positive(env.MAINTENANCE_DRAIN_TIMEOUT_MS, 60_000),
   };
 }

@@ -2,7 +2,9 @@
 # Recuperação INDEPENDENTE da API e do serviço de backup, a partir do anfitrião.
 # Lança um contentor descartável a partir da imagem do backup-agent, com os
 # mesmos volumes e rede, e corre o restauro completo. Só precisa de Docker e do
-# PostgreSQL da stack em execução.
+# PostgreSQL da stack em execução. Depois da confirmação, PÁRA A API e só
+# continua se confirmar que parou: nada pode ser escrito durante o restauro. A API
+# fica parada; no fim, `docker compose -f compose.prod.yaml up -d --wait`.
 #
 #   cd deploy
 #   ./scripts/recover.sh <destino> <home-erp-AAAAMMDDTHHMMSSZ> [opções]
@@ -47,8 +49,18 @@ read -r -p "Escreva RESTAURAR $NAME para continuar: " answer
 [[ "$answer" == "RESTAURAR $NAME" ]] || { echo "Cancelado."; exit 1; }
 
 cd "$DEPLOY_DIR"
+# The write block only asks the API to stop writing; requests already being
+# handled would go on. From the host, the proof asked for is that it is not running.
+COMPOSE=(docker compose -p "$PROJECT" -f compose.prod.yaml)
+refuse() { echo "FALHA: $1 Nada foi alterado nos dados. Se a API ficou parada: docker compose -f compose.prod.yaml up -d --wait (com as mesmas variáveis)." >&2; exit 1; }
+echo "A parar a API: nada pode ser escrito durante o restauro."
+"${COMPOSE[@]}" stop api || refuse "não foi possível parar a API."
+running="$("${COMPOSE[@]}" ps -q --status running --status restarting --status paused api)" \
+  || refuse "não foi possível confirmar que a API parou."
+[[ -z "$running" ]] || refuse "a API continua a correr."
+echo "A API fica parada. No fim, com as mesmas variáveis: docker compose -f compose.prod.yaml up -d --wait"
 # O destino é resolvido DENTRO do contentor a partir da mesma lista autorizada.
-exec docker compose -p "$PROJECT" -f compose.prod.yaml run --rm --no-deps -e "COMPAT_ACK=$ACK" --entrypoint bash backup-agent -c '
+exec "${COMPOSE[@]}" run --rm --no-deps -e "COMPAT_ACK=$ACK" --entrypoint bash backup-agent -c '
   set -euo pipefail
   dir=""
   IFS=, read -ra entries <<< "$BACKUP_DESTINATIONS"
