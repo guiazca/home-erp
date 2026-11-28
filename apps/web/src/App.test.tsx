@@ -292,15 +292,16 @@ describe('what a signed-out browser may still show', () => {
   });
 
   it('a session revoked right after signing in is still noticed', async () => {
-    const { routes } = signedIn({ 'GET /auth/me': unauthorized, 'POST /auth/login': { body: ME } });
+    const { routes, calls } = signedIn({ 'GET /auth/me': unauthorized, 'POST /auth/login': { body: ME } });
     openApp('/contas');
     await loginShown();
     routes['GET /auth/me'] = { body: ME };
     routes['GET /accounts'] = unauthorized;
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'teste@exemplo.local' } });
     fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'dummy-password' } });
-    routes['GET /auth/me'] = unauthorized;
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    // Signed in: the page behind the login asks for its data, and is refused.
+    await waitFor(() => expect(calls.some((c) => c.path === '/accounts')).toBe(true));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Terminar sessão' })).toBeNull());
     expect(await loginShown()).toBeTruthy();
   });
