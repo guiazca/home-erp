@@ -12,7 +12,7 @@ Browser ──HTTP──> web (nginx, :8080) ──/api──> api (NestJS) ─�
 
 - A base de dados **não** publica nenhuma porta; a API também não (só o nginx, por omissão em `127.0.0.1`).
 - Volumes persistentes: `<projeto>-pgdata` (PostgreSQL) e `<projeto>-files` (extratos originais importados).
-- A API aplica `prisma migrate deploy` no arranque: só migrations já escritas, nunca reset, nunca apaga dados. Se falhar, não arranca.
+- A API aplica `prisma migrate deploy` no arranque: só migrations já escritas, nunca reset, nunca apaga dados. Se falhar, não arranca. **Antes disso** confirma que uma instalação que já tinha dados não perdeu a base; se perdeu, não arranca nem cria nenhuma ([Arranque recusado](09-backup-e-restauracao.md#arranque-recusado)).
 - Contentor da API: utilizador não-root, sistema de ficheiros só de leitura, sem capacidades Linux, `no-new-privileges`.
 
 ## Requisitos

@@ -13,6 +13,9 @@ const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', '
 export function AnnualReportPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const [year, setYear] = useState(() => Number(todayIso().slice(0, 4)));
+  // Free-text draft so intermediate values ("", "2", "202") can be typed; the report year
+  // only changes once the draft is a valid year.
+  const [draft, setDraft] = useState(String(year));
   const { data, isLoading, isError } = useQuery<AnnualReport>({
     queryKey: ['report-annual', year],
     queryFn: () => api.get<AnnualReport>(`/reports/annual?year=${year}`),
@@ -32,8 +35,12 @@ export function AnnualReportPage({ me }: { me: Me }) {
             type="number"
             min={2000}
             max={2100}
-            value={year}
-            onChange={(e) => Number(e.target.value) >= 2000 && setYear(Number(e.target.value))}
+            value={draft}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              const n = Number(e.target.value);
+              if (Number.isInteger(n) && n >= 2000 && n <= 2100) setYear(n);
+            }}
           />
         </div>
         <div className="row" style={{ marginTop: 'var(--space-3)' }}>
