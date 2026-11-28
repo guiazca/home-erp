@@ -88,11 +88,11 @@ d('FIN-009','P3','API','Aceita entradas contraditórias')
 d('FIN-011','P3','Interface','As barras do histórico comparam moedas numa só escala',ver='S')
 d('FIN-013','P3','Documentação','Documentação financeira errada')
 # ---------------------------------------------------------------- commitments
-d('DOM-001','P2','Recorrências','Cobrança paga ou descartada reaparece ao mudar o dia',ver='R',state='branch')
-d('DOM-002','P2','Recorrências','Pausar apaga cobranças vencidas por pagar',ver='R',note='P1 se as cobranças forem consideradas registos',state='branch')
-d('DOM-003','P2','Recorrências','Mudar para um dia já passado faz desaparecer o período corrente',ver='R',state='branch')
-d('DOM-004','P2','Orçamento','Fatura paga continua comprometida e gera «não chegou»',ver='R',state='branch')
-d('DOM-005','P2','Recorrências','Buraco de períodos após uma paragem longa',ver='R',state='branch')
+d('DOM-001','P2','Recorrências','Cobrança paga ou descartada reaparece ao mudar o dia',ver='R',state='integrated')
+d('DOM-002','P2','Recorrências','Pausar apaga cobranças vencidas por pagar',ver='R',note='P1 se as cobranças forem consideradas registos',state='integrated')
+d('DOM-003','P2','Recorrências','Mudar para um dia já passado faz desaparecer o período corrente',ver='R',state='integrated')
+d('DOM-004','P2','Orçamento','Fatura paga continua comprometida e gera «não chegou»',ver='R',state='integrated')
+d('DOM-005','P2','Recorrências','Buraco de períodos após uma paragem longa',ver='R',state='integrated')
 d('DOM-007','P2','Faturas','A variação compara contratos diferentes',ver='R')
 d('DOM-008','P2','Faturas','Uma linha pontual, ou a falta de linhas, é atribuída à tarifa',ver='R')
 d('DOM-011','P3','Cartões','Valores minúsculos: 500, soma diferente, valor impagável')
@@ -102,15 +102,15 @@ d('DOM-014','P3','Cartões','O estado da fatura de cartão não segue o tempo')
 d('DOM-015','P3','Faturas','Alertas antigos ficam abertos após preço retroativo')
 # ---------------------------------------------------------------- concurrency
 d('CON-001','P1','Concorrência','Decisão sobre dinheiro devolvido fica ativa sem dinheiro devolvido',ver='C',note='**Bloqueador da RC**')
-d('CON-015','P1','Concorrência','A mesma despesa liquida duas cobranças, sem saída pela API',ver='C',note='**Bloqueador da RC**',state='branch')
+d('CON-015','P1','Concorrência','A mesma despesa liquida duas cobranças, sem saída pela API',ver='C',note='**Bloqueador da RC**',state='integrated')
 d('CON-008','P1','Concorrência','Sem idempotência, uma resposta perdida duplica o movimento',ver='C',note='**Bloqueador da RC**')
-d('CON-002','P2','Concorrência','Criações em paralelo geram recorrências duplicadas',ver='R',state='branch')
-d('CON-003','P3','Concorrência','Alertas de cobrança em falta duplicados',state='branch')
-d('CON-004','P2','Concorrência','As verificações repõem como em falta uma cobrança paga ou descartada',ver='R',state='branch')
+d('CON-002','P2','Concorrência','Criações em paralelo geram recorrências duplicadas',ver='R',state='integrated')
+d('CON-003','P3','Concorrência','Alertas de cobrança em falta duplicados',state='integrated')
+d('CON-004','P2','Concorrência','As verificações repõem como em falta uma cobrança paga ou descartada',ver='R',state='integrated')
 d('CON-005','P2','Concorrência','Duas despesas diferentes com comerciante novo: uma recusada',ver='R',note='Gravidade divergente: P2 / P3')
 d('CON-006','P2','Concorrência','`PATCH` parciais concorrentes gravam um contrato inválido',ver='R',note='Gravidade divergente: P2 / P3; só pela API')
 d('CON-007','P3','Concorrência','Fornecedores que só diferem em maiúsculas, em paralelo')
-d('CON-009','P2','Concorrência','Gerar cobranças durante uma edição deixa duas no mesmo mês',ver='R',note='Reproduz-se pela rota da web (dois PATCH)',state='branch')
+d('CON-009','P2','Concorrência','Gerar cobranças durante uma edição deixa duas no mesmo mês',ver='R',note='Reproduz-se pela rota da web (dois PATCH)',state='integrated')
 d('CON-010','P3','Concorrência','Duas ligações de recuperação válidas ao mesmo tempo',state='integrated')
 d('CON-012','P3','Auditoria','Cadeia de auditoria quebrada em alterações concorrentes')
 d('CON-013','P3','Auditoria','Escritas sem evento de auditoria ou sem autor')
@@ -208,16 +208,16 @@ REMEDIATION = {
  'BKP-010': ('integrado', f'[#46]({PR}46) (restauro) e [#47]({PR}47) (arranque, D6, ADR-0026)', '**Restauro:** com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs` 33/33 (contra a imagem anterior, a API arrancava vazia e um estranho registava-se); QA ensaiou numa *stack* completa os procedimentos de recuperação e o *rollback* para a 0.3.0', 'Reauditoria, release. Não detetados: os dois volumes perdidos ou um nome de projeto errado'),
  'BKP-011': ('aberto', f'[#46]({PR}46) (parte)', 'Dois caminhos corrigidos: a base em falta ou vazia depois de um corte passa a parar com instruções; a base deixada fechada é reaberta, em vez de a recuperação levar a saltar o backup de segurança e repor a palavra-passe antiga (reproduzido pela QA na pilha completa)', 'Os outros caminhos da recuperação documentada; o corte a meio da movimentação dos ficheiros não tem teste automático'),
  'BKP-015': ('aberto', '—', 'Continua **suspeita**, não ensaiada (o comando foi travado por uma verificação de segurança e não se repete). Com o #52, o serviço só escreve e retira o bloqueio que criou e o `recover.sh` para a API; os *scripts* que o `recover.sh` corre não mudaram, e **não se afirma corrigida**', 'Decisão do proprietário sobre como a verificar'),
- 'CON-015': ('em branch', f'[#57]({PR}57)', 'Antes e depois em PostgreSQL; QA: ligar o mesmo movimento 30/30 na base e 0/30; ligar enquanto se anula 68/80 e 0/80; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria; dados já corrompidos não são reparados'),
- 'CON-004': ('em branch', f'[#57]({PR}57)', 'QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria'),
- 'CON-003': ('em branch', f'[#57]({PR}57)', 'QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria'),
- 'CON-002': ('em branch', f'[#58]({PR}58)', 'QA: 25/25 na base, 0/25; nomes com espaços incluídos; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria; nome antigo com espaços não é normalizado'),
- 'CON-009': ('em branch', f'[#58]({PR}58)', 'QA: 25/25 por variante na base, 0/25; teste determinístico do bloqueio da regra; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria'),
- 'DOM-001': ('em branch', f'[#58]({PR}58)', 'Teste que falhava antes (base e calendário); QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria'),
- 'DOM-002': ('em branch', f'[#58]({PR}58)', 'D10: teste que falhava antes; QA por HTTP e browser; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria; cobranças já apagadas não se reconstroem'),
- 'DOM-003': ('em branch', f'[#58]({PR}58)', 'Teste que falhava antes; QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria; decidir os casos que combinam mudança e pausa'),
- 'DOM-005': ('em branch', f'[#58]({PR}58)', 'Teste que falhava antes; QA com relógio falso, semanal a anual; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria; buracos anteriores à última cobrança ficam'),
- 'DOM-004': ('em branch', f'[#59]({PR}59)', 'Teste que falhava antes; QA: cadeia de 24 faturas com 24/24 meses errados na base e 0/24; 40 cenários aleatórios sem divergências; browser na 1.ª ronda; código `63e72a8`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria; custo cresce com o histórico de faturas'),
+ 'CON-015': ('integrado', f'[#57]({PR}57)', 'Antes e depois em PostgreSQL; QA: ligar o mesmo movimento 30/30 na base e 0/30; ligar enquanto se anula 68/80 e 0/80; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `af536d3`, CI da `main` verde', 'Reauditoria após integração; release e instalação; dados já corrompidos não são reparados'),
+ 'CON-004': ('integrado', f'[#57]({PR}57)', 'QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `af536d3`, CI da `main` verde', 'Reauditoria após integração; release e instalação'),
+ 'CON-003': ('integrado', f'[#57]({PR}57)', 'QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `af536d3`, CI da `main` verde', 'Reauditoria após integração; release e instalação'),
+ 'CON-002': ('integrado', f'[#58]({PR}58)', 'QA: 25/25 na base, 0/25; nomes com espaços incluídos; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde', 'Reauditoria após integração; release e instalação; nome antigo com espaços não é normalizado'),
+ 'CON-009': ('integrado', f'[#58]({PR}58)', 'QA: 25/25 por variante na base, 0/25; teste determinístico do bloqueio da regra; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde', 'Reauditoria após integração; release e instalação'),
+ 'DOM-001': ('integrado', f'[#58]({PR}58)', 'Teste que falhava antes (base e calendário); QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde', 'Reauditoria após integração; release e instalação'),
+ 'DOM-002': ('integrado', f'[#58]({PR}58)', 'D10: teste que falhava antes; QA por HTTP e browser; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde', 'Reauditoria após integração; release e instalação; cobranças já apagadas não se reconstroem'),
+ 'DOM-003': ('integrado', f'[#58]({PR}58)', 'Teste que falhava antes; QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde', 'Reauditoria após integração; release e instalação; decidir os casos que combinam mudança e pausa'),
+ 'DOM-005': ('integrado', f'[#58]({PR}58)', 'Teste que falhava antes; QA com relógio falso, semanal a anual; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde', 'Reauditoria após integração; release e instalação; buracos anteriores à última cobrança ficam'),
+ 'DOM-004': ('integrado', f'[#59]({PR}59)', 'Teste que falhava antes; QA: cadeia de 24 faturas com 24/24 meses errados na base e 0/24; 40 cenários aleatórios sem divergências; browser na 1.ª ronda; código `63e72a8`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `8d0f327`, CI da `main` verde', 'Reauditoria após integração; release e instalação; custo cresce com o histórico de faturas'),
 }
 
 # Found while remediating, outside the audit totals.

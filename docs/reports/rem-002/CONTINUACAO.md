@@ -71,12 +71,23 @@ Em todos: o livro não muda; outro *household* não lê nem altera.
 **Fora do âmbito:** DOM-007, DOM-013, listas cortadas, validação de datas, reparar
 dados já corrompidos pelos defeitos.
 
-## Integração (autorizada a 28/11/2026)
+## Integração concluída (28/11/2026)
 
-#57 integrado (`af536d3`) e #58 integrado (`cdcb319`), cada um com a árvore da
-`main` igual à testada pela QA e CI da `main` verde. #59 em integração.
-[Decisões](decisoes-do-proprietario.md). Falta depois do #59: PR de fecho com o
-catálogo a «integrado» (**não está autorizado a integrar**).
+| PR | Commit na `main` | Árvore | CI da `main` |
+| --- | --- | --- | --- |
+| #57 | `af536d3` | igual à de `eda8952`, testado pela QA | verde |
+| #58 | `cdcb319` | igual à de `5bf79d0`, testado pela QA | verde |
+| #59 | `8d0f327` | igual à de `002bf16`, confirmado pela QA (código de `70f3546`) | verde, com integração PostgreSQL |
+
+Sem release nem deployment. **A sessão terminou.** A autorização de integração
+valia só para estes três PR: **uma sessão nova não a herda.**
+
+**Por fazer, noutra sessão e com ordem própria:** BL-REM002-05 em PR próprio
+([backlog](../../plans/15-plano-de-remediacao-1.0.0.md#backlog-rem-002)); a
+auditoria incremental da onda e a repetição das mutações de concorrência
+([Standard](../../engineering/01-engineering-standard.md), secção 11), que **não
+se fizeram**; reavaliar antes da 1.0.0 os riscos de integridade
+([decisões](decisoes-do-proprietario.md)).
 
 ## Estado antes da autorização (28/11/2026)
 
