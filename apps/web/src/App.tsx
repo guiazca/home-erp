@@ -7,7 +7,7 @@ import { Alert, NavMenu } from './ui';
 import { FamilyPage } from './pages/FamilyPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { ProfilePage, START_PAGE_LABELS } from './pages/ProfilePage';
-import { api, ApiError, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
+import { api, ApiError, leaveSession, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AccountsPage } from './pages/AccountsPage';
@@ -53,11 +53,13 @@ function MaintenanceScreen({ info }: { info?: MaintenanceInfo }) {
 }
 
 /**
- * Leaves nothing of the session in the browser and shows the login screen. Done
- * in memory, without loading a new page, so that going back cannot bring one of
- * its screens back as it was.
+ * Leaves nothing of the session in this page and shows the login screen. Done in
+ * memory, without loading a new page, so that going back inside it cannot bring
+ * one of its screens back as it was. Pages loaded before this one are covered by
+ * the `pageshow` handler in App.
  */
 async function forgetSession(queryClient: QueryClient): Promise<void> {
+  leaveSession();
   // First, or an answer still on its way would put data back.
   await queryClient.cancelQueries();
   queryClient.setQueryData(['me'], null);
@@ -91,6 +93,15 @@ function SignOut({ onSignedOut }: { onSignedOut: () => Promise<void> }) {
 }
 
 export function App() {
+  // A page restored from the browser's back/forward cache comes back exactly as
+  // it was, data included, whatever happened to the session since: load it again.
+  useEffect(() => {
+    const on = (event: Event) => {
+      if ((event as PageTransitionEvent).persisted) window.location.reload();
+    };
+    window.addEventListener('pageshow', on);
+    return () => window.removeEventListener('pageshow', on);
+  }, []);
   const [maintenanceHint, setMaintenanceHint] = useState(false);
   useEffect(() => {
     const on = () => setMaintenanceHint(true);

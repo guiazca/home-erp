@@ -229,3 +229,55 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
     for (const path of ['/auth/me', '/instance/public']) expect(calls.filter((c) => c.path === path), path).toHaveLength(1);
   });
 });
+
+describe('what a signed-out browser may still show', () => {
+  // Chrome restores a whole page from its back/forward cache, data included, when
+  // the person goes back to a page that was loaded before the current one.
+  it('a page brought back by the Back button is loaded again from the server', async () => {
+    const reload = vi.fn();
+    vi.stubGlobal('location', { ...window.location, search: '', hash: '', reload });
+    signedIn();
+    openApp();
+    await screen.findByText(ACCOUNT_NAME);
+
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false }));
+    expect(reload).not.toHaveBeenCalled();
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('a late 401 from the previous session does not end the new one', async () => {
+    const { routes } = signedIn({ 'POST /auth/login': { body: ME } });
+    // One request of the first session stays on its way until the end of the test.
+    let answerLate!: () => void;
+    const held = new Promise<Response>((resolve) => {
+      answerLate = () => resolve(new Response(JSON.stringify(unauthorized.body), { status: 401 }));
+    });
+    const server = globalThis.fetch;
+    let holdNext = true;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      if (holdNext && url.endsWith('/accounts')) {
+        holdNext = false;
+        return held;
+      }
+      return server(url, init);
+    });
+    openApp();
+    await screen.findByRole('button', { name: 'Terminar sessão' });
+    await waitFor(() => expect(holdNext).toBe(false));
+
+    routes['GET /auth/me'] = unauthorized;
+    signOut();
+    await loginShown();
+    routes['GET /auth/me'] = { body: ME };
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'teste@exemplo.local' } });
+    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'dummy-password' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    await screen.findByRole('button', { name: 'Terminar sessão' });
+
+    answerLate();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(screen.getByRole('button', { name: 'Terminar sessão' })).toBeTruthy();
+    expect(screen.queryByLabelText('Palavra-passe')).toBeNull();
+  });
+});

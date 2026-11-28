@@ -27,7 +27,15 @@ export class ApiError extends Error {
 
 const BASE = '/api/v1';
 
+// Which session in this page a request belongs to. An answer to a request of an
+// earlier one says nothing about the session open now.
+let session = 0;
+export const leaveSession = (): void => {
+  session += 1;
+};
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const sentIn = session;
   const response = await fetch(`${BASE}${path}`, {
     method,
     // O cookie de sessão é HttpOnly; o browser envia-o, o JS nunca lhe toca.
@@ -40,7 +48,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
   // 401: no valid session (when signing in, wrong credentials). App.tsx reacts if
   // someone is signed in. Before the body is read: a proxy may not answer JSON.
-  if (response.status === 401) window.dispatchEvent(new Event('home-erp:unauthorized'));
+  if (response.status === 401 && sentIn === session) window.dispatchEvent(new Event('home-erp:unauthorized'));
 
   const text = await response.text();
   const data: unknown = text ? JSON.parse(text) : null;
