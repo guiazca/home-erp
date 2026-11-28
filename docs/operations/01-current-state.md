@@ -140,8 +140,9 @@ Variação de julho para agosto: +23,50 (+24,53%)
 
 ## Desenvolvimento diário autónomo
 
-Uma rotina na cloud executa uma microtarefa por dia a partir de
-[03-registo-diario.md](03-registo-diario.md), que é também o registo de progresso.
+Uma rotina na cloud corre uma vez por dia, só para corrigir defeitos em lotes
+pequenos, sem merge: ver [04](04-rotina-diaria.md) e as reservas em
+[03](03-registo-diario.md), que a rotina lê mas não escreve.
 
 ## Dívida técnica registada
 
