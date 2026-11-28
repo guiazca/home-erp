@@ -21,13 +21,33 @@ for (const file of ['deploy/nginx.conf', 'deploy/mitigations/xff-0.3.0/nginx.con
   });
 }
 
-test('the 0.3.0 mitigation lets one login at a time through, whatever the path spelling', () => {
-  const conf = readFileSync(join(ROOT, 'deploy/mitigations/xff-0.3.0/nginx.conf'), 'utf8');
-  const login = /location ~\* \^\/api\/v1\/auth\/login\/\?\$ \{([^}]*)\}/.exec(conf);
-  assert.ok(login, 'case-insensitive login location with optional trailing slash');
-  assert.match(login[1], /limit_conn erp_login 1;/);
-  assert.match(conf, /^limit_conn_zone \$binary_remote_addr zone=erp_login:/m);
-});
+// BKP-005: the rule must not pick the login by its path. The proxy and the API
+// need not agree on what the path is, so a limit chosen by path can be missed.
+// What nginx really does with it is tested by scripts/test-login-mitigation.mjs.
+for (const file of ['deploy/mitigations/xff-0.3.0/nginx.conf', 'deploy/mitigations/sec-001-0.3.0/nginx.conf']) {
+  test(`${file} admits one non-read per client at a time, without reading the path`, () => {
+    const lines = readFileSync(join(ROOT, file), 'utf8')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line && !line.startsWith('#'));
+    const text = lines.join('\n');
+    assert.match(text, /map \$request_method \$erp_write_client \{\ndefault \$binary_remote_addr;\nGET +"";\nHEAD +"";\nOPTIONS +"";\n\}/);
+    assert.deepEqual(lines.filter((l) => l.startsWith('limit_conn')), [
+      'limit_conn_zone $erp_write_client zone=erp_write:1m;',
+      'limit_conn erp_write 1;',
+      'limit_conn_status 429;',
+    ]);
+    assert.ok(lines.includes('proxy_ignore_client_abort on;'));
+    // The limit and the abort rule sit directly inside `server`, so every location inherits them.
+    let depth = 0;
+    for (const line of lines) {
+      if (line === 'limit_conn erp_write 1;' || line === 'proxy_ignore_client_abort on;') assert.equal(depth, 1, line);
+      depth += (line.match(/\{/g)?.length ?? 0) - (line.match(/\}/g)?.length ?? 0);
+    }
+    // No location is chosen by anything that looks like the login.
+    assert.deepEqual(lines.filter((l) => l.startsWith('location') && /login|auth|~/.test(l)), []);
+  });
+}
 
 // SEC-001 (QA-001): defence in front of the API. The web client never compresses
 // request bodies, so the proxy refuses every request that states an encoding,
@@ -70,4 +90,13 @@ test('the SEC-001 containment procedure recreates web and checks the running rul
   for (const line of applies) assert.match(line, / up -d --force-recreate --no-deps web\b/);
   // A check of the file on disk cannot tell which rule nginx is running.
   assert.match(doc, /-H 'Content-Encoding: 0' http:\/\/<endereço do ERP>\/healthz/);
+});
+
+// XCR-001 again: whoever replaces the mitigation file must recreate `web`, or nginx
+// keeps running the previous rule.
+test('the login mitigation procedure recreates web', () => {
+  const doc = readFileSync(join(ROOT, 'docs/operations/20-mitigacao-login-0.3.0.md'), 'utf8');
+  const applies = doc.split('\n').filter((line) => /xff-0\.3\.0\/compose\.yaml up\b/.test(line));
+  assert.ok(applies.length > 0, 'the document gives the command that applies the override');
+  for (const line of applies) assert.match(line, / up -d --force-recreate --no-deps web\b/);
 });

@@ -9,7 +9,7 @@
 
 **⚠️ Dois P0 abertos em produção:**
 
-1. A 0.2.0 e a 0.3.0 permitem contornar o limite de login. Corrigido só na `main`; a [mitigação](20-mitigacao-login-0.3.0.md) está por aplicar, sem confirmação em contrário, e **a auditoria QA-001 encontrou um contorno dessa mitigação** (BKP-005).
+1. A 0.2.0 e a 0.3.0 permitem contornar o limite de login. Corrigido no código só na `main`, sem release. A [mitigação para a 0.3.0](20-mitigacao-login-0.3.0.md) foi corrigida a 28/11/2026 (BKP-005); **aplicá-la, ou voltar a aplicá-la, é do proprietário** e não há confirmação de que alguma instalação a tenha.
 2. **SEC-001:** um pedido sem autenticação derruba a API e repõe o limite de login (0.3.0 reproduzida; 0.2.0 presumida). Corrigido na `main`, sem release: as versões publicadas continuam expostas. [Contenção](24-contencao-sec-001.md) por aplicar.
 
 **Operação:** a 26/11/2026 o proprietário confirmou a validação do Home ERP no OnPromise no contexto da atualização para a Stable 0.3.0 ([comentário na #7](https://github.com/guiazca/home-erp/issues/7)). É uma **confirmação do proprietário**, sem verificação técnica independente, sem versão ou digests recolhidos e sem resultados teste a teste. A [lista de validação](11-pendente-validacao-0.2.0.md) não foi percorrida nem atualizada ponto a ponto. Nada do trabalho posterior à 0.3.0 está instalado.
