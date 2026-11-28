@@ -123,6 +123,114 @@ else
   run_compat() { echo "[compat] verificação de compatibilidade só disponível no modo direto (backup-agent)"; }
 fi
 
+# ---- State of the databases around a live restore (direct mode only) --------
+adm() { psql -X -q -At -v ON_ERROR_STOP=1 -d postgres "$@"; }
+app_psql() { psql -X -q -At -F' ' -v ON_ERROR_STOP=1 -d "$1" "${@:2}"; }
+
+# 0 exists · 1 does not · 2 PostgreSQL could not be asked. «Could not ask» is never
+# «does not exist»: reading it so lifted the write block over a half-done restore.
+db_state() {
+  local n
+  n="$(adm -c "select count(*) from pg_database where datname='$1'")" || return 2
+  case "$n" in 1) return 0 ;; 0) return 1 ;; *) return 2 ;; esac
+}
+# Number of users in a database (0: it holds no installation). Fails if it cannot tell.
+user_count() {
+  local table
+  table="$(app_psql "$1" -c "select to_regclass('public.users') is not null")" || return 2
+  [[ "$table" == t ]] || { echo 0; return 0; }
+  app_psql "$1" -c 'select count(*) from users' || return 2
+}
+
+# A swap marks both databases before renaming them: the copy it sets aside and the
+# restored one that takes the name, as belonging to a restore that has not
+# finished. Verification clears the restored one and turns the copy into replaced.
+# The restored one carries the mark too because over a missing database there is no
+# copy to carry it. A copy with no mark comes from an earlier version, or from a
+# restore that must not decide anything about it. Only a copy marked as replaced is
+# ever removed.
+PENDING_MARK='home-erp: set aside by a restore that has not finished'
+REPLACED_MARK='home-erp: replaced by a completed restore'
+REPLACED_FILE='.replaced-by-completed-restore'
+MARK_SQL="coalesce(shobj_description(oid, 'pg_database'), '')"
+# Condition matching the names of the copies of a database.
+pre_restore_where() { printf "datname ~ '^%s_pre_restore_[0-9]{8}T[0-9]{6}Z$'" "$1"; }
+# newest_copy <db> [extra condition]: prints a name, or nothing.
+newest_copy() { adm -c "select datname from pg_database where $(pre_restore_where "$1") ${2:+and $2} order by datname desc limit 1"; }
+
+# check_interrupted_state <db> <stamp>
+# A restore cut half way can leave the database closed to connections, or the data
+# only in `_pre_restore_` with the database missing (or recreated empty by whatever
+# started afterwards). A closed database is reopened first: read as empty, it led
+# to skipping the safety backup and the current access. Going on over a missing or
+# empty one would make that look like the normal state: then this prints why and
+# how to put a copy back, and fails, and the caller keeps the writes blocked. In
+# doubt it fails. No data is changed, and nothing is recovered, renamed or removed.
+check_interrupted_state() {
+  local db="$1" stamp="$2" rc=0 users open live leftover pending unfinished newest proposed why list files=''
+  local unsure="[restore] PARADO: não foi possível consultar o PostgreSQL para saber se há um restauro por terminar. Nada foi alterado nos dados, e as escritas ficam bloqueadas."
+  db_state "$db" || rc=$?
+  [[ "$rc" != 2 ]] || { echo "$unsure" >&2; return 1; }
+  if [[ "$rc" == 0 ]]; then
+    open="$(adm -c "select datallowconn from pg_database where datname='$db'")" || { echo "$unsure" >&2; return 1; }
+    if [[ "$open" != t ]]; then
+      adm -c "ALTER DATABASE \"${db}\" WITH ALLOW_CONNECTIONS true" >/dev/null || { echo "$unsure" >&2; return 1; }
+      echo "[restore] a base «${db}» estava fechada a ligações, como a deixa um restauro interrompido: foi reaberta, sem alterar dados." >&2
+    fi
+    live="$(adm -c "select $MARK_SQL from pg_database where datname='$db'")" || { echo "$unsure" >&2; return 1; }
+    [[ "$live" != "$PENDING_MARK" ]] || echo "[restore] AVISO: a base «${db}» tem a marca de um restauro que não terminou (posta por ele, ou reposta à mão a partir dele). Os ficheiros no volume podem não lhe corresponder, e alguns podem não existir noutro sítio. O próximo restauro não marca nem apaga nenhuma cópia." >&2
+  fi
+  leftover="$(newest_copy "$db" "$MARK_SQL <> '$REPLACED_MARK'")" || { echo "$unsure" >&2; return 1; }
+  [[ -n "$leftover" ]] || return 0
+  pending="$(newest_copy "$db" "$MARK_SQL = '$PENDING_MARK'")" || { echo "$unsure" >&2; return 1; }
+  if [[ "$rc" == 0 ]]; then
+    users="$(user_count "$db")" || { echo "$unsure" >&2; return 1; }
+    if [[ "$users" != 0 ]]; then
+      [[ -z "$pending" ]] || {
+        echo "[restore] AVISO: a cópia «${pending}» foi posta de lado por um restauro que não terminou. Pode ter dados mais recentes do que a base em uso. Os ficheiros desse estado podem estar no volume, em «${FILES_DIR}/.pre-restore-${pending#"${db}"_pre_restore_}» ou numa pasta .pre-restore-* de uma repetição posterior, e podem estar divididos."
+        echo "[restore] AVISO: enquanto ela tiver esse nome, nenhum restauro apaga cópias. Depois de confirmar o que contém, dê-lhe um nome fora do formato (por exemplo «${db}_guardada»)."
+      } >&2
+      return 0
+    fi
+  fi
+  newest="$(newest_copy "$db")" || { echo "$unsure" >&2; return 1; }
+  unfinished="$(adm -c "select count(*) from pg_database where $(pre_restore_where "$db") and $MARK_SQL = '$PENDING_MARK'")" \
+    || { echo "$unsure" >&2; return 1; }
+  # A command is only filled in when there is no doubt about which copy: an older
+  # one is never offered over a newer one, whatever their marks say, and of two
+  # unfinished restores either may be the one with the current data.
+  if [[ "$unfinished" -gt 1 ]]; then
+    proposed='<cópia escolhida>'
+    why="Há ${unfinished} cópias de restauros que não terminaram, e não é possível saber qual tem os dados atuais: compare-as e substitua ${proposed} nos comandos abaixo."
+  elif [[ -z "$pending" ]]; then
+    proposed="$newest"; why="Os comandos abaixo repõem «${newest}», a mais recente: confirme que é a que quer."
+  elif [[ "$pending" == "$newest" ]]; then
+    proposed="$pending"; why="Os comandos abaixo repõem «${pending}», a de um restauro que não terminou: confirme que é a que quer."
+  else
+    proposed='<cópia escolhida>'
+    why="A cópia de um restauro que não terminou («${pending}») não é a mais recente, e não é possível saber qual tem os dados atuais: compare-as e substitua ${proposed} nos comandos abaixo."
+  fi
+  list="$(adm -c "select '  ' || datname || ' · ' || case $MARK_SQL when '$PENDING_MARK' then 'de um restauro que não terminou' when '$REPLACED_MARK' then 'substituída por um restauro concluído' else 'sem marca (versão anterior, ou guardada sem decisão)' end from pg_database where $(pre_restore_where "$db") order by datname desc")" \
+    || { echo "$unsure" >&2; return 1; }
+  [[ "$proposed" != "${db}"_pre_restore_* ]] || files="${FILES_DIR}/.pre-restore-${proposed#"${db}"_pre_restore_}"
+  {
+    echo "[restore] PARADO: a base «${db}» está em falta ou vazia, e há cópias que um restauro concluído não substituiu. Uma das cópias pode ser a única com os dados atuais."
+    echo "Cópias, da mais recente para a mais antiga:"
+    echo "$list"
+    echo "Nada foi alterado nos dados, e as escritas ficam bloqueadas. ${why} Pare a API e execute-os no PostgreSQL (base «postgres»):"
+    [[ "$rc" != 0 ]] || echo "  ALTER DATABASE \"${db}\" RENAME TO \"${db}_empty_${stamp}\";"
+    echo "  ALTER DATABASE \"${proposed}\" RENAME TO \"${db}\";"
+    echo "  ALTER DATABASE \"${db}\" WITH ALLOW_CONNECTIONS true;"
+    # A copy put back by hand is not a verified state: the next restore keeps it.
+    echo "  COMMENT ON DATABASE \"${db}\" IS '${PENDING_MARK}';"
+    echo "A última linha marca a base reposta como não verificada: o restauro seguinte guarda o que substituir e não apaga nenhuma cópia."
+    [[ ! -d "$files" ]] || echo "Os ficheiros desse estado podem estar em «${files}» ou numa pasta .pre-restore-* posterior: confirme antes de repetir o restauro."
+    echo "Se não quiser repor nenhuma, não as apague: dê a cada cópia sem a marca de substituída um nome fora do formato (por exemplo «${db}_guardada»)."
+    echo "Depois repita o restauro. Ver docs/operations/09-backup-e-restauracao.md."
+  } >&2
+  return 1
+}
+
 # ---- One instant of the database ------------------------------------------
 # The dump and everything it is compared with must describe the same instant:
 # otherwise a write in between makes a "successful" backup unrestorable. A
