@@ -76,10 +76,14 @@ dados já corrompidos pelos defeitos.
 | Passo | Estado |
 | --- | --- |
 | Preparação, causas, desenho | feito |
-| Bloco 1 | em curso |
-| Bloco 2 | por fazer |
-| Bloco 3 | por fazer |
-| Revisão independente, QA, catálogo, relatório | por fazer |
+| Bloco 1 | feito: `af41d0e` (6 testes a falhar antes; 3 mutações apanhadas) |
+| Bloco 2 | feito: `a3aeb34` (19 a falhar antes; 7 mutações apanhadas; a do bloqueio da regra pediu um teste determinístico) |
+| Bloco 3 | feito: `8901222` (7 a falhar antes; 5 mutações apanhadas) |
+| Verificação local em `8901222` | lint, typecheck, build, 517 API + 107 web + 178 agente, 88 release, integração 375/375, 17 *smokes* (uma base nova por guião) |
+| PR, revisão independente, QA, catálogo, relatório | em curso |
+
+Nota: duas falhas locais iniciais em `compressed-body.spec.ts` eram `node_modules`
+atrasado face ao *lockfile*; desapareceram com `pnpm install --frozen-lockfile`.
 
 ## Ambientes criados
 
