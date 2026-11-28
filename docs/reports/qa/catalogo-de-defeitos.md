@@ -8,8 +8,8 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
 |   integrados na `main`, **sem release** | 6 | 4 | 0 | 2 | 12 |
-|   corrigidos em branch, por integrar | 0 | 2 | 2 | 1 | 5 |
-|   **sem correção completa** | 0 | 16 | 56 | 37 | 109 |
+|   corrigidos em branch, por integrar | 0 | 2 | 8 | 1 | 11 |
+|   **sem correção completa** | 0 | 16 | 50 | 37 | 103 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
 | Verificação e CI (TST), suspeitas por código | 0 | 0 | 2 | 2 | 4 |
@@ -60,6 +60,12 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | CON-015 | em branch | [#57](https://github.com/guiazca/home-erp/pull/57) | Antes e depois em PostgreSQL; QA: ligar o mesmo movimento 30/30 na base e 0/30; ligar enquanto se anula 68/80 e 0/80; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; dados já corrompidos não são reparados |
 | CON-004 | em branch | [#57](https://github.com/guiazca/home-erp/pull/57) | QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria |
 | CON-003 | em branch | [#57](https://github.com/guiazca/home-erp/pull/57) | QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria |
+| CON-002 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | QA: 25/25 na base, 0/25; nomes com espaços incluídos; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; nome antigo com espaços não é normalizado |
+| CON-009 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | QA: 25/25 por variante na base, 0/25; teste determinístico do bloqueio da regra; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria |
+| DOM-001 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes (base e calendário); QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria |
+| DOM-002 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | D10: teste que falhava antes; QA por HTTP e browser; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; cobranças já apagadas não se reconstroem |
+| DOM-003 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes; QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; decidir os casos que combinam mudança e pausa |
+| DOM-005 | em branch | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes; QA com relógio falso, semanal a anual; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR) | Integração, reauditoria; buracos anteriores à última cobrança ficam |
 
 <a id="achados-posteriores"></a>
 
@@ -152,16 +158,16 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | FIN-003 | Exportação | CSV simples perde o destino, valor e moeda entre contas com o mesmo nome | — | R | — |
 | FIN-005 | API | Paginação por cursor omite e repete linhas quando há empates | — | R | — |
 | FIN-006 | Datas | Datas impossíveis ou com hora mudam de dia, mês ou fatura de cartão | DOM-009, DOM-010 | D R | — |
-| DOM-001 | Recorrências | Cobrança paga ou descartada reaparece ao mudar o dia | — | R | — |
-| DOM-002 | Recorrências | Pausar apaga cobranças vencidas por pagar | — | R | Avaliações P1–P2. P2; P1 se o proprietário tratar as cobranças vencidas como registos |
-| DOM-003 | Recorrências | Mudar para um dia já passado faz desaparecer o período corrente | — | R | — |
+| DOM-001 | Recorrências | Cobrança paga ou descartada reaparece ao mudar o dia | — | R | Em branch, por integrar. |
+| DOM-002 | Recorrências | Pausar apaga cobranças vencidas por pagar | — | R | Em branch, por integrar. Avaliações P1–P2. P2; P1 se o proprietário tratar as cobranças vencidas como registos |
+| DOM-003 | Recorrências | Mudar para um dia já passado faz desaparecer o período corrente | — | R | Em branch, por integrar. |
 | DOM-004 | Orçamento | Fatura paga continua comprometida e gera «não chegou» | — | R | — |
-| DOM-005 | Recorrências | Buraco de períodos após uma paragem longa | — | R | — |
+| DOM-005 | Recorrências | Buraco de períodos após uma paragem longa | — | R | Em branch, por integrar. |
 | DOM-007 | Faturas | A variação compara contratos diferentes | — | R | — |
 | DOM-008 | Faturas | Uma linha pontual, ou a falta de linhas, é atribuída à tarifa | — | R | — |
-| CON-002 | Concorrência | Criações em paralelo geram recorrências duplicadas | — | R | — |
+| CON-002 | Concorrência | Criações em paralelo geram recorrências duplicadas | — | R | Em branch, por integrar. |
 | CON-004 | Concorrência | As verificações repõem como em falta uma cobrança paga ou descartada | — | R | Em branch, por integrar. |
-| CON-009 | Concorrência | Gerar cobranças durante uma edição deixa duas no mesmo mês | — | R | Reproduz-se pela rota da web (dois PATCH) |
+| CON-009 | Concorrência | Gerar cobranças durante uma edição deixa duas no mesmo mês | — | R | Em branch, por integrar. Reproduz-se pela rota da web (dois PATCH) |
 | CON-018 | Interface | 504 em HTML: sem mensagem; novo envio duplica | — | C | — |
 | UI-004 | Interface | Erro da API apresentado como «não há dados» | — | R | — |
 | UI-005 | Interface | Sessão revogada não leva ao login; dados em cache visíveis | — | R | Em branch, por integrar. |

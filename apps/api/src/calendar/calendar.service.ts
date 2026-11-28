@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertPerson } from '../people/assert-person';
 import { ACTIVE_ADJUSTMENTS, activePayments, billStanding } from '../contracts/bill-settlement';
 import { newId } from '../shared/id';
+import { samePeriod } from '../recurring/due-dates';
 import { addDays, civilDate, formatIso, resolveDayInMonth, toCivil } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 import { todayIn } from '../shared/today';
@@ -270,7 +271,11 @@ export class CalendarService {
       include: {
         account: { select: { kind: true, holderPersonId: true } },
         category: { select: { type: true } },
-        charges: { where: { dueDate: { gte: from, lte: to } }, include: { transaction: { select: { status: true } } } },
+        // Wider than the window: a charge just outside it still occupies its period.
+        charges: {
+          where: { dueDate: { gte: addDays(from, -31), lte: addDays(to, 31) } },
+          include: { transaction: { select: { status: true } } },
+        },
       },
     });
     const contractIds = rules.map((r) => r.contractId).filter((id): id is string => id !== null);
@@ -288,7 +293,8 @@ export class CalendarService {
       : [];
 
     const perRule = rules.map((rule) => {
-      const materialised = new Map(rule.charges.map((c) => [formatIso(c.dueDate), c]));
+      const inWindow = rule.charges.filter((c) => c.dueDate >= from && c.dueDate <= to);
+      const materialised = new Map(inWindow.map((c) => [formatIso(c.dueDate), c]));
       // Future occurrences are computed, not stored: reading creates nothing.
       const future = rule.isActive
         ? occurrences({
@@ -300,7 +306,10 @@ export class CalendarService {
             to,
           })
         : [];
-      return { rule, materialised, dates: [...new Set([...materialised.keys(), ...future.map(formatIso)])].sort() };
+      // A period that already has its charge (paid, discarded, still due) shows
+      // that one only, even after the day of the rule changed (DOM-001).
+      const projected = future.filter((date) => !rule.charges.some((c) => samePeriod(rule.frequency, c.dueDate, date)));
+      return { rule, materialised, dates: [...new Set([...materialised.keys(), ...projected.map(formatIso)])].sort() };
     });
 
     // A bill replaces ONE expected charge of its contract, even when the contract
