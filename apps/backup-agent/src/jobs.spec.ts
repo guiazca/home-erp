@@ -20,7 +20,7 @@ interface Call {
 }
 type Outcome = { code: number; result?: Record<string, string> };
 
-function setup(handler: (c: Call) => Outcome | Promise<Outcome> = () => ({ code: 0 })) {
+function setup(handler: (c: Call) => Outcome | Promise<Outcome> = () => ({ code: 0 }), waitForApi: () => Promise<void> = () => Promise.resolve()) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-'));
   const dest = path.join(root, 'dest');
   fs.mkdirSync(dest);
@@ -40,6 +40,8 @@ function setup(handler: (c: Call) => Outcome | Promise<Outcome> = () => ({ code:
     requireMount: false,
     appVersion: 't',
     maintenanceSettleMs: 0,
+    apiUrl: 'http://127.0.0.1:1',
+    drainTimeoutMs: 1,
   };
   const store = new Store(cfg.stateDir, {
     destinationId: 'default',
@@ -55,7 +57,8 @@ function setup(handler: (c: Call) => Outcome | Promise<Outcome> = () => ({ code:
     const r = await handler(c);
     return { code: r.code, result: r.result ?? null };
   };
-  const jobs = new JobManager(cfg, store, run, (s) => s.replace('dummy-super-secret-pw', '***'));
+  // The wait for the API has its own tests, in quiescence.spec.ts.
+  const jobs = new JobManager(cfg, store, run, (s) => s.replace('dummy-super-secret-pw', '***'), undefined, waitForApi);
   return { cfg, store, jobs, calls, dest };
 }
 
@@ -196,6 +199,63 @@ describe('JobManager', () => {
       expect(() => jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`)).toThrow(/manutenção/);
       jobs.clearMaintenance();
       expect(fs.existsSync(cfg.maintenanceFile)).toBe(false);
+    });
+  });
+
+  // The write block of someone else (a recovery from the host, or one left on
+  // purpose over an uncertain state) is never overwritten and never removed.
+  describe('a write block that is not this restore’s', () => {
+    const foreign = JSON.stringify({ since: 'x', phase: 'Restauro', jobId: 'cli' });
+    const start = (handler: (c: Call, file: string) => Outcome, wait: (file: string) => Promise<void> = () => Promise.resolve()) => {
+      let file = '';
+      const context = setup((c) => handler(c, file), () => wait(file));
+      file = context.cfg.maintenanceFile;
+      const job = context.jobs.startRestore('default', NAME, `RESTAURAR ${NAME}`);
+      return { ...context, job, file };
+    };
+    const appear = (file: string) => fs.writeFileSync(file, foreign);
+
+    it('appearing during the rehearsal stops the restore, untouched', async () => {
+      const r = start((c, file) => {
+        if (c.script === 'restore-isolated.sh') appear(file);
+        return okBackup(c);
+      });
+      await r.jobs.idle();
+      expect(r.job.status).toBe('failed');
+      expect(r.job.error).toMatch(/outro bloqueio/i);
+      expect(r.calls.map((c) => c.script)).toEqual(['verify-backup.sh', 'restore-isolated.sh']);
+      expect(fs.readFileSync(r.file, 'utf8')).toBe(foreign);
+    });
+
+    it('that replaced this one during the wait survives giving up', async () => {
+      const r = start(okBackup, (file) => {
+        appear(file);
+        return Promise.reject(new Error('a API está sem resposta'));
+      });
+      await r.jobs.idle();
+      expect(r.job.status).toBe('failed');
+      expect(fs.readFileSync(r.file, 'utf8')).toBe(foreign);
+    });
+
+    it('survives a safety backup that fails', async () => {
+      const r = start((c, file) => {
+        if (c.script !== 'backup.sh') return okBackup(c);
+        appear(file);
+        return { code: 75 };
+      });
+      await r.jobs.idle();
+      expect(r.job.status).toBe('failed');
+      expect(fs.readFileSync(r.file, 'utf8')).toBe(foreign);
+    });
+
+    it.each([75, 1, 2, 0])('survives a live restore that ends with code %i', async (code) => {
+      const r = start((c, file) => {
+        if (c.script !== 'restore-live.sh') return okBackup(c);
+        appear(file);
+        return { code };
+      });
+      await r.jobs.idle();
+      expect(fs.readFileSync(r.file, 'utf8')).toBe(foreign);
     });
   });
 

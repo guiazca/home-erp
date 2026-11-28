@@ -118,7 +118,7 @@ describe('BackupController', () => {
 describe('manutenção', () => {
   const flag = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'maint-')), 'maintenance.json');
   const res = () => {
-    const r = { code: 0, body: undefined as unknown, status: vi.fn((c: number) => { r.code = c; return r; }), set: vi.fn(() => r), type: vi.fn(() => r), send: vi.fn((b: unknown) => { r.body = b; return r; }) };
+    const r = { code: 0, body: undefined as unknown, status: vi.fn((c: number) => { r.code = c; return r; }), set: vi.fn(() => r), type: vi.fn(() => r), send: vi.fn((b: unknown) => { r.body = b; return r; }), end: vi.fn(() => r) };
     return r;
   };
 

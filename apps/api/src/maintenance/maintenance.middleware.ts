@@ -18,7 +18,12 @@ export class MaintenanceMiddleware implements NestMiddleware {
     const state = this.maintenance.current();
     // originalUrl: dentro do middleware do Nest, `req.path` perde o prefixo da rota.
     const path = (req.originalUrl ?? req.url).split('?')[0] ?? '';
-    if (!state || ALLOWED.some((re) => re.test(path))) {
+    if (ALLOWED.some((re) => re.test(path))) {
+      next();
+      return;
+    }
+    if (!state) {
+      this.track(res);
       next();
       return;
     }
@@ -33,5 +38,20 @@ export class MaintenanceMiddleware implements NestMiddleware {
         detail: 'O sistema está em manutenção (restauro de backup). Tente novamente dentro de alguns minutos.',
         maintenance: state,
       });
+  }
+
+  /**
+   * The request counts until the server ends its response. Not until the
+   * connection closes: when the client gives up, the handler goes on writing.
+   * A request whose response is never ended keeps counting, so a restore gives
+   * up instead of going ahead.
+   */
+  private track(res: Response): void {
+    const done = this.maintenance.beginWork();
+    const end = res.end.bind(res) as (...args: unknown[]) => Response;
+    res.end = ((...args: unknown[]) => {
+      done();
+      return end(...args);
+    }) as Response['end'];
   }
 }

@@ -4,6 +4,8 @@ import fs from 'node:fs';
 export interface MaintenanceState {
   since: string;
   phase: string;
+  /** Which operation holds the block: the backup service waits for its own. */
+  blockId?: string;
 }
 
 /**
@@ -23,6 +25,7 @@ export class MaintenanceService implements OnModuleDestroy {
   private timer?: NodeJS.Timeout;
   private wasActive = false;
   private reconnecting: MaintenanceState | null = null;
+  private inFlight = 0;
 
   constructor(
     private readonly file: string | undefined = process.env.MAINTENANCE_FILE,
@@ -35,7 +38,12 @@ export class MaintenanceService implements OnModuleDestroy {
     let value: MaintenanceState | null = null;
     try {
       const raw = JSON.parse(fs.readFileSync(this.file, 'utf8')) as Partial<MaintenanceState>;
-      value = { since: String(raw.since ?? ''), phase: String(raw.phase ?? 'Manutenção') };
+      const blockId = (raw as { jobId?: unknown }).jobId;
+      value = {
+        since: String(raw.since ?? ''),
+        phase: String(raw.phase ?? 'Manutenção'),
+        ...(typeof blockId === 'string' ? { blockId } : {}),
+      };
     } catch {
       value = null;
     }
@@ -57,6 +65,32 @@ export class MaintenanceService implements OnModuleDestroy {
     value = value ?? this.reconnecting;
     this.cache = { at: now, value };
     return value;
+  }
+
+  /** Reads the flag now. Everything admitted after this call sees what it saw. */
+  fresh(): MaintenanceState | null {
+    this.cache = { at: 0, value: null };
+    return this.current();
+  }
+
+  /**
+   * Counts one unit of work that may write (a request being handled, a rule
+   * being topped up). The returned function ends it, once. A restore waits until
+   * none is left (QA-001 BKP-008). The caller checks `current()` and calls this
+   * without awaiting in between.
+   */
+  beginWork(): () => void {
+    this.inFlight += 1;
+    let ended = false;
+    return () => {
+      if (ended) return;
+      ended = true;
+      this.inFlight -= 1;
+    };
+  }
+
+  get workInFlight(): number {
+    return this.inFlight;
   }
 
   start(intervalMs = 500): void {
