@@ -81,7 +81,8 @@ A mitigação **não** corrige o código. A expulsão de chaves continua lá: co
 pedidos em fila, explorá-la custa cerca de 5000 pedidos por cada nova série de
 tentativas. A confirmação de palavra-passe antes de um restauro, que é um pedido
 que não é de leitura, também passa a chegar uma de cada vez por endereço; **o
-efeito sobre ela não foi ensaiado**. (A consulta de convites não existe na
+efeito sobre a repetição de palavras-passe erradas nessa confirmação não foi
+ensaiado** (a QA ensaiou um restauro com a palavra-passe certa e uma recusa). (A consulta de convites não existe na
 0.3.0.)
 
 ## O que a mitigação faz
@@ -94,7 +95,10 @@ Duas coisas, no nginx do `web`:
    outros recebem **429**, com uma mensagem no formato que a interface lê. A vez
    é libertada quando a API responde, mesmo que o cliente desista, **ou ao fim
    de 300 s sem resposta** (o nginx desiste e responde 504; a API pode ainda
-   estar a processar, e o pedido seguinte passa).
+   estar a processar, e o pedido seguinte passa). Há outra exceção, observada na
+   QA com uma API simulada: se a resposta vier **aos pedaços** e o cliente já
+   tiver desistido, a vez é libertada antes de a resposta acabar. Não se conhece
+   nenhuma escrita da 0.3.0 que responda assim.
 
 Como a API 0.3.0 só conta uma tentativa depois de a verificar, é a fila que faz
 o limite dela valer. A regra **não lê o caminho** de propósito: não depende de o
@@ -106,7 +110,8 @@ de o escrever.
 - duas gravações **ao mesmo tempo** a partir do mesmo endereço (dois separadores,
   dois membros da família atrás do mesmo endereço, ou dois botões seguidos):
   uma é recusada com 429 e **não é processada**. Nos ecrãs da 0.3.0 que mostram
-  erros aparece «Havia outro pedido em curso…» ou uma mensagem genérica de erro.
+  erros aparece «Havia outro pedido em curso…». Na confirmação de uma importação
+  longa, a mensagem aparece **no topo da página, fora de vista** do botão.
   **Há ecrãs da 0.3.0 que não mostram erro nenhum** (as ações de «Precisa de
   atenção» e a criação de uma regra a partir de «Transações», lido no código):
   **confirmar sempre que a alteração ficou gravada**, e repeti-la se não ficou;
@@ -119,7 +124,11 @@ de o escrever.
 - quem partilhe o endereço pode ocupar a vez com um pedido enviado devagar e
   **impedir as gravações dos outros** enquanto o repetir. **Com outro proxy à
   frente, todos partilham o mesmo endereço** ([abaixo](#se-houver-outro-proxy-à-frente));
-- as leituras (abrir páginas, consultar) não são limitadas.
+- as leituras (abrir páginas, consultar) não são limitadas;
+- o tempo limite passa de 60 para **300 s**, também para as leituras: se a API
+  deixar de responder a uma gravação, as outras gravações desse endereço podem
+  ficar recusadas até 5 minutos. A resposta 504 do nginx é uma página HTML, que a
+  0.3.0 provavelmente não mostra (inferido; não ensaiado no browser).
 
 Atacantes com **vários endereços** têm uma vez por cada um: o limite da 0.3.0
 continua a ser só por endereço e conta.
@@ -225,8 +234,9 @@ pasta `deploy/` dessa versão:
 | `verify.sh` atual | `VULNERÁVEL` | `PROTEGIDO` | `PROTEGIDO` (e `CONTIDO` para a SEC-001) |
 
 Com a mitigação atual: *login*, 10 gravações seguidas, 12 leituras em
-simultâneo, a página web e o *logout* funcionaram. Reverter repôs as três falhas
-que o `verify.sh` mede.
+simultâneo, a página web e o *logout* funcionaram. Reverter voltou a fazer o
+`verify.sh` responder `VULNERÁVEL`. Medido com os ficheiros de `nginx.conf` do
+commit `812868a`.
 
 **Com o nginx real à frente de uma API simulada**
 (`node scripts/test-login-mitigation.mjs`, nos dois ficheiros): em rajada de

@@ -116,7 +116,9 @@ async function against(mitigation) {
     if (i > 100) throw new Error(`nginx did not start: ${quiet('logs', nginx).stderr}`);
     await sleep(200);
   }
-  const settle = async () => { while ((await stats(base)).writes > 0) await sleep(200); await stats(base); };
+  // nginx frees a place a moment after the API has answered, so a request sent
+  // with no pause at all may still be refused: wait it out between cases.
+  const settle = async () => { while ((await stats(base)).writes > 0) await sleep(200); await sleep(300); await stats(base); };
 
   section(`${mitigation}: the login in a burst`);
   await settle();
@@ -128,7 +130,9 @@ async function against(mitigation) {
 
   section(`${mitigation}: writes on different paths and with different methods share the same single place`);
   await settle();
-  const routes = ['/api/v1/auth/login', '/api/v1/auth/logout', '/api/v1/transactions/expense', '/api/v1/imports', '/api/v1/there-is-no-such-route', '/'];
+  // All of them passed on to the API: one answered by nginx itself could win the
+  // place and leave none at the API, which made this check fail now and then.
+  const routes = ['/api/v1/auth/login', '/api/v1/auth/logout', '/api/v1/transactions/expense', '/api/v1/imports', '/api/v1/there-is-no-such-route', '/api/v1/accounts'];
   const methods = ['POST', 'PUT', 'PATCH', 'DELETE', 'PROPFIND'];
   const mixed = await burst(30, (i) => request(base, methods[i % methods.length], routes[i % routes.length], { body: login('mixed@example.test') }));
   s = await stats(base);
@@ -157,7 +161,10 @@ async function against(mitigation) {
   check('it is a 429 in the JSON the web app reads', [429, 429, true], [refused.status, problem?.status, /não foi processado/.test(problem?.detail ?? '')]);
   check('typed as such, with the security headers', ['application/problem+json', 'nosniff'], [refused.headers['content-type'], refused.headers['x-content-type-options']]);
   await settle();
-  for (let i = 0; i < 8; i++) await request(base, 'POST', '/api/v1/auth/login', { body: login('own-limit@example.test') });
+  for (let i = 0; i < 8; i++) {
+    await request(base, 'POST', '/api/v1/auth/login', { body: login('own-limit@example.test') });
+    await sleep(100);
+  }
   const own = await answer(base, 'POST', '/api/v1/auth/login', login('own-limit@example.test'));
   check("the API's own 429 passes unchanged", [429, '{}'], [own.status, own.text]);
 
@@ -168,7 +175,10 @@ async function against(mitigation) {
   check('reads are never limited', [], only(reads, [404]));
   check('and run side by side', true, s.maxReads > 1);
   const inTurn = [];
-  for (let i = 0; i < 4; i++) inTurn.push(await request(base, 'POST', '/api/v1/transactions/expense', { body: '{}' }));
+  for (let i = 0; i < 4; i++) {
+    inTurn.push(await request(base, 'POST', '/api/v1/transactions/expense', { body: '{}' }));
+    await sleep(100);
+  }
   check('writes one after the other all pass', [404, 404, 404, 404], inTurn);
   const writing = request(base, 'POST', '/api/v1/slow', { body: '{}' });
   await sleep(400);
@@ -203,7 +213,8 @@ async function verifyRefuses(label, weaken) {
   const base = `http://${docker('port', nginx, '8080/tcp').split('\n')[0]}`;
   for (let i = 0; i < 100 && (await request(base, 'GET', '/healthz')) !== 200; i++) await sleep(200);
   const verify = spawnSync('bash', [path.join(MITIGATIONS, 'xff-0.3.0/verify.sh'), base], { encoding: 'utf8', timeout: 120_000 });
-  check('never says it is protected', [false, true], [/^PROTEGIDO/m.test(verify.stdout), verify.status !== 0]);
+  // Exit 1 and the reason: a proxy that never started would also not be «protected».
+  check('says it is vulnerable, never protected', [false, 1, true], [/^PROTEGIDO/m.test(verify.stdout), verify.status, /VULNERÁVEL/.test(verify.stdout)]);
   quiet('rm', '-f', '-v', nginx);
   rmSync(dir, { recursive: true, force: true });
 }

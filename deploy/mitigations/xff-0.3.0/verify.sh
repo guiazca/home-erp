@@ -3,7 +3,8 @@
 # com um X-Forwarded-For falsificado ou (b) com pedidos em simultâneo; (c) se o
 # nginx em execução diz ter a versão atual da regra; e (d) se, com uma escrita a
 # ser enviada, uma segunda é recusada (BKP-005). NÃO mede o que acontece quando o
-# cliente desiste nem o tempo limite: isso vem do ficheiro, que (c) identifica, e
+# cliente desiste nem o tempo limite: (c) só lê a versão que o ficheiro carregado
+# declara, e um ficheiro editado à mão pode declará-la sem ter a regra. Isso
 # prova-se com scripts/test-login-mitigation.mjs. Correr DIRETAMENTE contra o
 # nginx do ERP: um proxy à frente que guarde o pedido antes de o reenviar faz (d)
 # falhar com a regra certa. Foi escrito para a mitigação: numa versão que limite
@@ -13,7 +14,7 @@
 #
 # Faz 12 tentativas seguidas, cada uma com um IP inventado, e depois 30 em
 # simultâneo, sempre contra emails que NÃO EXISTEM. O limite é por (IP, email):
-# nenhuma conta real fica bloqueada. Em (c) usa rotas que não existem; nada é
+# nenhuma conta real fica bloqueada. Em (d) usa rotas que não existem; nada é
 # criado. Não usar o ERP a partir do mesmo endereço enquanto corre.
 # Executar a partir da mesma rede de onde viria um atacante (outro dispositivo
 # da LAN). Saída: 0 protegido; 1 vulnerável; 2 resultado inconclusivo.
@@ -92,7 +93,7 @@ case "$second" in
 esac
 
 if [[ $failed = 0 ]]; then
-  echo "PROTEGIDO: o nginx em execução tem a versão atual da regra; o limite atuou com o cabeçalho falsificado e com pedidos simultâneos, e uma segunda escrita foi recusada com outra em curso. (Não mede a desistência do cliente nem o tempo limite.)"
+  echo "PROTEGIDO: o nginx em execução declara a versão atual da regra; o limite atuou com o cabeçalho falsificado e com pedidos simultâneos, e uma segunda escrita foi recusada com outra em curso. (Não mede a desistência do cliente nem o tempo limite.)"
 else
   exit 1
 fi
