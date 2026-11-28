@@ -455,6 +455,9 @@ section('13. Compatibilidade entre backup e sistema de destino');
   await noMaint();
   const rec = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', fresh, '--allow-older-schema'], { input: `RESTAURAR ${fresh}\n`, encoding: 'utf8', env: process.env, timeout: 300_000 });
   check('recover.sh --allow-older-schema aceita-o (reconhecimento explícito no anfitrião)', 0, rec.status);
+  // It was running: recover.sh stops it and leaves it stopped (BKP-008).
+  check('o recover.sh deixa a API parada', '', dc('ps', '-q', '--status', 'running', 'api').trim());
+  dc('up', '-d', '--wait', '--wait-timeout', '300');
   check('… e não alterou o esquema: a migration futura não existe no backup restaurado', '0', sql(`select count(*) from _prisma_migrations where migration_name = '${fake}'`));
   const recNo = spawnSync('bash', ['deploy/scripts/recover.sh', 'default', legacy, '--bogus'], { input: '', encoding: 'utf8', env: process.env });
   check('recover.sh recusa opções desconhecidas', 1, recNo.status);
