@@ -1,6 +1,6 @@
 # REM-002 — Recorrências, Calendário e Orçamento: relatório
 
-**28/11/2026.** Base `df4d12e`. **Nada está integrado, publicado nem instalado.**
+**28/11/2026.** Base `df4d12e`. Escrito antes da integração, que o proprietário autorizou depois ([decisões](decisoes-do-proprietario.md)). **Nada está publicado nem instalado.**
 Estado por defeito no
 [catálogo](../qa/catalogo-de-defeitos.md#estado-da-remediação); veredictos,
 rondas e números nos comentários de cada PR.
@@ -27,6 +27,16 @@ Os commits posteriores a estes só alteram documentação e o gerador do catálo
   nova por guião. Node 24 local; o CI usa o 22.
 - QA com instrumento próprio: os 10 presentes na base e ausentes no candidato;
   browser na 1.ª ronda (a web não mudou depois).
+
+## Confirmação final, nos commits a integrar
+
+QA por um agente novo, **sem isolamento de *worktree* e sem nenhuma recusa**, em
+`eda8952` (#57, passa), `5bf79d0` (#58, passa com ressalvas) e `70f3546` (#59,
+passa com ressalvas), **sem regressão bloqueante**. *Smokes* 17/17 em cada uma
+dessas três árvores. A condição da aceitação provisória **cumpre-se** nos quatro
+cenários (e na mudança de valor) em `5bf79d0` e `70f3546`: nenhuma cobrança
+vencida, paga ou descartada, ligação ou lançamento foi apagado ou alterado.
+Browser em `5bf79d0` e `70f3546`.
 
 ## Decisões do proprietário
 
@@ -95,6 +105,19 @@ Os commits posteriores a estes só alteram documentação e o gerador do catálo
 
 ## Rollback
 
-`revert` dos PR por ordem inversa. Sem *migrations* nem dependências. As cobranças
-criadas ou preservadas continuam válidas com o código anterior; os avisos fechados
-ficam fechados, com o motivo.
+`revert` dos PR por ordem inversa. Sem *migrations* nem dependências.
+
+**Verificado a 28/11** pela QA final, arrancando `5bf79d0`, `eda8952` e `df4d12e`
+sobre dados escritos por `70f3546` (commits anteriores, não *commits* de
+`git revert`): todos arrancam, leem e operam sem 5xx, e o arranque não altera os
+dados. **Uma versão anterior deste texto dizia só que os dados continuavam válidos.
+Estava incompleta:**
+
+| Voltar a | Efeito |
+| --- | --- |
+| `5bf79d0` (reverter só o #59) | Sem perda de dados observada. As verificações voltam a dar como em falta uma cobrança faturada e paga, e o orçamento volta ao comportamento antigo |
+| `eda8952` ou `df4d12e` (abaixo do #58) | **Reativar uma regra apaga cobranças vencidas preservadas; mudar o valor apaga a do período corrente preservada**, sem a recriar e sem forma conhecida de as recuperar pela aplicação. Volta o previsto fantasma num mês pago |
+
+**Antes de reverter o #58:** cópia de segurança, e não editar nem reativar
+recorrências com o código antigo. Não se verificou se voltar a avançar recupera o
+que o código antigo apagar.

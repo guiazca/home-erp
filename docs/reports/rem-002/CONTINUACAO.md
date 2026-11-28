@@ -71,7 +71,14 @@ Em todos: o livro não muda; outro *household* não lê nem altera.
 **Fora do âmbito:** DOM-007, DOM-013, listas cortadas, validação de datas, reparar
 dados já corrompidos pelos defeitos.
 
-## Estado (sessão concluída a 28/11/2026)
+## Integração (autorizada a 28/11/2026)
+
+#57 integrado (`af536d3`) e #58 integrado (`cdcb319`), cada um com a árvore da
+`main` igual à testada pela QA e CI da `main` verde. #59 em integração.
+[Decisões](decisoes-do-proprietario.md). Falta depois do #59: PR de fecho com o
+catálogo a «integrado» (**não está autorizado a integrar**).
+
+## Estado antes da autorização (28/11/2026)
 
 **Trabalho do agente terminado; os três PR esperam a aprovação do proprietário.**
 Resultados, decisões, limitações e achados: [relatório](relatorio.md).
