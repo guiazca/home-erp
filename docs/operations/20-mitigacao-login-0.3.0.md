@@ -38,7 +38,7 @@ Há ainda um defeito menor: ao atingir 5000 chaves, o limite esquecia a mais
 antiga, mesmo bloqueada, e tentativas com outros emails libertavam a conta
 atacada.
 
-A confirmação da palavra-passe antes de um restauro e a consulta de convites
+A confirmação da palavra-passe antes de um restauro (e, na `main`, a consulta de convites, que a 0.3.0 não tem)
 tinham o mesmo padrão do ponto 2.
 
 Não há evidência de exploração, nem foi procurada: não houve acesso a produção.
@@ -79,9 +79,10 @@ escolhida depois da auditoria.
 
 A mitigação **não** corrige o código. A expulsão de chaves continua lá: com os
 pedidos em fila, explorá-la custa cerca de 5000 pedidos por cada nova série de
-tentativas. A confirmação de palavra-passe antes de um restauro e a consulta de
-convites também passam a chegar uma de cada vez por endereço quando são pedidos
-que não são de leitura; **o efeito sobre esses dois caminhos não foi ensaiado**.
+tentativas. A confirmação de palavra-passe antes de um restauro, que é um pedido
+que não é de leitura, também passa a chegar uma de cada vez por endereço; **o
+efeito sobre ela não foi ensaiado**. (A consulta de convites não existe na
+0.3.0.)
 
 ## O que a mitigação faz
 
@@ -90,8 +91,10 @@ Duas coisas, no nginx do `web`:
 1. substitui o `X-Forwarded-For` pelo endereço de quem se liga;
 2. admite **um pedido que não seja de leitura** (tudo o que não for `GET`, `HEAD`
    ou `OPTIONS`) **de cada vez por endereço, seja qual for o caminho**. Os
-   outros recebem **429**. A vez só é libertada quando a API responde, mesmo que
-   o cliente desista.
+   outros recebem **429**, com uma mensagem no formato que a interface lê. A vez
+   é libertada quando a API responde, mesmo que o cliente desista, **ou ao fim
+   de 300 s sem resposta** (o nginx desiste e responde 504; a API pode ainda
+   estar a processar, e o pedido seguinte passa).
 
 Como a API 0.3.0 só conta uma tentativa depois de a verificar, é a fila que faz
 o limite dela valer. A regra **não lê o caminho** de propósito: não depende de o
@@ -101,13 +104,21 @@ de o escrever.
 **O que isto custa, enquanto a mitigação estiver aplicada:**
 
 - duas gravações **ao mesmo tempo** a partir do mesmo endereço (dois separadores,
-  dois membros da família atrás do mesmo endereço): uma é recusada com 429 e tem
-  de se **repetir**. Confirmar que ficou gravada;
-- um envio demorado (uma importação, uma ligação lenta) ocupa a vez até acabar;
+  dois membros da família atrás do mesmo endereço, ou dois botões seguidos):
+  uma é recusada com 429 e **não é processada**. Nos ecrãs da 0.3.0 que mostram
+  erros aparece «Havia outro pedido em curso…» ou uma mensagem genérica de erro.
+  **Há ecrãs da 0.3.0 que não mostram erro nenhum** (as ações de «Precisa de
+  atenção» e a criação de uma regra a partir de «Transações», lido no código):
+  **confirmar sempre que a alteração ficou gravada**, e repeti-la se não ficou;
+- um envio demorado ocupa a vez até a API responder, no máximo até ao tempo
+  limite acima: confirmar uma importação de 5000 linhas demorou 15 s num Mac, e
+  as gravações pedidas entretanto foram recusadas. Um envio que avance muito
+  devagar pode ocupá-la mais tempo;
+- raramente, uma gravação feita numa ligação nova imediatamente a seguir a outra,
+  sem pausa nenhuma, também é recusada (observado em ensaios automáticos);
 - quem partilhe o endereço pode ocupar a vez com um pedido enviado devagar e
-  **impedir as gravações dos outros** enquanto o repetir (inferido da
-  configuração; não ensaiado). **Com outro proxy à frente, todos partilham o
-  mesmo endereço** ([abaixo](#se-houver-outro-proxy-à-frente));
+  **impedir as gravações dos outros** enquanto o repetir. **Com outro proxy à
+  frente, todos partilham o mesmo endereço** ([abaixo](#se-houver-outro-proxy-à-frente));
 - as leituras (abrir páginas, consultar) não são limitadas.
 
 Atacantes com **vários endereços** têm uma vez por cada um: o limite da 0.3.0
@@ -137,7 +148,8 @@ Copiar a pasta [`deploy/mitigations/xff-0.3.0/`](../../deploy/mitigations/xff-0.
 para o `deploy/` da instalação (três ficheiros; não é preciso mudar o resto do
 código). O `nginx.conf` tem de ser legível por todos (`chmod 644`). Depois, com
 as mesmas variáveis de sempre (`ENV_FILE`, `BACKUP_AGENT_ENV_FILE`,
-`BACKUP_HOST_DIR`, `WEB_BIND`, `WEB_PORT`):
+`BACKUP_HOST_DIR`, `WEB_BIND`, `WEB_PORT` e, se a instalação as usar,
+`HOME_ERP_IMAGE` e `COMPOSE_PROJECT_NAME`):
 
 ```bash
 cd <instalação>/deploy
@@ -151,7 +163,11 @@ docker compose -f compose.prod.yaml -f mitigations/xff-0.3.0/compose.yaml up -d 
 são tocados. `--force-recreate` obriga a recriá-lo mesmo quando só mudou o
 conteúdo do `nginx.conf`. Há uma interrupção curta da interface.
 
-O `verify.sh` mede o comportamento **em execução**: demora cerca de um minuto, usa
+O `verify.sh` corre contra o **nginx do próprio ERP**, sem outro proxy à frente
+(um proxy que guarde o pedido antes de o reenviar faz a última prova falhar com a
+regra certa). Pergunta ao nginx **em execução** que versão da regra carregou e
+mede o limite com o cabeçalho falsificado, em simultâneo e com duas escritas.
+**Não mede** o que acontece quando o cliente desiste nem o tempo limite. Usa
 rotas que não existem e emails inventados, e não cria nada. Não usar o ERP a
 partir do mesmo endereço enquanto corre.
 
@@ -220,10 +236,15 @@ leituras correram em paralelo. Todos os pedidos do ensaio são pedidos normais.
 Com a configuração anterior, o mesmo ensaio mostra 21 gravações em simultâneo e a
 vez libertada quando o cliente desiste.
 
-**Não foi feita** uma procura independente de outras formas de contornar a regra
-anterior: a que se tentou na auditoria foi travada por um controlo de segurança e
-não se repete. A regra atual **não depende** dessas formas, porque não lê o
-caminho. Uma revisão humana continua **recomendada** e não foi feita.
+**Não foi feita** uma reprodução independente às cegas da BKP-005 nem uma procura
+de outras formas de contornar a regra anterior: a que se tentou na auditoria foi
+travada por um controlo de segurança e não se repete. A regra atual **não
+depende de como o caminho se escreve**, porque não o lê. **Continua a depender**
+de: todo o tráfego passar por este nginx; o método do pedido (a 0.3.0 não aceita
+trocá-lo por cabeçalho); o endereço de quem se liga identificar o cliente; e a
+API responder dentro do tempo limite. Uma revisão humana continua
+**recomendada** e não foi feita ([decisão sobre a
+D7](../reports/rem-001/d7-bkp005.md)).
 
 **Não testado:** `linux/amd64`, Debian 13, Docker do servidor, instalação com
 outro proxy à frente, versões anteriores à 0.3.0, as imagens publicadas.

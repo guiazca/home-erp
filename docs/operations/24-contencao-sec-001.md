@@ -84,8 +84,9 @@ ambiente ou no `.env`), Portainer, OnPromise, guiões ou unidades de arranque.
 
 ## Aplicar
 
-Copiar a pasta `sec-001-0.3.0` para `deploy/mitigations/` da instalação (três
-ficheiros). O `nginx.conf` tem de ser legível por todos (`chmod 644`). Com as
+Copiar as pastas `sec-001-0.3.0` e `xff-0.3.0` para `deploy/mitigations/` da
+instalação (a segunda pelo `verify.sh` do limite de login; o *override* a usar é
+só o da primeira). O `nginx.conf` tem de ser legível por todos (`chmod 644`). Com as
 mesmas variáveis de sempre (`ENV_FILE`, `BACKUP_AGENT_ENV_FILE`,
 `BACKUP_HOST_DIR`, `WEB_BIND`, `WEB_PORT` e, se a instalação as usar,
 `HOME_ERP_IMAGE` e `COMPOSE_PROJECT_NAME`). Os comandos assumem que a
@@ -97,6 +98,7 @@ export HOME_ERP_VERSION=0.3.0
 docker compose -f compose.prod.yaml -f mitigations/sec-001-0.3.0/compose.yaml config --images   # tem de mostrar 0.3.0
 docker compose -f compose.prod.yaml -f mitigations/sec-001-0.3.0/compose.yaml up -d --force-recreate --no-deps web
 ./mitigations/sec-001-0.3.0/verify.sh http://<endereço do ERP>    # esperado: CONTIDO
+./mitigations/xff-0.3.0/verify.sh http://<endereço do ERP>        # esperado: PROTEGIDO (limite de login)
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Content-Encoding: 0' http://<endereço do ERP>/healthz    # esperado: 415
 ```
 

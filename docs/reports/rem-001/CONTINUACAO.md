@@ -25,7 +25,7 @@ R2.1 e R1.6 a R1.8: **não confirmados**. Avaliação da data a **15/12**.
 | R1.4, segundo PR (*scripts* de restauro: BKP-007 e parte da 010 e 011) | [#46](https://github.com/guiazca/home-erp/pull/46) **integrado** |
 | R1.4, terceiro PR (arranque, BKP-010, **D6**, DE-3) | [#47](https://github.com/guiazca/home-erp/pull/47); [ADR-0026](../../decisions/ADR-0026-lost-database-startup.md) **Aceite** (28/11) |
 | R1.4, o que falta | bloqueio de escritas (BKP-008); BKP-011 (resto); BKP-015 (suspeita) |
-| R1.5 (BKP-005, UI-001, UI-005, CON-010, TST-003) | por fazer; BKP-005 pede a **D7** (**pendente**) e **não** se repete a procura de variantes bloqueada na QA-001 |
+| R1.5 | **BKP-005** corrigida na mitigação para a 0.3.0, com a [D7 resolvida](d7-bkp005.md); CON-010 e TST-003 integrados; UI-001 e UI-005 no [#51](https://github.com/guiazca/home-erp/pull/51), por integrar |
 
 ## Notas para o resto do R1.4
 

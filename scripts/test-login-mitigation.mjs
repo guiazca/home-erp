@@ -14,7 +14,9 @@
 // the same time. Everything it creates is named home-erp-test-mit* and removed.
 // MITIGATIONS=<dir> tests another copy of deploy/mitigations (to see it fail).
 import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createChecker } from './lib/client.mjs';
@@ -63,6 +65,19 @@ http.createServer((req, res) => {
   });
 }).listen(3333, '0.0.0.0');
 `;
+
+/** Status, headers and body: what the web app of 0.3.0 gets. */
+function answer(base, method, route, body) {
+  return new Promise((resolve) => {
+    const req = http.request(`${base}${route}`, { method, headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }, agent: false }, (res) => {
+      let text = '';
+      res.on('data', (c) => (text += c));
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, text }));
+    });
+    req.on('error', () => resolve({ status: 0, headers: {}, text: '' }));
+    req.end(body);
+  });
+}
 
 function request(base, method, route, { body, headers = {}, abortAfter } = {}) {
   return new Promise((resolve) => {
@@ -131,6 +146,21 @@ async function against(mitigation) {
   await sleep(3000);
   check('once it ends, the next one passes', 404, await request(base, 'POST', '/api/v1/auth/logout', { body: '{}' }));
 
+  section(`${mitigation}: a refusal the 0.3.0 web app can show`);
+  await settle();
+  const busy = request(base, 'POST', '/api/v1/slow', { body: '{}' });
+  await sleep(400);
+  const refused = await answer(base, 'POST', '/api/v1/transactions/expense', '{}');
+  await busy;
+  let problem = null;
+  try { problem = JSON.parse(refused.text); } catch { /* the web app of 0.3.0 would throw here and show nothing */ }
+  check('it is a 429 in the JSON the web app reads', [429, 429, true], [refused.status, problem?.status, /não foi processado/.test(problem?.detail ?? '')]);
+  check('typed as such, with the security headers', ['application/problem+json', 'nosniff'], [refused.headers['content-type'], refused.headers['x-content-type-options']]);
+  await settle();
+  for (let i = 0; i < 8; i++) await request(base, 'POST', '/api/v1/auth/login', { body: login('own-limit@example.test') });
+  const own = await answer(base, 'POST', '/api/v1/auth/login', login('own-limit@example.test'));
+  check("the API's own 429 passes unchanged", [429, '{}'], [own.status, own.text]);
+
   section(`${mitigation}: ordinary use`);
   await settle();
   const reads = await burst(12, (i) => request(base, ['GET', 'HEAD', 'OPTIONS'][i % 3], '/api/v1/accounts'));
@@ -156,11 +186,35 @@ async function against(mitigation) {
   quiet('rm', '-f', '-v', nginx);
 }
 
+/** verify.sh against a weakened copy of the login mitigation. */
+async function verifyRefuses(label, weaken) {
+  section(`verify.sh against ${label}`);
+  const source = readFileSync(path.join(MITIGATIONS, 'xff-0.3.0/nginx.conf'), 'utf8');
+  const weakened = weaken(source);
+  check('the copy really differs', true, weakened !== source);
+  const dir = mkdtempSync(path.join(tmpdir(), 'mit-'));
+  const file = path.join(dir, 'nginx.conf');
+  writeFileSync(file, weakened);
+  chmodSync(dir, 0o755);
+  chmodSync(file, 0o644);
+  const nginx = `${RUN}-weak`;
+  docker('run', '-d', '--name', nginx, '--network', NET, '-p', '127.0.0.1::8080', '-v', `${file}:/etc/nginx/conf.d/default.conf:ro`,
+    '-v', `${path.join(ROOT, 'deploy/security-headers.conf')}:/etc/nginx/security-headers.conf:ro`, NGINX);
+  const base = `http://${docker('port', nginx, '8080/tcp').split('\n')[0]}`;
+  for (let i = 0; i < 100 && (await request(base, 'GET', '/healthz')) !== 200; i++) await sleep(200);
+  const verify = spawnSync('bash', [path.join(MITIGATIONS, 'xff-0.3.0/verify.sh'), base], { encoding: 'utf8', timeout: 120_000 });
+  check('never says it is protected', [false, true], [/^PROTEGIDO/m.test(verify.stdout), verify.status !== 0]);
+  quiet('rm', '-f', '-v', nginx);
+  rmSync(dir, { recursive: true, force: true });
+}
+
 try {
   docker('network', 'create', NET);
   docker('run', '-d', '--name', `${RUN}-api`, '--network', NET, '--network-alias', 'api', NODE, 'node', '-e', STAND_IN);
   await sleep(1500);
   for (const mitigation of ['xff-0.3.0', 'sec-001-0.3.0']) await against(mitigation);
+  await verifyRefuses('a rule that only limits POST', (conf) => conf.replace('default $binary_remote_addr;', 'default "";\n  POST    $binary_remote_addr;'));
+  await verifyRefuses('a file that does not say which rule it is', (conf) => conf.replace(/\n  location = \/erp-write-rule \{[^}]*\}\n/, '\n'));
 } finally {
   for (const name of docker('ps', '-a', '--filter', `name=${RUN}`, '--format', '{{.Names}}').split('\n').filter(Boolean)) quiet('rm', '-f', '-v', name);
   quiet('network', 'rm', NET);

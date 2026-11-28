@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Verifica a mitigação do limite de login da 0.3.0: se o limite se contorna (a)
-# com um X-Forwarded-For falsificado ou (b) com pedidos em simultâneo, e (c) se a
-# regra em execução admite uma escrita de cada vez por endereço SEM depender do
-# caminho (BKP-005). Foi escrito para a mitigação: numa versão que limite o login
-# só no código da aplicação, (c) falha sem isso significar um contorno.
+# com um X-Forwarded-For falsificado ou (b) com pedidos em simultâneo; (c) se o
+# nginx em execução diz ter a versão atual da regra; e (d) se, com uma escrita a
+# ser enviada, uma segunda é recusada (BKP-005). NÃO mede o que acontece quando o
+# cliente desiste nem o tempo limite: isso vem do ficheiro, que (c) identifica, e
+# prova-se com scripts/test-login-mitigation.mjs. Correr DIRETAMENTE contra o
+# nginx do ERP: um proxy à frente que guarde o pedido antes de o reenviar faz (d)
+# falhar com a regra certa. Foi escrito para a mitigação: numa versão que limite
+# o login só no código da aplicação, (c) e (d) falham sem haver contorno.
 #
 #   ./verify.sh http://<endereço do nginx do ERP>
 #
@@ -61,23 +65,34 @@ if [[ $evaluated -gt 8 ]]; then
   failed=1
 fi
 
-# (c) While one write is still being sent, a second one, to another route, must
-# be refused by the proxy. Two ordinary requests to routes that do not exist.
+# (c) The running nginx says which rule it loaded. An older file, or a `web` that
+# was not recreated after replacing it, does not.
+rule=$(curl -s --max-time 15 "${BASE%/}/erp-write-rule" || true)
+if [[ "$rule" != 'erp-write-rule 2' ]]; then
+  echo "VULNERÁVEL (regra): o nginx em execução não tem a versão atual da mitigação (ficheiro anterior, web não recriado, ou sem mitigação)."
+  failed=1
+fi
+
+# (d) While one write is still being sent, a second one, with another method and
+# to another route, must be refused. Ordinary requests to routes that do not exist.
 PROBE="${BASE%/}/api/v1/limit-probe"
-( printf 'x'; sleep 8; printf 'y' ) | curl -s -o /dev/null --max-time 40 -X POST -H 'Content-Type: text/plain' -T - "$PROBE-first" &
+first=$(mktemp)
+trap 'rm -f "$results" "$first"' EXIT
+( printf 'x'; sleep 8; printf 'y' ) | curl -s -o /dev/null -w '%{http_code}' --max-time 40 -X POST -H 'Content-Type: text/plain' -T - "$PROBE-first" > "$first" &
 slow=$!
 sleep 3
-second=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 -H 'Content-Type: text/plain' --data-raw 'x' "$PROBE-second" || true)
-wait "$slow" || { echo "INCONCLUSIVO: o primeiro pedido da prova (c) não terminou."; exit 2; }
-echo "Segunda escrita com outra em curso: $second"
+second=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 -X PUT -H 'Content-Type: text/plain' --data-raw 'x' "$PROBE-second" || true)
+wait "$slow" || { echo "INCONCLUSIVO: o primeiro pedido da prova (d) não terminou."; exit 2; }
+echo "Primeira escrita: $(cat "$first"); segunda, com a primeira em curso: $second"
+[[ "$(cat "$first")" == 404 ]] || { echo "INCONCLUSIVO: a primeira escrita da prova (d) devia chegar à API (404)."; exit 2; }
 case "$second" in
   429) ;;
-  404) echo "VULNERÁVEL (regra dependente do caminho, ou ausente): duas escritas ao mesmo tempo chegaram à API."; failed=1 ;;
+  404) echo "VULNERÁVEL (duas escritas ao mesmo tempo): a segunda chegou à API. Confirmar que o endereço é o do próprio nginx do ERP, sem outro proxy à frente."; failed=1 ;;
   *) echo "INCONCLUSIVO: resposta inesperada ($second)."; exit 2 ;;
 esac
 
 if [[ $failed = 0 ]]; then
-  echo "PROTEGIDO: o limite atuou com o cabeçalho falsificado e com pedidos simultâneos, e a regra admite uma escrita de cada vez seja qual for o caminho."
+  echo "PROTEGIDO: o nginx em execução tem a versão atual da regra; o limite atuou com o cabeçalho falsificado e com pedidos simultâneos, e uma segunda escrita foi recusada com outra em curso. (Não mede a desistência do cliente nem o tempo limite.)"
 else
   exit 1
 fi

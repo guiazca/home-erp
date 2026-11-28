@@ -2,6 +2,7 @@
 // never pass the client's own X-Forwarded-For on to the API.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './packages.mjs';
@@ -37,7 +38,13 @@ for (const file of ['deploy/mitigations/xff-0.3.0/nginx.conf', 'deploy/mitigatio
       'limit_conn erp_write 1;',
       'limit_conn_status 429;',
     ]);
-    assert.ok(lines.includes('proxy_ignore_client_abort on;'));
+    // Said once, and never switched off again further in.
+    assert.deepEqual(lines.filter((l) => l.startsWith('proxy_ignore_client_abort')), ['proxy_ignore_client_abort on;']);
+    // The place is freed after this long without an answer, whatever the API is still doing.
+    assert.deepEqual(lines.filter((l) => l.startsWith('proxy_read_timeout')), ['proxy_read_timeout 300s;']);
+    // The 0.3.0 web app reads every answer as JSON.
+    assert.ok(lines.includes('error_page 429 = @erp_busy;'));
+    assert.ok(!lines.some((l) => l.startsWith('proxy_intercept_errors')));
     // The limit and the abort rule sit directly inside `server`, so every location inherits them.
     let depth = 0;
     for (const line of lines) {
@@ -91,6 +98,24 @@ test('the SEC-001 containment procedure recreates web and checks the running rul
   // A check of the file on disk cannot tell which rule nginx is running.
   assert.match(doc, /-H 'Content-Encoding: 0' http:\/\/<endereço do ERP>\/healthz/);
 });
+
+// The running proxy says which rule it loaded, and verify.sh asks. The mark is
+// only worth something if it changes whenever the rule does: this fails on any
+// change to the rule's lines until the version below and in the files moves.
+const WRITE_RULE = { version: 2, digest: '4c75977c215a7de3' };
+for (const file of ['deploy/mitigations/xff-0.3.0/nginx.conf', 'deploy/mitigations/sec-001-0.3.0/nginx.conf']) {
+  test(`${file} says which version of the write rule it carries`, () => {
+    const lines = directivesOf(file);
+    const start = lines.indexOf('map $request_method $erp_write_client {');
+    const rule = [
+      ...lines.slice(start, lines.indexOf('}', start) + 1),
+      ...lines.filter((l) => /^(limit_conn|proxy_ignore_client_abort|proxy_read_timeout|error_page)/.test(l)),
+    ].join('\n');
+    assert.equal(createHash('sha256').update(rule).digest('hex').slice(0, 16), WRITE_RULE.digest, 'the rule changed: raise the version');
+    assert.ok(lines.includes(`return 200 "erp-write-rule ${WRITE_RULE.version}\\n";`));
+    assert.match(readFileSync(join(ROOT, 'deploy/mitigations/xff-0.3.0/verify.sh'), 'utf8'), new RegExp(`erp-write-rule ${WRITE_RULE.version}`));
+  });
+}
 
 // XCR-001 again: whoever replaces the mitigation file must recreate `web`, or nginx
 // keeps running the previous rule.
