@@ -19,6 +19,10 @@ export async function issueResetToken(
   const now = input.now ?? new Date();
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(now.getTime() + RESET_TTL_MS);
+  // One issue at a time for each user, until commit: otherwise two of them cancel
+  // only what they can see and both links stay valid. Not a lock on the user row:
+  // using a link locks the token first and the user after, which could deadlock.
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`home-erp:password-reset:${input.userId}`}))`;
   await tx.passwordResetToken.updateMany({
     where: { userId: input.userId, usedAt: null, revokedAt: null },
     data: { revokedAt: now },
