@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { Request, Response } from 'express';
 import { hasNulByte, rejectNulBytes } from './nul-byte.middleware';
@@ -20,6 +22,17 @@ describe('NUL bytes (QA-001 SEC-002)', () => {
     ['in the path', '/api/v1/recurring/charges/%00', {}, {}],
   ])('%s is a bad request', (_label, url, body, query) => {
     expect(run(url, body, query)).toEqual({ passed: false, status: 400 });
+  });
+
+  it('half of a surrogate pair, which cannot be stored either, is a bad request', () => {
+    for (const bad of ['a\ud800b', 'a\udc00', '\ud800']) expect(run('/api/v1/bills', { description: bad }).status).toBe(400);
+    expect(run('/api/v1/bills', { description: 'família 👨‍👩‍👧' }).passed).toBe(true);
+  });
+
+  it('is installed in the application', () => {
+    // The unit tests do not boot the application: without this, removing the
+    // line from main.ts would go unnoticed.
+    expect(readFileSync(join(__dirname, '../main.ts'), 'utf8')).toContain('app.use(rejectNulBytes);');
   });
 
   it('lets everything else through, including text that only mentions it', () => {

@@ -39,6 +39,9 @@ const BAD_DATES = [
   '2025-13-01',
   '2025-00-10',
   '0000-01-01',
+  // Beyond what the cycle and calendar arithmetic can represent (it answered 500).
+  '3000-01-01',
+  '9999-12-31',
   '2025',
   '2025-03',
   '2025-001',
@@ -64,6 +67,18 @@ describe('civil dates', () => {
         expect([value, await invalid(dto, 'month', value)]).toEqual([value, true]);
       }
     }
+  });
+});
+
+describe('values that failed further in, with a 500', () => {
+  it('a first statement month far beyond any date is refused', async () => {
+    for (const value of ['9999-12', '3000-01', '2026-13']) expect([value, await invalid(CreateInstallmentDto, 'firstStatementMonth', value)]).toEqual([value, true]);
+    expect(await invalid(CreateInstallmentDto, 'firstStatementMonth', '2999-12')).toBe(false);
+  });
+
+  it('every bill line has to be an object', async () => {
+    for (const value of [[[]], [null], ['x'], [1]]) expect([value, await invalid(CreateBillDto, 'lines', value)]).toEqual([value, true]);
+    expect(await invalid(CreateBillDto, 'lines', [{ description: 'l', amount: '1.00' }])).toBe(false);
   });
 });
 

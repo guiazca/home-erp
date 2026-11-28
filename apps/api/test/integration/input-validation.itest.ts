@@ -82,14 +82,14 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
   it('on movements', async () => {
     const w = await world('D8-MOV');
     await refused(w.h, () => w.expense('10.005'), /casas decimais/);
-    await refused(w.h, () => transactions.createIncome(w.h, { accountId: w.bank, categoryId: w.incomeCategoryId, amount: '0.000001', currency: 'EUR', date: day('2026-03-10'), description: 'r' }));
+    await refused(w.h, () => transactions.createIncome(w.h, { accountId: w.bank, categoryId: w.incomeCategoryId, amount: '0.000001', currency: 'EUR', date: day('2026-03-10'), description: 'r' }), /casas decimais/);
     const other = await w.account();
     const transfer = { fromAccountId: w.bank, toAccountId: other, amount: '10', currency: 'EUR', date: day('2026-03-10'), description: 't' };
-    await refused(w.h, () => transactions.createTransfer(w.h, { ...transfer, amount: '10.001' }));
-    await refused(w.h, () => transactions.createTransfer(w.h, { ...transfer, feeAmount: '0.001', feeCategoryId: w.expenseCategoryId }));
+    await refused(w.h, () => transactions.createTransfer(w.h, { ...transfer, amount: '10.001' }), /casas decimais/);
+    await refused(w.h, () => transactions.createTransfer(w.h, { ...transfer, feeAmount: '0.001', feeCategoryId: w.expenseCategoryId }), /casas decimais/);
     const real = await w.account('BRL');
-    await refused(w.h, () => transactions.createTransfer(w.h, { ...transfer, toAccountId: real, receivedAmount: '60.001', receivedCurrency: 'BRL' }));
-    await refused(w.h, () => transactions.recordCardRefund(w.h, { cardId: w.card, categoryId: w.expenseCategoryId, amount: '1.001', date: day('2026-03-10'), description: 'd', idempotencyKey: newId() }));
+    await refused(w.h, () => transactions.createTransfer(w.h, { ...transfer, toAccountId: real, receivedAmount: '60.001', receivedCurrency: 'BRL' }), /casas decimais/);
+    await refused(w.h, () => transactions.recordCardRefund(w.h, { cardId: w.card, categoryId: w.incomeCategoryId, amount: '1.001', date: day('2026-03-10'), description: 'd', idempotencyKey: newId() }), /casas decimais/);
     // Trailing zeros are not extra precision.
     await expect(w.expense('10.500000')).resolves.toBeTruthy();
   });
@@ -116,7 +116,7 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
   it('on bills, their lines, payments and adjustments', async () => {
     const w = await world('D8-BILL');
     await refused(w.h, () => w.bill('10.001'), /casas decimais/);
-    await refused(w.h, () => w.bill('10.00', { lines: [{ description: 'l', amount: '10.001' }] }));
+    await refused(w.h, () => w.bill('10.00', { lines: [{ description: 'l', amount: '10.001' }] }), /casas decimais/);
     // Quantities and unit prices keep their precision.
     const ok = await w.bill('10.00', { consumption: '12.345678', lines: [{ description: 'energia', quantity: '12.345678', unitPrice: '0.123456', amount: '10.00' }] });
     const debit = await w.expense('10.00');
@@ -129,11 +129,11 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
     const rule = { name: 'Renda', currency: 'EUR', frequency: 'MONTHLY' as const, dayOfMonth: 5, startDate: day('2026-03-05') };
     await refused(w.h, () => recurring.create(w.h, { ...rule, expectedAmount: '1.234' }), /casas decimais/);
     const created = await recurring.create(w.h, { ...rule, expectedAmount: '100.00' });
-    await refused(w.h, () => recurring.update(w.h, created.id, { expectedAmount: '100.001' }));
-    await refused(w.h, () => calendar.createManual(w.h, { title: 'IRS', startDate: day('2026-04-01'), amount: '1.001', currency: 'EUR' }));
+    await refused(w.h, () => recurring.update(w.h, created.id, { expectedAmount: '100.001' }), /casas decimais/);
+    await refused(w.h, () => calendar.createManual(w.h, { title: 'IRS', startDate: day('2026-04-01'), amount: '1.001', currency: 'EUR' }), /casas decimais/);
     await refused(w.h, () => w.account('EUR', '1.001'), /casas decimais/);
-    await refused(w.h, () => w.account('JPY', '100.5'));
-    await refused(w.h, () => accounts.update(w.h, w.bank, { openingBalance: '1.001' }));
+    await refused(w.h, () => w.account('JPY', '100.5'), /casas decimais/);
+    await refused(w.h, () => accounts.update(w.h, w.bank, { openingBalance: '1.001' }), /casas decimais/);
   });
 
   it('never rewrites a stored sub-cent value, and accepts it back unchanged', async () => {
@@ -153,7 +153,7 @@ describe('D8: more decimals than the currency has are refused, never rounded', (
     const card = await benefits.create(w.h, { name: 'Refeição', currency: 'EUR', openingBalance: '50.00', openingBalanceDate: day('2026-01-01') });
     const id = (card as { id: string }).id;
     await refused(w.h, () => benefits.topUp(w.h, id, { amount: '1.001', date: day('2026-03-10') }), /casas decimais/);
-    await refused(w.h, () => benefits.purchase(w.h, id, { amount: '1.001', date: day('2026-03-10'), description: 'c', categoryId: w.expenseCategoryId }));
+    await refused(w.h, () => benefits.purchase(w.h, id, { amount: '1.001', date: day('2026-03-10'), description: 'c', categoryId: w.expenseCategoryId }), /casas decimais/);
     const bought = await benefits.purchase(w.h, id, { amount: '10.00', date: day('2026-03-10'), description: 'c', categoryId: w.expenseCategoryId });
     await refused(w.h, () => benefits.reverse(w.h, id, (bought as { id: string }).id, { amount: '0.001', date: day('2026-03-11') }), /casas decimais/);
   });
@@ -180,6 +180,7 @@ describe('DOM-011 / FIN-007: installments that cannot be made are refused clearl
     ['FIN-009: a first statement in 1900', { firstStatementMonth: '1900-01' }],
     ['FIN-009: a first statement in the month before the purchase', { firstStatementMonth: '2026-02' }],
     ['FIN-009: less financed than the purchase', { financedAmount: '1.00' }],
+    ['a zero purchase, even with something financed', { totalAmount: '0', financedAmount: '10.00' }],
   ])('%s', async (_label, extra) => {
     const w = await world('PLAN');
     // A yen purchase needs a yen card, or it is refused for the wrong reason.
@@ -244,5 +245,29 @@ describe('an optional field sent as null is the same as leaving it out', () => {
     await expect(
       transactions.createTransfer(w.h, { fromAccountId: w.bank, toAccountId: other, amount: '1.00', currency: 'EUR', receivedAmount: none, exchangeRate: none, feeAmount: none, date: day('2026-03-10'), description: 't' }),
     ).resolves.toBeTruthy();
+  });
+});
+
+// A key recorded before D8 can hold a sub-cent amount: sending it again after
+// the update must still find the first result, not refuse it.
+describe('a repeated request is recognised before the amount is judged', () => {
+  it('on meal card top-ups and purchases, and on calendar entries', async () => {
+    const w = await world('REPLAY');
+    const id = (await benefits.create(w.h, { name: 'Refeição', currency: 'EUR', openingBalance: '50.00' })).id;
+    const topUp = { amount: '5.00', date: day('2026-03-11'), idempotencyKey: 'replay-topup-0001' };
+    const buy = { amount: '1.00', date: day('2026-03-11'), description: 'c', categoryId: w.expenseCategoryId, idempotencyKey: 'replay-buy-00001' };
+    const event = { title: 'IRS', startDate: day('2026-04-01'), amount: '7.00', currency: 'EUR', idempotencyKey: 'replay-event-0001' };
+    const first = { topUp: await benefits.topUp(w.h, id, topUp), buy: await benefits.purchase(w.h, id, buy), event: await calendar.createManual(w.h, event) };
+
+    // What the version before D8 would have stored for these keys.
+    await prisma.$executeRaw`UPDATE postings SET amount = amount + 0.005 * sign(amount) WHERE "transactionId" IN (${first.topUp.id}::uuid, ${first.buy.id}::uuid)`;
+    await prisma.calendarEvent.update({ where: { id: first.event.id }, data: { amount: '7.005' } });
+
+    await expect(benefits.topUp(w.h, id, { ...topUp, amount: '5.005' })).resolves.toMatchObject({ id: first.topUp.id, replayed: true });
+    await expect(benefits.purchase(w.h, id, { ...buy, amount: '1.005' })).resolves.toMatchObject({ id: first.buy.id, replayed: true });
+    await expect(calendar.createManual(w.h, { ...event, amount: '7.005' })).resolves.toMatchObject({ id: first.event.id, replayed: true });
+    // A new request with those decimals is still refused.
+    await refused(w.h, () => benefits.topUp(w.h, id, { ...topUp, amount: '5.005', idempotencyKey: 'replay-topup-0002' }), /casas decimais/);
+    await refused(w.h, () => calendar.createManual(w.h, { ...event, amount: '7.005', idempotencyKey: 'replay-event-0002' }), /casas decimais/);
   });
 });

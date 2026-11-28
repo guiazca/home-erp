@@ -514,6 +514,8 @@ export class CalendarService {
     };
     const previous = await replay();
     if (previous) return previous;
+    // After the replay: a key recorded before D8 must still find its event.
+    if (input.amount) assertCurrencyPrecision(input.amount, input.currency!, 'amount');
 
     const id = newId();
     try {
@@ -570,9 +572,11 @@ export class CalendarService {
         input.endDate === undefined ? current.endDate : input.endDate,
         amount,
         amount ? currency : null,
-        // Only in its own currency is the stored value the same amount.
-        currency === current.currency ? current.amount?.toString() : undefined,
       );
+      if (amount) {
+        // Only in its own currency is the stored value the same amount.
+        assertCurrencyPrecision(amount, currency!, 'amount', currency === current.currency ? current.amount?.toString() : undefined);
+      }
       if (input.personId) await assertPerson(tx, householdId, input.personId, current.personId);
 
       await tx.calendarEvent.update({
@@ -664,14 +668,11 @@ function assertManual(
   end: Date | null,
   amount: string | null,
   currency: string | null,
-  /** What the entry already holds: accepted back even with more decimals. */
-  stored?: string,
 ) {
   if (!title.trim()) throw new BadRequestException('Indique um título.');
   if (end && end < start) throw new BadRequestException('A data de fim não pode ser anterior ao início.');
   if (amount !== null) {
     if (!toDecimal(amount).greaterThan(0)) throw new BadRequestException('O valor tem de ser maior do que zero.');
     if (!currency) throw new BadRequestException('Um valor precisa de moeda.');
-    assertCurrencyPrecision(amount, currency, 'amount', stored);
   }
 }

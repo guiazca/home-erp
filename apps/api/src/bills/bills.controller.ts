@@ -2,6 +2,7 @@ import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query } from
 import {
   IsArray,
   IsIn,
+  IsObject,
   MaxLength,
   IsOptional,
   IsString,
@@ -47,6 +48,8 @@ export class CreateBillDto {
 
   @IsOptional()
   @IsArray()
+  // Without this, a list inside the list passed and failed later with a 500.
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => BillLineDto)
   lines?: BillLineDto[];

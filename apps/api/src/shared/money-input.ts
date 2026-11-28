@@ -11,8 +11,8 @@ import { minorUnits, toDecimal, type MoneyInput } from './money';
  * decimals stays as it is, and can still be saved back or cleared to the last
  * unit. Anything else with those decimals is refused.
  *
- * Only for what people enter: imports and entries derived from existing ones do
- * not pass through here.
+ * Only for what people enter. Imports and entries derived from existing ones
+ * skip it: where they share code with a typed path, that path passes a flag.
  */
 export function assertCurrencyPrecision(
   value: string,

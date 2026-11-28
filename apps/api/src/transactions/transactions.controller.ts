@@ -91,7 +91,7 @@ export class CreateInstallmentDto {
   @Type(() => Number) @IsInt() @Min(1) @Max(120) installmentCount!: number;
   @IsCurrencyCode() currency!: string;
   @IsCivilDate() purchaseDate!: string;
-  @IsOptional() @Matches(/^\d{4}-(0[1-9]|1[0-2])$/) firstStatementMonth?: string;
+  @IsOptional() @Matches(/^[12]\d{3}-(0[1-9]|1[0-2])$/) firstStatementMonth?: string;
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
   @IsOptional() @Matches(MONEY) financedAmount?: string;

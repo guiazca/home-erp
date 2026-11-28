@@ -98,6 +98,17 @@ describe('manual statement import into a benefit card', () => {
     expect(await balance(H.householdId, id)).toBe('95.000000');
   });
 
+  // D8 is for what a person types. A statement line is taken as the bank wrote it.
+  it('imports a refund line with more decimals than the currency, as before', async () => {
+    const H = await makeHousehold(prisma, 'BIMP-DEC');
+    const id = await card(H.householdId, '100');
+    const purchase = await benefits.purchase(H.householdId, id, { amount: '10.00', categoryId: H.expenseCategoryId, date: day('2026-11-01'), description: 'Compra' });
+    const preview = await upload(H.householdId, id, 'date;description;amount\n2026-11-04;Estorno;1.234');
+    const result = await imports.confirm(H.householdId, preview.batchId, [{ recordId: preview.records[0]!.id, benefitKind: 'REVERSAL', reversalOfTransactionId: purchase.id }]);
+    expect(result).toMatchObject({ imported: 1, skipped: 0, errors: [] });
+    expect(await balance(H.householdId, id)).toBe('91.234000');
+  });
+
   it('never guesses what a positive line is; a refund is linked to its purchase and capped', async () => {
     const H = await makeHousehold(prisma, 'BIMP-4');
     const id = await card(H.householdId, '100');

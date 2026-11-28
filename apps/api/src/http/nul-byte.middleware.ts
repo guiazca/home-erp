@@ -9,13 +9,17 @@ import type { NextFunction, Request, Response } from 'express';
  */
 const EXEMPT = /^\/api\/v1\/imports(\/|$)/i;
 
+/** A NUL byte, or half of a UTF-16 surrogate pair: neither can be stored as text. */
+// eslint-disable-next-line no-control-regex
+const UNSTORABLE = /\u0000|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+
 /** Iterative: a deeply nested body must not overflow the stack. */
 export function hasNulByte(value: unknown): boolean {
   const pending: unknown[] = [value];
   while (pending.length > 0) {
     const item = pending.pop();
     if (typeof item === 'string') {
-      if (item.includes('\u0000')) return true;
+      if (UNSTORABLE.test(item)) return true;
     } else if (item !== null && typeof item === 'object') {
       for (const [key, child] of Object.entries(item)) pending.push(key, child);
     }
@@ -31,6 +35,6 @@ export function rejectNulBytes(req: Request, res: Response, next: NextFunction):
     type: 'https://home-erp.local/problems/bad-request',
     title: 'Pedido inválido',
     status: 400,
-    detail: 'O pedido contém um carácter nulo (U+0000), que não é aceite em texto.',
+    detail: 'O pedido contém um carácter que não pode ser guardado em texto (nulo ou incompleto).',
   });
 }
