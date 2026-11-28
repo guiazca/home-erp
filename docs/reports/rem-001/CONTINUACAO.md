@@ -41,7 +41,7 @@ R2.1 e R1.6 a R1.8: **não confirmados**. Avaliação da data a **15/12**.
   instruções estão no registo da operação. Nenhum teste atravessa o agente com a
   saída 3 de ponta a ponta (há o teste unitário do agente). Com o PostgreSQL sem
   responder **depois da verificação inicial** e antes de qualquer alteração, a
-  saída continua a ser 1 e o bloqueio sai. Com o bloqueio ativo a web mostra só
+  saída continua a ser 1 e o bloqueio que este restauro criou sai. Com o bloqueio ativo a web mostra só
   «Em manutenção» (e «Nada é perdido»), mesmo com a operação em «Requer
   atenção»; é código da `main`, por decidir.
 - **BKP-008:** a geração periódica de cobranças
