@@ -1,22 +1,21 @@
 import { householdToday } from '../shared/household-today';
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, type Frequency } from '@prisma/client';
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Prisma, type Frequency, type RecurringRule } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { assertPerson } from '../people/assert-person';
 import { likeLiteral } from '../shared/like';
 import { addDays, formatIso, toCivil } from '../shared/dates';
-import { nextDueDates } from './due-dates';
+import { isCurrentPeriod, nextDueDates, samePeriod } from './due-dates';
 import { closeMissingAlert } from './charge-alerts';
 import { toMoneyString } from '../shared/money';
 
-/** Whether two due dates are the same billing period of a rule. */
-function samePeriod(frequency: Frequency, a: Date, b: Date): boolean {
-  if (frequency === 'WEEKLY' || frequency === 'BIWEEKLY') {
-    return Math.abs(a.getTime() - b.getTime()) < (frequency === 'WEEKLY' ? 4 : 7) * 86_400_000;
-  }
-  return a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth();
-}
+/** Charges kept ahead of today. */
+const OCCURRENCES_AHEAD = 6;
+/** Periods recovered after a long stop, newest first: ten years of a weekly rule. */
+const CATCH_UP_LIMIT = 520;
+/** More than the weeks of any stop worth walking through. */
+const CATCH_UP_SCAN = 5200;
 
 /**
  * A dimensão Expected.
@@ -28,6 +27,8 @@ function samePeriod(frequency: Frequency, a: Date, b: Date): boolean {
  */
 @Injectable()
 export class RecurringService {
+  private readonly logger = new Logger(RecurringService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async list(householdId: string) {
@@ -113,39 +114,40 @@ export class RecurringService {
     if (input.contractId) await this.assertContract(householdId, input.contractId, input.currency);
     if (input.responsiblePersonId) await assertPerson(this.prisma, householdId, input.responsiblePersonId);
 
-    await this.assertNoDuplicate(householdId, {
-      name: input.name,
-      frequency: input.frequency,
-      currency: input.currency,
-      accountId: input.accountId ?? null,
-    });
-
     const ruleId = newId();
-    const rule = await this.prisma.$transaction(async (tx) => {
+    // One transaction: two identical requests take turns, and a rule never
+    // exists without its charges (CON-002).
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockRules(tx, householdId);
       if (input.contractId) await this.lockContract(tx, householdId, input.contractId, input.currency);
-      return tx.recurringRule.create({
-      data: {
-        id: ruleId,
-        householdId,
+      await this.assertNoDuplicate(tx, householdId, {
         name: input.name,
-        categoryId: input.categoryId,
-        accountId: input.accountId,
-        contractId: input.contractId,
-        responsiblePersonId: input.responsiblePersonId,
-        expectedAmount: input.expectedAmount ? new Prisma.Decimal(input.expectedAmount) : null,
-        isVariable: input.isVariable ?? !input.expectedAmount,
-        currency: input.currency.toUpperCase(),
         frequency: input.frequency,
-        dayOfMonth: input.dayOfMonth ?? toCivil(input.startDate).day,
-        startDate: input.startDate,
-        toleranceDays: input.toleranceDays ?? 5,
-        variancePercent: new Prisma.Decimal(input.variancePercent ?? '10'),
-      },
+        currency: input.currency,
+        accountId: input.accountId ?? null,
       });
+      const rule = await tx.recurringRule.create({
+        data: {
+          id: ruleId,
+          householdId,
+          name: input.name,
+          categoryId: input.categoryId,
+          accountId: input.accountId,
+          contractId: input.contractId,
+          responsiblePersonId: input.responsiblePersonId,
+          expectedAmount: input.expectedAmount ? new Prisma.Decimal(input.expectedAmount) : null,
+          isVariable: input.isVariable ?? !input.expectedAmount,
+          currency: input.currency.toUpperCase(),
+          frequency: input.frequency,
+          dayOfMonth: input.dayOfMonth ?? toCivil(input.startDate).day,
+          startDate: input.startDate,
+          toleranceDays: input.toleranceDays ?? 5,
+          variancePercent: new Prisma.Decimal(input.variancePercent ?? '10'),
+        },
+      });
+      await this.materialise(tx, rule, await householdToday(tx, householdId), { catchUp: false });
+      return rule;
     });
-
-    await this.generateCharges(householdId, ruleId, 6);
-    return rule;
   }
 
   /** The contract must be of this household and in the rule's currency. */
@@ -170,13 +172,30 @@ export class RecurringService {
     }
   }
 
+  /** Lock 1 of ADR-0027: rules of a household are created and edited one at a time. */
+  private async lockRules(tx: Prisma.TransactionClient, householdId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`recurring-rules:${householdId}`}))`;
+  }
+
+  /**
+   * Lock 3 of ADR-0027: the rule, read after the lock. Whoever generates or edits
+   * its charges holds it, so none of them works from a stale rule (CON-009).
+   */
+  private async lockRule(tx: Prisma.TransactionClient, householdId: string, id: string): Promise<RecurringRule> {
+    await tx.$queryRaw`SELECT id FROM recurring_rules WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+    const rule = await tx.recurringRule.findFirst({ where: { id, householdId } });
+    if (!rule) throw new NotFoundException('Recorrência não encontrada.');
+    return rule;
+  }
+
   /** Duas recorrências ativas iguais gerariam cobranças esperadas duplicadas. */
   private async assertNoDuplicate(
+    tx: Prisma.TransactionClient,
     householdId: string,
     r: { name: string; frequency: Frequency; currency: string; accountId: string | null },
     exceptId?: string,
   ): Promise<void> {
-    const dup = await this.prisma.recurringRule.findFirst({
+    const dup = await tx.recurringRule.findFirst({
       where: {
         householdId,
         isActive: true,
@@ -196,10 +215,11 @@ export class RecurringService {
   /**
    * Edita, pausa ou reativa uma recorrência.
    *
-   * As cobranças esperadas ainda por chegar (EXPECTED) são descartáveis: ao
-   * pausar, reativar ou mudar o calendário/valor são apagadas e regeneradas,
-   * por isso nunca coexistem datas antigas e novas (sem duplicados). As
-   * já encontradas (MATCHED) ou assinaladas (MISSING) são histórico e nunca se tocam.
+   * O que já venceu (vencimento até hoje, inclusive) é um registo e nunca se
+   * apaga nem muda de data (D10). Só as cobranças EXPECTED por vencer são
+   * substituíveis, e a do período corrente apenas quando o calendário novo lhe dá
+   * uma data que ainda não passou. As encontradas, em falta ou descartadas são
+   * histórico e nunca se tocam.
    */
   async update(
     householdId: string,
@@ -237,27 +257,35 @@ export class RecurringService {
       await assertPerson(this.prisma, householdId, input.responsiblePersonId, rule.responsiblePersonId);
     }
 
-    const nowActive = input.isActive ?? rule.isActive;
-    const name = input.name?.trim() ?? rule.name;
-    const frequency = input.frequency ?? rule.frequency;
-    const accountId = input.accountId === undefined ? rule.accountId : input.accountId;
-    if (nowActive) {
-      await this.assertNoDuplicate(householdId, { name, frequency, currency: rule.currency, accountId }, id);
-    }
-
-    const amountChanged =
-      input.expectedAmount !== undefined &&
-      (input.expectedAmount === null ? rule.expectedAmount !== null : !rule.expectedAmount || !rule.expectedAmount.equals(input.expectedAmount));
-    const scheduleChanged =
-      (input.frequency !== undefined && input.frequency !== rule.frequency) ||
-      (input.dayOfMonth !== undefined && input.dayOfMonth !== rule.dayOfMonth);
-    const toggled = nowActive !== rule.isActive;
-
-    const todayCivil = await householdToday(this.prisma, householdId);
-
-    await this.prisma.$transaction(async (tx) => {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockRules(tx, householdId);
       if (input.contractId) await this.lockContract(tx, householdId, input.contractId, rule.currency);
-      await tx.recurringRule.update({
+      // Everything below is decided from the rule as it is under the lock.
+      const current = await this.lockRule(tx, householdId, id);
+
+      const nowActive = input.isActive ?? current.isActive;
+      const name = input.name?.trim() ?? current.name;
+      const frequency = input.frequency ?? current.frequency;
+      const accountId = input.accountId === undefined ? current.accountId : input.accountId;
+      if (nowActive) {
+        await this.assertNoDuplicate(tx, householdId, { name, frequency, currency: current.currency, accountId }, id);
+      }
+
+      const amountChanged =
+        input.expectedAmount !== undefined &&
+        (input.expectedAmount === null
+          ? current.expectedAmount !== null
+          : !current.expectedAmount || !current.expectedAmount.equals(input.expectedAmount));
+      const scheduleChanged =
+        (input.frequency !== undefined && input.frequency !== current.frequency) ||
+        (input.dayOfMonth !== undefined && input.dayOfMonth !== current.dayOfMonth);
+      const toggled = nowActive !== current.isActive;
+
+      const today = await householdToday(tx, householdId);
+      // What was owed while the rule ran as it was is recorded before it changes.
+      if (current.isActive) await this.materialise(tx, current, today, { catchUp: true });
+
+      const updated = await tx.recurringRule.update({
         where: { id },
         data: {
           ...(input.name !== undefined ? { name } : {}),
@@ -282,10 +310,19 @@ export class RecurringService {
       });
 
       if (toggled) {
-        await tx.expectedCharge.deleteMany({ where: { ruleId: id, status: 'EXPECTED' } });
-      } else if (nowActive && (scheduleChanged || amountChanged)) {
-        await tx.expectedCharge.deleteMany({ where: { ruleId: id, status: 'EXPECTED', dueDate: { gte: todayCivil } } });
+        // Pausing, and resuming, drop only what is not due yet.
+        await tx.expectedCharge.deleteMany({ where: { ruleId: id, status: 'EXPECTED', dueDate: { gt: today } } });
+      } else if (nowActive) {
+        if (amountChanged) {
+          await tx.expectedCharge.updateMany({
+            where: { ruleId: id, status: 'EXPECTED', dueDate: { gte: today } },
+            data: { expectedAmount: updated.expectedAmount },
+          });
+        }
+        if (scheduleChanged) await this.reschedule(tx, current.frequency, updated, today);
       }
+      // No catch-up here: the periods of a pause are not owed.
+      if (nowActive) await this.materialise(tx, updated, today, { catchUp: false });
 
       await tx.auditEvent.create({
         data: {
@@ -298,10 +335,33 @@ export class RecurringService {
           entityId: id,
         },
       });
+      return { id, isActive: nowActive };
     });
+  }
 
-    if (nowActive) await this.generateCharges(householdId, id, 6);
-    return { id, isActive: nowActive };
+  /**
+   * Replaces the charges that are not due yet after the schedule changed. The one
+   * of the current period stays as it is when the new schedule has no date left in
+   * that period: it is neither lost nor expected twice (DOM-003).
+   */
+  private async reschedule(
+    tx: Prisma.TransactionClient,
+    previous: Frequency,
+    rule: RecurringRule,
+    today: Date,
+  ): Promise<void> {
+    const open = await tx.expectedCharge.findMany({
+      where: { ruleId: rule.id, status: 'EXPECTED', dueDate: { gt: today } },
+      select: { id: true, dueDate: true },
+    });
+    const upcoming = nextDueDates(rule.startDate, rule.frequency, rule.dayOfMonth, OCCURRENCES_AHEAD, today);
+    const replaced = open.filter(({ dueDate }) => {
+      // A date the new schedule has too is the same charge.
+      if (upcoming.some((d) => d.getTime() === dueDate.getTime())) return false;
+      return !isCurrentPeriod(previous, dueDate, today) || upcoming.some((d) => samePeriod(previous, dueDate, d));
+    });
+    if (replaced.length === 0) return;
+    await tx.expectedCharge.deleteMany({ where: { id: { in: replaced.map((c) => c.id) }, status: 'EXPECTED' } });
   }
 
   /**
@@ -339,61 +399,65 @@ export class RecurringService {
   }
 
   /**
-   * Materializa as próximas N ocorrências esperadas.
+   * Materializa as próximas ocorrências esperadas e, depois de uma paragem, os
+   * períodos em falta desde a última cobrança.
    *
-   * Idempotente por (ruleId, dueDate): correr duas vezes não duplica.
+   * Idempotente por período: correr duas vezes, ou em paralelo, não duplica.
    */
-  async generateCharges(householdId: string, ruleId: string, occurrences = 6): Promise<number> {
-    const rule = await this.prisma.recurringRule.findFirst({
-      where: { id: ruleId, householdId },
+  async generateCharges(householdId: string, ruleId: string, occurrences = OCCURRENCES_AHEAD): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      const rule = await this.lockRule(tx, householdId, ruleId);
+      // Pausada: não há cobranças a esperar (e nenhuma ausência a assinalar).
+      if (!rule.isActive) return 0;
+      return this.materialise(tx, rule, await householdToday(tx, householdId), { catchUp: true, occurrences });
     });
-    if (!rule) throw new NotFoundException('Recorrência não encontrada.');
-    // Pausada: não há cobranças a esperar (e nenhuma ausência a assinalar).
-    if (!rule.isActive) return 0;
+  }
 
-    const dates = nextDueDates(
-      rule.startDate,
-      rule.frequency,
-      rule.dayOfMonth,
-      occurrences,
-      await householdToday(this.prisma, householdId),
+  /** The only writer of new charges. The caller holds the lock of the rule, or has just created it. */
+  private async materialise(
+    tx: Prisma.TransactionClient,
+    rule: RecurringRule,
+    today: Date,
+    { catchUp, occurrences = OCCURRENCES_AHEAD }: { catchUp: boolean; occurrences?: number },
+  ): Promise<number> {
+    // A period that has a charge, in any state and also after the day of the rule
+    // changes, never gets a second one.
+    const existing = await tx.expectedCharge.findMany({ where: { ruleId: rule.id }, select: { dueDate: true } });
+    const dates = [
+      ...(catchUp ? this.missedDates(rule, existing, today) : []),
+      ...nextDueDates(rule.startDate, rule.frequency, rule.dayOfMonth, occurrences, today),
+    ].filter(
+      (dueDate) =>
+        (!rule.endDate || dueDate <= rule.endDate) &&
+        !existing.some((c) => samePeriod(rule.frequency, c.dueDate, dueDate)),
     );
-    // A period already settled or reported keeps its one charge, also after the
-    // day of the rule changes.
-    const history = await this.prisma.expectedCharge.findMany({
-      where: { ruleId, status: { not: 'EXPECTED' } },
-      select: { dueDate: true },
+    if (dates.length === 0) return 0;
+
+    const inserted = await tx.expectedCharge.createMany({
+      data: dates.map((dueDate) => ({
+        id: newId(),
+        ruleId: rule.id,
+        dueDate,
+        expectedAmount: rule.expectedAmount,
+        currency: rule.currency,
+        status: 'EXPECTED' as const,
+      })),
+      skipDuplicates: true,
     });
-    let created = 0;
+    return inserted.count;
+  }
 
-    for (const dueDate of dates) {
-      if (rule.endDate && dueDate > rule.endDate) break;
-      if (history.some((h) => samePeriod(rule.frequency, h.dueDate, dueDate))) continue;
-
-      const existing = await this.prisma.expectedCharge.findUnique({
-        where: { ruleId_dueDate: { ruleId, dueDate } },
-        select: { id: true },
-      });
-      if (existing) continue;
-
-      // Skips a duplicate: the periodic top-up and an edit can run at once.
-      const inserted = await this.prisma.expectedCharge.createMany({
-        data: [
-          {
-            id: newId(),
-            ruleId,
-            dueDate,
-            expectedAmount: rule.expectedAmount,
-            currency: rule.currency,
-            status: 'EXPECTED',
-          },
-        ],
-        skipDuplicates: true,
-      });
-      created += inserted.count;
+  /** Due dates between the latest charge and today that were never generated (DOM-005). */
+  private missedDates(rule: RecurringRule, existing: Array<{ dueDate: Date }>, today: Date): Date[] {
+    if (existing.length === 0) return [];
+    const latest = existing.reduce((max, c) => (c.dueDate > max ? c.dueDate : max), existing[0]!.dueDate);
+    if (latest >= today) return [];
+    const missed = nextDueDates(rule.startDate, rule.frequency, rule.dayOfMonth, CATCH_UP_SCAN, addDays(latest, 1))
+      .filter((d) => d < today && !samePeriod(rule.frequency, latest, d));
+    if (missed.length > CATCH_UP_LIMIT) {
+      this.logger.warn(JSON.stringify({ msg: 'charge_catch_up_truncated', ruleId: rule.id, skipped: missed.length - CATCH_UP_LIMIT }));
     }
-
-    return created;
+    return missed.slice(-CATCH_UP_LIMIT);
   }
 
   /**

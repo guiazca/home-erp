@@ -48,3 +48,23 @@ export function nextDueDates(
   }
   return dates;
 }
+
+const SHORT_PERIOD_DAYS: Partial<Record<Frequency, number>> = { WEEKLY: 7, BIWEEKLY: 14 };
+
+/**
+ * Whether two due dates are the same billing period of a rule: the civil month
+ * for monthly and longer frequencies, less than half a step apart for weekly
+ * ones. A rule has at most one charge per period (ADR-0027).
+ */
+export function samePeriod(frequency: Frequency, a: Date, b: Date): boolean {
+  const step = SHORT_PERIOD_DAYS[frequency];
+  if (step) return Math.abs(a.getTime() - b.getTime()) < Math.ceil(step / 2) * 86_400_000;
+  return a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth();
+}
+
+/** Whether a charge still to come belongs to the period that `today` is in. */
+export function isCurrentPeriod(frequency: Frequency, dueDate: Date, today: Date): boolean {
+  const step = SHORT_PERIOD_DAYS[frequency];
+  if (step) return Math.abs(dueDate.getTime() - today.getTime()) < step * 86_400_000;
+  return samePeriod(frequency, dueDate, today);
+}
