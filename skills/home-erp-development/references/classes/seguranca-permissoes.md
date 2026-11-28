@@ -22,6 +22,12 @@ QA-001: UI-001, UI-005, UI-009, UI-023, CON-010.
 - **Detetar:** sair; revogar noutra sessão e navegar; entrar com só leitura em todos os ecrãs; emitir duas ligações em paralelo; chamar a API sem o ecrã.
 - **Rever:** `role !== '…'` (um papel novo ganha poderes); permissão só no componente; rota nova sem teste de outro household, só leitura, revogado e anónimo.
 
+## Retirar o acesso e sair acontecem mesmo
+Achados da remediação: CON-019, SEC-005 (**por corrigir**).
+- **Prevenir:** o que concede acesso (uma ligação de recuperação) volta a conferir, dentro do mesmo bloqueio, que o acesso não está a ser retirado; uma saída só responde êxito se a revogação ficou gravada.
+- **Detetar:** sobrepor à força a emissão e a retirada do acesso; falhar a escrita da revogação e voltar a usar o mesmo *cookie*.
+- **Rever:** `.catch(() => undefined)` numa revogação; pertença lida fora do bloqueio.
+
 ## A imagem e o processo levam só o necessário
 QA-001: SEC-003, SEC-004.
 - **Prevenir:** a build falha se a poda de dependências falhar; limites de recursos definidos.

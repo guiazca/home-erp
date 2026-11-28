@@ -26,12 +26,12 @@ d('BKP-001','P0','Backup','Uma escrita durante o backup torna-o irrecuperável, 
 d('BKP-002','P1','Backup','Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável',ver='R',state='integrated',note='0.3.0 também. Mesma causa que BKP-001')
 d('BKP-003','P0','Backup','Um original danificado leva a retenção a apagar todos os backups restauráveis',ver='C R',state='integrated',note='0.3.0 também')
 d('BKP-004','P1','Backup','Um backup por cada hora perdida apaga os anteriores',ver='R',state='integrated',note='0.3.0: código idêntico')
-d('BKP-005','P0','Segurança','A mitigação do login da 0.3.0 contorna-se',['XSEC-002'],ver='B',note='Duas execuções e uma orientada; **sem reprodução independente às cegas**')
+d('BKP-005','P0','Segurança','A mitigação do login da 0.3.0 contorna-se',['XSEC-002'],ver='B',note='Duas execuções e uma orientada; **sem reprodução independente às cegas**. Corrigida nos ficheiros da mitigação; **só protege depois de o proprietário os aplicar**',state='integrated')
 d('BKP-006','P1','Backup','Pastas com data futura destroem a retenção, incluindo o backup novo',ver='C R',state='integrated',note='0.3.0 também')
-d('BKP-007','P0','Restauro','A recuperação de um restauro interrompido apaga o estado anterior',ver='C R',state='branch',note='Não ocorre na 0.3.0')
-d('BKP-008','P1','Restauro','Escritas confirmadas ficam fora do backup de segurança e da base restaurada',ver='R')
+d('BKP-007','P0','Restauro','A recuperação de um restauro interrompido apaga o estado anterior',ver='C R',state='integrated',note='Não ocorre na 0.3.0')
+d('BKP-008','P1','Restauro','Escritas confirmadas ficam fora do backup de segurança e da base restaurada',ver='R',state='integrated')
 d('BKP-009','P3','Restauro','Troca de administrador entre backup e restauro (exige SQL)')
-d('BKP-010','P0','Restauro','Rollback falso com o PostgreSQL em baixo; instância vazia e tomável',ver='C R',state='branch',note='0.3.0 também')
+d('BKP-010','P0','Restauro','Rollback falso com o PostgreSQL em baixo; instância vazia e tomável',ver='C R',state='integrated',note='0.3.0 também')
 d('BKP-011','P1','Restauro','A recuperação documentada não converge e pode repor a palavra-passe antiga',ver='C R')
 d('BKP-012','P2','Restauro','Rollback para a 0.3.0 repõe acessos antigos; documentação incompleta')
 d('BKP-013','P3','Backup','Bases e pastas órfãs com cópias de dados nunca são apagadas')
@@ -111,7 +111,7 @@ d('CON-005','P2','Concorrência','Duas despesas diferentes com comerciante novo:
 d('CON-006','P2','Concorrência','`PATCH` parciais concorrentes gravam um contrato inválido',ver='R',note='Gravidade divergente: P2 / P3; só pela API')
 d('CON-007','P3','Concorrência','Fornecedores que só diferem em maiúsculas, em paralelo')
 d('CON-009','P2','Concorrência','Gerar cobranças durante uma edição deixa duas no mesmo mês',ver='R',note='Reproduz-se pela rota da web (dois PATCH)')
-d('CON-010','P3','Concorrência','Duas ligações de recuperação válidas ao mesmo tempo')
+d('CON-010','P3','Concorrência','Duas ligações de recuperação válidas ao mesmo tempo',state='integrated')
 d('CON-012','P3','Auditoria','Cadeia de auditoria quebrada em alterações concorrentes')
 d('CON-013','P3','Auditoria','Escritas sem evento de auditoria ou sem autor')
 d('CON-014','P3','Concorrência','Saldo inicial alterado depois de já haver movimentos')
@@ -119,11 +119,11 @@ d('CON-016','P3','Operação','Ficheiros órfãos com dados de extratos')
 d('CON-017','P3','Operação','«Pronto» antes de o TCP aceitar ligações')
 d('CON-018','P2','Interface','504 em HTML: sem mensagem; novo envio duplica',ver='C')
 # ---------------------------------------------------------------- interface
-d('UI-001','P1','Interface','A web não permite terminar sessão')
+d('UI-001','P1','Interface','A web não permite terminar sessão',state='branch')
 d('UI-002','P1','Interface','«1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização')
 d('UI-003','P1','Interface','Falha de rede sem mensagem; repetir duplica')
 d('UI-004','P2','Interface','Erro da API apresentado como «não há dados»')
-d('UI-005','P2','Interface','Sessão revogada não leva ao login; dados em cache visíveis')
+d('UI-005','P2','Interface','Sessão revogada não leva ao login; dados em cache visíveis',state='branch')
 d('UI-008','P2','Interface','O seletor de débito só oferece as 200 despesas mais recentes')
 d('UI-009','P2','Interface','Quem só lê vê ações de escrita')
 d('UI-010','P2','Interface','Valores fora de vista em larguras estreitas')
@@ -133,7 +133,7 @@ d('UI-013','P2','Acessibilidade','O foco do teclado perde-se')
 d('UI-014','P2','Acessibilidade','Erros genéricos ou em inglês, sem associação ao campo')
 d('UI-015','P2','Interface','Moeda preferida ignorada')
 d('UI-016','P2','Acessibilidade','Arquivados abaixo do contraste exigido')
-d('UI-017','P3','Interface','O ano do relatório anual não se consegue escrever')
+d('UI-017','P3','Interface','O ano do relatório anual não se consegue escrever',state='integrated')
 d('UI-018','P2','Interface','Um formulário desatualizado repõe notas antigas')
 d('UI-019','P1','Interface','Emparelhar é um clique sem confirmação e anular não repõe os originais',note='**P0 se «recuperação» contar só dentro da aplicação** (decisão do proprietário)')
 d('UI-020','P3','Localização','Datas e decimais fora do formato português')
@@ -196,17 +196,28 @@ REMEDIATION = {
  'BKP-002': ('integrado', f'[#39]({PR}39)', 'O mesmo teste, com importações entre os passos, durante o arquivo e em contínuo; QA independente com a API real: 0 falhas em 32 backups sob importações em `b4a39ec` (carga contínua: 0 êxitos em 8 antes); tentativas de obter um conjunto irrecuperável pela tolerância do `tar`: nenhuma', 'Idem'),
  'BKP-003': ('integrado', f'[#39]({PR}39) (integrado, parte) e [#43]({PR}43)', '#39: com um original alterado ou em falta o backup falha e não apaga nada (QA: 10/10, 55 conjuntos intactos com retenção 2). #43: a retenção protege o atual e o último ensaiado; o backup de segurança incompleto aparece como «não restaurável» (17/17 em Chrome real) e o restauro recusa-o. Revisão independente e QA no código final (consistência 71/71, suite 162/162). **Integrada** em `23f92e5` (consistência 71/71 e suite 162/162 na árvore combinada)', 'Restaurar com ficheiros em falta (DE-2); reauditoria, `amd64` real, release'),
  'BKP-004': ('integrado', f'[#43]({PR}43)', 'Teste com relógio falso que falhava antes; *stack* isolada: 5 horários diários perdidos deram exatamente 1 backup; QA independente: na base, 5 execuções que apagaram todos os conjuntos anteriores (diário e semanal); no candidato, 1 e nada apagado; integrada em `23f92e5`', 'Reauditoria, release'),
+ 'BKP-005': ('integrado', f'[#54]({PR}54)', 'A mitigação deixa de escolher pelo caminho: uma escrita de cada vez por endereço. `scripts/test-login-mitigation.mjs` 33/33 em 10 execuções (nginx real, só pedidos normais); numa 0.3.0 real, a reprodução documentada dá a palavra-passe certa 429 (com a mitigação anterior, 200). Revisão e QA favoráveis, sem procura de contornos. [D7](../rem-001/d7-bkp005.md): **sem reprodução independente às cegas nem revisão humana**', '**Aplicar nas instalações 0.3.0 (proprietário)**; revisão humana recomendada; `amd64` e outro proxy à frente não testados'),
+ 'BKP-008': ('integrado', f'[#52]({PR}52)', 'Instrumento próprio da QA: na base, 44 e 32 escritas confirmadas perdidas pelo ecrã e 4 pelo `recover.sh`; com a correção, 10580 escritas confirmadas e nenhuma perdida; todos os abortos sem alterações. Concorrência do implementador 34/34, suite 163/163', 'Reauditoria, release. Não verificado: a geração de cobranças retomar depois do restauro (comando travado por uma verificação de segurança)'),
+ 'CON-010': ('integrado', f'[#50]({PR}50)', 'QA com instrumento próprio: 25 pedidos em simultâneo deixavam 14 ligações válidas e passam a deixar 1', 'Reauditoria, release'),
+ 'UI-017': ('integrado', f'[#48]({PR}48)', 'Teste que falhava antes; QA em Chrome sem interface com teclas reais', 'Reauditoria, release'),
+ 'TST-003': ('integrado', f'[#49]({PR}49)', 'Teste que apanha a mutação M13 (2 de 11 falham) e mais 7 defeitos plantados', 'Reauditoria'),
+ 'UI-001': ('em branch', f'[#51]({PR}51)', 'QA de `8f9e2c2`: passa, com a ressalva de um fotograma ao voltar atrás; revisão: **pede alterações** (4 achados no PR)', 'Corrigir os achados da revisão, nova revisão e QA, integração'),
+ 'UI-005': ('em branch', f'[#51]({PR}51)', 'O mesmo PR e o mesmo estado da UI-001', 'O mesmo'),
  'BKP-006': ('integrado', f'[#43]({PR}43)', '`test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 70/70; teste de paridade entre as duas implementações; suite 162/162; QA independente: na base o backup «com êxito» apagou-se a si próprio e a todos os reais; no candidato nada disso; integrada em `23f92e5`', 'Reauditoria, release'),
- 'BKP-007': ('em branch', f'[#46]({PR}46)', '`scripts/test-restore-recovery.mjs`: com o *script* da `main`, o corte entre as trocas seguido de repetição termina com êxito e apaga a única cópia com os dados recentes. A revisão e a QA reprovaram as duas primeiras versões do PR (`da6b839` e `1edeedf`; contra a `1edeedf`, o teste atual dá 121 passam, 14 falham); com as correções, 135/135', 'Revisão e QA da versão final, aprovação e integração'),
- 'BKP-010': ('em branch', f'[#46]({PR}46) (restauro, integrado) e [#47]({PR}47) (arranque)', '**Restauro** (#46): com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs`, 33/33 com a correção; contra a imagem da `main`, a API cria a base em falta, arranca sobre bases vazias e aceita o registo de um estranho', 'Integração do #47'),
+ 'BKP-007': ('integrado', f'[#46]({PR}46) e [#53]({PR}53)', '`scripts/test-restore-recovery.mjs` 158/158, com a invariante de que nenhuma execução do restauro remove uma base, uma pasta ou um conteúdo anterior (contra os *scripts* anteriores à #53, 7 falhas). QA do #53 com instrumento próprio: 68 restauros sem perdas (na `main` anterior, 322), e mais de 1100 execuções com falhas injetadas sem perdas', 'Reauditoria, release. Caso forçado por corrigir: BKP-021'),
+ 'BKP-010': ('integrado', f'[#46]({PR}46) (restauro) e [#47]({PR}47) (arranque, D6, ADR-0026)', '**Restauro:** com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs` 33/33 (contra a imagem anterior, a API arrancava vazia e um estranho registava-se); QA ensaiou numa *stack* completa os procedimentos de recuperação e o *rollback* para a 0.3.0', 'Reauditoria, release. Não detetados: os dois volumes perdidos ou um nome de projeto errado'),
  'BKP-011': ('aberto', f'[#46]({PR}46) (parte)', 'Dois caminhos corrigidos: a base em falta ou vazia depois de um corte passa a parar com instruções; a base deixada fechada é reaberta, em vez de a recuperação levar a saltar o backup de segurança e repor a palavra-passe antiga (reproduzido pela QA na pilha completa)', 'Os outros caminhos da recuperação documentada; o corte a meio da movimentação dos ficheiros não tem teste automático'),
- 'BKP-015': ('aberto', '—', 'Continua **suspeita**. QA do #43, **só por leitura**: um restauro pelo ecrã começado enquanto o `recover.sh` ensaia pode substituir o bloqueio de escritas da recuperação e, quando o seu backup de segurança esbarra no bloqueio de operações, **retirá-lo**, talvez durante a troca. O tratamento do bloqueio não muda no #43', 'Ensaio por fazer (o da QA foi travado por uma verificação de segurança da ferramenta e não se repetiu); R1.4'),
+ 'BKP-015': ('aberto', '—', 'Continua **suspeita**, não ensaiada (o comando foi travado por uma verificação de segurança e não se repete). Com o #52, o serviço só escreve e retira o bloqueio que criou e o `recover.sh` para a API; os *scripts* que o `recover.sh` corre não mudaram, e **não se afirma corrigida**', 'Decisão do proprietário sobre como a verificar'),
 }
 
 # Found while remediating, outside the audit totals.
 POST_AUDIT = [
  ('BKP-018', 'P1 (decidida)', 'Depois de um restauro, a API podia ficar a responder 500 até ser reiniciada: uma consulta (a do `/health/ready`) a começar durante o `$disconnect()` deixava o motor do Prisma marcado como iniciado e nunca ligado, e voltar a desligar não o reparava', 'integrado', 'Causa lida no `LibraryEngine` do Prisma 6.19.3. Teste de integração que falha com o comportamento anterior e passa com a correção (a API deixa de desligar o motor e espera que o *pool* teste as ligações). [#45](' + PR + '45): reprodução na *stack* real, 8/8 voltas com carga (antes, 500 permanente à 1.ª); suite 162/162', 'Integrada em `c3edc32` (QA `PASS WITH NOTES`, CI da `main` verde). Reauditoria. Custo: cerca de 16 s a mais de manutenção depois de um restauro'),
  ('BKP-019', 'P2 (proposta)', 'O ensaio de restauro em modo do anfitrião deixa um volume anónimo com a base restaurada (dados pessoais) na máquina', 'integrado', f'[#41]({PR}41), `8eb65b3`: `scripts/test-restore-cleanup.mjs` (27/27; 30/30 com a retenção), com sentinelas que sobrevivem; revisão final `APPROVE`; QA independente `PASS` (fuga reproduzida na base, ausente no candidato)', 'Reauditoria; volumes antigos removem-se pelo documento 09'),
+ ('BKP-020', 'P0 (proposta)', 'Uma base recriada sem dados continuava a produzir backups com êxito, que empurravam os bons para fora da retenção', 'integrado', f'[#53]({PR}53): `test-backup-consistency.mjs` (secção J3) 86/86; QA com o `backup.sh` e o serviço reais: nenhum conjunto com utilizadores apagado (antes, apagados)', 'Classificação pelo proprietário. Resta: a limpeza ainda corre depois de um backup sem utilizadores (pode apagar excedentes que um backup normal também apagaria); outras perdas parciais não são detetadas'),
+ ('BKP-021', 'P1 (proposta)', 'Dois restauros com o mesmo segundo no nome: o *rollback* do segundo trata a cópia do primeiro como sua, apaga a base em uso e diz que repôs o estado anterior', 'aberto', 'QA do #53, **só falsificando o relógio**; igual na `main` anterior', 'Parar antes de alterar se algum dos nomes da execução já existir'),
+ ('CON-019', 'P2 (proposta)', 'Uma ligação de recuperação emitida enquanto o acesso é retirado pode ficar válida', 'aberto', 'Desenvolvimento do #50, só com a sobreposição forçada (0/40 em tentativas temporizadas); confirmado por leitura na revisão', 'Bloquear ou reconferir a pertença durante a emissão'),
+ ('SEC-005', 'P2 (proposta)', 'Terminar sessão responde 204 mesmo que a escrita da revogação falhe: uma cópia do cookie continua válida', 'aberto', 'QA do #51, forçando a falha da escrita; `AuthService.logout` engole o erro', 'Não engolir o erro'),
 ]
 
 ORDER = ['P0','P1','P2','P3']

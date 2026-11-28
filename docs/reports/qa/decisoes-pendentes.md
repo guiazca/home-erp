@@ -105,6 +105,9 @@ Autorizado e executado em 27/11/2026, sem merge ([publicação](relatorio-execut
 - **Contexto:** a reprodução independente às cegas está **bloqueada**; um controlo de segurança parou-a e não se repete.
 - **Alternativas:** (a) revisão humana com os passos documentados; (b) aceitar a evidência atual.
 - **Recomendação:** **(a)** antes de dar a correção por boa.
+- **Atualização de 28/11/2026:** fechada por uma terceira via, **sem** revisão
+  humana nem reprodução independente às cegas: ver o
+  [registo](../rem-001/d7-bkp005.md). A revisão humana continua recomendada.
 
 <a id="d8"></a>
 ### D8 — Casas decimais abaixo da unidade mínima (FIN-014, FIN-008, UI-002)
