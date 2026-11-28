@@ -172,6 +172,36 @@ describe('a calendar series is not ended with an amount that cannot be read', ()
   });
 });
 
+describe('a historical sub-cent residue can be reversed from the screen', () => {
+  it('shows the limit as the field takes it, and accepts exactly it', async () => {
+    const card = {
+      id: 'm1', name: 'Refeição Ficticia', currency: 'EUR', country: 'PT', issuerName: null, lastFour: null, holderPersonId: null,
+      status: 'ACTIVE', balance: '40.000000', openingBalance: '50.000000', hasMovements: true, expectedTopUp: null,
+      month: { topUps: '0.000000', spent: '0.000000', topUpDifference: null },
+    };
+    const purchase = {
+      transactionId: 't1', date: '2026-11-01', kind: 'EXPENSE', status: 'CLEARED', description: 'Compra Ficticia', category: 'Despesa',
+      amount: '-4.005000', balanceAfter: '40.000000', reversalOfId: null, reversibleAmount: '4.005000', otherPayments: [],
+    };
+    const calls = mockApi({
+      'GET /benefit-cards': { body: { cards: [card], totalsByCurrency: [], monthByCategory: [] } },
+      'GET /people': { body: [] },
+      'GET /benefit-cards/m1/movements': { body: { movements: [purchase] } },
+      'POST /benefit-cards/m1/purchases/t1/reversals': { status: 201, body: {} },
+    });
+    renderWithClient(<BenefitCardsPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Refeição Ficticia' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Estornar/ }));
+    expect(document.body.textContent).toContain('Máximo: 4,005 EUR');
+    type('Valor (EUR)', '4,006');
+    expect(input('Valor (EUR)').validity.valid).toBe(false);
+    type('Valor (EUR)', '4,005');
+    expect(input('Valor (EUR)').validity.valid).toBe(true);
+    submit('Registar estorno');
+    expect(await sent(calls, 'POST /benefit-cards/m1/purchases/t1/reversals')).toMatchObject({ amount: '4.005' });
+  });
+});
+
 describe('UI-028: money is formatted from the exact decimal text', () => {
   const digits = (s: string) => s.replace(/[^0-9,-]/g, '');
   it.each([

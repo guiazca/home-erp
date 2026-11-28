@@ -640,14 +640,15 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
 
 function ReversalForm({ card, purchase, onDone }: { card: BenefitCard; purchase: BenefitMovement; onDone: () => void }) {
   const [amount, setAmount] = useState('');
+  // Written as the field takes it. Typed exactly, a historical sub-cent residue
+  // can be reversed to the last unit, as the API allows.
+  const remaining = amountFieldText(purchase.reversibleAmount, card.currency);
   const [date, setDate] = useState(todayIso());
   const save = useMovement(
     `/benefit-cards/${card.id}/purchases/${purchase.transactionId}/reversals`,
-    () => ({ amount: toApiDecimal(amount, amountRule(card.currency)), date }),
+    () => ({ amount: toApiDecimal(amount, amountRule(card.currency), remaining), date }),
     onDone,
   );
-  // Written as the field takes it, so it can be copied into it.
-  const remaining = amountFieldText(purchase.reversibleAmount, card.currency);
   return (
     <Form
       title={`Estorno de «${purchase.description}»`}
@@ -659,7 +660,7 @@ function ReversalForm({ card, purchase, onDone }: { card: BenefitCard; purchase:
       onCancel={onDone}
     >
       <Field id="rv-amount" label={`Valor (${card.currency})`}>
-        <MoneyInput id="rv-amount" value={amount} onChange={setAmount} currency={card.currency} />
+        <MoneyInput id="rv-amount" value={amount} onChange={setAmount} currency={card.currency} prefilled={remaining} />
       </Field>
       <Field id="rv-date" label="Data">
         <input id="rv-date" type="date" value={date} min={purchase.date} onChange={(e) => setDate(e.target.value)} required />
