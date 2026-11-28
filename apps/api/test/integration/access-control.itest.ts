@@ -1,6 +1,8 @@
 /** Access control (ADR-0020) against a real PostgreSQL. Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BadRequestException, ForbiddenException, HttpException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
+import type { PrismaService } from '../../src/prisma/prisma.service';
 import { connect, makeHousehold } from './helpers';
 import { AuthService } from '../../src/auth/auth.service';
 import { InvitesService } from '../../src/auth/invites.service';
@@ -60,6 +62,21 @@ async function guest(role?: 'MEMBER' | 'VIEWER') {
   const session = await login();
   const alive = async (token = session.token) => (await s.auth.validateSession(token)) !== null;
   return { userId, membershipId: membership.id, personId: membership.personId!, email: address, session, login, alive };
+}
+
+/** The real database, with a pause before `user.update` inside a transaction. */
+function pausedBeforeUserUpdate(hold: () => Promise<void>): PrismaService {
+  const wrap = (tx: Prisma.TransactionClient) =>
+    new Proxy(tx, {
+      get: (target, key) =>
+        key === 'user'
+          ? { update: async (args: Prisma.UserUpdateArgs) => (await hold(), target.user.update(args)) }
+          : (Reflect.get(target, key) as unknown),
+    });
+  return {
+    passwordResetToken: prisma.passwordResetToken,
+    $transaction: <T>(work: (tx: Prisma.TransactionClient) => Promise<T>) => prisma.$transaction((tx) => work(wrap(tx))),
+  } as unknown as PrismaService;
 }
 
 describe('roles (decision R1-B)', () => {
@@ -229,6 +246,61 @@ describe('changing and recovering passwords (decision R3)', () => {
       const winner = results.findIndex((r) => r.status === 'fulfilled') + 1;
       await g.login(`dummy-palavra-passe-numero-${winner}`);
     }
+  });
+
+  // QA-001 CON-010: "a new one cancels the earlier ones" also when they are issued together.
+  it('links issued at the same moment leave exactly one that works', async () => {
+    const validPerRound: number[] = [];
+    for (let round = 0; round < 12; round++) {
+      const g = await guest();
+      const fromServer = () =>
+        prisma.$transaction((tx) => issueResetToken(tx, { userId: g.userId, householdId: admin.householdId, createdById: null }));
+      const fromScreen = () => services().passwords.issue(admin, g.membershipId);
+      // Two clicks, several, and the screen against the server command line.
+      const calls = [[fromScreen, fromScreen], Array.from({ length: 6 }, () => fromScreen), [fromScreen, fromServer]][round % 3]!;
+      const issued = await Promise.all(calls.map((call) => call()));
+
+      // Read independently of the code under test.
+      validPerRound.push(
+        await prisma.passwordResetToken.count({
+          where: { userId: g.userId, usedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+        }),
+      );
+      // Every issue is still audited, and through the public route one link works.
+      expect(await prisma.auditEvent.count({ where: { entityId: g.userId, action: 'password.reset_issued' } })).toBe(calls.length);
+      let worked = 0;
+      for (const [index, link] of issued.entries()) {
+        try {
+          await services().passwords.reset(link.token, NEW_PASSWORD, `10.4.${round}.${index}`);
+          worked++;
+        } catch (error) {
+          expect(error).toBeInstanceOf(NotFoundException);
+        }
+      }
+      // A first reset cancels the others, so the count above is what proves the rule.
+      expect(worked).toBe(1);
+    }
+    expect(validPerRound).toEqual(Array.from({ length: 12 }, () => 1));
+  }, 120_000);
+
+  it('a new link issued while the previous one is being used: both finish, the new one stays valid', async () => {
+    const g = await guest();
+    const previous = await services().passwords.issue(admin, g.membershipId);
+    // Hold the use of the link between its two writes (the link first, the user
+    // after) and issue meanwhile: a lock taken in the opposite order deadlocks here.
+    let linkTaken!: () => void;
+    const taken = new Promise<void>((resolve) => (linkTaken = resolve));
+    const paused = pausedBeforeUserUpdate(async () => {
+      linkTaken();
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    });
+    const results = await Promise.allSettled([
+      new PasswordService(paused, instance, new CredentialThrottle()).reset(previous.token, NEW_PASSWORD, '10.5.0.1'),
+      taken.then(() => services().passwords.issue(admin, g.membershipId)),
+    ]);
+    expect(results.map((r) => (r.status === 'rejected' ? String(r.reason) : r.status))).toEqual(['fulfilled', 'fulfilled']);
+    const [, issued] = results as [unknown, PromiseFulfilledResult<{ token: string }>];
+    await services().passwords.reset(issued.value.token, 'dummy-terceira-palavra-passe', '10.5.0.2');
   });
 
   it('expired, replaced and unknown links are refused, and guesses are limited', async () => {

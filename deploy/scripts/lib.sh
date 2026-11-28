@@ -57,8 +57,11 @@ UNFIN_SQL="select count(*) from _prisma_migrations where finished_at is null and
 
 FILES_SQL='select "householdId" || chr(47) || "storageKey", sha256 from file_objects'
 
-# Ficheiros temporários de restauro nunca entram num backup.
-TAR_EXCLUDES=(--exclude='./.pre-restore-*' --exclude='./.restore-staging-*')
+# Ficheiros temporários de restauro nunca entram num backup. Nem a marca da
+# instalação (instance/installation.ts na API): diz que *esta* instalação já teve
+# dados, e não pertence a nenhum conjunto.
+INSTALLATION_MARKER='.home-erp-installation'
+TAR_EXCLUDES=(--exclude='./.pre-restore-*' --exclude='./.restore-staging-*' --exclude="./$INSTALLATION_MARKER")
 
 # ---- Operações sobre a stack em execução ----------------------------------
 # db_session < sql ; db_dump <snapshot> > ficheiro ; files_pack <saída.tar.gz> ;
