@@ -1,9 +1,9 @@
 import { ResetPasswordPage, resetTokenFromUrl } from './pages/ResetPasswordPage';
 import { setHouseholdTimeZone } from './lib/format';
 import { useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { NavMenu } from './ui';
+import { Alert, NavMenu } from './ui';
 import { FamilyPage } from './pages/FamilyPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { ProfilePage, START_PAGE_LABELS } from './pages/ProfilePage';
@@ -52,6 +52,44 @@ function MaintenanceScreen({ info }: { info?: MaintenanceInfo }) {
   );
 }
 
+/**
+ * Leaves nothing of the session in the browser and shows the login screen. Done
+ * in memory, without loading a new page, so that going back cannot bring one of
+ * its screens back as it was.
+ */
+async function forgetSession(queryClient: QueryClient): Promise<void> {
+  // First, or an answer still on its way would put data back.
+  await queryClient.cancelQueries();
+  queryClient.setQueryData(['me'], null);
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
+  queryClient.getMutationCache().clear();
+}
+
+/** Says it is signed out only when the server no longer accepts the session. */
+function SignOut({ onSignedOut }: { onSignedOut: () => Promise<void> }) {
+  const logout = useMutation({
+    mutationFn: async () => {
+      try {
+        await api.post('/auth/logout');
+      } catch (error) {
+        // 401: the session had already ended.
+        if (!(error instanceof ApiError && error.status === 401)) throw error;
+      }
+    },
+    onSuccess: onSignedOut,
+  });
+  return (
+    <div>
+      <button type="button" className="secondary" disabled={logout.isPending} onClick={() => logout.mutate()}>
+        Terminar sessão
+      </button>
+      {logout.isError && (
+        <Alert>Não foi possível terminar a sessão. A sessão continua aberta: tente de novo.</Alert>
+      )}
+    </div>
+  );
+}
+
 export function App() {
   const [maintenanceHint, setMaintenanceHint] = useState(false);
   useEffect(() => {
@@ -72,7 +110,7 @@ export function App() {
     }
   }, [maintenance, maintenanceHint]);
 
-  const { data: me, isLoading, isError, error } = useQuery<Me>({
+  const { data: me, isLoading, isError, error } = useQuery<Me | null>({
     queryKey: ['me'],
     queryFn: () => api.get<Me>('/auth/me'),
     retry: false,
@@ -105,6 +143,14 @@ export function App() {
       void navigate(start, { replace: true });
     }
   }, [me, location.pathname, navigate]);
+
+  const queryClient = useQueryClient();
+  const signedOut = async () => {
+    await forgetSession(queryClient);
+    // The next person to sign in starts at their own start page.
+    startApplied.current = false;
+    await navigate('/', { replace: true });
+  };
 
   // A recovery link works whether or not this browser has a session.
   const resetToken = resetTokenFromUrl();
@@ -191,6 +237,7 @@ export function App() {
             },
           ]}
         />
+        <SignOut onSignedOut={signedOut} />
       </aside>
 
       <main className="main">
