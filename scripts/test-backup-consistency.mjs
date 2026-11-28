@@ -10,6 +10,7 @@
 // the races do not depend on timing. The oracle is the product's own isolated
 // restore rehearsal. Everything it creates is named home-erp-test-bkc* and is
 // removed at the end. AGENT_IMAGE reuses an already built backup-agent image.
+// SCRIPTS_SRC mounts another copy of deploy/scripts, to see checks fail on it.
 import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -101,7 +102,7 @@ function setUp() {
   // The scripts under test are mounted from this working tree.
   const owned = (dir) => ['--tmpfs', `${dir}:uid=1000,gid=1000,exec`];
   docker('run', '-d', '--name', AGENT, '--network', NET, '--entrypoint', 'sleep',
-    '-v', `${path.join(ROOT, 'deploy/scripts')}:${SCRIPTS}:ro`,
+    '-v', `${process.env.SCRIPTS_SRC ?? path.join(ROOT, 'deploy/scripts')}:${SCRIPTS}:ro`,
     ...owned('/data/files'), ...owned('/data/agent'), ...owned('/backups'), ...owned('/inject'),
     '-e', 'HOME_ERP_MODE=direct', '-e', `PGHOST=${PG}`, '-e', 'PGUSER=postgres', '-e', `PGPASSWORD=${PASSWORD}`, '-e', 'PGDATABASE=homeerp',
     '-e', 'FILES_DIR=/data/files', '-e', 'OPERATION_LOCK=/data/agent/operation.lock', '-e', 'HOME_ERP_VERSION=0.4.0',
@@ -334,6 +335,45 @@ exit \${STUB_LIVE_RC:-0}
   );
 }
 
+/** BKP-010 (startup): the mark of the installation belongs to it, not to a backup. */
+function installationMark() {
+  section('J2. The mark of the installation is never archived, replaced or removed by a restore');
+  const mark = '/data/files/.home-erp-installation';
+  must('find /backups -mindepth 1 -maxdepth 1 -exec rm -rf {} +');
+  must(`printf live > ${mark}`);
+  const made = backup();
+  check('the backup succeeds', 0, made.status);
+  check('its archive does not carry the mark', '', sh(`tar tzf /backups/${made.name}/files.tar.gz | grep installation || true`).stdout.trim());
+
+  // A set made by an earlier version, which did archive it.
+  must(`rm -rf /tmp/crafted && mkdir -p /tmp/crafted && cd /tmp/crafted && tar xzf /backups/${made.name}/files.tar.gz
+    printf from-the-archive > .home-erp-installation && tar czf /backups/${made.name}/files.tar.gz .
+    cd /backups/${made.name} && for f in $(cut -c67- SHA256SUMS); do sha256sum "$f"; done > SHA256SUMS.new && mv SHA256SUMS.new SHA256SUMS`);
+  const restored = (env = '') => sh(`MAINTENANCE_SETTLE_S=0 ${env} ${SCRIPTS}/restore-live.sh /backups/${made.name} --maintenance 2>&1`);
+  const rolled = restored('RESTORE_TEST_FAIL_AFTER_SWAP=1');
+  check('a restore that rolls back', 2, rolled.status);
+  if (rolled.status !== 2) console.log(rolled.stdout.split('\n').slice(-12).join('\n'));
+  check('leaves the mark of this installation as it was', 'live', sh(`cat ${mark}`).stdout);
+  const ok = restored();
+  check('a restore that succeeds', 0, ok.status);
+  if (ok.status !== 0) console.log(ok.stdout.split('\n').slice(-12).join('\n'));
+  check('does not bring the mark of the archive either', 'live', sh(`cat ${mark}`).stdout);
+
+  // A restore onto a new server is the first time these volumes hold an installation.
+  must(`rm -f ${mark}`);
+  const failed = restored('RESTORE_TEST_FAIL_AFTER_SWAP=1');
+  check('without a mark, a restore that rolls back writes none', [2, false], [failed.status, sh(`test -e ${mark}`).status === 0]);
+  // The counts are compared with the set, so a user has to be in it.
+  sql(`insert into users (id, email, "passwordHash", "displayName", "updatedAt") values (gen_random_uuid(), 'dummy@example.test', 'dummy-hash', 'Dummy', now())`);
+  const withUser = backup();
+  check('a backup of an installation with a user', 0, withUser.status);
+  const fresh = sh(`MAINTENANCE_SETTLE_S=0 ${SCRIPTS}/restore-live.sh /backups/${withUser.name} --maintenance 2>&1`);
+  check('a restore that succeeds', 0, fresh.status);
+  if (fresh.status !== 0) console.log(fresh.stdout.split('\n').slice(-12).join('\n'));
+  check('records the installation outside the database', true, sh(`test -e ${mark}`).status === 0);
+  sql(`delete from users where email = 'dummy@example.test'`);
+}
+
 function tearDown() {
   quiet('rm', '-f', '-v', AGENT, PG);
   quiet('network', 'rm', NET);
@@ -350,6 +390,8 @@ try {
   setUp();
   scenarios();
   retention();
+  // Before the recovery section, whose stand-in for a signal leaves the lock held a while.
+  installationMark();
   recoveryLock();
 } finally {
   tearDown();

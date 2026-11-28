@@ -15,6 +15,7 @@ mapa de alvos do passo 1.
 | `pnpm test:e2e` | Percursos no ecrã com eventos sintéticos | Cliques e teclado reais | **nunca** |
 | `node scripts/test-backup-consistency.mjs` | Que um backup «com êxito» restaura, com escritas e importações injetadas | A API real; o modo do anfitrião | **nunca** |
 | `node scripts/test-restore-recovery.mjs` | Que um restauro cortado ou sem PostgreSQL não anuncia o que não sabe nem apaga cópias ou ficheiros | A API, o agente e a interface; cortes durante o `pg_restore` | **nunca** |
+| `node scripts/test-boot-guard.mjs` | Que uma instalação que perdeu a base não arranca vazia nem aberta | A `compose` completa, o nginx e a recuperação pelo anfitrião | **nunca** |
 | `node scripts/test-backup-restore.mjs` | Backup e restauro numa *stack* isolada | `amd64` real, todas as interrupções | **nunca** |
 | `node scripts/test-upgrade.mjs` | Atualização e rollback | Idem | **nunca** |
 
