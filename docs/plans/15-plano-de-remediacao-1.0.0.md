@@ -592,6 +592,28 @@ Registado por decisão do proprietário a 28/11/2026
 BL-REM002-01 a 04 aceitam-se **só** enquanto não eliminarem cobranças vencidas nem
 pagamentos realizados.
 
+<a id="backlog-rem-003"></a>
+## Backlog da «REM-003» (R2.9)
+
+Achados secundários de 28/11/2026, registados por ordem do proprietário para
+tratamento posterior. **Nenhum está autorizado a começar** e nenhum pertence à
+lista da rotina. «Origem» diz quem o viu.
+
+| Item | Achado | Origem | Nota |
+| --- | --- | --- | --- |
+| BL-REM003-01 | Datas depois de 2999 **já gravadas** (por exemplo um fim `9999-12-31` em contrato ou evento) não se podem reenviar: os editores enviam sempre a data | revisão e QA | **Pede decisão:** o limite foi posto para não haver 500 |
+| BL-REM003-02 | A regra das casas aplica-se também a saldo inicial, calendário, cartão alimentação, ligações a faturas, regularizações e reembolsos. Limite do cartão, orçamento e contratos **não** a têm na API | QA | **Pede confirmação:** a D8 nomeia movimentos, faturas e recorrências |
+| BL-REM003-03 | A API aceita até 12 casas em taxas e preços unitários; a D8 fala em 6 | desenvolvimento | Decidido não mexer (28/11) |
+| BL-REM003-04 | Compra parcelada com `financedAmount` superior ao principal: o encargo entra na categoria da despesa, apesar de o esquema dizer que não é consumo | desenvolvimento | Regra financeira |
+| BL-REM003-05 | Compra em 120 parcelas dá 500: a transação excede os 5 s do Prisma (observado nos testes, antes de qualquer alteração ao produto) | desenvolvimento | Liga-se à PRF-003 |
+| BL-REM003-06 | `/imports` continua a responder 500 a um byte NUL ou a meio par substituto | desenvolvimento e QA | Para a frente das importações |
+| BL-REM003-07 | Um corpo com 40 000 níveis de aninhamento dá 500 (já na base) | QA | |
+| BL-REM003-08 | A configuração do backup aceita `schedule`/`retention` sem exigir um objeto (**só lido no código**) | desenvolvimento | Área de backup |
+| BL-REM003-09 | Moedas sem casas, como XOF, passam a ser apresentadas sem casas e arredondam na apresentação um valor histórico; o guardado não muda. CLF, UYI e UYW estão nas tabelas, mas o Node 24 não as lista e a API recusa-as | QA | |
+| BL-REM003-10 | Textos com ponto decimal no histórico de preços dos contratos | revisão | Cabe na UI-020 |
+| BL-REM003-11 | Um registo histórico numa moeda inexistente (`ZZZ`) muda de nome, mas não aceita despesas | QA | Já era inutilizável nos relatórios (inferido) |
+| BL-REM003-12 | O teste que garante a guarda do byte NUL só procura o texto em `main.ts`; uma linha comentada passaria | revisão | Pede um teste com a aplicação a arrancar |
+
 ## O que este plano não cobre
 
 - O **P0 de login em produção** anterior à auditoria: fecha só com a mitigação

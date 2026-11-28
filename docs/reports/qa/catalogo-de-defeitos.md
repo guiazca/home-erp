@@ -8,8 +8,8 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
 |   integrados na `main`, **sem release** | 6 | 5 | 8 | 3 | 22 |
-|   corrigidos em branch, por integrar | 0 | 1 | 1 | 0 | 2 |
-|   **sem correção completa** | 0 | 16 | 49 | 37 | 102 |
+|   corrigidos em branch, por integrar | 0 | 2 | 4 | 5 | 11 |
+|   **sem correção completa** | 0 | 15 | 46 | 32 | 93 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
 | Verificação e CI (TST), suspeitas por código | 0 | 0 | 2 | 2 | 4 |
@@ -50,6 +50,15 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | CON-010 | integrado | [#50](https://github.com/guiazca/home-erp/pull/50) | QA com instrumento próprio: 25 pedidos em simultâneo deixavam 14 ligações válidas e passam a deixar 1 | Reauditoria, release |
 | UI-017 | integrado | [#48](https://github.com/guiazca/home-erp/pull/48) | Teste que falhava antes; QA em Chrome sem interface com teclas reais | Reauditoria, release |
 | TST-003 | integrado | [#49](https://github.com/guiazca/home-erp/pull/49) | Teste que apanha a mutação M13 (2 de 11 falham) e mais 7 defeitos plantados | Reauditoria |
+| UI-002 | em branch | [#62](https://github.com/guiazca/home-erp/pull/62) | Testes que falhavam antes; Chrome sem interface com cliques e texto reais em todos os campos monetários, com o guardado confirmado pela API. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR) | Integração, CI da `main`, reauditoria, release |
+| UI-027 | em branch | [#62](https://github.com/guiazca/home-erp/pull/62) | Testes que falhavam antes; browser: conta e cartão alimentação sem movimentos gravam sem reenviar o saldo. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR) | Integração, CI da `main`, reauditoria, release |
+| UI-028 | em branch | [#62](https://github.com/guiazca/home-erp/pull/62) | Testes que falhavam antes; browser: montante de 14 algarismos mostrado ao cêntimo. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR) | Integração, CI da `main`, reauditoria, release |
+| FIN-006 | em branch | [#63](https://github.com/guiazca/home-erp/pull/63) | Reprodução do auditor em HTTP: presente antes, ausente depois; com DOM-009 e DOM-010. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR) | Integração, CI da `main`, reauditoria, release |
+| FIN-007 | em branch | [#63](https://github.com/guiazca/home-erp/pull/63) | Os 13 casos davam 500 e dão 400 (preparação do guião adaptada). **Resta:** corpo muito aninhado e caracteres inválidos em `/imports`. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR) | Integração, CI da `main`, reauditoria, release |
+| FIN-008 | em branch | [#63](https://github.com/guiazca/home-erp/pull/63) | Reprodução do auditor; as prestações somam o total em EUR, JPY e KWD, confirmado por consulta independente. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR) | Integração, CI da `main`, reauditoria, release |
+| FIN-009 | em branch | [#63](https://github.com/guiazca/home-erp/pull/63) | Reprodução do auditor: os 7 casos passam a 400. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR) | Integração, CI da `main`, reauditoria, release |
+| DOM-011 | em branch | [#63](https://github.com/guiazca/home-erp/pull/63) | Reprodução do auditor com a preparação adaptada: presente antes, ausente depois. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR) | Integração, CI da `main`, reauditoria, release |
+| SEC-002 | em branch | [#63](https://github.com/guiazca/home-erp/pull/63) | Reprodução do auditor: 500 antes, 400 depois. **`/imports` fica fora**, por as importações estarem excluídas. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR) | Integração, CI da `main`, reauditoria, release |
 | UI-001 | em branch | [#51](https://github.com/guiazca/home-erp/pull/51) | QA de `8f9e2c2`: passa, com a ressalva de um fotograma ao voltar atrás; revisão: **pede alterações** (4 achados no PR) | Corrigir os achados da revisão, nova revisão e QA, integração |
 | UI-005 | em branch | [#51](https://github.com/guiazca/home-erp/pull/51) | O mesmo PR e o mesmo estado da UI-001 | O mesmo |
 | BKP-006 | integrado | [#43](https://github.com/guiazca/home-erp/pull/43) | `test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 70/70; teste de paridade entre as duas implementações; suite 162/162; QA independente: na base o backup «com êxito» apagou-se a si próprio e a todos os reais; no candidato nada disso; integrada em `23f92e5` | Reauditoria, release |
@@ -121,7 +130,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | CON-015 | Concorrência | A mesma despesa liquida duas cobranças, sem saída pela API | — | C | Integrado na `main`, sem release. **Bloqueador da RC** |
 | CON-008 | Concorrência | Sem idempotência, uma resposta perdida duplica o movimento | — | C | **Bloqueador da RC** |
 | UI-001 | Interface | A web não permite terminar sessão | — | R | Em branch, por integrar. Avaliações P1–P2. **P1, contra a revisão cruzada:** o contorno dela (apagar os dados do site) não revoga a sessão no servidor |
-| UI-002 | Interface | «1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização | — | R | — |
+| UI-002 | Interface | «1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização | — | R | Em branch, por integrar. |
 | UI-003 | Interface | Falha de rede sem mensagem; repetir duplica | — | R | — |
 | UI-019 | Interface | Emparelhar é um clique sem confirmação e anular não repõe os originais | — | R | Avaliações P0–P2. **P1, contra a revisão cruzada (P2):** ela refez o estado nos ecrãs, mas com registos **novos** e dados que deixam de estar visíveis. **P0** se «recuperação» exigir repor os originais |
 
@@ -129,7 +138,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 
 | ID | Área | Defeito | Também registado como | Prova | Notas |
 | --- | --- | --- | --- | --- | --- |
-| SEC-002 | Segurança | Byte NUL em texto livre dá 500; em desenvolvimento expõe caminhos | — | R | — |
+| SEC-002 | Segurança | Byte NUL em texto livre dá 500; em desenvolvimento expõe caminhos | — | R | Em branch, por integrar. |
 | SEC-003 | Operação | A imagem da API leva dependências de desenvolvimento | — | R | — |
 | SEC-004 | Operação | Só o backup-agent tem limites de recursos (contra o invariante I12) | — | R | — |
 | BKP-012 | Restauro | Rollback para a 0.3.0 repõe acessos antigos; documentação incompleta | — | U | O auditor chamou-lhe limitação conhecida; conta-se pela documentação incompleta, que é o defeito |
@@ -158,7 +167,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | FIN-001 | Relatórios | A lista mostra a tarifa como valor da transferência | — | R | — |
 | FIN-003 | Exportação | CSV simples perde o destino, valor e moeda entre contas com o mesmo nome | — | R | — |
 | FIN-005 | API | Paginação por cursor omite e repete linhas quando há empates | — | R | — |
-| FIN-006 | Datas | Datas impossíveis ou com hora mudam de dia, mês ou fatura de cartão | DOM-009, DOM-010 | D R | — |
+| FIN-006 | Datas | Datas impossíveis ou com hora mudam de dia, mês ou fatura de cartão | DOM-009, DOM-010 | D R | Em branch, por integrar. |
 | DOM-001 | Recorrências | Cobrança paga ou descartada reaparece ao mudar o dia | — | R | Integrado na `main`, sem release. |
 | DOM-002 | Recorrências | Pausar apaga cobranças vencidas por pagar | — | R | Integrado na `main`, sem release. Avaliações P1–P2. P2; P1 se o proprietário tratar as cobranças vencidas como registos |
 | DOM-003 | Recorrências | Mudar para um dia já passado faz desaparecer o período corrente | — | R | Integrado na `main`, sem release. |
@@ -183,7 +192,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | UI-016 | Acessibilidade | Arquivados abaixo do contraste exigido | — | U | — |
 | UI-018 | Interface | Um formulário desatualizado repõe notas antigas | — | U | — |
 | UI-024 | Acessibilidade | Estados do calendário só diferem na cor do contorno | — | U | — |
-| UI-027 | Interface | Conta ou cartão alimentação sem movimentos não grava edições | — | R | — |
+| UI-027 | Interface | Conta ou cartão alimentação sem movimentos não grava edições | — | R | Em branch, por integrar. |
 | PRF-001 | Interface | Transações mostra só 100 linhas, sem paginação; prestações futuras escondem o que já se gastou | FIN-010, UI-007 | D R | Avaliações P1–P2. P2: a revisão cruzada confirmou a pesquisa e o CSV como contorno (1 avaliação P1, 3 P2). P1 se rever o mês neste ecrã for função essencial |
 | PRF-002 | Desempenho | Relatório de benefícios dá sempre 500 acima de ~33 mil movimentos | — | U | — |
 | PRF-003 | Desempenho | Transações de 5 s expiram com um 500 genérico | CON-011, IMP-013 | D | — |
@@ -204,12 +213,12 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | TRC-020 | Importação | Contador desatualizado; coluna inexistente aceite | — | U | — |
 | TRC-021 | Importação | Pagamento novo grava outra descrição | — | U | — |
 | TRC-022 | Importação | Depois de «Recomeçar» envia a coluna de identificador anterior | — | U | — |
-| FIN-007 | API | Entrada inválida dá 500 | — | U | — |
-| FIN-008 | Cartões | Parcelamento altera o total em silêncio com casas a mais | — | R | Avaliações P2–P3. P3: revisão cruzada; diferença até meia unidade mínima, só com casas a mais |
-| FIN-009 | API | Aceita entradas contraditórias | — | U | — |
+| FIN-007 | API | Entrada inválida dá 500 | — | U | Em branch, por integrar. |
+| FIN-008 | Cartões | Parcelamento altera o total em silêncio com casas a mais | — | R | Em branch, por integrar. Avaliações P2–P3. P3: revisão cruzada; diferença até meia unidade mínima, só com casas a mais |
+| FIN-009 | API | Aceita entradas contraditórias | — | U | Em branch, por integrar. |
 | FIN-011 | Interface | As barras do histórico comparam moedas numa só escala | — | S | — |
 | FIN-013 | Documentação | Documentação financeira errada | — | U | — |
-| DOM-011 | Cartões | Valores minúsculos: 500, soma diferente, valor impagável | — | U | — |
+| DOM-011 | Cartões | Valores minúsculos: 500, soma diferente, valor impagável | — | U | Em branch, por integrar. |
 | DOM-012 | Benefícios | Carregamento por transferência noutra moeda aceite (contra a ADR-0017) | — | U | — |
 | DOM-013 | Benefícios | Recorrência de benefício soma no «a pagar» do banco | — | U | — |
 | DOM-014 | Cartões | O estado da fatura de cartão não segue o tempo | — | U | — |
@@ -231,7 +240,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | UI-023 | Interface | Convite ignorado em silêncio | — | U | — |
 | UI-025 | Interface | Importação: usabilidade e foco | — | U | — |
 | UI-026 | Localização | Coluna «Data (UTC)» com hora local (respostas simuladas) | — | U | — |
-| UI-028 | Interface | Montantes enormes aparecem com um cêntimo a menos | FIN-012 | D | — |
+| UI-028 | Interface | Montantes enormes aparecem com um cêntimo a menos | FIN-012 | D | Em branch, por integrar. |
 | PRF-006 | Operação | Pedido abandonado não deixa registo de conclusão | — | U | — |
 | PRF-007 | Desempenho | A paginação por cursor não limita as linhas na base | — | U | — |
 
