@@ -281,49 +281,38 @@ record_installation \
 adm -c "COMMENT ON DATABASE \"$DB\" IS NULL" >/dev/null \
   || echo "[restore-live] aviso: a base em uso ficou marcada como não verificada; o próximo restauro não apaga cópias" >&2
 
-# What it replaced may be removed by a later restore, and what an earlier completed
-# restore replaced may be removed now. Both only when the replaced database held an
-# installation: after restoring over an empty or missing one, the copies and the
-# files left behind may be the only ones, so the files are not marked and nothing
-# is removed. A failure here leaves more behind, never less.
-tidy_copies() {
-  local pending replaced old d
+# Nothing is ever removed here: no earlier copy, no earlier folder of files. A
+# verified restore proves the new state, not that what an older copy or folder
+# holds exists anywhere else, and a folder may hold files of a copy with another
+# date. Removing them is a decision for the owner (docs/operations/09).
+#
+# What stays to do is to say what the copy set aside by this restore is. A copy
+# marked as replaced by a completed restore is not offered as the one to put back
+# over a missing database. A failure here leaves it as unfinished, which only
+# makes the next restore more careful.
+mark_replaced() {
+  local pending
   [[ "$HAD_DB" == 1 ]] || return 0
-  # While an earlier restore stays unfinished, what this one replaced may hold the
-  # files that the copy of that one needs: nothing is marked and nothing removed.
-  # If this cannot be asked, the copy stays as unfinished, which also keeps all.
+  # While an earlier restore stays unfinished, what this one replaced may hold what
+  # the copy of that one needs: it is left without a mark, and so never counts as
+  # replaced.
   pending="$(newest_copy "$DB" "datname <> '$OLDDB' and $MARK_SQL = '$PENDING_MARK'")" || return 1
   if [[ -n "$pending" ]]; then
     adm -c "COMMENT ON DATABASE \"$OLDDB\" IS NULL" >/dev/null || true
-    echo "[restore-live] AVISO: «${pending}», de um restauro que não terminou, continua por resolver: nenhuma cópia foi marcada nem apagada, e as deste restauro nunca serão apagadas automaticamente." >&2
+    echo "[restore-live] AVISO: «${pending}», de um restauro que não terminou, continua por resolver." >&2
     return 0
   fi
   # What was just replaced had itself never been verified: its copy stays marked
-  # as unfinished, which also keeps everything in the restores that follow.
+  # as unfinished.
   if [[ "$LIVE_UNVERIFIED" == 1 ]]; then
-    echo "[restore-live] AVISO: a base substituída vinha de um restauro que não terminou. «${OLDDB}» fica marcada como tal, e nenhuma cópia foi apagada: enquanto tiver esse nome, nenhum restauro apaga cópias." >&2
+    echo "[restore-live] AVISO: a base substituída vinha de um restauro que não terminou. «${OLDDB}» fica marcada como tal." >&2
     return 0
   fi
   adm -c "COMMENT ON DATABASE \"$OLDDB\" IS '$REPLACED_MARK'" >/dev/null \
-    || echo "[restore-live] aviso: não foi possível marcar $OLDDB; nunca será apagada automaticamente" >&2
-  replaced="$(user_count "$OLDDB")" || return 1
-  [[ "$replaced" != 0 ]] || return 0
-  : > "$OLDF/$REPLACED_FILE" || echo "[restore-live] aviso: não foi possível marcar $OLDF; nunca será apagada automaticamente" >&2
-  while read -r old; do
-    [[ -n "$old" && "$old" != "$OLDDB" ]] || continue
-    # Checked by hand: `set -e` is off in here, and the folder must not go if the
-    # database stayed.
-    adm -c "DROP DATABASE IF EXISTS \"$old\" WITH (FORCE)" >/dev/null \
-      || { echo "[restore-live] aviso: não foi possível apagar a base $old; os seus ficheiros ficam" >&2; continue; }
-    # The files go only together with their copy. A folder whose copy no longer has
-    # that name (put back, set aside or removed by hand) is never removed.
-    d="$FILES_DIR/.pre-restore-${old#"${DB}"_pre_restore_}"
-    [[ -e "$d/$REPLACED_FILE" ]] || continue
-    rm -rf -- "$d" || echo "[restore-live] aviso: não foi possível apagar $d" >&2
-  done < <(adm -c "select datname from pg_database where $(pre_restore_where "$DB") and $MARK_SQL = '$REPLACED_MARK'")
+    || echo "[restore-live] aviso: não foi possível marcar $OLDDB como substituída" >&2
 }
 # In a «||» list on purpose: no failure in there may reach the rollback.
-tidy_copies || echo "[restore-live] aviso: a limpeza de cópias antigas não terminou" >&2
+mark_replaced || echo "[restore-live] aviso: não foi possível atualizar a marca da cópia anterior" >&2
 
 clear_maint
-echo "[restore-live] RESTAURO CONCLUÍDO E VERIFICADO (estado anterior guardado em $OLDDB e .pre-restore-$STAMP)"
+echo "[restore-live] RESTAURO CONCLUÍDO E VERIFICADO (base anterior em $OLDDB; os ficheiros que estavam no volume em .pre-restore-$STAMP). Nenhuma cópia é apagada automaticamente: ocupam espaço até serem apagadas à mão."

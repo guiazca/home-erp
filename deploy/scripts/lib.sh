@@ -150,11 +150,10 @@ user_count() {
 # finished. Verification clears the restored one and turns the copy into replaced.
 # The restored one carries the mark too because over a missing database there is no
 # copy to carry it. A copy with no mark comes from an earlier version, or from a
-# restore that must not decide anything about it. Only a copy marked as replaced is
-# ever removed.
+# restore that must not decide anything about it. The marks only say which copies
+# may still be the only one with the current data: no restore removes a copy.
 PENDING_MARK='home-erp: set aside by a restore that has not finished'
 REPLACED_MARK='home-erp: replaced by a completed restore'
-REPLACED_FILE='.replaced-by-completed-restore'
 MARK_SQL="coalesce(shobj_description(oid, 'pg_database'), '')"
 # Condition matching the names of the copies of a database.
 pre_restore_where() { printf "datname ~ '^%s_pre_restore_[0-9]{8}T[0-9]{6}Z$'" "$1"; }
@@ -170,7 +169,7 @@ newest_copy() { adm -c "select datname from pg_database where $(pre_restore_wher
 # how to put a copy back, and fails, and the caller keeps the writes blocked. In
 # doubt it fails. No data is changed, and nothing is recovered, renamed or removed.
 check_interrupted_state() {
-  local db="$1" stamp="$2" rc=0 users open live leftover pending unfinished newest proposed why list files=''
+  local db="$1" stamp="$2" rc=0 users open live leftover pending unfinished newest proposed why list
   local unsure="[restore] PARADO: não foi possível consultar o PostgreSQL para saber se há um restauro por terminar. Nada foi alterado nos dados, e as escritas ficam bloqueadas."
   db_state "$db" || rc=$?
   [[ "$rc" != 2 ]] || { echo "$unsure" >&2; return 1; }
@@ -181,7 +180,7 @@ check_interrupted_state() {
       echo "[restore] a base «${db}» estava fechada a ligações, como a deixa um restauro interrompido: foi reaberta, sem alterar dados." >&2
     fi
     live="$(adm -c "select $MARK_SQL from pg_database where datname='$db'")" || { echo "$unsure" >&2; return 1; }
-    [[ "$live" != "$PENDING_MARK" ]] || echo "[restore] AVISO: a base «${db}» tem a marca de um restauro que não terminou (posta por ele, ou reposta à mão a partir dele). Os ficheiros no volume podem não lhe corresponder, e alguns podem não existir noutro sítio. O próximo restauro não marca nem apaga nenhuma cópia." >&2
+    [[ "$live" != "$PENDING_MARK" ]] || echo "[restore] AVISO: a base «${db}» tem a marca de um restauro que não terminou (posta por ele, ou reposta à mão a partir dele). Os ficheiros no volume podem não lhe corresponder, e alguns podem não existir noutro sítio. Antes de apagar à mão o que quer que seja, comprove que não faz falta." >&2
   fi
   leftover="$(newest_copy "$db" "$MARK_SQL <> '$REPLACED_MARK'")" || { echo "$unsure" >&2; return 1; }
   [[ -n "$leftover" ]] || return 0
@@ -190,8 +189,8 @@ check_interrupted_state() {
     users="$(user_count "$db")" || { echo "$unsure" >&2; return 1; }
     if [[ "$users" != 0 ]]; then
       [[ -z "$pending" ]] || {
-        echo "[restore] AVISO: a cópia «${pending}» foi posta de lado por um restauro que não terminou. Pode ter dados mais recentes do que a base em uso. Os ficheiros desse estado podem estar no volume, em «${FILES_DIR}/.pre-restore-${pending#"${db}"_pre_restore_}» ou numa pasta .pre-restore-* de uma repetição posterior, e podem estar divididos."
-        echo "[restore] AVISO: enquanto ela tiver esse nome, nenhum restauro apaga cópias. Depois de confirmar o que contém, dê-lhe um nome fora do formato (por exemplo «${db}_guardada»)."
+        echo "[restore] AVISO: a cópia «${pending}» foi posta de lado por um restauro que não terminou. Pode ter dados mais recentes do que a base em uso. Os ficheiros desse estado podem estar na raiz do volume ou em qualquer pasta .pre-restore-* ou .restore-staging-*, seja qual for a data, e podem estar divididos."
+        echo "[restore] AVISO: enquanto ela tiver esse nome, este aviso repete-se. Depois de confirmar o que contém, dê-lhe um nome fora do formato (por exemplo «${db}_guardada»)."
       } >&2
       return 0
     fi
@@ -215,19 +214,19 @@ check_interrupted_state() {
   fi
   list="$(adm -c "select '  ' || datname || ' · ' || case $MARK_SQL when '$PENDING_MARK' then 'de um restauro que não terminou' when '$REPLACED_MARK' then 'substituída por um restauro concluído' else 'sem marca (versão anterior, ou guardada sem decisão)' end from pg_database where $(pre_restore_where "$db") order by datname desc")" \
     || { echo "$unsure" >&2; return 1; }
-  [[ "$proposed" != "${db}"_pre_restore_* ]] || files="${FILES_DIR}/.pre-restore-${proposed#"${db}"_pre_restore_}"
   {
     echo "[restore] PARADO: a base «${db}» está em falta ou vazia, e há cópias que um restauro concluído não substituiu. Uma das cópias pode ser a única com os dados atuais."
     echo "Cópias, da mais recente para a mais antiga:"
     echo "$list"
-    echo "Nada foi alterado nos dados, e as escritas ficam bloqueadas. ${why} Pare a API e execute-os no PostgreSQL (base «postgres»):"
+    echo "Antes de executar qualquer comando, copie todas as bases (uma base fechada a ligações fica de fora do pg_dumpall: reabra-a primeiro) e o volume de ficheiros inteiro."
+    echo "Nada foi alterado nos dados, e as escritas ficam bloqueadas. ${why} Pare o web, a api e o backup-agent, e execute-os no PostgreSQL (base «postgres»):"
     [[ "$rc" != 0 ]] || echo "  ALTER DATABASE \"${db}\" RENAME TO \"${db}_empty_${stamp}\";"
     echo "  ALTER DATABASE \"${proposed}\" RENAME TO \"${db}\";"
     echo "  ALTER DATABASE \"${db}\" WITH ALLOW_CONNECTIONS true;"
     # A copy put back by hand is not a verified state: the next restore keeps it.
     echo "  COMMENT ON DATABASE \"${db}\" IS '${PENDING_MARK}';"
-    echo "A última linha marca a base reposta como não verificada: o restauro seguinte guarda o que substituir e não apaga nenhuma cópia."
-    [[ ! -d "$files" ]] || echo "Os ficheiros desse estado podem estar em «${files}» ou numa pasta .pre-restore-* posterior: confirme antes de repetir o restauro."
+    echo "A última linha marca a base reposta como não verificada."
+    echo "Os ficheiros desse estado podem estar na raiz do volume ou em qualquer pasta .pre-restore-* ou .restore-staging-*, seja qual for a data: confirme antes de repetir o restauro."
     echo "Se não quiser repor nenhuma, não as apague: dê a cada cópia sem a marca de substituída um nome fora do formato (por exemplo «${db}_guardada»)."
     echo "Depois repita o restauro. Ver docs/operations/09-backup-e-restauracao.md."
   } >&2

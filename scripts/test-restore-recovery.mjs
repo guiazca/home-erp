@@ -543,7 +543,8 @@ function residualLosses() {
 
   section('U3. A restore the previous version left half done, with files it had not moved');
   reset();
-  workAfterTheBackup();
+  // The database from reset() already has the control row.
+  must('printf newer > /data/files/h/newer-than-the-backup');
   // No mark: the previous version did not write any.
   sql('alter database homeerp rename to "homeerp_pre_restore_20200101T000000Z"');
   sql('create database homeerp template homeerp_seed');
