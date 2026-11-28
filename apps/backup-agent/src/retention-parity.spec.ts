@@ -18,6 +18,8 @@ interface Fixture {
   rehearsed?: boolean;
   legacy?: boolean;
   empty?: boolean;
+  /** Users in the database the set was made from (the `users` line of counts.txt). */
+  users?: number;
 }
 
 function build(sets: Fixture[]): string {
@@ -26,7 +28,8 @@ function build(sets: Fixture[]): string {
     const set = path.join(dir, s.name);
     fs.mkdirSync(set);
     const files = ['db.dump', 'files.tar.gz', 'counts.txt', 'SHA256SUMS', 'INFO.txt', ...(s.legacy ? [] : ['migrations.txt'])];
-    for (const f of files) if (f !== s.missing) fs.writeFileSync(path.join(set, f), s.empty ? '' : 'x');
+    const counts = `households 1\nusers ${s.users ?? 1}\n`;
+    for (const f of files) if (f !== s.missing) fs.writeFileSync(path.join(set, f), s.empty ? '' : f === 'counts.txt' ? counts : 'x');
     if (s.missing !== 'INFO.txt' && !s.empty) {
       fs.writeFileSync(path.join(set, 'INFO.txt'), `created_utc=x ${s.legacy ? '' : 'meta=2 '}${s.damaged ? 'originals_damaged=2' : ''}\n`);
     }
@@ -53,6 +56,9 @@ const CASES: Record<string, Fixture[]> = {
     { name: day(8) }, { name: 'home-erp-20990101T030000Z' }, { name: 'home-erp-prerestore-20261001T030000Z' },
   ],
   empty: [],
+  'sets of a database that had lost every user, the newest one rehearsed': [
+    { name: day(1) }, { name: day(2) }, { name: day(3), users: 0 }, { name: day(4), users: 0 }, { name: day(5), users: 0, rehearsed: true },
+  ],
   'a set made only of empty files': [{ name: day(1) }, { name: day(2) }, { name: day(3), empty: true }, { name: day(4), empty: true }],
 };
 
@@ -65,6 +71,24 @@ describe('retention: the script and the service agree', () => {
       });
     }
   }
+
+  // The database lost and recreated with its tables, the schedule still on.
+  it('sets with no users never push out one that has them, and are not deleted either', () => {
+    const dir = build(CASES['sets of a database that had lost every user, the newest one rehearsed']!);
+    expect([shellPlan(dir, 2), serviceplan(dir, 2)]).toEqual([[], []]);
+    expect([shellPlan(dir, 1), serviceplan(dir, 1)]).toEqual([[day(1)], [day(1)]]);
+  });
+
+  it('a rehearsal of a set with no users does not take the protection from a good one', () => {
+    const dir = build([{ name: day(1), rehearsed: true }, { name: day(2) }, { name: day(3) }, { name: day(4), users: 0, rehearsed: true }]);
+    expect([shellPlan(dir, 2), serviceplan(dir, 2)]).toEqual([[], []]);
+  });
+
+  it.each(['', 'x', 'users abc\n', 'households 1\n', 'users 00\n'])('counts that do not show a user (%j) protect the set in both', (counts) => {
+    const dir = build([1, 2, 3].map((d) => ({ name: day(d) })));
+    fs.writeFileSync(path.join(dir, day(1), 'counts.txt'), counts);
+    expect([shellPlan(dir, 2), serviceplan(dir, 2)]).toEqual([[], []]);
+  });
 
   it('sets made only of empty files never push a good one out', () => {
     expect(shellPlan(build(CASES['a set made only of empty files']!), 2)).toEqual([]);
