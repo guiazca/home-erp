@@ -38,15 +38,16 @@ function sql(query, db) {
 const databases = () => sql("select datname from pg_database where datname ~ '_pre_restore_' order by 1", 'postgres').split('\n').filter(Boolean);
 const safetySets = () => fs.readdirSync(HOST_DIR).filter((n) => n.startsWith('home-erp-prerestore-')).sort();
 const titles = (db) => new Set(sql('select title from calendar_events', db).split('\n').filter(Boolean));
+const rates = (db) => new Set(sql('select source from reporting_rates', db).split('\n').filter(Boolean));
 
-/** The titles inside the dump of a backup set, restored into a scratch database. */
-function titlesInBackup(name) {
+/** What `read` finds inside the dump of a backup set, restored into a scratch database. */
+function inBackup(name, read) {
   sql('drop database if exists q8_scratch with (force)', 'postgres');
   sql('create database q8_scratch', 'postgres');
   const dump = fs.readFileSync(path.join(HOST_DIR, name, 'db.dump'));
   const r = spawnSync('docker', [...DC, 'exec', '-T', 'postgres', 'sh', '-c', 'pg_restore -U "$POSTGRES_USER" -d q8_scratch --no-owner --exit-on-error'], { input: dump, maxBuffer: 1 << 28 });
   if (r.status !== 0) throw new Error(`pg_restore: ${r.stderr}`);
-  const found = titles('q8_scratch');
+  const found = read('q8_scratch');
   sql('drop database q8_scratch with (force)', 'postgres');
   return found;
 }
@@ -87,15 +88,18 @@ async function signIn() {
   return client;
 }
 const writeEvent = (client, title) => client.post('/calendar/events', { title, startDate: '2027-03-01' });
+// A single statement, outside any interactive transaction: held in the database it
+// waits for as long as it takes (an interactive one expires after 5 s).
+const writeRate = (client, source) => client.post('/exchange-rates', { fromCurrency: 'EUR', toCurrency: 'BRL', rate: '6.10', referenceDate: '2027-03-01', source });
 
-/** Holds a lock that stops inserts into calendar_events but not reads. */
+/** Holds a lock that stops inserts into reporting_rates but not reads. */
 function holdWrites() {
   const child = spawn('docker', [...DC, 'exec', '-T', 'postgres', 'sh', '-c', `${PSQL} -d "$POSTGRES_DB"`], { stdio: ['pipe', 'ignore', 'ignore'] });
-  child.stdin.end("set application_name = 'q8-lock';\nbegin;\nlock table calendar_events in exclusive mode;\nselect pg_sleep(600);\ncommit;\n");
+  child.stdin.end("set application_name = 'q8-lock';\nbegin;\nlock table reporting_rates in exclusive mode;\nselect pg_sleep(600);\ncommit;\n");
   return {
     async held() {
       for (let i = 0; i < 100; i++) {
-        if (sql("select count(*) from pg_locks l join pg_stat_activity a using (pid) where a.application_name = 'q8-lock' and l.mode = 'ExclusiveLock' and l.relation = 'calendar_events'::regclass and l.granted") === '1') return;
+        if (sql("select count(*) from pg_locks l join pg_stat_activity a using (pid) where a.application_name = 'q8-lock' and l.mode = 'ExclusiveLock' and l.relation = 'reporting_rates'::regclass and l.granted") === '1') return;
         await sleep(100);
       }
       throw new Error('o bloqueio de teste não foi obtido');
@@ -110,7 +114,7 @@ function holdWrites() {
 async function slowWrite(client, title) {
   const lock = holdWrites();
   await lock.held();
-  const response = writeEvent(client, title).then((r) => r.status, () => 0);
+  const response = writeRate(client, title).then((r) => r.status, () => 0);
   for (let i = 0; i < 100; i++) {
     if (sql("select count(*) from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()") !== '0') return { lock, response };
     await sleep(100);
@@ -148,7 +152,7 @@ section('0. Instalação sintética com um backup');
 const first = createClient(BASE);
 const registered = await first.post('/auth/register', { email: EMAIL, password: PASSWORD, displayName: 'Admin Ficticio' });
 if (registered.status >= 300) throw new Error(`registo (a stack tem de ser nova): ${registered.status} ${registered.text}`);
-await writeEvent(first, 'antes do backup');
+await writeRate(first, 'antes do backup');
 const started = await first.post('/backup/backups');
 const base = (await waitJob(started.json.id, finished)).backupName;
 check('backup inicial feito', true, Boolean(base));
@@ -173,8 +177,8 @@ section('1. Uma escrita em curso adia o backup de segurança até terminar');
   check('a escrita em curso é confirmada', 201, await slow.response);
   const r = await inspect(id, sets, copies);
   check('o restauro conclui', ['succeeded', 1, 1], [r.job.status, r.newSets.length, r.newCopies.length]);
-  check('a escrita confirmada está no backup de segurança', true, r.newSets.length === 1 && titlesInBackup(r.newSets[0]).has('em curso'));
-  check('e na base posta de lado', true, r.newCopies.length === 1 && titles(r.newCopies[0]).has('em curso'));
+  check('a escrita confirmada está no backup de segurança', true, r.newSets.length === 1 && inBackup(r.newSets[0], rates).has('em curso'));
+  check('e na base posta de lado', true, r.newCopies.length === 1 && rates(r.newCopies[0]).has('em curso'));
 }
 
 section('2. Escritas que não terminam a tempo: o restauro desiste sem alterar nada');
@@ -182,7 +186,7 @@ section('2. Escritas que não terminam a tempo: o restauro desiste sem alterar n
   const client = await signIn();
   const sets = safetySets(), copies = databases();
   const slow = await slowWrite(client, 'demorada');
-  const before = [...titles()].sort();
+  const before = [...rates()].sort();
   const t0 = Date.now();
   const id = await startRestore(client, base);
   const job = await waitJob(id, finished);
@@ -193,7 +197,7 @@ section('2. Escritas que não terminam a tempo: o restauro desiste sem alterar n
   slow.lock.release();
   check('a escrita demorada acaba confirmada', 201, await slow.response);
   await serviceBack();
-  check('e os dados são os de antes, mais essa escrita', [...before, 'demorada'].sort(), [...titles()].sort());
+  check('e os dados são os de antes, mais essa escrita', [...before, 'demorada'].sort(), [...rates()].sort());
 }
 
 section('3. A API deixa de responder durante a espera');
@@ -201,7 +205,7 @@ section('3. A API deixa de responder durante a espera');
   const client = await signIn();
   const sets = safetySets(), copies = databases();
   const slow = await slowWrite(client, 'com a API a morrer');
-  const before = [...titles()].sort();
+  const before = [...rates()].sort();
   const id = await startRestore(client, base);
   await waitJob(id, waiting);
   dc('kill', 'api');
@@ -212,7 +216,7 @@ section('3. A API deixa de responder durante a espera');
   await slow.response;
   dc('up', '-d', '--wait', '--wait-timeout', '300');
   await serviceBack();
-  check('depois de a API voltar, nada do que existia desapareceu', [], before.filter((x) => !titles().has(x)));
+  check('depois de a API voltar, nada do que existia desapareceu', [], before.filter((x) => !rates().has(x)));
 }
 
 section('4. Escritas contínuas durante um restauro pelo ecrã');
@@ -226,7 +230,7 @@ for (const round of [1, 2, 3]) {
   await load.stop();
   check(`ronda ${round}: o restauro conclui`, ['succeeded', 1, 1], [r.job.status, r.newSets.length, r.newCopies.length]);
   check(`ronda ${round}: houve escritas confirmadas`, true, load.acknowledged.length > 0);
-  check(`ronda ${round}: nenhuma confirmada falta no backup de segurança`, [], r.newSets.length === 1 ? lost(load.acknowledged, titlesInBackup(r.newSets[0])) : ['sem conjunto']);
+  check(`ronda ${round}: nenhuma confirmada falta no backup de segurança`, [], r.newSets.length === 1 ? lost(load.acknowledged, inBackup(r.newSets[0], titles)) : ['sem conjunto']);
   check(`ronda ${round}: nem na base posta de lado`, [], r.newCopies.length === 1 ? lost(load.acknowledged, titles(r.newCopies[0])) : ['sem cópia']);
 }
 
@@ -250,7 +254,7 @@ section('5. Escritas contínuas durante uma recuperação pelo anfitrião (recov
   const newCopies = databases().filter((d) => !copies.includes(d));
   check('um backup de segurança e uma base posta de lado', [1, 1], [newSets.length, newCopies.length]);
   check('houve escritas confirmadas', true, load.acknowledged.length > 0);
-  check('nenhuma confirmada falta no backup de segurança', [], newSets.length === 1 ? lost(load.acknowledged, titlesInBackup(newSets[0])) : ['sem conjunto']);
+  check('nenhuma confirmada falta no backup de segurança', [], newSets.length === 1 ? lost(load.acknowledged, inBackup(newSets[0], titles)) : ['sem conjunto']);
   check('nem na base posta de lado', [], newCopies.length === 1 ? lost(load.acknowledged, titles(newCopies[0])) : ['sem cópia']);
   dc('up', '-d', '--wait', '--wait-timeout', '300');
   await serviceBack();
