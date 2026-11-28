@@ -1,12 +1,22 @@
 // @vitest-environment jsdom
 /** The session as the whole application sees it. Synthetic data only. */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { App } from './App';
 import { api, type Account } from './lib/api';
 import { ME, mockApi } from './test-utils';
+
+// A session that ends takes the page with it, so the tests watch the page being
+// asked to load again; jsdom cannot load it.
+const replace = vi.fn();
+const reload = vi.fn();
+beforeEach(() => {
+  replace.mockReset();
+  reload.mockReset();
+  vi.stubGlobal('location', { ...window.location, pathname: '/', search: '', hash: '', replace, reload });
+});
 
 afterEach(() => {
   cleanup();
@@ -49,31 +59,35 @@ function openApp(path = '/contas') {
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  return client;
 }
 
-/** Everything still held in the query cache, as text. */
-const cached = (client: QueryClient) => JSON.stringify(client.getQueryCache().getAll().map((q) => q.state.data ?? null));
+/** Left: the page is loaded again from the root, once, and shows nothing of the session meanwhile. */
+async function expectLeft() {
+  await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+  expect(replace).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText(ACCOUNT_NAME)).toBeNull();
+  expect(screen.queryByText(ME.household.name)).toBeNull();
+  expect(screen.queryByRole('navigation')).toBeNull();
+  // Not a blank page: if the load stalls or is stopped, there is a way on.
+  expect(screen.getByRole('status').textContent).toContain('A sessão terminou');
+  expect(screen.getByRole('link', { name: 'Recarregar' }).getAttribute('href')).toBe('/');
+}
+const settle = () => new Promise((resolve) => setTimeout(resolve, 60));
 
 const loginShown = () => screen.findByLabelText('Palavra-passe');
 const signOut = () => fireEvent.click(screen.getByRole('button', { name: 'Terminar sessão' }));
 
 describe('signing out (QA-001 UI-001)', () => {
-  it('calls the API, returns to the login screen and keeps nothing of the session', async () => {
+  it('calls the API and leaves the page, with nothing of the session on screen', async () => {
     const { routes, calls } = signedIn();
-    const client = openApp();
+    openApp();
     expect(await screen.findByText(ACCOUNT_NAME)).toBeTruthy();
-    expect(cached(client)).toContain(ACCOUNT_NAME);
 
     routes['GET /auth/me'] = unauthorized;
     signOut();
 
-    expect(await loginShown()).toBeTruthy();
+    await expectLeft();
     expect(calls.filter((c) => c.method === 'POST' && c.path === '/auth/logout')).toHaveLength(1);
-    expect(screen.queryByText(ACCOUNT_NAME)).toBeNull();
-    expect(screen.queryByText(ME.household.name)).toBeNull();
-    expect(cached(client)).not.toContain(ACCOUNT_NAME);
-    expect(cached(client)).not.toContain(ME.user.email);
   });
 
   it('is offered to a read-only user too', async () => {
@@ -96,22 +110,21 @@ describe('signing out (QA-001 UI-001)', () => {
       signOut();
       expect((await screen.findByRole('alert')).textContent, failure).toContain('A sessão continua aberta');
       await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Terminar sessão' }).disabled).toBe(false));
-      expect(screen.queryByLabelText('Palavra-passe'), failure).toBeNull();
+      expect(replace, failure).not.toHaveBeenCalled();
       expect(screen.getByText(ACCOUNT_NAME), failure).toBeTruthy();
     }
   });
 
-  it('goes to the login screen when the session had already ended', async () => {
+  it('leaves when the session had already ended', async () => {
     const { routes } = signedIn();
-    const client = openApp();
+    openApp();
     await screen.findByText(ACCOUNT_NAME);
 
     routes['GET /auth/me'] = unauthorized;
     routes['POST /auth/logout'] = unauthorized;
     signOut();
 
-    expect(await loginShown()).toBeTruthy();
-    expect(cached(client)).not.toContain(ACCOUNT_NAME);
+    await expectLeft();
   });
 });
 
@@ -123,78 +136,90 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
     }
   };
 
-  async function expectNothingLeft(client: QueryClient) {
-    expect(await loginShown()).toBeTruthy();
-    expect(screen.queryByText(ACCOUNT_NAME)).toBeNull();
-    expect(screen.queryByText(ME.household.name)).toBeNull();
-    expect(screen.queryByRole('navigation')).toBeNull();
-    expect(cached(client)).not.toContain(ACCOUNT_NAME);
-    expect(cached(client)).not.toContain(ME.user.email);
-  }
-
-  it('leads to the login screen at the next request, and cached data goes', async () => {
+  it('is noticed at the next request', async () => {
     const { routes } = signedIn({ 'GET /transactions?limit=100': { body: [] } });
-    const client = openApp();
+    openApp();
     await screen.findByText(ACCOUNT_NAME);
 
     endOnServer(routes);
     // Another screen asks the server; the accounts are still fresh in the cache.
     fireEvent.click(screen.getByRole('link', { name: 'Transações' }));
 
-    await expectNothingLeft(client);
+    await expectLeft();
   });
 
   it('is noticed on a write too', async () => {
     const { routes } = signedIn();
-    const client = openApp();
+    openApp();
     await screen.findByText(ACCOUNT_NAME);
 
     endOnServer(routes);
     routes['POST /accounts'] = unauthorized;
     await expect(api.post('/accounts', {})).rejects.toMatchObject({ status: 401 });
 
-    await expectNothingLeft(client);
+    await expectLeft();
   });
 
   it('is noticed when the 401 is not JSON, as from a proxy', async () => {
     signedIn();
-    const client = openApp();
+    openApp();
     await screen.findByText(ACCOUNT_NAME);
 
     vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('<html><body>401</body></html>', { status: 401 }))));
     await expect(api.get('/accounts')).rejects.toThrow();
 
-    await expectNothingLeft(client);
+    await expectLeft();
   });
 
-  it('does not show the previous data to whoever signs in next', async () => {
+  it('leaves once, however many requests find out', async () => {
     const { routes } = signedIn();
-    const working = { ...routes };
     openApp();
     await screen.findByText(ACCOUNT_NAME);
     endOnServer(routes);
-    await expect(api.get('/accounts')).rejects.toMatchObject({ status: 401 });
-    await loginShown();
 
-    const other = { ...ME, user: { id: 'u2', email: 'outra@exemplo.local', displayName: 'Outra' }, household: { ...ME.household, id: 'h2', name: 'Outra Casa' } };
-    Object.assign(routes, working, {
-      'POST /auth/login': { body: other },
-      'GET /auth/me': { body: other },
-      'GET /accounts': { body: [{ ...account, id: 'a2', name: 'Conta da outra casa' }] },
-    });
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'outra@exemplo.local' } });
-    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'dummy-palavra-passe' } });
-    // Watches every change of the page, so that a flash of old data counts too.
-    let flashed = false;
-    const watch = new MutationObserver(() => {
-      flashed ||= document.body.textContent.includes(ACCOUNT_NAME);
-    });
-    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
-    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+    await Promise.allSettled([api.get('/accounts'), api.get('/accounts'), api.post('/accounts', {})]);
 
-    expect(await screen.findByText('Conta da outra casa')).toBeTruthy();
-    watch.disconnect();
-    expect(flashed).toBe(false);
+    await expectLeft();
+  });
+
+  // Loading the page again on any 401 would loop for as long as one route kept
+  // answering it while the session is good.
+  it('stays when one route answers 401 and the session is still good', async () => {
+    const { calls } = signedIn({ 'GET /transactions?limit=100': unauthorized });
+    openApp();
+    await screen.findByText(ACCOUNT_NAME);
+    const asked = calls.filter((c) => c.path === '/auth/me').length;
+
+    await expect(api.get('/transactions?limit=100')).rejects.toMatchObject({ status: 401 });
+    await settle();
+
+    expect(calls.filter((c) => c.path === '/auth/me').length).toBeGreaterThan(asked);
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByText(ACCOUNT_NAME)).toBeTruthy();
+  });
+
+  // QA-001, second and third QA rounds: data asked before leaving, answered after.
+  it('shows nothing that arrives after leaving, and asks for nothing more', async () => {
+    const { routes, calls } = signedIn();
+    let answerLate!: () => void;
+    const held = new Promise<Response>((resolve) => {
+      answerLate = () => resolve(new Response(JSON.stringify([account]), { status: 200 }));
+    });
+    const server = globalThis.fetch;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => (url.endsWith('/accounts') ? held : server(url, init)));
+    openApp();
+    await screen.findByRole('button', { name: 'Terminar sessão' });
+
+    routes['GET /auth/me'] = unauthorized;
+    signOut();
+    await expectLeft();
+    const asked = calls.length;
+    answerLate();
+    await settle();
+
+    expect(screen.queryByText(ACCOUNT_NAME)).toBeNull();
+    expect(calls).toHaveLength(asked);
+    await expectLeft();
   });
 
   it('keeps the user signed in when the server only refuses the action (403)', async () => {
@@ -203,9 +228,9 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
     await screen.findByText(ACCOUNT_NAME);
 
     await expect(api.post('/accounts', {})).rejects.toMatchObject({ status: 403 });
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await settle();
     expect(screen.getByText(ACCOUNT_NAME)).toBeTruthy();
-    expect(screen.queryByLabelText('Palavra-passe')).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('leaves the login form alone when the password is wrong', async () => {
@@ -227,82 +252,24 @@ describe('a session that ended on the server (QA-001 UI-005)', () => {
     fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'dummy-outra' } });
     await new Promise((resolve) => setTimeout(resolve, 50));
     for (const path of ['/auth/me', '/instance/public']) expect(calls.filter((c) => c.path === path), path).toHaveLength(1);
+    expect(replace).not.toHaveBeenCalled();
   });
 });
 
 describe('what a signed-out browser may still show', () => {
   // Chrome restores a whole page from its back/forward cache, data included, when
   // the person goes back to a page that was loaded before the current one.
-  it('a page brought back by the Back button is loaded again from the server', async () => {
-    const reload = vi.fn();
-    vi.stubGlobal('location', { ...window.location, search: '', hash: '', reload });
+  it('a page brought back by the Back button is loaded again, showing none of it meanwhile', async () => {
     signedIn();
     openApp();
     await screen.findByText(ACCOUNT_NAME);
 
     window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false }));
     expect(reload).not.toHaveBeenCalled();
-    expect(document.documentElement.style.visibility).toBe('');
     window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
-    expect(reload).toHaveBeenCalledTimes(1);
-    // The old page stays on screen until the server answers the reload.
-    expect(document.documentElement.style.visibility).toBe('hidden');
-    document.documentElement.style.visibility = '';
-  });
-
-  // Requests of the old session, and ones sent while nobody was signed in, can all
-  // be answered after the next sign-in.
-  it('late 401s of requests sent before the new sign-in do not end it', async () => {
-    const { routes } = signedIn({ 'POST /auth/login': { body: ME } });
-    // Everything asked of /accounts before the new sign-in stays on its way.
-    const held: Array<() => void> = [];
-    let holding = true;
-    const server = globalThis.fetch;
-    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
-      if (holding && url.endsWith('/accounts')) {
-        return new Promise<Response>((resolve) => {
-          held.push(() => resolve(new Response(JSON.stringify(unauthorized.body), { status: 401 })));
-        });
-      }
-      return server(url, init);
-    });
-    openApp();
-    await screen.findByRole('button', { name: 'Terminar sessão' });
-    await waitFor(() => expect(held.length).toBeGreaterThan(0));
-
-    routes['GET /auth/me'] = unauthorized;
-    signOut();
-    await loginShown();
-    // In a real browser the page still on screen asked again after the session had
-    // ended (seen by QA); jsdom does not, so that request is made here.
-    const before = held.length;
-    void api.get('/accounts').catch(() => undefined);
-    expect(held.length).toBe(before + 1);
-    holding = false;
-    routes['GET /auth/me'] = { body: ME };
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'teste@exemplo.local' } });
-    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'dummy-password' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
-    await screen.findByRole('button', { name: 'Terminar sessão' });
-
-    for (const answer of held) answer();
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(screen.getByRole('button', { name: 'Terminar sessão' })).toBeTruthy();
-    expect(screen.queryByLabelText('Palavra-passe')).toBeNull();
-  });
-
-  it('a session revoked right after signing in is still noticed', async () => {
-    const { routes, calls } = signedIn({ 'GET /auth/me': unauthorized, 'POST /auth/login': { body: ME } });
-    openApp('/contas');
-    await loginShown();
-    routes['GET /auth/me'] = { body: ME };
-    routes['GET /accounts'] = unauthorized;
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'teste@exemplo.local' } });
-    fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'dummy-password' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
-    // Signed in: the page behind the login asks for its data, and is refused.
-    await waitFor(() => expect(calls.some((c) => c.path === '/accounts')).toBe(true));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Terminar sessão' })).toBeNull());
-    expect(await loginShown()).toBeTruthy();
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText(ACCOUNT_NAME)).toBeNull();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Recarregar' })).toBeTruthy();
   });
 });

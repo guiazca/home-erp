@@ -1,13 +1,13 @@
 import { ResetPasswordPage, resetTokenFromUrl } from './pages/ResetPasswordPage';
 import { setHouseholdTimeZone } from './lib/format';
-import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, NavMenu } from './ui';
 import { FamilyPage } from './pages/FamilyPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { ProfilePage, START_PAGE_LABELS } from './pages/ProfilePage';
-import { api, ApiError, sessionChanged, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
+import { api, ApiError, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AccountsPage } from './pages/AccountsPage';
@@ -53,22 +53,21 @@ function MaintenanceScreen({ info }: { info?: MaintenanceInfo }) {
 }
 
 /**
- * Leaves nothing of the session in this page and shows the login screen. Done in
- * memory, without loading a new page, so that going back inside it cannot bring
- * one of its screens back as it was. Pages loaded before this one are covered by
- * the `pageshow` handler in App.
+ * A session that ends takes the page with it: loading it again leaves no cached
+ * data, and no request of that session whose answer the next one could receive.
+ * Trying to clear all that in memory failed three rounds of QA. Shown while the
+ * browser loads, and with a way on if that stalls or is stopped.
  */
-async function forgetSession(queryClient: QueryClient): Promise<void> {
-  sessionChanged();
-  // First, or an answer still on its way would put data back.
-  await queryClient.cancelQueries();
-  queryClient.setQueryData(['me'], null);
-  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
-  queryClient.getMutationCache().clear();
+function LeavingScreen() {
+  return (
+    <div className="empty" role="status">
+      A sessão terminou. A carregar de novo… <a href="/">Recarregar</a>
+    </div>
+  );
 }
 
 /** Says it is signed out only when the server no longer accepts the session. */
-function SignOut({ onSignedOut }: { onSignedOut: () => Promise<void> }) {
+function SignOut({ onSignedOut }: { onSignedOut: () => void }) {
   const logout = useMutation({
     mutationFn: async () => {
       try {
@@ -93,18 +92,26 @@ function SignOut({ onSignedOut }: { onSignedOut: () => Promise<void> }) {
 }
 
 export function App() {
+  const [leaving, setLeaving] = useState(false);
+  const left = useRef(false);
+  // Once: the screen is emptied first, and then the page is loaded again.
+  const leave = useCallback((load: () => void) => {
+    if (left.current) return;
+    left.current = true;
+    setLeaving(true);
+    load();
+  }, []);
+  // From the root: whoever signs in next starts at their own start page.
+  const sessionEnded = useCallback(() => leave(() => window.location.replace('/')), [leave]);
   // A page restored from the browser's back/forward cache comes back exactly as
   // it was, data included, whatever happened to the session since: load it again.
   useEffect(() => {
     const on = (event: Event) => {
-      if (!(event as PageTransitionEvent).persisted) return;
-      // The old page stays on screen until the server answers: show nothing of it.
-      document.documentElement.style.visibility = 'hidden';
-      window.location.reload();
+      if ((event as PageTransitionEvent).persisted) leave(() => window.location.reload());
     };
     window.addEventListener('pageshow', on);
     return () => window.removeEventListener('pageshow', on);
-  }, []);
+  }, [leave]);
   const [maintenanceHint, setMaintenanceHint] = useState(false);
   useEffect(() => {
     const on = () => setMaintenanceHint(true);
@@ -159,22 +166,31 @@ export function App() {
   }, [me, location.pathname, navigate]);
 
   const queryClient = useQueryClient();
-  // The session was revoked or expired: whatever request found out, leave.
+  // The session may have been revoked or have expired: whatever request found
+  // out, ask. Only a session that really ended is left, so that one route that
+  // keeps answering 401 cannot make the page load again and again.
   useEffect(() => {
+    let asking = false;
     const on = () => {
       // Only while signed in: a wrong password also answers 401.
-      if (queryClient.getQueryData(['me'])) void forgetSession(queryClient);
+      if (asking || left.current || !queryClient.getQueryData(['me'])) return;
+      asking = true;
+      // Not through api.get: this question must not raise the event it answers.
+      fetch('/api/v1/auth/me', { credentials: 'include' })
+        .then((response) => {
+          if (response.status === 401) sessionEnded();
+        })
+        // No answer: nothing is known, and the next request asks again.
+        .catch(() => undefined)
+        .finally(() => {
+          asking = false;
+        });
     };
     window.addEventListener('home-erp:unauthorized', on);
     return () => window.removeEventListener('home-erp:unauthorized', on);
-  }, [queryClient]);
+  }, [queryClient, sessionEnded]);
 
-  const signedOut = async () => {
-    await forgetSession(queryClient);
-    // The next person to sign in starts at their own start page.
-    startApplied.current = false;
-    await navigate('/', { replace: true });
-  };
+  if (leaving) return <LeavingScreen />;
 
   // A recovery link works whether or not this browser has a session.
   const resetToken = resetTokenFromUrl();
@@ -261,7 +277,7 @@ export function App() {
             },
           ]}
         />
-        <SignOut onSignedOut={signedOut} />
+        <SignOut onSignedOut={sessionEnded} />
       </aside>
 
       <main className="main">
