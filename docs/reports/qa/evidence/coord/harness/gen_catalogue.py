@@ -91,7 +91,7 @@ d('FIN-013','P3','Documentação','Documentação financeira errada')
 d('DOM-001','P2','Recorrências','Cobrança paga ou descartada reaparece ao mudar o dia',ver='R',state='branch')
 d('DOM-002','P2','Recorrências','Pausar apaga cobranças vencidas por pagar',ver='R',note='P1 se as cobranças forem consideradas registos',state='branch')
 d('DOM-003','P2','Recorrências','Mudar para um dia já passado faz desaparecer o período corrente',ver='R',state='branch')
-d('DOM-004','P2','Orçamento','Fatura paga continua comprometida e gera «não chegou»',ver='R')
+d('DOM-004','P2','Orçamento','Fatura paga continua comprometida e gera «não chegou»',ver='R',state='branch')
 d('DOM-005','P2','Recorrências','Buraco de períodos após uma paragem longa',ver='R',state='branch')
 d('DOM-007','P2','Faturas','A variação compara contratos diferentes',ver='R')
 d('DOM-008','P2','Faturas','Uma linha pontual, ou a falta de linhas, é atribuída à tarifa',ver='R')
@@ -217,6 +217,7 @@ REMEDIATION = {
  'DOM-002': ('em branch', f'[#58]({PR}58)', 'D10: teste que falhava antes; QA por HTTP e browser; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria; cobranças já apagadas não se reconstroem'),
  'DOM-003': ('em branch', f'[#58]({PR}58)', 'Teste que falhava antes; QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria; decidir os casos que combinam mudança e pausa'),
  'DOM-005': ('em branch', f'[#58]({PR}58)', 'Teste que falhava antes; QA com relógio falso, semanal a anual; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria; buracos anteriores à última cobrança ficam'),
+ 'DOM-004': ('em branch', f'[#59]({PR}59)', 'Teste que falhava antes; QA: cadeia de 24 faturas com 24/24 meses errados na base e 0/24; 40 cenários aleatórios sem divergências; browser na 1.ª ronda; código `63e72a8`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR)', 'Integração, reauditoria; custo cresce com o histórico de faturas'),
 }
 
 # Found while remediating, outside the audit totals.

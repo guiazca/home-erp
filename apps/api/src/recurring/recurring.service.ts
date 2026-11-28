@@ -8,6 +8,7 @@ import { likeLiteral } from '../shared/like';
 import { addDays, formatIso, toCivil } from '../shared/dates';
 import { isCurrentPeriod, nextDueDates, samePeriod } from './due-dates';
 import { closeMissingAlert } from './charge-alerts';
+import { chargeKey, loadSchedules } from './bill-substitution';
 import { toMoneyString } from '../shared/money';
 
 /** Charges kept ahead of today. */
@@ -473,7 +474,9 @@ export class RecurringService {
    * Deteta cobranças esperadas que passaram da tolerância sem aparecer.
    *
    * Este é o sinal de AUSÊNCIA. Produz uma divergência com evidência e um item
-   * na Financial Inbox.
+   * na Financial Inbox. Uma cobrança que uma fatura do contrato substitui (a
+   * regra do calendário) chegou: não é assinalada, e um aviso já aberto fecha-se.
+   * Uma recorrência pausada não gera avisos novos.
    */
   async detectMissingCharges(householdId: string, reference?: Date): Promise<number> {
     const now = reference ?? (await householdToday(this.prisma, householdId));
@@ -487,9 +490,12 @@ export class RecurringService {
       include: { rule: true },
     });
 
+    const arrived = await this.reconcileBilled(householdId, candidates, now);
+
     let flagged = 0;
 
     for (const charge of candidates) {
+      if (arrived.has(chargeKey(charge.ruleId, formatIso(charge.dueDate)))) continue;
       const deadline = addDays(charge.dueDate, charge.rule.toleranceDays);
       if (now <= deadline) continue;
 
@@ -550,6 +556,42 @@ export class RecurringService {
     }
 
     return flagged;
+  }
+
+  /**
+   * Returns the charges that a bill stands for, among those about to be judged.
+   * Those reported as missing before the bill was known go back to expected, so
+   * that they are judged again should the bill stop standing for them.
+   */
+  private async reconcileBilled(
+    householdId: string,
+    candidates: Array<{ dueDate: Date; rule: { contractId: string | null } }>,
+    now: Date,
+  ): Promise<Set<string>> {
+    const missing = await this.prisma.expectedCharge.findMany({
+      where: { rule: { householdId, contractId: { not: null } }, status: 'MISSING' },
+      select: { id: true, ruleId: true, dueDate: true },
+    });
+    const dueDates = [...candidates.filter((c) => c.rule.contractId), ...missing].map((c) => c.dueDate.getTime());
+    if (dueDates.length === 0) return new Set();
+
+    const from = new Date(dueDates.reduce((a, b) => Math.min(a, b)));
+    const to = new Date(dueDates.reduce((a, b) => Math.max(a, b)));
+    const { replacedBy } = await loadSchedules(this.prisma, householdId, { from, to, today: now });
+
+    for (const charge of missing) {
+      if (!replacedBy.has(chargeKey(charge.ruleId, formatIso(charge.dueDate)))) continue;
+      await this.prisma.$transaction(async (tx) => {
+        const { count } = await tx.expectedCharge.updateMany({
+          where: { id: charge.id, status: 'MISSING' },
+          data: { status: 'EXPECTED' },
+        });
+        if (count === 1) {
+          await closeMissingAlert(tx, householdId, charge.id, 'A fatura do contrato para este período está registada.');
+        }
+      });
+    }
+    return new Set(replacedBy.keys());
   }
 
   /**

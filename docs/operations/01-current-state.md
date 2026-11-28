@@ -42,7 +42,7 @@ pnpm setup && pnpm dev
 | Cartões de crédito | Ciclos, faturas, alocação por dia de fecho |
 | Pagamento de fatura | Sem duplicar a despesa |
 | Compras parceladas | Série ligada a origem única |
-| Recorrências | Cobranças esperadas idempotentes; deteção de ausência |
+| Recorrências | Uma cobrança por período, criada e liquidada sob bloqueio; pausar preserva o vencido; calendário, orçamento e avisos usam a mesma substituição por fatura ([calendário](17-calendario-financeiro.md)). Dados anteriores à REM-002 não são reparados |
 | Faturas de consumo | Linhas, leituras de contador, mapa histórico |
 | Decomposição de variação | Separa efeito de consumo de efeito de tarifa |
 | Divergências | Determinísticas, com evidência e regra versionada |

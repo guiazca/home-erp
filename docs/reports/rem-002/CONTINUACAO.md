@@ -71,27 +71,33 @@ Em todos: o livro não muda; outro *household* não lê nem altera.
 **Fora do âmbito:** DOM-007, DOM-013, listas cortadas, validação de datas, reparar
 dados já corrompidos pelos defeitos.
 
-## Estado
+## Integração (autorizada a 28/11/2026)
+
+#57 integrado (`af536d3`) e #58 integrado (`cdcb319`), cada um com a árvore da
+`main` igual à testada pela QA e CI da `main` verde. #59 em integração.
+[Decisões](decisoes-do-proprietario.md). Falta depois do #59: PR de fecho com o
+catálogo a «integrado» (**não está autorizado a integrar**).
+
+## Estado antes da autorização (28/11/2026)
+
+**Trabalho do agente terminado; os três PR esperam a aprovação do proprietário.**
+Resultados, decisões, limitações e achados: [relatório](relatorio.md).
 
 | Passo | Estado |
 | --- | --- |
-| Preparação, causas, desenho | feito |
-| Bloco 1 | em curso |
-| Bloco 2 | por fazer |
-| Bloco 3 | por fazer |
-| Revisão independente, QA, catálogo, relatório | por fazer |
+| Código | `af41d0e` (#57), `9c5d0a2` (#58), `63e72a8` (#59); depois só documentação |
+| Revisão e QA nesses commits | favoráveis, nos comentários dos PR; sem bloqueantes |
+| Catálogo | os 10 em «em branch», pelo gerador, em cada PR |
+| Integração | **por fazer, só pelo proprietário**, pela ordem #57, #58, #59 |
 
-## Ambientes criados
+Depois de cada *merge* (*squash*): o GitHub passa o PR seguinte para a `main`;
+juntar a `main` na branch dele (sem *force push*), esperar o CI e só então integrar.
+Passar a «integrado» no catálogo é um passo posterior ao *merge*.
 
-`home-erp-test-recur` (PostgreSQL 17, `127.0.0.1:5461`, dados em `tmpfs`, base
-`homeerp_it`). **Por remover no fim.** `home-erp-postgres` não se usa.
+## Ambientes
 
-```
-export TEST_DATABASE_URL=...   # base homeerp_it em 127.0.0.1:5461; credenciais fictícias definidas na criação do contentor
-DATABASE_URL=$TEST_DATABASE_URL pnpm --filter @home-erp/api exec prisma migrate deploy
-pnpm --filter @home-erp/api test:integration
-```
-
-## Achados novos fora do âmbito
-
-(registar aqui)
+Contentores descartáveis desta sessão (`home-erp-test-recur`, `-rev2`, `-qa2`) e
+o *worktree* da QA: removidos no fecho. Para repetir, criar um PostgreSQL novo
+segundo o [procedimento seguro](../../../skills/home-erp-testing/references/ambientes.md),
+com base terminada em `_it`, e correr `pnpm --filter @home-erp/api test:integration`
+com `DATABASE_URL` e `TEST_DATABASE_URL` definidos no mesmo comando.

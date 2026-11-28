@@ -10,6 +10,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convites, reembolsos) segue para a 0.4.0.
 
+### Corrigido
+
+- **Recorrências, calendário e orçamento (REM-002):** a mesma despesa podia pagar duas cobranças (CON-015); as verificações repunham como em falta uma cobrança paga ou descartada e repetiam avisos (CON-004, CON-003); pedidos em simultâneo criavam recorrências ou cobranças a dobrar (CON-002, CON-009); mudar o dia fazia reaparecer um mês pago ou desaparecer o corrente (DOM-001, DOM-003); pausar apagava cobranças vencidas (DOM-002); uma paragem longa deixava meses em falta (DOM-005); uma fatura de contrato paga continuava comprometida e gerava «não chegou» (DOM-004). **Dados já afetados não são reparados.** Na primeira verificação depois de uma paragem podem surgir vários avisos de uma vez.
+
 ### Segurança
 
 - **Duas ligações de recuperação podiam ficar válidas** quando emitidas em simultâneo (CON-010): passa a ficar uma.
