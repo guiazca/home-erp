@@ -12,7 +12,8 @@ diariamente; só quando uma tarefa o exigir.
 automático está **revogada**. Sem commits na `main`, incluindo neste ficheiro: tudo
 por branch e pull request, com merge só com aprovação do proprietário. A rotina
 segue a [missão corretiva](04-rotina-diaria.md) e regista cada correção no corpo do
-PR. Tudo o que está a partir de «Como verificar» é referência ou histórico: **as
+PR. A 28/11 a missão passou a ser **por pequenas funcionalidades**, em lotes.
+Tudo o que está a partir de «Como verificar» é referência ou histórico: **as
 filas, prioridades, autorizações e referências a merges que lá estejam não estão em
 vigor.**
 Sem dados reais, sem operações destrutivas e sem dependências estruturais novas
@@ -25,7 +26,7 @@ Ordem do proprietário ([decisão](../plans/14-congelamento-funcional-1.0.0.md))
 31/12/2026.
 
 **Rotina diária:** a missão em vigor é a do
-[documento da rotina](04-rotina-diaria.md), só corretiva. **Sem trabalho elegível,
+[documento da rotina](04-rotina-diaria.md), só corretiva, por lotes. **Sem trabalho elegível,
 termina sem alterações e sem registar nada aqui.** Não altera migrations, não
 publica releases e não faz deployment. Uma dúvida de negócio vai para o resumo da
 execução ou para o corpo do PR.
@@ -33,17 +34,25 @@ execução ou para o corpo do PR.
 ## Áreas reservadas (ENG-001, D16, 27/11/2026)
 
 Uma secção de **sessão interativa em curso** prevalece sobre a lista de
-elegíveis. Uma frente que precise de um ficheiro da lista retira primeiro a linha;
-com um PR da rotina aberto nesse ficheiro, decide-se esse antes. Em
-`apps/web/src/styles.css`, um PR da rotina de cada vez.
+elegíveis. Uma frente que precise de um ficheiro da lista retira primeiro o lote;
+com um PR da rotina aberto nesse ficheiro, decide-se esse antes.
 
 **Tudo está reservado** para as frentes de remediação, exceto o que a
 [lista de elegíveis](../plans/15-plano-de-remediacao-1.0.0.md#rotina) permite: a
-rotina diária só altera os ficheiros da linha do identificador que escolher e, se
+rotina diária só altera os ficheiros da linha do lote que escolher e, se
 precisar, um ficheiro de teste novo ao lado. Não altera `AGENTS.md`,
 `docs/constitution/`, `docs/decisions/` nem `docs/reports/`. Não altera, integra
 nem apaga `docs/qa-001-deep-audit` nem `fix/sec-001-throttle-persistence`. A
 reserva muda só por PR aprovado.
+
+**Importações: reservadas à sessão principal (28/11).** Defeitos IMP, XIMP e TRC,
+`apps/api/src/imports/`, `ImportPage.tsx` e `BenefitImport.tsx`.
+
+**Sessão principal e rotina (28/11):** a sessão principal trabalha nas
+funcionalidades maiores; a rotina, nos lotes da lista. Enquanto um lote estiver na
+lista, a sessão principal não corrige essa parte nem altera esses ficheiros sem
+primeiro retirar o lote. Uma branch aberta no `origin` sobre um ficheiro conta como
+trabalho em curso.
 
 ## P0 e coordenação com sessões interativas
 

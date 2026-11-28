@@ -99,41 +99,75 @@ por isso a cadeia de restauro (onda 1) vem **antes** da primeira.
 <a id="rotina"></a>
 ## Lista de elegíveis para a rotina diária
 
-**Só estes.** A rotina lê esta lista quando o plano estiver na `main`. Enquanto um
-identificador estiver aqui, a frente do seu pacote **não** o corrige. Um por
-execução; todas as condições do *prompt* continuam a aplicar-se.
+Versão da lista: FUNC-2026-11-28
 
-| ID | G | Pacote | Ficheiros permitidos | Prova possível na cloud |
+**Só estes lotes, por esta ordem** (ordem do proprietário de 28/11). A rotina lê
+esta lista quando o plano estiver na `main`. Um lote por execução; todas as
+condições do [*prompt*](../operations/04-rotina-diaria.md) continuam a
+aplicar-se. «Parte» quer dizer que o identificador **não fecha** com o lote.
+
+| Lote | Funcionalidade e causa | Defeitos | Ficheiros permitidos | Prova na cloud |
 | --- | --- | --- | --- | --- |
-| FIN-013 | P3 | R2.10 | `docs/operations/05-politica-cambio-relatorios.md`, `docs/operations/08-regra-parcelamentos.md` | comparação com o código |
-| TST-008 | P3 | R3.6 | `apps/web/src/pages/confirmations.test.tsx` | teste |
-| UI-017 | P3 | R3.4 | `apps/web/src/pages/AnnualReportPage.tsx` e um teste novo | componente |
-| UI-011 | P2 | R3.3 | `apps/web/src/App.tsx` e um teste | componente |
-| UI-012 | P2 | R3.3 | `apps/web/src/styles.css`, `apps/web/src/ui/contrast.test.ts` | cálculo de contraste |
-| UI-016 | P2 | R3.3 | `apps/web/src/styles.css`, `apps/web/src/ui/contrast.test.ts` | cálculo de contraste |
-| UI-024 | P2 | R3.3 | `apps/web/src/pages/CalendarPage.tsx`, o seu teste, `apps/web/src/styles.css` | componente |
-| PRF-006 | P3 | R3.5 | `apps/api/src/http/correlation.middleware.ts` e um teste | unitário |
+| RL-1 | **Cartões e moeda:** erro e carregamento apresentados como «sem dados» | UI-004 P2 (parte: `/cartoes`, `/cambio`); UI-021 P3 (parte: «Nada em dívida» enquanto as faturas carregam ou depois de um erro) | `apps/web/src/pages/{CardsPage,RatesPage,CardPaymentForm}.tsx`, `cards.test.tsx` | componente |
+| RL-2 | **Relatórios:** documentação financeira errada | FIN-013 P3 | `docs/operations/05-politica-cambio-relatorios.md`, `docs/operations/08-regra-parcelamentos.md` | comparação com o código |
+| RL-3 | **Relatórios e câmbio:** datas ISO e taxas com ponto decimal | UI-020 P3 (parte: relatório mensal, anual e câmbio) | `apps/web/src/pages/{ReportPage,AnnualReportPage,RatesPage}.tsx`, `AnnualReportPage.test.tsx` | componente |
+| RL-4 | **Movimentos e contas:** erro apresentado como «sem dados» | UI-004 P2 (parte: `/transacoes`, `/contas`); UI-021 P3 (parte: pesquisa sem resultados manda registar o primeiro movimento) | `apps/web/src/pages/{TransactionsPage,AccountsPage}.tsx`, `AccountsPage.test.tsx` | componente |
+| RL-5 | **Planeamento:** o mesmo erro | UI-004 P2 (parte: `/recorrencias`, `/orcamento`, `/servicos`) | `apps/web/src/pages/{RecurringPage,BudgetPage,UtilitiesPage}.tsx` | componente |
+| RL-6 | **Painel e restantes listas:** o mesmo erro | UI-004 P2 (parte: `/atencao`, painel, `/regras`, `/investimentos`) | `apps/web/src/pages/{InboxPage,DashboardPage,RulesPage,InvestmentsPage}.tsx`, `DashboardPage.test.tsx` | componente |
+| RL-7 | **Operação:** pedido abandonado sem registo | PRF-006 P3 | `apps/api/src/http/correlation.middleware.ts` e um teste | unitário |
+| RL-8 | **Testes:** a guarda não vê `confirm()` | TST-008 P3 | `apps/web/src/pages/confirmations.test.tsx` | teste |
 
-**Colisões:** uma frente que precise de um destes ficheiros **retira primeiro a
-linha da lista**, no seu primeiro PR; se já houver um PR da rotina aberto nesse
-ficheiro, decide-se esse antes (por exemplo, o R1.5 e o `App.tsx` do UI-011). Em
-`apps/web/src/styles.css` há **um PR da rotina de cada vez**. A lista **nunca**
-inclui livro, transações, importação, recorrências, contratos, cartões, faturas,
-orçamentos, cálculo e API de relatórios, autenticação, backups, restauro, `deploy/`,
-`scripts/`, `.github/`, esquema, migrations ou dependências.
+Em cada lote pode haver, além disso, um ficheiro de teste novo ao lado.
+
+- **RL-1 e RL-4 a RL-6:** usam o `ErrorAlert`, o `QueryState` e o `Loading` que já
+  existem; não mudam `ui/` nem `lib/`, nem pedidos, corpos, somas ou a escolha
+  pré-definida.
+- **RL-3:** só apresentação, com o `formatDate` existente; a taxa troca o
+  separador **no texto**, sem converter para `number` nem arredondar; não muda
+  `lib/format.ts`. Por isso não depende do R2.9.
+- A UI-004 continua aberta depois destes lotes: falta, pelo menos, o ecrã de
+  entrada com a API parada (autenticação) e o que a auditoria não testou.
+- RL-1 e RL-3 partilham o `RatesPage.tsx`, e o RL-3 só avança sem uma branch
+  aberta sobre ele.
+
+**Antes do merge de cada PR da rotina**, numa sessão interativa: revisão
+independente (R2) e, nas alterações visíveis, prova em browser real (secção 3.5 do
+[Standard](../engineering/01-engineering-standard.md)).
+
+**Cartão alimentação:** nenhum lote. Os defeitos abertos pedem sessão interativa.
+
+**Adiados (28/11):** UI-011, UI-012, UI-013, UI-016 e UI-024.
+
+**Colisões:** o que está num lote fica reservado à rotina. Uma frente que precise
+de um destes ficheiros **retira primeiro o lote da lista**, no seu primeiro PR; se
+já houver um PR da rotina aberto nesse ficheiro, decide-se esse antes. A lista
+**nunca** inclui livro, cálculo de dinheiro, o que muda o valor, a moeda ou a data
+enviados ou gravados, serviços e API de movimentos, cartões, faturas, orçamentos,
+recorrências, contratos ou relatórios, importação, autenticação, concorrência,
+backups, restauro, `deploy/`, `scripts/`, `.github/`, esquema, migrations ou
+dependências.
 
 No FIN-013 corrige-se **só a descrição** para corresponder ao código; a decisão do
 proprietário no documento 08 (a fatura da primeira prestação) não muda.
 
-A [reserva de áreas](../operations/03-registo-diario.md) (D16, aplicada a
-27/11) permite à rotina exatamente estes ficheiros. A correção visual de UI-012,
-UI-016 e UI-024 fica com o browser **por verificar**, e o PR tem de o dizer.
+### Nas funcionalidades prioritárias, mas fora da lista
 
-**Excluídos de propósito**, apesar de P3: os de dinheiro, importação,
-autenticação, backup ou concorrência; os que precisam de PostgreSQL ou browser para
-provar (TST-007, CON-017, UI-010); os que atravessam vários ecrãs (UI-020, UI-021)
-ou pedem decisão (UI-022); as suspeitas (FIN-011, TST-015). A lista revê-se no
-fecho de cada onda.
+Para a sessão interativa. A classe, o pacote e as decisões continuam os deste
+plano; estar aqui não autoriza nenhum pacote.
+
+| Funcionalidade | Defeitos | Motivo |
+| --- | --- | --- |
+| Cartões e moeda | UI-015 | Pede decisão: juntar o campo de moeda ao novo cartão; muda a moeda enviada |
+| Cartões e moeda | FIN-006, FIN-008, DOM-011, DOM-014, UI-028 | Cálculo ou apresentação de dinheiro, datas e estado das faturas |
+| Cartões e moeda | UI-018 | Escrita sobre um registo desatualizado |
+| Relatórios e exportações | FIN-002 (P1), FIN-001, FIN-003 | API de relatórios e de movimentos (R3). A FIN-003 faz o CSV perder o destino, o valor e a moeda |
+| Cartão alimentação | UI-027 (também nas contas) | Falha sem aviso; a correção muda o saldo inicial enviado |
+| Cartão alimentação | DOM-012, DOM-013 | Regras financeiras |
+| Cartão alimentação | PRF-002 | Pede PostgreSQL com volume |
+| Movimentos e contas | PRF-001, PRF-007, FIN-005, UI-008 | Listas cortadas: API e decisão (DE-12) |
+| Movimentos e contas | FIN-007, FIN-009, CON-014 | Validação de montantes e datas; concorrência |
+
+Os defeitos de importação (IMP, XIMP e TRC) estão reservados à sessão principal.
 
 ## Índice
 
@@ -414,7 +448,7 @@ fecho de cada onda.
 - **Depende de:** R2.1.
 - **Ficheiros:** `apps/api/src/reports/`, `transactions.service.ts` (lista)
 - **Regressão:** Oráculo por titular e por parcela; contas com o mesmo nome.
-- **Colisões:** FIN-013 é só documentação (elegível para a rotina).
+- **Colisões:** FIN-013 é só documentação (lote RL-2 da rotina).
 - **Decisões:** — **PR previstos:** 2.
 
 <a id="r211"></a>
@@ -484,7 +518,7 @@ fecho de cada onda.
 
 - **Identificadores** (R1): UI-010 P2, UI-011 P2, UI-012 P2, UI-013 P2, UI-016 P2, UI-024 P2.
 - **Causa raiz:** Títulos, contraste, foco e larguras estreitas.
-- **Direção:** Correções pequenas e independentes. **UI-011, 012, 016 e 024 são candidatas da rotina.**
+- **Direção:** Correções pequenas e independentes. **UI-011, 012, 013, 016 e 024 estão adiadas (ordem de 28/11).**
 - **Depende de:** —
 - **Ficheiros:** `styles.css`, `ui/`, `App.tsx`, `CalendarPage.tsx`
 - **Regressão:** Teste de contraste; teclado e larguras no browser.
