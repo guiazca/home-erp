@@ -62,9 +62,11 @@ export function samePeriod(frequency: Frequency, a: Date, b: Date): boolean {
   return a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth();
 }
 
-/** Whether a charge still to come belongs to the period that `today` is in. */
+/**
+ * Whether a charge still to come belongs to the period that `today` is in. Only
+ * a month has one: in a weekly or fortnightly rule the current period is the one
+ * of the charge already due, and every later date is a period to come.
+ */
 export function isCurrentPeriod(frequency: Frequency, dueDate: Date, today: Date): boolean {
-  const step = SHORT_PERIOD_DAYS[frequency];
-  if (step) return Math.abs(dueDate.getTime() - today.getTime()) < step * 86_400_000;
-  return samePeriod(frequency, dueDate, today);
+  return !SHORT_PERIOD_DAYS[frequency] && samePeriod(frequency, dueDate, today);
 }

@@ -114,6 +114,10 @@ export class RecurringService {
     if (input.contractId) await this.assertContract(householdId, input.contractId, input.currency);
     if (input.responsiblePersonId) await assertPerson(this.prisma, householdId, input.responsiblePersonId);
 
+    // Stored as it is compared: spaces around it never make a second rule (CON-002).
+    const name = input.name.trim();
+    if (!name) throw new BadRequestException('Indique um nome.');
+
     const ruleId = newId();
     // One transaction: two identical requests take turns, and a rule never
     // exists without its charges (CON-002).
@@ -121,7 +125,7 @@ export class RecurringService {
       await this.lockRules(tx, householdId);
       if (input.contractId) await this.lockContract(tx, householdId, input.contractId, input.currency);
       await this.assertNoDuplicate(tx, householdId, {
-        name: input.name,
+        name,
         frequency: input.frequency,
         currency: input.currency,
         accountId: input.accountId ?? null,
@@ -130,7 +134,7 @@ export class RecurringService {
         data: {
           id: ruleId,
           householdId,
-          name: input.name,
+          name,
           categoryId: input.categoryId,
           accountId: input.accountId,
           contractId: input.contractId,
@@ -216,7 +220,8 @@ export class RecurringService {
    * Edita, pausa ou reativa uma recorrência.
    *
    * O que já venceu (vencimento até hoje, inclusive) é um registo e nunca se
-   * apaga nem muda de data (D10). Só as cobranças EXPECTED por vencer são
+   * apaga nem muda de data (D10). Um valor novo aplica-se do dia de hoje em
+   * diante, incluindo a que vence hoje. Só as cobranças EXPECTED por vencer são
    * substituíveis, e a do período corrente apenas quando o calendário novo lhe dá
    * uma data que ainda não passou. As encontradas, em falta ou descartadas são
    * histórico e nunca se tocam.
@@ -283,7 +288,10 @@ export class RecurringService {
 
       const today = await householdToday(tx, householdId);
       // What was owed while the rule ran as it was is recorded before it changes.
-      if (current.isActive) await this.materialise(tx, current, today, { catchUp: true });
+      if (current.isActive) {
+        // A pause expects nothing more: only what is due by today is recorded.
+        await this.materialise(tx, current, today, { catchUp: true, until: nowActive ? undefined : today });
+      }
 
       const updated = await tx.recurringRule.update({
         where: { id },
@@ -418,7 +426,7 @@ export class RecurringService {
     tx: Prisma.TransactionClient,
     rule: RecurringRule,
     today: Date,
-    { catchUp, occurrences = OCCURRENCES_AHEAD }: { catchUp: boolean; occurrences?: number },
+    { catchUp, occurrences = OCCURRENCES_AHEAD, until }: { catchUp: boolean; occurrences?: number; until?: Date },
   ): Promise<number> {
     // A period that has a charge, in any state and also after the day of the rule
     // changes, never gets a second one.
@@ -428,6 +436,7 @@ export class RecurringService {
       ...nextDueDates(rule.startDate, rule.frequency, rule.dayOfMonth, occurrences, today),
     ].filter(
       (dueDate) =>
+        (!until || dueDate <= until) &&
         (!rule.endDate || dueDate <= rule.endDate) &&
         !existing.some((c) => samePeriod(rule.frequency, c.dueDate, dueDate)),
     );

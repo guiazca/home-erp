@@ -51,12 +51,14 @@ describe('RecurringService.update', () => {
   // D10 (28/11/2026): o que já venceu é um registo. Antes, este teste fixava o
   // apagamento de todas as esperadas, que era o defeito DOM-002.
   it('pausar apaga só as cobranças por vencer e não gera novas', async () => {
+    // Fixed day, not a due date of the rule (day 5): nothing is owed today.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-10T12:00:00.000Z') });
     const { service, tx } = build();
     const r = await service.update('h', 'r1', { isActive: false });
     expect(r.isActive).toBe(false);
     expect(tx.expectedCharge.deleteMany.mock.calls).toEqual([[{ where: { ruleId: 'r1', status: 'EXPECTED', dueDate: { gt: expect.any(Date) } } }]]);
-    // The catch-up of the rule as it was runs first; a rule without charges has nothing to recover,
-    // so what is created is only what the pause then removes (dates still to come).
+    expect(tx.expectedCharge.createMany).not.toHaveBeenCalled();
+    vi.useRealTimers();
     expect(tx.auditEvent.create.mock.calls[0]![0].data.action).toBe('recurring.paused');
   });
 
