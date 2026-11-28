@@ -40,7 +40,9 @@ describe('money never leaves a credit card by a transfer (C11)', () => {
     const w = await world('C11');
     const card = (await cards.create(w.h, { name: 'Cartão', currency: 'EUR', closingDay: 20, dueDay: 28 })).id;
     const cardAccount = (await prisma.card.findUniqueOrThrow({ where: { id: card } })).accountId;
-    const bare = (await accounts.create(w.h, { name: 'Cartão antigo', kind: 'LIABILITY', type: 'CREDIT_CARD', currency: 'EUR', openingBalance: '0', openingBalanceDate: day('2026-01-01') })).id;
+    // The API no longer creates one (FIN-009); older data can still hold it.
+    const bare = newId();
+    await prisma.financialAccount.create({ data: { id: bare, householdId: w.h, name: 'Cartão antigo', kind: 'LIABILITY', type: 'CREDIT_CARD', currency: 'EUR', openingBalance: 0, openingBalanceDate: day('2026-01-01') } });
     for (const source of [cardAccount, bare]) {
       await expect(
         transactions.createTransfer(w.h, { fromAccountId: source, toAccountId: w.to, amount: '10', currency: 'EUR', date: day('2026-11-10'), description: 'adiantamento' }),

@@ -2,7 +2,6 @@ import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query } from
 import {
   IsArray,
   IsIn,
-  IsISO8601,
   MaxLength,
   IsOptional,
   IsString,
@@ -17,7 +16,7 @@ import { ContractAuditService } from '../contracts/contract-audit.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { BillAdjustmentsService } from '../contracts/bill-adjustments.service';
-import { IsOptionalNotNull } from '../shared/validation';
+import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 
 const MONEY = /^-?\d{1,14}(\.\d{1,6})?$/;
 const QUANTITY = /^-?\d{1,14}(\.\d{1,6})?$/;
@@ -35,12 +34,12 @@ export class CreateBillDto {
   @IsUUID() providerId!: string;
   @IsOptional() @IsUUID() contractId?: string;
   @IsOptional() @IsString() @Length(1, 60) billNumber?: string;
-  @IsISO8601() periodStart!: string;
-  @IsISO8601() periodEnd!: string;
-  @IsISO8601() issueDate!: string;
-  @IsISO8601() dueDate!: string;
+  @IsCivilDate() periodStart!: string;
+  @IsCivilDate() periodEnd!: string;
+  @IsCivilDate() issueDate!: string;
+  @IsCivilDate() dueDate!: string;
   @Matches(MONEY) totalAmount!: string;
-  @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @IsCurrencyCode() currency!: string;
   @IsOptional() @Matches(QUANTITY) previousReading?: string;
   @IsOptional() @Matches(QUANTITY) currentReading?: string;
   @IsOptional() @Matches(QUANTITY) consumption?: string;

@@ -10,6 +10,7 @@ import { isCurrentPeriod, nextDueDates, samePeriod } from './due-dates';
 import { closeMissingAlert } from './charge-alerts';
 import { chargeKey, loadSchedules } from './bill-substitution';
 import { toMoneyString } from '../shared/money';
+import { assertCurrencyPrecision } from '../shared/money-input';
 
 /** Charges kept ahead of today. */
 const OCCURRENCES_AHEAD = 6;
@@ -112,6 +113,7 @@ export class RecurringService {
       if (!account) throw new NotFoundException('Conta não encontrada.');
     }
 
+    if (input.expectedAmount) assertCurrencyPrecision(input.expectedAmount, input.currency, 'expectedAmount');
     if (input.contractId) await this.assertContract(householdId, input.contractId, input.currency);
     if (input.responsiblePersonId) await assertPerson(this.prisma, householdId, input.responsiblePersonId);
 
@@ -268,6 +270,9 @@ export class RecurringService {
       if (input.contractId) await this.lockContract(tx, householdId, input.contractId, rule.currency);
       // Everything below is decided from the rule as it is under the lock.
       const current = await this.lockRule(tx, householdId, id);
+      if (input.expectedAmount) {
+        assertCurrencyPrecision(input.expectedAmount, current.currency, 'expectedAmount', current.expectedAmount?.toString());
+      }
 
       const nowActive = input.isActive ?? current.isActive;
       const name = input.name?.trim() ?? current.name;

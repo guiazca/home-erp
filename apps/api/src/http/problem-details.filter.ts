@@ -107,6 +107,19 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       };
     }
 
+    // Values that are valid one by one can still add up to more than a column
+    // holds (QA-001 FIN-007). The transaction is rolled back; nothing was kept.
+    if (isNumericOverflow(exception)) {
+      return {
+        type: 'https://home-erp.local/problems/bad-request',
+        title: titleFor(400),
+        status: 400,
+        detail: 'O valor, ou um total que dele resulta, excede o máximo que o sistema guarda.',
+        instance,
+        correlationId,
+      };
+    }
+
     if (exception instanceof Prisma.PrismaClientKnownRequestError) {
       return this.fromPrisma(exception, instance, correlationId);
     }
@@ -184,6 +197,15 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         };
     }
   }
+}
+
+/** PostgreSQL 22003; Prisma reports it as P2020 or as an unknown request error. */
+function isNumericOverflow(exception: unknown): boolean {
+  if (exception instanceof Prisma.PrismaClientKnownRequestError) return exception.code === 'P2020';
+  return (
+    exception instanceof Prisma.PrismaClientUnknownRequestError &&
+    /code: "22003"[^}]*numeric field overflow/.test(exception.message)
+  );
 }
 
 function groupValidationMessages(messages: string[]): Record<string, string[]> {

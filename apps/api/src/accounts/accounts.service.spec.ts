@@ -22,7 +22,7 @@ function makeService(opts: { membershipHouseholds: Record<string, string> }) {
   const tx = { financialAccount: { update: accountUpdate }, auditEvent: { create: vi.fn() } };
   const prisma = {
     person: { findFirst: membershipFind },
-    financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT, holderPersonId: null })) },
+    financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT, holderPersonId: null, currency: 'EUR', openingBalance: '0' })) },
     $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
   };
   return { service: new AccountsService(prisma as unknown as PrismaService), membershipFind, accountUpdate };
@@ -146,7 +146,7 @@ describe('AccountsService opening balance and institution', () => {
       auditEvent: { create: vi.fn() },
     };
     const prisma = {
-      financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT, type: 'CHECKING', country: 'PT' })) },
+      financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT, type: 'CHECKING', country: 'PT', currency: 'EUR', openingBalance: '0' })) },
       posting: { count: vi.fn(() => movements) },
       $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
     };

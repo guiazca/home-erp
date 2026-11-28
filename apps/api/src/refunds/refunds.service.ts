@@ -16,6 +16,7 @@ import {
   purchaseDateOf,
   type AmountsRow,
 } from './refund-amounts';
+import { assertCurrencyPrecision } from '../shared/money-input';
 
 export interface Allocation {
   expenseTransactionId: string;
@@ -48,11 +49,18 @@ export class RefundsService {
    * cancelling, reversing and pairing take — and only then are the limits read.
    */
   async link(householdId: string, input: LinkInput, actorId?: string) {
-    return this.prisma.$transaction((tx) => this.linkInTx(tx, householdId, input, actorId));
+    return this.prisma.$transaction((tx) => this.linkInTx(tx, householdId, input, actorId, true));
   }
 
   /** The same, inside a transaction the caller owns (a refund recorded together with its link). */
-  async linkInTx(tx: Prisma.TransactionClient, householdId: string, input: LinkInput, actorId?: string) {
+  async linkInTx(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    input: LinkInput,
+    actorId?: string,
+    /** The amounts were entered by a person (D8 applies), not derived by the system. */
+    typed = false,
+  ) {
     const ids = input.allocations.map((a) => a.expenseTransactionId);
     if (new Set(ids).size !== ids.length) {
       throw new BadRequestException('A mesma despesa aparece mais do que uma vez.');
@@ -96,6 +104,9 @@ export class RefundsService {
         throw new ConflictException(
           `Este crédito já está ligado a «${expense.description}». Para mudar o valor, desfaça a ligação e crie-a de novo.`,
         );
+      }
+      if (typed) {
+        assertCurrencyPrecision(allocation.amount, amounts.currency, 'allocations.amount', amounts.eligible.toString(), money.remaining.toString());
       }
       if (toDecimal(allocation.amount).greaterThan(amounts.eligible)) {
         throw new BadRequestException(

@@ -3,7 +3,6 @@ import { ContractAuditService } from '../contracts/contract-audit.service';
 import {
   IsBoolean,
   IsEnum,
-  IsISO8601,
   IsInt,
   IsOptional,
   IsString,
@@ -17,7 +16,7 @@ import {
 import { Type } from 'class-transformer';
 import { TransactionsService } from './transactions.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
-import { IsOptionalNotNull } from '../shared/validation';
+import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
 /** Montantes viajam como string. Um decimal não sobrevive a JSON como número. */
@@ -28,8 +27,8 @@ export class CreateExpenseDto {
   @IsOptional() @IsUUID() cardId?: string;
   @IsUUID() categoryId!: string;
   @Matches(MONEY, { message: 'amount tem de ser um decimal positivo em string' }) amount!: string;
-  @Matches(/^[A-Za-z]{3}$/) currency!: string;
-  @IsISO8601() date!: string;
+  @IsCurrencyCode() currency!: string;
+  @IsCivilDate() date!: string;
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
@@ -39,8 +38,8 @@ export class CreateIncomeDto {
   @IsUUID() accountId!: string;
   @IsUUID() categoryId!: string;
   @Matches(MONEY) amount!: string;
-  @Matches(/^[A-Za-z]{3}$/) currency!: string;
-  @IsISO8601() date!: string;
+  @IsCurrencyCode() currency!: string;
+  @IsCivilDate() date!: string;
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
@@ -50,13 +49,13 @@ export class CreateTransferDto {
   @IsUUID() fromAccountId!: string;
   @IsUUID() toAccountId!: string;
   @Matches(MONEY) amount!: string;
-  @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @IsCurrencyCode() currency!: string;
   @IsOptional() @Matches(MONEY) receivedAmount?: string;
-  @IsOptional() @Matches(/^[A-Za-z]{3}$/) receivedCurrency?: string;
+  @IsOptional() @IsCurrencyCode() receivedCurrency?: string;
   @IsOptional() @Matches(/^\d{1,12}(\.\d{1,12})?$/) exchangeRate?: string;
   @IsOptional() @Matches(MONEY) feeAmount?: string;
   @IsOptional() @IsUUID() feeCategoryId?: string;
-  @IsISO8601() date!: string;
+  @IsCivilDate() date!: string;
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
 }
@@ -65,7 +64,7 @@ export class PayCardDto {
   @IsUUID() cardId!: string;
   @IsUUID() fromAccountId!: string;
   @Matches(MONEY) @Matches(/[1-9]/, { message: 'amount tem de ser maior do que zero' }) amount!: string;
-  @IsISO8601() date!: string;
+  @IsCivilDate() date!: string;
   @IsOptional() @IsUUID() statementId?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
   @IsOptionalNotNull() @IsBoolean() allowExcess?: boolean;
@@ -79,7 +78,7 @@ export class CardRefundDto {
   @IsUUID() cardId!: string;
   @IsUUID() categoryId!: string;
   @Matches(MONEY, { message: 'amount tem de ser um decimal positivo em string' }) @Matches(/[1-9]/, { message: 'amount tem de ser maior do que zero' }) amount!: string;
-  @IsISO8601() date!: string;
+  @IsCivilDate() date!: string;
   @IsString() @Length(1, 200) description!: string;
   @IsOptionalNotNull() @IsUUID() purchaseTransactionId?: string;
   @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey!: string;
@@ -90,8 +89,8 @@ export class CreateInstallmentDto {
   @IsUUID() categoryId!: string;
   @Matches(MONEY) totalAmount!: string;
   @Type(() => Number) @IsInt() @Min(1) @Max(120) installmentCount!: number;
-  @Matches(/^[A-Za-z]{3}$/) currency!: string;
-  @IsISO8601() purchaseDate!: string;
+  @IsCurrencyCode() currency!: string;
+  @IsCivilDate() purchaseDate!: string;
   @IsOptional() @Matches(/^\d{4}-(0[1-9]|1[0-2])$/) firstStatementMonth?: string;
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
@@ -99,8 +98,8 @@ export class CreateInstallmentDto {
 }
 
 export class ListTransactionsQuery {
-  @IsOptional() @IsISO8601() from?: string;
-  @IsOptional() @IsISO8601() to?: string;
+  @IsOptional() @IsCivilDate() from?: string;
+  @IsOptional() @IsCivilDate() to?: string;
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() categoryId?: string;
   @IsOptional() @IsUUID() holderPersonId?: string;

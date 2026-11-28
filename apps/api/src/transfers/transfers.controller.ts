@@ -1,13 +1,13 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
-import { IsBoolean, IsISO8601, IsOptional, IsUUID } from 'class-validator';
+import { IsBoolean, IsOptional, IsUUID } from 'class-validator';
 import { TransferPairingService } from './transfer-pairing.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
-import { IsOptionalNotNull } from '../shared/validation';
+import { IsCivilDate, IsOptionalNotNull } from '../shared/validation';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
 export class CandidatesQuery {
-  @IsOptional() @IsISO8601() from?: string;
-  @IsOptional() @IsISO8601() to?: string;
+  @IsOptional() @IsCivilDate() from?: string;
+  @IsOptional() @IsCivilDate() to?: string;
 }
 
 export class PairDto {

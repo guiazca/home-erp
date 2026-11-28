@@ -1,6 +1,6 @@
-import { IsOptionalNotNull } from '../shared/validation';
+import { IsCivilDate, IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { IsEnum, IsISO8601, IsOptional, IsString, IsUUID, Length, ValidateIf } from 'class-validator';
+import { IsEnum, IsOptional, IsString, IsUUID, Length, ValidateIf } from 'class-validator';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { AssetsService } from './assets.service';
@@ -28,7 +28,7 @@ export class CreateAssetDto {
   @IsOptional() @IsString() @Length(1, 40) code?: string;
   @IsString() @Length(1, 120) name!: string;
   @IsOptional() @IsString() @Length(1, 120) issuer?: string;
-  @IsOptional() @IsISO8601({ strict: true }) maturityDate?: string;
+  @IsOptional() @IsCivilDate() maturityDate?: string;
   @IsOptional() @IsString() @Length(1, 60) indexer?: string;
   @IsOptional() @IsString() @Length(1, 200) rateNote?: string;
 }
@@ -37,7 +37,7 @@ export class CreateAssetDto {
 export class UpdateAssetDto {
   @IsOptionalNotNull() @IsString() @Length(1, 120) name?: string;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 120) issuer?: string | null;
-  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsISO8601({ strict: true }) maturityDate?: string | null;
+  @IsOptional() @ValidateIf((_o, v) => v !== null) @IsCivilDate() maturityDate?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 60) indexer?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsString() @Length(1, 200) rateNote?: string | null;
 }

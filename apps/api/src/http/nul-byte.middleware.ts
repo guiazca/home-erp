@@ -1,0 +1,36 @@
+import type { NextFunction, Request, Response } from 'express';
+
+/**
+ * PostgreSQL cannot store a NUL byte in text, so one anywhere in a request ended
+ * as a 500 (QA-001 SEC-002). It is refused here, once, for every route.
+ *
+ * Imports are left as they were: their file contents belong to the import
+ * pipeline, which is changed separately.
+ */
+const EXEMPT = /^\/api\/v1\/imports(\/|$)/i;
+
+/** Iterative: a deeply nested body must not overflow the stack. */
+export function hasNulByte(value: unknown): boolean {
+  const pending: unknown[] = [value];
+  while (pending.length > 0) {
+    const item = pending.pop();
+    if (typeof item === 'string') {
+      if (item.includes('\u0000')) return true;
+    } else if (item !== null && typeof item === 'object') {
+      for (const [key, child] of Object.entries(item)) pending.push(key, child);
+    }
+  }
+  return false;
+}
+
+export function rejectNulBytes(req: Request, res: Response, next: NextFunction): void {
+  const [path = ''] = req.originalUrl.split('?');
+  if (EXEMPT.test(path)) return next();
+  if (!/%00/.test(req.originalUrl) && !hasNulByte(req.body) && !hasNulByte(req.query)) return next();
+  res.status(400).type('application/problem+json').json({
+    type: 'https://home-erp.local/problems/bad-request',
+    title: 'Pedido inválido',
+    status: 400,
+    detail: 'O pedido contém um carácter nulo (U+0000), que não é aceite em texto.',
+  });
+}

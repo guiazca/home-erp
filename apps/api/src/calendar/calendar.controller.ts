@@ -1,37 +1,45 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, BadRequestException } from '@nestjs/common';
-import { IsBoolean, IsEnum, IsIn, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, ValidateIf } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  ValidateIf,
+} from 'class-validator';
 import { CalendarService, type ManualEventInput } from './calendar.service';
 import { SOURCES, STATUSES, type Source, type Status } from './events';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
-import { IsOptionalNotNull } from '../shared/validation';
+import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull, isCivilDate } from '../shared/validation';
 import { parseIso } from '../shared/dates';
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
 const KINDS = ['TAX', 'INSURANCE', 'OTHER'] as const;
 const REPEATS = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'] as const;
-const STRICT = { strict: true, strictSeparator: true } as const;
 const notNull = (_o: unknown, v: unknown) => v !== null;
 
 export class CalendarQueryDto {
-  @Matches(DATE) @IsISO8601(STRICT) from!: string;
-  @Matches(DATE) @IsISO8601(STRICT) to!: string;
+  @IsCivilDate() from!: string;
+  @IsCivilDate() to!: string;
   @IsOptional() @IsUUID() personId?: string;
   @IsOptional() @IsIn(SOURCES) source?: Source;
   @IsOptional() @IsIn(STATUSES) status?: Status;
-  @IsOptional() @Matches(/^[A-Za-z]{3}$/) currency?: string;
+  @IsOptional() @IsCurrencyCode() currency?: string;
 }
 
 export class CreateEventDto {
   @IsString() @Length(1, 140) title!: string;
-  @Matches(DATE) @IsISO8601(STRICT) startDate!: string;
+  @IsCivilDate() startDate!: string;
   @IsOptional() @IsEnum(KINDS) kind?: (typeof KINDS)[number];
   @IsOptional() @IsString() @Length(0, 1000) description?: string;
   @IsOptional() @IsEnum(REPEATS) frequency?: (typeof REPEATS)[number];
-  @IsOptional() @Matches(DATE) @IsISO8601(STRICT) endDate?: string;
+  @IsOptional() @IsCivilDate() endDate?: string;
   @IsOptional() @Matches(MONEY) amount?: string;
-  @IsOptional() @Matches(/^[A-Za-z]{3}$/) currency?: string;
+  @IsOptional() @IsCurrencyCode() currency?: string;
   @IsOptional() @IsBoolean() amountIsEstimate?: boolean;
   @IsOptional() @IsUUID() personId?: string;
   @IsOptional() @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey?: string;
@@ -39,13 +47,13 @@ export class CreateEventDto {
 
 export class UpdateEventDto {
   @IsOptionalNotNull() @IsString() @Length(1, 140) title?: string;
-  @IsOptionalNotNull() @Matches(DATE) @IsISO8601(STRICT) startDate?: string;
+  @IsOptionalNotNull() @IsCivilDate() startDate?: string;
   @IsOptionalNotNull() @IsEnum(KINDS) kind?: (typeof KINDS)[number];
   @IsOptional() @IsString() @Length(0, 1000) description?: string | null;
   @IsOptional() @ValidateIf(notNull) @IsEnum(REPEATS) frequency?: (typeof REPEATS)[number] | null;
-  @IsOptional() @ValidateIf(notNull) @Matches(DATE) @IsISO8601(STRICT) endDate?: string | null;
+  @IsOptional() @ValidateIf(notNull) @IsCivilDate() endDate?: string | null;
   @IsOptional() @ValidateIf(notNull) @Matches(MONEY) amount?: string | null;
-  @IsOptional() @ValidateIf(notNull) @Matches(/^[A-Za-z]{3}$/) currency?: string | null;
+  @IsOptional() @ValidateIf(notNull) @IsCurrencyCode() currency?: string | null;
   @IsOptionalNotNull() @IsBoolean() amountIsEstimate?: boolean;
   @IsOptional() @ValidateIf(notNull) @IsUUID() personId?: string | null;
   @IsOptionalNotNull() @IsBoolean() isCancelled?: boolean;
@@ -55,7 +63,7 @@ export class OccurrenceDto {
   /** null = back to open. */
   @IsOptional() @ValidateIf(notNull) @IsIn(['PAID', 'CANCELLED']) status?: 'PAID' | 'CANCELLED' | null;
   /** null = back to the nominal date. */
-  @IsOptional() @ValidateIf(notNull) @Matches(DATE) @IsISO8601(STRICT) movedTo?: string | null;
+  @IsOptional() @ValidateIf(notNull) @IsCivilDate() movedTo?: string | null;
 }
 
 const optionalDate = (value: string | null | undefined) =>
@@ -107,7 +115,7 @@ export class CalendarController {
     @Param('date') date: string,
     @Body() dto: OccurrenceDto,
   ) {
-    if (!DATE.test(date) || Number.isNaN(Date.parse(date))) throw new BadRequestException('Data inválida.');
+    if (!isCivilDate(date)) throw new BadRequestException('Data inválida.');
     return this.calendar.setOccurrence(
       householdId,
       id,

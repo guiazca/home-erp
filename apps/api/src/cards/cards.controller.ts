@@ -4,10 +4,11 @@ import { Type } from 'class-transformer';
 import { CardsService } from './cards.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
+import { IsCurrencyCode } from '../shared/validation';
 
 export class CreateCardDto {
   @IsString() @Length(1, 100) name!: string;
-  @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @IsCurrencyCode() currency!: string;
   @Type(() => Number) @IsInt() @Min(1) @Max(31) closingDay!: number;
   @Type(() => Number) @IsInt() @Min(1) @Max(31) dueDay!: number;
   @IsOptional() @Matches(/^\d{1,14}(\.\d{1,6})?$/) creditLimit?: string;

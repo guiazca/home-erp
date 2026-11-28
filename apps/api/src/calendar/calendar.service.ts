@@ -17,6 +17,7 @@ import {
   type Source,
   type Status,
 } from './events';
+import { assertCurrencyPrecision } from '../shared/money-input';
 
 export const MAX_RANGE_DAYS = 400;
 
@@ -569,6 +570,8 @@ export class CalendarService {
         input.endDate === undefined ? current.endDate : input.endDate,
         amount,
         amount ? currency : null,
+        // Only in its own currency is the stored value the same amount.
+        currency === current.currency ? current.amount?.toString() : undefined,
       );
       if (input.personId) await assertPerson(tx, householdId, input.personId, current.personId);
 
@@ -655,11 +658,20 @@ interface Window {
   today: Date;
 }
 
-function assertManual(title: string, start: Date, end: Date | null, amount: string | null, currency: string | null) {
+function assertManual(
+  title: string,
+  start: Date,
+  end: Date | null,
+  amount: string | null,
+  currency: string | null,
+  /** What the entry already holds: accepted back even with more decimals. */
+  stored?: string,
+) {
   if (!title.trim()) throw new BadRequestException('Indique um título.');
   if (end && end < start) throw new BadRequestException('A data de fim não pode ser anterior ao início.');
   if (amount !== null) {
     if (!toDecimal(amount).greaterThan(0)) throw new BadRequestException('O valor tem de ser maior do que zero.');
     if (!currency) throw new BadRequestException('Um valor precisa de moeda.');
+    assertCurrencyPrecision(amount, currency, 'amount', stored);
   }
 }
