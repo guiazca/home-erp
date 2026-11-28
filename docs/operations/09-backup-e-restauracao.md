@@ -143,7 +143,7 @@ ENV_FILE=… BACKUP_AGENT_ENV_FILE=… ./scripts/recover.sh default home-erp-AAA
 
 Faz: verificar → ensaio isolado → backup de segurança → restauro com bloqueio (`--maintenance`). Só precisa de Docker. Se o próprio PostgreSQL estiver perdido: subir só o `postgres` com um volume novo (nova base vazia + migrations pela API) e correr o `recover.sh`; o dump traz `_prisma_migrations`.
 
-Se o serviço morreu a meio de um restauro: as escritas ficam bloqueadas e, enquanto o bloqueio durar, a aplicação mostra apenas «Em manutenção». Repetir o restauro com `recover.sh`, do mesmo backup ou de um `prerestore` **completo** (um `prerestore` incompleto é recusado pelo ensaio). O bloqueio só sai com um restauro que termine com sucesso. **Não está garantido que a repetição resolva todos os casos** (BKP-011, por corrigir): antes de repetir, copiar o volume de ficheiros e a base.
+Se o serviço morreu a meio de um restauro: as escritas ficam bloqueadas e, enquanto o bloqueio durar, a aplicação mostra apenas «Em manutenção». Repetir o restauro com `recover.sh`, do mesmo backup ou de um `prerestore` **completo** (um `prerestore` incompleto é recusado pelo ensaio). Nesta recuperação, o bloqueio sai com um restauro que termine com sucesso. **Não está garantido que a repetição resolva todos os casos** (BKP-011, por corrigir): antes de repetir, copiar o volume de ficheiros e a base.
 
 ### Restauro interrompido
 
@@ -165,8 +165,8 @@ Numa base que devia ter dados, **não usar `--skip-safety-backup` nem `--allow-e
 
 1. parar a API: `docker compose -f compose.prod.yaml stop api`;
 2. **antes de executar qualquer comando**, copiar a base e o volume de ficheiros;
-3. abrir o PostgreSQL com `docker compose -f compose.prod.yaml exec postgres psql -U <utilizador> -d postgres` e executar **todos** os comandos da mensagem: se houver uma base vazia, mudam-lhe o nome; depois devolvem o nome à cópia, reabrem-na e marcam-na como não verificada. **Não saltar o último (`COMMENT ON DATABASE`):** sem ele, a base reposta passa por verificada, e o segundo restauro seguinte pode apagar a cópia com os dados repostos e os ficheiros que só estavam no volume;
-4. confirmar onde estão os ficheiros do estado reposto (a pasta `.pre-restore-<data>` com a data da cópia, ou uma posterior). Com a cópia da base reposta, o restauro não apaga essa pasta, mas também não junta os ficheiros: se faltarem no volume, o backup de segurança da repetição fica incompleto;
+3. abrir o PostgreSQL com `docker compose -f compose.prod.yaml exec postgres psql -U <utilizador> -d postgres` e executar **todos** os comandos da mensagem: se houver uma base vazia, mudam-lhe o nome; depois devolvem o nome à cópia, reabrem-na e marcam-na como não verificada. **Não saltar o último (`COMMENT ON DATABASE`):** sem ele, uma cópia sem marca ou marcada como substituída passa por verificada, e o segundo restauro seguinte pode apagar a cópia com os dados repostos e os ficheiros que só estavam no volume;
+4. confirmar onde estão os ficheiros do estado reposto. Podem estar **na raiz do próprio volume** (é o normal quando o corte foi entre as duas trocas de nome, antes de os ficheiros serem mexidos), na pasta `.pre-restore-<data>` com a data da cópia, numa posterior ou numa pasta `.restore-staging-<data>`, **e podem estar divididos**. Com a cópia da base reposta, o restauro não apaga essa pasta, mas também não junta os ficheiros: se faltarem no volume, o backup de segurança da repetição fica incompleto;
 5. repetir o restauro e, no fim, `docker compose -f compose.prod.yaml start api`.
 
 **O `-f compose.prod.yaml` é obrigatório** (com `-p <projeto>` se o projeto não for `home-erp`). Sem ele, o Docker Compose pode escolher o `compose.yaml` da raiz do repositório, que é o do ambiente de desenvolvimento.
