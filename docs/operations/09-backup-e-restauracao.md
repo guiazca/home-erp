@@ -71,7 +71,7 @@ Para os identificar, **sem apagar nada**:
 
 1. verificar integridade (manifesto SHA-256, `pg_restore --list`, `tar`);
 2. **ensaio isolado**: PostgreSQL temporário (socket local, sem rede) + contagens + SHA-256 dos ficheiros;
-3. **bloqueio**: a API devolve 503 a tudo (bandeira num volume partilhado, só leitura na API);
+3. **bloqueio**: a API devolve 503 a tudo (bandeira num volume partilhado, só leitura na API) e a geração periódica de cobranças pára. Num restauro pelo ecrã, o serviço **espera que a API confirme** que vê este bloqueio e que **não tem escritas em curso** (pedidos já em tratamento e cobranças a ser geradas; um pedido conta até o servidor fechar a resposta, mesmo que o cliente tenha desistido). Sem essa confirmação ao fim de **60 s** (`MAINTENANCE_DRAIN_TIMEOUT_MS`), ou com a API sem resposta ou numa versão que não a dê, o restauro **desiste**: não faz backup de segurança, não altera nada e retira o bloqueio (o registo da operação diz a razão). Se se repetir sem razão aparente, reiniciar o contentor `api`. O endereço da API é `http://api:3333` (`BACKUP_API_URL` no ficheiro de ambiente do serviço, só se for outro);
 4. **backup de segurança** do estado atual (`home-erp-prerestore-…`, nunca apagado pela retenção; fica marcado como incompleto se houver originais em falta ou alterados);
 5. restaurar para uma base **nova**, conferir contagens; extrair ficheiros para uma pasta de preparação e conferir SHA-256;
 6. trocar: a base atual passa a `<db>_pre_restore_<data>` e a nova toma o nome; ficheiros atuais vão para `.pre-restore-<data>`;
@@ -173,7 +173,7 @@ ENV_FILE=… BACKUP_AGENT_ENV_FILE=… ./scripts/recover.sh default home-erp-AAA
 # pede «RESTAURAR <nome>»; corre um contentor descartável com a imagem do backup-agent
 ```
 
-Faz: verificar → ensaio isolado → backup de segurança → restauro com bloqueio (`--maintenance`). Só precisa de Docker e do PostgreSQL a correr. Se o volume do PostgreSQL se perdeu, ver [Arranque recusado](#arranque-recusado).
+Faz: **parar a API** → verificar → ensaio isolado → backup de segurança → restauro com bloqueio (`--maintenance`). Só precisa de Docker e do PostgreSQL a correr. Depois da confirmação escrita, o `recover.sh` para a API e **só continua se confirmar que parou**; se não conseguir, termina sem alterar os dados. **A API fica parada**, com êxito ou com falha: no fim, `docker compose -f compose.prod.yaml up -d --wait`, com as mesmas variáveis. A confirmação não abrange o que for escrito à mão (por exemplo, um comando corrido dentro de um contentor) nem uma segunda API fora desta `compose`. Se o volume do PostgreSQL se perdeu, ver [Arranque recusado](#arranque-recusado).
 
 Se o serviço morreu a meio de um restauro **depois de bloquear as escritas** (durante a verificação e o ensaio ainda não há bloqueio): as escritas ficam bloqueadas e, enquanto o bloqueio durar, a aplicação mostra apenas «Em manutenção». Repetir o restauro com `recover.sh`, do mesmo backup ou de um `prerestore` **completo** (um `prerestore` incompleto é recusado pelo ensaio). Nesta recuperação, o bloqueio sai com um restauro que termine com sucesso. **Não está garantido que a repetição resolva todos os casos** (BKP-011, por corrigir): antes de repetir, copiar o volume de ficheiros e todas as bases, cópias incluídas.
 
