@@ -245,7 +245,7 @@ fecho de cada onda.
 - **Ficheiros:** `apps/api/src/auth/`, `apps/web/src/{App.tsx,lib/api.ts}`, `deploy/nginx.conf`, doc 20
 - **Regressão:** Variantes de caminho contra nginx real; emissão em paralelo; browser: sair e sessão revogada limpa a cache.
 - **Colisões:** `api.ts` com R2.4 e R3.1; `App.tsx` com UI-011.
-- **Decisões:** D7, D5 (ADR-0025). **PR previstos:** 3.
+- **Decisões:** D7 ([fechada a 28/11](../reports/rem-001/d7-bkp005.md), com a BKP-005 corrigida de outra forma que a prevista na «Direção»), D5 (ADR-0025). **PR previstos:** 3.
 
 <a id="r16"></a>
 ### R1.6 — Compatibilidade de versões no restauro

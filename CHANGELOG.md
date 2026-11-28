@@ -12,6 +12,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 
 ### Segurança
 
+- **Duas ligações de recuperação podiam ficar válidas** quando emitidas em simultâneo (CON-010): passa a ficar uma.
 - **A mitigação do limite de login para a 0.3.0 contornava-se** (BKP-005), com o `verify.sh` a responder `PROTEGIDO`: escolhia o que limitar pelo caminho, e também libertava a vez quando o cliente desistia. Passa a admitir **um pedido que não seja de leitura de cada vez por endereço, seja qual for o caminho**, o que faz com que duas gravações em simultâneo do mesmo endereço tenham uma recusada com 429. **Quem a aplicou antes tem de a voltar a aplicar** ([documento 20](docs/operations/20-mitigacao-login-0.3.0.md)). Não precisa de release: são ficheiros de configuração.
 - **Escritas confirmadas perdiam-se durante um restauro** (BKP-008): o backup de segurança começava com pedidos ainda a gravar, e o que gravavam não ficava nem nele nem na base restaurada. Agora o restauro pelo ecrã **espera que a API confirme** que está bloqueada e sem escritas em curso, e desiste sem alterar nada se não a tiver em 60 s. A geração de cobranças pára durante o restauro. O `recover.sh` **passa a parar a API** e deixa-a parada: no fim é preciso `up -d --wait`. API e serviço de backup têm de ser atualizados juntos.
 - **Backups de uma base sem utilizadores empurravam os bons para fora:** a retenção deixa de contar (e de apagar) conjuntos cujas contagens não mostrem pelo menos um utilizador.
@@ -48,6 +49,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 
 ### Corrigido
 
+- **O ano do relatório anual não se conseguia escrever** (UI-017).
 - O dashboard somava BRL com EUR nas receitas e despesas do mês; passa a mostrar um total por moeda.
 - Os compromissos dos próximos 30 dias contavam as parcelas duas vezes (sozinhas e dentro da fatura).
 - O relatório de saldos ignorava o saldo inicial das contas.

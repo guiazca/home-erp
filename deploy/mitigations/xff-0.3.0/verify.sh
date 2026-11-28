@@ -4,8 +4,9 @@
 # nginx em execução diz ter a versão atual da regra; e (d) se, com uma escrita a
 # ser enviada, uma segunda é recusada (BKP-005). NÃO mede o que acontece quando o
 # cliente desiste nem o tempo limite: (c) só lê a versão que o ficheiro carregado
-# declara, e um ficheiro editado à mão pode declará-la sem ter a regra. Isso
-# prova-se com scripts/test-login-mitigation.mjs. Correr DIRETAMENTE contra o
+# declara, e um ficheiro editado à mão pode declará-la sem ter a regra. A
+# desistência prova-se, sobre os ficheiros, com scripts/test-login-mitigation.mjs;
+# o tempo limite só é fixado pelo teste estático nginx-config.test.mjs. Correr DIRETAMENTE contra o
 # nginx do ERP: um proxy à frente que guarde o pedido antes de o reenviar faz (d)
 # falhar com a regra certa. Foi escrito para a mitigação: numa versão que limite
 # o login só no código da aplicação, (c) e (d) falham sem haver contorno.

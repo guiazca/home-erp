@@ -7,9 +7,9 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | Conjunto | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
-|   integrados na `main`, **sem release** | 3 | 3 | 0 | 0 | 6 |
-|   corrigidos em branch, por integrar | 2 | 0 | 0 | 0 | 2 |
-|   **sem correção completa** | 1 | 19 | 58 | 40 | 118 |
+|   integrados na `main`, **sem release** | 6 | 4 | 0 | 2 | 12 |
+|   corrigidos em branch, por integrar | 0 | 1 | 1 | 0 | 2 |
+|   **sem correção completa** | 0 | 17 | 57 | 38 | 112 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
 | Verificação e CI (TST), suspeitas por código | 0 | 0 | 2 | 2 | 4 |
@@ -45,11 +45,18 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | BKP-002 | integrado | [#39](https://github.com/guiazca/home-erp/pull/39) | O mesmo teste, com importações entre os passos, durante o arquivo e em contínuo; QA independente com a API real: 0 falhas em 32 backups sob importações em `b4a39ec` (carga contínua: 0 êxitos em 8 antes); tentativas de obter um conjunto irrecuperável pela tolerância do `tar`: nenhuma | Idem |
 | BKP-003 | integrado | [#39](https://github.com/guiazca/home-erp/pull/39) (integrado, parte) e [#43](https://github.com/guiazca/home-erp/pull/43) | #39: com um original alterado ou em falta o backup falha e não apaga nada (QA: 10/10, 55 conjuntos intactos com retenção 2). #43: a retenção protege o atual e o último ensaiado; o backup de segurança incompleto aparece como «não restaurável» (17/17 em Chrome real) e o restauro recusa-o. Revisão independente e QA no código final (consistência 71/71, suite 162/162). **Integrada** em `23f92e5` (consistência 71/71 e suite 162/162 na árvore combinada) | Restaurar com ficheiros em falta (DE-2); reauditoria, `amd64` real, release |
 | BKP-004 | integrado | [#43](https://github.com/guiazca/home-erp/pull/43) | Teste com relógio falso que falhava antes; *stack* isolada: 5 horários diários perdidos deram exatamente 1 backup; QA independente: na base, 5 execuções que apagaram todos os conjuntos anteriores (diário e semanal); no candidato, 1 e nada apagado; integrada em `23f92e5` | Reauditoria, release |
+| BKP-005 | integrado | [#54](https://github.com/guiazca/home-erp/pull/54) | A mitigação deixa de escolher pelo caminho: uma escrita de cada vez por endereço. `scripts/test-login-mitigation.mjs` 33/33 em 10 execuções (nginx real, só pedidos normais); numa 0.3.0 real, a reprodução documentada dá a palavra-passe certa 429 (com a mitigação anterior, 200). Revisão e QA favoráveis, sem procura de contornos. [D7](../rem-001/d7-bkp005.md): **sem reprodução independente às cegas nem revisão humana** | **Aplicar nas instalações 0.3.0 (proprietário)**; revisão humana recomendada; `amd64` e outro proxy à frente não testados |
+| BKP-008 | integrado | [#52](https://github.com/guiazca/home-erp/pull/52) | Instrumento próprio da QA: na base, 44 e 32 escritas confirmadas perdidas pelo ecrã e 4 pelo `recover.sh`; com a correção, 10580 escritas confirmadas e nenhuma perdida; todos os abortos sem alterações. Concorrência do implementador 34/34, suite 163/163 | Reauditoria, release. Não verificado: a geração de cobranças retomar depois do restauro (comando travado por uma verificação de segurança) |
+| CON-010 | integrado | [#50](https://github.com/guiazca/home-erp/pull/50) | QA com instrumento próprio: 25 pedidos em simultâneo deixavam 14 ligações válidas e passam a deixar 1 | Reauditoria, release |
+| UI-017 | integrado | [#48](https://github.com/guiazca/home-erp/pull/48) | Teste que falhava antes; QA em Chrome sem interface com teclas reais | Reauditoria, release |
+| TST-003 | integrado | [#49](https://github.com/guiazca/home-erp/pull/49) | Teste que apanha a mutação M13 (2 de 11 falham) e mais 7 defeitos plantados | Reauditoria |
+| UI-001 | em branch | [#51](https://github.com/guiazca/home-erp/pull/51) | QA de `8f9e2c2`: passa, com a ressalva de um fotograma ao voltar atrás; revisão: **pede alterações** (4 achados no PR) | Corrigir os achados da revisão, nova revisão e QA, integração |
+| UI-005 | em branch | [#51](https://github.com/guiazca/home-erp/pull/51) | O mesmo PR e o mesmo estado da UI-001 | O mesmo |
 | BKP-006 | integrado | [#43](https://github.com/guiazca/home-erp/pull/43) | `test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 70/70; teste de paridade entre as duas implementações; suite 162/162; QA independente: na base o backup «com êxito» apagou-se a si próprio e a todos os reais; no candidato nada disso; integrada em `23f92e5` | Reauditoria, release |
-| BKP-007 | em branch | [#46](https://github.com/guiazca/home-erp/pull/46) | `scripts/test-restore-recovery.mjs`: com o *script* da `main`, o corte entre as trocas seguido de repetição termina com êxito e apaga a única cópia com os dados recentes. A revisão e a QA reprovaram as duas primeiras versões do PR (`da6b839` e `1edeedf`; contra a `1edeedf`, o teste atual dá 121 passam, 14 falham); com as correções, 135/135 | Revisão e QA da versão final, aprovação e integração |
-| BKP-010 | em branch | [#46](https://github.com/guiazca/home-erp/pull/46) (restauro, integrado) e [#47](https://github.com/guiazca/home-erp/pull/47) (arranque) | **Restauro** (#46): com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs`, 33/33 com a correção; contra a imagem da `main`, a API cria a base em falta, arranca sobre bases vazias e aceita o registo de um estranho | Integração do #47 |
+| BKP-007 | integrado | [#46](https://github.com/guiazca/home-erp/pull/46) e [#53](https://github.com/guiazca/home-erp/pull/53) | `scripts/test-restore-recovery.mjs` 158/158, com a invariante de que nenhuma execução do restauro remove uma base, uma pasta ou um conteúdo anterior (contra os *scripts* anteriores à #53, 7 falhas). QA do #53 com instrumento próprio: 68 restauros sem perdas (na `main` anterior, 322), e mais de 1100 execuções com falhas injetadas sem perdas | Reauditoria, release. Caso forçado por corrigir: BKP-021 |
+| BKP-010 | integrado | [#46](https://github.com/guiazca/home-erp/pull/46) (restauro) e [#47](https://github.com/guiazca/home-erp/pull/47) (arranque, D6, ADR-0026) | **Restauro:** com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs` 33/33 (contra a imagem anterior, a API arrancava vazia e um estranho registava-se); QA ensaiou numa *stack* completa os procedimentos de recuperação e o *rollback* para a 0.3.0 | Reauditoria, release. Não detetados: os dois volumes perdidos ou um nome de projeto errado |
 | BKP-011 | aberto | [#46](https://github.com/guiazca/home-erp/pull/46) (parte) | Dois caminhos corrigidos: a base em falta ou vazia depois de um corte passa a parar com instruções; a base deixada fechada é reaberta, em vez de a recuperação levar a saltar o backup de segurança e repor a palavra-passe antiga (reproduzido pela QA na pilha completa) | Os outros caminhos da recuperação documentada; o corte a meio da movimentação dos ficheiros não tem teste automático |
-| BKP-015 | aberto | — | Continua **suspeita**. QA do #43, **só por leitura**: um restauro pelo ecrã começado enquanto o `recover.sh` ensaia pode substituir o bloqueio de escritas da recuperação e, quando o seu backup de segurança esbarra no bloqueio de operações, **retirá-lo**, talvez durante a troca. O tratamento do bloqueio não muda no #43 | Ensaio por fazer (o da QA foi travado por uma verificação de segurança da ferramenta e não se repetiu); R1.4 |
+| BKP-015 | aberto | — | Continua **suspeita**, não ensaiada (o comando foi travado por uma verificação de segurança e não se repete). Com o #52, o serviço só escreve e retira o bloqueio que criou e o `recover.sh` para a API; os *scripts* que o `recover.sh` corre não mudaram, e **não se afirma corrigida** | Decisão do proprietário sobre como a verificar |
 
 <a id="achados-posteriores"></a>
 
@@ -61,6 +68,10 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | --- | --- | --- | --- | --- | --- |
 | BKP-018 | P1 (decidida) | Depois de um restauro, a API podia ficar a responder 500 até ser reiniciada: uma consulta (a do `/health/ready`) a começar durante o `$disconnect()` deixava o motor do Prisma marcado como iniciado e nunca ligado, e voltar a desligar não o reparava | integrado | Causa lida no `LibraryEngine` do Prisma 6.19.3. Teste de integração que falha com o comportamento anterior e passa com a correção (a API deixa de desligar o motor e espera que o *pool* teste as ligações). [#45](https://github.com/guiazca/home-erp/pull/45): reprodução na *stack* real, 8/8 voltas com carga (antes, 500 permanente à 1.ª); suite 162/162 | Integrada em `c3edc32` (QA `PASS WITH NOTES`, CI da `main` verde). Reauditoria. Custo: cerca de 16 s a mais de manutenção depois de um restauro |
 | BKP-019 | P2 (proposta) | O ensaio de restauro em modo do anfitrião deixa um volume anónimo com a base restaurada (dados pessoais) na máquina | integrado | [#41](https://github.com/guiazca/home-erp/pull/41), `8eb65b3`: `scripts/test-restore-cleanup.mjs` (27/27; 30/30 com a retenção), com sentinelas que sobrevivem; revisão final `APPROVE`; QA independente `PASS` (fuga reproduzida na base, ausente no candidato) | Reauditoria; volumes antigos removem-se pelo documento 09 |
+| BKP-020 | P0 (proposta) | Uma base recriada sem dados continuava a produzir backups com êxito, que empurravam os bons para fora da retenção | integrado | [#53](https://github.com/guiazca/home-erp/pull/53): `test-backup-consistency.mjs` (secção J3) 86/86; QA com o `backup.sh` e o serviço reais: nenhum conjunto com utilizadores apagado (antes, apagados) | Classificação pelo proprietário. Resta: a limpeza ainda corre depois de um backup sem utilizadores (pode apagar excedentes que um backup normal também apagaria); outras perdas parciais não são detetadas |
+| BKP-021 | P1 (proposta) | Dois restauros com o mesmo segundo no nome: o *rollback* do segundo trata a cópia do primeiro como sua, apaga a base em uso e diz que repôs o estado anterior | aberto | QA do #53, **só falsificando o relógio**; igual na `main` anterior | Parar antes de alterar se algum dos nomes da execução já existir |
+| CON-019 | P2 (proposta) | Uma ligação de recuperação emitida enquanto o acesso é retirado pode ficar válida | aberto | Desenvolvimento do #50, só com a sobreposição forçada (0/40 em tentativas temporizadas); confirmado por leitura na revisão | Bloquear ou reconferir a pertença durante a emissão |
+| SEC-005 | P2 (proposta) | Terminar sessão responde 204 mesmo que a escrita da revogação falhe: uma cópia do cookie continua válida | aberto | QA do #51, forçando a falha da escrita; `AuthService.logout` engole o erro | Não engolir o erro |
 
 ## Como ler a coluna «Prova»
 
@@ -73,9 +84,9 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | SEC-001 | Segurança | Um pedido sem autenticação derruba a API e repõe o limite de login | — | C R | Integrado na `main`, sem release. Afeta a 0.3.0. Produção por conter |
 | BKP-001 | Backup | Uma escrita durante o backup torna-o irrecuperável, com «sucesso» | — | C R | Integrado na `main`, sem release. 0.3.0 também |
 | BKP-003 | Backup | Um original danificado leva a retenção a apagar todos os backups restauráveis | — | C R | Integrado na `main`, sem release. 0.3.0 também |
-| BKP-005 | Segurança | A mitigação do login da 0.3.0 contorna-se | XSEC-002 | B | Duas execuções e uma orientada; **sem reprodução independente às cegas** |
-| BKP-007 | Restauro | A recuperação de um restauro interrompido apaga o estado anterior | — | C R | Em branch, por integrar. Não ocorre na 0.3.0 |
-| BKP-010 | Restauro | Rollback falso com o PostgreSQL em baixo; instância vazia e tomável | — | C R | Em branch, por integrar. 0.3.0 também |
+| BKP-005 | Segurança | A mitigação do login da 0.3.0 contorna-se | XSEC-002 | B | Integrado na `main`, sem release. Duas execuções e uma orientada; **sem reprodução independente às cegas**. Corrigida nos ficheiros da mitigação; **só protege depois de o proprietário os aplicar** |
+| BKP-007 | Restauro | A recuperação de um restauro interrompido apaga o estado anterior | — | C R | Integrado na `main`, sem release. Não ocorre na 0.3.0 |
+| BKP-010 | Restauro | Rollback falso com o PostgreSQL em baixo; instância vazia e tomável | — | C R | Integrado na `main`, sem release. 0.3.0 também |
 
 ## P1 (22)
 
@@ -84,7 +95,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | BKP-002 | Backup | Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável | — | R | Integrado na `main`, sem release. 0.3.0 também. Mesma causa que BKP-001 |
 | BKP-004 | Backup | Um backup por cada hora perdida apaga os anteriores | — | R | Integrado na `main`, sem release. 0.3.0: código idêntico |
 | BKP-006 | Backup | Pastas com data futura destroem a retenção, incluindo o backup novo | — | C R | Integrado na `main`, sem release. 0.3.0 também |
-| BKP-008 | Restauro | Escritas confirmadas ficam fora do backup de segurança e da base restaurada | — | R | — |
+| BKP-008 | Restauro | Escritas confirmadas ficam fora do backup de segurança e da base restaurada | — | R | Integrado na `main`, sem release. |
 | BKP-011 | Restauro | A recuperação documentada não converge e pode repor a palavra-passe antiga | — | C R | — |
 | IMP-001 | Importação | Compra legítima repetida vem «Duplicado»; com o pedido da web pode criar a mais | TRC-006 | D R | Avaliações P1–P2. P1: o pedido que a própria web monta cria a mais |
 | IMP-002 | Importação | Identificador repetido: 3 «Novo», 1 gravada, sem motivo | TRC-005 | D R | Avaliações P1–P2. P1: duas das três avaliações; movimento legítimo não gravado |
@@ -99,7 +110,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | CON-001 | Concorrência | Decisão sobre dinheiro devolvido fica ativa sem dinheiro devolvido | — | C | **Bloqueador da RC** |
 | CON-015 | Concorrência | A mesma despesa liquida duas cobranças, sem saída pela API | — | C | **Bloqueador da RC** |
 | CON-008 | Concorrência | Sem idempotência, uma resposta perdida duplica o movimento | — | C | **Bloqueador da RC** |
-| UI-001 | Interface | A web não permite terminar sessão | — | R | Avaliações P1–P2. **P1, contra a revisão cruzada:** o contorno dela (apagar os dados do site) não revoga a sessão no servidor |
+| UI-001 | Interface | A web não permite terminar sessão | — | R | Em branch, por integrar. Avaliações P1–P2. **P1, contra a revisão cruzada:** o contorno dela (apagar os dados do site) não revoga a sessão no servidor |
 | UI-002 | Interface | «1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização | — | R | — |
 | UI-003 | Interface | Falha de rede sem mensagem; repetir duplica | — | R | — |
 | UI-019 | Interface | Emparelhar é um clique sem confirmação e anular não repõe os originais | — | R | Avaliações P0–P2. **P1, contra a revisão cruzada (P2):** ela refez o estado nos ecrãs, mas com registos **novos** e dados que deixam de estar visíveis. **P0** se «recuperação» exigir repor os originais |
@@ -150,7 +161,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | CON-009 | Concorrência | Gerar cobranças durante uma edição deixa duas no mesmo mês | — | R | Reproduz-se pela rota da web (dois PATCH) |
 | CON-018 | Interface | 504 em HTML: sem mensagem; novo envio duplica | — | C | — |
 | UI-004 | Interface | Erro da API apresentado como «não há dados» | — | R | — |
-| UI-005 | Interface | Sessão revogada não leva ao login; dados em cache visíveis | — | R | — |
+| UI-005 | Interface | Sessão revogada não leva ao login; dados em cache visíveis | — | R | Em branch, por integrar. |
 | UI-008 | Interface | O seletor de débito só oferece as 200 despesas mais recentes | — | U | — |
 | UI-009 | Interface | Quem só lê vê ações de escrita | — | U | — |
 | UI-010 | Interface | Valores fora de vista em larguras estreitas | — | U | — |
@@ -197,13 +208,13 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | CON-005 | Concorrência | Duas despesas diferentes com comerciante novo: uma recusada | — | R | Avaliações P2–P3. P3: revisão cruzada; erro visível e repetir resulta |
 | CON-006 | Concorrência | `PATCH` parciais concorrentes gravam um contrato inválido | — | R | Avaliações P2–P3. P3: revisão cruzada; só pela API e recuperável |
 | CON-007 | Concorrência | Fornecedores que só diferem em maiúsculas, em paralelo | — | U | — |
-| CON-010 | Concorrência | Duas ligações de recuperação válidas ao mesmo tempo | — | U | — |
+| CON-010 | Concorrência | Duas ligações de recuperação válidas ao mesmo tempo | — | U | Integrado na `main`, sem release. |
 | CON-012 | Auditoria | Cadeia de auditoria quebrada em alterações concorrentes | — | U | — |
 | CON-013 | Auditoria | Escritas sem evento de auditoria ou sem autor | — | U | — |
 | CON-014 | Concorrência | Saldo inicial alterado depois de já haver movimentos | — | U | — |
 | CON-016 | Operação | Ficheiros órfãos com dados de extratos | — | U | — |
 | CON-017 | Operação | «Pronto» antes de o TCP aceitar ligações | — | U | — |
-| UI-017 | Interface | O ano do relatório anual não se consegue escrever | — | U | — |
+| UI-017 | Interface | O ano do relatório anual não se consegue escrever | — | U | Integrado na `main`, sem release. |
 | UI-020 | Localização | Datas e decimais fora do formato português | — | U | — |
 | UI-021 | Interface | Estados enganadores | — | U | — |
 | UI-022 | Interface | Formulários perdem-se sem aviso | — | U | — |
