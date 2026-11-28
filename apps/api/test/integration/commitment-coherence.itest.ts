@@ -46,8 +46,8 @@ async function world(label: string) {
   const contractId = (await contracts.create(h, { providerId, name: 'Fibra', currency: 'EUR', startDate: '2025-01-01', contractedAmount: '100.00' })).id;
   await budgets.setLimit(h, { month: day('2026-11-01'), categoryId: H.expenseCategoryId, currency: 'EUR', plannedAmount: '500.00' });
 
-  const rule = async (name: string, dayOfMonth: number, amount: string | undefined = '100.00') =>
-    (await recurring.create(h, { name, contractId, accountId: bank, categoryId: H.expenseCategoryId, expectedAmount: amount, currency: 'EUR', frequency: 'MONTHLY', dayOfMonth, startDate: day('2026-11-01'), toleranceDays: 0 })).id;
+  const rule = async (name: string, dayOfMonth: number, amount: string | undefined = '100.00', startDate = '2026-11-01') =>
+    (await recurring.create(h, { name, contractId, accountId: bank, categoryId: H.expenseCategoryId, expectedAmount: amount, currency: 'EUR', frequency: 'MONTHLY', dayOfMonth, startDate: day(startDate), toleranceDays: 0 })).id;
   const bill = async (dueDate: string, totalAmount = '100.00') =>
     (await bills.create(h, { providerId, contractId, periodStart: day('2026-10-01'), periodEnd: day('2026-10-31'), issueDate: day('2026-11-01'), dueDate: day(dueDate), totalAmount, currency: 'EUR' })).id;
   const pay = async (billId: string, amount: string) => {
@@ -150,6 +150,21 @@ describe('DOM-004: a contract bill stands for its expected charge everywhere', (
     // A window without the replaced charge or the bill.
     expect(await w.events('2026-11-17', '2026-11-19')).toEqual(['RECURRING 2026-11-18 FORECAST']);
     expect(await w.events('2026-11-22', '2026-11-23')).toEqual([]);
+  });
+
+  it('also when a chain of bills, each pushing the next, starts a year before the window', async () => {
+    setToday('2026-01-01');
+    const w = await world('COH-CHAIN');
+    const id = await w.rule('Fibra', 15, '100.00', '2026-01-01');
+    await prisma.recurringRule.update({ where: { id }, data: { toleranceDays: 60 } });
+    // One bill too many in January, then one a month five days after the charge:
+    // each finds its own month taken and stands for the next one.
+    await w.bill('2026-01-15');
+    for (let month = 1; month <= 12; month++) await w.bill(`2026-${String(month).padStart(2, '0')}-20`);
+    const charges = async (from: string, to: string) => (await w.events(from, to)).filter((e) => e.startsWith('RECURRING 2027-01'));
+    const wide = await charges('2026-01-01', '2027-01-31');
+    expect(await charges('2027-01-01', '2027-01-31')).toEqual(wide);
+    expect(wide).toEqual([]);
   });
 
   it('a bill too far from the charge, or a credit, stands for nothing', async () => {

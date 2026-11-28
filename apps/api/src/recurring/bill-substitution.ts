@@ -1,5 +1,4 @@
 import type { Prisma } from '@prisma/client';
-import { ACTIVE_ADJUSTMENTS, activePayments } from '../contracts/bill-settlement';
 import { occurrences, type Repeat } from '../calendar/occurrences';
 import { addDays, formatIso } from '../shared/dates';
 import { samePeriod } from './due-dates';
@@ -12,13 +11,10 @@ import { samePeriod } from './due-dates';
 
 /** A bill this close to an expected charge of its contract is that charge. */
 const MIN_SUPERSEDE_DAYS = 10;
-/**
- * How far around the dates asked about bills are read: twice the widest reach of
- * a bill (60 days of tolerance), so the answer does not depend on the window.
- */
-const BILL_REACH_DAYS = 124;
-/** Charges those bills could take instead. */
-const CANDIDATE_REACH_DAYS = BILL_REACH_DAYS + 62;
+/** The widest reach of a bill: the largest tolerance a rule accepts. */
+const MAX_REACH_DAYS = 62;
+/** Bills dated further ahead than this (or than the window) are left out. */
+const BILLS_AHEAD_DAYS = 800;
 /** Longer than half of a period of any weekly rule, and than the rest of a month. */
 const PERIOD_MARGIN_DAYS = 31;
 
@@ -31,13 +27,10 @@ const scheduleInclude = (from: Date, to: Date) => ({
   },
 }) satisfies Prisma.RecurringRuleInclude;
 
-const billInclude = (householdId: string) => ({
-  payments: activePayments(householdId),
-  adjustments: ACTIVE_ADJUSTMENTS,
-}) satisfies Prisma.BillInclude;
+const BILL_SELECT = { id: true, contractId: true, dueDate: true, totalAmount: true } satisfies Prisma.BillSelect;
 
 export type RuleRow = Prisma.RecurringRuleGetPayload<{ include: ReturnType<typeof scheduleInclude> }>;
-export type SubstituteBill = Prisma.BillGetPayload<{ include: ReturnType<typeof billInclude> }>;
+export type SubstituteBill = Prisma.BillGetPayload<{ select: typeof BILL_SELECT }>;
 
 export interface RuleSchedule {
   rule: RuleRow;
@@ -52,14 +45,30 @@ export const chargeKey = (ruleId: string, date: string) => `${ruleId}:${date}`;
 /**
  * Rules of a household with their charges around [from, to], and the bill that
  * replaces each replaced one (by `chargeKey`). Reads only.
+ *
+ * Bills take their charges in order of date, so one bill can push the next to a
+ * later period, and so on for months. All contract bills are therefore read, with
+ * every charge they can reach: the answer does not depend on the window.
  */
 export async function loadSchedules(
   db: Prisma.TransactionClient,
   householdId: string,
   { from, to, today }: { from: Date; to: Date; today: Date },
 ): Promise<{ schedules: RuleSchedule[]; replacedBy: Map<string, SubstituteBill> }> {
-  const lowest = addDays(from, -CANDIDATE_REACH_DAYS);
-  const highest = addDays(to, CANDIDATE_REACH_DAYS);
+  const horizon = addDays(today, BILLS_AHEAD_DAYS);
+  const bills = await db.bill.findMany({
+    where: {
+      householdId,
+      contractId: { not: null },
+      // A credit does not stand in for the charge that is still to come.
+      totalAmount: { gte: 0 },
+      dueDate: { lte: addDays(to > horizon ? to : horizon, MAX_REACH_DAYS) },
+    },
+    select: BILL_SELECT,
+  });
+  const days = [from, to, ...bills.map((b) => b.dueDate)].map((d) => d.getTime());
+  const lowest = addDays(new Date(days.reduce((a, b) => Math.min(a, b))), -MAX_REACH_DAYS);
+  const highest = addDays(new Date(days.reduce((a, b) => Math.max(a, b))), MAX_REACH_DAYS);
   const rules = await db.recurringRule.findMany({
     where: { householdId },
     include: scheduleInclude(addDays(lowest, -PERIOD_MARGIN_DAYS), addDays(highest, PERIOD_MARGIN_DAYS)),
@@ -84,20 +93,6 @@ export async function loadSchedules(
     const projected = future.filter((date) => !rule.charges.some((c) => samePeriod(rule.frequency, c.dueDate, date)));
     return { rule, charges, dates: [...new Set([...charges.keys(), ...projected.map(formatIso)])].sort() };
   });
-
-  const contractIds = rules.map((r) => r.contractId).filter((id): id is string => id !== null);
-  const bills = contractIds.length
-    ? await db.bill.findMany({
-        where: {
-          householdId,
-          contractId: { in: contractIds },
-          // A credit does not stand in for the charge that is still to come.
-          totalAmount: { gte: 0 },
-          dueDate: { gte: addDays(from, -BILL_REACH_DAYS), lte: addDays(to, BILL_REACH_DAYS) },
-        },
-        include: billInclude(householdId),
-      })
-    : [];
 
   return { schedules, replacedBy: assignBills(schedules, bills) };
 }
