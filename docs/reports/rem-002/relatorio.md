@@ -30,6 +30,8 @@ Os commits posteriores a estes só alteram documentação e o gerador do catálo
 
 ## Decisões do proprietário
 
+**Tomadas a 28/11/2026:** ver [decisões e aceitações provisórias](decisoes-do-proprietario.md). A lista abaixo é o que foi apresentado.
+
 1. **Aprovar os PR.** O #57 aceita o
    [ADR-0027](../../decisions/ADR-0027-recurring-lock-order.md) (DE-5 e DE-8, sem
    *migration*; a base não impede duplicados escritos fora do serviço).
@@ -84,9 +86,11 @@ Os commits posteriores a estes só alteram documentação e o gerador do catálo
   escondeu a falha do secret scan). Corrigido **antes** do *push*.
 - Com a máquina carregada, a revisão teve *timeouts* numa primeira execução; as
   repetições e o CI passaram.
-- Na 1.ª ronda, o isolamento do *worktree* recusou 4 comandos da QA por
-  «demasiado complexos para verificar»; a QA refez 3 como comandos simples, como a
-  mensagem indicava, e não repetiu o 4.º. **Para o proprietário avaliar.**
+- Na 1.ª ronda, o isolamento do *worktree* recusou **8 comandos: 4 da QA e 4 do
+  revisor**, que não os mencionou. Parte do que se seguiu usou outra ferramenta,
+  o que as mensagens não indicam. **O processo não é declarado conforme.** Uma
+  versão anterior deste relatório dizia o contrário sobre a QA e omitia o revisor.
+  [Mensagens originais](recusas-do-isolamento.md).
 - A reserva RL-5 não foi precisa: nenhum ficheiro do lote mudou.
 
 ## Rollback

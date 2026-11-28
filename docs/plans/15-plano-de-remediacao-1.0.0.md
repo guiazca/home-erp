@@ -573,6 +573,24 @@ Os defeitos de importação (IMP, XIMP e TRC) estão reservados à sessão princ
    «em branch»; abrir o PR e esperar pela aprovação. Só passa a «integrado» depois
    do *merge*.
 
+<a id="backlog-rem-002"></a>
+## Backlog da REM-002
+
+Registado por decisão do proprietário a 28/11/2026
+([decisões](../reports/rem-002/decisoes-do-proprietario.md)). **Não pertence à
+[lista da rotina](#rotina)** e nenhum item está autorizado a começar.
+
+| Item | Cenário | Origem | Situação |
+| --- | --- | --- | --- |
+| BL-REM002-01 | Mudar o dia para um já passado e depois **pausar e reativar** antes da data antiga: a pausa retira a cobrança por vencer e o dia novo já passou, e o mês fica sem cobrança | revisão (a base também) | aceite provisoriamente |
+| BL-REM002-02 | **Pausar mudando o dia no mesmo pedido** e reativar depois de passado o dia novo: o mês fica sem cobrança | revisão | aceite provisoriamente |
+| BL-REM002-03 | **Reativar depois do dia de vencimento:** o mês fica sem cobrança | QA (já na base) | aceite provisoriamente |
+| BL-REM002-04 | **De semanal ou quinzenal para mensal com o dia novo já passado:** as datas por vencer saem e o resto do mês fica sem cobrança (se nada tiver vencido nesse mês, o mês inteiro) | revisão e QA; **novo**, vem da correção da REM-002 | aceite provisoriamente |
+| BL-REM002-05 | Uma cobrança **vencida e por pagar deve continuar comprometida** no orçamento, também depois de passar a «em falta» | desenvolvimento e QA (já na base) | **a corrigir em PR próprio** (decisão) |
+
+BL-REM002-01 a 04 aceitam-se **só** enquanto não eliminarem cobranças vencidas nem
+pagamentos realizados.
+
 ## O que este plano não cobre
 
 - O **P0 de login em produção** anterior à auditoria: fecha só com a mitigação
