@@ -75,20 +75,34 @@ dados já corrompidos pelos defeitos.
 
 | Passo | Estado |
 | --- | --- |
-| Preparação, causas, desenho | feito |
-| Bloco 1 | feito: `af41d0e` (6 testes a falhar antes; 3 mutações apanhadas) |
-| Bloco 2 | feito: `a3aeb34` (19 a falhar antes; 7 mutações apanhadas; a do bloqueio da regra pediu um teste determinístico) |
-| Bloco 3 | feito: `8901222` (7 a falhar antes; 5 mutações apanhadas) |
-| Verificação local em `8901222` | lint, typecheck, build, 517 API + 107 web + 178 agente, 88 release, integração 375/375, 17 *smokes* (uma base nova por guião) |
-| PR, revisão independente, QA, catálogo, relatório | em curso |
+| Blocos 1 a 3 | feitos e publicados: PR #57 (`af41d0e`), #58 (`9c5d0a2`), #59 (`63e72a8` mais documentação) |
+| Revisão, 1.ª ronda (`8901222`) | `APPROVE WITH NOTES` nos três, sem bloqueantes |
+| QA, 1.ª ronda (`8901222`) | #57 passa; #58 e #59 passam com ressalvas; os 10 presentes na base e ausentes no candidato; browser feito |
+| Correções das notas | nome sem espaços, pausa sem gerar futuras, semanais sem «período corrente», atribuição de faturas independente da janela |
+| Verificação em `63e72a8` | CI verde em `af41d0e`, `9c5d0a2` e `63e72a8`; local: lint, typecheck, unitários, build, release, integração 378/378, 17 *smokes* |
+| Revisão e QA da diferença (`a3aeb34..9c5d0a2`, `8901222..63e72a8`) | **em curso**: sem veredicto |
+| Publicar veredictos nos PRs, catálogo (gerador), CHANGELOG, `01-current-state`, calendário, relatório | por fazer |
+| Remover ambientes | por fazer |
 
-Nota: duas falhas locais iniciais em `compressed-body.spec.ts` eram `node_modules`
-atrasado face ao *lockfile*; desapareceram com `pnpm install --frozen-lockfile`.
+**Para retomar sem a conversa:** se não houver veredicto da diferença nos PRs, pedir
+nova revisão e QA só dessa diferença; depois o fecho acima. Nada está integrado.
+
+Ordem de *merge*: #57, #58, #59 (o ADR-0027 do #57 já descreve o que chega no #58).
+
+## Decisões e achados a levar ao proprietário
+
+- Mudar o dia, pausar e reativar no mesmo dia pode deixar o mês corrente sem cobrança; retomar depois do vencimento também (já na base).
+- Cobrança vencida sem fatura sai do comprometido quando passa a em falta; a preservada por uma pausa conta enquanto não for assinalada (a primeira parte já na base).
+- Na primeira execução sobre dados antigos, o atraso recuperado gera muitos avisos de uma vez (QA: 46).
+- Não se reparam: cobranças órfãs do CON-015, buracos anteriores à última cobrança, cobranças apagadas por pausas antigas.
+- Vencida de recorrência pausada não aparece no ecrã de recorrências (aparece no calendário).
+- Já na base: fatura fora de `max(tolerância, 10)` dias não substitui; uma receita pode liquidar uma cobrança de despesa; o calendário propõe movimentos já ligados.
+- Isolamento do *worktree* recusou 4 comandos do QA por «demasiado complexos»; 3 foram refeitos como comandos simples e 1 não se repetiu.
 
 ## Ambientes criados
 
 `home-erp-test-recur` (PostgreSQL 17, `127.0.0.1:5461`, dados em `tmpfs`, base
-`homeerp_it`). **Por remover no fim.** `home-erp-postgres` não se usa.
+`homeerp_it`). **Por remover no fim.** Os agentes usam `home-erp-test-rev2` e `home-erp-test-qa2` (removem-nos eles; confirmar) e um *worktree* do QA em `.claude/worktrees/`. `home-erp-postgres` não se usa.
 
 ```
 export TEST_DATABASE_URL=...   # base homeerp_it em 127.0.0.1:5461; credenciais fictícias definidas na criação do contentor
@@ -98,4 +112,4 @@ pnpm --filter @home-erp/api test:integration
 
 ## Achados novos fora do âmbito
 
-(registar aqui)
+Ver a lista acima.
