@@ -1,0 +1,175 @@
+/**
+ * The global session guard (QA-001 TST-003). It runs here with the real
+ * Reflector, against the metadata of the real controllers, so that what is
+ * checked is what each route actually declares.
+ */
+import 'reflect-metadata';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { ForbiddenException, RequestMethod, UnauthorizedException, type ExecutionContext, type Type } from '@nestjs/common';
+import { APP_GUARD, Reflector } from '@nestjs/core';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { IS_PUBLIC_KEY, SESSION_COOKIE, SessionGuard, type RequestWithAuth } from './session.guard';
+import type { AuthService, AuthenticatedContext } from './auth.service';
+
+vi.stubEnv('SESSION_SECRET', 'x'.repeat(40));
+vi.stubEnv('DATABASE_URL', 'postgresql://u:p@h:5432/d');
+
+const TOKEN = 'dummy-session-token-for-guard-tests-0000';
+const WRITE_METHODS = ['POST', 'PUT', 'PATCH', 'DELETE'];
+const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
+
+interface Route {
+  name: string;
+  method: string;
+  controller: Type;
+  handler: () => void;
+}
+
+const SOURCE_ROOT = join(__dirname, '..');
+const modules: Array<Record<string, unknown>> = [];
+beforeAll(async () => {
+  const files = readdirSync(SOURCE_ROOT, { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.controller.ts'));
+  for (const file of files) modules.push((await import(join(SOURCE_ROOT, file))) as Record<string, unknown>);
+}, 60_000);
+
+/** Every route declared by every controller of the API. */
+function allRoutes(): Route[] {
+  const routes: Route[] = [];
+  for (const exports of modules) {
+    for (const exported of Object.values(exports)) {
+      if (typeof exported !== 'function' || Reflect.getMetadata(PATH_METADATA, exported) === undefined) continue;
+      const controller = exported as Type;
+      for (const key of Object.getOwnPropertyNames(controller.prototype)) {
+        const handler = Object.getOwnPropertyDescriptor(controller.prototype, key)?.value as unknown;
+        if (typeof handler !== 'function') continue;
+        const method = Reflect.getMetadata(METHOD_METADATA, handler) as RequestMethod | undefined;
+        if (method === undefined) continue;
+        routes.push({ name: `${controller.name}.${key}`, method: RequestMethod[method], controller, handler: handler as () => void });
+      }
+    }
+  }
+  return routes;
+}
+
+const isPublic = (route: Route): boolean =>
+  new Reflector().getAllAndOverride<boolean>(IS_PUBLIC_KEY, [route.handler, route.controller]) === true;
+
+/** A route with no metadata at all: what a newly written route looks like. */
+class NewController {}
+const handler = (): void => {};
+const newRoute = (method: string): Route => ({ name: 'NewController.handler', method, controller: NewController, handler });
+
+function run(route: Route, options: { role?: string | null; cookie?: unknown } = {}) {
+  const { role = 'VIEWER', cookie = TOKEN } = options;
+  const auth: AuthenticatedContext | null = role === null ? null : { userId: 'u1', householdId: 'h1', role, sessionId: 's1' };
+  const validateSession = vi.fn(() => Promise.resolve(auth));
+  const request = {
+    method: route.method,
+    cookies: cookie === undefined ? undefined : { [SESSION_COOKIE]: cookie },
+  } as unknown as RequestWithAuth;
+  const context = {
+    getHandler: () => route.handler,
+    getClass: () => route.controller,
+    switchToHttp: () => ({ getRequest: () => request }),
+  } as unknown as ExecutionContext;
+  const guard = new SessionGuard({ validateSession } as unknown as AuthService, new Reflector());
+  return { result: guard.canActivate(context), request, validateSession };
+}
+
+describe('SessionGuard: sessions', () => {
+  it('refuses a request without a session cookie, without asking the session store', async () => {
+    for (const cookie of [null, 42, ['x']]) {
+      const { result, validateSession } = run(newRoute('GET'), { cookie });
+      await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(validateSession).not.toHaveBeenCalled();
+    }
+  });
+
+  it('refuses a session the server no longer accepts', async () => {
+    const { result, request, validateSession } = run(newRoute('GET'), { role: null });
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(validateSession).toHaveBeenCalledWith(TOKEN);
+    expect(request.auth).toBeUndefined();
+  });
+
+  it('attaches the context of a valid session to the request', async () => {
+    const { result, request } = run(newRoute('GET'), { role: 'OWNER' });
+    await expect(result).resolves.toBe(true);
+    expect(request.auth).toEqual({ userId: 'u1', householdId: 'h1', role: 'OWNER', sessionId: 's1' });
+  });
+});
+
+describe('SessionGuard: read-only access (ADR-0020)', () => {
+  it('lets a read-only user read', async () => {
+    for (const method of READ_METHODS) await expect(run(newRoute(method)).result).resolves.toBe(true);
+  });
+
+  it('refuses every writing method on a route that says nothing, also for an unknown role', async () => {
+    for (const role of ['VIEWER', 'SOMETHING_NEW', '']) {
+      for (const method of WRITE_METHODS) {
+        await expect(run(newRoute(method), { role }).result, `${role} ${method}`).rejects.toBeInstanceOf(ForbiddenException);
+      }
+    }
+  });
+
+  it('lets the writing roles write', async () => {
+    for (const role of ['OWNER', 'ADMIN', 'MEMBER']) {
+      for (const method of WRITE_METHODS) await expect(run(newRoute(method), { role }).result).resolves.toBe(true);
+    }
+  });
+
+  it('on the real routes, a read-only user may only write about their own session and credentials', async () => {
+    const writing = allRoutes().filter((r) => WRITE_METHODS.includes(r.method) && !isPublic(r));
+    // Guards against a vacuous pass: every writing method must be represented.
+    expect([...new Set(writing.map((r) => r.method))].sort()).toEqual([...WRITE_METHODS].sort());
+    const allowed: string[] = [];
+    for (const route of writing) {
+      try {
+        await run(route).result;
+        allowed.push(route.name);
+      } catch (error) {
+        expect(error, route.name).toBeInstanceOf(ForbiddenException);
+      }
+    }
+    // A new entry here is a security decision: it must be reviewed, not just added.
+    expect(allowed.sort()).toEqual(['AccessController.change', 'AuthController.logout', 'ProfileController.update']);
+  });
+
+  it('on the real routes, a read-only user may call every non-public read', async () => {
+    const reads = allRoutes().filter((r) => READ_METHODS.includes(r.method) && !isPublic(r));
+    expect(reads.length).toBeGreaterThan(0);
+    for (const route of reads) await expect(run(route).result, route.name).resolves.toBe(true);
+  });
+});
+
+describe('SessionGuard: what is open without a session', () => {
+  it('is exactly this list of routes', () => {
+    const open = allRoutes().filter(isPublic).map((r) => `${r.method} ${r.name}`).sort();
+    expect(open).toEqual([
+      'GET HealthController.live',
+      'GET HealthController.ready',
+      'GET InstanceController.publicState',
+      'GET MaintenanceController.status',
+      'GET SystemController.version',
+      'POST AccessController.reset',
+      'POST AuthController.login',
+      'POST AuthController.register',
+      'POST InvitesController.preview',
+    ]);
+  });
+
+  it('every other route refuses an anonymous request', async () => {
+    const closed = allRoutes().filter((r) => !isPublic(r));
+    for (const route of closed) {
+      await expect(run(route, { cookie: null }).result, route.name).rejects.toBeInstanceOf(UnauthorizedException);
+    }
+  });
+
+  it('is registered for every route of the application', async () => {
+    const { AppModule } = await import('../app.module');
+    const providers = Reflect.getMetadata('providers', AppModule) as unknown[];
+    expect(providers).toContainEqual({ provide: APP_GUARD, useClass: SessionGuard });
+  });
+});
