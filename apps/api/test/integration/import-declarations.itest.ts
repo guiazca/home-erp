@@ -136,6 +136,55 @@ describe('"not that recorded movement" never overrides an imported line (TRC-006
   });
 });
 
+describe('a declaration that overrode nothing is still recorded (REM-004)', () => {
+  const audits = (householdId: string) =>
+    prisma.auditEvent.findMany({
+      where: { householdId, action: { in: ['import.duplicate_declared', 'import.duplicate_overridden'] } },
+      select: { action: true, entityType: true, entityId: true, reason: true },
+    });
+
+  it.each([{ separateMovement: true }, { notRecordedMovement: true }, { separateMovement: true, notRecordedMovement: true }])(
+    'audits a booked line once: %o',
+    async (declarations) => {
+      const W = await world('DECL-ONLY');
+      const batch = await W.load(W.bank, '2026-11-10,Loja sintetica,-25.00');
+      const recordId = batch.records[0]!.id;
+
+      await imports.confirm(W.householdId, batch.batchId, [{ recordId, categoryId: W.expenseCategoryId, ...declarations }]);
+
+      expect(await audits(W.householdId)).toEqual([
+        { action: 'import.duplicate_declared', entityType: 'ImportBatch', entityId: batch.batchId, reason: `importedRecord=${recordId}` },
+      ]);
+    },
+  );
+
+  it('audits a declared card payment line once', async () => {
+    const W = await world('DECL-ONLY-CARD');
+    const batch = await W.load(W.cardAccount, '2026-11-24,Pagamento sintetico,100.00');
+
+    await imports.confirm(W.householdId, batch.batchId, [{ ...W.payLine(batch.records[0]!), notRecordedMovement: true }]);
+
+    expect((await audits(W.householdId)).map((a) => a.action)).toEqual(['import.duplicate_declared']);
+  });
+
+  it('audits nothing when nothing is booked, or nothing is declared', async () => {
+    const W = await world('DECL-ONLY-NONE');
+    const batch = await W.load(W.bank, '2026-11-10,Loja sintetica,-25.00');
+    const recordId = batch.records[0]!.id;
+
+    // Refused after the duplicate checks: a category of income for money out.
+    const income = await prisma.category.create({
+      data: { id: newId(), householdId: W.householdId, name: 'Receita sintetica', type: 'INCOME' },
+    });
+    const refused = await imports.confirm(W.householdId, batch.batchId, [{ recordId, categoryId: income.id, separateMovement: true }]);
+    expect(refused.imported).toBe(0);
+    expect(await audits(W.householdId)).toEqual([]);
+
+    await imports.confirm(W.householdId, batch.batchId, [{ recordId, categoryId: W.expenseCategoryId }]);
+    expect(await audits(W.householdId)).toEqual([]);
+  });
+});
+
 describe('a movement recorded after the preview (TRC-013, D9)', () => {
   const LINE = '2026-11-10,Loja sintetica,-25.00';
   const manual = (W: Awaited<ReturnType<typeof world>>, date: string) =>

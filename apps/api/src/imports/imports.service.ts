@@ -925,7 +925,7 @@ export class ImportsService {
           overridden = true;
         }
         // A refusal further down rolls this back with the rest.
-        if (overridden) await this.auditOverride(tx, householdId, batchId, record.id, actorId);
+        await this.auditDeclaration(tx, householdId, batchId, record.id, overridden, selection, actorId);
 
         if (currency.toUpperCase() !== target.currency.toUpperCase()) {
           throw new BadRequestException(`A linha está em ${currency.toUpperCase()} e a conta em ${target.currency}.`);
@@ -1172,9 +1172,8 @@ export class ImportsService {
           `${RECORDED_MOVEMENT} já existe uma despesa com este valor, em datas próximas, na conta de origem. Se é este pagamento, anule essa despesa em Transações e confirme de novo; se é outro movimento, assinale-o.`,
         );
       }
-      if (repeats || existing.length > 0 || since || asExpense > 0) {
-        await this.auditOverride(tx, householdId, batchId, record.id, actorId);
-      }
+      const overridden = repeats || existing.length > 0 || since || asExpense > 0;
+      await this.auditDeclaration(tx, householdId, batchId, record.id, overridden, selection, actorId);
       const payment = await this.transactions.payCardStatementInTx(
         tx,
         householdId,
@@ -1301,17 +1300,24 @@ export class ImportsService {
     return fileRule(copies)(record.id).accepted;
   }
 
-  private async auditOverride(
+  /**
+   * One event for a booked line: that a check was overridden, or else that the
+   * person declared another movement although no check needed it.
+   */
+  private async auditDeclaration(
     tx: Prisma.TransactionClient,
     householdId: string,
     batchId: string,
     recordId: string,
+    overridden: boolean,
+    declarations: { separateMovement?: boolean; notRecordedMovement?: boolean },
     actorId?: string,
   ): Promise<void> {
+    if (!overridden && !declarations.separateMovement && !declarations.notRecordedMovement) return;
     await tx.auditEvent.create({
       data: {
         id: newId(), householdId, actorType: "HUMAN", actorId,
-        action: "import.duplicate_overridden", entityType: "ImportBatch", entityId: batchId,
+        action: overridden ? "import.duplicate_overridden" : "import.duplicate_declared", entityType: "ImportBatch", entityId: batchId,
         reason: `importedRecord=${recordId}`,
       },
     });
