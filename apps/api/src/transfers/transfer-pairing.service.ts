@@ -14,6 +14,8 @@ import { carryImportedLines } from '../imports/imported-lines';
 import { findTransferCandidates, isPairable, type PairItem } from './transfer-pairing';
 
 const DAY_MS = 86_400_000;
+/** Most recent movements of the period that candidates are searched in. */
+const ANALYSIS_LIMIT = 2000;
 
 type LoadedItem = PairItem & { isCardAccount: boolean; cardStatementId: string | null };
 
@@ -26,7 +28,7 @@ export class TransferPairingService {
   ) {}
 
   /** Despesas/receitas ainda não canceladas que têm um único lançamento de conta. */
-  private async loadItems(householdId: string, from: Date, to: Date): Promise<LoadedItem[]> {
+  private async loadItems(householdId: string, from: Date, to: Date): Promise<{ items: LoadedItem[]; truncated: boolean }> {
     const rows = await this.prisma.transaction.findMany({
       where: {
         householdId,
@@ -40,7 +42,8 @@ export class TransferPairingService {
         refundsReceived: { none: { unlinkedAt: null } },
       },
       orderBy: { date: 'desc' },
-      take: 2000,
+      // One more than analysed, only to know whether anything was left out.
+      take: ANALYSIS_LIMIT + 1,
       select: {
         id: true,
         date: true,
@@ -52,7 +55,7 @@ export class TransferPairingService {
         },
       },
     });
-    return rows.flatMap((t) => {
+    const items = rows.slice(0, ANALYSIS_LIMIT).flatMap((t): LoadedItem[] => {
       const p = t.postings[0];
       if (t.postings.length !== 1 || !p?.account) return [];
       return [
@@ -69,12 +72,13 @@ export class TransferPairingService {
         },
       ];
     });
+    return { items, truncated: rows.length > ANALYSIS_LIMIT };
   }
 
   async candidates(householdId: string, from?: Date, to?: Date) {
     const end = to ?? (await householdToday(this.prisma, householdId));
     const start = from ?? new Date(end.getTime() - 60 * DAY_MS);
-    const [items, rates] = await Promise.all([
+    const [{ items, truncated }, rates] = await Promise.all([
       this.loadItems(householdId, start, end),
       this.rates.forPeriod(householdId, start, end),
     ]);
@@ -95,6 +99,9 @@ export class TransferPairingService {
     );
     return {
       candidates,
+      // True when older movements of the period were not analysed (IMP-020).
+      truncated,
+      limit: ANALYSIS_LIMIT,
       // Câmbio só é proposto com taxa de relatório registada (nunca inventada).
       crossCurrencyNote:
         'Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par.',
