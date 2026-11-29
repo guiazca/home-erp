@@ -254,8 +254,14 @@ export function TransactionsPage({ me }: { me: Me }) {
         <div className="empty">A carregar…</div>
       ) : !data || data.items.length === 0 ? (
         <div className="card empty">
-          <p>Sem transações.</p>
-          <p className="small">Registe a primeira com os botões acima.</p>
+          {search || kindFilter ? (
+            <p>Nenhuma transação corresponde à pesquisa ou ao filtro.</p>
+          ) : (
+            <>
+              <p>Sem transações.</p>
+              <p className="small">Registe a primeira com os botões acima.</p>
+            </>
+          )}
         </div>
       ) : (
         <div className="card">
