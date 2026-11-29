@@ -26,7 +26,7 @@ import {
   type NormalizedRecord,
 } from "./csv-parser";
 import { firstMatchingRule } from "../categorization/rule-matcher";
-import { checkStatement, locateMillenniumTable } from "./millennium-bcp";
+import { checkStatement, locateMillenniumTable, statementCurrency } from "./millennium-bcp";
 import { refusedLinesWarnings, skippedLines, type SkippedLine } from "./line-accounting";
 import {
   BRAZIL_BANK_LABEL,
@@ -210,6 +210,13 @@ export class ImportsService {
     if (brazil && brazil.currency !== account.currency.toUpperCase()) {
       throw new BadRequestException(
         `Extrato em ${brazil.currency}, mas a conta está em ${account.currency}. Escolha uma conta em ${brazil.currency}: moedas diferentes nunca se somam.`,
+      );
+    }
+
+    const declared = table ? statementCurrency(table) : null;
+    if (declared && declared !== account.currency.toUpperCase()) {
+      throw new BadRequestException(
+        `Extrato em ${declared.slice(0, 20)}, mas a conta está em ${account.currency}. Escolha uma conta na moeda do extrato: moedas diferentes nunca se somam.`,
       );
     }
 

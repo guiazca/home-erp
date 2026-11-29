@@ -1,4 +1,4 @@
-import { isBlankRecord, type ColumnMapping, type CsvRecord } from './csv-parser';
+import { currencyCode, isBlankRecord, type ColumnMapping, type CsvRecord } from './csv-parser';
 
 /**
  * Millennium BCP statement export (CSV, `;` separated).
@@ -33,6 +33,12 @@ function normalizeCell(value: string): string {
     .replace(/[̀-ͯ]/g, '')
     .trim()
     .toLowerCase();
+}
+
+/** The currency the metadata block declares, or null when it says nothing. */
+export function statementCurrency(table: StatementTable): string | null {
+  const entry = Object.entries(table.metadata).find(([label]) => normalizeCell(label) === 'moeda');
+  return entry?.[1] ? currencyCode(entry[1]) : null;
 }
 
 /**
