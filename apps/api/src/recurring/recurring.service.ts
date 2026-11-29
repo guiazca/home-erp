@@ -97,6 +97,7 @@ export class RecurringService {
       toleranceDays?: number;
       variancePercent?: string;
     },
+    actorId?: string,
   ) {
     if (input.categoryId) {
       const category = await this.prisma.category.findFirst({
@@ -153,6 +154,9 @@ export class RecurringService {
         },
       });
       await this.materialise(tx, rule, await householdToday(tx, householdId), { catchUp: false });
+      await tx.auditEvent.create({
+        data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action: 'recurring.created', entityType: 'RecurringRule', entityId: ruleId },
+      });
       return rule;
     });
   }

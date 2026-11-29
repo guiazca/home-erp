@@ -3,7 +3,8 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, P
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 import { CategorizationService } from './categorization.service';
 import { MATCH_TYPES } from './rule-matcher';
-import { HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
 
 export class CreateRuleDto {
   @IsOptional() @IsString() @Length(1, 120) name?: string;
@@ -32,23 +33,24 @@ export class CategorizationController {
   }
 
   @Post()
-  create(@HouseholdId() householdId: string, @Body() dto: CreateRuleDto) {
-    return this.rules.create(householdId, dto);
+  create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateRuleDto) {
+    return this.rules.create(householdId, dto, auth.userId);
   }
 
   @Patch(':id')
   @HttpCode(204)
   async update(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateRuleDto,
   ) {
-    await this.rules.update(householdId, id, dto);
+    await this.rules.update(householdId, id, dto, auth.userId);
   }
 
   @Delete(':id')
   @HttpCode(204)
-  async remove(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    await this.rules.remove(householdId, id);
+  async remove(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    await this.rules.remove(householdId, id, auth.userId);
   }
 }

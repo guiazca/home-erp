@@ -232,6 +232,10 @@ export class LedgerService {
 
     if (input.kind === 'EXPENSE' || input.kind === 'ADJUSTMENT') return;
     if (input.kind === 'TRANSFER') {
+      // A self-funded top-up is a transfer in one currency (ADR-0017 §6).
+      if (new Set(input.postings.map((p) => p.currency.toUpperCase())).size > 1) {
+        throw new BadRequestException('Um cartão de benefício só se carrega a partir de uma conta na mesma moeda.');
+      }
       // Self-funded top-up only: money goes in, never out.
       if (benefitLines.some((p) => toDecimal(p.amount).isNegative())) {
         throw new BadRequestException(
