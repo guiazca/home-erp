@@ -58,10 +58,11 @@ function MaintenanceScreen({ info }: { info?: MaintenanceInfo }) {
  * Trying to clear all that in memory failed three rounds of QA. Shown while the
  * browser loads, and with a way on if that stalls or is stopped.
  */
-function LeavingScreen() {
+function LeavingScreen({ reason = 'session-ended' }: { reason?: 'session-ended' | 'cache-restored' } = {}) {
+  const message = reason === 'cache-restored' ? 'A carregar de novo…' : 'A sessão terminou. A carregar de novo…';
   return (
     <div className="empty" role="status">
-      A sessão terminou. A carregar de novo… <a href="/">Recarregar</a>
+      {message} <a href="/">Recarregar</a>
     </div>
   );
 }
@@ -78,6 +79,7 @@ function SignOut({ onSignedOut }: { onSignedOut: () => void }) {
       }
     },
     onSuccess: onSignedOut,
+    networkMode: 'always',
   });
   return (
     <div>
@@ -92,22 +94,22 @@ function SignOut({ onSignedOut }: { onSignedOut: () => void }) {
 }
 
 export function App() {
-  const [leaving, setLeaving] = useState(false);
+  const [leavingReason, setLeavingReason] = useState<'session-ended' | 'cache-restored' | null>(null);
   const left = useRef(false);
   // Once: the screen is emptied first, and then the page is loaded again.
-  const leave = useCallback((load: () => void) => {
+  const leave = useCallback((reason: 'session-ended' | 'cache-restored', load: () => void) => {
     if (left.current) return;
     left.current = true;
-    setLeaving(true);
+    setLeavingReason(reason);
     load();
   }, []);
   // From the root: whoever signs in next starts at their own start page.
-  const sessionEnded = useCallback(() => leave(() => window.location.replace('/')), [leave]);
+  const sessionEnded = useCallback(() => leave('session-ended', () => window.location.replace('/')), [leave]);
   // A page restored from the browser's back/forward cache comes back exactly as
   // it was, data included, whatever happened to the session since: load it again.
   useEffect(() => {
     const on = (event: Event) => {
-      if ((event as PageTransitionEvent).persisted) leave(() => window.location.reload());
+      if ((event as PageTransitionEvent).persisted) leave('cache-restored', () => window.location.reload());
     };
     window.addEventListener('pageshow', on);
     return () => window.removeEventListener('pageshow', on);
@@ -136,6 +138,13 @@ export function App() {
     queryFn: () => api.get<Me>('/auth/me'),
     retry: false,
   });
+  // If a refetch of 'me' returns 401 while we have cached data, end the session directly
+  // to prevent the next person from seeing the previous person's data.
+  useEffect(() => {
+    if (isError && error instanceof ApiError && error.status === 401 && me && !left.current) {
+      sessionEnded();
+    }
+  }, [isError, error, me, sessionEnded]);
   // Before any page renders: forms take their default dates from it.
   setHouseholdTimeZone(me?.household.timezone);
 
@@ -190,7 +199,7 @@ export function App() {
     return () => window.removeEventListener('home-erp:unauthorized', on);
   }, [queryClient, sessionEnded]);
 
-  if (leaving) return <LeavingScreen />;
+  if (leavingReason) return <LeavingScreen reason={leavingReason} />;
 
   // A recovery link works whether or not this browser has a session.
   const resetToken = resetTokenFromUrl();

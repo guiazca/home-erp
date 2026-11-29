@@ -295,11 +295,12 @@ describe('what a signed-out browser may still show', () => {
     await screen.findByText(ACCOUNT_NAME);
 
     let fetchFails = true;
+    const originalFetch = globalThis.fetch;
     vi.stubGlobal('fetch', vi.fn((url: string) => {
       if (url.includes('/auth/me') && fetchFails) {
         return Promise.reject(new TypeError('Failed to fetch'));
       }
-      return globalThis.fetch(url);
+      return originalFetch(url);
     }));
 
     // First check fails due to offline
