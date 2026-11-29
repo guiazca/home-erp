@@ -3,7 +3,8 @@
  * compares the same contract (DOM-007), and a retroactive price re-judges the
  * alerts it changes (DOM-015). Real PostgreSQL, synthetic data only.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { Logger } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
 import { BillsService } from '../../src/bills/bills.service';
 import { ContractsService } from '../../src/contracts/contracts.service';
@@ -125,6 +126,43 @@ describe('retroactive price and open alerts (DOM-015)', () => {
     expect(await openFor(w.h, debit)).toBe(1);
     await contracts.update(w.h, contractId, { contractedAmount: '45.00', priceEffectiveFrom: formatIso(shift(today, -600)), confirmPastPrice: true });
     expect(await openFor(w.h, debit)).toBe(0);
+  });
+
+  it('one bill that fails neither fails the saved price nor stops the others, and repeating the change retries it', async () => {
+    const w = await world('DOM-015-FAIL');
+    const today = day(formatIso(new Date()));
+    const contractId = await w.contract('Fibra', '40.00', shift(today, -900));
+    const ids: string[] = [];
+    for (const ago of [500, 300, 60]) ids.push(await w.bill(shift(today, -ago), '45.00', contractId));
+    for (const id of ids) await audit.auditBill(w.h, id, true);
+    const debit = await w.debit(shift(today, -30), '45.00');
+    await audit.auditDebit(w.h, contractId, debit, true);
+    const open = () => Promise.all([...ids, debit].map((id) => openFor(w.h, id)));
+    const versions = () => prisma.contractPriceVersion.count({ where: { householdId: w.h, contractId } });
+    const change = { contractedAmount: '45.00', priceEffectiveFrom: formatIso(shift(today, -600)), confirmPastPrice: true };
+
+    const logged = vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const service = new ContractsService(prisma);
+    const inner = (service as unknown as { audit: ContractAuditService }).audit;
+    const real = inner.auditBill.bind(inner);
+    const forced = vi.spyOn(inner, 'auditBill').mockImplementation((h, billId, record) =>
+      billId === ids[1] ? Promise.reject(Object.assign(new Error('Fornecedor 45.00'), { code: 'P2028' })) : real(h, billId, record),
+    );
+    try {
+      await expect(service.update(w.h, contractId, change)).resolves.toBeUndefined();
+      expect(await open()).toEqual([0, 1, 0, 0]);
+      expect(await versions()).toBe(2);
+      expect(logged.mock.calls.map(([line]) => JSON.parse(line as string))).toEqual([
+        { msg: 'contract_reaudit_failed', contractId, billId: ids[1], error: 'Error', code: 'P2028' },
+      ]);
+
+      forced.mockRestore();
+      await service.update(w.h, contractId, change);
+      expect(await open()).toEqual([0, 0, 0, 0]);
+      expect(await versions()).toBe(2);
+    } finally {
+      logged.mockRestore();
+    }
   });
 
   it('another household’s alerts are never touched', async () => {

@@ -1,5 +1,5 @@
 import { householdToday } from '../shared/household-today';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Contract, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
@@ -93,6 +93,8 @@ function display(value: unknown): string {
 /** Household contracts (contracted amount = level 1 of the three-level audit). Everything is scoped by householdId. */
 @Injectable()
 export class ContractsService {
+  private readonly logger = new Logger(ContractsService.name);
+
   /** Only re-judges alerts; it never edits a bill or an amount. */
   private readonly audit: ContractAuditService;
 
@@ -291,7 +293,32 @@ export class ContractsService {
       });
       return priceFrom;
     });
-    if (priceFrom) await this.reauditFrom(householdId, id, priceFrom);
+    // The change is committed: from here on, a failure is logged and never fails the request.
+    try {
+      const from = priceFrom ?? (await this.repeatedPriceDate(householdId, id, input));
+      if (from) await this.reauditFrom(householdId, id, from);
+    } catch (error) {
+      this.logReauditFailure(error, { contractId: id });
+    }
+  }
+
+  /**
+   * Sending the same confirmed, dated change again starts no new version, but
+   * judges the alerts again, so what failed the first time is retried.
+   */
+  private async repeatedPriceDate(householdId: string, contractId: string, input: ContractInput): Promise<string | null> {
+    if (!input.priceEffectiveFrom || !input.confirmPastPrice) return null;
+    const latest = await this.prisma.contractPriceVersion.findFirst({
+      where: { householdId, contractId, supersededAt: null },
+      orderBy: { effectiveFrom: 'desc' },
+    });
+    return latest && formatIso(latest.effectiveFrom) === input.priceEffectiveFrom ? input.priceEffectiveFrom : null;
+  }
+
+  /** Ids, error class and code only: the message may carry names or amounts. */
+  private logReauditFailure(error: unknown, subject: Record<string, string>): void {
+    const { name, code } = error as Error & { code?: string };
+    this.logger.error(JSON.stringify({ msg: 'contract_reaudit_failed', ...subject, error: name, code }));
   }
 
   /**
@@ -309,7 +336,14 @@ export class ContractsService {
       select: { id: true },
       orderBy: { periodEnd: 'asc' },
     });
-    for (const bill of bills) await this.audit.auditBill(householdId, bill.id, true);
+    // One transaction each: one that fails must not leave the others unjudged.
+    for (const bill of bills) {
+      try {
+        await this.audit.auditBill(householdId, bill.id, true);
+      } catch (error) {
+        this.logReauditFailure(error, { contractId, billId: bill.id });
+      }
+    }
     // Alerts on a debit without a bill, judged against this contract at the debit's date.
     const raised = await this.prisma.discrepancy.findMany({
       where: { householdId, detectedByRule: AUDIT_RULE, billId: null, evidence: { path: ['contractId'], equals: contractId } },
@@ -326,7 +360,9 @@ export class ContractsService {
         await this.audit.auditDebit(householdId, contractId, transactionId, true);
       } catch (error) {
         // Cancelled or since linked to a bill: that path closes its own alerts.
-        if (!(error instanceof BadRequestException || error instanceof NotFoundException)) throw error;
+        if (!(error instanceof BadRequestException || error instanceof NotFoundException)) {
+          this.logReauditFailure(error, { contractId, transactionId });
+        }
       }
     }
   }
