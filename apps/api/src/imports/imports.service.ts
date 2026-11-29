@@ -151,14 +151,6 @@ const UNLINKABLE =
   "Não é possível ligar a linha a esse movimento: não corresponde a esta conta e valor, foi anulado ou já tem uma linha deste extrato.";
 
 /** Refuses a line whose occurrence the account already holds, and says what to do. */
-class AlreadyOnAccount extends BadRequestException {
-  constructor() {
-    super(
-      `${IMPORTED_LINE} o movimento desta linha já está importado nesta conta. Se é outro movimento, carregue o ficheiro de novo e marque a linha como movimento separado.`,
-    );
-  }
-}
-
 /**
  * PostgreSQL cannot store a NUL and rewrites a lone surrogate, so neither may
  * reach it: refuse the request and say where, instead of failing with a 500.
@@ -896,8 +888,8 @@ export class ImportsService {
         await this.lockAccountRow(tx, householdId, batch.accountId!);
 
         const repeats = !(await this.acceptsLine(tx, householdId, batch.accountId!, batchId, target.currency, fileRule, record));
-        // Thrown, so the claim is undone.
-        if (repeats && !selection.separateMovement) throw new AlreadyOnAccount();
+        // Exact duplicates are silently discarded; similar lines (D9) still require declaration.
+        if (repeats && !selection.separateMovement) return false;
         let overridden = repeats;
 
         let categoryId = topUpCategoryId ?? selection.categoryId!;

@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { duplicateRule, type FileLine, type StandingCopy } from './duplicate-rule';
+
+/**
+ * TRC-013 (D9): New behavior for exact duplicates
+ *
+ * When reimporting the same file:
+ * - Exact duplicates (all data identical) → automatically discard, don't reject
+ * - Similar lines (parecidas, but different) → still reject with D9 (require declaration)
+ */
+describe('TRC-013 (D9): Exact duplicate handling', () => {
+  const line = (id: string, lineNumber: number, over: Partial<FileLine> = {}): FileLine => ({
+    id,
+    lineNumber,
+    date: new Date('2026-11-03T00:00:00.000Z'),
+    amount: '-2.5',
+    currency: 'EUR',
+    description: 'Cafe sintetico',
+    externalId: null,
+    ...over,
+  });
+
+  const copy = (id: string, over: Partial<StandingCopy> = {}): StandingCopy => ({
+    ...line(id, 0),
+    sameBatch: false,
+    ...over,
+  });
+
+  describe('duplicate-rule detection (unit level)', () => {
+    describe('exact duplicate (all data identical)', () => {
+      it('marks line as not accepted when same account holds identical line', () => {
+        // RED: This test verifies the duplicate-rule behavior (already passes)
+        const file = [line('a', 1)];
+        const existing = [copy('x')]; // Exact same: date, amount, currency, description
+
+        const judge = duplicateRule(file, existing);
+        const result = judge('a');
+
+        // Expected: line is marked as duplicate, not accepted
+        expect(result.duplicate).not.toBeNull();
+        expect(result.accepted).toBe(false);
+      });
+
+      it('provides reason for exact duplicate', () => {
+        const file = [line('a', 1)];
+        const existing = [copy('x')];
+
+        const judge = duplicateRule(file, existing);
+        const result = judge('a');
+
+        expect(result.duplicate?.reason).toContain('idêntico já importado');
+      });
+
+      it('prevents duplicate when reimporting the same file after navigation', () => {
+        // Scenario: User imports file on 2026-11-01 successfully
+        // Then navigates away and back
+        // Then imports the same file again (same data)
+        // Expected: exact same lines should be detected as duplicates
+
+        const file = [line('a', 1)];
+        const alreadyImported = [copy('existing-import', { sameBatch: false })];
+
+        const judge = duplicateRule(file, alreadyImported);
+        expect(judge('a').accepted).toBe(false);
+        expect(judge('a').duplicate).not.toBeNull();
+      });
+    });
+
+    describe('similar line (not exact duplicate, but parecida)', () => {
+      it('marks line as accepted when date or description differs', () => {
+        // Even with same amount and currency, if date/description differ → not a duplicate
+        const file = [line('a', 1)];
+        const existing = [copy('x', { description: 'Cafe diferente' })];
+
+        const judge = duplicateRule(file, existing);
+        const result = judge('a');
+
+        // Expected: different description means not an exact duplicate
+        expect(result.duplicate).toBeNull();
+        expect(result.accepted).toBe(true);
+      });
+
+      it('detects doubt when identifier matches but amount differs', () => {
+        // Bank identifier matches but amount is different → doubt, not duplicate
+        const file = [line('a', 1, { externalId: 'REF123' })];
+        const existing = [copy('x', { externalId: 'REF123', amount: '-5.0' })];
+
+        const judge = duplicateRule(file, existing);
+        const result = judge('a');
+
+        // Expected: not duplicate, but doubt
+        expect(result.duplicate).toBeNull();
+        expect(result.doubt).not.toBeNull();
+      });
+    });
+  });
+
+  describe('confirmation behavior (integration level)', () => {
+    it.todo('should NOT throw AlreadyOnAccount when importing exact duplicate without declaration');
+    it.todo('should mark line as rejected in import batch when duplicate without declaration');
+    it.todo('should still require declaration when line is similar (D9) but not exact duplicate');
+    it.todo('should return warning/info when lines are silently discarded');
+  });
+});
