@@ -15,7 +15,7 @@ import { amountRule, installmentPreview, toApiDecimal } from '../lib/amount';
 import { hasValue } from '../lib/refunds';
 import { RefundPanel } from './RefundPanel';
 import { CardPaymentForm } from './CardPaymentForm';
-import { ConfirmDialog, DecimalInput, ErrorAlert } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert, QueryState } from '../ui';
 
 type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
 
@@ -32,18 +32,18 @@ export function TransactionsPage({ me }: { me: Me }) {
   const [showExport, setShowExport] = useState(false);
   const [refundsOf, setRefundsOf] = useState<string | null>(null);
 
-  const { data: accounts } = useQuery<Account[]>({
+  const { data: accounts, error: accountsError } = useQuery<Account[]>({
     queryKey: ['accounts'],
     queryFn: () => api.get<Account[]>('/accounts'),
     // Contas arquivadas não aceitam movimentos: não são oferecidas nos formulários.
     select: (list) => list.filter((a) => a.status === 'ACTIVE'),
   });
-  const { data: categories } = useQuery<Category[]>({
+  const { data: categories, error: categoriesError } = useQuery<Category[]>({
     queryKey: ['categories'],
     queryFn: () => api.get<Category[]>('/categories/flat'),
   });
   // Archived cards cannot take purchases, but their debt can still be paid.
-  const { data: allCards } = useQuery<CardSummary[]>({
+  const { data: allCards, error: cardsError } = useQuery<CardSummary[]>({
     queryKey: ['cards'],
     queryFn: () => api.get<CardSummary[]>('/cards'),
   });
@@ -58,10 +58,11 @@ export function TransactionsPage({ me }: { me: Me }) {
   if (kindFilter) query.set('kind', kindFilter);
   query.set('limit', '100');
 
-  const { data, isLoading } = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
+  const transactionList = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
     queryKey: ['transactions', search, kindFilter],
     queryFn: () => api.get(`/transactions?${query.toString()}`),
   });
+  const { data } = transactionList;
 
   const assetAccounts = accounts?.filter((a) => a.kind === 'ASSET') ?? [];
   // Um cartão alimentação paga despesas, mas não recebe receitas.
@@ -174,6 +175,7 @@ export function TransactionsPage({ me }: { me: Me }) {
 
       {showExport && <ExportPanel search={search} kind={kindFilter} />}
 
+      <ErrorAlert error={accountsError ?? categoriesError ?? cardsError} />
       <ErrorAlert error={cancel.error} />
       {cancelling && (
         <ConfirmDialog
@@ -250,9 +252,9 @@ export function TransactionsPage({ me }: { me: Me }) {
         </div>
       )}
 
-      {isLoading ? (
-        <div className="empty">A carregar…</div>
-      ) : !data || data.items.length === 0 ? (
+      {!data ? (
+        <QueryState query={transactionList}>{() => null}</QueryState>
+      ) : data.items.length === 0 ? (
         <div className="card empty">
           {search || kindFilter ? (
             <p>Nenhuma transação corresponde à pesquisa ou ao filtro.</p>

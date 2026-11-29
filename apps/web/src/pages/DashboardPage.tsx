@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, type DashboardSummary, type Me } from '../lib/api';
 import { formatDateShort, formatMoney, isNegative } from '../lib/format';
 import { hasValue } from '../lib/refunds';
+import { QueryState } from '../ui';
 
 /** The same commitments the calendar lists (D14). */
 const UPCOMING_LABELS: Record<string, string> = {
@@ -20,12 +21,13 @@ const UPCOMING_LABELS: Record<string, string> = {
  */
 export function DashboardPage({ me }: { me: Me }) {
   const locale = me.household.locale;
-  const { data, isLoading } = useQuery<DashboardSummary>({
+  const summary = useQuery<DashboardSummary>({
     queryKey: ['dashboard'],
     queryFn: () => api.get<DashboardSummary>('/dashboard/summary'),
   });
 
-  if (isLoading || !data) return <div className="empty">A carregar…</div>;
+  const { data } = summary;
+  if (!data) return <QueryState query={summary}>{() => null}</QueryState>;
 
   const currencies = Object.keys(data.balancesByCurrency);
   const hasData = data.accounts.length > 0;
