@@ -167,6 +167,20 @@ function assertStorableText(input: { filename: string; content: string; mapping:
   }
 }
 
+const UNREAD_LINE = "A linha não foi lida do ficheiro e não pode ser importada.";
+const EMPTY_DESCRIPTION = "Descrição vazia.";
+
+/** What was read again, completed with what the stored values alone prove. */
+function storedLineErrors(line: NormalizedRecord, accountCurrency: string, reread: string[]): string[] {
+  const errors = [...reread];
+  if (!line.description && !errors.includes(EMPTY_DESCRIPTION)) errors.push(EMPTY_DESCRIPTION);
+  if (errors.length === 0 && line.currency && line.currency.toUpperCase() !== accountCurrency.toUpperCase()) {
+    errors.push(`Linha em ${line.currency}, mas a conta está em ${accountCurrency}: moedas diferentes nunca se somam.`);
+  }
+  if (errors.length === 0 && (!line.date || line.amount === null)) errors.push(UNREAD_LINE);
+  return errors;
+}
+
 /** Splits the file with the separator its own layout asks for, and recognises the bank. */
 function readStatement(content: string, mapping: ColumnMapping) {
   // A recognised layout decides the separator; metadata above it cannot mislead.
@@ -626,6 +640,12 @@ export class ImportsService {
       errors: [],
     }));
 
+    // Line errors are not stored: they are read again from the preserved file.
+    const reread = await this.rereadErrors(householdId, batch, batch.account?.currency ?? "");
+    for (const line of normalized) {
+      line.errors = storedLineErrors(line, batch.account?.currency ?? "", reread.get(line.lineNumber) ?? []);
+    }
+
     return {
       batchId,
       account: batch.account,
@@ -637,6 +657,38 @@ export class ImportsService {
         normalized,
       ),
     };
+  }
+
+  /**
+   * The errors of each line as the preview first reported them, from the original
+   * file and the stored mapping. Empty when the file cannot be read back or is not
+   * the one uploaded; the stored values then still mark what cannot be imported.
+   */
+  private async rereadErrors(
+    householdId: string,
+    batch: { accountId: string | null; fileId: string | null; columnMapping: Prisma.JsonValue },
+    accountCurrency: string,
+  ): Promise<Map<number, string[]>> {
+    const none = new Map<number, string[]>();
+    if (!batch.fileId) return none;
+    const file = await this.prisma.fileObject.findFirst({
+      where: { id: batch.fileId, householdId },
+      select: { storageKey: true, sha256: true },
+    });
+    if (!file) return none;
+    let content: string;
+    try {
+      content = (await this.storage.get(householdId, file.storageKey)).toString("utf8");
+    } catch {
+      return none;
+    }
+    if (createHash("sha256").update(content).digest("hex") !== file.sha256) return none;
+
+    const mapping = batch.columnMapping as unknown as ColumnMapping;
+    const { records, table, brazil } = readStatement(content, mapping);
+    const rows = brazil ? brazil.rows : toRows(table ? table.records : records).rows;
+    const lines = normalizeRows(rows, brazil ? brazil.mapping : mapping, batch.accountId!, accountCurrency);
+    return new Map(lines.map((l) => [l.lineNumber, l.errors]));
   }
 
   /**
@@ -723,7 +775,7 @@ export class ImportsService {
         continue;
       }
       if (!record.parsedAmount || !record.parsedDate) {
-        throw new BadRequestException("A linha não foi lida do ficheiro e não pode ser importada.");
+        throw new BadRequestException(UNREAD_LINE);
       }
 
       if (selection.linkToTransactionId) {
@@ -740,6 +792,10 @@ export class ImportsService {
         );
         continue;
       }
+
+      // Besides its currency (refused below), the only error a line keeps date and value with.
+      // A link above books nothing and never uses the description.
+      if (!record.parsedDescription) throw new BadRequestException(EMPTY_DESCRIPTION);
 
       const amount = record.parsedAmount;
       const isExpense = amount.isNegative();
