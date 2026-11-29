@@ -627,3 +627,24 @@ lista da rotina. «Origem» diz quem o viu.
   IMP-013 tratam-se com PRF-003.
 - As [limitações da auditoria](../reports/qa/limitacoes.md): áreas não testadas
   podem esconder defeitos que ainda não têm pacote.
+
+<a id="backlog-spr29"></a>
+## Backlog da sprint de 29/11
+
+[Relatório](../reports/sprint-29-11/relatorio.md). **Nenhum item está autorizado a
+começar** e nenhum pertence à lista da rotina.
+
+| Item | Achado | Origem | Nota |
+| --- | --- | --- | --- |
+| BL-SPR29-01 | O filtro pela categoria da tarifa devolve a transferência sem mostrar a tarifa | revisão do #67 | aceite (decisão C-02); mostrá-la seria funcionalidade |
+| BL-SPR29-02 | O painel mostra uma recorrência fora do total sem o dizer | desenvolvimento do #69 | |
+| BL-SPR29-03 | Memória da API sobe de 464 para 1942 MiB com leituras e exportações em paralelo (15 000 movimentos) | desenvolvimento do #87 | um só volume medido |
+| BL-SPR29-04 | `/tmp` em memória do `backup-agent` igual ao limite de 1g e conta para ele: o ensaio de uma base grande pode ficar sem memória (**não reproduzido**) | desenvolvimento e revisão do #87 | verificar antes de integrar |
+| BL-SPR29-05 | `restore-isolated.sh` usa `pg_isready` pelo *socket* | desenvolvimento do #87 | mesmo padrão do CON-017 |
+| BL-SPR29-06 | UI-004 por cobrir: `lib/people.tsx` e o contador do `App.tsx` falham sem aviso; um erro JSON sem `title` nem `detail` não mostraria mensagem (**só lido no código**) | desenvolvimento e revisão do #86 | |
+| BL-SPR29-07 | Num par de fornecedores já duplicados, um `PATCH` com o próprio nome dá 409 (já na base) | revisão do #82 | |
+| BL-SPR29-08 | Faturas com linhas e sem leituras continuam a gerar alerta de consumo (já na base) | desenvolvimento e revisão do #83 | |
+| BL-SPR29-09 | A ordem de bloqueios de conta, cartão e comerciante não está no ADR-0027, só num comentário de código | revisão do #76 | registar em ADR |
+| BL-SPR29-10 | Reavaliação incompleta depois de um preço retroativo não aparece no ecrã; repeti-la é pela API | desenvolvimento do #73 | |
+| BL-SPR29-11 | Com texto a 200 % a 390 px, «Fechar» dos Reembolsos fica cortado (já na base) | revisão do #78 | |
+| BL-SPR29-12 | Dois arquivamentos de fornecedor em paralelo: tratado no #82; as outras ações de arquivo não foram varridas | desenvolvimento | |

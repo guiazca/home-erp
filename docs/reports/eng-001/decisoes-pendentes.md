@@ -83,6 +83,9 @@ danificado **não é apresentado como um backup normalmente restaurável**.
 | DE-10 | Destino de cada linha importada (TRC-008): (a) guardado, com migration, e visível no histórico; (b) só na resposta da confirmação | (a): o teu critério obrigatório pede rastreabilidade de **cada** linha. **Confirmar que o consideras correção e não funcionalidade nova** |
 | DE-11 | A web não liga a um movimento manual (IMP-010): (a) permitir ligar no ecrã (a API já o faz); (b) avisar e deixar por marcar | (b) para a 1.0.0, pelo congelamento. (a) é melhor para quem usa |
 
+**DE-6 e DE-13 decididas a 29/11/2026**, com as recomendações da tabela abaixo
+([registo](../sprint-29-11/decisoes.md)).
+
 ## P4 — Antes das ondas 4 e 5
 
 | N.º | Decisão | Recomendação |
