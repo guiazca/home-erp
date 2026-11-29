@@ -75,7 +75,7 @@ const openPreview = async (result: unknown = RESULT) => {
 const lineText = (list: HTMLElement, n: number) =>
   within(list)
     .getAllByRole('listitem')
-    .find((li) => li.textContent!.startsWith(`Linha ${n}:`))?.textContent ?? '';
+    .find((li) => li.textContent.startsWith(`Linha ${n}:`))?.textContent ?? '';
 
 const confirmTwo = async () => {
   const button = screen.getByRole('button', { name: /^Importar 2 / });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Category, type Me } from '../lib/api';
 import type { BenefitCard, BenefitMovement } from '../lib/benefits';
@@ -56,12 +56,29 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
   const expenseCategories = (categories.data ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);
   const reversible = movements.filter((m) => m.status !== 'CANCELLED' && m.reversibleAmount !== '0.000000');
 
-  const read = async (selected: File) => {
-    const content = decodeStatement(await selected.arrayBuffer());
-    setReadError(content === null ? UNREADABLE_STATEMENT : null);
+  // Each chosen file is a new attempt: late answers of a replaced one are ignored.
+  const attempt = useRef(0);
+  const read = async (input: HTMLInputElement, selected: File) => {
+    const startedIn = ++attempt.current;
+    analyse.reset();
+    setReadError(null);
     setPreview(null);
-    if (content === null) {
+    const refuse = (message: string) => {
+      setReadError(message);
       setFile(null);
+      input.value = '';
+    };
+    let bytes: ArrayBuffer;
+    try {
+      bytes = await selected.arrayBuffer();
+    } catch {
+      if (startedIn === attempt.current) refuse('Não foi possível ler o ficheiro.');
+      return;
+    }
+    if (startedIn !== attempt.current) return;
+    const content = decodeStatement(bytes);
+    if (content === null) {
+      refuse(UNREADABLE_STATEMENT);
       return;
     }
     const columns = headerColumns(content);
@@ -75,14 +92,15 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
   };
 
   const analyse = useMutation({
-    mutationFn: () =>
+    mutationFn: (_startedIn: number) =>
       api.post<Preview>('/imports', {
         accountId: card.id,
         filename: file!.name,
         content: file!.content,
         mapping,
       }),
-    onSuccess: (result) => {
+    onSuccess: (result, startedIn) => {
+      if (startedIn !== attempt.current) return;
       setPreview(result);
       setChoices(
         Object.fromEntries(
@@ -170,12 +188,12 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
         submitLabel="Pré-visualizar"
         pending={analyse.isPending}
         error={analyse.error}
-        onSubmit={() => file && analyse.mutate()}
+        onSubmit={() => file && analyse.mutate(attempt.current)}
         onCancel={onClose}
       >
         <div className="field">
           <label htmlFor="bi-file">Ficheiro CSV</label>
-          <input id="bi-file" type="file" accept=".csv,text/csv" required onChange={(e) => e.target.files?.[0] && void read(e.target.files[0])} />
+          <input id="bi-file" type="file" accept=".csv,text/csv" required onChange={(e) => e.target.files?.[0] && void read(e.target, e.target.files[0])} />
         </div>
         {readError && <Alert>{readError}</Alert>}
         {file && (

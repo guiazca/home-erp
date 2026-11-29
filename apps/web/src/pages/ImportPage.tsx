@@ -137,24 +137,30 @@ export function ImportPage({ me }: { me: Me }) {
     [categories],
   );
 
+  // Restarting or choosing a file starts a new attempt: late answers of an older one are ignored.
+  const attempt = useRef(0);
   const analyse = useMutation({
-    mutationFn: () =>
+    mutationFn: (_startedIn: number) =>
       api.post<Preview>("/imports", {
         accountId,
         filename,
         content,
-        mapping: {
-          ...mapping,
-          // Extratos reconhecidos: o servidor usa o mapeamento do próprio banco.
-          ...(hintedBank
-            ? { date: "Data", description: "Descrição", amount: "Montante" }
-            : {}),
-          ...(amountMode === "single"
-            ? { debit: undefined, credit: undefined }
-            : { amount: undefined }),
-        },
+        // An optional column left as "Nenhuma" is not sent: the server refuses "".
+        mapping: Object.fromEntries(
+          Object.entries({
+            ...mapping,
+            // Extratos reconhecidos: o servidor usa o mapeamento do próprio banco.
+            ...(hintedBank
+              ? { date: "Data", description: "Descrição", amount: "Montante" }
+              : {}),
+            ...(amountMode === "single"
+              ? { debit: undefined, credit: undefined }
+              : { amount: undefined }),
+          }).filter(([, column]) => column !== ""),
+        ),
       }),
-    onSuccess: (data) => {
+    onSuccess: (data, startedIn) => {
+      if (startedIn !== attempt.current) return;
       setPreview(data);
       // Pré-seleciona o que é novo, sem erros e já com categoria sugerida.
       const initial: Record<string, string> = {};
@@ -241,7 +247,15 @@ export function ImportPage({ me }: { me: Me }) {
     },
   });
 
+  /** Forgets what belongs to the previous attempt, including its errors. */
+  const newAttempt = (): void => {
+    attempt.current += 1;
+    analyse.reset();
+    confirm.reset();
+  };
+
   const reset = (): void => {
+    newAttempt();
     setStep("upload");
     setFilename("");
     setContent("");
@@ -257,24 +271,36 @@ export function ImportPage({ me }: { me: Me }) {
   };
 
   const readFile = (file: File): void => {
+    newAttempt();
+    const startedIn = attempt.current;
     setReadError(null);
+    setOutcome(null);
+
+    // A refused file leaves nothing chosen, so it never blocks the next one.
+    const refuse = (message: string): void => {
+      setReadError(message);
+      setContent("");
+      setFilename("");
+      if (fileInput.current) fileInput.current.value = "";
+    };
 
     if (file.size > 1_000_000) {
-      setReadError("Ficheiro demasiado grande. O limite é 1 MB.");
+      refuse("Ficheiro demasiado grande. O limite é 1 MB.");
       return;
     }
 
     const reader = new FileReader();
     reader.onload = () => {
+      if (startedIn !== attempt.current) return;
       // readAsArrayBuffer devolve ArrayBuffer; verificar em vez de forçar evita
       // "[object Object]" como conteúdo do extrato.
       if (!(reader.result instanceof ArrayBuffer)) {
-        setReadError("Não foi possível ler o ficheiro como texto.");
+        refuse("Não foi possível ler o ficheiro como texto.");
         return;
       }
       const text = decodeStatement(reader.result);
       if (text === null) {
-        setReadError(UNREADABLE_STATEMENT);
+        refuse(UNREADABLE_STATEMENT);
         return;
       }
       const bank = hintBrazilBank(text);
@@ -307,7 +333,7 @@ export function ImportPage({ me }: { me: Me }) {
         .filter(Boolean);
 
       if (cols.length < 2) {
-        setReadError("Não foi possível reconhecer colunas neste ficheiro.");
+        refuse("Não foi possível reconhecer colunas neste ficheiro.");
         return;
       }
 
@@ -345,7 +371,9 @@ export function ImportPage({ me }: { me: Me }) {
       setAmountMode(headerIdx >= 0 ? "single" : "split");
       setStep("mapping");
     };
-    reader.onerror = () => setReadError("Não foi possível ler o ficheiro.");
+    reader.onerror = () => {
+      if (startedIn === attempt.current) refuse("Não foi possível ler o ficheiro.");
+    };
     reader.readAsArrayBuffer(file);
   };
 
@@ -370,7 +398,7 @@ export function ImportPage({ me }: { me: Me }) {
           </p>
         </div>
         {step !== "upload" && (
-          <button className="secondary" onClick={reset}>
+          <button className="secondary" onClick={reset} disabled={confirm.isPending}>
             Recomeçar
           </button>
         )}
@@ -448,7 +476,7 @@ export function ImportPage({ me }: { me: Me }) {
           className="card"
           onSubmit={(e) => {
             e.preventDefault();
-            analyse.mutate();
+            analyse.mutate(attempt.current);
           }}
         >
           <h2>2. Extrato reconhecido: {hintedBank}</h2>
@@ -491,7 +519,7 @@ export function ImportPage({ me }: { me: Me }) {
           className="card"
           onSubmit={(e) => {
             e.preventDefault();
-            analyse.mutate();
+            analyse.mutate(attempt.current);
           }}
         >
           <h2>2. Indicar o que é cada coluna</h2>
