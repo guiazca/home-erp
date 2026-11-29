@@ -26,6 +26,8 @@ export interface CalendarEvent {
   currency: string | null;
   /** False for lines already inside another event (an installment inside its statement). */
   countsInTotal: boolean;
+  /** Paid from a meal benefit card: not bank money to pay (ADR-0017). */
+  paidWithBenefit?: boolean;
   personId: string | null;
   /** Route of the web application that shows the origin. */
   link: string;
