@@ -1,4 +1,4 @@
-import { ConfirmDialog, DecimalInput } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert, QueryState } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -47,11 +47,12 @@ export function BudgetPage({ me }: { me: Me }) {
   const [month, setMonth] = useState(currentMonth());
   const [adding, setAdding] = useState(false);
 
-  const { data: status, isLoading } = useQuery<BudgetStatus>({
+  const budget = useQuery<BudgetStatus>({
     queryKey: ['budget', month],
     queryFn: () => api.get<BudgetStatus>(`/budgets/status?month=${month}-15`),
   });
-  const { data: categories } = useQuery<Category[]>({
+  const status = budget.data;
+  const { data: categories, error: categoriesError } = useQuery<Category[]>({
     queryKey: ['categories'],
     queryFn: () => api.get<Category[]>('/categories/flat'),
   });
@@ -113,9 +114,11 @@ export function BudgetPage({ me }: { me: Me }) {
         />
       )}
 
-      {isLoading ? (
-        <div className="empty">A carregar…</div>
-      ) : !status || status.byCurrency.length === 0 ? (
+      <ErrorAlert error={categoriesError} />
+
+      {!status ? (
+        <QueryState query={budget}>{() => null}</QueryState>
+      ) : status.byCurrency.length === 0 ? (
         <div className="card empty">
           <p>Sem limites nem despesas neste mês.</p>
           <p className="small">Use «Novo limite» para definir quanto quer gastar por categoria.</p>

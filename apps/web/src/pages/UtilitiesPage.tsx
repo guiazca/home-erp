@@ -5,7 +5,7 @@ import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountRule, quantityRule, toApiDecimal } from '../lib/amount';
 import type { ContractItem } from '../lib/contracts';
 import { BillSettlement } from './BillSettlement';
-import { DecimalInput } from '../ui';
+import { DecimalInput, ErrorAlert, QueryState } from '../ui';
 
 const SERVICE_TYPES: Record<string, string> = {
   electricity: 'Eletricidade',
@@ -29,17 +29,18 @@ export function UtilitiesPage({ me }: { me: Me }) {
   const [providerId, setProviderId] = useState('');
   const [showProvider, setShowProvider] = useState(false);
 
-  const { data: providers, isLoading } = useQuery<Provider[]>({
+  const providerList = useQuery<Provider[]>({
     queryKey: ['providers'],
     queryFn: () => api.get<Provider[]>('/providers'),
   });
+  const providers = providerList.data;
 
   useEffect(() => {
     if (!providerId && providers && providers.length > 0) setProviderId(providers[0]!.id);
   }, [providers, providerId]);
 
-  if (isLoading) return <div className="empty">A carregar…</div>;
-  const list = providers ?? [];
+  const list = providers;
+  if (!list) return <QueryState query={providerList}>{() => null}</QueryState>;
   const current = list.find((p) => p.id === providerId) ?? null;
 
   return (
@@ -149,11 +150,11 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
   const [againstId, setAgainstId] = useState('');
   const [settlementId, setSettlementId] = useState('');
 
-  const { data: history, isLoading } = useQuery<BillHistoryItem[]>({
+  const history = useQuery<BillHistoryItem[]>({
     queryKey: ['bill-history', provider.id],
     queryFn: () => api.get<BillHistoryItem[]>(`/bills/history/${provider.id}`),
   });
-  const bills = history ?? [];
+  const bills = history.data ?? [];
   const newestFirst = [...bills].reverse();
 
   const variance = useQuery<BillVariance>({
@@ -183,8 +184,8 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
         />
       )}
 
-      {isLoading ? (
-        <div className="empty">A carregar…</div>
+      {!history.data ? (
+        <QueryState query={history}>{() => null}</QueryState>
       ) : bills.length === 0 ? (
         <div className="card empty">
           <p>Ainda não há faturas deste fornecedor.</p>
@@ -424,6 +425,7 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
       }}
     >
       <h2 style={{ margin: 0 }}>Registar fatura — {provider.name}</h2>
+      <ErrorAlert error={contracts.error} />
       {error && (
         <div className="alert alert--error" role="alert">
           {error.detail ?? error.title}

@@ -5,7 +5,7 @@ import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal, toFieldText } from '../lib/amount';
 import type { ContractItem } from '../lib/contracts';
 import { PersonSelect } from '../lib/people';
-import { DecimalInput, SelectField } from '../ui';
+import { DecimalInput, ErrorAlert, QueryState, SelectField } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
 
 const FREQUENCY_LABELS: Record<RecurringFrequency, string> = {
@@ -35,12 +35,12 @@ export function RecurringPage({ me }: { me: Me }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<RecurringRule | 'new' | null>(null);
 
-  const { data: rules, isLoading } = useQuery<RecurringRule[]>({
+  const recurring = useQuery<RecurringRule[]>({
     queryKey: ['recurring'],
     queryFn: () => api.get<RecurringRule[]>('/recurring'),
   });
-  const { data: accounts } = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts'), select: (list) => list.filter((a) => a.status === 'ACTIVE'), });
-  const { data: categories } = useQuery<Category[]>({
+  const { data: accounts, error: accountsError } = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts'), select: (list) => list.filter((a) => a.status === 'ACTIVE'), });
+  const { data: categories, error: categoriesError } = useQuery<Category[]>({
     queryKey: ['categories-flat'],
     queryFn: () => api.get<Category[]>('/categories/flat'),
   });
@@ -56,9 +56,9 @@ export function RecurringPage({ me }: { me: Me }) {
   });
   const toggleError = toggle.error instanceof ApiError ? toggle.error.problem : null;
 
-  if (isLoading) return <div className="empty">A carregar…</div>;
+  const list = recurring.data;
+  if (!list) return <QueryState query={recurring}>{() => null}</QueryState>;
 
-  const list = rules ?? [];
   const upcoming = list
     .filter((r) => r.isActive)
     .flatMap((r) => r.nextCharges.filter((c) => c.status !== 'MATCHED' && c.status !== 'DISMISSED').map((c) => ({ rule: r, charge: c })))
@@ -76,6 +76,7 @@ export function RecurringPage({ me }: { me: Me }) {
         chega ou vem com um valor muito diferente. Pausar uma recorrência suspende os avisos sem apagar o histórico.
       </p>
 
+      <ErrorAlert error={accountsError ?? categoriesError} />
       {toggleError && (
         <div className="alert alert--error" role="alert">
           {toggleError.detail ?? toggleError.title}
@@ -292,6 +293,7 @@ function RuleForm({
           {error.detail ?? error.title}
         </div>
       )}
+      <ErrorAlert error={contracts.error} />
       <div className="form-row">
         <div className="field">
           <label htmlFor="rc-name">Nome</label>
