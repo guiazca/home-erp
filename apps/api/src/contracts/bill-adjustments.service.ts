@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { toDecimal, toMoneyString } from '../shared/money';
 import { lockBillStanding } from './bill-settlement';
+import { assertCurrencyPrecision } from '../shared/money-input';
 
 /** The decisions a person takes about money returned on a paid bill (C7-C). */
 @Injectable()
@@ -46,6 +47,7 @@ export class BillAdjustmentsService {
       if (!found) throw new NotFoundException('Fatura não encontrada.');
       const amount = toDecimal(input.amount);
       if (!amount.greaterThan(0)) throw new BadRequestException('O valor tem de ser maior do que zero.');
+      assertCurrencyPrecision(input.amount, found.bill.currency, 'amount', found.standing.pending);
       if (amount.greaterThan(found.standing.pending)) {
         throw new BadRequestException(
           `O valor excede o que está por regularizar (${toDecimal(found.standing.pending).toFixed(2)} ${found.bill.currency}).`,

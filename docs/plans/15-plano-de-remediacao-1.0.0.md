@@ -99,41 +99,77 @@ por isso a cadeia de restauro (onda 1) vem **antes** da primeira.
 <a id="rotina"></a>
 ## Lista de elegíveis para a rotina diária
 
-**Só estes.** A rotina lê esta lista quando o plano estiver na `main`. Enquanto um
-identificador estiver aqui, a frente do seu pacote **não** o corrige. Um por
-execução; todas as condições do *prompt* continuam a aplicar-se.
+Versão da lista: FUNC-2026-11-28
 
-| ID | G | Pacote | Ficheiros permitidos | Prova possível na cloud |
+**Só estes lotes, por esta ordem** (ordem do proprietário de 28/11). A rotina lê
+esta lista quando o plano estiver na `main`. Um lote por execução; todas as
+condições do [*prompt*](../operations/04-rotina-diaria.md) continuam a
+aplicar-se. «Parte» quer dizer que o identificador **não fecha** com o lote.
+
+| Lote | Funcionalidade e causa | Defeitos | Ficheiros permitidos | Prova na cloud |
 | --- | --- | --- | --- | --- |
-| FIN-013 | P3 | R2.10 | `docs/operations/05-politica-cambio-relatorios.md`, `docs/operations/08-regra-parcelamentos.md` | comparação com o código |
-| TST-008 | P3 | R3.6 | `apps/web/src/pages/confirmations.test.tsx` | teste |
-| UI-017 | P3 | R3.4 | `apps/web/src/pages/AnnualReportPage.tsx` e um teste novo | componente |
-| UI-011 | P2 | R3.3 | `apps/web/src/App.tsx` e um teste | componente |
-| UI-012 | P2 | R3.3 | `apps/web/src/styles.css`, `apps/web/src/ui/contrast.test.ts` | cálculo de contraste |
-| UI-016 | P2 | R3.3 | `apps/web/src/styles.css`, `apps/web/src/ui/contrast.test.ts` | cálculo de contraste |
-| UI-024 | P2 | R3.3 | `apps/web/src/pages/CalendarPage.tsx`, o seu teste, `apps/web/src/styles.css` | componente |
-| PRF-006 | P3 | R3.5 | `apps/api/src/http/correlation.middleware.ts` e um teste | unitário |
+| RL-2 | **Relatórios:** documentação financeira errada | FIN-013 P3 | `docs/operations/05-politica-cambio-relatorios.md`, `docs/operations/08-regra-parcelamentos.md` | comparação com o código |
+| RL-3 | **Relatórios e câmbio:** datas ISO e taxas com ponto decimal | UI-020 P3 (parte: relatório mensal, anual e câmbio) | `apps/web/src/pages/{ReportPage,AnnualReportPage,RatesPage}.tsx`, `AnnualReportPage.test.tsx` | componente |
+| RL-7 | **Operação:** pedido abandonado sem registo | PRF-006 P3 | `apps/api/src/http/correlation.middleware.ts` e um teste | unitário |
+| RL-8 | **Testes:** a guarda não vê `confirm()` | TST-008 P3 | `apps/web/src/pages/confirmations.test.tsx` | teste |
 
-**Colisões:** uma frente que precise de um destes ficheiros **retira primeiro a
-linha da lista**, no seu primeiro PR; se já houver um PR da rotina aberto nesse
-ficheiro, decide-se esse antes (por exemplo, o R1.5 e o `App.tsx` do UI-011). Em
-`apps/web/src/styles.css` há **um PR da rotina de cada vez**. A lista **nunca**
-inclui livro, transações, importação, recorrências, contratos, cartões, faturas,
-orçamentos, cálculo e API de relatórios, autenticação, backups, restauro, `deploy/`,
-`scripts/`, `.github/`, esquema, migrations ou dependências.
+**Retirados a 28/11 (sessão interativa «REM-003», valores, datas e validações):**
+os lotes **RL-1, RL-4 e RL-5** saíram da tabela, porque o [R2.9](#r29) altera os
+mesmos ficheiros. As partes de UI-004 e UI-021 que cobriam **continuam abertas**;
+só voltam à lista por um PR próprio, depois de o R2.9 estar integrado.
+
+**Retirado a 29/11 (sessão interativa, resto da DOM-014):** o lote **RL-6** saiu
+da tabela, porque a correção do estado das faturas no painel altera o
+`DashboardPage.tsx`. As partes de UI-004 que cobria **continuam abertas**; só
+voltam à lista por um PR próprio, depois de esta correção estar integrada.
+
+Em cada lote pode haver, além disso, um ficheiro de teste novo ao lado.
+
+- **RL-3:** só apresentação, com o `formatDate` existente; a taxa troca o
+  separador **no texto**, sem converter para `number` nem arredondar; não muda
+  `lib/format.ts`. Por isso não depende do R2.9.
+- A UI-004 continua aberta depois destes lotes: falta, pelo menos, o ecrã de
+  entrada com a API parada (autenticação) e o que a auditoria não testou.
+- O RL-3 só avança sem uma branch aberta sobre o `RatesPage.tsx`.
+
+**Antes do merge de cada PR da rotina**, numa sessão interativa: revisão
+independente (R2) e, nas alterações visíveis, prova em browser real (secção 3.5 do
+[Standard](../engineering/01-engineering-standard.md)).
+
+**Cartão alimentação:** nenhum lote. Os defeitos abertos pedem sessão interativa.
+
+**Adiados (28/11):** UI-011, UI-012, UI-013, UI-016 e UI-024.
+
+**Colisões:** o que está num lote fica reservado à rotina. Uma frente que precise
+de um destes ficheiros **retira primeiro o lote da lista**, no seu primeiro PR; se
+já houver um PR da rotina aberto nesse ficheiro, decide-se esse antes. A lista
+**nunca** inclui livro, cálculo de dinheiro, o que muda o valor, a moeda ou a data
+enviados ou gravados, serviços e API de movimentos, cartões, faturas, orçamentos,
+recorrências, contratos ou relatórios, importação, autenticação, concorrência,
+backups, restauro, `deploy/`, `scripts/`, `.github/`, esquema, migrations ou
+dependências.
 
 No FIN-013 corrige-se **só a descrição** para corresponder ao código; a decisão do
 proprietário no documento 08 (a fatura da primeira prestação) não muda.
 
-A [reserva de áreas](../operations/03-registo-diario.md) (D16, aplicada a
-27/11) permite à rotina exatamente estes ficheiros. A correção visual de UI-012,
-UI-016 e UI-024 fica com o browser **por verificar**, e o PR tem de o dizer.
+### Nas funcionalidades prioritárias, mas fora da lista
 
-**Excluídos de propósito**, apesar de P3: os de dinheiro, importação,
-autenticação, backup ou concorrência; os que precisam de PostgreSQL ou browser para
-provar (TST-007, CON-017, UI-010); os que atravessam vários ecrãs (UI-020, UI-021)
-ou pedem decisão (UI-022); as suspeitas (FIN-011, TST-015). A lista revê-se no
-fecho de cada onda.
+Para a sessão interativa. A classe, o pacote e as decisões continuam os deste
+plano; estar aqui não autoriza nenhum pacote.
+
+| Funcionalidade | Defeitos | Motivo |
+| --- | --- | --- |
+| Cartões e moeda | UI-015 | Pede decisão: juntar o campo de moeda ao novo cartão; muda a moeda enviada |
+| Cartões e moeda | FIN-006, FIN-008, DOM-011, DOM-014, UI-028 | Cálculo ou apresentação de dinheiro, datas e estado das faturas |
+| Cartões e moeda | UI-018 | Escrita sobre um registo desatualizado |
+| Relatórios e exportações | FIN-002 (P1), FIN-001, FIN-003 | API de relatórios e de movimentos (R3). A FIN-003 faz o CSV perder o destino, o valor e a moeda |
+| Cartão alimentação | UI-027 (também nas contas) | Falha sem aviso; a correção muda o saldo inicial enviado |
+| Cartão alimentação | DOM-012, DOM-013 | Regras financeiras |
+| Cartão alimentação | PRF-002 | Pede PostgreSQL com volume |
+| Movimentos e contas | PRF-001, PRF-007, FIN-005, UI-008 | Listas cortadas: API e decisão (DE-12) |
+| Movimentos e contas | FIN-007, FIN-009, CON-014 | Validação de montantes e datas; concorrência |
+
+Os defeitos de importação (IMP, XIMP e TRC) estão reservados à sessão principal.
 
 ## Índice
 
@@ -245,7 +281,7 @@ fecho de cada onda.
 - **Ficheiros:** `apps/api/src/auth/`, `apps/web/src/{App.tsx,lib/api.ts}`, `deploy/nginx.conf`, doc 20
 - **Regressão:** Variantes de caminho contra nginx real; emissão em paralelo; browser: sair e sessão revogada limpa a cache.
 - **Colisões:** `api.ts` com R2.4 e R3.1; `App.tsx` com UI-011.
-- **Decisões:** D7, D5 (ADR-0025). **PR previstos:** 3.
+- **Decisões:** D7 ([fechada a 28/11](../reports/rem-001/d7-bkp005.md), com a BKP-005 corrigida de outra forma que a prevista na «Direção»), D5 (ADR-0025). **PR previstos:** 3.
 
 <a id="r16"></a>
 ### R1.6 — Compatibilidade de versões no restauro
@@ -414,7 +450,7 @@ fecho de cada onda.
 - **Depende de:** R2.1.
 - **Ficheiros:** `apps/api/src/reports/`, `transactions.service.ts` (lista)
 - **Regressão:** Oráculo por titular e por parcela; contas com o mesmo nome.
-- **Colisões:** FIN-013 é só documentação (elegível para a rotina).
+- **Colisões:** FIN-013 é só documentação (lote RL-2 da rotina).
 - **Decisões:** — **PR previstos:** 2.
 
 <a id="r211"></a>
@@ -484,7 +520,7 @@ fecho de cada onda.
 
 - **Identificadores** (R1): UI-010 P2, UI-011 P2, UI-012 P2, UI-013 P2, UI-016 P2, UI-024 P2.
 - **Causa raiz:** Títulos, contraste, foco e larguras estreitas.
-- **Direção:** Correções pequenas e independentes. **UI-011, 012, 016 e 024 são candidatas da rotina.**
+- **Direção:** Correções pequenas e independentes. **UI-011, 012, 013, 016 e 024 estão adiadas (ordem de 28/11).**
 - **Depende de:** —
 - **Ficheiros:** `styles.css`, `ui/`, `App.tsx`, `CalendarPage.tsx`
 - **Regressão:** Teste de contraste; teclado e larguras no browser.
@@ -539,6 +575,47 @@ fecho de cada onda.
    «em branch»; abrir o PR e esperar pela aprovação. Só passa a «integrado» depois
    do *merge*.
 
+<a id="backlog-rem-002"></a>
+## Backlog da REM-002
+
+Registado por decisão do proprietário a 28/11/2026
+([decisões](../reports/rem-002/decisoes-do-proprietario.md)). **Não pertence à
+[lista da rotina](#rotina)** e nenhum item está autorizado a começar.
+
+| Item | Cenário | Origem | Situação |
+| --- | --- | --- | --- |
+| BL-REM002-01 | Mudar o dia para um já passado e depois **pausar e reativar** antes da data antiga: a pausa retira a cobrança por vencer e o dia novo já passou, e o mês fica sem cobrança | revisão (a base também) | aceite provisoriamente |
+| BL-REM002-02 | **Pausar mudando o dia no mesmo pedido** e reativar depois de passado o dia novo: o mês fica sem cobrança | revisão | aceite provisoriamente |
+| BL-REM002-03 | **Reativar depois do dia de vencimento:** o mês fica sem cobrança | QA (já na base) | aceite provisoriamente |
+| BL-REM002-04 | **De semanal ou quinzenal para mensal com o dia novo já passado:** as datas por vencer saem e o resto do mês fica sem cobrança (se nada tiver vencido nesse mês, o mês inteiro) | revisão e QA; **novo**, vem da correção da REM-002 | aceite provisoriamente |
+| BL-REM002-05 | Uma cobrança **vencida e por pagar deve continuar comprometida** no orçamento, também depois de passar a «em falta» | desenvolvimento e QA (já na base) | **a corrigir em PR próprio** (decisão) |
+
+BL-REM002-01 a 04 aceitam-se **só** enquanto não eliminarem cobranças vencidas nem
+pagamentos realizados.
+
+<a id="backlog-rem-003"></a>
+## Backlog da «REM-003» (R2.9)
+
+Achados secundários de 28/11/2026, registados por ordem do proprietário para
+tratamento posterior. **Nenhum está autorizado a começar** e nenhum pertence à
+lista da rotina. «Origem» diz quem o viu.
+
+| Item | Achado | Origem | Nota |
+| --- | --- | --- | --- |
+| BL-REM003-01 | Datas depois de 2999 **já gravadas** (por exemplo um fim `9999-12-31` em contrato ou evento) não se podem reenviar: os editores enviam sempre a data | revisão e QA | **Limite em 2999 aprovado (29/11).** Fica por fazer a compatibilidade com datas históricas já gravadas, em PR próprio |
+| BL-REM003-02 | A regra das casas aplica-se também a saldo inicial, calendário, cartão alimentação, ligações a faturas, regularizações e reembolsos. Limite do cartão, orçamento e contratos **não** a têm na API | QA | **Alcance atual aprovado (29/11).** Nada a fazer; fica como registo |
+| BL-REM003-03 | A API aceita até 12 casas em taxas e preços unitários; a D8 fala em 6 | desenvolvimento | Decidido não mexer (28/11) |
+| BL-REM003-04 | Compra parcelada com `financedAmount` superior ao principal: o encargo entra na categoria da despesa, apesar de o esquema dizer que não é consumo | desenvolvimento | Regra financeira |
+| BL-REM003-05 | Operações grandes podem dar 500 (`P2028`): a transação excede os 5 s do Prisma. A compra em 120 parcelas falhou nas 8 tentativas em cada lado numa volta do QA com a máquina carregada (noutras passou), e as compras de benefício em paralelo falham pelo mesmo limite. Já acontecia antes do R2.9 | desenvolvimento e QA | Liga-se à PRF-003. Pode acontecer num servidor lento |
+| BL-REM003-06 | `/imports` continua a responder 500 a um byte NUL ou a meio par substituto | desenvolvimento e QA | Para a frente das importações |
+| BL-REM003-07 | Um corpo com 40 000 níveis de aninhamento dá 500 (já na base) | QA | |
+| BL-REM003-08 | A configuração do backup aceita `schedule`/`retention` sem exigir um objeto (**só lido no código**) | desenvolvimento | Área de backup |
+| BL-REM003-09 | Moedas sem casas, como XOF, passam a ser apresentadas sem casas e arredondam na apresentação um valor histórico; o guardado não muda. CLF, UYI e UYW estão nas tabelas, mas o Node 24 não as lista e a API recusa-as. **Dados em CLF já gravados** continuam legíveis e a fatura antiga paga-se, mas deixam de aceitar despesas e parcelamentos novos (UYW com dados não testado) | QA | |
+| BL-REM003-10 | Textos com ponto decimal no histórico de preços dos contratos | revisão | Cabe na UI-020 |
+| BL-REM003-11 | Um registo histórico numa moeda inexistente (`ZZZ`) muda de nome, mas não aceita despesas | QA | Já era inutilizável nos relatórios (inferido) |
+| BL-REM003-12 | O teste que garante a guarda do byte NUL só procura o texto em `main.ts`; uma linha comentada passaria | revisão | Pede um teste com a aplicação a arrancar |
+| BL-REM003-13 | Com a máquina carregada, a integração local falha em testes sensíveis a tempo: «thirty purchases and refunds in parallel» (5 s do Prisma: 7 falhas em 9 rondas **sem** o #63 e 7 em 9 **com** ele, somando revisão e QA), o teste dos 300 movimentos (30 s) e unitários com o limite de 5 s. Na CI passam | revisão e QA | Fragilidade dos testes e do limite; ver BL-REM003-05 |
+
 ## O que este plano não cobre
 
 - O **P0 de login em produção** anterior à auditoria: fecha só com a mitigação
@@ -550,3 +627,24 @@ fecho de cada onda.
   IMP-013 tratam-se com PRF-003.
 - As [limitações da auditoria](../reports/qa/limitacoes.md): áreas não testadas
   podem esconder defeitos que ainda não têm pacote.
+
+<a id="backlog-spr29"></a>
+## Backlog da sprint de 29/11
+
+[Relatório](../reports/sprint-29-11/relatorio.md). **Nenhum item está autorizado a
+começar** e nenhum pertence à lista da rotina.
+
+| Item | Achado | Origem | Nota |
+| --- | --- | --- | --- |
+| BL-SPR29-01 | O filtro pela categoria da tarifa devolve a transferência sem mostrar a tarifa | revisão do #67 | aceite (decisão C-02); mostrá-la seria funcionalidade |
+| BL-SPR29-02 | O painel mostra uma recorrência fora do total sem o dizer | desenvolvimento do #69 | |
+| BL-SPR29-03 | Memória da API sobe de 464 para 1942 MiB com leituras e exportações em paralelo (15 000 movimentos) | desenvolvimento do #87 | um só volume medido |
+| BL-SPR29-04 | `/tmp` em memória do `backup-agent` igual ao limite de 1g e conta para ele: o ensaio de uma base grande pode ficar sem memória (**não reproduzido**) | desenvolvimento e revisão do #87 | verificar antes de integrar |
+| BL-SPR29-05 | `restore-isolated.sh` usa `pg_isready` pelo *socket* | desenvolvimento do #87 | mesmo padrão do CON-017 |
+| BL-SPR29-06 | UI-004 por cobrir: `lib/people.tsx` e o contador do `App.tsx` falham sem aviso; um erro JSON sem `title` nem `detail` não mostraria mensagem (**só lido no código**) | desenvolvimento e revisão do #86 | |
+| BL-SPR29-07 | Num par de fornecedores já duplicados, um `PATCH` com o próprio nome dá 409 (já na base) | revisão do #82 | |
+| BL-SPR29-08 | Faturas com linhas e sem leituras continuam a gerar alerta de consumo (já na base) | desenvolvimento e revisão do #83 | |
+| BL-SPR29-09 | A ordem de bloqueios de conta, cartão e comerciante não está no ADR-0027, só num comentário de código | revisão do #76 | registar em ADR |
+| BL-SPR29-10 | Reavaliação incompleta depois de um preço retroativo não aparece no ecrã; repeti-la é pela API | desenvolvimento do #73 | |
+| BL-SPR29-11 | Com texto a 200 % a 390 px, «Fechar» dos Reembolsos fica cortado (já na base) | revisão do #78 | |
+| BL-SPR29-12 | Dois arquivamentos de fornecedor em paralelo: tratado no #82; as outras ações de arquivo não foram varridas | desenvolvimento | |

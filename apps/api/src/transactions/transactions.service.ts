@@ -14,7 +14,9 @@ import { revokeStaleAdjustments } from '../contracts/bill-settlement';
 import { releaseLinksForCancellation } from '../refunds/refund-guards';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
 import { formatIso, installmentCycles } from '../shared/dates';
-import { add, negate, splitIntoInstallments, subtract, toMoneyString } from '../shared/money';
+import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits, toDecimal } from '../shared/money';
+import { assertCurrencyPrecision } from '../shared/money-input';
+import { transferLegs } from '../shared/transfer-legs';
 
 /**
  * Operações financeiras de alto nível.
@@ -68,6 +70,7 @@ export class TransactionsService {
     if (input.accountId && input.cardId) {
       throw new BadRequestException('Indique apenas uma conta ou um cartão, não ambos.');
     }
+    assertCurrencyPrecision(input.amount, input.currency, 'amount');
 
     return this.prisma.$transaction(async (tx) => {
       let payingAccountId = input.accountId;
@@ -145,6 +148,8 @@ export class TransactionsService {
     },
     actorId?: string,
   ): Promise<{ id: string; cardStatementId?: string }> {
+    assertCurrencyPrecision(input.amount, input.currency, 'amount');
+
     return this.prisma.$transaction(async (tx) => {
       await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
       await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
@@ -241,6 +246,7 @@ export class TransactionsService {
 
     const previous = await replay();
     if (previous) return previous;
+    assertCurrencyPrecision(input.amount, card.currency, 'amount');
 
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -349,6 +355,19 @@ export class TransactionsService {
       throw new BadRequestException(
         'Numa transferência entre moedas diferentes é obrigatório indicar o valor recebido.',
       );
+    }
+    assertCurrencyPrecision(input.amount, input.currency, 'amount');
+    if (input.feeAmount) assertCurrencyPrecision(input.feeAmount, input.currency, 'feeAmount');
+    if (isCrossCurrency) {
+      assertCurrencyPrecision(input.receivedAmount!, input.receivedCurrency!, 'receivedAmount');
+    } else if (input.receivedAmount && !toDecimal(input.receivedAmount).equals(toDecimal(input.amount))) {
+      // It would be ignored in silence, and only `amount` would move.
+      throw new BadRequestException(
+        'Na mesma moeda, o valor recebido tem de ser igual ao enviado. Uma tarifa indica-se à parte.',
+      );
+    }
+    if (input.exchangeRate && !toDecimal(input.exchangeRate).greaterThan(0)) {
+      throw new BadRequestException('A taxa de câmbio tem de ser maior do que zero.');
     }
 
     return this.prisma.$transaction((tx) =>
@@ -514,7 +533,7 @@ export class TransactionsService {
     actorId?: string,
   ): Promise<{ id: string }> {
     if (!input.idempotencyKey) {
-      return this.prisma.$transaction((tx) => this.payCardStatementInTx(tx, householdId, input, actorId));
+      return this.prisma.$transaction((tx) => this.payCardStatementInTx(tx, householdId, input, actorId, { typed: true }));
     }
     // The column is unique across households: the prefix keeps keys independent.
     const key = `card-payment:${householdId}:${input.idempotencyKey}`;
@@ -541,7 +560,7 @@ export class TransactionsService {
     if (previous) return previous;
     try {
       return await this.prisma.$transaction((tx) =>
-        this.payCardStatementInTx(tx, householdId, input, actorId, { idempotencyKey: key }),
+        this.payCardStatementInTx(tx, householdId, input, actorId, { idempotencyKey: key, typed: true }),
       );
     } catch (error) {
       // A concurrent request with the same key won the race.
@@ -560,8 +579,10 @@ export class TransactionsService {
     householdId: string,
     input: Parameters<TransactionsService['payCardStatement']>[1],
     actorId?: string,
-    origin: { provenance?: 'NORMALIZED'; importedRecordId?: string; idempotencyKey?: string } = {},
+    /** `typed`: the amount was entered by a person (D8 applies); imports and pairings are not. */
+    options: { provenance?: 'NORMALIZED'; importedRecordId?: string; idempotencyKey?: string; typed?: boolean } = {},
   ): Promise<{ id: string }> {
+    const { typed, ...origin } = options;
     const card = await tx.card.findFirst({
       where: { id: input.cardId, householdId },
       select: { accountId: true, currency: true, name: true },
@@ -591,6 +612,8 @@ export class TransactionsService {
       );
     }
     const outstanding = target ? statementOutstanding(target) : new Prisma.Decimal(0);
+    // A historical sub-cent residue can still be paid off, to the last unit.
+    if (typed) assertCurrencyPrecision(input.amount, card.currency, 'amount', outstanding.toString());
     if (new Prisma.Decimal(input.amount).greaterThan(outstanding)) {
       if (!input.allowExcess) {
         throw new BadRequestException(
@@ -667,6 +690,30 @@ export class TransactionsService {
     if (input.installmentCount < 1 || input.installmentCount > 120) {
       throw new BadRequestException('O número de parcelas tem de estar entre 1 e 120.');
     }
+    assertCurrencyPrecision(input.totalAmount, input.currency, 'totalAmount');
+    // The body allows null on optional fields: the same as leaving them out.
+    if (input.financedAmount) {
+      assertCurrencyPrecision(input.financedAmount, input.currency, 'financedAmount');
+    }
+    const total = toDecimal(input.totalAmount);
+    const financedTotal = toDecimal(input.financedAmount ?? input.totalAmount);
+    if (!total.greaterThan(0)) throw new BadRequestException('O valor total tem de ser maior do que zero.');
+    // The difference to the purchase is the cost of financing it: never negative.
+    if (financedTotal.lessThan(total)) {
+      throw new BadRequestException('O valor financiado não pode ser inferior ao valor da compra.');
+    }
+    // Every installment is at least one minor unit of the currency.
+    const smallest = new Prisma.Decimal(10).pow(-minorUnits(input.currency)).times(input.installmentCount);
+    if (new Prisma.Decimal(financedTotal.toString()).lessThan(smallest)) {
+      throw new BadRequestException(
+        `Não é possível dividir este valor em ${input.installmentCount} parcelas: algumas ficariam a zero.`,
+      );
+    }
+    // The adjustment moves the first statement around the purchase, not before its month.
+    const purchaseMonth = input.purchaseDate.toISOString().slice(0, 7);
+    if (input.firstStatementMonth && input.firstStatementMonth < purchaseMonth) {
+      throw new BadRequestException('A fatura da 1.ª parcela não pode ser de um mês anterior ao da compra.');
+    }
 
     return this.prisma.$transaction(async (tx) => {
       const card = await tx.card.findFirst({
@@ -698,6 +745,8 @@ export class TransactionsService {
       const firstDue = cycles[0]!.dueDate;
 
       const planId = newId();
+      // Card first, then merchant, like a single card purchase: the other order deadlocks.
+      await this.cards.lockCard(input.cardId, tx);
       const merchantId = input.merchantName
         ? await this.upsertMerchant(tx, householdId, input.merchantName)
         : undefined;
@@ -836,12 +885,24 @@ export class TransactionsService {
         : {}),
     };
 
+    // The cursor only marks a position. It must be a row of this household: the
+    // position of any other row would show where it sorts among the caller's rows.
+    if (filters.cursor) {
+      const owned = await this.prisma.transaction.findFirst({
+        where: { id: filters.cursor, householdId },
+        select: { id: true },
+      });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+
     const rows = await this.prisma.transaction.findMany({
-      where,
+      // The cursor row may have left the filter since the previous page (cancelled,
+      // recategorized). It stays in the query so that `skip: 1` drops it, not the next row.
+      where: filters.cursor ? { householdId, OR: [where, { id: filters.cursor }] } : where,
       include: {
         postings: {
           include: {
-            account: { select: { id: true, name: true, kind: true } },
+            account: { select: { id: true, name: true, kind: true, currency: true } },
             category: { select: { id: true, name: true, type: true } },
           },
         },
@@ -853,7 +914,9 @@ export class TransactionsService {
         refundsGiven: { where: { unlinkedAt: null }, select: { amount: true } },
         _count: { select: { refundsReceived: true, refundsGiven: true } },
       },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      // `id` makes the order total. Without it the cursor skips and repeats tied
+      // rows, and Prisma pages in memory instead of sending a LIMIT.
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
     });
@@ -883,18 +946,23 @@ export class TransactionsService {
     postings: Array<{
       amount: Prisma.Decimal;
       currency: string;
-      account: { id: string; name: string; kind: string } | null;
+      account: { id: string; name: string; kind: string; currency: string } | null;
       category: { id: string; name: string; type: string } | null;
     }>;
   }) {
-    const categoryPosting = t.postings.find((p) => p.category);
-    const accountPostings = t.postings.filter((p) => p.account);
+    // A transfer shows the capital sent. Its only category line is the fee's,
+    // which is neither the amount nor the category of the transfer (D15).
+    const legs = t.kind === 'TRANSFER' ? transferLegs(t.postings) : undefined;
+    const categoryPosting = legs ? undefined : t.postings.find((p) => p.category);
+    // Capital lines first, so each account is listed with what it sent or received.
+    const accountPostings = [legs?.sent, legs?.received, ...t.postings].filter(
+      (p): p is NonNullable<typeof p> => !!p?.account,
+    );
 
     // O valor apresentado é o da linha de categoria quando existe; numa
-    // transferência não existe, e usa-se a linha de saída.
-    const signedAmount = categoryPosting
-      ? categoryPosting.amount
-      : (accountPostings.find((p) => p.amount.isNegative())?.amount ?? new Prisma.Decimal(0));
+    // transferência é o enviado, e nos restantes casos a linha de saída.
+    const shown = categoryPosting ?? legs?.sent ?? accountPostings.find((p) => p.amount.isNegative());
+    const signedAmount = shown?.amount ?? new Prisma.Decimal(0);
 
     return {
       id: t.id,
@@ -917,7 +985,7 @@ export class TransactionsService {
         amount: toMoneyString(p.amount.toString()),
       })),
       amount: toMoneyString(signedAmount.abs().toString()),
-      currency: categoryPosting?.currency ?? accountPostings[0]?.currency ?? 'EUR',
+      currency: shown?.currency ?? accountPostings[0]?.currency ?? 'EUR',
       /** Active refund links: money received for this expense, or the part of this credit already identified. */
       refundLinked: toMoneyString(add(...[...t.refundsReceived, ...t.refundsGiven].map((l) => l.amount.toString()))),
       /** True when there are links to look at, including undone ones. */
@@ -1007,7 +1075,7 @@ export class TransactionsService {
     }
 
     await closeDebitAlerts(tx, householdId, id);
-    await releaseCharge(tx, householdId, { id, expectedChargeId: existing.expectedChargeId });
+    await releaseCharge(tx, householdId, id);
     // Cancelling money returned (a credit or a reversal) or a debit may leave a
     // decision about a bill without the money it was about.
     const credited = await tx.refundLink.findMany({
@@ -1088,17 +1156,17 @@ export class TransactionsService {
     name: string,
   ): Promise<string> {
     const normalized = name.trim().toLowerCase().replace(/\s+/g, ' ');
-    const existing = await tx.merchant.findUnique({
+    // ON CONFLICT DO NOTHING, then read: a concurrent writer of the same new name
+    // makes this one wait and reuse its row instead of failing on the unique index.
+    await tx.merchant.createMany({
+      data: [{ id: newId(), householdId, name: name.trim(), normalizedName: normalized }],
+      skipDuplicates: true,
+    });
+    const merchant = await tx.merchant.findUniqueOrThrow({
       where: { householdId_normalizedName: { householdId, normalizedName: normalized } },
       select: { id: true },
     });
-    if (existing) return existing.id;
-
-    const created = await tx.merchant.create({
-      data: { id: newId(), householdId, name: name.trim(), normalizedName: normalized },
-      select: { id: true },
-    });
-    return created.id;
+    return merchant.id;
   }
 
   // -------------------------------------------------------------------------
@@ -1121,7 +1189,7 @@ export class TransactionsService {
       select: {
         id: true,
         kind: true,
-        postings: { select: { id: true, categoryId: true, category: { select: { name: true } } } },
+        postings: { select: { id: true, categoryId: true } },
       },
     });
     if (!transaction) throw new NotFoundException('Transação não encontrada.');
@@ -1143,11 +1211,16 @@ export class TransactionsService {
           : 'Uma receita só pode ter uma categoria de receita.',
       );
     }
-    if (posting.categoryId === category.id) return { id: transactionId, categoryId, changed: false };
-
-    await this.prisma.$transaction(async (tx) => {
+    const changed = await this.prisma.$transaction(async (tx) => {
       // Same row lock as a refund: a purchase and its refunds stay in one category.
       await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      // The previous category is read after the lock (CON-012, ADR-0027): a change
+      // that ran first is what this one replaces and what its audit event says.
+      const previous = await tx.posting.findUniqueOrThrow({
+        where: { id: posting.id },
+        select: { categoryId: true, category: { select: { name: true } } },
+      });
+      if (previous.categoryId === category.id) return false;
       const linked = await tx.transaction.count({
         where: {
           householdId,
@@ -1171,11 +1244,12 @@ export class TransactionsService {
           entityType: 'Transaction',
           entityId: transactionId,
           changedFields: ['categoryId'],
-          reason: `Categoria: ${posting.category?.name ?? '—'} → ${category.name}`,
+          reason: `Categoria: ${previous.category?.name ?? '—'} → ${category.name}`,
         },
       });
+      return true;
     });
-    return { id: transactionId, categoryId, changed: true };
+    return { id: transactionId, categoryId, changed };
   }
 
   /** Who answers for this expense. Descriptive only: no amount, date or account changes. */

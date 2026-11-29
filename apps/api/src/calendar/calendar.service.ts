@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { assertPerson } from '../people/assert-person';
 import { ACTIVE_ADJUSTMENTS, activePayments, billStanding } from '../contracts/bill-settlement';
 import { newId } from '../shared/id';
+import { chargeKey, loadSchedules } from '../recurring/bill-substitution';
 import { addDays, civilDate, formatIso, resolveDayInMonth, toCivil } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 import { todayIn } from '../shared/today';
@@ -16,10 +17,9 @@ import {
   type Source,
   type Status,
 } from './events';
+import { assertCurrencyPrecision } from '../shared/money-input';
 
 export const MAX_RANGE_DAYS = 400;
-/** A bill this close to an expected charge of its contract is that charge. */
-const MIN_SUPERSEDE_DAYS = 10;
 
 export interface CalendarQuery {
   from: Date;
@@ -265,78 +265,16 @@ export class CalendarService {
   }
 
   private async recurring({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
-    const rules = await this.prisma.recurringRule.findMany({
-      where: { householdId },
-      include: {
-        account: { select: { kind: true, holderPersonId: true } },
-        category: { select: { type: true } },
-        charges: { where: { dueDate: { gte: from, lte: to } }, include: { transaction: { select: { status: true } } } },
-      },
-    });
-    const contractIds = rules.map((r) => r.contractId).filter((id): id is string => id !== null);
-    const bills = contractIds.length
-      ? await this.prisma.bill.findMany({
-          where: {
-            householdId,
-            contractId: { in: contractIds },
-            // A credit does not stand in for the charge that is still to come.
-            totalAmount: { gte: 0 },
-            dueDate: { gte: addDays(from, -62), lte: addDays(to, 62) },
-          },
-          select: { contractId: true, dueDate: true, totalAmount: true },
-        })
-      : [];
+    const { schedules, replacedBy } = await loadSchedules(this.prisma, householdId, { from, to, today });
+    const [first, last] = [formatIso(from), formatIso(to)];
 
-    const perRule = rules.map((rule) => {
-      const materialised = new Map(rule.charges.map((c) => [formatIso(c.dueDate), c]));
-      // Future occurrences are computed, not stored: reading creates nothing.
-      const future = rule.isActive
-        ? occurrences({
-            start: rule.startDate,
-            repeat: rule.frequency as Repeat,
-            dayOfMonth: rule.frequency === 'WEEKLY' || rule.frequency === 'BIWEEKLY' ? null : rule.dayOfMonth,
-            until: rule.endDate,
-            from: from > today ? from : today,
-            to,
-          })
-        : [];
-      return { rule, materialised, dates: [...new Set([...materialised.keys(), ...future.map(formatIso)])].sort() };
-    });
-
-    // A bill replaces ONE expected charge of its contract, even when the contract
-    // has several rules (service and equipment, say): the closest, preferring the
-    // charge whose amount is nearest to the bill.
-    const replaced = new Set<string>();
-    for (const bill of [...bills].sort((a, b) => a.dueDate.getTime() - b.dueDate.getTime())) {
-      const candidates = perRule
-        .filter((r) => r.rule.contractId === bill.contractId)
-        .flatMap(({ rule, dates }) =>
-          dates
-            .filter((date) => !replaced.has(`${rule.id}:${date}`))
-            .map((date) => ({
-              key: `${rule.id}:${date}`,
-              distance: Math.abs(Date.parse(date) - bill.dueDate.getTime()),
-              window: Math.max(rule.toleranceDays, MIN_SUPERSEDE_DAYS) * 86_400_000,
-              difference: rule.expectedAmount ? rule.expectedAmount.minus(bill.totalAmount).abs() : null,
-            })),
-        )
-        .filter((c) => c.distance <= c.window)
-        .sort(
-          (a, b) =>
-            a.distance - b.distance ||
-            (a.difference && b.difference ? a.difference.comparedTo(b.difference) : 0) ||
-            a.key.localeCompare(b.key),
-        );
-      if (candidates[0]) replaced.add(candidates[0].key);
-    }
-
-    return perRule.flatMap(({ rule, materialised, dates }) => {
+    return schedules.flatMap(({ rule, charges, dates }) => {
       const income = rule.category?.type === 'INCOME';
 
       return dates
-        .filter((date) => !replaced.has(`${rule.id}:${date}`))
+        .filter((date) => date >= first && date <= last && !replacedBy.has(chargeKey(rule.id, date)))
         .map((date): CalendarEvent => {
-          const charge = materialised.get(date);
+          const charge = charges.get(date);
           const due = new Date(`${date}T00:00:00.000Z`);
           const amount = charge ? charge.expectedAmount : rule.expectedAmount;
           const paid = charge?.status === 'MATCHED' && charge.transaction?.status !== 'CANCELLED';
@@ -348,6 +286,7 @@ export class CalendarService {
                 ? 'OVERDUE'
                 : 'FORECAST';
           const viaCard = rule.account?.kind === 'LIABILITY';
+          const viaBenefit = !income && rule.account?.type === 'MEAL_BENEFIT';
           return {
             id: `recurring:${rule.id}:${date}`,
             source: 'RECURRING',
@@ -357,6 +296,8 @@ export class CalendarService {
               ? `Descartada: ${charge.dismissReason ?? 'sem motivo registado'}`
               : viaCard
               ? 'Paga por cartão: entra na fatura do cartão.'
+              : viaBenefit
+              ? 'Paga com o cartão alimentação: fora do total a pagar.'
               : amount
                 ? null
                 : 'Valor variável: ainda desconhecido.',
@@ -365,7 +306,8 @@ export class CalendarService {
             amount: amount ? money(amount) : null,
             outstanding: paid ? '0.000000' : amount ? money(amount) : null,
             currency: rule.currency,
-            countsInTotal: !viaCard,
+            countsInTotal: !viaCard && !viaBenefit,
+            paidWithBenefit: viaBenefit || undefined,
             personId: rule.responsiblePersonId ?? rule.account?.holderPersonId ?? null,
             link: '/recorrencias',
             expectedChargeId: charge && !paid && status !== 'CANCELLED' ? charge.id : undefined,
@@ -576,6 +518,8 @@ export class CalendarService {
     };
     const previous = await replay();
     if (previous) return previous;
+    // After the replay: a key recorded before D8 must still find its event.
+    if (input.amount) assertCurrencyPrecision(input.amount, input.currency!, 'amount');
 
     const id = newId();
     try {
@@ -633,6 +577,10 @@ export class CalendarService {
         amount,
         amount ? currency : null,
       );
+      if (amount) {
+        // Only in its own currency is the stored value the same amount.
+        assertCurrencyPrecision(amount, currency!, 'amount', currency === current.currency ? current.amount?.toString() : undefined);
+      }
       if (input.personId) await assertPerson(tx, householdId, input.personId, current.personId);
 
       await tx.calendarEvent.update({
@@ -718,7 +666,13 @@ interface Window {
   today: Date;
 }
 
-function assertManual(title: string, start: Date, end: Date | null, amount: string | null, currency: string | null) {
+function assertManual(
+  title: string,
+  start: Date,
+  end: Date | null,
+  amount: string | null,
+  currency: string | null,
+) {
   if (!title.trim()) throw new BadRequestException('Indique um título.');
   if (end && end < start) throw new BadRequestException('A data de fim não pode ser anterior ao início.');
   if (amount !== null) {

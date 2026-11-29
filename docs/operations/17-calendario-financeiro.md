@@ -21,7 +21,7 @@ API `GET /calendar?from&to` (máximo 400 dias), `POST /calendar/events`
 | Fecho de cartão | informativo | titular do cartão |
 | Parcela | detalhe; **não soma** se está numa fatura | titular do cartão |
 | Fatura de serviço | pago só por débitos ligados; `bills.isPaid` não é usado | responsável, senão titular do contrato |
-| Recorrência | datas futuras calculadas sem gravar; cada fatura de um contrato substitui **uma** cobrança prevista, a mais próxima (± tolerância, mínimo 10 dias). Só fica paga quando é **ligada** ao movimento que a pagou, o que se faz no detalhe do evento | responsável, senão titular da conta |
+| Recorrência | datas futuras calculadas sem gravar, só em períodos que ainda não têm cobrança; cada fatura de um contrato substitui **uma** cobrança prevista, a mais próxima (± tolerância, mínimo 10 dias), com a mesma escolha em qualquer intervalo consultado, no orçamento e nos avisos. Só fica paga quando é **ligada** ao movimento que a pagou, o que se faz no detalhe do evento | responsável, senão titular da conta |
 | Contrato | fim, fim de fidelização e fim de desconto (informativos) | responsável, senão titular |
 | Carregamento de benefício | só com dia **e** valor definidos pelo utilizador; «recebido» só com carregamento confirmado | titular do cartão |
 | Manual | previsto, ou confirmado se o valor não for estimativa | a indicada |
@@ -37,10 +37,31 @@ moedas nunca se somam; nada de datas ou valores inventados.
 13 de integração PostgreSQL (critérios 1–5, 7 e 8 do desenho; o 6 nos unitários;
 o 9 não se aplica: não há interruptor de módulo), 23 verificações HTTP.
 
+## Cobranças por período (28/11/2026, REM-002)
+
+- Uma recorrência tem **no máximo uma cobrança por período**: o mês civil nas
+  mensais e superiores; nas semanais e quinzenais, a data a menos de 4 ou 7 dias.
+  Uma paga ou descartada não volta a aparecer.
+- **Pausar** preserva o que venceu até hoje, inclusive, e retira o que está por
+  vencer. O preservado continua no calendário e no comprometido, sem avisos novos
+  enquanto a pausa durar. **Reativar** não cria os meses da pausa.
+- **Mudar o dia** substitui o que está por vencer. Se o dia novo já passou no mês
+  corrente, esse mês mantém a data antiga.
+- Depois de uma paragem longa, os períodos em falta desde a última cobrança são
+  gerados (até 520).
+- Ordem dos bloqueios:
+  [ADR-0027](../decisions/ADR-0027-recurring-lock-order.md). A unicidade por
+  período é garantida pela aplicação, não pela base.
+
 ## Lacunas
 
 - Sem alertas nem notificações (C5 e Gate 6).
 - O critério «desligar o módulo» do Gate 6 não foi implementado.
+- Mudar o dia para um já passado e depois pausar e reativar, ou reativar depois
+  do vencimento, pode deixar o mês corrente sem cobrança (por decidir).
+- Cobranças afetadas por defeitos anteriores à REM-002 não são reparadas.
+- Uma cobrança vencida sem fatura sai do comprometido do orçamento quando passa a
+  «em falta», embora o calendário a mostre por pagar.
 - Um evento repetido com datas já marcadas não muda de calendário: termina-se e
   cria-se outro. Não há exportação nem integração com calendários externos.
 - A ligação de uma cobrança ao pagamento é manual: sem ela, uma recorrência paga

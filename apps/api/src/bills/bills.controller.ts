@@ -2,7 +2,7 @@ import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query } from
 import {
   IsArray,
   IsIn,
-  IsISO8601,
+  IsObject,
   MaxLength,
   IsOptional,
   IsString,
@@ -17,7 +17,7 @@ import { ContractAuditService } from '../contracts/contract-audit.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { BillAdjustmentsService } from '../contracts/bill-adjustments.service';
-import { IsOptionalNotNull } from '../shared/validation';
+import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 
 const MONEY = /^-?\d{1,14}(\.\d{1,6})?$/;
 const QUANTITY = /^-?\d{1,14}(\.\d{1,6})?$/;
@@ -35,12 +35,12 @@ export class CreateBillDto {
   @IsUUID() providerId!: string;
   @IsOptional() @IsUUID() contractId?: string;
   @IsOptional() @IsString() @Length(1, 60) billNumber?: string;
-  @IsISO8601() periodStart!: string;
-  @IsISO8601() periodEnd!: string;
-  @IsISO8601() issueDate!: string;
-  @IsISO8601() dueDate!: string;
+  @IsCivilDate() periodStart!: string;
+  @IsCivilDate() periodEnd!: string;
+  @IsCivilDate() issueDate!: string;
+  @IsCivilDate() dueDate!: string;
   @Matches(MONEY) totalAmount!: string;
-  @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @IsCurrencyCode() currency!: string;
   @IsOptional() @Matches(QUANTITY) previousReading?: string;
   @IsOptional() @Matches(QUANTITY) currentReading?: string;
   @IsOptional() @Matches(QUANTITY) consumption?: string;
@@ -48,6 +48,8 @@ export class CreateBillDto {
 
   @IsOptional()
   @IsArray()
+  // Without this, a list inside the list passed and failed later with a 500.
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => BillLineDto)
   lines?: BillLineDto[];
@@ -74,14 +76,14 @@ export class BillsController {
   ) {}
 
   @Post()
-  async create(@HouseholdId() householdId: string, @Body() dto: CreateBillDto) {
+  async create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateBillDto) {
     const bill = await this.bills.create(householdId, {
       ...dto,
       periodStart: new Date(dto.periodStart),
       periodEnd: new Date(dto.periodEnd),
       issueDate: new Date(dto.issueDate),
       dueDate: new Date(dto.dueDate),
-    });
+    }, auth.userId);
     // A new bill under a contract is a new fact: compare it right away.
     if (bill.contractId) {
       // The bill is saved: a failed comparison must not make the client save it

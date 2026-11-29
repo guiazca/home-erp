@@ -23,7 +23,7 @@ describe('nomes e caminhos de backup', () => {
 
 const summary = (name: string, extra: Partial<BackupSummary> = {}): BackupSummary => ({
   name, kind: name.includes('prerestore') ? 'prerestore' : 'scheduled-or-manual', createdAt: '', sizeBytes: 0,
-  complete: true, appVersion: null, legacy: false, schemaLatest: null, originalsDamaged: 0, rehearsedAt: null, ...extra,
+  complete: true, appVersion: null, legacy: false, schemaLatest: null, originalsDamaged: 0, holdsInstallation: true, rehearsedAt: null, ...extra,
 });
 const day = (d: number) => `home-erp-202611${String(d).padStart(2, '0')}T030000Z`;
 const NOW = new Date('2026-11-20T00:00:00Z');
@@ -73,7 +73,7 @@ describe('listBackups e retenção', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-'));
     for (const n of names) {
       fs.mkdirSync(path.join(dir, n));
-      if (complete) for (const f of ['db.dump', 'files.tar.gz', 'counts.txt', 'SHA256SUMS']) fs.writeFileSync(path.join(dir, n, f), 'x'.repeat(10));
+      if (complete) for (const f of ['db.dump', 'files.tar.gz', 'counts.txt', 'SHA256SUMS']) fs.writeFileSync(path.join(dir, n, f), f === 'counts.txt' ? 'users 1\nx\n' : 'x'.repeat(10));
       if (complete) fs.writeFileSync(path.join(dir, n, 'INFO.txt'), n.includes('20261101') ? 'created_utc=x project=home-erp' : 'created_utc=x app_version=0.2.0 kind=regular meta=2 schema_count=3 schema_latest=20261103_c');
       // A set in the current format (meta=2) always has migrations.txt; verify-backup.sh requires it.
       if (complete && !n.includes('20261101')) fs.writeFileSync(path.join(dir, n, 'migrations.txt'), 'm');

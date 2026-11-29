@@ -30,7 +30,7 @@ página.
 | **DE-4** | **Aprovada** na forma recomendada na altura: a própria release corre integração, migrations e *drift*. Substitui a recomendação antiga desta página («exigir o CI verde no mesmo *commit*») |
 | **BKP-018** | **P1** |
 | Nota de cobertura na constituição (#42) | Movida para a [cobertura dos testes](../../engineering/02-cobertura-dos-testes.md); o documento dos invariantes não mudou |
-| **D7** | Continua pendente |
+| **D7** | Continua pendente (a 27/11; fechada a 28/11, [registo](../rem-001/d7-bkp005.md)) |
 
 ## Decidido a 27/11/2026 (R1.3 e R1.4)
 
@@ -45,8 +45,8 @@ página.
 
 Implementa-se no **R1.4**. Continua por decidir **como** distinguir os dois casos
 (**DE-3**); a decisão não se pronuncia sobre o texto do invariante **I13**, e o
-R1.4 tem de confirmar se a implementação o exige (por ADR). **A D7 continua
-pendente.**
+R1.4 tem de confirmar se a implementação o exige (por ADR). **A D7 continuava
+pendente nesta data** ([fechada a 28/11](../rem-001/d7-bkp005.md)).
 
 **Requisito do proprietário (BKP-003, R1.3):** o backup de segurança de um estado
 danificado **não é apresentado como um backup normalmente restaurável**.
@@ -63,7 +63,7 @@ danificado **não é apresentado como um backup normalmente restaurável**.
 | N.º | Decisão | Recomendação |
 | --- | --- | --- |
 | DE-16 | O R2.1 (testes que protegem o livro, REM-002) pode arrancar já? | Sim: só testes, sem colisões, e é condição para mexer em dinheiro |
-| **D7** | BKP-005: revisão humana | Fazê-la antes de dar a correção por boa |
+| **D7** | BKP-005: revisão humana. **Fechada a 28/11** sem ela ([registo](../rem-001/d7-bkp005.md)) | Continua recomendada antes da Release Candidate |
 | DE-1 | Quando é que um backup é «com êxito»? (a) mesmo snapshot e originais conferidos, com «ensaiado» como estado à parte; (b) só depois do ensaio | (a), e a retenção protege o último **ensaiado**. (b) custa tempo e disco em cada backup |
 | DE-2 | Restaurar com originais em falta (BKP-003) | Permitir a base com aceitação explícita e lista dos ficheiros em falta |
 | DE-3 | Como distinguir primeira instalação de base perdida (a D6, já decidida, fixa o comportamento) | Marca persistida fora da base, definida na instalação; em dúvida, o arranque falha |
@@ -82,6 +82,9 @@ danificado **não é apresentado como um backup normalmente restaurável**.
 | DE-9 | Extrato em EUR numa conta BRL (IMP-015) | Recusar |
 | DE-10 | Destino de cada linha importada (TRC-008): (a) guardado, com migration, e visível no histórico; (b) só na resposta da confirmação | (a): o teu critério obrigatório pede rastreabilidade de **cada** linha. **Confirmar que o consideras correção e não funcionalidade nova** |
 | DE-11 | A web não liga a um movimento manual (IMP-010): (a) permitir ligar no ecrã (a API já o faz); (b) avisar e deixar por marcar | (b) para a 1.0.0, pelo congelamento. (a) é melhor para quem usa |
+
+**DE-6 e DE-13 decididas a 29/11/2026**, com as recomendações da tabela abaixo
+([registo](../sprint-29-11/decisoes.md)).
 
 ## P4 — Antes das ondas 4 e 5
 

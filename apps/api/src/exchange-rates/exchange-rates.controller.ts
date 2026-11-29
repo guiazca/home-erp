@@ -1,15 +1,17 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
-import { IsISO8601, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsOptional, IsString, Length, Matches } from 'class-validator';
 import { ExchangeRatesService } from './exchange-rates.service';
-import { HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
 import { BadRequestException } from '@nestjs/common';
+import { IsCivilDate, IsCurrencyCode } from '../shared/validation';
 
 export class CreateRateDto {
-  @Matches(/^[A-Z]{3}$/) fromCurrency!: string;
-  @Matches(/^[A-Z]{3}$/) toCurrency!: string;
+  @Matches(/^[A-Z]{3}$/) @IsCurrencyCode() fromCurrency!: string;
+  @Matches(/^[A-Z]{3}$/) @IsCurrencyCode() toCurrency!: string;
   /** Units of toCurrency per 1 unit of fromCurrency, positive decimal string. */
   @Matches(/^\d{1,12}(\.\d{1,12})?$/) rate!: string;
-  @IsISO8601({ strict: true }) referenceDate!: string;
+  @IsCivilDate() referenceDate!: string;
   /** Where the rate comes from; mandatory so every rate is auditable. */
   @IsString() @Length(3, 200) source!: string;
   @IsOptional() @IsString() @Length(1, 500) note?: string;
@@ -25,13 +27,13 @@ export class ExchangeRatesController {
   }
 
   @Post()
-  create(@HouseholdId() householdId: string, @Body() dto: CreateRateDto) {
+  create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateRateDto) {
     if (dto.fromCurrency === dto.toCurrency) {
       throw new BadRequestException('As moedas de origem e destino têm de ser diferentes.');
     }
     if (/^0+(\.0+)?$/.test(dto.rate)) {
       throw new BadRequestException('A taxa tem de ser positiva.');
     }
-    return this.rates.create(householdId, { ...dto, referenceDate: new Date(dto.referenceDate) });
+    return this.rates.create(householdId, { ...dto, referenceDate: new Date(dto.referenceDate) }, auth.userId);
   }
 }

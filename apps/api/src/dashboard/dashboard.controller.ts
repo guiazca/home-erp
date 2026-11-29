@@ -1,7 +1,7 @@
 import { householdToday } from '../shared/household-today';
-import { statementOutstanding } from '../cards/statement-math';
+import { statementOutstanding, statementStatus } from '../cards/statement-math';
 import { Controller, Get, Injectable, Query } from '@nestjs/common';
-import { IsISO8601, IsOptional } from 'class-validator';
+import { IsOptional } from 'class-validator';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccountsService } from '../accounts/accounts.service';
@@ -11,6 +11,7 @@ import { HouseholdId } from '../auth/session.guard';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { addDays, endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 import { refundsByCategory, totalPerCurrency } from '../refunds/refund-reads';
+import { IsCivilMonthOrDate } from '../shared/validation';
 
 /**
  * Dashboard.
@@ -151,7 +152,7 @@ export class DashboardService {
         amount: e.outstanding,
         currency: e.currency,
         /** Shown, but already inside a card statement: not added again. */
-        includedInStatement: !e.countsInTotal,
+        includedInStatement: !e.countsInTotal && !e.paidWithBenefit,
       })),
       totalByCurrency: Object.fromEntries(totals.filter((t) => toDecimal(t.toPay).greaterThan(0)).map((t) => [t.currency, t.toPay])),
       withoutAmount: due.filter((e) => e.countsInTotal && e.outstanding === null).length,
@@ -159,6 +160,8 @@ export class DashboardService {
   }
 
   private async cardSummary(householdId: string) {
+    // The real day, whatever month the summary is about.
+    const today = await householdToday(this.prisma, householdId);
     const cards = await this.prisma.card.findMany({
       where: { householdId, status: 'ACTIVE' },
       include: {
@@ -185,7 +188,7 @@ export class DashboardService {
               total: toMoneyString(statement.totalAmount.toString()),
               outstanding: toMoneyString(statementOutstanding(statement).toString()),
               creditApplied: toMoneyString(statement.creditApplied.toString()),
-              status: statement.status,
+              status: statementStatus(statement, today),
             }
           : null,
       };
@@ -242,7 +245,7 @@ export class DashboardService {
 }
 
 export class SummaryQuery {
-  @IsOptional() @IsISO8601() month?: string;
+  @IsOptional() @IsCivilMonthOrDate() month?: string;
 }
 
 @Controller('dashboard')

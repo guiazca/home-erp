@@ -14,7 +14,8 @@ import {
   type CalendarResponse,
 } from '../lib/calendar';
 import { newIdempotencyKey } from '../lib/benefits';
-import { dec, formatDate, formatMoney, todayIso } from '../lib/format';
+import { formatDate, formatMoney, todayIso } from '../lib/format';
+import { amountFieldText, amountRule, readField, toApiDecimal } from '../lib/amount';
 import { PersonSelect, personName, usePeople } from '../lib/people';
 import { Button, DataTable, ErrorAlert, FormCard, Loading, MoneyField, SelectField, StatCard, TextField } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
@@ -197,7 +198,7 @@ export function CalendarPage({ me }: { me: Me }) {
                 cell: (e) => (
                   <>
                     <button type="button" className="link-button" onClick={() => openEvent(e)}>{e.title}</button>
-                    <div className="small muted">{formatDate(e.date, locale)} · {SOURCE_LABELS[e.source]}{e.countsInTotal || e.direction !== 'OUT' ? '' : ' · já contado noutra fatura'}</div>
+                    <div className="small muted">{formatDate(e.date, locale)} · {SOURCE_LABELS[e.source]}{e.countsInTotal || e.direction !== 'OUT' ? '' : e.paidWithBenefit ? ' · cartão alimentação, fora do total' : ' · já contado noutra fatura'}</div>
                   </>
                 ),
               },
@@ -337,7 +338,7 @@ interface ManualEvent {
   isCancelled: boolean;
 }
 
-function EventForm({ me, eventId, onDone }: { me: Me; eventId: string | null; onDone: () => void }) {
+export function EventForm({ me, eventId, onDone }: { me: Me; eventId: string | null; onDone: () => void }) {
   const existing = useQuery<ManualEvent>({
     queryKey: ['calendar-event', eventId],
     queryFn: () => api.get<ManualEvent>(`/calendar/events/${eventId}`),
@@ -351,6 +352,7 @@ function EventForm({ me, eventId, onDone }: { me: Me; eventId: string | null; on
 function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string | null; event: ManualEvent | null; onDone: () => void }) {
   const refresh = useRefresh();
   const [idempotencyKey] = useState(newIdempotencyKey);
+  const [storedAmount] = useState(() => (event ? amountFieldText(event.amount, event.currency ?? me.household.baseCurrency) : ''));
   const [f, setF] = useState({
     title: event?.title ?? '',
     kind: event?.kind ?? 'OTHER',
@@ -358,12 +360,13 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
     startDate: event?.startDate ?? '',
     frequency: event?.frequency ?? '',
     endDate: event?.endDate ?? '',
-    amount: event?.amount?.replace(/(\.\d\d)0+$/, '$1') ?? '',
+    amount: storedAmount,
     currency: event?.currency ?? me.preferences?.currency ?? me.household.baseCurrency,
     amountIsEstimate: event?.amountIsEstimate ?? true,
     personId: event?.personId ?? '',
   });
   const set = (key: keyof typeof f) => (value: string) => setF({ ...f, [key]: value });
+  const amountReadable = !f.amount || readField(f.amount, amountRule(f.currency), storedAmount).ok;
 
   const save = useMutation({
     mutationFn: (cancelSeries: boolean) => {
@@ -375,7 +378,7 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
         startDate: f.startDate,
         frequency: f.frequency || empty,
         endDate: f.endDate || empty,
-        amount: f.amount ? dec(f.amount) : empty,
+        amount: f.amount ? toApiDecimal(f.amount, amountRule(f.currency), storedAmount) : empty,
         currency: f.amount ? f.currency.toUpperCase() : empty,
         amountIsEstimate: f.amountIsEstimate,
         personId: f.personId || empty,
@@ -418,7 +421,7 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
         {f.frequency && <TextField label="Até (opcional)" type="date" value={f.endDate} onChange={set('endDate')} />}
       </div>
       <div className="form-row">
-        <MoneyField label="Valor (opcional)" value={f.amount} onChange={set('amount')} placeholder="Desconhecido" />
+        <MoneyField label="Valor (opcional)" currency={f.currency} prefilled={storedAmount} value={f.amount} onChange={set('amount')} placeholder="Desconhecido" />
         <TextField label="Moeda" value={f.currency} onChange={set('currency')} maxLength={3} pattern="[A-Za-z]{3}" />
         <SelectField label="O valor é" value={f.amountIsEstimate ? '1' : '0'} onChange={(v) => setF({ ...f, amountIsEstimate: v === '1' })}>
           <option value="1">Uma estimativa</option>
@@ -429,7 +432,8 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
       <TextField label="Notas (opcional)" value={f.description} onChange={set('description')} maxLength={1000} />
       {eventId && (
         <p>
-          <Button variant="secondary" onClick={() => save.mutate(true)}>
+          {/* Not a form submit: the amount has to be checked here too. */}
+          <Button variant="secondary" disabled={!amountReadable || save.isPending} onClick={() => save.mutate(true)}>
             Terminar a série
           </Button>{' '}
           <span className="small muted">Mantém as datas já marcadas; deixa de mostrar as outras.</span>

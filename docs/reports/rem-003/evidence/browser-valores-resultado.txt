@@ -1,0 +1,65 @@
+# Passagem final no browser (sessão implementadora), 28/11/2026
+# Commits: API f9a6312 + web e2ef24c. Chrome sem interface e sem rede de fundo; Node 24.15; PostgreSQL 17 descartável.
+--- field matrix
+ok    Contas (nova) · Saldo inicial
+ok    Despesa · Valor
+ok    Receita · Valor
+ok    Transferência · Valor enviado
+ok    Transferência (outra moeda) · Valor recebido
+ok    Parcelada · Valor total
+ok    Fatura · Total
+ok    Recorrência · Valor esperado
+ok    Orçamento (novo) · Limite
+ok    Cartão (novo) · Limite
+ok    Cartão (editar) · Limite
+ok    Cartão alimentação (novo) · Saldo inicial
+ok    Cartão alimentação (novo) · Carregamento mensal previsto
+ok    Carregamento · Valor (EUR)
+ok    Compra com cartão alimentação · Total da compra
+ok    Contrato · Valor por período
+ok    Contrato · Desconto por período
+ok    Contrato · Diferença tolerada
+ok    Calendário · Valor (opcional)
+ok    Devolução ao cartão · Valor devolvido
+ok    Cartão alimentação (editar) · Carregamento mensal previsto
+ok    Compra mista · Valor pago por esse meio
+ok    Estorno · Valor (EUR)
+ok    Orçamento (editar) · Novo limite
+ok    Reembolso · Valor a associar a Debito Luz
+ok    «Preencher elegível» escreve um valor válido  2000,00
+ok    Regularização · Valor a regularizar
+ok    o diálogo da regularização diz o valor que vai enviar  A fatura foi reduzida?O fornecedor faturou menos 1234,00 €. A fatura passa a contar por esse valor a menos e nada fica e
+ok    regularização: guardado 1234  ["1234.000000"]
+ok    Ligar débito · Valor para esta fatura
+ok    «Ligar débito» fica bloqueado com valor ilegível
+ok    repartição de débito: «1.234» enviado como 1234  {"transactionId":"01a22433-7c4b-716d-b067-298683c1d94c","amount":"1234"}
+--- UI-002: what really gets stored
+ok    fatura: «1.234» guardado como 1234 e consumo «2.500» como 2500  {"total":"1234.000000","consumption":"2500"}
+ok    recorrência: «1.234» guardado como 1234  1234.000000
+ok    envio bloqueado com casas a mais: nenhum pedido de escrita (clique)  []
+ok    o mesmo por teclado (Enter)
+ok    depois de corrigir, Enter envia 1234.56  "1234.56"
+--- FIN-008: installments add up
+ok    7 prestações somam exatamente 1000,01  7 prestações, 100001 cêntimos
+--- UI-027: editing without movements, real clicks
+ok    conta sem movimentos: saldo preenchido e válido  {"value":"1000,00","valid":true,"message":"","note":""}
+ok    conta gravada sem reenviar o saldo  {"name":"Parada Renomeada","notes":"","institutionName":null}
+ok    cartão alimentação sem movimentos: saldo preenchido e válido  {"value":"50,00","valid":true,"message":"","note":""}
+ok    cartão alimentação gravado sem reenviar o saldo  {"name":"Refeicao Renomeada","issuerName":null,"lastFour":null,"holderPersonId":null,"expectedTopUpAmount":null,"expectedTopUpDay":null}
+ok    alterar o saldo grava o novo valor
+--- prefilled amounts read back as the same number
+ok    pagamento: o valor preenchido é o em dívida, sem separador de milhares  {"due":"1234,00","owed":"1234.000000"}
+ok    pagamento enviado igual ao em dívida  "1234.00"
+ok    editar recorrência: «1234,00» preenchido  1234,00
+--- a historical sub-cent residue is reversed exactly, from the screen
+ok    estorno: o máximo aparece como 4,005
+ok    estorno: outro valor com 3 casas é recusado no campo
+ok    estorno: o valor exato é aceite no campo
+ok    estorno do resíduo gravado: nada fica por estornar  0.000000
+--- UI-028: large amounts on screen
+ok    montante enorme mostrado ao cêntimo  −99 999 999 999 999,99 €
+--- error note in both themes and at 390 px
+ok    390 px sem deslocamento horizontal da página
+exceptions/console errors: []
+HTTP >= 400 seen: ["HTTP 401 http://127.0.0.1:5187/api/v1/auth/me","HTTP 404 http://127.0.0.1:5187/favicon.ico"]
+52/52 checks passed

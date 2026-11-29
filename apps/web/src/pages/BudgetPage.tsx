@@ -1,4 +1,4 @@
-import { ConfirmDialog } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert, QueryState } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -11,7 +11,8 @@ import {
   type Category,
   type Me,
 } from '../lib/api';
-import { currentMonth, formatMoney, dec } from '../lib/format';
+import { currentMonth, formatMoney } from '../lib/format';
+import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 import { hasValue } from '../lib/refunds';
 
 /**
@@ -46,11 +47,12 @@ export function BudgetPage({ me }: { me: Me }) {
   const [month, setMonth] = useState(currentMonth());
   const [adding, setAdding] = useState(false);
 
-  const { data: status, isLoading } = useQuery<BudgetStatus>({
+  const budget = useQuery<BudgetStatus>({
     queryKey: ['budget', month],
     queryFn: () => api.get<BudgetStatus>(`/budgets/status?month=${month}-15`),
   });
-  const { data: categories } = useQuery<Category[]>({
+  const status = budget.data;
+  const { data: categories, error: categoriesError } = useQuery<Category[]>({
     queryKey: ['categories'],
     queryFn: () => api.get<Category[]>('/categories/flat'),
   });
@@ -112,9 +114,11 @@ export function BudgetPage({ me }: { me: Me }) {
         />
       )}
 
-      {isLoading ? (
-        <div className="empty">A carregar…</div>
-      ) : !status || status.byCurrency.length === 0 ? (
+      <ErrorAlert error={categoriesError} />
+
+      {!status ? (
+        <QueryState query={budget}>{() => null}</QueryState>
+      ) : status.byCurrency.length === 0 ? (
         <div className="card empty">
           <p>Sem limites nem despesas neste mês.</p>
           <p className="small">Use «Novo limite» para definir quanto quer gastar por categoria.</p>
@@ -226,14 +230,15 @@ function LineCard({
 }) {
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
-  const [value, setValue] = useState(editableAmount(line.planned));
+  const [storedLimit] = useState(() => amountFieldText(line.planned, currency));
+  const [value, setValue] = useState(storedLimit);
   const fmt = (v: string) => formatMoney(v, currency, locale);
   const level = LEVEL[line.status];
   const over = Number(line.available) < 0;
 
   const save = useMutation({
     mutationFn: () =>
-      api.put('/budgets/limits', { month: `${month}-15`, categoryId: line.categoryId, currency, plannedAmount: dec(value) }),
+      api.put('/budgets/limits', { month: `${month}-15`, categoryId: line.categoryId, currency, plannedAmount: toApiDecimal(value, amountRule(currency), storedLimit) }),
     onSuccess: () => {
       setEditing(false);
       onChanged();
@@ -284,12 +289,12 @@ function LineCard({
         >
           <div className="field" style={{ maxWidth: 200 }}>
             <label htmlFor={`lim-${line.categoryId}-${currency}`}>Novo limite ({currency})</label>
-            <input
+            <DecimalInput
               id={`lim-${line.categoryId}-${currency}`}
               value={value}
-              onChange={(e) => setValue(e.target.value)}
-              inputMode="decimal"
-              pattern="\d+([.,]\d{1,2})?"
+              onChange={setValue}
+              rule={amountRule(currency)}
+              prefilled={storedLimit}
               required
             />
           </div>
@@ -351,7 +356,7 @@ function LimitForm({
   const [amount, setAmount] = useState('');
 
   const save = useMutation({
-    mutationFn: () => api.put('/budgets/limits', { month: `${month}-15`, categoryId, currency, plannedAmount: dec(amount) }),
+    mutationFn: () => api.put('/budgets/limits', { month: `${month}-15`, categoryId, currency, plannedAmount: toApiDecimal(amount, amountRule(currency)) }),
     onSuccess: onDone,
   });
   const error = save.error instanceof ApiError ? save.error.problem : null;
@@ -393,13 +398,12 @@ function LimitForm({
         </div>
         <div className="field">
           <label htmlFor="bl-amt">Limite</label>
-          <input
+          <DecimalInput
             id="bl-amt"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            inputMode="decimal"
-            pattern="\d+([.,]\d{1,2})?"
-            placeholder="0.00"
+            onChange={setAmount}
+            rule={amountRule(currency)}
+            placeholder="0,00"
             required
           />
         </div>
@@ -412,10 +416,4 @@ function LimitForm({
       </button>
     </form>
   );
-}
-
-/** "150.500000" → "150.50" (sem tocar em casas decimais significativas). */
-function editableAmount(value: string): string {
-  const [int = '', frac = ''] = value.split('.');
-  return `${int}.${frac.replace(/0+$/, '').padEnd(2, '0')}`;
 }

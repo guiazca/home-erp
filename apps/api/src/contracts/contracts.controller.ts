@@ -1,6 +1,17 @@
-import { IsOptionalNotNull } from '../shared/validation';
+import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { IsBoolean, IsEnum, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
 import { ContractsService } from './contracts.service';
 import { ContractAuditService } from './contract-audit.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
@@ -8,9 +19,7 @@ import type { AuthenticatedContext } from '../auth/auth.service';
 
 const FREQUENCIES = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'] as const;
 const PRICE_TYPES = ['FIXED', 'VARIABLE'] as const;
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
-const ISO_DATE = { strict: true, strictSeparator: true } as const;
 
 export class CreateContractDto {
   @IsUUID() providerId!: string;
@@ -23,19 +32,19 @@ export class CreateContractDto {
   @IsOptional() @IsUUID() responsiblePersonId?: string;
   @IsOptional() @Matches(MONEY) discountAmount?: string;
   @IsOptional() @Matches(MONEY) toleranceAmount?: string;
-  @IsString() @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @IsString() @IsCurrencyCode() currency!: string;
   @IsOptional() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];
-  @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) startDate!: string;
-  @IsOptional() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) endDate?: string;
-  @IsOptional() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) lockInUntil?: string;
-  @IsOptional() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) promoEndsOn?: string;
+  @IsCivilDate() startDate!: string;
+  @IsOptional() @IsCivilDate() endDate?: string;
+  @IsOptional() @IsCivilDate() lockInUntil?: string;
+  @IsOptional() @IsCivilDate() promoEndsOn?: string;
   @IsOptional() @IsBoolean() autoRenew?: boolean;
   @IsOptional() @IsInt() @Min(0) @Max(730) noticePeriodDays?: number;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
 }
 
 export class UpdateContractDto {
-  @IsOptionalNotNull() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) priceEffectiveFrom?: string;
+  @IsOptionalNotNull() @IsCivilDate() priceEffectiveFrom?: string;
   @IsOptionalNotNull() @IsBoolean() confirmPastPrice?: boolean;
   @IsOptionalNotNull() @IsUUID() providerId?: string;
   @IsOptionalNotNull() @IsString() @Length(1, 120) name?: string;
@@ -47,12 +56,12 @@ export class UpdateContractDto {
   @IsOptional() @IsUUID() responsiblePersonId?: string | null;
   @IsOptional() @Matches(MONEY) discountAmount?: string | null;
   @IsOptionalNotNull() @Matches(MONEY) toleranceAmount?: string;
-  @IsOptionalNotNull() @IsString() @Matches(/^[A-Za-z]{3}$/) currency?: string;
+  @IsOptionalNotNull() @IsString() @IsCurrencyCode() currency?: string;
   @IsOptionalNotNull() @IsEnum(FREQUENCIES) frequency?: (typeof FREQUENCIES)[number];
-  @IsOptionalNotNull() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) startDate?: string;
-  @IsOptional() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) endDate?: string | null;
-  @IsOptional() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) lockInUntil?: string | null;
-  @IsOptional() @Matches(DATE_ONLY) @IsISO8601(ISO_DATE) promoEndsOn?: string | null;
+  @IsOptionalNotNull() @IsCivilDate() startDate?: string;
+  @IsOptional() @IsCivilDate() endDate?: string | null;
+  @IsOptional() @IsCivilDate() lockInUntil?: string | null;
+  @IsOptional() @IsCivilDate() promoEndsOn?: string | null;
   @IsOptionalNotNull() @IsBoolean() autoRenew?: boolean;
   @IsOptional() @IsInt() @Min(0) @Max(730) noticePeriodDays?: number | null;
   @IsOptionalNotNull() @IsBoolean() isActive?: boolean;
@@ -101,8 +110,8 @@ export class ContractsController {
   }
 
   @Post()
-  create(@HouseholdId() householdId: string, @Body() dto: CreateContractDto) {
-    return this.contracts.create(householdId, dto);
+  create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateContractDto) {
+    return this.contracts.create(householdId, dto, auth.userId);
   }
 
   @Patch(':id')

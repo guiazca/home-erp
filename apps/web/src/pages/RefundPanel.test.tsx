@@ -3,7 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { RefundPanel } from './RefundPanel';
 import { ME, mockApi, renderWithClient } from '../test-utils';
-import { hasValue, inputAmount, type RefundCandidate, type RefundDetail } from '../lib/refunds';
+import { amountFieldText } from '../lib/amount';
+import { hasValue, type RefundCandidate, type RefundDetail } from '../lib/refunds';
 
 afterEach(() => {
   cleanup();
@@ -67,7 +68,7 @@ describe('RefundPanel for a credit', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Preencher o elegível de Telemóvel (1/3)' }));
     fireEvent.click(screen.getByRole('button', { name: 'Associar (1)' }));
     expect((await screen.findByRole('alert')).textContent).toContain('excede');
-    expect(field('Telemóvel (1/3)').value).toBe('100.00');
+    expect(field('Telemóvel (1/3)').value).toBe('100,00');
   });
 });
 
@@ -102,7 +103,8 @@ describe('RefundPanel for an expense', () => {
 
 describe('amount text helpers', () => {
   it('keeps the digits and never rounds', () => {
-    expect([inputAmount('100.000000'), inputAmount('0.500000'), inputAmount('12.345000')]).toEqual(['100.00', '0.50', '12.345']);
+    const filled = ['100.000000', '0.500000', '12.345000'].map((v) => amountFieldText(v, 'EUR'));
+    expect(filled).toEqual(['100,00', '0,50', '12,345']);
     expect([hasValue('0.000000'), hasValue('0.000001'), hasValue(undefined)]).toEqual([false, true, false]);
   });
 });

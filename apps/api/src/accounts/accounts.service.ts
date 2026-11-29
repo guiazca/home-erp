@@ -6,6 +6,7 @@ import { newId } from '../shared/id';
 import { assertPerson } from '../people/assert-person';
 import { likeLiteral } from '../shared/like';
 import { add, toDecimal, toMoneyString } from '../shared/money';
+import { assertCurrencyPrecision } from '../shared/money-input';
 
 export interface AccountBalance {
   id: string;
@@ -161,6 +162,15 @@ export class AccountsService {
       extraIdentifiers?: Prisma.InputJsonObject;
     },
   ) {
+    // A credit card account only exists behind a card: alone it has no statements
+    // and cannot be paid or edited.
+    if (input.type === 'CREDIT_CARD') {
+      throw new BadRequestException('Um cartão de crédito cria-se na página de cartões.');
+    }
+    // The body allows null here, which means the same as leaving it out.
+    if (input.openingBalance) {
+      assertCurrencyPrecision(input.openingBalance, input.currency, 'openingBalance');
+    }
     if (input.institutionId) {
       const institution = await this.prisma.institution.findFirst({
         where: { id: input.institutionId, householdId },
@@ -255,10 +265,7 @@ export class AccountsService {
     }
 
     if (input.openingBalance !== undefined) {
-      const movements = await this.prisma.posting.count({ where: { accountId: id } });
-      if (movements > 0) {
-        throw new BadRequestException('O saldo inicial só se altera enquanto a conta não tem movimentos.');
-      }
+      assertCurrencyPrecision(input.openingBalance, existing.currency, 'openingBalance', existing.openingBalance.toString());
     }
 
     // Moeda e tipo não se editam; o saldo inicial só sem movimentos: senão reescrevia o histórico.
@@ -276,6 +283,15 @@ export class AccountsService {
     };
 
     return this.prisma.$transaction(async (tx) => {
+      if (input.openingBalance !== undefined) {
+        // Conflicts with the FOR SHARE that every movement takes on its accounts: one
+        // being written commits before the count, a later one waits for this change.
+        await tx.$queryRaw`SELECT id FROM financial_accounts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+        const movements = await tx.posting.count({ where: { accountId: id } });
+        if (movements > 0) {
+          throw new BadRequestException('O saldo inicial só se altera enquanto a conta não tem movimentos.');
+        }
+      }
       if (input.institutionName !== undefined) {
         data.institutionId =
           input.institutionName === null || !input.institutionName.trim()

@@ -1,6 +1,6 @@
-import { IsOptionalNotNull } from '../shared/validation';
+import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { IsEnum, ValidateIf, IsISO8601, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
+import { IsEnum, ValidateIf, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 import { AccountsService } from './accounts.service';
 import { HouseholdId } from '../auth/session.guard';
 
@@ -22,7 +22,7 @@ export class CreateAccountDto {
   @IsEnum(ACCOUNT_KINDS) kind!: (typeof ACCOUNT_KINDS)[number];
   @IsEnum(ACCOUNT_TYPES) type!: (typeof ACCOUNT_TYPES)[number];
 
-  @Matches(/^[A-Za-z]{3}$/, { message: 'currency tem de ser um código ISO 4217' })
+  @IsCurrencyCode()
   currency!: string;
 
   @IsOptional() @Matches(/^[A-Za-z]{2}$/) country?: string;
@@ -35,7 +35,7 @@ export class CreateAccountDto {
   @IsOptional() @Matches(/^-?\d{1,14}(\.\d{1,6})?$/, { message: 'openingBalance inválido' })
   openingBalance?: string;
 
-  @IsOptional() @IsISO8601() openingBalanceDate?: string;
+  @IsOptional() @IsCivilDate() openingBalanceDate?: string;
   @IsOptional() @IsString() @Length(1, 40) iban?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
 }

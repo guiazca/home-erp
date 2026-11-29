@@ -18,19 +18,20 @@ indisponibilidade.
 Afetada: a 0.3.0 (reproduzido em imagens construídas da tag). A 0.2.0 usa a
 mesma versão da dependência: **presume-se afetada, não foi testada**.
 
-## ⚠️ O limite de login da 0.3.0 continua contornável
+## ⚠️ Limite de login: voltar a aplicar se foi aplicado antes de 28/11/2026
 
-Esta contenção trata **só a SEC-001**. A auditoria QA-001 encontrou também que a
-[mitigação do limite de login](20-mitigacao-login-0.3.0.md) **se contorna** com
-um caminho de login escrito de outra forma (achado BKP-005, confirmado por duas
-vias): numa rajada, 40 de 40 tentativas foram avaliadas e a palavra-passe certa
-deu sessão, **com o `verify.sh` dessa mitigação a responder `PROTEGIDO`**. Os
-ficheiros desta contenção incluem essa mitigação e **herdam a falha**. A correção
-dela não foi autorizada nem está incluída.
+Os ficheiros desta contenção incluem a
+[mitigação do limite de login](20-mitigacao-login-0.3.0.md). A versão anterior
+**contornava-se** (BKP-005), com o `verify.sh` dela a responder `PROTEGIDO`. A
+atual não escolhe o que limitar pelo caminho. **Quem já tinha a contenção
+aplicada** tem de copiar de novo o `nginx.conf` e repetir o comando de
+[«Aplicar»](#aplicar), com `--force-recreate`, e verificar com o
+`mitigations/xff-0.3.0/verify.sh` (copiar também a pasta `xff-0.3.0`), além do
+`verify.sh` desta pasta, que só mede a SEC-001. Ler no documento 20 **o que a
+regra custa** ([O que a mitigação faz](20-mitigacao-login-0.3.0.md#o-que-a-mitigação-faz)).
 
-Por isso: **não expor o ERP a redes que não sejam de confiança** (internet, rede
-de convidados, VPN partilhada), com ou sem contenção. Usar palavras-passe longas
-e únicas.
+Continua a ser prudente **não expor o ERP a redes que não sejam de confiança** e
+usar palavras-passe longas e únicas.
 
 ## O que muda
 
@@ -83,8 +84,9 @@ ambiente ou no `.env`), Portainer, OnPromise, guiões ou unidades de arranque.
 
 ## Aplicar
 
-Copiar a pasta `sec-001-0.3.0` para `deploy/mitigations/` da instalação (três
-ficheiros). O `nginx.conf` tem de ser legível por todos (`chmod 644`). Com as
+Copiar as pastas `sec-001-0.3.0` e `xff-0.3.0` para `deploy/mitigations/` da
+instalação (a segunda pelo `verify.sh` do limite de login; o *override* a usar é
+só o da primeira). O `nginx.conf` tem de ser legível por todos (`chmod 644`). Com as
 mesmas variáveis de sempre (`ENV_FILE`, `BACKUP_AGENT_ENV_FILE`,
 `BACKUP_HOST_DIR`, `WEB_BIND`, `WEB_PORT` e, se a instalação as usar,
 `HOME_ERP_IMAGE` e `COMPOSE_PROJECT_NAME`). Os comandos assumem que a
@@ -96,6 +98,7 @@ export HOME_ERP_VERSION=0.3.0
 docker compose -f compose.prod.yaml -f mitigations/sec-001-0.3.0/compose.yaml config --images   # tem de mostrar 0.3.0
 docker compose -f compose.prod.yaml -f mitigations/sec-001-0.3.0/compose.yaml up -d --force-recreate --no-deps web
 ./mitigations/sec-001-0.3.0/verify.sh http://<endereço do ERP>    # esperado: CONTIDO
+./mitigations/xff-0.3.0/verify.sh http://<endereço do ERP>        # esperado: PROTEGIDO (limite de login)
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Content-Encoding: 0' http://<endereço do ERP>/healthz    # esperado: 415
 ```
 
@@ -129,7 +132,7 @@ tem de a copiar primeiro.
 HOME_ERP_VERSION=0.3.0 docker compose -f compose.prod.yaml -f mitigations/xff-0.3.0/compose.yaml up -d --force-recreate --no-deps web
 ```
 
-Repõe **só** a SEC-001; mantém a mitigação do login, com a falha BKP-005.
+Repõe **só** a SEC-001; mantém a mitigação do login (a versão que estiver nesses ficheiros: confirmar que é a atual, com o `verify.sh` dela).
 
 Para retirar **as duas** proteções:
 
@@ -157,7 +160,7 @@ expor.** Não há release autorizada.
   tráfego que passa **por este nginx**: se a porta da API for alcançável de
   outra forma (outro proxy a apontar para o contentor `api`, porta publicada,
   outro contentor na mesma rede), não há proteção.
-- Não trata o contorno do limite de login descrito acima.
+- Do limite de login só trata o que o [documento 20](20-mitigacao-login-0.3.0.md) descreve.
 - Outras causas de reinício da API continuam a limpar os contadores.
 - Um cliente que envie corpos comprimidos passa a receber 415. Não se conhece
   nenhum no Home ERP; um proxy à frente que comprima pedidos deixaria de

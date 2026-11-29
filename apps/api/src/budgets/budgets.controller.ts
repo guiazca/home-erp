@@ -1,26 +1,28 @@
 import { Body, Controller, Delete, Get, Put, Query } from '@nestjs/common';
-import { IsISO8601, IsOptional, IsUUID, Matches } from 'class-validator';
+import { IsOptional, IsUUID, Matches } from 'class-validator';
 import { BudgetsService } from './budgets.service';
-import { HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
+import { IsCivilMonthOrDate, IsCurrencyCode } from '../shared/validation';
 
 export class SetLimitDto {
   /** Qualquer dia do mês orçamentado. */
-  @IsISO8601() month!: string;
+  @IsCivilMonthOrDate() month!: string;
   @IsUUID() categoryId!: string;
-  @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @IsCurrencyCode() currency!: string;
   @Matches(/^\d{1,14}(\.\d{1,6})?$/, { message: 'plannedAmount tem de ser um decimal em string' })
   plannedAmount!: string;
 }
 
 export class RemoveLimitQuery {
-  @IsISO8601() month!: string;
+  @IsCivilMonthOrDate() month!: string;
   @IsUUID() categoryId!: string;
   @Matches(/^[A-Za-z]{3}$/) currency!: string;
 }
 
 export class BudgetStatusQuery {
   /** Qualquer dia do mês pretendido. Omitido assume o mês corrente. */
-  @IsOptional() @IsISO8601() month?: string;
+  @IsOptional() @IsCivilMonthOrDate() month?: string;
 }
 
 @Controller('budgets')
@@ -40,12 +42,12 @@ export class BudgetsController {
 
   /** Cria ou edita o limite de uma categoria num mês e moeda. */
   @Put('limits')
-  setLimit(@HouseholdId() householdId: string, @Body() dto: SetLimitDto) {
-    return this.budgets.setLimit(householdId, { ...dto, month: new Date(dto.month) });
+  setLimit(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: SetLimitDto) {
+    return this.budgets.setLimit(householdId, { ...dto, month: new Date(dto.month) }, auth.userId);
   }
 
   @Delete('limits')
-  removeLimit(@HouseholdId() householdId: string, @Query() query: RemoveLimitQuery) {
-    return this.budgets.removeLimit(householdId, { ...query, month: new Date(query.month) });
+  removeLimit(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: RemoveLimitQuery) {
+    return this.budgets.removeLimit(householdId, { ...query, month: new Date(query.month) }, auth.userId);
   }
 }

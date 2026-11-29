@@ -1,6 +1,6 @@
 # Estado Atual
 
-**Última atualização:** 27 de novembro de 2026
+**Última atualização:** 29 de novembro de 2026
 **Estado:** vertical financeiro funcional em desenvolvimento local. A última release é a `v0.3.0` (24/11/2026). A `main` está em `0.4.0-alpha.0`; o trabalho de 25 e 26/11 está em `origin/main`, **sem tag, imagens publicadas ou release**.
 
 **Fase:** [congelamento funcional](../plans/14-congelamento-funcional-1.0.0.md) desde 26/11/2026; alvo 1.0.0 Stable a 31/12/2026.
@@ -9,7 +9,7 @@
 
 **⚠️ Dois P0 abertos em produção:**
 
-1. A 0.2.0 e a 0.3.0 permitem contornar o limite de login. Corrigido só na `main`; a [mitigação](20-mitigacao-login-0.3.0.md) está por aplicar, sem confirmação em contrário, e **a auditoria QA-001 encontrou um contorno dessa mitigação** (BKP-005).
+1. A 0.2.0 e a 0.3.0 permitem contornar o limite de login. Corrigido no código só na `main`, sem release. A [mitigação para a 0.3.0](20-mitigacao-login-0.3.0.md) foi corrigida a 28/11/2026 (BKP-005); **aplicá-la, ou voltar a aplicá-la, é do proprietário** e não há confirmação de que alguma instalação a tenha.
 2. **SEC-001:** um pedido sem autenticação derruba a API e repõe o limite de login (0.3.0 reproduzida; 0.2.0 presumida). Corrigido na `main`, sem release: as versões publicadas continuam expostas. [Contenção](24-contencao-sec-001.md) por aplicar.
 
 **Operação:** a 26/11/2026 o proprietário confirmou a validação do Home ERP no OnPromise no contexto da atualização para a Stable 0.3.0 ([comentário na #7](https://github.com/guiazca/home-erp/issues/7)). É uma **confirmação do proprietário**, sem verificação técnica independente, sem versão ou digests recolhidos e sem resultados teste a teste. A [lista de validação](11-pendente-validacao-0.2.0.md) não foi percorrida nem atualizada ponto a ponto. Nada do trabalho posterior à 0.3.0 está instalado.
@@ -41,8 +41,9 @@ pnpm setup && pnpm dev
 | Transferências | Incluindo entre moedas diferentes |
 | Cartões de crédito | Ciclos, faturas, alocação por dia de fecho |
 | Pagamento de fatura | Sem duplicar a despesa |
-| Compras parceladas | Série ligada a origem única |
-| Recorrências | Cobranças esperadas idempotentes; deteção de ausência |
+| Compras parceladas | Série ligada a origem única; a 1.ª fatura nunca é de um mês anterior ao da compra |
+| Valores, datas e entradas (29/11, `main`, sem release) | A API recusa casas a mais do que a moeda em movimentos, faturas, recorrências, saldos iniciais, calendário, cartões alimentação, reembolsos e regularizações, sem arredondar; datas `AAAA-MM-DD` até 2999; entradas inválidas dão 400. Os ecrãs leem a notação portuguesa («1.234» é mil duzentos e trinta e quatro). Limite do cartão, orçamento e contratos não têm a regra das casas na API; as importações não mudaram. [Relatório e limites](../reports/rem-003/relatorio.md) |
+| Recorrências | Uma cobrança por período, criada e liquidada sob bloqueio; pausar preserva o vencido; calendário, orçamento e avisos usam a mesma substituição por fatura ([calendário](17-calendario-financeiro.md)). Dados anteriores à REM-002 não são reparados |
 | Faturas de consumo | Linhas, leituras de contador, mapa histórico |
 | Decomposição de variação | Separa efeito de consumo de efeito de tarifa |
 | Divergências | Determinísticas, com evidência e regra versionada |
@@ -140,8 +141,9 @@ Variação de julho para agosto: +23,50 (+24,53%)
 
 ## Desenvolvimento diário autónomo
 
-Uma rotina na cloud executa uma microtarefa por dia a partir de
-[03-registo-diario.md](03-registo-diario.md), que é também o registo de progresso.
+Uma rotina na cloud corre uma vez por dia, só para corrigir defeitos em lotes
+pequenos, sem merge: ver [04](04-rotina-diaria.md) e as reservas em
+[03](03-registo-diario.md), que a rotina lê mas não escreve.
 
 ## Dívida técnica registada
 

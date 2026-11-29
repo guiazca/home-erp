@@ -1,4 +1,4 @@
-import { ConfirmDialog } from '../ui';
+import { ConfirmDialog, ErrorAlert, QueryState } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -45,11 +45,12 @@ function PortfoliosSection() {
   const [editing, setEditing] = useState<InvestmentPortfolio | null>(null);
   const [showArchived, setShowArchived] = useState(false);
 
-  const { data: portfolios, isLoading } = useQuery<InvestmentPortfolio[]>({
+  const portfolioList = useQuery<InvestmentPortfolio[]>({
     queryKey: ['investments', 'portfolios'],
     queryFn: () => api.get<InvestmentPortfolio[]>('/investments/portfolios'),
   });
-  const { data: institutions } = useQuery<InstitutionOption[]>({
+  const portfolios = portfolioList.data;
+  const { data: institutions, error: institutionsError } = useQuery<InstitutionOption[]>({
     queryKey: ['investments', 'institutions'],
     queryFn: () => api.get<InstitutionOption[]>('/investments/institutions'),
   });
@@ -63,6 +64,8 @@ function PortfoliosSection() {
         <h2 id="portfolios-title" style={{ margin: 0 }}>Carteiras</h2>
         <button onClick={() => { setEditing(null); setShowForm(!showForm); }}>{showForm ? 'Cancelar' : 'Nova carteira'}</button>
       </div>
+
+      <ErrorAlert error={institutionsError} />
 
       {showForm && !editing && (
         <PortfolioForm institutions={institutions ?? []} onDone={() => { setShowForm(false); void queryClient.invalidateQueries({ queryKey: ['investments', 'portfolios'] }); }} />
@@ -83,8 +86,8 @@ function PortfoliosSection() {
         </label>
       )}
 
-      {isLoading ? (
-        <div className="empty">A carregar…</div>
+      {!portfolios ? (
+        <QueryState query={portfolioList}>{() => null}</QueryState>
       ) : visible.length === 0 ? (
         <div className="empty">
           <p>Ainda não há carteiras.</p>
@@ -217,10 +220,11 @@ function AssetsSection({ locale }: { locale: string }) {
   const [classFilter, setClassFilter] = useState<'' | InvestmentAssetClass>('');
   const [showArchived, setShowArchived] = useState(false);
 
-  const { data: assets, isLoading } = useQuery<InvestmentAsset[]>({
+  const assetList = useQuery<InvestmentAsset[]>({
     queryKey: ['investments', 'assets'],
     queryFn: () => api.get<InvestmentAsset[]>('/investments/assets'),
   });
+  const assets = assetList.data;
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['investments', 'assets'] });
 
   const visible = (assets ?? []).filter((a) => (showArchived || a.status === 'ACTIVE') && (!classFilter || a.assetClass === classFilter));
@@ -251,8 +255,8 @@ function AssetsSection({ locale }: { locale: string }) {
         </label>
       )}
 
-      {isLoading ? (
-        <div className="empty">A carregar…</div>
+      {!assets ? (
+        <QueryState query={assetList}>{() => null}</QueryState>
       ) : visible.length === 0 ? (
         <div className="empty">
           <p>Ainda não há ativos.</p>

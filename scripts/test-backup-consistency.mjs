@@ -249,6 +249,8 @@ function scenarios() {
 function retention() {
   section('J. Retention never destroys the last way back');
   must('find /backups -mindepth 1 -maxdepth 1 -exec rm -rf {} +');
+  // An installation has users; only its sets take part in retention.
+  sql(`insert into users (id, email, "passwordHash", "displayName", "updatedAt") values (gen_random_uuid(), 'retention@example.test', 'dummy-hash', 'Dummy', now())`);
   const proven = backup();
   check('first set rehearsed', true, rehearse(proven.name).ok);
   const marked = (name) => sh(`test -f /backups/${name}/REHEARSED`).status === 0;
@@ -278,6 +280,19 @@ function retention() {
   );
   check('the older unrehearsed sets are gone', [false, false], [older.name, broken.name].map((n) => sets().includes(n)));
   checkRestorable('after retention', latest);
+
+  section('J3. The database loses every user and the schedule goes on');
+  // The rehearsal above moved the protection to a newer set: let retention settle,
+  // so that anything deleted from here on is due to the backups with no users.
+  check('a last backup with users', 0, backup([], '--prune', 'KEEP_LAST=2').status);
+  const goodSets = sets();
+  sql(`delete from users where email = 'retention@example.test'`);
+  const blank = [backup([], '--prune', 'KEEP_LAST=2'), backup([], '--prune', 'KEEP_LAST=2'), backup([], '--prune', 'KEEP_LAST=2')];
+  check('those backups still succeed', [0, 0, 0], blank.map((b) => b.status));
+  check('no set that had users was deleted', [], goodSets.filter((name) => !sets().includes(name)));
+  check('a rehearsal of one of them succeeds', true, rehearse(blank[2].name).ok);
+  backup([], '--prune', 'KEEP_LAST=2');
+  check('even after it, no set that had users was deleted', [], goodSets.filter((name) => !sets().includes(name)));
 }
 
 /**

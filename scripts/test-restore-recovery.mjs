@@ -28,7 +28,8 @@ const FLAG = '/data/agent/maintenance.json';
 const CONTROL = 'control-written-after-the-backup';
 
 const t = createChecker('restore recovery (disposable Docker environment)');
-const { check, section } = t;
+const { check } = t;
+const section = (name) => { current = name; t.section(name); };
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim();
 const quiet = (...args) => spawnSync('docker', args, { encoding: 'utf8' });
 const sh = (script) => quiet('exec', AGENT, 'bash', '-c', script);
@@ -65,6 +66,28 @@ const oldFileDirs = () => must('ls -1A /data/files | grep "^\\.pre-restore-" || 
 
 let backupDir = '';
 
+/**
+ * Owner rule: no recovery file and no database is removed without proof that its
+ * data is intact elsewhere. Checked around every run of the restore, with an
+ * oracle of its own: every database that existed (by OID), every file content
+ * (by SHA-256) and every folder of replaced files is still there afterwards.
+ */
+const inventory = () => ({
+  databases: sql("select oid || ' ' || datname from pg_database where datname like 'homeerp%'").split('\n').filter(Boolean),
+  contents: sh('find /data/files -type f -exec sha256sum {} +').stdout.split('\n').filter(Boolean),
+  folders: oldFileDirs(),
+});
+const losses = [];
+let current = '';
+function recordLosses(before) {
+  const after = inventory();
+  const oids = new Set(after.databases.map((l) => l.split(' ')[0]));
+  const sums = new Set(after.contents.map((l) => l.split(' ')[0]));
+  for (const line of before.databases) if (!oids.has(line.split(' ')[0])) losses.push(`${current}: database ${line.split(' ')[1]}`);
+  for (const line of before.contents) if (!sums.has(line.split(' ')[0])) losses.push(`${current}: content of ${line.split('  ')[1]}`);
+  for (const folder of before.folders) if (!after.folders.includes(folder)) losses.push(`${current}: folder ${folder}`);
+}
+
 /** The installation as it is before each case: data, a file, and a control row newer than the backup. */
 function reset() {
   must(`rm -f /inject/fault /inject/pg-down ${FLAG}; find /data/files -mindepth 1 -delete; mkdir -p /data/files/h; printf synthetic > /data/files/h/original`);
@@ -76,17 +99,22 @@ function reset() {
 /** Runs the live restore; `fault` is "<action>|<text that the psql call contains>". */
 function restore({ fault, env = '' } = {}) {
   must('rm -f /inject/pg-down /inject/fault /inject/cut-mkdir /inject/cut-mv');
+  const before = inventory();
   if (fault) writeInAgent('/inject/fault', `${fault}\n`);
   const r = sh(`PATH=/inject/bin:$PATH ${env} MAINTENANCE_FILE=${FLAG} MAINTENANCE_SETTLE_S=0 ${SCRIPTS}/restore-live.sh ${backupDir} --maintenance 2>&1`);
   const injected = sh('test -f /inject/fault').status !== 0;
   must('rm -f /inject/pg-down /inject/fault');
+  // This fault is someone else removing the database during the run.
+  if (!fault?.startsWith('drop-target|')) recordLosses(before);
   return { status: r.status, output: r.stdout, injected: Boolean(fault) && injected };
 }
 
 /** As `restore`, but keeps the file-operation cut that was just armed. */
 function restoreKeepingCuts() {
+  const before = inventory();
   const r = sh(`PATH=/inject/bin:$PATH COMPAT_ACK=empty-target MAINTENANCE_FILE=${FLAG} MAINTENANCE_SETTLE_S=0 ${SCRIPTS}/restore-live.sh ${backupDir} --maintenance 2>&1`);
   must('rm -f /inject/cut-mkdir /inject/cut-mv');
+  recordLosses(before);
   return { status: r.status, output: r.stdout };
 }
 
@@ -241,9 +269,9 @@ function interrupted() {
   }
 }
 
-/** Only copies proven to have been replaced by a completed restore are removed. */
+/** A completed restore removes nothing that an earlier one left behind. */
 function cleanupRules() {
-  section('E. Which older copies a successful restore removes');
+  section('E. A successful restore removes no older copy');
   reset();
   check('first restore', 0, restore().status);
   const [firstCopy] = copies();
@@ -254,7 +282,7 @@ function cleanupRules() {
   must('mkdir /data/files/.pre-restore-20200101T000000Z && printf keep > /data/files/.pre-restore-20200101T000000Z/only-copy');
   spawnSync('sleep', ['1.1']); // the names carry the second
   check('second restore', 0, restore().status);
-  check('the copy replaced by the first completed restore is removed', [false, false], [copies().includes(firstCopy), oldFileDirs().includes(firstFiles)]);
+  check('the copy replaced by the first completed restore is still there, with its files', [true, true], [copies().includes(firstCopy), oldFileDirs().includes(firstFiles)]);
   check('a copy of unknown origin is never removed', true, copies().includes(unknownCopy));
   check('nor is its folder of files', true, oldFileDirs().includes('.pre-restore-20200101T000000Z'));
 
@@ -275,17 +303,13 @@ function cleanupRules() {
 function marksNeverMislead() {
   const comment = (db) => sql(`select coalesce(shobj_description(oid, 'pg_database'), '') from pg_database where datname = '${db}'`);
 
-  section('G. A failure while tidying up does not undo, nor mislabel, a completed restore');
+  section('G. A failure while marking does not undo, nor mislabel, a completed restore');
   reset();
-  check('first restore', 0, restore().status);
-  // An older folder that cannot be removed: its contents are not writable.
-  const [firstFiles] = oldFileDirs();
-  must(`mkdir -p /data/files/${firstFiles}/locked && touch /data/files/${firstFiles}/locked/x && chmod 500 /data/files/${firstFiles}/locked`);
-  spawnSync('sleep', ['1.1']);
-  const tidy = restore();
-  check('the restore is complete: exit 0, block lifted', [0, false], [tidy.status, flagExists()]);
+  const unmarked = restore({ fault: 'fail|COMMENT ON DATABASE "homeerp_pre_restore_' });
+  check('the fault was injected', true, unmarked.injected);
+  check('the restore is complete: exit 0, block lifted', [0, false], [unmarked.status, flagExists()]);
   check('the database in use carries no mark', '', comment('homeerp'));
-  must(`chmod 700 /data/files/${firstFiles}/locked`);
+  check('the copy is not claimed to be replaced', false, /replaced by a completed restore/.test(comment(copies()[0])));
 
   section('H. A marked copy put back by hand, then a cut restore');
   reset();
@@ -370,7 +394,7 @@ function repeatedRecovery() {
   }
   check('that copy is intact', true, Boolean(pending) && copies().includes(pending) && hasControl(pending));
   check('the newer original still exists', true, newerOriginalExists());
-  // The owner looks at it and sets it aside; cleaning up starts again.
+  // The owner looks at it and sets it aside.
   sql(`alter database "${pending}" rename to homeerp_guardada`);
   for (const _ of [1, 2]) { spawnSync('sleep', ['1.1']); restore(); }
   check('what was replaced while it was pending is still never removed', true, newerOriginalExists());
@@ -478,16 +502,65 @@ function puttingBack() {
   const commands = printedCommands(refused.output);
   check('it refuses', 3, refused.status);
   check('no command names a copy', [false, true], [commands.some((l) => /_pre_restore_\d/.test(l)), commands.some((l) => l.includes('<cópia escolhida>'))]);
+}
 
-  section('T. A copy that cannot be removed keeps its files');
+/** The residual file-loss cases listed on the pull request, each with later restores. */
+function residualLosses() {
+  const later = (times) => {
+    for (let i = 0; i < times; i++) { spawnSync('sleep', ['1.1']); check(`later restore ${i + 1} succeeds`, 0, restore({ env: 'COMPAT_ACK=empty-target' }).status); }
+  };
+  const workAfterTheBackup = () => {
+    sql(`insert into households (id, name, "updatedAt") values (gen_random_uuid(), '${CONTROL}', now())`, 'homeerp');
+    must('printf newer > /data/files/h/newer-than-the-backup');
+  };
+  const stillThere = () => {
+    check('the newer original still exists', true, newerOriginalExists());
+    check('and so does the newer data, in a database', true, anyDatabaseHasControl());
+  };
+
+  section('U1. A replaced copy the owner declined to put back survives later restores');
+  reset();
+  check('a restore', 0, restore().status);
+  workAfterTheBackup();
+  spawnSync('sleep', ['1.1']);
+  check('another, which moves them aside', 0, restore().status);
+  sql('drop database homeerp with (force)');
+  sql('create database homeerp template homeerp_schema');
+  later(3);
+  stillThere();
+
+  section('U2. A copy put back with the renames only, then several restores');
+  reset();
+  check('a restore', 0, restore().status);
+  workAfterTheBackup();
+  spawnSync('sleep', ['1.1']);
+  check('another, which moves them aside', 0, restore().status);
+  const wanted = copies().sort().at(-1);
+  sql('drop database homeerp with (force)');
+  sql(`alter database "${wanted}" rename to homeerp`);
+  later(4);
+  stillThere();
+
+  section('U3. A restore the previous version left half done, with files it had not moved');
+  reset();
+  // The database from reset() already has the control row.
+  must('printf newer > /data/files/h/newer-than-the-backup');
+  // No mark: the previous version did not write any.
+  sql('alter database homeerp rename to "homeerp_pre_restore_20200101T000000Z"');
+  sql('create database homeerp template homeerp_seed');
+  later(3);
+  stillThere();
+
+  section('U4. An empty instance where someone registered, over the files of a lost installation');
   reset();
   must('printf newer > /data/files/h/newer-than-the-backup');
-  check('a restore', 0, restore().status);
-  const [firstFiles] = oldFileDirs();
-  spawnSync('sleep', ['1.1']);
-  const failed = restore({ fault: 'fail|DROP DATABASE IF EXISTS "homeerp_pre_restore_' });
-  check('the fault was injected and the restore still succeeds', [true, 0], [failed.injected, failed.status]);
-  check('the folder of the copy that stayed is still there', true, oldFileDirs().includes(firstFiles));
+  sql('drop database homeerp with (force)');
+  sql('create database homeerp template homeerp_seed');
+  later(3);
+  check('the newer original still exists', true, newerOriginalExists());
+
+  section('V. No run of the restore, in any case above, removed anything that existed before it');
+  check('nothing was lost', [], losses);
 }
 
 function tearDown() {
@@ -510,6 +583,7 @@ try {
   repeatedRecovery();
   interruptedWithoutCopy();
   puttingBack();
+  residualLosses();
 } finally {
   tearDown();
 }

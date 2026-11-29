@@ -22,7 +22,7 @@ function makeService(opts: { membershipHouseholds: Record<string, string> }) {
   const tx = { financialAccount: { update: accountUpdate }, auditEvent: { create: vi.fn() } };
   const prisma = {
     person: { findFirst: membershipFind },
-    financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT, holderPersonId: null })) },
+    financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT, holderPersonId: null, currency: 'EUR', openingBalance: '0' })) },
     $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
   };
   return { service: new AccountsService(prisma as unknown as PrismaService), membershipFind, accountUpdate };
@@ -144,10 +144,12 @@ describe('AccountsService opening balance and institution', () => {
       financialAccount: { update: accountUpdate },
       institution: { findFirst: institutionFind, create: institutionCreate },
       auditEvent: { create: vi.fn() },
+      // The row lock and the count happen inside the transaction.
+      $queryRaw: vi.fn(),
+      posting: { count: vi.fn(() => movements) },
     };
     const prisma = {
-      financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT, type: 'CHECKING', country: 'PT' })) },
-      posting: { count: vi.fn(() => movements) },
+      financialAccount: { findFirst: vi.fn(() => ({ id: ACCOUNT, type: 'CHECKING', country: 'PT', currency: 'EUR', openingBalance: '0' })) },
       $transaction: async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx),
     };
     return { service: new AccountsService(prisma as unknown as PrismaService), accountUpdate, institutionCreate };

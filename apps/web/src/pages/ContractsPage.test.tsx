@@ -59,4 +59,26 @@ describe('ContractsPage', () => {
     expect(body).not.toHaveProperty('customerRef');
     expect(body).toMatchObject({ contractedAmount: '39.90', discountAmount: null, toleranceAmount: '0.00' });
   });
+
+  it('asks for the past price confirmation again when the start date changes', async () => {
+    const calls = mockApi({ ...routes, 'PATCH /contracts/c1': { status: 204 } });
+    renderWithClient(<ContractsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Valor por período, sem desconto'), { target: { value: '44,90' } });
+    const from = screen.getByLabelText('Novo preço válido a partir de');
+    const confirmation = () => screen.getByRole<HTMLInputElement>('checkbox', { name: /Confirmo que este preço/ });
+    fireEvent.change(from, { target: { value: '2026-03-01' } });
+    fireEvent.click(confirmation());
+    expect(confirmation().checked).toBe(true);
+
+    fireEvent.change(from, { target: { value: '2026-02-01' } });
+    expect(confirmation().checked).toBe(false);
+
+    fireEvent.submit(screen.getByLabelText('Nome do contrato').closest('form')!);
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    const body = calls.find((c) => c.method === 'PATCH')!.body as Record<string, unknown>;
+    expect(body).toMatchObject({ priceEffectiveFrom: '2026-02-01' });
+    expect(body).not.toHaveProperty('confirmPastPrice');
+  });
 });

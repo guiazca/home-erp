@@ -30,7 +30,8 @@ Um critério de entrada em falta **adia a QA-002**; não se converte em limitaç
 - Instrumentos próprios para oráculos financeiros e de reconciliação. Os guiões da
   QA-001 podem correr como **regressão**, não como única prova.
 - Declara o limite: o mesmo tipo de modelo de IA implementa e audita.
-- **Revisão humana** dos P0 e dos P1 de dinheiro, incluindo a BKP-005 (D7).
+- **Revisão humana** dos P0 e dos P1 de dinheiro, incluindo a BKP-005 (a
+  [D7 fechou-se](../rem-001/d7-bkp005.md) sem ela).
 
 ## 3. Blocos obrigatórios
 

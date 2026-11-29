@@ -7,9 +7,9 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | Conjunto | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
-|   integrados na `main`, **sem release** | 3 | 3 | 0 | 0 | 6 |
-|   corrigidos em branch, por integrar | 2 | 0 | 0 | 0 | 2 |
-|   **sem correção completa** | 1 | 19 | 58 | 40 | 118 |
+|   integrados na `main`, **sem release** | 6 | 9 | 18 | 19 | 52 |
+|   corrigidos em branch, por integrar | 0 | 1 | 2 | 2 | 5 |
+|   **sem correção completa** | 0 | 12 | 38 | 19 | 69 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
 | Verificação e CI (TST), suspeitas por código | 0 | 0 | 2 | 2 | 4 |
@@ -45,11 +45,67 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | BKP-002 | integrado | [#39](https://github.com/guiazca/home-erp/pull/39) | O mesmo teste, com importações entre os passos, durante o arquivo e em contínuo; QA independente com a API real: 0 falhas em 32 backups sob importações em `b4a39ec` (carga contínua: 0 êxitos em 8 antes); tentativas de obter um conjunto irrecuperável pela tolerância do `tar`: nenhuma | Idem |
 | BKP-003 | integrado | [#39](https://github.com/guiazca/home-erp/pull/39) (integrado, parte) e [#43](https://github.com/guiazca/home-erp/pull/43) | #39: com um original alterado ou em falta o backup falha e não apaga nada (QA: 10/10, 55 conjuntos intactos com retenção 2). #43: a retenção protege o atual e o último ensaiado; o backup de segurança incompleto aparece como «não restaurável» (17/17 em Chrome real) e o restauro recusa-o. Revisão independente e QA no código final (consistência 71/71, suite 162/162). **Integrada** em `23f92e5` (consistência 71/71 e suite 162/162 na árvore combinada) | Restaurar com ficheiros em falta (DE-2); reauditoria, `amd64` real, release |
 | BKP-004 | integrado | [#43](https://github.com/guiazca/home-erp/pull/43) | Teste com relógio falso que falhava antes; *stack* isolada: 5 horários diários perdidos deram exatamente 1 backup; QA independente: na base, 5 execuções que apagaram todos os conjuntos anteriores (diário e semanal); no candidato, 1 e nada apagado; integrada em `23f92e5` | Reauditoria, release |
+| BKP-005 | integrado | [#54](https://github.com/guiazca/home-erp/pull/54) | A mitigação deixa de escolher pelo caminho: uma escrita de cada vez por endereço. `scripts/test-login-mitigation.mjs` 33/33 em 10 execuções (nginx real, só pedidos normais); numa 0.3.0 real, a reprodução documentada dá a palavra-passe certa 429 (com a mitigação anterior, 200). Revisão e QA favoráveis, sem procura de contornos. [D7](../rem-001/d7-bkp005.md): **sem reprodução independente às cegas nem revisão humana** | **Aplicar nas instalações 0.3.0 (proprietário)**; revisão humana recomendada; `amd64` e outro proxy à frente não testados |
+| BKP-008 | integrado | [#52](https://github.com/guiazca/home-erp/pull/52) | Instrumento próprio da QA: na base, 44 e 32 escritas confirmadas perdidas pelo ecrã e 4 pelo `recover.sh`; com a correção, 10580 escritas confirmadas e nenhuma perdida; todos os abortos sem alterações. Concorrência do implementador 34/34, suite 163/163 | Reauditoria, release. Não verificado: a geração de cobranças retomar depois do restauro (comando travado por uma verificação de segurança) |
+| CON-010 | integrado | [#50](https://github.com/guiazca/home-erp/pull/50) | QA com instrumento próprio: 25 pedidos em simultâneo deixavam 14 ligações válidas e passam a deixar 1 | Reauditoria, release |
+| UI-017 | integrado | [#48](https://github.com/guiazca/home-erp/pull/48) | Teste que falhava antes; QA em Chrome sem interface com teclas reais | Reauditoria, release |
+| TST-003 | integrado | [#49](https://github.com/guiazca/home-erp/pull/49) | Teste que apanha a mutação M13 (2 de 11 falham) e mais 7 defeitos plantados | Reauditoria |
+| UI-002 | integrado | [#62](https://github.com/guiazca/home-erp/pull/62) | Testes que falhavam antes; Chrome sem interface com cliques e texto reais em todos os campos monetários, com o guardado confirmado pela API. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `a5981a8`, CI da `main` verde | Reauditoria, release |
+| UI-027 | integrado | [#62](https://github.com/guiazca/home-erp/pull/62) | Testes que falhavam antes; browser: conta e cartão alimentação sem movimentos gravam sem reenviar o saldo. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `a5981a8`, CI da `main` verde | Reauditoria, release |
+| UI-028 | integrado | [#62](https://github.com/guiazca/home-erp/pull/62) | Testes que falhavam antes; browser: montante de 14 algarismos mostrado ao cêntimo. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `a5981a8`, CI da `main` verde | Reauditoria, release |
+| FIN-006 | integrado | [#63](https://github.com/guiazca/home-erp/pull/63) | Reprodução do auditor em HTTP: presente antes, ausente depois; com DOM-009 e DOM-010. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde | Reauditoria, release |
+| FIN-007 | integrado | [#63](https://github.com/guiazca/home-erp/pull/63) | Os 13 casos davam 500 e dão 400 (preparação do guião adaptada). **Resta:** corpo muito aninhado e caracteres inválidos em `/imports`. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde | Reauditoria, release |
+| FIN-008 | integrado | [#63](https://github.com/guiazca/home-erp/pull/63) | Reprodução do auditor; as prestações somam o total em EUR, JPY e KWD, confirmado por consulta independente. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde | Reauditoria, release |
+| FIN-009 | integrado | [#63](https://github.com/guiazca/home-erp/pull/63) | Reprodução do auditor: os 7 casos passam a 400. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde | Reauditoria, release |
+| DOM-011 | integrado | [#63](https://github.com/guiazca/home-erp/pull/63) | Reprodução do auditor com a preparação adaptada: presente antes, ausente depois. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde | Reauditoria, release |
+| SEC-002 | integrado | [#63](https://github.com/guiazca/home-erp/pull/63) | Reprodução do auditor: 500 antes, 400 depois. **`/imports` fica fora**, por as importações estarem excluídas. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde | Reauditoria, release |
+| UI-001 | em branch | [#51](https://github.com/guiazca/home-erp/pull/51) | QA de `8f9e2c2`: passa, com a ressalva de um fotograma ao voltar atrás; revisão: **pede alterações** (4 achados no PR) | Corrigir os achados da revisão, nova revisão e QA, integração |
+| UI-005 | em branch | [#51](https://github.com/guiazca/home-erp/pull/51) | O mesmo PR e o mesmo estado da UI-001 | O mesmo |
 | BKP-006 | integrado | [#43](https://github.com/guiazca/home-erp/pull/43) | `test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 70/70; teste de paridade entre as duas implementações; suite 162/162; QA independente: na base o backup «com êxito» apagou-se a si próprio e a todos os reais; no candidato nada disso; integrada em `23f92e5` | Reauditoria, release |
-| BKP-007 | em branch | [#46](https://github.com/guiazca/home-erp/pull/46) | `scripts/test-restore-recovery.mjs`: com o *script* da `main`, o corte entre as trocas seguido de repetição termina com êxito e apaga a única cópia com os dados recentes. A revisão e a QA reprovaram as duas primeiras versões do PR (`da6b839` e `1edeedf`; contra a `1edeedf`, o teste atual dá 121 passam, 14 falham); com as correções, 135/135 | Revisão e QA da versão final, aprovação e integração |
-| BKP-010 | em branch | [#46](https://github.com/guiazca/home-erp/pull/46) (restauro, integrado) e [#47](https://github.com/guiazca/home-erp/pull/47) (arranque) | **Restauro** (#46): com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs`, 33/33 com a correção; contra a imagem da `main`, a API cria a base em falta, arranca sobre bases vazias e aceita o registo de um estranho | Integração do #47 |
+| BKP-007 | integrado | [#46](https://github.com/guiazca/home-erp/pull/46) e [#53](https://github.com/guiazca/home-erp/pull/53) | `scripts/test-restore-recovery.mjs` 158/158, com a invariante de que nenhuma execução do restauro remove uma base, uma pasta ou um conteúdo anterior (contra os *scripts* anteriores à #53, 7 falhas). QA do #53 com instrumento próprio: 68 restauros sem perdas (na `main` anterior, 322), e mais de 1100 execuções com falhas injetadas sem perdas | Reauditoria, release. Caso forçado por corrigir: BKP-021 |
+| BKP-010 | integrado | [#46](https://github.com/guiazca/home-erp/pull/46) (restauro) e [#47](https://github.com/guiazca/home-erp/pull/47) (arranque, D6, ADR-0026) | **Restauro:** com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs` 33/33 (contra a imagem anterior, a API arrancava vazia e um estranho registava-se); QA ensaiou numa *stack* completa os procedimentos de recuperação e o *rollback* para a 0.3.0 | Reauditoria, release. Não detetados: os dois volumes perdidos ou um nome de projeto errado |
 | BKP-011 | aberto | [#46](https://github.com/guiazca/home-erp/pull/46) (parte) | Dois caminhos corrigidos: a base em falta ou vazia depois de um corte passa a parar com instruções; a base deixada fechada é reaberta, em vez de a recuperação levar a saltar o backup de segurança e repor a palavra-passe antiga (reproduzido pela QA na pilha completa) | Os outros caminhos da recuperação documentada; o corte a meio da movimentação dos ficheiros não tem teste automático |
-| BKP-015 | aberto | — | Continua **suspeita**. QA do #43, **só por leitura**: um restauro pelo ecrã começado enquanto o `recover.sh` ensaia pode substituir o bloqueio de escritas da recuperação e, quando o seu backup de segurança esbarra no bloqueio de operações, **retirá-lo**, talvez durante a troca. O tratamento do bloqueio não muda no #43 | Ensaio por fazer (o da QA foi travado por uma verificação de segurança da ferramenta e não se repetiu); R1.4 |
+| BKP-015 | aberto | — | Continua **suspeita**, não ensaiada (o comando foi travado por uma verificação de segurança e não se repete). Com o #52, o serviço só escreve e retira o bloqueio que criou e o `recover.sh` para a API; os *scripts* que o `recover.sh` corre não mudaram, e **não se afirma corrigida** | Decisão do proprietário sobre como a verificar |
+| CON-015 | integrado | [#57](https://github.com/guiazca/home-erp/pull/57) | Antes e depois em PostgreSQL; QA: ligar o mesmo movimento 30/30 na base e 0/30; ligar enquanto se anula 68/80 e 0/80; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `af536d3`, CI da `main` verde | Reauditoria após integração; release e instalação; dados já corrompidos não são reparados |
+| CON-004 | integrado | [#57](https://github.com/guiazca/home-erp/pull/57) | QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `af536d3`, CI da `main` verde | Reauditoria após integração; release e instalação |
+| CON-003 | integrado | [#57](https://github.com/guiazca/home-erp/pull/57) | QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `af536d3`, CI da `main` verde | Reauditoria após integração; release e instalação |
+| CON-002 | integrado | [#58](https://github.com/guiazca/home-erp/pull/58) | QA: 25/25 na base, 0/25; nomes com espaços incluídos; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde | Reauditoria após integração; release e instalação; nome antigo com espaços não é normalizado |
+| CON-009 | integrado | [#58](https://github.com/guiazca/home-erp/pull/58) | QA: 25/25 por variante na base, 0/25; teste determinístico do bloqueio da regra; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde | Reauditoria após integração; release e instalação |
+| DOM-001 | integrado | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes (base e calendário); QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde | Reauditoria após integração; release e instalação |
+| DOM-002 | integrado | [#58](https://github.com/guiazca/home-erp/pull/58) | D10: teste que falhava antes; QA por HTTP e browser; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde | Reauditoria após integração; release e instalação; cobranças já apagadas não se reconstroem |
+| DOM-003 | integrado | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes; QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde | Reauditoria após integração; release e instalação; decidir os casos que combinam mudança e pausa |
+| DOM-005 | integrado | [#58](https://github.com/guiazca/home-erp/pull/58) | Teste que falhava antes; QA com relógio falso, semanal a anual; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde | Reauditoria após integração; release e instalação; buracos anteriores à última cobrança ficam |
+| DOM-004 | integrado | [#59](https://github.com/guiazca/home-erp/pull/59) | Teste que falhava antes; QA: cadeia de 24 faturas com 24/24 meses errados na base e 0/24; 40 cenários aleatórios sem divergências; browser na 1.ª ronda; código `63e72a8`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `8d0f327`, CI da `main` verde | Reauditoria após integração; release e instalação; custo cresce com o histórico de faturas |
+| FIN-002 | integrado | [#66](https://github.com/guiazca/home-erp/pull/66) | Revisão e QA independentes (comentários dos PR). Teste que falhava antes; QA independente por HTTP com oráculo próprio: presente na base, ausente no candidato; integrado em `fd090a1` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | reauditoria, release |
+| FIN-001 | integrado | [#67](https://github.com/guiazca/home-erp/pull/67) | Revisão e QA independentes (comentários dos PR). QA independente por HTTP: presente na base, ausente no candidato; decisão C-02; integrado em `c2d6b54` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | reauditoria, release |
+| FIN-003 | integrado | [#67](https://github.com/guiazca/home-erp/pull/67) | Revisão e QA independentes (comentários dos PR). QA independente por HTTP, contas com o mesmo nome: presente na base, ausente no candidato; integrado em `c2d6b54` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | reauditoria, release |
+| FIN-004 | integrado | [#73](https://github.com/guiazca/home-erp/pull/73) | Revisão e QA independentes (comentários dos PR). QA independente por HTTP: presente na base, ausente no candidato; integrado em `0e14c6c` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | reauditoria, release |
+| DOM-007 | integrado | [#73](https://github.com/guiazca/home-erp/pull/73) | Revisão e QA independentes (comentários dos PR). QA independente por HTTP: presente na base, ausente no candidato; integrado em `0e14c6c` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | reauditoria, release |
+| DOM-015 | em branch | [#73](https://github.com/guiazca/home-erp/pull/73) e [#90](https://github.com/guiazca/home-erp/pull/90) | Revisão e QA independentes (comentários dos PR). Alertas: QA por HTTP, incluindo falha a meio com bloqueio externo; caixa de confirmação: teste de componente que falha na base (revisão independente); a parte do #73 está integrada em `0e14c6c`; a do #90 está por integrar | Prova em browser da caixa de confirmação; falha num débito sem teste próprio; aprovação, integração, reauditoria, release |
+| CON-001 | integrado | [#74](https://github.com/guiazca/home-erp/pull/74) | Revisão e QA independentes (comentários dos PR). QA por HTTP, 40 rondas por par: 40/40 e 8/40 na base, 0/40; «anular o crédito» por sobreposição forçada (3/3 na base, 0/3); integrado em `e3f9b4f` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | reauditoria, release |
+| CON-006 | integrado | [#74](https://github.com/guiazca/home-erp/pull/74) | Revisão e QA independentes (comentários dos PR). QA por HTTP: 40/40 contratos inválidos na base, 0/40; integrado em `e3f9b4f` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | reauditoria, release |
+| DOM-012 | integrado | [#69](https://github.com/guiazca/home-erp/pull/69) | Revisão e QA independentes (comentários dos PR). QA independente por HTTP: 201 na base, 400 no candidato, sem escrita; integrado em `e2e8ff2` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | reauditoria, release |
+| DOM-013 | integrado | [#69](https://github.com/guiazca/home-erp/pull/69) | Revisão e QA independentes (comentários dos PR). QA independente por HTTP: totais do painel e do calendário; integrado em `e2e8ff2` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | reauditoria, release |
+| PRF-002 | integrado | [#69](https://github.com/guiazca/home-erp/pull/69) | Revisão e QA independentes (comentários dos PR). 35 004 movimentos: 500 na base, 200 com valores iguais ao SQL do revisor; integrado em `e2e8ff2` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | Volume de 50 000 e tempos; reauditoria, release |
+| DOM-014 | integrado | [#68](https://github.com/guiazca/home-erp/pull/68) e [#84](https://github.com/guiazca/home-erp/pull/84) | Revisão e QA independentes (comentários dos PR). QA nas fronteiras de data de Lisboa por HTTP e browser; painel confirmado em browser; integrado em `f977f12`, `33f5ff7` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | Os outros estados de fatura no painel em browser; reauditoria, release |
+| UI-015 | integrado | [#68](https://github.com/guiazca/home-erp/pull/68) | Revisão e QA independentes (comentários dos PR). QA em browser: moeda preferida preenchida e gravada; decisão C-01; integrado em `f977f12` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | reauditoria, release |
+| FIN-005 | integrado | [#75](https://github.com/guiazca/home-erp/pull/75) e [#91](https://github.com/guiazca/home-erp/pull/91) | Revisão e QA independentes (comentários dos PR). QA por HTTP com oráculo SQL: empates, microssegundos e cursor anulado ou recategorizado; integrado em `503fad7`, `a8c7e6f` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | Eliminação física do movimento-cursor; reauditoria, release |
+| PRF-007 | integrado | [#75](https://github.com/guiazca/home-erp/pull/75) e [#91](https://github.com/guiazca/home-erp/pull/91) | Revisão e QA independentes (comentários dos PR). Revisão: SQL enviado à base termina em LIMIT/OFFSET; integrado em `503fad7`, `a8c7e6f` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | Plano de execução com volume; reauditoria, release |
+| CON-005 | integrado | [#76](https://github.com/guiazca/home-erp/pull/76) | Revisão e QA independentes (comentários dos PR). QA por HTTP em carga mista: 409, 500 e 40P01 na base, nenhum no candidato; integrado em `6d74b9a` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | reauditoria, release |
+| CON-014 | integrado | [#76](https://github.com/guiazca/home-erp/pull/76) | Revisão e QA independentes (comentários dos PR). Leitura do código e teste de integração do PR; integrado em `6d74b9a` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | **O QA por HTTP não reproduziu o defeito, nem na base**; reauditoria, release |
+| CON-012 | integrado | [#77](https://github.com/guiazca/home-erp/pull/77) | Revisão e QA independentes (comentários dos PR). QA: 2/2 cadeias quebradas na base; 54 ligadas e nenhuma quebrada no candidato; integrado em `ce79de3` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | reauditoria, release |
+| CON-007 | integrado | [#82](https://github.com/guiazca/home-erp/pull/82) | Revisão e QA independentes (comentários dos PR). QA, 60 rondas: duplicados em 59 na base, 0 no candidato; DE-6 (a); integrado em `f6d7220` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | Duplicados já gravados não mudam; reauditoria, release |
+| UI-010 | integrado | [#78](https://github.com/guiazca/home-erp/pull/78) | Revisão e QA independentes (comentários dos PR). QA em browser, 320 a 1440 px, com painéis abertos; integrado em `76608af` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | Telemóvel real, Safari, Firefox; reauditoria, release |
+| UI-021 | integrado | [#78](https://github.com/guiazca/home-erp/pull/78) | Revisão e QA independentes (comentários dos PR). QA em browser: presente na base, ausente; integrado em `76608af` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | reauditoria, release |
+| UI-026 | integrado | [#78](https://github.com/guiazca/home-erp/pull/78) | Revisão e QA independentes (comentários dos PR). QA em browser com `/backup` simulado; integrado em `76608af` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado) | Backup real; reauditoria, release |
+| SEC-003 | em branch | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). QA com imagem própria: 166 pacotes, módulos de runtime carregam, CLIs de recuperação correm | `amd64`; aprovação, integração, reauditoria, release |
+| CON-017 | em branch | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). QA em volume novo: «pronto» com TCP a recusar em 2/3 na base; 3/3 corretos | `amd64`; aprovação, integração, reauditoria, release |
+| TST-014 | em branch | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). Erro de TypeScript injetado: a build sai com 1 | aprovação, integração, reauditoria, release |
+| UI-004 | aberto | [#86](https://github.com/guiazca/home-erp/pull/86) | Revisão e QA independentes (comentários dos PR). QA em browser: ausente nos 11 ecrãs tratados | `/contas`, `/cartoes`, `/cambio`, ecrã de entrada e ecrãs não revistos; aprovação, integração, reauditoria, release |
+| CON-013 | aberto | [#77](https://github.com/guiazca/home-erp/pull/77) | Revisão e QA independentes (comentários dos PR). QA: rotas tratadas cobertas por teste de integração; a parte do #77 está integrada em `ce79de3`; o defeito continua aberto | Eventos de contas e cartões continuam sem autor; reauditoria, release |
+| CON-016 | aberto | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). QA: disco cheio sem ficheiros parciais | Processo morto a meio (`kill -9`); exige as importações ou uma regra de limpeza; aprovação, integração, reauditoria, release |
+| SEC-004 | aberto | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). QA: limites aplicados nos quatro serviços | Risco no `backup-agent` (`/tmp` em memória igual ao limite), não reproduzido; `amd64`; volume real; aprovação, integração, reauditoria, release |
+| DOM-008 | aberto | [#83](https://github.com/guiazca/home-erp/pull/83) | Revisão e QA independentes (comentários dos PR). QA por HTTP: faturas sem linhas já não culpam a tarifa; DE-13 e C-03 | A «linha pontual»: não há regra sobre que tipos de linha contam; aprovação, integração, reauditoria, release |
 
 <a id="achados-posteriores"></a>
 
@@ -61,6 +117,10 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | --- | --- | --- | --- | --- | --- |
 | BKP-018 | P1 (decidida) | Depois de um restauro, a API podia ficar a responder 500 até ser reiniciada: uma consulta (a do `/health/ready`) a começar durante o `$disconnect()` deixava o motor do Prisma marcado como iniciado e nunca ligado, e voltar a desligar não o reparava | integrado | Causa lida no `LibraryEngine` do Prisma 6.19.3. Teste de integração que falha com o comportamento anterior e passa com a correção (a API deixa de desligar o motor e espera que o *pool* teste as ligações). [#45](https://github.com/guiazca/home-erp/pull/45): reprodução na *stack* real, 8/8 voltas com carga (antes, 500 permanente à 1.ª); suite 162/162 | Integrada em `c3edc32` (QA `PASS WITH NOTES`, CI da `main` verde). Reauditoria. Custo: cerca de 16 s a mais de manutenção depois de um restauro |
 | BKP-019 | P2 (proposta) | O ensaio de restauro em modo do anfitrião deixa um volume anónimo com a base restaurada (dados pessoais) na máquina | integrado | [#41](https://github.com/guiazca/home-erp/pull/41), `8eb65b3`: `scripts/test-restore-cleanup.mjs` (27/27; 30/30 com a retenção), com sentinelas que sobrevivem; revisão final `APPROVE`; QA independente `PASS` (fuga reproduzida na base, ausente no candidato) | Reauditoria; volumes antigos removem-se pelo documento 09 |
+| BKP-020 | P0 (proposta) | Uma base recriada sem dados continuava a produzir backups com êxito, que empurravam os bons para fora da retenção | integrado | [#53](https://github.com/guiazca/home-erp/pull/53): `test-backup-consistency.mjs` (secção J3) 86/86; QA com o `backup.sh` e o serviço reais: nenhum conjunto com utilizadores apagado (antes, apagados) | Classificação pelo proprietário. Resta: a limpeza ainda corre depois de um backup sem utilizadores (pode apagar excedentes que um backup normal também apagaria); outras perdas parciais não são detetadas |
+| BKP-021 | P1 (proposta) | Dois restauros com o mesmo segundo no nome: o *rollback* do segundo trata a cópia do primeiro como sua, apaga a base em uso e diz que repôs o estado anterior | aberto | QA do #53, **só falsificando o relógio**; igual na `main` anterior | Parar antes de alterar se algum dos nomes da execução já existir |
+| CON-019 | P2 (proposta) | Uma ligação de recuperação emitida enquanto o acesso é retirado pode ficar válida | aberto | Desenvolvimento do #50, só com a sobreposição forçada (0/40 em tentativas temporizadas); confirmado por leitura na revisão | Bloquear ou reconferir a pertença durante a emissão |
+| SEC-005 | P2 (proposta) | Terminar sessão responde 204 mesmo que a escrita da revogação falhe: uma cópia do cookie continua válida | aberto | QA do #51, forçando a falha da escrita; `AuthService.logout` engole o erro | Não engolir o erro |
 
 ## Como ler a coluna «Prova»
 
@@ -73,9 +133,9 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | SEC-001 | Segurança | Um pedido sem autenticação derruba a API e repõe o limite de login | — | C R | Integrado na `main`, sem release. Afeta a 0.3.0. Produção por conter |
 | BKP-001 | Backup | Uma escrita durante o backup torna-o irrecuperável, com «sucesso» | — | C R | Integrado na `main`, sem release. 0.3.0 também |
 | BKP-003 | Backup | Um original danificado leva a retenção a apagar todos os backups restauráveis | — | C R | Integrado na `main`, sem release. 0.3.0 também |
-| BKP-005 | Segurança | A mitigação do login da 0.3.0 contorna-se | XSEC-002 | B | Duas execuções e uma orientada; **sem reprodução independente às cegas** |
-| BKP-007 | Restauro | A recuperação de um restauro interrompido apaga o estado anterior | — | C R | Em branch, por integrar. Não ocorre na 0.3.0 |
-| BKP-010 | Restauro | Rollback falso com o PostgreSQL em baixo; instância vazia e tomável | — | C R | Em branch, por integrar. 0.3.0 também |
+| BKP-005 | Segurança | A mitigação do login da 0.3.0 contorna-se | XSEC-002 | B | Integrado na `main`, sem release. Duas execuções e uma orientada; **sem reprodução independente às cegas**. Corrigida nos ficheiros da mitigação; **só protege depois de o proprietário os aplicar** |
+| BKP-007 | Restauro | A recuperação de um restauro interrompido apaga o estado anterior | — | C R | Integrado na `main`, sem release. Não ocorre na 0.3.0 |
+| BKP-010 | Restauro | Rollback falso com o PostgreSQL em baixo; instância vazia e tomável | — | C R | Integrado na `main`, sem release. 0.3.0 também |
 
 ## P1 (22)
 
@@ -84,7 +144,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | BKP-002 | Backup | Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável | — | R | Integrado na `main`, sem release. 0.3.0 também. Mesma causa que BKP-001 |
 | BKP-004 | Backup | Um backup por cada hora perdida apaga os anteriores | — | R | Integrado na `main`, sem release. 0.3.0: código idêntico |
 | BKP-006 | Backup | Pastas com data futura destroem a retenção, incluindo o backup novo | — | C R | Integrado na `main`, sem release. 0.3.0 também |
-| BKP-008 | Restauro | Escritas confirmadas ficam fora do backup de segurança e da base restaurada | — | R | — |
+| BKP-008 | Restauro | Escritas confirmadas ficam fora do backup de segurança e da base restaurada | — | R | Integrado na `main`, sem release. |
 | BKP-011 | Restauro | A recuperação documentada não converge e pode repor a palavra-passe antiga | — | C R | — |
 | IMP-001 | Importação | Compra legítima repetida vem «Duplicado»; com o pedido da web pode criar a mais | TRC-006 | D R | Avaliações P1–P2. P1: o pedido que a própria web monta cria a mais |
 | IMP-002 | Importação | Identificador repetido: 3 «Novo», 1 gravada, sem motivo | TRC-005 | D R | Avaliações P1–P2. P1: duas das três avaliações; movimento legítimo não gravado |
@@ -94,13 +154,13 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | XIMP-001 | Importação | O mapeamento de um ficheiro passa para o seguinte (valores 100×, datas trocadas) | — | C | — |
 | TRC-003 | Importação | Um CR isolado funde duas linhas: valor alterado e movimento perdido | — | R | Gatilho pouco provável |
 | TRC-004 | Importação | A ordem em que se marcam as linhas faz perder uma compra legítima | — | R | — |
-| FIN-002 | Relatórios | «Despesas por pessoa» fica errado e negativo com tarifa | — | R | — |
-| FIN-004 | Faturas | O histórico devolve as 36 faturas mais antigas | DOM-006, UI-006 | D R | Avaliações P1–P2. **P1, contra a revisão cruzada:** o contorno que ela aponta é pela API (faturas com contrato) ou o calendário, que não serve para comparar. 2 avaliações P1, 2 P2 |
-| CON-001 | Concorrência | Decisão sobre dinheiro devolvido fica ativa sem dinheiro devolvido | — | C | **Bloqueador da RC** |
-| CON-015 | Concorrência | A mesma despesa liquida duas cobranças, sem saída pela API | — | C | **Bloqueador da RC** |
+| FIN-002 | Relatórios | «Despesas por pessoa» fica errado e negativo com tarifa | — | R | Integrado na `main`, sem release. |
+| FIN-004 | Faturas | O histórico devolve as 36 faturas mais antigas | DOM-006, UI-006 | D R | Integrado na `main`, sem release. Avaliações P1–P2. **P1, contra a revisão cruzada:** o contorno que ela aponta é pela API (faturas com contrato) ou o calendário, que não serve para comparar. 2 avaliações P1, 2 P2 |
+| CON-001 | Concorrência | Decisão sobre dinheiro devolvido fica ativa sem dinheiro devolvido | — | C | Integrado na `main`, sem release. **Bloqueador da RC** |
+| CON-015 | Concorrência | A mesma despesa liquida duas cobranças, sem saída pela API | — | C | Integrado na `main`, sem release. **Bloqueador da RC** |
 | CON-008 | Concorrência | Sem idempotência, uma resposta perdida duplica o movimento | — | C | **Bloqueador da RC** |
-| UI-001 | Interface | A web não permite terminar sessão | — | R | Avaliações P1–P2. **P1, contra a revisão cruzada:** o contorno dela (apagar os dados do site) não revoga a sessão no servidor |
-| UI-002 | Interface | «1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização | — | R | — |
+| UI-001 | Interface | A web não permite terminar sessão | — | R | Em branch, por integrar. Avaliações P1–P2. **P1, contra a revisão cruzada:** o contorno dela (apagar os dados do site) não revoga a sessão no servidor |
+| UI-002 | Interface | «1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização | — | R | Integrado na `main`, sem release. |
 | UI-003 | Interface | Falha de rede sem mensagem; repetir duplica | — | R | — |
 | UI-019 | Interface | Emparelhar é um clique sem confirmação e anular não repõe os originais | — | R | Avaliações P0–P2. **P1, contra a revisão cruzada (P2):** ela refez o estado nos ecrãs, mas com registos **novos** e dados que deixam de estar visíveis. **P0** se «recuperação» exigir repor os originais |
 
@@ -108,8 +168,8 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 
 | ID | Área | Defeito | Também registado como | Prova | Notas |
 | --- | --- | --- | --- | --- | --- |
-| SEC-002 | Segurança | Byte NUL em texto livre dá 500; em desenvolvimento expõe caminhos | — | R | — |
-| SEC-003 | Operação | A imagem da API leva dependências de desenvolvimento | — | R | — |
+| SEC-002 | Segurança | Byte NUL em texto livre dá 500; em desenvolvimento expõe caminhos | — | R | Integrado na `main`, sem release. |
+| SEC-003 | Operação | A imagem da API leva dependências de desenvolvimento | — | R | Em branch, por integrar. |
 | SEC-004 | Operação | Só o backup-agent tem limites de recursos (contra o invariante I12) | — | R | — |
 | BKP-012 | Restauro | Rollback para a 0.3.0 repõe acessos antigos; documentação incompleta | — | U | O auditor chamou-lhe limitação conhecida; conta-se pela documentação incompleta, que é o defeito |
 | BKP-014 | Operação | Sem `HOME_ERP_VERSION`, o compose resolve para a 0.2.0 | — | U | — |
@@ -134,37 +194,37 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | TRC-014 | Importação | O mesmo pagamento é proposto a duas linhas | — | U | — |
 | TRC-018 | Importação | Ficheiro com `;` e muitas vírgulas é recusado | — | U | — |
 | TRC-019 | Importação | Ligação aceita qualquer data e uma linha BRL ligada a um movimento EUR (API) | — | U | — |
-| FIN-001 | Relatórios | A lista mostra a tarifa como valor da transferência | — | R | — |
-| FIN-003 | Exportação | CSV simples perde o destino, valor e moeda entre contas com o mesmo nome | — | R | — |
-| FIN-005 | API | Paginação por cursor omite e repete linhas quando há empates | — | R | — |
-| FIN-006 | Datas | Datas impossíveis ou com hora mudam de dia, mês ou fatura de cartão | DOM-009, DOM-010 | D R | — |
-| DOM-001 | Recorrências | Cobrança paga ou descartada reaparece ao mudar o dia | — | R | — |
-| DOM-002 | Recorrências | Pausar apaga cobranças vencidas por pagar | — | R | Avaliações P1–P2. P2; P1 se o proprietário tratar as cobranças vencidas como registos |
-| DOM-003 | Recorrências | Mudar para um dia já passado faz desaparecer o período corrente | — | R | — |
-| DOM-004 | Orçamento | Fatura paga continua comprometida e gera «não chegou» | — | R | — |
-| DOM-005 | Recorrências | Buraco de períodos após uma paragem longa | — | R | — |
-| DOM-007 | Faturas | A variação compara contratos diferentes | — | R | — |
+| FIN-001 | Relatórios | A lista mostra a tarifa como valor da transferência | — | R | Integrado na `main`, sem release. |
+| FIN-003 | Exportação | CSV simples perde o destino, valor e moeda entre contas com o mesmo nome | — | R | Integrado na `main`, sem release. |
+| FIN-005 | API | Paginação por cursor omite e repete linhas quando há empates | — | R | Integrado na `main`, sem release. |
+| FIN-006 | Datas | Datas impossíveis ou com hora mudam de dia, mês ou fatura de cartão | DOM-009, DOM-010 | D R | Integrado na `main`, sem release. |
+| DOM-001 | Recorrências | Cobrança paga ou descartada reaparece ao mudar o dia | — | R | Integrado na `main`, sem release. |
+| DOM-002 | Recorrências | Pausar apaga cobranças vencidas por pagar | — | R | Integrado na `main`, sem release. Avaliações P1–P2. P2; P1 se o proprietário tratar as cobranças vencidas como registos |
+| DOM-003 | Recorrências | Mudar para um dia já passado faz desaparecer o período corrente | — | R | Integrado na `main`, sem release. |
+| DOM-004 | Orçamento | Fatura paga continua comprometida e gera «não chegou» | — | R | Integrado na `main`, sem release. |
+| DOM-005 | Recorrências | Buraco de períodos após uma paragem longa | — | R | Integrado na `main`, sem release. |
+| DOM-007 | Faturas | A variação compara contratos diferentes | — | R | Integrado na `main`, sem release. |
 | DOM-008 | Faturas | Uma linha pontual, ou a falta de linhas, é atribuída à tarifa | — | R | — |
-| CON-002 | Concorrência | Criações em paralelo geram recorrências duplicadas | — | R | — |
-| CON-004 | Concorrência | As verificações repõem como em falta uma cobrança paga ou descartada | — | R | — |
-| CON-009 | Concorrência | Gerar cobranças durante uma edição deixa duas no mesmo mês | — | R | Reproduz-se pela rota da web (dois PATCH) |
+| CON-002 | Concorrência | Criações em paralelo geram recorrências duplicadas | — | R | Integrado na `main`, sem release. |
+| CON-004 | Concorrência | As verificações repõem como em falta uma cobrança paga ou descartada | — | R | Integrado na `main`, sem release. |
+| CON-009 | Concorrência | Gerar cobranças durante uma edição deixa duas no mesmo mês | — | R | Integrado na `main`, sem release. Reproduz-se pela rota da web (dois PATCH) |
 | CON-018 | Interface | 504 em HTML: sem mensagem; novo envio duplica | — | C | — |
 | UI-004 | Interface | Erro da API apresentado como «não há dados» | — | R | — |
-| UI-005 | Interface | Sessão revogada não leva ao login; dados em cache visíveis | — | R | — |
+| UI-005 | Interface | Sessão revogada não leva ao login; dados em cache visíveis | — | R | Em branch, por integrar. |
 | UI-008 | Interface | O seletor de débito só oferece as 200 despesas mais recentes | — | U | — |
 | UI-009 | Interface | Quem só lê vê ações de escrita | — | U | — |
-| UI-010 | Interface | Valores fora de vista em larguras estreitas | — | U | — |
+| UI-010 | Interface | Valores fora de vista em larguras estreitas | — | U | Integrado na `main`, sem release. |
 | UI-011 | Acessibilidade | Todos os ecrãs têm o mesmo título | — | U | — |
 | UI-012 | Acessibilidade | Contorno dos campos abaixo do contraste exigido | — | U | — |
 | UI-013 | Acessibilidade | O foco do teclado perde-se | — | U | — |
 | UI-014 | Acessibilidade | Erros genéricos ou em inglês, sem associação ao campo | — | U | — |
-| UI-015 | Interface | Moeda preferida ignorada | — | U | — |
+| UI-015 | Interface | Moeda preferida ignorada | — | U | Integrado na `main`, sem release. |
 | UI-016 | Acessibilidade | Arquivados abaixo do contraste exigido | — | U | — |
 | UI-018 | Interface | Um formulário desatualizado repõe notas antigas | — | U | — |
 | UI-024 | Acessibilidade | Estados do calendário só diferem na cor do contorno | — | U | — |
-| UI-027 | Interface | Conta ou cartão alimentação sem movimentos não grava edições | — | R | — |
+| UI-027 | Interface | Conta ou cartão alimentação sem movimentos não grava edições | — | R | Integrado na `main`, sem release. |
 | PRF-001 | Interface | Transações mostra só 100 linhas, sem paginação; prestações futuras escondem o que já se gastou | FIN-010, UI-007 | D R | Avaliações P1–P2. P2: a revisão cruzada confirmou a pesquisa e o CSV como contorno (1 avaliação P1, 3 P2). P1 se rever o mês neste ecrã for função essencial |
-| PRF-002 | Desempenho | Relatório de benefícios dá sempre 500 acima de ~33 mil movimentos | — | U | — |
+| PRF-002 | Desempenho | Relatório de benefícios dá sempre 500 acima de ~33 mil movimentos | — | U | Integrado na `main`, sem release. |
 | PRF-003 | Desempenho | Transações de 5 s expiram com um 500 genérico | CON-011, IMP-013 | D | — |
 | PRF-004 | Desempenho | Importação grande passa os 60 s do proxy e o ecrã não diz nada | — | R | — |
 
@@ -183,47 +243,47 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | TRC-020 | Importação | Contador desatualizado; coluna inexistente aceite | — | U | — |
 | TRC-021 | Importação | Pagamento novo grava outra descrição | — | U | — |
 | TRC-022 | Importação | Depois de «Recomeçar» envia a coluna de identificador anterior | — | U | — |
-| FIN-007 | API | Entrada inválida dá 500 | — | U | — |
-| FIN-008 | Cartões | Parcelamento altera o total em silêncio com casas a mais | — | R | Avaliações P2–P3. P3: revisão cruzada; diferença até meia unidade mínima, só com casas a mais |
-| FIN-009 | API | Aceita entradas contraditórias | — | U | — |
+| FIN-007 | API | Entrada inválida dá 500 | — | U | Integrado na `main`, sem release. |
+| FIN-008 | Cartões | Parcelamento altera o total em silêncio com casas a mais | — | R | Integrado na `main`, sem release. Avaliações P2–P3. P3: revisão cruzada; diferença até meia unidade mínima, só com casas a mais |
+| FIN-009 | API | Aceita entradas contraditórias | — | U | Integrado na `main`, sem release. |
 | FIN-011 | Interface | As barras do histórico comparam moedas numa só escala | — | S | — |
 | FIN-013 | Documentação | Documentação financeira errada | — | U | — |
-| DOM-011 | Cartões | Valores minúsculos: 500, soma diferente, valor impagável | — | U | — |
-| DOM-012 | Benefícios | Carregamento por transferência noutra moeda aceite (contra a ADR-0017) | — | U | — |
-| DOM-013 | Benefícios | Recorrência de benefício soma no «a pagar» do banco | — | U | — |
-| DOM-014 | Cartões | O estado da fatura de cartão não segue o tempo | — | U | — |
-| DOM-015 | Faturas | Alertas antigos ficam abertos após preço retroativo | — | U | — |
-| CON-003 | Concorrência | Alertas de cobrança em falta duplicados | — | U | — |
-| CON-005 | Concorrência | Duas despesas diferentes com comerciante novo: uma recusada | — | R | Avaliações P2–P3. P3: revisão cruzada; erro visível e repetir resulta |
-| CON-006 | Concorrência | `PATCH` parciais concorrentes gravam um contrato inválido | — | R | Avaliações P2–P3. P3: revisão cruzada; só pela API e recuperável |
-| CON-007 | Concorrência | Fornecedores que só diferem em maiúsculas, em paralelo | — | U | — |
-| CON-010 | Concorrência | Duas ligações de recuperação válidas ao mesmo tempo | — | U | — |
-| CON-012 | Auditoria | Cadeia de auditoria quebrada em alterações concorrentes | — | U | — |
+| DOM-011 | Cartões | Valores minúsculos: 500, soma diferente, valor impagável | — | U | Integrado na `main`, sem release. |
+| DOM-012 | Benefícios | Carregamento por transferência noutra moeda aceite (contra a ADR-0017) | — | U | Integrado na `main`, sem release. |
+| DOM-013 | Benefícios | Recorrência de benefício soma no «a pagar» do banco | — | U | Integrado na `main`, sem release. |
+| DOM-014 | Cartões | O estado da fatura de cartão não segue o tempo | — | U | Integrado na `main`, sem release. |
+| DOM-015 | Faturas | Alertas antigos ficam abertos após preço retroativo | — | U | Em branch, por integrar. |
+| CON-003 | Concorrência | Alertas de cobrança em falta duplicados | — | U | Integrado na `main`, sem release. |
+| CON-005 | Concorrência | Duas despesas diferentes com comerciante novo: uma recusada | — | R | Integrado na `main`, sem release. Avaliações P2–P3. P3: revisão cruzada; erro visível e repetir resulta |
+| CON-006 | Concorrência | `PATCH` parciais concorrentes gravam um contrato inválido | — | R | Integrado na `main`, sem release. Avaliações P2–P3. P3: revisão cruzada; só pela API e recuperável |
+| CON-007 | Concorrência | Fornecedores que só diferem em maiúsculas, em paralelo | — | U | Integrado na `main`, sem release. |
+| CON-010 | Concorrência | Duas ligações de recuperação válidas ao mesmo tempo | — | U | Integrado na `main`, sem release. |
+| CON-012 | Auditoria | Cadeia de auditoria quebrada em alterações concorrentes | — | U | Integrado na `main`, sem release. |
 | CON-013 | Auditoria | Escritas sem evento de auditoria ou sem autor | — | U | — |
-| CON-014 | Concorrência | Saldo inicial alterado depois de já haver movimentos | — | U | — |
+| CON-014 | Concorrência | Saldo inicial alterado depois de já haver movimentos | — | U | Integrado na `main`, sem release. |
 | CON-016 | Operação | Ficheiros órfãos com dados de extratos | — | U | — |
-| CON-017 | Operação | «Pronto» antes de o TCP aceitar ligações | — | U | — |
-| UI-017 | Interface | O ano do relatório anual não se consegue escrever | — | U | — |
+| CON-017 | Operação | «Pronto» antes de o TCP aceitar ligações | — | U | Em branch, por integrar. |
+| UI-017 | Interface | O ano do relatório anual não se consegue escrever | — | U | Integrado na `main`, sem release. |
 | UI-020 | Localização | Datas e decimais fora do formato português | — | U | — |
-| UI-021 | Interface | Estados enganadores | — | U | — |
+| UI-021 | Interface | Estados enganadores | — | U | Integrado na `main`, sem release. |
 | UI-022 | Interface | Formulários perdem-se sem aviso | — | U | — |
 | UI-023 | Interface | Convite ignorado em silêncio | — | U | — |
 | UI-025 | Interface | Importação: usabilidade e foco | — | U | — |
-| UI-026 | Localização | Coluna «Data (UTC)» com hora local (respostas simuladas) | — | U | — |
-| UI-028 | Interface | Montantes enormes aparecem com um cêntimo a menos | FIN-012 | D | — |
+| UI-026 | Localização | Coluna «Data (UTC)» com hora local (respostas simuladas) | — | U | Integrado na `main`, sem release. |
+| UI-028 | Interface | Montantes enormes aparecem com um cêntimo a menos | FIN-012 | D | Integrado na `main`, sem release. |
 | PRF-006 | Operação | Pedido abandonado não deixa registo de conclusão | — | U | — |
-| PRF-007 | Desempenho | A paginação por cursor não limita as linhas na base | — | U | — |
+| PRF-007 | Desempenho | A paginação por cursor não limita as linhas na base | — | U | Integrado na `main`, sem release. |
 
 ## Verificação e CI (15)
 
 | ID | G | Defeito | Prova |
 | --- | --- | --- | --- |
 | TST-001 | P2 | Teste que falha entre os dias 6 e 25 (CI vermelho a partir de 06/12/2026). **Integrado** na `main` a 27/11 ([#35](https://github.com/guiazca/home-erp/pull/35)) | C |
-| TST-002 | P2 | Nenhum teste falha se o livro aceitar desequilíbrio | U |
+| TST-002 | P2 | Nenhum teste falha se o livro aceitar desequilíbrio. **Integrado** na `main` a 29/11 ([#61](https://github.com/guiazca/home-erp/pull/61), `d9d2885`) | U |
 | TST-003 | P2 | A guarda de sessão só de leitura nunca é executada por testes | U |
-| TST-004 | P2 | Filtro de household no livro sem teste | U |
-| TST-005 | P2 | Saldos podem contar cancelados sem alarme | U |
-| TST-006 | P3 | Fronteiras sem teste | U |
+| TST-004 | P2 | Filtro de household no livro sem teste. **Integrado** na `main` a 29/11 ([#61](https://github.com/guiazca/home-erp/pull/61), `d9d2885`) | U |
+| TST-005 | P2 | Saldos podem contar cancelados sem alarme. **Integrado** na `main` a 29/11 ([#61](https://github.com/guiazca/home-erp/pull/61), `d9d2885`) | U |
+| TST-006 | P3 | Fronteiras sem teste. **Parte integrada** a 29/11 ([#61](https://github.com/guiazca/home-erp/pull/61): arredondamento, M03); faltam M21, M24 e M43 | U |
 | TST-007 | P3 | Um teste depende da ordem | U |
 | TST-008 | P3 | A guarda de diálogos nativos não vê `confirm()` | U |
 | TST-009 | P2 | O CI pode ficar verde sem validar o código anterior | S |

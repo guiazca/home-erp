@@ -1,8 +1,9 @@
-import { ConfirmDialog } from '../ui';
+import { ConfirmDialog, DecimalInput } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type Me } from '../lib/api';
-import { formatMoney, isNegative, todayIso, dec } from '../lib/format';
+import { formatMoney, isNegative, todayIso } from '../lib/format';
+import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 import { StatusBadge } from '../lib/StatusBadge';
 import { PersonSelect, personName, usePeople } from '../lib/people';
 
@@ -39,10 +40,10 @@ export function AccountsPage({ me }: { me: Me }) {
 
   const [name, setName] = useState('');
   const [type, setType] = useState<string>('CHECKING');
-  const [currency, setCurrency] = useState(me.household.baseCurrency);
+  const [currency, setCurrency] = useState(me.preferences?.currency ?? me.household.baseCurrency);
   const [country, setCountry] = useState('PT');
   const [institutionName, setInstitutionName] = useState('');
-  const [openingBalance, setOpeningBalance] = useState('0.00');
+  const [openingBalance, setOpeningBalance] = useState('0');
   const [holderPersonId, setHolder] = useState('');
 
   const create = useMutation({
@@ -55,7 +56,7 @@ export function AccountsPage({ me }: { me: Me }) {
         country: country || undefined,
         institutionName: institutionName.trim() || undefined,
         holderPersonId: holderPersonId || undefined,
-        openingBalance: dec(openingBalance),
+        openingBalance: toApiDecimal(openingBalance, amountRule(currency, true)),
         openingBalanceDate: todayIso(),
       }),
     onSuccess: () => {
@@ -64,7 +65,7 @@ export function AccountsPage({ me }: { me: Me }) {
       setShowForm(false);
       setName('');
       setInstitutionName('');
-      setOpeningBalance('0.00');
+      setOpeningBalance('0');
     },
   });
 
@@ -155,12 +156,11 @@ export function AccountsPage({ me }: { me: Me }) {
             <PersonSelect label="Titular" value={holderPersonId} onChange={setHolder} />
             <div className="field">
               <label htmlFor="acc-balance">Saldo inicial</label>
-              <input
+              <DecimalInput
                 id="acc-balance"
                 value={openingBalance}
-                onChange={(e) => setOpeningBalance(e.target.value)}
-                inputMode="decimal"
-                pattern="-?\d+([.,]\d{1,2})?"
+                onChange={setOpeningBalance}
+                rule={amountRule(currency, true)}
                 required
               />
             </div>
@@ -319,7 +319,8 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
   const [name, setName] = useState(account.name);
   const [notes, setNotes] = useState(account.notes ?? '');
   const [institutionName, setInstitutionName] = useState(account.institutionName ?? '');
-  const [openingBalance, setOpeningBalance] = useState(account.openingBalance ?? '0.00');
+  const [storedBalance] = useState(() => amountFieldText(account.openingBalance ?? '0', account.currency));
+  const [openingBalance, setOpeningBalance] = useState(storedBalance);
   const [holderPersonId, setHolder] = useState(account.holderPersonId ?? '');
   const canEditBalance = account.hasMovements === false;
 
@@ -330,8 +331,9 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
         notes,
         institutionName: institutionName.trim() || null,
         ...(holderPersonId !== (account.holderPersonId ?? '') ? { holderPersonId: holderPersonId || null } : {}),
-        ...(canEditBalance && dec(openingBalance) !== account.openingBalance
-          ? { openingBalance: dec(openingBalance) }
+        // Sent only when changed: what is stored is never rewritten by saving something else.
+        ...(canEditBalance && openingBalance !== storedBalance
+          ? { openingBalance: toApiDecimal(openingBalance, amountRule(account.currency, true)) }
           : {}),
       }),
     onSuccess: () => {
@@ -379,12 +381,12 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
         {canEditBalance && (
           <div className="field">
             <label htmlFor="ae-balance">Saldo inicial</label>
-            <input
+            <DecimalInput
               id="ae-balance"
               value={openingBalance}
-              onChange={(e) => setOpeningBalance(e.target.value)}
-              inputMode="decimal"
-              pattern="-?\d+([.,]\d{1,2})?"
+              onChange={setOpeningBalance}
+              rule={amountRule(account.currency, true)}
+              prefilled={storedBalance}
               required
             />
           </div>

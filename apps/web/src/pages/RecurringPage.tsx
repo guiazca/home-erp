@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type Category, type Me, type RecurringFrequency, type RecurringRule } from '../lib/api';
-import { formatDate, formatMoney, todayIso, dec } from '../lib/format';
+import { formatDate, formatMoney, todayIso } from '../lib/format';
+import { amountFieldText, amountRule, toApiDecimal, toFieldText } from '../lib/amount';
 import type { ContractItem } from '../lib/contracts';
 import { PersonSelect } from '../lib/people';
-import { SelectField } from '../ui';
+import { DecimalInput, ErrorAlert, QueryState, SelectField } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
 
 const FREQUENCY_LABELS: Record<RecurringFrequency, string> = {
@@ -34,12 +35,12 @@ export function RecurringPage({ me }: { me: Me }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<RecurringRule | 'new' | null>(null);
 
-  const { data: rules, isLoading } = useQuery<RecurringRule[]>({
+  const recurring = useQuery<RecurringRule[]>({
     queryKey: ['recurring'],
     queryFn: () => api.get<RecurringRule[]>('/recurring'),
   });
-  const { data: accounts } = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts'), select: (list) => list.filter((a) => a.status === 'ACTIVE'), });
-  const { data: categories } = useQuery<Category[]>({
+  const { data: accounts, error: accountsError } = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts'), select: (list) => list.filter((a) => a.status === 'ACTIVE'), });
+  const { data: categories, error: categoriesError } = useQuery<Category[]>({
     queryKey: ['categories-flat'],
     queryFn: () => api.get<Category[]>('/categories/flat'),
   });
@@ -55,9 +56,9 @@ export function RecurringPage({ me }: { me: Me }) {
   });
   const toggleError = toggle.error instanceof ApiError ? toggle.error.problem : null;
 
-  if (isLoading) return <div className="empty">A carregar…</div>;
+  const list = recurring.data;
+  if (!list) return <QueryState query={recurring}>{() => null}</QueryState>;
 
-  const list = rules ?? [];
   const upcoming = list
     .filter((r) => r.isActive)
     .flatMap((r) => r.nextCharges.filter((c) => c.status !== 'MATCHED' && c.status !== 'DISMISSED').map((c) => ({ rule: r, charge: c })))
@@ -75,6 +76,7 @@ export function RecurringPage({ me }: { me: Me }) {
         chega ou vem com um valor muito diferente. Pausar uma recorrência suspende os avisos sem apagar o histórico.
       </p>
 
+      <ErrorAlert error={accountsError ?? categoriesError} />
       {toggleError && (
         <div className="alert alert--error" role="alert">
           {toggleError.detail ?? toggleError.title}
@@ -205,6 +207,9 @@ export function RecurringPage({ me }: { me: Me }) {
   );
 }
 
+/** Tolerated change, in percent: two decimals, as the API takes it. */
+const PERCENT = { maxDecimals: 2, unit: '%' } as const;
+
 function RuleForm({
   rule,
   me,
@@ -220,7 +225,8 @@ function RuleForm({
 }) {
   const [name, setName] = useState(rule?.name ?? '');
   const [variable, setVariable] = useState(rule ? rule.expectedAmount === null : false);
-  const [amount, setAmount] = useState(rule?.expectedAmount ?? '');
+  const [storedAmount] = useState(() => (rule ? amountFieldText(rule.expectedAmount, rule.currency) : ''));
+  const [amount, setAmount] = useState(storedAmount);
   const [frequency, setFrequency] = useState<RecurringFrequency>(rule?.frequency ?? 'MONTHLY');
   const [day, setDay] = useState(String(rule?.dayOfMonth ?? Number(todayIso().slice(8))));
   const [startDate, setStart] = useState(rule?.startDate ?? todayIso());
@@ -230,7 +236,8 @@ function RuleForm({
   const [responsiblePersonId, setResponsible] = useState(rule?.responsiblePersonId ?? '');
   const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/contracts') });
   const [tolerance, setTolerance] = useState(String(rule?.toleranceDays ?? 5));
-  const [variance, setVariance] = useState(rule?.variancePercent ?? '10');
+  const [storedVariance] = useState(() => toFieldText(rule?.variancePercent ?? '10', 0));
+  const [variance, setVariance] = useState(storedVariance);
 
   const accountCurrency = accounts.find((a) => a.id === accountId)?.currency;
   const currency = rule?.currency ?? accountCurrency ?? me.household.baseCurrency;
@@ -243,12 +250,12 @@ function RuleForm({
         frequency,
         dayOfMonth: weekly ? undefined : Number(day),
         toleranceDays: Number(tolerance),
-        variancePercent: dec(variance),
+        variancePercent: toApiDecimal(variance, PERCENT, storedVariance),
       };
       if (rule) {
         return api.patch(`/recurring/${rule.id}`, {
           ...common,
-          expectedAmount: variable || !amount ? null : dec(amount),
+          expectedAmount: variable || !amount ? null : toApiDecimal(amount, amountRule(currency), storedAmount),
           categoryId: categoryId || null,
           accountId: accountId || null,
           contractId: contractId || null,
@@ -260,7 +267,7 @@ function RuleForm({
         currency,
         startDate,
         isVariable: variable || !amount,
-        expectedAmount: variable || !amount ? undefined : dec(amount),
+        expectedAmount: variable || !amount ? undefined : toApiDecimal(amount, amountRule(currency)),
         categoryId: categoryId || undefined,
         accountId: accountId || undefined,
         contractId: contractId || undefined,
@@ -286,6 +293,7 @@ function RuleForm({
           {error.detail ?? error.title}
         </div>
       )}
+      <ErrorAlert error={contracts.error} />
       <div className="form-row">
         <div className="field">
           <label htmlFor="rc-name">Nome</label>
@@ -317,13 +325,14 @@ function RuleForm({
       <div className="form-row">
         <div className="field">
           <label htmlFor="rc-amount">Valor esperado ({currency})</label>
-          <input
+          <DecimalInput
             id="rc-amount"
             value={amount}
-            inputMode="decimal"
             placeholder={variable ? 'Variável' : '0,00'}
             disabled={variable}
-            onChange={(e) => setAmount(e.target.value)}
+            onChange={setAmount}
+            rule={amountRule(currency)}
+            prefilled={storedAmount}
           />
           <label className="small row" style={{ gap: 'var(--space-2)' }}>
             <input type="checkbox" checked={variable} onChange={(e) => setVariable(e.target.checked)} /> Valor variável (ex.: eletricidade)
@@ -377,7 +386,7 @@ function RuleForm({
         </div>
         <div className="field">
           <label htmlFor="rc-var">Avisar se o valor variar mais de (%)</label>
-          <input id="rc-var" value={variance} inputMode="decimal" onChange={(e) => setVariance(e.target.value)} required />
+          <DecimalInput id="rc-var" value={variance} onChange={setVariance} rule={PERCENT} prefilled={storedVariance} required />
         </div>
       </div>
       {rule && (

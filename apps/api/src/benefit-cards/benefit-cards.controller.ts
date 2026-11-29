@@ -1,8 +1,18 @@
-import { IsOptionalNotNull } from '../shared/validation';
+import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
-  IsInt, IsISO8601, IsObject, IsOptional, IsString, IsUUID, Length, Matches, Max, Min, ValidateIf, ValidateNested,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  Max,
+  Min,
+  ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 import { BenefitCardsService } from './benefit-cards.service';
 import { ContractAuditService } from '../contracts/contract-audit.service';
@@ -12,7 +22,6 @@ import type { AuthenticatedContext } from '../auth/auth.service';
 /** Amounts travel as strings. A decimal does not survive JSON as a number. */
 const MONEY = /^\d{1,14}(\.\d{1,6})?$/;
 const SIGNED_MONEY = /^-?\d{1,14}(\.\d{1,6})?$/;
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const KEY = /^[A-Za-z0-9_-]{8,80}$/;
 const notNull = (_o: unknown, v: unknown) => v !== null;
 
@@ -34,21 +43,21 @@ export class UpdateBenefitCardDto {
 
 export class CreateBenefitCardDto {
   @IsString() @Length(1, 100) name!: string;
-  @Matches(/^[A-Za-z]{3}$/, { message: 'currency tem de ser um código ISO 4217' }) currency!: string;
+  @IsCurrencyCode() currency!: string;
   @IsOptional() @Matches(/^[A-Za-z]{2}$/) country?: string;
   @IsOptional() @IsString() @Length(1, 100) issuerName?: string;
   @IsOptional() @Matches(/^\d{4}$/, { message: 'lastFour são exatamente 4 dígitos' }) lastFour?: string;
   @IsOptional() @IsUUID() holderPersonId?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
   @IsOptional() @Matches(MONEY) openingBalance?: string;
-  @IsOptional() @Matches(DATE) @IsISO8601({ strict: true }) openingBalanceDate?: string;
+  @IsOptional() @IsCivilDate() openingBalanceDate?: string;
   @IsOptional() @Matches(MONEY) expectedTopUpAmount?: string;
   @IsOptional() @IsInt() @Min(1) @Max(31) expectedTopUpDay?: number;
 }
 
 export class TopUpDto {
   @Matches(MONEY) amount!: string;
-  @Matches(DATE) @IsISO8601({ strict: true }) date!: string;
+  @IsCivilDate() date!: string;
   @IsOptional() @IsString() @Length(1, 200) description?: string;
   @IsOptional() @Matches(KEY) idempotencyKey?: string;
 }
@@ -61,7 +70,7 @@ export class OtherPaymentDto {
 export class PurchaseDto {
   /** Total of the purchase, including any part paid with other money. */
   @Matches(MONEY) amount!: string;
-  @Matches(DATE) @IsISO8601({ strict: true }) date!: string;
+  @IsCivilDate() date!: string;
   @IsString() @Length(1, 200) description!: string;
   @IsUUID() categoryId!: string;
   @IsOptional() @IsObject() @ValidateNested() @Type(() => OtherPaymentDto) otherPayment?: OtherPaymentDto;
@@ -69,7 +78,7 @@ export class PurchaseDto {
 }
 
 export class OverviewQuery {
-  @IsOptional() @Matches(DATE) @IsISO8601({ strict: true }) month?: string;
+  @IsOptional() @IsCivilDate() month?: string;
   /** A view filter only: the household visibility policy is unchanged. */
   @IsOptional() @IsUUID() holderPersonId?: string;
 }

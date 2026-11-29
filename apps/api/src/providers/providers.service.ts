@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { likeLiteral } from '../shared/like';
@@ -34,10 +35,11 @@ export class ProvidersService {
     }));
   }
 
-  async create(householdId: string, input: ProviderInput & { name: string }) {
-    const name = await this.assertNameFree(householdId, input.name);
+  async create(householdId: string, input: ProviderInput & { name: string }, actorId?: string) {
     const id = newId();
     return this.prisma.$transaction(async (tx) => {
+      await this.lockNames(tx, householdId);
+      const name = await this.assertNameFree(tx, householdId, input.name);
       const provider = await tx.provider.create({
         data: {
           id,
@@ -49,30 +51,32 @@ export class ProvidersService {
         },
       });
       await tx.auditEvent.create({
-        data: { id: newId(), householdId, actorType: 'HUMAN', action: 'provider.created', entityType: 'Provider', entityId: id },
+        data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action: 'provider.created', entityType: 'Provider', entityId: id },
       });
       return provider;
     });
   }
 
-  async update(householdId: string, id: string, input: ProviderInput) {
-    const existing = await this.prisma.provider.findFirst({ where: { id, householdId } });
-    if (!existing) throw new NotFoundException('Fornecedor não encontrado.');
-    const data = {
-      name: input.name === undefined ? undefined : await this.assertNameFree(householdId, input.name, id),
-      serviceType: input.serviceType === undefined ? undefined : input.serviceType || null,
-      country: input.country === undefined ? undefined : input.country?.toUpperCase() || null,
-      notes: input.notes === undefined ? undefined : input.notes?.trim() || null,
-      isActive: input.isActive,
-    };
-    const toggled = input.isActive !== undefined && input.isActive !== existing.isActive;
+  async update(householdId: string, id: string, input: ProviderInput, actorId?: string) {
     await this.prisma.$transaction(async (tx) => {
+      await this.lockNames(tx, householdId);
+      const existing = await tx.provider.findFirst({ where: { id, householdId } });
+      if (!existing) throw new NotFoundException('Fornecedor não encontrado.');
+      const data = {
+        name: input.name === undefined ? undefined : await this.assertNameFree(tx, householdId, input.name, id),
+        serviceType: input.serviceType === undefined ? undefined : input.serviceType || null,
+        country: input.country === undefined ? undefined : input.country?.toUpperCase() || null,
+        notes: input.notes === undefined ? undefined : input.notes?.trim() || null,
+        isActive: input.isActive,
+      };
+      const toggled = input.isActive !== undefined && input.isActive !== existing.isActive;
       await tx.provider.update({ where: { id }, data });
       await tx.auditEvent.create({
         data: {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action: toggled ? (input.isActive ? 'provider.reactivated' : 'provider.archived') : 'provider.updated',
           entityType: 'Provider',
           entityId: id,
@@ -83,10 +87,19 @@ export class ProvidersService {
     return { id };
   }
 
-  private async assertNameFree(householdId: string, raw: string, exceptId?: string): Promise<string> {
+  /**
+   * Advisory lock first (ADR-0027): there is no unique index ignoring case, so
+   * providers of a household are written one at a time. It also holds still the
+   * state that decides the audit action.
+   */
+  private async lockNames(tx: Prisma.TransactionClient, householdId: string): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`provider-names:${householdId}`}))`;
+  }
+
+  private async assertNameFree(tx: Prisma.TransactionClient, householdId: string, raw: string, exceptId?: string): Promise<string> {
     const name = raw.trim();
     if (!name) throw new BadRequestException('O nome não pode estar vazio.');
-    const taken = await this.prisma.provider.findFirst({
+    const taken = await tx.provider.findFirst({
       where: { householdId, name: { equals: likeLiteral(name), mode: 'insensitive' }, ...(exceptId ? { id: { not: exceptId } } : {}) },
       select: { id: true },
     });

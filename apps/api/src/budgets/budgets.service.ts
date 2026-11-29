@@ -7,6 +7,7 @@ import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { Decimal } from 'decimal.js';
 import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 import { refundsByCategory } from '../refunds/refund-reads';
+import { committedCharges } from '../recurring/commitments';
 
 /**
  * Orçamento por categoria, com a noção de COMPROMETIDO.
@@ -275,7 +276,8 @@ export class BudgetsService {
         date: { gte: periodStart, lte: periodEnd },
       },
     };
-    const [netRows, reversalRows, linkedRows, expectedRows] = await Promise.all([
+    const today = await this.today(householdId);
+    const [netRows, reversalRows, linkedRows, commitments] = await Promise.all([
       this.prisma.posting.groupBy({ by: ['categoryId', 'currency'], where: spentLines, _sum: { amount: true } }),
       // Negative category lines: reversals already included in the figures above.
       this.prisma.posting.groupBy({
@@ -284,14 +286,7 @@ export class BudgetsService {
         _sum: { amount: true },
       }),
       refundsByCategory(this.prisma, householdId, periodStart, periodEnd),
-      this.prisma.expectedCharge.findMany({
-        where: {
-          rule: { householdId, isActive: true },
-          status: 'EXPECTED',
-          dueDate: { gte: periodStart, lte: periodEnd },
-        },
-        include: { rule: { select: { categoryId: true, expectedAmount: true } } },
-      }),
+      committedCharges(this.prisma, householdId, { from: periodStart, to: periodEnd, today }),
     ]);
 
     const key = (categoryId: string, currency: string) => `${currency}|${categoryId}`;
@@ -316,11 +311,9 @@ export class BudgetsService {
       refunded.set(k, add(refunded.get(k) ?? ZERO, r.amount));
     }
     const committed = new Map<string, Decimal>();
-    for (const c of expectedRows) {
-      const amount = c.expectedAmount ?? c.rule.expectedAmount;
-      if (!c.rule.categoryId || !amount) continue;
-      const k = key(c.rule.categoryId, c.currency);
-      committed.set(k, add(committed.get(k) ?? ZERO, amount.toString()));
+    for (const c of commitments) {
+      const k = key(c.categoryId, c.currency);
+      committed.set(k, add(committed.get(k) ?? ZERO, c.amount));
     }
 
     const currencies = [

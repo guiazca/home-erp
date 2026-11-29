@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Account, type CardSummary, type Statement } from '../lib/api';
 import { FormCard, MoneyField, SelectField, TextField } from '../ui';
-import { dec, formatDate, formatMoney, todayIso } from '../lib/format';
+import { formatDate, formatMoney, todayIso } from '../lib/format';
+import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 
 const newKey = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 /** "13.000000" → "13.00", without turning the amount into a number. */
-const editable = (amount: string) => amount.replace(/(\.\d\d)0+$/, '$1');
 
 /**
  * The one way to pay a card, also where a transfer to it was meant (C9):
@@ -48,7 +48,8 @@ export function CardPaymentForm({
   const owing = (statements.data ?? []).filter((s) => Number(s.outstanding) > 0).reverse();
   const statementId = statementChoice ?? owing[0]?.id ?? '';
   const selected = owing.find((s) => s.id === statementId);
-  const amount = typed ?? (selected ? editable(selected.outstanding) : '');
+  const prefilled = selected ? amountFieldText(selected.outstanding, card.currency) : undefined;
+  const amount = typed ?? prefilled ?? '';
   const sources = accounts.filter((a) => a.kind === 'ASSET' && a.type !== 'MEAL_BENEFIT' && a.currency === card.currency);
 
   const pay = useMutation({
@@ -56,7 +57,7 @@ export function CardPaymentForm({
       api.post('/transactions/card-payment', {
         cardId: card.id,
         fromAccountId,
-        amount: dec(amount),
+        amount: toApiDecimal(amount, amountRule(card.currency), prefilled),
         date,
         statementId: statementId || undefined,
         allowExcess: allowExcess || undefined,
@@ -76,7 +77,7 @@ export function CardPaymentForm({
       hint="O pagamento abate a dívida e a fatura. Não é uma nova despesa: a despesa aconteceu na compra."
       submitLabel="Confirmar pagamento"
       pending={pay.isPending}
-      error={pay.error}
+      error={pay.error ?? statements.error}
       onSubmit={() => pay.mutate()}
       onCancel={onCancel}
     >
@@ -102,9 +103,18 @@ export function CardPaymentForm({
               Fecho {formatDate(s.closingDate, locale)} · em aberto {formatMoney(s.outstanding, s.currency, locale)}
             </option>
           ))}
-          {owing.length === 0 && <option value="">Nada em dívida: pagamento antecipado</option>}
+          {/* "Nothing is owed" is only true once the server has answered. */}
+          {owing.length === 0 && (
+            <option value="">
+              {statements.data
+                ? 'Nada em dívida: pagamento antecipado'
+                : statements.isError
+                  ? 'Faturas por carregar'
+                  : 'A carregar faturas…'}
+            </option>
+          )}
         </SelectField>
-        <MoneyField label={`Valor (${card.currency})`} hint="Pode pagar só uma parte." value={amount} onChange={setTyped} required />
+        <MoneyField label={`Valor (${card.currency})`} hint="Pode pagar só uma parte." currency={card.currency} prefilled={prefilled} value={amount} onChange={setTyped} required />
         <TextField label="Data do pagamento" type="date" value={date} onChange={setDate} required />
       </div>
       <label className="row small">

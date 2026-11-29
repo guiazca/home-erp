@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type BillHistoryItem, type BillVariance, type Me, type Provider } from '../lib/api';
-import { formatDate, formatMoney, todayIso, dec } from '../lib/format';
+import { formatDate, formatMoney, todayIso } from '../lib/format';
+import { amountRule, quantityRule, toApiDecimal } from '../lib/amount';
 import type { ContractItem } from '../lib/contracts';
 import { BillSettlement } from './BillSettlement';
+import { DecimalInput, ErrorAlert, QueryState } from '../ui';
 
 const SERVICE_TYPES: Record<string, string> = {
   electricity: 'Eletricidade',
@@ -27,17 +29,18 @@ export function UtilitiesPage({ me }: { me: Me }) {
   const [providerId, setProviderId] = useState('');
   const [showProvider, setShowProvider] = useState(false);
 
-  const { data: providers, isLoading } = useQuery<Provider[]>({
+  const providerList = useQuery<Provider[]>({
     queryKey: ['providers'],
     queryFn: () => api.get<Provider[]>('/providers'),
   });
+  const providers = providerList.data;
 
   useEffect(() => {
     if (!providerId && providers && providers.length > 0) setProviderId(providers[0]!.id);
   }, [providers, providerId]);
 
-  if (isLoading) return <div className="empty">A carregar…</div>;
-  const list = providers ?? [];
+  const list = providers;
+  if (!list) return <QueryState query={providerList}>{() => null}</QueryState>;
   const current = list.find((p) => p.id === providerId) ?? null;
 
   return (
@@ -147,11 +150,11 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
   const [againstId, setAgainstId] = useState('');
   const [settlementId, setSettlementId] = useState('');
 
-  const { data: history, isLoading } = useQuery<BillHistoryItem[]>({
+  const history = useQuery<BillHistoryItem[]>({
     queryKey: ['bill-history', provider.id],
     queryFn: () => api.get<BillHistoryItem[]>(`/bills/history/${provider.id}`),
   });
-  const bills = history ?? [];
+  const bills = history.data ?? [];
   const newestFirst = [...bills].reverse();
 
   const variance = useQuery<BillVariance>({
@@ -181,8 +184,8 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
         />
       )}
 
-      {isLoading ? (
-        <div className="empty">A carregar…</div>
+      {!history.data ? (
+        <QueryState query={history}>{() => null}</QueryState>
       ) : bills.length === 0 ? (
         <div className="card empty">
           <p>Ainda não há faturas deste fornecedor.</p>
@@ -401,12 +404,12 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
         periodEnd,
         issueDate,
         dueDate,
-        totalAmount: dec(totalAmount),
+        totalAmount: toApiDecimal(totalAmount, amountRule(currency, true)),
         currency,
-        consumption: consumption ? dec(consumption) : undefined,
+        consumption: consumption ? toApiDecimal(consumption, quantityRule(true)) : undefined,
         consumptionUnit: consumption || previousReading || currentReading ? unit : undefined,
-        previousReading: previousReading ? dec(previousReading) : undefined,
-        currentReading: currentReading ? dec(currentReading) : undefined,
+        previousReading: previousReading ? toApiDecimal(previousReading, quantityRule(true)) : undefined,
+        currentReading: currentReading ? toApiDecimal(currentReading, quantityRule(true)) : undefined,
       }),
     onSuccess: onDone,
   });
@@ -422,6 +425,7 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
       }}
     >
       <h2 style={{ margin: 0 }}>Registar fatura — {provider.name}</h2>
+      <ErrorAlert error={contracts.error} />
       {error && (
         <div className="alert alert--error" role="alert">
           {error.detail ?? error.title}
@@ -469,7 +473,7 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
         )}
         <div className="field">
           <label htmlFor="b-total">Total</label>
-          <input id="b-total" value={totalAmount} inputMode="decimal" onChange={(e) => setTotal(e.target.value)} required />
+          <DecimalInput id="b-total" value={totalAmount} onChange={setTotal} rule={amountRule(currency, true)} required />
         </div>
         <div className="field">
           <label htmlFor="b-cur">Moeda</label>
@@ -483,7 +487,7 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
       <div className="form-row">
         <div className="field">
           <label htmlFor="b-cons">Consumo (opcional)</label>
-          <input id="b-cons" value={consumption} inputMode="decimal" onChange={(e) => setConsumption(e.target.value)} />
+          <DecimalInput id="b-cons" value={consumption} onChange={setConsumption} rule={quantityRule(true)} />
         </div>
         <div className="field">
           <label htmlFor="b-unit">Unidade</label>
@@ -491,11 +495,11 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
         </div>
         <div className="field">
           <label htmlFor="b-prev">Leitura anterior</label>
-          <input id="b-prev" value={previousReading} inputMode="decimal" onChange={(e) => setPrev(e.target.value)} />
+          <DecimalInput id="b-prev" value={previousReading} onChange={setPrev} rule={quantityRule(true)} />
         </div>
         <div className="field">
           <label htmlFor="b-curr">Leitura atual</label>
-          <input id="b-curr" value={currentReading} inputMode="decimal" onChange={(e) => setCur(e.target.value)} />
+          <DecimalInput id="b-curr" value={currentReading} onChange={setCur} rule={quantityRule(true)} />
         </div>
       </div>
       <p className="small muted" style={{ margin: 0 }}>

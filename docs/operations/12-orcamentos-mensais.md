@@ -31,6 +31,18 @@ Calculados só sobre o **gasto efetivo**: `OK` abaixo de 80%; `NEAR` de 80% a me
 
 «Comprometido» (cobranças recorrentes esperadas) é **informativo**: aparece na linha, mas não entra em disponível, percentagem nem alertas.
 
+Conta no comprometido de um mês cada cobrança esperada com vencimento nesse mês
+que tenha categoria:
+
+- se uma **fatura do contrato a substitui** (a mesma regra do
+  [calendário](17-calendario-financeiro.md)), conta **o que falta pagar da
+  fatura**, e nada quando está paga, mesmo que a cobrança já tivesse sido dada
+  como em falta;
+- caso contrário, conta o valor esperado enquanto a cobrança estiver por chegar:
+  de uma recorrência ativa, ou já vencida quando a recorrência foi pausada.
+
+Paga, descartada ou dada como em falta sem fatura, não conta.
+
 ## Auditoria
 
 `budget.limit.created|updated|removed`, na mesma transação da alteração. O campo `reason` guarda categoria, moeda e valor anterior/novo (os valores planeados são dados do household, não segredos). Editar para o mesmo valor não gera evento. Limites de meses passados podem ser editados — fica auditado.

@@ -10,11 +10,12 @@ import {
   type RuleProposal,
   type Transaction,
 } from '../lib/api';
-import { KIND_LABELS, formatDate, formatMoney, todayIso, dec } from '../lib/format';
+import { KIND_LABELS, formatDate, formatMoney, todayIso } from '../lib/format';
+import { amountRule, installmentPreview, toApiDecimal } from '../lib/amount';
 import { hasValue } from '../lib/refunds';
 import { RefundPanel } from './RefundPanel';
 import { CardPaymentForm } from './CardPaymentForm';
-import { ConfirmDialog, ErrorAlert } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert, QueryState } from '../ui';
 
 type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
 
@@ -31,18 +32,18 @@ export function TransactionsPage({ me }: { me: Me }) {
   const [showExport, setShowExport] = useState(false);
   const [refundsOf, setRefundsOf] = useState<string | null>(null);
 
-  const { data: accounts } = useQuery<Account[]>({
+  const { data: accounts, error: accountsError } = useQuery<Account[]>({
     queryKey: ['accounts'],
     queryFn: () => api.get<Account[]>('/accounts'),
     // Contas arquivadas não aceitam movimentos: não são oferecidas nos formulários.
     select: (list) => list.filter((a) => a.status === 'ACTIVE'),
   });
-  const { data: categories } = useQuery<Category[]>({
+  const { data: categories, error: categoriesError } = useQuery<Category[]>({
     queryKey: ['categories'],
     queryFn: () => api.get<Category[]>('/categories/flat'),
   });
   // Archived cards cannot take purchases, but their debt can still be paid.
-  const { data: allCards } = useQuery<CardSummary[]>({
+  const { data: allCards, error: cardsError } = useQuery<CardSummary[]>({
     queryKey: ['cards'],
     queryFn: () => api.get<CardSummary[]>('/cards'),
   });
@@ -57,10 +58,11 @@ export function TransactionsPage({ me }: { me: Me }) {
   if (kindFilter) query.set('kind', kindFilter);
   query.set('limit', '100');
 
-  const { data, isLoading } = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
+  const transactionList = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
     queryKey: ['transactions', search, kindFilter],
     queryFn: () => api.get(`/transactions?${query.toString()}`),
   });
+  const { data } = transactionList;
 
   const assetAccounts = accounts?.filter((a) => a.kind === 'ASSET') ?? [];
   // Um cartão alimentação paga despesas, mas não recebe receitas.
@@ -173,6 +175,7 @@ export function TransactionsPage({ me }: { me: Me }) {
 
       {showExport && <ExportPanel search={search} kind={kindFilter} />}
 
+      <ErrorAlert error={accountsError ?? categoriesError ?? cardsError} />
       <ErrorAlert error={cancel.error} />
       {cancelling && (
         <ConfirmDialog
@@ -249,17 +252,23 @@ export function TransactionsPage({ me }: { me: Me }) {
         </div>
       )}
 
-      {isLoading ? (
-        <div className="empty">A carregar…</div>
-      ) : !data || data.items.length === 0 ? (
+      {!data ? (
+        <QueryState query={transactionList}>{() => null}</QueryState>
+      ) : data.items.length === 0 ? (
         <div className="card empty">
-          <p>Sem transações.</p>
-          <p className="small">Registe a primeira com os botões acima.</p>
+          {search || kindFilter ? (
+            <p>Nenhuma transação corresponde à pesquisa ou ao filtro.</p>
+          ) : (
+            <>
+              <p>Sem transações.</p>
+              <p className="small">Registe a primeira com os botões acima.</p>
+            </>
+          )}
         </div>
       ) : (
         <div className="card">
-          <div className="table-wrap">
-            <table>
+          <div className="table-wrap table-wrap--reflow">
+            <table className="table--reflow">
               <thead>
                 <tr>
                   <th>Data</th>
@@ -274,8 +283,8 @@ export function TransactionsPage({ me }: { me: Me }) {
               <tbody>
                 {data.items.map((t) => (
                   <tr key={t.id}>
-                    <td className="muted">{formatDate(t.date, locale)}</td>
-                    <td>
+                    <td className="muted" data-label="Data">{formatDate(t.date, locale)}</td>
+                    <td className="cell-text" data-label="Descrição">
                       {t.description}
                       {t.installment && (
                         <>
@@ -287,7 +296,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                       )}
                       {t.merchant && <div className="small muted">{t.merchant}</div>}
                     </td>
-                    <td className={t.kind === 'EXPENSE' || t.kind === 'INCOME' ? '' : 'muted'}>
+                    <td data-label="Categoria" className={t.kind === 'EXPENSE' || t.kind === 'INCOME' ? '' : 'muted'}>
                       {(t.kind === 'EXPENSE' && !t.reversalOfId) || t.kind === 'INCOME' ? (
                         <select
                           aria-label={`Categoria de ${t.description}`}
@@ -307,10 +316,10 @@ export function TransactionsPage({ me }: { me: Me }) {
                         (t.category?.name ?? '—')
                       )}
                     </td>
-                    <td className="muted">
+                    <td className="muted" data-label="Conta">
                       {t.accounts.map((a) => a.name).join(' → ')}
                     </td>
-                    <td>
+                    <td data-label="Tipo">
                       <span
                         className={`badge ${
                           t.kind === 'INCOME'
@@ -325,6 +334,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                       <RefundCell t={t} locale={locale} onOpen={() => setRefundsOf(t.id)} />
                     </td>
                     <td
+                      data-label="Valor"
                       className={`num ${
                         t.kind === 'INCOME' || t.reversalOfId ? 'positive' : t.kind === 'EXPENSE' ? 'negative' : ''
                       }`}
@@ -456,7 +466,7 @@ function ExpenseForm({
       return api.post('/transactions/expense', {
         ...(isCard ? { cardId: source.slice(5) } : { accountId: source }),
         categoryId,
-        amount: dec(amount),
+        amount: toApiDecimal(amount, amountRule(sourceCurrency ?? defaultCurrency)),
         currency: sourceCurrency ?? defaultCurrency,
         date,
         description,
@@ -476,13 +486,12 @@ function ExpenseForm({
       <div className="form-row">
         <div className="field">
           <label htmlFor="e-amount">Valor{sourceCurrency ? ` (${sourceCurrency})` : ''}</label>
-          <input
+          <DecimalInput
             id="e-amount"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            inputMode="decimal"
-            pattern="\d+([.,]\d{1,2})?"
-            placeholder="0.00"
+            onChange={setAmount}
+            rule={amountRule(sourceCurrency ?? defaultCurrency)}
+            placeholder="0,00"
             required
           />
         </div>
@@ -564,7 +573,7 @@ function IncomeForm({
       api.post('/transactions/income', {
         accountId,
         categoryId,
-        amount: dec(amount),
+        amount: toApiDecimal(amount, amountRule(accountCurrency ?? defaultCurrency)),
         currency: accountCurrency ?? defaultCurrency,
         date,
         description,
@@ -582,12 +591,11 @@ function IncomeForm({
       <div className="form-row">
         <div className="field">
           <label htmlFor="i-amount">Valor</label>
-          <input
+          <DecimalInput
             id="i-amount"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            inputMode="decimal"
-            pattern="\d+([.,]\d{1,2})?"
+            onChange={setAmount}
+            rule={amountRule(accountCurrency ?? defaultCurrency)}
             required
           />
         </div>
@@ -658,10 +666,10 @@ function TransferForm({
       api.post('/transactions/transfer', {
         fromAccountId,
         toAccountId,
-        amount: dec(amount),
+        amount: toApiDecimal(amount, amountRule(fromAccount?.currency ?? 'EUR')),
         currency: fromAccount?.currency ?? 'EUR',
         ...(crossCurrency
-          ? { receivedAmount: dec(receivedAmount), receivedCurrency: toAccount?.currency }
+          ? { receivedAmount: toApiDecimal(receivedAmount, amountRule(toAccount.currency)), receivedCurrency: toAccount?.currency }
           : {}),
         date,
         description,
@@ -733,24 +741,22 @@ function TransferForm({
         </div>
         <div className="field">
           <label htmlFor="t-amount">Valor enviado {fromAccount ? `(${fromAccount.currency})` : ''}</label>
-          <input
+          <DecimalInput
             id="t-amount"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            inputMode="decimal"
-            pattern="\d+([.,]\d{1,2})?"
+            onChange={setAmount}
+            rule={amountRule(fromAccount?.currency ?? 'EUR')}
             required
           />
         </div>
         {crossCurrency && (
           <div className="field">
             <label htmlFor="t-received">Valor recebido ({toAccount?.currency})</label>
-            <input
+            <DecimalInput
               id="t-received"
               value={receivedAmount}
-              onChange={(e) => setReceivedAmount(e.target.value)}
-              inputMode="decimal"
-              pattern="\d+([.,]\d{1,2})?"
+              onChange={setReceivedAmount}
+              rule={amountRule(toAccount?.currency ?? 'EUR')}
               required
             />
           </div>
@@ -794,7 +800,7 @@ function InstallmentForm({
       api.post('/transactions/installment-purchase', {
         cardId,
         categoryId,
-        totalAmount: dec(totalAmount),
+        totalAmount: toApiDecimal(totalAmount, amountRule(cardCurrency ?? defaultCurrency)),
         installmentCount: Number(installmentCount),
         currency: cardCurrency ?? defaultCurrency,
         purchaseDate,
@@ -804,10 +810,7 @@ function InstallmentForm({
     onSuccess: onDone,
   });
 
-  const preview =
-    totalAmount && Number(installmentCount) > 0
-      ? (Number(dec(totalAmount)) / Number(installmentCount)).toFixed(2)
-      : null;
+  const preview = installmentPreview(totalAmount, installmentCount, cardCurrency ?? defaultCurrency);
 
   return (
     <FormShell
@@ -834,12 +837,11 @@ function InstallmentForm({
         </div>
         <div className="field">
           <label htmlFor="p-total">Valor total</label>
-          <input
+          <DecimalInput
             id="p-total"
             value={totalAmount}
-            onChange={(e) => setTotal(e.target.value)}
-            inputMode="decimal"
-            pattern="\d+([.,]\d{1,2})?"
+            onChange={setTotal}
+            rule={amountRule(cardCurrency ?? defaultCurrency)}
             required
           />
         </div>
