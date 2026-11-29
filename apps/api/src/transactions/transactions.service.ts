@@ -16,6 +16,7 @@ import { firstMatchingRule, matchesRule, proposePattern } from '../categorizatio
 import { formatIso, installmentCycles } from '../shared/dates';
 import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits, toDecimal } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
+import { transferLegs } from '../shared/transfer-legs';
 
 /**
  * Operações financeiras de alto nível.
@@ -887,7 +888,7 @@ export class TransactionsService {
       include: {
         postings: {
           include: {
-            account: { select: { id: true, name: true, kind: true } },
+            account: { select: { id: true, name: true, kind: true, currency: true } },
             category: { select: { id: true, name: true, type: true } },
           },
         },
@@ -929,18 +930,23 @@ export class TransactionsService {
     postings: Array<{
       amount: Prisma.Decimal;
       currency: string;
-      account: { id: string; name: string; kind: string } | null;
+      account: { id: string; name: string; kind: string; currency: string } | null;
       category: { id: string; name: string; type: string } | null;
     }>;
   }) {
-    const categoryPosting = t.postings.find((p) => p.category);
-    const accountPostings = t.postings.filter((p) => p.account);
+    // A transfer shows the capital sent. Its only category line is the fee's,
+    // which is neither the amount nor the category of the transfer (D15).
+    const legs = t.kind === 'TRANSFER' ? transferLegs(t.postings) : undefined;
+    const categoryPosting = legs ? undefined : t.postings.find((p) => p.category);
+    // Capital lines first, so each account is listed with what it sent or received.
+    const accountPostings = [legs?.sent, legs?.received, ...t.postings].filter(
+      (p): p is NonNullable<typeof p> => !!p?.account,
+    );
 
     // O valor apresentado é o da linha de categoria quando existe; numa
-    // transferência não existe, e usa-se a linha de saída.
-    const signedAmount = categoryPosting
-      ? categoryPosting.amount
-      : (accountPostings.find((p) => p.amount.isNegative())?.amount ?? new Prisma.Decimal(0));
+    // transferência é o enviado, e nos restantes casos a linha de saída.
+    const shown = categoryPosting ?? legs?.sent ?? accountPostings.find((p) => p.amount.isNegative());
+    const signedAmount = shown?.amount ?? new Prisma.Decimal(0);
 
     return {
       id: t.id,
@@ -963,7 +969,7 @@ export class TransactionsService {
         amount: toMoneyString(p.amount.toString()),
       })),
       amount: toMoneyString(signedAmount.abs().toString()),
-      currency: categoryPosting?.currency ?? accountPostings[0]?.currency ?? 'EUR',
+      currency: shown?.currency ?? accountPostings[0]?.currency ?? 'EUR',
       /** Active refund links: money received for this expense, or the part of this credit already identified. */
       refundLinked: toMoneyString(add(...[...t.refundsReceived, ...t.refundsGiven].map((l) => l.amount.toString()))),
       /** True when there are links to look at, including undone ones. */
