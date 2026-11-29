@@ -579,7 +579,8 @@ export class TransactionsService {
     input: Parameters<TransactionsService['payCardStatement']>[1],
     actorId?: string,
     /** `typed`: the amount was entered by a person (D8 applies); imports and pairings are not. */
-    options: { provenance?: 'NORMALIZED'; importedRecordId?: string; idempotencyKey?: string; typed?: boolean } = {},
+    /** `description`: the text of an imported statement line, kept instead of the generated one. */
+    options: { provenance?: 'NORMALIZED'; importedRecordId?: string; idempotencyKey?: string; typed?: boolean; description?: string } = {},
   ): Promise<{ id: string }> {
     const { typed, ...origin } = options;
     const card = await tx.card.findFirst({

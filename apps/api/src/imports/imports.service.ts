@@ -1105,7 +1105,7 @@ export class ImportsService {
     batchId: string,
     accountId: string,
     fileRule: FileRule,
-    record: { id: string; parsedAmount: Prisma.Decimal | null; parsedDate: Date | null; parsedCurrency: string | null; externalId: string | null },
+    record: { id: string; parsedAmount: Prisma.Decimal | null; parsedDate: Date | null; parsedCurrency: string | null; externalId: string | null; parsedDescription: string | null },
     selection: {
       paymentFromAccountId?: string;
       statementId?: string;
@@ -1181,7 +1181,13 @@ export class ImportsService {
           allowExcess: selection.allowExcess,
         },
         actorId,
-        { provenance: "NORMALIZED", importedRecordId: record.id, idempotencyKey: `import:${record.id}` },
+        {
+          provenance: "NORMALIZED",
+          importedRecordId: record.id,
+          idempotencyKey: `import:${record.id}`,
+          // What the person saw in the preview is what gets recorded (TRC-021).
+          ...(record.parsedDescription ? { description: record.parsedDescription } : {}),
+        },
       );
       await tx.reconciliationMatch.create({
         data: {
