@@ -324,6 +324,7 @@ function ContractForm({
     >
       <h2>{contract ? 'Editar contrato' : 'Novo contrato'}</h2>
       <ErrorAlert error={save.error} />
+      <ErrorAlert error={categories.error} />
       <div className="form-row">
         <div className="field">
           <label htmlFor="ct-provider">Fornecedor</label>
@@ -486,7 +487,7 @@ function History({ contractId }: { contractId: string }) {
     queryFn: () => api.get(`/contracts/${contractId}/history`),
   });
   const changes = (history.data ?? []).filter((h) => h.changes);
-  if (changes.length === 0) return null;
+  if (changes.length === 0) return <ErrorAlert error={history.error} />;
   return (
     <details style={{ marginTop: 'var(--space-3)' }}>
       <summary>Histórico de alterações ({changes.length})</summary>
@@ -507,7 +508,7 @@ function useDebitOptions(currency: string) {
     queryKey: ['transactions', 'debit-options'],
     queryFn: () => api.get('/transactions?kind=EXPENSE&limit=200'),
   });
-  return (query.data?.items ?? []).filter((t) => t.currency === currency && !t.reversalOfId);
+  return { options: (query.data?.items ?? []).filter((t) => t.currency === currency && !t.reversalOfId), error: query.error };
 }
 
 function DebitSelect({ id, label, value, onChange, options, locale }: {
@@ -537,7 +538,7 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
   const locale = me.household.locale;
   const [billId, setBillId] = useState('');
   const [debitId, setDebitId] = useState('');
-  const options = useDebitOptions(contract.currency);
+  const { options, error: debitsError } = useDebitOptions(contract.currency);
   const bills = useQuery<ContractBill[]>({
     queryKey: ['contract-bills', contract.id],
     queryFn: () => api.get<ContractBill[]>(`/contracts/${contract.id}/bills`),
@@ -546,7 +547,7 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
   return (
     <section className="card" style={{ marginTop: 'var(--space-4)' }} aria-label={`Cobranças de ${contract.name}`}>
       <h2>Conferir cobranças — {contract.name}</h2>
-      <ErrorAlert error={bills.error} />
+      <ErrorAlert error={bills.error ?? debitsError} />
       <div className="form-row">
         <div className="field">
           <label htmlFor="ck-bill">Com fatura</label>
@@ -558,7 +559,7 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
               setDebitId('');
             }}
           >
-            <option value="">{bills.data?.length ? 'Escolher fatura…' : 'Sem faturas neste contrato'}</option>
+            <option value="">{bills.data?.length === 0 ? 'Sem faturas neste contrato' : 'Escolher fatura…'}</option>
             {(bills.data ?? []).map((b) => (
               <option key={b.id} value={b.id}>
                 {formatDate(b.periodEnd, locale)} · {formatMoney(b.totalAmount, b.currency, locale)}

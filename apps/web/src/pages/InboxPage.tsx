@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type InboxItem, type Me } from '../lib/api';
 import { formatMoney, todayIso } from '../lib/format';
+import { QueryState } from '../ui';
 
 /**
  * Financial Inbox.
@@ -35,7 +36,7 @@ export function InboxPage({ me }: { me: Me }) {
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  const { data: items, isLoading } = useQuery<InboxItem[]>({
+  const inbox = useQuery<InboxItem[]>({
     queryKey: ['inbox'],
     queryFn: () => api.get<InboxItem[]>('/inbox'),
   });
@@ -63,7 +64,8 @@ export function InboxPage({ me }: { me: Me }) {
     onSuccess: invalidate,
   });
 
-  if (isLoading) return <div className="empty">A carregar…</div>;
+  const items = inbox.data;
+  if (!items) return <QueryState query={inbox}>{() => null}</QueryState>;
 
   return (
     <>
@@ -83,7 +85,7 @@ export function InboxPage({ me }: { me: Me }) {
         </button>
       </div>
 
-      {!items || items.length === 0 ? (
+      {items.length === 0 ? (
         <div className="card empty">
           <p>Nada precisa da sua atenção.</p>
           <p className="small">

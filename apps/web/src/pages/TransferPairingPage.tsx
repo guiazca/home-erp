@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me, type PairSide, type TransferCandidates } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
-import { SelectField } from '../ui';
+import { ErrorAlert, Loading, SelectField } from '../ui';
 
 /**
  * Emparelhar transferências entre contas. O sistema só propõe; nada é ligado
@@ -13,7 +13,7 @@ import { SelectField } from '../ui';
 export function TransferPairingPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
-  const { data, isLoading, isError } = useQuery<TransferCandidates>({
+  const { data, isError, error: loadError } = useQuery<TransferCandidates>({
     queryKey: ['transfer-candidates'],
     queryFn: () => api.get<TransferCandidates>('/transfers/candidates'),
   });
@@ -63,17 +63,13 @@ export function TransferPairingPage({ me }: { me: Me }) {
           {error}
         </div>
       )}
-      {isError && (
-        <div className="alert alert--error" role="alert">
-          Não foi possível carregar os candidatos.
-        </div>
-      )}
-      {isLoading ? (
-        <div className="empty">A carregar…</div>
-      ) : !data || data.candidates.length === 0 ? (
+      <ErrorAlert error={loadError} />
+      {!data ? (
+        !isError && <Loading />
+      ) : data.candidates.length === 0 ? (
         <div className="card empty">
           <p>Não há transferências por emparelhar.</p>
-          <p className="small muted">{data?.crossCurrencyNote}</p>
+          <p className="small muted">{data.crossCurrencyNote}</p>
         </div>
       ) : (
         <div className="stack">

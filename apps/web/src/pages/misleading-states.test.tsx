@@ -20,8 +20,8 @@ const openTransactions = () => {
     'GET /categories/flat': { body: [] },
     'GET /cards': { body: [] },
     'GET /transactions?limit=100': empty,
-    'GET /transactions?limit=100&search=zzz': empty,
-    'GET /transactions?limit=100&kind=INCOME': empty,
+    'GET /transactions?search=zzz&limit=100': empty,
+    'GET /transactions?kind=INCOME&limit=100': empty,
   });
   renderWithClient(
     <MemoryRouter>
