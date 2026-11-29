@@ -1,5 +1,4 @@
 import { createHash } from 'node:crypto';
-import { minorUnits } from '../shared/money';
 import { isCurrencyCode } from '../shared/validation';
 
 /**
@@ -121,7 +120,7 @@ function readRecord(lines: string[], start: number, sep: string): { cells: strin
  * with an error and covers only its own line: the reader resumes on the next one.
  */
 export function readCsv(content: string, delimiter?: string, limit = Number.POSITIVE_INFINITY): CsvRecord[] {
-  const text = content.replace(/^﻿/, ''); // remove BOM
+  const text = content.replace(/^\uFEFF/, ''); // remove BOM
   const sep = delimiter ?? detectDelimiter(text);
   const lines = text.split(/\r\n|\r|\n/);
   if (lines[lines.length - 1] === '') lines.pop();
@@ -330,6 +329,8 @@ const SYMBOLS: Record<string, string[]> = {
 
 /** Limits of Decimal(20,6): beyond them the database fails or rounds in silence. */
 const MAX_INTEGER_DIGITS = 14;
+/** No amount is this long; it also bounds the work done on a hostile cell. */
+const MAX_AMOUNT_CELL = 60;
 const MAX_DECIMALS = 6;
 
 /**
@@ -338,8 +339,9 @@ const MAX_DECIMALS = 6;
  * groups. Anything else is refused: no character is ever dropped.
  */
 export function readAmount(value: string, decimalSeparator: ',' | '.' = '.'): ReadAmount | null {
+  if (value.length > MAX_AMOUNT_CELL) return null;
   // Non-breaking spaces and the typographic minus sign have one meaning only.
-  let text = value.replace(/[  ]/g, ' ').replace(/−/g, '-').trim();
+  let text = value.replace(/[\u00A0\u202F]/g, ' ').replace(/\u2212/g, '-').trim();
   const signs: Array<'+' | '-'> = [];
   const currencies: string[] = [];
 
@@ -405,9 +407,9 @@ export function currencyCode(value: string): string {
 }
 
 /**
- * Reads an amount cell of a row in a given currency, or says why it cannot. More
- * decimals than the currency has is the sign of a wrong decimal separator
- * ("1,500" read as one and a half), so the line is refused.
+ * Reads an amount cell of a row in a given currency, or says why it cannot.
+ * Decimals beyond the currency's are kept: a statement line is taken as the bank
+ * wrote it (D8 applies to what a person types).
  */
 function readCell(
   row: ParsedRow,
@@ -417,18 +419,12 @@ function readCell(
 ): (ReadAmount & { problem?: never }) | { problem: string } {
   const cell = (row.raw[column] ?? '').trim();
   const read = readAmount(cell, decimalSeparator);
-  const shown = cell.length > 40 ? `${cell.slice(0, 40)}…` : cell;
   if (!read) {
+    const shown = cell.length > 40 ? `${cell.slice(0, 40)}…` : cell;
     return { problem: `Valor ilegível na coluna "${column}": "${shown}" (separador decimal indicado: "${decimalSeparator}").` };
   }
   if (read.currency && !(SYMBOLS[read.currency] ?? [read.currency]).includes(currency)) {
     return { problem: `Valor em ${read.currency} na coluna "${column}", mas a conta está em ${currency}.` };
-  }
-  const decimals = read.amount.split('.')[1]?.length ?? 0;
-  if (decimals > Math.max(minorUnits(currency), 2)) {
-    return {
-      problem: `Casas decimais a mais para ${currency} na coluna "${column}": "${shown}". Confirme o separador decimal.`,
-    };
   }
   return read;
 }
@@ -531,17 +527,20 @@ export function normalizeRows(
     if (!date) errors.push(`Data inválida na coluna "${mapping.date}".`);
 
     // Another currency is refused: importing it would be a conversion at 1:1.
+    // A real code is kept as stated, so the confirmation refuses it and says why.
+    const own = defaultCurrency.toUpperCase();
     const stated = mapping.currency ? currencyCode(row.raw[mapping.currency] ?? '') : '';
-    const otherCurrency = stated !== '' && stated !== defaultCurrency.toUpperCase();
+    const otherCurrency = stated !== '' && stated !== own;
     const currency = !otherCurrency ? defaultCurrency : isCurrencyCode(stated) ? stated : null;
-
-    let amount: string | null = null;
     if (otherCurrency) {
       errors.push(
         `Linha em ${stated.slice(0, 20)}, mas a conta está em ${defaultCurrency}: moedas diferentes nunca se somam.`,
       );
-    } else {
-      const read = rowAmount(row, mapping, defaultCurrency.toUpperCase());
+    }
+
+    let amount: string | null = null;
+    if (currency) {
+      const read = rowAmount(row, mapping, currency.toUpperCase());
       if ('problem' in read) errors.push(read.problem);
       else amount = read.amount;
     }

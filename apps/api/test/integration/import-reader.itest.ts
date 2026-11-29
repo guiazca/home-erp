@@ -131,11 +131,8 @@ describe('strict statement reader (PostgreSQL)', () => {
       currency: 'cur',
     });
     const result = await confirmAll(batch);
-    // The EUR line is refused again at confirmation, with the reason; so is the line the reader refused.
-    expect(result.errors.map((e) => e.message)).toEqual([
-      'A linha está em EUR e a conta em BRL.',
-      'A linha não foi lida do ficheiro e não pode ser importada.',
-    ]);
+    // The EUR line is refused again at confirmation, with the reason.
+    expect(result.errors.map((e) => e.message)).toEqual(['A linha está em EUR e a conta em BRL.']);
     expect(await booked(acc.id)).toEqual(['-3.00']);
   });
 
