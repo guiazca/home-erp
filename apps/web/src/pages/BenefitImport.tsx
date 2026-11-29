@@ -4,7 +4,13 @@ import { api, type Category, type Me } from '../lib/api';
 import type { BenefitCard, BenefitMovement } from '../lib/benefits';
 import { formatDate, formatMoney } from '../lib/format';
 import { Alert, Button, DataTable, ErrorAlert, FormCard, SelectField } from '../ui';
-import { separateMovementFlag } from './separate-movement';
+import {
+  SeparateMovementDeclaration,
+  refusalKind,
+  sameLineKey,
+  separateMovementFlag,
+  type LineRefusals,
+} from './separate-movement';
 import { UNREADABLE_STATEMENT, decodeStatement } from './decode-statement';
 import { FileLines, LineList, NO_SUGGESTION, notImportedLines, whyNotSent, type ConfirmResponse, type FileAccounting } from './import-outcome';
 
@@ -29,7 +35,10 @@ interface Choice {
   benefitKind: '' | 'TOP_UP' | 'REVERSAL';
   reversalOfTransactionId: string;
   separateMovement: boolean;
+  notRecordedMovement: boolean;
 }
+
+const NO_DECLARATION = { separateMovement: false, notRecordedMovement: false };
 
 /** Column names of a CSV header line, using whichever of ; , or tab appears most. */
 export function headerColumns(content: string): string[] {
@@ -52,6 +61,10 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
   const [mapping, setMapping] = useState(DEFAULT_MAPPING);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [choices, setChoices] = useState<Record<string, Choice>>({});
+  // Lines a confirmation refused as possible duplicates. Kept when the file is
+  // loaded again, which is how the person answers the refusal.
+  const [refusals, setRefusals] = useState<Record<string, LineRefusals>>({});
+  const refusalOf = (r: PreviewRecord): LineRefusals | undefined => refusals[sameLineKey(card.id, r)];
   const [readError, setReadError] = useState<string | null>(null);
   const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
   const expenseCategories = (categories.data ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);
@@ -109,11 +122,11 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
             r.id,
             {
               // Only lines that look new start selected; positive lines wait for a decision.
-              include: r.verdict === 'NEW' && r.errors.length === 0 && Boolean(r.amount?.startsWith('-')) && Boolean(r.suggestedCategoryId),
+              include: !refusalOf(r) && r.verdict === 'NEW' && r.errors.length === 0 && Boolean(r.amount?.startsWith('-')) && Boolean(r.suggestedCategoryId),
               categoryId: r.suggestedCategoryId ?? '',
               benefitKind: '',
               reversalOfTransactionId: '',
-              separateMovement: false,
+              ...NO_DECLARATION,
             } satisfies Choice,
           ]),
         ),
@@ -126,7 +139,10 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
       .filter((r) => choices[r.id]?.include)
       .map((r) => {
         const c = choices[r.id]!;
-        const base = { recordId: r.id, ...separateMovementFlag({ repeatsImportedLine: c.separateMovement }) };
+        const base = {
+          recordId: r.id,
+          ...separateMovementFlag({ repeatsImportedLine: c.separateMovement, notThatRecordedMovement: c.notRecordedMovement }),
+        };
         return r.amount?.startsWith('-')
           ? { ...base, categoryId: c.categoryId || undefined }
           : { ...base, benefitKind: c.benefitKind || undefined, reversalOfTransactionId: c.reversalOfTransactionId || undefined };
@@ -134,7 +150,20 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
 
   const confirm = useMutation({
     mutationFn: (sent: Selection[]) => api.post<ConfirmResponse>(`/imports/${preview!.batchId}/confirm`, { selections: sent }),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      // Added to what the line already received: answering one refusal may reveal the other.
+      setRefusals((current) => {
+        const next = { ...current };
+        for (const e of result.errors ?? []) {
+          const line = preview!.records.find((r) => r.id === e.recordId);
+          const kind = refusalKind(e.message);
+          if (line && kind) {
+            const key = sameLineKey(card.id, line);
+            next[key] = { ...next[key], [kind]: e.message };
+          }
+        }
+        return next;
+      });
       for (const key of ['benefit-cards', 'benefit-movements', 'benefit-report', 'dashboard', 'transactions', 'accounts', 'calendar']) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
@@ -144,7 +173,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
   const update = (id: string, patch: Partial<Choice>) => setChoices((all) => ({ ...all, [id]: { ...all[id]!, ...patch } }));
   // A line that looks like something already recorded is never ticked for the person.
   const decide = (r: PreviewRecord, patch: Partial<Choice>, chosen: boolean) =>
-    update(r.id, r.verdict === 'NEW' ? { ...patch, include: chosen } : patch);
+    update(r.id, r.verdict === 'NEW' && !refusalOf(r) ? { ...patch, include: chosen } : patch);
   const ready = (r: PreviewRecord) => {
     const c = choices[r.id];
     if (!c) return false;
@@ -176,6 +205,18 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
           Importadas: {confirm.data.imported}. Não importadas: {notImported.length}.
           {notImported.length > 0 && <LineList label="Linhas não importadas" lines={notImported} />}
         </Alert>
+        {(confirm.data.errors ?? []).some((e) => refusalKind(e.message)) && (
+          <Button
+            onClick={() => {
+              analyse.reset();
+              confirm.reset();
+              setPreview(null);
+              setFile(null);
+            }}
+          >
+            Carregar o ficheiro de novo
+          </Button>
+        )}
         <Button onClick={onClose}>Fechar</Button>
       </div>
     );
@@ -244,21 +285,46 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
           {
             header: 'Linha',
             cell: (r) => (
-              <label className="row">
-                <input
-                  type="checkbox"
-                  style={{ width: 'auto' }}
-                  checked={choices[r.id]?.include ?? false}
-                  disabled={r.errors.length > 0 || !r.amount}
-                  onChange={(e) => update(r.id, { include: e.target.checked })}
-                />
-                <span>
-                  {r.date ? formatDate(r.date, locale) : '—'} · {r.description}
-                  {r.verdict !== 'NEW' && <span className="badge badge--warning" title={r.duplicateReason ?? ''}>{r.verdict === 'EXACT' ? 'Já importada' : 'Parecida com outra'}</span>}
-                  {r.errors.length > 0 && <span className="badge badge--negative">{r.errors.join(', ')}</span>}
-                  {r.duplicateReason && <span className="small muted"> {r.duplicateReason}</span>}
-                </span>
-              </label>
+              <div>
+                <label className="row">
+                  <input
+                    type="checkbox"
+                    style={{ width: 'auto' }}
+                    checked={choices[r.id]?.include ?? false}
+                    disabled={r.errors.length > 0 || !r.amount}
+                    // Unticking takes the declarations back.
+                    onChange={(e) => update(r.id, { include: e.target.checked, ...(e.target.checked ? {} : NO_DECLARATION) })}
+                  />
+                  <span>
+                    {r.date ? formatDate(r.date, locale) : '—'} · {r.description}
+                    {r.verdict !== 'NEW' && <span className="badge badge--warning" title={r.duplicateReason ?? ''}>{r.verdict === 'EXACT' ? 'Já importada' : 'Parecida com outra'}</span>}
+                    {r.errors.length > 0 && <span className="badge badge--negative">{r.errors.join(', ')}</span>}
+                    {r.duplicateReason && <span className="small muted"> {r.duplicateReason}</span>}
+                  </span>
+                </label>
+                {Object.values(refusalOf(r) ?? {}).map((message) => (
+                  <div key={message} className="small">
+                    A confirmação anterior recusou esta linha: {message}
+                  </div>
+                ))}
+                {/* A line shown as already imported has its own declaration, in the next column. */}
+                {refusalOf(r)?.imported && r.verdict !== 'EXACT' && choices[r.id]?.include && (
+                  <SeparateMovementDeclaration
+                    kind="imported"
+                    line={r.lineNumber}
+                    checked={choices[r.id]!.separateMovement}
+                    onChange={(separateMovement) => update(r.id, { separateMovement })}
+                  />
+                )}
+                {refusalOf(r)?.recorded && choices[r.id]?.include && (
+                  <SeparateMovementDeclaration
+                    kind="recorded"
+                    line={r.lineNumber}
+                    checked={choices[r.id]!.notRecordedMovement}
+                    onChange={(notRecordedMovement) => update(r.id, { notRecordedMovement })}
+                  />
+                )}
+              </div>
             ),
           },
           {
@@ -270,7 +336,12 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
                     type="checkbox"
                     style={{ width: 'auto' }}
                     checked={choices[r.id]?.separateMovement ?? false}
-                    onChange={(e) => update(r.id, { separateMovement: e.target.checked, include: e.target.checked })}
+                    onChange={(e) =>
+                      update(r.id, {
+                        include: e.target.checked,
+                        ...(e.target.checked ? { separateMovement: true } : NO_DECLARATION),
+                      })
+                    }
                   />
                   Repete uma linha já importada e é outro movimento
                 </label>
