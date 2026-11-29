@@ -36,7 +36,7 @@ import {
 } from "./brazil-banks";
 import { STORAGE_PORT, type StoragePort } from "../storage/storage.port";
 import { assignLinkCandidates, type LedgerCandidate, type LinkCandidate } from "./reconciliation";
-import { duplicateRule, type FileLine, type StandingCopy } from "./duplicate-rule";
+import { duplicateRule, fileDuplicateRule, type FileLine, type StandingCopy } from "./duplicate-rule";
 import { assertReversible, ensureTopUpCategory } from "../benefit-cards/benefit-cards.service";
 
 /**
@@ -134,6 +134,8 @@ const ruleContent = (
 });
 
 const MAX_PHYSICAL_LINES = 20_000;
+
+type FileRule = ReturnType<typeof fileDuplicateRule>;
 
 const UNLINKABLE =
   "Não é possível ligar a linha a esse movimento: não corresponde a esta conta e valor, foi anulado ou já tem uma linha deste extrato.";
@@ -750,6 +752,8 @@ export class ImportsService {
     // The file's own lines: what the duplicate rule counts. Parsed values never change.
     const fileRows = await this.prisma.importedRecord.findMany({ where: { batchId } });
     const file: FileLine[] = fileRows.map((r) => ({ ...ruleContent(r, target.currency), lineNumber: r.lineNumber }));
+    // Built once: per line only the account's copies are read again.
+    const fileRule = fileDuplicateRule(file);
     // Same result whatever the order of ticking: links first (they create nothing),
     // then plain lines and then declared separate movements, each in file order.
     // A declared line goes last so it never uses up the place of an undeclared one.
@@ -808,7 +812,7 @@ export class ImportsService {
         throw new BadRequestException("Indique se esta linha é um reembolso ou o pagamento de uma fatura.");
       }
       if (isCardCredit && selection.cardLine === "PAYMENT") {
-        done(await this.importCardPayment(householdId, batchId, batch.accountId, file, record, selection, target.currency, actorId));
+        done(await this.importCardPayment(householdId, batchId, batch.accountId, fileRule, record, selection, target.currency, actorId));
         continue;
       }
       // On a benefit card a positive line is a top-up or a refund of a purchase.
@@ -853,7 +857,7 @@ export class ImportsService {
         // makes this line wait and then see it. Taken before any duplicate is read.
         await this.lockAccountRow(tx, householdId, batch.accountId!);
 
-        if (!(await this.acceptsLine(tx, householdId, batch.accountId!, batchId, target.currency, file, record))) {
+        if (!(await this.acceptsLine(tx, householdId, batch.accountId!, batchId, target.currency, fileRule, record))) {
           // Thrown, so the claim is undone.
           if (!selection.separateMovement) throw new AlreadyOnAccount();
           await this.auditOverride(tx, householdId, batchId, record.id, actorId);
@@ -1059,7 +1063,7 @@ export class ImportsService {
     householdId: string,
     batchId: string,
     accountId: string,
-    file: FileLine[],
+    fileRule: FileRule,
     record: { id: string; parsedAmount: Prisma.Decimal | null; parsedDate: Date | null; parsedCurrency: string | null; externalId: string | null },
     selection: { paymentFromAccountId?: string; statementId?: string; separateMovement?: boolean; allowExcess?: boolean },
     currency: string,
@@ -1086,7 +1090,7 @@ export class ImportsService {
       await this.cards.lockCard(card.id, tx);
       await this.lockAccountRow(tx, householdId, fromAccountId);
       // The same rule as any other line, before any money moves.
-      const repeats = !(await this.acceptsLine(tx, householdId, accountId, batchId, currency, file, record));
+      const repeats = !(await this.acceptsLine(tx, householdId, accountId, batchId, currency, fileRule, record));
       if (repeats && !selection.separateMovement) {
         throw new BadRequestException(
           "Possível duplicado: esta linha do extrato já foi importada. Se é outro pagamento, assinale-o como movimento separado.",
@@ -1196,12 +1200,12 @@ export class ImportsService {
     accountId: string,
     batchId: string,
     accountCurrency: string,
-    file: FileLine[],
+    fileRule: FileRule,
     record: { id: string; parsedDate: Date | null; externalId: string | null },
   ): Promise<boolean> {
     // Only the copies of this line's date or identifier can change its verdict.
     const copies = await this.standingCopies(tx, householdId, accountId, batchId, accountCurrency, [record]);
-    return duplicateRule(file, copies)(record.id).accepted;
+    return fileRule(copies)(record.id).accepted;
   }
 
   private async auditOverride(
