@@ -290,7 +290,7 @@ describe('what a signed-out browser may still show', () => {
   });
 
   it('requires retry of verification after network failure (not silently ignoring)', async () => {
-    const {} = signedIn();
+    signedIn();
     openApp();
     await screen.findByText(ACCOUNT_NAME);
 
