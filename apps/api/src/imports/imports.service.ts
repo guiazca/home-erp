@@ -34,7 +34,8 @@ import {
   detectBrazilStatement,
 } from "./brazil-banks";
 import { STORAGE_PORT, type StoragePort } from "../storage/storage.port";
-import { pickLinkCandidate, type LinkCandidate } from "./reconciliation";
+import { assignLinkCandidates, type LedgerCandidate, type LinkCandidate } from "./reconciliation";
+import { duplicateRule, type FileLine, type StandingCopy } from "./duplicate-rule";
 import { assertReversible, ensureTopUpCategory } from "../benefit-cards/benefit-cards.service";
 
 /**
@@ -92,10 +93,30 @@ const around = (date: Date) => ({
   lte: new Date(date.getTime() + 5 * 86_400_000),
 });
 
-const comparableText = (value: string | null): string =>
-  (value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+/** An imported record as the duplicate rule reads it. */
+const ruleContent = (
+  r: {
+    id: string;
+    parsedDate: Date | null;
+    parsedAmount: { toString(): string } | null;
+    parsedCurrency?: string | null;
+    parsedDescription: string | null;
+    externalId: string | null;
+  },
+  accountCurrency: string,
+) => ({
+  id: r.id,
+  date: r.parsedDate ?? null,
+  amount: r.parsedAmount?.toString() ?? null,
+  currency: r.parsedCurrency ?? accountCurrency,
+  description: r.parsedDescription ?? null,
+  externalId: r.externalId ?? null,
+});
 
 const MAX_PHYSICAL_LINES = 20_000;
+
+/** Rolls a line's transaction back: the account already holds this occurrence. */
+class AlreadyOnAccount extends Error {}
 
 /**
  * PostgreSQL cannot store a NUL and rewrites a lone surrogate, so neither may
@@ -385,9 +406,15 @@ export class ImportsService {
       orderBy: { lineNumber: "asc" },
     });
 
-    const benefit =
-      (await this.prisma.financialAccount.count({ where: { id: accountId, householdId, type: "MEAL_BENEFIT" } })) > 0;
+    const account = await this.prisma.financialAccount.findFirst({
+      where: { id: accountId, householdId },
+      select: { type: true, currency: true },
+    });
+    const benefit = account?.type === "MEAL_BENEFIT";
+    const accountCurrency = account?.currency ?? "";
     const card = await this.prisma.card.findFirst({ where: { householdId, accountId }, select: { id: true } });
+    const file: FileLine[] = stored.map((r) => ({ ...ruleContent(r, accountCurrency), lineNumber: r.lineNumber }));
+    const judge = duplicateRule(file, await this.standingCopies(this.prisma, householdId, accountId, batchId, accountCurrency, stored));
     const rules = await this.prisma.categorizationRule.findMany({
       where: { householdId, isActive: true },
       include: { category: { select: { id: true, name: true, type: true } } },
@@ -395,75 +422,39 @@ export class ImportsService {
     });
 
     const results: PreviewRecord[] = [];
-    // Duplicados dentro do próprio ficheiro também contam.
-    const seenInBatch = new Map<string, string>();
+    // Candidates are shared out after every line was read: one movement, one line.
+    type Wanted = Parameters<typeof assignLinkCandidates>[0];
+    const links: Wanted = [];
+    const cardSide: Wanted = [];
+    const bankSide: Wanted = [];
 
     for (const record of stored) {
       const source = normalized.find((n) => n.lineNumber === record.lineNumber);
+      const judgement = judge(record.id);
       let verdict: DuplicateVerdict = "NEW";
-      let reason: string | null = null;
+      let reason: string | null = judgement.identifierWarning;
       let duplicateOfId: string | null = null;
-      let linkCandidate: LinkCandidate | null = null;
-
-      // 1. Identificador da instituição — quando existe, decide sozinho.
-      if (record.externalId) {
-        const previous = await this.prisma.importedRecord.findFirst({
-          where: {
-            externalId: record.externalId,
-            batchId: { not: batchId },
-            batch: { householdId, accountId },
-            ...standingLines,
-          },
-          select: { id: true },
-        });
-        if (previous) {
-          verdict = "EXACT";
-          reason = `Identificador ${record.externalId} já importado.`;
-          duplicateOfId = previous.id;
+      const wanted = (list: Wanted, candidates: LedgerCandidate[]) => {
+        if (candidates.length > 0) {
+          list.push({ recordId: record.id, lineNumber: record.lineNumber, date: record.parsedDate!, candidates });
         }
-      }
+      };
 
-      // 2. Impressão digital de conta + data + valor + descrição.
-      if (verdict === "NEW" && record.fingerprint) {
-        const previous = await this.prisma.importedRecord.findFirst({
-          where: {
-            fingerprint: record.fingerprint,
-            batchId: { not: batchId },
-            batch: { householdId, accountId },
-            ...standingLines,
-          },
-          select: { id: true },
-        });
-        if (previous) {
-          verdict = "EXACT";
-          reason =
-            "Movimento idêntico já importado (mesma data, valor e descrição).";
-          duplicateOfId = previous.id;
-        } else {
-          const inBatch = seenInBatch.get(record.fingerprint);
-          if (inBatch) {
-            verdict = "EXACT";
-            reason = "Linha repetida dentro do próprio ficheiro.";
-            duplicateOfId = inBatch;
-          } else {
-            seenInBatch.set(record.fingerprint, record.id);
-          }
-        }
-      }
-
-      // Benefit cards: same rule as the confirmation, so a line the server will
-      // refuse is never presented (or pre-selected) as new.
-      if (verdict === "NEW" && benefit && record.parsedDate && record.parsedAmount) {
-        if (await this.alreadyOnAccount(this.prisma, householdId, accountId, record)) {
-          verdict = "EXACT";
-          reason = "Já existe no cartão um movimento importado igual a esta linha.";
-        }
+      // 1. A mesma regra da confirmação: contagem de linhas iguais e identificador.
+      if (judgement.duplicate) {
+        verdict = "EXACT";
+        reason = judgement.duplicate.reason;
+        duplicateOfId = judgement.duplicate.of;
+      } else if (judgement.doubt) {
+        verdict = "PROBABLE";
+        reason = judgement.doubt.reason;
+        duplicateOfId = judgement.doubt.of;
       }
 
       // 3. Sinal fraco: mesmo valor na mesma conta numa janela de 3 dias.
       //    Só sugere; nunca decide. Dois cafés de 2,50 no mesmo dia são
       //    legítimos e não podem ser apagados por heurística.
-      if (verdict === "NEW" && record.parsedAmount && record.parsedDate) {
+      if (verdict !== "EXACT" && record.parsedAmount && record.parsedDate) {
         const from = new Date(record.parsedDate.getTime() - 3 * 86_400_000);
         const to = new Date(record.parsedDate.getTime() + 3 * 86_400_000);
 
@@ -484,15 +475,16 @@ export class ImportsService {
           },
         });
         if (similar.length > 0) {
-          linkCandidate = pickLinkCandidate(
-            record.parsedDate,
-            similar.map((p) => ({
-              transactionId: p.transactionId,
-              date: p.transaction.date,
-            })),
-          );
-          verdict = "PROBABLE";
-          reason = "Existe um movimento do mesmo valor nesta conta em ±3 dias.";
+          // A movement that already holds a line of this account cannot take another.
+          const free = await this.prisma.transaction.findMany({
+            where: { householdId, id: { in: similar.map((p) => p.transactionId) }, NOT: holdsLineOf(accountId) },
+            select: { id: true, date: true },
+          });
+          wanted(links, free.map((t) => ({ transactionId: t.id, date: t.date })));
+          if (verdict === "NEW") {
+            verdict = "PROBABLE";
+            reason = "Existe um movimento do mesmo valor nesta conta em ±3 dias.";
+          }
         }
       }
 
@@ -513,23 +505,17 @@ export class ImportsService {
       let cardCredit: PreviewRecord["cardCredit"] = null;
       if (card && record.parsedAmount?.greaterThan(0) && record.parsedDate) {
         const recorded = await this.cardPaymentsFrom(this.prisma, householdId, accountId, record.parsedAmount, record.parsedDate);
-        const existingPayment = recorded.length > 0 ? pickLinkCandidate(record.parsedDate, recorded) : null;
-        cardCredit = {
-          suggestion: suggestCardLine(record.parsedDescription, existingPayment !== null),
-          existingPayment,
-        };
+        // A line already imported is offered nothing; the rest is filled in below.
+        if (verdict !== "EXACT") wanted(cardSide, recorded);
+        cardCredit = { suggestion: null, existingPayment: null };
       }
 
-      let recordedCardPayment: PreviewRecord["recordedCardPayment"] = null;
-      if (!card && !benefit && record.parsedAmount?.isNegative() && record.parsedDate) {
-        const found = await this.cardPaymentsFrom(this.prisma, householdId, accountId, record.parsedAmount, record.parsedDate);
-        if (found.length > 0) {
-          recordedCardPayment = { linkTo: pickLinkCandidate(record.parsedDate, found)!.transactionId };
-        }
+      if (verdict !== "EXACT" && !card && !benefit && record.parsedAmount?.isNegative() && record.parsedDate) {
+        wanted(bankSide, await this.cardPaymentsFrom(this.prisma, householdId, accountId, record.parsedAmount, record.parsedDate));
       }
 
       results.push({
-        recordedCardPayment,
+        recordedCardPayment: null,
         cardCredit,
         id: record.id,
         lineNumber: record.lineNumber,
@@ -546,11 +532,35 @@ export class ImportsService {
         errors: source?.errors ?? [],
         suggestedCategoryId,
         suggestedCategoryName,
-        linkCandidate,
+        linkCandidate: null,
       });
     }
 
-    return results;
+    // A card payment is first offered as such; the generic link takes what is left of it.
+    const existingPayments = assignLinkCandidates(cardSide);
+    const recordedPayments = assignLinkCandidates(bankSide, 5);
+    const claimedBy = new Map<string, string>();
+    for (const [recordId, c] of [...existingPayments, ...recordedPayments]) claimedBy.set(c.transactionId, recordId);
+    const linkCandidates = assignLinkCandidates(
+      links.map((l) => ({
+        ...l,
+        candidates: l.candidates.filter((c) => (claimedBy.get(c.transactionId) ?? l.recordId) === l.recordId),
+      })),
+    );
+
+    return results.map((r) => {
+      const existingPayment = existingPayments.get(r.id) ?? null;
+      const recorded = recordedPayments.get(r.id);
+      return {
+        ...r,
+        linkCandidate: linkCandidates.get(r.id) ?? null,
+        recordedCardPayment: recorded ? { linkTo: recorded.transactionId } : null,
+        cardCredit: r.cardCredit && {
+          existingPayment,
+          suggestion: r.verdict === "EXACT" ? null : suggestCardLine(r.description, existingPayment !== null),
+        },
+      };
+    });
   }
 
   async getPreview(householdId: string, batchId: string) {
@@ -649,7 +659,19 @@ export class ImportsService {
     // Each line is atomic on its own: a refused line is reported and the others go on.
     const errors: ImportLineError[] = [];
 
-    for (const selection of selections) {
+    // The file's own lines: what the duplicate rule counts. Parsed values never change.
+    const fileRows = await this.prisma.importedRecord.findMany({ where: { batchId } });
+    const file: FileLine[] = fileRows.map((r) => ({ ...ruleContent(r, target.currency), lineNumber: r.lineNumber }));
+    // Same result whatever the order of ticking: links first (they create nothing),
+    // then plain lines and then declared separate movements, each in file order.
+    // A declared line goes last so it never uses up the place of an undeclared one.
+    const lineNumbers = new Map(file.map((l) => [l.id, l.lineNumber]));
+    const rank = (s: (typeof selections)[number]) => (s.linkToTransactionId ? 0 : s.separateMovement ? 2 : 1);
+    const ordered = [...selections].sort(
+      (a, b) => rank(a) - rank(b) || (lineNumbers.get(a.recordId) ?? 0) - (lineNumbers.get(b.recordId) ?? 0),
+    );
+
+    for (const selection of ordered) {
       try {
       const record = await this.prisma.importedRecord.findFirst({
         where: { id: selection.recordId, batchId },
@@ -690,7 +712,7 @@ export class ImportsService {
         continue;
       }
       if (isCardCredit && selection.cardLine === "PAYMENT") {
-        const created = await this.importCardPayment(householdId, batchId, batch.accountId, record, selection, target.currency, actorId);
+        const created = await this.importCardPayment(householdId, batchId, batch.accountId, file, record, selection, target.currency, actorId);
         if (created) imported += 1;
         else skipped += 1;
         continue;
@@ -711,24 +733,7 @@ export class ImportsService {
         // Importing a statement again, an overlapping export or two previews of one
         // file must not move money twice. The account lock makes concurrent
         // confirmations queue.
-        {
-          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`import:${batch.accountId!}`}))`;
-          if (await this.alreadyOnAccount(tx, householdId, batch.accountId!, record)) {
-            if (!selection.separateMovement) return false;
-            await tx.auditEvent.create({
-              data: {
-                id: newId(),
-                householdId,
-                actorType: "HUMAN",
-                actorId,
-                action: "import.duplicate_overridden",
-                entityType: "ImportBatch",
-                entityId: batchId,
-                reason: `importedRecord=${record.id}`,
-              },
-            });
-          }
-        }
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`import:${batch.accountId!}`}))`;
 
         // Reivindica o registo de forma atómica: numa confirmação simultânea só
         // uma transação passa daqui; a outra salta o registo em vez de duplicar
@@ -738,6 +743,12 @@ export class ImportsService {
           data: { isImported: true },
         });
         if (claim.count !== 1) return false;
+
+        if (!(await this.acceptsLine(tx, householdId, batch.accountId!, batchId, target.currency, file, record))) {
+          // Thrown, so the claim is undone.
+          if (!selection.separateMovement) throw new AlreadyOnAccount();
+          await this.auditOverride(tx, householdId, batchId, record.id, actorId);
+        }
 
         let categoryId = selection.categoryId!;
         let reversalOfId: string | undefined;
@@ -854,6 +865,10 @@ export class ImportsService {
       if (claimed) imported += 1;
       else skipped += 1;
       } catch (error) {
+        if (error instanceof AlreadyOnAccount) {
+          skipped += 1;
+          continue;
+        }
         if (!(error instanceof HttpException)) throw error;
         skipped += 1;
         errors.push({ recordId: selection.recordId, message: error.message });
@@ -924,7 +939,8 @@ export class ImportsService {
     householdId: string,
     batchId: string,
     accountId: string,
-    record: { id: string; parsedAmount: Prisma.Decimal | null; parsedDate: Date | null; parsedCurrency: string | null },
+    file: FileLine[],
+    record: { id: string; parsedAmount: Prisma.Decimal | null; parsedDate: Date | null; parsedCurrency: string | null; externalId: string | null },
     selection: { paymentFromAccountId?: string; statementId?: string; separateMovement?: boolean; allowExcess?: boolean },
     currency: string,
     actorId?: string,
@@ -939,25 +955,25 @@ export class ImportsService {
     if (!card) throw new BadRequestException("Esta conta de cartão não tem um cartão com faturas.");
 
     return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`import:${accountId}`}))`;
       const claim = await tx.importedRecord.updateMany({ where: { id: record.id, isImported: false }, data: { isImported: true } });
       if (claim.count !== 1) return false;
+      // The same rule as any other line, before any money moves.
+      const repeats = !(await this.acceptsLine(tx, householdId, accountId, batchId, currency, file, record));
+      if (repeats && !selection.separateMovement) {
+        throw new BadRequestException(
+          "Possível duplicado: esta linha do extrato já foi importada. Se é outro pagamento, assinale-o como movimento separado.",
+        );
+      }
       // Under the card lock: a payment recorded meanwhile is seen here.
       await this.cards.lockCard(card.id, tx);
       const existing = await this.cardPaymentsFrom(tx, householdId, accountId, record.parsedAmount!, record.parsedDate!);
-      if (existing.length > 0) {
-        if (!selection.separateMovement) {
-          throw new BadRequestException(
-            "Possível duplicado: já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.",
-          );
-        }
-        await tx.auditEvent.create({
-          data: {
-            id: newId(), householdId, actorType: "HUMAN", actorId,
-            action: "import.duplicate_overridden", entityType: "ImportBatch", entityId: batchId,
-            reason: `importedRecord=${record.id}`,
-          },
-        });
+      if (existing.length > 0 && !selection.separateMovement) {
+        throw new BadRequestException(
+          "Possível duplicado: já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.",
+        );
       }
+      if (repeats || existing.length > 0) await this.auditOverride(tx, householdId, batchId, record.id, actorId);
       // The same money may already be in the ledger as an expense of the bank
       // account (its statement imported first): paying again would take it twice.
       const asExpense = await tx.posting.count({
@@ -1003,49 +1019,59 @@ export class ImportsService {
   }
 
   /**
-   * The account never holds more copies of one line than a single file showed.
-   * Lines are compared by parsed date, amount and normalised text, so another
-   * amount format is still the same line. The k-th equal line of this file is
-   * new only while fewer than k copies are active: a second equal coffee in a
-   * longer export is accepted, the same file again is not. Cancelled movements
-   * do not count. A bank identifier is unique by itself; when it is new, only
-   * copies imported without any identifier can be the same line.
+   * Imported lines of the account that still stand for a movement and could be
+   * one of these: same date and value, or same bank identifier. Cancelled
+   * movements do not count.
    */
-  private async alreadyOnAccount(
+  private async standingCopies(
+    client: Prisma.TransactionClient,
+    householdId: string,
+    accountId: string,
+    batchId: string,
+    accountCurrency: string,
+    lines: Array<{ parsedDate: Date | null; externalId: string | null }>,
+  ): Promise<StandingCopy[]> {
+    const dates = [...new Set(lines.flatMap((l) => (l.parsedDate ? [l.parsedDate.getTime()] : [])))].map((t) => new Date(t));
+    const ids = [...new Set(lines.flatMap((l) => (l.externalId ? [l.externalId] : [])))];
+    const rows = await client.importedRecord.findMany({
+      where: {
+        batch: { householdId, accountId },
+        AND: [standingLines, { OR: [{ parsedDate: { in: dates } }, { externalId: { in: ids } }] }],
+      },
+      orderBy: [{ batchId: "asc" }, { lineNumber: "asc" }],
+    });
+    return rows.map((r) => ({ ...ruleContent(r, accountCurrency), sameBatch: r.batchId === batchId }));
+  }
+
+  /** The preview's rule, read again under the account lock. */
+  private async acceptsLine(
     tx: Prisma.TransactionClient,
     householdId: string,
     accountId: string,
-    record: {
-      batchId: string;
-      lineNumber: number;
-      externalId: string | null;
-      parsedDate: Date | null;
-      parsedAmount: Prisma.Decimal | null;
-      parsedDescription: string | null;
-    },
+    batchId: string,
+    accountCurrency: string,
+    file: FileLine[],
+    record: { id: string; parsedDate: Date | null; externalId: string | null },
   ): Promise<boolean> {
-    const active = { ...standingLines, batch: { householdId, accountId } };
-    if (record.externalId && (await tx.importedRecord.count({ where: { ...active, externalId: record.externalId } })) > 0) {
-      return true;
-    }
-    if (!record.parsedDate || !record.parsedAmount) return false;
-    const sameValues = { parsedDate: record.parsedDate, parsedAmount: record.parsedAmount };
-    const sameText = (rows: Array<{ parsedDescription: string | null }>) =>
-      rows.filter((r) => comparableText(r.parsedDescription) === comparableText(record.parsedDescription)).length;
+    // Only the copies of this line's date or identifier can change its verdict.
+    const copies = await this.standingCopies(tx, householdId, accountId, batchId, accountCurrency, [record]);
+    return duplicateRule(file, copies)(record.id).accepted;
+  }
 
-    const position = sameText(
-      await tx.importedRecord.findMany({
-        where: { batchId: record.batchId, lineNumber: { lte: record.lineNumber }, ...sameValues },
-        select: { parsedDescription: true },
-      }),
-    );
-    const copies = sameText(
-      await tx.importedRecord.findMany({
-        where: { ...active, ...sameValues, ...(record.externalId ? { externalId: null } : {}) },
-        select: { parsedDescription: true },
-      }),
-    );
-    return copies >= position;
+  private async auditOverride(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    batchId: string,
+    recordId: string,
+    actorId?: string,
+  ): Promise<void> {
+    await tx.auditEvent.create({
+      data: {
+        id: newId(), householdId, actorType: "HUMAN", actorId,
+        action: "import.duplicate_overridden", entityType: "ImportBatch", entityId: batchId,
+        reason: `importedRecord=${recordId}`,
+      },
+    });
   }
 
   /**

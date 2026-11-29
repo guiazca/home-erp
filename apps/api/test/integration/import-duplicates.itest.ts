@@ -211,3 +211,48 @@ describe('card payment lines (IMP-008)', () => {
     expect(results.flatMap((r) => r.errors)).toHaveLength(1);
   });
 });
+
+describe('both phases compare the same way (IMP-012)', () => {
+  it('does not call two different non-Latin descriptions the same line', async () => {
+    const W = await world('DUP-SCRIPT');
+    const preview = await load(W.householdId, W.bank, csv('2026-11-03,Магазин,-2.50', '2026-11-03,Аптека,-2.50'));
+    await imports.confirm(W.householdId, preview.batchId, webBody(preview.records, [preview.records[0]!], W.expenseCategoryId));
+
+    const other = await load(W.householdId, W.bank, csv('2026-11-03,Аптека,-2.50'));
+
+    expect(other.records[0]!.verdict).not.toBe('EXACT');
+  });
+
+  it('refuses at confirmation exactly the line the preview calls imported, punctuation apart', async () => {
+    const W = await world('DUP-PUNCT');
+    const first = await load(W.householdId, W.bank, csv('2026-11-03,Café sintético,-2.50'));
+    await imports.confirm(W.householdId, first.batchId, webBody(first.records, first.records, W.expenseCategoryId));
+
+    const again = await load(W.householdId, W.bank, csv('2026-11-03,CAFE - SINTETICO!,-2.50'));
+    expect(again.records[0]!.verdict).toBe('EXACT');
+    const result = await imports.confirm(W.householdId, again.batchId, [
+      { recordId: again.records[0]!.id, categoryId: W.expenseCategoryId },
+    ]);
+
+    expect(result.imported).toBe(0);
+    expect(await expenses(W.householdId, W.bank)).toBe(1);
+  });
+});
+
+describe('one movement is proposed to one line (TRC-014)', () => {
+  it('offers a recorded movement to only one of two equal lines', async () => {
+    const W = await world('DUP-ONE');
+    await transactions.createExpense(W.householdId, {
+      accountId: W.bank,
+      categoryId: W.expenseCategoryId,
+      amount: '2.50',
+      currency: 'EUR',
+      date: day('2026-11-03'),
+      description: 'Lancamento manual sintetico',
+    });
+
+    const preview = await load(W.householdId, W.bank, csv(COFFEE, COFFEE));
+
+    expect(preview.records.filter((r) => r.linkCandidate !== null)).toHaveLength(1);
+  });
+});
