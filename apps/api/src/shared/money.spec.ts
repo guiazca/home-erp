@@ -28,6 +28,19 @@ describe('money', () => {
     });
   });
 
+  // QA-001 TST-006 (mutation M03): the rounding rule at the exact half.
+  describe('arredondamento no meio exato (half-even)', () => {
+    it.each([
+      ['2.005', 'EUR', '2.00'],
+      ['2.015', 'EUR', '2.02'],
+      ['-2.005', 'EUR', '-2.00'],
+      ['2.5', 'JPY', '2'],
+      ['1.0005', 'KWD', '1.000'],
+    ])('%s %s -> %s', (value, currency, expected) => {
+      expect(roundToCurrency(value, currency).toFixed(minorUnits(currency))).toBe(expected);
+    });
+  });
+
   describe('casas decimais por moeda', () => {
     it('assume duas casas por omissão', () => {
       expect(minorUnits('EUR')).toBe(2);
