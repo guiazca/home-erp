@@ -424,7 +424,17 @@ function ContractForm({
         <div className="stack">
           <div className="field">
             <label htmlFor="ct-price-from">Novo preço válido a partir de</label>
-            <input id="ct-price-from" type="date" value={priceFrom} onChange={(e) => setPriceFrom(e.target.value)} required />
+            <input
+              id="ct-price-from"
+              type="date"
+              value={priceFrom}
+              onChange={(e) => {
+                setPriceFrom(e.target.value);
+                // The confirmation was given for the previous date.
+                setConfirmPast(false);
+              }}
+              required
+            />
             <span className="small muted">
               As faturas de períodos anteriores continuam a ser comparadas com o preço que tinham.
               {lastPrice ? ` Último preço desde ${lastPrice}: usar essa data corrige-o.` : ''}

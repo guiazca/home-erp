@@ -78,11 +78,8 @@ export class RecurringController {
   }
 
   @Post()
-  create(@HouseholdId() householdId: string, @Body() dto: CreateRecurringDto) {
-    return this.recurring.create(householdId, {
-      ...dto,
-      startDate: new Date(dto.startDate),
-    });
+  create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateRecurringDto) {
+    return this.recurring.create(householdId, { ...dto, startDate: new Date(dto.startDate) }, auth.userId);
   }
 
   @Patch(':id')

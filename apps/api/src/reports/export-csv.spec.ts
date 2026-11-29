@@ -85,7 +85,7 @@ describe('ReportsService.exportAnnualCsv', () => {
 describe('simple export (one row per transaction)', () => {
   const dec = (v: string) => ({ toString: () => v });
   const post = (amount: string, currency: string, account: string | null, category: string | null = null) => ({
-    amount: dec(amount), currency, account: account ? { name: account } : null, category: category ? { name: category } : null,
+    amount: dec(amount), currency, account: account ? { id: account, name: account, currency } : null, category: category ? { name: category } : null,
   });
 
   it('an expense is a single row: account posting amount (negative) and the category', () => {
@@ -132,11 +132,52 @@ describe('toSimpleRow with a mixed payment', () => {
       status: 'CLEARED',
       description: 'Compra',
       postings: [
-        { amount: '-40', currency: 'EUR', account: { name: 'Refeição' }, category: null },
-        { amount: '-25', currency: 'EUR', account: { name: 'Banco' }, category: null },
+        { amount: '-40', currency: 'EUR', account: { id: 'a1', name: 'Refeição', currency: 'EUR' }, category: null },
+        { amount: '-25', currency: 'EUR', account: { id: 'a2', name: 'Banco', currency: 'EUR' }, category: null },
         { amount: '65', currency: 'EUR', account: null, category: { name: 'Supermercado' } },
       ],
     });
     expect(row).toMatchObject({ account: 'Refeição + Banco', amount: '-65.000000', to_account: '', to_amount: '', to_currency: '' });
+  });
+});
+
+describe('simple export of a transfer identifies accounts by id (FIN-003)', () => {
+  const line = (amount: string, currency: string, account: { id: string; name: string; currency: string } | null, category: string | null = null) => ({
+    amount: { toString: () => amount }, currency, account, category: category ? { name: category } : null,
+  });
+  // Two different accounts that happen to have the same name.
+  const eur = { id: 'acc-eur', name: '=Savings', currency: 'EUR' };
+  const brl = { id: 'acc-brl', name: '=Savings', currency: 'BRL' };
+  const postings = [
+    line('-100.000000', 'EUR', eur),
+    line('620.000000', 'BRL', brl),
+    line('100.000000', 'EUR', brl),
+    line('-620.000000', 'BRL', eur),
+    line('-4.000000', 'EUR', eur),
+    line('4.000000', 'EUR', null, 'Fees'),
+  ];
+
+  it.each([
+    ['as written', postings],
+    ['in any line order', [...postings].reverse()],
+  ])('keeps destination, amount and currency, and the fee apart: %s', (_label, lines) => {
+    const row = toSimpleRow({ date: new Date('2026-11-10'), kind: 'TRANSFER', status: 'CLEARED', description: 'Send', postings: lines });
+    expect(row).toMatchObject({
+      account: '=Savings', amount: '-100.000000', currency: 'EUR', category: '',
+      to_account: '=Savings', to_amount: '620.000000', to_currency: 'BRL', fee_amount: '4.000000', fee_category: 'Fees',
+    });
+    // Account names stay neutralised against spreadsheet formulas.
+    expect(buildSimpleTransactionsCsv([row]).split('\r\n')[1]).toBe(
+      "2026-11-10,TRANSFER,CLEARED,Send,'=Savings,,-100.000000,EUR,'=Savings,620.000000,BRL,4.000000,Fees",
+    );
+  });
+
+  it('a fee as large as the transfer is not mistaken for it', () => {
+    const other = { id: 'acc-other', name: 'Other', currency: 'EUR' };
+    const row = toSimpleRow({
+      date: new Date('2026-11-10'), kind: 'TRANSFER', status: 'CLEARED', description: 'Small',
+      postings: [line('-4.000000', 'EUR', eur), line('-4.000000', 'EUR', eur), line('4.000000', 'EUR', other), line('4.000000', 'EUR', null, 'Fees')],
+    });
+    expect(row).toMatchObject({ amount: '-4.000000', to_account: 'Other', to_amount: '4.000000', fee_amount: '4.000000' });
   });
 });
