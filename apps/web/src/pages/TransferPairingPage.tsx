@@ -4,6 +4,9 @@ import { api, ApiError, type Me, type PairSide, type TransferCandidates } from '
 import { formatDate, formatMoney } from '../lib/format';
 import { ErrorAlert, Loading, SelectField } from '../ui';
 
+/** The API says when it only looked at the most recent movements (IMP-020). */
+type PairingCandidates = TransferCandidates & { truncated?: boolean; limit?: number };
+
 /**
  * Emparelhar transferências entre contas. O sistema só propõe; nada é ligado
  * sem confirmação. Ao confirmar, as duas transações originais ficam canceladas
@@ -13,9 +16,9 @@ import { ErrorAlert, Loading, SelectField } from '../ui';
 export function TransferPairingPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
-  const { data, isError, error: loadError } = useQuery<TransferCandidates>({
+  const { data, isError, error: loadError } = useQuery<PairingCandidates>({
     queryKey: ['transfer-candidates'],
-    queryFn: () => api.get<TransferCandidates>('/transfers/candidates'),
+    queryFn: () => api.get<PairingCandidates>('/transfers/candidates'),
   });
   const [error, setError] = useState<string | null>(null);
 
@@ -64,6 +67,11 @@ export function TransferPairingPage({ me }: { me: Me }) {
         </div>
       )}
       <ErrorAlert error={loadError} />
+      {data?.truncated && (
+        <div className="alert alert--warning" role="status">
+          Só foram analisados os {data.limit} movimentos mais recentes do período; os mais antigos ficaram de fora.
+        </div>
+      )}
       {!data ? (
         !isError && <Loading />
       ) : data.candidates.length === 0 ? (
