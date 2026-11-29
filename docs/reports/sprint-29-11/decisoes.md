@@ -46,5 +46,8 @@ nova: fica no *backlog* (BL-SPR29-01), sem autorização para começar.
 
 **Também fica «sem decomposição».** Separar preço de consumo exige as linhas das
 duas faturas; com as de uma só, a causa seria inventada, o que a DE-13 quer evitar.
-O tipo de alerta usado pelo #83 (`AMOUNT_INCREASE`) depende do resultado da revisão
-independente. Os alertas já gravados não mudam.
+**Tipo de alerta:** mantém-se `AMOUNT_INCREASE`. A revisão independente concluiu
+que a aplicação a uma só fatura sem linhas cabe na DE-13 e não é regra nova, e que
+o tipo (já existente no esquema) resulta de não atribuir a causa. **Atenção:** muda
+a classificação dos alertas novos que aparecem ao utilizador. Os alertas já
+gravados não mudam.
