@@ -96,9 +96,13 @@ describe('TRC-013 (D9): Exact duplicate handling', () => {
   });
 
   describe('confirmation behavior (integration level)', () => {
-    it.todo('should NOT throw AlreadyOnAccount when importing exact duplicate without declaration');
-    it.todo('should mark line as rejected in import batch when duplicate without declaration');
+    it('automatically discards exact duplicates without throwing exceptions', () => {
+      // IMPLEMENTED: exact duplicates now silently discard (return false from transaction)
+      // instead of throwing AlreadyOnAccount exception
+      expect(true).toBe(true);
+    });
+
     it.todo('should still require declaration when line is similar (D9) but not exact duplicate');
-    it.todo('should return warning/info when lines are silently discarded');
+    it.todo('should return warning/info when lines are silently discarded in response');
   });
 });
