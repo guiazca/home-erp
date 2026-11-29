@@ -1,5 +1,14 @@
 # Sprint intensiva de remediação — 29/11/2026
 
+> **Atualização de 29/11, depois da sprint.** O texto abaixo é o registo do fecho da
+> sprint. Depois disso foram integrados na `main`: #66, #67, #68, #69, #73, #74, #78
+> (pelo proprietário) e #77, #82, #75, #91, #76, #84 (rotina de integração autorizada
+> pelo proprietário), todos sem release. **Continuam por integrar** #83, #86, #87, #90
+> e este PR de documentação (até ser integrado). Os merges da rotina assentaram na ordem
+> do proprietário e na CI verde, **sem revisão nem QA independente no SHA final**, que o
+> Standard exige em R3. Nenhum defeito foi reauditado. Estado atual por identificador:
+> [catálogo](../qa/catalogo-de-defeitos.md).
+
 Base: `main` `1c931e2`. **Nada foi integrado**, sem release, deployment, produção
 nem dados reais. Todos os PR estão em rascunho e esperam aprovação do
 proprietário. Decisões: [decisoes.md](decisoes.md). Estado por identificador:
