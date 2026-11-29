@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type BillSettlementDetail } from '../lib/api';
 import { Alert, Button, ConfirmDialog, ErrorAlert, MoneyField } from '../ui';
-import { dec, formatDate, formatMoney } from '../lib/format';
+import { formatDate, formatMoney } from '../lib/format';
+import { amountFieldText, amountRule, readField } from '../lib/amount';
 
 const KIND_LABELS = { REDUCTION: 'Fatura reduzida', REOPENED: 'Volta a estar em dívida' } as const;
 type Kind = keyof typeof KIND_LABELS;
@@ -43,7 +44,10 @@ export function BillSettlement({ billId, locale }: { billId: string; locale: str
   const pending = Number(s.pending) > 0;
   if (!pending && s.adjustments.length === 0) return null;
   const money = (v: string) => formatMoney(v, s.currency, locale);
-  const amount = typed ?? s.pending.replace(/(\.\d\d)0+$/, '$1');
+  const prefilled = amountFieldText(s.pending, s.currency);
+  const amount = typed ?? prefilled;
+  // These buttons are not a form submit: the field has to be checked here too.
+  const reading = readField(amount, amountRule(s.currency), prefilled);
 
   return (
     <section className="card stack" aria-label="Valores devolvidos nesta fatura">
@@ -55,16 +59,18 @@ export function BillSettlement({ billId, locale }: { billId: string; locale: str
             aconteceu, a fatura conta como estava e nenhuma dívida nova é assumida.
           </Alert>
           <MoneyField
+            currency={s.currency}
+            prefilled={prefilled}
             label={`Valor a regularizar (${s.currency})`}
             hint="Pode regularizar em partes."
             value={amount}
             onChange={setTyped}
           />
           <div className="row">
-            <Button variant="secondary" disabled={!amount.trim() || decide.isPending} onClick={() => setAsking('REDUCTION')}>
+            <Button variant="secondary" disabled={!reading.ok || decide.isPending} onClick={() => setAsking('REDUCTION')}>
               O fornecedor reduziu a fatura
             </Button>
-            <Button variant="secondary" disabled={!amount.trim() || decide.isPending} onClick={() => setAsking('REOPENED')}>
+            <Button variant="secondary" disabled={!reading.ok || decide.isPending} onClick={() => setAsking('REOPENED')}>
               O valor volta a estar em dívida
             </Button>
           </div>
@@ -91,20 +97,20 @@ export function BillSettlement({ billId, locale }: { billId: string; locale: str
           ))}
         </ul>
       )}
-      {asking && (
+      {asking && reading.ok && (
         <ConfirmDialog
           title={asking === 'REDUCTION' ? 'A fatura foi reduzida?' : 'O valor volta a estar em dívida?'}
           confirmLabel="Confirmar"
           onCancel={() => setAsking(null)}
           onConfirm={() => {
-            decide.mutate({ kind: asking, amount: dec(amount) });
+            decide.mutate({ kind: asking, amount: reading.value });
             setAsking(null);
           }}
         >
           <p>
             {asking === 'REDUCTION'
-              ? `O fornecedor faturou menos ${amount} ${s.currency}. A fatura passa a contar por esse valor a menos e nada fica em dívida. O total emitido não é alterado.`
-              : `O pagamento de ${amount} ${s.currency} foi devolvido e a fatura continua a pedir esse valor, que pode ficar vencido.`}
+              ? `O fornecedor faturou menos ${money(reading.value)}. A fatura passa a contar por esse valor a menos e nada fica em dívida. O total emitido não é alterado.`
+              : `O pagamento de ${money(reading.value)} foi devolvido e a fatura continua a pedir esse valor, que pode ficar vencido.`}
           </p>
         </ConfirmDialog>
       )}

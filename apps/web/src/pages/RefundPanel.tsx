@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Me } from '../lib/api';
-import { dec, formatDate, formatMoney } from '../lib/format';
-import { hasValue, inputAmount, type RefundCandidate, type RefundCandidates, type RefundDetail, type RefundLinkRow } from '../lib/refunds';
+import { formatDate, formatMoney } from '../lib/format';
+import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
+import { hasValue, type RefundCandidate, type RefundCandidates, type RefundDetail, type RefundLinkRow } from '../lib/refunds';
 import { Button, ConfirmDialog, DataTable, ErrorAlert, Loading, MoneyField, QueryState, StatCard, TextField } from '../ui';
 
 /** Queries whose figures change when a link is made or undone. */
@@ -211,7 +212,10 @@ function Distribution({
     mutationFn: () =>
       api.post('/refunds/links', {
         creditTransactionId: creditId,
-        allocations: filled.map(([expenseTransactionId, amount]) => ({ expenseTransactionId, amount: dec(amount) })),
+        allocations: filled.map(([expenseTransactionId, amount]) => {
+          const { currency, eligible } = chosen[expenseTransactionId]!;
+          return { expenseTransactionId, amount: toApiDecimal(amount, amountRule(currency), amountFieldText(eligible, currency)) };
+        }),
         ...(note.trim() ? { note: note.trim() } : {}),
       }),
     onSuccess: onDone,
@@ -264,6 +268,8 @@ function Distribution({
                 {item.reasons.length > 0 && <div className="small muted">Sugerida por: {item.reasons.join(', ')}</div>}
               </div>
               <MoneyField
+                currency={item.currency}
+                prefilled={amountFieldText(item.eligible, item.currency)}
                 label={`Valor a associar a ${item.description}`}
                 value={amounts[item.transactionId] ?? ''}
                 onChange={(v) => setAmount(item, v)}
@@ -272,12 +278,12 @@ function Distribution({
                 <Button
                   variant="secondary"
                   aria-label={`Preencher o elegível de ${item.description}`}
-                  onClick={() => setAmount(item, inputAmount(item.eligible))}
+                  onClick={() => setAmount(item, amountFieldText(item.eligible, item.currency))}
                 >
                   Preencher elegível
                 </Button>
                 {plan.length > 1 && plan[0]!.transactionId === item.transactionId && (
-                  <Button variant="secondary" onClick={() => plan.forEach((p) => setAmount(p, inputAmount(p.eligible)))}>
+                  <Button variant="secondary" onClick={() => plan.forEach((p) => setAmount(p, amountFieldText(p.eligible, p.currency)))}>
                     Preencher as {plan.length} prestações
                   </Button>
                 )}

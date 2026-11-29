@@ -1,10 +1,11 @@
-import { ConfirmDialog } from '../ui';
+import { ConfirmDialog, DecimalInput } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type CardSummary, type Me, type Statement } from '../lib/api';
 import { StatusBadge } from '../lib/StatusBadge';
 import { PersonSelect } from '../lib/people';
-import { STATEMENT_STATUS_LABELS, formatDate, formatMoney, dec } from '../lib/format';
+import { STATEMENT_STATUS_LABELS, formatDate, formatMoney } from '../lib/format';
+import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 import { CardRefundForm, UnassignedMovements } from './CardTools';
 import { CardPaymentForm } from './CardPaymentForm';
 
@@ -41,7 +42,7 @@ export function CardsPage({ me }: { me: Me }) {
         currency: me.household.baseCurrency,
         closingDay: Number(closingDay),
         dueDay: Number(dueDay),
-        creditLimit: creditLimit ? dec(creditLimit) : undefined,
+        creditLimit: creditLimit ? toApiDecimal(creditLimit, amountRule(me.household.baseCurrency)) : undefined,
         paymentAccountId: paymentAccountId || undefined,
         holderPersonId: holderPersonId || undefined,
       }),
@@ -112,12 +113,11 @@ export function CardsPage({ me }: { me: Me }) {
             </div>
             <div className="field">
               <label htmlFor="c-limit">Limite</label>
-              <input
+              <DecimalInput
                 id="c-limit"
                 value={creditLimit}
-                onChange={(e) => setCreditLimit(e.target.value)}
-                inputMode="decimal"
-                pattern="\d+([.,]\d{1,2})?"
+                onChange={setCreditLimit}
+                rule={amountRule(me.household.baseCurrency)}
                 placeholder="Opcional"
               />
             </div>
@@ -344,7 +344,8 @@ function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(card.name);
-  const [limit, setLimit] = useState(editableAmount(card.creditLimit));
+  const [storedLimit] = useState(() => amountFieldText(card.creditLimit, card.currency));
+  const [limit, setLimit] = useState(storedLimit);
   const [holder, setHolder] = useState(card.holderPersonId ?? '');
   const [paymentAccountId, setPaymentAccountId] = useState(card.paymentAccount?.id ?? '');
   const archived = card.status !== 'ACTIVE';
@@ -359,7 +360,7 @@ function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[
     mutationFn: () =>
       api.patch(`/cards/${card.id}`, {
         name: name.trim(),
-        creditLimit: limit.trim() ? dec(limit) : null,
+        creditLimit: limit.trim() ? toApiDecimal(limit, amountRule(card.currency), storedLimit) : null,
         paymentAccountId: paymentAccountId || null,
         ...(holder !== (card.holderPersonId ?? '') ? { holderPersonId: holder || null } : {}),
       }),
@@ -422,12 +423,12 @@ function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[
             </div>
             <div className="field">
               <label htmlFor={`cl-${card.id}`}>Limite</label>
-              <input
+              <DecimalInput
                 id={`cl-${card.id}`}
                 value={limit}
-                onChange={(e) => setLimit(e.target.value)}
-                inputMode="decimal"
-                pattern="\d+([.,]\d{1,2})?"
+                onChange={setLimit}
+                rule={amountRule(card.currency)}
+                prefilled={storedLimit}
                 placeholder="Sem limite"
               />
             </div>
@@ -460,11 +461,4 @@ function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[
       )}
     </div>
   );
-}
-
-/** "1000.000000" → "1000.00" (sem tocar em casas decimais significativas). */
-function editableAmount(value: string | null): string {
-  if (!value) return '';
-  const [int = '', frac = ''] = value.split('.');
-  return `${int}.${frac.replace(/0+$/, '').padEnd(2, '0')}`;
 }
