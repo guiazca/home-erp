@@ -1,7 +1,8 @@
 import { Body, Controller, Delete, Get, Put, Query } from '@nestjs/common';
 import { IsOptional, IsUUID, Matches } from 'class-validator';
 import { BudgetsService } from './budgets.service';
-import { HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
 import { IsCivilMonthOrDate, IsCurrencyCode } from '../shared/validation';
 
 export class SetLimitDto {
@@ -41,12 +42,12 @@ export class BudgetsController {
 
   /** Cria ou edita o limite de uma categoria num mês e moeda. */
   @Put('limits')
-  setLimit(@HouseholdId() householdId: string, @Body() dto: SetLimitDto) {
-    return this.budgets.setLimit(householdId, { ...dto, month: new Date(dto.month) });
+  setLimit(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: SetLimitDto) {
+    return this.budgets.setLimit(householdId, { ...dto, month: new Date(dto.month) }, auth.userId);
   }
 
   @Delete('limits')
-  removeLimit(@HouseholdId() householdId: string, @Query() query: RemoveLimitQuery) {
-    return this.budgets.removeLimit(householdId, { ...query, month: new Date(query.month) });
+  removeLimit(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: RemoveLimitQuery) {
+    return this.budgets.removeLimit(householdId, { ...query, month: new Date(query.month) }, auth.userId);
   }
 }

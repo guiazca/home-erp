@@ -34,7 +34,7 @@ export class ProvidersService {
     }));
   }
 
-  async create(householdId: string, input: ProviderInput & { name: string }) {
+  async create(householdId: string, input: ProviderInput & { name: string }, actorId?: string) {
     const name = await this.assertNameFree(householdId, input.name);
     const id = newId();
     return this.prisma.$transaction(async (tx) => {
@@ -49,13 +49,13 @@ export class ProvidersService {
         },
       });
       await tx.auditEvent.create({
-        data: { id: newId(), householdId, actorType: 'HUMAN', action: 'provider.created', entityType: 'Provider', entityId: id },
+        data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action: 'provider.created', entityType: 'Provider', entityId: id },
       });
       return provider;
     });
   }
 
-  async update(householdId: string, id: string, input: ProviderInput) {
+  async update(householdId: string, id: string, input: ProviderInput, actorId?: string) {
     const existing = await this.prisma.provider.findFirst({ where: { id, householdId } });
     if (!existing) throw new NotFoundException('Fornecedor não encontrado.');
     const data = {
@@ -73,6 +73,7 @@ export class ProvidersService {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action: toggled ? (input.isActive ? 'provider.reactivated' : 'provider.archived') : 'provider.updated',
           entityType: 'Provider',
           entityId: id,

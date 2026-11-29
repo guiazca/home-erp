@@ -39,7 +39,7 @@ export class CategorizationService {
     }));
   }
 
-  async create(householdId: string, input: Required<Pick<RuleInput, 'pattern' | 'categoryId'>> & RuleInput) {
+  async create(householdId: string, input: Required<Pick<RuleInput, 'pattern' | 'categoryId'>> & RuleInput, actorId?: string) {
     this.validate(input.matchType ?? 'CONTAINS', input.pattern);
     await this.assertCategory(householdId, input.categoryId);
     const rule = await this.prisma.$transaction(async (tx) => {
@@ -59,6 +59,7 @@ export class CategorizationService {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action: 'categorization_rule.created',
           entityType: 'CategorizationRule',
           entityId: created.id,
@@ -70,7 +71,7 @@ export class CategorizationService {
     return { id: rule.id };
   }
 
-  async update(householdId: string, id: string, input: RuleInput) {
+  async update(householdId: string, id: string, input: RuleInput, actorId?: string) {
     const existing = await this.prisma.categorizationRule.findFirst({ where: { id, householdId } });
     if (!existing) throw new NotFoundException('Regra não encontrada.');
     if (input.pattern !== undefined || input.matchType !== undefined) {
@@ -95,6 +96,7 @@ export class CategorizationService {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action: 'categorization_rule.updated',
           entityType: 'CategorizationRule',
           entityId: id,
@@ -104,7 +106,7 @@ export class CategorizationService {
     });
   }
 
-  async remove(householdId: string, id: string) {
+  async remove(householdId: string, id: string, actorId?: string) {
     const existing = await this.prisma.categorizationRule.findFirst({ where: { id, householdId } });
     if (!existing) throw new NotFoundException('Regra não encontrada.');
     await this.prisma.$transaction(async (tx) => {
@@ -114,6 +116,7 @@ export class CategorizationService {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action: 'categorization_rule.deleted',
           entityType: 'CategorizationRule',
           entityId: id,

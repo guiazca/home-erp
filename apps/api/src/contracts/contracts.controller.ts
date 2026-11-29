@@ -110,8 +110,8 @@ export class ContractsController {
   }
 
   @Post()
-  create(@HouseholdId() householdId: string, @Body() dto: CreateContractDto) {
-    return this.contracts.create(householdId, dto);
+  create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateContractDto) {
+    return this.contracts.create(householdId, dto, auth.userId);
   }
 
   @Patch(':id')
