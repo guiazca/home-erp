@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type CategorizationRule, type Category, type Me } from '../lib/api';
-import { ConfirmDialog } from '../ui';
+import { ConfirmDialog, ErrorAlert, QueryState } from '../ui';
 
 const MATCH_LABELS: Record<CategorizationRule['matchType'], string> = {
   CONTAINS: 'contém',
@@ -16,11 +16,12 @@ const MATCH_LABELS: Record<CategorizationRule['matchType'], string> = {
  */
 export function RulesPage(_props: { me: Me }) {
   const queryClient = useQueryClient();
-  const { data: rules, isLoading } = useQuery<CategorizationRule[]>({
+  const ruleList = useQuery<CategorizationRule[]>({
     queryKey: ['rules'],
     queryFn: () => api.get<CategorizationRule[]>('/categorization/rules'),
   });
-  const { data: categories } = useQuery<Category[]>({
+  const rules = ruleList.data;
+  const { data: categories, error: categoriesError } = useQuery<Category[]>({
     queryKey: ['categories'],
     queryFn: () => api.get<Category[]>('/categories/flat'),
   });
@@ -59,6 +60,7 @@ export function RulesPage(_props: { me: Me }) {
       <p className="muted small" style={{ marginTop: 0 }}>
         Sugerem a categoria quando importa um extrato. Não alteram movimentos já registados.
       </p>
+      <ErrorAlert error={categoriesError} />
       {failure && (
         <div className="alert alert--error" role="alert">
           {failure.problem.detail ?? failure.problem.title}
@@ -104,9 +106,9 @@ export function RulesPage(_props: { me: Me }) {
         </button>
       </form>
 
-      {isLoading ? (
-        <div className="empty">A carregar…</div>
-      ) : (rules ?? []).length === 0 ? (
+      {!rules ? (
+        <QueryState query={ruleList}>{() => null}</QueryState>
+      ) : rules.length === 0 ? (
         <div className="card empty" style={{ marginTop: 'var(--space-4)' }}>
           <p>Ainda não há regras.</p>
           <p className="small">Corrija a categoria de um movimento em «Transações» e o sistema propõe uma regra.</p>
@@ -123,7 +125,7 @@ export function RulesPage(_props: { me: Me }) {
               </tr>
             </thead>
             <tbody>
-              {(rules ?? []).map((r) => (
+              {rules.map((r) => (
                 <tr key={r.id}>
                   <td>
                     {MATCH_LABELS[r.matchType]} <strong>«{r.pattern}»</strong>

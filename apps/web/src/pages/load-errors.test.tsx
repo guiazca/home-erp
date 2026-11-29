@@ -3,7 +3,11 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { BackupPage } from './BackupPage';
 import { BudgetPage } from './BudgetPage';
+import { ContractsPage } from './ContractsPage';
+import { InvestmentsPage } from './InvestmentsPage';
+import { RulesPage } from './RulesPage';
 import { RecurringPage } from './RecurringPage';
 import { UtilitiesPage } from './UtilitiesPage';
 import { currentMonth } from '../lib/format';
@@ -144,6 +148,104 @@ describe('failed reads on budgets, recurring charges and utility bills (UI-004)'
     mockApi({ ...utilityRoutes, 'GET /contracts': FAILED });
     render(<UtilitiesPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Registar fatura' }));
+    await expectFailure();
+  });
+});
+
+const rulesRoutes = { 'GET /categorization/rules': empty, 'GET /categories/flat': empty };
+const investmentRoutes = {
+  'GET /investments/portfolios': empty,
+  'GET /investments/institutions': empty,
+  'GET /investments/assets': empty,
+};
+
+const backupStatus = {
+  config: { destinationId: 'default', schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 }, retention: { keepLast: 14 }, nextRun: null },
+  destinations: [{ id: 'default', ok: true }],
+  running: null,
+  maintenance: null,
+  timezone: 'Europe/Lisbon',
+  appVersion: '0.4.0',
+};
+const backupRoutes = { 'GET /backup/status': { body: backupStatus }, 'GET /backup/backups': empty, 'GET /backup/jobs': empty };
+
+const contract = {
+  id: 'c1', name: 'Internet Fictícia', provider: { id: 'p1', name: 'Telecom Fictícia', serviceType: null }, category: null,
+  priceType: 'FIXED', customerRef: null, contractedAmount: '39.900000', discountAmount: null, toleranceAmount: '0.000000',
+  expectedToday: '39.900000', currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-01-01', endDate: null, promoEndsOn: null,
+  isActive: true, billCount: 0,
+};
+const contractRoutes = {
+  'GET /contracts': { body: [contract] },
+  'GET /providers': { body: [{ ...provider, name: 'Telecom Fictícia', notes: null, isActive: true, contractCount: 1, billCount: 0 }] },
+  'GET /categories/flat': empty,
+  'GET /people': empty,
+  'GET /contracts/c1/history': empty,
+  'GET /contracts/c1/bills': empty,
+  'GET /transactions?kind=EXPENSE&limit=200': { body: { items: [] } },
+};
+
+describe('failed reads on rules, investments, backups and contract checks (UI-004)', () => {
+  it('rules: a failed list is not «no rules»', async () => {
+    mockApi({ ...rulesRoutes, 'GET /categorization/rules': FAILED });
+    render(<RulesPage me={ME} />);
+    await expectFailure();
+    expect(screen.queryByText('Ainda não há regras.')).toBeNull();
+  });
+
+  it('rules: says so when the categories fail', async () => {
+    mockApi({ ...rulesRoutes, 'GET /categories/flat': FAILED });
+    render(<RulesPage me={ME} />);
+    await expectFailure();
+  });
+
+  it.each([
+    ['GET /investments/portfolios', 'Ainda não há carteiras.'],
+    ['GET /investments/assets', 'Ainda não há ativos.'],
+  ])('investments: a failed %s is not an empty registry', async (route, claim) => {
+    mockApi({ ...investmentRoutes, [route]: FAILED });
+    render(<InvestmentsPage me={ME} />);
+    await expectFailure();
+    expect(screen.queryByText(claim)).toBeNull();
+  });
+
+  it('investments: says so when the institutions fail', async () => {
+    mockApi({ ...investmentRoutes, 'GET /investments/institutions': FAILED });
+    render(<InvestmentsPage me={ME} />);
+    await expectFailure();
+  });
+
+  it.each([
+    ['GET /backup/backups', 'Ainda não há backups neste destino.'],
+    ['GET /backup/jobs', 'Ainda não há operações registadas.'],
+  ])('backups: a failed %s is not «there is none»', async (route, claim) => {
+    mockApi({ ...backupRoutes, [route]: FAILED });
+    render(<BackupPage me={ME} />);
+    await expectFailure();
+    expect(screen.queryByText(claim)).toBeNull();
+  });
+
+  it('backups: a failed job log is not «no log»', async () => {
+    const job = { id: 'j1', kind: 'backup', status: 'succeeded', startedAt: '2026-11-27T03:00:00Z', finishedAt: null, sizeBytes: null, backupName: null, trigger: 'manual', error: null };
+    mockApi({ ...backupRoutes, 'GET /backup/jobs': { body: [job] }, 'GET /backup/jobs/j1': FAILED });
+    render(<BackupPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver registo' }));
+    await expectFailure();
+    expect(screen.queryByText('Sem registo.')).toBeNull();
+  });
+
+  it.each(['GET /transactions?kind=EXPENSE&limit=200', 'GET /contracts/c1/bills'])('contract checks: says so when %s fails', async (route) => {
+    mockApi({ ...contractRoutes, [route]: FAILED });
+    render(<ContractsPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Conferir cobranças' }));
+    await expectFailure();
+    if (route.endsWith('/bills')) expect(screen.queryByRole('option', { name: 'Sem faturas neste contrato' })).toBeNull();
+  });
+
+  it.each(['GET /contracts/c1/history', 'GET /categories/flat'])('contract form: says so when %s fails', async (route) => {
+    mockApi({ ...contractRoutes, [route]: FAILED });
+    render(<ContractsPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     await expectFailure();
   });
 });

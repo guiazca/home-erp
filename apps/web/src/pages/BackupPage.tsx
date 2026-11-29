@@ -11,6 +11,7 @@ import {
   type BackupStatus,
   type Me,
 } from '../lib/api';
+import { ErrorAlert, QueryState } from '../ui';
 
 const JOB_KIND: Record<BackupJob['kind'], string> = {
   backup: 'Backup',
@@ -321,7 +322,9 @@ export function BackupPage({ me }: { me: Me }) {
 
       {/* ---------------- Backups existentes ---------------- */}
       <h2 style={{ marginTop: 'var(--space-6)' }}>Backups no destino</h2>
-      {(sets.data ?? []).length === 0 ? (
+      {!sets.data ? (
+        <QueryState query={sets}>{() => null}</QueryState>
+      ) : sets.data.length === 0 ? (
         <div className="card empty">
           <p>Ainda não há backups neste destino.</p>
         </div>
@@ -475,7 +478,9 @@ export function BackupPage({ me }: { me: Me }) {
 
       {/* ---------------- Histórico ---------------- */}
       <h2 style={{ marginTop: 'var(--space-6)' }}>Histórico de operações</h2>
-      {(jobs.data ?? []).length === 0 ? (
+      {!jobs.data ? (
+        <QueryState query={jobs}>{() => null}</QueryState>
+      ) : jobs.data.length === 0 ? (
         <div className="card empty">
           <p>Ainda não há operações registadas.</p>
         </div>
@@ -516,9 +521,12 @@ export function BackupPage({ me }: { me: Me }) {
                   {openJob === j.id && (
                     <tr>
                       <td colSpan={5}>
-                        <pre className="small" style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 320, overflow: 'auto' }}>
-                          {jobDetail.data?.log || (jobDetail.isLoading ? 'A carregar…' : 'Sem registo.')}
-                        </pre>
+                        <ErrorAlert error={jobDetail.error} />
+                        {(jobDetail.data || !jobDetail.isError) && (
+                          <pre className="small" style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 320, overflow: 'auto' }}>
+                            {jobDetail.data?.log || (jobDetail.isLoading ? 'A carregar…' : 'Sem registo.')}
+                          </pre>
+                        )}
                       </td>
                     </tr>
                   )}
