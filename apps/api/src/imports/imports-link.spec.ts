@@ -16,6 +16,8 @@ function build(existing: { householdId: string; linked?: boolean }) {
     importedRecordLink: { create: vi.fn() },
     importedRecord: { updateMany: vi.fn(() => Promise.resolve({ count: 1 })) },
     reconciliationMatch: { create: vi.fn() },
+    importBatch: { update: vi.fn() },
+    auditEvent: { create: vi.fn() },
   };
   const prisma = {
     financialAccount: { findFirst: vi.fn(() => Promise.resolve({ status: 'ACTIVE', currency: 'EUR' })) },
@@ -30,7 +32,7 @@ function build(existing: { householdId: string; linked?: boolean }) {
       update: vi.fn(),
     },
     importedRecord: {
-      count: vi.fn(() => Promise.resolve(1)),
+      count: vi.fn(() => Promise.resolve(0)),
       findMany: vi.fn(() => Promise.resolve([])),
       findFirst: vi.fn(() =>
         Promise.resolve({

@@ -48,7 +48,7 @@ describe('manual statement import into a benefit card', () => {
 
     const result = await imports.confirm(H.householdId, preview.batchId, choices(preview, H.expenseCategoryId));
 
-    expect(result).toEqual({ imported: 4, skipped: 0, errors: [] }); // two identical coffees are two coffees
+    expect(result).toEqual({ imported: 4, skipped: 0, errors: [], skippedLines: [] }); // two identical coffees are two coffees
     expect(await balance(H.householdId, id)).toBe('132.500000');
     expect(await originals()).toEqual(before);
     const month = await reports.monthly(H.householdId, NOV);
@@ -66,7 +66,9 @@ describe('manual statement import into a benefit card', () => {
     expect(again.records.every((r) => r.verdict === 'EXACT')).toBe(true);
     const result = await imports.confirm(H.householdId, again.batchId, choices(again, H.expenseCategoryId));
 
-    expect(result).toEqual({ imported: 0, skipped: 4, errors: [] });
+    // Nothing is booked, and each ticked line says why (IMP-011).
+    expect(result).toMatchObject({ imported: 0, skipped: 4, skippedLines: [] });
+    expect(result.errors.map((e) => e.message)).toEqual(Array(4).fill(expect.stringMatching(/Possível duplicado/)));
     expect(await balance(H.householdId, id)).toBe('132.500000');
   });
 

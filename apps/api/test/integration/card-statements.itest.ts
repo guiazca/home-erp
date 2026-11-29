@@ -182,7 +182,8 @@ describe('a purchase posted to the card account', () => {
       { recordId: batch.records[0]!.id, categoryId: w.expenseCategoryId },
       { recordId: batch.records[1]!.id, categoryId: w.incomeCategoryId },
     ]);
-    expect(result).toMatchObject({ imported: 1, skipped: 1, errors: [] });
+    expect(result).toMatchObject({ imported: 1, skipped: 1 });
+    expect(result.errors.map((e) => e.message)).toEqual([expect.stringMatching(/reembolso ou o pagamento/)]);
     const rows = await prisma.transaction.findMany({ where: { householdId: w.h }, orderBy: { date: 'asc' } });
     expect(rows.map((r) => [r.kind, r.cardStatementId !== null])).toEqual([['EXPENSE', true]]);
     expect((await w.statement(rows[0]!.cardStatementId!)).total).toBe('60.00');

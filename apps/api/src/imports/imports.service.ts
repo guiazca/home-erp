@@ -56,6 +56,18 @@ export interface ImportLineError {
   message: string;
 }
 
+export interface ConfirmResult {
+  imported: number;
+  /** Selections that booked nothing: always `errors` plus `skippedLines`. */
+  skipped: number;
+  /** Refused, with what the person can do about it. The batch stays open. */
+  errors: ImportLineError[];
+  /** Nothing left to do: the line had already been imported. */
+  skippedLines: Array<{ recordId: string; reason: string }>;
+}
+
+const ALREADY_IMPORTED = "Esta linha já foi importada, por este pedido ou por outro desta importação.";
+
 export type DuplicateVerdict = "EXACT" | "PROBABLE" | "NEW";
 
 export interface PreviewRecord {
@@ -115,8 +127,17 @@ const ruleContent = (
 
 const MAX_PHYSICAL_LINES = 20_000;
 
-/** Rolls a line's transaction back: the account already holds this occurrence. */
-class AlreadyOnAccount extends Error {}
+const UNLINKABLE =
+  "Não é possível ligar a linha a esse movimento: não corresponde a esta conta e valor, foi anulado ou já tem uma linha deste extrato.";
+
+/** Refuses a line whose occurrence the account already holds, and says what to do. */
+class AlreadyOnAccount extends BadRequestException {
+  constructor() {
+    super(
+      "Possível duplicado: o movimento desta linha já está importado nesta conta. Se é outro movimento, carregue o ficheiro de novo e marque a linha como movimento separado.",
+    );
+  }
+}
 
 /**
  * PostgreSQL cannot store a NUL and rewrites a lone surrogate, so neither may
@@ -629,7 +650,7 @@ export class ImportsService {
       allowExcess?: boolean;
     }>,
     actorId?: string,
-  ): Promise<{ imported: number; skipped: number; errors: ImportLineError[] }> {
+  ): Promise<ConfirmResult> {
     const batch = await this.prisma.importBatch.findFirst({
       where: { id: batchId, householdId },
       select: { id: true, accountId: true, status: true },
@@ -655,9 +676,10 @@ export class ImportsService {
     }
 
     let imported = 0;
-    let skipped = 0;
     // Each line is atomic on its own: a refused line is reported and the others go on.
+    // Every selection ends in exactly one of the three.
     const errors: ImportLineError[] = [];
+    const skippedLines: ConfirmResult["skippedLines"] = [];
 
     // The file's own lines: what the duplicate rule counts. Parsed values never change.
     const fileRows = await this.prisma.importedRecord.findMany({ where: { batchId } });
@@ -677,27 +699,31 @@ export class ImportsService {
         where: { id: selection.recordId, batchId },
       });
 
-      if (
-        !record ||
-        record.isImported ||
-        !record.parsedAmount ||
-        !record.parsedDate
-      ) {
-        skipped += 1;
+      const done = (booked: boolean) => {
+        if (booked) imported += 1;
+        else skippedLines.push({ recordId: selection.recordId, reason: ALREADY_IMPORTED });
+      };
+      if (!record) throw new NotFoundException("Linha não encontrada nesta importação.");
+      if (record.isImported) {
+        done(false);
         continue;
+      }
+      if (!record.parsedAmount || !record.parsedDate) {
+        throw new BadRequestException("A linha não foi lida do ficheiro e não pode ser importada.");
       }
 
       if (selection.linkToTransactionId) {
-        const linked = await this.linkRecord(
-          householdId,
-          batch.accountId,
-          target.currency,
-          record,
-          selection.linkToTransactionId,
-          actorId,
+        done(
+          await this.linkRecord(
+            householdId,
+            batch.accountId,
+            target.currency,
+            batchId,
+            record,
+            selection.linkToTransactionId,
+            actorId,
+          ),
         );
-        if (linked) imported += 1;
-        else skipped += 1;
         continue;
       }
 
@@ -705,28 +731,26 @@ export class ImportsService {
       const isExpense = amount.isNegative();
       const absolute = amount.abs().toString();
       // On a credit card a positive line is a refund or a statement payment, as
-      // the person says. Without a choice it is ignored; loading the file again
-      // offers it, since only imported lines count as duplicates.
+      // the person says. Without a choice it is not imported; loading the file
+      // again offers it, since only imported lines count as duplicates.
       const isCardCredit = target.type === "CREDIT_CARD" && !isExpense;
       if (isCardCredit && !selection.cardLine) {
-        skipped += 1;
-        continue;
+        throw new BadRequestException("Indique se esta linha é um reembolso ou o pagamento de uma fatura.");
       }
       if (isCardCredit && selection.cardLine === "PAYMENT") {
-        const created = await this.importCardPayment(householdId, batchId, batch.accountId, file, record, selection, target.currency, actorId);
-        if (created) imported += 1;
-        else skipped += 1;
+        done(await this.importCardPayment(householdId, batchId, batch.accountId, file, record, selection, target.currency, actorId));
         continue;
       }
       // On a benefit card a positive line is a top-up or a refund of a purchase.
       const benefitCredit = isBenefit && !isExpense ? selection.benefitKind : undefined;
-      if (
-        (isBenefit && !isExpense && !benefitCredit) ||
-        (benefitCredit === "REVERSAL" && !selection.reversalOfTransactionId) ||
-        (!benefitCredit && !selection.categoryId)
-      ) {
-        skipped += 1;
-        continue;
+      if (isBenefit && !isExpense && !benefitCredit) {
+        throw new BadRequestException("Indique se este valor é um carregamento ou um estorno.");
+      }
+      if (benefitCredit === "REVERSAL" && !selection.reversalOfTransactionId) {
+        throw new BadRequestException("Escolha a compra que este estorno devolve.");
+      }
+      if (!benefitCredit && !selection.categoryId) {
+        throw new BadRequestException("Escolha uma categoria para esta linha.");
       }
       const currency = record.parsedCurrency ?? target.currency;
 
@@ -870,46 +894,61 @@ export class ImportsService {
             confirmedBy: actorId,
           },
         });
+        await this.countLine(tx, householdId, batchId, record.id, actorId);
         return true;
       });
 
-      if (claimed) imported += 1;
-      else skipped += 1;
+      done(claimed);
       } catch (error) {
-        if (error instanceof AlreadyOnAccount) {
-          skipped += 1;
-          continue;
-        }
         if (!(error instanceof HttpException)) throw error;
-        skipped += 1;
         errors.push({ recordId: selection.recordId, message: error.message });
       }
     }
 
-    // With refused lines the batch stays open, so they can be corrected and retried.
-    await this.prisma.importBatch.update({
-      where: { id: batchId },
+    // The counter and the audit of each line were written with it. Here only the
+    // batch closes: not with refused lines, which can be corrected and retried,
+    // and not when nothing was chosen.
+    if (selections.length > 0) {
+      await this.prisma.importBatch.update({
+        where: { id: batchId },
+        data: errors.length > 0 ? { status: "PREVIEWED" } : { status: "CONFIRMED", confirmedAt: new Date() },
+      });
+      await this.prisma.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: "HUMAN",
+          actorId,
+          action: "import.confirmed",
+          entityType: "ImportBatch",
+          entityId: batchId,
+          changedFields: ["status"],
+        },
+      });
+    }
+
+    return { imported, skipped: errors.length + skippedLines.length, errors, skippedLines };
+  }
+
+  /**
+   * Counts and audits one booked line in its own transaction, so an interrupted
+   * confirmation never leaves movements the batch and the audit do not know.
+   */
+  private async countLine(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    batchId: string,
+    recordId: string,
+    actorId?: string,
+  ): Promise<void> {
+    await tx.importBatch.update({ where: { id: batchId }, data: { importedRecords: { increment: 1 } } });
+    await tx.auditEvent.create({
       data: {
-        status: errors.length > 0 ? "PREVIEWED" : "CONFIRMED",
-        importedRecords: await this.prisma.importedRecord.count({ where: { batchId, isImported: true } }),
-        confirmedAt: new Date(),
+        id: newId(), householdId, actorType: "HUMAN", actorId,
+        action: "import.line_confirmed", entityType: "ImportBatch", entityId: batchId,
+        reason: `importedRecord=${recordId}`,
       },
     });
-
-    await this.prisma.auditEvent.create({
-      data: {
-        id: newId(),
-        householdId,
-        actorType: "HUMAN",
-        actorId,
-        action: "import.confirmed",
-        entityType: "ImportBatch",
-        entityId: batchId,
-        changedFields: ["status", "importedRecords"],
-      },
-    });
-
-    return { imported, skipped, errors };
   }
 
   /**
@@ -1030,6 +1069,7 @@ export class ImportsService {
           confirmedBy: actorId,
         },
       });
+      await this.countLine(tx, householdId, batchId, record.id, actorId);
       return true;
     });
   }
@@ -1113,14 +1153,16 @@ export class ImportsService {
   /**
    * Links an imported record to an EXISTING ledger transaction instead of
    * creating a new one. The transaction's values are never changed: only the
-   * link and a confirmed reconciliation match are written. Returns false
-   * (nothing written) when the target is not an equivalent movement of this
-   * household and account still without a line of this account.
+   * link and a confirmed reconciliation match are written. Refuses (nothing
+   * written) when the target is not an equivalent movement of this household and
+   * account still without a line of this account; returns false when the line
+   * itself was already imported.
    */
   private async linkRecord(
     householdId: string,
     accountId: string,
     accountCurrency: string,
+    batchId: string,
     record: {
       id: string;
       parsedAmount: { equals(v: unknown): boolean } | null;
@@ -1139,7 +1181,11 @@ export class ImportsService {
       },
       select: { id: true, currency: true },
     });
-    if (!posting) return false;
+    if (!posting) {
+      // The same line confirmed at the same moment: it is the one holding the movement.
+      if ((await this.prisma.importedRecord.count({ where: { id: record.id, isImported: true } })) > 0) return false;
+      throw new BadRequestException(UNLINKABLE);
+    }
     // The same number in another currency is not the same money.
     const lineCurrency = (record.parsedCurrency ?? accountCurrency).toUpperCase();
     if (lineCurrency !== accountCurrency.toUpperCase() || posting.currency.toUpperCase() !== lineCurrency) {
@@ -1150,54 +1196,51 @@ export class ImportsService {
 
     // Checked again inside, under the import queue and the row lock cancelling takes: two lines can
     // never claim one movement, nor one line be used twice.
-    const lost = new Error("link lost the race");
-    try {
-      await this.prisma.$transaction(async (tx) => {
-        // A link creates no posting: steps 1 and 2 only.
-        await this.lockImportQueues(tx, accountId);
-        await this.lockMovement(tx, householdId, transactionId);
-        const claim = await tx.importedRecord.updateMany({ where: { id: record.id, isImported: false }, data: { isImported: true } });
-        const movement = await tx.transaction.findFirst({
-          where: {
-            id: transactionId,
-            householdId,
-            status: { not: "CANCELLED" },
-            postings: { some: { accountId, amount: record.parsedAmount as never } },
-            NOT: holdsLineOf(accountId),
-          },
-          select: { importedRecordId: true },
-        });
-        if (claim.count !== 1 || !movement) throw lost;
-        if (movement.importedRecordId === null) {
-          await tx.transaction.update({ where: { id: transactionId }, data: { importedRecordId: record.id } });
-        } else {
-          // The other side already holds the movement: this line joins it (D16).
-          await tx.importedRecordLink.create({
-            data: { id: newId(), householdId, importedRecordId: record.id, transactionId },
-          });
-        }
-        await tx.reconciliationMatch.create({
-          data: {
-            id: newId(),
-            transactionId,
-            score: 100,
-            state: "MATCHED",
-            scoreDetail: {
-              source: "import-link",
-              importedRecordId: record.id,
-              reason: "Ligado manualmente a um lançamento existente.",
-            },
-            isConfirmed: true,
-            confirmedAt: new Date(),
-            confirmedBy: actorId,
-          },
-        });
+    return this.prisma.$transaction(async (tx) => {
+      // A link creates no posting: steps 1 and 2 only.
+      await this.lockImportQueues(tx, accountId);
+      await this.lockMovement(tx, householdId, transactionId);
+      const claim = await tx.importedRecord.updateMany({ where: { id: record.id, isImported: false }, data: { isImported: true } });
+      if (claim.count !== 1) return false;
+      const movement = await tx.transaction.findFirst({
+        where: {
+          id: transactionId,
+          householdId,
+          status: { not: "CANCELLED" },
+          postings: { some: { accountId, amount: record.parsedAmount as never } },
+          NOT: holdsLineOf(accountId),
+        },
+        select: { importedRecordId: true },
       });
-    } catch (error) {
-      if (error === lost) return false;
-      throw error;
-    }
-    return true;
+      // Thrown, so the claim is undone.
+      if (!movement) throw new BadRequestException(UNLINKABLE);
+      if (movement.importedRecordId === null) {
+        await tx.transaction.update({ where: { id: transactionId }, data: { importedRecordId: record.id } });
+      } else {
+        // The other side already holds the movement: this line joins it (D16).
+        await tx.importedRecordLink.create({
+          data: { id: newId(), householdId, importedRecordId: record.id, transactionId },
+        });
+      }
+      await tx.reconciliationMatch.create({
+        data: {
+          id: newId(),
+          transactionId,
+          score: 100,
+          state: "MATCHED",
+          scoreDetail: {
+            source: "import-link",
+            importedRecordId: record.id,
+            reason: "Ligado manualmente a um lançamento existente.",
+          },
+          isConfirmed: true,
+          confirmedAt: new Date(),
+          confirmedBy: actorId,
+        },
+      });
+      await this.countLine(tx, householdId, batchId, record.id, actorId);
+      return true;
+    });
   }
 
   async list(householdId: string) {
