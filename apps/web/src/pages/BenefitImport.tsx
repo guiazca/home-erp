@@ -31,6 +31,8 @@ export function headerColumns(content: string): string[] {
   const delimiter = [';', ',', '\t'].sort((a, b) => line.split(b).length - line.split(a).length)[0]!;
   return line.split(delimiter).map((c) => c.trim().replace(/^"|"$/g, '')).filter(Boolean);
 }
+/** Each file starts from this: nothing chosen for one file applies to the next. */
+const DEFAULT_MAPPING = { date: '', description: '', amount: '', dateFormat: 'DMY', decimalSeparator: ',' };
 const guess = (columns: string[], pattern: RegExp) => columns.find((c) => pattern.test(c)) ?? '';
 
 /**
@@ -41,7 +43,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const [file, setFile] = useState<{ name: string; content: string; columns: string[] } | null>(null);
-  const [mapping, setMapping] = useState({ date: '', description: '', amount: '', dateFormat: 'DMY', decimalSeparator: ',' });
+  const [mapping, setMapping] = useState(DEFAULT_MAPPING);
   const [preview, setPreview] = useState<{ batchId: string; records: PreviewRecord[]; warnings: string[] } | null>(null);
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
@@ -53,12 +55,12 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
     const columns = headerColumns(content);
     setFile({ name: selected.name, content, columns });
     setPreview(null);
-    setMapping((m) => ({
-      ...m,
+    setMapping({
+      ...DEFAULT_MAPPING,
       date: guess(columns, /^data|date/i),
       description: guess(columns, /descri|lan[cç]amento|memo/i),
       amount: guess(columns, /montante|valor|amount/i),
-    }));
+    });
   };
 
   const analyse = useMutation({
