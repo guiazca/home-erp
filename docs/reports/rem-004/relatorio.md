@@ -1,5 +1,20 @@
 # REM-004 — Sprint de importações (29/11/2026)
 
+> **Atualização de 29/11, depois da sprint.** O texto abaixo é o registo do fecho da
+> sprint. As importações **continuam por integrar**: #70, #71, #72, #79, #80, #81, #85
+> e #88. O #85 contém o trabalho dos #70, #71, #72, #79 e #80, que não se integram em
+> separado. Entretanto foram integrados PRs da outra sprint, incluindo o #69
+> (DOM-012) e alterações a `transactions.service.ts`.
+>
+> **O #85 está bloqueado pelo TRC-013.** Numa árvore local que combinava as duas
+> sprints (`c73ec76`, sem push; CI do GitHub não corrida nela), reproduziu-se na API:
+> depois de um movimento manual, voltar a carregar o ficheiro importa a linha sem
+> declaração e sem auditoria de duplicado. Com um pagamento de fatura manual anterior
+> a recusa manteve-se. Nessa árvore passaram a integração (534/534) e os cenários de
+> concorrência testados, incluindo o carregamento de benefícios com o #69. Isso não
+> substitui a CI e a QA no SHA a integrar. Falta a decisão do proprietário sobre a
+> correção; uma leitura de código sugere que é possível sem migration (não testado).
+
 **Estado:** trabalho em PR, **nada integrado**, sem release nem deployment. Nenhum
 defeito está «concluído» (Standard, secção 10, ponto 10). O ponto de retoma está
 em [CONTINUACAO.md](CONTINUACAO.md) e as decisões em [decisoes.md](decisoes.md).
