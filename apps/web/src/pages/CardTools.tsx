@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type CardSummary, type Category, type Transaction, type UnassignedMovement } from '../lib/api';
 import { Alert, Button, ConfirmDialog, ErrorAlert, FormCard, MoneyField, SelectField, TextField } from '../ui';
-import { dec, formatDate, formatMoney, todayIso } from '../lib/format';
+import { formatDate, formatMoney, todayIso } from '../lib/format';
+import { amountRule, toApiDecimal } from '../lib/amount';
 
 /** Everything that can change when money moves on a card. */
 function useCardRefresh(cardId: string) {
@@ -48,7 +49,7 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
       api.post<{ linked: string; unidentified: string }>('/transactions/card-refund', {
         cardId: card.id,
         categoryId,
-        amount: dec(amount),
+        amount: toApiDecimal(amount, amountRule(card.currency)),
         date,
         description: description.trim(),
         purchaseTransactionId: purchaseId || undefined,
@@ -87,7 +88,7 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
       onCancel={onClose}
     >
       <div className="form-row">
-        <MoneyField label={`Valor devolvido (${card.currency})`} value={amount} onChange={setAmount} required />
+        <MoneyField label={`Valor devolvido (${card.currency})`} currency={card.currency} value={amount} onChange={setAmount} required />
         <TextField label="Data" type="date" value={date} onChange={setDate} required />
         <SelectField label="Categoria de receita" value={categoryId} onChange={setCategoryId} required>
           <option value="">Escolher…</option>

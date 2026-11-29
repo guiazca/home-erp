@@ -10,11 +10,12 @@ import {
   type RuleProposal,
   type Transaction,
 } from '../lib/api';
-import { KIND_LABELS, formatDate, formatMoney, todayIso, dec } from '../lib/format';
+import { KIND_LABELS, formatDate, formatMoney, todayIso } from '../lib/format';
+import { amountRule, installmentPreview, toApiDecimal } from '../lib/amount';
 import { hasValue } from '../lib/refunds';
 import { RefundPanel } from './RefundPanel';
 import { CardPaymentForm } from './CardPaymentForm';
-import { ConfirmDialog, ErrorAlert } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert } from '../ui';
 
 type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
 
@@ -456,7 +457,7 @@ function ExpenseForm({
       return api.post('/transactions/expense', {
         ...(isCard ? { cardId: source.slice(5) } : { accountId: source }),
         categoryId,
-        amount: dec(amount),
+        amount: toApiDecimal(amount, amountRule(sourceCurrency ?? defaultCurrency)),
         currency: sourceCurrency ?? defaultCurrency,
         date,
         description,
@@ -476,13 +477,12 @@ function ExpenseForm({
       <div className="form-row">
         <div className="field">
           <label htmlFor="e-amount">Valor{sourceCurrency ? ` (${sourceCurrency})` : ''}</label>
-          <input
+          <DecimalInput
             id="e-amount"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            inputMode="decimal"
-            pattern="\d+([.,]\d{1,2})?"
-            placeholder="0.00"
+            onChange={setAmount}
+            rule={amountRule(sourceCurrency ?? defaultCurrency)}
+            placeholder="0,00"
             required
           />
         </div>
@@ -564,7 +564,7 @@ function IncomeForm({
       api.post('/transactions/income', {
         accountId,
         categoryId,
-        amount: dec(amount),
+        amount: toApiDecimal(amount, amountRule(accountCurrency ?? defaultCurrency)),
         currency: accountCurrency ?? defaultCurrency,
         date,
         description,
@@ -582,12 +582,11 @@ function IncomeForm({
       <div className="form-row">
         <div className="field">
           <label htmlFor="i-amount">Valor</label>
-          <input
+          <DecimalInput
             id="i-amount"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            inputMode="decimal"
-            pattern="\d+([.,]\d{1,2})?"
+            onChange={setAmount}
+            rule={amountRule(accountCurrency ?? defaultCurrency)}
             required
           />
         </div>
@@ -658,10 +657,10 @@ function TransferForm({
       api.post('/transactions/transfer', {
         fromAccountId,
         toAccountId,
-        amount: dec(amount),
+        amount: toApiDecimal(amount, amountRule(fromAccount?.currency ?? 'EUR')),
         currency: fromAccount?.currency ?? 'EUR',
         ...(crossCurrency
-          ? { receivedAmount: dec(receivedAmount), receivedCurrency: toAccount?.currency }
+          ? { receivedAmount: toApiDecimal(receivedAmount, amountRule(toAccount.currency)), receivedCurrency: toAccount?.currency }
           : {}),
         date,
         description,
@@ -733,24 +732,22 @@ function TransferForm({
         </div>
         <div className="field">
           <label htmlFor="t-amount">Valor enviado {fromAccount ? `(${fromAccount.currency})` : ''}</label>
-          <input
+          <DecimalInput
             id="t-amount"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            inputMode="decimal"
-            pattern="\d+([.,]\d{1,2})?"
+            onChange={setAmount}
+            rule={amountRule(fromAccount?.currency ?? 'EUR')}
             required
           />
         </div>
         {crossCurrency && (
           <div className="field">
             <label htmlFor="t-received">Valor recebido ({toAccount?.currency})</label>
-            <input
+            <DecimalInput
               id="t-received"
               value={receivedAmount}
-              onChange={(e) => setReceivedAmount(e.target.value)}
-              inputMode="decimal"
-              pattern="\d+([.,]\d{1,2})?"
+              onChange={setReceivedAmount}
+              rule={amountRule(toAccount?.currency ?? 'EUR')}
               required
             />
           </div>
@@ -794,7 +791,7 @@ function InstallmentForm({
       api.post('/transactions/installment-purchase', {
         cardId,
         categoryId,
-        totalAmount: dec(totalAmount),
+        totalAmount: toApiDecimal(totalAmount, amountRule(cardCurrency ?? defaultCurrency)),
         installmentCount: Number(installmentCount),
         currency: cardCurrency ?? defaultCurrency,
         purchaseDate,
@@ -804,10 +801,7 @@ function InstallmentForm({
     onSuccess: onDone,
   });
 
-  const preview =
-    totalAmount && Number(installmentCount) > 0
-      ? (Number(dec(totalAmount)) / Number(installmentCount)).toFixed(2)
-      : null;
+  const preview = installmentPreview(totalAmount, installmentCount, cardCurrency ?? defaultCurrency);
 
   return (
     <FormShell
@@ -834,12 +828,11 @@ function InstallmentForm({
         </div>
         <div className="field">
           <label htmlFor="p-total">Valor total</label>
-          <input
+          <DecimalInput
             id="p-total"
             value={totalAmount}
-            onChange={(e) => setTotal(e.target.value)}
-            inputMode="decimal"
-            pattern="\d+([.,]\d{1,2})?"
+            onChange={setTotal}
+            rule={amountRule(cardCurrency ?? defaultCurrency)}
             required
           />
         </div>

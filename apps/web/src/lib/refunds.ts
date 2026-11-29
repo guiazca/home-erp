@@ -44,11 +44,5 @@ export interface RefundCandidates {
   truncated: boolean;
 }
 
-/** An API amount as the text of an input: "100.000000" → "100.00". Text only. */
-export function inputAmount(value: string): string {
-  const [whole = '', fraction = ''] = value.split('.');
-  return `${whole}.${fraction.replace(/0+$/, '').padEnd(2, '0')}`;
-}
-
 /** True for any amount string other than zero. */
 export const hasValue = (value: string | undefined): boolean => value !== undefined && /[1-9]/.test(value);
