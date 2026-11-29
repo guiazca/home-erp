@@ -1,0 +1,215 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { ColumnMapping } from './csv-parser';
+import { ImportsService } from './imports.service';
+
+/**
+ * Corpus of the QA-001 reader cases, driven through createBatch so it covers
+ * what the product stores and reports. Entirely synthetic data.
+ */
+interface Stored {
+  lineNumber: number;
+  rawData: Record<string, unknown>;
+  parsedDate: Date | null;
+  parsedAmount: { toString(): string } | null;
+  parsedCurrency: string | null;
+  parsedDescription: string | null;
+  externalId: string | null;
+}
+
+interface Skipped {
+  lineNumber: number;
+  outcome: 'HEADER' | 'IGNORED' | 'REFUSED' | 'CONTINUATION';
+  reason: string;
+  text: string;
+}
+
+async function load(content: string, mapping: Partial<ColumnMapping> = {}, currency = 'EUR') {
+  const stored: Stored[] = [];
+  const put = vi.fn();
+  const tx = {
+    fileObject: { create: vi.fn() },
+    importBatch: { create: vi.fn() },
+    importedRecord: { create: vi.fn(({ data }: { data: Stored }) => stored.push(data)) },
+  };
+  const prisma = {
+    financialAccount: { findFirst: vi.fn(() => Promise.resolve({ id: 'acc1', currency, status: 'ACTIVE' })) },
+    importBatch: { findFirst: vi.fn(() => Promise.resolve(null)), update: vi.fn() },
+    $transaction: vi.fn((fn: (t: typeof tx) => Promise<void>) => fn(tx)),
+  };
+  const service = new ImportsService(prisma as never, {} as never, { put, delete: vi.fn() } as never, {} as never, {} as never);
+  // The preview is not under test: every stored record is echoed with its errors.
+  vi.spyOn(service as never, 'buildPreview' as never).mockImplementation(((...args: unknown[]) =>
+    Promise.resolve((args[3] as Array<{ lineNumber: number; errors: string[] }>).map((r) => ({ ...r, verdict: 'NEW' })))) as never);
+  const result = (await service.createBatch('h1', {
+    accountId: 'acc1',
+    filename: 'x.csv',
+    content,
+    mapping: { date: 'date', description: 'description', amount: 'amount', decimalSeparator: '.', ...mapping },
+  })) as unknown as {
+    records: Array<{ lineNumber: number; errors: string[] }>;
+    warnings: string[];
+    physicalLines: number;
+    skippedLines: Skipped[];
+  };
+  const errorsOf = (line: number) => result.records.find((r) => r.lineNumber === line)?.errors ?? [];
+  // What the person gets: a line with errors must never be confirmable.
+  const rows = stored.map((s) => ({
+    line: s.lineNumber,
+    date: s.parsedDate?.toISOString().slice(0, 10) ?? null,
+    amount: s.parsedAmount?.toString() ?? null,
+    ok: errorsOf(s.lineNumber).length === 0,
+    description: s.parsedDescription,
+  }));
+  return { result, stored, rows, put, errorsOf };
+}
+
+const good = (r: Awaited<ReturnType<typeof load>>) => r.rows.filter((x) => x.ok).map((x) => [x.line, x.date, x.amount]);
+const confirmable = (r: Awaited<ReturnType<typeof load>>) => r.rows.filter((x) => x.date && x.amount);
+
+/** Every physical line is a record or has an outcome and a reason, exactly once. */
+function expectClosed(r: Awaited<ReturnType<typeof load>>, physicalLines: number) {
+  const all = [...r.stored.map((s) => s.lineNumber), ...r.result.skippedLines.map((s) => s.lineNumber)];
+  expect(r.result.physicalLines).toBe(physicalLines);
+  expect(all.sort((a, b) => a - b)).toEqual(Array.from({ length: physicalLines }, (_, i) => i + 1));
+  expect(r.result.skippedLines.every((s) => s.reason.length > 0)).toBe(true);
+}
+
+const H = 'date;description;amount';
+const BBH = 'Data,Lançamento,Detalhes,Nº documento,Valor,Tipo Lançamento';
+const BRH = 'Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)';
+const MB = 'Data lançamento;Data valor;Descrição;Montante;Tipo;Saldo';
+const MB_MAP = { date: 'Data lançamento', description: 'Descrição', amount: 'Montante', dateFormat: 'DMY' as const };
+
+describe('CSV structure (IMP-003, TRC-002, TRC-003, TRC-010, TRC-018, IMP-016, IMP-017, TRC-020)', () => {
+  it('IMP-003/TRC-002: quotes inside an unquoted field are text, and no line is swallowed', async () => {
+    const r = await load(`${H}\n2026-10-01;TV 55" EXEMPLO;-10.00\n2026-10-02;BB;-20.00\n2026-10-03;MONITOR 27" EXEMPLO;-30.00\n2026-10-04;DD;-40.00\n`);
+    expect(good(r)).toEqual([[2, '2026-10-01', '-10'], [3, '2026-10-02', '-20'], [4, '2026-10-03', '-30'], [5, '2026-10-04', '-40']]);
+    expect(r.rows[0]!.description).toBe('TV 55" EXEMPLO');
+    expectClosed(r, 5);
+  });
+
+  it('IMP-003: an unterminated quoted field refuses its own line only', async () => {
+    const r = await load(`${H}\n2026-10-01;A;-1.00\n2026-10-02;"sem fecho;-500.00\n2026-10-03;C;-3.00\n`);
+    expect(good(r)).toEqual([[2, '2026-10-01', '-1'], [4, '2026-10-03', '-3']]);
+    expect(r.errorsOf(3).join()).toMatch(/aspas/i);
+    expect(confirmable(r).map((x) => x.line)).toEqual([2, 4]);
+    expectClosed(r, 4);
+  });
+
+  it('IMP-003: a quoted field that swallows something shaped like a movement is refused whole', async () => {
+    const r = await load(`${H}\n2026-10-01;"abre;-1.00\n2026-10-02;B;-2.00\n2026-10-03;fecha";-3.00\n2026-10-04;D;-4.00\n`);
+    expect(good(r)).toEqual([[5, '2026-10-04', '-4']]);
+    expect(r.result.skippedLines.filter((s) => s.outcome === 'REFUSED').map((s) => s.lineNumber)).toEqual([3, 4]);
+    expectClosed(r, 5);
+  });
+
+  it('accepts a legitimate quoted field with a line break and accounts for both lines', async () => {
+    const r = await load(`${H}\n2026-10-01;"Linha um\nlinha dois";-1.00\n2026-10-02;B;-2.00`);
+    expect(good(r)).toEqual([[2, '2026-10-01', '-1'], [4, '2026-10-02', '-2']]);
+    expect(r.result.skippedLines.map((s) => [s.lineNumber, s.outcome])).toEqual([[1, 'HEADER'], [3, 'CONTINUATION']]);
+    expectClosed(r, 4);
+  });
+
+  it('TRC-003: a lone CR ends a line, so amounts are never glued to the next date', async () => {
+    const mixed = await load(`${H}\r\n2026-10-02;A;-1.10\n2026-10-03;B;-2.10\r2026-10-04;C;-3.10\n2026-10-05;D;-4.10\n`);
+    expect(good(mixed).map((x) => x[2])).toEqual(['-1.1', '-2.1', '-3.1', '-4.1']);
+    expectClosed(mixed, 5);
+    const onlyCr = await load(`${H}\r2026-10-02;A;-10\r2026-10-03;B;-20\r`);
+    expect(good(onlyCr).map((x) => x[2])).toEqual(['-10', '-20']);
+  });
+
+  it('TRC-010: line numbers are the physical lines of the file, with blanks and preamble listed', async () => {
+    const r = await load(`\n${H}\n\n2026-10-01;A;-1.00\n2026-10-02;B;-2.00\n\n2026-10-03;C;-3.00\n`);
+    expect(r.rows.map((x) => x.line)).toEqual([4, 5, 7]);
+    expect(r.result.skippedLines.map((s) => [s.lineNumber, s.outcome])).toEqual([[1, 'IGNORED'], [2, 'HEADER'], [3, 'IGNORED'], [6, 'IGNORED']]);
+    expectClosed(r, 7);
+  });
+
+  it('TRC-018: the delimiter is the one that yields the mapped columns, however many commas follow', async () => {
+    const r = await load(`${H}\n2026-10-01;a, b, c, d, e, f, g;-1.00\n2026-10-02;h, i, j, k;-2.00`);
+    expect(good(r).map((x) => x[2])).toEqual(['-1', '-2']);
+  });
+
+  it('IMP-006: an extra separator or a short line is refused, never shifted', async () => {
+    const r = await load(`${H}\n2026-10-01;COMPRA; 123;-45.00\n2026-10-02;sem valor\n2026-10-03;C;-3.00;;`);
+    expect(good(r)).toEqual([[4, '2026-10-03', '-3']]);
+    expect(r.errorsOf(2).join()).toMatch(/colunas/);
+    expect(confirmable(r).map((x) => x.line)).toEqual([4]);
+  });
+
+  it('IMP-006: a repeated mapped column is refused', async () => {
+    await expect(load('date;description;amount;amount\n2026-10-01;X;-1.00;999.00')).rejects.toThrow(/mais do que uma vez/);
+  });
+
+  it('TRC-020: a mapped column that does not exist is refused, whatever its role', async () => {
+    for (const role of ['currency', 'externalId', 'reference', 'debit', 'credit'] as const) {
+      await expect(load(`${H}\n2026-10-01;X;-1.00`, { [role]: 'nada' })).rejects.toThrow(/não existe no ficheiro/);
+    }
+  });
+
+  it('IMP-016/BL-REM003-06: NUL and lone surrogates are a 400 with the line, storing nothing', async () => {
+    for (const bad of ['A\u0000B', 'A\ud800B']) {
+      await expect(load(`${H}\n2026-10-01;${bad};-1.00`)).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/linha 2/) });
+    }
+    await expect(load(`${H}\n2026-10-01;A;-1.00`, { currency: 'a\u0000' })).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('IMP-017: the stored row keeps the original line, every column and the original headers', async () => {
+    const r = await load(`${H};x;x\n2026-10-01; A ;-1.00;um;dois`);
+    expect(r.stored[0]!.rawData).toMatchObject({ x: 'um', 'x (2)': 'dois', __line: '2026-10-01; A ;-1.00;um;dois' });
+    const bbLine = '01/10/2026,Compra,LOJA,123,"1,00",Saída,coluna extra';
+    const bb = await load(`${BBH},Extra\n${bbLine}`, {}, 'BRL');
+    expect(bb.stored[0]!.rawData).toMatchObject({ 'Tipo Lançamento': 'Saída', Extra: 'coluna extra', Valor: '1,00', __line: bbLine });
+  });
+});
+
+describe('bank layouts (IMP-004, TRC-011, IMP-007, XIMP-003, IMP-005)', () => {
+  const brl = (lines: string[]) => load(lines.join('\n'), {}, 'BRL');
+  const refused = (r: Awaited<ReturnType<typeof load>>) =>
+    [
+      ...r.result.records.filter((x) => x.errors.length > 0).map((x) => x.lineNumber),
+      ...r.result.skippedLines.filter((s) => s.outcome === 'REFUSED').map((s) => s.lineNumber),
+    ].sort((a, b) => a - b);
+
+  it('IMP-004: Banco do Brasil reports every line it does not import', async () => {
+    const r = await brl([
+      BBH,
+      '01/10/2026,Compra,OK,1,"-1,00",Saída',
+      '02/10/26,Compra,TWO DIGIT YEAR,2,"-2,00",Saída',
+      '31/09/2026,Compra,BAD DATE,3,"-3,00",Saída',
+      '02/10/2026,Saldo Devedor - juros cobrados,EXEMPLO,4,"-7,00",Saída',
+      ',,continuação do histórico,,,',
+      '02/10/2026,Compra,SEM VALOR,5,,Saída',
+      '03/10/2026,Compra,SEPARADOR TROCADO,6,"-300.00",Saída',
+      '03/10/2026,S A L D O,,0,"-1,00",',
+    ]);
+    expect(good(r).map((x) => x[0])).toEqual([2]);
+    expect(confirmable(r).map((x) => x.line)).toEqual([2]);
+    expect(refused(r)).toEqual([3, 4, 5, 6, 7, 8]);
+    expect(r.result.warnings.length).toBeGreaterThan(0);
+    expectClosed(r, 9);
+  });
+
+  it('IMP-004/TRC-011: Bradesco reports bad rows, continuations and movements after Total', async () => {
+    const r = await brl([
+      'Extrato de: Ag: 0000 | Conta: 0000000-0',
+      BRH,
+      '01/10/2026;OK;1;;1,00;',
+      '02/10/26;TWO DIGIT YEAR;2;;2,00;',
+      ';DETALHE EM SEGUNDA LINHA;;;;',
+      '02/10/2026;DOIS VALORES;3;5,00;2,00;',
+      '02/10/2026;SEM VALOR;4;;;',
+      '02/10/2026;PONTO DECIMAL;5;;-300.00;',
+      'Total;;;;1,00;',
+      'Últimos Lançamentos;;;;;',
+      BRH,
+      '02/10/2026;AFTER TOTAL;6;;2,00;',
+      'Os dados acima têm como base o processamento',
+    ]);
+    expect(good(r).map((x) => x[0])).toEqual([3]);
+    expect(confirmable(r).map((x) => x.line)).toEqual([3]);
+    expect(refused(r)).toEqual([4, 5, 6, 7, 8, 12]);
+    expectClosed(r, 13);
+  });
+
+});

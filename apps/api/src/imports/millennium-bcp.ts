@@ -1,4 +1,4 @@
-import type { ColumnMapping } from './csv-parser';
+import { isBlankRecord, type ColumnMapping, type CsvRecord } from './csv-parser';
 
 /**
  * Millennium BCP statement export (CSV, `;` separated).
@@ -17,9 +17,11 @@ export const MILLENNIUM_BCP_MAPPING: ColumnMapping = {
 };
 
 export interface StatementTable {
-  /** Cells from the header row onwards. */
+  /** Records from the header row onwards. */
+  records: CsvRecord[];
+  /** Cells of the non-blank records from the header row onwards. */
   cells: string[][];
-  /** 1-based position of the header row among the non-blank rows. */
+  /** Physical line of the file holding the header row. */
   headerLineNumber: number;
   /** Key/value pairs found above the table. */
   metadata: Record<string, string>;
@@ -38,20 +40,26 @@ function normalizeCell(value: string): string {
  * block. Returns null when the file has no such header, so callers can fall
  * back to treating the first row as the header.
  */
-export function locateMillenniumTable(cells: string[][]): StatementTable | null {
-  const index = cells.findIndex((row) => {
-    const normalized = row.map(normalizeCell);
+export function locateMillenniumTable(records: CsvRecord[]): StatementTable | null {
+  const index = records.findIndex((record) => {
+    const normalized = record.cells.map(normalizeCell);
     return normalized.includes('data lancamento') && normalized.includes('montante');
   });
   if (index < 0) return null;
 
   const metadata: Record<string, string> = {};
-  for (const row of cells.slice(0, index)) {
+  for (const { cells: row } of records.slice(0, index)) {
     const label = (row[0] ?? '').trim().replace(/:$/, '');
     if (label) metadata[label] = (row[1] ?? '').trim();
   }
 
-  return { cells: cells.slice(index), headerLineNumber: index + 1, metadata };
+  const table = records.slice(index);
+  return {
+    records: table,
+    cells: table.filter((r) => !isBlankRecord(r)).map((r) => r.cells),
+    headerLineNumber: records[index]!.lineNumber,
+    metadata,
+  };
 }
 
 const SCALE = 6;

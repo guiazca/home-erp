@@ -1,4 +1,5 @@
-import { parseDate, type ColumnMapping, type ParsedRow } from './csv-parser';
+import { isBlankRecord, parseDate, rowProblem, toParsedRow, type ColumnMapping, type CsvRecord, type ParsedRow } from './csv-parser';
+import type { LineNote } from './line-accounting';
 
 /**
  * Statement layouts of Banco do Brasil and Bradesco (CSV exports).
@@ -15,6 +16,10 @@ export interface BrazilStatement {
   mapping: ColumnMapping;
   headers: string[];
   rows: ParsedRow[];
+  /** Physical line of the file holding the header row. */
+  headerLineNumber: number;
+  /** Why a line after (or before) the header did not become a row. */
+  notes: Map<number, LineNote>;
   currency: 'BRL';
   /** Portuguese warnings from the running-balance check (empty when it holds). */
   balanceWarnings: string[];
@@ -44,11 +49,12 @@ const DATE_CELL = /^\d{1,2}\/\d{1,2}\/\d{4}$/;
 const isDate = (v: string | undefined) =>
   DATE_CELL.test((v ?? '').trim()) && parseDate(v!, 'DMY') !== null;
 
-/** BB balance lines, which are validation data and not movements. */
-function isBalanceLine(text: string): boolean {
-  const compact = norm(text).replace(/ /g, '');
-  return compact.startsWith('saldo');
-}
+/**
+ * The BB balance labels, which are validation data and not movements. Only these
+ * exact ones: "Saldo devedor - juros" is money that left the account.
+ */
+const BB_BALANCE_LABELS = new Set(['saldo', 'saldoanterior', 'saldododia', 'saldofinal', 'saldoatual']);
+const compact = (value: string | undefined) => norm(value).replace(/ /g, '');
 
 /** Scaled (2 decimals) integer from a BRL string, or null when not parseable. */
 export function brlToCents(value: string | undefined): bigint | null {
@@ -117,125 +123,218 @@ export function checkBalances(events: BalanceEvent[]): string[] {
   ];
 }
 
+/** A row as read by a layout: the normalised cells, or the reason to refuse it. */
+interface Movement {
+  record: CsvRecord;
+  date: string;
+  description: string;
+  amount: string;
+  reference: string;
+  refusal?: string;
+}
+
+interface Layout {
+  records: CsvRecord[];
+  header: CsvRecord;
+  headers: string[];
+}
+
 function build(
   bank: BrazilBank,
-  rows: Array<{ line: number; date: string; description: string; amount: string; reference: string }>,
-  balanceWarnings: string[],
+  layout: Layout,
+  movements: Movement[],
+  notes: Map<number, LineNote>,
+  events: BalanceEvent[],
 ): BrazilStatement {
+  // A refused line leaves a hole in the sum, so there is nothing to compare.
+  const refused = movements.some((m) => m.refusal) || [...notes.values()].some((n) => n.outcome === 'REFUSED' && n.reason !== TEXT_ONLY);
+  const hasBalances = events.some((e) => e.kind === 'balance');
   return {
     bank,
     mapping: MAPPING,
     headers: [...HEADERS],
+    headerLineNumber: layout.header.lineNumber,
+    notes,
     currency: 'BRL',
-    balanceWarnings,
-    rows: rows.map((r) => ({
-      lineNumber: r.line,
-      raw: {
-        Data: r.date,
-        Descrição: r.description,
-        Montante: r.amount,
-        Referência: r.reference,
-      },
-    })),
+    balanceWarnings: !refused
+      ? checkBalances(events)
+      : hasBalances
+        ? ['A conferência de saldos não foi feita porque há linhas recusadas.']
+        : [],
+    rows: movements.map((m) => {
+      const original = toParsedRow(layout.headers, m.record);
+      return {
+        lineNumber: m.record.lineNumber,
+        raw: { Data: m.date, Descrição: m.description, Montante: m.amount, Referência: m.reference },
+        // What is stored is the line as the bank wrote it, not this rebuilt table.
+        source: { ...original.source!, headers: layout.headers },
+        ...(m.refusal ? { refusal: m.refusal } : {}),
+      };
+    }),
   };
 }
 
-/** Returns the parsed statement, or null when the layout is not recognised. */
-export function detectBrazilStatement(cells: string[][]): BrazilStatement | null {
-  const bb = cells.findIndex((row) => {
-    const n = row.map(norm);
-    return n[0] === 'data' && n.includes('detalhes') && n.includes('valor') && row.length >= 6;
-  });
-  if (bb >= 0) return parseBancoDoBrasil(cells, bb);
+const TEXT_ONLY =
+  'Linha sem data nem valor (continuação ou texto): não é um movimento e o texto não é acrescentado a nenhum.';
+const ignored = (reason: string): LineNote => ({ outcome: 'IGNORED', reason });
+const textOnly: LineNote = { outcome: 'REFUSED', reason: TEXT_ONLY };
 
-  const bradesco = cells.findIndex((row) => {
-    const n = row.map(norm);
-    return (
+const sameRow = (a: CsvRecord, b: CsvRecord) => a.cells.map(norm).join('|') === b.cells.map(norm).join('|');
+
+/** Returns the parsed statement, or null when the layout is not recognised. */
+export function detectBrazilStatement(records: CsvRecord[]): BrazilStatement | null {
+  for (const header of records) {
+    if (header.error) continue;
+    const n = header.cells.map(norm);
+    // Columns are read by position, so the unaccented names must be where expected.
+    const bb = n[0] === 'data' && n[2] === 'detalhes' && n[4] === 'valor' && n.length >= 6;
+    const bradesco =
       n[0] === 'data' &&
       // Tolerant of mojibake / replacement characters in accented headers.
       /^hist[\p{L}\p{N}]{0,3}rico$/u.test(n[1] ?? '') &&
-      n.some((c) => /^cr[\p{L}\p{N}]{0,3}dito/u.test(c)) &&
-      n.some((c) => /^d[\p{L}\p{N}]{0,3}bito/u.test(c))
-    );
-  });
-  if (bradesco >= 0) return parseBradesco(cells, bradesco);
+      /^cr[\p{L}\p{N}]{0,3}dito/u.test(n[3] ?? '') &&
+      /^d[\p{L}\p{N}]{0,3}bito/u.test(n[4] ?? '');
+    if (!bb && !bradesco) continue;
+    const layout = { records, header, headers: header.cells.map((c) => c.trim()) };
+    return bb ? parseBancoDoBrasil(layout) : parseBradesco(layout);
+  }
   return null;
 }
 
-function parseBancoDoBrasil(cells: string[][], headerIdx: number): BrazilStatement {
-  const out = [];
+const after = (layout: Layout) =>
+  layout.records.filter((r) => r.lineNumber > layout.header.lineNumber && !isBlankRecord(r));
+
+const DATE_FORMAT_REFUSAL = 'Data inválida: este extrato usa dd/mm/aaaa.';
+
+function parseBancoDoBrasil(layout: Layout): BrazilStatement {
+  const movements: Movement[] = [];
+  const notes = new Map<number, LineNote>();
   const events: BalanceEvent[] = [];
-  let conclusive = true;
-  for (let i = headerIdx + 1; i < cells.length; i++) {
-    const row = cells[i]!;
+  for (const record of after(layout)) {
     // Columns by position: the export arrives with mojibake in header names.
-    const [date = '', label = '', details = '', doc = '', value = '', kind = ''] = row.map((c) => c.trim());
-    if (isBalanceLine(label)) {
-      // Opening/closing balances are validation data, never movements.
-      const cents = brlToCents(value);
-      if (cents !== null) events.push({ kind: 'balance', cents, line: i + 1 });
+    const [date = '', label = '', details = '', doc = '', value = '', kind = ''] = record.cells.map((c) => c.trim());
+    const problem = rowProblem(record, layout.headers.length);
+    if (!problem && sameRow(record, layout.header)) {
+      notes.set(record.lineNumber, ignored('Cabeçalho repetido.'));
       continue;
     }
-    if (!isDate(date)) continue;
+    if (!problem && BB_BALANCE_LABELS.has(compact(label))) {
+      // Opening/closing balances are validation data, never movements.
+      const cents = brlToCents(value);
+      if (cents !== null) events.push({ kind: 'balance', cents, line: record.lineNumber });
+      notes.set(record.lineNumber, ignored('Linha de saldo do extrato; não é um movimento.'));
+      continue;
+    }
+    if (!problem && !value && !isDate(date)) {
+      notes.set(record.lineNumber, textOnly);
+      continue;
+    }
     let amount = value;
     // Some exports omit the sign; the type column then decides.
     if (amount && !/^[-+(]/.test(amount) && norm(kind).startsWith('sa')) amount = `-${amount}`;
     const cents = brlToCents(amount);
-    if (cents === null) conclusive = false;
-    else events.push({ kind: 'move', cents });
+    const refusal =
+      problem ??
+      (!isDate(date)
+        ? DATE_FORMAT_REFUSAL
+        : compact(label).startsWith('saldo')
+          ? 'Pode ser uma linha de saldo ou um movimento: não é importada.'
+          : !value
+            ? 'Linha com data e sem valor.'
+            : cents === null
+              ? 'Valor ilegível: este extrato usa vírgula decimal.'
+              : undefined);
+    if (!refusal) events.push({ kind: 'move', cents: cents! });
     const description = [label, details].filter(Boolean).join(' ');
     const reference = doc && doc !== '0' ? doc : '';
-    out.push({
-      line: i + 1,
+    movements.push({
+      record,
       date,
       // The document is part of the description so repeated transfers with
       // equal amounts but different references do not collapse as duplicates.
       description: reference ? `${description} ${reference}` : description,
       amount,
       reference,
+      ...(refusal ? { refusal } : {}),
     });
   }
-  return build('BANCO_DO_BRASIL', out, conclusive ? checkBalances(events) : []);
+  return build('BANCO_DO_BRASIL', layout, movements, notes, events);
 }
 
-function parseBradesco(cells: string[][], headerIdx: number): BrazilStatement {
-  const out = [];
+/** "0,00" in the unused column is empty. */
+const emptyCell = (value: string) => value === '' || brlToCents(value) === 0n;
+
+function parseBradesco(layout: Layout): BrazilStatement {
+  const movements: Movement[] = [];
+  const notes = new Map<number, LineNote>();
   const events: BalanceEvent[] = [];
-  let conclusive = true;
-  for (let i = headerIdx + 1; i < cells.length; i++) {
-    const row = cells[i]!;
-    const first = norm(row[0]);
+  let ended = false;
+  for (const record of after(layout)) {
+    const first = norm(record.cells[0]);
+    const [date = '', history = '', doc = '', credit = '', debit = '', balance = ''] = record.cells.map((c) => c.trim());
+    const movement = (refusal?: string, amount = ''): Movement => ({
+      record,
+      date,
+      description: doc ? `${history} ${doc}` : history,
+      amount,
+      reference: doc,
+      ...(refusal ? { refusal } : {}),
+    });
     // Footer and the "periodic entries" section end the movements table.
-    if (
-      first.startsWith('os dados acima') ||
-      first.startsWith('lancamentos periodicos') ||
-      first === 'total'
-    ) {
-      break;
+    if (first.startsWith('os dados acima') || first.startsWith('lancamentos periodicos') || first === 'total') {
+      ended = true;
+      notes.set(record.lineNumber, ignored('Fim da tabela de movimentos (total ou rodapé).'));
+      continue;
     }
-    const [date = '', history = '', doc = '', credit = '', debit = '', balance = ''] = row.map((c) =>
-      c.trim(),
-    );
-    if (!isDate(date)) continue; // continuation lines, blank separators
-    const amount = debit ? `-${debit.replace(/^-/, '')}` : credit;
-    if (amount) {
-      const cents = brlToCents(amount);
-      if (cents === null) conclusive = false;
-      else events.push({ kind: 'move', cents });
-      out.push({
-        line: i + 1,
-        date,
-        description: doc ? `${history} ${doc}` : history,
-        amount,
-        reference: doc,
-      });
+    if (ended) {
+      // What follows may be scheduled entries or real ones: shown, never guessed.
+      if (/^\d{1,2}\/\d{1,2}\/\d{2,4}/.test(date) && (credit || debit)) {
+        movements.push(
+          movement('Depois do fim da tabela de movimentos (total ou outra secção): não é importada. Confirme no banco.'),
+        );
+      } else {
+        notes.set(record.lineNumber, ignored('Rodapé ou secção depois da tabela de movimentos.'));
+      }
+      continue;
     }
+    const problem = rowProblem(record, layout.headers.length);
+    if (!problem && sameRow(record, layout.header)) {
+      notes.set(record.lineNumber, ignored('Cabeçalho repetido.'));
+      continue;
+    }
+    const hasValue = credit !== '' || debit !== '';
     // The balance column is the balance after this row (also on "SALDO
     // ANTERIOR" rows, which carry no amount and are never movements).
-    const cents = brlToCents(balance);
-    if (cents !== null) events.push({ kind: 'balance', cents, line: i + 1 });
+    const balanceCents = brlToCents(balance);
+    if (!problem && !hasValue && compact(history).startsWith('saldo')) {
+      if (balanceCents !== null) events.push({ kind: 'balance', cents: balanceCents, line: record.lineNumber });
+      notes.set(record.lineNumber, ignored('Linha de saldo do extrato; não é um movimento.'));
+      continue;
+    }
+    if (!problem && !hasValue && !isDate(date)) {
+      notes.set(record.lineNumber, textOnly);
+      continue;
+    }
+    const amount = !emptyCell(debit) ? `-${debit.replace(/^-/, '')}` : credit;
+    const cents = brlToCents(amount);
+    const refusal =
+      problem ??
+      (!isDate(date)
+        ? DATE_FORMAT_REFUSAL
+        : !emptyCell(debit) && !emptyCell(credit)
+          ? 'A linha tem crédito e débito ao mesmo tempo.'
+          : emptyCell(debit) && emptyCell(credit)
+            ? 'Linha sem crédito nem débito.'
+            : emptyCell(debit) && credit.startsWith('-')
+              ? 'Valor negativo na coluna de crédito.'
+              : cents === null
+                ? 'Valor ilegível: este extrato usa vírgula decimal.'
+                : undefined);
+    if (!refusal) events.push({ kind: 'move', cents: cents! });
+    movements.push(movement(refusal, amount));
+    if (balanceCents !== null) events.push({ kind: 'balance', cents: balanceCents, line: record.lineNumber });
   }
-  return build('BRADESCO', out, conclusive ? checkBalances(events) : []);
+  return build('BRADESCO', layout, movements, notes, events);
 }
 
 /** Portuguese warning when the statement currency differs from the account's. */

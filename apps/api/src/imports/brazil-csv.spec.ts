@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { detectDelimiter, normalizeRows, parseCsv, toRows, type ColumnMapping } from './csv-parser';
+import { detectDelimiter, normalizeRows, readCsv, toRows, type ColumnMapping } from './csv-parser';
 
 // Synthetic fixtures only: invented descriptions and values, no real bank layout is assumed.
 // They exercise the generic options Brazilian exports are likely to need (decimal comma,
@@ -17,7 +17,7 @@ const SPLIT = [
 ].join('\n');
 
 function run(text: string, mapping: ColumnMapping) {
-  const { rows } = toRows(parseCsv(text, detectDelimiter(text)));
+  const { rows } = toRows(readCsv(text, detectDelimiter(text)));
   return normalizeRows(rows, mapping, 'acc-brl', 'BRL');
 }
 
@@ -50,7 +50,7 @@ describe('brazilian-style CSV (synthetic)', () => {
   });
 
   it('keeps BRL and EUR fingerprints distinct only through the account, never mixing amounts', () => {
-    const { rows } = toRows(parseCsv(SIGNED, ";"));
+    const { rows } = toRows(readCsv(SIGNED, ";"));
     const mapping: ColumnMapping = {
       date: 'Data',
       description: 'Histórico',

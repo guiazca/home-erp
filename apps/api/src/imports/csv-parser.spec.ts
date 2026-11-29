@@ -5,6 +5,7 @@ import {
   normalizeDescription,
   parseAmount,
   parseCsv,
+  readCsv,
   parseDate,
   toRows,
   normalizeRows,
@@ -204,13 +205,13 @@ describe('csv-parser', () => {
 
   describe('toRows', () => {
     it('numera as linhas a partir de 2, contando o cabeçalho', () => {
-      const { rows } = toRows(parseCsv('data,valor\n2026-01-01,10\n2026-01-02,20'));
+      const { rows } = toRows(readCsv('data,valor\n2026-01-01,10\n2026-01-02,20'));
       expect(rows[0]?.lineNumber).toBe(2);
       expect(rows[1]?.lineNumber).toBe(3);
     });
 
     it('preserva a linha original tal como veio', () => {
-      const { rows } = toRows(parseCsv('data,descricao\n2026-01-01,Café'));
+      const { rows } = toRows(readCsv('data,descricao\n2026-01-01,Café'));
       expect(rows[0]?.raw).toEqual({ data: '2026-01-01', descricao: 'Café' });
     });
   });

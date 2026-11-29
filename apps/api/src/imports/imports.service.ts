@@ -17,14 +17,17 @@ import { newId } from "../shared/id";
 import { formatIso } from "../shared/dates";
 import { negate, toMoneyString } from "../shared/money";
 import {
+  columnProblem,
+  detectDelimiter,
   normalizeRows,
-  parseCsv,
+  readCsv,
   toRows,
   type ColumnMapping,
   type NormalizedRecord,
 } from "./csv-parser";
 import { firstMatchingRule } from "../categorization/rule-matcher";
 import { checkStatement, locateMillenniumTable } from "./millennium-bcp";
+import { refusedLinesWarnings, skippedLines, type SkippedLine } from "./line-accounting";
 import {
   BRAZIL_BANK_LABEL,
   brazilWarnings,
@@ -92,6 +95,39 @@ const around = (date: Date) => ({
 const comparableText = (value: string | null): string =>
   (value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 
+/**
+ * PostgreSQL cannot store a NUL and rewrites a lone surrogate, so neither may
+ * reach it: refuse the request and say where, instead of failing with a 500.
+ */
+function assertStorableText(input: { filename: string; content: string; mapping: ColumnMapping; adapter?: string }): void {
+  const unstorable = /[\u0000\p{Surrogate}]/u;
+  const at = input.content.search(unstorable);
+  if (at >= 0) {
+    const line = input.content.slice(0, at).split(/\r\n|\r|\n/).length;
+    throw new BadRequestException(
+      `O ficheiro tem um carácter nulo ou inválido na linha ${line}. Grave-o como texto UTF-8 (não UTF-16) e carregue-o de novo.`,
+    );
+  }
+  if ([input.filename, input.adapter ?? "", ...Object.values(input.mapping)].some((v) => unstorable.test(String(v)))) {
+    throw new BadRequestException("O nome do ficheiro ou o mapeamento têm caracteres nulos ou inválidos.");
+  }
+}
+
+/** Splits the file with the separator its own layout asks for, and recognises the bank. */
+function readStatement(content: string, mapping: ColumnMapping) {
+  // A recognised layout decides the separator; metadata above it cannot mislead.
+  const known = [";", ",", "\t", "|"].find((candidate) => {
+    const records = readCsv(content, candidate);
+    return locateMillenniumTable(records) !== null || detectBrazilStatement(records) !== null;
+  });
+  const records = readCsv(content, known ?? detectDelimiter(content, [mapping.date, mapping.description]));
+  // Bank exports with a metadata block above the table (Millennium BCP).
+  const table = locateMillenniumTable(records);
+  // Banco do Brasil / Bradesco exports: fixed layout, so their mapping wins.
+  const brazil = table ? null : detectBrazilStatement(records);
+  return { records, table, brazil };
+}
+
 @Injectable()
 export class ImportsService {
   constructor(
@@ -123,6 +159,10 @@ export class ImportsService {
     warnings: string[];
     /** Recognised bank layout, or null for generic/Millennium files. */
     detectedBank: { code: string; label: string } | null;
+    /** Physical lines of the file. Each one is a record or one of `skippedLines`. */
+    physicalLines: number;
+    /** Lines that are not records, with the reason. Only returned here: not persisted. */
+    skippedLines: SkippedLine[];
   }> {
     const account = await this.prisma.financialAccount.findFirst({
       where: { id: input.accountId, householdId },
@@ -133,17 +173,16 @@ export class ImportsService {
       throw new BadRequestException('A conta está arquivada e não aceita importações. Reative-a para continuar.');
     }
 
-    const allCells = parseCsv(input.content);
-    // Bank exports with a metadata block above the table (Millennium BCP).
-    const table = locateMillenniumTable(allCells);
-    // Banco do Brasil / Bradesco exports: fixed layout, so their mapping wins.
-    const brazil = table ? null : detectBrazilStatement(allCells);
-    const { headers, rows } = brazil
-      ? { headers: brazil.headers, rows: brazil.rows }
-      : table
-        ? toRows(table.cells, table.headerLineNumber)
-        : toRows(allCells);
+    assertStorableText(input);
+
+    const { records, table, brazil } = readStatement(input.content, input.mapping);
+    const generic = brazil ? null : toRows(table ? table.records : records);
+    const headers = brazil ? brazil.headers : generic!.headers;
+    const rows = brazil ? brazil.rows : generic!.rows;
     const mapping = brazil ? brazil.mapping : input.mapping;
+    if (generic?.header?.error) {
+      throw new BadRequestException(`Cabeçalho ilegível na linha ${generic.header.lineNumber}: ${generic.header.error}`);
+    }
 
     if (rows.length === 0) {
       throw new BadRequestException("O ficheiro não contém linhas de dados.");
@@ -154,14 +193,8 @@ export class ImportsService {
       );
     }
 
-    for (const required of ["date", "description"] as const) {
-      const column = mapping[required];
-      if (!column || !headers.includes(column)) {
-        throw new BadRequestException(
-          `A coluna indicada para "${required}" não existe no ficheiro. Colunas disponíveis: ${headers.join(", ")}.`,
-        );
-      }
-    }
+    const problem = columnProblem(headers, mapping);
+    if (problem) throw new BadRequestException(problem);
     if (
       !mapping.amount &&
       !mapping.debit &&
@@ -268,6 +301,13 @@ export class ImportsService {
       throw error;
     }
 
+    const skipped = skippedLines(
+      records,
+      brazil ? brazil.headerLineNumber : generic!.header!.lineNumber,
+      rows,
+      brazil?.notes,
+    );
+
     const preview = await this.buildPreview(
       householdId,
       batchId,
@@ -295,9 +335,12 @@ export class ImportsService {
               `Este ficheiro já foi carregado para esta conta em ${previous.createdAt.toISOString().slice(0, 10)}. Os movimentos repetidos são marcados como duplicados.`,
             ]
           : []),
+        ...refusedLinesWarnings(skipped),
         ...(table ? checkStatement(table, account.currency) : []),
         ...(brazil ? brazilWarnings(brazil, account.currency) : []),
       ],
+      physicalLines: records.reduce((total, r) => total + r.lines.length, 0),
+      skippedLines: skipped,
       records: preview,
       summary: {
         total: preview.length,
