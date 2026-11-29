@@ -98,3 +98,15 @@ describe('statement import: the separate-movement declaration is explicit (TRC-0
     expect(screen.getByLabelText<HTMLInputElement>(DECLARATION).checked).toBe(false);
   });
 });
+
+describe('statement import: a possible duplicate creates another movement (IMP-010)', () => {
+  it('warns on the line that ticking it does not link it to the recorded movement', async () => {
+    const calls = await openPreview();
+    const row = screen.getByLabelText('Importar linha 3').closest('tr')!;
+    expect(row.textContent).toContain('Marcar esta linha cria outro movimento');
+    expect(screen.getByLabelText('Importar linha 2').closest('tr')!.textContent).not.toContain('cria outro movimento');
+    tick(3);
+    choose(3);
+    expect(await sent(calls)).toEqual([{ recordId: 'r3', categoryId: 'c1' }]);
+  });
+});

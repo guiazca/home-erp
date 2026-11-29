@@ -813,6 +813,12 @@ export function ImportPage({ me }: { me: Me }) {
                               {record.duplicateReason}
                             </div>
                           )}
+                          {record.verdict === "PROBABLE" && !asksCard && !asksBank && (
+                            <div className="small">
+                              Atenção: «Talvez duplicado». Marcar esta linha cria outro movimento; este
+                              ecrã não a liga a um movimento já registado. Se é o mesmo, deixe-a por marcar.
+                            </div>
+                          )}
                           {record.verdict === "EXACT" && checked && !asksCard && !asksBank && (
                             <label className="row small">
                               <input
