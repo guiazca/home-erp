@@ -1,6 +1,6 @@
 # Estado Atual
 
-**Última atualização:** 28 de novembro de 2026
+**Última atualização:** 29 de novembro de 2026
 **Estado:** vertical financeiro funcional em desenvolvimento local. A última release é a `v0.3.0` (24/11/2026). A `main` está em `0.4.0-alpha.0`; o trabalho de 25 e 26/11 está em `origin/main`, **sem tag, imagens publicadas ou release**.
 
 **Fase:** [congelamento funcional](../plans/14-congelamento-funcional-1.0.0.md) desde 26/11/2026; alvo 1.0.0 Stable a 31/12/2026.
@@ -41,7 +41,8 @@ pnpm setup && pnpm dev
 | Transferências | Incluindo entre moedas diferentes |
 | Cartões de crédito | Ciclos, faturas, alocação por dia de fecho |
 | Pagamento de fatura | Sem duplicar a despesa |
-| Compras parceladas | Série ligada a origem única |
+| Compras parceladas | Série ligada a origem única; a 1.ª fatura nunca é de um mês anterior ao da compra |
+| Valores, datas e entradas (29/11, `main`, sem release) | A API recusa casas a mais do que a moeda em movimentos, faturas, recorrências, saldos iniciais, calendário, cartões alimentação, reembolsos e regularizações, sem arredondar; datas `AAAA-MM-DD` até 2999; entradas inválidas dão 400. Os ecrãs leem a notação portuguesa («1.234» é mil duzentos e trinta e quatro). Limite do cartão, orçamento e contratos não têm a regra das casas na API; as importações não mudaram. [Relatório e limites](../reports/rem-003/relatorio.md) |
 | Recorrências | Uma cobrança por período, criada e liquidada sob bloqueio; pausar preserva o vencido; calendário, orçamento e avisos usam a mesma substituição por fatura ([calendário](17-calendario-financeiro.md)). Dados anteriores à REM-002 não são reparados |
 | Faturas de consumo | Linhas, leituras de contador, mapa histórico |
 | Decomposição de variação | Separa efeito de consumo de efeito de tarifa |

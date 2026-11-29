@@ -37,6 +37,13 @@ order by p.purchase_date;
 
 Compare `first_statement_closing` com o fecho do ciclo da `purchase_date`. Se a diferença for de um mês, o plano segue a regra antiga; a correção deve ser decidida plano a plano (anular e recriar com `firstStatementMonth`, que fica auditado).
 
+## Limite do ajuste (decisão de 28/11/2026)
+
+`firstStatementMonth` não pode ser de um mês anterior ao mês civil da compra. O
+mês da própria compra é aceite, mesmo que o fecho desse mês já tenha passado. O
+total e o valor financiado não têm mais casas do que a moeda, e o financiado não
+pode ser inferior ao total.
+
 ## Testes
 
 `shared/dates.spec.ts`, `transactions/installment-purchase.spec.ts`, `transactions/transaction-validation.spec.ts` e a secção 4 de `scripts/audit-functional.mjs` (integração com PostgreSQL).
