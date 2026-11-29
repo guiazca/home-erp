@@ -135,3 +135,64 @@ describe('"not that recorded movement" never overrides an imported line (TRC-006
     expect(await overrides(W.householdId)).toBe(1);
   });
 });
+
+describe('a movement recorded after the preview (TRC-013, D9)', () => {
+  const LINE = '2026-11-10,Loja sintetica,-25.00';
+  const manual = (W: Awaited<ReturnType<typeof world>>, date: string) =>
+    transactions.createExpense(W.householdId, {
+      accountId: W.bank,
+      categoryId: W.expenseCategoryId,
+      amount: '25',
+      currency: 'EUR',
+      date: day(date),
+      description: 'Despesa manual',
+    });
+
+  it('refuses the line until the person says it is another movement, and audits that', async () => {
+    const W = await world('DECL-D9');
+    const batch = await W.load(W.bank, LINE);
+    await manual(W, '2026-11-13');
+    const choice = { recordId: batch.records[0]!.id, categoryId: W.expenseCategoryId };
+
+    for (const declarations of [{}, { separateMovement: true }]) {
+      const refused = await imports.confirm(W.householdId, batch.batchId, [{ ...choice, ...declarations }]);
+      expect(refused.errors[0]!.message).toMatch(/^Possível duplicado de movimento registado: depois desta pré-visualização/);
+    }
+    expect(await W.moved(W.bank, '-25')).toBe(1);
+    expect(await overrides(W.householdId)).toBe(0);
+
+    expect(await imports.confirm(W.householdId, batch.batchId, [{ ...choice, notRecordedMovement: true }])).toMatchObject({ imported: 1 });
+    expect(await overrides(W.householdId)).toBe(1);
+  });
+
+  it('does not refuse a movement the preview already saw, one cancelled, or one four days away', async () => {
+    for (const [label, before, after, cancel] of [
+      ['SEEN', '2026-11-10', null, false],
+      ['CANCELLED', null, '2026-11-10', true],
+      ['FAR', null, '2026-11-14', false],
+    ] as const) {
+      const W = await world(`DECL-D9-${label}`);
+      if (before) await manual(W, before);
+      const batch = await W.load(W.bank, LINE);
+      if (after) {
+        const created = await manual(W, after);
+        if (cancel) await transactions.cancel(W.householdId, created.id, 'sintetico');
+      }
+      expect(
+        await imports.confirm(W.householdId, batch.batchId, [{ recordId: batch.records[0]!.id, categoryId: W.expenseCategoryId }]),
+      ).toMatchObject({ imported: 1, errors: [] });
+    }
+  });
+
+  it('never refuses what this same confirmation created', async () => {
+    const W = await world('DECL-D9-SAME');
+    const batch = await W.load(W.bank, LINE, LINE);
+    expect(
+      await imports.confirm(
+        W.householdId,
+        batch.batchId,
+        batch.records.map((r) => ({ recordId: r.id, categoryId: W.expenseCategoryId })),
+      ),
+    ).toMatchObject({ imported: 2, errors: [] });
+  });
+});

@@ -143,6 +143,8 @@ const MAX_PHYSICAL_LINES = 20_000;
 const IMPORTED_LINE = "Possível duplicado de linha importada:";
 const RECORDED_MOVEMENT = "Possível duplicado de movimento registado:";
 
+const RECORDED_SINCE_PREVIEW = `${RECORDED_MOVEMENT} depois desta pré-visualização foi registado nesta conta um movimento com este valor em datas próximas. Se é o mesmo, não importe a linha; se é outro movimento, assinale-o.`;
+
 type FileRule = ReturnType<typeof fileDuplicateRule>;
 
 const UNLINKABLE =
@@ -731,7 +733,7 @@ export class ImportsService {
   ): Promise<ConfirmResult> {
     const batch = await this.prisma.importBatch.findFirst({
       where: { id: batchId, householdId },
-      select: { id: true, accountId: true, status: true },
+      select: { id: true, accountId: true, status: true, createdAt: true },
     });
     if (!batch) throw new NotFoundException("Importação não encontrada.");
     if (!batch.accountId)
@@ -822,7 +824,7 @@ export class ImportsService {
         throw new BadRequestException("Indique se esta linha é um reembolso ou o pagamento de uma fatura.");
       }
       if (isCardCredit && selection.cardLine === "PAYMENT") {
-        done(await this.importCardPayment(householdId, batchId, batch.accountId, fileRule, record, selection, target.currency, actorId));
+        done(await this.importCardPayment(householdId, batchId, batch.accountId, fileRule, record, selection, target.currency, batch.createdAt, actorId));
         continue;
       }
       // On a benefit card a positive line is a top-up or a refund of a purchase.
@@ -890,6 +892,11 @@ export class ImportsService {
             }
             overridden = true;
           }
+        }
+        // What the preview could not show (D9).
+        if (await this.recordedSince(tx, householdId, batch.accountId!, record.parsedAmount!, record.parsedDate!, batch.createdAt)) {
+          if (!selection.notRecordedMovement) throw new BadRequestException(RECORDED_SINCE_PREVIEW);
+          overridden = true;
         }
         // A refusal further down rolls this back with the rest.
         if (overridden) await this.auditOverride(tx, householdId, batchId, record.id, actorId);
@@ -1087,6 +1094,7 @@ export class ImportsService {
       allowExcess?: boolean;
     },
     currency: string,
+    previewedAt: Date,
     actorId?: string,
   ): Promise<boolean> {
     if (!selection.paymentFromAccountId || (!selection.statementId && !selection.allowExcess)) {
@@ -1122,6 +1130,8 @@ export class ImportsService {
           `${RECORDED_MOVEMENT} já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.`,
         );
       }
+      const since = await this.recordedSince(tx, householdId, accountId, record.parsedAmount!, record.parsedDate!, previewedAt);
+      if (since && !selection.notRecordedMovement) throw new BadRequestException(RECORDED_SINCE_PREVIEW);
       // The same money may already be in the ledger as an expense of the bank
       // account (its statement imported first): paying again would take it twice.
       const asExpense = await tx.posting.count({
@@ -1136,7 +1146,7 @@ export class ImportsService {
           `${RECORDED_MOVEMENT} já existe uma despesa com este valor, em datas próximas, na conta de origem. Se é este pagamento, anule essa despesa em Transações e confirme de novo; se é outro movimento, assinale-o.`,
         );
       }
-      if (repeats || existing.length > 0 || asExpense > 0) {
+      if (repeats || existing.length > 0 || since || asExpense > 0) {
         await this.auditOverride(tx, householdId, batchId, record.id, actorId);
       }
       const payment = await this.transactions.payCardStatementInTx(
@@ -1168,6 +1178,35 @@ export class ImportsService {
       await this.countLine(tx, householdId, batchId, record.id, actorId);
       return true;
     });
+  }
+
+  /**
+   * An equal movement of the account, within three days, recorded after the file
+   * was previewed and standing for none of its statement lines. What this
+   * confirmation books holds a line, so it never counts.
+   */
+  private async recordedSince(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    accountId: string,
+    amount: Prisma.Decimal,
+    date: Date,
+    since: Date,
+  ): Promise<boolean> {
+    const found = await tx.posting.count({
+      where: {
+        accountId,
+        amount,
+        transaction: {
+          householdId,
+          status: { not: "CANCELLED" },
+          date: { gte: new Date(date.getTime() - 3 * 86_400_000), lte: new Date(date.getTime() + 3 * 86_400_000) },
+          createdAt: { gt: since },
+          NOT: holdsLineOf(accountId),
+        },
+      },
+    });
+    return found > 0;
   }
 
   /** Step 1: one queue per account for what imports write, always taken sorted by id. */
