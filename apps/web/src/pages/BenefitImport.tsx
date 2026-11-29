@@ -181,6 +181,12 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
     return c.benefitKind === 'TOP_UP' || (c.benefitKind === 'REVERSAL' && Boolean(c.reversalOfTransactionId));
   };
   const selected = (preview?.records ?? []).filter((r) => choices[r.id]?.include);
+  // A ticked line a previous confirmation refused waits for the declaration that answers it.
+  const undeclared = selected.filter(
+    (r) =>
+      (refusalOf(r)?.imported && !choices[r.id]!.separateMovement) ||
+      (refusalOf(r)?.recorded && !choices[r.id]!.notRecordedMovement),
+  );
 
   if (confirm.data) {
     const sent = new Set(confirm.variables.map((x) => x.recordId));
@@ -377,7 +383,12 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
         ]}
       />
       <div className="row">
-        <Button busy={confirm.isPending} disabled={selected.length === 0 || !selected.every(ready)} onClick={() => confirm.mutate(selections())}>
+        {undeclared.length > 0 && (
+          <span className="small muted" role="status">
+            Falta a declaração de outro movimento na linha {undeclared.map((r) => r.lineNumber).join(', ')}.
+          </span>
+        )}
+        <Button busy={confirm.isPending} disabled={selected.length === 0 || !selected.every(ready) || undeclared.length > 0} onClick={() => confirm.mutate(selections())}>
           Importar {selected.length} linha(s)
         </Button>
         <Button variant="secondary" onClick={onClose}>Cancelar</Button>

@@ -424,13 +424,25 @@ export function ImportPage({ me }: { me: Me }) {
   };
 
   const selectedCount = Object.keys(selected).length + readyCardLines.length + linkedBankLines.length;
-  const undeclared = (preview?.records ?? []).filter(
-    (r) =>
-      r.verdict === "EXACT" &&
-      (r.cardCredit && card
-        ? cardChoices[r.id]?.kind === "REFUND" && !cardChoices[r.id]?.separateMovement
-        : r.id in selected && !declared[r.id]),
-  );
+  // A ticked line without the declaration it needs: shown as already imported,
+  // or refused by a previous confirmation (each refusal has its own).
+  const undeclared = (preview?.records ?? []).filter((r) => {
+    const refused = refusalOf(r);
+    if (r.cardCredit && card) {
+      const choice = cardChoices[r.id];
+      // Linking books nothing, so it needs no declaration.
+      if (!choice?.kind || (choice.kind === "PAYMENT" && r.cardCredit.existingPayment)) return false;
+      return (
+        ((Boolean(refused?.imported) || (choice.kind === "REFUND" && r.verdict === "EXACT")) && !choice.separateMovement) ||
+        (Boolean(refused?.recorded) && !choice.notRecordedMovement)
+      );
+    }
+    if (!(r.id in selected)) return false;
+    return (
+      ((r.verdict === "EXACT" || Boolean(refused?.imported)) && !declared[r.id]) ||
+      (Boolean(refused?.recorded) && bankChoices[r.id] !== "SEPARATE" && !declaredRecorded[r.id])
+    );
+  });
   const uncategorised = (preview?.records ?? []).filter((r) => selected[r.id] === "");
   const error =
     analyse.error instanceof ApiError

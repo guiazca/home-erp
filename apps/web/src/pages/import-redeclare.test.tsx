@@ -129,6 +129,45 @@ describe('a line refused as a possible duplicate can be declared (review F3)', (
     expect(await send(calls, 2)).toEqual([{ recordId: 'r2', categoryId: 'out', notRecordedMovement: true }]);
   });
 
+  it.each([
+    ['a recorded movement', REFUSED, RECORDED],
+    ['an imported line', IMPORTED, DECLARATION],
+  ])('blocks a ticked line refused as %s until it is declared', async (_what, refusal, label) => {
+    const calls = open(BANK, {}, refusal);
+    await preview(BANK);
+    await send(calls, 1);
+    await screen.findByRole('list', { name: 'Linhas não importadas' });
+    await preview(BANK);
+    fireEvent.click(screen.getByLabelText('Importar linha 2'));
+    await waitFor(() => expect(screen.getByLabelText<HTMLSelectElement>('Categoria da linha 2').value).toBe('out'));
+    expect(screen.getByLabelText<HTMLInputElement>(label).checked).toBe(false);
+    expect(confirmButton().disabled).toBe(true);
+    expect(screen.getByText(/Falta a declaração de outro movimento na linha 2/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(label));
+    expect(confirmButton().disabled).toBe(false);
+  });
+
+  it('blocks a card refund refused as a recorded movement until it is declared', async () => {
+    const calls = open(CARD, { amount: '12.000000', cardCredit: { suggestion: null, existingPayment: null } }, REFUSED);
+    const chooseRefund = async () => {
+      fireEvent.change(await screen.findByLabelText('O que é a linha 2'), { target: { value: 'REFUND' } });
+      await screen.findByRole('option', { name: 'Casa › Reembolsos' });
+      fireEvent.change(screen.getByLabelText('Categoria da linha 2'), { target: { value: 'in' } });
+    };
+    await preview(CARD);
+    await chooseRefund();
+    await send(calls, 1);
+    await screen.findByRole('list', { name: 'Linhas não importadas' });
+    await preview(CARD);
+    await chooseRefund();
+    expect(confirmButton().disabled).toBe(true);
+    expect(screen.getByText(/Falta a declaração de outro movimento na linha 2/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(RECORDED));
+    expect(await send(calls, 2)).toEqual([
+      { recordId: 'r2', cardLine: 'REFUND', categoryId: 'in', notRecordedMovement: true },
+    ]);
+  });
+
   it('answers a refusal about an imported line with that declaration alone', async () => {
     const calls = open(BANK, {}, IMPORTED);
     await preview(BANK);

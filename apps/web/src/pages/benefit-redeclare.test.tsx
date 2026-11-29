@@ -78,12 +78,10 @@ describe('benefit import: a line refused as a recorded movement can be declared'
     expect(screen.getByText(/A confirmação anterior recusou esta linha/)).toBeTruthy();
     fireEvent.click(LINE());
     expect(screen.getByLabelText<HTMLInputElement>(RECORDED).checked).toBe(false);
-    expect(await send(calls, 2)).toEqual([{ recordId: 'r2', categoryId: 'out' }]);
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Carregar o ficheiro de novo' }));
-    await preview();
-    fireEvent.click(LINE());
+    // Ticked without the declaration: nothing can be sent, and the screen says why.
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: /^Importar 1 linha/ }).disabled).toBe(true);
+    expect(screen.getByText(/Falta a declaração de outro movimento na linha 2/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText(RECORDED));
-    expect(await send(calls, 3)).toEqual([{ recordId: 'r2', categoryId: 'out', notRecordedMovement: true }]);
+    expect(await send(calls, 2)).toEqual([{ recordId: 'r2', categoryId: 'out', notRecordedMovement: true }]);
   });
 });
