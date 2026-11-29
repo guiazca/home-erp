@@ -90,7 +90,7 @@ export function checkStatement(
 ): string[] {
   const warnings: string[] = [];
 
-  const currency = (table.metadata['Moeda'] ?? '').toUpperCase();
+  const currency = statementCurrency(table);
   if (currency && currency !== accountCurrency.toUpperCase()) {
     warnings.push(
       `A moeda do extrato (${currency}) difere da moeda da conta (${accountCurrency}).`,

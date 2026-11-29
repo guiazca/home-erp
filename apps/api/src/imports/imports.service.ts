@@ -19,6 +19,7 @@ import { negate, toMoneyString } from "../shared/money";
 import {
   columnProblem,
   detectDelimiter,
+  fingerprint,
   normalizeRows,
   readCsv,
   toRows,
@@ -104,6 +105,13 @@ const around = (date: Date) => ({
   gte: new Date(date.getTime() - 5 * 86_400_000),
   lte: new Date(date.getTime() + 5 * 86_400_000),
 });
+
+/**
+ * Quotes never tell two lines apart: the reader used until R2.6 deleted the ones
+ * inside an unquoted field, so what is already stored may not have them. They
+ * are removed, not turned into a space, from every value that is compared.
+ */
+const withoutQuotes = (value: string): string => value.replaceAll('"', "");
 
 /** An imported record as the duplicate rule reads it. */
 const ruleContent = (
@@ -340,14 +348,20 @@ export class ImportsService {
               // A linha original, preservada integralmente. Imutável.
               rawData: record.raw,
               lineNumber: record.lineNumber,
-              externalId: record.externalId,
+              externalId: record.externalId && withoutQuotes(record.externalId),
               parsedDate: record.date,
               parsedAmount: record.amount
                 ? new Prisma.Decimal(record.amount)
                 : null,
               parsedCurrency: record.currency,
               parsedDescription: record.description,
-              fingerprint: record.fingerprint,
+              // The stored text keeps its quotes; what is compared does not.
+              fingerprint: fingerprint({
+                accountId: account.id,
+                date: record.date,
+                amount: record.amount,
+                description: record.description && withoutQuotes(record.description),
+              }),
             },
           });
         }

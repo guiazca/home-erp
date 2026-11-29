@@ -50,6 +50,11 @@ describe('compared text', () => {
     expect(comparableText('  CAFÉ,  Sintético! ')).toBe(comparableText('cafe sintetico'));
   });
 
+  it('treats quotes as never written, as the previous reader did', () => {
+    expect(comparableText('REF"123"X')).toBe(comparableText('REF123X'));
+    expect(comparableText('Cafe "Central" Lisboa')).toBe(comparableText('Cafe Central Lisboa'));
+  });
+
   it('keeps letters of other scripts apart', () => {
     expect(comparableText('Магазин')).not.toBe(comparableText('Аптека'));
     expect(comparableText('がっこう')).not.toBe(comparableText('かっこう'));

@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { BadRequestException } from '@nestjs/common';
 import { isCurrencyCode } from '../shared/validation';
 
 /**
@@ -68,6 +69,8 @@ export interface NormalizedRecord {
 const DELIMITERS = [';', ',', '\t', '|'];
 /** A quoted field longer than this is taken for a quote that was never closed. */
 const MAX_QUOTED_LINES = 20;
+/** No bank export is this wide; every row is stored with all of its columns. */
+const MAX_COLUMNS = 200;
 
 /**
  * Reads one record starting at physical line `start`. A quote only opens a field
@@ -180,6 +183,19 @@ export function detectDelimiter(text: string, expectedColumns: string[] = []): s
 }
 
 /**
+ * A physical line inside a quoted field that could be a movement of its own: it
+ * starts with a date, or has a date and an amount. The header's width plays no
+ * part, since rows may be narrower than it.
+ */
+function looksLikeMovement(line: string, delimiter: string): boolean {
+  const cells = line.split(delimiter).map((cell) => cell.replaceAll('"', '').trim());
+  if (cells.length < 2) return false;
+  const isDate = (cell: string) => parseDate(cell, 'DMY') !== null || parseDate(cell, 'MDY') !== null;
+  const isAmount = (cell: string) => readAmount(cell, ',') !== null || readAmount(cell, '.') !== null;
+  return isDate(cells[0]!) || (cells.some(isDate) && cells.some(isAmount));
+}
+
+/**
  * Why a data record cannot be trusted to line up with the header, or undefined.
  * Extra empty cells are harmless; extra content means the values may be shifted.
  */
@@ -188,7 +204,12 @@ export function rowProblem(record: CsvRecord, columns: number): string | undefin
   if (record.cells.slice(columns).some((cell) => cell.trim() !== '')) {
     return `A linha tem ${record.cells.length} colunas e o cabeçalho ${columns}: um separador a mais deslocaria os valores.`;
   }
-  const swallowed = record.lines.slice(1).some((line) => line.split(record.delimiter).length >= Math.max(columns, 2));
+  const swallowed = record.lines
+    .slice(1)
+    .some(
+      (line) =>
+        line.split(record.delimiter).length >= Math.max(columns, 2) || looksLikeMovement(line, record.delimiter),
+    );
   if (swallowed) {
     return 'Um campo entre aspas atravessa linhas que parecem movimentos: provavelmente há aspas por fechar.';
   }
@@ -196,6 +217,11 @@ export function rowProblem(record: CsvRecord, columns: number): string | undefin
 }
 
 export function toParsedRow(headers: string[], record: CsvRecord): ParsedRow {
+  if (headers.length > MAX_COLUMNS) {
+    throw new BadRequestException(
+      `O cabeçalho tem ${headers.length} colunas e o máximo são ${MAX_COLUMNS} colunas. Confirme o separador e o ficheiro.`,
+    );
+  }
   const raw: Record<string, string> = {};
   headers.forEach((header, columnIndex) => {
     // A repeated header keeps the first value; a mapped one is refused earlier.
@@ -242,10 +268,16 @@ function originalRow(row: ParsedRow): Record<string, string> {
   if (!row.source) return row.raw;
   const { headers, cells, text } = row.source;
   const stored: Record<string, string> = {};
+  // The next suffix to try for each name: restarting at 2 would be quadratic.
+  const nextCopy = new Map<string, number>();
   for (let i = 0; i < Math.max(headers.length, cells.length); i++) {
     const name = headers[i] || `coluna ${i + 1}`;
     let key = name;
-    for (let copy = 2; Object.hasOwn(stored, key); copy++) key = `${name} (${copy})`;
+    if (Object.hasOwn(stored, key)) {
+      let copy = nextCopy.get(name) ?? 2;
+      while (Object.hasOwn(stored, (key = `${name} (${copy})`))) copy++;
+      nextCopy.set(name, copy + 1);
+    }
     stored[key] = cells[i] ?? '';
   }
   stored['__line'] = text;

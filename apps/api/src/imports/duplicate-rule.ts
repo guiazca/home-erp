@@ -39,9 +39,12 @@ export interface LineJudgement {
 /**
  * Text as compared: no case, Latin accents or punctuation. Letters and digits of
  * every script stay, so two different texts do not both become empty.
+ *
+ * Quotes are removed, not turned into a space: the reader used until R2.6
+ * deleted the ones inside an unquoted field, so stored lines may not have them.
  */
 export function comparableText(value: string | null): string {
-  const text = (value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC').toLowerCase();
+  const text = (value ?? '').replaceAll('"', '').normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC').toLowerCase();
   // A text made only of symbols is compared as written.
   return text.replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim() || text.trim();
 }
