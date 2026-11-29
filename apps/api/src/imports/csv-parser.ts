@@ -216,12 +216,16 @@ export function rowProblem(record: CsvRecord, columns: number): string | undefin
   return undefined;
 }
 
-export function toParsedRow(headers: string[], record: CsvRecord): ParsedRow {
+export function assertColumnLimit(headers: string[]): void {
   if (headers.length > MAX_COLUMNS) {
     throw new BadRequestException(
       `O cabeçalho tem ${headers.length} colunas e o máximo são ${MAX_COLUMNS} colunas. Confirme o separador e o ficheiro.`,
     );
   }
+}
+
+export function toParsedRow(headers: string[], record: CsvRecord): ParsedRow {
+  assertColumnLimit(headers);
   const raw: Record<string, string> = {};
   headers.forEach((header, columnIndex) => {
     // A repeated header keeps the first value; a mapped one is refused earlier.

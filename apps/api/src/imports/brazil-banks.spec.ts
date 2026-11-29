@@ -133,3 +133,13 @@ describe('brazil-banks', () => {
     expect(checkBalances([{ kind: 'balance', cents: 1n, line: 1 }])).toEqual([]);
   });
 });
+
+describe('hostile Brazilian header', () => {
+  it('refuses a header wider than the column limit before reading any row', () => {
+    const header = `Data;Lancamento;Detalhes;Documento;Valor;Tipo${';x'.repeat(100_000)}`;
+    const records = readCsv(`${header}\n${'x\n'.repeat(500)}`);
+    const started = Date.now();
+    expect(() => detectBrazilStatement(records)).toThrow(/máximo são 200 colunas/);
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+});
