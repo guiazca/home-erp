@@ -1,6 +1,6 @@
 import { householdToday } from '../shared/household-today';
 import { Body, Controller, Get, Injectable, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { IsEnum, IsISO8601, IsOptional, IsString, Length } from 'class-validator';
+import { IsEnum, IsOptional, IsString, Length } from 'class-validator';
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecurringService } from '../recurring/recurring.service';
@@ -10,6 +10,7 @@ import type { AuthenticatedContext } from '../auth/auth.service';
 import { formatIso } from '../shared/dates';
 import { newId } from '../shared/id';
 import { toMoneyString } from '../shared/money';
+import { IsCivilDate } from '../shared/validation';
 
 /**
  * Financial Inbox.
@@ -189,7 +190,7 @@ export class ResolveDto {
 }
 
 export class SnoozeDto {
-  @IsISO8601() until!: string;
+  @IsCivilDate() until!: string;
 }
 
 @Controller('inbox')

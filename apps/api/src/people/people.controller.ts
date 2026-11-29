@@ -5,7 +5,7 @@ import { PeopleService } from './people.service';
 import { LANGUAGES, ProfileService, START_PAGES } from './profile.service';
 import { Auth, HouseholdId, AllowedForReadOnly } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
-import { IsOptionalNotNull } from '../shared/validation';
+import { IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 
 export class CreatePersonDto {
   @IsString() @Length(1, 100) displayName!: string;
@@ -21,7 +21,7 @@ export class UpdatePersonDto {
 export class PreferencesDto {
   @IsOptional() @Matches(/^[A-Za-z]{2}$/) country?: string | null;
   @IsOptional() @IsIn(LANGUAGES) language?: string | null;
-  @IsOptional() @Matches(/^[A-Za-z]{3}$/) currency?: string | null;
+  @IsOptional() @IsCurrencyCode() currency?: string | null;
   @IsOptional() @IsString() @Length(1, 60) timezone?: string | null;
   @IsOptional() @IsIn(START_PAGES) startPage?: string | null;
 }

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type BillHistoryItem, type BillVariance, type Me, type Provider } from '../lib/api';
-import { formatDate, formatMoney, todayIso, dec } from '../lib/format';
+import { formatDate, formatMoney, todayIso } from '../lib/format';
+import { amountRule, quantityRule, toApiDecimal } from '../lib/amount';
 import type { ContractItem } from '../lib/contracts';
 import { BillSettlement } from './BillSettlement';
+import { DecimalInput } from '../ui';
 
 const SERVICE_TYPES: Record<string, string> = {
   electricity: 'Eletricidade',
@@ -401,12 +403,12 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
         periodEnd,
         issueDate,
         dueDate,
-        totalAmount: dec(totalAmount),
+        totalAmount: toApiDecimal(totalAmount, amountRule(currency, true)),
         currency,
-        consumption: consumption ? dec(consumption) : undefined,
+        consumption: consumption ? toApiDecimal(consumption, quantityRule(true)) : undefined,
         consumptionUnit: consumption || previousReading || currentReading ? unit : undefined,
-        previousReading: previousReading ? dec(previousReading) : undefined,
-        currentReading: currentReading ? dec(currentReading) : undefined,
+        previousReading: previousReading ? toApiDecimal(previousReading, quantityRule(true)) : undefined,
+        currentReading: currentReading ? toApiDecimal(currentReading, quantityRule(true)) : undefined,
       }),
     onSuccess: onDone,
   });
@@ -469,7 +471,7 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
         )}
         <div className="field">
           <label htmlFor="b-total">Total</label>
-          <input id="b-total" value={totalAmount} inputMode="decimal" onChange={(e) => setTotal(e.target.value)} required />
+          <DecimalInput id="b-total" value={totalAmount} onChange={setTotal} rule={amountRule(currency, true)} required />
         </div>
         <div className="field">
           <label htmlFor="b-cur">Moeda</label>
@@ -483,7 +485,7 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
       <div className="form-row">
         <div className="field">
           <label htmlFor="b-cons">Consumo (opcional)</label>
-          <input id="b-cons" value={consumption} inputMode="decimal" onChange={(e) => setConsumption(e.target.value)} />
+          <DecimalInput id="b-cons" value={consumption} onChange={setConsumption} rule={quantityRule(true)} />
         </div>
         <div className="field">
           <label htmlFor="b-unit">Unidade</label>
@@ -491,11 +493,11 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
         </div>
         <div className="field">
           <label htmlFor="b-prev">Leitura anterior</label>
-          <input id="b-prev" value={previousReading} inputMode="decimal" onChange={(e) => setPrev(e.target.value)} />
+          <DecimalInput id="b-prev" value={previousReading} onChange={setPrev} rule={quantityRule(true)} />
         </div>
         <div className="field">
           <label htmlFor="b-curr">Leitura atual</label>
-          <input id="b-curr" value={currentReading} inputMode="decimal" onChange={(e) => setCur(e.target.value)} />
+          <DecimalInput id="b-curr" value={currentReading} onChange={setCur} rule={quantityRule(true)} />
         </div>
       </div>
       <p className="small muted" style={{ margin: 0 }}>

@@ -17,6 +17,7 @@ import {
   type Source,
   type Status,
 } from './events';
+import { assertCurrencyPrecision } from '../shared/money-input';
 
 export const MAX_RANGE_DAYS = 400;
 
@@ -513,6 +514,8 @@ export class CalendarService {
     };
     const previous = await replay();
     if (previous) return previous;
+    // After the replay: a key recorded before D8 must still find its event.
+    if (input.amount) assertCurrencyPrecision(input.amount, input.currency!, 'amount');
 
     const id = newId();
     try {
@@ -570,6 +573,10 @@ export class CalendarService {
         amount,
         amount ? currency : null,
       );
+      if (amount) {
+        // Only in its own currency is the stored value the same amount.
+        assertCurrencyPrecision(amount, currency!, 'amount', currency === current.currency ? current.amount?.toString() : undefined);
+      }
       if (input.personId) await assertPerson(tx, householdId, input.personId, current.personId);
 
       await tx.calendarEvent.update({
@@ -655,7 +662,13 @@ interface Window {
   today: Date;
 }
 
-function assertManual(title: string, start: Date, end: Date | null, amount: string | null, currency: string | null) {
+function assertManual(
+  title: string,
+  start: Date,
+  end: Date | null,
+  amount: string | null,
+  currency: string | null,
+) {
   if (!title.trim()) throw new BadRequestException('Indique um título.');
   if (end && end < start) throw new BadRequestException('A data de fim não pode ser anterior ao início.');
   if (amount !== null) {

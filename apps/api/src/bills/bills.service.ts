@@ -5,6 +5,7 @@ import { ACTIVE_ADJUSTMENTS, activePayments, billStanding, type Adjustment, type
 import { newId } from '../shared/id';
 import { formatIso } from '../shared/dates';
 import { add, subtract, toDecimal, toFixedNoNegativeZero, toMoneyString } from '../shared/money';
+import { assertCurrencyPrecision } from '../shared/money-input';
 
 /**
  * Faturas de consumo.
@@ -83,6 +84,9 @@ export class BillsService {
     if (provider.isActive === false) {
       throw new BadRequestException('O fornecedor está arquivado. Reative-o para registar faturas.');
     }
+
+    assertCurrencyPrecision(input.totalAmount, input.currency, 'totalAmount');
+    for (const line of input.lines ?? []) assertCurrencyPrecision(line.amount, input.currency, 'lines.amount');
 
     if (input.periodEnd < input.periodStart) {
       throw new BadRequestException('O fim do período faturado não pode ser anterior ao início.');

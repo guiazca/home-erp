@@ -1,6 +1,17 @@
-import { IsOptionalNotNull } from '../shared/validation';
+import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { IsBoolean, IsEnum, IsISO8601, IsInt, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurringService } from './recurring.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
@@ -25,10 +36,10 @@ export class CreateRecurringDto {
   @IsOptional() @IsUUID() responsiblePersonId?: string;
   @IsOptional() @Matches(/^\d{1,14}(\.\d{1,6})?$/) expectedAmount?: string;
   @IsOptional() @IsBoolean() isVariable?: boolean;
-  @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @IsCurrencyCode() currency!: string;
   @IsEnum(FREQUENCIES) frequency!: (typeof FREQUENCIES)[number];
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(31) dayOfMonth?: number;
-  @IsISO8601() startDate!: string;
+  @IsCivilDate() startDate!: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(60) toleranceDays?: number;
   @IsOptional() @Matches(/^\d{1,4}(\.\d{1,2})?$/) variancePercent?: string;
 }

@@ -1,22 +1,32 @@
 import { BadRequestException, Controller, Get, Header, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsISO8601, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Max,
+  Min,
+} from 'class-validator';
 import { ReportsService } from './reports.service';
 import { endOfMonth, startOfMonth } from '../shared/dates';
 import { HouseholdId } from '../auth/session.guard';
+import { IsCivilDate, IsCivilMonthOrDate } from '../shared/validation';
 
 export class MonthlyReportQuery {
   /** Any day of the wanted month. Defaults to the current month. */
-  @IsOptional() @IsISO8601() month?: string;
+  @IsOptional() @IsCivilMonthOrDate() month?: string;
   /** View filter: only movements of accounts owned by this membership. Never restricts access. */
   @IsOptional() @IsUUID() holderPersonId?: string;
 }
 
 export class ExportQuery {
   /** Any day of the wanted month. Defaults to the current month. Ignored when `from`/`to` are given. */
-  @IsOptional() @IsISO8601() month?: string;
-  @IsOptional() @IsISO8601() from?: string;
-  @IsOptional() @IsISO8601() to?: string;
+  @IsOptional() @IsCivilMonthOrDate() month?: string;
+  @IsOptional() @IsCivilDate() from?: string;
+  @IsOptional() @IsCivilDate() to?: string;
   /** `simple`: one row per transaction. `ledger` (default): one row per posting. */
   @IsOptional() @IsIn(['simple', 'ledger']) mode?: 'simple' | 'ledger';
   @IsOptional() @IsUUID() accountId?: string;

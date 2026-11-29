@@ -9,17 +9,17 @@ import {
   type BenefitMovement,
   type BenefitOverview,
 } from '../lib/benefits';
-import { KIND_LABELS, dec, formatDate, formatMoney, isNegative, todayIso } from '../lib/format';
+import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
+import { KIND_LABELS, formatDate, formatMoney, isNegative, todayIso } from '../lib/format';
 import { StatusBadge } from '../lib/StatusBadge';
 import { BenefitImport } from './BenefitImport';
 import { BenefitReport } from './BenefitReport';
-import { ConfirmDialog, ErrorAlert } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert } from '../ui';
 
 /**
  * Cartões alimentação/refeição (ADR-0017). Saldo próprio, separado do dinheiro
  * no banco. Todos os valores vêm calculados pela API; este ecrã só apresenta.
  */
-const MONEY_PATTERN = '\\d+([.,]\\d{1,2})?';
 
 type Action =
   | { type: 'topUp' | 'purchase' | 'edit' | 'import' }
@@ -92,9 +92,25 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
-function MoneyInput({ id, value, onChange, required = true }: { id: string; value: string; onChange: (v: string) => void; required?: boolean }) {
+function MoneyInput({
+  id,
+  value,
+  onChange,
+  currency,
+  signed,
+  prefilled,
+  required = true,
+}: {
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+  currency: string;
+  signed?: boolean;
+  prefilled?: string;
+  required?: boolean;
+}) {
   return (
-    <input id={id} value={value} onChange={(e) => onChange(e.target.value)} inputMode="decimal" pattern={MONEY_PATTERN} placeholder="0.00" required={required} />
+    <DecimalInput id={id} value={value} onChange={onChange} rule={amountRule(currency, signed)} prefilled={prefilled} placeholder="0,00" required={required} />
   );
 }
 
@@ -239,8 +255,10 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
   const [holder, setHolder] = useState(card?.holderPersonId ?? '');
   const [currency, setCurrency] = useState(card?.currency ?? me.preferences?.currency ?? me.household.baseCurrency);
   const [country, setCountry] = useState(card?.country ?? 'PT');
-  const [openingBalance, setOpening] = useState(card?.openingBalance ?? '0.00');
-  const [expected, setExpected] = useState(card?.expectedTopUp?.amount.replace(/(\.\d\d)0+$/, '$1') ?? '');
+  const [storedOpening] = useState(() => (card ? amountFieldText(card.openingBalance, card.currency) : ''));
+  const [openingBalance, setOpening] = useState(card ? storedOpening : '0');
+  const [storedExpected] = useState(() => (card ? amountFieldText(card.expectedTopUp?.amount, card.currency) : ''));
+  const [expected, setExpected] = useState(storedExpected);
   const [expectedDay, setExpectedDay] = useState(card?.expectedTopUp?.day?.toString() ?? '');
   const canEditOpening = !card || !card.hasMovements;
 
@@ -253,9 +271,12 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
           issuerName: issuerName.trim() || null,
           lastFour: lastFour || null,
           holderPersonId: holder || null,
-          expectedTopUpAmount: expected ? dec(expected) : null,
+          expectedTopUpAmount: expected ? toApiDecimal(expected, amountRule(card.currency), storedExpected) : null,
           expectedTopUpDay: day,
-          ...(canEditOpening && dec(openingBalance) !== card.openingBalance ? { openingBalance: dec(openingBalance) } : {}),
+          // Sent only when changed: what is stored is never rewritten by saving something else.
+          ...(canEditOpening && openingBalance !== storedOpening
+            ? { openingBalance: toApiDecimal(openingBalance, amountRule(card.currency, true)) }
+            : {}),
         });
       }
       return api.post('/benefit-cards', {
@@ -265,9 +286,9 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
         issuerName: issuerName.trim() || undefined,
         lastFour: lastFour || undefined,
         holderPersonId: holder || undefined,
-        openingBalance: dec(openingBalance),
+        openingBalance: toApiDecimal(openingBalance, amountRule(currency)),
         openingBalanceDate: todayIso(),
-        expectedTopUpAmount: expected ? dec(expected) : undefined,
+        expectedTopUpAmount: expected ? toApiDecimal(expected, amountRule(currency)) : undefined,
         expectedTopUpDay: day ?? undefined,
       });
     },
@@ -309,11 +330,11 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
       )}
       {canEditOpening && (
         <Field id="bc-opening" label="Saldo inicial">
-          <MoneyInput id="bc-opening" value={openingBalance} onChange={setOpening} />
+          <MoneyInput id="bc-opening" value={openingBalance} onChange={setOpening} currency={card?.currency ?? currency} signed={Boolean(card)} prefilled={card ? storedOpening : undefined} />
         </Field>
       )}
       <Field id="bc-expected" label="Carregamento mensal previsto">
-        <MoneyInput id="bc-expected" value={expected} onChange={setExpected} required={false} />
+        <MoneyInput id="bc-expected" value={expected} onChange={setExpected} currency={card?.currency ?? currency} prefilled={card ? storedExpected : undefined} required={false} />
       </Field>
       <Field id="bc-day" label="Dia previsto">
         <input id="bc-day" type="number" min={1} max={31} value={expectedDay} onChange={(e) => setExpectedDay(e.target.value)} />
@@ -507,7 +528,7 @@ function TopUpForm({ card, onDone }: { card: BenefitCard; onDone: () => void }) 
   const [description, setDescription] = useState('');
   const save = useMovement(
     `/benefit-cards/${card.id}/top-ups`,
-    () => ({ amount: dec(amount), date, description: description.trim() || undefined }),
+    () => ({ amount: toApiDecimal(amount, amountRule(card.currency)), date, description: description.trim() || undefined }),
     onDone,
   );
   return (
@@ -521,7 +542,7 @@ function TopUpForm({ card, onDone }: { card: BenefitCard; onDone: () => void }) 
       onCancel={onDone}
     >
       <Field id="tu-amount" label={`Valor (${card.currency})`}>
-        <MoneyInput id="tu-amount" value={amount} onChange={setAmount} />
+        <MoneyInput id="tu-amount" value={amount} onChange={setAmount} currency={card.currency} />
       </Field>
       <Field id="tu-date" label="Data">
         <input id="tu-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
@@ -552,11 +573,11 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
   const save = useMovement(
     `/benefit-cards/${card.id}/purchases`,
     () => ({
-      amount: dec(amount),
+      amount: toApiDecimal(amount, amountRule(card.currency)),
       date,
       description,
       categoryId,
-      otherPayment: mixed ? { accountId: otherAccountId, amount: dec(otherAmount) } : undefined,
+      otherPayment: mixed ? { accountId: otherAccountId, amount: toApiDecimal(otherAmount, amountRule(card.currency)) } : undefined,
     }),
     onDone,
   );
@@ -572,7 +593,7 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
       onCancel={onDone}
     >
       <Field id="pu-amount" label={`Total da compra (${card.currency})`}>
-        <MoneyInput id="pu-amount" value={amount} onChange={setAmount} />
+        <MoneyInput id="pu-amount" value={amount} onChange={setAmount} currency={card.currency} />
       </Field>
       <Field id="pu-desc" label="Descrição">
         <input id="pu-desc" value={description} onChange={(e) => setDescription(e.target.value)} required maxLength={200} />
@@ -609,7 +630,7 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
             </select>
           </Field>
           <Field id="pu-other-amount" label="Valor pago por esse meio">
-            <MoneyInput id="pu-other-amount" value={otherAmount} onChange={setOtherAmount} />
+            <MoneyInput id="pu-other-amount" value={otherAmount} onChange={setOtherAmount} currency={card.currency} />
           </Field>
         </>
       )}
@@ -619,13 +640,15 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
 
 function ReversalForm({ card, purchase, onDone }: { card: BenefitCard; purchase: BenefitMovement; onDone: () => void }) {
   const [amount, setAmount] = useState('');
+  // Written as the field takes it. Typed exactly, a historical sub-cent residue
+  // can be reversed to the last unit, as the API allows.
+  const remaining = amountFieldText(purchase.reversibleAmount, card.currency);
   const [date, setDate] = useState(todayIso());
   const save = useMovement(
     `/benefit-cards/${card.id}/purchases/${purchase.transactionId}/reversals`,
-    () => ({ amount: dec(amount), date }),
+    () => ({ amount: toApiDecimal(amount, amountRule(card.currency), remaining), date }),
     onDone,
   );
-  const remaining = purchase.reversibleAmount.replace(/(\.\d\d)0+$/, '$1');
   return (
     <Form
       title={`Estorno de «${purchase.description}»`}
@@ -637,7 +660,7 @@ function ReversalForm({ card, purchase, onDone }: { card: BenefitCard; purchase:
       onCancel={onDone}
     >
       <Field id="rv-amount" label={`Valor (${card.currency})`}>
-        <MoneyInput id="rv-amount" value={amount} onChange={setAmount} />
+        <MoneyInput id="rv-amount" value={amount} onChange={setAmount} currency={card.currency} prefilled={remaining} />
       </Field>
       <Field id="rv-date" label="Data">
         <input id="rv-date" type="date" value={date} min={purchase.date} onChange={(e) => setDate(e.target.value)} required />

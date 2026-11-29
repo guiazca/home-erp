@@ -1,7 +1,18 @@
 import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ContractAuditService } from '../contracts/contract-audit.service';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsString, IsUUID, Length, Matches, MaxLength, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
+  IsObject,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
 import { RefundsService } from './refunds.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
@@ -18,6 +29,8 @@ export class LinkRefundDto {
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(120)
+  // Without this, a list inside the list passed and failed later with a 500.
+  @IsObject({ each: true })
   @ValidateNested({ each: true })
   @Type(() => AllocationDto)
   allocations!: AllocationDto[];
