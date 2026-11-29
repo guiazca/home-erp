@@ -46,7 +46,7 @@ describe("FilesystemStorage", () => {
     // A real write that stops after its first chunk, as on a full disk.
     async function* interrupted() {
       yield Buffer.from("synthetic;statement");
-      throw failure;
+      await Promise.reject(failure);
     }
 
     await expect(
