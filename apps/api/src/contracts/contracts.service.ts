@@ -156,7 +156,7 @@ export class ContractsService {
     }));
   }
 
-  async create(householdId: string, input: ContractInput & { providerId: string; name: string; startDate: string; currency: string }) {
+  async create(householdId: string, input: ContractInput & { providerId: string; name: string; startDate: string; currency: string }, actorId?: string) {
     assertDateOrder(input.startDate, input.endDate);
     assertDiscount(input.contractedAmount || null, input.discountAmount || null);
     await this.assertProvider(householdId, input.providerId);
@@ -199,6 +199,7 @@ export class ContractsService {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action: 'contract.created',
           entityType: 'Contract',
           entityId: id,

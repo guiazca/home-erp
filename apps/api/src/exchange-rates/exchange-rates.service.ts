@@ -18,18 +18,26 @@ export class ExchangeRatesService {
       source: string;
       note?: string;
     },
+    actorId?: string,
   ) {
-    const row = await this.prisma.reportingRate.create({
-      data: {
-        id: newId(),
-        householdId,
-        fromCurrency: input.fromCurrency,
-        toCurrency: input.toCurrency,
-        rate: input.rate,
-        referenceDate: input.referenceDate,
-        source: input.source,
-        note: input.note,
-      },
+    const id = newId();
+    const row = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.reportingRate.create({
+        data: {
+          id,
+          householdId,
+          fromCurrency: input.fromCurrency,
+          toCurrency: input.toCurrency,
+          rate: input.rate,
+          referenceDate: input.referenceDate,
+          source: input.source,
+          note: input.note,
+        },
+      });
+      await tx.auditEvent.create({
+        data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action: 'exchange_rate.created', entityType: 'ReportingRate', entityId: id },
+      });
+      return created;
     });
     return this.present(row);
   }

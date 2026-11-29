@@ -3,6 +3,24 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
+import { CategoriesController, CategoriesService } from '../../src/categories/categories.controller';
+import { RecurringController } from '../../src/recurring/recurring.controller';
+import { RecurringService } from '../../src/recurring/recurring.service';
+import { ExchangeRatesController } from '../../src/exchange-rates/exchange-rates.controller';
+import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
+import { ProvidersController } from '../../src/providers/providers.controller';
+import { ProvidersService } from '../../src/providers/providers.service';
+import { ContractsController } from '../../src/contracts/contracts.controller';
+import { ContractsService } from '../../src/contracts/contracts.service';
+import { ContractAuditService } from '../../src/contracts/contract-audit.service';
+import { BillAdjustmentsService } from '../../src/contracts/bill-adjustments.service';
+import { BillsController } from '../../src/bills/bills.controller';
+import { BillsService } from '../../src/bills/bills.service';
+import { CategorizationController } from '../../src/categorization/categorization.controller';
+import { CategorizationService } from '../../src/categorization/categorization.service';
+import { BudgetsController } from '../../src/budgets/budgets.controller';
+import { BudgetsService } from '../../src/budgets/budgets.service';
+import type { AuthenticatedContext } from '../../src/auth/auth.service';
 import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions } = connect();
@@ -85,5 +103,90 @@ describe('concurrent changes of category (CON-012)', () => {
     const id = await w.movement();
     await expect(transactions.recategorize(stranger.h, id, stranger.others[0]!)).rejects.toMatchObject({ status: 404 });
     expect((await trail(id)).steps).toEqual([]);
+  });
+});
+
+describe('every write records an event with its author (CON-013)', () => {
+  const categories = new CategoriesController(new CategoriesService(prisma));
+  const recurring = new RecurringController(new RecurringService(prisma));
+  const rates = new ExchangeRatesController(new ExchangeRatesService(prisma));
+  const providers = new ProvidersController(new ProvidersService(prisma));
+  const contractAudit = new ContractAuditService(prisma);
+  const contracts = new ContractsController(new ContractsService(prisma), contractAudit);
+  const bills = new BillsController(new BillsService(prisma), contractAudit, new BillAdjustmentsService(prisma));
+  const rules = new CategorizationController(new CategorizationService(prisma));
+  const budgets = new BudgetsController(new BudgetsService(prisma));
+
+  /** Runs one write and returns the human events it added to the household, read from the table. */
+  async function added<T>(h: string, write: () => Promise<T>) {
+    const seen = (await prisma.auditEvent.findMany({ where: { householdId: h }, select: { id: true } })).map((e) => e.id);
+    const result = await write();
+    const events = await prisma.auditEvent.findMany({ where: { householdId: h, actorType: 'HUMAN', id: { notIn: seen } } });
+    return { result, events };
+  }
+
+  it('one event with the author per route, in the household of the session only', async () => {
+    const H = await makeHousehold(prisma, 'CON-013');
+    const other = await makeHousehold(prisma, 'CON-013 other');
+    const h = H.householdId;
+    const auth = { userId: newId(), householdId: h } as AuthenticatedContext;
+
+    async function expectEvent<T>(action: string, entityType: string, write: () => Promise<T>) {
+      const { result, events } = await added(h, write);
+      expect(events.map((e) => [e.action, e.entityType, e.actorId]), action).toEqual([[action, entityType, auth.userId]]);
+      return { result, event: events[0]! };
+    }
+
+    const category = (await expectEvent('category.created', 'Category', () => categories.create(h, auth, { name: 'Nova', type: 'EXPENSE' }))).result;
+    await expectEvent('category.updated', 'Category', () => categories.update(h, auth, category.id, { name: 'Outra' }));
+    await expectEvent('category.archived', 'Category', () => categories.update(h, auth, category.id, { isArchived: true }));
+    await expectEvent('category.reactivated', 'Category', () => categories.update(h, auth, category.id, { isArchived: false }));
+
+    await expectEvent('recurring.created', 'RecurringRule', () =>
+      recurring.create(h, auth, { name: 'Renda', currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-12-01', expectedAmount: '10.00' }));
+
+    await expectEvent('exchange_rate.created', 'ReportingRate', () =>
+      rates.create(h, auth, { fromCurrency: 'EUR', toCurrency: 'BRL', rate: '6.0', referenceDate: '2026-02-02', source: 'fonte sintetica' }));
+
+    const provider = (await expectEvent('provider.created', 'Provider', () => providers.create(h, auth, { name: 'Fornecedor' }))).result;
+    await expectEvent('provider.updated', 'Provider', () => providers.update(h, auth, provider.id, { notes: 'nota' }));
+
+    const contract = (await expectEvent('contract.created', 'Contract', () =>
+      contracts.create(h, auth, { providerId: provider.id, name: 'Contrato', currency: 'EUR', startDate: '2026-01-01' }))).result;
+    expect(contract.id).toBeDefined();
+
+    await expectEvent('bill.created', 'Bill', () =>
+      bills.create(h, auth, { providerId: provider.id, currency: 'EUR', totalAmount: '40.00', periodStart: '2026-10-01', periodEnd: '2026-10-31', issueDate: '2026-11-01', dueDate: '2026-11-10' }));
+
+    const rule = (await expectEvent('categorization_rule.created', 'CategorizationRule', () =>
+      rules.create(h, auth, { pattern: 'padaria', categoryId: H.expenseCategoryId }))).result;
+    await expectEvent('categorization_rule.updated', 'CategorizationRule', () => rules.update(h, auth, rule.id, { priority: 5 }));
+    await expectEvent('categorization_rule.deleted', 'CategorizationRule', () => rules.remove(h, auth, rule.id));
+
+    const limit = { month: '2026-11-01', categoryId: H.expenseCategoryId, currency: 'EUR' };
+    await expectEvent('budget.limit.created', 'Budget', () => budgets.setLimit(h, auth, { ...limit, plannedAmount: '100.00' }));
+    await expectEvent('budget.limit.updated', 'Budget', () => budgets.setLimit(h, auth, { ...limit, plannedAmount: '120.00' }));
+    await expectEvent('budget.limit.removed', 'Budget', () => budgets.removeLimit(h, auth, limit));
+
+    expect(await prisma.auditEvent.count({ where: { householdId: other.householdId } })).toBe(0);
+  });
+
+  it('a refused write on another household records nothing', async () => {
+    const H = await makeHousehold(prisma, 'CON-013');
+    const stranger = await makeHousehold(prisma, 'CON-013 stranger');
+    const auth = { userId: newId(), householdId: stranger.householdId } as AuthenticatedContext;
+    await expect(categories.update(stranger.householdId, auth, H.expenseCategoryId, { name: 'x' })).rejects.toMatchObject({ status: 404 });
+    expect(await prisma.auditEvent.count({ where: { householdId: { in: [H.householdId, stranger.householdId] } } })).toBe(0);
+  });
+
+  it('two concurrent archivals of a category: one says archived, the other updated', async () => {
+    const H = await makeHousehold(prisma, 'CON-013');
+    const auth = { userId: newId(), householdId: H.householdId } as AuthenticatedContext;
+    for (let round = 0; round < ROUNDS; round++) {
+      const { id } = await categories.create(H.householdId, auth, { name: `c${round}`, type: 'EXPENSE' });
+      await Promise.all([0, 1].map(() => categories.update(H.householdId, auth, id, { isArchived: true })));
+      const actions = (await prisma.auditEvent.findMany({ where: { entityId: id, action: { not: 'category.created' } } })).map((e) => e.action);
+      expect(actions.sort()).toEqual(['category.archived', 'category.updated']);
+    }
   });
 });
