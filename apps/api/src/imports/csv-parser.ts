@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { minorUnits } from '../shared/money';
+import { isCurrencyCode } from '../shared/validation';
 
 /**
  * Leitor de CSV de extratos bancários.
@@ -254,8 +256,14 @@ function originalRow(row: ParsedRow): Record<string, string> {
 /** Longest bank identifier accepted: it is indexed, so it cannot be unbounded. */
 const MAX_EXTERNAL_ID = 255;
 
+/** A time of day some exports append; the day written by the bank is the one kept. */
+const TIME = '(?:[T ](?:[01]\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d(?:\\.\\d+)?)?(?:Z|[+-]\\d{2}:?\\d{2})?)?';
+const ISO_DATE = new RegExp(`^(\\d{4})([-/])(\\d{1,2})\\2(\\d{1,2})${TIME}$`);
+const LOCAL_DATE = new RegExp(`^(\\d{1,2})([-/.])(\\d{1,2})\\2(\\d{4}|\\d{2})${TIME}$`);
+
 /**
- * Interpreta uma data em vários formatos comuns.
+ * Interpreta uma data em vários formatos comuns. A célula inteira tem de ser a
+ * data: o que sobra não é ignorado.
  *
  * Não adivinha entre DMY e MDY: o formato é declarado no mapeamento. Adivinhar
  * transformaria 03/04/2026 em março ou abril consoante a sorte, e um erro
@@ -263,20 +271,20 @@ const MAX_EXTERNAL_ID = 255;
  */
 export function parseDate(value: string, format: 'ISO' | 'DMY' | 'MDY' = 'ISO'): Date | null {
   const trimmed = value.trim();
-  if (!trimmed) return null;
 
-  const iso = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(trimmed);
+  // Year first is unambiguous, so it is read whatever the declared format.
+  const iso = ISO_DATE.exec(trimmed);
   if (iso) {
-    return buildDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+    return buildDate(Number(iso[1]), Number(iso[3]), Number(iso[4]));
   }
 
-  const parts = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/.exec(trimmed);
+  const parts = format === 'ISO' ? null : LOCAL_DATE.exec(trimmed);
   if (!parts) return null;
 
   const a = Number(parts[1]);
-  const b = Number(parts[2]);
-  let year = Number(parts[3]);
-  if (year < 100) year += year < 70 ? 2000 : 1900;
+  const b = Number(parts[3]);
+  let year = Number(parts[4]);
+  if (parts[4]!.length === 2) year += year < 70 ? 2000 : 1900;
 
   const day = format === 'MDY' ? b : a;
   const month = format === 'MDY' ? a : b;
@@ -292,10 +300,90 @@ export function parseDate(value: string, format: 'ISO' | 'DMY' | 'MDY' = 'ISO'):
  * bancário.
  */
 function buildDate(year: number, month: number, day: number): Date | null {
-  if (month < 1 || month > 12 || day < 1) return null;
+  // A year such as 0026 or 20261 is a typing error, not a statement.
+  if (year < 1900 || year > 2999 || month < 1 || month > 12 || day < 1) return null;
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
   if (day > lastDay) return null;
   return new Date(Date.UTC(year, month - 1, day));
+}
+
+export interface ReadAmount {
+  /** Signed decimal string with "." and the decimals as written. */
+  amount: string;
+  /** Currency symbol or ISO code written next to the value, upper case. */
+  currency: string | null;
+  sign: '+' | '-' | null;
+}
+
+const CURRENCY = 'R\\$|US\\$|[€£¥$]|[A-Za-z]{3}';
+const LEADING_CURRENCY = new RegExp(`^(?:${CURRENCY})`);
+const TRAILING_CURRENCY = new RegExp(`(?:${CURRENCY})$`);
+const DOLLARS = ['USD', 'CAD', 'AUD', 'NZD', 'HKD', 'SGD', 'MXN', 'ARS', 'CLP', 'COP'];
+const SYMBOLS: Record<string, string[]> = {
+  'R$': ['BRL'],
+  US$: ['USD'],
+  '€': ['EUR'],
+  '£': ['GBP'],
+  '¥': ['JPY', 'CNY'],
+  $: DOLLARS,
+};
+
+/** Limits of Decimal(20,6): beyond them the database fails or rounds in silence. */
+const MAX_INTEGER_DIGITS = 14;
+const MAX_DECIMALS = 6;
+
+/**
+ * Reads a whole cell as one amount, or nothing. It accepts a single sign (before,
+ * after or parentheses), one currency symbol or code and well-formed thousands
+ * groups. Anything else is refused: no character is ever dropped.
+ */
+export function readAmount(value: string, decimalSeparator: ',' | '.' = '.'): ReadAmount | null {
+  // Non-breaking spaces and the typographic minus sign have one meaning only.
+  let text = value.replace(/[  ]/g, ' ').replace(/−/g, '-').trim();
+  const signs: Array<'+' | '-'> = [];
+  const currencies: string[] = [];
+
+  for (let previous = ''; previous !== text; ) {
+    previous = text;
+    const parentheses = /^\((.*)\)$/.exec(text);
+    if (parentheses) {
+      signs.push('-');
+      text = parentheses[1]!;
+    } else if (/^[+-]/.test(text)) {
+      signs.push(text[0] as '+' | '-');
+      text = text.slice(1);
+    } else if (text.endsWith('-')) {
+      signs.push('-');
+      text = text.slice(0, -1);
+    } else {
+      const token = LEADING_CURRENCY.exec(text) ?? TRAILING_CURRENCY.exec(text);
+      if (token) {
+        const code = token[0].toUpperCase();
+        if (!SYMBOLS[code] && !isCurrencyCode(code)) return null;
+        currencies.push(code);
+        text = token.index === 0 ? text.slice(token[0].length) : text.slice(0, token.index);
+      }
+    }
+    text = text.trim();
+  }
+  if (signs.length > 1 || currencies.length > 1) return null;
+
+  const thousands = decimalSeparator === ',' ? '\\.' : ',';
+  const number = new RegExp(
+    `^([1-9]\\d{0,2}(?:(${thousands}| )\\d{3})(?:\\2\\d{3})*|\\d+)(?:\\${decimalSeparator}(\\d+))?$`,
+  ).exec(text);
+  if (!number) return null;
+
+  const integer = number[1]!.replace(/\D/g, '');
+  const decimals = number[3] ?? '';
+  if (integer.replace(/^0+/, '').length > MAX_INTEGER_DIGITS || decimals.length > MAX_DECIMALS) return null;
+
+  const sign = signs[0] ?? null;
+  return {
+    amount: `${sign === '-' ? '-' : ''}${integer}${decimals ? `.${decimals}` : ''}`,
+    currency: currencies[0] ?? null,
+    sign,
+  };
 }
 
 /**
@@ -305,38 +393,79 @@ function buildDate(year: number, month: number, day: number): Date | null {
  * vírgula decimal, parênteses para negativos e o sinal à direita.
  */
 export function parseAmount(value: string, decimalSeparator: ',' | '.' = '.'): string | null {
-  let text = value.trim();
-  if (!text) return null;
+  return readAmount(value, decimalSeparator)?.amount ?? null;
+}
 
-  let negative = false;
-  // Symbols and codes go first: in "R$ -12,00" or "€-12.00" the sign is not the first character.
-  text = text.replace(/[^\d.,()-]/g, '');
+/** The ISO code of a currency written as a code, a symbol or the word euro. */
+export function currencyCode(value: string): string {
+  const upper = value.trim().toUpperCase();
+  if (upper === 'EURO' || upper === 'EUROS') return 'EUR';
+  const candidates = SYMBOLS[upper];
+  return candidates?.length === 1 ? candidates[0]! : upper;
+}
 
-  if (/^\(.*\)$/.test(text)) {
-    negative = true;
-    text = text.slice(1, -1);
+/**
+ * Reads an amount cell of a row in a given currency, or says why it cannot. More
+ * decimals than the currency has is the sign of a wrong decimal separator
+ * ("1,500" read as one and a half), so the line is refused.
+ */
+function readCell(
+  row: ParsedRow,
+  column: string,
+  decimalSeparator: ',' | '.',
+  currency: string,
+): (ReadAmount & { problem?: never }) | { problem: string } {
+  const cell = (row.raw[column] ?? '').trim();
+  const read = readAmount(cell, decimalSeparator);
+  const shown = cell.length > 40 ? `${cell.slice(0, 40)}…` : cell;
+  if (!read) {
+    return { problem: `Valor ilegível na coluna "${column}": "${shown}" (separador decimal indicado: "${decimalSeparator}").` };
   }
-  if (/-$/.test(text)) {
-    negative = true;
-    text = text.slice(0, -1);
+  if (read.currency && !(SYMBOLS[read.currency] ?? [read.currency]).includes(currency)) {
+    return { problem: `Valor em ${read.currency} na coluna "${column}", mas a conta está em ${currency}.` };
   }
-  if (/^-/.test(text)) {
-    negative = true;
-    text = text.slice(1);
+  const decimals = read.amount.split('.')[1]?.length ?? 0;
+  if (decimals > Math.max(minorUnits(currency), 2)) {
+    return {
+      problem: `Casas decimais a mais para ${currency} na coluna "${column}": "${shown}". Confirme o separador decimal.`,
+    };
+  }
+  return read;
+}
+
+type MappedAmount = { amount: string } | { problem: string };
+
+/** The signed amount of a row, from one column or from debit and credit. */
+function rowAmount(row: ParsedRow, mapping: ColumnMapping, currency: string): MappedAmount {
+  const separator = mapping.decimalSeparator ?? '.';
+  const missing = { problem: 'Montante inválido ou ausente.' };
+  // "-" is how some exports leave the unused column.
+  const filled = (column: string | undefined) => !['', '-'].includes((row.raw[column ?? ''] ?? '').trim());
+
+  if (mapping.amount) {
+    if (!filled(mapping.amount)) return missing;
+    const read = readCell(row, mapping.amount, separator, currency);
+    return read.problem !== undefined ? read : { amount: read.amount };
   }
 
-  text = text.replace(/[^\d.,]/g, '');
-
-  if (decimalSeparator === ',') {
-    text = text.replace(/\./g, '').replace(',', '.');
-  } else {
-    text = text.replace(/,/g, '');
+  const values: Array<string | null> = [];
+  for (const column of [mapping.debit, mapping.credit]) {
+    if (!filled(column)) {
+      values.push(null);
+      continue;
+    }
+    const read = readCell(row, column!, separator, currency);
+    if (read.problem !== undefined) return read;
+    // "0,00" in the unused column is empty, however many zeros it has.
+    values.push(/[1-9]/.test(read.amount) ? read.amount : null);
   }
-
-  if (!/^\d+(\.\d+)?$/.test(text)) return null;
-
-  const normalized = negative ? `-${text}` : text;
-  return normalized;
+  const [debit, credit] = values as [string | null, string | null];
+  if (debit && credit) return { problem: 'A linha tem débito e crédito ao mesmo tempo.' };
+  if (debit) return { amount: debit.startsWith('-') ? debit : `-${debit}` };
+  if (credit) {
+    return credit.startsWith('-') ? { problem: 'Valor negativo na coluna de crédito.' } : { amount: credit };
+  }
+  return missing;
 }
 
 /** Normaliza uma descrição para comparação: minúsculas, espaços colapsados. */
@@ -401,28 +530,24 @@ export function normalizeRows(
     const date = parseDate(row.raw[mapping.date] ?? '', mapping.dateFormat ?? 'ISO');
     if (!date) errors.push(`Data inválida na coluna "${mapping.date}".`);
 
+    // Another currency is refused: importing it would be a conversion at 1:1.
+    const stated = mapping.currency ? currencyCode(row.raw[mapping.currency] ?? '') : '';
+    const otherCurrency = stated !== '' && stated !== defaultCurrency.toUpperCase();
+    const currency = !otherCurrency ? defaultCurrency : isCurrencyCode(stated) ? stated : null;
+
     let amount: string | null = null;
-    if (mapping.amount) {
-      amount = parseAmount(row.raw[mapping.amount] ?? '', mapping.decimalSeparator ?? '.');
-    } else {
-      const debit = parseAmount(row.raw[mapping.debit ?? ''] ?? '', mapping.decimalSeparator ?? '.');
-      const credit = parseAmount(
-        row.raw[mapping.credit ?? ''] ?? '',
-        mapping.decimalSeparator ?? '.',
+    if (otherCurrency) {
+      errors.push(
+        `Linha em ${stated.slice(0, 20)}, mas a conta está em ${defaultCurrency}: moedas diferentes nunca se somam.`,
       );
-      // "0,00" in the unused column is empty, however many zeros it has.
-      const moved = (value: string | null) => value !== null && /[1-9]/.test(value);
-      if (moved(debit)) amount = debit!.startsWith('-') ? debit : `-${debit}`;
-      else if (moved(credit)) amount = credit!.replace(/^-/, '');
+    } else {
+      const read = rowAmount(row, mapping, defaultCurrency.toUpperCase());
+      if ('problem' in read) errors.push(read.problem);
+      else amount = read.amount;
     }
-    if (!amount) errors.push('Montante inválido ou ausente.');
 
     const description = (row.raw[mapping.description] ?? '').trim() || null;
     if (!description) errors.push('Descrição vazia.');
-
-    const currency = mapping.currency
-      ? (row.raw[mapping.currency] ?? '').trim().toUpperCase() || defaultCurrency
-      : defaultCurrency;
 
     let externalId = mapping.externalId ? (row.raw[mapping.externalId] ?? '').trim() || null : null;
     if (externalId && externalId.length > MAX_EXTERNAL_ID) {
