@@ -6,8 +6,9 @@ import { newId } from '../shared/id';
 import { formatIso, parseIso } from '../shared/dates';
 import { toDecimal, toMoneyString } from '../shared/money';
 import { assertPerson } from '../people/assert-person';
-import { expectedPrice } from './three-level-audit';
+import { AUDIT_RULE, expectedPrice } from './three-level-audit';
 import { toTerms } from './contract-terms';
+import { ContractAuditService } from './contract-audit.service';
 
 export interface ContractInput {
   providerId?: string;
@@ -92,7 +93,12 @@ function display(value: unknown): string {
 /** Household contracts (contracted amount = level 1 of the three-level audit). Everything is scoped by householdId. */
 @Injectable()
 export class ContractsService {
-  constructor(private readonly prisma: PrismaService) {}
+  /** Only re-judges alerts; it never edits a bill or an amount. */
+  private readonly audit: ContractAuditService;
+
+  constructor(private readonly prisma: PrismaService) {
+    this.audit = new ContractAuditService(prisma);
+  }
 
   async list(householdId: string) {
     const contracts = await this.prisma.contract.findMany({
@@ -246,7 +252,7 @@ export class ContractsService {
     if (input.isActive !== undefined) data.isActive = input.isActive;
     if (input.notes !== undefined) data.notes = input.notes?.trim() || null;
 
-    await this.prisma.$transaction(async (tx) => {
+    const priceFrom = await this.prisma.$transaction(async (tx) => {
       if (movesBase) {
         // Counted under the row lock, so a first bill being written is seen.
         await tx.$queryRaw`SELECT id FROM contracts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
@@ -283,7 +289,46 @@ export class ContractsService {
             .join('; ') || undefined,
         },
       });
+      return priceFrom;
     });
+    if (priceFrom) await this.reauditFrom(householdId, id, priceFrom);
+  }
+
+  /**
+   * A price valid from a past date changes what those periods are compared with:
+   * their alerts are judged again, like "run checks" does, whatever their age
+   * (DOM-015). Before the first live version, the first one applies.
+   */
+  private async reauditFrom(householdId: string, contractId: string, from: string): Promise<void> {
+    if (from >= formatIso(await householdToday(this.prisma, householdId))) return;
+    const earlier = await this.prisma.contractPriceVersion.count({
+      where: { householdId, contractId, supersededAt: null, effectiveFrom: { lt: parseIso(from) } },
+    });
+    const bills = await this.prisma.bill.findMany({
+      where: { householdId, contractId, ...(earlier > 0 ? { periodEnd: { gte: parseIso(from) } } : {}) },
+      select: { id: true },
+      orderBy: { periodEnd: 'asc' },
+    });
+    for (const bill of bills) await this.audit.auditBill(householdId, bill.id, true);
+    // Alerts on a debit without a bill, judged against this contract at the debit's date.
+    const raised = await this.prisma.discrepancy.findMany({
+      where: { householdId, detectedByRule: AUDIT_RULE, billId: null, evidence: { path: ['contractId'], equals: contractId } },
+      select: { evidence: true },
+    });
+    const debits = new Set(
+      raised
+        .map((d) => d.evidence as { transactionId: string; debitDate: string })
+        .filter((e) => earlier === 0 || e.debitDate >= from)
+        .map((e) => e.transactionId),
+    );
+    for (const transactionId of debits) {
+      try {
+        await this.audit.auditDebit(householdId, contractId, transactionId, true);
+      } catch (error) {
+        // Cancelled or since linked to a bill: that path closes its own alerts.
+        if (!(error instanceof BadRequestException || error instanceof NotFoundException)) throw error;
+      }
+    }
   }
 
   /**
