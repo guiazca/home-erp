@@ -1,4 +1,4 @@
-import { isBlankRecord, parseDate, readAmount, rowProblem, toParsedRow, type ColumnMapping, type CsvRecord, type ParsedRow } from './csv-parser';
+import { assertColumnLimit, isBlankRecord, parseDate, readAmount, rowProblem, toParsedRow, type ColumnMapping, type CsvRecord, type ParsedRow } from './csv-parser';
 import type { LineNote } from './line-accounting';
 
 /**
@@ -207,6 +207,8 @@ export function detectBrazilStatement(records: CsvRecord[]): BrazilStatement | n
       /^cr[\p{L}\p{N}]{0,3}dito/u.test(n[3] ?? '') &&
       /^d[\p{L}\p{N}]{0,3}bito/u.test(n[4] ?? '');
     if (!bb && !bradesco) continue;
+    // Before any row is read: each one is compared with the whole header.
+    assertColumnLimit(header.cells);
     const layout = { records, header, headers: header.cells.map((c) => c.trim()) };
     return bb ? parseBancoDoBrasil(layout) : parseBradesco(layout);
   }
