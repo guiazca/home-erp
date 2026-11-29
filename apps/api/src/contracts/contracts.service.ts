@@ -75,6 +75,18 @@ export function assertDiscount(contracted: string | null, discount: string | nul
   }
 }
 
+/** The dates and the discount as they will be once `input` is applied to `current`. */
+function assertCoherent(current: Contract, input: ContractInput): void {
+  const start = input.startDate ?? formatIso(current.startDate);
+  const end = input.endDate === undefined ? (current.endDate ? formatIso(current.endDate) : null) : input.endDate;
+  assertDateOrder(start, end);
+  const stored = (v: { toString(): string } | null | undefined) => (v ? v.toString() : null);
+  assertDiscount(
+    input.contractedAmount === undefined ? stored(current.contractedAmount) : input.contractedAmount || null,
+    input.discountAmount === undefined ? stored(current.discountAmount) : input.discountAmount || null,
+  );
+}
+
 /** Fields whose previous and new values are kept in the audit trail (never customerRef or notes). */
 const TRACKED = [
   'name', 'providerId', 'categoryId', 'holderPersonId', 'responsiblePersonId', 'priceType', 'contractedAmount', 'discountAmount', 'toleranceAmount',
@@ -200,9 +212,6 @@ export class ContractsService {
   async update(householdId: string, id: string, input: ContractInput, actorId?: string) {
     const existing = await this.prisma.contract.findFirst({ where: { id, householdId } });
     if (!existing) throw new NotFoundException('Contrato não encontrado.');
-    const start = input.startDate ?? formatIso(existing.startDate);
-    const end = input.endDate === undefined ? (existing.endDate ? formatIso(existing.endDate) : null) : input.endDate;
-    assertDateOrder(start, end);
     if (input.providerId && input.providerId !== existing.providerId) {
       await this.assertProvider(householdId, input.providerId);
     }
@@ -211,11 +220,6 @@ export class ContractsService {
       const personId = input[field];
       if (personId) await assertPerson(this.prisma, householdId, personId, existing[field]);
     }
-    const stored = (v: { toString(): string } | null | undefined) => (v ? v.toString() : null);
-    assertDiscount(
-      input.contractedAmount === undefined ? stored(existing.contractedAmount) : input.contractedAmount || null,
-      input.discountAmount === undefined ? stored(existing.discountAmount) : input.discountAmount || null,
-    );
     const movesBase =
       (input.providerId !== undefined && input.providerId !== existing.providerId) ||
       (input.currency !== undefined && input.currency.toUpperCase() !== existing.currency);
@@ -262,6 +266,9 @@ export class ContractsService {
       // Locked first: two changes of price cannot both supersede the same version.
       await tx.$queryRaw`SELECT id FROM contracts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const before = await tx.contract.findFirstOrThrow({ where: { id, householdId } });
+      // Judged against the row as locked (CON-006): a partial change running at the
+      // same time cannot combine with this one into an impossible contract.
+      assertCoherent(before, input);
       const after = await tx.contract.update({ where: { id }, data });
       const priceFrom = await this.recordPrice(tx, householdId, before, after, input, actorId);
       await tx.auditEvent.create({
@@ -276,7 +283,7 @@ export class ContractsService {
           changedFields: Object.keys(data),
           // Previous → new, so a later price dispute can be reconstructed.
           reason: TRACKED.filter((f) => f in data)
-            .map((f) => [f, display((existing as Record<string, unknown>)[f]), display(data[f])] as const)
+            .map((f) => [f, display((before as Record<string, unknown>)[f]), display(data[f])] as const)
             .filter(([, before, after]) => before !== after)
             .map(([f, before, after]) => `${f}: ${before} → ${after}`)
             .concat(priceFrom ? [`preço válido desde ${priceFrom}`] : [])
