@@ -22,6 +22,16 @@ import {
   type CardChoice,
 } from "./CardLineChoice";
 import { UNREADABLE_STATEMENT, decodeStatement } from "./decode-statement";
+import {
+  FileLines,
+  LineList,
+  NO_SUGGESTION,
+  notImportedLines,
+  whyNotSent,
+  type ConfirmResponse,
+  type FileAccounting,
+  type NotImported,
+} from "./import-outcome";
 
 /**
  * Importação de extratos.
@@ -35,11 +45,15 @@ import { UNREADABLE_STATEMENT, decodeStatement } from "./decode-statement";
 
 type Step = "upload" | "detected" | "mapping" | "preview";
 
+type Preview = ImportPreview & FileAccounting;
+
 type ImportOutcome = {
   imported: number;
-  skipped: number;
-  errors?: Array<{ recordId: string; message: string; line?: number }>;
+  refused: boolean;
+  notImported: NotImported[];
 };
+
+type Selection = { recordId: string } & Record<string, unknown>;
 
 /** Contas que recebem extratos: de dinheiro e de cartão de crédito. */
 const isImportTarget = (a: Account): boolean =>
@@ -94,7 +108,7 @@ export function ImportPage({ me }: { me: Me }) {
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState<ColumnMapping>(DEFAULT_MAPPING);
   const [amountMode, setAmountMode] = useState<"single" | "split">("split");
-  const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [selected, setSelected] = useState<Record<string, string>>({});
   const [cardChoices, setCardChoices] = useState<Record<string, CardChoice>>({});
   const [bankChoices, setBankChoices] = useState<Record<string, BankPaymentChoice>>({});
@@ -123,7 +137,7 @@ export function ImportPage({ me }: { me: Me }) {
 
   const analyse = useMutation({
     mutationFn: () =>
-      api.post<ImportPreview>("/imports", {
+      api.post<Preview>("/imports", {
         accountId,
         filename,
         content,
@@ -175,33 +189,46 @@ export function ImportPage({ me }: { me: Me }) {
       : [],
   );
 
+  const selections = (): Selection[] => [
+    ...Object.entries(selected).map(([recordId, categoryId]) => ({
+      recordId,
+      categoryId,
+      // Ticking a line marked as already imported states it is another movement.
+      ...(bankChoices[recordId] === "SEPARATE" || preview!.records.find((r) => r.id === recordId)?.verdict === "EXACT"
+        ? { separateMovement: true }
+        : {}),
+    })),
+    ...(readyCardLines as Selection[]),
+    ...linkedBankLines,
+  ];
+
   const confirm = useMutation({
-    mutationFn: () =>
-      api.post<ImportOutcome>(
-        `/imports/${preview!.batchId}/confirm`,
-        {
-          selections: [
-            ...Object.entries(selected).map(([recordId, categoryId]) => ({
-              recordId,
-              categoryId,
-              // Ticking a line marked as already imported states it is another movement.
-              ...(bankChoices[recordId] === "SEPARATE" || preview!.records.find((r) => r.id === recordId)?.verdict === "EXACT"
-                ? { separateMovement: true }
-                : {}),
-            })),
-            ...readyCardLines,
-            ...linkedBankLines,
-          ],
-        },
-      ),
-    onSuccess: (result) => {
+    mutationFn: (sent: Selection[]) =>
+      api.post<ConfirmResponse>(`/imports/${preview!.batchId}/confirm`, { selections: sent }),
+    onSuccess: (result, sent) => {
       for (const key of ["cards", "statements", "calendar"]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
-      const lineOf = new Map(preview!.records.map((r) => [r.id, r.lineNumber]));
       setOutcome({
-        ...result,
-        errors: (result.errors ?? []).map((e) => ({ ...e, line: lineOf.get(e.recordId) })),
+        imported: result.imported,
+        refused: Boolean(result.errors?.length),
+        notImported: notImportedLines(
+          preview!.records,
+          new Set(sent.map((s) => s.recordId)),
+          result,
+          (r) =>
+            whyNotSent(
+              r,
+              r.cardCredit && card
+                ? "Não importada: não disse o que é esta linha (devolução ou pagamento)."
+                : r.recordedCardPayment && bankChoices[r.id] !== "SEPARATE"
+                  ? "Não importada: parece um pagamento de cartão já registado e ficou em «Ignorar»."
+                  : r.suggestedCategoryId
+                    ? undefined
+                    : NO_SUGGESTION,
+            ),
+          preview!.skippedLines,
+        ),
       });
       void queryClient.invalidateQueries({ queryKey: ["transactions"] });
       void queryClient.invalidateQueries({ queryKey: ["accounts"] });
@@ -348,20 +375,13 @@ export function ImportPage({ me }: { me: Me }) {
         </div>
       )}
       {outcome && step === "upload" && (
-        <Alert tone={outcome.errors?.length ? "warning" : "info"}>
-          Importadas: {outcome.imported}. Ignoradas: {outcome.skipped}.
-          {Boolean(outcome.errors?.length) && (
-            <>
-              <ul>
-                {outcome.errors!.map((e) => (
-                  <li key={e.recordId}>
-                    Linha {e.line ?? "?"}: {e.message}
-                  </li>
-                ))}
-              </ul>
-              Carregue o ficheiro outra vez para tentar de novo; as linhas já importadas aparecem como duplicadas.
-            </>
+        <Alert tone={outcome.notImported.length ? "warning" : "info"}>
+          Importadas: {outcome.imported}. Não importadas: {outcome.notImported.length}.
+          {outcome.notImported.length > 0 && (
+            <LineList label="Linhas não importadas" lines={outcome.notImported} />
           )}
+          {outcome.refused &&
+            "Carregue o ficheiro outra vez para tentar de novo; as linhas já importadas aparecem como duplicadas."}
         </Alert>
       )}
       {readError && (
@@ -694,6 +714,7 @@ export function ImportPage({ me }: { me: Me }) {
                 ))}
               </div>
             )}
+            <FileLines physicalLines={preview.physicalLines} skippedLines={preview.skippedLines} />
             <div className="grid grid--stats">
               <div>
                 <div className="stat__label">Linhas lidas</div>
@@ -874,7 +895,7 @@ export function ImportPage({ me }: { me: Me }) {
               {selectedCount} de {preview.summary.total} linhas selecionadas.
             </span>
             <button
-              onClick={() => confirm.mutate()}
+              onClick={() => confirm.mutate(selections())}
               disabled={
                 confirm.isPending ||
                 selectedCount === 0 ||

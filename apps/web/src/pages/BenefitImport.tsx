@@ -5,6 +5,7 @@ import type { BenefitCard, BenefitMovement } from '../lib/benefits';
 import { formatDate, formatMoney } from '../lib/format';
 import { Alert, Button, DataTable, ErrorAlert, FormCard, SelectField } from '../ui';
 import { UNREADABLE_STATEMENT, decodeStatement } from './decode-statement';
+import { FileLines, LineList, NO_SUGGESTION, notImportedLines, whyNotSent, type ConfirmResponse, type FileAccounting } from './import-outcome';
 
 interface PreviewRecord {
   id: string;
@@ -17,6 +18,9 @@ interface PreviewRecord {
   errors: string[];
   suggestedCategoryId: string | null;
 }
+
+type Preview = FileAccounting & { batchId: string; records: PreviewRecord[]; warnings: string[] };
+type Selection = { recordId: string } & Record<string, unknown>;
 
 interface Choice {
   include: boolean;
@@ -45,7 +49,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
   const queryClient = useQueryClient();
   const [file, setFile] = useState<{ name: string; content: string; columns: string[] } | null>(null);
   const [mapping, setMapping] = useState(DEFAULT_MAPPING);
-  const [preview, setPreview] = useState<{ batchId: string; records: PreviewRecord[]; warnings: string[] } | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [readError, setReadError] = useState<string | null>(null);
   const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
@@ -72,7 +76,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
 
   const analyse = useMutation({
     mutationFn: () =>
-      api.post<{ batchId: string; records: PreviewRecord[]; warnings: string[] }>('/imports', {
+      api.post<Preview>('/imports', {
         accountId: card.id,
         filename: file!.name,
         content: file!.content,
@@ -98,19 +102,19 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
     },
   });
 
+  const selections = (): Selection[] =>
+    preview!.records
+      .filter((r) => choices[r.id]?.include)
+      .map((r) => {
+        const c = choices[r.id]!;
+        const base = { recordId: r.id, ...(c.separateMovement ? { separateMovement: true } : {}) };
+        return r.amount?.startsWith('-')
+          ? { ...base, categoryId: c.categoryId || undefined }
+          : { ...base, benefitKind: c.benefitKind || undefined, reversalOfTransactionId: c.reversalOfTransactionId || undefined };
+      });
+
   const confirm = useMutation({
-    mutationFn: () =>
-      api.post<{ imported: number; skipped: number; errors?: Array<{ recordId: string; message: string }> }>(`/imports/${preview!.batchId}/confirm`, {
-        selections: preview!.records
-          .filter((r) => choices[r.id]?.include)
-          .map((r) => {
-            const c = choices[r.id]!;
-            const base = { recordId: r.id, ...(c.separateMovement ? { separateMovement: true } : {}) };
-            return r.amount?.startsWith('-')
-              ? { ...base, categoryId: c.categoryId || undefined }
-              : { ...base, benefitKind: c.benefitKind || undefined, reversalOfTransactionId: c.reversalOfTransactionId || undefined };
-          }),
-      }),
+    mutationFn: (sent: Selection[]) => api.post<ConfirmResponse>(`/imports/${preview!.batchId}/confirm`, { selections: sent }),
     onSuccess: () => {
       for (const key of ['benefit-cards', 'benefit-movements', 'benefit-report', 'dashboard', 'transactions', 'accounts', 'calendar']) {
         void queryClient.invalidateQueries({ queryKey: [key] });
@@ -131,16 +135,28 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
   const selected = (preview?.records ?? []).filter((r) => choices[r.id]?.include);
 
   if (confirm.data) {
+    const sent = new Set(confirm.variables.map((x) => x.recordId));
+    const notImported = notImportedLines(
+      preview!.records,
+      sent,
+      confirm.data,
+      (r) =>
+        whyNotSent(
+          r,
+          !r.amount?.startsWith('-')
+            ? 'Não importada: não disse se é um carregamento ou um estorno.'
+            : r.suggestedCategoryId
+              ? undefined
+              : NO_SUGGESTION,
+        ),
+      preview!.skippedLines,
+    );
     return (
       <div className="card form-card">
-        <Alert tone="info">
-          {confirm.data.imported} movimento(s) importado(s); {confirm.data.skipped} ignorado(s) (já importados antes ou incompletos).
+        <Alert tone={notImported.length ? 'warning' : 'info'}>
+          Importadas: {confirm.data.imported}. Não importadas: {notImported.length}.
+          {notImported.length > 0 && <LineList label="Linhas não importadas" lines={notImported} />}
         </Alert>
-        {(confirm.data.errors ?? []).map((e) => (
-          <Alert key={e.recordId}>
-            Linha {preview?.records.find((r) => r.id === e.recordId)?.lineNumber ?? '?'}: {e.message}
-          </Alert>
-        ))}
         <Button onClick={onClose}>Fechar</Button>
       </div>
     );
@@ -199,6 +215,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
         uma compra. Linhas já importadas de outro ficheiro não entram, mesmo que as marque.
       </p>
       {preview.warnings.map((w) => <Alert tone="warning" key={w}>{w}</Alert>)}
+      <FileLines physicalLines={preview.physicalLines} skippedLines={preview.skippedLines} />
       <ErrorAlert error={confirm.error} />
       <DataTable
         caption="Linhas do extrato"
@@ -270,7 +287,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
         ]}
       />
       <div className="row">
-        <Button busy={confirm.isPending} disabled={selected.length === 0 || !selected.every(ready)} onClick={() => confirm.mutate()}>
+        <Button busy={confirm.isPending} disabled={selected.length === 0 || !selected.every(ready)} onClick={() => confirm.mutate(selections())}>
           Importar {selected.length} linha(s)
         </Button>
         <Button variant="secondary" onClick={onClose}>Cancelar</Button>
