@@ -883,8 +883,20 @@ export class TransactionsService {
         : {}),
     };
 
+    // The cursor only marks a position. It must be a row of this household: the
+    // position of any other row would show where it sorts among the caller's rows.
+    if (filters.cursor) {
+      const owned = await this.prisma.transaction.findFirst({
+        where: { id: filters.cursor, householdId },
+        select: { id: true },
+      });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+
     const rows = await this.prisma.transaction.findMany({
-      where,
+      // The cursor row may have left the filter since the previous page (cancelled,
+      // recategorized). It stays in the query so that `skip: 1` drops it, not the next row.
+      where: filters.cursor ? { householdId, OR: [where, { id: filters.cursor }] } : where,
       include: {
         postings: {
           include: {
