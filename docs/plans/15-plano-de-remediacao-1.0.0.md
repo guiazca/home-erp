@@ -110,7 +110,6 @@ aplicar-se. «Parte» quer dizer que o identificador **não fecha** com o lote.
 | --- | --- | --- | --- | --- |
 | RL-2 | **Relatórios:** documentação financeira errada | FIN-013 P3 | `docs/operations/05-politica-cambio-relatorios.md`, `docs/operations/08-regra-parcelamentos.md` | comparação com o código |
 | RL-3 | **Relatórios e câmbio:** datas ISO e taxas com ponto decimal | UI-020 P3 (parte: relatório mensal, anual e câmbio) | `apps/web/src/pages/{ReportPage,AnnualReportPage,RatesPage}.tsx`, `AnnualReportPage.test.tsx` | componente |
-| RL-6 | **Painel e restantes listas:** o mesmo erro | UI-004 P2 (parte: `/atencao`, painel, `/regras`, `/investimentos`) | `apps/web/src/pages/{InboxPage,DashboardPage,RulesPage,InvestmentsPage}.tsx`, `DashboardPage.test.tsx` | componente |
 | RL-7 | **Operação:** pedido abandonado sem registo | PRF-006 P3 | `apps/api/src/http/correlation.middleware.ts` e um teste | unitário |
 | RL-8 | **Testes:** a guarda não vê `confirm()` | TST-008 P3 | `apps/web/src/pages/confirmations.test.tsx` | teste |
 
@@ -119,11 +118,13 @@ os lotes **RL-1, RL-4 e RL-5** saíram da tabela, porque o [R2.9](#r29) altera o
 mesmos ficheiros. As partes de UI-004 e UI-021 que cobriam **continuam abertas**;
 só voltam à lista por um PR próprio, depois de o R2.9 estar integrado.
 
+**Retirado a 29/11 (sessão interativa, resto da DOM-014):** o lote **RL-6** saiu
+da tabela, porque a correção do estado das faturas no painel altera o
+`DashboardPage.tsx`. As partes de UI-004 que cobria **continuam abertas**; só
+voltam à lista por um PR próprio, depois de esta correção estar integrada.
+
 Em cada lote pode haver, além disso, um ficheiro de teste novo ao lado.
 
-- **RL-6:** usa o `ErrorAlert`, o `QueryState` e o `Loading` que já
-  existem; não mudam `ui/` nem `lib/`, nem pedidos, corpos, somas ou a escolha
-  pré-definida.
 - **RL-3:** só apresentação, com o `formatDate` existente; a taxa troca o
   separador **no texto**, sem converter para `number` nem arredondar; não muda
   `lib/format.ts`. Por isso não depende do R2.9.
