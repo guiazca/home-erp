@@ -1,0 +1,84 @@
+/** FIN-005 and PRF-007: the cursor of the transaction list. Synthetic data only. */
+import { PrismaClient } from '@prisma/client';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { connect, makeHousehold } from './helpers';
+import { TransactionsService } from '../../src/transactions/transactions.service';
+
+const { prisma, accounts, transactions, ledger, cards, refunds } = connect();
+// A second client that reports the SQL it sends.
+const logged = new PrismaClient({ log: [{ emit: 'event', level: 'query' }] });
+const queries: string[] = [];
+logged.$on('query', (e) => queries.push(e.query));
+
+beforeAll(async () => {
+  await prisma.$connect();
+});
+afterAll(async () => {
+  await logged.$disconnect();
+  await prisma.$disconnect();
+});
+
+const TOTAL = 12;
+
+/** Every movement has the same civil date and the same creation instant. */
+async function tiedMovements() {
+  const H = await makeHousehold(prisma, 'FIN005');
+  const h = H.householdId;
+  const accountId = (await accounts.create(h, { name: 'Conta', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' })).id;
+  const ids: string[] = [];
+  for (let i = 0; i < TOTAL; i++) {
+    const created = await transactions.createExpense(h, {
+      accountId,
+      categoryId: H.expenseCategoryId,
+      amount: '1.00',
+      currency: 'EUR',
+      date: new Date('2026-03-10T00:00:00.000Z'),
+      description: `line ${i}`,
+    });
+    ids.push(created.id);
+  }
+  await prisma.transaction.updateMany({ where: { householdId: h }, data: { createdAt: new Date('2026-03-10T12:00:00.000Z') } });
+  // Rewrites some rows, so that their physical order no longer follows creation.
+  for (const id of ids.filter((_, i) => i % 3 === 0)) {
+    await prisma.transaction.update({ where: { id }, data: { notes: 'rewritten' } });
+  }
+  return { h, ids };
+}
+
+async function walk(householdId: string, limit: number) {
+  const seen: string[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page <= TOTAL; page++) {
+    const result = await transactions.list(householdId, { limit, cursor });
+    seen.push(...result.items.map((t) => t.id));
+    if (!result.nextCursor) break;
+    cursor = result.nextCursor;
+  }
+  return seen;
+}
+
+describe('the cursor of the transaction list with tied rows (FIN-005)', () => {
+  it.each([1, 2, 5])('returns every movement exactly once with limit=%i, in a stable order', async (limit) => {
+    const { h, ids } = await tiedMovements();
+    // The id breaks the tie, descending like the other sort keys.
+    expect(await walk(h, limit)).toEqual([...ids].sort().reverse());
+  });
+
+  it('another household gets none of these rows, even with their cursor', async () => {
+    const { ids } = await tiedMovements();
+    const other = await makeHousehold(prisma, 'FIN005-B');
+    expect((await transactions.list(other.householdId, { limit: 5, cursor: ids[5] })).items).toEqual([]);
+  });
+});
+
+describe('the cursor limits the rows read from the database (PRF-007)', () => {
+  it('sends a LIMIT with the second page', async () => {
+    const { h } = await tiedMovements();
+    const service = new TransactionsService(logged as never, ledger, cards, refunds);
+    const first = await service.list(h, { limit: 2 });
+    queries.length = 0;
+    await service.list(h, { limit: 2, cursor: first.nextCursor! });
+    const listQuery = queries.find((q) => /FROM "public"\."transactions"/.test(q) && /ORDER BY/.test(q));
+    expect(listQuery).toMatch(/\bLIMIT\b/);
+  });
+});

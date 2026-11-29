@@ -900,7 +900,9 @@ export class TransactionsService {
         refundsGiven: { where: { unlinkedAt: null }, select: { amount: true } },
         _count: { select: { refundsReceived: true, refundsGiven: true } },
       },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      // `id` makes the order total. Without it the cursor skips and repeats tied
+      // rows, and Prisma pages in memory instead of sending a LIMIT.
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
     });
