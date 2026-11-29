@@ -51,6 +51,11 @@ describe('millennium-bcp', () => {
     expect(checkStatement(locateMillenniumTable(broken)!, 'EUR')).toHaveLength(1);
   });
 
+  it.each(['Euro', '€', 'eur'])('does not report %s as another currency of a EUR account', (written) => {
+    const table = locateMillenniumTable(readCsv(FIXTURE.replace('Moeda:;EUR', `Moeda:;${written}`), ';'))!;
+    expect(checkStatement(table, 'EUR')).toEqual([]);
+  });
+
   it('accepts newest-first statements', () => {
     const reversed = [
       'Moeda:;EUR',
