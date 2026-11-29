@@ -219,15 +219,20 @@ export function ImportPage({ me }: { me: Me }) {
   );
 
   const selections = (): Selection[] => [
-    ...Object.entries(selected).map(([recordId, categoryId]) => ({
-      recordId,
-      categoryId,
-      // Sent only after a declaration the person saw: a tick alone states nothing.
-      ...separateMovementFlag({
-        repeatsImportedLine: declared[recordId],
-        notThatRecordedMovement: bankChoices[recordId] === "SEPARATE",
-      }),
-    })),
+    ...Object.entries(selected).map(([recordId, categoryId]) => {
+      // The box shown after a refusal answers whichever of the two refused the line.
+      const record = preview!.records.find((r) => r.id === recordId)!;
+      return {
+        recordId,
+        categoryId,
+        // Sent only after a declaration the person saw: a tick alone states nothing.
+        ...separateMovementFlag({
+          repeatsImportedLine: declared[recordId],
+          notThatRecordedMovement:
+            bankChoices[recordId] === "SEPARATE" || (declared[recordId] && Boolean(refusalOf(record))),
+        }),
+      };
+    }),
     ...(readyCardLines as Selection[]),
     ...linkedBankLines,
   ];
