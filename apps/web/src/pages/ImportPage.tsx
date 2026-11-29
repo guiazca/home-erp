@@ -23,7 +23,8 @@ import {
 } from "./CardLineChoice";
 import {
   SeparateMovementDeclaration,
-  isDuplicateRefusal,
+  refusalKind,
+  type LineRefusals,
   sameLineKey,
   separateMovementFlag,
 } from "./separate-movement";
@@ -118,10 +119,12 @@ export function ImportPage({ me }: { me: Me }) {
   const [selected, setSelected] = useState<Record<string, string>>({});
   // Lines the person declared, in words on the screen, to be another movement.
   const [declared, setDeclared] = useState<Record<string, boolean>>({});
+  // The same, about a payment or expense already recorded: a separate statement.
+  const [declaredRecorded, setDeclaredRecorded] = useState<Record<string, boolean>>({});
   // Lines a confirmation refused as possible duplicates. Kept across restarts:
   // loading the file again is how the person answers the refusal.
-  const [refusals, setRefusals] = useState<Record<string, string>>({});
-  const refusalOf = (record: PreviewRecord): string | undefined => refusals[sameLineKey(accountId, record)];
+  const [refusals, setRefusals] = useState<Record<string, LineRefusals>>({});
+  const refusalOf = (record: PreviewRecord): LineRefusals | undefined => refusals[sameLineKey(accountId, record)];
   const [cardChoices, setCardChoices] = useState<Record<string, CardChoice>>({});
   const [bankChoices, setBankChoices] = useState<Record<string, BankPaymentChoice>>({});
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
@@ -197,6 +200,7 @@ export function ImportPage({ me }: { me: Me }) {
       }
       setSelected(initial);
       setDeclared({});
+      setDeclaredRecorded({});
       setStep("preview");
     },
   });
@@ -220,16 +224,13 @@ export function ImportPage({ me }: { me: Me }) {
 
   const selections = (): Selection[] => [
     ...Object.entries(selected).map(([recordId, categoryId]) => {
-      // The box shown after a refusal answers whichever of the two refused the line.
-      const record = preview!.records.find((r) => r.id === recordId)!;
       return {
         recordId,
         categoryId,
         // Sent only after a declaration the person saw: a tick alone states nothing.
         ...separateMovementFlag({
           repeatsImportedLine: declared[recordId],
-          notThatRecordedMovement:
-            bankChoices[recordId] === "SEPARATE" || (declared[recordId] && Boolean(refusalOf(record))),
+          notThatRecordedMovement: bankChoices[recordId] === "SEPARATE" || declaredRecorded[recordId],
         }),
       };
     }),
@@ -246,9 +247,15 @@ export function ImportPage({ me }: { me: Me }) {
       }
       const refusedNow = (result.errors ?? []).flatMap((e) => {
         const line = preview!.records.find((r) => r.id === e.recordId);
-        return line && isDuplicateRefusal(e.message) ? [[sameLineKey(accountId, line), e.message] as const] : [];
+        const kind = refusalKind(e.message);
+        return line && kind ? [{ key: sameLineKey(accountId, line), kind, message: e.message }] : [];
       });
-      setRefusals((current) => ({ ...current, ...Object.fromEntries(refusedNow) }));
+      // Added to what the line already received: answering one refusal may reveal the other.
+      setRefusals((current) => {
+        const next = { ...current };
+        for (const { key, kind, message } of refusedNow) next[key] = { ...next[key], [kind]: message };
+        return next;
+      });
       setOutcome({
         imported: result.imported,
         refused: Boolean(result.errors?.length),
@@ -294,6 +301,7 @@ export function ImportPage({ me }: { me: Me }) {
     setPreview(null);
     setSelected({});
     setDeclared({});
+    setDeclaredRecorded({});
     setCardChoices({});
     setBankChoices({});
     setReadError(null);
@@ -862,6 +870,7 @@ export function ImportPage({ me }: { me: Me }) {
                                 return next;
                               });
                               setDeclared((current) => ({ ...current, [record.id]: false }));
+                              setDeclaredRecorded((current) => ({ ...current, [record.id]: false }));
                             }}
                           />
                           )}
@@ -883,16 +892,26 @@ export function ImportPage({ me }: { me: Me }) {
                               ecrã não a liga a um movimento já registado. Se é o mesmo, deixe-a por marcar.
                             </div>
                           )}
-                          {refusalOf(record) && (
-                            <div className="small">
-                              A confirmação anterior recusou esta linha: {refusalOf(record)}
+                          {Object.values(refusalOf(record) ?? {}).map((message) => (
+                            <div key={message} className="small">
+                              A confirmação anterior recusou esta linha: {message}
                             </div>
-                          )}
-                          {(record.verdict === "EXACT" || refusalOf(record)) && checked && !asksCard && !asksBank && (
+                          ))}
+                          {(record.verdict === "EXACT" || refusalOf(record)?.imported) && checked && !asksCard && !asksBank && (
                             <SeparateMovementDeclaration
+                              kind="imported"
                               line={record.lineNumber}
                               checked={declared[record.id] ?? false}
                               onChange={(next) => setDeclared((current) => ({ ...current, [record.id]: next }))}
+                            />
+                          )}
+                          {/* A recorded card payment in the preview has its own choice, which says the same. */}
+                          {refusalOf(record)?.recorded && !record.recordedCardPayment && checked && !asksCard && (
+                            <SeparateMovementDeclaration
+                              kind="recorded"
+                              line={record.lineNumber}
+                              checked={declaredRecorded[record.id] ?? false}
+                              onChange={(next) => setDeclaredRecorded((current) => ({ ...current, [record.id]: next }))}
                             />
                           )}
                           {record.errors.map((err) => (
@@ -944,7 +963,7 @@ export function ImportPage({ me }: { me: Me }) {
                                 setCardChoices((current) => ({ ...current, [record.id]: next }))
                               }
                               cardId={card!.id}
-                              refusedBefore={Boolean(refusalOf(record))}
+                              refusals={refusalOf(record)}
                               currency={card!.currency}
                               categories={leafCategories}
                               accounts={accounts ?? []}

@@ -272,7 +272,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
                     checked={choices[r.id]?.separateMovement ?? false}
                     onChange={(e) => update(r.id, { separateMovement: e.target.checked, include: e.target.checked })}
                   />
-                  É outro movimento, igual a este
+                  Repete uma linha já importada e é outro movimento
                 </label>
               ) : (
                 '—'

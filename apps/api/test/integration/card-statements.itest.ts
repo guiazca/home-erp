@@ -754,7 +754,8 @@ describe('card payments in imports and reconciliation (decision C9)', () => {
     expect(await bankBalance(w)).toBe('4950.00');
     const other = await upload(w, w.bank, '27-11-2026;OUTRA COMPRA IGUAL;-50,00');
     expect(
-      await imports.confirm(w.h, other.batchId, [{ recordId: other.records[0]!.id, categoryId: w.expenseCategoryId, separateMovement: true }]),
+      // About a recorded payment, not about an imported line.
+      await imports.confirm(w.h, other.batchId, [{ recordId: other.records[0]!.id, categoryId: w.expenseCategoryId, notRecordedMovement: true }]),
     ).toMatchObject({ imported: 1 });
   });
 

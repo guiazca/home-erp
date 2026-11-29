@@ -62,7 +62,7 @@ const sent = async (calls: FetchCall[]) => {
   await waitFor(() => expect(calls.some((c) => c.path === '/imports/b-1/confirm')).toBe(true));
   return (calls.find((c) => c.path === '/imports/b-1/confirm')!.body as { selections: Array<Record<string, unknown>> }).selections;
 };
-const DECLARATION = /Linha 2: declaro que é outro movimento/;
+const DECLARATION = /Linha 2: declaro que repete uma linha já importada/;
 
 describe('statement import: the separate-movement declaration is explicit (TRC-006)', () => {
   it('pre-ticks no possible duplicate', async () => {

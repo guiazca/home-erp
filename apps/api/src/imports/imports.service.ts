@@ -135,6 +135,14 @@ const ruleContent = (
 
 const MAX_PHYSICAL_LINES = 20_000;
 
+/**
+ * How a refusal opens says which declaration answers it; the web reads these
+ * words. An imported line: `separateMovement`. A recorded payment or expense:
+ * `notRecordedMovement`. Neither one overrides the other's checks.
+ */
+const IMPORTED_LINE = "Possível duplicado de linha importada:";
+const RECORDED_MOVEMENT = "Possível duplicado de movimento registado:";
+
 type FileRule = ReturnType<typeof fileDuplicateRule>;
 
 const UNLINKABLE =
@@ -144,7 +152,7 @@ const UNLINKABLE =
 class AlreadyOnAccount extends BadRequestException {
   constructor() {
     super(
-      "Possível duplicado: o movimento desta linha já está importado nesta conta. Se é outro movimento, carregue o ficheiro de novo e marque a linha como movimento separado.",
+      `${IMPORTED_LINE} o movimento desta linha já está importado nesta conta. Se é outro movimento, carregue o ficheiro de novo e marque a linha como movimento separado.`,
     );
   }
 }
@@ -709,8 +717,10 @@ export class ImportsService {
       /** Benefit cards only: what a positive line is. Never guessed. */
       benefitKind?: 'TOP_UP' | 'REVERSAL';
       reversalOfTransactionId?: string;
-      /** The person states this is another movement, equal to one already imported. */
+      /** The person states the line repeats an imported one and is another movement. */
       separateMovement?: boolean;
+      /** The person states the line is not the payment or expense already recorded. */
+      notRecordedMovement?: boolean;
       /** Credit cards only: what a positive line is. Never guessed. */
       cardLine?: CardLineKind;
       paymentFromAccountId?: string;
@@ -857,11 +867,10 @@ export class ImportsService {
         // makes this line wait and then see it. Taken before any duplicate is read.
         await this.lockAccountRow(tx, householdId, batch.accountId!);
 
-        if (!(await this.acceptsLine(tx, householdId, batch.accountId!, batchId, target.currency, fileRule, record))) {
-          // Thrown, so the claim is undone.
-          if (!selection.separateMovement) throw new AlreadyOnAccount();
-          await this.auditOverride(tx, householdId, batchId, record.id, actorId);
-        }
+        const repeats = !(await this.acceptsLine(tx, householdId, batch.accountId!, batchId, target.currency, fileRule, record));
+        // Thrown, so the claim is undone.
+        if (repeats && !selection.separateMovement) throw new AlreadyOnAccount();
+        let overridden = repeats;
 
         let categoryId = topUpCategoryId ?? selection.categoryId!;
         if (reversalOfId) {
@@ -871,14 +880,19 @@ export class ImportsService {
         }
 
         // Money that paid a card must not leave the bank a second time as an expense.
-        if (isExpense && target.type !== "CREDIT_CARD" && !isBenefit && !selection.separateMovement) {
+        if (isExpense && target.type !== "CREDIT_CARD" && !isBenefit) {
           const paid = await this.cardPaymentsFrom(tx, householdId, batch.accountId!, record.parsedAmount!, record.parsedDate!);
           if (paid.length > 0) {
-            throw new BadRequestException(
-              "Possível duplicado: esta saída parece um pagamento de cartão já registado. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.",
-            );
+            if (!selection.notRecordedMovement) {
+              throw new BadRequestException(
+                `${RECORDED_MOVEMENT} esta saída parece um pagamento de cartão já registado. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.`,
+              );
+            }
+            overridden = true;
           }
         }
+        // A refusal further down rolls this back with the rest.
+        if (overridden) await this.auditOverride(tx, householdId, batchId, record.id, actorId);
 
         if (currency.toUpperCase() !== target.currency.toUpperCase()) {
           throw new BadRequestException(`A linha está em ${currency.toUpperCase()} e a conta em ${target.currency}.`);
@@ -1065,7 +1079,13 @@ export class ImportsService {
     accountId: string,
     fileRule: FileRule,
     record: { id: string; parsedAmount: Prisma.Decimal | null; parsedDate: Date | null; parsedCurrency: string | null; externalId: string | null },
-    selection: { paymentFromAccountId?: string; statementId?: string; separateMovement?: boolean; allowExcess?: boolean },
+    selection: {
+      paymentFromAccountId?: string;
+      statementId?: string;
+      separateMovement?: boolean;
+      notRecordedMovement?: boolean;
+      allowExcess?: boolean;
+    },
     currency: string,
     actorId?: string,
   ): Promise<boolean> {
@@ -1093,16 +1113,15 @@ export class ImportsService {
       const repeats = !(await this.acceptsLine(tx, householdId, accountId, batchId, currency, fileRule, record));
       if (repeats && !selection.separateMovement) {
         throw new BadRequestException(
-          "Possível duplicado: esta linha do extrato já foi importada. Se é outro pagamento, assinale-o como movimento separado.",
+          `${IMPORTED_LINE} esta linha do extrato já foi importada. Se é outro pagamento, assinale-o como movimento separado.`,
         );
       }
       const existing = await this.cardPaymentsFrom(tx, householdId, accountId, record.parsedAmount!, record.parsedDate!);
-      if (existing.length > 0 && !selection.separateMovement) {
+      if (existing.length > 0 && !selection.notRecordedMovement) {
         throw new BadRequestException(
-          "Possível duplicado: já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.",
+          `${RECORDED_MOVEMENT} já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.`,
         );
       }
-      if (repeats || existing.length > 0) await this.auditOverride(tx, householdId, batchId, record.id, actorId);
       // The same money may already be in the ledger as an expense of the bank
       // account (its statement imported first): paying again would take it twice.
       const asExpense = await tx.posting.count({
@@ -1112,10 +1131,13 @@ export class ImportsService {
           transaction: { householdId, kind: "EXPENSE", status: { not: "CANCELLED" }, date: around(record.parsedDate!) },
         },
       });
-      if (asExpense > 0 && !selection.separateMovement) {
+      if (asExpense > 0 && !selection.notRecordedMovement) {
         throw new BadRequestException(
-          "Possível duplicado: já existe uma despesa com este valor, em datas próximas, na conta de origem. Se é este pagamento, anule essa despesa em Transações e confirme de novo; se é outro movimento, assinale-o.",
+          `${RECORDED_MOVEMENT} já existe uma despesa com este valor, em datas próximas, na conta de origem. Se é este pagamento, anule essa despesa em Transações e confirme de novo; se é outro movimento, assinale-o.`,
         );
+      }
+      if (repeats || existing.length > 0 || asExpense > 0) {
+        await this.auditOverride(tx, householdId, batchId, record.id, actorId);
       }
       const payment = await this.transactions.payCardStatementInTx(
         tx,

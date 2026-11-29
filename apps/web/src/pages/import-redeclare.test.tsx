@@ -33,7 +33,7 @@ const record = (extra: Record<string, unknown>) => ({
 
 const open = (account: { id: string; name: string }, line: Record<string, unknown>, result: unknown) => {
   const calls = mockApi({
-    'GET /accounts': { body: [account] },
+    'GET /accounts': { body: account.id === 'a2' ? [account, BANK] : [account] },
     'GET /categories/flat': { body: CATEGORIES },
     'GET /imports': { body: [] },
     'GET /cards': { body: account.id === 'a2' ? [{ id: 'card-1', accountId: 'a2', currency: 'EUR' }] : [] },
@@ -74,7 +74,8 @@ const send = async (calls: FetchCall[], times: number) => {
   return bodies(calls)[times - 1]!;
 };
 
-const DECLARATION = /Linha 2: declaro que é outro movimento/;
+const DECLARATION = /Linha 2: declaro que repete uma linha já importada/;
+const RECORDED = /Linha 2: declaro que não é o movimento já registado/;
 
 describe('card refund equal to one already imported (TRC-006, review F2)', () => {
   const REFUND = { amount: '12.000000', verdict: 'EXACT', cardCredit: { suggestion: null, existingPayment: null } };
@@ -101,13 +102,17 @@ describe('a line refused as a possible duplicate can be declared (review F3)', (
   const REFUSED = {
     imported: 0,
     skipped: 1,
-    errors: [{ recordId: 'r2', message: 'Possível duplicado: parece um pagamento de cartão já registado.' }],
+    errors: [{ recordId: 'r2', message: 'Possível duplicado de movimento registado: parece um pagamento de cartão.' }],
+  };
+  const IMPORTED = {
+    ...REFUSED,
+    errors: [{ recordId: 'r2', message: 'Possível duplicado de linha importada: o movimento já está na conta.' }],
   };
 
   it('offers the declaration, unticked, when the file is loaded again', async () => {
     const calls = open(BANK, {}, REFUSED);
     await preview(BANK);
-    expect(screen.queryByLabelText(DECLARATION)).toBeNull();
+    expect(screen.queryByLabelText(RECORDED)).toBeNull();
     expect(await send(calls, 1)).toEqual([{ recordId: 'r2', categoryId: 'out' }]);
     await screen.findByRole('list', { name: 'Linhas não importadas' });
 
@@ -116,10 +121,43 @@ describe('a line refused as a possible duplicate can be declared (review F3)', (
     expect(screen.getByLabelText<HTMLInputElement>('Importar linha 2').checked).toBe(false);
     expect(screen.getByText(/A confirmação anterior recusou esta linha/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Importar linha 2'));
-    const declaration = screen.getByLabelText<HTMLInputElement>(DECLARATION);
+    // Only the declaration that answers this refusal, and only its own flag.
+    expect(screen.queryByLabelText(DECLARATION)).toBeNull();
+    const declaration = screen.getByLabelText<HTMLInputElement>(RECORDED);
     expect(declaration.checked).toBe(false);
     fireEvent.click(declaration);
+    expect(await send(calls, 2)).toEqual([{ recordId: 'r2', categoryId: 'out', notRecordedMovement: true }]);
+  });
+
+  it('answers a refusal about an imported line with that declaration alone', async () => {
+    const calls = open(BANK, {}, IMPORTED);
+    await preview(BANK);
+    await send(calls, 1);
+    await screen.findByRole('list', { name: 'Linhas não importadas' });
+    await preview(BANK);
+    fireEvent.click(screen.getByLabelText('Importar linha 2'));
+    expect(screen.queryByLabelText(RECORDED)).toBeNull();
+    fireEvent.click(screen.getByLabelText(DECLARATION));
     expect(await send(calls, 2)).toEqual([{ recordId: 'r2', categoryId: 'out', separateMovement: true }]);
+  });
+
+  it('keeps one box for each declaration of a new card payment, each with its own flag', async () => {
+    const calls = open(
+      CARD,
+      { amount: '30.000000', verdict: 'EXACT', cardCredit: { suggestion: null, existingPayment: null } },
+      { imported: 1, skipped: 0 },
+    );
+    await preview(CARD);
+    fireEvent.change(await screen.findByLabelText('O que é a linha 2'), { target: { value: 'PAYMENT' } });
+    await screen.findByRole('option', { name: 'Conta Teste' });
+    fireEvent.change(screen.getByLabelText('Conta de origem da linha 2'), { target: { value: 'a1' } });
+    fireEvent.change(screen.getByLabelText('Fatura paga pela linha 2'), { target: { value: 'advance' } });
+    fireEvent.click(screen.getByLabelText('Aceitar excedente na linha 2'));
+    expect(screen.getByLabelText<HTMLInputElement>(DECLARATION).checked).toBe(false);
+    fireEvent.click(screen.getByLabelText(RECORDED));
+    const [sentLine] = await send(calls, 1);
+    expect(sentLine).toMatchObject({ notRecordedMovement: true });
+    expect(sentLine).not.toHaveProperty('separateMovement');
   });
 
   it('offers no declaration after a refusal of another kind', async () => {

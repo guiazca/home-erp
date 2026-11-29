@@ -1,0 +1,137 @@
+/**
+ * The two declarations of a confirmation, each overriding only what it says
+ * (TRC-006) on a real PostgreSQL. Synthetic data only.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { connect, makeHousehold } from './helpers';
+import { ImportsService, type PreviewRecord } from '../../src/imports/imports.service';
+import { newId } from '../../src/shared/id';
+
+const { prisma, ledger, accounts, cards, transactions } = connect();
+const storage = {
+  put: () => Promise.resolve(),
+  get: () => Promise.resolve(Buffer.from('')),
+  delete: () => Promise.resolve(),
+  exists: () => Promise.resolve(true),
+  checksum: () => Promise.resolve('x'),
+};
+const imports = new ImportsService(prisma, ledger, storage as never, cards, transactions);
+
+beforeAll(async () => {
+  await prisma.$connect();
+});
+afterAll(async () => {
+  await prisma.$disconnect();
+});
+
+const ROUNDS = 4;
+const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
+const MAPPING = { date: 'date', description: 'description', amount: 'amount' };
+const csv = (...lines: string[]) => `date,description,amount\n${lines.join('\n')}\n`;
+/** A bank account and a card owing 300 on one statement. */
+async function world(label: string) {
+  const H = await makeHousehold(prisma, label);
+  const bank = (
+    await accounts.create(H.householdId, {
+      name: `Banco ${newId().slice(-6)}`,
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      openingBalance: '1000',
+      openingBalanceDate: day('2026-01-01'),
+    })
+  ).id;
+  const cardId = (await cards.create(H.householdId, { name: 'Cartao sintetico', currency: 'EUR', closingDay: 20, dueDay: 28 })).id;
+  const cardAccount = (await prisma.card.findUniqueOrThrow({ where: { id: cardId } })).accountId;
+  const buy = (amount: string, description: string) =>
+    transactions.createExpense(H.householdId, {
+      cardId,
+      categoryId: H.expenseCategoryId,
+      amount,
+      currency: 'EUR',
+      date: day('2026-11-04'),
+      description,
+    });
+  const statementId = (await buy('300', 'Compra sintetica')).cardStatementId!;
+  const load = (accountId: string, ...lines: string[]) =>
+    imports.createBatch(H.householdId, { accountId, filename: 'synthetic.csv', content: csv(...lines), mapping: MAPPING });
+  const payLine = (record: PreviewRecord) => ({
+    recordId: record.id,
+    cardLine: 'PAYMENT' as const,
+    paymentFromAccountId: bank,
+    statementId,
+  });
+  const manualPayment = () =>
+    transactions.payCardStatement(H.householdId, {
+      cardId,
+      fromAccountId: bank,
+      amount: '100',
+      date: day('2026-11-24'),
+      statementId,
+    });
+  /** Active movements that took this exact amount out of (or into) an account. */
+  const moved = (accountId: string, amount: string) =>
+    prisma.posting.count({
+      where: { accountId, amount, transaction: { householdId: H.householdId, status: { not: 'CANCELLED' } } },
+    });
+  return { ...H, bank, cardId, cardAccount, statementId, buy, load, payLine, manualPayment, moved };
+}
+
+const overrides = (householdId: string) =>
+  prisma.auditEvent.count({ where: { householdId, action: 'import.duplicate_overridden' } });
+
+describe('"not that recorded movement" never overrides an imported line (TRC-006)', () => {
+  it('two previews of one bank line with a recorded card payment book it once', async () => {
+    for (let round = 0; round < ROUNDS; round++) {
+      const W = await world(`DECL-BANK-${round}`);
+      await W.manualPayment();
+      const line = '2026-11-24,Transferencia,-100.00';
+      const batches = [await W.load(W.bank, line), await W.load(W.bank, line)];
+
+      const results = await Promise.all(
+        batches.map((b) =>
+          imports.confirm(W.householdId, b.batchId, [
+            { recordId: b.records[0]!.id, categoryId: W.expenseCategoryId, notRecordedMovement: true },
+          ]),
+        ),
+      );
+
+      // The manual payment and one expense.
+      expect(await W.moved(W.bank, '-100')).toBe(2);
+      expect(results.map((r) => r.imported).sort()).toEqual([0, 1]);
+      expect(results.flatMap((r) => r.errors)[0]!.message).toMatch(/^Possível duplicado de linha importada:/);
+      expect(await overrides(W.householdId)).toBe(1);
+    }
+  });
+
+  it('"it repeats an imported line" does not answer the recorded card payment', async () => {
+    const W = await world('DECL-REPEAT');
+    await W.manualPayment();
+    const batch = await W.load(W.bank, '2026-11-24,Transferencia,-100.00');
+
+    const result = await imports.confirm(W.householdId, batch.batchId, [
+      { recordId: batch.records[0]!.id, categoryId: W.expenseCategoryId, separateMovement: true },
+    ]);
+
+    expect(result.imported).toBe(0);
+    expect(result.errors[0]!.message).toMatch(/^Possível duplicado de movimento registado:/);
+    expect(await W.moved(W.bank, '-100')).toBe(1);
+  });
+
+  it('a card payment line needs each declaration for its own refusal', async () => {
+    const W = await world('DECL-CARD');
+    const line = '2026-11-24,Pagamento sintetico,100.00';
+    const [first, second] = [await W.load(W.cardAccount, line), await W.load(W.cardAccount, line)];
+    await imports.confirm(W.householdId, first.batchId, [W.payLine(first.records[0]!)]);
+    await W.manualPayment();
+    const pay = async (declarations: { separateMovement?: boolean; notRecordedMovement?: boolean }) =>
+      imports.confirm(W.householdId, second.batchId, [{ ...W.payLine(second.records[0]!), ...declarations }]);
+
+    expect((await pay({ notRecordedMovement: true })).errors[0]!.message).toMatch(/^Possível duplicado de linha importada:/);
+    expect((await pay({ separateMovement: true })).errors[0]!.message).toMatch(/^Possível duplicado de movimento registado:/);
+    expect(await W.moved(W.bank, '-100')).toBe(2);
+    expect(await pay({ separateMovement: true, notRecordedMovement: true })).toMatchObject({ imported: 1 });
+    expect(await W.moved(W.bank, '-100')).toBe(3);
+    expect(await overrides(W.householdId)).toBe(1);
+  });
+});
