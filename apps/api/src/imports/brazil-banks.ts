@@ -1,4 +1,4 @@
-import { assertColumnLimit, isBlankRecord, parseDate, readAmount, rowProblem, toParsedRow, type ColumnMapping, type CsvRecord, type ParsedRow } from './csv-parser';
+import { isBlankRecord, parseDate, rowProblem, toParsedRow, type ColumnMapping, type CsvRecord, type ParsedRow } from './csv-parser';
 import type { LineNote } from './line-accounting';
 
 /**
@@ -56,42 +56,30 @@ const isDate = (v: string | undefined) =>
 const BB_BALANCE_LABELS = new Set(['saldo', 'saldoanterior', 'saldododia', 'saldofinal', 'saldoatual']);
 const compact = (value: string | undefined) => norm(value).replace(/ /g, '');
 
-export interface BrlValue {
-  cents: bigint;
-  /** Signed value with "," decimals, ready for the generic normaliser. */
-  text: string;
-  sign: '+' | '-' | null;
-  /** Trailing "D" (debit) or "C" (credit), as some exports write. */
-  marker: 'D' | 'C' | null;
-}
-
-/**
- * Reads a BRL cell, or null. Movements and balances go through this one
- * function, so a sign can never be applied once here and twice there. "-60,00 D"
- * says debit twice and is -60; "-60,00 C" contradicts itself and is refused.
- */
-export function readBrl(value: string | undefined): BrlValue | null {
-  const suffix = /(?<=[\d)])\s*([DC])$/i.exec((value ?? '').trim());
-  const body = suffix ? (value ?? '').trim().slice(0, suffix.index) : (value ?? '');
-  const read = readAmount(body, ',');
-  if (!read || (read.currency !== null && read.currency !== 'R$' && read.currency !== 'BRL')) return null;
-  const marker = suffix ? (suffix[1]!.toUpperCase() as 'D' | 'C') : null;
-  if ((marker === 'C' && read.sign === '-') || (marker === 'D' && read.sign === '+')) return null;
-  const [units, decimals = ''] = read.amount.replace('-', '').split('.') as [string, string?];
-  if (decimals.length > 2) return null;
-  const negative = read.sign === '-' || marker === 'D';
-  const cents = BigInt(units + decimals.padEnd(2, '0'));
-  return {
-    cents: negative ? -cents : cents,
-    text: `${negative ? '-' : ''}${units}${decimals ? `,${decimals}` : ''}`,
-    sign: read.sign,
-    marker,
-  };
-}
-
 /** Scaled (2 decimals) integer from a BRL string, or null when not parseable. */
 export function brlToCents(value: string | undefined): bigint | null {
-  return readBrl(value)?.cents ?? null;
+  let v = (value ?? '').trim();
+  if (!v) return null;
+  let negative = false;
+  if (/^\(.*\)$/.test(v)) {
+    negative = true;
+    v = v.slice(1, -1);
+  }
+  // Trailing "D"/"C" (debit/credit) or trailing minus, as some exports write.
+  const suffix = /\s*([DCdc-])$/.exec(v);
+  if (suffix) {
+    if (suffix[1] === 'D' || suffix[1] === 'd' || suffix[1] === '-') negative = !negative;
+    v = v.slice(0, suffix.index);
+  }
+  v = v.replace(/^R\$\s*/, '');
+  if (v.startsWith('-')) {
+    negative = !negative;
+    v = v.slice(1);
+  } else if (v.startsWith('+')) v = v.slice(1);
+  const m = /^(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{1,2}))?$/.exec(v.trim());
+  if (!m) return null;
+  const cents = BigInt(m[1]!.replace(/\./g, '') + (m[2] ?? '').padEnd(2, '0'));
+  return negative ? -cents : cents;
 }
 
 function formatCents(value: bigint): string {
@@ -207,8 +195,6 @@ export function detectBrazilStatement(records: CsvRecord[]): BrazilStatement | n
       /^cr[\p{L}\p{N}]{0,3}dito/u.test(n[3] ?? '') &&
       /^d[\p{L}\p{N}]{0,3}bito/u.test(n[4] ?? '');
     if (!bb && !bradesco) continue;
-    // Before any row is read: each one is compared with the whole header.
-    assertColumnLimit(header.cells);
     const layout = { records, header, headers: header.cells.map((c) => c.trim()) };
     return bb ? parseBancoDoBrasil(layout) : parseBradesco(layout);
   }
@@ -219,26 +205,6 @@ const after = (layout: Layout) =>
   layout.records.filter((r) => r.lineNumber > layout.header.lineNumber && !isBlankRecord(r));
 
 const DATE_FORMAT_REFUSAL = 'Data inválida: este extrato usa dd/mm/aaaa.';
-
-const UNREADABLE = 'Valor ilegível ou contraditório: este extrato usa vírgula decimal.';
-
-/**
- * The signed value of a BB line. The sign or the D/C suffix say the direction;
- * some exports omit both and the type column decides. Contradictions, and an
- * unsigned value under a type that is neither "Entrada" nor "Saída", give null.
- */
-function bbValue(read: BrlValue | null, kind: string): { cents: bigint; text: string } | null {
-  if (!read) return null;
-  const type = norm(kind);
-  const out = type.startsWith('sa');
-  const into = type.startsWith('ent');
-  const explicit = read.sign !== null || read.marker !== null;
-  if (out && (read.sign === '+' || read.marker === 'C')) return null;
-  if (into && read.cents < 0n) return null;
-  if (!explicit && type !== '' && !out && !into) return null;
-  if (out && !explicit) return { cents: -read.cents, text: `-${read.text}` };
-  return read;
-}
 
 function parseBancoDoBrasil(layout: Layout): BrazilStatement {
   const movements: Movement[] = [];
@@ -263,8 +229,10 @@ function parseBancoDoBrasil(layout: Layout): BrazilStatement {
       notes.set(record.lineNumber, textOnly);
       continue;
     }
-    const read = readBrl(value);
-    const signed = bbValue(read, kind);
+    let amount = value;
+    // Some exports omit the sign; the type column then decides.
+    if (amount && !/^[-+(]/.test(amount) && norm(kind).startsWith('sa')) amount = `-${amount}`;
+    const cents = brlToCents(amount);
     const refusal =
       problem ??
       (!isDate(date)
@@ -273,12 +241,10 @@ function parseBancoDoBrasil(layout: Layout): BrazilStatement {
           ? 'Pode ser uma linha de saldo ou um movimento: não é importada.'
           : !value
             ? 'Linha com data e sem valor.'
-            : !read
-              ? UNREADABLE
-              : !signed
-                ? 'O sinal do valor, o sufixo D/C e o tipo de lançamento contradizem-se ou não dizem se é entrada ou saída.'
-                : undefined);
-    if (!refusal) events.push({ kind: 'move', cents: signed!.cents });
+            : cents === null
+              ? 'Valor ilegível: este extrato usa vírgula decimal.'
+              : undefined);
+    if (!refusal) events.push({ kind: 'move', cents: cents! });
     const description = [label, details].filter(Boolean).join(' ');
     const reference = doc && doc !== '0' ? doc : '';
     movements.push({
@@ -287,7 +253,7 @@ function parseBancoDoBrasil(layout: Layout): BrazilStatement {
       // The document is part of the description so repeated transfers with
       // equal amounts but different references do not collapse as duplicates.
       description: reference ? `${description} ${reference}` : description,
-      amount: signed?.text ?? '',
+      amount,
       reference,
       ...(refusal ? { refusal } : {}),
     });
@@ -349,12 +315,8 @@ function parseBradesco(layout: Layout): BrazilStatement {
       notes.set(record.lineNumber, textOnly);
       continue;
     }
-    // The column says the direction; a sign or suffix saying otherwise is refused.
-    const read = readBrl(emptyCell(debit) ? credit : debit);
-    const isDebit = !emptyCell(debit);
-    const contradicts = read !== null && (isDebit ? read.sign === '+' || read.marker === 'C' : read.cents < 0n);
-    const cents = read === null || contradicts ? null : isDebit && read.cents > 0n ? -read.cents : read.cents;
-    const amount = cents === null ? '' : isDebit && !read!.text.startsWith('-') ? `-${read!.text}` : read!.text;
+    const amount = !emptyCell(debit) ? `-${debit.replace(/^-/, '')}` : credit;
+    const cents = brlToCents(amount);
     const refusal =
       problem ??
       (!isDate(date)
@@ -363,9 +325,11 @@ function parseBradesco(layout: Layout): BrazilStatement {
           ? 'A linha tem crédito e débito ao mesmo tempo.'
           : emptyCell(debit) && emptyCell(credit)
             ? 'Linha sem crédito nem débito.'
-            : cents === null
-              ? UNREADABLE
-              : undefined);
+            : emptyCell(debit) && credit.startsWith('-')
+              ? 'Valor negativo na coluna de crédito.'
+              : cents === null
+                ? 'Valor ilegível: este extrato usa vírgula decimal.'
+                : undefined);
     if (!refusal) events.push({ kind: 'move', cents: cents! });
     movements.push(movement(refusal, amount));
     if (balanceCents !== null) events.push({ kind: 'balance', cents: balanceCents, line: record.lineNumber });

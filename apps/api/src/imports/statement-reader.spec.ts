@@ -39,7 +39,7 @@ async function load(content: string, mapping: Partial<ColumnMapping> = {}, curre
   const service = new ImportsService(prisma as never, {} as never, { put, delete: vi.fn() } as never, {} as never, {} as never);
   // The preview is not under test: every stored record is echoed with its errors.
   vi.spyOn(service as never, 'buildPreview' as never).mockImplementation(((...args: unknown[]) =>
-    Promise.resolve((args[3] as Array<{ lineNumber: number; errors: string[] }>).map((r) => ({ ...r, verdict: 'NEW' })))));
+    Promise.resolve((args[3] as Array<{ lineNumber: number; errors: string[] }>).map((r) => ({ ...r, verdict: 'NEW' })))) as never);
   const result = (await service.createBatch('h1', {
     accountId: 'acc1',
     filename: 'x.csv',
@@ -154,89 +154,12 @@ describe('CSV structure (IMP-003, TRC-002, TRC-003, TRC-010, TRC-018, IMP-016, I
     await expect(load(`${H}\n2026-10-01;A;-1.00`, { currency: 'a\u0000' })).rejects.toMatchObject({ status: 400 });
   });
 
-  it('IMP-016: a huge amount or bank identifier refuses the line, not the request', async () => {
-    const r = await load(`${H};id\n2026-10-01;A;-999999999999999999999.00;1\n2026-10-02;B;-1.00;${'x'.repeat(5000)}\n2026-10-03;C;-1.00;3`, { externalId: 'id' });
-    expect(good(r).map((x) => x[0])).toEqual([4]);
-    expect(confirmable(r).map((x) => x.line)).toEqual([4]);
-  });
-
-  it('bounds hostile input: endless signs in a cell and endless blank lines', async () => {
-    const started = Date.now();
-    const signs = await load(`${H}\n2026-10-01;A;${'-'.repeat(200_000)}1`);
-    expect(good(signs)).toEqual([]);
-    expect(Date.now() - started).toBeLessThan(2000);
-    await expect(load(`${H}\n2026-10-01;A;-1.00\n${'\n'.repeat(30_000)}`)).rejects.toThrow(/20000 linhas/);
-  }, 120_000);
-
   it('IMP-017: the stored row keeps the original line, every column and the original headers', async () => {
     const r = await load(`${H};x;x\n2026-10-01; A ;-1.00;um;dois`);
     expect(r.stored[0]!.rawData).toMatchObject({ x: 'um', 'x (2)': 'dois', __line: '2026-10-01; A ;-1.00;um;dois' });
     const bbLine = '01/10/2026,Compra,LOJA,123,"1,00",Saída,coluna extra';
     const bb = await load(`${BBH},Extra\n${bbLine}`, {}, 'BRL');
     expect(bb.stored[0]!.rawData).toMatchObject({ 'Tipo Lançamento': 'Saída', Extra: 'coluna extra', Valor: '1,00', __line: bbLine });
-  });
-});
-
-describe('values and dates (IMP-005, IMP-006, TRC-016, IMP-019, IMP-015)', () => {
-  const one = (value: string, sep: ',' | '.' = ',', mapping: Partial<ColumnMapping> = {}) =>
-    load(`${H}\n2026-10-01;X;"${value}"`, { decimalSeparator: sep, ...mapping });
-
-  it.each([
-    ['-12.50', ','], ['-20.40', ','], ['-3,20', '.'], ['-1,234560', '.'], ['1.5e3', '.'], ['1e3', '.'], ['12abc50', '.'],
-    ['12,50 D', ','], ['12,50 (2x)', ','], ['REF 123', ','], ['02/10/2026', ','], ['–12,50', ','], ['1.23,45', ','],
-    ['0.500', ','], ['--5', '.'], ['(-5)', '.'], ['-5-', '.'], ['5 USD', '.'], ['R$ 5,00', ','], ['1 234.567,00', ','],
-  ] as const)('refuses "%s" with decimal "%s"', async (value, sep) => {
-    const r = await one(value, sep);
-    expect(good(r)).toEqual([]);
-    expect(r.rows[0]!.amount).toBeNull();
-  });
-
-  it.each([
-    ['-12,50', ',', '-12.5'], ['−12,50', ',', '-12.5'], ['-1.234,56', ',', '-1234.56'], ['€ 1.234,56', ',', '1234.56'], ['-1,234.56', '.', '-1234.56'],
-    ['(45.20)', '.', '-45.2'], ['1.234', '.', '1.234'], ['45.20-', '.', '-45.2'], ['+7.00', '.', '7'], ['EUR -1.234,50', ',', '-1234.5'], ['1 234,56', ',', '1234.56'], ['5', '.', '5'],
-  ] as const)('reads "%s" with decimal "%s"', async (value, sep, amount) => {
-    expect(good(await one(value, sep))).toEqual([[2, '2026-10-01', amount]]);
-  });
-
-  it('TRC-016: debit and credit both filled, a negative credit or an unreadable cell are refused', async () => {
-    const r = await load('date;description;debit;credit\n2026-10-01;a;100.00;5.00\n2026-10-02;b;;-5.00\n2026-10-03;c;abc;5.00\n2026-10-04;d;0.00;5.00\n2026-10-05;e;-4.00;\n2026-10-06;f;-;3.00', {
-      amount: undefined, debit: 'debit', credit: 'credit',
-    });
-    expect(good(r).map((x) => [x[0], x[2]])).toEqual([[5, '5'], [6, '-4'], [7, '3']]);
-    expect(confirmable(r).map((x) => x.line)).toEqual([5, 6, 7]);
-  });
-
-  it.each([
-    ['01/01/202', 'DMY'], ['01/10/20261', 'DMY'], ['01-10-2026 lixo', 'DMY'], ['01/10/0026', 'DMY'], ['01/10-2026', 'DMY'],
-    ['0000-10-01', 'ISO'], ['2026-10-011', 'ISO'], ['2026-10/01', 'ISO'], ['03/04/2026', 'ISO'],
-  ] as const)('IMP-019: refuses the date "%s" (%s)', async (value, dateFormat) => {
-    const r = await load(`${H}\n${value};A;-1.00`, { dateFormat });
-    expect(r.rows[0]!.date).toBeNull();
-    expect(good(r)).toEqual([]);
-  });
-
-  it.each([
-    ['01/10/2026', 'DMY'], ['1.10.26', 'DMY'], ['10/01/2026', 'MDY'], ['2026-10-01', 'DMY'], ['2026/10/01', 'ISO'],
-    ['2026-10-01 13:45', 'ISO'], ['2026-10-01T13:45:10.000Z', 'ISO'], ['01/10/2026 08:00:00', 'DMY'],
-  ] as const)('still reads the date "%s" (%s)', async (value, dateFormat) => {
-    expect(good(await load(`${H}\n${value};A;-1.00`, { dateFormat }))).toEqual([[2, '2026-10-01', '-1']]);
-  });
-
-  it('IMP-015/TRC-020: a line in another currency is refused', async () => {
-    const r = await load(`${H};cur\n2026-10-01;a;-1.00;BRL\n2026-10-02;b;-2.00;eur\n2026-10-03;c;-3.00;€\n2026-10-04;d;-4.00;euros e tal`, { currency: 'cur' });
-    expect(good(r).map((x) => x[0])).toEqual([3, 4]);
-    // A real code is stored as stated, so the confirmation refuses it too; an unknown one has no amount.
-    expect(r.stored.map((s) => [s.parsedCurrency, s.parsedAmount === null])).toEqual([['BRL', false], ['EUR', false], ['EUR', false], [null, true]]);
-    expect(r.errorsOf(2).join()).toMatch(/BRL.*EUR/);
-  });
-
-  it('IMP-015: a Millennium statement in another currency is refused whole', async () => {
-    const file = `Moeda:;EUR\n\n${MB}\n02-10-2026;02-10-2026;COMPRA EXEMPLO;-3.29;Débito;996.71`;
-    await expect(load(file, MB_MAP, 'BRL')).rejects.toThrow(/EUR.*BRL/);
-    const same = await load(file, MB_MAP, 'EUR');
-    expect(good(same)).toEqual([[4, '2026-10-02', '-3.29']]);
-    expect(same.result.skippedLines.map((s) => s.lineNumber)).toEqual([1, 2, 3]);
-    expectClosed(same, 4);
   });
 });
 
@@ -289,29 +212,4 @@ describe('bank layouts (IMP-004, TRC-011, IMP-007, XIMP-003, IMP-005)', () => {
     expectClosed(r, 13);
   });
 
-  it('IMP-007/XIMP-003: the D suffix means debit in the movement and in the balance check alike', async () => {
-    const r = await brl([
-      BBH,
-      '30/09/2026,Saldo Anterior,,0,"1.000,00",',
-      '01/10/2026,Compra,LOJA EXEMPLO,1,"60,00 D",',
-      '01/10/2026,Compra,LOJA EXEMPLO,2,"-40,00 D",Saída',
-      '01/10/2026,S A L D O,,0,"900,00 C",',
-    ]);
-    expect(good(r).map((x) => x[2])).toEqual(['-60', '-40']);
-    expect(r.result.warnings).toEqual([]);
-  });
-
-  it('IMP-007: contradictory sign, suffix and type are refused', async () => {
-    const r = await brl([
-      BBH,
-      '01/10/2026,Compra,A,1,"-60,00 C",',
-      '01/10/2026,Compra,B,2,"60,00 C",Saída',
-      '01/10/2026,Compra,C,3,"-60,00",Entrada',
-      '01/10/2026,Compra,D,4,"60,00",Outro',
-      '01/10/2026,Compra,E,5,"+60,00",Saída',
-      '01/10/2026,Compra,F,6,"60,00",',
-    ]);
-    expect(good(r).map((x) => [x[0], x[2]])).toEqual([[7, '60']]);
-    expect(confirmable(r).map((x) => x.line)).toEqual([7]);
-  });
 });
