@@ -21,6 +21,7 @@ import {
   type BankPaymentChoice,
   type CardChoice,
 } from "./CardLineChoice";
+import { UNREADABLE_STATEMENT, decodeStatement } from "./decode-statement";
 
 /**
  * Importação de extratos.
@@ -64,14 +65,13 @@ function hintBrazilBank(text: string): string | null {
   return null;
 }
 
-/** UTF-8 estrito; se falhar (exportações Windows-1252 do Bradesco/BB), Windows-1252. */
-function decodeText(buffer: ArrayBuffer): string {
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-  } catch {
-    return new TextDecoder("windows-1252").decode(buffer);
-  }
-}
+/** Each file starts from this: nothing chosen for one file applies to the next. */
+const DEFAULT_MAPPING: ColumnMapping = {
+  date: "",
+  description: "",
+  dateFormat: "DMY",
+  decimalSeparator: ",",
+};
 
 const VERDICT: Record<
   PreviewRecord["verdict"],
@@ -92,12 +92,7 @@ export function ImportPage({ me }: { me: Me }) {
   const [filename, setFilename] = useState("");
   const [content, setContent] = useState("");
   const [headers, setHeaders] = useState<string[]>([]);
-  const [mapping, setMapping] = useState<ColumnMapping>({
-    date: "",
-    description: "",
-    dateFormat: "DMY",
-    decimalSeparator: ",",
-  });
+  const [mapping, setMapping] = useState<ColumnMapping>(DEFAULT_MAPPING);
   const [amountMode, setAmountMode] = useState<"single" | "split">("split");
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [selected, setSelected] = useState<Record<string, string>>({});
@@ -246,12 +241,18 @@ export function ImportPage({ me }: { me: Me }) {
         setReadError("Não foi possível ler o ficheiro como texto.");
         return;
       }
-      const text = decodeText(reader.result);
+      const text = decodeStatement(reader.result);
+      if (text === null) {
+        setReadError(UNREADABLE_STATEMENT);
+        return;
+      }
       const bank = hintBrazilBank(text);
       if (bank) {
         setContent(text);
         setFilename(file.name);
         setHintedBank(bank);
+        setMapping(DEFAULT_MAPPING);
+        setAmountMode("split");
         setStep("detected");
         return;
       }
@@ -282,10 +283,10 @@ export function ImportPage({ me }: { me: Me }) {
       setContent(text);
       setFilename(file.name);
       setHeaders(cols);
-      setMapping((current) =>
+      setMapping(
         headerIdx >= 0
           ? {
-              ...current,
+              ...DEFAULT_MAPPING,
               date: "Data lançamento",
               description: "Descrição",
               amount: "Montante",
@@ -295,7 +296,7 @@ export function ImportPage({ me }: { me: Me }) {
               decimalSeparator: ".",
             }
           : {
-              ...current,
+              ...DEFAULT_MAPPING,
               date: guess(cols, ["data", "date", "dt"]) ?? "",
               description:
                 guess(cols, ["desc", "histor", "movimento", "memo"]) ?? "",
@@ -310,7 +311,7 @@ export function ImportPage({ me }: { me: Me }) {
               amount: guess(cols, ["valor", "amount", "montante", "importe"]),
             },
       );
-      if (headerIdx >= 0) setAmountMode("single");
+      setAmountMode(headerIdx >= 0 ? "single" : "split");
       setStep("mapping");
     };
     reader.onerror = () => setReadError("Não foi possível ler o ficheiro.");

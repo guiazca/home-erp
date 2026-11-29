@@ -4,6 +4,7 @@ import { api, type Category, type Me } from '../lib/api';
 import type { BenefitCard, BenefitMovement } from '../lib/benefits';
 import { formatDate, formatMoney } from '../lib/format';
 import { Alert, Button, DataTable, ErrorAlert, FormCard, SelectField } from '../ui';
+import { UNREADABLE_STATEMENT, decodeStatement } from './decode-statement';
 
 interface PreviewRecord {
   id: string;
@@ -31,34 +32,42 @@ export function headerColumns(content: string): string[] {
   const delimiter = [';', ',', '\t'].sort((a, b) => line.split(b).length - line.split(a).length)[0]!;
   return line.split(delimiter).map((c) => c.trim().replace(/^"|"$/g, '')).filter(Boolean);
 }
+/** Each file starts from this: nothing chosen for one file applies to the next. */
+const DEFAULT_MAPPING = { date: '', description: '', amount: '', dateFormat: 'DMY', decimalSeparator: ',' };
 const guess = (columns: string[], pattern: RegExp) => columns.find((c) => pattern.test(c)) ?? '';
 
 /**
- * Importação manual de um extrato CSV para um cartão. O ficheiro original e as
- * linhas ficam guardados sem alterações; nada é registado sem confirmação.
+ * Importação manual de um extrato CSV para um cartão. O servidor guarda o texto
+ * descodificado (em UTF-8) e as linhas; nada é registado sem confirmação.
  */
 export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: BenefitCard; movements: BenefitMovement[]; onClose: () => void }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const [file, setFile] = useState<{ name: string; content: string; columns: string[] } | null>(null);
-  const [mapping, setMapping] = useState({ date: '', description: '', amount: '', dateFormat: 'DMY', decimalSeparator: ',' });
+  const [mapping, setMapping] = useState(DEFAULT_MAPPING);
   const [preview, setPreview] = useState<{ batchId: string; records: PreviewRecord[]; warnings: string[] } | null>(null);
   const [choices, setChoices] = useState<Record<string, Choice>>({});
+  const [readError, setReadError] = useState<string | null>(null);
   const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
   const expenseCategories = (categories.data ?? []).filter((c) => c.type === 'EXPENSE' && c.parentId);
   const reversible = movements.filter((m) => m.status !== 'CANCELLED' && m.reversibleAmount !== '0.000000');
 
   const read = async (selected: File) => {
-    const content = await selected.text();
+    const content = decodeStatement(await selected.arrayBuffer());
+    setReadError(content === null ? UNREADABLE_STATEMENT : null);
+    setPreview(null);
+    if (content === null) {
+      setFile(null);
+      return;
+    }
     const columns = headerColumns(content);
     setFile({ name: selected.name, content, columns });
-    setPreview(null);
-    setMapping((m) => ({
-      ...m,
+    setMapping({
+      ...DEFAULT_MAPPING,
       date: guess(columns, /^data|date/i),
       description: guess(columns, /descri|lan[cç]amento|memo/i),
       amount: guess(columns, /montante|valor|amount/i),
-    }));
+    });
   };
 
   const analyse = useMutation({
@@ -152,6 +161,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
           <label htmlFor="bi-file">Ficheiro CSV</label>
           <input id="bi-file" type="file" accept=".csv,text/csv" required onChange={(e) => e.target.files?.[0] && void read(e.target.files[0])} />
         </div>
+        {readError && <Alert>{readError}</Alert>}
         {file && (
           <div className="form-row">
             {(['date', 'description', 'amount'] as const).map((key) => (
