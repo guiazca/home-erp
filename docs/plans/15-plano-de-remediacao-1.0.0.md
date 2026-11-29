@@ -125,9 +125,6 @@ voltam à lista por um PR próprio, depois de esta correção estar integrada.
 
 Em cada lote pode haver, além disso, um ficheiro de teste novo ao lado.
 
-- **RL-6:** usa o `ErrorAlert`, o `QueryState` e o `Loading` que já
-  existem; não mudam `ui/` nem `lib/`, nem pedidos, corpos, somas ou a escolha
-  pré-definida.
 - **RL-3:** só apresentação, com o `formatDate` existente; a taxa troca o
   separador **no texto**, sem converter para `number` nem arredondar; não muda
   `lib/format.ts`. Por isso não depende do R2.9.
