@@ -15,7 +15,7 @@
 - A data da parcela (e do lançamento) é o **vencimento** da fatura em que entra, como antes.
 - O cálculo está em `installmentCycles` (`apps/api/src/shared/dates.ts`), não no frontend.
 - **Ajuste explícito:** `POST /transactions/installment-purchase` aceita `firstStatementMonth` (`YYYY-MM`), o mês em que fecha a fatura da 1.ª parcela. Substitui o antigo `firstDueDate` (que nunca teve ecrã).
-- A soma das parcelas é exata (resto na última parcela; ver `splitIntoInstallments`).
+- A soma das parcelas é exata (o resto é distribuído, uma unidade mínima de cada vez, pelas últimas parcelas, e a diferença entre a maior e a menor é no máximo uma unidade mínima; ver `splitIntoInstallments`).
 - A dívida atual do cartão continua a incluir as parcelas futuras (já lançadas no livro), por isso `limite disponível = limite − dívida atual` mantém-se coerente.
 
 ## Pagamento de fatura sem `statementId`
