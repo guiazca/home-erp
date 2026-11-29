@@ -19,3 +19,20 @@ for (const file of ['compose.yaml', 'deploy/compose.prod.yaml']) {
     assert.match(checks[0], /pg_isready -h 127\.0\.0\.1 /);
   });
 }
+
+/** Invariant I12: every container has resource limits (QA-001 SEC-004). */
+test('deploy/compose.prod.yaml: every service has a memory and a process limit', () => {
+  const services = read('deploy/compose.prod.yaml')
+    .split(/^services:$/m)[1]
+    .split(/^(?=\S)/m)[0]
+    .split(/^(?=  [a-z][a-z-]*:$)/m)
+    .filter((block) => /^  [a-z]/.test(block));
+  const names = services.map((block) => block.trim().split(':')[0]);
+  assert.deepEqual(names, ['postgres', 'api', 'backup-agent', 'web']);
+  const missing = services.flatMap((block, index) =>
+    ['mem_limit', 'pids_limit']
+      .filter((key) => !new RegExp(`^    ${key}: \\S`, 'm').test(block))
+      .map((key) => `${names[index]}: ${key}`),
+  );
+  assert.deepEqual(missing, []);
+});
