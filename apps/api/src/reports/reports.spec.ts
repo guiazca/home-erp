@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildConsolidatedReport, type ReportTransaction } from './consolidated-report';
+import { buildConsolidatedReport, restrictToOwner, type ReportTransaction } from './consolidated-report';
 import { ReportsService } from './reports.service';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -256,5 +256,26 @@ describe('ReportsService JSON export', () => {
     expect(out.mode).toBe('simple');
     expect(out.rows).toHaveLength(1);
     expect(out.rows[0]).toMatchObject({ amount: '-12.340000', to_account: '' });
+  });
+});
+
+describe('person view of a transfer fee between two holders (FIN-002)', () => {
+  const line = (accountId: string | null, owner: string | null, amount: string, currency = 'EUR', categoryId: string | null = null) =>
+    ({ accountId, accountOwnerId: owner, categoryId, categoryName: categoryId, amount, currency, baseAmount: null });
+  const fee = [line('a', ALICE, '-5'), line(null, null, '5', 'EUR', 'fees')];
+  const sameCurrency = [line('a', ALICE, '-500'), line('b', BOB, '500'), ...fee];
+  // Between currencies each one closes on its own through counterpart legs.
+  const crossCurrency = [line('a', ALICE, '-500'), line('b', BOB, '3100', 'BRL'), line('b', BOB, '500'), line('a', ALICE, '-3100', 'BRL'), ...fee];
+
+  it.each([
+    ['same currency', sameCurrency],
+    ['same currency, any line order', [...sameCurrency].reverse()],
+    ['between currencies', crossCurrency],
+  ])('gives the whole fee to the paying holder and nothing to the receiver: %s', (_label, postings) => {
+    const transfer: ReportTransaction = { kind: 'TRANSFER', status: 'CLEARED', postings };
+    const expected = [{ personId: ALICE, total: '5.000000' }];
+    expect(buildConsolidatedReport([transfer], 'EUR').expensesByPerson).toEqual(expected);
+    expect(buildConsolidatedReport(restrictToOwner([transfer], ALICE), 'EUR').expensesByPerson).toEqual(expected);
+    expect(restrictToOwner([transfer], BOB)).toEqual([]);
   });
 });

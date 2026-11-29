@@ -1,4 +1,5 @@
 import { add, toMoneyString } from '../shared/money';
+import { transferLegs } from '../shared/transfer-legs';
 export interface ExportRow {
   date: string;
   kind: string;
@@ -74,20 +75,15 @@ export function toSimpleRow(t: {
   kind: string;
   status: string;
   description: string;
-  postings: { amount: { toString(): string }; currency: string; account: { name: string } | null; category: { name: string } | null }[];
+  postings: { amount: { toString(): string }; currency: string; account: { id: string; name: string; currency: string } | null; category: { name: string } | null }[];
 }): SimpleExportRow {
   const accountPostings = t.postings.filter((p) => p.account);
   const isNegative = (p: { amount: { toString(): string } }) => p.amount.toString().startsWith('-');
-  const source = accountPostings.find(isNegative) ?? accountPostings[0];
-  // A transfer's destination is the other account, never the fee line of the source.
-  const target =
-    t.kind === 'TRANSFER'
-      ? accountPostings.find((p) => p.account!.name !== source?.account?.name && !isNegative(p))
-      : accountPostings.length > 1
-        ? accountPostings.find((p) => p !== source)
-        : undefined;
+  const legs = t.kind === 'TRANSFER' ? transferLegs(t.postings) : undefined;
+  const source = legs ? legs.sent : (accountPostings.find(isNegative) ?? accountPostings[0]);
+  const target = legs ? legs.received : accountPostings.length > 1 ? accountPostings.find((p) => p !== source) : undefined;
   // The category of a transfer is its fee's: reported apart, with its amount (D15).
-  const fee = t.kind === 'TRANSFER' ? t.postings.find((p) => p.category) : undefined;
+  const fee = legs?.fee;
   const categoryPosting = t.kind === 'TRANSFER' ? undefined : t.postings.find((p) => p.category);
   // A mixed payment is ONE expense paid by two accounts, not a transfer.
   if (t.kind === 'EXPENSE' && target) {

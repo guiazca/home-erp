@@ -110,7 +110,6 @@ aplicar-se. «Parte» quer dizer que o identificador **não fecha** com o lote.
 | --- | --- | --- | --- | --- |
 | RL-2 | **Relatórios:** documentação financeira errada | FIN-013 P3 | `docs/operations/05-politica-cambio-relatorios.md`, `docs/operations/08-regra-parcelamentos.md` | comparação com o código |
 | RL-3 | **Relatórios e câmbio:** datas ISO e taxas com ponto decimal | UI-020 P3 (parte: relatório mensal, anual e câmbio) | `apps/web/src/pages/{ReportPage,AnnualReportPage,RatesPage}.tsx`, `AnnualReportPage.test.tsx` | componente |
-| RL-6 | **Painel e restantes listas:** o mesmo erro | UI-004 P2 (parte: `/atencao`, painel, `/regras`, `/investimentos`) | `apps/web/src/pages/{InboxPage,DashboardPage,RulesPage,InvestmentsPage}.tsx`, `DashboardPage.test.tsx` | componente |
 | RL-7 | **Operação:** pedido abandonado sem registo | PRF-006 P3 | `apps/api/src/http/correlation.middleware.ts` e um teste | unitário |
 | RL-8 | **Testes:** a guarda não vê `confirm()` | TST-008 P3 | `apps/web/src/pages/confirmations.test.tsx` | teste |
 
@@ -119,11 +118,13 @@ os lotes **RL-1, RL-4 e RL-5** saíram da tabela, porque o [R2.9](#r29) altera o
 mesmos ficheiros. As partes de UI-004 e UI-021 que cobriam **continuam abertas**;
 só voltam à lista por um PR próprio, depois de o R2.9 estar integrado.
 
+**Retirado a 29/11 (sessão interativa, resto da DOM-014):** o lote **RL-6** saiu
+da tabela, porque a correção do estado das faturas no painel altera o
+`DashboardPage.tsx`. As partes de UI-004 que cobria **continuam abertas**; só
+voltam à lista por um PR próprio, depois de esta correção estar integrada.
+
 Em cada lote pode haver, além disso, um ficheiro de teste novo ao lado.
 
-- **RL-6:** usa o `ErrorAlert`, o `QueryState` e o `Loading` que já
-  existem; não mudam `ui/` nem `lib/`, nem pedidos, corpos, somas ou a escolha
-  pré-definida.
 - **RL-3:** só apresentação, com o `formatDate` existente; a taxa troca o
   separador **no texto**, sem converter para `number` nem arredondar; não muda
   `lib/format.ts`. Por isso não depende do R2.9.
@@ -626,3 +627,24 @@ lista da rotina. «Origem» diz quem o viu.
   IMP-013 tratam-se com PRF-003.
 - As [limitações da auditoria](../reports/qa/limitacoes.md): áreas não testadas
   podem esconder defeitos que ainda não têm pacote.
+
+<a id="backlog-spr29"></a>
+## Backlog da sprint de 29/11
+
+[Relatório](../reports/sprint-29-11/relatorio.md). **Nenhum item está autorizado a
+começar** e nenhum pertence à lista da rotina.
+
+| Item | Achado | Origem | Nota |
+| --- | --- | --- | --- |
+| BL-SPR29-01 | O filtro pela categoria da tarifa devolve a transferência sem mostrar a tarifa | revisão do #67 | aceite (decisão C-02); mostrá-la seria funcionalidade |
+| BL-SPR29-02 | O painel mostra uma recorrência fora do total sem o dizer | desenvolvimento do #69 | |
+| BL-SPR29-03 | Memória da API sobe de 464 para 1942 MiB com leituras e exportações em paralelo (15 000 movimentos) | desenvolvimento do #87 | um só volume medido |
+| BL-SPR29-04 | `/tmp` em memória do `backup-agent` igual ao limite de 1g e conta para ele: o ensaio de uma base grande pode ficar sem memória (**não reproduzido**) | desenvolvimento e revisão do #87 | verificar antes de integrar |
+| BL-SPR29-05 | `restore-isolated.sh` usa `pg_isready` pelo *socket* | desenvolvimento do #87 | mesmo padrão do CON-017 |
+| BL-SPR29-06 | UI-004 por cobrir: `lib/people.tsx` e o contador do `App.tsx` falham sem aviso; um erro JSON sem `title` nem `detail` não mostraria mensagem (**só lido no código**) | desenvolvimento e revisão do #86 | |
+| BL-SPR29-07 | Num par de fornecedores já duplicados, um `PATCH` com o próprio nome dá 409 (já na base) | revisão do #82 | |
+| BL-SPR29-08 | Faturas com linhas e sem leituras continuam a gerar alerta de consumo (já na base) | desenvolvimento e revisão do #83 | |
+| BL-SPR29-09 | A ordem de bloqueios de conta, cartão e comerciante não está no ADR-0027, só num comentário de código | revisão do #76 | registar em ADR |
+| BL-SPR29-10 | Reavaliação incompleta depois de um preço retroativo não aparece no ecrã; repeti-la é pela API | desenvolvimento do #73 | |
+| BL-SPR29-11 | Com texto a 200 % a 390 px, «Fechar» dos Reembolsos fica cortado (já na base) | revisão do #78 | |
+| BL-SPR29-12 | Dois arquivamentos de fornecedor em paralelo: tratado no #82; as outras ações de arquivo não foram varridas | desenvolvimento | |

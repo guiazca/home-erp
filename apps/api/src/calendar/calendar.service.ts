@@ -286,6 +286,7 @@ export class CalendarService {
                 ? 'OVERDUE'
                 : 'FORECAST';
           const viaCard = rule.account?.kind === 'LIABILITY';
+          const viaBenefit = !income && rule.account?.type === 'MEAL_BENEFIT';
           return {
             id: `recurring:${rule.id}:${date}`,
             source: 'RECURRING',
@@ -295,6 +296,8 @@ export class CalendarService {
               ? `Descartada: ${charge.dismissReason ?? 'sem motivo registado'}`
               : viaCard
               ? 'Paga por cartão: entra na fatura do cartão.'
+              : viaBenefit
+              ? 'Paga com o cartão alimentação: fora do total a pagar.'
               : amount
                 ? null
                 : 'Valor variável: ainda desconhecido.',
@@ -303,7 +306,8 @@ export class CalendarService {
             amount: amount ? money(amount) : null,
             outstanding: paid ? '0.000000' : amount ? money(amount) : null,
             currency: rule.currency,
-            countsInTotal: !viaCard,
+            countsInTotal: !viaCard && !viaBenefit,
+            paidWithBenefit: viaBenefit || undefined,
             personId: rule.responsiblePersonId ?? rule.account?.holderPersonId ?? null,
             link: '/recorrencias',
             expectedChargeId: charge && !paid && status !== 'CANCELLED' ? charge.id : undefined,

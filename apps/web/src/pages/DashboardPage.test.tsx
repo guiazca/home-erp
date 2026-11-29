@@ -48,4 +48,38 @@ describe('DashboardPage', () => {
     expect(screen.getByText(/Brutas 360,00\s*R\$ · reembolsos 60,00\s*R\$/)).toBeTruthy();
     expect(screen.getByText('Transferências não contam')).toBeTruthy();
   });
+
+  it('labels each card statement status as the cards page does', async () => {
+    const statuses = ['OPEN', 'CLOSED', 'PARTIALLY_PAID', 'OVERDUE', 'PAID'];
+    const cards: DashboardSummary['cards'] = statuses.map((status) => ({
+      id: status,
+      name: `Card ${status}`,
+      currency: 'EUR',
+      creditLimit: null,
+      currentStatement: {
+        id: `s-${status}`,
+        closingDate: '2026-11-25',
+        dueDate: '2026-12-08',
+        total: '50.000000',
+        outstanding: '50.000000',
+        creditApplied: '0.000000',
+        status,
+      },
+    }));
+    mockApi({ 'GET /dashboard/summary': { body: { ...summary, cards } } });
+    renderWithClient(<DashboardPage me={ME} />);
+
+    await screen.findByText('Card OPEN');
+    const badges = statuses.map((status) => {
+      const badge = screen.getByText(`Card ${status}`).closest('tr')?.querySelector('.badge');
+      return [badge?.textContent, badge?.className];
+    });
+    expect(badges).toEqual([
+      ['Em aberto', 'badge badge--neutral'],
+      ['Fechada', 'badge badge--neutral'],
+      ['Parcialmente paga', 'badge badge--warning'],
+      ['Vencida', 'badge badge--negative'],
+      ['Paga', 'badge badge--positive'],
+    ]);
+  });
 });

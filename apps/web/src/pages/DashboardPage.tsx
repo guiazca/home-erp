@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { api, type DashboardSummary, type Me } from '../lib/api';
-import { formatDateShort, formatMoney, isNegative } from '../lib/format';
+import { STATEMENT_STATUS_LABELS, formatDateShort,formatMoney, isNegative } from '../lib/format';
 import { hasValue } from '../lib/refunds';
 
 /** The same commitments the calendar lists (D14). */
@@ -240,10 +240,15 @@ export function DashboardPage({ me }: { me: Me }) {
                               className={`badge ${
                                 card.currentStatement.status === 'PAID'
                                   ? 'badge--positive'
-                                  : 'badge--warning'
+                                  : card.currentStatement.status === 'PARTIALLY_PAID'
+                                    ? 'badge--warning'
+                                    : card.currentStatement.status === 'OVERDUE'
+                                      ? 'badge--negative'
+                                      : 'badge--neutral'
                               }`}
                             >
-                              {card.currentStatement.status === 'PAID' ? 'Paga' : 'Em aberto'}
+                              {STATEMENT_STATUS_LABELS[card.currentStatement.status] ??
+                                card.currentStatement.status}
                             </span>
                           )}
                         </td>

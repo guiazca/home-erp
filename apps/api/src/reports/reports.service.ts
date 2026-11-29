@@ -126,7 +126,7 @@ export class ReportsService {
           select: {
             amount: true,
             currency: true,
-            account: { select: { name: true } },
+            account: { select: { id: true, name: true, currency: true } },
             category: { select: { name: true } },
           },
         },

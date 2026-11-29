@@ -198,7 +198,7 @@ export function CalendarPage({ me }: { me: Me }) {
                 cell: (e) => (
                   <>
                     <button type="button" className="link-button" onClick={() => openEvent(e)}>{e.title}</button>
-                    <div className="small muted">{formatDate(e.date, locale)} · {SOURCE_LABELS[e.source]}{e.countsInTotal || e.direction !== 'OUT' ? '' : ' · já contado noutra fatura'}</div>
+                    <div className="small muted">{formatDate(e.date, locale)} · {SOURCE_LABELS[e.source]}{e.countsInTotal || e.direction !== 'OUT' ? '' : e.paidWithBenefit ? ' · cartão alimentação, fora do total' : ' · já contado noutra fatura'}</div>
                   </>
                 ),
               },

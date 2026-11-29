@@ -76,3 +76,12 @@ describe('a safety backup of a damaged state', () => {
     expect(within(row).getByRole('button', { name: 'Restaurar…' }).hasAttribute('disabled')).toBe(false);
   });
 });
+
+describe('the date column of the backup list (UI-026)', () => {
+  it('does not announce UTC over a time shown in the browser’s own zone', async () => {
+    const name = 'home-erp-20261126T023000Z';
+    open([set(name, { createdAt: '2026-11-26T02:30:00Z' })]);
+    const table = (await rowOf(name)).closest('table') as HTMLTableElement;
+    expect(within(table).getAllByRole('columnheader')[0]!.textContent).toBe('Data');
+  });
+});
