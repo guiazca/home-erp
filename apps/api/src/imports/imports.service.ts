@@ -19,6 +19,7 @@ import { negate, toMoneyString } from "../shared/money";
 import {
   columnProblem,
   detectDelimiter,
+  fingerprint,
   normalizeRows,
   readCsv,
   toRows,
@@ -92,8 +93,15 @@ const around = (date: Date) => ({
   lte: new Date(date.getTime() + 5 * 86_400_000),
 });
 
+/**
+ * Quotes never tell two lines apart: the reader used until R2.6 deleted the ones
+ * inside an unquoted field, so what is already stored may not have them. They
+ * are removed, not turned into a space, from every value that is compared.
+ */
+const withoutQuotes = (value: string): string => value.replaceAll('"', "");
+
 const comparableText = (value: string | null): string =>
-  (value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+  withoutQuotes(value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 const MAX_PHYSICAL_LINES = 20_000;
 
@@ -298,14 +306,20 @@ export class ImportsService {
               // A linha original, preservada integralmente. Imutável.
               rawData: record.raw,
               lineNumber: record.lineNumber,
-              externalId: record.externalId,
+              externalId: record.externalId && withoutQuotes(record.externalId),
               parsedDate: record.date,
               parsedAmount: record.amount
                 ? new Prisma.Decimal(record.amount)
                 : null,
               parsedCurrency: record.currency,
               parsedDescription: record.description,
-              fingerprint: record.fingerprint,
+              // The stored text keeps its quotes; what is compared does not.
+              fingerprint: fingerprint({
+                accountId: account.id,
+                date: record.date,
+                amount: record.amount,
+                description: record.description && withoutQuotes(record.description),
+              }),
             },
           });
         }
