@@ -17,6 +17,13 @@ const destinationText = ({ imported, transaction }: PastLine['destination']): st
   return `Importada: lançamento ${transaction.id} (${state})`;
 };
 
+/**
+ * Old batches may keep the currency cell as the file wrote it. Anything that is
+ * not shaped like a code is shown as stored: never converted, never assumed.
+ */
+const amountText = (amount: string, currency: string, locale: string): string =>
+  /^[A-Za-z]{3}$/.test(currency) ? formatMoney(amount, currency, locale) : `${amount} ${currency}`;
+
 /** Where each line of a past import went. Read only. */
 export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string; locale: string; onClose: () => void }) {
   const batch = useQuery<PastBatch>({
@@ -38,7 +45,7 @@ export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string
           {batch.data.records.map((r) => (
             <li key={r.id}>
               Linha {r.lineNumber} · {r.date ? formatDate(r.date, locale) : '—'} · {r.description ?? '—'} ·{' '}
-              {r.amount ? formatMoney(r.amount, r.currency ?? batch.data.account?.currency ?? 'EUR', locale) : '—'}:{' '}
+              {r.amount ? amountText(r.amount, r.currency ?? batch.data.account?.currency ?? 'EUR', locale) : '—'}:{' '}
               {destinationText(r.destination)}
             </li>
           ))}

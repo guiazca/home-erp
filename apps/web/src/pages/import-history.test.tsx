@@ -68,4 +68,22 @@ describe('import history: where each line went (TRC-008)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Ver linhas/ }));
     expect((await screen.findByRole('alert', {}, { timeout: 5000 })).textContent).toContain('Não foi possível carregar');
   });
+
+  it('shows a stored currency cell that is not a code as it is, without converting it', async () => {
+    const imported = { imported: false, transaction: null };
+    open({
+      body: {
+        account: { currency: 'EUR' },
+        records: [
+          { ...line(2, imported), currency: '€' },
+          { ...line(3, imported), currency: 'R$' },
+        ],
+      },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: /Ver linhas/ }));
+    const list = await screen.findByRole('list', { name: 'Linhas da importação' });
+    const [first, second] = [...list.querySelectorAll('li')].map((li) => li.textContent);
+    expect(first).toContain('-11.000000 €');
+    expect(second).toContain('-11.000000 R$');
+  });
 });
