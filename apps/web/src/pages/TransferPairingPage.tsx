@@ -76,7 +76,7 @@ export function TransferPairingPage({ me }: { me: Me }) {
         !isError && <Loading />
       ) : data.candidates.length === 0 ? (
         <div className="card empty">
-          <p>Não há transferências por emparelhar.</p>
+          <p>{data.truncated ? 'Nenhum par encontrado nos movimentos analisados.' : 'Não há transferências por emparelhar.'}</p>
           <p className="small muted">{data.crossCurrencyNote}</p>
         </div>
       ) : (

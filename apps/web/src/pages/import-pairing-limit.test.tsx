@@ -25,6 +25,8 @@ describe('transfer pairing cut at the limit (IMP-020)', () => {
   it('says so even when there is no candidate', async () => {
     show({ candidates: [], crossCurrencyNote: 'nota', truncated: true, limit: 2000 });
     expect(await screen.findByText(/Só foram analisados os 2000 movimentos mais recentes/)).toBeTruthy();
+    expect(screen.queryByText('Não há transferências por emparelhar.')).toBeNull();
+    expect(screen.getByText('Nenhum par encontrado nos movimentos analisados.')).toBeTruthy();
   });
 
   it('stays quiet when nothing was cut', async () => {
