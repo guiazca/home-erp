@@ -605,14 +605,15 @@ lista da rotina. «Origem» diz quem o viu.
 | BL-REM003-02 | A regra das casas aplica-se também a saldo inicial, calendário, cartão alimentação, ligações a faturas, regularizações e reembolsos. Limite do cartão, orçamento e contratos **não** a têm na API | QA | **Alcance atual aprovado (29/11).** Nada a fazer; fica como registo |
 | BL-REM003-03 | A API aceita até 12 casas em taxas e preços unitários; a D8 fala em 6 | desenvolvimento | Decidido não mexer (28/11) |
 | BL-REM003-04 | Compra parcelada com `financedAmount` superior ao principal: o encargo entra na categoria da despesa, apesar de o esquema dizer que não é consumo | desenvolvimento | Regra financeira |
-| BL-REM003-05 | Compra em 120 parcelas dá 500: a transação excede os 5 s do Prisma (observado nos testes, antes de qualquer alteração ao produto) | desenvolvimento | Liga-se à PRF-003 |
+| BL-REM003-05 | Operações grandes podem dar 500 (`P2028`): a transação excede os 5 s do Prisma. A compra em 120 parcelas falhou nas 8 tentativas em cada lado numa volta do QA com a máquina carregada (noutras passou), e as compras de benefício em paralelo falham pelo mesmo limite. Já acontecia antes do R2.9 | desenvolvimento e QA | Liga-se à PRF-003. Pode acontecer num servidor lento |
 | BL-REM003-06 | `/imports` continua a responder 500 a um byte NUL ou a meio par substituto | desenvolvimento e QA | Para a frente das importações |
 | BL-REM003-07 | Um corpo com 40 000 níveis de aninhamento dá 500 (já na base) | QA | |
 | BL-REM003-08 | A configuração do backup aceita `schedule`/`retention` sem exigir um objeto (**só lido no código**) | desenvolvimento | Área de backup |
-| BL-REM003-09 | Moedas sem casas, como XOF, passam a ser apresentadas sem casas e arredondam na apresentação um valor histórico; o guardado não muda. CLF, UYI e UYW estão nas tabelas, mas o Node 24 não as lista e a API recusa-as | QA | |
+| BL-REM003-09 | Moedas sem casas, como XOF, passam a ser apresentadas sem casas e arredondam na apresentação um valor histórico; o guardado não muda. CLF, UYI e UYW estão nas tabelas, mas o Node 24 não as lista e a API recusa-as. **Dados em CLF já gravados** continuam legíveis e a fatura antiga paga-se, mas deixam de aceitar despesas e parcelamentos novos (UYW com dados não testado) | QA | |
 | BL-REM003-10 | Textos com ponto decimal no histórico de preços dos contratos | revisão | Cabe na UI-020 |
 | BL-REM003-11 | Um registo histórico numa moeda inexistente (`ZZZ`) muda de nome, mas não aceita despesas | QA | Já era inutilizável nos relatórios (inferido) |
 | BL-REM003-12 | O teste que garante a guarda do byte NUL só procura o texto em `main.ts`; uma linha comentada passaria | revisão | Pede um teste com a aplicação a arrancar |
+| BL-REM003-13 | Com a máquina carregada, a integração local falha em testes sensíveis a tempo: «thirty purchases and refunds in parallel» (5 s do Prisma: 7 falhas em 9 rondas **sem** o #63 e 7 em 9 **com** ele, somando revisão e QA), o teste dos 300 movimentos (30 s) e unitários com o limite de 5 s. Na CI passam | revisão e QA | Fragilidade dos testes e do limite; ver BL-REM003-05 |
 
 ## O que este plano não cobre
 

@@ -1,8 +1,10 @@
 # REM-003 — Valores, datas e validações (R2.9): relatório
 
-**Data:** 28/11/2026. **Base:** `dce431f`. **Estado:** os nove defeitos estão
-corrigidos **em branch** e validados. **Nada foi integrado, publicado ou
-instalado.** O [catálogo](../qa/catalogo-de-defeitos.md) marca-os «em branch».
+**Datas:** 28 e 29/11/2026. **Base:** `dce431f`. **Estado:** os nove defeitos
+estão **integrados na `main`**, por ordem do proprietário de 29/11, **sem
+release, publicação nem instalação**. O
+[catálogo](../qa/catalogo-de-defeitos.md) marca-os «integrado». **Processo:
+[não conforme](#conduta).**
 
 ## Commits e PR
 
@@ -17,6 +19,47 @@ PR desta documentação. Uma simulação local das três integrações em *squas
 teve conflitos. Antes de cada *merge*, a branch tem de incluir a `main` atual e o
 CI tem de correr sobre esse estado (Standard, secção 7); se o conteúdo não mudar,
 a diferença é só o commit de junção.
+
+## Integração (29/11)
+
+**Colisões com o worker:** a execução de 29/11 (03:07 a 03:09) terminou com
+êxito e publicou só `docs/rot-rl-2-report-docs` (`20e5c52`, lote RL-2, FIN-013),
+sem PR. Muda duas linhas dos documentos 05 e 08, em nenhum ficheiro dos #61 a
+#63; a junção com o #64 não tem conflitos. **Essa branch não foi tocada.** O
+arranque seguinte é a 30/11.
+
+Cada *merge* foi um *squash* preso ao SHA validado, com a `main` atual incluída,
+e a árvore da `main` ficou **igual** à do commit integrado.
+
+| PR | SHA integrado | Revisão e QA sobre esse SHA | `main` |
+| --- | --- | --- | --- |
+| #61 | `ef70106` | revisão `APPROVE`; **QA pedido a 29/11, antes do *merge*** (até aí só o tinha visto dentro dos candidatos): `APPROVE`, mutações a sobreviver na base e a falhar no PR | `d9d2885` |
+| #62 | `eaf83bc` (junção da `main`; web igual à de `e2ef24c`) | revisão `APPROVE`; QA `APPROVE WITH NOTES`: 69 percursos, nenhum piorou e 13 desbloqueados | `a5981a8` |
+| #63 | `69fde52` (junção da `main`; API igual à de `f9a6312`) | revisão `APPROVE`; QA `APPROVE WITH NOTES` | `250f63b` |
+
+- **CI da `main`:** `d9d2885` verde com integração; `a5981a8` verde, com a
+  integração saltada (só web); `250f63b` verde em todos os passos, com
+  integração. A execução sobre o commit final, depois do #64, fica registada num
+  comentário do [#64](https://github.com/guiazca/home-erp/pull/64).
+- **Conduta a 29/11:** nas transcrições dos dois agentes não há recusas novas nem
+  esperas em primeiro plano; as esperas do implementador correram em segundo
+  plano. Isto não altera a classificação de 28/11.
+- **Estado intermédio:** entre os #62 e #63, a web nova com a API antiga
+  arredondava em silêncio um parcelamento em **LYD** (e, por inferência, CLF e
+  UYW). EUR e BRL não eram afetados. O QA confirmou o fecho em `69fde52`. Não
+  houve release entre os dois.
+- **Rollback com dados, repetido sobre `69fde52`** (QA): a API de `a5981a8` sobre
+  a base de dados escrita pelo candidato, 60 leituras sem diferenças, somas do
+  livro iguais, escritas a funcionar e dados em LYD intactos.
+- **Integração local:** no #63, **nenhuma execução completa local da revisão e do
+  QA em `69fde52` ficou toda verde** (testes sensíveis a tempo, com a máquina
+  carregada; BL-REM003-13). O CI nesse SHA passou, 410/410. Antes de decidir,
+  compararam-se rondas com e sem o #63 (7 falhas em 9 de cada lado) e confirmou-se
+  que o percurso não tem consultas novas.
+- **Browser:** a passagem de 52/52 é de `f9a6312` + `e2ef24c`; o código das duas
+  aplicações em `69fde52` é idêntico e não se repetiu.
+- **Revisão humana** (Standard, secção 1, recomendada para P1, a UI-002): não
+  consta, além da aprovação do proprietário.
 
 ## O que muda para quem usa
 
@@ -72,6 +115,9 @@ Sem migrations, alterações de esquema ou de dependências.
   rollback com dados **não foi repetido** sobre eles.
 - Reverter volta a aceitar as entradas inválidas. Um estorno de resíduo ou outro
   valor gravado entretanto continua legível.
+- Para reverter na `main`: `revert` de `250f63b`, `a5981a8` e, se necessário,
+  `d9d2885`, por esta ordem, por PR. (O texto acima sobre `f9a6312` é o de 28/11;
+  o rollback com dados foi depois repetido em `69fde52`.)
 
 ## Não verificado
 

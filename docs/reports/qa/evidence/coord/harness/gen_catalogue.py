@@ -18,7 +18,7 @@ def d(i, sev, area, text, aliases=(), ver='U', state='open', note=''):
 
 # ---------------------------------------------------------------- security
 d('SEC-001','P0','Segurança','Um pedido sem autenticação derruba a API e repõe o limite de login',ver='C R',state='integrated',note='Afeta a 0.3.0. Produção por conter')
-d('SEC-002','P2','Segurança','Byte NUL em texto livre dá 500; em desenvolvimento expõe caminhos',ver='R',state='branch')
+d('SEC-002','P2','Segurança','Byte NUL em texto livre dá 500; em desenvolvimento expõe caminhos',ver='R',state='integrated')
 d('SEC-003','P2','Operação','A imagem da API leva dependências de desenvolvimento',ver='R')
 d('SEC-004','P2','Operação','Só o backup-agent tem limites de recursos (contra o invariante I12)',ver='R')
 # ---------------------------------------------------------------- backup
@@ -81,10 +81,10 @@ d('FIN-002','P1','Relatórios','«Despesas por pessoa» fica errado e negativo c
 d('FIN-003','P2','Exportação','CSV simples perde o destino, valor e moeda entre contas com o mesmo nome',ver='R')
 d('FIN-004','P1','Faturas','O histórico devolve as 36 faturas mais antigas',['DOM-006','UI-006'],ver='D R',note='Gravidade divergente: P1 / P2')
 d('FIN-005','P2','API','Paginação por cursor omite e repete linhas quando há empates',ver='R')
-d('FIN-006','P2','Datas','Datas impossíveis ou com hora mudam de dia, mês ou fatura de cartão',['DOM-009','DOM-010'],ver='D R',state='branch')
-d('FIN-007','P3','API','Entrada inválida dá 500',state='branch')
-d('FIN-008','P2','Cartões','Parcelamento altera o total em silêncio com casas a mais',ver='R',note='Gravidade divergente: P2 / P3',state='branch')
-d('FIN-009','P3','API','Aceita entradas contraditórias',state='branch')
+d('FIN-006','P2','Datas','Datas impossíveis ou com hora mudam de dia, mês ou fatura de cartão',['DOM-009','DOM-010'],ver='D R',state='integrated')
+d('FIN-007','P3','API','Entrada inválida dá 500',state='integrated')
+d('FIN-008','P2','Cartões','Parcelamento altera o total em silêncio com casas a mais',ver='R',note='Gravidade divergente: P2 / P3',state='integrated')
+d('FIN-009','P3','API','Aceita entradas contraditórias',state='integrated')
 d('FIN-011','P3','Interface','As barras do histórico comparam moedas numa só escala',ver='S')
 d('FIN-013','P3','Documentação','Documentação financeira errada')
 # ---------------------------------------------------------------- commitments
@@ -95,7 +95,7 @@ d('DOM-004','P2','Orçamento','Fatura paga continua comprometida e gera «não c
 d('DOM-005','P2','Recorrências','Buraco de períodos após uma paragem longa',ver='R',state='integrated')
 d('DOM-007','P2','Faturas','A variação compara contratos diferentes',ver='R')
 d('DOM-008','P2','Faturas','Uma linha pontual, ou a falta de linhas, é atribuída à tarifa',ver='R')
-d('DOM-011','P3','Cartões','Valores minúsculos: 500, soma diferente, valor impagável',state='branch')
+d('DOM-011','P3','Cartões','Valores minúsculos: 500, soma diferente, valor impagável',state='integrated')
 d('DOM-012','P3','Benefícios','Carregamento por transferência noutra moeda aceite (contra a ADR-0017)')
 d('DOM-013','P3','Benefícios','Recorrência de benefício soma no «a pagar» do banco')
 d('DOM-014','P3','Cartões','O estado da fatura de cartão não segue o tempo')
@@ -120,7 +120,7 @@ d('CON-017','P3','Operação','«Pronto» antes de o TCP aceitar ligações')
 d('CON-018','P2','Interface','504 em HTML: sem mensagem; novo envio duplica',ver='C')
 # ---------------------------------------------------------------- interface
 d('UI-001','P1','Interface','A web não permite terminar sessão',state='branch')
-d('UI-002','P1','Interface','«1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização',state='branch')
+d('UI-002','P1','Interface','«1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização',state='integrated')
 d('UI-003','P1','Interface','Falha de rede sem mensagem; repetir duplica')
 d('UI-004','P2','Interface','Erro da API apresentado como «não há dados»')
 d('UI-005','P2','Interface','Sessão revogada não leva ao login; dados em cache visíveis',state='branch')
@@ -143,8 +143,8 @@ d('UI-023','P3','Interface','Convite ignorado em silêncio')
 d('UI-024','P2','Acessibilidade','Estados do calendário só diferem na cor do contorno')
 d('UI-025','P3','Interface','Importação: usabilidade e foco')
 d('UI-026','P3','Localização','Coluna «Data (UTC)» com hora local (respostas simuladas)')
-d('UI-027','P2','Interface','Conta ou cartão alimentação sem movimentos não grava edições',state='branch')
-d('UI-028','P3','Interface','Montantes enormes aparecem com um cêntimo a menos',['FIN-012'],ver='D',state='branch')
+d('UI-027','P2','Interface','Conta ou cartão alimentação sem movimentos não grava edições',state='integrated')
+d('UI-028','P3','Interface','Montantes enormes aparecem com um cêntimo a menos',['FIN-012'],ver='D',state='integrated')
 # ---------------------------------------------------------------- performance
 d('PRF-001','P1','Interface','Transações mostra só 100 linhas, sem paginação; prestações futuras escondem o que já se gastou',['FIN-010','UI-007'],ver='D',note='Gravidade divergente: P1 / P2')
 d('PRF-002','P2','Desempenho','Relatório de benefícios dá sempre 500 acima de ~33 mil movimentos')
@@ -156,11 +156,11 @@ d('PRF-007','P3','Desempenho','A paginação por cursor não limita as linhas na
 # Verification and CI defects: they do not change what the product does.
 T = [
  ('TST-001','P2','Teste que falha entre os dias 6 e 25 (CI vermelho a partir de 06/12/2026). **Integrado** na `main` a 27/11 ([#35](https://github.com/guiazca/home-erp/pull/35))','C'),
- ('TST-002','P2','Nenhum teste falha se o livro aceitar desequilíbrio','U'),
+ ('TST-002','P2','Nenhum teste falha se o livro aceitar desequilíbrio. **Integrado** na `main` a 29/11 ([#61](https://github.com/guiazca/home-erp/pull/61), `d9d2885`)','U'),
  ('TST-003','P2','A guarda de sessão só de leitura nunca é executada por testes','U'),
- ('TST-004','P2','Filtro de household no livro sem teste','U'),
- ('TST-005','P2','Saldos podem contar cancelados sem alarme','U'),
- ('TST-006','P3','Fronteiras sem teste','U'),
+ ('TST-004','P2','Filtro de household no livro sem teste. **Integrado** na `main` a 29/11 ([#61](https://github.com/guiazca/home-erp/pull/61), `d9d2885`)','U'),
+ ('TST-005','P2','Saldos podem contar cancelados sem alarme. **Integrado** na `main` a 29/11 ([#61](https://github.com/guiazca/home-erp/pull/61), `d9d2885`)','U'),
+ ('TST-006','P3','Fronteiras sem teste. **Parte integrada** a 29/11 ([#61](https://github.com/guiazca/home-erp/pull/61): arredondamento, M03); faltam M21, M24 e M43','U'),
  ('TST-007','P3','Um teste depende da ordem','U'),
  ('TST-008','P3','A guarda de diálogos nativos não vê `confirm()`','U'),
  ('TST-009','P2','O CI pode ficar verde sem validar o código anterior','S'),
@@ -201,15 +201,15 @@ REMEDIATION = {
  'CON-010': ('integrado', f'[#50]({PR}50)', 'QA com instrumento próprio: 25 pedidos em simultâneo deixavam 14 ligações válidas e passam a deixar 1', 'Reauditoria, release'),
  'UI-017': ('integrado', f'[#48]({PR}48)', 'Teste que falhava antes; QA em Chrome sem interface com teclas reais', 'Reauditoria, release'),
  'TST-003': ('integrado', f'[#49]({PR}49)', 'Teste que apanha a mutação M13 (2 de 11 falham) e mais 7 defeitos plantados', 'Reauditoria'),
- 'UI-002': ('em branch', f'[#62]({PR}62)', 'Testes que falhavam antes; Chrome sem interface com cliques e texto reais em todos os campos monetários, com o guardado confirmado pela API. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR)', 'Integração, CI da `main`, reauditoria, release'),
- 'UI-027': ('em branch', f'[#62]({PR}62)', 'Testes que falhavam antes; browser: conta e cartão alimentação sem movimentos gravam sem reenviar o saldo. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR)', 'Integração, CI da `main`, reauditoria, release'),
- 'UI-028': ('em branch', f'[#62]({PR}62)', 'Testes que falhavam antes; browser: montante de 14 algarismos mostrado ao cêntimo. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR)', 'Integração, CI da `main`, reauditoria, release'),
- 'FIN-006': ('em branch', f'[#63]({PR}63)', 'Reprodução do auditor em HTTP: presente antes, ausente depois; com DOM-009 e DOM-010. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR)', 'Integração, CI da `main`, reauditoria, release'),
- 'FIN-007': ('em branch', f'[#63]({PR}63)', 'Os 13 casos davam 500 e dão 400 (preparação do guião adaptada). **Resta:** corpo muito aninhado e caracteres inválidos em `/imports`. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR)', 'Integração, CI da `main`, reauditoria, release'),
- 'FIN-008': ('em branch', f'[#63]({PR}63)', 'Reprodução do auditor; as prestações somam o total em EUR, JPY e KWD, confirmado por consulta independente. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR)', 'Integração, CI da `main`, reauditoria, release'),
- 'FIN-009': ('em branch', f'[#63]({PR}63)', 'Reprodução do auditor: os 7 casos passam a 400. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR)', 'Integração, CI da `main`, reauditoria, release'),
- 'DOM-011': ('em branch', f'[#63]({PR}63)', 'Reprodução do auditor com a preparação adaptada: presente antes, ausente depois. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR)', 'Integração, CI da `main`, reauditoria, release'),
- 'SEC-002': ('em branch', f'[#63]({PR}63)', 'Reprodução do auditor: 500 antes, 400 depois. **`/imports` fica fora**, por as importações estarem excluídas. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR)', 'Integração, CI da `main`, reauditoria, release'),
+ 'UI-002': ('integrado', f'[#62]({PR}62)', 'Testes que falhavam antes; Chrome sem interface com cliques e texto reais em todos os campos monetários, com o guardado confirmado pela API. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `a5981a8`, CI da `main` verde', 'Reauditoria, release'),
+ 'UI-027': ('integrado', f'[#62]({PR}62)', 'Testes que falhavam antes; browser: conta e cartão alimentação sem movimentos gravam sem reenviar o saldo. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `a5981a8`, CI da `main` verde', 'Reauditoria, release'),
+ 'UI-028': ('integrado', f'[#62]({PR}62)', 'Testes que falhavam antes; browser: montante de 14 algarismos mostrado ao cêntimo. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `a5981a8`, CI da `main` verde', 'Reauditoria, release'),
+ 'FIN-006': ('integrado', f'[#63]({PR}63)', 'Reprodução do auditor em HTTP: presente antes, ausente depois; com DOM-009 e DOM-010. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde', 'Reauditoria, release'),
+ 'FIN-007': ('integrado', f'[#63]({PR}63)', 'Os 13 casos davam 500 e dão 400 (preparação do guião adaptada). **Resta:** corpo muito aninhado e caracteres inválidos em `/imports`. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde', 'Reauditoria, release'),
+ 'FIN-008': ('integrado', f'[#63]({PR}63)', 'Reprodução do auditor; as prestações somam o total em EUR, JPY e KWD, confirmado por consulta independente. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde', 'Reauditoria, release'),
+ 'FIN-009': ('integrado', f'[#63]({PR}63)', 'Reprodução do auditor: os 7 casos passam a 400. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde', 'Reauditoria, release'),
+ 'DOM-011': ('integrado', f'[#63]({PR}63)', 'Reprodução do auditor com a preparação adaptada: presente antes, ausente depois. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde', 'Reauditoria, release'),
+ 'SEC-002': ('integrado', f'[#63]({PR}63)', 'Reprodução do auditor: 500 antes, 400 depois. **`/imports` fica fora**, por as importações estarem excluídas. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde', 'Reauditoria, release'),
  'UI-001': ('em branch', f'[#51]({PR}51)', 'QA de `8f9e2c2`: passa, com a ressalva de um fotograma ao voltar atrás; revisão: **pede alterações** (4 achados no PR)', 'Corrigir os achados da revisão, nova revisão e QA, integração'),
  'UI-005': ('em branch', f'[#51]({PR}51)', 'O mesmo PR e o mesmo estado da UI-001', 'O mesmo'),
  'BKP-006': ('integrado', f'[#43]({PR}43)', '`test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 70/70; teste de paridade entre as duas implementações; suite 162/162; QA independente: na base o backup «com êxito» apagou-se a si próprio e a todos os reais; no candidato nada disso; integrada em `23f92e5`', 'Reauditoria, release'),
