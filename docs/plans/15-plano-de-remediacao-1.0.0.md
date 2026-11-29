@@ -108,18 +108,20 @@ aplicar-se. «Parte» quer dizer que o identificador **não fecha** com o lote.
 
 | Lote | Funcionalidade e causa | Defeitos | Ficheiros permitidos | Prova na cloud |
 | --- | --- | --- | --- | --- |
-| RL-1 | **Cartões e moeda:** erro e carregamento apresentados como «sem dados» | UI-004 P2 (parte: `/cartoes`, `/cambio`); UI-021 P3 (parte: «Nada em dívida» enquanto as faturas carregam ou depois de um erro) | `apps/web/src/pages/{CardsPage,RatesPage,CardPaymentForm}.tsx`, `cards.test.tsx` | componente |
 | RL-2 | **Relatórios:** documentação financeira errada | FIN-013 P3 | `docs/operations/05-politica-cambio-relatorios.md`, `docs/operations/08-regra-parcelamentos.md` | comparação com o código |
 | RL-3 | **Relatórios e câmbio:** datas ISO e taxas com ponto decimal | UI-020 P3 (parte: relatório mensal, anual e câmbio) | `apps/web/src/pages/{ReportPage,AnnualReportPage,RatesPage}.tsx`, `AnnualReportPage.test.tsx` | componente |
-| RL-4 | **Movimentos e contas:** erro apresentado como «sem dados» | UI-004 P2 (parte: `/transacoes`, `/contas`); UI-021 P3 (parte: pesquisa sem resultados manda registar o primeiro movimento) | `apps/web/src/pages/{TransactionsPage,AccountsPage}.tsx`, `AccountsPage.test.tsx` | componente |
-| RL-5 | **Planeamento:** o mesmo erro | UI-004 P2 (parte: `/recorrencias`, `/orcamento`, `/servicos`) | `apps/web/src/pages/{RecurringPage,BudgetPage,UtilitiesPage}.tsx` | componente |
 | RL-6 | **Painel e restantes listas:** o mesmo erro | UI-004 P2 (parte: `/atencao`, painel, `/regras`, `/investimentos`) | `apps/web/src/pages/{InboxPage,DashboardPage,RulesPage,InvestmentsPage}.tsx`, `DashboardPage.test.tsx` | componente |
 | RL-7 | **Operação:** pedido abandonado sem registo | PRF-006 P3 | `apps/api/src/http/correlation.middleware.ts` e um teste | unitário |
 | RL-8 | **Testes:** a guarda não vê `confirm()` | TST-008 P3 | `apps/web/src/pages/confirmations.test.tsx` | teste |
 
+**Retirados a 28/11 (sessão interativa «REM-003», valores, datas e validações):**
+os lotes **RL-1, RL-4 e RL-5** saíram da tabela, porque o [R2.9](#r29) altera os
+mesmos ficheiros. As partes de UI-004 e UI-021 que cobriam **continuam abertas**;
+só voltam à lista por um PR próprio, depois de o R2.9 estar integrado.
+
 Em cada lote pode haver, além disso, um ficheiro de teste novo ao lado.
 
-- **RL-1 e RL-4 a RL-6:** usam o `ErrorAlert`, o `QueryState` e o `Loading` que já
+- **RL-6:** usa o `ErrorAlert`, o `QueryState` e o `Loading` que já
   existem; não mudam `ui/` nem `lib/`, nem pedidos, corpos, somas ou a escolha
   pré-definida.
 - **RL-3:** só apresentação, com o `formatDate` existente; a taxa troca o
@@ -127,8 +129,7 @@ Em cada lote pode haver, além disso, um ficheiro de teste novo ao lado.
   `lib/format.ts`. Por isso não depende do R2.9.
 - A UI-004 continua aberta depois destes lotes: falta, pelo menos, o ecrã de
   entrada com a API parada (autenticação) e o que a auditoria não testou.
-- RL-1 e RL-3 partilham o `RatesPage.tsx`, e o RL-3 só avança sem uma branch
-  aberta sobre ele.
+- O RL-3 só avança sem uma branch aberta sobre o `RatesPage.tsx`.
 
 **Antes do merge de cada PR da rotina**, numa sessão interativa: revisão
 independente (R2) e, nas alterações visíveis, prova em browser real (secção 3.5 do
