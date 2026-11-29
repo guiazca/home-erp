@@ -691,6 +691,7 @@ export class ImportsService {
         const linked = await this.linkRecord(
           householdId,
           batch.accountId,
+          target.currency,
           record,
           selection.linkToTransactionId,
           actorId,
@@ -733,7 +734,10 @@ export class ImportsService {
         // Importing a statement again, an overlapping export or two previews of one
         // file must not move money twice. The account lock makes concurrent
         // confirmations queue.
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`import:${batch.accountId!}`}))`;
+        // Lock order of every confirmation, skipping what a line does not need:
+        // 1 import queue, 2 movement row, 3 benefit category, 4 card, 5 account row.
+        // It follows the order of manual writes, so neither side can deadlock.
+        await this.lockImportQueues(tx, batch.accountId!);
 
         // Reivindica o registo de forma atómica: numa confirmação simultânea só
         // uma transação passa daqui; a outra salta o registo em vez de duplicar
@@ -744,18 +748,25 @@ export class ImportsService {
         });
         if (claim.count !== 1) return false;
 
+        const reversalOfId = benefitCredit === "REVERSAL" ? selection.reversalOfTransactionId! : undefined;
+        if (reversalOfId) await this.lockMovement(tx, householdId, reversalOfId);
+        const topUpCategoryId = benefitCredit === "TOP_UP" ? await ensureTopUpCategory(tx, householdId) : undefined;
+        if (target.type === "CREDIT_CARD") {
+          const card = await tx.card.findFirst({ where: { householdId, accountId: batch.accountId! }, select: { id: true } });
+          if (card) await this.cards.lockCard(card.id, tx);
+        }
+        // Manual entry takes none of the locks above: this row makes it wait, or
+        // makes this line wait and then see it. Taken before any duplicate is read.
+        await this.lockAccountRow(tx, householdId, batch.accountId!);
+
         if (!(await this.acceptsLine(tx, householdId, batch.accountId!, batchId, target.currency, file, record))) {
           // Thrown, so the claim is undone.
           if (!selection.separateMovement) throw new AlreadyOnAccount();
           await this.auditOverride(tx, householdId, batchId, record.id, actorId);
         }
 
-        let categoryId = selection.categoryId!;
-        let reversalOfId: string | undefined;
-        if (benefitCredit === "TOP_UP") {
-          categoryId = await ensureTopUpCategory(tx, householdId);
-        } else if (benefitCredit === "REVERSAL") {
-          reversalOfId = selection.reversalOfTransactionId!;
+        let categoryId = topUpCategoryId ?? selection.categoryId!;
+        if (reversalOfId) {
           categoryId = (
             await assertReversible(tx, householdId, batch.accountId!, reversalOfId, absolute, record.parsedDate!, currency)
           ).categoryId;
@@ -954,10 +965,17 @@ export class ImportsService {
     const card = await this.prisma.card.findFirst({ where: { householdId, accountId }, select: { id: true } });
     if (!card) throw new BadRequestException("Esta conta de cartão não tem um cartão com faturas.");
 
+    // Lower case, as stored: another spelling of the same id would queue elsewhere.
+    const fromAccountId = selection.paymentFromAccountId.toLowerCase();
     return this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`import:${accountId}`}))`;
+      // Both statements of this money wait here: the card's and the bank's.
+      await this.lockImportQueues(tx, accountId, fromAccountId);
       const claim = await tx.importedRecord.updateMany({ where: { id: record.id, isImported: false }, data: { isImported: true } });
       if (claim.count !== 1) return false;
+      // Under the card lock and the source account: a payment or an expense
+      // recorded meanwhile is seen here.
+      await this.cards.lockCard(card.id, tx);
+      await this.lockAccountRow(tx, householdId, fromAccountId);
       // The same rule as any other line, before any money moves.
       const repeats = !(await this.acceptsLine(tx, householdId, accountId, batchId, currency, file, record));
       if (repeats && !selection.separateMovement) {
@@ -965,8 +983,6 @@ export class ImportsService {
           "Possível duplicado: esta linha do extrato já foi importada. Se é outro pagamento, assinale-o como movimento separado.",
         );
       }
-      // Under the card lock: a payment recorded meanwhile is seen here.
-      await this.cards.lockCard(card.id, tx);
       const existing = await this.cardPaymentsFrom(tx, householdId, accountId, record.parsedAmount!, record.parsedDate!);
       if (existing.length > 0 && !selection.separateMovement) {
         throw new BadRequestException(
@@ -978,7 +994,7 @@ export class ImportsService {
       // account (its statement imported first): paying again would take it twice.
       const asExpense = await tx.posting.count({
         where: {
-          accountId: selection.paymentFromAccountId!,
+          accountId: fromAccountId,
           amount: record.parsedAmount!.negated(),
           transaction: { householdId, kind: "EXPENSE", status: { not: "CANCELLED" }, date: around(record.parsedDate!) },
         },
@@ -993,7 +1009,7 @@ export class ImportsService {
         householdId,
         {
           cardId: card.id,
-          fromAccountId: selection.paymentFromAccountId!,
+          fromAccountId,
           amount: record.parsedAmount!.toString(),
           date: record.parsedDate!,
           statementId: selection.statementId,
@@ -1016,6 +1032,26 @@ export class ImportsService {
       });
       return true;
     });
+  }
+
+  /** Step 1: one queue per account for what imports write, always taken sorted by id. */
+  private async lockImportQueues(tx: Prisma.TransactionClient, ...accountIds: string[]): Promise<void> {
+    for (const accountId of [...new Set(accountIds)].sort()) {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`import:${accountId}`}))`;
+    }
+  }
+
+  /** Step 2: the row cancelling a movement takes. */
+  private async lockMovement(tx: Prisma.TransactionClient, householdId: string, transactionId: string): Promise<void> {
+    await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+  }
+
+  /**
+   * Step 5, one account only: conflicts with the FOR SHARE the ledger takes for
+   * every new movement, and not with the key locks of foreign keys.
+   */
+  private async lockAccountRow(tx: Prisma.TransactionClient, householdId: string, accountId: string): Promise<void> {
+    await tx.$queryRaw`SELECT id FROM financial_accounts WHERE id = ${accountId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
   }
 
   /**
@@ -1084,9 +1120,11 @@ export class ImportsService {
   private async linkRecord(
     householdId: string,
     accountId: string,
+    accountCurrency: string,
     record: {
       id: string;
       parsedAmount: { equals(v: unknown): boolean } | null;
+      parsedCurrency: string | null;
     },
     transactionId: string,
     actorId?: string,
@@ -1099,19 +1137,34 @@ export class ImportsService {
         // One line of each account per movement.
         transaction: { householdId, status: { not: "CANCELLED" }, NOT: holdsLineOf(accountId) },
       },
-      select: { id: true },
+      select: { id: true, currency: true },
     });
     if (!posting) return false;
+    // The same number in another currency is not the same money.
+    const lineCurrency = (record.parsedCurrency ?? accountCurrency).toUpperCase();
+    if (lineCurrency !== accountCurrency.toUpperCase() || posting.currency.toUpperCase() !== lineCurrency) {
+      throw new BadRequestException(
+        `Não é possível ligar com moedas diferentes: a linha está em ${lineCurrency}, a conta em ${accountCurrency} e o movimento em ${posting.currency}.`,
+      );
+    }
 
-    // Checked again inside, under the row lock cancelling takes: two lines can
+    // Checked again inside, under the import queue and the row lock cancelling takes: two lines can
     // never claim one movement, nor one line be used twice.
     const lost = new Error("link lost the race");
     try {
       await this.prisma.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+        // A link creates no posting: steps 1 and 2 only.
+        await this.lockImportQueues(tx, accountId);
+        await this.lockMovement(tx, householdId, transactionId);
         const claim = await tx.importedRecord.updateMany({ where: { id: record.id, isImported: false }, data: { isImported: true } });
         const movement = await tx.transaction.findFirst({
-          where: { id: transactionId, householdId, status: { not: "CANCELLED" }, NOT: holdsLineOf(accountId) },
+          where: {
+            id: transactionId,
+            householdId,
+            status: { not: "CANCELLED" },
+            postings: { some: { accountId, amount: record.parsedAmount as never } },
+            NOT: holdsLineOf(accountId),
+          },
           select: { importedRecordId: true },
         });
         if (claim.count !== 1 || !movement) throw lost;
