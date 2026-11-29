@@ -259,8 +259,8 @@ export function TransactionsPage({ me }: { me: Me }) {
         </div>
       ) : (
         <div className="card">
-          <div className="table-wrap">
-            <table>
+          <div className="table-wrap table-wrap--reflow">
+            <table className="table--reflow">
               <thead>
                 <tr>
                   <th>Data</th>
@@ -275,8 +275,8 @@ export function TransactionsPage({ me }: { me: Me }) {
               <tbody>
                 {data.items.map((t) => (
                   <tr key={t.id}>
-                    <td className="muted">{formatDate(t.date, locale)}</td>
-                    <td>
+                    <td className="muted" data-label="Data">{formatDate(t.date, locale)}</td>
+                    <td className="cell-text" data-label="Descrição">
                       {t.description}
                       {t.installment && (
                         <>
@@ -288,7 +288,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                       )}
                       {t.merchant && <div className="small muted">{t.merchant}</div>}
                     </td>
-                    <td className={t.kind === 'EXPENSE' || t.kind === 'INCOME' ? '' : 'muted'}>
+                    <td data-label="Categoria" className={t.kind === 'EXPENSE' || t.kind === 'INCOME' ? '' : 'muted'}>
                       {(t.kind === 'EXPENSE' && !t.reversalOfId) || t.kind === 'INCOME' ? (
                         <select
                           aria-label={`Categoria de ${t.description}`}
@@ -308,10 +308,10 @@ export function TransactionsPage({ me }: { me: Me }) {
                         (t.category?.name ?? '—')
                       )}
                     </td>
-                    <td className="muted">
+                    <td className="muted" data-label="Conta">
                       {t.accounts.map((a) => a.name).join(' → ')}
                     </td>
-                    <td>
+                    <td data-label="Tipo">
                       <span
                         className={`badge ${
                           t.kind === 'INCOME'
@@ -326,6 +326,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                       <RefundCell t={t} locale={locale} onOpen={() => setRefundsOf(t.id)} />
                     </td>
                     <td
+                      data-label="Valor"
                       className={`num ${
                         t.kind === 'INCOME' || t.reversalOfId ? 'positive' : t.kind === 'EXPENSE' ? 'negative' : ''
                       }`}
