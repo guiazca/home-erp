@@ -30,6 +30,7 @@ function build(existing: { householdId: string; linked?: boolean }) {
     },
     importedRecord: {
       count: vi.fn(() => Promise.resolve(1)),
+      findMany: vi.fn(() => Promise.resolve([])),
       findFirst: vi.fn(() =>
         Promise.resolve({
           id: REC,
