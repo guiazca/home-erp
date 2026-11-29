@@ -183,12 +183,14 @@ export class BillsService {
 
   /** Mapa histórico de um fornecedor: valor, consumo e preço por unidade. */
   async history(householdId: string, providerId: string) {
-    const bills = await this.prisma.bill.findMany({
+    // The 36 newest bills (FIN-004), shown oldest first.
+    const newest = await this.prisma.bill.findMany({
       where: { householdId, providerId },
       include: { lines: true, payments: activePayments(householdId), adjustments: ACTIVE_ADJUSTMENTS },
-      orderBy: { periodEnd: 'asc' },
+      orderBy: [{ periodEnd: 'desc' }, { id: 'desc' }],
       take: 36,
     });
+    const bills = newest.reverse();
 
     return bills.map((bill) => {
       const unitPrice =
@@ -245,6 +247,8 @@ export class BillsService {
           where: {
             householdId,
             providerId: current.providerId,
+            // Another contract of the same provider is another service (DOM-007).
+            contractId: current.contractId,
             // Amounts in different currencies are never compared.
             currency: current.currency,
             periodEnd: { lt: current.periodEnd },
