@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   api,
@@ -127,6 +127,15 @@ export function ImportPage({ me }: { me: Me }) {
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [hintedBank, setHintedBank] = useState<string | null>(null);
+
+  // A new step takes the focus to its heading, which also announces it.
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef<Step>("upload");
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    stepHeading.current?.focus();
+  }, [step]);
 
   const { data: accounts } = useQuery<Account[]>({
     queryKey: ["accounts"],
@@ -402,6 +411,7 @@ export function ImportPage({ me }: { me: Me }) {
         ? cardChoices[r.id]?.kind === "REFUND" && !cardChoices[r.id]?.separateMovement
         : r.id in selected && !declared[r.id]),
   );
+  const uncategorised = (preview?.records ?? []).filter((r) => selected[r.id] === "");
   const error =
     analyse.error instanceof ApiError
       ? analyse.error.problem
@@ -449,7 +459,7 @@ export function ImportPage({ me }: { me: Me }) {
       {/* --- Passo 1: ficheiro --- */}
       {step === "upload" && (
         <div className="card">
-          <h2>1. Escolher conta e ficheiro</h2>
+          <h2 ref={stepHeading} tabIndex={-1}>1. Escolher conta e ficheiro</h2>
           <div className="form-row">
             <div className="field">
               <label htmlFor="imp-account">Conta</label>
@@ -500,7 +510,7 @@ export function ImportPage({ me }: { me: Me }) {
             analyse.mutate(attempt.current);
           }}
         >
-          <h2>2. Extrato reconhecido: {hintedBank}</h2>
+          <h2 ref={stepHeading} tabIndex={-1}>2. Extrato reconhecido: {hintedBank}</h2>
           <p className="small muted" style={{ marginTop: 0 }}>
             <strong>{filename}</strong> · as colunas, datas e valores em reais
             são lidos automaticamente; não precisa de mapear nada.
@@ -543,7 +553,7 @@ export function ImportPage({ me }: { me: Me }) {
             analyse.mutate(attempt.current);
           }}
         >
-          <h2>2. Indicar o que é cada coluna</h2>
+          <h2 ref={stepHeading} tabIndex={-1}>2. Indicar o que é cada coluna</h2>
           <p className="small muted" style={{ marginTop: 0 }}>
             <strong>{filename}</strong> · {headers.length} colunas detetadas
           </p>
@@ -755,7 +765,7 @@ export function ImportPage({ me }: { me: Me }) {
       {step === "preview" && preview && (
         <div className="stack">
           <section className="card">
-            <h2>3. Rever antes de gravar</h2>
+            <h2 ref={stepHeading} tabIndex={-1}>3. Rever antes de gravar</h2>
             {preview.detectedBank && (
               <p className="small muted" style={{ marginTop: 0 }}>
                 Banco reconhecido: <strong>{preview.detectedBank.label}</strong>
@@ -967,10 +977,13 @@ export function ImportPage({ me }: { me: Me }) {
           </section>
 
           <div className="card spread">
-            <span className="small muted">
+            <span className="small muted" role="status">
               {selectedCount} de {preview.summary.total} linhas selecionadas.
               {undeclared.length > 0 &&
                 ` Falta a declaração de outro movimento na linha ${undeclared.map((r) => r.lineNumber).join(", ")}.`}
+              {uncategorised.length > 0 &&
+                ` Falta a categoria na linha ${uncategorised.map((r) => r.lineNumber).join(", ")}.`}
+              {incompleteCardLines && " Há linhas do cartão por completar."}
             </span>
             <button
               onClick={() => confirm.mutate(selections())}
