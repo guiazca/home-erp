@@ -82,8 +82,8 @@ describe('preview and the bank identifier', () => {
 
 describe('claiming an imported record', () => {
   /** Backends of this database waiting for an advisory lock. */
-  const advisoryWaiters = async (client: Pick<typeof prisma, '$queryRaw'>) => {
-    const [row] = await client.$queryRaw<Array<{ waiting: number }>>`
+  const advisoryWaiters = async () => {
+    const [row] = await prisma.$queryRaw<Array<{ waiting: number }>>`
       SELECT count(*)::int AS waiting FROM pg_locks
       WHERE locktype = 'advisory' AND NOT granted
         AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`;
@@ -103,8 +103,7 @@ describe('claiming an imported record', () => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`import:${accountId}`}))`;
         running = Promise.allSettled(calls.map((call) => call()));
         const deadline = Date.now() + 3_000;
-        // Polls on the connection that holds the lock: CI has a pool of three.
-        while ((await advisoryWaiters(tx)) < calls.length) {
+        while ((await advisoryWaiters()) < calls.length) {
           if (Date.now() > deadline) throw new Error('The confirmations did not queue on the account lock.');
           await new Promise((resolve) => setTimeout(resolve, 20));
         }
