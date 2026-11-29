@@ -7,6 +7,7 @@ import { AccountsService } from '../accounts/accounts.service';
 import { newId } from '../shared/id';
 import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 import { add, negate, toDecimal, toMoneyString } from '../shared/money';
+import { assertCurrencyPrecision } from '../shared/money-input';
 
 /**
  * Meal/food benefit cards (ADR-0017).
@@ -88,6 +89,8 @@ export async function assertReversible(
   amount: string,
   date: Date,
   currency: string,
+  /** The amount was entered by a person (D8 applies). A statement line is not. */
+  typed = false,
 ): Promise<{ categoryId: string; description: string }> {
   await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${purchaseId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
   const original = await tx.transaction.findFirst({
@@ -120,6 +123,7 @@ export async function assertReversible(
   ).negated();
   const refunded = add(...original.refundsReceived.map((l) => l.amount.toString()));
   const left = toDecimal(category.amount.toString()).minus(returned).minus(refunded);
+  if (typed) assertCurrencyPrecision(amount, currency, 'amount', remaining, left);
   if (toDecimal(amount).greaterThan(left)) {
     throw new BadRequestException(
       `Esta compra já tem reembolsos ligados: só faltam ${left.toFixed(2)} ${currency}. Desfaça uma ligação para estornar mais.`,
@@ -135,7 +139,7 @@ const settingsOf = (value: Prisma.JsonValue | null): CardSettings =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value) : {};
 
 /** Applies a patch: undefined keeps the value, null or '' removes it. */
-function mergeSettings(current: CardSettings, input: CardInput): CardSettings {
+function mergeSettings(current: CardSettings, input: CardInput, currency: string): CardSettings {
   const next: Record<string, unknown> = { ...current };
   for (const key of ['lastFour', 'expectedTopUpAmount', 'expectedTopUpDay'] as const) {
     const value = input[key];
@@ -148,6 +152,7 @@ function mergeSettings(current: CardSettings, input: CardInput): CardSettings {
     if (!toDecimal(amount).greaterThan(0)) {
       throw new BadRequestException('O carregamento previsto tem de ser maior do que zero.');
     }
+    assertCurrencyPrecision(amount, currency, 'expectedTopUpAmount', current.expectedTopUpAmount);
     next.expectedTopUpAmount = toMoneyString(amount);
   }
   return next;
@@ -413,7 +418,7 @@ export class BenefitCardsService {
     input: CardInput & { name: string; currency: string; country?: string; openingBalanceDate?: Date },
   ) {
     if (!input.name.trim()) throw new BadRequestException('O nome não pode estar vazio.');
-    const settings = mergeSettings({}, input);
+    const settings = mergeSettings({}, input, input.currency);
     const account = await this.accounts.create(householdId, {
       name: input.name.trim(),
       kind: 'ASSET',
@@ -442,7 +447,7 @@ export class BenefitCardsService {
       holderPersonId: input.holderPersonId,
       openingBalance: input.openingBalance,
       extraIdentifiers: touchesSettings
-        ? { ...mergeSettings(settingsOf(card.extraIdentifiers), input) }
+        ? { ...mergeSettings(settingsOf(card.extraIdentifiers), input, card.currency) }
         : undefined,
     });
     return { id };
@@ -549,6 +554,8 @@ export class BenefitCardsService {
       description: input.description?.trim() || undefined,
     };
     return this.writeOnce(householdId, input.idempotencyKey, same, async (tx, key) => {
+      // After the replay check: a key recorded before D8 must still find its movement.
+      assertCurrencyPrecision(input.amount, card.currency, 'amount');
       const categoryId = await ensureTopUpCategory(tx, householdId);
       return {
         householdId,
@@ -591,6 +598,8 @@ export class BenefitCardsService {
       description: input.description.trim(),
     };
     return this.writeOnce(householdId, input.idempotencyKey, same, async (tx, key) => {
+      assertCurrencyPrecision(input.amount, card.currency, 'amount');
+      if (other) assertCurrencyPrecision(other.amount, card.currency, 'otherPayment.amount');
       const category = await tx.category.findFirst({
         where: { id: input.categoryId, householdId },
         select: { type: true },
@@ -642,7 +651,7 @@ export class BenefitCardsService {
       description: input.description?.trim() || undefined,
     };
     return this.writeOnce(householdId, input.idempotencyKey, same, async (tx, key) => {
-      const original = await assertReversible(tx, householdId, id, purchaseId, input.amount, input.date, card.currency);
+      const original = await assertReversible(tx, householdId, id, purchaseId, input.amount, input.date, card.currency, true);
       return {
         householdId,
         kind: 'EXPENSE',

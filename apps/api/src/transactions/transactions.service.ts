@@ -14,7 +14,8 @@ import { revokeStaleAdjustments } from '../contracts/bill-settlement';
 import { releaseLinksForCancellation } from '../refunds/refund-guards';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
 import { formatIso, installmentCycles } from '../shared/dates';
-import { add, negate, splitIntoInstallments, subtract, toMoneyString } from '../shared/money';
+import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits, toDecimal } from '../shared/money';
+import { assertCurrencyPrecision } from '../shared/money-input';
 
 /**
  * Operações financeiras de alto nível.
@@ -68,6 +69,7 @@ export class TransactionsService {
     if (input.accountId && input.cardId) {
       throw new BadRequestException('Indique apenas uma conta ou um cartão, não ambos.');
     }
+    assertCurrencyPrecision(input.amount, input.currency, 'amount');
 
     return this.prisma.$transaction(async (tx) => {
       let payingAccountId = input.accountId;
@@ -145,6 +147,8 @@ export class TransactionsService {
     },
     actorId?: string,
   ): Promise<{ id: string; cardStatementId?: string }> {
+    assertCurrencyPrecision(input.amount, input.currency, 'amount');
+
     return this.prisma.$transaction(async (tx) => {
       await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
       await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
@@ -241,6 +245,7 @@ export class TransactionsService {
 
     const previous = await replay();
     if (previous) return previous;
+    assertCurrencyPrecision(input.amount, card.currency, 'amount');
 
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -349,6 +354,19 @@ export class TransactionsService {
       throw new BadRequestException(
         'Numa transferência entre moedas diferentes é obrigatório indicar o valor recebido.',
       );
+    }
+    assertCurrencyPrecision(input.amount, input.currency, 'amount');
+    if (input.feeAmount) assertCurrencyPrecision(input.feeAmount, input.currency, 'feeAmount');
+    if (isCrossCurrency) {
+      assertCurrencyPrecision(input.receivedAmount!, input.receivedCurrency!, 'receivedAmount');
+    } else if (input.receivedAmount && !toDecimal(input.receivedAmount).equals(toDecimal(input.amount))) {
+      // It would be ignored in silence, and only `amount` would move.
+      throw new BadRequestException(
+        'Na mesma moeda, o valor recebido tem de ser igual ao enviado. Uma tarifa indica-se à parte.',
+      );
+    }
+    if (input.exchangeRate && !toDecimal(input.exchangeRate).greaterThan(0)) {
+      throw new BadRequestException('A taxa de câmbio tem de ser maior do que zero.');
     }
 
     return this.prisma.$transaction((tx) =>
@@ -514,7 +532,7 @@ export class TransactionsService {
     actorId?: string,
   ): Promise<{ id: string }> {
     if (!input.idempotencyKey) {
-      return this.prisma.$transaction((tx) => this.payCardStatementInTx(tx, householdId, input, actorId));
+      return this.prisma.$transaction((tx) => this.payCardStatementInTx(tx, householdId, input, actorId, { typed: true }));
     }
     // The column is unique across households: the prefix keeps keys independent.
     const key = `card-payment:${householdId}:${input.idempotencyKey}`;
@@ -541,7 +559,7 @@ export class TransactionsService {
     if (previous) return previous;
     try {
       return await this.prisma.$transaction((tx) =>
-        this.payCardStatementInTx(tx, householdId, input, actorId, { idempotencyKey: key }),
+        this.payCardStatementInTx(tx, householdId, input, actorId, { idempotencyKey: key, typed: true }),
       );
     } catch (error) {
       // A concurrent request with the same key won the race.
@@ -560,8 +578,10 @@ export class TransactionsService {
     householdId: string,
     input: Parameters<TransactionsService['payCardStatement']>[1],
     actorId?: string,
-    origin: { provenance?: 'NORMALIZED'; importedRecordId?: string; idempotencyKey?: string } = {},
+    /** `typed`: the amount was entered by a person (D8 applies); imports and pairings are not. */
+    options: { provenance?: 'NORMALIZED'; importedRecordId?: string; idempotencyKey?: string; typed?: boolean } = {},
   ): Promise<{ id: string }> {
+    const { typed, ...origin } = options;
     const card = await tx.card.findFirst({
       where: { id: input.cardId, householdId },
       select: { accountId: true, currency: true, name: true },
@@ -591,6 +611,8 @@ export class TransactionsService {
       );
     }
     const outstanding = target ? statementOutstanding(target) : new Prisma.Decimal(0);
+    // A historical sub-cent residue can still be paid off, to the last unit.
+    if (typed) assertCurrencyPrecision(input.amount, card.currency, 'amount', outstanding.toString());
     if (new Prisma.Decimal(input.amount).greaterThan(outstanding)) {
       if (!input.allowExcess) {
         throw new BadRequestException(
@@ -666,6 +688,30 @@ export class TransactionsService {
   ): Promise<{ planId: string; installments: number }> {
     if (input.installmentCount < 1 || input.installmentCount > 120) {
       throw new BadRequestException('O número de parcelas tem de estar entre 1 e 120.');
+    }
+    assertCurrencyPrecision(input.totalAmount, input.currency, 'totalAmount');
+    // The body allows null on optional fields: the same as leaving them out.
+    if (input.financedAmount) {
+      assertCurrencyPrecision(input.financedAmount, input.currency, 'financedAmount');
+    }
+    const total = toDecimal(input.totalAmount);
+    const financedTotal = toDecimal(input.financedAmount ?? input.totalAmount);
+    if (!total.greaterThan(0)) throw new BadRequestException('O valor total tem de ser maior do que zero.');
+    // The difference to the purchase is the cost of financing it: never negative.
+    if (financedTotal.lessThan(total)) {
+      throw new BadRequestException('O valor financiado não pode ser inferior ao valor da compra.');
+    }
+    // Every installment is at least one minor unit of the currency.
+    const smallest = new Prisma.Decimal(10).pow(-minorUnits(input.currency)).times(input.installmentCount);
+    if (new Prisma.Decimal(financedTotal.toString()).lessThan(smallest)) {
+      throw new BadRequestException(
+        `Não é possível dividir este valor em ${input.installmentCount} parcelas: algumas ficariam a zero.`,
+      );
+    }
+    // The adjustment moves the first statement around the purchase, not before its month.
+    const purchaseMonth = input.purchaseDate.toISOString().slice(0, 7);
+    if (input.firstStatementMonth && input.firstStatementMonth < purchaseMonth) {
+      throw new BadRequestException('A fatura da 1.ª parcela não pode ser de um mês anterior ao da compra.');
     }
 
     return this.prisma.$transaction(async (tx) => {

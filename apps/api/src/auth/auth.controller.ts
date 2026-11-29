@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post, Req, Res, HttpCode } from '@nestjs/common';
-import { IsEmail, IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsEmail, IsOptional, IsString, Length } from 'class-validator';
 import type { Request, Response } from 'express';
 import { AuthService, type AuthenticatedContext } from './auth.service';
 import { AllowedForReadOnly, Auth, Public, SESSION_COOKIE } from './session.guard';
@@ -8,6 +8,7 @@ import { canWrite } from './access-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProfileService } from '../people/profile.service';
 import { loadConfig } from '../config/env';
+import { IsCurrencyCode } from '../shared/validation';
 
 export class RegisterDto {
   @IsEmail({}, { message: 'email tem de ser um endereço válido' })
@@ -27,7 +28,7 @@ export class RegisterDto {
   householdName?: string;
 
   @IsOptional()
-  @Matches(/^[A-Za-z]{3}$/, { message: 'baseCurrency tem de ser um código ISO 4217' })
+  @IsCurrencyCode()
   baseCurrency?: string;
 
   @IsOptional()

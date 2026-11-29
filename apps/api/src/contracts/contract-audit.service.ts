@@ -9,6 +9,7 @@ import { PRICE_VERSIONS, toTerms } from './contract-terms';
 import { todayIn } from '../shared/today';
 import { AUTO_RESOLUTION, closeDebitAlerts } from './debit-alerts';
 import { AUDIT_RULE, AUDIT_RULE_VERSION, auditThreeLevels, type AuditResult, type Finding } from './three-level-audit';
+import { assertCurrencyPrecision } from '../shared/money-input';
 
 export { AUTO_RESOLUTION };
 
@@ -120,6 +121,9 @@ export class ContractAuditService {
         throw new BadRequestException('Este débito já está ligado a esta fatura. Desligue-o para mudar o valor.');
       }
       const left = unallocated(debit, bill.currency);
+      if (amount !== undefined) {
+        assertCurrencyPrecision(amount, bill.currency, 'amount', left, bill.totalAmount.toString());
+      }
       const value = amount ?? left;
       if (!toDecimal(left).greaterThan(0)) {
         throw new BadRequestException('Este débito já está totalmente atribuído a outras faturas.');

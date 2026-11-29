@@ -6,6 +6,7 @@ import { newId } from '../shared/id';
 import { assertPerson } from '../people/assert-person';
 import { likeLiteral } from '../shared/like';
 import { add, toDecimal, toMoneyString } from '../shared/money';
+import { assertCurrencyPrecision } from '../shared/money-input';
 
 export interface AccountBalance {
   id: string;
@@ -161,6 +162,15 @@ export class AccountsService {
       extraIdentifiers?: Prisma.InputJsonObject;
     },
   ) {
+    // A credit card account only exists behind a card: alone it has no statements
+    // and cannot be paid or edited.
+    if (input.type === 'CREDIT_CARD') {
+      throw new BadRequestException('Um cartão de crédito cria-se na página de cartões.');
+    }
+    // The body allows null here, which means the same as leaving it out.
+    if (input.openingBalance) {
+      assertCurrencyPrecision(input.openingBalance, input.currency, 'openingBalance');
+    }
     if (input.institutionId) {
       const institution = await this.prisma.institution.findFirst({
         where: { id: input.institutionId, householdId },
@@ -255,6 +265,7 @@ export class AccountsService {
     }
 
     if (input.openingBalance !== undefined) {
+      assertCurrencyPrecision(input.openingBalance, existing.currency, 'openingBalance', existing.openingBalance.toString());
       const movements = await this.prisma.posting.count({ where: { accountId: id } });
       if (movements > 0) {
         throw new BadRequestException('O saldo inicial só se altera enquanto a conta não tem movimentos.');

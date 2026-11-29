@@ -1,26 +1,27 @@
 import { Body, Controller, Delete, Get, Put, Query } from '@nestjs/common';
-import { IsISO8601, IsOptional, IsUUID, Matches } from 'class-validator';
+import { IsOptional, IsUUID, Matches } from 'class-validator';
 import { BudgetsService } from './budgets.service';
 import { HouseholdId } from '../auth/session.guard';
+import { IsCivilMonthOrDate, IsCurrencyCode } from '../shared/validation';
 
 export class SetLimitDto {
   /** Qualquer dia do mês orçamentado. */
-  @IsISO8601() month!: string;
+  @IsCivilMonthOrDate() month!: string;
   @IsUUID() categoryId!: string;
-  @Matches(/^[A-Za-z]{3}$/) currency!: string;
+  @IsCurrencyCode() currency!: string;
   @Matches(/^\d{1,14}(\.\d{1,6})?$/, { message: 'plannedAmount tem de ser um decimal em string' })
   plannedAmount!: string;
 }
 
 export class RemoveLimitQuery {
-  @IsISO8601() month!: string;
+  @IsCivilMonthOrDate() month!: string;
   @IsUUID() categoryId!: string;
   @Matches(/^[A-Za-z]{3}$/) currency!: string;
 }
 
 export class BudgetStatusQuery {
   /** Qualquer dia do mês pretendido. Omitido assume o mês corrente. */
-  @IsOptional() @IsISO8601() month?: string;
+  @IsOptional() @IsCivilMonthOrDate() month?: string;
 }
 
 @Controller('budgets')

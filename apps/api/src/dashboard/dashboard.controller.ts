@@ -1,7 +1,7 @@
 import { householdToday } from '../shared/household-today';
 import { statementOutstanding } from '../cards/statement-math';
 import { Controller, Get, Injectable, Query } from '@nestjs/common';
-import { IsISO8601, IsOptional } from 'class-validator';
+import { IsOptional } from 'class-validator';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AccountsService } from '../accounts/accounts.service';
@@ -11,6 +11,7 @@ import { HouseholdId } from '../auth/session.guard';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { addDays, endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 import { refundsByCategory, totalPerCurrency } from '../refunds/refund-reads';
+import { IsCivilMonthOrDate } from '../shared/validation';
 
 /**
  * Dashboard.
@@ -242,7 +243,7 @@ export class DashboardService {
 }
 
 export class SummaryQuery {
-  @IsOptional() @IsISO8601() month?: string;
+  @IsOptional() @IsCivilMonthOrDate() month?: string;
 }
 
 @Controller('dashboard')
