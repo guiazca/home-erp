@@ -32,6 +32,7 @@ export function CardsPage({ me }: { me: Me }) {
   const [closingDay, setClosingDay] = useState('25');
   const [dueDay, setDueDay] = useState('8');
   const [creditLimit, setCreditLimit] = useState('');
+  const [currency, setCurrency] = useState(me.preferences?.currency ?? me.household.baseCurrency);
   const [paymentAccountId, setPaymentAccountId] = useState('');
   const [holderPersonId, setHolder] = useState('');
 
@@ -39,10 +40,10 @@ export function CardsPage({ me }: { me: Me }) {
     mutationFn: () =>
       api.post('/cards', {
         name,
-        currency: me.household.baseCurrency,
+        currency,
         closingDay: Number(closingDay),
         dueDay: Number(dueDay),
-        creditLimit: creditLimit ? toApiDecimal(creditLimit, amountRule(me.household.baseCurrency)) : undefined,
+        creditLimit: creditLimit ? toApiDecimal(creditLimit, amountRule(currency)) : undefined,
         paymentAccountId: paymentAccountId || undefined,
         holderPersonId: holderPersonId || undefined,
       }),
@@ -112,12 +113,23 @@ export function CardsPage({ me }: { me: Me }) {
               />
             </div>
             <div className="field">
+              <label htmlFor="c-currency">Moeda</label>
+              <input
+                id="c-currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value.toUpperCase())}
+                maxLength={3}
+                required
+                pattern="[A-Za-z]{3}"
+              />
+            </div>
+            <div className="field">
               <label htmlFor="c-limit">Limite</label>
               <DecimalInput
                 id="c-limit"
                 value={creditLimit}
                 onChange={setCreditLimit}
-                rule={amountRule(me.household.baseCurrency)}
+                rule={amountRule(currency)}
                 placeholder="Opcional"
               />
             </div>
@@ -316,7 +328,9 @@ function StatementList({
                           ? 'badge--positive'
                           : s.status === 'PARTIALLY_PAID'
                             ? 'badge--warning'
-                            : 'badge--neutral'
+                            : s.status === 'OVERDUE'
+                              ? 'badge--negative'
+                              : 'badge--neutral'
                       }`}
                     >
                       {STATEMENT_STATUS_LABELS[s.status] ?? s.status}

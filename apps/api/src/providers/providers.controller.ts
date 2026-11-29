@@ -1,7 +1,8 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { IsBoolean, IsOptional, IsString, Length, Matches } from 'class-validator';
 import { ProvidersService } from './providers.service';
-import { HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
 import { IsOptionalNotNull } from '../shared/validation';
 
 export class CreateProviderDto {
@@ -29,16 +30,17 @@ export class ProvidersController {
   }
 
   @Post()
-  create(@HouseholdId() householdId: string, @Body() dto: CreateProviderDto) {
-    return this.providers.create(householdId, dto);
+  create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateProviderDto) {
+    return this.providers.create(householdId, dto, auth.userId);
   }
 
   @Patch(':id')
   update(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateProviderDto,
   ) {
-    return this.providers.update(householdId, id, dto);
+    return this.providers.update(householdId, id, dto, auth.userId);
   }
 }

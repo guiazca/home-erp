@@ -11,6 +11,7 @@ export interface CalendarEvent {
   outstanding: string | null;
   currency: string | null;
   countsInTotal: boolean;
+  paidWithBenefit?: boolean;
   personId: string | null;
   link: string;
   manual?: { eventId: string; nominalDate: string; recurring: boolean; kind: string };

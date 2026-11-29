@@ -1,7 +1,8 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import { IsOptional, IsString, Length, Matches } from 'class-validator';
 import { ExchangeRatesService } from './exchange-rates.service';
-import { HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
 import { BadRequestException } from '@nestjs/common';
 import { IsCivilDate, IsCurrencyCode } from '../shared/validation';
 
@@ -26,13 +27,13 @@ export class ExchangeRatesController {
   }
 
   @Post()
-  create(@HouseholdId() householdId: string, @Body() dto: CreateRateDto) {
+  create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateRateDto) {
     if (dto.fromCurrency === dto.toCurrency) {
       throw new BadRequestException('As moedas de origem e destino têm de ser diferentes.');
     }
     if (/^0+(\.0+)?$/.test(dto.rate)) {
       throw new BadRequestException('A taxa tem de ser positiva.');
     }
-    return this.rates.create(householdId, { ...dto, referenceDate: new Date(dto.referenceDate) });
+    return this.rates.create(householdId, { ...dto, referenceDate: new Date(dto.referenceDate) }, auth.userId);
   }
 }

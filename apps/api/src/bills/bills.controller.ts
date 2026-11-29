@@ -76,14 +76,14 @@ export class BillsController {
   ) {}
 
   @Post()
-  async create(@HouseholdId() householdId: string, @Body() dto: CreateBillDto) {
+  async create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateBillDto) {
     const bill = await this.bills.create(householdId, {
       ...dto,
       periodStart: new Date(dto.periodStart),
       periodEnd: new Date(dto.periodEnd),
       issueDate: new Date(dto.issueDate),
       dueDate: new Date(dto.dueDate),
-    });
+    }, auth.userId);
     // A new bill under a contract is a new fact: compare it right away.
     if (bill.contractId) {
       // The bill is saved: a failed comparison must not make the client save it

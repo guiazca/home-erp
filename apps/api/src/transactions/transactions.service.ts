@@ -16,6 +16,7 @@ import { firstMatchingRule, matchesRule, proposePattern } from '../categorizatio
 import { formatIso, installmentCycles } from '../shared/dates';
 import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits, toDecimal } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
+import { transferLegs } from '../shared/transfer-legs';
 
 /**
  * Operações financeiras de alto nível.
@@ -744,6 +745,8 @@ export class TransactionsService {
       const firstDue = cycles[0]!.dueDate;
 
       const planId = newId();
+      // Card first, then merchant, like a single card purchase: the other order deadlocks.
+      await this.cards.lockCard(input.cardId, tx);
       const merchantId = input.merchantName
         ? await this.upsertMerchant(tx, householdId, input.merchantName)
         : undefined;
@@ -882,12 +885,24 @@ export class TransactionsService {
         : {}),
     };
 
+    // The cursor only marks a position. It must be a row of this household: the
+    // position of any other row would show where it sorts among the caller's rows.
+    if (filters.cursor) {
+      const owned = await this.prisma.transaction.findFirst({
+        where: { id: filters.cursor, householdId },
+        select: { id: true },
+      });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+
     const rows = await this.prisma.transaction.findMany({
-      where,
+      // The cursor row may have left the filter since the previous page (cancelled,
+      // recategorized). It stays in the query so that `skip: 1` drops it, not the next row.
+      where: filters.cursor ? { householdId, OR: [where, { id: filters.cursor }] } : where,
       include: {
         postings: {
           include: {
-            account: { select: { id: true, name: true, kind: true } },
+            account: { select: { id: true, name: true, kind: true, currency: true } },
             category: { select: { id: true, name: true, type: true } },
           },
         },
@@ -899,7 +914,9 @@ export class TransactionsService {
         refundsGiven: { where: { unlinkedAt: null }, select: { amount: true } },
         _count: { select: { refundsReceived: true, refundsGiven: true } },
       },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      // `id` makes the order total. Without it the cursor skips and repeats tied
+      // rows, and Prisma pages in memory instead of sending a LIMIT.
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
     });
@@ -929,18 +946,23 @@ export class TransactionsService {
     postings: Array<{
       amount: Prisma.Decimal;
       currency: string;
-      account: { id: string; name: string; kind: string } | null;
+      account: { id: string; name: string; kind: string; currency: string } | null;
       category: { id: string; name: string; type: string } | null;
     }>;
   }) {
-    const categoryPosting = t.postings.find((p) => p.category);
-    const accountPostings = t.postings.filter((p) => p.account);
+    // A transfer shows the capital sent. Its only category line is the fee's,
+    // which is neither the amount nor the category of the transfer (D15).
+    const legs = t.kind === 'TRANSFER' ? transferLegs(t.postings) : undefined;
+    const categoryPosting = legs ? undefined : t.postings.find((p) => p.category);
+    // Capital lines first, so each account is listed with what it sent or received.
+    const accountPostings = [legs?.sent, legs?.received, ...t.postings].filter(
+      (p): p is NonNullable<typeof p> => !!p?.account,
+    );
 
     // O valor apresentado é o da linha de categoria quando existe; numa
-    // transferência não existe, e usa-se a linha de saída.
-    const signedAmount = categoryPosting
-      ? categoryPosting.amount
-      : (accountPostings.find((p) => p.amount.isNegative())?.amount ?? new Prisma.Decimal(0));
+    // transferência é o enviado, e nos restantes casos a linha de saída.
+    const shown = categoryPosting ?? legs?.sent ?? accountPostings.find((p) => p.amount.isNegative());
+    const signedAmount = shown?.amount ?? new Prisma.Decimal(0);
 
     return {
       id: t.id,
@@ -963,7 +985,7 @@ export class TransactionsService {
         amount: toMoneyString(p.amount.toString()),
       })),
       amount: toMoneyString(signedAmount.abs().toString()),
-      currency: categoryPosting?.currency ?? accountPostings[0]?.currency ?? 'EUR',
+      currency: shown?.currency ?? accountPostings[0]?.currency ?? 'EUR',
       /** Active refund links: money received for this expense, or the part of this credit already identified. */
       refundLinked: toMoneyString(add(...[...t.refundsReceived, ...t.refundsGiven].map((l) => l.amount.toString()))),
       /** True when there are links to look at, including undone ones. */
@@ -1134,17 +1156,17 @@ export class TransactionsService {
     name: string,
   ): Promise<string> {
     const normalized = name.trim().toLowerCase().replace(/\s+/g, ' ');
-    const existing = await tx.merchant.findUnique({
+    // ON CONFLICT DO NOTHING, then read: a concurrent writer of the same new name
+    // makes this one wait and reuse its row instead of failing on the unique index.
+    await tx.merchant.createMany({
+      data: [{ id: newId(), householdId, name: name.trim(), normalizedName: normalized }],
+      skipDuplicates: true,
+    });
+    const merchant = await tx.merchant.findUniqueOrThrow({
       where: { householdId_normalizedName: { householdId, normalizedName: normalized } },
       select: { id: true },
     });
-    if (existing) return existing.id;
-
-    const created = await tx.merchant.create({
-      data: { id: newId(), householdId, name: name.trim(), normalizedName: normalized },
-      select: { id: true },
-    });
-    return created.id;
+    return merchant.id;
   }
 
   // -------------------------------------------------------------------------
@@ -1167,7 +1189,7 @@ export class TransactionsService {
       select: {
         id: true,
         kind: true,
-        postings: { select: { id: true, categoryId: true, category: { select: { name: true } } } },
+        postings: { select: { id: true, categoryId: true } },
       },
     });
     if (!transaction) throw new NotFoundException('Transação não encontrada.');
@@ -1189,11 +1211,16 @@ export class TransactionsService {
           : 'Uma receita só pode ter uma categoria de receita.',
       );
     }
-    if (posting.categoryId === category.id) return { id: transactionId, categoryId, changed: false };
-
-    await this.prisma.$transaction(async (tx) => {
+    const changed = await this.prisma.$transaction(async (tx) => {
       // Same row lock as a refund: a purchase and its refunds stay in one category.
       await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      // The previous category is read after the lock (CON-012, ADR-0027): a change
+      // that ran first is what this one replaces and what its audit event says.
+      const previous = await tx.posting.findUniqueOrThrow({
+        where: { id: posting.id },
+        select: { categoryId: true, category: { select: { name: true } } },
+      });
+      if (previous.categoryId === category.id) return false;
       const linked = await tx.transaction.count({
         where: {
           householdId,
@@ -1217,11 +1244,12 @@ export class TransactionsService {
           entityType: 'Transaction',
           entityId: transactionId,
           changedFields: ['categoryId'],
-          reason: `Categoria: ${posting.category?.name ?? '—'} → ${category.name}`,
+          reason: `Categoria: ${previous.category?.name ?? '—'} → ${category.name}`,
         },
       });
+      return true;
     });
-    return { id: transactionId, categoryId, changed: true };
+    return { id: transactionId, categoryId, changed };
   }
 
   /** Who answers for this expense. Descriptive only: no amount, date or account changes. */
