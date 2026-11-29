@@ -196,3 +196,32 @@ describe('a movement recorded after the preview (TRC-013, D9)', () => {
     ).toMatchObject({ imported: 2, errors: [] });
   });
 });
+
+describe('linking has a date window (TRC-019)', () => {
+  it('links a movement five days away, either side, and refuses six with the reason', async () => {
+    for (const [date, linked] of [
+      ['2026-11-05', true],
+      ['2026-11-15', true],
+      ['2026-11-04', false],
+      ['2026-11-16', false],
+    ] as const) {
+      const W = await world(`DECL-LINK-${date}`);
+      const movement = await transactions.createExpense(W.householdId, {
+        accountId: W.bank,
+        categoryId: W.expenseCategoryId,
+        amount: '9',
+        currency: 'EUR',
+        date: day(date),
+        description: 'Despesa manual',
+      });
+      const batch = await W.load(W.bank, '2026-11-10,Linha sintetica,-9.00');
+
+      const result = await imports.confirm(W.householdId, batch.batchId, [
+        { recordId: batch.records[0]!.id, linkToTransactionId: movement.id },
+      ]);
+
+      expect(result.imported).toBe(linked ? 1 : 0);
+      if (!linked) expect(result.errors[0]!.message).toMatch(/mais de 5 dias/);
+    }
+  });
+});

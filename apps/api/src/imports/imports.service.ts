@@ -1301,6 +1301,7 @@ export class ImportsService {
     record: {
       id: string;
       parsedAmount: { equals(v: unknown): boolean } | null;
+      parsedDate: Date | null;
       parsedCurrency: string | null;
     },
     transactionId: string,
@@ -1314,12 +1315,19 @@ export class ImportsService {
         // One line of each account per movement.
         transaction: { householdId, status: { not: "CANCELLED" }, NOT: holdsLineOf(accountId) },
       },
-      select: { id: true, currency: true },
+      select: { id: true, currency: true, transaction: { select: { date: true } } },
     });
     if (!posting) {
       // The same line confirmed at the same moment: it is the one holding the movement.
       if ((await this.prisma.importedRecord.count({ where: { id: record.id, isImported: true } })) > 0) return false;
       throw new BadRequestException(UNLINKABLE);
+    }
+    // The same value far away in time is not evidence of the same payment.
+    const window = around(record.parsedDate!);
+    if (posting.transaction.date < window.gte || posting.transaction.date > window.lte) {
+      throw new BadRequestException(
+        "Não é possível ligar a linha a esse movimento: as datas estão a mais de 5 dias uma da outra.",
+      );
     }
     // The same number in another currency is not the same money.
     const lineCurrency = (record.parsedCurrency ?? accountCurrency).toUpperCase();
@@ -1343,6 +1351,7 @@ export class ImportsService {
           householdId,
           status: { not: "CANCELLED" },
           postings: { some: { accountId, amount: record.parsedAmount as never } },
+          date: window,
           NOT: holdsLineOf(accountId),
         },
         select: { importedRecordId: true },
