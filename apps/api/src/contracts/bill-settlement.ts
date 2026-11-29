@@ -129,9 +129,10 @@ export async function revokeStaleAdjustments(
     : [];
   const billIds = [...new Set([...(changed.billIds ?? []), ...linked.map((l) => l.billId)])].sort();
   for (const billId of billIds) {
-    if ((await tx.billAdjustment.count({ where: { householdId, billId, revokedAt: null } })) === 0) continue;
+    // Locked before counting (CON-001, ADR-0027: movements, then bills): a decision
+    // being written on this bill is waited for and seen, never missed.
     const found = await lockBillStanding(tx, householdId, billId);
-    if (!found) continue;
+    if (!found || found.bill.adjustments.length === 0) continue;
     const { bill, standing } = found;
     // What is returned now, before any decision.
     const returned = billStanding(bill, bill.payments.map((p) => p.transaction), []).pending;

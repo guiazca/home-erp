@@ -885,8 +885,20 @@ export class TransactionsService {
         : {}),
     };
 
+    // The cursor only marks a position. It must be a row of this household: the
+    // position of any other row would show where it sorts among the caller's rows.
+    if (filters.cursor) {
+      const owned = await this.prisma.transaction.findFirst({
+        where: { id: filters.cursor, householdId },
+        select: { id: true },
+      });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+
     const rows = await this.prisma.transaction.findMany({
-      where,
+      // The cursor row may have left the filter since the previous page (cancelled,
+      // recategorized). It stays in the query so that `skip: 1` drops it, not the next row.
+      where: filters.cursor ? { householdId, OR: [where, { id: filters.cursor }] } : where,
       include: {
         postings: {
           include: {
@@ -902,7 +914,9 @@ export class TransactionsService {
         refundsGiven: { where: { unlinkedAt: null }, select: { amount: true } },
         _count: { select: { refundsReceived: true, refundsGiven: true } },
       },
-      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      // `id` makes the order total. Without it the cursor skips and repeats tied
+      // rows, and Prisma pages in memory instead of sending a LIMIT.
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
     });
@@ -1175,7 +1189,7 @@ export class TransactionsService {
       select: {
         id: true,
         kind: true,
-        postings: { select: { id: true, categoryId: true, category: { select: { name: true } } } },
+        postings: { select: { id: true, categoryId: true } },
       },
     });
     if (!transaction) throw new NotFoundException('Transação não encontrada.');
@@ -1197,11 +1211,16 @@ export class TransactionsService {
           : 'Uma receita só pode ter uma categoria de receita.',
       );
     }
-    if (posting.categoryId === category.id) return { id: transactionId, categoryId, changed: false };
-
-    await this.prisma.$transaction(async (tx) => {
+    const changed = await this.prisma.$transaction(async (tx) => {
       // Same row lock as a refund: a purchase and its refunds stay in one category.
       await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      // The previous category is read after the lock (CON-012, ADR-0027): a change
+      // that ran first is what this one replaces and what its audit event says.
+      const previous = await tx.posting.findUniqueOrThrow({
+        where: { id: posting.id },
+        select: { categoryId: true, category: { select: { name: true } } },
+      });
+      if (previous.categoryId === category.id) return false;
       const linked = await tx.transaction.count({
         where: {
           householdId,
@@ -1225,11 +1244,12 @@ export class TransactionsService {
           entityType: 'Transaction',
           entityId: transactionId,
           changedFields: ['categoryId'],
-          reason: `Categoria: ${posting.category?.name ?? '—'} → ${category.name}`,
+          reason: `Categoria: ${previous.category?.name ?? '—'} → ${category.name}`,
         },
       });
+      return true;
     });
-    return { id: transactionId, categoryId, changed: true };
+    return { id: transactionId, categoryId, changed };
   }
 
   /** Who answers for this expense. Descriptive only: no amount, date or account changes. */

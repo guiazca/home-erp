@@ -19,7 +19,7 @@ const BILLS_AHEAD_DAYS = 800;
 const PERIOD_MARGIN_DAYS = 31;
 
 const scheduleInclude = (from: Date, to: Date) => ({
-  account: { select: { kind: true, holderPersonId: true } },
+  account: { select: { kind: true, type: true, holderPersonId: true } },
   category: { select: { type: true } },
   charges: {
     where: { dueDate: { gte: from, lte: to } },

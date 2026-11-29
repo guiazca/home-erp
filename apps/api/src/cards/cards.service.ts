@@ -1,7 +1,7 @@
 import { householdToday } from '../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type CardStatement } from '@prisma/client';
-import { carryCredit, statementCreditCarriedForward, statementOutstanding } from './statement-math';
+import { carryCredit, statementCreditCarriedForward, statementOutstanding, statementStatus } from './statement-math';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { assertPerson } from '../people/assert-person';
@@ -44,7 +44,7 @@ function previewAssignment(
   };
 }
 
-function presentStatement(s: CardStatement) {
+function presentStatement(s: CardStatement, today: Date) {
   return {
     id: s.id,
     periodStart: formatIso(s.periodStart),
@@ -58,7 +58,7 @@ function presentStatement(s: CardStatement) {
     creditCarriedForward: toMoneyString(statementCreditCarriedForward(s).toString()),
     outstanding: toMoneyString(statementOutstanding(s).toString()),
     currency: s.currency,
-    status: s.status,
+    status: statementStatus(s, today),
   };
 }
 
@@ -619,8 +619,9 @@ export class CardsService {
   }
 
   /** Faturas de um cartão, da mais recente para a mais antiga. */
-  async listStatements(householdId: string, cardId: string) {
+  async listStatements(householdId: string, cardId: string, now?: Date) {
     await this.findOne(householdId, cardId);
+    const today = await householdToday(this.prisma, householdId, now);
 
     // All of them: a long installment plan creates years of future statements, and
     // a limit would hide the one that is due now.
@@ -629,11 +630,11 @@ export class CardsService {
       orderBy: { closingDate: 'desc' },
     });
 
-    return statements.map(presentStatement);
+    return statements.map((s) => presentStatement(s, today));
   }
 
   /** Detalhe de uma fatura, com as suas transações. */
-  async statementDetail(householdId: string, statementId: string) {
+  async statementDetail(householdId: string, statementId: string, now?: Date) {
     const statement = await this.prisma.cardStatement.findFirst({
       where: { id: statementId, card: { householdId } },
       include: {
@@ -652,7 +653,7 @@ export class CardsService {
     if (!statement) throw new NotFoundException('Fatura não encontrada.');
 
     return {
-      ...presentStatement(statement),
+      ...presentStatement(statement, await householdToday(this.prisma, householdId, now)),
       card: statement.card,
       transactions: statement.transactions.map((t) => {
         const categoryPosting = t.postings.find((p) => p.categoryId);

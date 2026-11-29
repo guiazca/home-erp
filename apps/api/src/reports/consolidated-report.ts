@@ -214,7 +214,11 @@ export function buildConsolidatedReport(
     const addToPerson = (owner: string | null, share: string) =>
       byPerson.set(owner, toMoneyString(add(byPerson.get(owner) ?? '0', share)));
     const lines = payingLines(tx, ccy);
-    if (lines.length <= 1) {
+    if (countsAsExpense(counted)) {
+      // The other lines of a transfer move capital, they do not pay the fee.
+      // Everything leaving in the fee's currency leaves the account that paid it.
+      addToPerson(lines.find((l) => toDecimal(l.amount).isNegative())?.accountOwnerId ?? null, value);
+    } else if (lines.length <= 1) {
       addToPerson(accountPosting?.accountOwnerId ?? null, value);
     } else {
       // Mixed payment: split in proportion to what each account paid; the last

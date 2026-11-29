@@ -77,7 +77,7 @@ export function CardPaymentForm({
       hint="O pagamento abate a dívida e a fatura. Não é uma nova despesa: a despesa aconteceu na compra."
       submitLabel="Confirmar pagamento"
       pending={pay.isPending}
-      error={pay.error}
+      error={pay.error ?? statements.error}
       onSubmit={() => pay.mutate()}
       onCancel={onCancel}
     >
@@ -103,7 +103,16 @@ export function CardPaymentForm({
               Fecho {formatDate(s.closingDate, locale)} · em aberto {formatMoney(s.outstanding, s.currency, locale)}
             </option>
           ))}
-          {owing.length === 0 && <option value="">Nada em dívida: pagamento antecipado</option>}
+          {/* "Nothing is owed" is only true once the server has answered. */}
+          {owing.length === 0 && (
+            <option value="">
+              {statements.data
+                ? 'Nada em dívida: pagamento antecipado'
+                : statements.isError
+                  ? 'Faturas por carregar'
+                  : 'A carregar faturas…'}
+            </option>
+          )}
         </SelectField>
         <MoneyField label={`Valor (${card.currency})`} hint="Pode pagar só uma parte." currency={card.currency} prefilled={prefilled} value={amount} onChange={setTyped} required />
         <TextField label="Data do pagamento" type="date" value={date} onChange={setDate} required />

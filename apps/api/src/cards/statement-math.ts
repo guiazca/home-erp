@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, type StatementStatus } from '@prisma/client';
 
 const ZERO = new Prisma.Decimal(0);
 
@@ -55,6 +55,26 @@ export function statementSettled(s: StoredAmounts): Prisma.Decimal {
 export function statementOutstanding(s: StoredAmounts): Prisma.Decimal {
   const left = s.totalAmount.minus(statementSettled(s));
   return left.greaterThan(0) ? left : ZERO;
+}
+
+/**
+ * What a statement is on the household's `today`. Computed when read: the stored
+ * status cannot follow the calendar and depends on the order of past writes.
+ * The closing day still belongs to the cycle, and the due day is not overdue yet.
+ */
+export function statementStatus(
+  s: StoredAmounts & { closingDate: Date; dueDate: Date },
+  today: Date,
+): StatementStatus {
+  const outstanding = statementOutstanding(s);
+  if (outstanding.isZero()) {
+    if (s.totalAmount.greaterThan(0) || s.paidAmount.greaterThan(0)) return 'PAID';
+  } else if (s.dueDate < today) {
+    return 'OVERDUE';
+  } else if (statementSettled(s).greaterThan(0)) {
+    return 'PARTIALLY_PAID';
+  }
+  return s.closingDate < today ? 'CLOSED' : 'OPEN';
 }
 
 /** Credit balance a statement hands to the next one. */
