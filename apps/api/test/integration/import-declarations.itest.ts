@@ -225,3 +225,39 @@ describe('linking has a date window (TRC-019)', () => {
     }
   });
 });
+
+describe('what became of each line of a past import (TRC-008)', () => {
+  it('says which lines were imported and the movement of each, own or linked, with its status', async () => {
+    const W = await world('DECL-HISTORY');
+    const payment = await W.manualPayment();
+    const bank = await W.load(
+      W.bank,
+      '2026-11-10,Loja A,-11.00',
+      '2026-11-24,Debito cartao,-100.00',
+      '2026-11-12,Loja B,-12.00',
+    );
+    const card = await W.load(W.cardAccount, '2026-11-24,Pagamento sintetico,100.00');
+    await imports.confirm(W.householdId, card.batchId, [
+      { recordId: card.records[0]!.id, cardLine: 'PAYMENT', linkToTransactionId: payment.id },
+    ]);
+    await imports.confirm(W.householdId, bank.batchId, [
+      { recordId: bank.records[0]!.id, categoryId: W.expenseCategoryId },
+      // The movement already holds the card line: this one is a link of its own.
+      { recordId: bank.records[1]!.id, linkToTransactionId: payment.id },
+    ]);
+    const own = await prisma.transaction.findFirstOrThrow({
+      where: { householdId: W.householdId, importedRecordId: bank.records[0]!.id },
+    });
+    await transactions.cancel(W.householdId, own.id, 'sintetico');
+
+    const read = await imports.getPreview(W.householdId, bank.batchId);
+
+    expect(read.records.map((r) => r.destination)).toEqual([
+      { imported: true, transaction: { id: own.id, status: 'CANCELLED' } },
+      { imported: true, transaction: { id: payment.id, status: expect.not.stringMatching('CANCELLED') } },
+      { imported: false, transaction: null },
+    ]);
+    const stranger = await makeHousehold(prisma, 'DECL-HISTORY-OTHER');
+    await expect(imports.getPreview(stranger.householdId, bank.batchId)).rejects.toThrow('Importação não encontrada.');
+  });
+});

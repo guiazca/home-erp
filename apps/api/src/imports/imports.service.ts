@@ -658,17 +658,37 @@ export class ImportsService {
       line.errors = storedLineErrors(line, batch.account?.currency ?? "", reread.get(line.lineNumber) ?? []);
     }
 
+    const preview = await this.buildPreview(householdId, batchId, batch.accountId, normalized);
+    const destinations = await this.destinations(householdId, records);
+
     return {
       batchId,
       account: batch.account,
       status: batch.status,
-      records: await this.buildPreview(
-        householdId,
-        batchId,
-        batch.accountId,
-        normalized,
-      ),
+      records: preview.map((r) => ({ ...r, destination: destinations.get(r.id)! })),
     };
+  }
+
+  /**
+   * What became of each line (TRC-008): whether it was imported and the movement
+   * it stands for. A link prevails: reconciling moves lines to a new movement.
+   * Why a line was not imported is not stored.
+   */
+  private async destinations(householdId: string, records: Array<{ id: string; isImported: boolean }>) {
+    const ids = records.map((r) => r.id);
+    const [own, linked] = await Promise.all([
+      this.prisma.transaction.findMany({
+        where: { householdId, importedRecordId: { in: ids } },
+        select: { id: true, status: true, importedRecordId: true },
+      }),
+      this.prisma.importedRecordLink.findMany({
+        where: { householdId, importedRecordId: { in: ids }, transaction: { householdId } },
+        select: { importedRecordId: true, transaction: { select: { id: true, status: true } } },
+      }),
+    ]);
+    const movements = new Map(own.map((t) => [t.importedRecordId!, { id: t.id, status: t.status }]));
+    for (const l of linked) movements.set(l.importedRecordId, { id: l.transaction.id, status: l.transaction.status });
+    return new Map(records.map((r) => [r.id, { imported: r.isImported, transaction: movements.get(r.id) ?? null }]));
   }
 
   /**

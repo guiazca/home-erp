@@ -28,6 +28,7 @@ import {
   sameLineKey,
   separateMovementFlag,
 } from "./separate-movement";
+import { ImportBatchLines } from "./ImportBatchLines";
 import { UNREADABLE_STATEMENT, decodeStatement } from "./decode-statement";
 import {
   FileLines,
@@ -128,6 +129,8 @@ export function ImportPage({ me }: { me: Me }) {
   const [cardChoices, setCardChoices] = useState<Record<string, CardChoice>>({});
   const [bankChoices, setBankChoices] = useState<Record<string, BankPaymentChoice>>({});
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
+  // The past import whose lines are being shown.
+  const [openBatch, setOpenBatch] = useState<string | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [hintedBank, setHintedBank] = useState<string | null>(null);
 
@@ -1041,6 +1044,7 @@ export function ImportPage({ me }: { me: Me }) {
                   <th className="num">Duplicados</th>
                   <th className="num">Importadas</th>
                   <th>Estado</th>
+                  <th>Destino</th>
                 </tr>
               </thead>
               <tbody>
@@ -1066,11 +1070,24 @@ export function ImportPage({ me }: { me: Me }) {
                           : "Por confirmar"}
                       </span>
                     </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="secondary"
+                        aria-label={`Ver linhas da importação de ${formatDate(batch.createdAt.slice(0, 10), locale)}, ${batch.account ?? "sem conta"}`}
+                        onClick={() => setOpenBatch(batch.id)}
+                      >
+                        Ver linhas
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          {openBatch && (
+            <ImportBatchLines batchId={openBatch} locale={locale} onClose={() => setOpenBatch(null)} />
+          )}
         </section>
       )}
     </>
