@@ -110,6 +110,8 @@ export function ImportPage({ me }: { me: Me }) {
   const [amountMode, setAmountMode] = useState<"single" | "split">("split");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [selected, setSelected] = useState<Record<string, string>>({});
+  // Lines the person declared, in words on the screen, to be another movement.
+  const [declared, setDeclared] = useState<Record<string, boolean>>({});
   const [cardChoices, setCardChoices] = useState<Record<string, CardChoice>>({});
   const [bankChoices, setBankChoices] = useState<Record<string, BankPaymentChoice>>({});
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
@@ -168,6 +170,7 @@ export function ImportPage({ me }: { me: Me }) {
         }
       }
       setSelected(initial);
+      setDeclared({});
       setStep("preview");
     },
   });
@@ -193,8 +196,8 @@ export function ImportPage({ me }: { me: Me }) {
     ...Object.entries(selected).map(([recordId, categoryId]) => ({
       recordId,
       categoryId,
-      // Ticking a line marked as already imported states it is another movement.
-      ...(bankChoices[recordId] === "SEPARATE" || preview!.records.find((r) => r.id === recordId)?.verdict === "EXACT"
+      // Sent only after a declaration the person saw: a tick alone states nothing.
+      ...(bankChoices[recordId] === "SEPARATE" || declared[recordId]
         ? { separateMovement: true }
         : {}),
     })),
@@ -245,6 +248,7 @@ export function ImportPage({ me }: { me: Me }) {
     setHeaders([]);
     setPreview(null);
     setSelected({});
+    setDeclared({});
     setCardChoices({});
     setBankChoices({});
     setReadError(null);
@@ -346,6 +350,9 @@ export function ImportPage({ me }: { me: Me }) {
   };
 
   const selectedCount = Object.keys(selected).length + readyCardLines.length + linkedBankLines.length;
+  const undeclared = (preview?.records ?? []).filter(
+    (r) => r.verdict === "EXACT" && r.id in selected && !declared[r.id] && bankChoices[r.id] !== "SEPARATE",
+  );
   const error =
     analyse.error instanceof ApiError
       ? analyse.error.problem
@@ -790,6 +797,7 @@ export function ImportPage({ me }: { me: Me }) {
                                 }
                                 return next;
                               });
+                              setDeclared((current) => ({ ...current, [record.id]: false }));
                             }}
                           />
                           )}
@@ -804,6 +812,20 @@ export function ImportPage({ me }: { me: Me }) {
                             <div className="small muted">
                               {record.duplicateReason}
                             </div>
+                          )}
+                          {record.verdict === "EXACT" && checked && !asksCard && !asksBank && (
+                            <label className="row small">
+                              <input
+                                type="checkbox"
+                                style={{ width: "auto" }}
+                                aria-label={`Linha ${record.lineNumber}: declaro que é outro movimento, diferente do já importado`}
+                                checked={declared[record.id] ?? false}
+                                onChange={(e) =>
+                                  setDeclared((current) => ({ ...current, [record.id]: e.target.checked }))
+                                }
+                              />
+                              Declaro que é outro movimento, diferente do já importado. A declaração fica registada.
+                            </label>
                           )}
                           {record.errors.map((err) => (
                             <div key={err} className="small negative">
@@ -893,6 +915,8 @@ export function ImportPage({ me }: { me: Me }) {
           <div className="card spread">
             <span className="small muted">
               {selectedCount} de {preview.summary.total} linhas selecionadas.
+              {undeclared.length > 0 &&
+                ` Falta a declaração de outro movimento na linha ${undeclared.map((r) => r.lineNumber).join(", ")}.`}
             </span>
             <button
               onClick={() => confirm.mutate(selections())}
@@ -900,6 +924,7 @@ export function ImportPage({ me }: { me: Me }) {
                 confirm.isPending ||
                 selectedCount === 0 ||
                 incompleteCardLines ||
+                undeclared.length > 0 ||
                 Object.values(selected).some((v) => !v)
               }
             >
