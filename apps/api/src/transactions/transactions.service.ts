@@ -745,6 +745,8 @@ export class TransactionsService {
       const firstDue = cycles[0]!.dueDate;
 
       const planId = newId();
+      // Card first, then merchant, like a single card purchase: the other order deadlocks.
+      await this.cards.lockCard(input.cardId, tx);
       const merchantId = input.merchantName
         ? await this.upsertMerchant(tx, householdId, input.merchantName)
         : undefined;
@@ -1140,17 +1142,17 @@ export class TransactionsService {
     name: string,
   ): Promise<string> {
     const normalized = name.trim().toLowerCase().replace(/\s+/g, ' ');
-    const existing = await tx.merchant.findUnique({
+    // ON CONFLICT DO NOTHING, then read: a concurrent writer of the same new name
+    // makes this one wait and reuse its row instead of failing on the unique index.
+    await tx.merchant.createMany({
+      data: [{ id: newId(), householdId, name: name.trim(), normalizedName: normalized }],
+      skipDuplicates: true,
+    });
+    const merchant = await tx.merchant.findUniqueOrThrow({
       where: { householdId_normalizedName: { householdId, normalizedName: normalized } },
       select: { id: true },
     });
-    if (existing) return existing.id;
-
-    const created = await tx.merchant.create({
-      data: { id: newId(), householdId, name: name.trim(), normalizedName: normalized },
-      select: { id: true },
-    });
-    return created.id;
+    return merchant.id;
   }
 
   // -------------------------------------------------------------------------
