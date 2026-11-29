@@ -33,7 +33,9 @@ export function mockApi(routes: Record<string, { status?: number; body?: unknown
       const route = routes[`${method} ${path}`];
       if (!route) return Promise.resolve(new Response(JSON.stringify({ title: `sem rota ${method} ${path}`, status: 404 }), { status: 404 }));
       const { status = 200, body = null } = typeof route === 'function' ? route() : route;
-      return Promise.resolve(new Response(body === null ? '' : JSON.stringify(body), { status }));
+      const text = body === null ? '' : JSON.stringify(body);
+      // A 204 cannot carry a body, not even an empty one.
+      return Promise.resolve(new Response(status === 204 ? null : text, { status }));
     }),
   );
   return calls;

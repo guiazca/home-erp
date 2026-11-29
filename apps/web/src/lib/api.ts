@@ -38,6 +38,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
   if (response.status === 204) return undefined as T;
 
+  // 401: no valid session (when signing in, wrong credentials). App.tsx reacts if
+  // someone is signed in. Before the body is read: a proxy may not answer JSON.
+  if (response.status === 401) window.dispatchEvent(new Event('home-erp:unauthorized'));
+
   const text = await response.text();
   const data: unknown = text ? JSON.parse(text) : null;
 

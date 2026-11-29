@@ -1,9 +1,9 @@
 import { ResetPasswordPage, resetTokenFromUrl } from './pages/ResetPasswordPage';
 import { setHouseholdTimeZone } from './lib/format';
-import { useEffect, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { NavMenu } from './ui';
+import { Alert, NavMenu } from './ui';
 import { FamilyPage } from './pages/FamilyPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { ProfilePage, START_PAGE_LABELS } from './pages/ProfilePage';
@@ -52,7 +52,68 @@ function MaintenanceScreen({ info }: { info?: MaintenanceInfo }) {
   );
 }
 
+/**
+ * A session that ends takes the page with it: loading it again leaves no cached
+ * data, and no request of that session whose answer the next one could receive.
+ * Trying to clear all that in memory failed three rounds of QA. Shown while the
+ * browser loads, and with a way on if that stalls or is stopped.
+ */
+function LeavingScreen({ reason = 'session-ended' }: { reason?: 'session-ended' | 'cache-restored' } = {}) {
+  const message = reason === 'cache-restored' ? 'A carregar de novo…' : 'A sessão terminou. A carregar de novo…';
+  return (
+    <div className="empty" role="status">
+      {message} <a href="/">Recarregar</a>
+    </div>
+  );
+}
+
+/** Says it is signed out only when the server no longer accepts the session. */
+function SignOut({ onSignedOut }: { onSignedOut: () => void }) {
+  const logout = useMutation({
+    mutationFn: async () => {
+      try {
+        await api.post('/auth/logout');
+      } catch (error) {
+        // 401: the session had already ended.
+        if (!(error instanceof ApiError && error.status === 401)) throw error;
+      }
+    },
+    onSuccess: onSignedOut,
+    networkMode: 'always',
+  });
+  return (
+    <div>
+      <button type="button" className="secondary" disabled={logout.isPending} onClick={() => logout.mutate()}>
+        Terminar sessão
+      </button>
+      {logout.isError && (
+        <Alert>Não foi possível terminar a sessão. A sessão continua aberta: tente de novo.</Alert>
+      )}
+    </div>
+  );
+}
+
 export function App() {
+  const [leavingReason, setLeavingReason] = useState<'session-ended' | 'cache-restored' | null>(null);
+  const left = useRef(false);
+  // Once: the screen is emptied first, and then the page is loaded again.
+  const leave = useCallback((reason: 'session-ended' | 'cache-restored', load: () => void) => {
+    if (left.current) return;
+    left.current = true;
+    setLeavingReason(reason);
+    load();
+  }, []);
+  // From the root: whoever signs in next starts at their own start page.
+  const sessionEnded = useCallback(() => leave('session-ended', () => window.location.replace('/')), [leave]);
+  // A page restored from the browser's back/forward cache comes back exactly as
+  // it was, data included, whatever happened to the session since: load it again.
+  useEffect(() => {
+    const on = (event: Event) => {
+      if ((event as PageTransitionEvent).persisted) leave('cache-restored', () => window.location.reload());
+    };
+    window.addEventListener('pageshow', on);
+    return () => window.removeEventListener('pageshow', on);
+  }, [leave]);
   const [maintenanceHint, setMaintenanceHint] = useState(false);
   useEffect(() => {
     const on = () => setMaintenanceHint(true);
@@ -72,11 +133,18 @@ export function App() {
     }
   }, [maintenance, maintenanceHint]);
 
-  const { data: me, isLoading, isError, error } = useQuery<Me>({
+  const { data: me, isLoading, isError, error } = useQuery<Me | null>({
     queryKey: ['me'],
     queryFn: () => api.get<Me>('/auth/me'),
     retry: false,
   });
+  // If a refetch of 'me' returns 401 while we have cached data, end the session directly
+  // to prevent the next person from seeing the previous person's data.
+  useEffect(() => {
+    if (isError && error instanceof ApiError && error.status === 401 && me && !left.current) {
+      sessionEnded();
+    }
+  }, [isError, error, me, sessionEnded]);
   // Before any page renders: forms take their default dates from it.
   setHouseholdTimeZone(me?.household.timezone);
 
@@ -105,6 +173,33 @@ export function App() {
       void navigate(start, { replace: true });
     }
   }, [me, location.pathname, navigate]);
+
+  const queryClient = useQueryClient();
+  // The session may have been revoked or have expired: whatever request found
+  // out, ask. Only a session that really ended is left, so that one route that
+  // keeps answering 401 cannot make the page load again and again.
+  useEffect(() => {
+    let asking = false;
+    const on = () => {
+      // Only while signed in: a wrong password also answers 401.
+      if (asking || left.current || !queryClient.getQueryData(['me'])) return;
+      asking = true;
+      // Not through api.get: this question must not raise the event it answers.
+      fetch('/api/v1/auth/me', { credentials: 'include' })
+        .then((response) => {
+          if (response.status === 401) sessionEnded();
+        })
+        // No answer: nothing is known, and the next request asks again.
+        .catch(() => undefined)
+        .finally(() => {
+          asking = false;
+        });
+    };
+    window.addEventListener('home-erp:unauthorized', on);
+    return () => window.removeEventListener('home-erp:unauthorized', on);
+  }, [queryClient, sessionEnded]);
+
+  if (leavingReason) return <LeavingScreen reason={leavingReason} />;
 
   // A recovery link works whether or not this browser has a session.
   const resetToken = resetTokenFromUrl();
@@ -191,6 +286,7 @@ export function App() {
             },
           ]}
         />
+        <SignOut onSignedOut={sessionEnded} />
       </aside>
 
       <main className="main">
