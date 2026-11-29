@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { TransactionsService } from '../../src/transactions/transactions.service';
+import { newId } from '../../src/shared/id';
 
 const { prisma, accounts, transactions, ledger, cards, refunds } = connect();
 // A second client that reports the SQL it sends.
@@ -71,6 +72,65 @@ describe('the cursor of the transaction list with tied rows (FIN-005)', () => {
   });
 });
 
+describe('the cursor row leaves the filter between two pages (FIN-005)', () => {
+  const ordered = (ids: string[]) => [...ids].sort().reverse();
+  const page = async (householdId: string, filters: { limit: number; cursor?: string; categoryId?: string }) => {
+    const result = await transactions.list(householdId, filters);
+    return { ids: result.items.map((t) => t.id), nextCursor: result.nextCursor };
+  };
+
+  it.each([1, 5])('a cancelled cursor skips no tied row (limit=%i)', async (limit) => {
+    const { h, ids } = await tiedMovements();
+    const all = ordered(ids);
+    const first = await page(h, { limit });
+    await transactions.cancel(h, first.nextCursor!, 'cancelled between pages');
+
+    const second = await page(h, { limit, cursor: first.nextCursor! });
+    expect(second.ids).toEqual(all.slice(limit, limit * 2));
+  });
+
+  it('a cancelled cursor keeps its place between rows created microseconds apart', async () => {
+    const { h, ids } = await tiedMovements();
+    // The column keeps microseconds; these rows differ only below the millisecond.
+    for (const [i, id] of ids.entries()) {
+      await prisma.$executeRaw`UPDATE transactions SET "createdAt" = TIMESTAMPTZ '2026-03-10 12:00:00+00' + ${i} * INTERVAL '1 microsecond' WHERE id = ${id}::uuid AND "householdId" = ${h}::uuid`;
+    }
+    const newestFirst = [...ids].reverse();
+    const first = await page(h, { limit: 5 });
+    await transactions.cancel(h, first.nextCursor!, 'cancelled between pages');
+
+    expect((await page(h, { limit: 5, cursor: first.nextCursor! })).ids).toEqual(newestFirst.slice(5, 10));
+  });
+
+  it('a cursor that no longer matches the category filter skips no row', async () => {
+    const { h, ids } = await tiedMovements();
+    const all = ordered(ids);
+    const categoryId = (await prisma.category.findFirstOrThrow({ where: { householdId: h, type: 'EXPENSE' } })).id;
+    const otherCategoryId = newId();
+    await prisma.category.create({ data: { id: otherCategoryId, householdId: h, name: 'Outra', type: 'EXPENSE' } });
+    const first = await page(h, { limit: 5, categoryId });
+    await transactions.recategorize(h, first.nextCursor!, otherCategoryId);
+
+    expect((await page(h, { limit: 5, categoryId, cursor: first.nextCursor! })).ids).toEqual(all.slice(5, 10));
+  });
+});
+
+describe('a cursor from another household reveals nothing (FIN-005)', () => {
+  it('answers like an unknown cursor, even when the caller has rows around its position', async () => {
+    const mine = await tiedMovements();
+    const theirs = await tiedMovements();
+    // Their rows sit in the middle of mine: older and newer ones surround them.
+    for (const [i, id] of mine.ids.entries()) {
+      await prisma.transaction.update({ where: { id }, data: { date: new Date(`2026-03-${i < 6 ? '09' : '11'}T00:00:00.000Z`) } });
+    }
+
+    const unknown = await transactions.list(mine.h, { limit: 5, cursor: newId() });
+    const foreign = await transactions.list(mine.h, { limit: 5, cursor: theirs.ids[5] });
+    expect(foreign).toEqual({ items: [], nextCursor: null });
+    expect(foreign).toEqual(unknown);
+  });
+});
+
 describe('the cursor limits the rows read from the database (PRF-007)', () => {
   it('sends a LIMIT with the second page', async () => {
     const { h } = await tiedMovements();
@@ -81,4 +141,14 @@ describe('the cursor limits the rows read from the database (PRF-007)', () => {
     const listQuery = queries.find((q) => /FROM "public"\."transactions"/.test(q) && /ORDER BY/.test(q));
     expect(listQuery).toMatch(/\bLIMIT\b/);
   });
+
+  it('sends a LIMIT with the page after a cancelled cursor', async () => {
+    const { h } = await tiedMovements();
+    const service = new TransactionsService(logged as never, ledger, cards, refunds);
+    const first = await service.list(h, { limit: 2 });
+    await transactions.cancel(h, first.nextCursor!, 'cancelled between pages');
+    queries.length = 0;
+    await service.list(h, { limit: 2, cursor: first.nextCursor! });
+    const listQuery = queries.find((q) => /FROM "public"\."transactions"/.test(q) && /ORDER BY/.test(q));
+    expect(listQuery).toMatch(/\bLIMIT\b/);  });
 });
