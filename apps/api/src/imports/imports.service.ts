@@ -716,11 +716,17 @@ export class ImportsService {
     }
     if (createHash("sha256").update(content).digest("hex") !== file.sha256) return none;
 
-    const mapping = batch.columnMapping as unknown as ColumnMapping;
-    const { records, table, brazil } = readStatement(content, mapping);
-    const rows = brazil ? brazil.rows : toRows(table ? table.records : records).rows;
-    const lines = normalizeRows(rows, brazil ? brazil.mapping : mapping, batch.accountId!, accountCurrency);
-    return new Map(lines.map((l) => [l.lineNumber, l.errors]));
+    // An old file the current reader rejects must not fail the preview either.
+    try {
+      const mapping = batch.columnMapping as unknown as ColumnMapping;
+      const { records, table, brazil } = readStatement(content, mapping);
+      const rows = brazil ? brazil.rows : toRows(table ? table.records : records).rows;
+      const lines = normalizeRows(rows, brazil ? brazil.mapping : mapping, batch.accountId!, accountCurrency);
+      return new Map(lines.map((l) => [l.lineNumber, l.errors]));
+    } catch (error) {
+      if (!(error instanceof HttpException)) throw error;
+      return none;
+    }
   }
 
   /**

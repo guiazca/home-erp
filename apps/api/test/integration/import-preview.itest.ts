@@ -2,6 +2,7 @@
  * Reading a preview again keeps every line error, and a line with errors is not
  * confirmable (QA-001 IMP-018) on a real PostgreSQL. Synthetic data only.
  */
+import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { ImportsService } from '../../src/imports/imports.service';
@@ -76,6 +77,22 @@ describe('reading a preview again (IMP-018)', () => {
   it('still marks every line that cannot be imported when the original file is unavailable', async () => {
     const batch = await upload();
     blobs.clear();
+    const again = await imports.getPreview(H.householdId, batch.batchId);
+    expect(again.records.filter((r) => r.errors.length > 0).map((r) => r.lineNumber)).toEqual([3, 4, 5, 6]);
+  });
+
+  it('falls back to the stored values when the current reader rejects the stored file', async () => {
+    const batch = await upload();
+    // As an old batch whose file today's reader no longer accepts.
+    const stored = await prisma.importBatch.findUniqueOrThrow({ where: { id: batch.batchId } });
+    const file = await prisma.fileObject.findUniqueOrThrow({ where: { id: stored.fileId! } });
+    const rejected = Buffer.from(`${Array.from({ length: 500 }, (_, i) => `c${i}`).join(';')}\n${'x;'.repeat(499)}x\n`);
+    await prisma.fileObject.update({
+      where: { id: file.id },
+      data: { sha256: createHash('sha256').update(rejected.toString('utf8')).digest('hex') },
+    });
+    blobs.set(`${H.householdId}/${file.storageKey}`, rejected);
+
     const again = await imports.getPreview(H.householdId, batch.batchId);
     expect(again.records.filter((r) => r.errors.length > 0).map((r) => r.lineNumber)).toEqual([3, 4, 5, 6]);
   });
