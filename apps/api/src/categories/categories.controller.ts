@@ -2,8 +2,10 @@ import { IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Post, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
 import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
 import { newId } from '../shared/id';
 
 @Injectable()
@@ -47,6 +49,7 @@ export class CategoriesService {
   async create(
     householdId: string,
     input: { name: string; type: 'INCOME' | 'EXPENSE'; parentId?: string },
+    actorId?: string,
   ) {
     if (input.parentId) {
       const parent = await this.prisma.category.findFirst({
@@ -54,21 +57,53 @@ export class CategoriesService {
       });
       if (!parent) throw new NotFoundException('Categoria-mãe não encontrada.');
     }
-    return this.prisma.category.create({
-      data: {
-        id: newId(),
-        householdId,
-        name: input.name,
-        type: input.type,
-        parentId: input.parentId,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const category = await tx.category.create({
+        data: {
+          id: newId(),
+          householdId,
+          name: input.name,
+          type: input.type,
+          parentId: input.parentId,
+        },
+      });
+      await this.audit(tx, householdId, 'category.created', category.id, ['name', 'type', 'parentId'], actorId);
+      return category;
     });
   }
 
-  async update(householdId: string, id: string, input: { name?: string; isArchived?: boolean }) {
-    const existing = await this.prisma.category.findFirst({ where: { id, householdId } });
-    if (!existing) throw new NotFoundException('Categoria não encontrada.');
-    return this.prisma.category.update({ where: { id }, data: input });
+  async update(householdId: string, id: string, input: { name?: string; isArchived?: boolean }, actorId?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      // Locked, then read: the event says what this change did, even against another.
+      // NO KEY UPDATE does not hold up movements being filed under the category.
+      await tx.$queryRaw`SELECT id FROM categories WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+      const existing = await tx.category.findFirst({ where: { id, householdId } });
+      if (!existing) throw new NotFoundException('Categoria não encontrada.');
+      const updated = await tx.category.update({ where: { id }, data: input });
+      const toggled = input.isArchived !== undefined && input.isArchived !== existing.isArchived;
+      await this.audit(
+        tx,
+        householdId,
+        toggled ? (input.isArchived ? 'category.archived' : 'category.reactivated') : 'category.updated',
+        id,
+        Object.entries(input).filter(([, v]) => v !== undefined).map(([k]) => k),
+        actorId,
+      );
+      return updated;
+    });
+  }
+
+  private audit(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    action: string,
+    entityId: string,
+    changedFields: string[],
+    actorId?: string,
+  ) {
+    return tx.auditEvent.create({
+      data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'Category', entityId, changedFields },
+    });
   }
 }
 
@@ -98,16 +133,17 @@ export class CategoriesController {
   }
 
   @Post()
-  create(@HouseholdId() householdId: string, @Body() dto: CreateCategoryDto) {
-    return this.categories.create(householdId, dto);
+  create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateCategoryDto) {
+    return this.categories.create(householdId, dto, auth.userId);
   }
 
   @Patch(':id')
   update(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCategoryDto,
   ) {
-    return this.categories.update(householdId, id, dto);
+    return this.categories.update(householdId, id, dto, auth.userId);
   }
 }

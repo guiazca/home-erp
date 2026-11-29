@@ -47,7 +47,8 @@ async function world(label: string) {
   };
   /** [closing, total, paid, credit applied, outstanding, credit carried on, status], oldest first. */
   const chain = async () =>
-    (await cards.listStatements(h, card))
+    // Read on a fixed day, before any due date: the status follows the calendar.
+    (await cards.listStatements(h, card, day('2026-11-20')))
       .reverse()
       .map((s) => [s.closingDate, two(s.totalAmount), two(s.paidAmount), two(s.creditApplied), two(s.outstanding), two(s.creditCarriedForward), s.status]);
   const debt = async () => (await accounts.listWithBalances(h)).find((a) => a.id === cardAccount)!.balance;

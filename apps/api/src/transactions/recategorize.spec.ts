@@ -8,7 +8,10 @@ import type { RefundsService } from '../refunds/refunds.service';
 
 function build(opts: { kind?: string; categoryType?: string; householdOk?: boolean } = {}) {
   const tx = {
-    posting: { update: vi.fn() },
+    posting: {
+      update: vi.fn(),
+      findUniqueOrThrow: vi.fn(() => Promise.resolve({ categoryId: 'old', category: { name: 'Antiga' } })),
+    },
     auditEvent: { create: vi.fn() },
     $queryRaw: vi.fn(() => Promise.resolve([])),
     transaction: { count: vi.fn(() => Promise.resolve(0)) },
@@ -23,7 +26,7 @@ function build(opts: { kind?: string; categoryType?: string; householdOk?: boole
                 id: 't1',
                 kind: opts.kind ?? 'EXPENSE',
                 description: 'PIX ENVIADO LOJA 111',
-                postings: [{ id: 'p-acc', categoryId: null }, { id: 'p-cat', categoryId: 'old', category: { name: 'Antiga' } }],
+                postings: [{ id: 'p-acc', categoryId: null }, { id: 'p-cat', categoryId: 'old' }],
                 _h: where.householdId,
               },
         ),

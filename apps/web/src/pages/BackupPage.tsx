@@ -330,7 +330,7 @@ export function BackupPage({ me }: { me: Me }) {
           <table>
             <thead>
               <tr>
-                <th>Data (UTC)</th>
+                <th>Data</th>
                 <th>Tipo</th>
                 <th className="num">Tamanho</th>
                 <th>Verificação</th>

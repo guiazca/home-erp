@@ -76,6 +76,7 @@ export class BillsService {
         amount: string;
       }>;
     },
+    actorId?: string,
   ) {
     const provider = await this.prisma.provider.findFirst({
       where: { id: input.providerId, householdId },
@@ -169,6 +170,7 @@ export class BillsService {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action: 'bill.created',
           entityType: 'Bill',
           entityId: billId,

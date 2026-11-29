@@ -266,10 +266,6 @@ export class AccountsService {
 
     if (input.openingBalance !== undefined) {
       assertCurrencyPrecision(input.openingBalance, existing.currency, 'openingBalance', existing.openingBalance.toString());
-      const movements = await this.prisma.posting.count({ where: { accountId: id } });
-      if (movements > 0) {
-        throw new BadRequestException('O saldo inicial só se altera enquanto a conta não tem movimentos.');
-      }
     }
 
     // Moeda e tipo não se editam; o saldo inicial só sem movimentos: senão reescrevia o histórico.
@@ -287,6 +283,15 @@ export class AccountsService {
     };
 
     return this.prisma.$transaction(async (tx) => {
+      if (input.openingBalance !== undefined) {
+        // Conflicts with the FOR SHARE that every movement takes on its accounts: one
+        // being written commits before the count, a later one waits for this change.
+        await tx.$queryRaw`SELECT id FROM financial_accounts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+        const movements = await tx.posting.count({ where: { accountId: id } });
+        if (movements > 0) {
+          throw new BadRequestException('O saldo inicial só se altera enquanto a conta não tem movimentos.');
+        }
+      }
       if (input.institutionName !== undefined) {
         data.institutionId =
           input.institutionName === null || !input.institutionName.trim()
