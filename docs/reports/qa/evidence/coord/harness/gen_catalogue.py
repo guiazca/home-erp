@@ -19,7 +19,7 @@ def d(i, sev, area, text, aliases=(), ver='U', state='open', note=''):
 # ---------------------------------------------------------------- security
 d('SEC-001','P0','Segurança','Um pedido sem autenticação derruba a API e repõe o limite de login',ver='C R',state='integrated',note='Afeta a 0.3.0. Produção por conter')
 d('SEC-002','P2','Segurança','Byte NUL em texto livre dá 500; em desenvolvimento expõe caminhos',ver='R',state='integrated')
-d('SEC-003','P2','Operação','A imagem da API leva dependências de desenvolvimento',ver='R')
+d('SEC-003','P2','Operação','A imagem da API leva dependências de desenvolvimento',ver='R',state='branch')
 d('SEC-004','P2','Operação','Só o backup-agent tem limites de recursos (contra o invariante I12)',ver='R')
 # ---------------------------------------------------------------- backup
 d('BKP-001','P0','Backup','Uma escrita durante o backup torna-o irrecuperável, com «sucesso»',ver='C R',state='integrated',note='0.3.0 também')
@@ -76,11 +76,11 @@ d('TRC-020','P3','Importação','Contador desatualizado; coluna inexistente acei
 d('TRC-021','P3','Importação','Pagamento novo grava outra descrição')
 d('TRC-022','P3','Importação','Depois de «Recomeçar» envia a coluna de identificador anterior')
 # ---------------------------------------------------------------- finance
-d('FIN-001','P2','Relatórios','A lista mostra a tarifa como valor da transferência',ver='R')
-d('FIN-002','P1','Relatórios','«Despesas por pessoa» fica errado e negativo com tarifa',ver='R')
-d('FIN-003','P2','Exportação','CSV simples perde o destino, valor e moeda entre contas com o mesmo nome',ver='R')
-d('FIN-004','P1','Faturas','O histórico devolve as 36 faturas mais antigas',['DOM-006','UI-006'],ver='D R',note='Gravidade divergente: P1 / P2')
-d('FIN-005','P2','API','Paginação por cursor omite e repete linhas quando há empates',ver='R')
+d('FIN-001','P2','Relatórios','A lista mostra a tarifa como valor da transferência',ver='R',state='branch')
+d('FIN-002','P1','Relatórios','«Despesas por pessoa» fica errado e negativo com tarifa',ver='R',state='branch')
+d('FIN-003','P2','Exportação','CSV simples perde o destino, valor e moeda entre contas com o mesmo nome',ver='R',state='branch')
+d('FIN-004','P1','Faturas','O histórico devolve as 36 faturas mais antigas',['DOM-006','UI-006'],ver='D R',note='Gravidade divergente: P1 / P2',state='branch')
+d('FIN-005','P2','API','Paginação por cursor omite e repete linhas quando há empates',ver='R',state='branch')
 d('FIN-006','P2','Datas','Datas impossíveis ou com hora mudam de dia, mês ou fatura de cartão',['DOM-009','DOM-010'],ver='D R',state='integrated')
 d('FIN-007','P3','API','Entrada inválida dá 500',state='integrated')
 d('FIN-008','P2','Cartões','Parcelamento altera o total em silêncio com casas a mais',ver='R',note='Gravidade divergente: P2 / P3',state='integrated')
@@ -93,30 +93,30 @@ d('DOM-002','P2','Recorrências','Pausar apaga cobranças vencidas por pagar',ve
 d('DOM-003','P2','Recorrências','Mudar para um dia já passado faz desaparecer o período corrente',ver='R',state='integrated')
 d('DOM-004','P2','Orçamento','Fatura paga continua comprometida e gera «não chegou»',ver='R',state='integrated')
 d('DOM-005','P2','Recorrências','Buraco de períodos após uma paragem longa',ver='R',state='integrated')
-d('DOM-007','P2','Faturas','A variação compara contratos diferentes',ver='R')
+d('DOM-007','P2','Faturas','A variação compara contratos diferentes',ver='R',state='branch')
 d('DOM-008','P2','Faturas','Uma linha pontual, ou a falta de linhas, é atribuída à tarifa',ver='R')
 d('DOM-011','P3','Cartões','Valores minúsculos: 500, soma diferente, valor impagável',state='integrated')
-d('DOM-012','P3','Benefícios','Carregamento por transferência noutra moeda aceite (contra a ADR-0017)')
-d('DOM-013','P3','Benefícios','Recorrência de benefício soma no «a pagar» do banco')
-d('DOM-014','P3','Cartões','O estado da fatura de cartão não segue o tempo')
-d('DOM-015','P3','Faturas','Alertas antigos ficam abertos após preço retroativo')
+d('DOM-012','P3','Benefícios','Carregamento por transferência noutra moeda aceite (contra a ADR-0017)',state='branch')
+d('DOM-013','P3','Benefícios','Recorrência de benefício soma no «a pagar» do banco',state='branch')
+d('DOM-014','P3','Cartões','O estado da fatura de cartão não segue o tempo',state='branch')
+d('DOM-015','P3','Faturas','Alertas antigos ficam abertos após preço retroativo',state='branch')
 # ---------------------------------------------------------------- concurrency
-d('CON-001','P1','Concorrência','Decisão sobre dinheiro devolvido fica ativa sem dinheiro devolvido',ver='C',note='**Bloqueador da RC**')
+d('CON-001','P1','Concorrência','Decisão sobre dinheiro devolvido fica ativa sem dinheiro devolvido',ver='C',note='**Bloqueador da RC**',state='branch')
 d('CON-015','P1','Concorrência','A mesma despesa liquida duas cobranças, sem saída pela API',ver='C',note='**Bloqueador da RC**',state='integrated')
 d('CON-008','P1','Concorrência','Sem idempotência, uma resposta perdida duplica o movimento',ver='C',note='**Bloqueador da RC**')
 d('CON-002','P2','Concorrência','Criações em paralelo geram recorrências duplicadas',ver='R',state='integrated')
 d('CON-003','P3','Concorrência','Alertas de cobrança em falta duplicados',state='integrated')
 d('CON-004','P2','Concorrência','As verificações repõem como em falta uma cobrança paga ou descartada',ver='R',state='integrated')
-d('CON-005','P2','Concorrência','Duas despesas diferentes com comerciante novo: uma recusada',ver='R',note='Gravidade divergente: P2 / P3')
-d('CON-006','P2','Concorrência','`PATCH` parciais concorrentes gravam um contrato inválido',ver='R',note='Gravidade divergente: P2 / P3; só pela API')
-d('CON-007','P3','Concorrência','Fornecedores que só diferem em maiúsculas, em paralelo')
+d('CON-005','P2','Concorrência','Duas despesas diferentes com comerciante novo: uma recusada',ver='R',note='Gravidade divergente: P2 / P3',state='branch')
+d('CON-006','P2','Concorrência','`PATCH` parciais concorrentes gravam um contrato inválido',ver='R',note='Gravidade divergente: P2 / P3; só pela API',state='branch')
+d('CON-007','P3','Concorrência','Fornecedores que só diferem em maiúsculas, em paralelo',state='branch')
 d('CON-009','P2','Concorrência','Gerar cobranças durante uma edição deixa duas no mesmo mês',ver='R',note='Reproduz-se pela rota da web (dois PATCH)',state='integrated')
 d('CON-010','P3','Concorrência','Duas ligações de recuperação válidas ao mesmo tempo',state='integrated')
-d('CON-012','P3','Auditoria','Cadeia de auditoria quebrada em alterações concorrentes')
+d('CON-012','P3','Auditoria','Cadeia de auditoria quebrada em alterações concorrentes',state='branch')
 d('CON-013','P3','Auditoria','Escritas sem evento de auditoria ou sem autor')
-d('CON-014','P3','Concorrência','Saldo inicial alterado depois de já haver movimentos')
+d('CON-014','P3','Concorrência','Saldo inicial alterado depois de já haver movimentos',state='branch')
 d('CON-016','P3','Operação','Ficheiros órfãos com dados de extratos')
-d('CON-017','P3','Operação','«Pronto» antes de o TCP aceitar ligações')
+d('CON-017','P3','Operação','«Pronto» antes de o TCP aceitar ligações',state='branch')
 d('CON-018','P2','Interface','504 em HTML: sem mensagem; novo envio duplica',ver='C')
 # ---------------------------------------------------------------- interface
 d('UI-001','P1','Interface','A web não permite terminar sessão',state='branch')
@@ -126,33 +126,32 @@ d('UI-004','P2','Interface','Erro da API apresentado como «não há dados»')
 d('UI-005','P2','Interface','Sessão revogada não leva ao login; dados em cache visíveis',state='branch')
 d('UI-008','P2','Interface','O seletor de débito só oferece as 200 despesas mais recentes')
 d('UI-009','P2','Interface','Quem só lê vê ações de escrita')
-d('UI-010','P2','Interface','Valores fora de vista em larguras estreitas')
+d('UI-010','P2','Interface','Valores fora de vista em larguras estreitas',state='branch')
 d('UI-011','P2','Acessibilidade','Todos os ecrãs têm o mesmo título')
 d('UI-012','P2','Acessibilidade','Contorno dos campos abaixo do contraste exigido')
 d('UI-013','P2','Acessibilidade','O foco do teclado perde-se')
 d('UI-014','P2','Acessibilidade','Erros genéricos ou em inglês, sem associação ao campo')
-d('UI-015','P2','Interface','Moeda preferida ignorada')
+d('UI-015','P2','Interface','Moeda preferida ignorada',state='branch')
 d('UI-016','P2','Acessibilidade','Arquivados abaixo do contraste exigido')
 d('UI-017','P3','Interface','O ano do relatório anual não se consegue escrever',state='integrated')
 d('UI-018','P2','Interface','Um formulário desatualizado repõe notas antigas')
 d('UI-019','P1','Interface','Emparelhar é um clique sem confirmação e anular não repõe os originais',note='**P0 se «recuperação» contar só dentro da aplicação** (decisão do proprietário)')
 d('UI-020','P3','Localização','Datas e decimais fora do formato português')
-d('UI-021','P3','Interface','Estados enganadores')
+d('UI-021','P3','Interface','Estados enganadores',state='branch')
 d('UI-022','P3','Interface','Formulários perdem-se sem aviso')
 d('UI-023','P3','Interface','Convite ignorado em silêncio')
 d('UI-024','P2','Acessibilidade','Estados do calendário só diferem na cor do contorno')
 d('UI-025','P3','Interface','Importação: usabilidade e foco')
-d('UI-026','P3','Localização','Coluna «Data (UTC)» com hora local (respostas simuladas)')
+d('UI-026','P3','Localização','Coluna «Data (UTC)» com hora local (respostas simuladas)',state='branch')
 d('UI-027','P2','Interface','Conta ou cartão alimentação sem movimentos não grava edições',state='integrated')
 d('UI-028','P3','Interface','Montantes enormes aparecem com um cêntimo a menos',['FIN-012'],ver='D',state='integrated')
 # ---------------------------------------------------------------- performance
 d('PRF-001','P1','Interface','Transações mostra só 100 linhas, sem paginação; prestações futuras escondem o que já se gastou',['FIN-010','UI-007'],ver='D',note='Gravidade divergente: P1 / P2')
-d('PRF-002','P2','Desempenho','Relatório de benefícios dá sempre 500 acima de ~33 mil movimentos')
+d('PRF-002','P2','Desempenho','Relatório de benefícios dá sempre 500 acima de ~33 mil movimentos',state='branch')
 d('PRF-003','P2','Desempenho','Transações de 5 s expiram com um 500 genérico',['CON-011','IMP-013'],ver='D')
 d('PRF-004','P2','Desempenho','Importação grande passa os 60 s do proxy e o ecrã não diz nada')
 d('PRF-006','P3','Operação','Pedido abandonado não deixa registo de conclusão')
-d('PRF-007','P3','Desempenho','A paginação por cursor não limita as linhas na base')
-
+d('PRF-007','P3','Desempenho','A paginação por cursor não limita as linhas na base',state='branch')
 # Verification and CI defects: they do not change what the product does.
 T = [
  ('TST-001','P2','Teste que falha entre os dias 6 e 25 (CI vermelho a partir de 06/12/2026). **Integrado** na `main` a 27/11 ([#35](https://github.com/guiazca/home-erp/pull/35))','C'),
@@ -227,6 +226,36 @@ REMEDIATION = {
  'DOM-003': ('integrado', f'[#58]({PR}58)', 'Teste que falhava antes; QA por HTTP; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde', 'Reauditoria após integração; release e instalação; decidir os casos que combinam mudança e pausa'),
  'DOM-005': ('integrado', f'[#58]({PR}58)', 'Teste que falhava antes; QA com relógio falso, semanal a anual; código `9c5d0a2`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `cdcb319`, CI da `main` verde', 'Reauditoria após integração; release e instalação; buracos anteriores à última cobrança ficam'),
  'DOM-004': ('integrado', f'[#59]({PR}59)', 'Teste que falhava antes; QA: cadeia de 24 faturas com 24/24 meses errados na base e 0/24; 40 cenários aleatórios sem divergências; browser na 1.ª ronda; código `63e72a8`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `8d0f327`, CI da `main` verde', 'Reauditoria após integração; release e instalação; custo cresce com o histórico de faturas'),
+ 'FIN-002': ('em branch', f'[#66]({PR}66)', 'Revisão e QA independentes (comentários dos PR). Teste que falhava antes; QA independente por HTTP com oráculo próprio: presente na base, ausente no candidato', 'aprovação, integração, reauditoria, release'),
+ 'FIN-001': ('em branch', f'[#67]({PR}67)', 'Revisão e QA independentes (comentários dos PR). QA independente por HTTP: presente na base, ausente no candidato; decisão C-02', 'aprovação, integração, reauditoria, release'),
+ 'FIN-003': ('em branch', f'[#67]({PR}67)', 'Revisão e QA independentes (comentários dos PR). QA independente por HTTP, contas com o mesmo nome: presente na base, ausente no candidato', 'aprovação, integração, reauditoria, release'),
+ 'FIN-004': ('em branch', f'[#73]({PR}73)', 'Revisão e QA independentes (comentários dos PR). QA independente por HTTP: presente na base, ausente no candidato', 'aprovação, integração, reauditoria, release'),
+ 'DOM-007': ('em branch', f'[#73]({PR}73)', 'Revisão e QA independentes (comentários dos PR). QA independente por HTTP: presente na base, ausente no candidato', 'aprovação, integração, reauditoria, release'),
+ 'DOM-015': ('em branch', f'[#73]({PR}73) e [#90]({PR}90)', 'Revisão e QA independentes (comentários dos PR). Alertas: QA por HTTP, incluindo falha a meio com bloqueio externo; caixa de confirmação: teste de componente que falha na base (revisão independente)', 'Prova em browser da caixa de confirmação; falha num débito sem teste próprio; aprovação, integração, reauditoria, release'),
+ 'CON-001': ('em branch', f'[#74]({PR}74)', 'Revisão e QA independentes (comentários dos PR). QA por HTTP, 40 rondas por par: 40/40 e 8/40 na base, 0/40; «anular o crédito» por sobreposição forçada (3/3 na base, 0/3)', 'aprovação, integração, reauditoria, release'),
+ 'CON-006': ('em branch', f'[#74]({PR}74)', 'Revisão e QA independentes (comentários dos PR). QA por HTTP: 40/40 contratos inválidos na base, 0/40', 'aprovação, integração, reauditoria, release'),
+ 'DOM-012': ('em branch', f'[#69]({PR}69)', 'Revisão e QA independentes (comentários dos PR). QA independente por HTTP: 201 na base, 400 no candidato, sem escrita', 'aprovação, integração, reauditoria, release'),
+ 'DOM-013': ('em branch', f'[#69]({PR}69)', 'Revisão e QA independentes (comentários dos PR). QA independente por HTTP: totais do painel e do calendário', 'aprovação, integração, reauditoria, release'),
+ 'PRF-002': ('em branch', f'[#69]({PR}69)', 'Revisão e QA independentes (comentários dos PR). 35 004 movimentos: 500 na base, 200 com valores iguais ao SQL do revisor', 'Volume de 50 000 e tempos; aprovação, integração, reauditoria, release'),
+ 'DOM-014': ('em branch', f'[#68]({PR}68) e [#84]({PR}84)', 'Revisão e QA independentes (comentários dos PR). QA nas fronteiras de data de Lisboa por HTTP e browser; painel confirmado em browser', 'Os outros estados de fatura no painel em browser; aprovação, integração, reauditoria, release'),
+ 'UI-015': ('em branch', f'[#68]({PR}68)', 'Revisão e QA independentes (comentários dos PR). QA em browser: moeda preferida preenchida e gravada; decisão C-01', 'aprovação, integração, reauditoria, release'),
+ 'FIN-005': ('em branch', f'[#75]({PR}75) e [#91]({PR}91)', 'Revisão e QA independentes (comentários dos PR). QA por HTTP com oráculo SQL: empates, microssegundos e cursor anulado ou recategorizado', 'Eliminação física do movimento-cursor; aprovação, integração, reauditoria, release'),
+ 'PRF-007': ('em branch', f'[#75]({PR}75) e [#91]({PR}91)', 'Revisão e QA independentes (comentários dos PR). Revisão: SQL enviado à base termina em LIMIT/OFFSET', 'Plano de execução com volume; aprovação, integração, reauditoria, release'),
+ 'CON-005': ('em branch', f'[#76]({PR}76)', 'Revisão e QA independentes (comentários dos PR). QA por HTTP em carga mista: 409, 500 e 40P01 na base, nenhum no candidato', 'aprovação, integração, reauditoria, release'),
+ 'CON-014': ('em branch', f'[#76]({PR}76)', 'Revisão e QA independentes (comentários dos PR). Leitura do código e teste de integração do PR', '**O QA por HTTP não reproduziu o defeito, nem na base**; aprovação, integração, reauditoria, release'),
+ 'CON-012': ('em branch', f'[#77]({PR}77)', 'Revisão e QA independentes (comentários dos PR). QA: 2/2 cadeias quebradas na base; 54 ligadas e nenhuma quebrada no candidato', 'aprovação, integração, reauditoria, release'),
+ 'CON-007': ('em branch', f'[#82]({PR}82)', 'Revisão e QA independentes (comentários dos PR). QA, 60 rondas: duplicados em 59 na base, 0 no candidato; DE-6 (a)', 'Duplicados já gravados não mudam; aprovação, integração, reauditoria, release'),
+ 'UI-010': ('em branch', f'[#78]({PR}78)', 'Revisão e QA independentes (comentários dos PR). QA em browser, 320 a 1440 px, com painéis abertos', 'Telemóvel real, Safari, Firefox; aprovação, integração, reauditoria, release'),
+ 'UI-021': ('em branch', f'[#78]({PR}78)', 'Revisão e QA independentes (comentários dos PR). QA em browser: presente na base, ausente', 'aprovação, integração, reauditoria, release'),
+ 'UI-026': ('em branch', f'[#78]({PR}78)', 'Revisão e QA independentes (comentários dos PR). QA em browser com `/backup` simulado', 'Backup real; aprovação, integração, reauditoria, release'),
+ 'SEC-003': ('em branch', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). QA com imagem própria: 166 pacotes, módulos de runtime carregam, CLIs de recuperação correm', '`amd64`; aprovação, integração, reauditoria, release'),
+ 'CON-017': ('em branch', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). QA em volume novo: «pronto» com TCP a recusar em 2/3 na base; 3/3 corretos', '`amd64`; aprovação, integração, reauditoria, release'),
+ 'TST-014': ('em branch', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). Erro de TypeScript injetado: a build sai com 1', 'aprovação, integração, reauditoria, release'),
+ 'UI-004': ('aberto', f'[#86]({PR}86)', 'Revisão e QA independentes (comentários dos PR). QA em browser: ausente nos 11 ecrãs tratados', '`/contas`, `/cartoes`, `/cambio`, ecrã de entrada e ecrãs não revistos; aprovação, integração, reauditoria, release'),
+ 'CON-013': ('aberto', f'[#77]({PR}77)', 'Revisão e QA independentes (comentários dos PR). QA: rotas tratadas cobertas por teste de integração', 'Eventos de contas e cartões continuam sem autor; aprovação, integração, reauditoria, release'),
+ 'CON-016': ('aberto', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). QA: disco cheio sem ficheiros parciais', 'Processo morto a meio (`kill -9`); exige as importações ou uma regra de limpeza; aprovação, integração, reauditoria, release'),
+ 'SEC-004': ('aberto', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). QA: limites aplicados nos quatro serviços', 'Risco no `backup-agent` (`/tmp` em memória igual ao limite), não reproduzido; `amd64`; volume real; aprovação, integração, reauditoria, release'),
+ 'DOM-008': ('aberto', f'[#83]({PR}83)', 'Revisão e QA independentes (comentários dos PR). QA por HTTP: faturas sem linhas já não culpam a tarifa; DE-13 e C-03', 'A «linha pontual»: não há regra sobre que tipos de linha contam; aprovação, integração, reauditoria, release'),
 }
 
 # Found while remediating, outside the audit totals.
