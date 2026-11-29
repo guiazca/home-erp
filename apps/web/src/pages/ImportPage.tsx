@@ -164,27 +164,31 @@ export function ImportPage({ me }: { me: Me }) {
 
   // Restarting or choosing a file starts a new attempt: late answers of an older one are ignored.
   const attempt = useRef(0);
+  // The request is built from what is on screen at the moment of sending: the
+  // mutation function is only refreshed in an effect and could still hold the
+  // mapping of the previous file (XIMP-001).
+  const analyseRequest = () => ({
+    accountId,
+    filename,
+    content,
+    // An optional column left as "Nenhuma" is not sent: the server refuses "".
+    mapping: Object.fromEntries(
+      Object.entries({
+        ...mapping,
+        // Extratos reconhecidos: o servidor usa o mapeamento do próprio banco.
+        ...(hintedBank
+          ? { date: "Data", description: "Descrição", amount: "Montante" }
+          : {}),
+        ...(amountMode === "single"
+          ? { debit: undefined, credit: undefined }
+          : { amount: undefined }),
+      }).filter(([, column]) => column !== ""),
+    ),
+  });
   const analyse = useMutation({
-    mutationFn: (_startedIn: number) =>
-      api.post<Preview>("/imports", {
-        accountId,
-        filename,
-        content,
-        // An optional column left as "Nenhuma" is not sent: the server refuses "".
-        mapping: Object.fromEntries(
-          Object.entries({
-            ...mapping,
-            // Extratos reconhecidos: o servidor usa o mapeamento do próprio banco.
-            ...(hintedBank
-              ? { date: "Data", description: "Descrição", amount: "Montante" }
-              : {}),
-            ...(amountMode === "single"
-              ? { debit: undefined, credit: undefined }
-              : { amount: undefined }),
-          }).filter(([, column]) => column !== ""),
-        ),
-      }),
-    onSuccess: (data, startedIn) => {
+    mutationFn: (v: { startedIn: number; request: ReturnType<typeof analyseRequest> }) =>
+      api.post<Preview>("/imports", v.request),
+    onSuccess: (data, { startedIn }) => {
       if (startedIn !== attempt.current) return;
       setPreview(data);
       // Pré-seleciona o que é novo, sem erros e já com categoria sugerida.
@@ -523,7 +527,7 @@ export function ImportPage({ me }: { me: Me }) {
           className="card"
           onSubmit={(e) => {
             e.preventDefault();
-            analyse.mutate(attempt.current);
+            analyse.mutate({ startedIn: attempt.current, request: analyseRequest() });
           }}
         >
           <h2 ref={stepHeading} tabIndex={-1}>2. Extrato reconhecido: {hintedBank}</h2>
@@ -566,7 +570,7 @@ export function ImportPage({ me }: { me: Me }) {
           className="card"
           onSubmit={(e) => {
             e.preventDefault();
-            analyse.mutate(attempt.current);
+            analyse.mutate({ startedIn: attempt.current, request: analyseRequest() });
           }}
         >
           <h2 ref={stepHeading} tabIndex={-1}>2. Indicar o que é cada coluna</h2>
