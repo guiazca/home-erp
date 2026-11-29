@@ -1,13 +1,14 @@
 import { householdToday } from '../shared/household-today';
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Contract, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { formatIso, parseIso } from '../shared/dates';
 import { toDecimal, toMoneyString } from '../shared/money';
 import { assertPerson } from '../people/assert-person';
-import { expectedPrice } from './three-level-audit';
+import { AUDIT_RULE, expectedPrice } from './three-level-audit';
 import { toTerms } from './contract-terms';
+import { ContractAuditService } from './contract-audit.service';
 
 export interface ContractInput {
   providerId?: string;
@@ -92,7 +93,14 @@ function display(value: unknown): string {
 /** Household contracts (contracted amount = level 1 of the three-level audit). Everything is scoped by householdId. */
 @Injectable()
 export class ContractsService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(ContractsService.name);
+
+  /** Only re-judges alerts; it never edits a bill or an amount. */
+  private readonly audit: ContractAuditService;
+
+  constructor(private readonly prisma: PrismaService) {
+    this.audit = new ContractAuditService(prisma);
+  }
 
   async list(householdId: string) {
     const contracts = await this.prisma.contract.findMany({
@@ -246,7 +254,7 @@ export class ContractsService {
     if (input.isActive !== undefined) data.isActive = input.isActive;
     if (input.notes !== undefined) data.notes = input.notes?.trim() || null;
 
-    await this.prisma.$transaction(async (tx) => {
+    const priceFrom = await this.prisma.$transaction(async (tx) => {
       if (movesBase) {
         // Counted under the row lock, so a first bill being written is seen.
         await tx.$queryRaw`SELECT id FROM contracts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
@@ -283,7 +291,80 @@ export class ContractsService {
             .join('; ') || undefined,
         },
       });
+      return priceFrom;
     });
+    // The change is committed: from here on, a failure is logged and never fails the request.
+    try {
+      const from = priceFrom ?? (await this.repeatedPriceDate(householdId, id, input));
+      if (from) await this.reauditFrom(householdId, id, from);
+    } catch (error) {
+      this.logReauditFailure(error, { contractId: id });
+    }
+  }
+
+  /**
+   * Sending the same confirmed, dated change again starts no new version, but
+   * judges the alerts again, so what failed the first time is retried.
+   */
+  private async repeatedPriceDate(householdId: string, contractId: string, input: ContractInput): Promise<string | null> {
+    if (!input.priceEffectiveFrom || !input.confirmPastPrice) return null;
+    const latest = await this.prisma.contractPriceVersion.findFirst({
+      where: { householdId, contractId, supersededAt: null },
+      orderBy: { effectiveFrom: 'desc' },
+    });
+    return latest && formatIso(latest.effectiveFrom) === input.priceEffectiveFrom ? input.priceEffectiveFrom : null;
+  }
+
+  /** Ids, error class and code only: the message may carry names or amounts. */
+  private logReauditFailure(error: unknown, subject: Record<string, string>): void {
+    const { name, code } = error as Error & { code?: string };
+    this.logger.error(JSON.stringify({ msg: 'contract_reaudit_failed', ...subject, error: name, code }));
+  }
+
+  /**
+   * A price valid from a past date changes what those periods are compared with:
+   * their alerts are judged again, like "run checks" does, whatever their age
+   * (DOM-015). Before the first live version, the first one applies.
+   */
+  private async reauditFrom(householdId: string, contractId: string, from: string): Promise<void> {
+    if (from >= formatIso(await householdToday(this.prisma, householdId))) return;
+    const earlier = await this.prisma.contractPriceVersion.count({
+      where: { householdId, contractId, supersededAt: null, effectiveFrom: { lt: parseIso(from) } },
+    });
+    const bills = await this.prisma.bill.findMany({
+      where: { householdId, contractId, ...(earlier > 0 ? { periodEnd: { gte: parseIso(from) } } : {}) },
+      select: { id: true },
+      orderBy: { periodEnd: 'asc' },
+    });
+    // One transaction each: one that fails must not leave the others unjudged.
+    for (const bill of bills) {
+      try {
+        await this.audit.auditBill(householdId, bill.id, true);
+      } catch (error) {
+        this.logReauditFailure(error, { contractId, billId: bill.id });
+      }
+    }
+    // Alerts on a debit without a bill, judged against this contract at the debit's date.
+    const raised = await this.prisma.discrepancy.findMany({
+      where: { householdId, detectedByRule: AUDIT_RULE, billId: null, evidence: { path: ['contractId'], equals: contractId } },
+      select: { evidence: true },
+    });
+    const debits = new Set(
+      raised
+        .map((d) => d.evidence as { transactionId: string; debitDate: string })
+        .filter((e) => earlier === 0 || e.debitDate >= from)
+        .map((e) => e.transactionId),
+    );
+    for (const transactionId of debits) {
+      try {
+        await this.audit.auditDebit(householdId, contractId, transactionId, true);
+      } catch (error) {
+        // Cancelled or since linked to a bill: that path closes its own alerts.
+        if (!(error instanceof BadRequestException || error instanceof NotFoundException)) {
+          this.logReauditFailure(error, { contractId, transactionId });
+        }
+      }
+    }
   }
 
   /**
