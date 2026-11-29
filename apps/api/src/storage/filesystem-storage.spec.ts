@@ -35,6 +35,24 @@ describe("FilesystemStorage", () => {
     await expect(
       storage.put(household, key, Buffer.from("b")),
     ).rejects.toThrow();
+    expect((await storage.get(household, key)).toString()).toBe("a");
+  });
+
+  it("leaves no file behind when the write fails part way", async () => {
+    const key = randomUUID();
+    const failure = Object.assign(new Error("no space left on device"), {
+      code: "ENOSPC",
+    });
+    // A real write that stops after its first chunk, as on a full disk.
+    async function* interrupted() {
+      yield Buffer.from("synthetic;statement");
+      throw failure;
+    }
+
+    await expect(
+      storage.put(household, key, interrupted() as unknown as Buffer),
+    ).rejects.toBe(failure);
+    expect(await storage.exists(household, key)).toBe(false);
   });
 
   it("isolates households: same key under another household is not found", async () => {

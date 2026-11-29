@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { StoragePort } from "./storage.port";
 
@@ -24,7 +24,20 @@ export class FilesystemStorage implements StoragePort {
     const target = this.path(householdId, key);
     await mkdir(join(this.root, householdId), { recursive: true });
     // 'wx' fails if the file exists: stored originals are immutable.
-    await writeFile(target, data, { flag: "wx", mode: 0o600 });
+    const file = await open(target, "wx", 0o600);
+    try {
+      try {
+        await file.writeFile(data);
+      } finally {
+        await file.close();
+      }
+    } catch (error) {
+      // This call created the file, and nothing refers to it before `put`
+      // returns: a partial one (full disk) must not stay behind. The write
+      // error is the one to report, even if the removal fails too.
+      await rm(target, { force: true }).catch(() => undefined);
+      throw error;
+    }
   }
 
   async get(householdId: string, key: string): Promise<Buffer> {
