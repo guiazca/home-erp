@@ -601,8 +601,8 @@ lista da rotina. «Origem» diz quem o viu.
 
 | Item | Achado | Origem | Nota |
 | --- | --- | --- | --- |
-| BL-REM003-01 | Datas depois de 2999 **já gravadas** (por exemplo um fim `9999-12-31` em contrato ou evento) não se podem reenviar: os editores enviam sempre a data | revisão e QA | **Pede decisão:** o limite foi posto para não haver 500 |
-| BL-REM003-02 | A regra das casas aplica-se também a saldo inicial, calendário, cartão alimentação, ligações a faturas, regularizações e reembolsos. Limite do cartão, orçamento e contratos **não** a têm na API | QA | **Pede confirmação:** a D8 nomeia movimentos, faturas e recorrências |
+| BL-REM003-01 | Datas depois de 2999 **já gravadas** (por exemplo um fim `9999-12-31` em contrato ou evento) não se podem reenviar: os editores enviam sempre a data | revisão e QA | **Limite em 2999 aprovado (29/11).** Fica por fazer a compatibilidade com datas históricas já gravadas, em PR próprio |
+| BL-REM003-02 | A regra das casas aplica-se também a saldo inicial, calendário, cartão alimentação, ligações a faturas, regularizações e reembolsos. Limite do cartão, orçamento e contratos **não** a têm na API | QA | **Alcance atual aprovado (29/11).** Nada a fazer; fica como registo |
 | BL-REM003-03 | A API aceita até 12 casas em taxas e preços unitários; a D8 fala em 6 | desenvolvimento | Decidido não mexer (28/11) |
 | BL-REM003-04 | Compra parcelada com `financedAmount` superior ao principal: o encargo entra na categoria da despesa, apesar de o esquema dizer que não é consumo | desenvolvimento | Regra financeira |
 | BL-REM003-05 | Compra em 120 parcelas dá 500: a transação excede os 5 s do Prisma (observado nos testes, antes de qualquer alteração ao produto) | desenvolvimento | Liga-se à PRF-003 |

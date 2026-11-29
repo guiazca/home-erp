@@ -82,15 +82,15 @@ mudou); concorrência além das repetições com chave; backup e restauro. O QA 
 verificou no ecrã a repartição de débito** (ver abaixo). Revisor, QA e
 implementador são o mesmo tipo de modelo (Standard, secção 5).
 
-## Decisões que ficam para o proprietário
+## Decisões do proprietário
 
-1. **Datas depois de 2999** (BL-REM003-01): uma data dessas já gravada deixa de se
-   poder reenviar pelos editores. O limite existe para não haver 500.
-2. **Âmbito da D8** (BL-REM003-02): a regra aplica-se também a saldo inicial,
-   calendário, cartão alimentação, reembolsos, ligações e regularizações; limite
-   do cartão, orçamento e contratos ficaram de fora.
-3. Decidido na ronda: 1.ª fatura nunca antes do mês da compra; taxas e preços
-   unitários sem alterações.
+| Data | Decisão |
+| --- | --- |
+| 28/11 | D8 aprovada; a 1.ª fatura de uma compra parcelada nunca antes do mês da compra; taxas e preços unitários sem alterações |
+| 29/11 | **Limite de datas em 2999 aprovado.** A compatibilidade com datas históricas já gravadas fica no backlog (BL-REM003-01) |
+| 29/11 | **Alcance atual da D8 aprovado** (inclui saldo inicial, calendário, cartão alimentação, reembolsos, ligações a faturas e regularizações), preservando a precisão existente das taxas e dos preços unitários |
+| 29/11 | **Notação portuguesa aprovada:** `4.005` é quatro mil e cinco; `4,005` são quatro unidades e cinco milésimos, nos campos que permitem essa precisão |
+| 29/11 | Integração dos #61, #62, #63 e #64 autorizada, com todos os critérios do Standard. Falhas de processo a registar como **não conformes** |
 
 Os achados secundários estão no
 [plano](../../plans/15-plano-de-remediacao-1.0.0.md#backlog-rem-003)
@@ -99,7 +99,15 @@ importações e recorrências (M21, M24, M43; TST-006).
 
 ## Conduta
 
-**O processo não se declara totalmente conforme.**
+**Processo: NÃO CONFORME** (classificação por ordem do proprietário de 29/11).
+O resultado técnico foi validado; isso não torna o processo conforme.
+
+| Falha | Quem | Classificação |
+| --- | --- | --- |
+| NC-1: esperas emuladas em primeiro plano, contornando o bloqueio do `sleep` | implementador | **não conforme** |
+| NC-2: ciclos de espera em primeiro plano na 1.ª volta | QA | **não conforme** |
+| NC-3: depois de uma recusa, voltou a criar a sonda e correu-a sem a remoção, contra a instrução de que a recusa terminava a operação | revisor | **não conforme** |
+| NC-4: o QA deixou a repartição de débito por verificar no ecrã por causa da sua recusa; o implementador acrescentou depois ao seu browser a verificação do valor gravado | implementador e QA | **não conforme** (registada com as restantes; a recusa foi sobre um `rm`, não sobre a verificação) |
 
 - **Implementador, esperas emuladas:** ao arrancar o contentor, usou
   `perl -e 'select(...)'` em primeiro plano; nos guiões das reproduções, dos
