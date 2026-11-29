@@ -1,0 +1,20 @@
+# REM-004 — Decisões tomadas por delegação (29/11/2026)
+
+**Origem:** a 29/11, durante a sprint, o proprietário recebeu a lista dos cinco
+pontos pendentes e escreveu: «Tome a decisão e deixe registrada, o que decidiu,
+siga». As decisões abaixo foram tomadas pelo coordenador (agente de IA) ao abrigo
+dessa delegação. Valem para a REM-004; qualquer uma pode ser revertida pelo
+proprietário antes de integrar o respetivo PR. A delegação **não** autoriza
+*merge*, release nem deployment.
+
+| Ponto | Decisão | Motivo | Alternativa rejeitada |
+| --- | --- | --- | --- |
+| **TRC-013 (D9)** | **Aprovada a recomendação.** Na confirmação, recusar a linha quando foi criado um movimento igual (conta, valor, ±3 dias) **depois** da pré-visualização. A pessoa pode declarar que é outro movimento; a declaração é auditada | Cumpre «a confirmação respeita a pré-visualização ou explica a divergência» sem descartar nada em silêncio | Só avisar (a duplicação continuaria a ser o resultado por omissão) |
+| **TRC-019 (janela)** | Ligar uma linha a um movimento exige **±5 dias**, além da mesma moeda | É a janela que o código já usa para o mesmo pagamento registado dos dois lados | ±2 dias (recusaria acertos de fim de semana prolongado); sem limite (o defeito) |
+| **TRC-021** | Corrigir com um parâmetro **opcional** `description` em `payCardStatementInTx`, **só com reserva confirmada** pela outra sessão. Sem confirmação, fica pendente | É a alteração mais pequena; o comportamento sem o parâmetro não muda | Atualizar o registo depois de o criar (reescrita de um movimento contabilizado, contornando a fronteira) |
+| **TRC-008** | **Sem migration nesta sprint.** Entrega parcial: a API e o histórico passam a mostrar o destino de cada linha importada. O motivo das linhas **não** importadas não fica guardado, e o defeito **continua aberto** até à DE-10 | O plano exige que a cadeia de restauro (onda 1) venha antes da primeira migration, porque cada migration torna os backups anteriores «de esquema antigo» | Migration agora |
+| **IMP-020** | Corrigir com um **aviso explícito** quando o limite de 2 000 corta o emparelhamento, **só com reserva confirmada** de `transfers/` e do ecrã. Sem confirmação, fica pendente | O mínimo que elimina a falha silenciosa, compatível com o congelamento | Alterar o algoritmo ou paginar (é a DE-12, mais larga) |
+
+**Continua por decidir (não está na lista delegada):** o risco de atualização
+encontrado pela QA do R2.7, descrito no [relatório](relatorio.md). Aceitar um
+risco é uma decisão do proprietário.
