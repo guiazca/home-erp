@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, type Account, type Category, type PreviewRecord, type Statement } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
+import { SeparateMovementDeclaration, separateMovementFlag } from './separate-movement';
 
 /** What the person said about one positive line of a card statement. Empty kind = ignore it. */
 export interface CardChoice {
@@ -19,7 +20,13 @@ export const ADVANCE = 'advance';
 export function cardSelection(record: PreviewRecord, choice: CardChoice | undefined) {
   if (!choice?.kind) return null;
   if (choice.kind === 'REFUND') {
-    return choice.categoryId ? { recordId: record.id, cardLine: 'REFUND' as const, categoryId: choice.categoryId } : 'incomplete';
+    if (!choice.categoryId || (record.verdict === 'EXACT' && !choice.separateMovement)) return 'incomplete';
+    return {
+      recordId: record.id,
+      cardLine: 'REFUND' as const,
+      categoryId: choice.categoryId,
+      ...separateMovementFlag({ repeatsImportedLine: choice.separateMovement }),
+    };
   }
   const existing = record.cardCredit?.existingPayment;
   if (existing) return { recordId: record.id, cardLine: 'PAYMENT' as const, linkToTransactionId: existing.transactionId };
@@ -31,7 +38,8 @@ export function cardSelection(record: PreviewRecord, choice: CardChoice | undefi
     paymentFromAccountId: choice.fromAccountId,
     ...(advance ? {} : { statementId: choice.statementId }),
     ...(choice.allowExcess ? { allowExcess: true } : {}),
-    ...(choice.separateMovement ? { separateMovement: true } : {}),
+    // One box answers both: neither a line already imported nor a movement already recorded.
+    ...separateMovementFlag({ repeatsImportedLine: choice.separateMovement, notThatRecordedMovement: choice.separateMovement }),
   };
 }
 
@@ -76,6 +84,7 @@ export function CardLineChoice({
   categories,
   accounts,
   locale,
+  refusedBefore = false,
 }: {
   record: PreviewRecord;
   choice: CardChoice;
@@ -85,6 +94,8 @@ export function CardLineChoice({
   categories: Category[];
   accounts: Account[];
   locale: string;
+  /** A previous confirmation refused this line as a possible duplicate. */
+  refusedBefore?: boolean;
 }) {
   const line = record.lineNumber;
   const existing = record.cardCredit?.existingPayment;
@@ -127,6 +138,13 @@ export function CardLineChoice({
               </option>
             ))}
         </select>
+      )}
+      {choice.kind === 'REFUND' && (record.verdict === 'EXACT' || refusedBefore) && (
+        <SeparateMovementDeclaration
+          line={line}
+          checked={choice.separateMovement ?? false}
+          onChange={(separateMovement) => onChange({ ...choice, separateMovement })}
+        />
       )}
       {choice.kind === 'PAYMENT' && existing && (
         <span className="small">

@@ -4,6 +4,7 @@ import { api, type Category, type Me } from '../lib/api';
 import type { BenefitCard, BenefitMovement } from '../lib/benefits';
 import { formatDate, formatMoney } from '../lib/format';
 import { Alert, Button, DataTable, ErrorAlert, FormCard, SelectField } from '../ui';
+import { separateMovementFlag } from './separate-movement';
 import { UNREADABLE_STATEMENT, decodeStatement } from './decode-statement';
 import { FileLines, LineList, NO_SUGGESTION, notImportedLines, whyNotSent, type ConfirmResponse, type FileAccounting } from './import-outcome';
 
@@ -125,7 +126,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
       .filter((r) => choices[r.id]?.include)
       .map((r) => {
         const c = choices[r.id]!;
-        const base = { recordId: r.id, ...(c.separateMovement ? { separateMovement: true } : {}) };
+        const base = { recordId: r.id, ...separateMovementFlag({ repeatsImportedLine: c.separateMovement }) };
         return r.amount?.startsWith('-')
           ? { ...base, categoryId: c.categoryId || undefined }
           : { ...base, benefitKind: c.benefitKind || undefined, reversalOfTransactionId: c.reversalOfTransactionId || undefined };

@@ -21,6 +21,12 @@ import {
   type BankPaymentChoice,
   type CardChoice,
 } from "./CardLineChoice";
+import {
+  SeparateMovementDeclaration,
+  isDuplicateRefusal,
+  sameLineKey,
+  separateMovementFlag,
+} from "./separate-movement";
 import { UNREADABLE_STATEMENT, decodeStatement } from "./decode-statement";
 import {
   FileLines,
@@ -112,6 +118,10 @@ export function ImportPage({ me }: { me: Me }) {
   const [selected, setSelected] = useState<Record<string, string>>({});
   // Lines the person declared, in words on the screen, to be another movement.
   const [declared, setDeclared] = useState<Record<string, boolean>>({});
+  // Lines a confirmation refused as possible duplicates. Kept across restarts:
+  // loading the file again is how the person answers the refusal.
+  const [refusals, setRefusals] = useState<Record<string, string>>({});
+  const refusalOf = (record: PreviewRecord): string | undefined => refusals[sameLineKey(accountId, record)];
   const [cardChoices, setCardChoices] = useState<Record<string, CardChoice>>({});
   const [bankChoices, setBankChoices] = useState<Record<string, BankPaymentChoice>>({});
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
@@ -170,7 +180,8 @@ export function ImportPage({ me }: { me: Me }) {
           !record.cardCredit &&
           !record.recordedCardPayment &&
           record.errors.length === 0 &&
-          record.suggestedCategoryId
+          record.suggestedCategoryId &&
+          !refusalOf(record)
         ) {
           initial[record.id] = record.suggestedCategoryId;
         }
@@ -203,9 +214,10 @@ export function ImportPage({ me }: { me: Me }) {
       recordId,
       categoryId,
       // Sent only after a declaration the person saw: a tick alone states nothing.
-      ...(bankChoices[recordId] === "SEPARATE" || declared[recordId]
-        ? { separateMovement: true }
-        : {}),
+      ...separateMovementFlag({
+        repeatsImportedLine: declared[recordId],
+        notThatRecordedMovement: bankChoices[recordId] === "SEPARATE",
+      }),
     })),
     ...(readyCardLines as Selection[]),
     ...linkedBankLines,
@@ -218,6 +230,11 @@ export function ImportPage({ me }: { me: Me }) {
       for (const key of ["cards", "statements", "calendar"]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
+      const refusedNow = (result.errors ?? []).flatMap((e) => {
+        const line = preview!.records.find((r) => r.id === e.recordId);
+        return line && isDuplicateRefusal(e.message) ? [[sameLineKey(accountId, line), e.message] as const] : [];
+      });
+      setRefusals((current) => ({ ...current, ...Object.fromEntries(refusedNow) }));
       setOutcome({
         imported: result.imported,
         refused: Boolean(result.errors?.length),
@@ -379,7 +396,11 @@ export function ImportPage({ me }: { me: Me }) {
 
   const selectedCount = Object.keys(selected).length + readyCardLines.length + linkedBankLines.length;
   const undeclared = (preview?.records ?? []).filter(
-    (r) => r.verdict === "EXACT" && r.id in selected && !declared[r.id] && bankChoices[r.id] !== "SEPARATE",
+    (r) =>
+      r.verdict === "EXACT" &&
+      (r.cardCredit && card
+        ? cardChoices[r.id]?.kind === "REFUND" && !cardChoices[r.id]?.separateMovement
+        : r.id in selected && !declared[r.id]),
   );
   const error =
     analyse.error instanceof ApiError
@@ -847,19 +868,17 @@ export function ImportPage({ me }: { me: Me }) {
                               ecrã não a liga a um movimento já registado. Se é o mesmo, deixe-a por marcar.
                             </div>
                           )}
-                          {record.verdict === "EXACT" && checked && !asksCard && !asksBank && (
-                            <label className="row small">
-                              <input
-                                type="checkbox"
-                                style={{ width: "auto" }}
-                                aria-label={`Linha ${record.lineNumber}: declaro que é outro movimento, diferente do já importado`}
-                                checked={declared[record.id] ?? false}
-                                onChange={(e) =>
-                                  setDeclared((current) => ({ ...current, [record.id]: e.target.checked }))
-                                }
-                              />
-                              Declaro que é outro movimento, diferente do já importado. A declaração fica registada.
-                            </label>
+                          {refusalOf(record) && (
+                            <div className="small">
+                              A confirmação anterior recusou esta linha: {refusalOf(record)}
+                            </div>
+                          )}
+                          {(record.verdict === "EXACT" || refusalOf(record)) && checked && !asksCard && !asksBank && (
+                            <SeparateMovementDeclaration
+                              line={record.lineNumber}
+                              checked={declared[record.id] ?? false}
+                              onChange={(next) => setDeclared((current) => ({ ...current, [record.id]: next }))}
+                            />
                           )}
                           {record.errors.map((err) => (
                             <div key={err} className="small negative">
@@ -910,6 +929,7 @@ export function ImportPage({ me }: { me: Me }) {
                                 setCardChoices((current) => ({ ...current, [record.id]: next }))
                               }
                               cardId={card!.id}
+                              refusedBefore={Boolean(refusalOf(record))}
                               currency={card!.currency}
                               categories={leafCategories}
                               accounts={accounts ?? []}
