@@ -1,5 +1,5 @@
 import { householdToday } from '../shared/household-today';
-import { statementOutstanding } from '../cards/statement-math';
+import { statementOutstanding, statementStatus } from '../cards/statement-math';
 import { Controller, Get, Injectable, Query } from '@nestjs/common';
 import { IsOptional } from 'class-validator';
 import { Prisma } from '@prisma/client';
@@ -160,6 +160,8 @@ export class DashboardService {
   }
 
   private async cardSummary(householdId: string) {
+    // The real day, whatever month the summary is about.
+    const today = await householdToday(this.prisma, householdId);
     const cards = await this.prisma.card.findMany({
       where: { householdId, status: 'ACTIVE' },
       include: {
@@ -186,7 +188,7 @@ export class DashboardService {
               total: toMoneyString(statement.totalAmount.toString()),
               outstanding: toMoneyString(statementOutstanding(statement).toString()),
               creditApplied: toMoneyString(statement.creditApplied.toString()),
-              status: statement.status,
+              status: statementStatus(statement, today),
             }
           : null,
       };

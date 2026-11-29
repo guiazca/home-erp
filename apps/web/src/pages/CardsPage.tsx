@@ -316,7 +316,9 @@ function StatementList({
                           ? 'badge--positive'
                           : s.status === 'PARTIALLY_PAID'
                             ? 'badge--warning'
-                            : 'badge--neutral'
+                            : s.status === 'OVERDUE'
+                              ? 'badge--negative'
+                              : 'badge--neutral'
                       }`}
                     >
                       {STATEMENT_STATUS_LABELS[s.status] ?? s.status}
