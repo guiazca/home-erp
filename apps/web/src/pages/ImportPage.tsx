@@ -21,6 +21,7 @@ import {
   type BankPaymentChoice,
   type CardChoice,
 } from "./CardLineChoice";
+import { UNREADABLE_STATEMENT, decodeStatement } from "./decode-statement";
 
 /**
  * Importação de extratos.
@@ -62,15 +63,6 @@ function hintBrazilBank(text: string): string | null {
     }
   }
   return null;
-}
-
-/** UTF-8 estrito; se falhar (exportações Windows-1252 do Bradesco/BB), Windows-1252. */
-function decodeText(buffer: ArrayBuffer): string {
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-  } catch {
-    return new TextDecoder("windows-1252").decode(buffer);
-  }
 }
 
 /** Each file starts from this: nothing chosen for one file applies to the next. */
@@ -249,7 +241,11 @@ export function ImportPage({ me }: { me: Me }) {
         setReadError("Não foi possível ler o ficheiro como texto.");
         return;
       }
-      const text = decodeText(reader.result);
+      const text = decodeStatement(reader.result);
+      if (text === null) {
+        setReadError(UNREADABLE_STATEMENT);
+        return;
+      }
       const bank = hintBrazilBank(text);
       if (bank) {
         setContent(text);
