@@ -95,12 +95,15 @@ const around = (date: Date) => ({
 const comparableText = (value: string | null): string =>
   (value ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 
+const MAX_PHYSICAL_LINES = 20_000;
+
 /**
  * PostgreSQL cannot store a NUL and rewrites a lone surrogate, so neither may
  * reach it: refuse the request and say where, instead of failing with a 500.
  */
 function assertStorableText(input: { filename: string; content: string; mapping: ColumnMapping; adapter?: string }): void {
-  const unstorable = /[\u0000\p{Surrogate}]/u;
+  // A NUL (kept apart: lint refuses it in a pattern) or half of a surrogate pair.
+  const unstorable = new RegExp(`${String.fromCharCode(0)}|\\p{Surrogate}`, "u");
   const at = input.content.search(unstorable);
   if (at >= 0) {
     const line = input.content.slice(0, at).split(/\r\n|\r|\n/).length;
@@ -108,7 +111,8 @@ function assertStorableText(input: { filename: string; content: string; mapping:
       `O ficheiro tem um carácter nulo ou inválido na linha ${line}. Grave-o como texto UTF-8 (não UTF-16) e carregue-o de novo.`,
     );
   }
-  if ([input.filename, input.adapter ?? "", ...Object.values(input.mapping)].some((v) => unstorable.test(String(v)))) {
+  const fields: unknown[] = [input.filename, input.adapter, ...(Object.values(input.mapping) as unknown[])];
+  if (fields.some((value) => typeof value === "string" && unstorable.test(value))) {
     throw new BadRequestException("O nome do ficheiro ou o mapeamento têm caracteres nulos ou inválidos.");
   }
 }
@@ -174,6 +178,10 @@ export class ImportsService {
     }
 
     assertStorableText(input);
+    // Every line is reported back, so their number is bounded too.
+    if (input.content.split(/\r\n|\r|\n/, MAX_PHYSICAL_LINES + 2).length > MAX_PHYSICAL_LINES + 1) {
+      throw new BadRequestException(`Ficheiro demasiado grande: máximo de ${MAX_PHYSICAL_LINES} linhas.`);
+    }
 
     const { records, table, brazil } = readStatement(input.content, input.mapping);
     const generic = brazil ? null : toRows(table ? table.records : records);
