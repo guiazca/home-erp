@@ -152,7 +152,7 @@ export class DashboardService {
         amount: e.outstanding,
         currency: e.currency,
         /** Shown, but already inside a card statement: not added again. */
-        includedInStatement: !e.countsInTotal,
+        includedInStatement: !e.countsInTotal && !e.paidWithBenefit,
       })),
       totalByCurrency: Object.fromEntries(totals.filter((t) => toDecimal(t.toPay).greaterThan(0)).map((t) => [t.currency, t.toPay])),
       withoutAmount: due.filter((e) => e.countsInTotal && e.outstanding === null).length,

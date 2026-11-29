@@ -305,10 +305,20 @@ export class BenefitCardsService {
       select: { id: true, name: true, type: true, currency: true, holderPersonId: true, openingBalance: true, openingBalanceDate: true },
       orderBy: { name: 'asc' },
     });
+    const posted = { householdId, status: { not: 'CANCELLED' as const } };
+    // Balances are summed by the database: loading the history of every asset
+    // account exceeded the query parameter limit and failed the whole report.
+    const sums = await this.prisma.posting.groupBy({
+      by: ['accountId', 'currency'],
+      where: { accountId: { in: accounts.map((a) => a.id) }, transaction: { ...posted, date: { lte: to } } },
+      _sum: { amount: true },
+    });
+    const history = new Map(sums.map((s) => [`${s.accountId}|${s.currency}`, s._sum.amount?.toString() ?? '0']));
+    // Detail is only needed for the benefit cards, and only for the month.
     const lines = await this.prisma.posting.findMany({
       where: {
-        accountId: { in: accounts.map((a) => a.id) },
-        transaction: { householdId, status: { not: 'CANCELLED' }, date: { lte: to } },
+        accountId: { in: accounts.filter((a) => a.type === TYPE).map((a) => a.id) },
+        transaction: { ...posted, date: { gte: from, lte: to } },
       },
       select: {
         accountId: true,
@@ -335,11 +345,10 @@ export class BenefitCardsService {
     const cards = [];
 
     for (const account of accounts) {
-      const own = (byAccount.get(account.id) ?? []).filter((l) => l.currency === account.currency);
-      const existed = account.openingBalanceDate <= to || own.length > 0;
+      const posted = history.get(`${account.id}|${account.currency}`);
+      const existed = account.openingBalanceDate <= to || posted !== undefined;
       if (!existed) continue;
-      const sum = (list: typeof own) => add(...list.map((l) => l.amount.toString()));
-      const closing = toMoneyString(add(account.openingBalance.toString(), sum(own).toString()));
+      const closing = toMoneyString(add(account.openingBalance.toString(), posted ?? '0'));
       const total = power.get(account.currency) ?? { money: '0', benefits: '0' };
       if (account.type !== TYPE) {
         total.money = toMoneyString(add(total.money, closing));
@@ -349,7 +358,8 @@ export class BenefitCardsService {
       total.benefits = toMoneyString(add(total.benefits, closing));
       power.set(account.currency, total);
 
-      const month = own.filter((l) => l.transaction.date >= from);
+      const month = (byAccount.get(account.id) ?? []).filter((l) => l.currency === account.currency);
+      const sum = (list: typeof month) => add(...list.map((l) => l.amount.toString()));
       const loads = month.filter((l) => l.transaction.kind === 'BENEFIT_LOAD');
       const purchases = month.filter((l) => l.transaction.kind === 'EXPENSE' && !l.transaction.reversalOfId);
       const reversals = month.filter((l) => l.transaction.kind === 'EXPENSE' && l.transaction.reversalOfId);
