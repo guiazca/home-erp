@@ -15,8 +15,8 @@ Integration tests validate functionality that requires a **real PostgreSQL datab
 Integration tests run **automatically** when `TEST_DATABASE_URL` is defined:
 
 ```bash
-# Set the database URL
-export TEST_DATABASE_URL="postgresql://homeerp:dev_local_only_a7f3@localhost:5434/homeerp_it?schema=public"
+# Set the database URL (replace your_password with your local test database password)
+export TEST_DATABASE_URL="postgresql://homeerp:your_password@localhost:5434/homeerp_it?schema=public"
 
 # Run specific integration tests
 npx vitest run --run test/integration/import-atomic-confirmation.itest.ts
