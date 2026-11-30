@@ -1352,19 +1352,16 @@ export class ImportsService {
       if ((await this.prisma.importedRecord.count({ where: { id: record.id, isImported: true } })) > 0) return false;
       throw new BadRequestException(UNLINKABLE);
     }
-    if (!posting.transaction) {
-      throw new BadRequestException(UNLINKABLE);
-    }
     // The same value far away in time is not evidence of the same payment.
     const window = around(record.parsedDate!);
-    if (posting.transaction.date < window.gte || posting.transaction.date > window.lte) {
+    if (posting.transaction!.date < window.gte || posting.transaction!.date > window.lte) {
       throw new BadRequestException(
         "Não é possível ligar a linha a esse movimento: as datas estão a mais de 5 dias uma da outra.",
       );
     }
     // The same number in another currency is not the same money.
     const lineCurrency = (record.parsedCurrency ?? accountCurrency).toUpperCase();
-    if (lineCurrency !== accountCurrency.toUpperCase() || posting.currency.toUpperCase() !== lineCurrency) {
+    if (lineCurrency !== accountCurrency.toUpperCase() || posting.currency!.toUpperCase() !== lineCurrency) {
       throw new BadRequestException(
         `Não é possível ligar com moedas diferentes: a linha está em ${lineCurrency}, a conta em ${accountCurrency} e o movimento em ${posting.currency}.`,
       );
