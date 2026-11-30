@@ -61,6 +61,7 @@ export class TransactionsService {
       merchantName?: string;
       notes?: string;
       tags?: string[];
+      idempotencyKey?: string;
     },
     actorId?: string,
   ): Promise<{ id: string; cardStatementId?: string }> {
@@ -71,6 +72,32 @@ export class TransactionsService {
       throw new BadRequestException('Indique apenas uma conta ou um cartão, não ambos.');
     }
     assertCurrencyPrecision(input.amount, input.currency, 'amount');
+
+    // Check for idempotent replay BEFORE the main transaction
+    // We'll need the postings to validate, so we compute them first
+    let expectedPayingAccountId = input.accountId;
+    if (input.cardId) {
+      const card = await this.prisma.card.findFirst({
+        where: { id: input.cardId, householdId },
+        select: { accountId: true },
+      });
+      if (card) expectedPayingAccountId = card.accountId;
+    }
+
+    if (input.idempotencyKey) {
+      const expectedAccountLines: Array<[string, string]> = [
+        [expectedPayingAccountId!, negate(input.amount).toString()],
+      ];
+      const replay = await this.findIdempotentTransaction(
+        householdId,
+        input.idempotencyKey,
+        'EXPENSE',
+        input.date,
+        expectedAccountLines,
+        input.categoryId,
+      );
+      if (replay) return replay;
+    }
 
     return this.prisma.$transaction(async (tx) => {
       let payingAccountId = input.accountId;
@@ -103,6 +130,8 @@ export class TransactionsService {
         ? await this.upsertMerchant(tx, householdId, input.merchantName)
         : undefined;
 
+      const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
+
       const id = await this.ledger.createTransaction(
         {
           householdId,
@@ -114,6 +143,7 @@ export class TransactionsService {
           merchantId,
           cardStatementId,
           actorId,
+          idempotencyKey: namespacedKey,
           postings: [
             {
               accountId: payingAccountId,
@@ -145,10 +175,25 @@ export class TransactionsService {
       description: string;
       merchantName?: string;
       notes?: string;
+      idempotencyKey?: string;
     },
     actorId?: string,
   ): Promise<{ id: string; cardStatementId?: string }> {
     assertCurrencyPrecision(input.amount, input.currency, 'amount');
+
+    // Check for idempotent replay BEFORE the main transaction
+    if (input.idempotencyKey) {
+      const expectedAccountLines: Array<[string, string]> = [[input.accountId, input.amount]];
+      const replay = await this.findIdempotentTransaction(
+        householdId,
+        input.idempotencyKey,
+        'INCOME',
+        input.date,
+        expectedAccountLines,
+        input.categoryId,
+      );
+      if (replay) return replay;
+    }
 
     return this.prisma.$transaction(async (tx) => {
       await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
@@ -158,6 +203,8 @@ export class TransactionsService {
       const merchantId = input.merchantName
         ? await this.upsertMerchant(tx, householdId, input.merchantName)
         : undefined;
+
+      const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
 
       const id = await this.ledger.createTransaction(
         {
@@ -169,6 +216,7 @@ export class TransactionsService {
           merchantId,
           cardStatementId,
           actorId,
+          idempotencyKey: namespacedKey,
           postings: [
             { accountId: input.accountId, amount: input.amount, currency: input.currency },
             {
@@ -339,6 +387,7 @@ export class TransactionsService {
       date: Date;
       description: string;
       notes?: string;
+      idempotencyKey?: string;
     },
     actorId?: string,
   ): Promise<{ id: string }> {
@@ -368,6 +417,23 @@ export class TransactionsService {
     }
     if (input.exchangeRate && !toDecimal(input.exchangeRate).greaterThan(0)) {
       throw new BadRequestException('A taxa de câmbio tem de ser maior do que zero.');
+    }
+
+    // Check for idempotent replay BEFORE the main transaction
+    if (input.idempotencyKey) {
+      const receivedAmt = isCrossCurrency ? input.receivedAmount! : input.amount;
+      const expectedAccountLines: Array<[string, string]> = [
+        [input.fromAccountId, negate(input.amount).toString()],
+        [input.toAccountId, receivedAmt],
+      ];
+      const replay = await this.findIdempotentTransaction(
+        householdId,
+        input.idempotencyKey,
+        'TRANSFER',
+        input.date,
+        expectedAccountLines,
+      );
+      if (replay) return replay;
     }
 
     return this.prisma.$transaction((tx) =>
@@ -491,6 +557,8 @@ export class TransactionsService {
       );
     }
 
+    const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
+
     const id = await this.ledger.createTransaction(
       {
         householdId,
@@ -499,6 +567,7 @@ export class TransactionsService {
         date: input.date,
         notes: input.notes,
         actorId,
+        idempotencyKey: namespacedKey,
         postings,
       },
       tx,
@@ -1329,5 +1398,54 @@ export class TransactionsService {
         conflictsWith: covering ? { id: covering.id, name: covering.name } : null,
       },
     };
+  }
+
+  /**
+   * Replays a transaction if the same idempotency key was used before.
+   * Returns null if no previous transaction with this key exists.
+   * Throws ConflictException if the key exists but with different data.
+   */
+  private async findIdempotentTransaction(
+    householdId: string,
+    idempotencyKey: string | undefined,
+    expectedKind: 'EXPENSE' | 'INCOME' | 'TRANSFER',
+    expectedDate: Date,
+    expectedAccountLines: Array<[accountId: string, amount: string]>,
+    expectedCategoryId?: string,
+  ): Promise<{ id: string; cardStatementId?: string } | null> {
+    if (!idempotencyKey) return null;
+
+    const key = `transaction:${householdId}:${idempotencyKey}`;
+    const found = await this.prisma.transaction.findFirst({
+      where: { householdId, idempotencyKey: key },
+      include: { postings: true },
+    });
+
+    if (!found) return null;
+
+    // Validate that the shape matches, or reject the conflicting request
+    const lines = (list: Array<[string, string]>) =>
+      list.map(([account, amount]) => `${account}:${toMoneyString(amount)}`).sort().join('|');
+
+    const actualAccountLines = found.postings
+      .filter((p) => p.accountId)
+      .map((p) => [p.accountId!, p.amount.toString()] as [string, string]);
+
+    const same =
+      found.kind === expectedKind &&
+      found.status !== 'CANCELLED' &&
+      found.date.getTime() === expectedDate.getTime() &&
+      (expectedCategoryId === undefined || found.postings.some((p) => p.categoryId === expectedCategoryId)) &&
+      lines(expectedAccountLines) === lines(actualAccountLines);
+
+    if (!same) {
+      throw new ConflictException(
+        'Este formulário já registou um movimento com dados diferentes. Feche-o, confirme o histórico e registe de novo se for preciso.',
+      );
+    }
+
+    // Return the existing transaction data
+    const cardStatementId = found.postings.find((p) => p.cardStatementId)?.cardStatementId;
+    return { id: found.id, cardStatementId };
   }
 }
