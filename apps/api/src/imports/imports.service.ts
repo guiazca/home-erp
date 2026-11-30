@@ -1352,6 +1352,9 @@ export class ImportsService {
       if ((await this.prisma.importedRecord.count({ where: { id: record.id, isImported: true } })) > 0) return false;
       throw new BadRequestException(UNLINKABLE);
     }
+    if (!posting.transaction) {
+      throw new BadRequestException(UNLINKABLE);
+    }
     // The same value far away in time is not evidence of the same payment.
     const window = around(record.parsedDate!);
     if (posting.transaction.date < window.gte || posting.transaction.date > window.lte) {
