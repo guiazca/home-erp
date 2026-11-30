@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me, type ReportingRate } from '../lib/api';
-import { todayIso, dec } from '../lib/format';
+import { todayIso, dec, formatDate } from '../lib/format';
 
 /**
  * Taxas de câmbio manuais, usadas SÓ para converter valores nos relatórios.
@@ -101,11 +101,11 @@ export function RatesPage({ me }: { me: Me }) {
           <tbody>
             {(rates ?? []).map((r) => (
               <tr key={r.id}>
-                <td>{r.referenceDate}</td>
+                <td>{formatDate(r.referenceDate, me.household.locale)}</td>
                 <td>
                   {r.fromCurrency} → {r.toCurrency}
                 </td>
-                <td className="num">{r.rate}</td>
+                <td className="num">{r.rate.replace('.', ',')}</td>
                 <td>{r.source}</td>
               </tr>
             ))}

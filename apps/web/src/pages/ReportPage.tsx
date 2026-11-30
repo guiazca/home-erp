@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, type BalanceReport, type Me, type MonthlyReport } from '../lib/api';
 import { CategoryTable } from './CategoryTable';
 import { personName, usePeople } from '../lib/people';
-import { currentMonth, formatMoney } from '../lib/format';
+import { currentMonth, formatDate, formatMoney } from '../lib/format';
 
 /**
  * Relatório mensal consolidado. Todos os totais vêm da API; este ecrã só
@@ -197,7 +197,7 @@ export function ReportPage({ me }: { me: Me }) {
                 <ul>
                   {report.ratesUsed.map((r) => (
                     <li key={`${r.fromCurrency}-${r.referenceDate}-${r.rate}`}>
-                      1 {r.fromCurrency} = {r.rate} {r.toCurrency} (de {r.referenceDate}; fonte: {r.source};{' '}
+                      1 {r.fromCurrency} = {r.rate.replace('.', ',')} {r.toCurrency} (de {formatDate(r.referenceDate, locale)}; fonte: {r.source};{' '}
                       {r.movements} movimento(s))
                     </li>
                   ))}
@@ -253,7 +253,7 @@ export function ReportPage({ me }: { me: Me }) {
                   <tbody>
                     {report.dailyFlow.map((d) => (
                       <tr key={d.date}>
-                        <td>{d.date}</td>
+                        <td>{formatDate(d.date, locale)}</td>
                         <td className="num">{money(d.income)}</td>
                         <td className="num">{money(d.expenses)}</td>
                         <td className="num">{money(d.cumulativeNet)}</td>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api, type AnnualReport, type Me } from '../lib/api';
-import { formatMoney, todayIso } from '../lib/format';
+import { formatDate, formatMoney, todayIso } from '../lib/format';
 
 const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
@@ -162,7 +162,7 @@ export function AnnualReportPage({ me }: { me: Me }) {
                 <ul>
                   {data.ratesUsed.map((r) => (
                     <li key={`${r.fromCurrency}-${r.referenceDate}-${r.rate}`}>
-                      1 {r.fromCurrency} = {r.rate} {r.toCurrency} (de {r.referenceDate}; fonte: {r.source};{' '}
+                      1 {r.fromCurrency} = {r.rate.replace('.', ',')} {r.toCurrency} (de {formatDate(r.referenceDate, locale)}; fonte: {r.source};{' '}
                       {r.movements} movimento(s))
                     </li>
                   ))}
