@@ -132,6 +132,21 @@ describe('brazil-banks', () => {
     expect(brlToCents('abc')).toBeNull();
     expect(checkBalances([{ kind: 'balance', cents: 1n, line: 1 }])).toEqual([]);
   });
+
+  it('refuses contradictory D/C suffixes (IMP-007)', () => {
+    // D (debit) means negative, C (credit) means positive.
+    // If the amount is already negative and has C, it contradicts.
+    expect(brlToCents('-60,00 C')).toBeNull(); // Contradicts: negative with credit marker
+    expect(brlToCents('+60,00 D')).toBeNull(); // Contradicts: positive with debit marker
+  });
+
+  it('refuses values with invalid characters (IMP-006)', () => {
+    // Values with characters that cannot be part of a valid BRL amount
+    expect(brlToCents('12abc50')).toBeNull();
+    expect(brlToCents('1.5e3,00')).toBeNull();
+    // Value that becomes empty after stripping non-valid characters
+    expect(brlToCents('D C')).toBeNull();
+  });
 });
 
 describe('hostile Brazilian header', () => {

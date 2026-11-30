@@ -113,6 +113,17 @@ describe('csv-parser', () => {
       expect(parseDate('29/02/2028', 'DMY')?.toISOString().slice(0, 10)).toBe('2028-02-29');
       expect(parseDate('29/02/2026', 'DMY')).toBeNull();
     });
+
+    it('recusa datas com ano fora do intervalo válido (IMP-019)', () => {
+      // Anos antes de 1900 ou depois de 2999 não são válidos
+      expect(parseDate('01/01/0202', 'DMY')).toBeNull();
+      expect(parseDate('01/01/0000', 'DMY')).toBeNull();
+      expect(parseDate('01/01/1899', 'DMY')).toBeNull();
+      expect(parseDate('01/01/3000', 'DMY')).toBeNull();
+      expect(parseDate('2026-01-01', 'ISO')).not.toBeNull(); // Válido
+      expect(parseDate('1900-01-01', 'ISO')).not.toBeNull(); // Mínimo válido
+      expect(parseDate('2999-12-31', 'ISO')).not.toBeNull(); // Máximo válido
+    });
   });
 
   describe('parseAmount', () => {
@@ -155,6 +166,40 @@ describe('csv-parser', () => {
       expect(typeof parseAmount('0.1', '.')).toBe('string');
       // 0.1 + 0.2 em ponto flutuante não é 0.3; manter string evita a questão.
       expect(parseAmount('0.30', '.')).toBe('0.30');
+    });
+
+    it('recusa valores com separador decimal incompatível (IMP-005)', () => {
+      // Se o separador declarado é vírgula, um ponto no lugar correto do decimal
+      // seria interpretado como milhares, causando multiplicação ou ambiguidade.
+      // Exemplo: "20.40" com separador "," é ambíguo (vinte e quarenta, ou vinte mil e quarenta?)
+      // Rejeitar valores que usem o separador errado para evitar erros silenciosos.
+
+      // Ponto não é um separador válido quando sep é vírgula
+      // Deve ser rejeitado ou aceite como milhares, não como decimal
+      const result1 = parseAmount('-20.40', ',');
+      const result2 = parseAmount('1.5', ',');
+      // Ambos devem ser null porque usam ponto onde vírgula é esperada
+      expect([result1, result2]).toEqual([null, null]);
+
+      // Mas "-20,40" com separador "," deve funcionar
+      expect(parseAmount('-20,40', ',')).toBe('-20.40');
+      expect(parseAmount('1.000,50', ',')).toBe('1000.50'); // Milhares com ponto, decimal com vírgula
+    });
+
+    it('recusa valores com caracteres inválidos (IMP-006)', () => {
+      // Valores com caracteres que não são dígitos, separadores, sinais ou símbolos válidos
+      expect(parseAmount('12abc50', '.')).toBeNull();
+      expect(parseAmount('12.5e3', '.')).toBeNull();
+      expect(parseAmount('value: 100', '.')).toBeNull();
+    });
+
+    it('recusa valores que excedem os limites (IMP-016)', () => {
+      // Valor com mais de 60 caracteres
+      expect(parseAmount('1'.repeat(61), '.')).toBeNull();
+      // Valor com mais de 14 dígitos antes do decimal
+      expect(parseAmount('12345678901234567.89', '.')).toBeNull();
+      // Valor com mais de 6 casas decimais
+      expect(parseAmount('123.1234567', '.')).toBeNull();
     });
   });
 
@@ -283,5 +328,43 @@ describe('swallowed movements and hostile headers (REM-004 review)', () => {
     const { rows } = toRows(readCsv('a;a (2);a;a\n1;2;3;4', ';'));
     const [record] = normalizeRows(rows, { date: 'd', description: 't', amount: 'v' }, 'acc', 'EUR');
     expect(record!.raw).toMatchObject({ a: '1', 'a (2)': '2', 'a (3)': '3', 'a (4)': '4' });
+  });
+
+  describe('import validation (IMP-005, IMP-006, IMP-016, IMP-019)', () => {
+    it('rejects or warns about amounts with decimal separator incompatible with file (IMP-005)', () => {
+      // "-12.50" with decimalSeparator="," should be rejected or error
+      // Not parsed as "-1250" (ponto treated as thousands separator)
+      // Current behavior: should report an error or accept it safely
+      const mapping = { date: 'd', description: 't', amount: 'amt', decimalSeparator: ',' as const };
+      const rows = [
+        { lineNumber: 2, raw: { d: '2026-11-01', t: 'Café', amt: '-12.50' } },
+      ];
+      const result = normalizeRows(rows, mapping, 'acc', 'EUR');
+      // Either has an error OR the amount is definitely NOT -1250
+      if (result[0]!.errors.length === 0) {
+        // If accepted, must NOT be -1250.00
+        expect(result[0]!.amount).not.toBe('-1250.00');
+      }
+    });
+
+    it('accepts valid amounts matching the declared decimal separator (IMP-005 countercase)', () => {
+      const mapping = { date: 'd', description: 't', amount: 'amt', decimalSeparator: ',' as const };
+      const rows = [
+        { lineNumber: 2, raw: { d: '2026-11-01', t: 'Café', amt: '-12,50' } },
+      ];
+      const result = normalizeRows(rows, mapping, 'acc', 'EUR');
+      expect(result[0]!.errors).toEqual([]);
+      expect(result[0]!.amount).toBe('-12.50');
+    });
+
+    it('rejects dates with invalid years outside 1900-2999 range (IMP-019)', () => {
+      const mapping = { date: 'd', description: 't', amount: 'amt', dateFormat: 'DMY' as const };
+      const rows = [
+        { lineNumber: 2, raw: { d: '01/01/0202', t: 'Old date', amt: '10.00' } },
+      ];
+      const result = normalizeRows(rows, mapping, 'acc', 'EUR');
+      expect(result[0]!.errors.length).toBeGreaterThan(0);
+      expect(result[0]!.date).toBeNull();
+    });
   });
 });
