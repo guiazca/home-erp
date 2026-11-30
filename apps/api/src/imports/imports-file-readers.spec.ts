@@ -57,7 +57,7 @@ Total;;;;;
       const records = readCsv(csv, ';');
       const statement = detectBrazilStatement(records);
 
-      if (statement) {
+      if (statement && statement.rows[0]) {
         const row = statement.rows[0];
 
         // source.headers should have original bank columns
