@@ -290,6 +290,12 @@ export class ImportsService {
     }
 
     const declared = table ? statementCurrency(table) : null;
+    // Millennium statements MUST have explicit currency metadata to prevent silent 1:1 conversions (IMP-015)
+    if (table && !declared) {
+      throw new BadRequestException(
+        `Extrato Millennium sem identificação de moeda. Verifique se o ficheiro está completo ou indique a moeda manualmente.`,
+      );
+    }
     if (declared && declared !== account.currency.toUpperCase()) {
       throw new BadRequestException(
         `Extrato em ${declared.slice(0, 20)}, mas a conta está em ${account.currency}. Escolha uma conta na moeda do extrato: moedas diferentes nunca se somam.`,
