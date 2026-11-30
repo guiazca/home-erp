@@ -106,6 +106,7 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | CON-016 | aberto | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). QA: disco cheio sem ficheiros parciais | Processo morto a meio (`kill -9`); exige as importações ou uma regra de limpeza; aprovação, integração, reauditoria, release |
 | SEC-004 | aberto | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). QA: limites aplicados nos quatro serviços | Risco no `backup-agent` (`/tmp` em memória igual ao limite), não reproduzido; `amd64`; volume real; aprovação, integração, reauditoria, release |
 | DOM-008 | aberto | [#83](https://github.com/guiazca/home-erp/pull/83) | Revisão e QA independentes (comentários dos PR). QA por HTTP: faturas sem linhas já não culpam a tarifa; DE-13 e C-03 | A «linha pontual»: não há regra sobre que tipos de linha contam; aprovação, integração, reauditoria, release |
+| IMP-004 | integrado | [#102](https://github.com/guiazca/home-erp/pull/102) | Bradesco statement parser agora avisa explicitamente quando descarta dados após "Total" ou footer marker. Testes de regressão para IMP-003, 004, 017, 021, 022 todos verdes (200/200 testes de imports); integrado a 30/11 em `63ef478`, CI da `main` verde | Reauditoria, release |
 
 <a id="achados-posteriores"></a>
 
