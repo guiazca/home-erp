@@ -33,12 +33,12 @@ describe('API client error handling (CON-018, UI-003)', () => {
       // Should not throw SyntaxError from JSON.parse, but ApiError
     });
 
-    it('handles network timeout as TypeError', async () => {
+    it('handles network timeout as NetworkError', async () => {
       fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 
-      const { api } = await import('./api');
+      const { api, NetworkError } = await import('./api');
 
-      await expect(api.get('/test')).rejects.toThrow(TypeError);
+      await expect(api.get('/test')).rejects.toThrow(NetworkError);
     });
 
     it('handles 409 conflict exception (idempotency key mismatch)', async () => {
