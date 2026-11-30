@@ -307,12 +307,12 @@ export class BillsService {
 
     if (!hasLines) {
       limitations.push(
-        'Faturas sem linhas detalhadas: não é possível separar impostos e taxas do resto.',
+        'Faturas sem linhas detalhadas: não é possível separar a variação em consumo, preço, impostos e taxas.',
       );
     }
 
     // Consumo e preço unitário.
-    const canDecompose =
+    const hasReadings =
       current.consumption !== null &&
       previous.consumption !== null &&
       previous.consumption.greaterThan(0) &&
@@ -322,7 +322,9 @@ export class BillsService {
     let priceEffect: string | null = null;
     let unexplained: string | null = null;
 
-    if (canDecompose) {
+    // Without the lines of both bills the total may hold anything, so nothing is
+    // blamed on the unit price (DOM-008).
+    if (hasLines && hasReadings) {
       // Base energética: total menos impostos e taxas, quando conhecidos.
       const energyCurrent =
         taxCurrent !== null
@@ -350,7 +352,7 @@ export class BillsService {
         (taxEffect ?? toDecimal('0')).toString(),
       );
       unexplained = toFixedNoNegativeZero(subtract(totalDelta.toString(), attributed.toString()), 6);
-    } else {
+    } else if (!hasReadings) {
       limitations.push(
         current.consumption === null || previous.consumption === null
           ? 'Sem leituras de consumo: só é possível comparar valores, não separar preço de consumo.'
@@ -378,6 +380,7 @@ export class BillsService {
       unexplained,
       narrative: this.buildNarrative({
         providerName: current.provider.name,
+        hasLines,
         totalDelta: totalDelta.toString(),
         totalDeltaPercent: totalDeltaPercent.toString(),
         consumptionEffect,
@@ -400,6 +403,7 @@ export class BillsService {
    */
   private buildNarrative(input: {
     providerName: string;
+    hasLines: boolean;
     totalDelta: string;
     totalDeltaPercent: string;
     consumptionEffect: string | null;
@@ -442,6 +446,8 @@ export class BillsService {
       if (input.taxEffect && !toDecimal(input.taxEffect).isZero()) {
         parts.push(`Impostos e taxas contribuíram com ${pp(input.taxEffect)}.`);
       }
+    } else if (!input.hasLines) {
+      parts.push('Sem decomposição: falta o detalhe das linhas em pelo menos uma das faturas.');
     } else {
       parts.push(
         'Não é possível dizer se a causa foi o consumo ou a tarifa: a fatura não traz ' +
@@ -518,6 +524,9 @@ export class BillsService {
         toDecimal(comparison.consumptionEffect).abs(),
       );
 
+    // No tax effect past this point means a bill without lines: no cause is named.
+    const undecomposed = comparison.taxEffect === null;
+
     const discrepancyId = newId();
 
     await this.prisma.$transaction(async (tx) => {
@@ -535,9 +544,11 @@ export class BillsService {
           householdId,
           billId,
           type: increased
-            ? priceDriven
-              ? 'TARIFF_INCREASE'
-              : 'CONSUMPTION_INCREASE'
+            ? undecomposed
+              ? 'AMOUNT_INCREASE'
+              : priceDriven
+                ? 'TARIFF_INCREASE'
+                : 'CONSUMPTION_INCREASE'
             : 'AMOUNT_DECREASE',
           severity: increased ? 'HIGH' : 'LOW',
           title: `${bill.provider.name} — ${increased ? 'aumento' : 'redução'} de ${percent.abs().toFixed(0)}%`,

@@ -51,7 +51,7 @@ export function UtilitiesPage({ me }: { me: Me }) {
       </div>
       <p className="muted small" style={{ marginTop: 0 }}>
         Registe as faturas de eletricidade, água, gás, internet… com o consumo. O histórico mostra o preço médio por unidade e a
-        comparação separa quanto da variação veio do consumo e quanto do preço.
+        comparação separa quanto da variação veio do consumo e quanto do preço, quando as faturas têm linhas detalhadas.
       </p>
 
       {showProvider && (
@@ -347,6 +347,11 @@ function VarianceView({ v, locale }: { v: BillVariance; locale: string }) {
             </tbody>
           </table>
         </div>
+      )}
+      {v.previous && rows.every(([, val]) => val === null) && (
+        <p className="small muted" style={{ margin: 0 }}>
+          Sem decomposição
+        </p>
       )}
       {rows.some(([, val]) => val !== null) && (
         <div className="table-wrap">
