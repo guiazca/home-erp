@@ -1445,7 +1445,6 @@ export class TransactionsService {
     }
 
     // Return the existing transaction data
-    const cardStatementId = found.postings.find((p) => p.cardStatementId)?.cardStatementId;
-    return { id: found.id, cardStatementId };
+    return { id: found.id, ...(found.cardStatementId ? { cardStatementId: found.cardStatementId } : {}) };
   }
 }

@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   api,
   ApiError,
+  NetworkError,
   type Account,
   type CardSummary,
   type Category,
@@ -13,6 +14,7 @@ import {
 import { KIND_LABELS, formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountRule, installmentPreview, toApiDecimal } from '../lib/amount';
 import { hasValue } from '../lib/refunds';
+import { generateIdempotencyKey, translateError } from '../lib/idempotency';
 import { RefundPanel } from './RefundPanel';
 import { CardPaymentForm } from './CardPaymentForm';
 import { ConfirmDialog, DecimalInput, ErrorAlert, QueryState } from '../ui';
@@ -399,13 +401,15 @@ function FormShell({
   onSubmit,
   pending,
   error,
+  status,
 }: {
   title: string;
   hint?: string;
   children: React.ReactNode;
   onSubmit: () => void;
   pending: boolean;
-  error: { title: string; detail?: string } | null;
+  error: { title: string; detail?: string; status?: number } | null;
+  status?: 'idle' | 'pending' | 'error' | 'uncertain';
 }) {
   return (
     <form
@@ -424,12 +428,17 @@ function FormShell({
       )}
       {error && (
         <div className="alert alert--error" role="alert">
-          {error.detail ?? error.title}
+          <strong>Erro:</strong> {translateError({ status: error.status, detail: error.detail, title: error.title })}
+          {status === 'uncertain' && (
+            <p className="small" style={{ marginTop: 'var(--space-2)' }}>
+              O resultado é incerto. Revise os dados e tente novamente, ou cancele para descartar.
+            </p>
+          )}
         </div>
       )}
       {children}
-      <button type="submit" disabled={pending}>
-        {pending ? 'A guardar…' : 'Guardar'}
+      <button type="submit" disabled={pending || status === 'uncertain'}>
+        {pending ? 'A guardar…' : status === 'uncertain' ? 'Resultado incerto' : 'Guardar'}
       </button>
     </form>
   );
@@ -454,6 +463,8 @@ function ExpenseForm({
   const [source, setSource] = useState('');
   const [date, setDate] = useState(todayIso());
   const [merchantName, setMerchantName] = useState('');
+  const [idempotencyKey] = useState(() => generateIdempotencyKey());
+  const [errorStatus, setErrorStatus] = useState<'idle' | 'pending' | 'error' | 'uncertain'>('idle');
 
   // A moeda é a da conta ou do cartão escolhido (nunca a moeda base por omissão).
   const sourceCurrency = source.startsWith('card:')
@@ -471,17 +482,38 @@ function ExpenseForm({
         date,
         description,
         merchantName: merchantName || undefined,
+        idempotencyKey,
       });
     },
-    onSuccess: onDone,
+    onSuccess: () => {
+      setErrorStatus('idle');
+      onDone();
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        setErrorStatus('uncertain');
+      } else {
+        setErrorStatus('error');
+      }
+    },
   });
 
   return (
     <FormShell
       title="Nova despesa"
-      onSubmit={() => mutation.mutate()}
+      onSubmit={() => {
+        setErrorStatus('pending');
+        mutation.mutate();
+      }}
       pending={mutation.isPending}
-      error={mutation.error instanceof ApiError ? mutation.error.problem : null}
+      error={
+        mutation.error instanceof ApiError
+          ? { ...mutation.error.problem, status: mutation.error.status }
+          : mutation.error instanceof NetworkError
+            ? { title: 'Erro de rede', detail: mutation.error.message, status: 0 }
+            : null
+      }
+      status={errorStatus}
     >
       <div className="form-row">
         <div className="field">
@@ -565,6 +597,8 @@ function IncomeForm({
   const [categoryId, setCategoryId] = useState('');
   const [accountId, setAccountId] = useState('');
   const [date, setDate] = useState(todayIso());
+  const [idempotencyKey] = useState(() => generateIdempotencyKey());
+  const [errorStatus, setErrorStatus] = useState<'idle' | 'pending' | 'error' | 'uncertain'>('idle');
 
   const accountCurrency = accounts.find((a) => a.id === accountId)?.currency;
 
@@ -577,16 +611,37 @@ function IncomeForm({
         currency: accountCurrency ?? defaultCurrency,
         date,
         description,
+        idempotencyKey,
       }),
-    onSuccess: onDone,
+    onSuccess: () => {
+      setErrorStatus('idle');
+      onDone();
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        setErrorStatus('uncertain');
+      } else {
+        setErrorStatus('error');
+      }
+    },
   });
 
   return (
     <FormShell
       title="Nova receita"
-      onSubmit={() => mutation.mutate()}
+      onSubmit={() => {
+        setErrorStatus('pending');
+        mutation.mutate();
+      }}
       pending={mutation.isPending}
-      error={mutation.error instanceof ApiError ? mutation.error.problem : null}
+      error={
+        mutation.error instanceof ApiError
+          ? { ...mutation.error.problem, status: mutation.error.status }
+          : mutation.error instanceof NetworkError
+            ? { title: 'Erro de rede', detail: mutation.error.message, status: 0 }
+            : null
+      }
+      status={errorStatus}
     >
       <div className="form-row">
         <div className="field">
@@ -652,6 +707,8 @@ function TransferForm({
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayIso());
   const [description, setDescription] = useState('Transferência');
+  const [idempotencyKey] = useState(() => generateIdempotencyKey());
+  const [errorStatus, setErrorStatus] = useState<'idle' | 'pending' | 'error' | 'uncertain'>('idle');
 
   // A card as destination is a card payment, not a transfer (C9).
   const targetCard = cards.find((c) => `card:${c.id}` === toAccountId);
@@ -673,8 +730,19 @@ function TransferForm({
           : {}),
         date,
         description,
+        idempotencyKey,
       }),
-    onSuccess: onDone,
+    onSuccess: () => {
+      setErrorStatus('idle');
+      onDone();
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        setErrorStatus('uncertain');
+      } else {
+        setErrorStatus('error');
+      }
+    },
   });
 
   if (targetCard) {
@@ -701,9 +769,19 @@ function TransferForm({
     <FormShell
       title="Transferência entre contas"
       hint="Uma transferência entre contas próprias não é receita nem despesa."
-      onSubmit={() => mutation.mutate()}
+      onSubmit={() => {
+        setErrorStatus('pending');
+        mutation.mutate();
+      }}
       pending={mutation.isPending}
-      error={mutation.error instanceof ApiError ? mutation.error.problem : null}
+      error={
+        mutation.error instanceof ApiError
+          ? { ...mutation.error.problem, status: mutation.error.status }
+          : mutation.error instanceof NetworkError
+            ? { title: 'Erro de rede', detail: mutation.error.message, status: 0 }
+            : null
+      }
+      status={errorStatus}
     >
       <div className="form-row">
         <div className="field">

@@ -62,8 +62,8 @@ describe('transaction idempotency (CON-008)', () => {
       status: 'ACTIVE',
       date: new Date('2026-11-30'),
       postings: [
-        { accountId: 'account-id', amount: new Prisma.Decimal('-100.00'), categoryId: null },
-        { accountId: null, amount: new Prisma.Decimal('100.00'), categoryId: 'category-id' },
+        { accountId: 'account-id', amount: new Prisma.Decimal('-100.00') },
+        { amount: new Prisma.Decimal('100.00'), categoryId: 'category-id' },
       ],
     };
     const { service, ledgerCreateTransaction } = buildService(existingTx);
@@ -87,8 +87,8 @@ describe('transaction idempotency (CON-008)', () => {
       status: 'ACTIVE',
       date: new Date('2026-11-30'),
       postings: [
-        { accountId: 'account-id', amount: new Prisma.Decimal('-100.00'), categoryId: null },
-        { accountId: null, amount: new Prisma.Decimal('100.00'), categoryId: 'category-id' },
+        { accountId: 'account-id', amount: new Prisma.Decimal('-100.00') },
+        { amount: new Prisma.Decimal('100.00'), categoryId: 'category-id' },
       ],
     };
     const { service } = buildService(existingTx);
