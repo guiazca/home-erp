@@ -139,6 +139,25 @@ describe('strict statement reader (PostgreSQL)', () => {
     expect(await booked(acc.id)).toEqual(['-3.00']);
   });
 
+  it('IMP-015: rejects Millennium statements without explicit currency metadata to prevent silent 1:1 conversions', async () => {
+    // A Millennium statement without "Moeda:" field must be rejected to prevent silently recording
+    // EUR as BRL at 1:1 rate (IMP-015 defect). The statement format itself is identifiable as Millennium
+    // by the table structure (Data lançamento, Montante, Saldo). Without explicit currency metadata,
+    // we cannot safely determine if it matches the account currency.
+    const acc = await account('BRL');
+    const before = await stored();
+
+    // Millennium format statement WITHOUT "Moeda:" metadata - structure alone identifies it as Millennium
+    const millenniumNoMoeda = 'Data lançamento;Data valor;Descrição;Montante;Tipo;Saldo\n02-10-2026;02-10-2026;COMPRA EXEMPLO;-3.29;Débito;996.71';
+
+    // FIX: This should throw an error because Millennium statements without currency metadata are ambiguous
+    await expect(
+      upload(acc.id, millenniumNoMoeda, { date: 'Data lançamento', description: 'Descrição', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: '.' }),
+    ).rejects.toThrow(/moeda/);
+
+    expect(await stored()).toEqual(before);
+  });
+
   it('books a Banco do Brasil "D" value as a debit, in agreement with the statement balance', async () => {
     const acc = await account('BRL');
     const batch = await upload(
