@@ -38,7 +38,10 @@ function build(opts: { accountCurrency?: string; categoryType?: string; cardCurr
       }),
     },
   };
-  const prisma = { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) };
+  const prisma = {
+    $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
+    card: { findFirst: vi.fn(() => Promise.resolve(null)) },
+  };
   const cards = {
     resolveStatement: vi.fn(() => Promise.resolve('st1')),
     statementForAccount: vi.fn(() => Promise.resolve(undefined)),

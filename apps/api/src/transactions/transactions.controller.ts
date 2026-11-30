@@ -32,6 +32,7 @@ export class CreateExpenseDto {
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+  @IsOptional() @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey?: string;
 }
 
 export class CreateIncomeDto {
@@ -43,6 +44,7 @@ export class CreateIncomeDto {
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+  @IsOptional() @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey?: string;
 }
 
 export class CreateTransferDto {
@@ -58,6 +60,7 @@ export class CreateTransferDto {
   @IsCivilDate() date!: string;
   @IsString() @Length(1, 200) description!: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+  @IsOptional() @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey?: string;
 }
 
 export class PayCardDto {

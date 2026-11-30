@@ -25,34 +25,76 @@ export class ApiError extends Error {
   }
 }
 
+export class NetworkError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'NetworkError';
+  }
+}
+
 const BASE = '/api/v1';
 
-async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await fetch(`${BASE}${path}`, {
-    method,
-    // O cookie de sessão é HttpOnly; o browser envia-o, o JS nunca lhe toca.
-    credentials: 'include',
-    headers: body ? { 'Content-Type': 'application/json' } : {},
-    body: body ? JSON.stringify(body) : undefined,
-  });
-
-  if (response.status === 204) return undefined as T;
-
-  // 401: no valid session (when signing in, wrong credentials). App.tsx reacts if
-  // someone is signed in. Before the body is read: a proxy may not answer JSON.
-  if (response.status === 401) window.dispatchEvent(new Event('home-erp:unauthorized'));
-
-  const text = await response.text();
-  const data: unknown = text ? JSON.parse(text) : null;
-
-  if (!response.ok) {
-    // Restauro em curso: a aplicação mostra o ecrã de manutenção (ver App.tsx).
-    if (response.status === 503 && (data as ProblemDetails | null)?.type?.endsWith('/maintenance')) {
-      window.dispatchEvent(new Event('home-erp:maintenance'));
+async function request<T>(method: string, path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
+  try {
+    const headers: Record<string, string> = body ? { 'Content-Type': 'application/json' } : {};
+    if (idempotencyKey) {
+      headers['Idempotency-Key'] = idempotencyKey;
     }
-    throw new ApiError(data as ProblemDetails, response.status);
+
+    const response = await fetch(`${BASE}${path}`, {
+      method,
+      // O cookie de sessão é HttpOnly; o browser envia-o, o JS nunca lhe toca.
+      credentials: 'include',
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+
+    if (response.status === 204) return undefined as T;
+
+    // 401: no valid session (when signing in, wrong credentials). App.tsx reacts if
+    // someone is signed in. Before the body is read: a proxy may not answer JSON.
+    if (response.status === 401) window.dispatchEvent(new Event('home-erp:unauthorized'));
+
+    const text = await response.text();
+    let data: unknown = null;
+    try {
+      data = text ? JSON.parse(text) : null;
+    } catch {
+      // Response is not JSON (504 as HTML, etc.)
+      // Create a minimal ProblemDetails from HTTP status
+      if (!response.ok) {
+        const statusTexts: Record<number, string> = {
+          504: 'Servidor indisponível',
+          503: 'Serviço em manutenção',
+          502: 'Gateway inválido',
+          500: 'Erro no servidor',
+          408: 'Tempo limite ultrapassado',
+        };
+        data = {
+          type: 'https://example.com/errors/network',
+          title: statusTexts[response.status] || `HTTP ${response.status}`,
+          status: response.status,
+          detail: 'A rede ou o servidor pode estar indisponível. Tente novamente.',
+        };
+      }
+    }
+
+    if (!response.ok) {
+      // Restauro em curso: a aplicação mostra o ecrã de manutenção (ver App.tsx).
+      if (response.status === 503 && (data as ProblemDetails | null)?.type?.endsWith('/maintenance')) {
+        window.dispatchEvent(new Event('home-erp:maintenance'));
+      }
+      throw new ApiError(data as ProblemDetails, response.status);
+    }
+    return data as T;
+  } catch (e) {
+    // Network error (fetch failed, timeout, etc.)
+    if (e instanceof ApiError) throw e;
+    if (e instanceof TypeError) {
+      throw new NetworkError('Ligação perdida. Verifique a sua rede e tente novamente.');
+    }
+    throw e;
   }
-  return data as T;
 }
 
 export const api = {
