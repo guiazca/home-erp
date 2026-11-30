@@ -157,10 +157,22 @@ function build(
   movements: Movement[],
   notes: Map<number, LineNote>,
   events: BalanceEvent[],
+  issue?: 'has_data_after_total',
 ): BrazilStatement {
   // A refused line leaves a hole in the sum, so there is nothing to compare.
-  const refused = movements.some((m) => m.refusal) || [...notes.values()].some((n) => n.outcome === 'REFUSED' && n.reason !== TEXT_ONLY);
+  // But data after Total is a special case: it's not a data error, it's a boundary violation.
+  const refusedForNormalReasons = movements.some((m) => m.refusal && !m.refusal.includes('Total')) ||
+    [...notes.values()].some((n) => n.outcome === 'REFUSED' && n.reason !== TEXT_ONLY && !n.reason.includes('Total'));
   const hasBalances = events.some((e) => e.kind === 'balance');
+  const warnings: string[] = [];
+  if (issue === 'has_data_after_total') {
+    warnings.push('O ficheiro tem movimentos depois do fim da tabela (Total ou Rodapé), que não foram importados. Confirme com o banco se estas linhas são reais.');
+  }
+  if (!refusedForNormalReasons) {
+    warnings.push(...checkBalances(events));
+  } else if (hasBalances) {
+    warnings.push('A conferência de saldos não foi feita porque há linhas recusadas.');
+  }
   return {
     bank,
     mapping: MAPPING,
@@ -168,11 +180,7 @@ function build(
     headerLineNumber: layout.header.lineNumber,
     notes,
     currency: 'BRL',
-    balanceWarnings: !refused
-      ? checkBalances(events)
-      : hasBalances
-        ? ['A conferência de saldos não foi feita porque há linhas recusadas.']
-        : [],
+    balanceWarnings: warnings,
     rows: movements.map((m) => {
       const original = toParsedRow(layout.headers, m.record);
       return {
@@ -303,6 +311,7 @@ function parseBradesco(layout: Layout): BrazilStatement {
   const notes = new Map<number, LineNote>();
   const events: BalanceEvent[] = [];
   let ended = false;
+  let hasDataAfterTotal = false;
   for (const record of after(layout)) {
     const first = norm(record.cells[0]);
     const [date = '', history = '', doc = '', credit = '', debit = '', balance = ''] = record.cells.map((c) => c.trim());
@@ -323,6 +332,7 @@ function parseBradesco(layout: Layout): BrazilStatement {
     if (ended) {
       // What follows may be scheduled entries or real ones: shown, never guessed.
       if (/^\d{1,2}\/\d{1,2}\/\d{2,4}/.test(date) && (credit || debit)) {
+        hasDataAfterTotal = true;
         movements.push(
           movement('Depois do fim da tabela de movimentos (total ou outra secção): não é importada. Confirme no banco.'),
         );
@@ -370,7 +380,7 @@ function parseBradesco(layout: Layout): BrazilStatement {
     movements.push(movement(refusal, amount));
     if (balanceCents !== null) events.push({ kind: 'balance', cents: balanceCents, line: record.lineNumber });
   }
-  return build('BRADESCO', layout, movements, notes, events);
+  return build('BRADESCO', layout, movements, notes, events, hasDataAfterTotal ? 'has_data_after_total' : undefined);
 }
 
 /** Portuguese warning when the statement currency differs from the account's. */
