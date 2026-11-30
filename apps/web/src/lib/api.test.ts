@@ -23,7 +23,7 @@ describe('API client error handling (CON-018, UI-003)', () => {
       fetchMock.mockResolvedValueOnce({
         status: 504,
         ok: false,
-        text: async () => '<html><body>Gateway Timeout</body></html>',
+        text: () => Promise.resolve('<html><body>Gateway Timeout</body></html>'),
       });
 
       // Import dynamically to test
@@ -45,13 +45,13 @@ describe('API client error handling (CON-018, UI-003)', () => {
       fetchMock.mockResolvedValueOnce({
         status: 409,
         ok: false,
-        text: async () =>
-          JSON.stringify({
+        text: () =>
+          Promise.resolve(JSON.stringify({
             type: 'https://example.com/errors/conflict',
             title: 'Conflict',
             status: 409,
             detail: 'Esta chave já foi usada com dados diferentes',
-          }),
+          })),
       });
 
       const { api } = await import('./api');
@@ -72,13 +72,13 @@ describe('API client error handling (CON-018, UI-003)', () => {
       fetchMock.mockResolvedValueOnce({
         status: 400,
         ok: false,
-        text: async () =>
-          JSON.stringify({
+        text: () =>
+          Promise.resolve(JSON.stringify({
             type: 'https://example.com/errors/validation',
             title: 'Validação',
             status: 400,
             detail: 'O valor não pode ser negativo',
-          }),
+          })),
       });
 
       const { api } = await import('./api');
@@ -95,7 +95,7 @@ describe('API client error handling (CON-018, UI-003)', () => {
 });
 
 describe('idempotency key handling', () => {
-  it('generates unique idempotency keys', async () => {
+  it('generates unique idempotency keys', () => {
     // Key should be: 8-80 chars, alphanumeric + hyphen/underscore
     const key1 = generateIdempotencyKey();
     const key2 = generateIdempotencyKey();
@@ -105,7 +105,7 @@ describe('idempotency key handling', () => {
     expect(key1).not.toBe(key2);
   });
 
-  it('key persists across form state changes', async () => {
+  it('key persists across form state changes', () => {
     // Should be stored in component state, not regenerated
     const key = generateIdempotencyKey();
     expect(key).toBe(key); // Same reference

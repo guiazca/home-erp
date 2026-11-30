@@ -59,7 +59,7 @@ async function request<T>(method: string, path: string, body?: unknown, idempote
     let data: unknown = null;
     try {
       data = text ? JSON.parse(text) : null;
-    } catch (e) {
+    } catch {
       // Response is not JSON (504 as HTML, etc.)
       // Create a minimal ProblemDetails from HTTP status
       if (!response.ok) {

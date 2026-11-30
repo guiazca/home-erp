@@ -15,7 +15,7 @@ import type { RefundsService } from '../refunds/refunds.service';
  */
 
 function buildService(txData: { id: string; kind: 'EXPENSE' | 'INCOME' | 'TRANSFER'; status: string; date: Date; postings: Array<{ accountId?: string; amount: Prisma.Decimal; categoryId?: string }> } | null) {
-  const ledgerCreateTransaction = vi.fn((input: unknown) => Promise.resolve('new-tx-id'));
+  const ledgerCreateTransaction = vi.fn((_input: unknown) => Promise.resolve('new-tx-id'));
   const tx = {
     financialAccount: { findFirst: vi.fn(() => Promise.resolve({ currency: 'EUR' })) },
     category: { findFirst: vi.fn(() => Promise.resolve({ type: 'EXPENSE' })) },
@@ -106,7 +106,7 @@ describe('transaction idempotency (CON-008)', () => {
   });
 
   it('creates income with idempotency key', async () => {
-    const ledgerCreateTransaction = vi.fn((input: unknown) => Promise.resolve('new-tx-id'));
+    const ledgerCreateTransaction = vi.fn((_input: unknown) => Promise.resolve('new-tx-id'));
     const tx = {
       financialAccount: { findFirst: vi.fn(() => Promise.resolve({ currency: 'EUR' })) },
       category: { findFirst: vi.fn(() => Promise.resolve({ type: 'INCOME' })) },
