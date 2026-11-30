@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, type Account, type Category, type PreviewRecord, type Statement } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
+import { SeparateMovementDeclaration, separateMovementFlag, type LineRefusals } from './separate-movement';
 
 /** What the person said about one positive line of a card statement. Empty kind = ignore it. */
 export interface CardChoice {
@@ -10,7 +11,10 @@ export interface CardChoice {
   /** A statement id, or ADVANCE when nothing is being settled. */
   statementId?: string;
   allowExcess?: boolean;
+  /** It repeats an imported line and is another movement. */
   separateMovement?: boolean;
+  /** It is not the payment or expense already recorded. */
+  notRecordedMovement?: boolean;
 }
 
 export const ADVANCE = 'advance';
@@ -19,7 +23,16 @@ export const ADVANCE = 'advance';
 export function cardSelection(record: PreviewRecord, choice: CardChoice | undefined) {
   if (!choice?.kind) return null;
   if (choice.kind === 'REFUND') {
-    return choice.categoryId ? { recordId: record.id, cardLine: 'REFUND' as const, categoryId: choice.categoryId } : 'incomplete';
+    if (!choice.categoryId || (record.verdict === 'EXACT' && !choice.separateMovement)) return 'incomplete';
+    return {
+      recordId: record.id,
+      cardLine: 'REFUND' as const,
+      categoryId: choice.categoryId,
+      ...separateMovementFlag({
+        repeatsImportedLine: choice.separateMovement,
+        notThatRecordedMovement: choice.notRecordedMovement,
+      }),
+    };
   }
   const existing = record.cardCredit?.existingPayment;
   if (existing) return { recordId: record.id, cardLine: 'PAYMENT' as const, linkToTransactionId: existing.transactionId };
@@ -31,7 +44,10 @@ export function cardSelection(record: PreviewRecord, choice: CardChoice | undefi
     paymentFromAccountId: choice.fromAccountId,
     ...(advance ? {} : { statementId: choice.statementId }),
     ...(choice.allowExcess ? { allowExcess: true } : {}),
-    ...(choice.separateMovement ? { separateMovement: true } : {}),
+    ...separateMovementFlag({
+      repeatsImportedLine: choice.separateMovement,
+      notThatRecordedMovement: choice.notRecordedMovement,
+    }),
   };
 }
 
@@ -60,7 +76,7 @@ export function RecordedCardPayment({
       >
         <option value="">Ignorar (não importar)</option>
         <option value="LINK">Ligar a esse pagamento</option>
-        <option value="SEPARATE">É outro movimento: importar como despesa</option>
+        <option value="SEPARATE">Não é esse pagamento nem outro movimento já registado: importar como despesa</option>
       </select>
     </div>
   );
@@ -76,6 +92,7 @@ export function CardLineChoice({
   categories,
   accounts,
   locale,
+  refusals,
 }: {
   record: PreviewRecord;
   choice: CardChoice;
@@ -85,6 +102,8 @@ export function CardLineChoice({
   categories: Category[];
   accounts: Account[];
   locale: string;
+  /** Why previous confirmations refused this line as a possible duplicate. */
+  refusals?: LineRefusals;
 }) {
   const line = record.lineNumber;
   const existing = record.cardCredit?.existingPayment;
@@ -127,6 +146,23 @@ export function CardLineChoice({
               </option>
             ))}
         </select>
+      )}
+      {(choice.kind === 'REFUND' || (choice.kind === 'PAYMENT' && !existing)) &&
+        (record.verdict === 'EXACT' || refusals?.imported) && (
+          <SeparateMovementDeclaration
+            kind="imported"
+            line={line}
+            checked={choice.separateMovement ?? false}
+            onChange={(separateMovement) => onChange({ ...choice, separateMovement })}
+          />
+        )}
+      {((choice.kind === 'REFUND' && refusals?.recorded) || (choice.kind === 'PAYMENT' && !existing)) && (
+        <SeparateMovementDeclaration
+          kind="recorded"
+          line={line}
+          checked={choice.notRecordedMovement ?? false}
+          onChange={(notRecordedMovement) => onChange({ ...choice, notRecordedMovement })}
+        />
       )}
       {choice.kind === 'PAYMENT' && existing && (
         <span className="small">
@@ -175,16 +211,6 @@ export function CardLineChoice({
               onChange={(e) => onChange({ ...choice, allowExcess: e.target.checked })}
             />
             O excedente fica como saldo a favor
-          </label>
-          <label className="row small">
-            <input
-              type="checkbox"
-              style={{ width: 'auto' }}
-              aria-label={`Outro movimento na linha ${line}`}
-              checked={choice.separateMovement ?? false}
-              onChange={(e) => onChange({ ...choice, separateMovement: e.target.checked })}
-            />
-            Confirmo que não é um movimento já registado
           </label>
         </>
       )}

@@ -10,14 +10,17 @@ const REC = 'rec1';
 function build(existing: { householdId: string; linked?: boolean }) {
   const amount = { isNegative: () => true, abs: () => ({ toString: () => '5' }), equals: () => true };
   const tx = {
+    $executeRaw: vi.fn(() => Promise.resolve(0)),
     $queryRaw: vi.fn(() => Promise.resolve([])),
     transaction: { findFirst: vi.fn(() => Promise.resolve({ importedRecordId: null })), update: vi.fn() },
     importedRecordLink: { create: vi.fn() },
     importedRecord: { updateMany: vi.fn(() => Promise.resolve({ count: 1 })) },
     reconciliationMatch: { create: vi.fn() },
+    importBatch: { update: vi.fn() },
+    auditEvent: { create: vi.fn() },
   };
   const prisma = {
-    financialAccount: { findFirst: vi.fn(() => Promise.resolve({ status: 'ACTIVE' })) },
+    financialAccount: { findFirst: vi.fn(() => Promise.resolve({ status: 'ACTIVE', currency: 'EUR' })) },
     importBatch: {
       findFirst: vi.fn(({ where }: { where: { householdId: string } }) =>
         Promise.resolve(
@@ -29,13 +32,15 @@ function build(existing: { householdId: string; linked?: boolean }) {
       update: vi.fn(),
     },
     importedRecord: {
-      count: vi.fn(() => Promise.resolve(1)),
+      count: vi.fn(() => Promise.resolve(0)),
+      findMany: vi.fn(() => Promise.resolve([])),
       findFirst: vi.fn(() =>
         Promise.resolve({
           id: REC,
           isImported: false,
           parsedAmount: amount,
           parsedDate: new Date('2026-11-01'),
+          parsedCurrency: 'EUR',
         }),
       ),
     },
@@ -44,7 +49,7 @@ function build(existing: { householdId: string; linked?: boolean }) {
       findFirst: vi.fn(({ where }: { where: { transaction: { householdId: string } } }) =>
         Promise.resolve(
           where.transaction.householdId === existing.householdId && !existing.linked
-            ? { id: 'p1' }
+            ? { id: 'p1', currency: 'EUR', transaction: { date: new Date('2026-11-01') } }
             : null,
         ),
       ),

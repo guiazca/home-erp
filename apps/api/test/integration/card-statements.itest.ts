@@ -183,7 +183,8 @@ describe('a purchase posted to the card account', () => {
       { recordId: batch.records[0]!.id, categoryId: w.expenseCategoryId },
       { recordId: batch.records[1]!.id, categoryId: w.incomeCategoryId },
     ]);
-    expect(result).toMatchObject({ imported: 1, skipped: 1, errors: [] });
+    expect(result).toMatchObject({ imported: 1, skipped: 1 });
+    expect(result.errors.map((e) => e.message)).toEqual([expect.stringMatching(/reembolso ou o pagamento/)]);
     const rows = await prisma.transaction.findMany({ where: { householdId: w.h }, orderBy: { date: 'asc' } });
     expect(rows.map((r) => [r.kind, r.cardStatementId !== null])).toEqual([['EXPENSE', true]]);
     expect((await w.statement(rows[0]!.cardStatementId!)).total).toBe('60.00');
@@ -754,7 +755,8 @@ describe('card payments in imports and reconciliation (decision C9)', () => {
     expect(await bankBalance(w)).toBe('4950.00');
     const other = await upload(w, w.bank, '27-11-2026;OUTRA COMPRA IGUAL;-50,00');
     expect(
-      await imports.confirm(w.h, other.batchId, [{ recordId: other.records[0]!.id, categoryId: w.expenseCategoryId, separateMovement: true }]),
+      // About a recorded payment, not about an imported line.
+      await imports.confirm(w.h, other.batchId, [{ recordId: other.records[0]!.id, categoryId: w.expenseCategoryId, notRecordedMovement: true }]),
     ).toMatchObject({ imported: 1 });
   });
 

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   api,
@@ -21,6 +21,25 @@ import {
   type BankPaymentChoice,
   type CardChoice,
 } from "./CardLineChoice";
+import {
+  SeparateMovementDeclaration,
+  refusalKind,
+  type LineRefusals,
+  sameLineKey,
+  separateMovementFlag,
+} from "./separate-movement";
+import { ImportBatchLines } from "./ImportBatchLines";
+import { UNREADABLE_STATEMENT, decodeStatement } from "./decode-statement";
+import {
+  FileLines,
+  LineList,
+  NO_SUGGESTION,
+  notImportedLines,
+  whyNotSent,
+  type ConfirmResponse,
+  type FileAccounting,
+  type NotImported,
+} from "./import-outcome";
 
 /**
  * Importação de extratos.
@@ -34,11 +53,15 @@ import {
 
 type Step = "upload" | "detected" | "mapping" | "preview";
 
+type Preview = ImportPreview & FileAccounting;
+
 type ImportOutcome = {
   imported: number;
-  skipped: number;
-  errors?: Array<{ recordId: string; message: string; line?: number }>;
+  refused: boolean;
+  notImported: NotImported[];
 };
+
+type Selection = { recordId: string } & Record<string, unknown>;
 
 /** Contas que recebem extratos: de dinheiro e de cartão de crédito. */
 const isImportTarget = (a: Account): boolean =>
@@ -64,14 +87,13 @@ function hintBrazilBank(text: string): string | null {
   return null;
 }
 
-/** UTF-8 estrito; se falhar (exportações Windows-1252 do Bradesco/BB), Windows-1252. */
-function decodeText(buffer: ArrayBuffer): string {
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-  } catch {
-    return new TextDecoder("windows-1252").decode(buffer);
-  }
-}
+/** Each file starts from this: nothing chosen for one file applies to the next. */
+const DEFAULT_MAPPING: ColumnMapping = {
+  date: "",
+  description: "",
+  dateFormat: "DMY",
+  decimalSeparator: ",",
+};
 
 const VERDICT: Record<
   PreviewRecord["verdict"],
@@ -92,20 +114,34 @@ export function ImportPage({ me }: { me: Me }) {
   const [filename, setFilename] = useState("");
   const [content, setContent] = useState("");
   const [headers, setHeaders] = useState<string[]>([]);
-  const [mapping, setMapping] = useState<ColumnMapping>({
-    date: "",
-    description: "",
-    dateFormat: "DMY",
-    decimalSeparator: ",",
-  });
+  const [mapping, setMapping] = useState<ColumnMapping>(DEFAULT_MAPPING);
   const [amountMode, setAmountMode] = useState<"single" | "split">("split");
-  const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
   const [selected, setSelected] = useState<Record<string, string>>({});
+  // Lines the person declared, in words on the screen, to be another movement.
+  const [declared, setDeclared] = useState<Record<string, boolean>>({});
+  // The same, about a payment or expense already recorded: a separate statement.
+  const [declaredRecorded, setDeclaredRecorded] = useState<Record<string, boolean>>({});
+  // Lines a confirmation refused as possible duplicates. Kept across restarts:
+  // loading the file again is how the person answers the refusal.
+  const [refusals, setRefusals] = useState<Record<string, LineRefusals>>({});
+  const refusalOf = (record: PreviewRecord): LineRefusals | undefined => refusals[sameLineKey(accountId, record)];
   const [cardChoices, setCardChoices] = useState<Record<string, CardChoice>>({});
   const [bankChoices, setBankChoices] = useState<Record<string, BankPaymentChoice>>({});
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
+  // The past import whose lines are being shown.
+  const [openBatch, setOpenBatch] = useState<string | null>(null);
   const [readError, setReadError] = useState<string | null>(null);
   const [hintedBank, setHintedBank] = useState<string | null>(null);
+
+  // A new step takes the focus to its heading, which also announces it.
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef<Step>("upload");
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    stepHeading.current?.focus();
+  }, [step]);
 
   const { data: accounts } = useQuery<Account[]>({
     queryKey: ["accounts"],
@@ -126,24 +162,34 @@ export function ImportPage({ me }: { me: Me }) {
     [categories],
   );
 
+  // Restarting or choosing a file starts a new attempt: late answers of an older one are ignored.
+  const attempt = useRef(0);
+  // The request is built from what is on screen at the moment of sending: the
+  // mutation function is only refreshed in an effect and could still hold the
+  // mapping of the previous file (XIMP-001).
+  const analyseRequest = () => ({
+    accountId,
+    filename,
+    content,
+    // An optional column left as "Nenhuma" is not sent: the server refuses "".
+    mapping: Object.fromEntries(
+      Object.entries({
+        ...mapping,
+        // Extratos reconhecidos: o servidor usa o mapeamento do próprio banco.
+        ...(hintedBank
+          ? { date: "Data", description: "Descrição", amount: "Montante" }
+          : {}),
+        ...(amountMode === "single"
+          ? { debit: undefined, credit: undefined }
+          : { amount: undefined }),
+      }).filter(([, column]) => column !== ""),
+    ),
+  });
   const analyse = useMutation({
-    mutationFn: () =>
-      api.post<ImportPreview>("/imports", {
-        accountId,
-        filename,
-        content,
-        mapping: {
-          ...mapping,
-          // Extratos reconhecidos: o servidor usa o mapeamento do próprio banco.
-          ...(hintedBank
-            ? { date: "Data", description: "Descrição", amount: "Montante" }
-            : {}),
-          ...(amountMode === "single"
-            ? { debit: undefined, credit: undefined }
-            : { amount: undefined }),
-        },
-      }),
-    onSuccess: (data) => {
+    mutationFn: (v: { startedIn: number; request: ReturnType<typeof analyseRequest> }) =>
+      api.post<Preview>("/imports", v.request),
+    onSuccess: (data, { startedIn }) => {
+      if (startedIn !== attempt.current) return;
       setPreview(data);
       // Pré-seleciona o que é novo, sem erros e já com categoria sugerida.
       const initial: Record<string, string> = {};
@@ -153,12 +199,15 @@ export function ImportPage({ me }: { me: Me }) {
           !record.cardCredit &&
           !record.recordedCardPayment &&
           record.errors.length === 0 &&
-          record.suggestedCategoryId
+          record.suggestedCategoryId &&
+          !refusalOf(record)
         ) {
           initial[record.id] = record.suggestedCategoryId;
         }
       }
       setSelected(initial);
+      setDeclared({});
+      setDeclaredRecorded({});
       setStep("preview");
     },
   });
@@ -180,33 +229,60 @@ export function ImportPage({ me }: { me: Me }) {
       : [],
   );
 
+  const selections = (): Selection[] => [
+    ...Object.entries(selected).map(([recordId, categoryId]) => {
+      return {
+        recordId,
+        categoryId,
+        // Sent only after a declaration the person saw: a tick alone states nothing.
+        ...separateMovementFlag({
+          repeatsImportedLine: declared[recordId],
+          notThatRecordedMovement: bankChoices[recordId] === "SEPARATE" || declaredRecorded[recordId],
+        }),
+      };
+    }),
+    ...(readyCardLines as Selection[]),
+    ...linkedBankLines,
+  ];
+
   const confirm = useMutation({
-    mutationFn: () =>
-      api.post<ImportOutcome>(
-        `/imports/${preview!.batchId}/confirm`,
-        {
-          selections: [
-            ...Object.entries(selected).map(([recordId, categoryId]) => ({
-              recordId,
-              categoryId,
-              // Ticking a line marked as already imported states it is another movement.
-              ...(bankChoices[recordId] === "SEPARATE" || preview!.records.find((r) => r.id === recordId)?.verdict === "EXACT"
-                ? { separateMovement: true }
-                : {}),
-            })),
-            ...readyCardLines,
-            ...linkedBankLines,
-          ],
-        },
-      ),
-    onSuccess: (result) => {
+    mutationFn: (sent: Selection[]) =>
+      api.post<ConfirmResponse>(`/imports/${preview!.batchId}/confirm`, { selections: sent }),
+    onSuccess: (result, sent) => {
       for (const key of ["cards", "statements", "calendar"]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
-      const lineOf = new Map(preview!.records.map((r) => [r.id, r.lineNumber]));
+      const refusedNow = (result.errors ?? []).flatMap((e) => {
+        const line = preview!.records.find((r) => r.id === e.recordId);
+        const kind = refusalKind(e.message);
+        return line && kind ? [{ key: sameLineKey(accountId, line), kind, message: e.message }] : [];
+      });
+      // Added to what the line already received: answering one refusal may reveal the other.
+      setRefusals((current) => {
+        const next = { ...current };
+        for (const { key, kind, message } of refusedNow) next[key] = { ...next[key], [kind]: message };
+        return next;
+      });
       setOutcome({
-        ...result,
-        errors: (result.errors ?? []).map((e) => ({ ...e, line: lineOf.get(e.recordId) })),
+        imported: result.imported,
+        refused: Boolean(result.errors?.length),
+        notImported: notImportedLines(
+          preview!.records,
+          new Set(sent.map((s) => s.recordId)),
+          result,
+          (r) =>
+            whyNotSent(
+              r,
+              r.cardCredit && card
+                ? "Não importada: não disse o que é esta linha (devolução ou pagamento)."
+                : r.recordedCardPayment && bankChoices[r.id] !== "SEPARATE"
+                  ? "Não importada: parece um pagamento de cartão já registado e ficou em «Ignorar»."
+                  : r.suggestedCategoryId
+                    ? undefined
+                    : NO_SUGGESTION,
+            ),
+          preview!.skippedLines,
+        ),
       });
       void queryClient.invalidateQueries({ queryKey: ["transactions"] });
       void queryClient.invalidateQueries({ queryKey: ["accounts"] });
@@ -216,13 +292,23 @@ export function ImportPage({ me }: { me: Me }) {
     },
   });
 
+  /** Forgets what belongs to the previous attempt, including its errors. */
+  const newAttempt = (): void => {
+    attempt.current += 1;
+    analyse.reset();
+    confirm.reset();
+  };
+
   const reset = (): void => {
+    newAttempt();
     setStep("upload");
     setFilename("");
     setContent("");
     setHeaders([]);
     setPreview(null);
     setSelected({});
+    setDeclared({});
+    setDeclaredRecorded({});
     setCardChoices({});
     setBankChoices({});
     setReadError(null);
@@ -231,27 +317,45 @@ export function ImportPage({ me }: { me: Me }) {
   };
 
   const readFile = (file: File): void => {
+    newAttempt();
+    const startedIn = attempt.current;
     setReadError(null);
+    setOutcome(null);
+
+    // A refused file leaves nothing chosen, so it never blocks the next one.
+    const refuse = (message: string): void => {
+      setReadError(message);
+      setContent("");
+      setFilename("");
+      if (fileInput.current) fileInput.current.value = "";
+    };
 
     if (file.size > 1_000_000) {
-      setReadError("Ficheiro demasiado grande. O limite é 1 MB.");
+      refuse("Ficheiro demasiado grande. O limite é 1 MB.");
       return;
     }
 
     const reader = new FileReader();
     reader.onload = () => {
+      if (startedIn !== attempt.current) return;
       // readAsArrayBuffer devolve ArrayBuffer; verificar em vez de forçar evita
       // "[object Object]" como conteúdo do extrato.
       if (!(reader.result instanceof ArrayBuffer)) {
-        setReadError("Não foi possível ler o ficheiro como texto.");
+        refuse("Não foi possível ler o ficheiro como texto.");
         return;
       }
-      const text = decodeText(reader.result);
+      const text = decodeStatement(reader.result);
+      if (text === null) {
+        refuse(UNREADABLE_STATEMENT);
+        return;
+      }
       const bank = hintBrazilBank(text);
       if (bank) {
         setContent(text);
         setFilename(file.name);
         setHintedBank(bank);
+        setMapping(DEFAULT_MAPPING);
+        setAmountMode("split");
         setStep("detected");
         return;
       }
@@ -275,17 +379,17 @@ export function ImportPage({ me }: { me: Me }) {
         .filter(Boolean);
 
       if (cols.length < 2) {
-        setReadError("Não foi possível reconhecer colunas neste ficheiro.");
+        refuse("Não foi possível reconhecer colunas neste ficheiro.");
         return;
       }
 
       setContent(text);
       setFilename(file.name);
       setHeaders(cols);
-      setMapping((current) =>
+      setMapping(
         headerIdx >= 0
           ? {
-              ...current,
+              ...DEFAULT_MAPPING,
               date: "Data lançamento",
               description: "Descrição",
               amount: "Montante",
@@ -295,7 +399,7 @@ export function ImportPage({ me }: { me: Me }) {
               decimalSeparator: ".",
             }
           : {
-              ...current,
+              ...DEFAULT_MAPPING,
               date: guess(cols, ["data", "date", "dt"]) ?? "",
               description:
                 guess(cols, ["desc", "histor", "movimento", "memo"]) ?? "",
@@ -310,14 +414,36 @@ export function ImportPage({ me }: { me: Me }) {
               amount: guess(cols, ["valor", "amount", "montante", "importe"]),
             },
       );
-      if (headerIdx >= 0) setAmountMode("single");
+      setAmountMode(headerIdx >= 0 ? "single" : "split");
       setStep("mapping");
     };
-    reader.onerror = () => setReadError("Não foi possível ler o ficheiro.");
+    reader.onerror = () => {
+      if (startedIn === attempt.current) refuse("Não foi possível ler o ficheiro.");
+    };
     reader.readAsArrayBuffer(file);
   };
 
   const selectedCount = Object.keys(selected).length + readyCardLines.length + linkedBankLines.length;
+  // A ticked line without the declaration it needs: shown as already imported,
+  // or refused by a previous confirmation (each refusal has its own).
+  const undeclared = (preview?.records ?? []).filter((r) => {
+    const refused = refusalOf(r);
+    if (r.cardCredit && card) {
+      const choice = cardChoices[r.id];
+      // Linking books nothing, so it needs no declaration.
+      if (!choice?.kind || (choice.kind === "PAYMENT" && r.cardCredit.existingPayment)) return false;
+      return (
+        ((Boolean(refused?.imported) || (choice.kind === "REFUND" && r.verdict === "EXACT")) && !choice.separateMovement) ||
+        (Boolean(refused?.recorded) && !choice.notRecordedMovement)
+      );
+    }
+    if (!(r.id in selected)) return false;
+    return (
+      ((r.verdict === "EXACT" || Boolean(refused?.imported)) && !declared[r.id]) ||
+      (Boolean(refused?.recorded) && bankChoices[r.id] !== "SEPARATE" && !declaredRecorded[r.id])
+    );
+  });
+  const uncategorised = (preview?.records ?? []).filter((r) => selected[r.id] === "");
   const error =
     analyse.error instanceof ApiError
       ? analyse.error.problem
@@ -335,7 +461,7 @@ export function ImportPage({ me }: { me: Me }) {
           </p>
         </div>
         {step !== "upload" && (
-          <button className="secondary" onClick={reset}>
+          <button className="secondary" onClick={reset} disabled={confirm.isPending}>
             Recomeçar
           </button>
         )}
@@ -347,20 +473,13 @@ export function ImportPage({ me }: { me: Me }) {
         </div>
       )}
       {outcome && step === "upload" && (
-        <Alert tone={outcome.errors?.length ? "warning" : "info"}>
-          Importadas: {outcome.imported}. Ignoradas: {outcome.skipped}.
-          {Boolean(outcome.errors?.length) && (
-            <>
-              <ul>
-                {outcome.errors!.map((e) => (
-                  <li key={e.recordId}>
-                    Linha {e.line ?? "?"}: {e.message}
-                  </li>
-                ))}
-              </ul>
-              Carregue o ficheiro outra vez para tentar de novo; as linhas já importadas aparecem como duplicadas.
-            </>
+        <Alert tone={outcome.notImported.length ? "warning" : "info"}>
+          Importadas: {outcome.imported}. Não importadas: {outcome.notImported.length}.
+          {outcome.notImported.length > 0 && (
+            <LineList label="Linhas não importadas" lines={outcome.notImported} />
           )}
+          {outcome.refused &&
+            "Carregue o ficheiro outra vez para tentar de novo; as linhas já importadas aparecem como duplicadas."}
         </Alert>
       )}
       {readError && (
@@ -372,7 +491,7 @@ export function ImportPage({ me }: { me: Me }) {
       {/* --- Passo 1: ficheiro --- */}
       {step === "upload" && (
         <div className="card">
-          <h2>1. Escolher conta e ficheiro</h2>
+          <h2 ref={stepHeading} tabIndex={-1}>1. Escolher conta e ficheiro</h2>
           <div className="form-row">
             <div className="field">
               <label htmlFor="imp-account">Conta</label>
@@ -420,10 +539,10 @@ export function ImportPage({ me }: { me: Me }) {
           className="card"
           onSubmit={(e) => {
             e.preventDefault();
-            analyse.mutate();
+            analyse.mutate({ startedIn: attempt.current, request: analyseRequest() });
           }}
         >
-          <h2>2. Extrato reconhecido: {hintedBank}</h2>
+          <h2 ref={stepHeading} tabIndex={-1}>2. Extrato reconhecido: {hintedBank}</h2>
           <p className="small muted" style={{ marginTop: 0 }}>
             <strong>{filename}</strong> · as colunas, datas e valores em reais
             são lidos automaticamente; não precisa de mapear nada.
@@ -463,10 +582,10 @@ export function ImportPage({ me }: { me: Me }) {
           className="card"
           onSubmit={(e) => {
             e.preventDefault();
-            analyse.mutate();
+            analyse.mutate({ startedIn: attempt.current, request: analyseRequest() });
           }}
         >
-          <h2>2. Indicar o que é cada coluna</h2>
+          <h2 ref={stepHeading} tabIndex={-1}>2. Indicar o que é cada coluna</h2>
           <p className="small muted" style={{ marginTop: 0 }}>
             <strong>{filename}</strong> · {headers.length} colunas detetadas
           </p>
@@ -678,7 +797,7 @@ export function ImportPage({ me }: { me: Me }) {
       {step === "preview" && preview && (
         <div className="stack">
           <section className="card">
-            <h2>3. Rever antes de gravar</h2>
+            <h2 ref={stepHeading} tabIndex={-1}>3. Rever antes de gravar</h2>
             {preview.detectedBank && (
               <p className="small muted" style={{ marginTop: 0 }}>
                 Banco reconhecido: <strong>{preview.detectedBank.label}</strong>
@@ -693,6 +812,7 @@ export function ImportPage({ me }: { me: Me }) {
                 ))}
               </div>
             )}
+            <FileLines physicalLines={preview.physicalLines} skippedLines={preview.skippedLines} />
             <div className="grid grid--stats">
               <div>
                 <div className="stat__label">Linhas lidas</div>
@@ -768,6 +888,8 @@ export function ImportPage({ me }: { me: Me }) {
                                 }
                                 return next;
                               });
+                              setDeclared((current) => ({ ...current, [record.id]: false }));
+                              setDeclaredRecorded((current) => ({ ...current, [record.id]: false }));
                             }}
                           />
                           )}
@@ -782,6 +904,34 @@ export function ImportPage({ me }: { me: Me }) {
                             <div className="small muted">
                               {record.duplicateReason}
                             </div>
+                          )}
+                          {record.verdict === "PROBABLE" && !asksCard && !asksBank && (
+                            <div className="small">
+                              Atenção: «Talvez duplicado». Marcar esta linha cria outro movimento; este
+                              ecrã não a liga a um movimento já registado. Se é o mesmo, deixe-a por marcar.
+                            </div>
+                          )}
+                          {Object.values(refusalOf(record) ?? {}).map((message) => (
+                            <div key={message} className="small">
+                              A confirmação anterior recusou esta linha: {message}
+                            </div>
+                          ))}
+                          {(record.verdict === "EXACT" || refusalOf(record)?.imported) && checked && !asksCard && !asksBank && (
+                            <SeparateMovementDeclaration
+                              kind="imported"
+                              line={record.lineNumber}
+                              checked={declared[record.id] ?? false}
+                              onChange={(next) => setDeclared((current) => ({ ...current, [record.id]: next }))}
+                            />
+                          )}
+                          {/* A recorded card payment in the preview has its own choice, which says the same. */}
+                          {refusalOf(record)?.recorded && !record.recordedCardPayment && checked && !asksCard && (
+                            <SeparateMovementDeclaration
+                              kind="recorded"
+                              line={record.lineNumber}
+                              checked={declaredRecorded[record.id] ?? false}
+                              onChange={(next) => setDeclaredRecorded((current) => ({ ...current, [record.id]: next }))}
+                            />
                           )}
                           {record.errors.map((err) => (
                             <div key={err} className="small negative">
@@ -832,6 +982,7 @@ export function ImportPage({ me }: { me: Me }) {
                                 setCardChoices((current) => ({ ...current, [record.id]: next }))
                               }
                               cardId={card!.id}
+                              refusals={refusalOf(record)}
                               currency={card!.currency}
                               categories={leafCategories}
                               accounts={accounts ?? []}
@@ -869,15 +1020,21 @@ export function ImportPage({ me }: { me: Me }) {
           </section>
 
           <div className="card spread">
-            <span className="small muted">
+            <span className="small muted" role="status">
               {selectedCount} de {preview.summary.total} linhas selecionadas.
+              {undeclared.length > 0 &&
+                ` Falta a declaração de outro movimento na linha ${undeclared.map((r) => r.lineNumber).join(", ")}.`}
+              {uncategorised.length > 0 &&
+                ` Falta a categoria na linha ${uncategorised.map((r) => r.lineNumber).join(", ")}.`}
+              {incompleteCardLines && " Há linhas do cartão por completar."}
             </span>
             <button
-              onClick={() => confirm.mutate()}
+              onClick={() => confirm.mutate(selections())}
               disabled={
                 confirm.isPending ||
                 selectedCount === 0 ||
                 incompleteCardLines ||
+                undeclared.length > 0 ||
                 Object.values(selected).some((v) => !v)
               }
             >
@@ -903,6 +1060,7 @@ export function ImportPage({ me }: { me: Me }) {
                   <th className="num">Duplicados</th>
                   <th className="num">Importadas</th>
                   <th>Estado</th>
+                  <th>Destino</th>
                 </tr>
               </thead>
               <tbody>
@@ -928,11 +1086,24 @@ export function ImportPage({ me }: { me: Me }) {
                           : "Por confirmar"}
                       </span>
                     </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="secondary"
+                        aria-label={`Ver linhas da importação de ${formatDate(batch.createdAt.slice(0, 10), locale)}, ${batch.account ?? "sem conta"}`}
+                        onClick={() => setOpenBatch(batch.id)}
+                      >
+                        Ver linhas
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          {openBatch && (
+            <ImportBatchLines batchId={openBatch} locale={locale} onClose={() => setOpenBatch(null)} />
+          )}
         </section>
       )}
     </>

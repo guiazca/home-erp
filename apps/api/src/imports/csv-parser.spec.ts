@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { describe, it, expect } from 'vitest';
 import {
   detectDelimiter,
@@ -5,6 +6,7 @@ import {
   normalizeDescription,
   parseAmount,
   parseCsv,
+  readCsv,
   parseDate,
   toRows,
   normalizeRows,
@@ -204,13 +206,13 @@ describe('csv-parser', () => {
 
   describe('toRows', () => {
     it('numera as linhas a partir de 2, contando o cabeçalho', () => {
-      const { rows } = toRows(parseCsv('data,valor\n2026-01-01,10\n2026-01-02,20'));
+      const { rows } = toRows(readCsv('data,valor\n2026-01-01,10\n2026-01-02,20'));
       expect(rows[0]?.lineNumber).toBe(2);
       expect(rows[1]?.lineNumber).toBe(3);
     });
 
     it('preserva a linha original tal como veio', () => {
-      const { rows } = toRows(parseCsv('data,descricao\n2026-01-01,Café'));
+      const { rows } = toRows(readCsv('data,descricao\n2026-01-01,Café'));
       expect(rows[0]?.raw).toEqual({ data: '2026-01-01', descricao: 'Café' });
     });
   });
@@ -231,5 +233,55 @@ describe('audit of 26/11', () => {
     ];
     const result = normalizeRows(rows, mapping, 'acc', 'EUR');
     expect(result.map((r) => r.amount)).toEqual(['100.00', '-5.00', null]);
+  });
+});
+
+describe('swallowed movements and hostile headers (REM-004 review)', () => {
+  it.each([
+    ['a trailing separator in the header', 'date;description;amount;', ';'],
+    ['more header columns than the rows use', 'date;description;amount;note;bal', ';'],
+  ])('refuses a quoted field that swallows movements, with %s', (_name, header) => {
+    const text = `${header}\n2026-01-01;"Monitor;-10.00\n2026-01-02;B;-500.00\n2026-01-03;C 27";-3.00`;
+    const { rows } = toRows(readCsv(text, ';'));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.refusal).toMatch(/aspas/i);
+  });
+
+  it.each([
+    ['a date that is not the first cell', 'B;-500,00;02/01/2026'],
+    ['a quoted date and nothing else readable', '"2026-01-02";B'],
+  ])('refuses a continuation line with %s', (_name, inner) => {
+    const text = `a;b;c;d;e\n1;"open\n${inner.replaceAll('"', '""')}\nend";2`;
+    expect(toRows(readCsv(text, ';')).rows[0]!.refusal).toMatch(/aspas/i);
+  });
+
+  it.each(['second line', 'paid on 2026-01-02', '2026-01-02\nlast line', 'items: 2; total in shop'])(
+    'keeps a legitimate multiline description (%s)',
+    (second) => {
+      const text = `date;description;amount;note;bal\n2026-01-01;"first\n${second}";-1.00`;
+      expect(toRows(readCsv(text, ';')).rows[0]!.refusal).toBeUndefined();
+    },
+  );
+
+  it('refuses a header with too many columns with a 400', () => {
+    const text = (n: number) => `${Array<string>(n).fill('a').join(';')}\n1;2`;
+    expect(toRows(readCsv(text(200), ';')).rows).toHaveLength(1);
+    expect(() => toRows(readCsv(text(201), ';'))).toThrow(BadRequestException);
+    expect(() => toRows(readCsv(text(201), ';'))).toThrow(/200 colunas/);
+  });
+
+  it('numbers thousands of repeated names in linear time', () => {
+    const cells = Array<string>(20_000).fill('a');
+    const row = { lineNumber: 2, raw: {}, source: { headers: cells, cells, text: '' } };
+    const started = Date.now();
+    const [record] = normalizeRows([row], { date: 'd', description: 't', amount: 'v' }, 'acc', 'EUR');
+    expect(Date.now() - started).toBeLessThan(3000);
+    expect(record!.raw['a (20000)']).toBe('a');
+  }, 120_000);
+
+  it('never overwrites a literal header that looks like a numbered copy', () => {
+    const { rows } = toRows(readCsv('a;a (2);a;a\n1;2;3;4', ';'));
+    const [record] = normalizeRows(rows, { date: 'd', description: 't', amount: 'v' }, 'acc', 'EUR');
+    expect(record!.raw).toMatchObject({ a: '1', 'a (2)': '2', 'a (3)': '3', 'a (4)': '4' });
   });
 });

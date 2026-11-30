@@ -48,7 +48,7 @@ describe('manual statement import into a benefit card', () => {
 
     const result = await imports.confirm(H.householdId, preview.batchId, choices(preview, H.expenseCategoryId));
 
-    expect(result).toEqual({ imported: 4, skipped: 0, errors: [] }); // two identical coffees are two coffees
+    expect(result).toEqual({ imported: 4, skipped: 0, errors: [], skippedLines: [] }); // two identical coffees are two coffees
     expect(await balance(H.householdId, id)).toBe('132.500000');
     expect(await originals()).toEqual(before);
     const month = await reports.monthly(H.householdId, NOV);
@@ -66,7 +66,12 @@ describe('manual statement import into a benefit card', () => {
     expect(again.records.every((r) => r.verdict === 'EXACT')).toBe(true);
     const result = await imports.confirm(H.householdId, again.batchId, choices(again, H.expenseCategoryId));
 
-    expect(result).toEqual({ imported: 0, skipped: 4, errors: [] });
+    // Nothing is booked; exact duplicates are silently discarded (TRC-013/D9).
+    expect(result).toMatchObject({ imported: 0, skipped: 4 });
+    expect(result.skippedLines).toHaveLength(4);
+    expect(result.skippedLines.map((l) => l.reason)).toEqual(
+      Array(4).fill('Esta linha já foi importada, por este pedido ou por outro desta importação.'),
+    );
     expect(await balance(H.householdId, id)).toBe('132.500000');
   });
 

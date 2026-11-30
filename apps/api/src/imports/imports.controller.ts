@@ -58,8 +58,10 @@ export class SelectionDto {
   /** Benefit cards: a positive line is a top-up or the refund of a purchase. */
   @IsOptional() @IsEnum(['TOP_UP', 'REVERSAL'] as const) benefitKind?: 'TOP_UP' | 'REVERSAL';
   @IsOptional() @IsUUID() reversalOfTransactionId?: string;
-  /** Overrides the duplicate check of a benefit card or card payment for this line; audited. */
+  /** "This repeats an imported line and is another movement": overrides only that check; audited. */
   @IsOptional() @IsBoolean() separateMovement?: boolean;
+  /** "This is not the payment or expense already recorded": overrides only those checks; audited. */
+  @IsOptional() @IsBoolean() notRecordedMovement?: boolean;
 }
 
 export class ConfirmImportDto {

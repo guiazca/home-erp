@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeRows, parseCsv } from './csv-parser';
+import { normalizeRows, readCsv } from './csv-parser';
 import { brazilWarnings, brlToCents, checkBalances, detectBrazilStatement } from './brazil-banks';
 
 // Entirely synthetic fixtures.
@@ -28,7 +28,7 @@ const BRADESCO = [
 ].join('\n');
 
 function run(content: string) {
-  const s = detectBrazilStatement(parseCsv(content))!;
+  const s = detectBrazilStatement(readCsv(content))!;
   return { s, records: normalizeRows(s.rows, s.mapping, 'acc', 'BRL') };
 }
 
@@ -54,7 +54,7 @@ describe('brazil-banks', () => {
   });
 
   it('returns null for unknown layouts', () => {
-    expect(detectBrazilStatement(parseCsv('a,b\n1,2'))).toBeNull();
+    expect(detectBrazilStatement(readCsv('a,b\n1,2'))).toBeNull();
   });
 
   it('warns when the account is not in BRL', () => {
@@ -100,7 +100,7 @@ describe('brazil-banks', () => {
     const bradesco = BRADESCO.replace('Histórico', 'Hist\uFFFDrico')
       .replace('Crédito', 'Cr\uFFFDdito')
       .replace('Débito', 'D\uFFFDbito');
-    expect(detectBrazilStatement(parseCsv(bradesco))?.bank).toBe('BRADESCO');
+    expect(detectBrazilStatement(readCsv(bradesco))?.bank).toBe('BRADESCO');
     const bb = BB.replace('Lançamento', 'Lan\uFFFDamento').replace('Saída', 'Sa\uFFFDda');
     const { s, records } = run(bb);
     expect(s.bank).toBe('BANCO_DO_BRASIL');
@@ -131,5 +131,15 @@ describe('brazil-banks', () => {
     expect(brlToCents('R$ 3,00')).toBe(300n);
     expect(brlToCents('abc')).toBeNull();
     expect(checkBalances([{ kind: 'balance', cents: 1n, line: 1 }])).toEqual([]);
+  });
+});
+
+describe('hostile Brazilian header', () => {
+  it('refuses a header wider than the column limit before reading any row', () => {
+    const header = `Data;Lancamento;Detalhes;Documento;Valor;Tipo${';x'.repeat(100_000)}`;
+    const records = readCsv(`${header}\n${'x\n'.repeat(500)}`);
+    const started = Date.now();
+    expect(() => detectBrazilStatement(records)).toThrow(/máximo são 200 colunas/);
+    expect(Date.now() - started).toBeLessThan(2_000);
   });
 });
