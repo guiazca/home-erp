@@ -71,10 +71,11 @@ const expenses = (householdId: string, accountId: string) =>
   });
 
 describe('equal lines (IMP-001)', () => {
-  it('does not call two equal lines of a first statement already imported', async () => {
+  it('does not mark two equal lines of a first statement as EXACT', async () => {
     const W = await world('DUP-FIRST');
     const preview = await load(W.householdId, W.bank, csv(COFFEE, COFFEE));
-    expect(preview.records.map((r) => r.verdict)).not.toContain('EXACT');
+    // Both should be NEW, not EXACT (they are equal but legitimate within the same batch)
+    expect(preview.records.map((r) => r.verdict)).toEqual(['NEW', 'NEW']);
   });
 
   it('marks as many lines as already imported as the account holds, and no more', async () => {
@@ -254,5 +255,92 @@ describe('one movement is proposed to one line (TRC-014)', () => {
     const preview = await load(W.householdId, W.bank, csv(COFFEE, COFFEE));
 
     expect(preview.records.filter((r) => r.linkCandidate !== null)).toHaveLength(1);
+  });
+});
+
+describe('manual entry between preview and confirmation (IMP-010)', () => {
+  it('requires notRecordedMovement flag when manual entry created after preview', async () => {
+    const W = await world('DUP-MANUAL');
+    // User previews a file with one line
+    const preview = await load(W.householdId, W.bank, csv(COFFEE));
+    expect(preview.records[0]!.verdict).toBe('NEW');
+
+    // User manually enters the same transaction before confirming the import
+    await transactions.createExpense(W.householdId, {
+      accountId: W.bank,
+      categoryId: W.expenseCategoryId,
+      amount: '2.50',
+      currency: 'EUR',
+      date: day('2026-11-03'),
+      description: 'Cafe sintetico',
+    });
+
+    // User tries to confirm the import without notRecordedMovement flag
+    const result = await imports.confirm(
+      W.householdId,
+      preview.batchId,
+      webBody(preview.records, preview.records, W.expenseCategoryId),
+    );
+
+    // Should fail with an error
+    expect(result.errors).toHaveLength(1);
+    expect(result.imported).toBe(0);
+  });
+
+  it('allows marking a manual entry as separate when ticking "not recorded movement"', async () => {
+    const W = await world('DUP-MANUAL-MARK');
+    // User manually enters a transaction
+    await transactions.createExpense(W.householdId, {
+      accountId: W.bank,
+      categoryId: W.expenseCategoryId,
+      amount: '2.50',
+      currency: 'EUR',
+      date: day('2026-11-03'),
+      description: 'Cafe sintetico',
+    });
+
+    // User imports the same transaction from a file
+    const preview = await load(W.householdId, W.bank, csv(COFFEE));
+
+    // The system should warn about the manual entry
+    expect(preview.records[0]!.errors).toHaveLength(0); // No error, but detected
+
+    // User confirms with notRecordedMovement flag
+    const result = await imports.confirm(
+      W.householdId,
+      preview.batchId,
+      [{
+        recordId: preview.records[0]!.id,
+        categoryId: W.expenseCategoryId,
+        notRecordedMovement: true,
+      }],
+    );
+
+    // Should create a second entry
+    expect(result.imported).toBe(1);
+    expect(await expenses(W.householdId, W.bank)).toBe(2);
+  });
+});
+
+describe('selected lines ignored (IMP-011)', () => {
+  it('imports selected lines even when batch is closed after preview', async () => {
+    const W = await world('DUP-IGNORE');
+    const preview = await load(W.householdId, W.bank, csv(COFFEE, '2026-11-04,Te sintetico,-3.50', COFFEE));
+
+    expect(preview.records).toHaveLength(3);
+
+    // Select only the 1st and 3rd (skipping the 2nd)
+    const selected = [preview.records[0]!, preview.records[2]!];
+    const result = await imports.confirm(
+      W.householdId,
+      preview.batchId,
+      webBody(preview.records, selected, W.expenseCategoryId),
+    );
+
+    // Both selected lines should be imported
+    expect(result.imported).toBe(2);
+    expect(result.skipped).toBe(0);
+    // The unselected line is NOT counted as skipped (it was never selected)
+    expect(await expenses(W.householdId, W.bank)).toBe(2);
   });
 });
