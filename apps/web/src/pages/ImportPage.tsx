@@ -95,14 +95,6 @@ const DEFAULT_MAPPING: ColumnMapping = {
   decimalSeparator: ",",
 };
 
-/** Each file starts from this: nothing chosen for one file applies to the next. */
-const DEFAULT_MAPPING: ColumnMapping = {
-  date: "",
-  description: "",
-  dateFormat: "DMY",
-  decimalSeparator: ",",
-};
-
 const VERDICT: Record<
   PreviewRecord["verdict"],
   { label: string; className: string }
