@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { readCsv, toRows, normalizeRows, columnProblem } from './csv-parser';
-import { detectBrazilStatement, readBrl } from './brazil-banks';
+import { readCsv, toRows } from './csv-parser';
+import { detectBrazilStatement } from './brazil-banks';
 
 describe('File readers defects (IMP-003, 004, 017, 021, 022)', () => {
   describe('IMP-003: inch marks (") in unquoted text should not cause silent row drops', () => {
