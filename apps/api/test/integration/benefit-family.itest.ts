@@ -66,9 +66,12 @@ describe('manual statement import into a benefit card', () => {
     expect(again.records.every((r) => r.verdict === 'EXACT')).toBe(true);
     const result = await imports.confirm(H.householdId, again.batchId, choices(again, H.expenseCategoryId));
 
-    // Nothing is booked, and each ticked line says why (IMP-011).
-    expect(result).toMatchObject({ imported: 0, skipped: 4, skippedLines: [] });
-    expect(result.errors.map((e) => e.message)).toEqual(Array(4).fill(expect.stringMatching(/Possível duplicado/)));
+    // Nothing is booked; exact duplicates are silently discarded (TRC-013/D9).
+    expect(result).toMatchObject({ imported: 0, skipped: 4, errors: [] });
+    expect(result.skippedLines).toHaveLength(4);
+    expect(result.skippedLines.map((l) => l.reason)).toEqual(
+      Array(4).fill('Esta linha já foi importada, por este pedido ou por outro desta importação.'),
+    );
     expect(await balance(H.householdId, id)).toBe('132.500000');
   });
 
