@@ -96,10 +96,12 @@ describe('"not that recorded movement" never overrides an imported line (TRC-006
         ),
       );
 
-      // The manual payment and one expense.
+      // The manual payment and one expense. Second batch has exact duplicate (descarded).
       expect(await W.moved(W.bank, '-100')).toBe(2);
       expect(results.map((r) => r.imported).sort()).toEqual([0, 1]);
-      expect(results.flatMap((r) => r.errors)[0]!.message).toMatch(/^Possível duplicado de linha importada:/);
+      // TRC-013 (D9): exact duplicates are silently discarded to skippedLines, not errors
+      expect(results.flatMap((r) => r.skippedLines)).toHaveLength(1);
+      expect(results.flatMap((r) => r.skippedLines)[0]!.reason).toMatch(/já foi importada/);
       expect(await overrides(W.householdId)).toBe(1);
     }
   });
