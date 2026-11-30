@@ -20,8 +20,26 @@ COPY apps/api/package.json apps/api/package.json
 RUN pnpm install --frozen-lockfile --filter @home-erp/api...
 COPY apps/api apps/api
 RUN pnpm --filter @home-erp/api exec prisma generate \
- && pnpm --filter @home-erp/api build \
- && pnpm prune --prod --filter @home-erp/api... 2>/dev/null || true
+ && pnpm --filter @home-erp/api build
+
+# O node_modules que vai para a imagem final é instalado de raiz, só com as
+# dependências de produção: instalar tudo e podar depois falhava em silêncio.
+# A verificação no fim faz falhar a build se sobrar uma de desenvolvimento.
+FROM ${NODE_IMAGE} AS prod-deps
+WORKDIR /app
+ENV CI=true
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends openssl ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/api/package.json apps/api/package.json
+RUN pnpm install --frozen-lockfile --prod --filter @home-erp/api...
+COPY apps/api/prisma apps/api/prisma
+COPY deploy/check-prod-deps.mjs ./
+RUN cd apps/api \
+ && ./node_modules/.bin/prisma generate --schema prisma/schema.prisma
+RUN node check-prod-deps.mjs
 
 FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production \
@@ -34,8 +52,8 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && mkdir -p /data/files && chown -R node:node /data
 WORKDIR /app
-COPY --from=build --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/apps/api/node_modules ./apps/api/node_modules
+COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
+COPY --from=prod-deps --chown=node:node /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=build --chown=node:node /app/apps/api/dist ./apps/api/dist
 COPY --from=build --chown=node:node /app/apps/api/prisma ./apps/api/prisma
 COPY --from=build --chown=node:node /app/apps/api/package.json ./apps/api/package.json

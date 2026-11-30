@@ -17,6 +17,11 @@
 #
 # Regras: a base de dados nunca é publicada; a API só é acessível pela rede
 # interna (via o nginx do contentor `web`); sem segredos neste ficheiro.
+#
+# Limites de recursos (I12): são tetos, não reservas. Medidos a 29/11/2026 numa
+# stack de teste (arm64, 8 CPU), com dados sintéticos: 15 000 movimentos,
+# ficheiros de 5000 linhas, 40 leituras e 60 inícios de sessão em paralelo,
+# backup e ensaio. Os picos de cada serviço estão junto do respetivo limite.
 
 name: home-erp
 
@@ -32,11 +37,15 @@ services:
       - pgdata:/var/lib/postgresql/data
     networks: [backend]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 20s
+    # Pico: 668 MiB (com cache de páginas) e 31 processos. Os processos crescem
+    # com as ligações (max_connections=100 por omissão, mais os de serviço).
+    mem_limit: 2g
+    pids_limit: 256
 
   api:
     image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:api-${HOME_ERP_VERSION:-0.2.0}
@@ -67,6 +76,11 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    # Pico: 2043 MiB (exportações em paralelo; cresce com o histórico) e 46
+    # processos. Não baixar de 4g sem voltar a medir: o Node dá ao heap metade
+    # do limite, até 2096 MiB, que é o que tem sem limite numa máquina de 8 GB.
+    mem_limit: 4g
+    pids_limit: 256
 
   # Serviço auxiliar de backup/restauro (ver docs/operations/09-backup-e-restauracao.md).
   # Só na rede interna `backend`: nenhuma porta publicada, sem saída para a
@@ -116,6 +130,9 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    # Pico: 24 MiB e 18 processos. O nginx abre um processo por CPU do anfitrião.
+    mem_limit: 256m
+    pids_limit: 256
     ports:
       # Loopback por omissão. Para a LAN, definir WEB_BIND com o IP do servidor
       # (nunca 0.0.0.0 num servidor com interface pública).
