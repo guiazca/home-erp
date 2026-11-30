@@ -67,7 +67,7 @@ describe('manual statement import into a benefit card', () => {
     const result = await imports.confirm(H.householdId, again.batchId, choices(again, H.expenseCategoryId));
 
     // Nothing is booked; exact duplicates are silently discarded (TRC-013/D9).
-    expect(result).toMatchObject({ imported: 0, skipped: 4 });
+    expect(result).toMatchObject({ imported: 0, skipped: 4, errors: [] });
     expect(result.skippedLines).toHaveLength(4);
     expect(result.skippedLines.map((l) => l.reason)).toEqual(
       Array(4).fill('Esta linha já foi importada, por este pedido ou por outro desta importação.'),
