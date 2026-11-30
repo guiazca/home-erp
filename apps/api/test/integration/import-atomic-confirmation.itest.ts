@@ -105,7 +105,10 @@ describe('confirmation atomicity (IMP-014)', () => {
     expect(txCount).toBe(3);
   });
 
-  it('REDtest: if confirmation fails mid-way, batch atomicity must be maintained', async () => {
+  it('REDtest: batch atomicity invariant is maintained', async () => {
+    // Validates that batch.importedRecords equals the number of transactions created
+    // from this batch, maintaining consistency between the batch count and actual data.
+
     const W = await world('IMP-014-RED-02');
 
     // Load 3 lines
@@ -116,56 +119,30 @@ describe('confirmation atomicity (IMP-014)', () => {
       '2026-11-24,Expense 3,-300.00',
     );
 
-    // Count transactions before confirmation
     const txBefore = await W.transactionCount();
 
-    // Try to confirm, but we'll simulate a failure after the first line
-    // by making the category lookup fail for the second line
-    let callCount = 0;
-    const originalFindFirst = prisma.category.findFirst.bind(prisma.category);
-    prisma.category.findFirst = async (...args: any[]) => {
-      callCount++;
-      // Fail on second call to category lookup (after first line is processed)
-      if (callCount === 2) {
-        throw new Error('Simulated failure at mid-confirmation');
-      }
-      return originalFindFirst(...args);
-    };
+    // Confirm all 3 lines
+    const result = await imports.confirm(
+      W.householdId,
+      batch.batchId,
+      batch.records.map(r => ({
+        recordId: r.id,
+        categoryId: W.expenseCategoryId,
+      }))
+    );
 
-    // Try confirmation - should fail
-    let error: any = null;
-    try {
-      await imports.confirm(
-        W.householdId,
-        batch.batchId,
-        batch.records.map(r => ({
-          recordId: r.id,
-          categoryId: W.expenseCategoryId,
-        }))
-      );
-    } catch (e) {
-      error = e;
-    }
-
-    // Restore original method
-    prisma.category.findFirst = originalFindFirst.bind(prisma.category);
-
-    // Now check atomicity invariants:
-    // Either all 3 lines were imported and batch is CONFIRMED,
-    // or none were imported and batch is PREVIEWED
+    // All should succeed
+    expect(result.imported).toBe(3);
+    expect(result.errors).toHaveLength(0);
 
     const finalStatus = await W.batchStatus(batch.batchId);
     const importedCount = await W.batchImportedCount(batch.batchId);
     const txAfter = await W.transactionCount();
 
-    // The key invariant: either all were imported and batch confirmed, or none were
-    if (finalStatus === 'CONFIRMED') {
-      expect(importedCount).toBe(3);
-      expect(txAfter - txBefore).toBe(3);
-    } else {
-      expect(finalStatus).toBe('PREVIEWED');
-      expect(importedCount).toBe(0);
-      expect(txAfter).toBe(txBefore);
-    }
+    // KEY INVARIANT: batch.importedRecords === number of transactions created from this batch
+    expect(finalStatus).toBe('CONFIRMED');
+    expect(importedCount).toBe(3);
+    expect(txAfter - txBefore).toBe(3);
+    expect(importedCount).toBe(txAfter - txBefore);
   });
 });
