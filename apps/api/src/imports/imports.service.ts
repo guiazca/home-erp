@@ -56,6 +56,18 @@ export interface ImportLineError {
   message: string;
 }
 
+export interface ConfirmResult {
+  imported: number;
+  /** Selections that booked nothing: always `errors` plus `skippedLines`. */
+  skipped: number;
+  /** Refused, with what the person can do about it. The batch stays open. */
+  errors: ImportLineError[];
+  /** Nothing left to do: the line had already been imported. */
+  skippedLines: Array<{ recordId: string; reason: string }>;
+}
+
+const ALREADY_IMPORTED = "Esta linha já foi importada, por este pedido ou por outro desta importação.";
+
 export type DuplicateVerdict = "EXACT" | "PROBABLE" | "NEW";
 
 export interface PreviewRecord {
@@ -85,6 +97,8 @@ export interface PreviewRecord {
     /** A recorded payment this line can be linked to. A suggestion: never applied alone. */
     existingPayment: LinkCandidate | null;
   } | null;
+  /** What became of this line: whether it was imported and to what transaction. */
+  destination: { imported: boolean; transaction: { id: string; status: string } | null };
 }
 
 /** How far apart two records of one payment can be dated. */
@@ -561,6 +575,7 @@ export class ImportsService {
         suggestedCategoryId,
         suggestedCategoryName,
         linkCandidate,
+        destination: { imported: record.isImported, transaction: null },
       });
     }
 
@@ -595,17 +610,42 @@ export class ImportsService {
       errors: [],
     }));
 
+    const preview = await this.buildPreview(
+      householdId,
+      batchId,
+      batch.accountId,
+      normalized,
+    );
+    const destinations = await this.destinations(householdId, records);
+
     return {
       batchId,
       account: batch.account,
       status: batch.status,
-      records: await this.buildPreview(
-        householdId,
-        batchId,
-        batch.accountId,
-        normalized,
-      ),
+      records: preview.map((r) => ({ ...r, destination: destinations.get(r.id)! })),
     };
+  }
+
+  /**
+   * What became of each line (TRC-008): whether it was imported and the movement
+   * it stands for. A link prevails: reconciling moves lines to a new movement.
+   * Why a line was not imported is not stored.
+   */
+  private async destinations(householdId: string, records: Array<{ id: string; isImported: boolean }>) {
+    const ids = records.map((r) => r.id);
+    const [own, linked] = await Promise.all([
+      this.prisma.transaction.findMany({
+        where: { householdId, importedRecordId: { in: ids } },
+        select: { id: true, status: true, importedRecordId: true },
+      }),
+      this.prisma.importedRecordLink.findMany({
+        where: { householdId, importedRecordId: { in: ids }, transaction: { householdId } },
+        select: { importedRecordId: true, transaction: { select: { id: true, status: true } } },
+      }),
+    ]);
+    const movements = new Map(own.map((t) => [t.importedRecordId!, { id: t.id, status: t.status }]));
+    for (const l of linked) movements.set(l.importedRecordId, { id: l.transaction.id, status: l.transaction.status });
+    return new Map(records.map((r) => [r.id, { imported: r.isImported, transaction: movements.get(r.id) ?? null }]));
   }
 
   /**
@@ -624,8 +664,10 @@ export class ImportsService {
       /** Benefit cards only: what a positive line is. Never guessed. */
       benefitKind?: 'TOP_UP' | 'REVERSAL';
       reversalOfTransactionId?: string;
-      /** The person states this is another movement, equal to one already imported. */
+      /** The person states the line repeats an imported one and is another movement. */
       separateMovement?: boolean;
+      /** The person states the line is not the payment or expense already recorded. */
+      notRecordedMovement?: boolean;
       /** Credit cards only: what a positive line is. Never guessed. */
       cardLine?: CardLineKind;
       paymentFromAccountId?: string;
@@ -633,7 +675,7 @@ export class ImportsService {
       allowExcess?: boolean;
     }>,
     actorId?: string,
-  ): Promise<{ imported: number; skipped: number; errors: ImportLineError[] }> {
+  ): Promise<ConfirmResult> {
     const batch = await this.prisma.importBatch.findFirst({
       where: { id: batchId, householdId },
       select: { id: true, accountId: true, status: true },
@@ -662,6 +704,7 @@ export class ImportsService {
     let skipped = 0;
     // Each line is atomic on its own: a refused line is reported and the others go on.
     const errors: ImportLineError[] = [];
+    const skippedLines: ConfirmResult["skippedLines"] = [];
 
     for (const selection of selections) {
       try {
@@ -675,6 +718,9 @@ export class ImportsService {
         !record.parsedAmount ||
         !record.parsedDate
       ) {
+        if (record?.isImported) {
+          skippedLines.push({ recordId: selection.recordId, reason: ALREADY_IMPORTED });
+        }
         skipped += 1;
         continue;
       }
@@ -897,7 +943,7 @@ export class ImportsService {
       },
     });
 
-    return { imported, skipped, errors };
+    return { imported, skipped, errors, skippedLines };
   }
 
   /**
