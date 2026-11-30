@@ -116,13 +116,13 @@ export class InvitesService {
 
   /** What the invited person sees before creating an account. Public, rate limited. */
   async preview(token: string, ipAddress?: string) {
-    const attempt = this.throttle.begin(ipAddress, 'invite');
+    const attempt = await this.throttle.begin(ipAddress, 'invite');
     const invite = await this.prisma.householdInvite.findFirst({
       where: { tokenHash: hashInvite(token), ...usable(new Date()) },
       include: { household: { select: { name: true } }, person: { select: { displayName: true } } },
     });
     if (!invite) throw new NotFoundException(INVALID);
-    attempt.succeeded();
+    await attempt.succeeded();
     return {
       householdName: invite.household.name,
       personName: invite.person?.displayName ?? null,
@@ -139,7 +139,7 @@ export class InvitesService {
    * registration shows whether it was a failure.
    */
   async assertUsable(token: string, ipAddress?: string): Promise<Attempt> {
-    const attempt = this.throttle.begin(ipAddress, 'invite');
+    const attempt = await this.throttle.begin(ipAddress, 'invite');
     const found = await this.prisma.householdInvite.count({ where: { tokenHash: hashInvite(token), ...usable(new Date()) } });
     if (found === 0) throw new NotFoundException(INVALID);
     return attempt;

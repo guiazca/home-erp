@@ -26,12 +26,12 @@ export class PasswordService {
     ipAddress?: string,
   ): Promise<{ otherSessionsEnded: number; token: string }> {
     this.assertStrongEnough(input.newPassword);
-    const attempt = this.throttle.begin(ipAddress, `password|${actor.userId}`);
+    const attempt = await this.throttle.begin(ipAddress, `password|${actor.userId}`);
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: actor.userId } });
     if (!(await verifyPassword(user.passwordHash, input.currentPassword))) {
       throw new ForbiddenException('A palavra-passe atual não está correta.');
     }
-    attempt.succeeded();
+    await attempt.succeeded();
     const passwordHash = await hashPassword(input.newPassword);
     return this.prisma.$transaction(async (tx) => {
       // Conditional on the old hash: a change or reset made meanwhile wins.
@@ -82,14 +82,14 @@ export class PasswordService {
   /** Public. Consumes the link exactly once, sets the password and ends every session. */
   async reset(token: string, newPassword: string, ipAddress?: string): Promise<{ reset: true }> {
     this.assertStrongEnough(newPassword);
-    const attempt = this.throttle.begin(ipAddress, 'reset');
+    const attempt = await this.throttle.begin(ipAddress, 'reset');
     const tokenHash = hashResetToken(token);
     // Cheap check first: an unknown link costs no password hashing.
     const found = await this.prisma.passwordResetToken.findUnique({ where: { tokenHash } });
     if (!found || found.usedAt || found.revokedAt || found.expiresAt <= new Date()) {
       throw new NotFoundException(INVALID_LINK);
     }
-    attempt.succeeded();
+    await attempt.succeeded();
     const passwordHash = await hashPassword(newPassword);
     await this.prisma.$transaction(async (tx) => {
       const now = new Date();

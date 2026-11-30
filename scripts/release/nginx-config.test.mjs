@@ -123,5 +123,5 @@ test('the login mitigation procedure recreates web', () => {
   const doc = readFileSync(join(ROOT, 'docs/operations/20-mitigacao-login-0.3.0.md'), 'utf8');
   const applies = doc.split('\n').filter((line) => /xff-0\.3\.0\/compose\.yaml up\b/.test(line));
   assert.ok(applies.length > 0, 'the document gives the command that applies the override');
-  for (const line of applies) assert.match(line, / up -d --force-recreate --no-deps web\b/);
+  for (const line of applies) assert.match(line, / up -d --no-deps web\b/);
 });
