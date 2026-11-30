@@ -191,21 +191,43 @@ END
 
 # Access: reconciled with the state being replaced (decision D12).
 echo "[restore-live] reconciliar acessos com o estado atual"
-export_current() { # <ficheiro> <consulta>
-  psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -c "COPY ($2) TO STDOUT WITH (FORMAT csv)" > "$WORK/$1" 2>/dev/null
+export_current() { # <ficheiro> <consulta> [<banco>]
+  local db="${3:-$DB}"
+  psql -X -q -v ON_ERROR_STOP=1 -d "$db" -c "COPY ($2) TO STDOUT WITH (FORMAT csv)" > "$WORK/$1" 2>/dev/null
 }
-has_column() { [[ "$(psql -X -q -At -d "$DB" -c "select count(*) from information_schema.columns where table_schema='public' and table_name='$1' and column_name='$2'" 2>/dev/null)" == "1" ]]; }
-REVOKED='"revokedAt", "revokedById"'
-has_column household_memberships revokedAt || REVOKED='null::timestamptz, null::uuid'
-if export_current cur_users.csv 'select id, "passwordHash", "hashVersion", "isActive" from users' \
-  && export_current cur_members.csv "select id, \"householdId\", \"userId\", role, $REVOKED from household_memberships" \
-  && export_current cur_admin.csv 'select "adminUserId" from instance_settings where id = 1 and "adminUserId" is not null'; then
-  :
-else
-  # Never a partial picture: without all of it, everyone but the administrator is blocked.
-  : > "$WORK/cur_users.csv"; : > "$WORK/cur_members.csv"; : > "$WORK/cur_admin.csv"
-  echo "[restore-live] AVISO: não foi possível ler os acessos atuais. Só o administrador pode entrar; reveja os restantes acessos." >&2
-fi
+has_column() { # <tabela> <coluna> [<banco>]
+  local db="${3:-$DB}"
+  [[ "$(psql -X -q -At -d "$db" -c "select count(*) from information_schema.columns where table_schema='public' and table_name='$1' and column_name='$2'" 2>/dev/null)" == "1" ]]
+}
+# Try to export access from the current database. If the current database is
+# inaccessible (closed or inconsistent), try to find a pre_restore copy that
+# may hold the actual current state from an interrupted restore (BKP-011).
+recover_access_state() {
+  local source_db="$DB" recovered=0
+  if ! export_current cur_users.csv 'select id, "passwordHash", "hashVersion", "isActive" from users'; then
+    # Find the most recent pre_restore database, which may be the actual current
+    # state left from an interrupted restore that the user is now recovering from.
+    local pre_restore
+    pre_restore="$(adm -c "select datname from pg_database where datname like '${DB}_pre_restore_%' order by datname desc limit 1" 2>/dev/null)"
+    if [[ -n "$pre_restore" ]]; then
+      source_db="$pre_restore"
+      recovered=1
+      echo "[restore-live] a base atual está inacessível; usando cópia de um restauro anterior para recuperar os acessos" >&2
+    fi
+  fi
+  REVOKED='"revokedAt", "revokedById"'
+  has_column household_memberships revokedAt "$source_db" || REVOKED='null::timestamptz, null::uuid'
+  if export_current cur_users.csv 'select id, "passwordHash", "hashVersion", "isActive" from users' "$source_db" \
+    && export_current cur_members.csv "select id, \"householdId\", \"userId\", role, $REVOKED from household_memberships" "$source_db" \
+    && export_current cur_admin.csv 'select "adminUserId" from instance_settings where id = 1 and "adminUserId" is not null' "$source_db"; then
+    [[ "$recovered" == 0 ]] || echo "[restore-live] acessos recuperados com êxito da cópia anterior" >&2
+  else
+    # Never a partial picture: without all of it, everyone but the administrator is blocked.
+    : > "$WORK/cur_users.csv"; : > "$WORK/cur_members.csv"; : > "$WORK/cur_admin.csv"
+    echo "[restore-live] AVISO: não foi possível ler os acessos atuais. Só o administrador pode entrar; reveja os restantes acessos." >&2
+  fi
+}
+recover_access_state
 (cd "$WORK" && psql -X -q -v ON_ERROR_STOP=1 --single-transaction -d "$NEWDB" -f "$DEPLOY_DIR/scripts/reconcile-access.sql") \
   || die "não foi possível reconciliar os acessos; o restauro não avança"
 rm -f "$WORK"/cur_*.csv
