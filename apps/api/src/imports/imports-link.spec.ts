@@ -49,7 +49,7 @@ function build(existing: { householdId: string; linked?: boolean }) {
       findFirst: vi.fn(({ where }: { where: { transaction: { householdId: string } } }) =>
         Promise.resolve(
           where.transaction.householdId === existing.householdId && !existing.linked
-            ? { id: 'p1', currency: 'EUR' }
+            ? { id: 'p1', currency: 'EUR', transaction: { date: new Date('2026-11-01') } }
             : null,
         ),
       ),
