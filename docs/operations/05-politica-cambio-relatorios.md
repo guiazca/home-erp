@@ -39,5 +39,5 @@ A conversão é feita em memória no momento do relatório; nada é gravado nos 
 
 ## Limitações conhecidas
 
-- O relatório anual (`/reports/annual`) ainda não aplica taxas de relatório nem tem totais por moeda.
+- O relatório anual (`/reports/annual`) aplica as mesmas taxas de relatório que o mensal (`ratesUsed`, `conversionPolicy`) e tem totais por moeda original (`byCurrency`); o que não tem taxa válida fica em `unconverted`.
 - O património (`netWorth`) em moeda base continua a usar só valores com `baseAmount`; não usa taxas de relatório.
