@@ -8,10 +8,10 @@
  * dump, o backup é recusado.
  */
 
-export type AckCode = 'legacy' | 'newer-version' | 'older-schema' | 'empty-target';
+export type AckCode = 'legacy' | 'newer-version' | 'unverified-version' | 'older-schema' | 'empty-target';
 /** Reconhecimentos que a interface/serviço aceitam. Os outros só pelo procedimento de recuperação no anfitrião. */
-export const SERVICE_ACKS: AckCode[] = ['legacy', 'newer-version'];
-export const ALL_ACKS: AckCode[] = ['legacy', 'newer-version', 'older-schema', 'empty-target'];
+export const SERVICE_ACKS: AckCode[] = ['legacy', 'newer-version', 'unverified-version'];
+export const ALL_ACKS: AckCode[] = ['legacy', 'newer-version', 'unverified-version', 'older-schema', 'empty-target'];
 
 export interface CompatInput {
   /** Migrations concluídas na base restaurada do backup (ordenadas). */
@@ -44,20 +44,59 @@ const isStrictPrefix = (shorter: string[], longer: string[]): boolean =>
 
 const same = (a: string[], b: string[]): boolean => a.length === b.length && a.every((m, i) => m === b[i]);
 
-/** Compara x.y.z; devolve null se alguma não for semver simples. */
+/** Expressão oficial de semver.org (2.0.0), ancorada nos dois extremos. Igual à de scripts/release/lib.mjs. */
+const SEMVER =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$/;
+
+function parseSemver(v: string | null): { core: number[]; pre: string[] } | null {
+  const m = v ? SEMVER.exec(v) : null;
+  return m ? { core: [Number(m[1]), Number(m[2]), Number(m[3])], pre: m[4] ? m[4].split('.') : [] } : null;
+}
+
+/** Precedência de um identificador de pré-lançamento (§11.4): numéricos comparam-se como números e valem menos. */
+function comparePreId(x: string, y: string): number {
+  const nx = /^\d+$/.test(x);
+  const ny = /^\d+$/.test(y);
+  if (nx && ny) return Number(x) - Number(y);
+  if (nx) return -1;
+  if (ny) return 1;
+  return x < y ? -1 : x > y ? 1 : 0;
+}
+
+/**
+ * Precedência semver 2.0.0 (§11): devolve <0, 0 ou >0; o metadado de build é ignorado.
+ * Devolve null se alguma não for semver. Um pré-lançamento é anterior à versão estável
+ * com o mesmo número (BKP-017: antes era tratado como igual).
+ */
 export function compareVersions(a: string | null, b: string | null): number | null {
-  const parse = (v: string | null): number[] | null => {
-    const m = v ? /^(\d+)\.(\d+)\.(\d+)/.exec(v) : null;
-    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
-  };
-  const pa = parse(a);
-  const pb = parse(b);
+  const pa = parseSemver(a);
+  const pb = parseSemver(b);
   if (!pa || !pb) return null;
   for (let i = 0; i < 3; i++) {
-    const d = (pa[i] ?? 0) - (pb[i] ?? 0);
+    const d = (pa.core[i] ?? 0) - (pb.core[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  if (pa.pre.length === 0 && pb.pre.length === 0) return 0;
+  if (pa.pre.length === 0) return 1;
+  if (pb.pre.length === 0) return -1;
+  const n = Math.max(pa.pre.length, pb.pre.length);
+  for (let i = 0; i < n; i++) {
+    const x = pa.pre[i];
+    const y = pb.pre[i];
+    if (x === undefined) return -1;
+    if (y === undefined) return 1;
+    const d = comparePreId(x, y);
     if (d !== 0) return d;
   }
   return 0;
+}
+
+/**
+ * Reconhecimentos pedidos que nenhum motivo deste restauro exige. Um pedido assim é
+ * ignorado: quem o pediu tem de ser informado, porque a confirmação não se aplicou.
+ */
+export function unusedAcks(result: CompatResult, ack: ReadonlySet<string>): string[] {
+  return [...ack].filter((a) => !result.reasons.some((r) => r.ackCode === a));
 }
 
 export function evaluateCompat(input: CompatInput): CompatResult {
@@ -92,7 +131,10 @@ export function evaluateCompat(input: CompatInput): CompatResult {
     } else if (input.metadata) {
       // Esquema igual: a versão da aplicação só avisa, nunca prova compatibilidade por si.
       const cmp = compareVersions(input.metadata.appVersion, input.currentVersion);
-      if (cmp !== null && cmp > 0) {
+      if (cmp === null) {
+        // Decisão do proprietário (BKP-017): sem comparação SemVer, o restauro exige reconhecimento explícito.
+        add('version-unverified', `Não foi possível determinar a compatibilidade das versões: a do backup (${input.metadata.appVersion ?? 'não registada'}) e a instalada (${input.currentVersion ?? 'desconhecida'}) não são versões SemVer comparáveis.`, 'unverified-version');
+      } else if (cmp > 0) {
         add('newer-version', `O backup foi criado por uma versão mais recente (${input.metadata.appVersion}) que a instalada (${input.currentVersion}), embora com o mesmo esquema.`, 'newer-version');
       }
     }

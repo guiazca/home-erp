@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareVersions, evaluateCompat, type CompatInput } from './compat';
+import { compareVersions, evaluateCompat, unusedAcks, type CompatInput } from './compat';
 
 const M = ['20261101_a', '20261102_b', '20261103_c'];
 const base = (over: Partial<CompatInput> = {}): CompatInput => ({
@@ -73,5 +73,101 @@ describe('compareVersions', () => {
     expect(compareVersions('0.2.0', '0.2.0')).toBe(0);
     expect(compareVersions('unknown', '0.2.0')).toBeNull();
     expect(compareVersions(null, '0.2.0')).toBeNull();
+  });
+
+  // BKP-017: the pre-release was ignored, so 0.4.0 and 0.4.0-alpha.0 looked equal.
+  it('a versão estável é mais recente do que o pré-lançamento com o mesmo número', () => {
+    expect(compareVersions('0.4.0', '0.4.0-alpha.0')).toBeGreaterThan(0);
+    expect(compareVersions('0.4.0-alpha.0', '0.4.0')).toBeLessThan(0);
+  });
+
+  it('compara pré-lançamentos pela precedência semver 2.0.0', () => {
+    expect(compareVersions('0.4.0-alpha.1', '0.4.0-alpha.0')).toBeGreaterThan(0);
+    expect(compareVersions('0.4.0-alpha.10', '0.4.0-alpha.2')).toBeGreaterThan(0);
+    expect(compareVersions('0.4.0-beta.1', '0.4.0-alpha.9')).toBeGreaterThan(0);
+    expect(compareVersions('0.4.0-alpha.0', '0.4.0-alpha.0')).toBe(0);
+  });
+
+  it('ignora o metadado de build, como o semver', () => {
+    expect(compareVersions('0.4.0+abc', '0.4.0')).toBe(0);
+  });
+
+  // BKP-017: the regex had no end anchor, so «9.9.9lixo» was read as 9.9.9.
+  it('valores que não são semver 2.0.0 devolvem null, mesmo que comecem por um', () => {
+    for (const v of ['9.9.9lixo', '1.2.3abc', '0.4.0-', '01.2.3', 'stable', 'latest', '']) {
+      expect(compareVersions(v, '0.2.0')).toBeNull();
+      expect(compareVersions('0.2.0', v)).toBeNull();
+    }
+  });
+
+  // Owner decision (BKP-017): a version that is not SemVer demands an explicit acknowledgement.
+  it('versão que não é SemVer exige reconhecimento «unverified-version» (decisão do proprietário)', () => {
+    const i = base({ metadata: { migrations: M, appVersion: 'stable' }, currentVersion: '0.4.0-alpha.0' });
+    expect(evaluateCompat(i)).toMatchObject({
+      status: 'blocked',
+      reasons: [{ code: 'version-unverified', ackCode: 'unverified-version', acknowledged: false }],
+    });
+    expect(evaluateCompat({ ...i, ack: new Set(['unverified-version']) }).status).toBe('compatible');
+  });
+
+  it('instalação com versão que não é SemVer também exige o reconhecimento', () => {
+    expect(codes(base({ metadata: { migrations: M, appVersion: '0.3.0' }, currentVersion: 'unknown' }))).toEqual(['version-unverified']);
+  });
+
+  it('backup sem versão registada exige o reconhecimento', () => {
+    expect(codes(base({ metadata: { migrations: M, appVersion: null }, currentVersion: '0.4.0' }))).toEqual(['version-unverified']);
+  });
+
+  it('o reconhecimento de versão não contorna as outras verificações', () => {
+    const ack = new Set(['unverified-version']);
+    const v = { appVersion: 'stable' };
+    expect(evaluateCompat(base({ metadata: { migrations: M.slice(0, 2), ...v }, currentVersion: '0.4.0', ack })).status).toBe('blocked');
+    expect(evaluateCompat(base({ backupMigrations: [...M, 'x'], metadata: { migrations: [...M, 'x'], ...v }, currentVersion: '0.4.0', ack })).status).toBe('blocked');
+    expect(evaluateCompat(base({ backupUnfinished: 1, metadata: { migrations: M, ...v }, currentVersion: '0.4.0', ack })).status).toBe('blocked');
+    expect(evaluateCompat(base({ backupMigrations: M.slice(0, 2), metadata: { migrations: M.slice(0, 2), ...v }, currentVersion: '0.4.0', ack })).status).toBe('blocked');
+  });
+
+  it('versão SemVer válida mantém o comportamento: sem reconhecimento de versão quando não é mais recente', () => {
+    expect(evaluateCompat(base({ metadata: { migrations: M, appVersion: '0.3.0' }, currentVersion: '0.4.0' })).status).toBe('compatible');
+  });
+});
+
+describe('evaluateCompat e pré-lançamentos (BKP-017)', () => {
+  it('backup de uma versão estável numa instalação em pré-lançamento exige «newer-version»', () => {
+    const i = base({ metadata: { migrations: M, appVersion: '0.4.0' }, currentVersion: '0.4.0-alpha.0' });
+    expect(evaluateCompat(i)).toMatchObject({ status: 'blocked', reasons: [{ code: 'newer-version', acknowledged: false }] });
+    expect(evaluateCompat({ ...i, ack: new Set(['newer-version']) }).status).toBe('compatible');
+  });
+
+  it('backup de um pré-lançamento anterior não exige reconhecimento', () => {
+    expect(evaluateCompat(base({ metadata: { migrations: M, appVersion: '0.4.0-alpha.0' }, currentVersion: '0.4.0' })).status).toBe('compatible');
+  });
+
+  it('o reconhecimento não contorna metadados que discordam do dump', () => {
+    const i = base({
+      metadata: { migrations: M.slice(0, 2), appVersion: '0.4.0' },
+      currentVersion: '0.4.0-alpha.0',
+      ack: new Set(['newer-version']),
+    });
+    const r = evaluateCompat(i);
+    expect(r.status).toBe('blocked');
+    expect(r.reasons.map((x) => x.code)).toContain('metadata-mismatch');
+  });
+});
+
+describe('unusedAcks', () => {
+  it('um reconhecimento que nenhum motivo pede é devolvido, para o registo dizer que foi ignorado', () => {
+    const i = base({ ack: new Set(['newer-version']) });
+    expect(unusedAcks(evaluateCompat(i), i.ack)).toEqual(['newer-version']);
+  });
+
+  it('o reconhecimento de versão não SemVer é ignorado quando nenhum motivo o pede', () => {
+    const i = base({ ack: new Set(['unverified-version']) });
+    expect(unusedAcks(evaluateCompat(i), i.ack)).toEqual(['unverified-version']);
+  });
+
+  it('um reconhecimento usado não é devolvido', () => {
+    const i = base({ metadata: { migrations: M, appVersion: '0.3.0' }, ack: new Set(['newer-version']) });
+    expect(unusedAcks(evaluateCompat(i), i.ack)).toEqual([]);
   });
 });

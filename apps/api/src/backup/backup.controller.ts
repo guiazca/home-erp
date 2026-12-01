@@ -26,7 +26,7 @@ export class UpdateBackupConfigDto {
 }
 
 /** Reconhecimentos aceites pela interface. «older-schema» e «empty-target» só pelo recover.sh no anfitrião. */
-const ACKS = ['legacy', 'newer-version'] as const;
+const ACKS = ['legacy', 'newer-version', 'unverified-version'] as const;
 
 export class BackupTargetDto {
   @IsOptional() @Matches(DEST) destinationId?: string;

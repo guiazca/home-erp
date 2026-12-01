@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BackupPage } from './BackupPage';
@@ -16,8 +16,9 @@ const set = (name: string, extra: Record<string, unknown>) => ({
   retentionCandidate: false, lastVerify: null, ...extra,
 });
 
-const open = (sets: unknown[], jobs: unknown[] = []) => {
-  mockApi({
+const open = (sets: unknown[], jobs: unknown[] = [], extra: Parameters<typeof mockApi>[0] = {}) => {
+  const calls = mockApi({
+    ...extra,
     'GET /backup/status': { body: { config: { destinationId: 'default', schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 }, retention: { keepLast: 14 }, nextRun: null }, destinations: [{ id: 'default', ok: true }], running: null, maintenance: null, timezone: 'Europe/Lisbon', appVersion: '0.4.0' } },
     'GET /backup/backups': { body: sets },
     'GET /backup/jobs': { body: jobs },
@@ -27,6 +28,7 @@ const open = (sets: unknown[], jobs: unknown[] = []) => {
       <BackupPage me={ME} />
     </MemoryRouter>,
   );
+  return calls;
 };
 
 // The set table comes before the history, which may repeat the name.
@@ -83,5 +85,57 @@ describe('the date column of the backup list (UI-026)', () => {
     open([set(name, { createdAt: '2026-11-26T02:30:00Z' })]);
     const table = (await rowOf(name)).closest('table') as HTMLTableElement;
     expect(within(table).getAllByRole('columnheader')[0]!.textContent).toBe('Data');
+  });
+});
+
+describe('restauro de uma versão que não é SemVer (BKP-017)', () => {
+  const odd = 'home-erp-20261126T030000Z';
+  const other = 'home-erp-20261125T030000Z';
+  const restoreRoute = (name: string) => ({ [`POST /backup/backups/${name}/restore`]: { status: 202, body: { id: 'j1' } } });
+  const openRestore = async (name: string) => {
+    fireEvent.click(within(await rowOf(name)).getByRole('button', { name: 'Restaurar…' }));
+  };
+  const ack = () => screen.getByRole('checkbox', { name: /Reconheço que a compatibilidade/ });
+
+  it('mostra um alerta claro e não deixa restaurar sem o reconhecimento explícito', async () => {
+    open([set(odd, { appVersion: 'stable' })], [], restoreRoute(odd));
+    await openRestore(odd);
+    expect(screen.getByText(/Não foi possível determinar a compatibilidade das versões/)).toBeTruthy();
+    fireEvent.change(document.getElementById('rs-confirm')!, { target: { value: `RESTAURAR ${odd}` } });
+    fireEvent.change(screen.getByLabelText('A sua palavra-passe'), { target: { value: 'senha-teste' } });
+    const submit = screen.getByRole('button', { name: 'Restaurar este backup' });
+    expect(submit.hasAttribute('disabled')).toBe(true);
+    fireEvent.click(ack());
+    expect(submit.hasAttribute('disabled')).toBe(false);
+  });
+
+  it('envia só o reconhecimento de versão, para o backup selecionado', async () => {
+    const calls = open([set(odd, { appVersion: 'stable' })], [], restoreRoute(odd));
+    await openRestore(odd);
+    fireEvent.change(document.getElementById('rs-confirm')!, { target: { value: `RESTAURAR ${odd}` } });
+    fireEvent.change(screen.getByLabelText('A sua palavra-passe'), { target: { value: 'senha-teste' } });
+    fireEvent.click(ack());
+    fireEvent.click(screen.getByRole('button', { name: 'Restaurar este backup' }));
+    await vi.waitFor(() => expect(calls.some((c) => c.path === `/backup/backups/${odd}/restore`)).toBe(true));
+    const sent = calls.find((c) => c.path === `/backup/backups/${odd}/restore`)!;
+    expect(sent.body).toEqual({ confirm: `RESTAURAR ${odd}`, password: 'senha-teste', acknowledge: ['unverified-version'] });
+  });
+
+  it('invalida o reconhecimento quando se escolhe outro backup', async () => {
+    open([set(odd, { appVersion: 'stable' }), set(other, {})]);
+    await openRestore(odd);
+    fireEvent.click(ack());
+    expect((ack() as HTMLInputElement).checked).toBe(true);
+    await openRestore(other);
+    expect(screen.queryByText(/Não foi possível determinar a compatibilidade das versões/)).toBeNull();
+    await openRestore(odd);
+    expect((ack() as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('uma versão SemVer válida não mostra o alerta de versão não comparável', async () => {
+    open([set(other, { appVersion: '0.3.0' })]);
+    await openRestore(other);
+    expect(screen.queryByText(/Não foi possível determinar a compatibilidade das versões/)).toBeNull();
+    expect(screen.getByRole('checkbox', { name: /Foi criado pela versão 0\.3\.0/ })).toBeTruthy();
   });
 });

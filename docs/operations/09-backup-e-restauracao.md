@@ -38,16 +38,19 @@ Cada backup novo (`meta=2` em `INFO.txt`) traz a versão da aplicação, `schema
 | Situação | Resultado |
 | --- | --- |
 | Esquema igual, metadados coerentes | compatível |
-| Esquema igual, versão da aplicação mais recente que a instalada | exige reconhecimento `newer-version` |
+| Esquema igual, versão da aplicação mais recente que a instalada (SemVer, pré-lançamentos incluídos) | exige reconhecimento `newer-version` |
+| Esquema igual, versão do backup ou da instalação que **não é SemVer** (`stable`, `development`, um SHA, texto livre, versão em falta) | exige reconhecimento `unverified-version`: a interface mostra um alerta de que não foi possível determinar a compatibilidade das versões ([ADR-0028](../decisions/ADR-0028-unverified-version-acknowledgement.md)) |
 | Backup **sem metadados** (anterior à 0.2.0) | exige reconhecimento `legacy` (a compatibilidade é apurada só pelo dump) |
 | Esquema do backup **mais recente** que o da aplicação | **recusado sempre** (atualizar a aplicação primeiro) |
 | Histórico divergente, migrations falhadas/ausentes, metadados ≠ dump | **recusado sempre** |
 | Esquema do backup **mais antigo** | só por `recover.sh --allow-older-schema` no anfitrião; **o restauro não altera o esquema** — depois é preciso reiniciar a API (o entrypoint aplica `migrate deploy`). Não há migração automática nem testada de dados antigos |
 | Base de destino sem tabela de migrations | só por `recover.sh --allow-empty-target` |
 
-A interface só oferece os reconhecimentos `legacy` e `newer-version`; `older-schema` e `empty-target` são recusados pela API e pelo serviço. No `recover.sh`, cada reconhecimento é uma opção explícita: `--accept-legacy`, `--accept-newer-version`, `--allow-older-schema` e `--allow-empty-target`. A recusa acontece no ensaio, **antes** do bloqueio, do backup de segurança e de qualquer alteração.
+A interface só oferece os reconhecimentos `legacy`, `newer-version` e `unverified-version`; `older-schema` e `empty-target` são recusados pela API e pelo serviço. No `recover.sh`, cada reconhecimento é uma opção explícita: `--accept-legacy`, `--accept-newer-version`, `--allow-older-schema` e `--allow-empty-target`. A recusa acontece no ensaio, **antes** do bloqueio, do backup de segurança e de qualquer alteração.
 
-**Limite conhecido (BKP-017, P2, por corrigir):** a guarda de «versão mais recente» não cobre versões que não sejam `X.Y.Z` (por exemplo `stable`, `development`, um SHA ou texto livre) nem a comparação entre pré-lançamentos: nesses casos o aviso não aparece e o restauro segue. As proteções por migrations continuam a funcionar. **Por decidir (BKP-017):** uma versão não reconhecida deve exigir reconhecimento explícito (recomendado) ou continuar a passar?
+A comparação de versões segue a precedência semver 2.0.0, pré-lançamentos incluídos (`0.4.0` é mais recente do que `0.4.0-alpha.0`). Se o registo mostrar «reconhecimento … IGNORADO», o pedido não se aplicou a este restauro e nada foi confirmado com ele.
+
+**Versões que não são SemVer (BKP-017, decisão do proprietário, [ADR-0028](../decisions/ADR-0028-unverified-version-acknowledgement.md)):** quando não é possível comparar as versões, o restauro exige reconhecimento explícito antes de avançar. O reconhecimento não contorna o esquema, as migrations, os metadados nem a integridade dos originais, e vale só para o backup selecionado.
 
 ## Fluxo de um restauro
 
