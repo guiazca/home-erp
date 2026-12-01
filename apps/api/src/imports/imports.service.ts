@@ -530,15 +530,25 @@ export class ImportsService {
           select: {
             id: true,
             transactionId: true,
+            currency: true,
             transaction: { select: { date: true } },
           },
         });
         if (similar.length > 0) {
+          // Only a movement in the line's own currency can be linked (TRC-019): the
+          // confirmation refuses any other, so it must not be offered here either.
+          const lineCurrency = (record.parsedCurrency ?? accountCurrency).toUpperCase();
+          const sameMoney =
+            lineCurrency === accountCurrency.toUpperCase()
+              ? similar.filter((p) => p.currency.toUpperCase() === lineCurrency)
+              : [];
           // A movement that already holds a line of this account cannot take another.
-          const free = await this.prisma.transaction.findMany({
-            where: { householdId, id: { in: similar.map((p) => p.transactionId) }, NOT: holdsLineOf(accountId) },
-            select: { id: true, date: true },
-          });
+          const free = sameMoney.length
+            ? await this.prisma.transaction.findMany({
+                where: { householdId, id: { in: sameMoney.map((p) => p.transactionId) }, NOT: holdsLineOf(accountId) },
+                select: { id: true, date: true },
+              })
+            : [];
           wanted(links, free.map((t) => ({ transactionId: t.id, date: t.date })));
           if (verdict === "NEW") {
             verdict = "PROBABLE";
