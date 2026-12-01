@@ -193,7 +193,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | XIMP-002 | Importação | Linhas legítimas ficam por marcar e o resultado diz «Ignoradas: 0» | — | U | — |
 | TRC-008 | Importação | Não se descobre o destino de cada linha | — | U | — |
 | TRC-010 | Importação | Números de linha diferentes dos do ficheiro | — | U | — |
-| TRC-013 | Importação | Registo manual depois da pré-visualização duplica sem aviso | — | U | Regra de negócio pendente |
+| TRC-013 | Importação | Registo manual depois da pré-visualização duplica sem aviso | — | U | Regra D9 aprovada (1/12/2026); corrigido em main com testes de regressão; QA independente antes da integração |
 | TRC-014 | Importação | O mesmo pagamento é proposto a duas linhas | — | U | — |
 | TRC-018 | Importação | Ficheiro com `;` e muitas vírgulas é recusado | — | U | — |
 | TRC-019 | Importação | Ligação aceita qualquer data e uma linha BRL ligada a um movimento EUR (API) | — | U | — |

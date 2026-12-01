@@ -15,6 +15,8 @@ proprietário antes de integrar o respetivo PR. A delegação **não** autoriza
 | **TRC-008** | **Sem migration nesta sprint.** Entrega parcial: a API e o histórico passam a mostrar o destino de cada linha importada. O motivo das linhas **não** importadas não fica guardado, e o defeito **continua aberto** até à DE-10 | O plano exige que a cadeia de restauro (onda 1) venha antes da primeira migration, porque cada migration torna os backups anteriores «de esquema antigo» | Migration agora |
 | **IMP-020** | Corrigir com um **aviso explícito** quando o limite de 2 000 corta o emparelhamento, **só com reserva confirmada** de `transfers/` e do ecrã. Sem confirmação, fica pendente | O mínimo que elimina a falha silenciosa, compatível com o congelamento | Alterar o algoritmo ou paginar (é a DE-12, mais larga) |
 
+**Ratificação (1/12/2026):** o proprietário ratificou a decisão **TRC-013 (D9)** acima: alternativa (a), com os critérios de conta, valor e ±3 dias, e a declaração explícita auditada. A implementação em `main` corresponde a esta decisão e tem testes de regressão em `apps/api/test/integration/import-declarations.itest.ts`. O caso dos movimentos anteriores à pré-visualização fica no issue [#120](https://github.com/guiazca/home-erp/issues/120).
+
 **Continua por decidir (não está na lista delegada):** o risco de atualização
 encontrado pela QA do R2.7, descrito no [relatório](relatorio.md). Aceitar um
 risco é uma decisão do proprietário.
