@@ -542,4 +542,63 @@ section('14. Acessos depois de um restauro (D12)');
   check('sem estado anterior, os restantes ficam por rever', 401, await revoked.login());
 }
 
+// ---------------------------------------------------------------------------
+section('15. BKP-009: Mudança de administrador entre backup e restauro');
+{
+  // Scenario: Admin A creates a backup. Admin B becomes admin. We restore the backup.
+  // Expected: Admin B should stay as admin (not revert to Admin A)
+  const adminA = await createClient(BASE);
+  const emailA = uniqueEmail('admin-a');
+
+  // Register Admin A
+  let r = await adminA.post('/auth/register', { email: emailA, password: PASSWORD, displayName: 'Admin A' });
+  check('Admin A registado', true, [200, 201].includes(r.status));
+
+  // Update instance admin to Admin A (simulating first user = admin)
+  sql(`update instance_settings set "adminUserId" = (select id from users where email = '${emailA}')`);
+
+  // Create a backup with Admin A as admin
+  const backupBeforeChange = (await runBackup()).job?.backupName;
+  check('backup com Admin A como admin criado', true, Boolean(backupBeforeChange));
+
+  // Create Admin B and promote them to admin
+  const adminB = await createClient(BASE);
+  const emailB = uniqueEmail('admin-b');
+  r = await adminB.post('/auth/register', { email: emailB, password: PASSWORD, displayName: 'Admin B' });
+  check('Admin B registado', true, [200, 201].includes(r.status));
+
+  // Promote Admin B to admin
+  const adminBId = sql(`select id from users where email = '${emailB}'`);
+  sql(`update instance_settings set "adminUserId" = '${adminBId}'`);
+
+  // Verify Admin B is admin
+  r = await adminB.get('/backup/status');
+  check('Admin B pode aceder ao backup (é admin)', 200, r.status);
+  r = await adminA.get('/backup/status');
+  check('Admin A não pode aceder ao backup (já não é admin)', 403, r.status);
+
+  // Now restore the backup (which has Admin A as admin)
+  const restore = await adminB.post(`/backup/backups/${backupBeforeChange}/restore`, {
+    confirm: `RESTAURAR ${backupBeforeChange}`,
+    password: PASSWORD
+  });
+  check('restauro iniciado por Admin B', 202, restore.status);
+
+  // Wait for restore to complete
+  await sleep(2000);
+  for (let i = 0; i < 90 && (await adminB.raw('GET', '/maintenance').catch(() => ({ json: { active: true } }))).json?.active; i++) await sleep(1000);
+  check('restauro concluído', 'succeeded', (await waitJob(restore.json.id)).status);
+
+  // Verify Admin B is still admin (not reverted to Admin A)
+  r = await adminB.get('/backup/status');
+  check('BKP-009 FIX: Admin B continua como admin após restauro', 200, r.status);
+
+  r = await adminA.get('/backup/status');
+  check('BKP-009 FIX: Admin A não fica com acesso de admin novamente', 403, r.status);
+
+  // Verify in database that Admin B is the admin
+  const currentAdmin = sql(`select "adminUserId" from instance_settings where id = 1`);
+  check('BKP-009 FIX: Admin B é o admin na base de dados', adminBId, currentAdmin);
+}
+
 t.done();

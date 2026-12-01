@@ -19,22 +19,48 @@ DECLARE
   has_revocation boolean := EXISTS (SELECT 1 FROM information_schema.columns
     WHERE table_schema = 'public' AND table_name = 'household_memberships' AND column_name = 'revokedAt');
   admin_id uuid;
+  backup_admin_id uuid;
+  current_admin_id uuid;
   full_roles text[] := ARRAY['OWNER', 'ADMIN', 'MEMBER'];
   blocked int := 0;
   narrowed int := 0;
 BEGIN
-  -- The administrator stays able to get in and review: the current one when the
-  -- backup knows that account, otherwise the backup's.
-  SELECT c.user_id INTO admin_id FROM cur_admin c JOIN users u ON u.id = c.user_id LIMIT 1;
-  IF has_settings THEN
-    IF admin_id IS NULL THEN
-      SELECT "adminUserId" INTO admin_id FROM instance_settings WHERE id = 1;
-    END IF;
-    -- Public registration is always closed by a restore.
-    UPDATE instance_settings SET "adminUserId" = admin_id, "registrationOpen" = false WHERE id = 1;
+  -- The administrator stays able to get in and review. Priority (BKP-009):
+  -- 1. Current admin if they exist in the restored database (were in backup)
+  -- 2. Current admin even if not in restored database (more recent than backup)
+  -- 3. Backup's admin as fallback
+  -- 4. First user in restored database if admin is completely unknown
+
+  -- Read current admin from the state being replaced
+  SELECT c.user_id INTO current_admin_id FROM cur_admin c LIMIT 1;
+
+  -- Check if current admin exists in the restored database
+  IF current_admin_id IS NOT NULL THEN
+    SELECT id INTO admin_id FROM users WHERE id = current_admin_id;
   END IF;
+
+  -- If current admin doesn't exist in restored database, still use them (they're more recent)
+  IF admin_id IS NULL AND current_admin_id IS NOT NULL THEN
+    admin_id := current_admin_id;
+  END IF;
+
+  -- Fallback to backup's admin only if current admin is completely unknown
+  IF admin_id IS NULL AND has_settings THEN
+    SELECT "adminUserId" INTO backup_admin_id FROM instance_settings WHERE id = 1;
+    IF backup_admin_id IS NOT NULL AND EXISTS (SELECT 1 FROM users WHERE id = backup_admin_id) THEN
+      admin_id := backup_admin_id;
+    END IF;
+  END IF;
+
+  -- Last resort: first user ever created in the restored database
   IF admin_id IS NULL THEN
     SELECT id INTO admin_id FROM users ORDER BY "createdAt", id LIMIT 1;
+  END IF;
+
+  -- Update instance settings with the determined admin
+  IF has_settings AND admin_id IS NOT NULL THEN
+    -- Public registration is always closed by a restore.
+    UPDATE instance_settings SET "adminUserId" = admin_id, "registrationOpen" = false WHERE id = 1;
   END IF;
 
   -- Current passwords win: an old or leaked one does not come back to life. An

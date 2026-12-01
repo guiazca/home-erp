@@ -90,9 +90,36 @@ docker compose -f compose.prod.yaml exec api node dist/cli/restore-access.js <em
 (`--allow-older-schema`) não permite retirar por household: as contas a bloquear
 são **desativadas** por inteiro. (2) Um backup anterior à 0.2.0 não tem a
 definição do registo: **fechá-lo à mão** depois. (3) Um **rollback para a 0.3.0**
-usa os scripts da 0.3.0, que **não reconciliam nada**: rever os acessos à mão.
-(4) A reconciliação protege acessos, não o resto dos dados: titulares, pessoas e
-valores voltam ao momento do backup.
+usa os scripts da 0.3.0, que **não reconciliam nada**: rever os acessos à mão
+(BKP-012). (4) A reconciliação protege acessos, não o resto dos dados: titulares,
+pessoas e valores voltam ao momento do backup.
+
+### BKP-012: Recuperação após rollback para versão anterior (0.3.0)
+
+Quando se volta para a **0.3.0 ou anterior**, o restauro repõe o estado do backup
+**sem reconciliação**. Isto significa que acessos revogados, sessões terminadas,
+palavras-passe antigas e registo aberto podem regressar.
+
+**Passos obrigatórios após restaurar para 0.3.0 ou anterior:**
+
+1. **Palavra-passe:** se a palavra-passe do backup é desconhecida ou comprometida, repor:
+   ```bash
+   docker compose -f compose.prod.yaml exec api node dist/cli/restore-access.js
+   ```
+   Lista todas as contas e permite repor a palavra-passe de cada uma.
+
+2. **Acessos:** revisar manualmente em **Família → Acessos** quem tem acesso a cada agregado.
+   Bloquear ou remover acessos que não devem existir (os da época do backup).
+
+3. **Registos:** em **Configurações → Utilizadores**, verificar se o registo deve estar aberto.
+   O backup pode ter o registo **aberto**: fechar se não quiser permitir registos novos.
+
+4. **Sessões:** todas as sessões terminadas no estado atual regressam como ativas. Fazer logout
+   e login novamente para renovar a sessão após a restauração.
+
+Nenhuma destas etapas é automática na 0.3.0. **Recomendação:** manter uma forma de contactar
+o proprietário para confirmar essas alterações (por ex., SMS ou email) se houver contas de
+outras pessoas.
 
 O backup de segurança de uma recuperação por `recover.sh` já é feito com as
 escritas bloqueadas. Um bloqueio deixado por uma falha anterior só é retirado por
