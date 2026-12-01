@@ -128,6 +128,8 @@ mantém o bloqueio. Com o bloqueio ativo, o backup **agendado** é ignorado.
 
 Depois de um restauro bem-sucedido ficam guardadas a base e os ficheiros anteriores (apenas a cópia mais recente; as mais antigas são apagadas no restauro seguinte). Para libertar espaço: `DROP DATABASE homeerp_pre_restore_<data>` e `rm -r .pre-restore-<data>`, por decisão do proprietário.
 
+Os restos de um restauro cortado a meio — a base `homeerp_restore_<data>` que ainda não substituiu a atual e a pasta `.restore-staging-<data>` — são apagados pelo backup ou pelo restauro seguinte, com o bloqueio de operações tomado e só se a base não tiver ligações abertas. Nunca são apagadas as cópias `_pre_restore`, as pastas `.pre-restore-*` nem nomes fora deste formato.
+
 ## Instalação / atualização (OnPromise)
 
 Nada disto foi feito pelo desenvolvimento; é o procedimento a seguir quando o proprietário decidir.

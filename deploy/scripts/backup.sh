@@ -39,6 +39,8 @@ KEEP_LAST="${KEEP_LAST:-14}"
 [[ "$KEEP_LAST" =~ ^[0-9]+$ && "$KEEP_LAST" -ge 1 ]] || die "KEEP_LAST inválido"
 lock_operation
 umask 077
+# Com o bloqueio tomado, nenhum restauro está a meio: os restos que um restauro cortado deixou são órfãos (BKP-013).
+if [[ "$MODE" == direct ]]; then remove_stale_restore_leftovers "${PGDATABASE:-}" "$FILES_DIR" ""; fi
 mkdir -p "$BACKUP_DIR"
 # Dois backups no mesmo segundo teriam o mesmo nome: espera pelo segundo seguinte.
 for _ in 1 2 3 4 5; do
