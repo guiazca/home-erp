@@ -102,7 +102,7 @@ describe('restauro de uma versão que não é SemVer (BKP-017)', () => {
     await openRestore(odd);
     expect(screen.getByText(/Não foi possível determinar a compatibilidade das versões/)).toBeTruthy();
     fireEvent.change(document.getElementById('rs-confirm')!, { target: { value: `RESTAURAR ${odd}` } });
-    fireEvent.change(screen.getByLabelText('A sua palavra-passe'), { target: { value: 'palavra-teste' } });
+    fireEvent.change(screen.getByLabelText('A sua palavra-passe'), { target: { value: 'senha-teste' } });
     const submit = screen.getByRole('button', { name: 'Restaurar este backup' });
     expect(submit.hasAttribute('disabled')).toBe(true);
     fireEvent.click(ack());
@@ -113,12 +113,12 @@ describe('restauro de uma versão que não é SemVer (BKP-017)', () => {
     const calls = open([set(odd, { appVersion: 'stable' })], [], restoreRoute(odd));
     await openRestore(odd);
     fireEvent.change(document.getElementById('rs-confirm')!, { target: { value: `RESTAURAR ${odd}` } });
-    fireEvent.change(screen.getByLabelText('A sua palavra-passe'), { target: { value: 'palavra-teste' } });
+    fireEvent.change(screen.getByLabelText('A sua palavra-passe'), { target: { value: 'senha-teste' } });
     fireEvent.click(ack());
     fireEvent.click(screen.getByRole('button', { name: 'Restaurar este backup' }));
     await vi.waitFor(() => expect(calls.some((c) => c.path === `/backup/backups/${odd}/restore`)).toBe(true));
     const sent = calls.find((c) => c.path === `/backup/backups/${odd}/restore`)!;
-    expect(sent.body).toEqual({ confirm: `RESTAURAR ${odd}`, password: 'palavra-teste', acknowledge: ['unverified-version'] });
+    expect(sent.body).toEqual({ confirm: `RESTAURAR ${odd}`, password: 'senha-teste', acknowledge: ['unverified-version'] });
   });
 
   it('invalida o reconhecimento quando se escolhe outro backup', async () => {
