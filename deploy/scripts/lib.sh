@@ -337,3 +337,52 @@ check_files_sha() {
   echo "$n ficheiros conferidos" >&2
   echo "$bad"
 }
+
+# ---- Restos de operações interrompidas (BKP-013) ---------------------------
+# remove_stale_restore_leftovers <base> <pasta de ficheiros> <identificador da execução atual>
+# Apaga o que um restauro cortado a meio deixa e que nunca chegou a ser estado nem
+# backup: a base `<base>_restore_<data>` (ainda não trocada pela restaurada) e a
+# pasta `.restore-staging-<data>` (cópia de ficheiros de um backup, ainda não movida).
+# Nunca apaga: as cópias `_pre_restore_` nem as pastas `.pre-restore-*` (o estado
+# substituído, decisão do proprietário), nada com outro nome, a execução atual, uma
+# base com ligações abertas, nem o que uma ligação simbólica aponta. O chamador tem
+# de ter o bloqueio de operações. Nunca falha: sem resposta do PostgreSQL, não apaga
+# bases e segue.
+remove_stale_restore_leftovers() {
+  local db="$1" files="$2" current="$3" name list users entry re
+  [[ "$db" =~ ^[A-Za-z0-9_]+$ && -d "$files" ]] || return 0
+  re="^${db}_restore_[0-9]{8}T[0-9]{6}Z(-[0-9]+)?$"
+  if ! list="$(adm -c "select datname from pg_database where datname ~ '^${db}_restore_[0-9]{8}T[0-9]{6}Z(-[0-9]+)?\$' order by datname")"; then
+    echo "[restore] aviso: não foi possível listar as bases de restauros que não terminaram; nenhuma é apagada." >&2
+    list=""
+  fi
+  while IFS= read -r name; do
+    [[ -n "$name" && "$name" =~ $re && "$name" != "${db}_restore_${current}" ]] || continue
+    if ! users="$(adm -c "select count(*) from pg_stat_activity where datname='$name'")"; then
+      echo "[restore] aviso: não foi possível ver as ligações a «$name»; não é apagada." >&2
+      continue
+    fi
+    if [[ "$users" != 0 ]]; then
+      echo "[restore] «$name» tem ligações abertas: não é apagada." >&2
+      continue
+    fi
+    if adm -c "DROP DATABASE IF EXISTS \"$name\" WITH (FORCE)" >/dev/null; then
+      echo "[restore] apagada a base de um restauro que não terminou: «$name»." >&2
+    else
+      echo "[restore] aviso: não foi possível apagar a base «$name»." >&2
+    fi
+  done <<< "$list"
+
+  # Só diretórios reais: find não segue ligações simbólicas, e rm -rf não toca no que estiver ao lado.
+  while IFS= read -r -d '' entry; do
+    name="$(basename "$entry")"
+    re="^\.restore-staging-[0-9]{8}T[0-9]{6}Z(-[0-9]+)?$"
+    [[ "$name" =~ $re && "$name" != ".restore-staging-${current}" ]] || continue
+    if rm -rf -- "$entry"; then
+      echo "[restore] apagada a pasta de preparação de um restauro que não terminou: «$name»." >&2
+    else
+      echo "[restore] aviso: não foi possível apagar a pasta «$name»." >&2
+    fi
+  done < <(find "$files" -mindepth 1 -maxdepth 1 -type d -name '.restore-staging-*' -print0)
+  return 0
+}

@@ -189,6 +189,8 @@ trap finish EXIT
 
 set_maint
 check_interrupted_state "$DB" "$STAMP" || { STAY_BLOCKED=1; exit 3; }
+# Restos de restauros anteriores que foram cortados (BKP-013): só depois de saber que o estado é normal.
+remove_stale_restore_leftovers "$DB" "$FILES_DIR" "$STAMP"
 db_exists "$DB" || HAD_DB=0
 "$DEPLOY_DIR/scripts/verify-backup.sh" "$DIR"
 
