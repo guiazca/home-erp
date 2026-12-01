@@ -32,13 +32,23 @@ sha256_of() {
 
 size_of() { wc -c < "$1" | tr -d ' '; }
 
-# Uma só operação destrutiva/volumosa de cada vez, mesmo entre processos.
+# Uma só operação destrutiva/volumosa de cada vez, mesmo entre processos (BKP-015).
+# Lock is exclusive and survives script exit due to file descriptor persistence.
 lock_operation() {
   [[ -n "${OPERATION_LOCK:-}" ]] || return 0
   # restore-full.sh holds the lock for the whole recovery, scripts it calls included.
   [[ "${HOME_ERP_LOCK_HELD:-}" != 1 ]] || return 0
+  # Create lock file with restrictive permissions if it doesn't exist
+  if [[ ! -e "$OPERATION_LOCK" ]]; then
+    touch "$OPERATION_LOCK" 2>/dev/null || { echo "FALHA: não foi possível criar o ficheiro de bloqueio." >&2; exit 75; }
+    chmod 600 "$OPERATION_LOCK" 2>/dev/null || true
+  fi
   exec 9>"$OPERATION_LOCK"
+  # flock -n: non-blocking, returns immediately if lock is held
+  # flock -x: exclusive lock (default)
   flock -n 9 || { echo "FALHA: já existe outra operação de backup/restauro em curso." >&2; exit 75; }
+  # Mark that we hold the lock by keeping FD 9 open
+  export HOME_ERP_LOCK_FD=9
 }
 
 # Contagens usadas para comparar a base original com a restaurada.
