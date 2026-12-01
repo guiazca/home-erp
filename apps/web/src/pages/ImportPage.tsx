@@ -73,7 +73,11 @@ const isImportTarget = (a: Account): boolean =>
  */
 function hintBrazilBank(text: string): string | null {
   for (const line of text.split(/\r?\n/).slice(0, 40)) {
-    if (/^"?Data"?[,;]/i.test(line) && /Detalhes/i.test(line) && /Valor/i.test(line)) {
+    if (
+      /^"?Data"?[,;]/i.test(line) &&
+      /Detalhes/i.test(line) &&
+      /Valor/i.test(line)
+    ) {
       return "Banco do Brasil";
     }
     if (
@@ -121,13 +125,20 @@ export function ImportPage({ me }: { me: Me }) {
   // Lines the person declared, in words on the screen, to be another movement.
   const [declared, setDeclared] = useState<Record<string, boolean>>({});
   // The same, about a payment or expense already recorded: a separate statement.
-  const [declaredRecorded, setDeclaredRecorded] = useState<Record<string, boolean>>({});
+  const [declaredRecorded, setDeclaredRecorded] = useState<
+    Record<string, boolean>
+  >({});
   // Lines a confirmation refused as possible duplicates. Kept across restarts:
   // loading the file again is how the person answers the refusal.
   const [refusals, setRefusals] = useState<Record<string, LineRefusals>>({});
-  const refusalOf = (record: PreviewRecord): LineRefusals | undefined => refusals[sameLineKey(accountId, record)];
-  const [cardChoices, setCardChoices] = useState<Record<string, CardChoice>>({});
-  const [bankChoices, setBankChoices] = useState<Record<string, BankPaymentChoice>>({});
+  const refusalOf = (record: PreviewRecord): LineRefusals | undefined =>
+    refusals[sameLineKey(accountId, record)];
+  const [cardChoices, setCardChoices] = useState<Record<string, CardChoice>>(
+    {},
+  );
+  const [bankChoices, setBankChoices] = useState<
+    Record<string, BankPaymentChoice>
+  >({});
   const [outcome, setOutcome] = useState<ImportOutcome | null>(null);
   // The past import whose lines are being shown.
   const [openBatch, setOpenBatch] = useState<string | null>(null);
@@ -146,7 +157,7 @@ export function ImportPage({ me }: { me: Me }) {
   const { data: accounts } = useQuery<Account[]>({
     queryKey: ["accounts"],
     queryFn: () => api.get<Account[]>("/accounts"),
-    select: (list) => list.filter((a) => a.status === 'ACTIVE'),
+    select: (list) => list.filter((a) => a.status === "ACTIVE"),
   });
   const { data: categories } = useQuery<Category[]>({
     queryKey: ["categories"],
@@ -186,8 +197,10 @@ export function ImportPage({ me }: { me: Me }) {
     ),
   });
   const analyse = useMutation({
-    mutationFn: (v: { startedIn: number; request: ReturnType<typeof analyseRequest> }) =>
-      api.post<Preview>("/imports", v.request),
+    mutationFn: (v: {
+      startedIn: number;
+      request: ReturnType<typeof analyseRequest>;
+    }) => api.post<Preview>("/imports", v.request),
     onSuccess: (data, { startedIn }) => {
       if (startedIn !== attempt.current) return;
       setPreview(data);
@@ -221,7 +234,9 @@ export function ImportPage({ me }: { me: Me }) {
   const cardLines = (preview?.records ?? []).map((record) =>
     record.cardCredit ? cardSelection(record, cardChoices[record.id]) : null,
   );
-  const readyCardLines = cardLines.filter((l) => l !== null && l !== "incomplete");
+  const readyCardLines = cardLines.filter(
+    (l) => l !== null && l !== "incomplete",
+  );
   const incompleteCardLines = cardLines.includes("incomplete");
   const linkedBankLines = (preview?.records ?? []).flatMap((r) =>
     bankChoices[r.id] === "LINK" && r.recordedCardPayment
@@ -237,7 +252,8 @@ export function ImportPage({ me }: { me: Me }) {
         // Sent only after a declaration the person saw: a tick alone states nothing.
         ...separateMovementFlag({
           repeatsImportedLine: declared[recordId],
-          notThatRecordedMovement: bankChoices[recordId] === "SEPARATE" || declaredRecorded[recordId],
+          notThatRecordedMovement:
+            bankChoices[recordId] === "SEPARATE" || declaredRecorded[recordId],
         }),
       };
     }),
@@ -247,7 +263,9 @@ export function ImportPage({ me }: { me: Me }) {
 
   const confirm = useMutation({
     mutationFn: (sent: Selection[]) =>
-      api.post<ConfirmResponse>(`/imports/${preview!.batchId}/confirm`, { selections: sent }),
+      api.post<ConfirmResponse>(`/imports/${preview!.batchId}/confirm`, {
+        selections: sent,
+      }),
     onSuccess: (result, sent) => {
       for (const key of ["cards", "statements", "calendar"]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
@@ -255,12 +273,15 @@ export function ImportPage({ me }: { me: Me }) {
       const refusedNow = (result.errors ?? []).flatMap((e) => {
         const line = preview!.records.find((r) => r.id === e.recordId);
         const kind = refusalKind(e.message);
-        return line && kind ? [{ key: sameLineKey(accountId, line), kind, message: e.message }] : [];
+        return line && kind
+          ? [{ key: sameLineKey(accountId, line), kind, message: e.message }]
+          : [];
       });
       // Added to what the line already received: answering one refusal may reveal the other.
       setRefusals((current) => {
         const next = { ...current };
-        for (const { key, kind, message } of refusedNow) next[key] = { ...next[key], [kind]: message };
+        for (const { key, kind, message } of refusedNow)
+          next[key] = { ...next[key], [kind]: message };
         return next;
       });
       setOutcome({
@@ -418,12 +439,16 @@ export function ImportPage({ me }: { me: Me }) {
       setStep("mapping");
     };
     reader.onerror = () => {
-      if (startedIn === attempt.current) refuse("Não foi possível ler o ficheiro.");
+      if (startedIn === attempt.current)
+        refuse("Não foi possível ler o ficheiro.");
     };
     reader.readAsArrayBuffer(file);
   };
 
-  const selectedCount = Object.keys(selected).length + readyCardLines.length + linkedBankLines.length;
+  const selectedCount =
+    Object.keys(selected).length +
+    readyCardLines.length +
+    linkedBankLines.length;
   // A ticked line without the declaration it needs: shown as already imported,
   // or refused by a previous confirmation (each refusal has its own).
   const undeclared = (preview?.records ?? []).filter((r) => {
@@ -431,19 +456,30 @@ export function ImportPage({ me }: { me: Me }) {
     if (r.cardCredit && card) {
       const choice = cardChoices[r.id];
       // Linking books nothing, so it needs no declaration.
-      if (!choice?.kind || (choice.kind === "PAYMENT" && r.cardCredit.existingPayment)) return false;
+      if (
+        !choice?.kind ||
+        (choice.kind === "PAYMENT" && r.cardCredit.existingPayment)
+      )
+        return false;
       return (
-        ((Boolean(refused?.imported) || (choice.kind === "REFUND" && r.verdict === "EXACT")) && !choice.separateMovement) ||
+        ((Boolean(refused?.imported) ||
+          (choice.kind === "REFUND" && r.verdict === "EXACT")) &&
+          !choice.separateMovement) ||
         (Boolean(refused?.recorded) && !choice.notRecordedMovement)
       );
     }
     if (!(r.id in selected)) return false;
     return (
-      ((r.verdict === "EXACT" || Boolean(refused?.imported)) && !declared[r.id]) ||
-      (Boolean(refused?.recorded) && bankChoices[r.id] !== "SEPARATE" && !declaredRecorded[r.id])
+      ((r.verdict === "EXACT" || Boolean(refused?.imported)) &&
+        !declared[r.id]) ||
+      (Boolean(refused?.recorded) &&
+        bankChoices[r.id] !== "SEPARATE" &&
+        !declaredRecorded[r.id])
     );
   });
-  const uncategorised = (preview?.records ?? []).filter((r) => selected[r.id] === "");
+  const uncategorised = (preview?.records ?? []).filter(
+    (r) => selected[r.id] === "",
+  );
   const error =
     analyse.error instanceof ApiError
       ? analyse.error.problem
@@ -461,7 +497,11 @@ export function ImportPage({ me }: { me: Me }) {
           </p>
         </div>
         {step !== "upload" && (
-          <button className="secondary" onClick={reset} disabled={confirm.isPending}>
+          <button
+            className="secondary"
+            onClick={reset}
+            disabled={confirm.isPending}
+          >
             Recomeçar
           </button>
         )}
@@ -474,9 +514,13 @@ export function ImportPage({ me }: { me: Me }) {
       )}
       {outcome && step === "upload" && (
         <Alert tone={outcome.notImported.length ? "warning" : "info"}>
-          Importadas: {outcome.imported}. Não importadas: {outcome.notImported.length}.
+          Importadas: {outcome.imported}. Não importadas:{" "}
+          {outcome.notImported.length}.
           {outcome.notImported.length > 0 && (
-            <LineList label="Linhas não importadas" lines={outcome.notImported} />
+            <LineList
+              label="Linhas não importadas"
+              lines={outcome.notImported}
+            />
           )}
           {outcome.refused &&
             "Carregue o ficheiro outra vez para tentar de novo; as linhas já importadas aparecem como duplicadas."}
@@ -491,7 +535,9 @@ export function ImportPage({ me }: { me: Me }) {
       {/* --- Passo 1: ficheiro --- */}
       {step === "upload" && (
         <div className="card">
-          <h2 ref={stepHeading} tabIndex={-1}>1. Escolher conta e ficheiro</h2>
+          <h2 ref={stepHeading} tabIndex={-1}>
+            1. Escolher conta e ficheiro
+          </h2>
           <div className="form-row">
             <div className="field">
               <label htmlFor="imp-account">Conta</label>
@@ -502,13 +548,11 @@ export function ImportPage({ me }: { me: Me }) {
                 required
               >
                 <option value="">Escolher…</option>
-                {accounts
-                  ?.filter(isImportTarget)
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name} ({a.currency})
-                    </option>
-                  ))}
+                {accounts?.filter(isImportTarget).map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name} ({a.currency})
+                  </option>
+                ))}
               </select>
             </div>
             <div className="field">
@@ -539,10 +583,15 @@ export function ImportPage({ me }: { me: Me }) {
           className="card"
           onSubmit={(e) => {
             e.preventDefault();
-            analyse.mutate({ startedIn: attempt.current, request: analyseRequest() });
+            analyse.mutate({
+              startedIn: attempt.current,
+              request: analyseRequest(),
+            });
           }}
         >
-          <h2 ref={stepHeading} tabIndex={-1}>2. Extrato reconhecido: {hintedBank}</h2>
+          <h2 ref={stepHeading} tabIndex={-1}>
+            2. Extrato reconhecido: {hintedBank}
+          </h2>
           <p className="small muted" style={{ marginTop: 0 }}>
             <strong>{filename}</strong> · as colunas, datas e valores em reais
             são lidos automaticamente; não precisa de mapear nada.
@@ -555,13 +604,11 @@ export function ImportPage({ me }: { me: Me }) {
               onChange={(e) => setAccountId(e.target.value)}
               required
             >
-              {accounts
-                ?.filter(isImportTarget)
-                .map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} ({a.currency})
-                  </option>
-                ))}
+              {accounts?.filter(isImportTarget).map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({a.currency})
+                </option>
+              ))}
             </select>
           </div>
           {accounts?.find((a) => a.id === accountId)?.currency !== "BRL" && (
@@ -582,10 +629,15 @@ export function ImportPage({ me }: { me: Me }) {
           className="card"
           onSubmit={(e) => {
             e.preventDefault();
-            analyse.mutate({ startedIn: attempt.current, request: analyseRequest() });
+            analyse.mutate({
+              startedIn: attempt.current,
+              request: analyseRequest(),
+            });
           }}
         >
-          <h2 ref={stepHeading} tabIndex={-1}>2. Indicar o que é cada coluna</h2>
+          <h2 ref={stepHeading} tabIndex={-1}>
+            2. Indicar o que é cada coluna
+          </h2>
           <p className="small muted" style={{ marginTop: 0 }}>
             <strong>{filename}</strong> · {headers.length} colunas detetadas
           </p>
@@ -797,12 +849,14 @@ export function ImportPage({ me }: { me: Me }) {
       {step === "preview" && preview && (
         <div className="stack">
           <section className="card">
-            <h2 ref={stepHeading} tabIndex={-1}>3. Rever antes de gravar</h2>
+            <h2 ref={stepHeading} tabIndex={-1}>
+              3. Rever antes de gravar
+            </h2>
             {preview.detectedBank && (
               <p className="small muted" style={{ marginTop: 0 }}>
                 Banco reconhecido: <strong>{preview.detectedBank.label}</strong>
-                . Linhas de saldo, totais e rodapés não são movimentos e
-                ficam de fora.
+                . Linhas de saldo, totais e rodapés não são movimentos e ficam
+                de fora.
               </p>
             )}
             {preview.warnings.length > 0 && (
@@ -812,7 +866,10 @@ export function ImportPage({ me }: { me: Me }) {
                 ))}
               </div>
             )}
-            <FileLines physicalLines={preview.physicalLines} skippedLines={preview.skippedLines} />
+            <FileLines
+              physicalLines={preview.physicalLines}
+              skippedLines={preview.skippedLines}
+            />
             <div className="grid grid--stats">
               <div>
                 <div className="stat__label">Linhas lidas</div>
@@ -861,37 +918,49 @@ export function ImportPage({ me }: { me: Me }) {
                     const checked = record.id in selected;
                     const asksCard = Boolean(record.cardCredit && card);
                     // Until it is said to be another movement, such a line takes no category.
-                    const asksBank = Boolean(record.recordedCardPayment) && bankChoices[record.id] !== "SEPARATE";
+                    const asksBank =
+                      Boolean(record.recordedCardPayment) &&
+                      bankChoices[record.id] !== "SEPARATE";
 
                     return (
                       <tr key={record.id}>
                         <td>
                           {asksCard || asksBank ? (
                             <span className="small muted">
-                              {cardChoices[record.id]?.kind || bankChoices[record.id] === "LINK" ? "Sim" : "Não"}
+                              {cardChoices[record.id]?.kind ||
+                              bankChoices[record.id] === "LINK"
+                                ? "Sim"
+                                : "Não"}
                             </span>
                           ) : (
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={blocked}
-                            style={{ width: "auto" }}
-                            aria-label={`Importar linha ${record.lineNumber}`}
-                            onChange={(e) => {
-                              setSelected((current) => {
-                                const next = { ...current };
-                                if (e.target.checked) {
-                                  // Never a default category: only what a rule suggested.
-                                  next[record.id] = record.suggestedCategoryId ?? "";
-                                } else {
-                                  delete next[record.id];
-                                }
-                                return next;
-                              });
-                              setDeclared((current) => ({ ...current, [record.id]: false }));
-                              setDeclaredRecorded((current) => ({ ...current, [record.id]: false }));
-                            }}
-                          />
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={blocked}
+                              style={{ width: "auto" }}
+                              aria-label={`Importar linha ${record.lineNumber}`}
+                              onChange={(e) => {
+                                setSelected((current) => {
+                                  const next = { ...current };
+                                  if (e.target.checked) {
+                                    // Never a default category: only what a rule suggested.
+                                    next[record.id] =
+                                      record.suggestedCategoryId ?? "";
+                                  } else {
+                                    delete next[record.id];
+                                  }
+                                  return next;
+                                });
+                                setDeclared((current) => ({
+                                  ...current,
+                                  [record.id]: false,
+                                }));
+                                setDeclaredRecorded((current) => ({
+                                  ...current,
+                                  [record.id]: false,
+                                }));
+                              }}
+                            />
                           )}
                         </td>
                         <td className="muted small">{record.lineNumber}</td>
@@ -905,35 +974,59 @@ export function ImportPage({ me }: { me: Me }) {
                               {record.duplicateReason}
                             </div>
                           )}
-                          {record.verdict === "PROBABLE" && !asksCard && !asksBank && (
-                            <div className="small">
-                              Atenção: «Talvez duplicado». Marcar esta linha exige declarar que é outro movimento;
-                              sem essa declaração a confirmação recusa-a. Este ecrã não a liga a um movimento já
-                              registado. Se é o mesmo, deixe-a por marcar.
-                            </div>
+                          {record.verdict === "PROBABLE" &&
+                            !asksCard &&
+                            !asksBank && (
+                              <div className="small">
+                                Atenção: «Talvez duplicado». Marcar esta linha
+                                exige declarar que é outro movimento; sem essa
+                                declaração a confirmação recusa-a. Este ecrã não
+                                a liga a um movimento já registado. Se é o
+                                mesmo, deixe-a por marcar.
+                              </div>
+                            )}
+                          {Object.values(refusalOf(record) ?? {}).map(
+                            (message) => (
+                              <div key={message} className="small">
+                                A confirmação anterior recusou esta linha:{" "}
+                                {message}
+                              </div>
+                            ),
                           )}
-                          {Object.values(refusalOf(record) ?? {}).map((message) => (
-                            <div key={message} className="small">
-                              A confirmação anterior recusou esta linha: {message}
-                            </div>
-                          ))}
-                          {(record.verdict === "EXACT" || refusalOf(record)?.imported) && checked && !asksCard && !asksBank && (
-                            <SeparateMovementDeclaration
-                              kind="imported"
-                              line={record.lineNumber}
-                              checked={declared[record.id] ?? false}
-                              onChange={(next) => setDeclared((current) => ({ ...current, [record.id]: next }))}
-                            />
-                          )}
+                          {(record.verdict === "EXACT" ||
+                            refusalOf(record)?.imported) &&
+                            checked &&
+                            !asksCard &&
+                            !asksBank && (
+                              <SeparateMovementDeclaration
+                                kind="imported"
+                                line={record.lineNumber}
+                                checked={declared[record.id] ?? false}
+                                onChange={(next) =>
+                                  setDeclared((current) => ({
+                                    ...current,
+                                    [record.id]: next,
+                                  }))
+                                }
+                              />
+                            )}
                           {/* A recorded card payment in the preview has its own choice, which says the same. */}
-                          {refusalOf(record)?.recorded && !record.recordedCardPayment && checked && !asksCard && (
-                            <SeparateMovementDeclaration
-                              kind="recorded"
-                              line={record.lineNumber}
-                              checked={declaredRecorded[record.id] ?? false}
-                              onChange={(next) => setDeclaredRecorded((current) => ({ ...current, [record.id]: next }))}
-                            />
-                          )}
+                          {refusalOf(record)?.recorded &&
+                            !record.recordedCardPayment &&
+                            checked &&
+                            !asksCard && (
+                              <SeparateMovementDeclaration
+                                kind="recorded"
+                                line={record.lineNumber}
+                                checked={declaredRecorded[record.id] ?? false}
+                                onChange={(next) =>
+                                  setDeclaredRecorded((current) => ({
+                                    ...current,
+                                    [record.id]: next,
+                                  }))
+                                }
+                              />
+                            )}
                           {record.errors.map((err) => (
                             <div key={err} className="small negative">
                               {err}
@@ -966,10 +1059,17 @@ export function ImportPage({ me }: { me: Me }) {
                               line={record.lineNumber}
                               value={bankChoices[record.id] ?? ""}
                               onChange={(next) => {
-                                setBankChoices((current) => ({ ...current, [record.id]: next }));
+                                setBankChoices((current) => ({
+                                  ...current,
+                                  [record.id]: next,
+                                }));
                                 if (next !== "SEPARATE") {
                                   setSelected((current) =>
-                                    Object.fromEntries(Object.entries(current).filter(([id]) => id !== record.id)),
+                                    Object.fromEntries(
+                                      Object.entries(current).filter(
+                                        ([id]) => id !== record.id,
+                                      ),
+                                    ),
                                   );
                                 }
                               }}
@@ -980,7 +1080,10 @@ export function ImportPage({ me }: { me: Me }) {
                               record={record}
                               choice={cardChoices[record.id] ?? { kind: "" }}
                               onChange={(next) =>
-                                setCardChoices((current) => ({ ...current, [record.id]: next }))
+                                setCardChoices((current) => ({
+                                  ...current,
+                                  [record.id]: next,
+                                }))
                               }
                               cardId={card!.id}
                               refusals={refusalOf(record)}
@@ -990,26 +1093,32 @@ export function ImportPage({ me }: { me: Me }) {
                               locale={locale}
                             />
                           ) : asksBank ? null : (
-                          <select
-                            value={selected[record.id] ?? ""}
-                            disabled={!checked}
-                            aria-label={`Categoria da linha ${record.lineNumber}`}
-                            onChange={(e) =>
-                              setSelected((current) => ({
-                                ...current,
-                                [record.id]: e.target.value,
-                              }))
-                            }
-                          >
-                            <option value="">Escolher…</option>
-                            {leafCategories
-                              .filter((c) => c.type === (record.amount && isNegative(record.amount) ? "EXPENSE" : "INCOME"))
-                              .map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.path}
-                              </option>
-                            ))}
-                          </select>
+                            <select
+                              value={selected[record.id] ?? ""}
+                              disabled={!checked}
+                              aria-label={`Categoria da linha ${record.lineNumber}`}
+                              onChange={(e) =>
+                                setSelected((current) => ({
+                                  ...current,
+                                  [record.id]: e.target.value,
+                                }))
+                              }
+                            >
+                              <option value="">Escolher…</option>
+                              {leafCategories
+                                .filter(
+                                  (c) =>
+                                    c.type ===
+                                    (record.amount && isNegative(record.amount)
+                                      ? "EXPENSE"
+                                      : "INCOME"),
+                                )
+                                .map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.path}
+                                  </option>
+                                ))}
+                            </select>
                           )}
                         </td>
                       </tr>
@@ -1103,7 +1212,11 @@ export function ImportPage({ me }: { me: Me }) {
             </table>
           </div>
           {openBatch && (
-            <ImportBatchLines batchId={openBatch} locale={locale} onClose={() => setOpenBatch(null)} />
+            <ImportBatchLines
+              batchId={openBatch}
+              locale={locale}
+              onClose={() => setOpenBatch(null)}
+            />
           )}
         </section>
       )}
