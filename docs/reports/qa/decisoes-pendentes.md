@@ -121,6 +121,7 @@ Autorizado e executado em 27/11/2026, sem merge ([publicação](relatorio-execut
 - **Comportamento atual:** a confirmação duplica sem aviso.
 - **Alternativas:** (a) recusar a linha, com opção explícita de «é outro movimento»; (b) só avisar; (c) manter.
 - **Recomendação:** **(a)**. Relacionado: decidir se linhas «Talvez duplicado» devem vir por marcar (XIMP-002), desde que o resultado **diga** o que ficou de fora.
+- **Estado: aprovada (1/12/2026).** O proprietário ratificou a decisão D9 registada a 29/11 em [REM-004](../rem-004/decisoes.md): alternativa (a), com os critérios existentes de conta, valor e tolerância de ±3 dias, e a declaração explícita de «é outro movimento» auditada. Não altera o comportamento de XIMP-002. O caso de movimentos manuais criados **antes** da pré-visualização não está coberto por esta decisão e fica num issue separado ([#120](https://github.com/guiazca/home-erp/issues/120)).
 
 <a id="d10"></a>
 ### D10 — Cobranças recorrentes: o que é um registo (DOM-002, DOM-003)

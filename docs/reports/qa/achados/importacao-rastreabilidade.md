@@ -80,7 +80,7 @@ UTF-8 com BOM corretos no ecrã.
 | TRC-009 | P2 | Erros perdem-se ao recarregar e a linha com erro é confirmável | IMP-018 (P3) |
 | TRC-010 | P2 | Números de linha diferentes dos do ficheiro | Novo (C1) |
 | TRC-012 | P2 | Chaves de «mesma linha» diferentes entre as fases; texto não latino colide | IMP-012 (P3) |
-| TRC-013 | P2 | Registo manual depois da pré-visualização: duplica sem aviso. **A regra é decisão de negócio pendente** (recomendação: recusar com *override* explícito) | Novo |
+| TRC-013 | P2 | Registo manual depois da pré-visualização: duplica sem aviso. **Regra D9 aprovada (1/12/2026):** recusar com declaração explícita auditada, para movimentos criados depois da pré-visualização; a implementação em `main` corresponde à decisão | Novo |
 | TRC-014 | P2 | O mesmo pagamento é proposto a duas linhas | Relacionado com IMP-011 |
 | TRC-015 | P2 | Falha a meio: movimentos gravados que o lote e a auditoria não contam; repetir completa sem duplicar (falha **injetada**, não `SIGKILL`) | IMP-014 (P3); ver também CON (`kill -9`, 23/30 parciais) |
 | TRC-016 | P2 | Células ambíguas aceites (`;` a mais → 123 em vez de −45; `12abc34` → 1234; `1e3` → 13); a linha «original» não é preservada | IMP-006 e IMP-005 |

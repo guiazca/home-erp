@@ -68,7 +68,7 @@ d('TRC-003','P1','Importação','Um CR isolado funde duas linhas: valor alterado
 d('TRC-004','P1','Importação','A ordem em que se marcam as linhas faz perder uma compra legítima',ver='R')
 d('TRC-008','P2','Importação','Não se descobre o destino de cada linha')
 d('TRC-010','P2','Importação','Números de linha diferentes dos do ficheiro')
-d('TRC-013','P2','Importação','Registo manual depois da pré-visualização duplica sem aviso',note='Regra de negócio pendente')
+d('TRC-013','P2','Importação','Registo manual depois da pré-visualização duplica sem aviso',note='Regra D9 aprovada (1/12/2026); corrigido em main com testes de regressão; QA independente antes da integração')
 d('TRC-014','P2','Importação','O mesmo pagamento é proposto a duas linhas')
 d('TRC-018','P2','Importação','Ficheiro com `;` e muitas vírgulas é recusado')
 d('TRC-019','P2','Importação','Ligação aceita qualquer data e uma linha BRL ligada a um movimento EUR (API)')
