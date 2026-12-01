@@ -33,9 +33,31 @@ if [[ -z "$PREEXISTING" ]]; then PREEXISTING=0; [[ -n "$MAINT_FILE" && -f "$MAIN
 lock_operation
 # The work folder briefly holds password hashes.
 umask 077
-STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 DB="$PGDATABASE"
 [[ "$DB" =~ ^[A-Za-z0-9_]+$ ]] || die "nome de base inválido"
+
+# Generate a unique timestamp: collision detection (BKP-021).
+# If a restore with the same timestamp already exists, generate a new one with microsecond precision.
+get_unique_stamp() {
+  local base="$(date -u +%Y%m%dT%H%M%SZ)" attempt=0 testdb testdir
+  local stamp="$base"
+  while [[ $attempt -lt 1000 ]]; do
+    testdb="${DB}_restore_${stamp}"
+    testdir="$FILES_DIR/.restore-staging-$stamp"
+    # Check if the timestamp would cause a collision
+    if ! db_state "$testdb" >/dev/null 2>&1 && [[ ! -e "$testdir" ]] && [[ ! -e "$FILES_DIR/.pre-restore-$stamp" ]]; then
+      echo "$stamp"
+      return 0
+    fi
+    # Append microseconds to generate unique timestamp
+    attempt=$((attempt + 1))
+    local micro=$((attempt % 1000000))
+    stamp=$(date -u +%Y%m%dT%H%M%S)Z-${micro}
+  done
+  die "não foi possível gerar um identificador único para o restauro (limite de tentativas atingido)"
+}
+
+STAMP="$(get_unique_stamp)"
 NEWDB="${DB}_restore_${STAMP}"; OLDDB="${DB}_pre_restore_${STAMP}"
 STAGE="$FILES_DIR/.restore-staging-$STAMP"; OLDF="$FILES_DIR/.pre-restore-$STAMP"
 WORK="$(mktemp -d)"
@@ -114,6 +136,14 @@ previous_state_is_back() {
 finish() {
   local rc=$?
   trap - EXIT
+  # Clean up lock before any other cleanup (BKP-015)
+  unlock_operation() {
+    if [[ -n "${HOME_ERP_LOCK_FD:-}" ]]; then
+      exec 9>&- 2>/dev/null || true
+      unset HOME_ERP_LOCK_FD
+    fi
+  }
+  unlock_operation
   # Whatever the outcome, the last word is that the way back is not a restorable backup.
   last_word() { [[ -z "${HOME_ERP_SAFETY_WARNING:-}" ]] || echo "$HOME_ERP_SAFETY_WARNING" >&2; }
   # O WORK só é apagado no fim: o rollback precisa da lista das entradas preparadas.
