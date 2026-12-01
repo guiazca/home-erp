@@ -21,6 +21,8 @@ export function TransferPairingPage({ me }: { me: Me }) {
     queryFn: () => api.get<PairingCandidates>('/transfers/candidates'),
   });
   const [error, setError] = useState<string | null>(null);
+  // Pair waiting for the explicit confirmation (UI-019): nothing is sent before it.
+  const [confirming, setConfirming] = useState<string | null>(null);
 
   // Statement chosen per candidate; the oldest one owing is the starting point.
   const [statementChoice, setStatementChoice] = useState<Record<string, string>>({});
@@ -112,13 +114,19 @@ export function TransferPairingPage({ me }: { me: Me }) {
                   }
                 />
               ) : (
-                <button
-                  style={{ marginTop: 'var(--space-3)' }}
-                  disabled={pair.isPending}
-                  onClick={() => pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId })}
-                >
-                  Confirmar: é uma transferência
-                </button>
+                <div style={{ marginTop: 'var(--space-3)' }}>
+                  {confirming === pairKey(c) ? (
+                    <PairingConfirm
+                      pending={pair.isPending}
+                      onCancel={() => setConfirming(null)}
+                      onConfirm={() => pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId })}
+                    />
+                  ) : (
+                    <button disabled={pair.isPending} onClick={() => setConfirming(pairKey(c))}>
+                      Confirmar: é uma transferência
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           ))}
@@ -126,6 +134,35 @@ export function TransferPairingPage({ me }: { me: Me }) {
         </div>
       )}
     </>
+  );
+}
+
+const pairKey = (c: TransferCandidates['candidates'][number]) => `${c.debit.transactionId}-${c.credit.transactionId}`;
+
+/**
+ * Consequences shown before pairing (UI-019, decision D11 option A). Pairing cancels the two
+ * originals; the application cannot undo it, so the person is told how the movements come back.
+ */
+function PairingConfirm({ pending, onConfirm, onCancel }: { pending: boolean; onConfirm: () => void; onCancel: () => void }) {
+  return (
+    <div className="alert alert--warning" role="alert">
+      <p>
+        Ao emparelhar, as duas transações originais ficam canceladas e deixam de aparecer na lista, na pesquisa e na exportação.
+        Fica uma única transferência, que não conta como despesa nem como receita.
+      </p>
+      <p>
+        Não há desemparelhamento na aplicação: para recuperar os movimentos, tem de os registar de novo à mão ou voltar a
+        importar os ficheiros, o que cria movimentos novos.
+      </p>
+      <div className="row">
+        <button disabled={pending} onClick={onConfirm}>
+          Emparelhar
+        </button>
+        <button className="secondary" disabled={pending} onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -148,6 +185,7 @@ function CardPaymentConfirm({
   onConfirm: (statementId: string | undefined, allowExcess: boolean | undefined) => void;
 }) {
   const [allowExcess, setAllowExcess] = useState(false);
+  const [asking, setAsking] = useState(false);
   const owes = option.statements.length > 0;
   return (
     <div style={{ marginTop: 'var(--space-3)' }}>
@@ -169,12 +207,17 @@ function CardPaymentConfirm({
         <input type="checkbox" style={{ width: 'auto' }} checked={allowExcess} onChange={(e) => setAllowExcess(e.target.checked)} />
         Aceito que o que a fatura não pedir fique como saldo a favor
       </label>
-      <button
-        disabled={pending || (owes ? !selected : !allowExcess)}
-        onClick={() => onConfirm(owes ? selected : undefined, allowExcess || undefined)}
-      >
-        Confirmar: é o pagamento da fatura
-      </button>
+      {asking ? (
+        <PairingConfirm
+          pending={pending}
+          onCancel={() => setAsking(false)}
+          onConfirm={() => onConfirm(owes ? selected : undefined, allowExcess || undefined)}
+        />
+      ) : (
+        <button disabled={pending || (owes ? !selected : !allowExcess)} onClick={() => setAsking(true)}>
+          Confirmar: é o pagamento da fatura
+        </button>
+      )}
     </div>
   );
 }
