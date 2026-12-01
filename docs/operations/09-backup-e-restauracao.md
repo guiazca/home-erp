@@ -47,7 +47,9 @@ Cada backup novo (`meta=2` em `INFO.txt`) traz a versão da aplicação, `schema
 
 A interface só oferece os reconhecimentos `legacy` e `newer-version`; `older-schema` e `empty-target` são recusados pela API e pelo serviço. No `recover.sh`, cada reconhecimento é uma opção explícita: `--accept-legacy`, `--accept-newer-version`, `--allow-older-schema` e `--allow-empty-target`. A recusa acontece no ensaio, **antes** do bloqueio, do backup de segurança e de qualquer alteração.
 
-**Limite conhecido (BKP-017, P2, por corrigir):** a guarda de «versão mais recente» não cobre versões que não sejam `X.Y.Z` (por exemplo `stable`, `development`, um SHA ou texto livre) nem a comparação entre pré-lançamentos: nesses casos o aviso não aparece e o restauro segue. As proteções por migrations continuam a funcionar. **Por decidir (BKP-017):** uma versão não reconhecida deve exigir reconhecimento explícito (recomendado) ou continuar a passar?
+A comparação de versões segue a precedência semver 2.0.0, pré-lançamentos incluídos (`0.4.0` é mais recente do que `0.4.0-alpha.0`). Se o registo mostrar «reconhecimento … IGNORADO», o pedido não se aplicou a este restauro e nada foi confirmado com ele.
+
+**Limite conhecido (BKP-017, P2, parcialmente corrigido):** versões que não são semver (por exemplo `stable`, `development`, um SHA ou texto livre) não se comparam: nesses casos não é exigido reconhecimento `newer-version` e o restauro segue. As proteções por migrations continuam a funcionar. **Por decidir (BKP-017):** uma versão não reconhecida deve exigir reconhecimento explícito (recomendado) ou continuar a passar?
 
 ## Fluxo de um restauro
 
