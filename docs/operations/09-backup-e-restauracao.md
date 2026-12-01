@@ -27,7 +27,7 @@ O *dump*, as contagens, as migrations e a lista dos originais saem do **mesmo *s
 
 **Um original em falta ou alterado faz falhar o backup**, sem criar conjunto nem apagar os anteriores. Enquanto o ficheiro não for reposto, **os backups normais continuam a falhar** e as alterações à base não ficam em backups novos: é preciso olhar para o histórico de backups. O **backup de segurança** (`prerestore`) é a exceção: guarda o que existe, escreve um aviso no registo, marca o `INFO.txt` com `originals_damaged=<n>` e **não passa o ensaio**; assim não impede o restauro, que pode ser a forma de recuperar o ficheiro.
 
-⚠️ **Nenhum caminho de restauro suportado aceita um backup de segurança incompleto**, mesmo que a base de dados nele esteja boa: tanto a interface como o `recover.sh` ensaiam primeiro, e o ensaio recusa-o. O **ecrã não mostra a marca**: aparece como outro backup de segurança. Recuperar dados dele é um trabalho manual, não documentado nem testado. Um restauro posterior com êxito apaga as cópias `pre_restore` mais antigas deixadas no servidor. **Antes de restaurar com um original danificado, copiar o volume de ficheiros e a base.**
+⚠️ **Nenhum caminho de restauro suportado aceita um backup de segurança incompleto**, mesmo que a base de dados nele esteja boa: tanto a interface como o `recover.sh` ensaiam primeiro, e o ensaio recusa-o. O **ecrã não mostra a marca**: aparece como outro backup de segurança. Recuperar dados dele é um trabalho manual, não documentado nem testado. Nenhum restauro apaga cópias `pre_restore` ou `.pre-restore-*` automaticamente. **Antes de restaurar com um original danificado, copiar o volume de ficheiros e a base.**
 
 «Verificar» continua a conferir só o manifesto e a leitura do *dump* e do arquivo: **só o «Ensaiar restauro» prova que um backup restaura.** Backups feitos por versões anteriores a esta correção podem ter sido declarados com êxito sem serem restauráveis.
 
@@ -45,7 +45,9 @@ Cada backup novo (`meta=2` em `INFO.txt`) traz a versão da aplicação, `schema
 | Esquema do backup **mais antigo** | só por `recover.sh --allow-older-schema` no anfitrião; **o restauro não altera o esquema** — depois é preciso reiniciar a API (o entrypoint aplica `migrate deploy`). Não há migração automática nem testada de dados antigos |
 | Base de destino sem tabela de migrations | só por `recover.sh --allow-empty-target` |
 
-A interface só oferece os reconhecimentos `legacy` e `newer-version`; `older-schema` e `empty-target` são recusados pela API e pelo serviço. A recusa acontece no ensaio, **antes** do bloqueio, do backup de segurança e de qualquer alteração.
+A interface só oferece os reconhecimentos `legacy` e `newer-version`; `older-schema` e `empty-target` são recusados pela API e pelo serviço. No `recover.sh`, cada reconhecimento é uma opção explícita: `--accept-legacy`, `--accept-newer-version`, `--allow-older-schema` e `--allow-empty-target`. A recusa acontece no ensaio, **antes** do bloqueio, do backup de segurança e de qualquer alteração.
+
+**Limite conhecido (BKP-017, P2, por corrigir):** a guarda de «versão mais recente» não cobre versões que não sejam `X.Y.Z` (por exemplo `stable`, `development`, um SHA ou texto livre) nem a comparação entre pré-lançamentos: nesses casos o aviso não aparece e o restauro segue. As proteções por migrations continuam a funcionar. **Por decidir (BKP-017):** uma versão não reconhecida deve exigir reconhecimento explícito (recomendado) ou continuar a passar?
 
 ## Fluxo de um restauro
 
@@ -55,7 +57,7 @@ A interface só oferece os reconhecimentos `legacy` e `newer-version`; `older-sc
 4. **backup de segurança** do estado atual (`home-erp-prerestore-…`, nunca apagado pela retenção; fica marcado como incompleto se houver originais em falta ou alterados);
 5. restaurar para uma base **nova**, conferir contagens; extrair ficheiros para uma pasta de preparação e conferir SHA-256;
 6. trocar: a base atual passa a `<db>_pre_restore_<data>` e a nova toma o nome; ficheiros atuais vão para `.pre-restore-<data>`;
-7. verificação final; se falhar, **rollback** automático (código 2). Só em caso de falha do próprio rollback o sistema fica bloqueado (`needs_attention`, código 3).
+7. verificação final; se falhar, **rollback** automático (código 2, estado anterior reposto). Se o próprio rollback falhar, o sistema fica bloqueado e precisa de intervenção manual (código 3, `needs_attention`). O código 3 sai também quando a base de destino desaparece a meio do restauro.
 
 ### Acessos depois de um restauro (D12)
 
@@ -94,6 +96,8 @@ usa os scripts da 0.3.0, que **não reconciliam nada**: rever os acessos à mão
 (BKP-012). (4) A reconciliação protege acessos, não o resto dos dados: titulares,
 pessoas e valores voltam ao momento do backup.
 
+Os comandos `docker compose -f compose.prod.yaml …` deste documento (incluindo `exec`) precisam de `HOME_ERP_VERSION` definida, no `.env` da pasta `deploy/` ou no shell; sem ela o Compose recusa-se a ler o ficheiro (BKP-014).
+
 ### BKP-012: Recuperação após rollback para versão anterior (0.3.0)
 
 Quando se volta para a **0.3.0 ou anterior**, o restauro repõe o estado do backup
@@ -122,11 +126,11 @@ o proprietário para confirmar essas alterações (por ex., SMS ou email) se hou
 outras pessoas.
 
 O backup de segurança de uma recuperação por `recover.sh` já é feito com as
-escritas bloqueadas. Um bloqueio deixado por uma falha anterior só é retirado por
-um restauro que termine com sucesso. Um script morto (tempo limite ou sinal)
+escritas bloqueadas. Um bloqueio deixado por uma falha anterior só é retirado quando o
+restauro termina com sucesso ou prova que nada foi alterado ou que o estado anterior foi reposto. Um script morto (tempo limite ou sinal)
 mantém o bloqueio. Com o bloqueio ativo, o backup **agendado** é ignorado.
 
-Depois de um restauro bem-sucedido ficam guardadas a base e os ficheiros anteriores (apenas a cópia mais recente; as mais antigas são apagadas no restauro seguinte). Para libertar espaço: `DROP DATABASE homeerp_pre_restore_<data>` e `rm -r .pre-restore-<data>`, por decisão do proprietário.
+Depois de um restauro bem-sucedido ficam guardadas a base anterior (`homeerp_pre_restore_<data>`) e a pasta `.pre-restore-<data>`. **Nenhuma cópia é apagada automaticamente**: ocupam espaço até serem apagadas à mão. Para libertar espaço: `DROP DATABASE homeerp_pre_restore_<data>` e `rm -r .pre-restore-<data>`, por decisão do proprietário.
 
 Os restos de um restauro cortado a meio — a base `homeerp_restore_<data>` que ainda não substituiu a atual e a pasta `.restore-staging-<data>` — são apagados pelo backup ou pelo restauro seguinte, com o bloqueio de operações tomado e só se a base não tiver ligações abertas. Nunca são apagadas as cópias `_pre_restore`, as pastas `.pre-restore-*` nem nomes fora deste formato.
 
@@ -136,7 +140,7 @@ Nada disto foi feito pelo desenvolvimento; é o procedimento a seguir quando o p
 
 1. Segredos: `./scripts/add-agent-token.sh` (instalação existente) ou `gen-secrets.sh` (nova). Cria o ficheiro **próprio** do serviço, `.env.backup-agent` (`BACKUP_AGENT_ENV_FILE`), só com `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` e `BACKUP_AGENT_TOKEN`; o `.env` da API recebe o mesmo token. O serviço **nunca** vê `SESSION_SECRET` nem `DATABASE_URL`. Com Infisical: sub-pasta `/home-erp/backup-agent` e o modelo `home-erp-backup-agent.env.tmpl` (ver `deploy/infisical/README.md`).
 2. Criar o diretório de destino e dar-lhe ao uid 1000: `mkdir -p /srv/backups/home-erp && chown 1000:1000 /srv/backups/home-erp` (ou definir `BACKUP_HOST_DIR`). **Idealmente outro disco/máquina montado**; um destino no mesmo disco não protege de uma falha do disco.
-3. Imagens: `backup-agent-0.2.0` (publicação manual pelo workflow; ou `-f compose.build.yaml`). `HOME_ERP_VERSION=0.2.0 docker compose -f compose.prod.yaml up -d`.
+3. Imagens: `backup-agent-<versão>` (publicação manual pelo workflow; ou `-f compose.build.yaml`). `HOME_ERP_VERSION=<versão a instalar> docker compose -f compose.prod.yaml up -d`. A variável é obrigatória: sem ela o Compose recusa-se a arrancar (BKP-014).
 4. Aceder a Configurações → Backup e restauração; confirmar «Destino utilizável»; **Backup agora**; **Verificar**; **Ensaiar restauro**.
 5. Definir agendamento e retenção.
 
@@ -152,16 +156,16 @@ ENV_FILE=… BACKUP_AGENT_ENV_FILE=… ./scripts/recover.sh default home-erp-AAA
 
 Faz: verificar → ensaio isolado → backup de segurança → restauro com bloqueio (`--maintenance`). Só precisa de Docker. Se o próprio PostgreSQL estiver perdido: subir só o `postgres` com um volume novo (nova base vazia + migrations pela API) e correr o `recover.sh`; o dump traz `_prisma_migrations`.
 
-Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» e as escritas ficam bloqueadas. Repetir o restauro (do mesmo backup ou do `prerestore`) com `recover.sh` converge sempre; só depois, se necessário, «Desbloquear escritas».
+Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» e as escritas ficam bloqueadas. Repetir o restauro (do mesmo backup ou do `prerestore`) com `recover.sh` pode concluir a recuperação. Se o script parar com instruções, o bloqueio mantém-se e a decisão é do administrador, no servidor. **Não há desbloqueio pelo browser.**
 
 ## Testes
 
-| O quê | Onde | Resultado (2026-11-22) |
+| O quê | Onde | Resultado (data entre parênteses) |
 | --- | --- | --- |
-| Unitários do serviço (destinos, nomes, retenção, agendamento, sanitização, concorrência, fases do restauro, HTTP/token) | `apps/backup-agent` | 70 passam |
-| Unitários da API (admin da instância, proxy, manutenção, palavra-passe) | `apps/api/src/backup` | 17 passam |
-| Compatibilidade (puro) | `apps/backup-agent/src/compat.spec.ts` | 11 passam |
-| Integração em Docker isolado (`home-erp-test*`, dados fictícios) | `node scripts/test-backup-restore.mjs` | 136 verificações (inclui a secção 13: compatível, antigo, versão mais recente, esquema mais recente/antigo, metadados adulterados, `recover.sh` com reconhecimentos) e o isolamento dos segredos do agente: autorização; backup, verificação, ensaio; caminhos inválidos; concorrência (409 e `flock`); retenção; 4 tipos de corrupção; restauro com manutenção observada (503); rollback após troca; interrupção (`kill -9`) a meio de um backup; agendamento sem browser; `recover.sh` com API e serviço parados |
+| Unitários do serviço (destinos, nomes, retenção, agendamento, sanitização, concorrência, fases do restauro, HTTP/token) | `apps/backup-agent` | 70 passam (22/11/2026) |
+| Unitários da API (admin da instância, proxy, manutenção, palavra-passe) | `apps/api/src/backup` | 17 passam (22/11/2026) |
+| Compatibilidade (puro) | `apps/backup-agent/src/compat.spec.ts` | 11 passam (22/11/2026) |
+| Integração em Docker isolado (`home-erp-test*`, dados fictícios) | `node scripts/test-backup-restore.mjs` | 161 verificações (26/11/2026; antes 136, em 22/11) (inclui a secção 13: compatível, antigo, versão mais recente, esquema mais recente/antigo, metadados adulterados, `recover.sh` com reconhecimentos) e o isolamento dos segredos do agente: autorização; backup, verificação, ensaio; caminhos inválidos; concorrência (409 e `flock`); retenção; 4 tipos de corrupção; restauro com manutenção observada (503); rollback após troca; interrupção (`kill -9`) a meio de um backup; agendamento sem browser; `recover.sh` com API e serviço parados |
 | Backup de um só instante, em Docker descartável | `node scripts/test-backup-consistency.mjs` | corre o `backup.sh` real em modo direto com escritas e importações injetadas depois do *dump* e do arquivo, e em contínuo; originais alterados e em falta; backup de segurança incompleto; cada backup com êxito é ensaiado |
 
 Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falhava (lista apagada cedo demais); o estado de manutenção devolvia 503 (prefixo do caminho); o pool do Prisma não era refeito depois do restauro; colisão de nome em dois backups no mesmo segundo; `$VAR»` mal interpretado no bash.
@@ -179,7 +183,7 @@ Defeitos encontrados e corrigidos por estes testes: rollback dos ficheiros falha
 - O serviço tem a palavra-passe da base e escrita no volume de ficheiros (necessário para restaurar). Alternativas mais restritas (utilizador PostgreSQL só com leitura para backups) não bastam para o restauro; manteve-se um só serviço mínimo em vez de privilégios sobre o Docker.
 - Backups não são cifrados nem copiados para fora do servidor: é responsabilidade do proprietário.
 - O ensaio isolado usa um PostgreSQL temporário **no contentor do serviço** (até 1 GB em `/tmp`); bases muito maiores exigem aumentar `tmpfs`.
-- O restauro mantém a base e os ficheiros anteriores até ao restauro seguinte: duplica espaço temporariamente.
+- O restauro mantém a base e os ficheiros anteriores até serem apagados à mão: duplica o espaço ocupado.
 - O registo da aplicação continua **aberto por omissão**; o administrador da instância pode fechá-lo (Configurações → Utilizadores). Um restauro **fecha** o registo (D12).
 - **Não há desbloqueio pelo browser**: com o bloqueio ativo, a recuperação faz-se
   no servidor, com `recover.sh`.

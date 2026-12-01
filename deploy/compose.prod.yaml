@@ -48,7 +48,7 @@ services:
     pids_limit: 256
 
   api:
-    image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:api-${HOME_ERP_VERSION:-0.2.0}
+    image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:api-${HOME_ERP_VERSION:?definir HOME_ERP_VERSION com a versão a instalar, por exemplo 0.3.0}
     restart: unless-stopped
     env_file: ${ENV_FILE:-.env}
     environment:
@@ -88,7 +88,7 @@ services:
   # ficheiros (leitura/escrita, necessária para restaurar) e ao diretório de
   # destino montado do anfitrião. Não vê nenhum outro serviço do servidor.
   backup-agent:
-    image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:backup-agent-${HOME_ERP_VERSION:-0.2.0}
+    image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:backup-agent-${HOME_ERP_VERSION:?definir HOME_ERP_VERSION com a versão a instalar, por exemplo 0.3.0}
     restart: unless-stopped
     # Ficheiro PRÓPRIO, só com o que o serviço precisa (POSTGRES_USER, POSTGRES_PASSWORD,
     # POSTGRES_DB, BACKUP_AGENT_TOKEN). Nunca o ENV_FILE da API: SESSION_SECRET e
@@ -98,7 +98,7 @@ services:
     environment:
       TZ: ${BACKUP_TZ:-Europe/Lisbon}
       POSTGRES_HOST: postgres
-      HOME_ERP_VERSION: ${HOME_ERP_VERSION:-0.2.0}
+      HOME_ERP_VERSION: ${HOME_ERP_VERSION:?definir HOME_ERP_VERSION com a versão a instalar, por exemplo 0.3.0}
       # Lista fechada de destinos (id=caminho no contentor). A interface só
       # escolhe um id; nenhum caminho vem do cliente.
       BACKUP_DESTINATIONS: default=/backups/default
@@ -125,7 +125,7 @@ services:
     mem_limit: 1g
 
   web:
-    image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:web-${HOME_ERP_VERSION:-0.2.0}
+    image: ${HOME_ERP_IMAGE:-guiazca/home-erp}:web-${HOME_ERP_VERSION:?definir HOME_ERP_VERSION com a versão a instalar, por exemplo 0.3.0}
     restart: unless-stopped
     depends_on:
       api:

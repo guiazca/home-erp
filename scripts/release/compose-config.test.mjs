@@ -36,3 +36,19 @@ test('deploy/compose.prod.yaml: every service has a memory and a process limit',
   );
   assert.deepEqual(missing, []);
 });
+
+/**
+ * BKP-014: without HOME_ERP_VERSION the Compose file silently chose the 0.2.0 images.
+ * Every use of the variable must be required (no default) so that a missing value fails
+ * the command instead of installing a stale release.
+ */
+test('deploy/compose.prod.yaml: HOME_ERP_VERSION is required wherever it is used', () => {
+  const uses = read('deploy/compose.prod.yaml')
+    .split('\n')
+    .filter((line) => !/^\s*#/.test(line) && /HOME_ERP_VERSION/.test(line));
+  assert.equal(uses.length, 4, `expected the api, web and backup-agent images plus the backup-agent variable: ${uses.join(' | ')}`);
+  for (const line of uses) {
+    assert.match(line, /\$\{HOME_ERP_VERSION:\?[^}]+\}/, line);
+    assert.doesNotMatch(line, /HOME_ERP_VERSION:-/, line);
+  }
+});
