@@ -131,12 +131,18 @@ export function BackupPage({ me }: { me: Me }) {
   const [ackLegacy, setAckLegacy] = useState(false);
   const [ackNewer, setAckNewer] = useState(false);
   const restore = useMutation({
-    mutationFn: (name: string) =>
-      api.post(`/backup/backups/${name}/restore`, {
+    mutationFn: (name: string) => {
+      // Só se envia a confirmação que a caixa do backup selecionado mostra agora. O estado
+      // do sistema é atualizado em segundo plano: uma caixa escondida não confirma nada.
+      const set = (sets.data ?? []).find((b) => b.name === name);
+      const newerShown = Boolean(set?.appVersion && set.appVersion !== st.appVersion && !set.legacy);
+      const legacyShown = Boolean(set?.legacy);
+      return api.post(`/backup/backups/${name}/restore`, {
         confirm,
         password,
-        acknowledge: [ackLegacy ? 'legacy' : null, ackNewer ? 'newer-version' : null].filter(Boolean),
-      }),
+        acknowledge: [legacyShown && ackLegacy ? 'legacy' : null, newerShown && ackNewer ? 'newer-version' : null].filter(Boolean),
+      });
+    },
     onSuccess: () => {
       setRestoring(null);
       setConfirm('');
