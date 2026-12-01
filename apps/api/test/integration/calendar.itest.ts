@@ -143,6 +143,8 @@ describe('derived events follow their source', () => {
     const S = await setup('CAL-TOPUP');
     const planned = (await benefits.create(S.householdId, { name: 'Com dia', currency: 'EUR', expectedTopUpAmount: '180', expectedTopUpDay: 28 })).id;
     await benefits.create(S.householdId, { name: 'Sem dia', currency: 'EUR', expectedTopUpAmount: '100' });
+    // The forecast starts at the card's registration month; pin it before NOW so the test does not depend on the wall clock.
+    await prisma.financialAccount.update({ where: { id: planned }, data: { createdAt: day('2026-10-01') } });
 
     let events = await only(S.householdId, 'BENEFIT_TOPUP', '2026-11-01', '2027-01-31');
     expect(events.map((e) => [e.date, e.status, e.direction])).toEqual([['2026-11-28', 'FORECAST', 'IN'], ['2026-12-28', 'FORECAST', 'IN'], ['2027-01-28', 'FORECAST', 'IN']]);
