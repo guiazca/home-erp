@@ -7,9 +7,9 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | Conjunto | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
-|   integrados na `main`, **sem release** | 6 | 9 | 18 | 19 | 52 |
-|   corrigidos em branch, por integrar | 0 | 1 | 2 | 2 | 5 |
-|   **sem correção completa** | 0 | 12 | 38 | 19 | 69 |
+|   integrados na `main`, **sem release** | 6 | 10 | 19 | 19 | 54 |
+|   corrigidos em branch, por integrar | 0 | 1 | 3 | 2 | 6 |
+|   **sem correção completa** | 0 | 11 | 36 | 19 | 66 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
 | Verificação e CI (TST), suspeitas por código | 0 | 0 | 2 | 2 | 4 |
@@ -34,7 +34,6 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 
 | ID | Estado | PR | Prova | Falta |
 | --- | --- | --- | --- | --- |
-| UI-019 | integrado | [#113](https://github.com/guiazca/home-erp/pull/113) | Teste de componente sem browser que falhava antes (3/3 falhados e depois 3/3 aprovados); relacionados 33/33; typecheck e lint limpos; CI verde em `640c1ba`; merge pelo proprietário em `4456b28`. Decisão D11 opção (a) aceite pelo proprietário | **Reauditoria e validação em browser** (sessão consolidada); release. Emparelhar continua irreversível na aplicação (limitação aceite); issue [#112](https://github.com/guiazca/home-erp/issues/112) para a evolução |
 | TST-009 | integrado | [#42](https://github.com/guiazca/home-erp/pull/42) | Testes sobre o *workflow*: só um PR cancela a execução anterior desse PR; integrada em `4452457`, CI da `main` verde | **Resto:** CI de código falhado na `main` seguido de um *push* só de documentação deixa a ponta verde. Observar com dois *pushes* seguidos; reauditoria |
 | TST-010 | integrado | [#42](https://github.com/guiazca/home-erp/pull/42) | Teste que falhava antes: `git diff` falhado, diff vazio ou base desconhecida correm tudo; integrada em `4452457` | Reauditoria após integração |
 | TST-012 | integrado | [#42](https://github.com/guiazca/home-erp/pull/42) | Testes com valores sintéticos, vermelhos nos *scripts* anteriores; falha quando não consegue ver tudo; revisão independente `APPROVE` do bloqueante; integrada em `4452457`; na árvore combinada assinalou um valor sintético novo, que passou a dizê-lo no próprio valor | Reauditoria. Limites conhecidos no #42 (apanha o óbvio) |
@@ -62,6 +61,9 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | SEC-002 | integrado | [#63](https://github.com/guiazca/home-erp/pull/63) | Reprodução do auditor: 500 antes, 400 depois. **`/imports` fica fora**, por as importações estarem excluídas. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde | Reauditoria, release |
 | UI-001 | em branch | [#51](https://github.com/guiazca/home-erp/pull/51) | QA de `8f9e2c2`: passa, com a ressalva de um fotograma ao voltar atrás; revisão: **pede alterações** (4 achados no PR) | Corrigir os achados da revisão, nova revisão e QA, integração |
 | UI-005 | em branch | [#51](https://github.com/guiazca/home-erp/pull/51) | O mesmo PR e o mesmo estado da UI-001 | O mesmo |
+| UI-019 | integrado | [#113](https://github.com/guiazca/home-erp/pull/113) | Teste de componente sem browser que falhava antes (3/3 falhados e depois 3/3 aprovados); relacionados 33/33; typecheck e lint limpos; CI verde em `640c1ba`; merge pelo proprietário em `4456b28`. Decisão D11 opção (a) aceite pelo proprietário | **Reauditoria e validação em browser** (sessão consolidada); release. Emparelhar continua irreversível na aplicação (limitação aceite); issue [#112](https://github.com/guiazca/home-erp/issues/112) para a evolução |
+| IMP-004 | integrado | [#102](https://github.com/guiazca/home-erp/pull/102) | Bradesco statement parser agora avisa explicitamente quando descarta dados após "Total" ou footer marker. Testes de regressão para IMP-003, 004, 017, 021, 022 todos verdes (200/200 testes de imports); integrado a 30/11 em `63ef478`, CI da `main` verde | Reauditoria, release |
+| IMP-015 | em branch | [#104](https://github.com/guiazca/home-erp/pull/104) | Millennium statement parser agora rejeita extratos sem metadados de moeda explícitos para prevenir conversões silenciosas 1:1. Regressão IMP-015: Millennium sem "Moeda:" é rejeitado; testes 697 unitários + 542 integração verdes (1239 total); CI da PR verde | Integração, reauditoria, release |
 | BKP-006 | integrado | [#43](https://github.com/guiazca/home-erp/pull/43) | `test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 70/70; teste de paridade entre as duas implementações; suite 162/162; QA independente: na base o backup «com êxito» apagou-se a si próprio e a todos os reais; no candidato nada disso; integrada em `23f92e5` | Reauditoria, release |
 | BKP-007 | integrado | [#46](https://github.com/guiazca/home-erp/pull/46) e [#53](https://github.com/guiazca/home-erp/pull/53) | `scripts/test-restore-recovery.mjs` 158/158, com a invariante de que nenhuma execução do restauro remove uma base, uma pasta ou um conteúdo anterior (contra os *scripts* anteriores à #53, 7 falhas). QA do #53 com instrumento próprio: 68 restauros sem perdas (na `main` anterior, 322), e mais de 1100 execuções com falhas injetadas sem perdas | Reauditoria, release. Caso forçado por corrigir: BKP-021 |
 | BKP-010 | integrado | [#46](https://github.com/guiazca/home-erp/pull/46) (restauro) e [#47](https://github.com/guiazca/home-erp/pull/47) (arranque, D6, ADR-0026) | **Restauro:** com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs` 33/33 (contra a imagem anterior, a API arrancava vazia e um estranho registava-se); QA ensaiou numa *stack* completa os procedimentos de recuperação e o *rollback* para a 0.3.0 | Reauditoria, release. Não detetados: os dois volumes perdidos ou um nome de projeto errado |
@@ -107,8 +109,6 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | CON-016 | aberto | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). QA: disco cheio sem ficheiros parciais | Processo morto a meio (`kill -9`); exige as importações ou uma regra de limpeza; aprovação, integração, reauditoria, release |
 | SEC-004 | aberto | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). QA: limites aplicados nos quatro serviços | Risco no `backup-agent` (`/tmp` em memória igual ao limite), não reproduzido; `amd64`; volume real; aprovação, integração, reauditoria, release |
 | DOM-008 | aberto | [#83](https://github.com/guiazca/home-erp/pull/83) | Revisão e QA independentes (comentários dos PR). QA por HTTP: faturas sem linhas já não culpam a tarifa; DE-13 e C-03 | A «linha pontual»: não há regra sobre que tipos de linha contam; aprovação, integração, reauditoria, release |
-| IMP-004 | integrado | [#102](https://github.com/guiazca/home-erp/pull/102) | Bradesco statement parser agora avisa explicitamente quando descarta dados após "Total" ou footer marker. Testes de regressão para IMP-003, 004, 017, 021, 022 todos verdes (200/200 testes de imports); integrado a 30/11 em `63ef478`, CI da `main` verde | Reauditoria, release |
-| IMP-015 | em branch | [#104](https://github.com/guiazca/home-erp/pull/104) | Millennium statement parser agora rejeita extratos sem metadados de moeda explícitos para prevenir conversões silenciosas 1:1. Regressão IMP-015: Millennium sem "Moeda:" é rejeitado; testes 697 unitários + 542 integração verdes (1239 total); CI da PR verde | Integração, reauditoria, release |
 
 <a id="achados-posteriores"></a>
 
@@ -165,7 +165,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | UI-001 | Interface | A web não permite terminar sessão | — | R | Em branch, por integrar. Avaliações P1–P2. **P1, contra a revisão cruzada:** o contorno dela (apagar os dados do site) não revoga a sessão no servidor |
 | UI-002 | Interface | «1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização | — | R | Integrado na `main`, sem release. |
 | UI-003 | Interface | Falha de rede sem mensagem; repetir duplica | — | R | — |
-| UI-019 | Interface | Emparelhar é um clique sem confirmação e anular não repõe os originais | — | R | Avaliações P0–P2. **P1, contra a revisão cruzada (P2):** ela refez o estado nos ecrãs, mas com registos **novos** e dados que deixam de estar visíveis. **P0** se «recuperação» exigir repor os originais |
+| UI-019 | Interface | Emparelhar é um clique sem confirmação e anular não repõe os originais | — | R | Integrado na `main`, sem release. Avaliações P0–P2. **P1, contra a revisão cruzada (P2):** ela refez o estado nos ecrãs, mas com registos **novos** e dados que deixam de estar visíveis. **P0** se «recuperação» exigir repor os originais |
 
 ## P2 (58 confirmados e 1 suspeita(s))
 
@@ -178,7 +178,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | BKP-014 | Operação | Sem `HOME_ERP_VERSION`, o compose resolve para a 0.2.0 | — | U | — |
 | BKP-015 | Restauro | `recover.sh` em paralelo com a interface pode retirar o bloqueio do outro | — | S | — |
 | BKP-017 | Restauro | O reconhecimento «backup de versão mais recente» desliga-se em silêncio | XCR-002 | C R | Avaliações P2–P3. P2: revisão cruzada |
-| IMP-004 | Importação | Leitores BB e Bradesco descartam linhas sem registo | TRC-011 | D R | Avaliações P1–P2. P2 até um extrato real mostrar as formas que perdem movimentos |
+| IMP-004 | Importação | Leitores BB e Bradesco descartam linhas sem registo | TRC-011 | D R | Integrado na `main`, sem release. Avaliações P1–P2. P2 até um extrato real mostrar as formas que perdem movimentos |
 | IMP-006 | Importação | Células ambíguas aceites com outro valor | TRC-016 | D R | Avaliações P1–P2. P2: revisão cruzada da importação |
 | IMP-007 | Importação | Sufixo D/C lido com o sinal errado (formato não demonstrado) | — | R | Avaliações P1–P2. P2: formato não demonstrado |
 | IMP-009 | Importação | Linha do banco e linha do cartão confirmadas juntas tiram o dinheiro duas vezes | — | R | — |
@@ -186,7 +186,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | IMP-011 | Importação | Linhas escolhidas ignoradas sem motivo, com o lote fechado | TRC-007 | D R | Avaliações P1–P3. P2: revisão cruzada; a perda alcançável pela web já conta em TRC-004 e IMP-002 |
 | IMP-012 | Importação | Pré-visualização e confirmação comparam de forma diferente | TRC-012 | D R | Avaliações P2–P3. P2: a igualdade entre pré-visualização e confirmação é obrigatória |
 | IMP-014 | Importação | Confirmação interrompida: movimentos gravados que o lote e a auditoria não contam | TRC-015 | D R | Avaliações P2–P3. P2: o lote e a auditoria ficam errados |
-| IMP-015 | Importação | Extrato em EUR numa conta BRL só avisa e grava 1:1 | — | R | — |
+| IMP-015 | Importação | Extrato em EUR numa conta BRL só avisa e grava 1:1 | — | R | Em branch, por integrar. |
 | IMP-018 | Importação | Reler a pré-visualização perde os erros e a linha com erro é confirmável | TRC-009 | D R | Avaliações P2–P3. P2: linha com erro confirmável |
 | IMP-021 | Importação | Importação de benefícios corrompe acentos, incluindo o original guardado | — | R | Avaliações P2–P3. P2: corrompe o original guardado |
 | IMP-022 | Importação | Coluna opcional vazia dá 400 e bloqueia os ficheiros seguintes | — | R | Avaliações P2–P3. P2: bloqueia os ficheiros seguintes |
