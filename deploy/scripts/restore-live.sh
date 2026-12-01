@@ -33,6 +33,8 @@ if [[ -z "$PREEXISTING" ]]; then PREEXISTING=0; [[ -n "$MAINT_FILE" && -f "$MAIN
 lock_operation
 # The work folder briefly holds password hashes.
 umask 077
+DB="$PGDATABASE"
+[[ "$DB" =~ ^[A-Za-z0-9_]+$ ]] || die "nome de base inválido"
 
 # Generate a unique timestamp: collision detection (BKP-021).
 # If a restore with the same timestamp already exists, generate a new one with microsecond precision.
@@ -56,8 +58,6 @@ get_unique_stamp() {
 }
 
 STAMP="$(get_unique_stamp)"
-DB="$PGDATABASE"
-[[ "$DB" =~ ^[A-Za-z0-9_]+$ ]] || die "nome de base inválido"
 NEWDB="${DB}_restore_${STAMP}"; OLDDB="${DB}_pre_restore_${STAMP}"
 STAGE="$FILES_DIR/.restore-staging-$STAMP"; OLDF="$FILES_DIR/.pre-restore-$STAMP"
 WORK="$(mktemp -d)"
