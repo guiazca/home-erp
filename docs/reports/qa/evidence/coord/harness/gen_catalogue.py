@@ -43,7 +43,7 @@ d('BKP-017','P2','Restauro','O reconhecimento «backup de versão mais recente»
 d('IMP-001','P1','Importação','Compra legítima repetida vem «Duplicado»; com o pedido da web pode criar a mais',['TRC-006'],ver='D',note='Gravidade divergente: P1 / P2')
 d('IMP-002','P1','Importação','Identificador repetido: 3 «Novo», 1 gravada, sem motivo',['TRC-005'],ver='D R')
 d('IMP-003','P1','Importação','Aspas soltas fundem linhas; valor ou data vêm de outra linha',['TRC-002'],ver='D R')
-d('IMP-004','P2','Importação','Leitores BB e Bradesco descartam linhas sem registo',['TRC-011'],ver='D R',note='P1 se um extrato real tiver essas formas')
+d('IMP-004','P2','Importação','Leitores BB e Bradesco descartam linhas sem registo',['TRC-011'],ver='D R',note='P1 se um extrato real tiver essas formas',state='integrated')
 d('IMP-005','P1','Importação','Valor incompatível com o separador decimal é multiplicado por 10 ou 100',ver='C D',note='Nos leitores BB e Bradesco o separador é fixo e não há aviso (confirmado no código compilado)')
 d('IMP-006','P2','Importação','Células ambíguas aceites com outro valor',['TRC-016'],ver='D')
 d('IMP-007','P2','Importação','Sufixo D/C lido com o sinal errado (formato não demonstrado)',ver='R')
@@ -53,7 +53,7 @@ d('IMP-010','P2','Importação','A web não liga a um movimento manual; marcar d
 d('IMP-011','P2','Importação','Linhas escolhidas ignoradas sem motivo, com o lote fechado',['TRC-007'],ver='D R',note='Gravidade divergente: P1 / P2 / P3')
 d('IMP-012','P2','Importação','Pré-visualização e confirmação comparam de forma diferente',['TRC-012'],ver='D',note='Gravidade divergente: P2 / P3')
 d('IMP-014','P2','Importação','Confirmação interrompida: movimentos gravados que o lote e a auditoria não contam',['TRC-015'],ver='D',note='Gravidade divergente: P2 / P3')
-d('IMP-015','P2','Importação','Extrato em EUR numa conta BRL só avisa e grava 1:1',ver='R')
+d('IMP-015','P2','Importação','Extrato em EUR numa conta BRL só avisa e grava 1:1',ver='R',state='branch')
 d('IMP-016','P3','Importação','Um valor inaceitável dá 500 ao ficheiro inteiro',['TRC-017'],ver='D')
 d('IMP-017','P3','Importação','A linha «original» BB/Bradesco é reconstruída e perde colunas')
 d('IMP-018','P2','Importação','Reler a pré-visualização perde os erros e a linha com erro é confirmável',['TRC-009'],ver='D',note='Gravidade divergente: P2 / P3')
@@ -135,7 +135,7 @@ d('UI-015','P2','Interface','Moeda preferida ignorada',state='integrated')
 d('UI-016','P2','Acessibilidade','Arquivados abaixo do contraste exigido')
 d('UI-017','P3','Interface','O ano do relatório anual não se consegue escrever',state='integrated')
 d('UI-018','P2','Interface','Um formulário desatualizado repõe notas antigas')
-d('UI-019','P1','Interface','Emparelhar é um clique sem confirmação e anular não repõe os originais',note='**P0 se «recuperação» contar só dentro da aplicação** (decisão do proprietário)')
+d('UI-019','P1','Interface','Emparelhar é um clique sem confirmação e anular não repõe os originais',note='**P0 se «recuperação» contar só dentro da aplicação** (decisão do proprietário)',state='integrated')
 d('UI-020','P3','Localização','Datas e decimais fora do formato português')
 d('UI-021','P3','Interface','Estados enganadores',state='integrated')
 d('UI-022','P3','Interface','Formulários perdem-se sem aviso')
@@ -211,7 +211,10 @@ REMEDIATION = {
  'SEC-002': ('integrado', f'[#63]({PR}63)', 'Reprodução do auditor: 500 antes, 400 depois. **`/imports` fica fora**, por as importações estarem excluídas. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde', 'Reauditoria, release'),
  'UI-001': ('em branch', f'[#51]({PR}51)', 'QA de `8f9e2c2`: passa, com a ressalva de um fotograma ao voltar atrás; revisão: **pede alterações** (4 achados no PR)', 'Corrigir os achados da revisão, nova revisão e QA, integração'),
  'UI-005': ('em branch', f'[#51]({PR}51)', 'O mesmo PR e o mesmo estado da UI-001', 'O mesmo'),
- 'BKP-006': ('integrado', f'[#43]({PR}43)', '`test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 70/70; teste de paridade entre as duas implementações; suite 162/162; QA independente: na base o backup «com êxito» apagou-se a si próprio e a todos os reais; no candidato nada disso; integrada em `23f92e5`', 'Reauditoria, release'),
+ 'UI-019': ('integrado', f'[#113]({PR}113)', 'Teste de componente sem browser que falhava antes (3/3 falhados e depois 3/3 aprovados); relacionados 33/33; typecheck e lint limpos; CI verde em `640c1ba`; merge pelo proprietário em `4456b28`. Decisão D11 opção (a) aceite pelo proprietário', '**Reauditoria e validação em browser** (sessão consolidada); release. Emparelhar continua irreversível na aplicação (limitação aceite); issue [#112](https://github.com/guiazca/home-erp/issues/112) para a evolução'),
+    'IMP-004': ('integrado', f'[#102]({PR}102)', 'Bradesco statement parser agora avisa explicitamente quando descarta dados após "Total" ou footer marker. Testes de regressão para IMP-003, 004, 017, 021, 022 todos verdes (200/200 testes de imports); integrado a 30/11 em `63ef478`, CI da `main` verde', 'Reauditoria, release'),
+    'IMP-015': ('em branch', f'[#104]({PR}104)', 'Millennium statement parser agora rejeita extratos sem metadados de moeda explícitos para prevenir conversões silenciosas 1:1. Regressão IMP-015: Millennium sem "Moeda:" é rejeitado; testes 697 unitários + 542 integração verdes (1239 total); CI da PR verde', 'Integração, reauditoria, release'),
+    'BKP-006': ('integrado', f'[#43]({PR}43)', '`test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 70/70; teste de paridade entre as duas implementações; suite 162/162; QA independente: na base o backup «com êxito» apagou-se a si próprio e a todos os reais; no candidato nada disso; integrada em `23f92e5`', 'Reauditoria, release'),
  'BKP-007': ('integrado', f'[#46]({PR}46) e [#53]({PR}53)', '`scripts/test-restore-recovery.mjs` 158/158, com a invariante de que nenhuma execução do restauro remove uma base, uma pasta ou um conteúdo anterior (contra os *scripts* anteriores à #53, 7 falhas). QA do #53 com instrumento próprio: 68 restauros sem perdas (na `main` anterior, 322), e mais de 1100 execuções com falhas injetadas sem perdas', 'Reauditoria, release. Caso forçado por corrigir: BKP-021'),
  'BKP-010': ('integrado', f'[#46]({PR}46) (restauro) e [#47]({PR}47) (arranque, D6, ADR-0026)', '**Restauro:** com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs` 33/33 (contra a imagem anterior, a API arrancava vazia e um estranho registava-se); QA ensaiou numa *stack* completa os procedimentos de recuperação e o *rollback* para a 0.3.0', 'Reauditoria, release. Não detetados: os dois volumes perdidos ou um nome de projeto errado'),
  'BKP-011': ('aberto', f'[#46]({PR}46) (parte)', 'Dois caminhos corrigidos: a base em falta ou vazia depois de um corte passa a parar com instruções; a base deixada fechada é reaberta, em vez de a recuperação levar a saltar o backup de segurança e repor a palavra-passe antiga (reproduzido pela QA na pilha completa)', 'Os outros caminhos da recuperação documentada; o corte a meio da movimentação dos ficheiros não tem teste automático'),
