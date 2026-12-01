@@ -144,6 +144,7 @@ const IMPORTED_LINE = "Possível duplicado de linha importada:";
 const RECORDED_MOVEMENT = "Possível duplicado de movimento registado:";
 
 const RECORDED_SINCE_PREVIEW = `${RECORDED_MOVEMENT} depois desta pré-visualização foi registado nesta conta um movimento com este valor em datas próximas. Se é o mesmo, não importe a linha; se é outro movimento, assinale-o.`;
+const RECORDED_BEFORE_PREVIEW = `${RECORDED_MOVEMENT} nesta conta há um movimento com este valor em datas próximas. Se é o mesmo, não importe a linha; se é outro movimento, assinale-o.`;
 
 type FileRule = ReturnType<typeof fileDuplicateRule>;
 
@@ -927,9 +928,17 @@ export class ImportsService {
             overridden = true;
           }
         }
-        // What the preview could not show (D9).
-        if (await this.recordedSince(tx, householdId, batch.accountId!, record.parsedAmount!, record.parsedDate!, batch.createdAt)) {
-          if (!selection.notRecordedMovement) throw new BadRequestException(RECORDED_SINCE_PREVIEW);
+        // A movement of this account the line may repeat: booked after the preview
+        // (D9), or already there when it was previewed (IMP-010, the same signal the
+        // preview flags as «Talvez duplicado»). Same declaration either way.
+        const near =
+          currency.toUpperCase() === target.currency.toUpperCase()
+            ? await this.recordedNear(tx, householdId, batch.accountId!, record.parsedAmount!, record.parsedDate!, batch.createdAt)
+            : null;
+        if (near) {
+          if (!selection.notRecordedMovement) {
+            throw new BadRequestException(near === "SINCE_PREVIEW" ? RECORDED_SINCE_PREVIEW : RECORDED_BEFORE_PREVIEW);
+          }
           overridden = true;
         }
         // A refusal further down rolls this back with the rest.
@@ -1246,6 +1255,36 @@ export class ImportsService {
       },
     });
     return found > 0;
+  }
+
+  /**
+   * A movement of this account with the same amount within ±3 days that is not
+   * yet the line of an import: «SINCE_PREVIEW» when one was booked after the
+   * preview, «BEFORE_PREVIEW» when it was already there. Null when there is none.
+   */
+  private async recordedNear(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    accountId: string,
+    amount: Prisma.Decimal,
+    date: Date,
+    since: Date,
+  ): Promise<"SINCE_PREVIEW" | "BEFORE_PREVIEW" | null> {
+    const rows = await tx.posting.findMany({
+      where: {
+        accountId,
+        amount,
+        transaction: {
+          householdId,
+          status: { not: "CANCELLED" },
+          date: { gte: new Date(date.getTime() - 3 * 86_400_000), lte: new Date(date.getTime() + 3 * 86_400_000) },
+          NOT: holdsLineOf(accountId),
+        },
+      },
+      select: { transaction: { select: { createdAt: true } } },
+    });
+    if (rows.length === 0) return null;
+    return rows.some((r) => r.transaction.createdAt > since) ? "SINCE_PREVIEW" : "BEFORE_PREVIEW";
   }
 
   /** Step 1: one queue per account for what imports write, always taken sorted by id. */

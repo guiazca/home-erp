@@ -907,8 +907,9 @@ export function ImportPage({ me }: { me: Me }) {
                           )}
                           {record.verdict === "PROBABLE" && !asksCard && !asksBank && (
                             <div className="small">
-                              Atenção: «Talvez duplicado». Marcar esta linha cria outro movimento; este
-                              ecrã não a liga a um movimento já registado. Se é o mesmo, deixe-a por marcar.
+                              Atenção: «Talvez duplicado». Marcar esta linha exige declarar que é outro movimento;
+                              sem essa declaração a confirmação recusa-a. Este ecrã não a liga a um movimento já
+                              registado. Se é o mesmo, deixe-a por marcar.
                             </div>
                           )}
                           {Object.values(refusalOf(record) ?? {}).map((message) => (
