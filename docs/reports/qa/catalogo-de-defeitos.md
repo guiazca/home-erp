@@ -196,7 +196,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | TRC-013 | Importação | Registo manual depois da pré-visualização duplica sem aviso | — | U | Regra D9 aprovada (1/12/2026); corrigido em main com testes de regressão; QA independente antes da integração |
 | TRC-014 | Importação | O mesmo pagamento é proposto a duas linhas | — | U | — |
 | TRC-018 | Importação | Ficheiro com `;` e muitas vírgulas é recusado | — | U | — |
-| TRC-019 | Importação | Ligação aceita qualquer data e uma linha BRL ligada a um movimento EUR (API) | — | U | — |
+| TRC-019 | Importação | Ligação aceita qualquer data e uma linha BRL ligada a um movimento EUR (API) | — | U | Ligação: mesma moeda e ±5 dias (ratificado 1/12/2026); proximidade não liga sozinha; pré-visualização só sugere a mesma moeda (PR por integrar) |
 | FIN-001 | Relatórios | A lista mostra a tarifa como valor da transferência | — | R | Integrado na `main`, sem release. |
 | FIN-003 | Exportação | CSV simples perde o destino, valor e moeda entre contas com o mesmo nome | — | R | Integrado na `main`, sem release. |
 | FIN-005 | API | Paginação por cursor omite e repete linhas quando há empates | — | R | Integrado na `main`, sem release. |

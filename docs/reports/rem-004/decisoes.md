@@ -17,6 +17,8 @@ proprietário antes de integrar o respetivo PR. A delegação **não** autoriza
 
 **Ratificação (1/12/2026):** o proprietário ratificou a decisão **TRC-013 (D9)** acima: alternativa (a), com os critérios de conta, valor e ±3 dias, e a declaração explícita auditada. A implementação em `main` corresponde a esta decisão e tem testes de regressão em `apps/api/test/integration/import-declarations.itest.ts`. O caso dos movimentos anteriores à pré-visualização fica no issue [#120](https://github.com/guiazca/home-erp/issues/120).
 
+**Ratificação (1/12/2026), TRC-019 (janela):** o proprietário ratificou a janela de **±5 dias** para ligar uma linha a um movimento, além da mesma moeda, conforme a decisão delegada acima. A proximidade de datas, isoladamente, **não** justifica uma associação automática: a ligação só acontece quando a pessoa a escolhe. Mantêm-se os restantes critérios de associação e a janela de ±3 dias da D9, sem alterações. Testes: `apps/api/test/integration/import-locks.itest.ts` (moeda, janela e proximidade).
+
 **Continua por decidir (não está na lista delegada):** o risco de atualização
 encontrado pela QA do R2.7, descrito no [relatório](relatorio.md). Aceitar um
 risco é uma decisão do proprietário.

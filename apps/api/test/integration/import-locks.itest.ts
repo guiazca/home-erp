@@ -300,4 +300,64 @@ describe('linking checks the currency (TRC-019)', () => {
     expect(result.errors[0]!.message).toMatch(/moeda/i);
     expect(await prisma.reconciliationMatch.count({ where: { transactionId: manual.id } })).toBe(0);
   });
+
+  it('never suggests a link the confirmation would refuse for its currency', async () => {
+    const W = await world('LOCK-CURRENCY-PREVIEW');
+    await transactions.createExpense(W.householdId, {
+      accountId: W.bank,
+      categoryId: W.expenseCategoryId,
+      amount: '9',
+      currency: 'EUR',
+      date: day('2026-11-12'),
+      description: 'Despesa manual',
+    });
+    const brl = await imports.createBatch(W.householdId, {
+      accountId: W.bank,
+      filename: 'synthetic-brl.csv',
+      content: 'date,description,amount,moeda\n2026-11-12,Linha em reais,-9.00,BRL\n',
+      mapping: { ...MAPPING, currency: 'moeda' } as never,
+    });
+    const eur = await imports.createBatch(W.householdId, {
+      accountId: W.bank,
+      filename: 'synthetic-eur.csv',
+      content: 'date,description,amount,moeda\n2026-11-12,Linha em euros,-9.00,EUR\n',
+      mapping: { ...MAPPING, currency: 'moeda' } as never,
+    });
+
+    const brlPreview = await imports.getPreview(W.householdId, brl.batchId);
+    const eurPreview = await imports.getPreview(W.householdId, eur.batchId);
+
+    // The same amount in another currency is no candidate; the same currency still is.
+    expect(brlPreview.records[0]!.linkCandidate).toBeNull();
+    expect(eurPreview.records[0]!.linkCandidate).not.toBeNull();
+  });
+});
+
+describe('date proximity alone never links (TRC-019)', () => {
+  it('imports a line close in date to an equal movement as new, unless the person chooses the link', async () => {
+    const W = await world('LOCK-PROXIMITY');
+    const manual = await transactions.createExpense(W.householdId, {
+      accountId: W.bank,
+      categoryId: W.expenseCategoryId,
+      amount: '9',
+      currency: 'EUR',
+      date: day('2026-11-12'),
+      description: 'Despesa manual',
+    });
+    const batch = await imports.createBatch(W.householdId, {
+      accountId: W.bank,
+      filename: 'synthetic-proximity.csv',
+      content: 'date,description,amount,moeda\n2026-11-14,Linha proxima,-9.00,EUR\n',
+      mapping: { ...MAPPING, currency: 'moeda' } as never,
+    });
+
+    // Nothing is linked by proximity alone: the confirmation takes only what the person chose.
+    const result = await imports.confirm(W.householdId, batch.batchId, [
+      { recordId: batch.records[0]!.id, categoryId: W.expenseCategoryId },
+    ]);
+
+    expect(result.imported).toBe(1);
+    expect(await prisma.reconciliationMatch.count({ where: { transactionId: manual.id } })).toBe(0);
+    expect(await prisma.posting.count({ where: { accountId: W.bank, amount: '-9' } })).toBe(2);
+  });
 });
