@@ -50,6 +50,22 @@ function formatDateTime(iso: string | null, locale: string): string {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
+/** Expressão oficial de semver.org (2.0.0), igual à do serviço de backup. */
+const SEMVER_RE =
+  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$/;
+
+/**
+ * Confirmações que o restauro deste backup exige e mostra. Única fonte para o ecrã e para o envio,
+ * para que nunca se envie uma confirmação que a caixa não mostra, nem se omita uma que é pedida.
+ * Versões que não são SemVer não se comparam: exigem reconhecimento explícito (BKP-017).
+ */
+export function acksShownFor(set: Pick<BackupSet, 'legacy' | 'appVersion'> | undefined, installed: string) {
+  if (!set) return { legacy: false, newer: false, unverified: false };
+  if (set.legacy) return { legacy: true, newer: false, unverified: false };
+  const comparable = SEMVER_RE.test(set.appVersion ?? '') && SEMVER_RE.test(installed);
+  return { legacy: false, newer: comparable && set.appVersion !== installed, unverified: !comparable };
+}
+
 /**
  * Configurações → Backup e Restauração.
  *
@@ -130,17 +146,26 @@ export function BackupPage({ me }: { me: Me }) {
   const [password, setPassword] = useState('');
   const [ackLegacy, setAckLegacy] = useState(false);
   const [ackNewer, setAckNewer] = useState(false);
+  const [ackUnverified, setAckUnverified] = useState(false);
+  // Uma confirmação vale só para o backup para que foi dada: muda-se o backup, ela cai.
+  useEffect(() => {
+    setAckLegacy(false);
+    setAckNewer(false);
+    setAckUnverified(false);
+  }, [restoring]);
   const restore = useMutation({
     mutationFn: (name: string) => {
-      // Só se envia a confirmação que a caixa do backup selecionado mostra agora. O estado
-      // do sistema é atualizado em segundo plano: uma caixa escondida não confirma nada.
-      const set = (sets.data ?? []).find((b) => b.name === name);
-      const newerShown = Boolean(set?.appVersion && set.appVersion !== st.appVersion && !set.legacy);
-      const legacyShown = Boolean(set?.legacy);
+      // O estado do sistema atualiza-se em segundo plano: só se envia a confirmação que o backup
+      // selecionado mostra agora. Uma caixa escondida não confirma nada.
+      const shown = acksShownFor((sets.data ?? []).find((b) => b.name === name), st.appVersion);
       return api.post(`/backup/backups/${name}/restore`, {
         confirm,
         password,
-        acknowledge: [legacyShown && ackLegacy ? 'legacy' : null, newerShown && ackNewer ? 'newer-version' : null].filter(Boolean),
+        acknowledge: [
+          shown.legacy && ackLegacy ? 'legacy' : null,
+          shown.newer && ackNewer ? 'newer-version' : null,
+          shown.unverified && ackUnverified ? 'unverified-version' : null,
+        ].filter(Boolean),
       });
     },
     onSuccess: () => {
@@ -149,6 +174,7 @@ export function BackupPage({ me }: { me: Me }) {
       setPassword('');
       setAckLegacy(false);
       setAckNewer(false);
+      setAckUnverified(false);
       refresh();
     },
   });
@@ -188,6 +214,7 @@ export function BackupPage({ me }: { me: Me }) {
   }
 
   const st = status.data!;
+  const shownAcks = acksShownFor(restoringSet, st.appVersion);
   const dest = st.destinations.find((d) => d.id === destId);
   const running = st.running;
   const needsAttention = jobs.data?.find((j) => j.status === 'needs_attention') ?? null;
@@ -446,16 +473,27 @@ export function BackupPage({ me }: { me: Me }) {
             recente, divergente ou inconsistente é sempre recusado; um de esquema mais antigo só se restaura pelo procedimento de
             recuperação no anfitrião (<code>recover.sh --allow-older-schema</code>), porque o restauro não altera o esquema.
           </p>
-          {restoringSet?.legacy && (
+          {shownAcks.unverified && (
+            <div className="alert alert--warning" role="alert">
+              <p className="small" style={{ margin: 0 }}>
+                <strong>Não foi possível determinar a compatibilidade das versões.</strong> O backup foi criado pela versão «{restoringSet?.appVersion ?? 'não registada'}» e a instalada é «{st.appVersion}»; não são versões SemVer comparáveis. O esquema e as restantes verificações continuam a ser aplicados.
+              </p>
+              <label className="small row" style={{ gap: 'var(--space-2)' }}>
+                <input type="checkbox" checked={ackUnverified} onChange={(e) => setAckUnverified(e.target.checked)} />
+                Reconheço que a compatibilidade destas versões não pode ser confirmada e quero restaurar mesmo assim.
+              </label>
+            </div>
+          )}
+          {shownAcks.legacy && (
             <label className="small row" style={{ gap: 'var(--space-2)' }}>
               <input type="checkbox" checked={ackLegacy} onChange={(e) => setAckLegacy(e.target.checked)} />
               Este backup é anterior à 0.2.0 (sem metadados de compatibilidade). Reconheço que a compatibilidade só é apurada pelo conteúdo do dump.
             </label>
           )}
-          {restoringSet?.appVersion && restoringSet.appVersion !== st.appVersion && !restoringSet.legacy && (
+          {shownAcks.newer && (
             <label className="small row" style={{ gap: 'var(--space-2)' }}>
               <input type="checkbox" checked={ackNewer} onChange={(e) => setAckNewer(e.target.checked)} />
-              Foi criado pela versão {restoringSet.appVersion} (instalada: {st.appVersion}). Se for mais recente, reconheço o risco; o esquema continua a ser verificado.
+              Foi criado pela versão {restoringSet?.appVersion} (instalada: {st.appVersion}). Se for mais recente, reconheço o risco; o esquema continua a ser verificado.
             </label>
           )}
           <div className="form-row">
@@ -472,7 +510,7 @@ export function BackupPage({ me }: { me: Me }) {
           </div>
           {problem(restore.error) && <div className="alert alert--error" role="alert">{problem(restore.error)}</div>}
           <div className="row">
-            <button type="submit" style={{ background: 'var(--color-negative)' }} disabled={confirm !== `RESTAURAR ${restoring}` || !password || restore.isPending || busy}>
+            <button type="submit" style={{ background: 'var(--color-negative)' }} disabled={confirm !== `RESTAURAR ${restoring}` || !password || (shownAcks.unverified && !ackUnverified) || restore.isPending || busy}>
               {restore.isPending ? 'A iniciar…' : 'Restaurar este backup'}
             </button>
             <button type="button" className="secondary" onClick={() => setRestoring(null)}>
