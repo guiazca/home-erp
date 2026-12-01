@@ -8,10 +8,10 @@
  * dump, o backup é recusado.
  */
 
-export type AckCode = 'legacy' | 'newer-version' | 'older-schema' | 'empty-target';
+export type AckCode = 'legacy' | 'newer-version' | 'unverified-version' | 'older-schema' | 'empty-target';
 /** Reconhecimentos que a interface/serviço aceitam. Os outros só pelo procedimento de recuperação no anfitrião. */
-export const SERVICE_ACKS: AckCode[] = ['legacy', 'newer-version'];
-export const ALL_ACKS: AckCode[] = ['legacy', 'newer-version', 'older-schema', 'empty-target'];
+export const SERVICE_ACKS: AckCode[] = ['legacy', 'newer-version', 'unverified-version'];
+export const ALL_ACKS: AckCode[] = ['legacy', 'newer-version', 'unverified-version', 'older-schema', 'empty-target'];
 
 export interface CompatInput {
   /** Migrations concluídas na base restaurada do backup (ordenadas). */
@@ -131,7 +131,10 @@ export function evaluateCompat(input: CompatInput): CompatResult {
     } else if (input.metadata) {
       // Esquema igual: a versão da aplicação só avisa, nunca prova compatibilidade por si.
       const cmp = compareVersions(input.metadata.appVersion, input.currentVersion);
-      if (cmp !== null && cmp > 0) {
+      if (cmp === null) {
+        // Decisão do proprietário (BKP-017): sem comparação SemVer, o restauro exige reconhecimento explícito.
+        add('version-unverified', `Não foi possível determinar a compatibilidade das versões: a do backup (${input.metadata.appVersion ?? 'não registada'}) e a instalada (${input.currentVersion ?? 'desconhecida'}) não são versões SemVer comparáveis.`, 'unverified-version');
+      } else if (cmp > 0) {
         add('newer-version', `O backup foi criado por uma versão mais recente (${input.metadata.appVersion}) que a instalada (${input.currentVersion}), embora com o mesmo esquema.`, 'newer-version');
       }
     }

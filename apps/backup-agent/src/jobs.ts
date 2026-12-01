@@ -32,6 +32,7 @@ const COMPAT_TEXT: Record<string, string> = {
   'unfinished-migrations': 'o backup tem migrations por concluir',
   legacy: 'backup anterior à 0.2.0, sem metadados de compatibilidade: reconheça explicitamente que é um backup antigo',
   'newer-version': 'o backup foi criado por uma versão mais recente da aplicação: reconheça explicitamente',
+  'version-unverified': 'não foi possível determinar a compatibilidade das versões (não são SemVer comparáveis): reconheça explicitamente',
   'empty-target': 'a base de destino não tem tabela de migrations',
 };
 

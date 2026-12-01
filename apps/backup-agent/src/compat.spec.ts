@@ -100,10 +100,35 @@ describe('compareVersions', () => {
     }
   });
 
-  // Pending decision (BKP-017): a version that cannot be compared does not demand
-  // the acknowledgement today. This test records the current behaviour only.
-  it('versão não comparável não exige reconhecimento (comportamento atual, decisão pendente)', () => {
-    expect(evaluateCompat(base({ metadata: { migrations: M, appVersion: 'stable' }, currentVersion: '0.4.0-alpha.0' })).status).toBe('compatible');
+  // Owner decision (BKP-017): a version that is not SemVer demands an explicit acknowledgement.
+  it('versão que não é SemVer exige reconhecimento «unverified-version» (decisão do proprietário)', () => {
+    const i = base({ metadata: { migrations: M, appVersion: 'stable' }, currentVersion: '0.4.0-alpha.0' });
+    expect(evaluateCompat(i)).toMatchObject({
+      status: 'blocked',
+      reasons: [{ code: 'version-unverified', ackCode: 'unverified-version', acknowledged: false }],
+    });
+    expect(evaluateCompat({ ...i, ack: new Set(['unverified-version']) }).status).toBe('compatible');
+  });
+
+  it('instalação com versão que não é SemVer também exige o reconhecimento', () => {
+    expect(codes(base({ metadata: { migrations: M, appVersion: '0.3.0' }, currentVersion: 'unknown' }))).toEqual(['version-unverified']);
+  });
+
+  it('backup sem versão registada exige o reconhecimento', () => {
+    expect(codes(base({ metadata: { migrations: M, appVersion: null }, currentVersion: '0.4.0' }))).toEqual(['version-unverified']);
+  });
+
+  it('o reconhecimento de versão não contorna as outras verificações', () => {
+    const ack = new Set(['unverified-version']);
+    const v = { appVersion: 'stable' };
+    expect(evaluateCompat(base({ metadata: { migrations: M.slice(0, 2), ...v }, currentVersion: '0.4.0', ack })).status).toBe('blocked');
+    expect(evaluateCompat(base({ backupMigrations: [...M, 'x'], metadata: { migrations: [...M, 'x'], ...v }, currentVersion: '0.4.0', ack })).status).toBe('blocked');
+    expect(evaluateCompat(base({ backupUnfinished: 1, metadata: { migrations: M, ...v }, currentVersion: '0.4.0', ack })).status).toBe('blocked');
+    expect(evaluateCompat(base({ backupMigrations: M.slice(0, 2), metadata: { migrations: M.slice(0, 2), ...v }, currentVersion: '0.4.0', ack })).status).toBe('blocked');
+  });
+
+  it('versão SemVer válida mantém o comportamento: sem reconhecimento de versão quando não é mais recente', () => {
+    expect(evaluateCompat(base({ metadata: { migrations: M, appVersion: '0.3.0' }, currentVersion: '0.4.0' })).status).toBe('compatible');
   });
 });
 
@@ -134,6 +159,11 @@ describe('unusedAcks', () => {
   it('um reconhecimento que nenhum motivo pede é devolvido, para o registo dizer que foi ignorado', () => {
     const i = base({ ack: new Set(['newer-version']) });
     expect(unusedAcks(evaluateCompat(i), i.ack)).toEqual(['newer-version']);
+  });
+
+  it('o reconhecimento de versão não SemVer é ignorado quando nenhum motivo o pede', () => {
+    const i = base({ ack: new Set(['unverified-version']) });
+    expect(unusedAcks(evaluateCompat(i), i.ack)).toEqual(['unverified-version']);
   });
 
   it('um reconhecimento usado não é devolvido', () => {
