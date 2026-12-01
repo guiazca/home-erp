@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { ALL_ACKS, evaluateCompat } from './compat';
+import { ALL_ACKS, evaluateCompat, unusedAcks } from './compat';
 
 /**
  * Usado por restore-isolated.sh e restore-live.sh (modo direto):
@@ -47,6 +47,10 @@ try {
     out(`[compat] ${r.acknowledged ? 'reconhecido' : r.ackCode ? `exige reconhecimento «${r.ackCode}»` : 'BLOQUEIA'}: ${r.message}`);
   }
   if (result.reasons.length === 0) out('[compat] esquema idêntico ao de destino e metadados coerentes');
+  // Uma confirmação pedida e não aplicável não pode desaparecer em silêncio (BKP-017).
+  for (const a of unusedAcks(result, ack)) {
+    out(`[compat] reconhecimento «${a}» não foi exigido por nenhum motivo deste restauro: IGNORADO (não confirma nada).`);
+  }
   out(`RESULT compat=${result.status} codes=${result.reasons.map((r) => r.code).join(',') || '-'}`);
   process.exit(result.status === 'compatible' ? 0 : 4);
 } catch (e) {
