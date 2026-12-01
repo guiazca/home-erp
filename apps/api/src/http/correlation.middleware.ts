@@ -21,7 +21,10 @@ export class CorrelationMiddleware implements NestMiddleware {
 
     const startedAt = process.hrtime.bigint();
 
-    res.on('finish', () => {
+    let logged = false;
+    const logCompletion = (aborted: boolean): void => {
+      if (logged) return;
+      logged = true;
       const durationMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
       this.logger.log(
         JSON.stringify({
@@ -35,9 +38,14 @@ export class CorrelationMiddleware implements NestMiddleware {
           // Duração em ms — não é dinheiro; o arredondamento nativo serve.
           // eslint-disable-next-line no-restricted-properties
           durationMs: Math.round(durationMs),
+          ...(aborted ? { aborted: true } : {}),
         }),
       );
-    });
+    };
+
+    res.on('finish', () => logCompletion(false));
+    // The client dropped the connection before the response finished.
+    res.on('close', () => logCompletion(!res.writableFinished));
 
     next();
   }
