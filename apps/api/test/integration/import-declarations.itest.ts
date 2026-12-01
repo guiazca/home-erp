@@ -216,9 +216,8 @@ describe('a movement recorded after the preview (TRC-013, D9)', () => {
     expect(await overrides(W.householdId)).toBe(1);
   });
 
-  it('does not refuse a movement the preview already saw, one cancelled, or one four days away', async () => {
+  it('does not refuse a movement cancelled after the preview, or one four days away', async () => {
     for (const [label, before, after, cancel] of [
-      ['SEEN', '2026-11-10', null, false],
       ['CANCELLED', null, '2026-11-10', true],
       ['FAR', null, '2026-11-14', false],
     ] as const) {
@@ -245,6 +244,71 @@ describe('a movement recorded after the preview (TRC-013, D9)', () => {
         batch.records.map((r) => ({ recordId: r.id, categoryId: W.expenseCategoryId })),
       ),
     ).toMatchObject({ imported: 2, errors: [] });
+  });
+});
+
+describe('a movement recorded before the preview is a possible duplicate too (IMP-010)', () => {
+  const LINE = '2026-11-10,Loja sintetica,-25.00';
+  const manual = (W: Awaited<ReturnType<typeof world>>, date: string, amount = '25') =>
+    transactions.createExpense(W.householdId, {
+      accountId: W.bank,
+      categoryId: W.expenseCategoryId,
+      amount,
+      currency: 'EUR',
+      date: day(date),
+      description: 'Despesa manual',
+    });
+
+  it('refuses the line the preview flagged until the person says it is another movement, and audits that', async () => {
+    const W = await world('DECL-IMP010');
+    await manual(W, '2026-11-10');
+    const batch = await W.load(W.bank, LINE);
+    const choice = { recordId: batch.records[0]!.id, categoryId: W.expenseCategoryId };
+
+    for (const declarations of [{}, { separateMovement: true }]) {
+      const refused = await imports.confirm(W.householdId, batch.batchId, [{ ...choice, ...declarations }]);
+      expect(refused.errors[0]!.message).toMatch(/^Possível duplicado de movimento registado: nesta conta há um movimento/);
+      expect(refused.imported).toBe(0);
+    }
+    expect(await W.moved(W.bank, '-25')).toBe(1);
+    expect(await overrides(W.householdId)).toBe(0);
+
+    expect(await imports.confirm(W.householdId, batch.batchId, [{ ...choice, notRecordedMovement: true }])).toMatchObject({ imported: 1 });
+    expect(await W.moved(W.bank, '-25')).toBe(2);
+    expect(await overrides(W.householdId)).toBe(1);
+  });
+
+  it('flags both edges of the ±3 day window the same way', async () => {
+    const W = await world('DECL-IMP010-EDGE');
+    await manual(W, '2026-11-07');
+    const batch = await W.load(W.bank, '2026-11-04,Loja sintetica,-25.00', LINE);
+    const choices = batch.records.map((r) => ({ recordId: r.id, categoryId: W.expenseCategoryId }));
+    const result = await imports.confirm(W.householdId, batch.batchId, choices);
+    expect(result.imported).toBe(0);
+    expect(result.errors).toHaveLength(2);
+    expect(result.errors.every((e) => /^Possível duplicado de movimento registado:/.test(e.message))).toBe(true);
+  });
+
+  it('does not flag a movement that is cancelled, four days away, or in another amount or account', async () => {
+    const W = await world('DECL-IMP010-NOT');
+    const cancelled = await manual(W, '2026-11-10');
+    await transactions.cancel(W.householdId, cancelled.id, 'sintetico');
+    await manual(W, '2026-11-14');
+    await manual(W, '2026-11-10', '26');
+    const batch = await W.load(W.bank, LINE);
+    expect(
+      await imports.confirm(W.householdId, batch.batchId, [{ recordId: batch.records[0]!.id, categoryId: W.expenseCategoryId }]),
+    ).toMatchObject({ imported: 1, errors: [] });
+  });
+
+  it('a movement that already holds a line of this account is not a possible duplicate of another', async () => {
+    const W = await world('DECL-IMP010-HELD');
+    const first = await W.load(W.bank, LINE);
+    await imports.confirm(W.householdId, first.batchId, [{ recordId: first.records[0]!.id, categoryId: W.expenseCategoryId }]);
+    const second = await W.load(W.bank, '2026-11-11,Loja sintetica,-25.00');
+    expect(
+      await imports.confirm(W.householdId, second.batchId, [{ recordId: second.records[0]!.id, categoryId: W.expenseCategoryId }]),
+    ).toMatchObject({ imported: 1, errors: [] });
   });
 });
 

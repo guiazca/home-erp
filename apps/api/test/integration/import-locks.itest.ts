@@ -351,9 +351,16 @@ describe('date proximity alone never links (TRC-019)', () => {
       mapping: { ...MAPPING, currency: 'moeda' } as never,
     });
 
+    // The line is flagged as a possible duplicate (IMP-010): it needs the declaration, and proximity never links.
+    const refused = await imports.confirm(W.householdId, batch.batchId, [
+      { recordId: batch.records[0]!.id, categoryId: W.expenseCategoryId },
+    ]);
+    expect(refused.imported).toBe(0);
+    expect(refused.errors[0]!.message).toMatch(/^Possível duplicado de movimento registado:/);
+
     // Nothing is linked by proximity alone: the confirmation takes only what the person chose.
     const result = await imports.confirm(W.householdId, batch.batchId, [
-      { recordId: batch.records[0]!.id, categoryId: W.expenseCategoryId },
+      { recordId: batch.records[0]!.id, categoryId: W.expenseCategoryId, notRecordedMovement: true },
     ]);
 
     expect(result.imported).toBe(1);

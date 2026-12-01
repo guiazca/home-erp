@@ -83,6 +83,8 @@ danificado **não é apresentado como um backup normalmente restaurável**.
 | DE-10 | Destino de cada linha importada (TRC-008): (a) guardado, com migration, e visível no histórico; (b) só na resposta da confirmação | (a): o teu critério obrigatório pede rastreabilidade de **cada** linha. **Confirmar que o consideras correção e não funcionalidade nova** |
 | DE-11 | A web não liga a um movimento manual (IMP-010): (a) permitir ligar no ecrã (a API já o faz); (b) avisar e deixar por marcar | (b) para a 1.0.0, pelo congelamento. (a) é melhor para quem usa |
 
+**DE-11 decidida a 1/12/2026 pelo proprietário: opção (b), com uma alteração.** Não se implementa a ligação a movimentos manuais nesta fase; quem importar uma linha sinalizada como «Talvez duplicado» de um movimento manual tem de confirmar explicitamente que é outro movimento, e essa decisão fica auditada. Reutiliza a declaração existente de movimento registado (D9, `notRecordedMovement`). A ligação a movimentos manuais fica para avaliação futura em issue separado.
+
 **DE-6 e DE-13 decididas a 29/11/2026**, com as recomendações da tabela abaixo
 ([registo](../sprint-29-11/decisoes.md)).
 

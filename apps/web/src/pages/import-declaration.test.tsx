@@ -99,12 +99,13 @@ describe('statement import: the separate-movement declaration is explicit (TRC-0
   });
 });
 
-describe('statement import: a possible duplicate creates another movement (IMP-010)', () => {
-  it('warns on the line that ticking it does not link it to the recorded movement', async () => {
+describe('statement import: a possible duplicate needs a declaration (IMP-010)', () => {
+  it('warns that ticking it needs the declaration, and that the screen does not link it', async () => {
     const calls = await openPreview();
     const row = screen.getByLabelText('Importar linha 3').closest('tr')!;
-    expect(row.textContent).toContain('Marcar esta linha cria outro movimento');
-    expect(screen.getByLabelText('Importar linha 2').closest('tr')!.textContent).not.toContain('cria outro movimento');
+    expect(row.textContent).toContain('Marcar esta linha exige declarar que é outro movimento');
+    expect(row.textContent).toContain('Este ecrã não a liga a um movimento já registado');
+    expect(screen.getByLabelText('Importar linha 2').closest('tr')!.textContent).not.toContain('exige declarar');
     tick(3);
     choose(3);
     expect(await sent(calls)).toEqual([{ recordId: 'r3', categoryId: 'c1' }]);
