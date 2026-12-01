@@ -48,6 +48,7 @@ um ADR é obrigatório.
 | [0025](ADR-0025-persistent-credential-failures.md) | Os limites de autenticação sobrevivem a um reinício da API | **Proposto** | 2 |
 | [0026](ADR-0026-lost-database-startup.md) | Uma instalação que perdeu a base de dados não arranca vazia | Aceite (28/11/2026) | Remediação |
 | [0027](ADR-0027-recurring-lock-order.md) | Ordem única de bloqueios nas recorrências e na liquidação; um período, uma cobrança, sem migration | Aceite (28/11/2026) | Remediação |
+| [0028](ADR-0028-unverified-version-acknowledgement.md) | Restaurar um backup cuja versão não se pode comparar exige reconhecimento explícito | Aceite (01/12/2026) | Remediação |
 
 ## Template
 
