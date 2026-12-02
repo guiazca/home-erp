@@ -25,7 +25,7 @@ source "$(dirname "$0")/lib.sh"
 # Initialize global variables early so they are available if die() is called before line 86
 # This is needed because set -u prohibits unbound variable access
 DONE=0 STAY_BLOCKED=0 SWAPPED=0 OLD_MOVING=0 STAGED_MOVING=0 HAD_DB=1 LIVE_UNVERIFIED=0
-STAMP="" NEWDB="" OLDDB="" STAGE="" OLDF="" WORK=""
+STAMP="" NEWDB="" OLDDB="" STAGE="" OLDF="" WORK="" PREEXISTING=0 OWN_MAINT=0 MAINT_FILE=""
 
 # Declare stub for finish() so trap can reference it before the full definition
 # (the function is redefined later with its complete implementation)
