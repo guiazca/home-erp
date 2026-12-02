@@ -220,6 +220,6 @@ describe('accounts and cards record author (CON-013 coverage)', () => {
       where: { entityId: account.id, householdId: H.householdId, action: 'account.updated' },
     });
     expect(events).toHaveLength(1);
-    expect(events[0].actorId).toBe(auth.userId);
+    expect(events[0]!.actorId).toBe(auth.userId);
   });
 });
