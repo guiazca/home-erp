@@ -27,6 +27,10 @@ source "$(dirname "$0")/lib.sh"
 DONE=0 STAY_BLOCKED=0 SWAPPED=0 OLD_MOVING=0 STAGED_MOVING=0 HAD_DB=1 LIVE_UNVERIFIED=0
 STAMP="" NEWDB="" OLDDB="" STAGE="" OLDF="" WORK="" PREEXISTING=0 OWN_MAINT=0 MAINT_FILE=""
 
+# Helper functions for maintenance flag; must be defined before finish()
+set_maint() { [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]] && echo "{\"since\":\"$(date -u +%FT%TZ)\",\"phase\":\"Restauro\",\"jobId\":\"cli\"}" > "$MAINT_FILE" || true; }
+clear_maint() { if [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]]; then sleep "${MAINTENANCE_SETTLE_S:-3}"; rm -f "$MAINT_FILE"; fi; }
+
 # Define finish() early so trap can call it even if die() occurs before the original
 # location where it was defined. All variables must be initialized above this point.
 finish() {
@@ -140,9 +144,6 @@ NEWDB="${DB}_restore_${STAMP}"; OLDDB="${DB}_pre_restore_${STAMP}"
 STAGE="$FILES_DIR/.restore-staging-$STAMP"; OLDF="$FILES_DIR/.pre-restore-$STAMP"
 WORK="$(mktemp -d)"
 SWAPPED=0; OLD_MOVING=0; STAGED_MOVING=0; DONE=0; HAD_DB=1; STAY_BLOCKED=0; LIVE_UNVERIFIED=0
-set_maint() { [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]] && echo "{\"since\":\"$(date -u +%FT%TZ)\",\"phase\":\"Restauro\",\"jobId\":\"cli\"}" > "$MAINT_FILE" || true; }
-# Folga antes de remover a bandeira: a API observa-a de 500 em 500 ms e reinicia as ligações à base de dados.
-clear_maint() { if [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]]; then sleep "${MAINTENANCE_SETTLE_S:-3}"; rm -f "$MAINT_FILE"; fi; }
 
 db_exists() {
   local rc=0
