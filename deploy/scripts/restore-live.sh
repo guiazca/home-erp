@@ -22,6 +22,10 @@
 source "$(dirname "$0")/lib.sh"
 [[ "$MODE" == direct ]] || die "restore-live.sh só corre dentro do backup-agent (HOME_ERP_MODE=direct)."
 
+# Declare stub for finish() so trap can reference it before the full definition
+# (the function is redefined later with its complete implementation)
+finish() { :; }
+
 DIR="$(cd "${1:?Uso: restore-live.sh <diretório do backup> [--maintenance]}" && pwd)"
 OWN_MAINT=0; [[ "${2:-}" == "--maintenance" ]] && OWN_MAINT=1
 MAINT_FILE="${MAINTENANCE_FILE:-}"
