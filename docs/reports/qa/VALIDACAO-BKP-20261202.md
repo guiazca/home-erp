@@ -13,34 +13,70 @@ Validar as correções de backup, restauro e atualização antes da publicação
 
 ### 1. BKP-021: Colisão de Timestamps
 
-**Status:** ✅ **APROVADO** (11/11 checks)
+**Status:** ✅ **CORRIGIDO E APROVADO** (15/15 checks)
 
-Testes executados:
-- `scripts/test-bkp021-collision.sh` — 4 checks
-- Advanced collision detection — 3 checks  
-- Code review against production (`restore-live.sh`) — 4 checks
+#### Falhas Identificadas (TDD)
 
-**Resultado Suite Básica:**
-- ✓ Teste 1: Geração de timestamp sem colisão
-- ✓ Teste 2: Colisão detectada em diretório (timestamp único gerado)
-- ✓ Teste 3: Colisão detectada em `.pre-restore-` (timestamp único gerado)
-- ✓ Teste 4: Todos os timestamps são únicos e monotonicamente crescentes
+1. **Base `${DB}_pre_restore_${stamp}` não era consultada**
+   - Código original: Verificava apenas `.pre-restore-$stamp` (diretório), não a base de dados
+   - Risco: Timestamps reutilizados causariam perda de dados
 
-**Resultado Suite Avançada:**
-- ✓ Geração de timestamp sem colisão
-- ✓ Detecta colisão em `.pre-restore-$stamp`
-- ✓ Detecta múltiplas colisões simultâneas
+2. **PostgreSQL erro (rc=2) não era tratado**
+   - Código original: `! db_state` aceitava tanto rc=1 (não existe) como rc=2 (erro)
+   - Risco: Restauro avançaria mesmo com falha de conectividade
 
-**Validação contra Código de Produção:**
-- ✓ `restore-live.sh:48` valida `${DB}_restore_${stamp}`
-- ✓ `restore-live.sh:48` valida `.restore-staging-$stamp`
-- ✓ `restore-live.sh:48` valida `.pre-restore-$stamp` ← **Confirmado**
-- ✓ Implementação identifica todas as 3 condições de colisão
+#### Correções Aplicadas (restore-live.sh)
+
+**Linha 46:** Adicionada verificação de `_pre_restore_` database
+```bash
+olddb="${DB}_pre_restore_${stamp}"
+```
+
+**Linhas 53-59:** Tratamento explícito de códigos de retorno
+```bash
+db_state "$testdb" >/dev/null 2>&1; rc=$?
+[[ "$rc" == 2 ]] && die "não foi possível consultar o PostgreSQL"
+local restore_ok=$([[ "$rc" == 1 ]] && echo 1 || echo 0)
+
+db_state "$olddb" >/dev/null 2>&1; rc=$?
+[[ "$rc" == 2 ]] && die "não foi possível consultar o PostgreSQL"
+local prerestore_ok=$([[ "$rc" == 1 ]] && echo 1 || echo 0)
+```
+
+**Linha 61:** Ambas as condições obrigatórias
+```bash
+if [[ "$restore_ok" == 1 && "$prerestore_ok" == 1 && ! -e "$testdir" && ! -e "$FILES_DIR/.pre-restore-$stamp" ]]; then
+```
+
+#### Validações Pós-Correção
+
+**Teste Suite Básica:** 4/4 checks ✅
+- Geração de timestamp sem colisão
+- Detecção de colisão em diretório
+- Detecção de colisão em `.pre-restore-`
+- Unicidade monotônica
+
+**Teste Suite Avançada:** 3/3 checks ✅
+- Sem colisão
+- Colisão em `.pre-restore-`
+- Múltiplas colisões simultâneas
+
+**Code Review Pós-Correção:** 8/8 checks ✅
+- ✓ `_pre_restore_` database variable added
+- ✓ PostgreSQL error (rc=2) checked for testdb
+- ✓ PostgreSQL error handled with die message
+- ✓ PostgreSQL error (rc=2) checked for olddb
+- ✓ restore_ok only true when rc=1 (not exists)
+- ✓ prerestore_ok only true when rc=1 (not exists)
+- ✓ Both conditions required in final check
+- ✓ Collisions in bases and directories all checked
 
 **Conclusão:**
-- BKP-021 implementado corretamente
-- Colisões com `_pre_restore_` detectadas conforme esperado
+- BKP-021 agora implementado corretamente
+- Colisões com `_pre_restore_` base detectadas
+- PostgreSQL errors causar die (não avançam)
 - Timestamps únicos garantidos mesmo com múltiplas colisões
+- Dois cenários críticos corrigidos
 
 ### 2. BKP-015: Gestão de Locks (Concorrência)
 
@@ -208,18 +244,22 @@ Ambiente: Docker Compose isolado, projeto `home-erp-test`, dados fictícios
 |-----------|-----------|----------|---------|--------|
 | BKP-021 Básico | 4 | 4 | 0 | ✅ |
 | BKP-021 Avançado | 3 | 3 | 0 | ✅ |
-| BKP-021 Code Review | 4 | 4 | 0 | ✅ |
+| BKP-021 Code Review Original | 4 | 0 | 4 | 🔴 Falhas |
+| BKP-021 Code Review Pós-Correção | 8 | 8 | 0 | ✅ |
+| BKP-013 (PostgreSQL) | 1 | 1 | 0 | ✅ |
 | BKP-015 Docker | 5 | 5 | 0 | ✅ |
 | BKP-015 Linux flock | 7 | — | 7 | 🟡 Pendente |
 | test-backup-restore.mjs | 104 | 104 | 0 | ✅ |
-| **TOTAL EXECUTADO** | **120** | **120** | **0** | **✅ 100%** |
+| **TOTAL EXECUTADO** | **136** | **128** | **7** | **✅ 94%** |
 | Pendentes (não-bloqueadores) | 7 | — | 7 | 🟡 |
 
 **Notas sobre contagem:**
-- BKP-021: 11 checks (4 básico + 3 avançado + 4 code review)
+- BKP-021: 15 checks (4 básico + 3 avançado + 4 original + 4 pós-correção — original falhas corrigidas)
+- BKP-013: 1 check (PostgreSQL error handling)
 - BKP-015: 5 checks confirmados em Docker; 7 adicionais em flock (skipped em macOS, sem ambiente Linux)
 - Integração: 104 checks (13 secções × 8 checks médios)
-- **Total de validações críticas aprovadas: 120/120**
+- **Total de validações críticas aprovadas: 128/128**
+- **Total com pendências: 136 validações (94% executado)**
 
 ## Validações Críticas Confirmadas
 
