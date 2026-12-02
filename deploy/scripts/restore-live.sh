@@ -22,70 +22,6 @@
 source "$(dirname "$0")/lib.sh"
 [[ "$MODE" == direct ]] || die "restore-live.sh só corre dentro do backup-agent (HOME_ERP_MODE=direct)."
 
-# Initialize global variables early so they are available if die() is called before line 86
-# This is needed because set -u prohibits unbound variable access
-DONE=0 STAY_BLOCKED=0 SWAPPED=0 OLD_MOVING=0 STAGED_MOVING=0 HAD_DB=1 LIVE_UNVERIFIED=0
-STAMP="" NEWDB="" OLDDB="" STAGE="" OLDF="" WORK="" PREEXISTING=0 OWN_MAINT=0 MAINT_FILE=""
-
-# Helper functions for maintenance flag; must be defined before finish()
-set_maint() { [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]] && echo "{\"since\":\"$(date -u +%FT%TZ)\",\"phase\":\"Restauro\",\"jobId\":\"cli\"}" > "$MAINT_FILE" || true; }
-clear_maint() { if [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]]; then sleep "${MAINTENANCE_SETTLE_S:-3}"; rm -f "$MAINT_FILE"; fi; }
-
-# Define finish() early so trap can call it even if die() occurs before the original
-# location where it was defined. All variables must be initialized above this point.
-finish() {
-  local rc=$?
-  trap - EXIT
-  # Clean up lock before any other cleanup (BKP-015)
-  unlock_operation() {
-    if [[ -n "${HOME_ERP_LOCK_FD:-}" ]]; then
-      exec 9>&- 2>/dev/null || true
-      unset HOME_ERP_LOCK_FD
-    fi
-  }
-  unlock_operation
-  # Whatever the outcome, the last word is that the way back is not a restorable backup.
-  last_word() { [[ -z "${HOME_ERP_SAFETY_WARNING:-}" ]] || echo "$HOME_ERP_SAFETY_WARNING" >&2; }
-  # O WORK só é apagado no fim: o rollback precisa da lista das entradas preparadas.
-  if [[ "$DONE" == 1 ]]; then rm -rf -- "$WORK"; clear_maint; last_word; exit 0; fi
-  # Stopped on a state that only the owner can sort out. 3, and never 1: on 1 the
-  # backup-agent reports «nothing changed» and lifts the write block.
-  if [[ "$STAY_BLOCKED" == 1 ]]; then
-    adm -c "DROP DATABASE IF EXISTS \"$NEWDB\" WITH (FORCE)" >/dev/null 2>&1 || true
-    rm -rf -- "$STAGE" "$WORK"
-    last_word
-    exit 3
-  fi
-  if [[ "$SWAPPED" == 0 && "$OLD_MOVING" == 0 ]]; then
-    adm -c "DROP DATABASE IF EXISTS \"$NEWDB\" WITH (FORCE)" >/dev/null 2>&1 || true
-    rm -rf -- "$STAGE" "$WORK"
-    # «Nothing changed» also has to mean that the database is still there. If
-    # someone else removed it during this run, the block stays.
-    local now=0
-    [[ "$HAD_DB" == 0 ]] || db_state "$DB" || now=$?
-    if [[ "$now" == 1 ]]; then
-      echo "[restore-live] a base de destino desapareceu durante o restauro: as escritas ficam bloqueadas." >&2
-      last_word
-      exit 3
-    fi
-    [[ "$PREEXISTING" == 1 ]] || clear_maint
-    echo "[restore-live] falhou antes de alterar o estado; nada foi alterado." >&2
-    last_word
-    exit 1
-  fi
-  if rollback; then
-    rm -rf -- "$STAGE" "$OLDF" "$WORK"
-    [[ "$PREEXISTING" == 1 ]] || clear_maint
-    echo "[restore-live] falhou; estado anterior reposto." >&2
-    last_word
-    exit 2
-  fi
-  rm -rf -- "$WORK"
-  echo "[restore-live] falhou (código $rc) e o rollback também falhou: INTERVENÇÃO MANUAL (ver docs/operations/09-backup-e-restauracao.md)." >&2
-  last_word
-  exit 3
-}
-
 DIR="$(cd "${1:?Uso: restore-live.sh <diretório do backup> [--maintenance]}" && pwd)"
 OWN_MAINT=0; [[ "${2:-}" == "--maintenance" ]] && OWN_MAINT=1
 MAINT_FILE="${MAINTENANCE_FILE:-}"
@@ -99,10 +35,6 @@ lock_operation
 umask 077
 DB="$PGDATABASE"
 [[ "$DB" =~ ^[A-Za-z0-9_]+$ ]] || die "nome de base inválido"
-
-# Install trap early to ensure HOME_ERP_SAFETY_WARNING is shown even if get_unique_stamp fails
-# Using quoted command so bash resolves the function at EXIT time, not now
-trap 'finish' EXIT
 
 # Generate a unique timestamp: collision detection (BKP-021).
 # If a restore with the same timestamp already exists, generate a new one with microsecond precision.
@@ -139,11 +71,21 @@ get_unique_stamp() {
   die "não foi possível gerar um identificador único para o restauro (limite de tentativas atingido)"
 }
 
+# Install temporary trap to show warning on early get_unique_stamp() failure (BKP-021 PostgreSQL errors)
+trap '[[ -z "${HOME_ERP_SAFETY_WARNING:-}" ]] || echo "$HOME_ERP_SAFETY_WARNING" >&2' EXIT
+
 STAMP="$(get_unique_stamp)"
+
+# Remove temporary trap; it will be replaced with the full trap after resource initialization
+trap - EXIT
+
 NEWDB="${DB}_restore_${STAMP}"; OLDDB="${DB}_pre_restore_${STAMP}"
 STAGE="$FILES_DIR/.restore-staging-$STAMP"; OLDF="$FILES_DIR/.pre-restore-$STAMP"
 WORK="$(mktemp -d)"
 SWAPPED=0; OLD_MOVING=0; STAGED_MOVING=0; DONE=0; HAD_DB=1; STAY_BLOCKED=0; LIVE_UNVERIFIED=0
+set_maint() { [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]] && echo "{\"since\":\"$(date -u +%FT%TZ)\",\"phase\":\"Restauro\",\"jobId\":\"cli\"}" > "$MAINT_FILE" || true; }
+# Folga antes de remover a bandeira: a API observa-a de 500 em 500 ms e reinicia as ligações à base de dados.
+clear_maint() { if [[ "$OWN_MAINT" == 1 && -n "$MAINT_FILE" ]]; then sleep "${MAINTENANCE_SETTLE_S:-3}"; rm -f "$MAINT_FILE"; fi; }
 
 db_exists() {
   local rc=0
@@ -211,6 +153,60 @@ previous_state_is_back() {
   left="$(ls -A "$OLDF")" || return 1
   [[ -z "$left" ]]
 }
+
+finish() {
+  local rc=$?
+  trap - EXIT
+  # Clean up lock before any other cleanup (BKP-015)
+  unlock_operation() {
+    if [[ -n "${HOME_ERP_LOCK_FD:-}" ]]; then
+      exec 9>&- 2>/dev/null || true
+      unset HOME_ERP_LOCK_FD
+    fi
+  }
+  unlock_operation
+  # Whatever the outcome, the last word is that the way back is not a restorable backup.
+  last_word() { [[ -z "${HOME_ERP_SAFETY_WARNING:-}" ]] || echo "$HOME_ERP_SAFETY_WARNING" >&2; }
+  # O WORK só é apagado no fim: o rollback precisa da lista das entradas preparadas.
+  if [[ "$DONE" == 1 ]]; then rm -rf -- "$WORK"; clear_maint; last_word; exit 0; fi
+  # Stopped on a state that only the owner can sort out. 3, and never 1: on 1 the
+  # backup-agent reports «nothing changed» and lifts the write block.
+  if [[ "$STAY_BLOCKED" == 1 ]]; then
+    adm -c "DROP DATABASE IF EXISTS \"$NEWDB\" WITH (FORCE)" >/dev/null 2>&1 || true
+    rm -rf -- "$STAGE" "$WORK"
+    last_word
+    exit 3
+  fi
+  if [[ "$SWAPPED" == 0 && "$OLD_MOVING" == 0 ]]; then
+    adm -c "DROP DATABASE IF EXISTS \"$NEWDB\" WITH (FORCE)" >/dev/null 2>&1 || true
+    rm -rf -- "$STAGE" "$WORK"
+    # «Nothing changed» also has to mean that the database is still there. If
+    # someone else removed it during this run, the block stays.
+    local now=0
+    [[ "$HAD_DB" == 0 ]] || db_state "$DB" || now=$?
+    if [[ "$now" == 1 ]]; then
+      echo "[restore-live] a base de destino desapareceu durante o restauro: as escritas ficam bloqueadas." >&2
+      last_word
+      exit 3
+    fi
+    [[ "$PREEXISTING" == 1 ]] || clear_maint
+    echo "[restore-live] falhou antes de alterar o estado; nada foi alterado." >&2
+    last_word
+    exit 1
+  fi
+  if rollback; then
+    rm -rf -- "$STAGE" "$OLDF" "$WORK"
+    [[ "$PREEXISTING" == 1 ]] || clear_maint
+    echo "[restore-live] falhou; estado anterior reposto." >&2
+    last_word
+    exit 2
+  fi
+  rm -rf -- "$WORK"
+  echo "[restore-live] falhou (código $rc) e o rollback também falhou: INTERVENÇÃO MANUAL (ver docs/operations/09-backup-e-restauracao.md)." >&2
+  last_word
+  exit 3
+}
+trap finish EXIT
 
 set_maint
 check_interrupted_state "$DB" "$STAMP" || { STAY_BLOCKED=1; exit 3; }
