@@ -156,6 +156,7 @@ export class CardsService {
       paymentAccountId?: string;
       holderPersonId?: string;
     },
+    actorId?: string,
   ) {
     if (input.holderPersonId) await assertPerson(this.prisma, householdId, input.holderPersonId);
     const cardId = newId();
@@ -216,9 +217,23 @@ export class CardsService {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action: 'card.created',
           entityType: 'Card',
           entityId: cardId,
+        },
+      });
+
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'account.created',
+          entityType: 'FinancialAccount',
+          entityId: accountId,
+          changedFields: ['name', 'kind', 'type', 'currency', 'openingBalance'],
         },
       });
 
@@ -245,6 +260,7 @@ export class CardsService {
       paymentAccountId?: string | null;
       holderPersonId?: string | null;
     },
+    actorId?: string,
   ) {
     const card = await this.findOne(householdId, id);
     const previousHolder = card.account?.holderPersonId ?? null;
@@ -290,6 +306,7 @@ export class CardsService {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action: 'card.updated',
           entityType: 'Card',
           entityId: id,
@@ -299,17 +316,40 @@ export class CardsService {
             : undefined,
         },
       });
+
+      // Record account changes if name or holder changed
+      const accountChangedFields = [];
+      if (name) accountChangedFields.push('name');
+      if (holderChanged) accountChangedFields.push('holderPersonId');
+      if (accountChangedFields.length > 0) {
+        await tx.auditEvent.create({
+          data: {
+            id: newId(),
+            householdId,
+            actorType: 'HUMAN',
+            actorId,
+            action: 'account.updated',
+            entityType: 'FinancialAccount',
+            entityId: card.accountId,
+            changedFields: accountChangedFields,
+            reason: holderChanged
+              ? `holderPersonId: ${previousHolder ?? 'shared'} → ${input.holderPersonId ?? 'shared'}`
+              : undefined,
+          },
+        });
+      }
+
       return updated;
     });
   }
 
   /** Arquiva o cartão e a sua conta de passivo. Faturas, parcelas e pagamentos ficam intactos. */
-  archive(householdId: string, id: string) {
-    return this.changeStatus(householdId, id, 'ACTIVE', 'ARCHIVED', 'card.archived');
+  archive(householdId: string, id: string, actorId?: string) {
+    return this.changeStatus(householdId, id, 'ACTIVE', 'ARCHIVED', 'card.archived', actorId);
   }
 
-  reactivate(householdId: string, id: string) {
-    return this.changeStatus(householdId, id, 'ARCHIVED', 'ACTIVE', 'card.reactivated');
+  reactivate(householdId: string, id: string, actorId?: string) {
+    return this.changeStatus(householdId, id, 'ARCHIVED', 'ACTIVE', 'card.reactivated', actorId);
   }
 
   private async changeStatus(
@@ -318,6 +358,7 @@ export class CardsService {
     from: 'ACTIVE' | 'ARCHIVED',
     to: 'ACTIVE' | 'ARCHIVED',
     action: string,
+    actorId?: string,
   ) {
     const card = await this.findOne(householdId, id);
     if (card.status !== from) {
@@ -339,12 +380,27 @@ export class CardsService {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action,
           entityType: 'Card',
           entityId: id,
           changedFields: ['status'],
         },
       });
+
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: action.replace('card.', 'account.'),
+          entityType: 'FinancialAccount',
+          entityId: card.accountId,
+          changedFields: ['status'],
+        },
+      });
+
       return { id, status: to };
     });
   }

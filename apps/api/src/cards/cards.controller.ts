@@ -38,27 +38,28 @@ export class CardsController {
   }
 
   @Post()
-  create(@HouseholdId() householdId: string, @Body() dto: CreateCardDto) {
-    return this.cards.create(householdId, dto);
+  create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateCardDto) {
+    return this.cards.create(householdId, dto, auth.userId);
   }
 
   @Patch(':id')
   update(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCardDto,
   ) {
-    return this.cards.update(householdId, id, dto);
+    return this.cards.update(householdId, id, dto, auth.userId);
   }
 
   @Post(':id/archive')
-  archive(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.cards.archive(householdId, id);
+  archive(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.cards.archive(householdId, id, auth.userId);
   }
 
   @Post(':id/reactivate')
-  reactivate(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.cards.reactivate(householdId, id);
+  reactivate(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.cards.reactivate(householdId, id, auth.userId);
   }
 
   @Get(':id/statements')

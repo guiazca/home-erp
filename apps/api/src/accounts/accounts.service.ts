@@ -161,6 +161,7 @@ export class AccountsService {
       notes?: string;
       extraIdentifiers?: Prisma.InputJsonObject;
     },
+    actorId?: string,
   ) {
     // A credit card account only exists behind a card: alone it has no statements
     // and cannot be paid or edited.
@@ -215,6 +216,7 @@ export class AccountsService {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action: 'account.created',
           entityType: 'FinancialAccount',
           entityId: id,
@@ -243,6 +245,7 @@ export class AccountsService {
       /** Replaces the whole object; used by the module that owns these keys. */
       extraIdentifiers?: Prisma.InputJsonObject;
     },
+    actorId?: string,
   ) {
     const existing = await this.findOne(householdId, id);
     // O cartão é editado pelo seu próprio módulo: o nome da conta acompanha-o.
@@ -307,6 +310,7 @@ export class AccountsService {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action: 'account.updated',
           entityType: 'FinancialAccount',
           entityId: id,
@@ -323,12 +327,12 @@ export class AccountsService {
   }
 
   /** Arquiva: deixa de aceitar movimentos; saldo, movimentos e histórico ficam intactos. */
-  archive(householdId: string, id: string) {
-    return this.changeStatus(householdId, id, 'ACTIVE', 'ARCHIVED', 'account.archived');
+  archive(householdId: string, id: string, actorId?: string) {
+    return this.changeStatus(householdId, id, 'ACTIVE', 'ARCHIVED', 'account.archived', actorId);
   }
 
-  reactivate(householdId: string, id: string) {
-    return this.changeStatus(householdId, id, 'ARCHIVED', 'ACTIVE', 'account.reactivated');
+  reactivate(householdId: string, id: string, actorId?: string) {
+    return this.changeStatus(householdId, id, 'ARCHIVED', 'ACTIVE', 'account.reactivated', actorId);
   }
 
   private async changeStatus(
@@ -337,6 +341,7 @@ export class AccountsService {
     from: 'ACTIVE' | 'ARCHIVED',
     to: 'ACTIVE' | 'ARCHIVED',
     action: string,
+    actorId?: string,
   ) {
     const account = await this.findOne(householdId, id);
     if (account.type === 'CREDIT_CARD') {
@@ -360,6 +365,7 @@ export class AccountsService {
           id: newId(),
           householdId,
           actorType: 'HUMAN',
+          actorId,
           action,
           entityType: 'FinancialAccount',
           entityId: id,
