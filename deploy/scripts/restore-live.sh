@@ -50,11 +50,12 @@ get_unique_stamp() {
     # - _pre_restore_ database (previous state backup)
     # - .restore-staging directory (staged files)
     # - .pre-restore directory (previous files)
-    db_state "$testdb" >/dev/null 2>&1; rc=$?
+    # Safe set -e handling: rc=0; command || rc=$?
+    rc=0; db_state "$testdb" >/dev/null 2>&1 || rc=$?
     [[ "$rc" == 2 ]] && die "não foi possível consultar o PostgreSQL"
     local restore_ok=$([[ "$rc" == 1 ]] && echo 1 || echo 0)
 
-    db_state "$olddb" >/dev/null 2>&1; rc=$?
+    rc=0; db_state "$olddb" >/dev/null 2>&1 || rc=$?
     [[ "$rc" == 2 ]] && die "não foi possível consultar o PostgreSQL"
     local prerestore_ok=$([[ "$rc" == 1 ]] && echo 1 || echo 0)
 
