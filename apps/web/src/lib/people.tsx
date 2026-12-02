@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
-import { SelectField } from '../ui';
+import { Alert, SelectField, problemMessage } from '../ui';
 
 export interface Person {
   id: string;
@@ -38,15 +38,18 @@ export function PersonSelect({
 }) {
   const people = usePeople();
   return (
-    <SelectField label={label} hint={hint} value={value} onChange={onChange}>
-      <option value="">{emptyLabel}</option>
-      {(people.data ?? [])
-        .filter((p) => p.isActive || p.id === value)
-        .map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.displayName}
-          </option>
-        ))}
-    </SelectField>
+    <>
+      <SelectField label={label} hint={hint} value={value} onChange={onChange}>
+        <option value="">{emptyLabel}</option>
+        {(people.data ?? [])
+          .filter((p) => p.isActive || p.id === value)
+          .map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.displayName}
+            </option>
+          ))}
+      </SelectField>
+      {people.isError && <Alert>{`Não foi possível carregar as pessoas. ${problemMessage(people.error) ?? ''}`.trim()}</Alert>}
+    </>
   );
 }

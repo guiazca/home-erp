@@ -1,4 +1,4 @@
-import { ConfirmDialog, DecimalInput } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type Me } from '../lib/api';
@@ -33,10 +33,11 @@ export function AccountsPage({ me }: { me: Me }) {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
 
-  const { data: accounts, isLoading } = useQuery<Account[]>({
+  const accountsQuery = useQuery<Account[]>({
     queryKey: ['accounts'],
     queryFn: () => api.get<Account[]>('/accounts'),
   });
+  const { data: accounts, isLoading } = accountsQuery;
 
   const [name, setName] = useState('');
   const [type, setType] = useState<string>('CHECKING');
@@ -172,7 +173,11 @@ export function AccountsPage({ me }: { me: Me }) {
         </form>
       )}
 
-      {assets.length === 0 && liabilities.length === 0 ? (
+      {accountsQuery.isError ? (
+        <div className="card">
+          <ErrorAlert error={accountsQuery.error} />
+        </div>
+      ) : assets.length === 0 && liabilities.length === 0 ? (
         <div className="card empty">
           <p>Ainda não há contas.</p>
           <p className="small">Crie a primeira para começar a registar movimentos.</p>
@@ -335,6 +340,8 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
         ...(canEditBalance && openingBalance !== storedBalance
           ? { openingBalance: toApiDecimal(openingBalance, amountRule(account.currency, true)) }
           : {}),
+        // Optimistic concurrency control: include the version to detect stale forms.
+        ...(account.updatedAt ? { expectedUpdatedAt: account.updatedAt } : {}),
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['accounts'] });
@@ -343,6 +350,7 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
     },
   });
   const problem = save.error instanceof ApiError ? save.error.problem : null;
+  const isConflict = save.error instanceof ApiError && save.error.status === 409;
 
   return (
     <form
@@ -354,7 +362,23 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
       }}
     >
       <h2 style={{ marginTop: 0 }}>Editar conta</h2>
-      {problem && (
+      {isConflict && (
+        <div className="alert alert--error" role="alert">
+          <strong>Dados desatualizados:</strong> {problem?.detail ?? 'Esta conta foi alterada noutro lugar.'}
+          <br />
+          <button
+            type="button"
+            className="secondary"
+            style={{ marginTop: 'var(--space-2)' }}
+            onClick={() => {
+              onClose();
+            }}
+          >
+            Fechar e recarregar
+          </button>
+        </div>
+      )}
+      {problem && !isConflict && (
         <div className="alert alert--error" role="alert">
           {problem.detail ?? problem.title}
         </div>

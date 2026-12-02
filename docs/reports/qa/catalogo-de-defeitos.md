@@ -7,10 +7,10 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | Conjunto | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
-|   integrados na `main`, **sem release** | 6 | 18 | 32 | 23 | 79 |
+|   integrados na `main`, **sem release** | 6 | 18 | 33 | 24 | 81 |
 |   corrigidos em branch, por integrar | 0 | 0 | 0 | 0 | 0 |
-|   **não implementados** (aberto) | 0 | 0 | 12 | 2 | 14 |
-|   parciais (a PR declara que falta parte) | 0 | 0 | 5 | 4 | 9 |
+|   **não implementados** (aberto) | 0 | 0 | 11 | 2 | 13 |
+|   parciais (a PR declara que falta parte) | 0 | 0 | 5 | 3 | 8 |
 |   pendentes (fundidos; revisão, validação ou decisão por fazer) | 0 | 4 | 9 | 10 | 23 |
 |   limitação aceite (decisão registada) | 0 | 0 | 0 | 1 | 1 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
@@ -152,13 +152,14 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | TRC-004 | integrado | [#80](https://github.com/guiazca/home-erp/pull/80) | Ordem de marcação sem efeito na regra. CI (run 46470115192): `import-duplicates` 14/14 | Reauditoria, release |
 | TRC-014 | integrado | [#80](https://github.com/guiazca/home-erp/pull/80) | Pagamento proposto a uma só linha. CI (run 46470115192): `import-duplicates` 14/14 | Reauditoria, release |
 | IMP-014 | pendente | [#80](https://github.com/guiazca/home-erp/pull/80), [#101](https://github.com/guiazca/home-erp/pull/101) | Confirmação por linha, contada e auditada. CI (run 46470115192): `import-atomic-confirmation` 2/2. `P2028` pode dar 500 a meio (declarado na PR) | Decisão sobre a atomicidade por lote; aditamento ao ADR-0027 |
-| IMP-021 | parcial | [#85](https://github.com/guiazca/home-erp/pull/85) (com #72 empilhada; #72 fechada sem fusão própria) | Acentos corretos na leitura. CI (run 46470115192): `import-encoding` 13/13; #102 também valida | Original guardado sem os bytes originais; codificações de um byte lidas como Windows-1252 sem aviso; UTF-16 com BOM passa a ser recusado |
+| IMP-021 | parcial | [#85](https://github.com/guiazca/home-erp/pull/85), [#130](https://github.com/guiazca/home-erp/pull/130) (com #72 empilhada; #72 fechada sem fusão própria) | Acentos corretos na leitura; #130 recusa texto com U+FFFD em vez de o gravar. CI (run 46470115192): `import-encoding` 13/13; #102 também valida | Original guardado sem os bytes originais; codificações de um byte lidas como Windows-1252 sem aviso; UTF-16 com BOM passa a ser recusado |
 | IMP-010 | parcial | [#124](https://github.com/guiazca/home-erp/pull/124) | Declaração obrigatória para possível duplicado de movimento manual (DE-11 ratificada a 01/12); fundida em `9c69c4d` | A API já aceita `linkToTransactionId` e o ImportPage usa-o; confirmar se cobre movimentos manuais ou se fica para a issue #123 |
 | TRC-008 | parcial | [#85](https://github.com/guiazca/home-erp/pull/85) | Destino de cada linha visível na confirmação; a PR declara a correção parcial | Destino não gravado: `skippedLines` não é guardado (DE-10 por decidir) |
-| TRC-021 | parcial | [#85](https://github.com/guiazca/home-erp/pull/85) | Só o caminho `payCardStatementInTx`, com reserva confirmada | Outros caminhos que gravam descrição (`transactions.service.ts`, `transfer-pairing.service.ts`) |
-| CON-013 | parcial | [#77](https://github.com/guiazca/home-erp/pull/77) | Evento de auditoria com autor em contas, cartões, categorias, recorrências, câmbio, fornecedores e contratos | Cartões alimentação: `create` e `update` em `benefit-cards.service.ts` sem evento |
-| CON-016 | parcial | [#87](https://github.com/guiazca/home-erp/pull/87) | Só a falha de escrita apanhada pelo `put` (disco cheio) apaga o ficheiro parcial | Outras causas de ficheiros órfãos de extratos, não enumeradas pela PR |
-| UI-004 | parcial | [#86](https://github.com/guiazca/home-erp/pull/86) | Leituras falhadas mostram erro em vez de «não há dados» em 11 ecrãs | `/contas` e `/cartoes` com falso vazio; ecrã de entrada com a API parada; `PersonSelect` (`lib/people.tsx`) sem aviso; contador e ligação em `App.tsx` sem aviso |
+| TRC-021 | parcial | [#85](https://github.com/guiazca/home-erp/pull/85), [#130](https://github.com/guiazca/home-erp/pull/130) | Caminho `payCardStatementInTx` com a descrição importada (#130) e reserva confirmada; teste de integração da PR | Outros caminhos que gravam descrição (`transactions.service.ts`, `transfer-pairing.service.ts`) |
+| CON-013 | integrado | [#77](https://github.com/guiazca/home-erp/pull/77), [#131](https://github.com/guiazca/home-erp/pull/131) | Evento de auditoria com autor em contas, cartões (crédito e alimentação), categorias, recorrências, câmbio, fornecedores e contratos; `@Auth()` nas rotas de controlo (#131); fundida a 02/12 em `9f0b11a`; testes de regressão da PR | Reauditoria, release |
+| CON-016 | parcial | [#87](https://github.com/guiazca/home-erp/pull/87), [#131](https://github.com/guiazca/home-erp/pull/131) | Falha de escrita apanhada pelo `put` (disco cheio) apaga o ficheiro parcial; ficheiros órfãos por processo morto ficam por tratar | Processo morto entre `put` e a transação; limpeza adiada para a issue #132 |
+| UI-004 | parcial | [#86](https://github.com/guiazca/home-erp/pull/86), [#134](https://github.com/guiazca/home-erp/pull/134) | Leituras falhadas mostram erro em vez de «não há dados» nas contas, cartões, câmbio, entrada, `PersonSelect`, contador, relatórios e calendário; fundida a 02/12 em `6c480d9`; 15 testes falham na `main` antes da correção | Dados em cache sem aviso quando a atualização falha (issue #135); QA em browser e resposta que não é JSON por testar; Configurações → Utilizadores (escrita, UI-003) |
+| UI-018 | integrado | [#133](https://github.com/guiazca/home-erp/pull/133) | Edição de contas com controlo de concorrência: `updatedAt` e `expectedUpdatedAt`, HTTP 409 e aviso na interface; fundida a 02/12 em `96831f9`; teste de regressão da PR | Revisão e QA em browser não registadas; reauditoria, release |
 
 <a id="achados-posteriores"></a>
 
@@ -273,7 +274,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | UI-014 | Acessibilidade | Erros genéricos ou em inglês, sem associação ao campo | — | U | C2 | — |
 | UI-015 | Interface | Moeda preferida ignorada | — | U | C1 | Integrado na `main`, sem release. |
 | UI-016 | Acessibilidade | Arquivados abaixo do contraste exigido | — | U | C1 | — |
-| UI-018 | Interface | Um formulário desatualizado repõe notas antigas | — | U | C2 | — |
+| UI-018 | Interface | Um formulário desatualizado repõe notas antigas | — | U | C2 | Integrado na `main`, sem release. |
 | UI-024 | Acessibilidade | Estados do calendário só diferem na cor do contorno | — | U | C2 | — |
 | UI-027 | Interface | Conta ou cartão alimentação sem movimentos não grava edições | — | R | C2 | Integrado na `main`, sem release. |
 | PRF-001 | Interface | Transações mostra só 100 linhas, sem paginação; prestações futuras escondem o que já se gastou | FIN-010, UI-007 | D R | C1 | Avaliações P1–P2. P2: a revisão cruzada confirmou a pesquisa e o CSV como contorno (1 avaliação P1, 3 P2). P1 se rever o mês neste ecrã for função essencial |
@@ -312,7 +313,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | CON-007 | Concorrência | Fornecedores que só diferem em maiúsculas, em paralelo | — | U | C1 | Integrado na `main`, sem release. |
 | CON-010 | Concorrência | Duas ligações de recuperação válidas ao mesmo tempo | — | U | C1 | Integrado na `main`, sem release. |
 | CON-012 | Auditoria | Cadeia de auditoria quebrada em alterações concorrentes | — | U | C2 | Fundido; validação por registar. |
-| CON-013 | Auditoria | Escritas sem evento de auditoria ou sem autor | — | U | C2 | Parcialmente corrigido. |
+| CON-013 | Auditoria | Escritas sem evento de auditoria ou sem autor | — | U | C2 | Integrado na `main`, sem release. |
 | CON-014 | Concorrência | Saldo inicial alterado depois de já haver movimentos | — | U | C2 | Integrado na `main`, sem release. |
 | CON-016 | Operação | Ficheiros órfãos com dados de extratos | — | U | C1 | Parcialmente corrigido. |
 | CON-017 | Operação | «Pronto» antes de o TCP aceitar ligações | — | U | C1 | Fundido; validação por registar. |
@@ -334,13 +335,13 @@ Defeitos confirmados sem correção completa (estado diferente de integrado), ag
 | Funcionalidade | Restantes | P0 | P1 | P2 | P3 | Identificadores (gravidade, C) |
 | --- | --- | --- | --- | --- | --- | --- |
 | Acessibilidade | 6 | 0 | 0 | 6 | 0 | UI-011 (P2, C1), UI-012 (P2, C2), UI-013 (P2, C2), UI-014 (P2, C2), UI-016 (P2, C1), UI-024 (P2, C2) |
-| Auditoria | 2 | 0 | 0 | 0 | 2 | CON-012 (P3, C2), CON-013 (P3, C2) |
+| Auditoria | 1 | 0 | 0 | 0 | 1 | CON-012 (P3, C2) |
 | Backup | 1 | 0 | 0 | 0 | 1 | BKP-013 (P3, C2) |
 | Cartões | 1 | 0 | 0 | 0 | 1 | DOM-014 (P3, C1) |
 | Desempenho | 2 | 0 | 0 | 2 | 0 | PRF-003 (P2, C2), PRF-004 (P2, C2) |
 | Faturas | 4 | 0 | 1 | 2 | 1 | FIN-004 (P1, C2), DOM-007 (P2, C2), DOM-008 (P2, C2), DOM-015 (P3, C1) |
 | Importação | 14 | 0 | 2 | 7 | 5 | IMP-003 (P1, C3), TRC-003 (P1, C3), IMP-010 (P2, C2), IMP-014 (P2, C3), IMP-021 (P2, C2), TRC-008 (P2, C2), TRC-010 (P2, C2), TRC-018 (P2, C2), TRC-019 (P2, C2), IMP-017 (P3, C2), IMP-020 (P3, C2), XIMP-003 (P3, C1), TRC-020 (P3, C1), TRC-021 (P3, C1) |
-| Interface | 11 | 0 | 1 | 7 | 3 | UI-001 (P1, C2), UI-004 (P2, C2), UI-005 (P2, C2), UI-008 (P2, C2), UI-009 (P2, C2), UI-010 (P2, C1), UI-018 (P2, C2), PRF-001 (P2, C1), UI-021 (P3, C1), UI-022 (P3, C1), UI-023 (P3, C1) |
+| Interface | 10 | 0 | 1 | 6 | 3 | UI-001 (P1, C2), UI-004 (P2, C2), UI-005 (P2, C2), UI-008 (P2, C2), UI-009 (P2, C2), UI-010 (P2, C1), PRF-001 (P2, C1), UI-021 (P3, C1), UI-022 (P3, C1), UI-023 (P3, C1) |
 | Localização | 2 | 0 | 0 | 0 | 2 | UI-020 (P3, C1), UI-026 (P3, C1) |
 | Operação | 4 | 0 | 0 | 2 | 2 | SEC-003 (P2, C2), SEC-004 (P2, C2), CON-016 (P3, C1), CON-017 (P3, C1) |
 
@@ -358,7 +359,7 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | IMP-014 | P2 | completa com ressalva | na main (#80, #101) | CI: import-atomic-confirmation 2/2 | decisão | Decidir a atomicidade por lote e aditar ao ADR-0027 |
 | IMP-017 | P3 | completa | na main via #80 | CI: leitores unitários | validação | Validar com extratos reais BB e Bradesco (D14) |
 | IMP-020 | P3 | completa com limitação aceite | na main (#81, #88, #124) | Limite testado no CI | revisão | Revisão e QA de #81 e #88 (declaradas por fazer) |
-| IMP-021 | P2 | parcial | na main (#85; #72 fechada, empilhada) | CI: `import-encoding` 13/13 e #102 | desenvolvimento | Original guardado sem bytes originais (a API recebe texto UTF-8); codificações de um byte lidas como Windows-1252 sem aviso; UTF-16 com BOM passa a ser recusado |
+| IMP-021 | P2 | parcial | na main (#85, #130; #72 fechada, empilhada) | CI: `import-encoding` 13/13 e #102; #130 com teste de integração | desenvolvimento | Original guardado sem bytes originais (a API recebe texto UTF-8); codificações de um byte lidas como Windows-1252 sem aviso; #130 recusa U+FFFD e UTF-16 com BOM |
 | XIMP-003 | P3 | completa | na main via #80 | CI: leitores unitários | validação | Validar com extratos reais (D14) |
 | TRC-003 | P1 | completa | na main via #80 | CI: leitores unitários | validação | Validar com extratos reais (D14) |
 | TRC-008 | P2 | parcial | na main (#85) | Testes da PR; declarado parcial | decisão | Destino de cada linha não é gravado (`skippedLines`); DE-10 por decidir |
@@ -366,18 +367,17 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | TRC-018 | P2 | completa | na main via #80 | CI: leitores unitários | validação | Validar com extratos reais (D14) |
 | TRC-019 | P2 | completa | na main (#80, #122) | CI: import-duplicates 14/14 | revisão | QA independente da #122 (declarada por fazer) |
 | TRC-020 | P3 | completa | na main via #80 | CI: leitores unitários | validação | Validar com extratos reais (D14) |
-| TRC-021 | P3 | parcial | na main (#85) | Testes de `payCardStatementInTx` | desenvolvimento | Outros caminhos que gravam descrição em `transactions.service.ts` e `transfer-pairing.service.ts` |
+| TRC-021 | P3 | parcial | na main (#85, #130) | Teste de integração de #130 e testes de `payCardStatementInTx` | desenvolvimento | Outros caminhos que gravam descrição em `transactions.service.ts` e `transfer-pairing.service.ts` |
 | FIN-004 | P1 | completa | na main (#73) | CI: testes de API | revisão | Revisão independente e QA de #73 |
 | DOM-007 | P2 | completa | na main (#73) | CI: testes de API | revisão | Revisão independente e QA de #73 |
 | DOM-008 | P2 | parcial | na main (#83) | Não verificado: suite completa, HTTP e browser (declarado) | decisão | A PR declara «parcial» sem descrever o que falta; confirmar o âmbito com o proprietário |
 | DOM-014 | P3 | completa | na main (#84) | CI: testes de web | revisão | Revisão e QA de #84 (declaradas por fazer) |
 | DOM-015 | P3 | completa | na main (#73, #90) | CI: testes de web e API | revisão | Revisão independente e QA de #73 e #90 |
 | CON-012 | P3 | completa | na main (#77) | CI: testes de API | revisão | Revisão independente e QA de #77 |
-| CON-013 | P3 | parcial | na main (#77) | Testes onde há evento de auditoria | desenvolvimento | Cartões alimentação: `create` e `update` em `benefit-cards.service.ts` sem evento |
-| CON-016 | P3 | parcial | na main (#87) | Testes do caso de disco cheio | desenvolvimento | Outras causas de ficheiros órfãos de extratos, não enumeradas pela PR |
+| CON-016 | P3 | parcial | na main (#87, #131) | Testes do caso de disco cheio; #131 sem teste de processo morto | adiado | Processo morto entre `put` e a transação; limpeza adiada para a issue #132 |
 | CON-017 | P3 | completa | na main (#87) | CI | revisão | Revisão e QA de #87 (declaradas por fazer) |
 | UI-001 | P1 | completa | na main (#51) | QA de `8f9e2c2` com uma ressalva | revisão | Confirmar que as quatro alterações pedidas pela revisão foram aplicadas |
-| UI-004 | P2 | parcial | na main (#86) | Testes dirigidos e typecheck; sem QA em browser | desenvolvimento | `/contas` e `/cartoes` com falso vazio; ecrã de entrada com a API parada; `PersonSelect` sem aviso; contador e ligação em `App.tsx` sem aviso |
+| UI-004 | P2 | parcial | na main (#86, #134) | Testes de #134 (15 falham na `main` antes da correção); sem QA em browser | desenvolvimento | Cache sem aviso (issue #135); resposta que não é JSON e browser por testar; `/contas`, `/cartoes`, `PersonSelect` e contador já cobertos |
 | UI-005 | P2 | completa | na main (#51) | QA de `8f9e2c2` com uma ressalva | revisão | Confirmar que as quatro alterações pedidas pela revisão foram aplicadas |
 | UI-008 | P2 | não implementada | não | não | desenvolvimento | Lista de débito só com as 200 mais recentes; depende da DE-12 |
 | UI-009 | P2 | não implementada | não | não | desenvolvimento | Quem só lê vê ações de escrita |
@@ -387,7 +387,6 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | UI-013 | P2 | não implementada | não | não | adiado | Foco do teclado (adiado por decisão do proprietário em 02/12/2026; issue #129) |
 | UI-014 | P2 | não implementada | não | não | desenvolvimento | Erros genéricos ou em inglês, sem associação ao campo |
 | UI-016 | P2 | não implementada | não | não | adiado | Contraste dos arquivados (adiado por decisão do proprietário em 02/12/2026; issue #129) |
-| UI-018 | P2 | não implementada | não | não | desenvolvimento | Formulário desatualizado repõe notas antigas |
 | UI-020 | P3 | parcial | na main (#106) | Testes da PR (`reportDates.test.tsx`) | desenvolvimento | `BackupPage.tsx:43` e `InboxPage.tsx:172` com `toFixed` e ponto decimal |
 | UI-021 | P3 | completa | na main (#78) | CI: testes de web | revisão | Revisão e QA de #78 |
 | UI-022 | P3 | não implementada | não | não | desenvolvimento | Formulários perdem-se sem aviso; bloqueado na PR #78 |
@@ -402,11 +401,11 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 
 | Necessidade | Quantidade | Defeitos |
 | --- | --- | --- |
-| desenvolvimento | 16 | IMP-010, IMP-021, TRC-021, CON-013, CON-016, UI-004, UI-008, UI-009, UI-014, UI-018, UI-020, UI-022, UI-023, PRF-001, PRF-003, PRF-004 |
+| desenvolvimento | 13 | IMP-010, IMP-021, TRC-021, UI-004, UI-008, UI-009, UI-014, UI-020, UI-022, UI-023, PRF-001, PRF-003, PRF-004 |
 | decisão | 3 | IMP-014, TRC-008, DOM-008 |
 | revisão | 15 | SEC-003, SEC-004, IMP-020, TRC-019, FIN-004, DOM-007, DOM-014, DOM-015, CON-012, CON-017, UI-001, UI-005, UI-010, UI-021, UI-026 |
 | validação | 8 | BKP-013, IMP-003, IMP-017, XIMP-003, TRC-003, TRC-010, TRC-018, TRC-020 |
-| adiado | 5 | UI-011, UI-012, UI-013, UI-016, UI-024 |
+| adiado | 6 | CON-016, UI-011, UI-012, UI-013, UI-016, UI-024 |
 
 ## Verificação e CI (15)
 

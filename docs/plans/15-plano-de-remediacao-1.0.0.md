@@ -108,11 +108,11 @@ aplicar-se. «Parte» quer dizer que o identificador **não fecha** com o lote.
 
 | Lote | Funcionalidade e causa | Defeitos | Ficheiros permitidos | Prova na cloud |
 | --- | --- | --- | --- | --- |
-| — | Nenhum lote elegível a 02/12/2026: RL-2, RL-3, RL-7 e RL-8 foram integrados | — | — | — |
+| UI-020 (resto) | Datas e decimais fora do formato português nos ecrãs de cópias de segurança e de entrada (`toFixed` e ponto decimal) | UI-020 | `apps/web/src/pages/BackupPage.tsx`, `apps/web/src/pages/InboxPage.tsx` e os testes de `apps/web/src/` que tocam nestes ecrãs | Teste que falha na `main` antes da correção e passa depois, na interface |
 
-**Integrados a 02/12/2026 (PR #105, #106, #111 e #127):** os lotes RL-2, RL-3, RL-7 e RL-8 saíram da lista porque o âmbito de cada um está terminado. O UI-020 fica **parcial** e o resto dele não tem lote aprovado, por isso não entra na lista.
+**Integrados a 02/12/2026 (PR #105, #106, #111 e #127):** os lotes RL-2, RL-3, RL-7 e RL-8 saíram da lista porque o âmbito de cada um está terminado. O UI-020 fica **parcial**; o resto dele tem lote autorizado pelo proprietário a 02/12/2026 (linha acima).
 
-**Sem lotes em 02/12/2026 (terceira passagem):** nenhum defeito restante tem lote aprovado. Dos 47 não integrados, 16 precisam de desenvolvimento ativo (9 abertos e 7 parciais), 3 de decisão do proprietário, 15 de revisão independente ou QA, 8 de validação com dados reais ou com os testes de restauro e 5 estão adiados por decisão do proprietário (issue #129). A rotina não faz revisão, validação com dados reais nem decisões, nem retoma defeitos adiados sem autorização expressa. Candidatos de desenvolvimento a propor ao proprietário, ainda sem lote: UI-020 (resto de `BackupPage.tsx` e `InboxPage.tsx`, classe C1). A lista fica vazia até o proprietário aprovar novos lotes.
+**Lote autorizado a 02/12/2026 (quarta passagem):** o proprietário autorizou o lote restante do UI-020 (classe C1). Nenhum outro lote tem aprovação. Dos 45 não integrados, 13 precisam de desenvolvimento ativo, 3 de decisão do proprietário, 15 de revisão independente ou QA, 8 de validação com dados reais ou com os testes de restauro e 6 estão adiados (5 por decisão do proprietário, issue #129, e CON-016, issue #132). A rotina não faz revisão, validação com dados reais nem decisões, nem retoma defeitos adiados sem autorização expressa.
 
 **Retirados a 28/11 (sessão interativa «REM-003», valores, datas e validações):**
 os lotes **RL-1, RL-4 e RL-5** saíram da tabela, porque o [R2.9](#r29) altera os
@@ -129,8 +129,8 @@ Em cada lote pode haver, além disso, um ficheiro de teste novo ao lado.
 - **RL-3:** só apresentação, com o `formatDate` existente; a taxa troca o
   separador **no texto**, sem converter para `number` nem arredondar; não muda
   `lib/format.ts`. Por isso não depende do R2.9.
-- A UI-004 continua aberta depois destes lotes: falta, pelo menos, o ecrã de
-  entrada com a API parada (autenticação) e o que a auditoria não testou.
+- A UI-004 continua aberta depois destes lotes: o [#134](https://github.com/guiazca/home-erp/pull/134) cobre o ecrã de
+  entrada com a API parada, sem prova em browser; falta o que a auditoria não testou e o que o catálogo lista.
 - O RL-3 só avança sem uma branch aberta sobre o `RatesPage.tsx`.
 
 **Antes do merge de cada PR da rotina**, numa sessão interativa: revisão
@@ -171,6 +171,31 @@ plano; estar aqui não autoriza nenhum pacote.
 | Movimentos e contas | FIN-007, FIN-009, CON-014 | Validação de montantes e datas; concorrência |
 
 Os defeitos de importação (IMP, XIMP e TRC) estão reservados à sessão principal.
+
+## Encerramento do desenvolvimento e publicação (ordem do proprietário, 02/12/2026)
+
+- A fase de desenvolvimento intensivo encerra. Não se abrem novos lotes de correção sem nova ordem do proprietário.
+- Publicação de uma versão de utilização experimental durante dezembro de 2026.
+- Início da utilização oficial previsto para janeiro de 2027.
+- Os defeitos não bloqueantes passam para manutenção evolutiva. Os defeitos adiados não contam como corrigidos.
+
+### Validações antes da publicação experimental
+
+- CI verde no PR de cada alteração que entre na publicação (validação geral, sem acompanhamento manual).
+- Extratos reais (D14) para IMP-003 e TRC-003, que estão integrados mas só com validação unitária.
+- Testes de restauro e de atualização (`test-backup-restore.mjs` e `test-upgrade.mjs`) para BKP-013, que não correram.
+- Revisão independente e QA de #73 (FIN-004) e confirmação das quatro alterações pedidas na revisão de #51 (UI-001).
+
+### Bloqueadores propostos (decisão do proprietário)
+
+| ID | Gravidade | Estado | Motivo |
+| --- | --- | --- | --- |
+| BKP-021 | P1 (proposta, fora da contagem) | aberto | Dois restauros com o mesmo segundo no nome: o *rollback* do segundo apaga a base em uso e diz que repôs o estado anterior |
+| IMP-003 e TRC-003 | P1 | integrados, sem validação com dados reais | Leitores de extratos sem ficheiros reais |
+| FIN-004 | P1 | integrado, sem revisão nem QA independentes | Faturas mais recentes no histórico |
+| UI-001 | P1 | integrado, revisão a pedir alterações | Terminar sessão; confirmar as quatro alterações |
+
+Propostos como não bloqueadores, a confirmar pelo proprietário: UI-004 (resto em #135), CON-016 (limpeza em #132) e os P2 e P3 abertos, que iriam para manutenção evolutiva.
 
 ## Índice
 
@@ -503,6 +528,7 @@ Os defeitos de importação (IMP, XIMP e TRC) estão reservados à sessão princ
 - **Regressão:** Componente com `GET` falhado; browser com API parada.
 - **Colisões:** `api.ts` com R1.5 e R2.4.
 - **Decisões:** — **PR previstos:** 3.
+- **Estado (02/12/2026):** UI-004 em branch no [#134](https://github.com/guiazca/home-erp/pull/134), por integrar. Cobre contas, cartões, câmbio, entrada, `PersonSelect`, contador de atenção, relatórios mensal e anual, calendário e importação. Ficou de fora o risco de dados em cache sem aviso, em [#135](https://github.com/guiazca/home-erp/issues/135). Toca `lib/people.tsx` e `App.tsx`, fora da lista de ficheiros acima.
 
 <a id="r32"></a>
 ### R3.2 — Interface coerente com as permissões
@@ -642,7 +668,7 @@ começar** e nenhum pertence à lista da rotina.
 | BL-SPR29-03 | Memória da API sobe de 464 para 1942 MiB com leituras e exportações em paralelo (15 000 movimentos) | desenvolvimento do #87 | um só volume medido |
 | BL-SPR29-04 | `/tmp` em memória do `backup-agent` igual ao limite de 1g e conta para ele: o ensaio de uma base grande pode ficar sem memória (**não reproduzido**) | desenvolvimento e revisão do #87 | verificar antes de integrar |
 | BL-SPR29-05 | `restore-isolated.sh` usa `pg_isready` pelo *socket* | desenvolvimento do #87 | mesmo padrão do CON-017 |
-| BL-SPR29-06 | UI-004 por cobrir: `lib/people.tsx` e o contador do `App.tsx` falham sem aviso; um erro JSON sem `title` nem `detail` não mostraria mensagem (**só lido no código**) | desenvolvimento e revisão do #86 | |
+| BL-SPR29-06 | UI-004 por cobrir: `lib/people.tsx` e o contador do `App.tsx` falham sem aviso; um erro JSON sem `title` nem `detail` não mostraria mensagem (**só lido no código**) | desenvolvimento e revisão do #86 | Em branch em [#134](https://github.com/guiazca/home-erp/pull/134), por integrar |
 | BL-SPR29-07 | Num par de fornecedores já duplicados, um `PATCH` com o próprio nome dá 409 (já na base) | revisão do #82 | |
 | BL-SPR29-08 | Faturas com linhas e sem leituras continuam a gerar alerta de consumo (já na base) | desenvolvimento e revisão do #83 | |
 | BL-SPR29-09 | A ordem de bloqueios de conta, cartão e comerciante não está no ADR-0027, só num comentário de código | revisão do #76 | registar em ADR |

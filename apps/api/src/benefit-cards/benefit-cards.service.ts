@@ -426,6 +426,7 @@ export class BenefitCardsService {
   async create(
     householdId: string,
     input: CardInput & { name: string; currency: string; country?: string; openingBalanceDate?: Date },
+    actorId?: string,
   ) {
     if (!input.name.trim()) throw new BadRequestException('O nome não pode estar vazio.');
     const settings = mergeSettings({}, input, input.currency);
@@ -441,11 +442,11 @@ export class BenefitCardsService {
       openingBalanceDate: input.openingBalanceDate,
       notes: input.notes,
       extraIdentifiers: { ...settings },
-    });
+    }, actorId);
     return { id: account.id };
   }
 
-  async update(householdId: string, id: string, input: CardInput) {
+  async update(householdId: string, id: string, input: CardInput, actorId?: string) {
     const card = await this.assertCard(householdId, id);
     const touchesSettings = [input.lastFour, input.expectedTopUpAmount, input.expectedTopUpDay].some(
       (v) => v !== undefined,
@@ -459,18 +460,18 @@ export class BenefitCardsService {
       extraIdentifiers: touchesSettings
         ? { ...mergeSettings(settingsOf(card.extraIdentifiers), input, card.currency) }
         : undefined,
-    });
+    }, actorId);
     return { id };
   }
 
-  async archive(householdId: string, id: string) {
+  async archive(householdId: string, id: string, actorId?: string) {
     await this.assertCard(householdId, id);
-    return this.accounts.archive(householdId, id);
+    return this.accounts.archive(householdId, id, actorId);
   }
 
-  async reactivate(householdId: string, id: string) {
+  async reactivate(householdId: string, id: string, actorId?: string) {
     await this.assertCard(householdId, id);
-    return this.accounts.reactivate(householdId, id);
+    return this.accounts.reactivate(householdId, id, actorId);
   }
 
   /** Card history, newest first, with the running balance. Cancelled rows stay visible but do not count. */

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, type BalanceReport, type Me, type MonthlyReport } from '../lib/api';
 import { CategoryTable } from './CategoryTable';
 import { personName, usePeople } from '../lib/people';
+import { Alert, ErrorAlert, problemMessage } from '../ui';
 import { currentMonth, formatDate, formatMoney } from '../lib/format';
 
 /**
@@ -69,6 +70,7 @@ export function ReportPage({ me }: { me: Me }) {
                 </option>
               ))}
             </select>
+            {people.isError && <Alert>{`Não foi possível carregar as pessoas. ${problemMessage(people.error) ?? ''}`.trim()}</Alert>}
           </div>
         </div>
       </div>
@@ -77,6 +79,12 @@ export function ReportPage({ me }: { me: Me }) {
       {isError && (
         <div className="alert alert--error" role="alert">
           Não foi possível carregar o relatório.
+        </div>
+      )}
+
+      {balances.isError && (
+        <div className="card" style={{ marginTop: 'var(--space-4)' }}>
+          <ErrorAlert error={balances.error} />
         </div>
       )}
 
