@@ -195,6 +195,16 @@ function assertStorableText(input: {
       `O ficheiro tem um carácter nulo ou inválido na linha ${line}. Grave-o como texto UTF-8 (não UTF-16) e carregue-o de novo.`,
     );
   }
+  // U+FFFD is the Unicode replacement character, indicating encoding issues.
+  // This typically occurs when a file is in a non-UTF-8 encoding (e.g., Windows-1252, Latin-1)
+  // but is interpreted as UTF-8.
+  const replacementChar = '�';
+  if (input.content.includes(replacementChar)) {
+    const line = input.content.slice(0, input.content.indexOf(replacementChar)).split(/\r\n|\r|\n/).length;
+    throw new BadRequestException(
+      `O ficheiro tem caracteres corrompidos (codificação) na linha ${line}. Grave-o como texto UTF-8 (não Windows-1252 nem UTF-16) e carregue-o de novo.`,
+    );
+  }
   const fields: unknown[] = [
     input.filename,
     input.adapter,
