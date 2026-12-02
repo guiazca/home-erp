@@ -12,10 +12,22 @@ afterEach(() => {
 
 const sources = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}'], { query: '?raw', import: 'default', eager: true });
 
+// Matches native dialogs called bare (`confirm(...)`) or via window/globalThis/self, not `dialog.confirm(...)`.
+const NATIVE_DIALOG = /(?<![\w$.])(?:(?:window|globalThis|self)\.)?(?:confirm|alert|prompt)\s*\(/;
+
 describe('confirmations', () => {
+  it('the guard detects bare and qualified native dialog calls', () => {
+    for (const code of ['confirm("x")', 'if (confirm ("x")) {}', 'window.confirm("x")', 'globalThis.alert("x")', 'self.prompt("x")', 'const ok = !confirm("x");']) {
+      expect(NATIVE_DIALOG.test(code), code).toBe(true);
+    }
+    for (const code of ['dialog.confirm("x")', 'onConfirm("x")', 'const confirmed = true', 'await askConfirm("x")']) {
+      expect(NATIVE_DIALOG.test(code), code).toBe(false);
+    }
+  });
+
   it('no screen opens a native browser dialog', () => {
     expect(Object.keys(sources).length).toBeGreaterThan(20);
-    const offenders = Object.entries(sources).filter(([, code]) => /\bwindow\.(confirm|alert|prompt)\(/.test(code)).map(([file]) => file);
+    const offenders = Object.entries(sources).filter(([, code]) => NATIVE_DIALOG.test(code)).map(([file]) => file);
     expect(offenders).toEqual([]);
   });
 
