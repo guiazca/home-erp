@@ -37,8 +37,8 @@ DB="$PGDATABASE"
 [[ "$DB" =~ ^[A-Za-z0-9_]+$ ]] || die "nome de base inválido"
 
 # Install trap early to ensure HOME_ERP_SAFETY_WARNING is shown even if get_unique_stamp fails
-# (the trap is defined later but referenced here via forward reference)
-trap finish EXIT
+# Using quoted command so bash resolves the function at EXIT time, not now
+trap 'finish' EXIT
 
 # Generate a unique timestamp: collision detection (BKP-021).
 # If a restore with the same timestamp already exists, generate a new one with microsecond precision.
