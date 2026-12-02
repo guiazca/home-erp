@@ -224,19 +224,6 @@ export class CardsService {
         },
       });
 
-      await tx.auditEvent.create({
-        data: {
-          id: newId(),
-          householdId,
-          actorType: 'HUMAN',
-          actorId,
-          action: 'account.created',
-          entityType: 'FinancialAccount',
-          entityId: accountId,
-          changedFields: ['name', 'kind', 'type', 'currency', 'openingBalance'],
-        },
-      });
-
       return card;
     });
   }
@@ -317,28 +304,6 @@ export class CardsService {
         },
       });
 
-      // Record account changes if name or holder changed
-      const accountChangedFields = [];
-      if (name) accountChangedFields.push('name');
-      if (holderChanged) accountChangedFields.push('holderPersonId');
-      if (accountChangedFields.length > 0) {
-        await tx.auditEvent.create({
-          data: {
-            id: newId(),
-            householdId,
-            actorType: 'HUMAN',
-            actorId,
-            action: 'account.updated',
-            entityType: 'FinancialAccount',
-            entityId: card.accountId,
-            changedFields: accountChangedFields,
-            reason: holderChanged
-              ? `holderPersonId: ${previousHolder ?? 'shared'} → ${input.holderPersonId ?? 'shared'}`
-              : undefined,
-          },
-        });
-      }
-
       return updated;
     });
   }
@@ -384,19 +349,6 @@ export class CardsService {
           action,
           entityType: 'Card',
           entityId: id,
-          changedFields: ['status'],
-        },
-      });
-
-      await tx.auditEvent.create({
-        data: {
-          id: newId(),
-          householdId,
-          actorType: 'HUMAN',
-          actorId,
-          action: action.replace('card.', 'account.'),
-          entityType: 'FinancialAccount',
-          entityId: card.accountId,
           changedFields: ['status'],
         },
       });
