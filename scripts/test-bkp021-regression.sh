@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Regression tests for BKP-021: Timestamp collision detection
 # Tests the actual get_unique_stamp() function from restore-live.sh
-# Run against production code to prevent regressions
+# Uses file/directory collisions and mocked db_state
 
 set -euo pipefail
 
@@ -14,138 +14,131 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "BKP-021 Regression Tests: Testing production function"
+echo "BKP-021 Regression Tests: Collision Detection"
 echo ""
 
-# Source the actual production code
-export MODE="direct"
-export HOME_ERP_MODE="direct"
+# Setup production environment
 export DB="homeerp_test"
 export FILES_DIR="$TEST_DIR/files"
-export MAINTENANCE_FILE=""
-export OPERATION_LOCK=""
 mkdir -p "$FILES_DIR"
 
-# Define die function (from lib.sh)
+# Define die function
 die() {
   echo "ERROR: $*" >&2
   exit 1
 }
 
-# Source lib.sh for other functions (db_state might be there)
-# source "$DEPLOY_DIR/scripts/lib.sh"  # Skip for now, we'll define what we need
-
-# Mock PostgreSQL connectivity for testing
-db_state_original() {
-  local db="$1"
-  case "$db" in
-    "homeerp_test_pre_restore_preexisting_collision_1")
-      return 0  # Exists (collision) — only specific ID
-      ;;
-    "homeerp_test_pre_restore_error_pgfail")
-      return 2  # PostgreSQL error — only specific ID
-      ;;
-    *)
-      return 1  # Doesn't exist (OK)
-      ;;
-  esac
+# Mock date to return fixed timestamp
+date() {
+  if [[ "${1:-}" == "-u" && "${2:-}" == "+%Y%m%dT%H%M%SZ" ]]; then
+    echo "20261202T190000Z"
+  else
+    /bin/date "$@"
+  fi
 }
 
-# Replace db_state with our mock for testing
+# Mock db_state - returns 1 (not exists) unless specifically configured
+_collision_restore_db="none"
+_collision_prerestore_db="none"
+_pg_error_restore="false"
+_pg_error_prerestore="false"
+
 db_state() {
-  db_state_original "$@"
+  local db="$1"
+
+  if [[ "$db" == "$_collision_restore_db" ]]; then
+    return 0  # Exists
+  fi
+  if [[ "$db" == "$_collision_prerestore_db" ]]; then
+    return 0  # Exists
+  fi
+  if [[ "$_pg_error_restore" == "true" && "$db" == homeerp_test_restore_* ]]; then
+    return 2  # PostgreSQL error
+  fi
+  if [[ "$_pg_error_prerestore" == "true" && "$db" == homeerp_test_pre_restore_* ]]; then
+    return 2  # PostgreSQL error
+  fi
+
+  return 1  # Doesn't exist
 }
 
-# Extract and source the actual function from production
-# Using a more robust method than sed
+# Source the actual function from production
 eval "$(sed -n '/^get_unique_stamp()/,/^}/p' "$DEPLOY_DIR/scripts/restore-live.sh")"
 
 echo "✅ TEST 1: Normal operation (no collisions)"
-STAMP1=$(get_unique_stamp)
-echo "   Generated timestamp: $STAMP1"
-[[ "$STAMP1" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "   ✗ FAILED: Invalid format"; exit 1; }
-echo "   ✓ Format valid"
+_collision_restore_db="none"
+_collision_prerestore_db="none"
+rc=0; output=$(get_unique_stamp 2>&1) || rc=$?
+STAMP1="$output"
+[[ $rc -eq 0 ]] || { echo "   ✗ FAILED: Exit code $rc"; exit 1; }
+[[ "$STAMP1" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || { echo "   ✗ FAILED: Invalid format: $STAMP1"; exit 1; }
+echo "   Generated: $STAMP1"
+echo "   ✓ Normal operation works"
 echo ""
 
-echo "✅ TEST 2: Pre-restore database collision detection"
-# Specific collision ID: homeerp_test_pre_restore_preexisting_collision_1
-COLLISION_ID="homeerp_test_pre_restore_preexisting_collision_1"
-COLLISION_STAMP="preexisting"  # Will resolve to the specific database name above
-
-# Note: In production, the timestamp would trigger the collision.
-# For this test, we simulate that the olddb name would match our mock.
-# Generate a stamp, then try with a DB name that triggers mock collision
-export DB="$COLLISION_ID"
-STAMP2=$(get_unique_stamp) || {
-  echo "   ✗ FAILED: Function failed unexpectedly"
-  exit 1
-}
-[[ "$STAMP2" != "$STAMP1" ]] || {
-  echo "   ✗ FAILED: Should generate different timestamp"
-  exit 1
-}
-echo "   Different timestamp generated: $STAMP2"
-echo "   ✓ Collision detected correctly"
-echo ""
-export DB="homeerp_test"
-
-echo "✅ TEST 3: Multiple simultaneous collisions"
-export DB="homeerp_test"
-mkdir -p "$FILES_DIR/.restore-staging-$STAMP2"
-mkdir -p "$FILES_DIR/.pre-restore-$STAMP2"
-STAMP3=$(get_unique_stamp)
-[[ "$STAMP3" != "$STAMP1" && "$STAMP3" != "$STAMP2" ]] || {
-  echo "   ✗ FAILED: Should generate unique timestamp"
-  exit 1
-}
-echo "   Generated: $STAMP3"
-echo "   ✓ Multiple collisions handled"
+echo "✅ TEST 2: Restore database collision detection"
+# Simulate restore database exists
+_collision_restore_db="homeerp_test_restore_$STAMP1"
+_collision_prerestore_db="none"
+rc=0; output=$(get_unique_stamp 2>&1) || rc=$?
+STAMP2="$output"
+[[ $rc -eq 0 ]] || { echo "   ✗ FAILED: Exit code $rc"; exit 1; }
+[[ "$STAMP2" != "$STAMP1" ]] || { echo "   ✗ FAILED: Should detect restore DB collision"; exit 1; }
+echo "   Different timestamp: $STAMP2"
+echo "   ✓ Restore database collision detected"
 echo ""
 
-echo "✅ TEST 4: PostgreSQL error handling (rc=2)"
-# Specific error ID: homeerp_test_pre_restore_error_pgfail
-export DB="homeerp_test_pre_restore_error_pgfail"
-ERROR_OUTPUT=$(get_unique_stamp 2>&1 || true)
-EXIT_CODE=$?
-
-# Check exit code is non-zero (die was called)
-if [[ $EXIT_CODE -ne 0 ]]; then
-  echo "   ✓ Exit code non-zero: $EXIT_CODE"
-else
-  echo "   ✗ FAILED: Should have non-zero exit code"
-  exit 1
-fi
-
-# Check error message present
-if echo "$ERROR_OUTPUT" | grep -q "não foi possível consultar o PostgreSQL"; then
-  echo "   ✓ Error message present"
-else
-  echo "   ✗ FAILED: Expected error message not found"
-  echo "   Got: $ERROR_OUTPUT"
-  exit 1
-fi
+echo "✅ TEST 3: Pre-restore database collision detection"
+# Simulate pre-restore database exists
+_collision_restore_db="none"
+_collision_prerestore_db="homeerp_test_pre_restore_$STAMP1"
+rc=0; output=$(get_unique_stamp 2>&1) || rc=$?
+STAMP3="$output"
+[[ $rc -eq 0 ]] || { echo "   ✗ FAILED: Exit code $rc"; exit 1; }
+[[ "$STAMP3" != "$STAMP1" ]] || { echo "   ✗ FAILED: Should detect pre-restore DB collision"; exit 1; }
+echo "   Different timestamp: $STAMP3"
+echo "   ✓ Pre-restore database collision detected"
 echo ""
-export DB="homeerp_test"
 
-echo "✅ TEST 5: Microse cond precision with repeated collisions"
-export DB="homeerp_test"
-STAMP4=$(date -u +%Y%m%dT%H%M%SZ)
-# Create collision with that exact second
-mkdir -p "$FILES_DIR/.restore-staging-$STAMP4"
-STAMP5=$(get_unique_stamp)
-[[ "$STAMP5" =~ Z-[0-9]+ ]] || {
-  echo "   ✗ FAILED: Should add microsecond precision"
-  exit 1
-}
-echo "   Generated with microseconds: $STAMP5"
-echo "   ✓ Microsecond precision working"
+echo "✅ TEST 4: Directory collision detection"
+# Simulate .restore-staging directory exists
+_collision_restore_db="none"
+_collision_prerestore_db="none"
+mkdir -p "$FILES_DIR/.restore-staging-$STAMP1"
+rc=0; output=$(get_unique_stamp 2>&1) || rc=$?
+STAMP4="$output"
+[[ $rc -eq 0 ]] || { echo "   ✗ FAILED: Exit code $rc"; exit 1; }
+[[ "$STAMP4" != "$STAMP1" ]] || { echo "   ✗ FAILED: Should detect directory collision"; exit 1; }
+echo "   Different timestamp: $STAMP4"
+echo "   ✓ Directory collision detected"
+echo ""
+
+echo "✅ TEST 5: PostgreSQL error on restore database"
+_collision_restore_db="none"
+_collision_prerestore_db="none"
+_pg_error_restore="true"
+_pg_error_prerestore="false"
+rc=0; output=$(get_unique_stamp 2>&1) || rc=$?
+[[ $rc -ne 0 ]] || { echo "   ✗ FAILED: Should have non-zero exit"; exit 1; }
+echo "$output" | grep -q "não foi possível consultar o PostgreSQL" || { echo "   ✗ FAILED: Expected error message"; echo "Got: $output"; exit 1; }
+echo "   ✓ PostgreSQL error detected and handled"
+echo ""
+
+echo "✅ TEST 6: PostgreSQL error on pre-restore database"
+_pg_error_restore="false"
+_pg_error_prerestore="true"
+rc=0; output=$(get_unique_stamp 2>&1) || rc=$?
+[[ $rc -ne 0 ]] || { echo "   ✗ FAILED: Should have non-zero exit"; exit 1; }
+echo "$output" | grep -q "não foi possível consultar o PostgreSQL" || { echo "   ✗ FAILED: Expected error message"; exit 1; }
+echo "   ✓ PostgreSQL error on pre-restore detected"
 echo ""
 
 echo "✅ All BKP-021 regression tests passed!"
 echo ""
 echo "Tested scenarios:"
-echo "  - Normal operation without collisions"
-echo "  - Pre-restore database collision detection"
-echo "  - Multiple simultaneous collisions"
-echo "  - PostgreSQL error handling (rc=2)"
-echo "  - Microsecond precision for repeated timestamps"
+echo "  - Normal operation (no collisions)"
+echo "  - Restore database collision"
+echo "  - Pre-restore database collision"
+echo "  - Directory collision"
+echo "  - PostgreSQL error on restore database"
+echo "  - PostgreSQL error on pre-restore database"
