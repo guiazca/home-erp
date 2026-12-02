@@ -315,18 +315,10 @@ REM2 = {
  'BKP-015': ('integrado', f'[#115]({PR}115)', 'Bloqueios entre `recovery.sh` e a interface; fundida a 01/12 em `88529e6`; testes da PR. O BKP-021 da mesma PR é achado posterior, fora da contagem', 'Reauditoria, release'),
  'BKP-016': ('integrado', f'[#118]({PR}118)', 'Documento 09 alinhado com o comportamento real; fundida a 01/12 em `87547db`', 'Reauditoria'),
  'BKP-017': ('integrado', f'[#119]({PR}119)', 'Reconhecimento explícito para versões não SemVer (decisão do proprietário, 01/12); fundida a 01/12 em `752bda9`; testes da PR', 'Validação na interface; reauditoria'),
- 'IMP-001': ('pendente', f'[#80]({PR}80), [#98]({PR}98)', 'Regra única de duplicados na `main` (`duplicate-rule.ts`, via #80, `e8b92e4`). Os testes de integração de #98 não correm no CI (sem PostgreSQL)', 'Validação de integração com base real; revisão independente'),
- 'IMP-002': ('pendente', f'[#80]({PR}80), [#98]({PR}98)', 'Mesma regra de duplicados (via #80). Os testes de integração de #98 não correm no CI', 'Validação de integração com base real; revisão independente'),
  'IMP-003': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Leitor estrito e contagem de linhas (`line-accounting.ts`) presentes na `main` via #80; #79 está fechada sem fusão própria. Testes unitários no CI', 'Extratos reais (D14); risco de atualização da #79 por resolver'),
  'IMP-005': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Testes de separador decimal e de datas, unitários, no CI; código na `main`', 'Reauditoria, release'),
  'IMP-006': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Testes de caracteres inválidos, unitários, no CI; código na `main`', 'Reauditoria, release'),
  'IMP-007': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Testes de sufixo D/C, unitários, no CI; código na `main`', 'Reauditoria, release'),
- 'IMP-008': ('pendente', f'[#80]({PR}80), [#98]({PR}98)', 'Mesma regra de duplicados (via #80); teste de concorrência de #98 é de integração e não corre no CI', 'Validação de integração com base real; revisão independente'),
- 'IMP-009': ('pendente', f'[#80]({PR}80), [#101]({PR}101)', 'Confirmação atómica por linha (via #80); testes de regressão de #101 são de integração e não correm no CI', 'Validação de integração com base real'),
- 'IMP-010': ('parcial', f'[#124]({PR}124)', 'Declaração obrigatória para possível duplicado de movimento manual (DE-11 ratificada a 01/12); fundida a 01/12 em `9c69c4d`', 'Ligação a movimentos manuais (issue #123)'),
- 'IMP-011': ('pendente', f'[#80]({PR}80), [#98]({PR}98)', 'Motivo por seleção e contagem (via #80); testes de integração de #98 não correm no CI', 'Validação de integração com base real; revisão independente'),
- 'IMP-012': ('pendente', f'[#80]({PR}80), [#98]({PR}98)', 'Mesma regra para pré-visualização e confirmação (via #80); testes de integração de #98 não correm no CI', 'Validação de integração com base real; revisão independente'),
- 'IMP-014': ('pendente', f'[#80]({PR}80), [#101]({PR}101)', 'Confirmação deixa de ser atómica por lote; cada linha é contada e auditada. `P2028` pode dar 500 a meio (declarado na PR); ADR-0027 por aditar', 'Decisão sobre atomicidade por lote; aditamento ao ADR-0027; validação com base real'),
  'IMP-016': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Valor inaceitável recusado em vez de 500; testes unitários no CI', 'Reauditoria, release'),
  'IMP-017': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Leitor original BB/Bradesco; código na `main` via #80; sem extratos reais', 'Extratos reais (D14)'),
  'IMP-018': ('integrado', f'[#85]({PR}85)', 'Cada linha não importada aparece com número e motivo; QA em Chrome real PASS WITH NOTES; fundida a 30/11 em `b9a77c2`', 'Reauditoria'),
@@ -337,28 +329,21 @@ REM2 = {
  'XIMP-002': ('integrado', f'[#85]({PR}85)', 'Linhas legítimas por marcar aparecem com motivo; fundida a 30/11 em `b9a77c2`', 'Reauditoria'),
  'XIMP-003': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Conferência de saldos BB; código na `main` via #80', 'Extratos reais (D14)'),
  'TRC-003': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Leitor estrito (CR isolado); código na `main` via #80', 'Extratos reais (D14)'),
- 'TRC-004': ('pendente', f'[#80]({PR}80)', 'Regra de duplicados independente da ordem de marcação (via #80)', 'Validação de integração com base real'),
- 'TRC-008': ('parcial', f'[#85]({PR}85)', 'Destino de cada linha mostrado; a PR declara a correção parcial', 'O que falta não está descrito no registo; reanalisar'),
  'TRC-010': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Números de linha do ficheiro (via #80)', 'Extratos reais (D14)'),
  'TRC-013': ('integrado', f'[#85]({PR}85), [#121]({PR}121)', 'Decisão D9 ratificada a 01/12; implementação `recordedSince` verificada em #121; QA de #85 PASS WITH NOTES', 'Reauditoria'),
- 'TRC-014': ('pendente', f'[#80]({PR}80)', 'Pagamento proposto a uma só linha (via #80)', 'Validação de integração com base real'),
  'TRC-018': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Ficheiro com `;` e vírgulas aceite (via #80)', 'Extratos reais (D14)'),
  'TRC-019': ('pendente', f'[#80]({PR}80), [#122]({PR}122)', 'Ligação só com a mesma moeda e ±5 dias (ratificado a 01/12); #122 fundida sem QA independente, por declaração da PR', 'QA independente da #122'),
  'TRC-020': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Contador e colunas (via #80)', 'Extratos reais (D14)'),
- 'TRC-021': ('parcial', f'[#85]({PR}85)', 'Só o caminho `payCardStatementInTx`, com reserva confirmada', 'Outros caminhos de criação de pagamento por verificar'),
  'TRC-022': ('integrado', f'[#71]({PR}71)', 'Mapeamento do identificador reiniciado por ficheiro (mesma causa que XIMP-001)', 'Reauditoria'),
  'DOM-008': ('parcial', f'[#83]({PR}83)', 'Sem linhas, não há decomposição; DE-13 aprovada. A PR declara por verificar a suite de integração completa, HTTP ponta a ponta e browser', 'Revisão, QA, validação HTTP e browser'),
  'DOM-015': ('pendente', f'[#73]({PR}73), [#90]({PR}90)', 'Alertas antigos fechados (#73) e confirmação do preço retroativo ao mudar a data (#90). Nenhuma das duas tem revisão independente registada', 'Revisão independente e QA'),
  'CON-008': ('integrado', f'[#107]({PR}107)', 'Chave de idempotência nas rotas de transações; testes da PR', 'Reauditoria, release'),
- 'CON-013': ('parcial', f'[#77]({PR}77)', 'Auditoria completa e encadeada para movimentos; a PR declara contas e cartões em falta', 'Contas e cartões'),
- 'CON-016': ('parcial', f'[#87]({PR}87)', 'Só o caso de disco cheio', 'Restantes causas de ficheiros órfãos'),
  'CON-017': ('pendente', f'[#87]({PR}87)', '`pg_isready` com `127.0.0.1` nos dois Compose; #87 declara revisão e QA por fazer', 'Revisão independente e QA'),
  'CON-018': ('integrado', f'[#107]({PR}107)', 'Falhas de rede (504, tempo esgotado, respostas que não são JSON) tratadas; testes da PR', 'Reauditoria, release'),
  'SEC-003': ('pendente', f'[#87]({PR}87)', 'Imagem de produção sem dependências de desenvolvimento, com `check-prod-deps.mjs`; #87 declara revisão e QA por fazer', 'Revisão independente e QA'),
  'SEC-004': ('pendente', f'[#87]({PR}87)', 'Limites de recursos medidos no ambiente de desenvolvimento; ressalvas na PR', 'Revisão independente, QA e medição fora deste ambiente'),
  'UI-001': ('pendente', f'[#51]({PR}51)', 'Terminar sessão; QA com uma ressalva; a revisão pediu quatro alterações; fundida a 29/11 em `37fc4c6`', 'Confirmar que as quatro alterações foram aplicadas; QA'),
  'UI-003': ('integrado', f'[#107]({PR}107)', 'Mensagens em português, formulário preservado e chave de idempotência reutilizada; testes da PR', 'Reauditoria, release'),
- 'UI-004': ('parcial', f'[#86]({PR}86)', 'Leituras falhadas mostram erro em vez de «não há dados»; a PR declara «parcial: não fecha»', 'Ecrã de entrada com a API parada e os casos listados na PR'),
  'UI-005': ('pendente', f'[#51]({PR}51)', 'Sessão revogada leva ao login; mesma PR que UI-001, com revisão a pedir alterações', 'Confirmar que as alterações foram aplicadas; QA'),
  'UI-010': ('pendente', f'[#78]({PR}78)', 'Lista de transações em rótulos em ecrã estreito; #78 declara revisão e QA por fazer', 'Revisão independente e QA'),
  'UI-021': ('pendente', f'[#78]({PR}78)', 'Estados enganadores corrigidos (dois casos); #78 declara revisão e QA por fazer', 'Revisão independente e QA'),
@@ -370,6 +355,26 @@ REM2 = {
  'DOM-014': ('pendente', f'[#84]({PR}84)', 'Estados de fatura de cartão no painel; #84 declara revisão e QA por fazer', 'Revisão independente e QA'),
 }
 REMEDIATION.update(REM2)
+REM3 = {
+ 'IMP-001': ('integrado', f'[#80]({PR}80), [#98]({PR}98)', 'Regra única de duplicados na `main` (via #80). CI da `main` (run 46470115192, `6fd41d3`): `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'IMP-002': ('integrado', f'[#80]({PR}80), [#98]({PR}98)', 'Mesma regra (via #80). CI (run 46470115192): `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'IMP-008': ('integrado', f'[#80]({PR}80), [#101]({PR}101)', 'Pagamento de cartão não duplicado. CI (run 46470115192): `import-concurrent-payment` 1/1 e `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'IMP-009': ('integrado', f'[#80]({PR}80), [#101]({PR}101)', 'Linha do banco e do cartão não debitam duas vezes. CI (run 46470115192): `import-concurrent-payment` 1/1', 'Reauditoria, release'),
+ 'IMP-011': ('integrado', f'[#80]({PR}80), [#98]({PR}98)', 'Motivo por seleção e contagem. CI (run 46470115192): `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'IMP-012': ('integrado', f'[#80]({PR}80), [#98]({PR}98)', 'Pré-visualização e confirmação com a mesma regra. CI (run 46470115192): `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'TRC-004': ('integrado', f'[#80]({PR}80)', 'Ordem de marcação sem efeito na regra. CI (run 46470115192): `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'TRC-014': ('integrado', f'[#80]({PR}80)', 'Pagamento proposto a uma só linha. CI (run 46470115192): `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'IMP-014': ('pendente', f'[#80]({PR}80), [#101]({PR}101)', 'Confirmação por linha, contada e auditada. CI (run 46470115192): `import-atomic-confirmation` 2/2. `P2028` pode dar 500 a meio (declarado na PR)', 'Decisão sobre a atomicidade por lote; aditamento ao ADR-0027'),
+ 'IMP-021': ('parcial', f'[#85]({PR}85) (com #72 empilhada; #72 fechada sem fusão própria)', 'Acentos corretos na leitura. CI (run 46470115192): `import-encoding` 13/13; #102 também valida', 'Original guardado sem os bytes originais; codificações de um byte lidas como Windows-1252 sem aviso; UTF-16 com BOM passa a ser recusado'),
+ 'IMP-010': ('parcial', f'[#124]({PR}124)', 'Declaração obrigatória para possível duplicado de movimento manual (DE-11 ratificada a 01/12); fundida em `9c69c4d`', 'A API já aceita `linkToTransactionId` e o ImportPage usa-o; confirmar se cobre movimentos manuais ou se fica para a issue #123'),
+ 'TRC-008': ('parcial', f'[#85]({PR}85)', 'Destino de cada linha visível na confirmação; a PR declara a correção parcial', 'Destino não gravado: `skippedLines` não é guardado (DE-10 por decidir)'),
+ 'TRC-021': ('parcial', f'[#85]({PR}85)', 'Só o caminho `payCardStatementInTx`, com reserva confirmada', 'Outros caminhos que gravam descrição (`transactions.service.ts`, `transfer-pairing.service.ts`)'),
+ 'CON-013': ('parcial', f'[#77]({PR}77)', 'Evento de auditoria com autor em contas, cartões, categorias, recorrências, câmbio, fornecedores e contratos', 'Cartões alimentação: `create` e `update` em `benefit-cards.service.ts` sem evento'),
+ 'CON-016': ('parcial', f'[#87]({PR}87)', 'Só a falha de escrita apanhada pelo `put` (disco cheio) apaga o ficheiro parcial', 'Outras causas de ficheiros órfãos de extratos, não enumeradas pela PR'),
+ 'UI-004': ('parcial', f'[#86]({PR}86)', 'Leituras falhadas mostram erro em vez de «não há dados» em 11 ecrãs', '`/contas` e `/cartoes` com falso vazio; ecrã de entrada com a API parada; `PersonSelect` (`lib/people.tsx`) sem aviso; contador e ligação em `App.tsx` sem aviso'),
+ 'UI-020': ('parcial', f'[#106]({PR}106)', 'Datas ISO e taxas com ponto decimal nos relatórios mensal e anual e no câmbio', '`BackupPage.tsx:43` (tamanhos) e `InboxPage.tsx:172` (percentagem) com `toFixed` e ponto decimal'),
+}
+REMEDIATION.update(REM3)
 assert not [k for k, v in REMEDIATION.items() if v[0] == 'a reconciliar'], 'stale label'
 LABEL2STATE = {'integrado': 'integrated', 'pendente': 'pendente', 'parcial': 'parcial', 'aceite': 'aceite', 'em branch': 'branch', 'aberto': 'open'}
 for _e in E:
@@ -378,6 +383,56 @@ for _e in E:
     elif _e['state'] in ('pendente', 'parcial', 'aceite'):
         raise SystemExit(f"{_e['id']}: estado {_e['state']} sem prova registada")
 
+# Dimensões: implementação, integração, validação e necessidade real (desenvolvimento, decisão, revisão ou validação).
+META = {
+ 'IMP-003': ('completa', 'na main via #80 (#79 fechada sem fusão)', 'CI: statement-reader 70/70 e import-reader 6/6', 'validação', 'Validar com extratos reais (D14); a #79 declarava risco de atualização em aberto'),
+ 'IMP-014': ('completa com ressalva', 'na main (#80, #101)', 'CI: import-atomic-confirmation 2/2', 'decisão', 'Decidir a atomicidade por lote e aditar ao ADR-0027'),
+ 'IMP-017': ('completa', 'na main via #80', 'CI: leitores unitários', 'validação', 'Validar com extratos reais BB e Bradesco (D14)'),
+ 'TRC-003': ('completa', 'na main via #80', 'CI: leitores unitários', 'validação', 'Validar com extratos reais (D14)'),
+ 'TRC-010': ('completa', 'na main via #80', 'CI: leitores unitários', 'validação', 'Validar com extratos reais (D14)'),
+ 'TRC-018': ('completa', 'na main via #80', 'CI: leitores unitários', 'validação', 'Validar com extratos reais (D14)'),
+ 'TRC-020': ('completa', 'na main via #80', 'CI: leitores unitários', 'validação', 'Validar com extratos reais (D14)'),
+ 'XIMP-003': ('completa', 'na main via #80', 'CI: leitores unitários', 'validação', 'Validar com extratos reais (D14)'),
+ 'BKP-013': ('completa', 'na main (#117)', 'Não corridos: `test-backup-restore.mjs` e `test-upgrade.mjs`', 'validação', 'Correr os testes de restauro e de upgrade (sem Docker nesta sessão)'),
+ 'TRC-019': ('completa', 'na main (#80, #122)', 'CI: import-duplicates 14/14', 'revisão', 'QA independente da #122 (declarada por fazer)'),
+ 'DOM-015': ('completa', 'na main (#73, #90)', 'CI: testes de web e API', 'revisão', 'Revisão independente e QA de #73 e #90'),
+ 'FIN-004': ('completa', 'na main (#73)', 'CI: testes de API', 'revisão', 'Revisão independente e QA de #73'),
+ 'DOM-007': ('completa', 'na main (#73)', 'CI: testes de API', 'revisão', 'Revisão independente e QA de #73'),
+ 'CON-012': ('completa', 'na main (#77)', 'CI: testes de API', 'revisão', 'Revisão independente e QA de #77'),
+ 'DOM-014': ('completa', 'na main (#84)', 'CI: testes de web', 'revisão', 'Revisão e QA de #84 (declaradas por fazer)'),
+ 'UI-010': ('completa', 'na main (#78)', 'CI: testes de web', 'revisão', 'Revisão e QA de #78; Safari, Firefox e leitor de ecrã por testar'),
+ 'UI-021': ('completa', 'na main (#78)', 'CI: testes de web', 'revisão', 'Revisão e QA de #78'),
+ 'UI-026': ('completa', 'na main (#78)', 'CI: testes de web', 'revisão', 'Revisão e QA de #78'),
+ 'UI-001': ('completa', 'na main (#51)', 'QA de `8f9e2c2` com uma ressalva', 'revisão', 'Confirmar que as quatro alterações pedidas pela revisão foram aplicadas'),
+ 'UI-005': ('completa', 'na main (#51)', 'QA de `8f9e2c2` com uma ressalva', 'revisão', 'Confirmar que as quatro alterações pedidas pela revisão foram aplicadas'),
+ 'CON-017': ('completa', 'na main (#87)', 'CI', 'revisão', 'Revisão e QA de #87 (declaradas por fazer)'),
+ 'SEC-003': ('completa', 'na main (#87)', 'CI; `check-prod-deps.mjs` na build', 'revisão', 'Revisão e QA de #87 (declaradas por fazer)'),
+ 'SEC-004': ('completa', 'na main (#87)', 'CI; limites medidos no ambiente de desenvolvimento', 'revisão', 'Revisão e QA de #87; medição fora deste ambiente'),
+ 'IMP-020': ('completa com limitação aceite', 'na main (#81, #88, #124)', 'Limite testado no CI', 'revisão', 'Revisão e QA de #81 e #88 (declaradas por fazer)'),
+ 'IMP-010': ('parcial', 'na main (#124)', 'Testes da PR no CI da `main`', 'desenvolvimento', 'Confirmar se a web liga a movimentos manuais (a API aceita `linkToTransactionId`) ou se fica para a issue #123'),
+ 'IMP-021': ('parcial', 'na main (#85; #72 fechada, empilhada)', 'CI: `import-encoding` 13/13 e #102', 'desenvolvimento', 'Original guardado sem bytes originais (a API recebe texto UTF-8); codificações de um byte lidas como Windows-1252 sem aviso; UTF-16 com BOM passa a ser recusado'),
+ 'TRC-008': ('parcial', 'na main (#85)', 'Testes da PR; declarado parcial', 'decisão', 'Destino de cada linha não é gravado (`skippedLines`); DE-10 por decidir'),
+ 'TRC-021': ('parcial', 'na main (#85)', 'Testes de `payCardStatementInTx`', 'desenvolvimento', 'Outros caminhos que gravam descrição em `transactions.service.ts` e `transfer-pairing.service.ts`'),
+ 'DOM-008': ('parcial', 'na main (#83)', 'Não verificado: suite completa, HTTP e browser (declarado)', 'decisão', 'A PR declara «parcial» sem descrever o que falta; confirmar o âmbito com o proprietário'),
+ 'CON-013': ('parcial', 'na main (#77)', 'Testes onde há evento de auditoria', 'desenvolvimento', 'Cartões alimentação: `create` e `update` em `benefit-cards.service.ts` sem evento'),
+ 'CON-016': ('parcial', 'na main (#87)', 'Testes do caso de disco cheio', 'desenvolvimento', 'Outras causas de ficheiros órfãos de extratos, não enumeradas pela PR'),
+ 'UI-004': ('parcial', 'na main (#86)', 'Testes dirigidos e typecheck; sem QA em browser', 'desenvolvimento', '`/contas` e `/cartoes` com falso vazio; ecrã de entrada com a API parada; `PersonSelect` sem aviso; contador e ligação em `App.tsx` sem aviso'),
+ 'UI-020': ('parcial', 'na main (#106)', 'Testes da PR (`reportDates.test.tsx`)', 'desenvolvimento', '`BackupPage.tsx:43` e `InboxPage.tsx:172` com `toFixed` e ponto decimal'),
+ 'UI-008': ('não implementada', 'não', 'não', 'desenvolvimento', 'Lista de débito só com as 200 mais recentes; depende da DE-12'),
+ 'UI-009': ('não implementada', 'não', 'não', 'desenvolvimento', 'Quem só lê vê ações de escrita'),
+ 'UI-011': ('não implementada', 'não', 'não', 'desenvolvimento', 'Todos os ecrãs com o mesmo título (adiado em 28/11)'),
+ 'UI-012': ('não implementada', 'não', 'não', 'desenvolvimento', 'Contraste do contorno dos campos (adiado em 28/11)'),
+ 'UI-013': ('não implementada', 'não', 'não', 'desenvolvimento', 'Foco do teclado (adiado em 28/11)'),
+ 'UI-014': ('não implementada', 'não', 'não', 'desenvolvimento', 'Erros genéricos ou em inglês, sem associação ao campo'),
+ 'UI-016': ('não implementada', 'não', 'não', 'desenvolvimento', 'Contraste dos arquivados (adiado em 28/11)'),
+ 'UI-018': ('não implementada', 'não', 'não', 'desenvolvimento', 'Formulário desatualizado repõe notas antigas'),
+ 'UI-022': ('não implementada', 'não', 'não', 'desenvolvimento', 'Formulários perdem-se sem aviso; bloqueado na PR #78'),
+ 'UI-023': ('não implementada', 'não', 'não', 'desenvolvimento', 'Convite ignorado em silêncio'),
+ 'UI-024': ('não implementada', 'não', 'não', 'desenvolvimento', 'Estados do calendário só diferem na cor do contorno (adiado em 28/11)'),
+ 'PRF-001': ('não implementada', 'não', 'não', 'desenvolvimento', 'Transações mostram 100 linhas sem paginação; depende da DE-12'),
+ 'PRF-003': ('não implementada', 'não', 'não', 'desenvolvimento', 'Transações de 5 s expiram com 500; #87 mediu 4 respostas 500 em importações paralelas'),
+ 'PRF-004': ('não implementada', 'não', 'não', 'desenvolvimento', 'Importação grande passa os 60 s do proxy sem mensagem'),
+}
 STATE_NAMES = {'open': 'aberto', 'branch': 'em branch', 'integrated': 'integrado', 'parcial': 'parcial', 'pendente': 'pendente', 'aceite': 'aceite'}
 for e in E:
     expected = REMEDIATION.get(e['id'], ('aberto',))[0]
@@ -435,9 +490,9 @@ def line(name, rows):
 line('**Defeitos de produto confirmados**', confirmed)
 line('  integrados na `main`, **sem release**', [e for e in confirmed if e['state']=='integrated'])
 line('  corrigidos em branch, por integrar', [e for e in confirmed if e['state']=='branch'])
-line('  **sem correção completa**', [e for e in confirmed if e['state']=='open'])
+line('  **não implementados** (aberto)', [e for e in confirmed if e['state']=='open'])
 line('  parciais (a PR declara que falta parte)', [e for e in confirmed if e['state']=='parcial'])
-line('  pendentes (fundidos, validação por registar)', [e for e in confirmed if e['state']=='pendente'])
+line('  pendentes (fundidos; revisão, validação ou decisão por fazer)', [e for e in confirmed if e['state']=='pendente'])
 line('  limitação aceite (decisão registada)', [e for e in confirmed if e['state']=='aceite'])
 line('Suspeitas de produto por revisão de código', suspected)
 line('Verificação e CI (TST), confirmados', [dict(sev=t[1]) for t in T if t[3] != 'S'])
@@ -486,6 +541,23 @@ for a in sorted({e['area'] for e in rem}):
     rs = sorted([e for e in rem if e['area'] == a], key=lambda e: ORDER.index(e['sev']))
     ids_ = ', '.join(f"{e['id']} ({e['sev']}, {cx(e)})" for e in rs)
     w(f'| {a} | {len(rs)} | ' + ' | '.join(map(str, counts(rs))) + f' | {ids_} |')
+w('')
+# Parcial desenvolvimento-ready: IMP-021 é parcial sem linha antiga, cabe aqui via REM3.
+missing = [e['id'] for e in confirmed if e['state'] != 'integrated' and e['id'] not in META]
+assert not missing, f'sem dimensões: {missing}'
+w('## Estados por dimensão (não integrados)\n')
+w('Separa três coisas: **implementação** (o código existe e está completo?), **integração** (está na `main`?) e **validação** (o que foi provado e o que falta). **Necessidade** diz o que falta de facto: desenvolvimento, decisão do proprietário, revisão independente ou validação (dados reais ou ambiente).\n')
+w('| ID | G | Implementação | Integração | Validação | Necessidade | Falta concretamente |\n| --- | --- | --- | --- | --- | --- | --- |')
+for e in confirmed:
+    if e['state'] == 'integrated': continue
+    m = META[e['id']]
+    w(f"| {e['id']} | {e['sev']} | {m[0]} | {m[1]} | {m[2]} | {m[3]} | {m[4]} |")
+w('')
+w('### Necessidades\n')
+w('| Necessidade | Quantidade | Defeitos |\n| --- | --- | --- |')
+for need in ('desenvolvimento', 'decisão', 'revisão', 'validação'):
+    ids_ = [e['id'] for e in confirmed if e['state'] != 'integrated' and META[e['id']][3] == need]
+    w(f"| {need} | {len(ids_)} | {', '.join(ids_)} |")
 w('')
 w(f'## Verificação e CI ({len(T)})\n')
 w('| ID | G | C | Defeito | Prova |\n| --- | --- | --- | --- | --- |')
