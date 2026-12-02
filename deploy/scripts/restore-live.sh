@@ -39,13 +39,27 @@ DB="$PGDATABASE"
 # Generate a unique timestamp: collision detection (BKP-021).
 # If a restore with the same timestamp already exists, generate a new one with microsecond precision.
 get_unique_stamp() {
-  local base="$(date -u +%Y%m%dT%H%M%SZ)" attempt=0 testdb testdir
+  local base="$(date -u +%Y%m%dT%H%M%SZ)" attempt=0 testdb olddb testdir rc
   local stamp="$base"
   while [[ $attempt -lt 1000 ]]; do
     testdb="${DB}_restore_${stamp}"
+    olddb="${DB}_pre_restore_${stamp}"
     testdir="$FILES_DIR/.restore-staging-$stamp"
-    # Check if the timestamp would cause a collision
-    if ! db_state "$testdb" >/dev/null 2>&1 && [[ ! -e "$testdir" ]] && [[ ! -e "$FILES_DIR/.pre-restore-$stamp" ]]; then
+    # Check if the timestamp would cause a collision (BKP-021):
+    # - _restore_ database (new one being prepared)
+    # - _pre_restore_ database (previous state backup)
+    # - .restore-staging directory (staged files)
+    # - .pre-restore directory (previous files)
+    # Safe set -e handling: rc=0; command || rc=$?
+    rc=0; db_state "$testdb" >/dev/null 2>&1 || rc=$?
+    [[ "$rc" == 2 ]] && die "não foi possível consultar o PostgreSQL"
+    local restore_ok=$([[ "$rc" == 1 ]] && echo 1 || echo 0)
+
+    rc=0; db_state "$olddb" >/dev/null 2>&1 || rc=$?
+    [[ "$rc" == 2 ]] && die "não foi possível consultar o PostgreSQL"
+    local prerestore_ok=$([[ "$rc" == 1 ]] && echo 1 || echo 0)
+
+    if [[ "$restore_ok" == 1 && "$prerestore_ok" == 1 && ! -e "$testdir" && ! -e "$FILES_DIR/.pre-restore-$stamp" ]]; then
       echo "$stamp"
       return 0
     fi
@@ -57,7 +71,14 @@ get_unique_stamp() {
   die "não foi possível gerar um identificador único para o restauro (limite de tentativas atingido)"
 }
 
+# Install temporary trap to show warning on early get_unique_stamp() failure (BKP-021 PostgreSQL errors)
+trap '[[ -z "${HOME_ERP_SAFETY_WARNING:-}" ]] || echo "$HOME_ERP_SAFETY_WARNING" >&2' EXIT
+
 STAMP="$(get_unique_stamp)"
+
+# Remove temporary trap; it will be replaced with the full trap after resource initialization
+trap - EXIT
+
 NEWDB="${DB}_restore_${STAMP}"; OLDDB="${DB}_pre_restore_${STAMP}"
 STAGE="$FILES_DIR/.restore-staging-$STAMP"; OLDF="$FILES_DIR/.pre-restore-$STAMP"
 WORK="$(mktemp -d)"
