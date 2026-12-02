@@ -112,7 +112,7 @@ aplicar-se. «Parte» quer dizer que o identificador **não fecha** com o lote.
 
 **Integrados a 02/12/2026 (PR #105, #106, #111 e #127):** os lotes RL-2, RL-3, RL-7 e RL-8 saíram da lista porque o âmbito de cada um está terminado. O UI-020 fica **parcial** e o resto dele não tem lote aprovado, por isso não entra na lista.
 
-**Sem lotes em 02/12/2026 (terceira passagem):** nenhum defeito restante tem lote aprovado. Dos 47 não integrados, 21 precisam de desenvolvimento (14 abertos e 7 parciais), 3 de decisão do proprietário, 15 de revisão independente ou QA e 8 de validação com dados reais ou com os testes de restauro. A rotina não faz revisão, validação com dados reais nem decisões. Candidatos de desenvolvimento a propor ao proprietário, ainda sem lote: UI-020 (resto de `BackupPage.tsx` e `InboxPage.tsx`, classe C1). A lista fica vazia até o proprietário aprovar novos lotes.
+**Sem lotes em 02/12/2026 (terceira passagem):** nenhum defeito restante tem lote aprovado. Dos 47 não integrados, 16 precisam de desenvolvimento ativo (9 abertos e 7 parciais), 3 de decisão do proprietário, 15 de revisão independente ou QA, 8 de validação com dados reais ou com os testes de restauro e 5 estão adiados por decisão do proprietário (issue #129). A rotina não faz revisão, validação com dados reais nem decisões, nem retoma defeitos adiados sem autorização expressa. Candidatos de desenvolvimento a propor ao proprietário, ainda sem lote: UI-020 (resto de `BackupPage.tsx` e `InboxPage.tsx`, classe C1). A lista fica vazia até o proprietário aprovar novos lotes.
 
 **Retirados a 28/11 (sessão interativa «REM-003», valores, datas e validações):**
 os lotes **RL-1, RL-4 e RL-5** saíram da tabela, porque o [R2.9](#r29) altera os
@@ -139,7 +139,7 @@ independente (R2) e, nas alterações visíveis, prova em browser real (secção
 
 **Cartão alimentação:** nenhum lote. Os defeitos abertos pedem sessão interativa.
 
-**Adiados (28/11):** UI-011, UI-012, UI-013, UI-016 e UI-024.
+**Adiados (28/11; ratificado em 02/12/2026):** UI-011, UI-012, UI-013, UI-016 e UI-024. [Issue #129](https://github.com/guiazca/home-erp/issues/129), fora da fila ativa e da rotina até autorização expressa do proprietário. Continuam abertos no catálogo.
 
 **Colisões:** o que está num lote fica reservado à rotina. Uma frente que precise
 de um destes ficheiros **retira primeiro o lote da lista**, no seu primeiro PR; se
@@ -521,7 +521,7 @@ Os defeitos de importação (IMP, XIMP e TRC) estão reservados à sessão princ
 
 - **Identificadores** (R1): UI-010 P2, UI-011 P2, UI-012 P2, UI-013 P2, UI-016 P2, UI-024 P2.
 - **Causa raiz:** Títulos, contraste, foco e larguras estreitas.
-- **Direção:** Correções pequenas e independentes. **UI-011, 012, 013, 016 e 024 estão adiadas (ordem de 28/11).**
+- **Direção:** Correções pequenas e independentes. **UI-011, 012, 013, 016 e 024 estão adiadas (ordem de 28/11, ratificada em 02/12/2026, issue #129).**
 - **Depende de:** —
 - **Ficheiros:** `styles.css`, `ui/`, `App.tsx`, `CalendarPage.tsx`
 - **Regressão:** Teste de contraste; teclado e larguras no browser.

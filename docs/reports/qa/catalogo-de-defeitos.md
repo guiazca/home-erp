@@ -346,7 +346,7 @@ Defeitos confirmados sem correção completa (estado diferente de integrado), ag
 
 ## Estados por dimensão (não integrados)
 
-Separa três coisas: **implementação** (o código existe e está completo?), **integração** (está na `main`?) e **validação** (o que foi provado e o que falta). **Necessidade** diz o que falta de facto: desenvolvimento, decisão do proprietário, revisão independente ou validação (dados reais ou ambiente).
+Separa três coisas: **implementação** (o código existe e está completo?), **integração** (está na `main`?) e **validação** (o que foi provado e o que falta). **Necessidade** diz o que falta de facto: desenvolvimento, decisão do proprietário, revisão independente, validação (dados reais ou ambiente) ou adiamento por decisão do proprietário.
 
 | ID | G | Implementação | Integração | Validação | Necessidade | Falta concretamente |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -382,17 +382,17 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | UI-008 | P2 | não implementada | não | não | desenvolvimento | Lista de débito só com as 200 mais recentes; depende da DE-12 |
 | UI-009 | P2 | não implementada | não | não | desenvolvimento | Quem só lê vê ações de escrita |
 | UI-010 | P2 | completa | na main (#78) | CI: testes de web | revisão | Revisão e QA de #78; Safari, Firefox e leitor de ecrã por testar |
-| UI-011 | P2 | não implementada | não | não | desenvolvimento | Todos os ecrãs com o mesmo título (adiado em 28/11) |
-| UI-012 | P2 | não implementada | não | não | desenvolvimento | Contraste do contorno dos campos (adiado em 28/11) |
-| UI-013 | P2 | não implementada | não | não | desenvolvimento | Foco do teclado (adiado em 28/11) |
+| UI-011 | P2 | não implementada | não | não | adiado | Todos os ecrãs com o mesmo título (adiado por decisão do proprietário em 02/12/2026; issue #129) |
+| UI-012 | P2 | não implementada | não | não | adiado | Contraste do contorno dos campos (adiado por decisão do proprietário em 02/12/2026; issue #129) |
+| UI-013 | P2 | não implementada | não | não | adiado | Foco do teclado (adiado por decisão do proprietário em 02/12/2026; issue #129) |
 | UI-014 | P2 | não implementada | não | não | desenvolvimento | Erros genéricos ou em inglês, sem associação ao campo |
-| UI-016 | P2 | não implementada | não | não | desenvolvimento | Contraste dos arquivados (adiado em 28/11) |
+| UI-016 | P2 | não implementada | não | não | adiado | Contraste dos arquivados (adiado por decisão do proprietário em 02/12/2026; issue #129) |
 | UI-018 | P2 | não implementada | não | não | desenvolvimento | Formulário desatualizado repõe notas antigas |
 | UI-020 | P3 | parcial | na main (#106) | Testes da PR (`reportDates.test.tsx`) | desenvolvimento | `BackupPage.tsx:43` e `InboxPage.tsx:172` com `toFixed` e ponto decimal |
 | UI-021 | P3 | completa | na main (#78) | CI: testes de web | revisão | Revisão e QA de #78 |
 | UI-022 | P3 | não implementada | não | não | desenvolvimento | Formulários perdem-se sem aviso; bloqueado na PR #78 |
 | UI-023 | P3 | não implementada | não | não | desenvolvimento | Convite ignorado em silêncio |
-| UI-024 | P2 | não implementada | não | não | desenvolvimento | Estados do calendário só diferem na cor do contorno (adiado em 28/11) |
+| UI-024 | P2 | não implementada | não | não | adiado | Estados do calendário só diferem na cor do contorno (adiado por decisão do proprietário em 02/12/2026; issue #129) |
 | UI-026 | P3 | completa | na main (#78) | CI: testes de web | revisão | Revisão e QA de #78 |
 | PRF-001 | P2 | não implementada | não | não | desenvolvimento | Transações mostram 100 linhas sem paginação; depende da DE-12 |
 | PRF-003 | P2 | não implementada | não | não | desenvolvimento | Transações de 5 s expiram com 500; #87 mediu 4 respostas 500 em importações paralelas |
@@ -402,10 +402,11 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 
 | Necessidade | Quantidade | Defeitos |
 | --- | --- | --- |
-| desenvolvimento | 21 | IMP-010, IMP-021, TRC-021, CON-013, CON-016, UI-004, UI-008, UI-009, UI-011, UI-012, UI-013, UI-014, UI-016, UI-018, UI-020, UI-022, UI-023, UI-024, PRF-001, PRF-003, PRF-004 |
+| desenvolvimento | 16 | IMP-010, IMP-021, TRC-021, CON-013, CON-016, UI-004, UI-008, UI-009, UI-014, UI-018, UI-020, UI-022, UI-023, PRF-001, PRF-003, PRF-004 |
 | decisão | 3 | IMP-014, TRC-008, DOM-008 |
 | revisão | 15 | SEC-003, SEC-004, IMP-020, TRC-019, FIN-004, DOM-007, DOM-014, DOM-015, CON-012, CON-017, UI-001, UI-005, UI-010, UI-021, UI-026 |
 | validação | 8 | BKP-013, IMP-003, IMP-017, XIMP-003, TRC-003, TRC-010, TRC-018, TRC-020 |
+| adiado | 5 | UI-011, UI-012, UI-013, UI-016, UI-024 |
 
 ## Verificação e CI (15)
 

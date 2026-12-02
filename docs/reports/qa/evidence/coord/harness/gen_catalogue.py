@@ -383,7 +383,7 @@ for _e in E:
     elif _e['state'] in ('pendente', 'parcial', 'aceite'):
         raise SystemExit(f"{_e['id']}: estado {_e['state']} sem prova registada")
 
-# Dimensões: implementação, integração, validação e necessidade real (desenvolvimento, decisão, revisão ou validação).
+# Dimensões: implementação, integração, validação e necessidade real (desenvolvimento, decisão, revisão, validação ou adiamento).
 META = {
  'IMP-003': ('completa', 'na main via #80 (#79 fechada sem fusão)', 'CI: statement-reader 70/70 e import-reader 6/6', 'validação', 'Validar com extratos reais (D14); a #79 declarava risco de atualização em aberto'),
  'IMP-014': ('completa com ressalva', 'na main (#80, #101)', 'CI: import-atomic-confirmation 2/2', 'decisão', 'Decidir a atomicidade por lote e aditar ao ADR-0027'),
@@ -420,15 +420,15 @@ META = {
  'UI-020': ('parcial', 'na main (#106)', 'Testes da PR (`reportDates.test.tsx`)', 'desenvolvimento', '`BackupPage.tsx:43` e `InboxPage.tsx:172` com `toFixed` e ponto decimal'),
  'UI-008': ('não implementada', 'não', 'não', 'desenvolvimento', 'Lista de débito só com as 200 mais recentes; depende da DE-12'),
  'UI-009': ('não implementada', 'não', 'não', 'desenvolvimento', 'Quem só lê vê ações de escrita'),
- 'UI-011': ('não implementada', 'não', 'não', 'desenvolvimento', 'Todos os ecrãs com o mesmo título (adiado em 28/11)'),
- 'UI-012': ('não implementada', 'não', 'não', 'desenvolvimento', 'Contraste do contorno dos campos (adiado em 28/11)'),
- 'UI-013': ('não implementada', 'não', 'não', 'desenvolvimento', 'Foco do teclado (adiado em 28/11)'),
+ 'UI-011': ('não implementada', 'não', 'não', 'adiado', 'Todos os ecrãs com o mesmo título (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
+ 'UI-012': ('não implementada', 'não', 'não', 'adiado', 'Contraste do contorno dos campos (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
+ 'UI-013': ('não implementada', 'não', 'não', 'adiado', 'Foco do teclado (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
  'UI-014': ('não implementada', 'não', 'não', 'desenvolvimento', 'Erros genéricos ou em inglês, sem associação ao campo'),
- 'UI-016': ('não implementada', 'não', 'não', 'desenvolvimento', 'Contraste dos arquivados (adiado em 28/11)'),
+ 'UI-016': ('não implementada', 'não', 'não', 'adiado', 'Contraste dos arquivados (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
  'UI-018': ('não implementada', 'não', 'não', 'desenvolvimento', 'Formulário desatualizado repõe notas antigas'),
  'UI-022': ('não implementada', 'não', 'não', 'desenvolvimento', 'Formulários perdem-se sem aviso; bloqueado na PR #78'),
  'UI-023': ('não implementada', 'não', 'não', 'desenvolvimento', 'Convite ignorado em silêncio'),
- 'UI-024': ('não implementada', 'não', 'não', 'desenvolvimento', 'Estados do calendário só diferem na cor do contorno (adiado em 28/11)'),
+ 'UI-024': ('não implementada', 'não', 'não', 'adiado', 'Estados do calendário só diferem na cor do contorno (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
  'PRF-001': ('não implementada', 'não', 'não', 'desenvolvimento', 'Transações mostram 100 linhas sem paginação; depende da DE-12'),
  'PRF-003': ('não implementada', 'não', 'não', 'desenvolvimento', 'Transações de 5 s expiram com 500; #87 mediu 4 respostas 500 em importações paralelas'),
  'PRF-004': ('não implementada', 'não', 'não', 'desenvolvimento', 'Importação grande passa os 60 s do proxy sem mensagem'),
@@ -546,7 +546,7 @@ w('')
 missing = [e['id'] for e in confirmed if e['state'] != 'integrated' and e['id'] not in META]
 assert not missing, f'sem dimensões: {missing}'
 w('## Estados por dimensão (não integrados)\n')
-w('Separa três coisas: **implementação** (o código existe e está completo?), **integração** (está na `main`?) e **validação** (o que foi provado e o que falta). **Necessidade** diz o que falta de facto: desenvolvimento, decisão do proprietário, revisão independente ou validação (dados reais ou ambiente).\n')
+w('Separa três coisas: **implementação** (o código existe e está completo?), **integração** (está na `main`?) e **validação** (o que foi provado e o que falta). **Necessidade** diz o que falta de facto: desenvolvimento, decisão do proprietário, revisão independente, validação (dados reais ou ambiente) ou adiamento por decisão do proprietário.\n')
 w('| ID | G | Implementação | Integração | Validação | Necessidade | Falta concretamente |\n| --- | --- | --- | --- | --- | --- | --- |')
 for e in confirmed:
     if e['state'] == 'integrated': continue
@@ -555,7 +555,7 @@ for e in confirmed:
 w('')
 w('### Necessidades\n')
 w('| Necessidade | Quantidade | Defeitos |\n| --- | --- | --- |')
-for need in ('desenvolvimento', 'decisão', 'revisão', 'validação'):
+for need in ('desenvolvimento', 'decisão', 'revisão', 'validação', 'adiado'):
     ids_ = [e['id'] for e in confirmed if e['state'] != 'integrated' and META[e['id']][3] == need]
     w(f"| {need} | {len(ids_)} | {', '.join(ids_)} |")
 w('')
