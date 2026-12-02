@@ -112,6 +112,8 @@ aplicar-se. «Parte» quer dizer que o identificador **não fecha** com o lote.
 
 **Integrados a 02/12/2026 (PR #105, #106, #111 e #127):** os lotes RL-2, RL-3, RL-7 e RL-8 saíram da lista porque o âmbito de cada um está terminado. O UI-020 fica **parcial** e o resto dele não tem lote aprovado, por isso não entra na lista.
 
+**Sem lotes em 02/12/2026 (segunda passagem, por PR):** os defeitos que restam não são trabalho para a rotina. 31 estão **pendentes**: fundidos, mas a PR declara revisão, QA ou extratos reais por fazer, o que é validação humana e não correção. 8 estão **parciais** e pedem decisão ou âmbito novo. 1 tem **limitação aceite** (IMP-020). 15 estão **abertos**: parte adiada em 28/11 (UI-011, UI-012, UI-013, UI-014, UI-016, UI-024), parte reservada à sessão principal (importação) ou dependente da DE-12 (UI-008, PRF-001) e outra parte sem lote aprovado (UI-009, UI-018, UI-022, UI-023, PRF-003, PRF-004). A lista fica vazia até o proprietário aprovar novos lotes.
+
 **Retirados a 28/11 (sessão interativa «REM-003», valores, datas e validações):**
 os lotes **RL-1, RL-4 e RL-5** saíram da tabela, porque o [R2.9](#r29) altera os
 mesmos ficheiros. As partes de UI-004 e UI-021 que cobriam **continuam abertas**;
