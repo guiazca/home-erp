@@ -53,6 +53,8 @@ export class UpdateAccountDto {
   /** Só aceite enquanto a conta não tem movimentos. */
   @IsOptionalNotNull() @Matches(/^-?\d{1,14}(\.\d{1,6})?$/, { message: 'openingBalance inválido' })
   openingBalance?: string;
+  /** Version for optimistic concurrency control (ISO 8601 timestamp). Prevents lost updates. */
+  @IsOptional() @IsString() expectedUpdatedAt?: string;
 }
 
 @Controller('accounts')
@@ -89,7 +91,16 @@ export class AccountsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateAccountDto,
   ) {
-    return this.accounts.update(householdId, id, dto, auth.userId);
+    return this.accounts.update(householdId, id, {
+      name: dto.name,
+      notes: dto.notes,
+      iban: dto.iban,
+      institutionId: dto.institutionId,
+      institutionName: dto.institutionName,
+      openingBalance: dto.openingBalance,
+      holderPersonId: dto.holderPersonId,
+      expectedUpdatedAt: dto.expectedUpdatedAt,
+    }, auth.userId);
   }
 
   @Post(':id/archive')

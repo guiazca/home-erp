@@ -182,6 +182,8 @@ export interface Account {
   balance: string;
   status: 'ACTIVE' | 'ARCHIVED' | 'CLOSED';
   notes?: string | null;
+  /** Version for optimistic concurrency control (ISO 8601 timestamp). */
+  updatedAt?: string;
 }
 
 export interface Category {

@@ -314,4 +314,26 @@ describe('card concurrency and history preservation at volume', () => {
     expect(after.balances).toEqual(before.balances);
     expect(after.debt).toBe(before.debt);
   });
+
+  it('detects stale forms and prevents silent data loss (UI-018)', async () => {
+    const acc = await newAccount();
+    const v1 = acc.updatedAt;
+
+    // Simulate another session updating the account
+    await new Promise(resolve => setTimeout(resolve, 1100)); // Ensure time difference > 1 second
+    const updated = await accounts.update(A.householdId, acc.id, { notes: 'Updated by another session' });
+    expect(updated.updatedAt.getTime()).toBeGreaterThan(v1.getTime());
+
+    // The stale form tries to save with the old version
+    const staleSave = accounts.update(A.householdId, acc.id,
+      { name: 'Stale update', expectedUpdatedAt: v1.toISOString() }
+    );
+
+    await expect(staleSave).rejects.toMatchObject({
+      response: expect.objectContaining({
+        statusCode: 409,
+        message: expect.stringContaining('alterada'),
+      }),
+    });
+  });
 });
