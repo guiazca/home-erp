@@ -26,6 +26,8 @@ export interface AccountBalance {
   status: string;
   notes: string | null;
   sortOrder: number;
+  /** Version for optimistic concurrency control (stale form detection). */
+  updatedAt: Date;
 }
 
 @Injectable()
@@ -94,6 +96,7 @@ export class AccountsService {
       status: a.status,
       notes: a.notes,
       sortOrder: a.sortOrder,
+      updatedAt: a.updatedAt,
     }));
   }
 
@@ -244,10 +247,24 @@ export class AccountsService {
       holderPersonId?: string | null;
       /** Replaces the whole object; used by the module that owns these keys. */
       extraIdentifiers?: Prisma.InputJsonObject;
+      /** Expected updatedAt timestamp for optimistic concurrency control. */
+      expectedUpdatedAt?: string;
     },
     actorId?: string,
   ) {
     const existing = await this.findOne(householdId, id);
+
+    // Check for stale form: if expectedUpdatedAt is provided and doesn't match, return 409 Conflict.
+    if (input.expectedUpdatedAt) {
+      const expectedDate = new Date(input.expectedUpdatedAt);
+      // Compare timestamps, allowing for small clock drift (< 1 second).
+      const timeDiff = Math.abs(existing.updatedAt.getTime() - expectedDate.getTime());
+      if (timeDiff > 1000) {
+        throw new ConflictException(
+          'Esta conta foi alterada noutro separador ou dispositivo. Recarregue a página para ver as alterações.',
+        );
+      }
+    }
     // O cartão é editado pelo seu próprio módulo: o nome da conta acompanha-o.
     if (existing.type === 'CREDIT_CARD') {
       throw new BadRequestException('A conta de um cartão edita-se na página de cartões.');
