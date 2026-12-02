@@ -128,8 +128,8 @@ Em cada lote pode haver, além disso, um ficheiro de teste novo ao lado.
 - **RL-3:** só apresentação, com o `formatDate` existente; a taxa troca o
   separador **no texto**, sem converter para `number` nem arredondar; não muda
   `lib/format.ts`. Por isso não depende do R2.9.
-- A UI-004 continua aberta depois destes lotes: falta, pelo menos, o ecrã de
-  entrada com a API parada (autenticação) e o que a auditoria não testou.
+- A UI-004 continua aberta depois destes lotes: o [#134](https://github.com/guiazca/home-erp/pull/134) cobre o ecrã de
+  entrada com a API parada, sem prova em browser; falta o que a auditoria não testou e o que o catálogo lista.
 - O RL-3 só avança sem uma branch aberta sobre o `RatesPage.tsx`.
 
 **Antes do merge de cada PR da rotina**, numa sessão interativa: revisão
@@ -502,6 +502,7 @@ Os defeitos de importação (IMP, XIMP e TRC) estão reservados à sessão princ
 - **Regressão:** Componente com `GET` falhado; browser com API parada.
 - **Colisões:** `api.ts` com R1.5 e R2.4.
 - **Decisões:** — **PR previstos:** 3.
+- **Estado (02/12/2026):** UI-004 em branch no [#134](https://github.com/guiazca/home-erp/pull/134), por integrar. Cobre contas, cartões (lista e faturas), câmbio, o ecrã de entrada com a API parada, `PersonSelect` e o contador de «Precisa de atenção». Toca `lib/people.tsx` e `App.tsx`, fora da lista de ficheiros acima. Por cobrir: o que está listado no catálogo.
 
 <a id="r32"></a>
 ### R3.2 — Interface coerente com as permissões
@@ -641,7 +642,7 @@ começar** e nenhum pertence à lista da rotina.
 | BL-SPR29-03 | Memória da API sobe de 464 para 1942 MiB com leituras e exportações em paralelo (15 000 movimentos) | desenvolvimento do #87 | um só volume medido |
 | BL-SPR29-04 | `/tmp` em memória do `backup-agent` igual ao limite de 1g e conta para ele: o ensaio de uma base grande pode ficar sem memória (**não reproduzido**) | desenvolvimento e revisão do #87 | verificar antes de integrar |
 | BL-SPR29-05 | `restore-isolated.sh` usa `pg_isready` pelo *socket* | desenvolvimento do #87 | mesmo padrão do CON-017 |
-| BL-SPR29-06 | UI-004 por cobrir: `lib/people.tsx` e o contador do `App.tsx` falham sem aviso; um erro JSON sem `title` nem `detail` não mostraria mensagem (**só lido no código**) | desenvolvimento e revisão do #86 | |
+| BL-SPR29-06 | UI-004 por cobrir: `lib/people.tsx` e o contador do `App.tsx` falham sem aviso; um erro JSON sem `title` nem `detail` não mostraria mensagem (**só lido no código**) | desenvolvimento e revisão do #86 | Em branch em [#134](https://github.com/guiazca/home-erp/pull/134), por integrar |
 | BL-SPR29-07 | Num par de fornecedores já duplicados, um `PATCH` com o próprio nome dá 409 (já na base) | revisão do #82 | |
 | BL-SPR29-08 | Faturas com linhas e sem leituras continuam a gerar alerta de consumo (já na base) | desenvolvimento e revisão do #83 | |
 | BL-SPR29-09 | A ordem de bloqueios de conta, cartão e comerciante não está no ADR-0027, só num comentário de código | revisão do #76 | registar em ADR |
