@@ -1,4 +1,4 @@
-import { ConfirmDialog, DecimalInput } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type CardSummary, type Me, type Statement } from '../lib/api';
@@ -18,15 +18,17 @@ export function CardsPage({ me }: { me: Me }) {
   // Archived cards keep their debt payable, so paying is offered for them too.
   const [paying, setPaying] = useState<{ cardId: string; statementId?: string } | null>(null);
 
-  const { data: cards, isLoading } = useQuery<CardSummary[]>({
+  const cardsQuery = useQuery<CardSummary[]>({
     queryKey: ['cards'],
     queryFn: () => api.get<CardSummary[]>('/cards'),
   });
-  const { data: accounts } = useQuery<Account[]>({
+  const { data: cards, isLoading } = cardsQuery;
+  const accountsQuery = useQuery<Account[]>({
     queryKey: ['accounts'],
     queryFn: () => api.get<Account[]>('/accounts'),
     select: (list) => list.filter((a) => a.status === 'ACTIVE'),
   });
+  const { data: accounts } = accountsQuery;
 
   const [name, setName] = useState('');
   const [closingDay, setClosingDay] = useState('25');
@@ -158,7 +160,16 @@ export function CardsPage({ me }: { me: Me }) {
         </form>
       )}
 
-      {!cards || cards.length === 0 ? (
+      {accountsQuery.isError && (
+        <div className="card" style={{ marginBottom: 'var(--space-4)' }}>
+          <ErrorAlert error={accountsQuery.error} />
+        </div>
+      )}
+      {cardsQuery.isError ? (
+        <div className="card">
+          <ErrorAlert error={cardsQuery.error} />
+        </div>
+      ) : !cards || cards.length === 0 ? (
         <div className="card empty">
           <p>Ainda não há cartões.</p>
           <p className="small">Crie um para registar compras e acompanhar faturas.</p>
@@ -278,12 +289,14 @@ function StatementList({
   locale: string;
   onPay: (statementId: string) => void;
 }) {
-  const { data: statements, isLoading } = useQuery<Statement[]>({
+  const statementsQuery = useQuery<Statement[]>({
     queryKey: ['statements', card.id],
     queryFn: () => api.get<Statement[]>(`/cards/${card.id}/statements`),
   });
+  const { data: statements, isLoading } = statementsQuery;
 
   if (isLoading) return <p className="small muted">A carregar faturas…</p>;
+  if (statementsQuery.isError) return <ErrorAlert error={statementsQuery.error} />;
   if (!statements || statements.length === 0) {
     return <p className="empty small">Sem faturas. Registe uma compra neste cartão.</p>;
   }

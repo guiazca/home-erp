@@ -337,4 +337,21 @@ describe('what a signed-out browser may still show', () => {
     // Should be much less than 10 (proves the guard against concurrent requests)
     expect(meChecks.length).toBeLessThanOrEqual(2);
   });
+
+  // UI-004: a failed read is never shown as «nothing», and the entry screen never
+  // offers to create an account while the server cannot be reached.
+  it('with the server stopped, the entry screen says so instead of offering to register', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+    openApp();
+    await waitFor(() => expect(screen.getByText('Tentar novamente')).toBeTruthy());
+    expect(screen.queryByText('Criar a sua casa')).toBeNull();
+    expect(screen.queryByText('Entrar na sua casa')).toBeNull();
+  });
+
+  it('the notifications counter says when its count could not be read', async () => {
+    signedIn({ 'GET /inbox/counts': { status: 500, body: { title: 'Erro', status: 500, detail: 'Falha fictícia do servidor.' } } });
+    openApp();
+    await screen.findByText(ACCOUNT_NAME);
+    expect(await screen.findByLabelText('Contagem de itens por rever indisponível')).toBeTruthy();
+  });
 });

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me, type ReportingRate } from '../lib/api';
 import { todayIso, dec, formatDate } from '../lib/format';
+import { ErrorAlert } from '../ui';
 
 /**
  * Taxas de câmbio manuais, usadas SÓ para converter valores nos relatórios.
@@ -10,10 +11,11 @@ import { todayIso, dec, formatDate } from '../lib/format';
  */
 export function RatesPage({ me }: { me: Me }) {
   const queryClient = useQueryClient();
-  const { data: rates, isLoading } = useQuery<ReportingRate[]>({
+  const ratesQuery = useQuery<ReportingRate[]>({
     queryKey: ['exchange-rates'],
     queryFn: () => api.get<ReportingRate[]>('/exchange-rates'),
   });
+  const { data: rates, isLoading } = ratesQuery;
 
   const [fromCurrency, setFrom] = useState('BRL');
   const [toCurrency, setTo] = useState(me.household.baseCurrency);
@@ -82,6 +84,10 @@ export function RatesPage({ me }: { me: Me }) {
 
       {isLoading ? (
         <div className="empty">A carregar…</div>
+      ) : ratesQuery.isError ? (
+        <div className="card" style={{ marginTop: 'var(--space-4)' }}>
+          <ErrorAlert error={ratesQuery.error} />
+        </div>
       ) : (rates ?? []).length === 0 ? (
         <div className="card empty" style={{ marginTop: 'var(--space-4)' }}>
           <p>Ainda não há taxas registadas.</p>

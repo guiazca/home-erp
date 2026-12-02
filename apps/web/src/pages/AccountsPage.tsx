@@ -1,4 +1,4 @@
-import { ConfirmDialog, DecimalInput } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type Me } from '../lib/api';
@@ -33,10 +33,11 @@ export function AccountsPage({ me }: { me: Me }) {
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
 
-  const { data: accounts, isLoading } = useQuery<Account[]>({
+  const accountsQuery = useQuery<Account[]>({
     queryKey: ['accounts'],
     queryFn: () => api.get<Account[]>('/accounts'),
   });
+  const { data: accounts, isLoading } = accountsQuery;
 
   const [name, setName] = useState('');
   const [type, setType] = useState<string>('CHECKING');
@@ -172,7 +173,11 @@ export function AccountsPage({ me }: { me: Me }) {
         </form>
       )}
 
-      {assets.length === 0 && liabilities.length === 0 ? (
+      {accountsQuery.isError ? (
+        <div className="card">
+          <ErrorAlert error={accountsQuery.error} />
+        </div>
+      ) : assets.length === 0 && liabilities.length === 0 ? (
         <div className="card empty">
           <p>Ainda não há contas.</p>
           <p className="small">Crie a primeira para começar a registar movimentos.</p>

@@ -3,7 +3,7 @@ import { setHouseholdTimeZone } from './lib/format';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
-import { Alert, NavMenu } from './ui';
+import { Alert, NavMenu, problemMessage } from './ui';
 import { FamilyPage } from './pages/FamilyPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { ProfilePage, START_PAGE_LABELS } from './pages/ProfilePage';
@@ -63,6 +63,21 @@ function LeavingScreen({ reason = 'session-ended' }: { reason?: 'session-ended' 
   return (
     <div className="empty" role="status">
       {message} <a href="/">Recarregar</a>
+    </div>
+  );
+}
+
+/**
+ * The session could not be checked: the server did not answer. Not the login
+ * form, which offers to create an account (UI-004).
+ */
+function ConnectionScreen({ error }: { error: unknown }) {
+  return (
+    <div className="card" style={{ maxWidth: 480, margin: 'var(--space-6) auto' }}>
+      <Alert>{`Não foi possível verificar a sessão. ${problemMessage(error) ?? ''}`.trim()}</Alert>
+      <button type="button" onClick={() => window.location.reload()}>
+        Tentar novamente
+      </button>
     </div>
   );
 }
@@ -148,7 +163,7 @@ export function App() {
   // Before any page renders: forms take their default dates from it.
   setHouseholdTimeZone(me?.household.timezone);
 
-  const { data: counts } = useQuery<InboxCounts>({
+  const { data: counts, isError: countsError } = useQuery<InboxCounts>({
     queryKey: ['inbox-counts'],
     queryFn: () => api.get<InboxCounts>('/inbox/counts'),
     enabled: Boolean(me),
@@ -213,7 +228,11 @@ export function App() {
     return <div className="empty">A carregar…</div>;
   }
 
-  if (isError || !me) {
+  // 401 is the answer of a server that has no session for this browser: the login form.
+  if (isError && !(error instanceof ApiError && error.status === 401)) {
+    return <ConnectionScreen error={error} />;
+  }
+  if (!me) {
     return <LoginPage />;
   }
 
@@ -240,6 +259,10 @@ export function App() {
                     counts && counts.open > 0 ? (
                       <span className={`badge ${counts.high > 0 ? 'badge--negative' : 'badge--warning'}`} aria-label={`${counts.open} itens por rever`}>
                         {counts.open}
+                      </span>
+                    ) : countsError ? (
+                      <span className="badge badge--warning" aria-label="Contagem de itens por rever indisponível" title="Não foi possível obter a contagem">
+                        !
                       </span>
                     ) : undefined,
                 },
