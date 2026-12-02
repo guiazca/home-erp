@@ -109,10 +109,12 @@ aplicar-se. «Parte» quer dizer que o identificador **não fecha** com o lote.
 | Lote | Funcionalidade e causa | Defeitos | Ficheiros permitidos | Prova na cloud |
 | --- | --- | --- | --- | --- |
 | UI-020 (resto) | Datas e decimais fora do formato português nos ecrãs de cópias de segurança e de entrada (`toFixed` e ponto decimal) | UI-020 | `apps/web/src/pages/BackupPage.tsx`, `apps/web/src/pages/InboxPage.tsx` e os testes de `apps/web/src/` que tocam nestes ecrãs | Teste que falha na `main` antes da correção e passa depois, na interface |
+| UI-023 | Token de convite com formato inválido em `/#convite=` é descartado sem aviso: `inviteFromUrl` devolve `null` e o ecrã mostra o início de sessão normal. Só aviso; sem mudar o fluxo de convite | UI-023 | `apps/web/src/pages/LoginPage.tsx` e `apps/web/src/pages/LoginPage.test.tsx` | Teste que falha na `main` (token inválido sem aviso) e passa depois, sem browser |
+| UI-014 (parte) | Mensagem de erro do início de sessão sem associação aos campos (`aria-describedby` e `aria-invalid`) | UI-014 | `apps/web/src/pages/LoginPage.tsx` e `apps/web/src/pages/LoginPage.test.tsx` | Teste que falha na `main` e passa depois, sem browser. **Não fecha UI-014**: textos da API em inglês e erros genéricos noutros formulários continuam por tratar |
 
 **Integrados a 02/12/2026 (PR #105, #106, #111 e #127):** os lotes RL-2, RL-3, RL-7 e RL-8 saíram da lista porque o âmbito de cada um está terminado. O UI-020 fica **parcial**; o resto dele tem lote autorizado pelo proprietário a 02/12/2026 (linha acima).
 
-**Lote autorizado a 02/12/2026 (quarta passagem):** o proprietário autorizou o lote restante do UI-020 (classe C1). Nenhum outro lote tem aprovação. Dos 45 não integrados, 13 precisam de desenvolvimento ativo, 3 de decisão do proprietário, 15 de revisão independente ou QA, 8 de validação com dados reais ou com os testes de restauro e 6 estão adiados (5 por decisão do proprietário, issue #129, e CON-016, issue #132). A rotina não faz revisão, validação com dados reais nem decisões, nem retoma defeitos adiados sem autorização expressa.
+**Lotes autorizados a 02/12/2026 (quarta passagem), por esta ordem:** UI-020 (resto), UI-023 e UI-014 (parte). Um lote por execução. UI-023 e UI-014 tocam ambos em `LoginPage.tsx`: não se abre PR de um enquanto o outro estiver aberto (zona de colisão). Nenhum outro lote tem aprovação. Dos 45 não integrados, 13 precisam de desenvolvimento ativo, 3 de decisão do proprietário, 15 de revisão independente ou QA, 8 de validação com dados reais ou com os testes de restauro e 6 estão adiados (5 por decisão do proprietário, issue #129, e CON-016, issue #132). A rotina não faz revisão, validação com dados reais nem decisões, nem retoma defeitos adiados sem autorização expressa.
 
 **Retirados a 28/11 (sessão interativa «REM-003», valores, datas e validações):**
 os lotes **RL-1, RL-4 e RL-5** saíram da tabela, porque o [R2.9](#r29) altera os
@@ -179,21 +181,26 @@ Os defeitos de importação (IMP, XIMP e TRC) estão reservados à sessão princ
 - Início da utilização oficial previsto para janeiro de 2027.
 - Os defeitos não bloqueantes passam para manutenção evolutiva. Os defeitos adiados não contam como corrigidos.
 
-### Validações antes da publicação experimental
+### Validações mínimas antes da publicação experimental
 
-- CI verde no PR de cada alteração que entre na publicação (validação geral, sem acompanhamento manual).
-- Extratos reais (D14) para IMP-003 e TRC-003, que estão integrados mas só com validação unitária.
-- Testes de restauro e de atualização (`test-backup-restore.mjs` e `test-upgrade.mjs`) para BKP-013, que não correram.
-- Revisão independente e QA de #73 (FIN-004) e confirmação das quatro alterações pedidas na revisão de #51 (UI-001).
+Estas são as validações necessárias para publicar. Não são uma nova auditoria e não repetem testes já registados como passados. O agente não as executa em produção.
 
-### Bloqueadores propostos (decisão do proprietário)
+- **Segurança:** revisão e QA independentes de #87 (SEC-003 e SEC-004): imagem de produção sem dependências de desenvolvimento e limites de recursos. A medição em produção fica fora deste ambiente.
+- **Integridade financeira:** revisão dirigida e QA de #73 e #90 (FIN-004, DOM-007, DOM-015), de #77 (CON-012), de #84 (DOM-014) e de #122 (TRC-019).
+- **Backup:** correr `test-backup-restore.mjs` e `test-upgrade.mjs` (BKP-013), que não correram por falta de Docker nesta sessão.
+- **Restauro:** validação dirigida de BKP-021 e de #115, em dois pontos: (a) colisões com bases `pre_restore` já existentes; (b) distinguir base inexistente de falha de consulta ao PostgreSQL, para que uma falha não seja tratada como base livre. Correr `test-bkp015-locking.sh`, que exige Docker.
+- **Revisão dirigida** de UI-001: confirmar as quatro alterações pedidas pela revisão.
+- **Transversal:** CI verde no PR de cada alteração que entre na publicação (validação geral, sem acompanhamento manual).
+
+Validado durante a utilização experimental, por decisão do proprietário (02/12/2026): IMP-003, TRC-003 e XIMP-003, com extratos reais (D14). Não bloqueiam a publicação.
+
+### Bloqueadores da publicação experimental (proposta revista a 02/12/2026)
 
 | ID | Gravidade | Estado | Motivo |
 | --- | --- | --- | --- |
-| BKP-021 | P1 (proposta, fora da contagem) | aberto | Dois restauros com o mesmo segundo no nome: o *rollback* do segundo apaga a base em uso e diz que repôs o estado anterior |
-| IMP-003 e TRC-003 | P1 | integrados, sem validação com dados reais | Leitores de extratos sem ficheiros reais |
-| FIN-004 | P1 | integrado, sem revisão nem QA independentes | Faturas mais recentes no histórico |
-| UI-001 | P1 | integrado, revisão a pedir alterações | Terminar sessão; confirmar as quatro alterações |
+| BKP-021 | P1 (proposta, fora da contagem) | pendente: fundido em #115; validação completa por fazer | Dois restauros com o mesmo segundo no nome podem apagar a base em uso; ver a validação dirigida acima |
+| FIN-004 | P1 | integrado; revisão dirigida por fazer | Faturas mais recentes no histórico |
+| UI-001 | P1 | integrado; revisão dirigida por fazer | Terminar sessão; confirmar as quatro alterações |
 
 Propostos como não bloqueadores, a confirmar pelo proprietário: UI-004 (resto em #135), CON-016 (limpeza em #132) e os P2 e P3 abertos, que iriam para manutenção evolutiva.
 

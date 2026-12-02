@@ -172,7 +172,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | BKP-018 | P1 (decidida) | Depois de um restauro, a API podia ficar a responder 500 até ser reiniciada: uma consulta (a do `/health/ready`) a começar durante o `$disconnect()` deixava o motor do Prisma marcado como iniciado e nunca ligado, e voltar a desligar não o reparava | integrado | Causa lida no `LibraryEngine` do Prisma 6.19.3. Teste de integração que falha com o comportamento anterior e passa com a correção (a API deixa de desligar o motor e espera que o *pool* teste as ligações). [#45](https://github.com/guiazca/home-erp/pull/45): reprodução na *stack* real, 8/8 voltas com carga (antes, 500 permanente à 1.ª); suite 162/162 | Integrada em `c3edc32` (QA `PASS WITH NOTES`, CI da `main` verde). Reauditoria. Custo: cerca de 16 s a mais de manutenção depois de um restauro |
 | BKP-019 | P2 (proposta) | O ensaio de restauro em modo do anfitrião deixa um volume anónimo com a base restaurada (dados pessoais) na máquina | integrado | [#41](https://github.com/guiazca/home-erp/pull/41), `8eb65b3`: `scripts/test-restore-cleanup.mjs` (27/27; 30/30 com a retenção), com sentinelas que sobrevivem; revisão final `APPROVE`; QA independente `PASS` (fuga reproduzida na base, ausente no candidato) | Reauditoria; volumes antigos removem-se pelo documento 09 |
 | BKP-020 | P0 (proposta) | Uma base recriada sem dados continuava a produzir backups com êxito, que empurravam os bons para fora da retenção | integrado | [#53](https://github.com/guiazca/home-erp/pull/53): `test-backup-consistency.mjs` (secção J3) 86/86; QA com o `backup.sh` e o serviço reais: nenhum conjunto com utilizadores apagado (antes, apagados) | Classificação pelo proprietário. Resta: a limpeza ainda corre depois de um backup sem utilizadores (pode apagar excedentes que um backup normal também apagaria); outras perdas parciais não são detetadas |
-| BKP-021 | P1 (proposta) | Dois restauros com o mesmo segundo no nome: o *rollback* do segundo trata a cópia do primeiro como sua, apaga a base em uso e diz que repôs o estado anterior | aberto | QA do #53, **só falsificando o relógio**; igual na `main` anterior | Parar antes de alterar se algum dos nomes da execução já existir |
+| BKP-021 | P1 (proposta) | Dois restauros com o mesmo segundo no nome: o *rollback* do segundo trata a cópia do primeiro como sua, apaga a base em uso e diz que repôs o estado anterior | pendente | [#115](https://github.com/guiazca/home-erp/pull/115) fundido em `88529e6`: `get_unique_stamp()` em `restore-live.sh` verifica bases `homeerp_restore_*` e `homeerp_pre_restore_*` e pastas de staging antes de avançar. Testes da PR (`test-bkp021-collision.sh`, `restore-concurrency.spec.ts`) declarados como passando localmente; **validação completa por fazer** | Validação dirigida antes da publicação: (a) colisões com bases `pre_restore` já existentes; (b) confirmar que uma falha de consulta ao PostgreSQL não é tratada como base inexistente |
 | CON-019 | P2 (proposta) | Uma ligação de recuperação emitida enquanto o acesso é retirado pode ficar válida | aberto | Desenvolvimento do #50, só com a sobreposição forçada (0/40 em tentativas temporizadas); confirmado por leitura na revisão | Bloquear ou reconferir a pertença durante a emissão |
 | SEC-005 | P2 (proposta) | Terminar sessão responde 204 mesmo que a escrita da revogação falhe: uma cópia do cookie continua válida | aberto | QA do #51, forçando a falha da escrita; `AuthService.logout` engole o erro | Não engolir o erro |
 
@@ -354,21 +354,21 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | SEC-003 | P2 | completa | na main (#87) | CI; `check-prod-deps.mjs` na build | revisão | Revisão e QA de #87 (declaradas por fazer) |
 | SEC-004 | P2 | completa | na main (#87) | CI; limites medidos no ambiente de desenvolvimento | revisão | Revisão e QA de #87; medição fora deste ambiente |
 | BKP-013 | P3 | completa | na main (#117) | Não corridos: `test-backup-restore.mjs` e `test-upgrade.mjs` | validação | Correr os testes de restauro e de upgrade (sem Docker nesta sessão) |
-| IMP-003 | P1 | completa | na main via #80 (#79 fechada sem fusão) | CI: statement-reader 70/70 e import-reader 6/6 | validação | Validar com extratos reais (D14); a #79 declarava risco de atualização em aberto |
+| IMP-003 | P1 | completa | na main via #80 (#79 fechada sem fusão) | CI: statement-reader 70/70 e import-reader 6/6 | validação | Validação durante a utilização experimental, com extratos reais (D14; decisão do proprietário, 02/12/2026); a #79 declarava risco de atualização em aberto |
 | IMP-010 | P2 | parcial | na main (#124) | Testes da PR no CI da `main` | desenvolvimento | Confirmar se a web liga a movimentos manuais (a API aceita `linkToTransactionId`) ou se fica para a issue #123 |
 | IMP-014 | P2 | completa com ressalva | na main (#80, #101) | CI: import-atomic-confirmation 2/2 | decisão | Decidir a atomicidade por lote e aditar ao ADR-0027 |
 | IMP-017 | P3 | completa | na main via #80 | CI: leitores unitários | validação | Validar com extratos reais BB e Bradesco (D14) |
 | IMP-020 | P3 | completa com limitação aceite | na main (#81, #88, #124) | Limite testado no CI | revisão | Revisão e QA de #81 e #88 (declaradas por fazer) |
 | IMP-021 | P2 | parcial | na main (#85, #130; #72 fechada, empilhada) | CI: `import-encoding` 13/13 e #102; #130 com teste de integração | desenvolvimento | Original guardado sem bytes originais (a API recebe texto UTF-8); codificações de um byte lidas como Windows-1252 sem aviso; #130 recusa U+FFFD e UTF-16 com BOM |
 | XIMP-003 | P3 | completa | na main via #80 | CI: leitores unitários | validação | Validar com extratos reais (D14) |
-| TRC-003 | P1 | completa | na main via #80 | CI: leitores unitários | validação | Validar com extratos reais (D14) |
+| TRC-003 | P1 | completa | na main via #80 | CI: leitores unitários | validação | Validação durante a utilização experimental, com extratos reais (D14; decisão do proprietário, 02/12/2026) |
 | TRC-008 | P2 | parcial | na main (#85) | Testes da PR; declarado parcial | decisão | Destino de cada linha não é gravado (`skippedLines`); DE-10 por decidir |
 | TRC-010 | P2 | completa | na main via #80 | CI: leitores unitários | validação | Validar com extratos reais (D14) |
 | TRC-018 | P2 | completa | na main via #80 | CI: leitores unitários | validação | Validar com extratos reais (D14) |
 | TRC-019 | P2 | completa | na main (#80, #122) | CI: import-duplicates 14/14 | revisão | QA independente da #122 (declarada por fazer) |
 | TRC-020 | P3 | completa | na main via #80 | CI: leitores unitários | validação | Validar com extratos reais (D14) |
 | TRC-021 | P3 | parcial | na main (#85, #130) | Teste de integração de #130 e testes de `payCardStatementInTx` | desenvolvimento | Outros caminhos que gravam descrição em `transactions.service.ts` e `transfer-pairing.service.ts` |
-| FIN-004 | P1 | completa | na main (#73) | CI: testes de API | revisão | Revisão independente e QA de #73 |
+| FIN-004 | P1 | completa | na main (#73) | CI: testes de API | revisão | Revisão dirigida antes da publicação (decisão do proprietário, 02/12/2026) e QA de #73 |
 | DOM-007 | P2 | completa | na main (#73) | CI: testes de API | revisão | Revisão independente e QA de #73 |
 | DOM-008 | P2 | parcial | na main (#83) | Não verificado: suite completa, HTTP e browser (declarado) | decisão | A PR declara «parcial» sem descrever o que falta; confirmar o âmbito com o proprietário |
 | DOM-014 | P3 | completa | na main (#84) | CI: testes de web | revisão | Revisão e QA de #84 (declaradas por fazer) |
@@ -376,7 +376,7 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | CON-012 | P3 | completa | na main (#77) | CI: testes de API | revisão | Revisão independente e QA de #77 |
 | CON-016 | P3 | parcial | na main (#87, #131) | Testes do caso de disco cheio; #131 sem teste de processo morto | adiado | Processo morto entre `put` e a transação; limpeza adiada para a issue #132 |
 | CON-017 | P3 | completa | na main (#87) | CI | revisão | Revisão e QA de #87 (declaradas por fazer) |
-| UI-001 | P1 | completa | na main (#51) | QA de `8f9e2c2` com uma ressalva | revisão | Confirmar que as quatro alterações pedidas pela revisão foram aplicadas |
+| UI-001 | P1 | completa | na main (#51) | QA de `8f9e2c2` com uma ressalva | revisão | Revisão dirigida antes da publicação (decisão do proprietário, 02/12/2026): confirmar que as quatro alterações pedidas pela revisão foram aplicadas |
 | UI-004 | P2 | parcial | na main (#86, #134) | Testes de #134 (15 falham na `main` antes da correção); sem QA em browser | desenvolvimento | Cache sem aviso (issue #135); resposta que não é JSON e browser por testar; `/contas`, `/cartoes`, `PersonSelect` e contador já cobertos |
 | UI-005 | P2 | completa | na main (#51) | QA de `8f9e2c2` com uma ressalva | revisão | Confirmar que as quatro alterações pedidas pela revisão foram aplicadas |
 | UI-008 | P2 | não implementada | não | não | desenvolvimento | Lista de débito só com as 200 mais recentes; depende da DE-12 |
@@ -385,12 +385,12 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | UI-011 | P2 | não implementada | não | não | adiado | Todos os ecrãs com o mesmo título (adiado por decisão do proprietário em 02/12/2026; issue #129) |
 | UI-012 | P2 | não implementada | não | não | adiado | Contraste do contorno dos campos (adiado por decisão do proprietário em 02/12/2026; issue #129) |
 | UI-013 | P2 | não implementada | não | não | adiado | Foco do teclado (adiado por decisão do proprietário em 02/12/2026; issue #129) |
-| UI-014 | P2 | não implementada | não | não | desenvolvimento | Erros genéricos ou em inglês, sem associação ao campo |
+| UI-014 | P2 | não implementada | não | não | desenvolvimento | Lote autorizado a 02/12/2026 (parte): mensagem de início de sessão sem associação aos campos em `LoginPage.tsx`. Textos da API em inglês e erros genéricos noutros formulários continuam por tratar |
 | UI-016 | P2 | não implementada | não | não | adiado | Contraste dos arquivados (adiado por decisão do proprietário em 02/12/2026; issue #129) |
-| UI-020 | P3 | parcial | na main (#106) | Testes da PR (`reportDates.test.tsx`) | desenvolvimento | `BackupPage.tsx:43` e `InboxPage.tsx:172` com `toFixed` e ponto decimal |
+| UI-020 | P3 | parcial | na main (#106) | Testes da PR (`reportDates.test.tsx`) | desenvolvimento | Lote autorizado a 02/12/2026: `BackupPage.tsx:43` e `InboxPage.tsx:172` com `toFixed` e ponto decimal |
 | UI-021 | P3 | completa | na main (#78) | CI: testes de web | revisão | Revisão e QA de #78 |
 | UI-022 | P3 | não implementada | não | não | desenvolvimento | Formulários perdem-se sem aviso; bloqueado na PR #78 |
-| UI-023 | P3 | não implementada | não | não | desenvolvimento | Convite ignorado em silêncio |
+| UI-023 | P3 | não implementada | não | não | desenvolvimento | Lote autorizado a 02/12/2026: token de convite com formato inválido é descartado sem aviso em `LoginPage.tsx` |
 | UI-024 | P2 | não implementada | não | não | adiado | Estados do calendário só diferem na cor do contorno (adiado por decisão do proprietário em 02/12/2026; issue #129) |
 | UI-026 | P3 | completa | na main (#78) | CI: testes de web | revisão | Revisão e QA de #78 |
 | PRF-001 | P2 | não implementada | não | não | desenvolvimento | Transações mostram 100 linhas sem paginação; depende da DE-12 |
