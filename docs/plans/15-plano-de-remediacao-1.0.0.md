@@ -502,7 +502,7 @@ Os defeitos de importação (IMP, XIMP e TRC) estão reservados à sessão princ
 - **Regressão:** Componente com `GET` falhado; browser com API parada.
 - **Colisões:** `api.ts` com R1.5 e R2.4.
 - **Decisões:** — **PR previstos:** 3.
-- **Estado (02/12/2026):** UI-004 em branch no [#134](https://github.com/guiazca/home-erp/pull/134), por integrar. Cobre contas, cartões (lista e faturas), câmbio, o ecrã de entrada com a API parada, `PersonSelect` e o contador de «Precisa de atenção». Toca `lib/people.tsx` e `App.tsx`, fora da lista de ficheiros acima. Por cobrir: o que está listado no catálogo.
+- **Estado (02/12/2026):** UI-004 em branch no [#134](https://github.com/guiazca/home-erp/pull/134), por integrar. Cobre contas, cartões, câmbio, entrada, `PersonSelect`, contador de atenção, relatórios mensal e anual, calendário e importação. Ficou de fora o risco de dados em cache sem aviso, em [#135](https://github.com/guiazca/home-erp/issues/135). Toca `lib/people.tsx` e `App.tsx`, fora da lista de ficheiros acima.
 
 <a id="r32"></a>
 ### R3.2 — Interface coerente com as permissões

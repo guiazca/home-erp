@@ -13,7 +13,7 @@ import {
   type PreviewRecord,
 } from "../lib/api";
 import { formatDate, formatMoney, isNegative } from "../lib/format";
-import { Alert } from "../ui";
+import { Alert, problemMessage } from "../ui";
 import {
   CardLineChoice,
   RecordedCardPayment,
@@ -154,19 +154,22 @@ export function ImportPage({ me }: { me: Me }) {
     stepHeading.current?.focus();
   }, [step]);
 
-  const { data: accounts } = useQuery<Account[]>({
+  const accountsQuery = useQuery<Account[]>({
     queryKey: ["accounts"],
     queryFn: () => api.get<Account[]>("/accounts"),
     select: (list) => list.filter((a) => a.status === "ACTIVE"),
   });
-  const { data: categories } = useQuery<Category[]>({
+  const { data: accounts } = accountsQuery;
+  const categoriesQuery = useQuery<Category[]>({
     queryKey: ["categories"],
     queryFn: () => api.get<Category[]>("/categories/flat"),
   });
-  const { data: batches } = useQuery<ImportBatchSummary[]>({
+  const { data: categories } = categoriesQuery;
+  const batchesQuery = useQuery<ImportBatchSummary[]>({
     queryKey: ["imports"],
     queryFn: () => api.get<ImportBatchSummary[]>("/imports"),
   });
+  const { data: batches } = batchesQuery;
 
   const leafCategories = useMemo(
     () => (categories ?? []).filter((c) => c.parentId),
@@ -226,10 +229,18 @@ export function ImportPage({ me }: { me: Me }) {
   });
 
   // Cards, to import their statements: positive lines need the card's statements.
-  const { data: cards } = useQuery<CardSummary[]>({
+  const cardsQuery = useQuery<CardSummary[]>({
     queryKey: ["cards"],
     queryFn: () => api.get<CardSummary[]>("/cards"),
   });
+  const { data: cards } = cardsQuery;
+  // A reference read that failed leaves its options empty: say so, by name.
+  const failedReads = [
+    { label: "as contas", query: accountsQuery },
+    { label: "as categorias", query: categoriesQuery },
+    { label: "as importações anteriores", query: batchesQuery },
+    { label: "os cartões", query: cardsQuery },
+  ].filter((r) => r.query.isError);
   const card = cards?.find((c) => c.accountId === accountId);
   const cardLines = (preview?.records ?? []).map((record) =>
     record.cardCredit ? cardSelection(record, cardChoices[record.id]) : null,
@@ -506,6 +517,9 @@ export function ImportPage({ me }: { me: Me }) {
           </button>
         )}
       </div>
+      {failedReads.map((r) => (
+        <Alert key={r.label}>{`Não foi possível carregar ${r.label}. ${problemMessage(r.query.error) ?? ""}`.trim()}</Alert>
+      ))}
 
       {error && (
         <div className="alert alert--error" role="alert">
