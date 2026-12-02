@@ -2,7 +2,8 @@ import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/valida
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { IsEnum, ValidateIf, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 import { AccountsService } from './accounts.service';
-import { HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
 
 const ACCOUNT_KINDS = ['ASSET', 'LIABILITY'] as const;
 const ACCOUNT_TYPES = [
@@ -74,29 +75,30 @@ export class AccountsController {
   }
 
   @Post()
-  create(@HouseholdId() householdId: string, @Body() dto: CreateAccountDto) {
+  create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateAccountDto) {
     return this.accounts.create(householdId, {
       ...dto,
       openingBalanceDate: dto.openingBalanceDate ? new Date(dto.openingBalanceDate) : undefined,
-    });
+    }, auth.userId);
   }
 
   @Patch(':id')
   update(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateAccountDto,
   ) {
-    return this.accounts.update(householdId, id, dto);
+    return this.accounts.update(householdId, id, dto, auth.userId);
   }
 
   @Post(':id/archive')
-  archive(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.accounts.archive(householdId, id);
+  archive(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.accounts.archive(householdId, id, auth.userId);
   }
 
   @Post(':id/reactivate')
-  reactivate(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.accounts.reactivate(householdId, id);
+  reactivate(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.accounts.reactivate(householdId, id, auth.userId);
   }
 }

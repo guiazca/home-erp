@@ -190,3 +190,36 @@ describe('every write records an event with its author (CON-013)', () => {
     }
   });
 });
+
+describe('accounts and cards record author (CON-013 coverage)', () => {
+  it('account operations record the actor', async () => {
+    const H = await makeHousehold(prisma, 'CON-013-accounts');
+    const auth = { userId: newId(), householdId: H.householdId } as AuthenticatedContext;
+
+    // Create account with author
+    const account = await accounts.create(H.householdId, {
+      name: 'Test Account',
+      kind: 'ASSET',
+      type: 'CHECKING',
+      currency: 'EUR',
+      openingBalance: '1000',
+      openingBalanceDate: new Date(),
+    }, auth.userId);
+
+    // Verify created event has author
+    let events = await prisma.auditEvent.findMany({
+      where: { entityId: account.id, householdId: H.householdId },
+    });
+    expect(events.map((e) => [e.action, e.actorId])).toContainEqual(['account.created', auth.userId]);
+
+    // Update account with author
+    await accounts.update(H.householdId, account.id, { name: 'Updated Account' }, auth.userId);
+
+    // Verify updated event has author
+    events = await prisma.auditEvent.findMany({
+      where: { entityId: account.id, householdId: H.householdId, action: 'account.updated' },
+    });
+    expect(events).toHaveLength(1);
+    expect(events[0].actorId).toBe(auth.userId);
+  });
+});
