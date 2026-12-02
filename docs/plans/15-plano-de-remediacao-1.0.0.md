@@ -99,7 +99,7 @@ por isso a cadeia de restauro (onda 1) vem **antes** da primeira.
 <a id="rotina"></a>
 ## Lista de elegíveis para a rotina diária
 
-Versão da lista: FUNC-2026-11-28
+Versão da lista: FUNC-2026-12-02
 
 **Só estes lotes, por esta ordem** (ordem do proprietário de 28/11). A rotina lê
 esta lista quando o plano estiver na `main`. Um lote por execução; todas as
@@ -108,10 +108,9 @@ aplicar-se. «Parte» quer dizer que o identificador **não fecha** com o lote.
 
 | Lote | Funcionalidade e causa | Defeitos | Ficheiros permitidos | Prova na cloud |
 | --- | --- | --- | --- | --- |
-| RL-2 | **Relatórios:** documentação financeira errada | FIN-013 P3 | `docs/operations/05-politica-cambio-relatorios.md`, `docs/operations/08-regra-parcelamentos.md` | comparação com o código |
-| RL-3 | **Relatórios e câmbio:** datas ISO e taxas com ponto decimal | UI-020 P3 (parte: relatório mensal, anual e câmbio) | `apps/web/src/pages/{ReportPage,AnnualReportPage,RatesPage}.tsx`, `AnnualReportPage.test.tsx` | componente |
-| RL-7 | **Operação:** pedido abandonado sem registo | PRF-006 P3 | `apps/api/src/http/correlation.middleware.ts` e um teste | unitário |
-| RL-8 | **Testes:** a guarda não vê `confirm()` | TST-008 P3 | `apps/web/src/pages/confirmations.test.tsx` | teste |
+| — | Nenhum lote elegível a 02/12/2026: RL-2, RL-3, RL-7 e RL-8 foram integrados | — | — | — |
+
+**Integrados a 02/12/2026 (PR #105, #106, #111 e #127):** os lotes RL-2, RL-3, RL-7 e RL-8 saíram da lista porque o âmbito de cada um está terminado. O UI-020 fica **parcial** e o resto dele não tem lote aprovado, por isso não entra na lista.
 
 **Retirados a 28/11 (sessão interativa «REM-003», valores, datas e validações):**
 os lotes **RL-1, RL-4 e RL-5** saíram da tabela, porque o [R2.9](#r29) altera os

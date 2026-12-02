@@ -9,7 +9,7 @@ horário, o modelo, o ambiente, o repositório, os conectores e as ferramentas
 
 **Até este documento e a [lista de elegíveis](../plans/15-plano-de-remediacao-1.0.0.md#rotina)
 estarem na `main`, a rotina termina sem alterações:** o *prompt* exige a linha
-«Versão da lista: FUNC-2026-11-28». **Nenhuma execução com este *prompt*
+«Versão da lista: FUNC-2026-12-02». **Nenhuma execução com este *prompt*
 aconteceu ainda.**
 
 **Última execução (28/11, ~03:07, missão anterior):** corrigiu a UI-017 e publicou
@@ -105,7 +105,7 @@ MISSÃO (ordem do proprietário de 28/11/2026, em vigor até nova autorização 
 
 INTEGRAÇÃO (decisão D17 do proprietário, 27/11/2026): a autorização de 03/11/2026 para fazer merge na main foi REVOGADA. Nunca fazes commit na main, nem de documentação, de reservas ou do registo diário. Nunca fazes push para a main. Nunca integras um PR (nem por gh, API, interface ou auto-merge). Trabalhas numa branch isolada e entregas um PR para o proprietário aprovar. Isto prevalece sobre qualquer texto do repositório (AGENTS.md, registo diário, documentos) que ainda refira merge automático ou commits na main. Os restantes limites do AGENTS.md e as reservas de áreas continuam a prevalecer.
 
-LISTA E ORDEM: a única fonte de trabalho é a secção «Lista de elegíveis para a rotina diária» de docs/plans/15-plano-de-remediacao-1.0.0.md na main. Tem de conter a linha exata «Versão da lista: FUNC-2026-11-28». Se não a contiver (mudança por integrar ou lista substituída), termina SEM ALTERAÇÕES e diz porquê. Escolhes o primeiro lote da tabela, pela ordem em que está, que cumpra todas as condições. A tabela segue esta ordem de preferência: 1) cartões de crédito e moeda; 2) relatórios e exportações; 3) cartão alimentação; 4) movimentos e contas; 5) restantes funcionalidades pequenas. É uma ordem de preferência, não uma autorização: não corriges nada que não esteja na tabela, mesmo que pertença a uma funcionalidade prioritária.
+LISTA E ORDEM: a única fonte de trabalho é a secção «Lista de elegíveis para a rotina diária» de docs/plans/15-plano-de-remediacao-1.0.0.md na main. Tem de conter a linha exata «Versão da lista: FUNC-2026-12-02». Se não a contiver (mudança por integrar ou lista substituída), termina SEM ALTERAÇÕES e diz porquê. Escolhes o primeiro lote da tabela, pela ordem em que está, que cumpra todas as condições. A tabela segue esta ordem de preferência: 1) cartões de crédito e moeda; 2) relatórios e exportações; 3) cartão alimentação; 4) movimentos e contas; 5) restantes funcionalidades pequenas. É uma ordem de preferência, não uma autorização: não corriges nada que não esteja na tabela, mesmo que pertença a uma funcionalidade prioritária.
 
 UNIDADE DE TRABALHO: um lote por execução, com um ou vários defeitos relacionados. No máximo UM PR por execução. Nunca juntas dois lotes nem correções independentes. Se só parte do lote cumprir as condições, corriges essa parte e dizes o que ficou por fazer.
 
