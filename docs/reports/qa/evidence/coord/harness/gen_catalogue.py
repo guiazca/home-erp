@@ -122,7 +122,7 @@ d('CON-018','P2','Interface','504 em HTML: sem mensagem; novo envio duplica',ver
 d('UI-001','P1','Interface','A web não permite terminar sessão',state='branch')
 d('UI-002','P1','Interface','«1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização',state='integrated')
 d('UI-003','P1','Interface','Falha de rede sem mensagem; repetir duplica')
-d('UI-004','P2','Interface','Erro da API apresentado como «não há dados»',state='branch')
+d('UI-004','P2','Interface','Erro da API apresentado como «não há dados»')
 d('UI-005','P2','Interface','Sessão revogada não leva ao login; dados em cache visíveis',state='branch')
 d('UI-008','P2','Interface','O seletor de débito só oferece as 200 despesas mais recentes')
 d('UI-009','P2','Interface','Quem só lê vê ações de escrita')
@@ -156,12 +156,12 @@ d('PRF-007','P3','Desempenho','A paginação por cursor não limita as linhas na
 T = [
  ('TST-001','P2','Teste que falha entre os dias 6 e 25 (CI vermelho a partir de 06/12/2026). **Integrado** na `main` a 27/11 ([#35](https://github.com/guiazca/home-erp/pull/35))','C'),
  ('TST-002','P2','Nenhum teste falha se o livro aceitar desequilíbrio. **Integrado** na `main` a 29/11 ([#61](https://github.com/guiazca/home-erp/pull/61), `d9d2885`)','U'),
- ('TST-003','P2','A guarda de sessão só de leitura nunca é executada por testes','U'),
+ ('TST-003','P2','A guarda de sessão só de leitura nunca é executada por testes. **Integrado** na `main` a 28/11 ([#49](https://github.com/guiazca/home-erp/pull/49))','U'),
  ('TST-004','P2','Filtro de household no livro sem teste. **Integrado** na `main` a 29/11 ([#61](https://github.com/guiazca/home-erp/pull/61), `d9d2885`)','U'),
  ('TST-005','P2','Saldos podem contar cancelados sem alarme. **Integrado** na `main` a 29/11 ([#61](https://github.com/guiazca/home-erp/pull/61), `d9d2885`)','U'),
  ('TST-006','P3','Fronteiras sem teste. **Parte integrada** a 29/11 ([#61](https://github.com/guiazca/home-erp/pull/61): arredondamento, M03); faltam M21, M24 e M43','U'),
  ('TST-007','P3','Um teste depende da ordem','U'),
- ('TST-008','P3','A guarda de diálogos nativos não vê `confirm()`','U'),
+ ('TST-008','P3','A guarda de diálogos nativos não vê `confirm()`. **Integrado** na `main` a 02/12 ([#127](https://github.com/guiazca/home-erp/pull/127), `b1e7990`)','U'),
  ('TST-009','P2','O CI pode ficar verde sem validar o código anterior','S'),
  ('TST-010','P3','O âmbito do CI salta tudo quando o diff falha','U'),
  ('TST-011','P2','A release publica sem integração nem consulta ao CI','S'),
@@ -184,6 +184,10 @@ NOT_COUNTED = {
 # Remediation evidence: identifier -> (state, pull request, evidence, still missing).
 PR = 'https://github.com/guiazca/home-erp/pull/'
 REMEDIATION = {
+ 'FIN-013': ('integrado', f'[#105]({PR}105)', 'Diff só em `docs/operations/05` e `08` (+1/−1 cada), o que o lote permite; a descrição passa a corresponder ao código; fundida a 30/11 em `179eff6`', 'Reauditoria'),
+ 'PRF-006': ('integrado', f'[#111]({PR}111)', 'Diff no `correlation.middleware` (+10/−2), com teste unitário (+29) e de integração (+2); pedido abandonado fica registado; fundida a 01/12 em `cb20cd1`', 'Reauditoria, release'),
+ 'TST-008': ('integrado', f'[#127]({PR}127)', 'Teste que falhava antes: a guarda de diálogos passa a ver `confirm()` nu; fundida a 02/12 em `b1e7990`', 'Reauditoria'),
+ 'UI-020': ('parcial', f'[#106]({PR}106)', 'Relatório mensal, anual e câmbio com datas ISO e taxas com ponto decimal, com `reportDates.test.tsx`; fundida a 30/11 em `ba4fbbb`', 'Restantes ecrãs com datas ou decimais fora do formato português; o âmbito completo do UI-020 não está coberto'),
  'TST-009': ('integrado', f'[#42]({PR}42)', 'Testes sobre o *workflow*: só um PR cancela a execução anterior desse PR; integrada em `4452457`, CI da `main` verde', '**Resto:** CI de código falhado na `main` seguido de um *push* só de documentação deixa a ponta verde. Observar com dois *pushes* seguidos; reauditoria'),
  'TST-010': ('integrado', f'[#42]({PR}42)', 'Teste que falhava antes: `git diff` falhado, diff vazio ou base desconhecida correm tudo; integrada em `4452457`', 'Reauditoria após integração'),
  'TST-012': ('integrado', f'[#42]({PR}42)', 'Testes com valores sintéticos, vermelhos nos *scripts* anteriores; falha quando não consegue ver tudo; revisão independente `APPROVE` do bloqueante; integrada em `4452457`; na árvore combinada assinalou um valor sintético novo, que passou a dizê-lo no próprio valor', 'Reauditoria. Limites conhecidos no #42 (apanha o óbvio)'),
@@ -209,16 +213,12 @@ REMEDIATION = {
  'FIN-009': ('integrado', f'[#63]({PR}63)', 'Reprodução do auditor: os 7 casos passam a 400. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde', 'Reauditoria, release'),
  'DOM-011': ('integrado', f'[#63]({PR}63)', 'Reprodução do auditor com a preparação adaptada: presente antes, ausente depois. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde', 'Reauditoria, release'),
  'SEC-002': ('integrado', f'[#63]({PR}63)', 'Reprodução do auditor: 500 antes, 400 depois. **`/imports` fica fora**, por as importações estarem excluídas. Revisão `APPROVE WITH NOTES` e QA independente favorável (comentários do PR); integrado a 29/11 em `250f63b`, CI da `main` verde', 'Reauditoria, release'),
- 'UI-001': ('em branch', f'[#51]({PR}51)', 'QA de `8f9e2c2`: passa, com a ressalva de um fotograma ao voltar atrás; revisão: **pede alterações** (4 achados no PR)', 'Corrigir os achados da revisão, nova revisão e QA, integração'),
- 'UI-005': ('em branch', f'[#51]({PR}51)', 'O mesmo PR e o mesmo estado da UI-001', 'O mesmo'),
  'UI-019': ('integrado', f'[#113]({PR}113)', 'Teste de componente sem browser que falhava antes (3/3 falhados e depois 3/3 aprovados); relacionados 33/33; typecheck e lint limpos; CI verde em `640c1ba`; merge pelo proprietário em `4456b28`. Decisão D11 opção (a) aceite pelo proprietário', '**Reauditoria e validação em browser** (sessão consolidada); release. Emparelhar continua irreversível na aplicação (limitação aceite); issue [#112](https://github.com/guiazca/home-erp/issues/112) para a evolução'),
     'IMP-004': ('integrado', f'[#102]({PR}102)', 'Bradesco statement parser agora avisa explicitamente quando descarta dados após "Total" ou footer marker. Testes de regressão para IMP-003, 004, 017, 021, 022 todos verdes (200/200 testes de imports); integrado a 30/11 em `63ef478`, CI da `main` verde', 'Reauditoria, release'),
-    'IMP-015': ('em branch', f'[#104]({PR}104)', 'Millennium statement parser agora rejeita extratos sem metadados de moeda explícitos para prevenir conversões silenciosas 1:1. Regressão IMP-015: Millennium sem "Moeda:" é rejeitado; testes 697 unitários + 542 integração verdes (1239 total); CI da PR verde', 'Integração, reauditoria, release'),
+    'IMP-015': ('integrado', f'[#104]({PR}104)', 'Millennium statement parser agora rejeita extratos sem metadados de moeda explícitos para prevenir conversões silenciosas 1:1. Regressão IMP-015: Millennium sem "Moeda:" é rejeitado; testes 697 unitários + 542 integração verdes (1239 total); fundida a 30/11 em `73fa3c7`', 'Reauditoria, release'),
     'BKP-006': ('integrado', f'[#43]({PR}43)', '`test-backup-consistency.mjs`: com os *scripts* anteriores 44 passam e 3 falham (o backup novo é apagado); na branch 70/70; teste de paridade entre as duas implementações; suite 162/162; QA independente: na base o backup «com êxito» apagou-se a si próprio e a todos os reais; no candidato nada disso; integrada em `23f92e5`', 'Reauditoria, release'),
  'BKP-007': ('integrado', f'[#46]({PR}46) e [#53]({PR}53)', '`scripts/test-restore-recovery.mjs` 158/158, com a invariante de que nenhuma execução do restauro remove uma base, uma pasta ou um conteúdo anterior (contra os *scripts* anteriores à #53, 7 falhas). QA do #53 com instrumento próprio: 68 restauros sem perdas (na `main` anterior, 322), e mais de 1100 execuções com falhas injetadas sem perdas', 'Reauditoria, release. Caso forçado por corrigir: BKP-021'),
  'BKP-010': ('integrado', f'[#46]({PR}46) (restauro) e [#47]({PR}47) (arranque, D6, ADR-0026)', '**Restauro:** com o PostgreSQL sem responder em cada uma das quatro fases da troca, sai 3 e mantém o bloqueio. **Arranque:** `scripts/test-boot-guard.mjs` 33/33 (contra a imagem anterior, a API arrancava vazia e um estranho registava-se); QA ensaiou numa *stack* completa os procedimentos de recuperação e o *rollback* para a 0.3.0', 'Reauditoria, release. Não detetados: os dois volumes perdidos ou um nome de projeto errado'),
- 'BKP-011': ('aberto', f'[#46]({PR}46) (parte)', 'Dois caminhos corrigidos: a base em falta ou vazia depois de um corte passa a parar com instruções; a base deixada fechada é reaberta, em vez de a recuperação levar a saltar o backup de segurança e repor a palavra-passe antiga (reproduzido pela QA na pilha completa)', 'Os outros caminhos da recuperação documentada; o corte a meio da movimentação dos ficheiros não tem teste automático'),
- 'BKP-015': ('aberto', '—', 'Continua **suspeita**, não ensaiada (o comando foi travado por uma verificação de segurança e não se repete). Com o #52, o serviço só escreve e retira o bloqueio que criou e o `recover.sh` para a API; os *scripts* que o `recover.sh` corre não mudaram, e **não se afirma corrigida**', 'Decisão do proprietário sobre como a verificar'),
  'CON-015': ('integrado', f'[#57]({PR}57)', 'Antes e depois em PostgreSQL; QA: ligar o mesmo movimento 30/30 na base e 0/30; ligar enquanto se anula 68/80 e 0/80; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `af536d3`, CI da `main` verde', 'Reauditoria após integração; release e instalação; dados já corrompidos não são reparados'),
  'CON-004': ('integrado', f'[#57]({PR}57)', 'QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `af536d3`, CI da `main` verde', 'Reauditoria após integração; release e instalação'),
  'CON-003': ('integrado', f'[#57]({PR}57)', 'QA: 20/20 rondas na base, 0/20 no candidato; código `af41d0e`. Revisão `APPROVE WITH NOTES`; QA independente favorável (PR); integrado em `af536d3`, CI da `main` verde', 'Reauditoria após integração; release e instalação'),
@@ -232,33 +232,18 @@ REMEDIATION = {
  'FIN-002': ('integrado', f'[#66]({PR}66)', 'Revisão e QA independentes (comentários dos PR). Teste que falhava antes; QA independente por HTTP com oráculo próprio: presente na base, ausente no candidato; integrado em `fd090a1` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'reauditoria, release'),
  'FIN-001': ('integrado', f'[#67]({PR}67)', 'Revisão e QA independentes (comentários dos PR). QA independente por HTTP: presente na base, ausente no candidato; decisão C-02; integrado em `c2d6b54` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'reauditoria, release'),
  'FIN-003': ('integrado', f'[#67]({PR}67)', 'Revisão e QA independentes (comentários dos PR). QA independente por HTTP, contas com o mesmo nome: presente na base, ausente no candidato; integrado em `c2d6b54` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'reauditoria, release'),
- 'FIN-004': ('integrado', f'[#73]({PR}73)', 'Revisão e QA independentes (comentários dos PR). QA independente por HTTP: presente na base, ausente no candidato; integrado em `0e14c6c` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'reauditoria, release'),
- 'DOM-007': ('integrado', f'[#73]({PR}73)', 'Revisão e QA independentes (comentários dos PR). QA independente por HTTP: presente na base, ausente no candidato; integrado em `0e14c6c` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'reauditoria, release'),
- 'DOM-015': ('em branch', f'[#73]({PR}73) e [#90]({PR}90)', 'Revisão e QA independentes (comentários dos PR). Alertas: QA por HTTP, incluindo falha a meio com bloqueio externo; caixa de confirmação: teste de componente que falha na base (revisão independente); a parte do #73 está integrada em `0e14c6c`; a do #90 está por integrar', 'Prova em browser da caixa de confirmação; falha num débito sem teste próprio; aprovação, integração, reauditoria, release'),
  'CON-001': ('integrado', f'[#74]({PR}74)', 'Revisão e QA independentes (comentários dos PR). QA por HTTP, 40 rondas por par: 40/40 e 8/40 na base, 0/40; «anular o crédito» por sobreposição forçada (3/3 na base, 0/3); integrado em `e3f9b4f` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'reauditoria, release'),
  'CON-006': ('integrado', f'[#74]({PR}74)', 'Revisão e QA independentes (comentários dos PR). QA por HTTP: 40/40 contratos inválidos na base, 0/40; integrado em `e3f9b4f` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'reauditoria, release'),
  'DOM-012': ('integrado', f'[#69]({PR}69)', 'Revisão e QA independentes (comentários dos PR). QA independente por HTTP: 201 na base, 400 no candidato, sem escrita; integrado em `e2e8ff2` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'reauditoria, release'),
  'DOM-013': ('integrado', f'[#69]({PR}69)', 'Revisão e QA independentes (comentários dos PR). QA independente por HTTP: totais do painel e do calendário; integrado em `e2e8ff2` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'reauditoria, release'),
  'PRF-002': ('integrado', f'[#69]({PR}69)', 'Revisão e QA independentes (comentários dos PR). 35 004 movimentos: 500 na base, 200 com valores iguais ao SQL do revisor; integrado em `e2e8ff2` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'Volume de 50 000 e tempos; reauditoria, release'),
- 'DOM-014': ('integrado', f'[#68]({PR}68) e [#84]({PR}84)', 'Revisão e QA independentes (comentários dos PR). QA nas fronteiras de data de Lisboa por HTTP e browser; painel confirmado em browser; integrado em `f977f12`, `33f5ff7` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'Os outros estados de fatura no painel em browser; reauditoria, release'),
  'UI-015': ('integrado', f'[#68]({PR}68)', 'Revisão e QA independentes (comentários dos PR). QA em browser: moeda preferida preenchida e gravada; decisão C-01; integrado em `f977f12` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'reauditoria, release'),
  'FIN-005': ('integrado', f'[#75]({PR}75) e [#91]({PR}91)', 'Revisão e QA independentes (comentários dos PR). QA por HTTP com oráculo SQL: empates, microssegundos e cursor anulado ou recategorizado; integrado em `503fad7`, `a8c7e6f` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'Eliminação física do movimento-cursor; reauditoria, release'),
  'PRF-007': ('integrado', f'[#75]({PR}75) e [#91]({PR}91)', 'Revisão e QA independentes (comentários dos PR). Revisão: SQL enviado à base termina em LIMIT/OFFSET; integrado em `503fad7`, `a8c7e6f` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'Plano de execução com volume; reauditoria, release'),
  'CON-005': ('integrado', f'[#76]({PR}76)', 'Revisão e QA independentes (comentários dos PR). QA por HTTP em carga mista: 409, 500 e 40P01 na base, nenhum no candidato; integrado em `6d74b9a` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'reauditoria, release'),
  'CON-014': ('integrado', f'[#76]({PR}76)', 'Revisão e QA independentes (comentários dos PR). Leitura do código e teste de integração do PR; integrado em `6d74b9a` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', '**O QA por HTTP não reproduziu o defeito, nem na base**; reauditoria, release'),
- 'CON-012': ('integrado', f'[#77]({PR}77)', 'Revisão e QA independentes (comentários dos PR). QA: 2/2 cadeias quebradas na base; 54 ligadas e nenhuma quebrada no candidato; integrado em `ce79de3` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'reauditoria, release'),
  'CON-007': ('integrado', f'[#82]({PR}82)', 'Revisão e QA independentes (comentários dos PR). QA, 60 rondas: duplicados em 59 na base, 0 no candidato; DE-6 (a); integrado em `f6d7220` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'Duplicados já gravados não mudam; reauditoria, release'),
- 'UI-010': ('integrado', f'[#78]({PR}78)', 'Revisão e QA independentes (comentários dos PR). QA em browser, 320 a 1440 px, com painéis abertos; integrado em `76608af` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'Telemóvel real, Safari, Firefox; reauditoria, release'),
- 'UI-021': ('integrado', f'[#78]({PR}78)', 'Revisão e QA independentes (comentários dos PR). QA em browser: presente na base, ausente; integrado em `76608af` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'reauditoria, release'),
- 'UI-026': ('integrado', f'[#78]({PR}78)', 'Revisão e QA independentes (comentários dos PR). QA em browser com `/backup` simulado; integrado em `76608af` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'Backup real; reauditoria, release'),
- 'SEC-003': ('em branch', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). QA com imagem própria: 166 pacotes, módulos de runtime carregam, CLIs de recuperação correm', '`amd64`; aprovação, integração, reauditoria, release'),
- 'CON-017': ('em branch', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). QA em volume novo: «pronto» com TCP a recusar em 2/3 na base; 3/3 corretos', '`amd64`; aprovação, integração, reauditoria, release'),
  'TST-014': ('em branch', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). Erro de TypeScript injetado: a build sai com 1', 'aprovação, integração, reauditoria, release'),
- 'UI-004': ('em branch', f'[#134]({PR}134)', 'Revisão e QA independentes por fazer. Causa: leituras falhadas tratadas como vazio em contas, cartões (lista e faturas), câmbio, entrada (`/auth/me`), `PersonSelect`, contador de atenção, saldos e pessoas do relatório mensal, movimentos recentes do calendário, referências da importação; `problemMessage` sem texto. Testes de regressão: 15 falham na `main` (antes da correção), 3 confirmam o que já estava certo (relatório anual, mês do calendário, leitura de Utilizadores); `tsc`, `eslint` e 322/322 testes web; sem browser. Configurações → Utilizadores: só a leitura; a escrita é UI-003', 'Browser com a API parada; resposta que não é JSON; cache mostrada sem aviso quando a atualização falha ([#135](' + PR + '135)); Configurações → Utilizadores (escrita, UI-003, fora deste defeito); escritas sem aviso (UI-003, UI-009); aprovação, integração, reauditoria, release'),
- 'CON-013': ('aberto', f'[#77]({PR}77)', 'Revisão e QA independentes (comentários dos PR). QA: rotas tratadas cobertas por teste de integração; a parte do #77 está integrada em `ce79de3`; o defeito continua aberto', 'Eventos de contas e cartões continuam sem autor; reauditoria, release'),
- 'CON-016': ('aberto', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). QA: disco cheio sem ficheiros parciais', 'Processo morto a meio (`kill -9`); exige as importações ou uma regra de limpeza; aprovação, integração, reauditoria, release'),
- 'SEC-004': ('aberto', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). QA: limites aplicados nos quatro serviços', 'Risco no `backup-agent` (`/tmp` em memória igual ao limite), não reproduzido; `amd64`; volume real; aprovação, integração, reauditoria, release'),
- 'DOM-008': ('aberto', f'[#83]({PR}83)', 'Revisão e QA independentes (comentários dos PR). QA por HTTP: faturas sem linhas já não culpam a tarifa; DE-13 e C-03', 'A «linha pontual»: não há regra sobre que tipos de linha contam; aprovação, integração, reauditoria, release'),
 }
 
 # Found while remediating, outside the audit totals.
@@ -266,7 +251,7 @@ POST_AUDIT = [
  ('BKP-018', 'P1 (decidida)', 'Depois de um restauro, a API podia ficar a responder 500 até ser reiniciada: uma consulta (a do `/health/ready`) a começar durante o `$disconnect()` deixava o motor do Prisma marcado como iniciado e nunca ligado, e voltar a desligar não o reparava', 'integrado', 'Causa lida no `LibraryEngine` do Prisma 6.19.3. Teste de integração que falha com o comportamento anterior e passa com a correção (a API deixa de desligar o motor e espera que o *pool* teste as ligações). [#45](' + PR + '45): reprodução na *stack* real, 8/8 voltas com carga (antes, 500 permanente à 1.ª); suite 162/162', 'Integrada em `c3edc32` (QA `PASS WITH NOTES`, CI da `main` verde). Reauditoria. Custo: cerca de 16 s a mais de manutenção depois de um restauro'),
  ('BKP-019', 'P2 (proposta)', 'O ensaio de restauro em modo do anfitrião deixa um volume anónimo com a base restaurada (dados pessoais) na máquina', 'integrado', f'[#41]({PR}41), `8eb65b3`: `scripts/test-restore-cleanup.mjs` (27/27; 30/30 com a retenção), com sentinelas que sobrevivem; revisão final `APPROVE`; QA independente `PASS` (fuga reproduzida na base, ausente no candidato)', 'Reauditoria; volumes antigos removem-se pelo documento 09'),
  ('BKP-020', 'P0 (proposta)', 'Uma base recriada sem dados continuava a produzir backups com êxito, que empurravam os bons para fora da retenção', 'integrado', f'[#53]({PR}53): `test-backup-consistency.mjs` (secção J3) 86/86; QA com o `backup.sh` e o serviço reais: nenhum conjunto com utilizadores apagado (antes, apagados)', 'Classificação pelo proprietário. Resta: a limpeza ainda corre depois de um backup sem utilizadores (pode apagar excedentes que um backup normal também apagaria); outras perdas parciais não são detetadas'),
- ('BKP-021', 'P1 (proposta)', 'Dois restauros com o mesmo segundo no nome: o *rollback* do segundo trata a cópia do primeiro como sua, apaga a base em uso e diz que repôs o estado anterior', 'aberto', 'QA do #53, **só falsificando o relógio**; igual na `main` anterior', 'Parar antes de alterar se algum dos nomes da execução já existir'),
+ ('BKP-021', 'P1 (proposta)', 'Dois restauros com o mesmo segundo no nome: o *rollback* do segundo trata a cópia do primeiro como sua, apaga a base em uso e diz que repôs o estado anterior', 'pendente', f'[#115]({PR}115) fundido em `88529e6`: `get_unique_stamp()` em `restore-live.sh` verifica bases `homeerp_restore_*` e `homeerp_pre_restore_*` e pastas de staging antes de avançar. Testes da PR (`test-bkp021-collision.sh`, `restore-concurrency.spec.ts`) declarados como passando localmente; **validação completa por fazer**', 'Validação dirigida antes da publicação: (a) colisões com bases `pre_restore` já existentes; (b) confirmar que uma falha de consulta ao PostgreSQL não é tratada como base inexistente'),
  ('CON-019', 'P2 (proposta)', 'Uma ligação de recuperação emitida enquanto o acesso é retirado pode ficar válida', 'aberto', 'Desenvolvimento do #50, só com a sobreposição forçada (0/40 em tentativas temporizadas); confirmado por leitura na revisão', 'Bloquear ou reconferir a pertença durante a emissão'),
  ('SEC-005', 'P2 (proposta)', 'Terminar sessão responde 204 mesmo que a escrita da revogação falhe: uma cópia do cookie continua válida', 'aberto', 'QA do #51, forçando a falha da escrita; `AuthService.logout` engole o erro', 'Não engolir o erro'),
 ]
@@ -314,7 +299,142 @@ for e in E:
         e['note'] = ' '.join(keep + [f'Avaliações {hi}–{lo}. {why}'])
     e['hi'], e['lo'] = (RANGE[e['id']][0], RANGE[e['id']][1]) if e['id'] in RANGE else (e['sev'], e['sev'])
 assert not set(RANGE) - {e['id'] for e in E}
-STATE_NAMES = {'open': 'aberto', 'branch': 'em branch', 'integrated': 'integrado'}
+# ---------------------------------------------------------------- reconciliação 2 (02/12/2026)
+# Estados confirmados contra as PRs (corpo, revisões, testes e merge na main) em 02/12/2026.
+# integrado: fundida na main, com validação registada e sem lacuna declarada pela PR.
+# pendente: fundida na main, mas a PR declara revisão, QA, extratos reais ou testes de integração por fazer.
+# parcial: a PR declara que cobre só uma parte do defeito.
+# aceite: limitação aceite por decisão registada; não é correção completa.
+PR = 'https://github.com/guiazca/home-erp/pull/'
+REM2 = {
+ 'BKP-009': ('integrado', f'[#116]({PR}116)', 'Admin atual antes do admin do backup em `reconcile-access.sql`; fundida a 01/12 em `9056a69`; testes da PR', 'Reauditoria, release'),
+ 'BKP-011': ('integrado', f'[#96]({PR}96)', 'Estado de acesso recuperado de `pre_restore` quando a base atual não responde; fundida a 30/11 em `4e092d6`; testes da PR', 'Reauditoria, release'),
+ 'BKP-012': ('integrado', f'[#116]({PR}116)', 'Documentação e passos de *rollback* para versões sem reconciliação de acessos; fundida a 01/12 em `9056a69`', 'Reauditoria'),
+ 'BKP-013': ('pendente', f'[#117]({PR}117)', 'Limpeza de restos de restauros interrompidos; fundida a 01/12 em `7f48573`. A PR declara que `test-backup-restore.mjs` e `test-upgrade.mjs` não correram e que a ligação `backup.sh` → limpeza só foi lida', 'Correr os testes de restauro e de *upgrade*; revisão e QA'),
+ 'BKP-014': ('integrado', f'[#118]({PR}118)', '`HOME_ERP_VERSION` obrigatório no `compose.prod.yaml` (verificado no ficheiro); fundida a 01/12 em `87547db`', 'Reauditoria, release'),
+ 'BKP-015': ('integrado', f'[#115]({PR}115)', 'Bloqueios entre `recovery.sh` e a interface; fundida a 01/12 em `88529e6`; testes da PR. O BKP-021 da mesma PR é achado posterior, fora da contagem', 'Reauditoria, release'),
+ 'BKP-016': ('integrado', f'[#118]({PR}118)', 'Documento 09 alinhado com o comportamento real; fundida a 01/12 em `87547db`', 'Reauditoria'),
+ 'BKP-017': ('integrado', f'[#119]({PR}119)', 'Reconhecimento explícito para versões não SemVer (decisão do proprietário, 01/12); fundida a 01/12 em `752bda9`; testes da PR', 'Validação na interface; reauditoria'),
+ 'IMP-003': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Leitor estrito e contagem de linhas (`line-accounting.ts`) presentes na `main` via #80; #79 está fechada sem fusão própria. Testes unitários no CI', 'Extratos reais (D14); risco de atualização da #79 por resolver'),
+ 'IMP-005': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Testes de separador decimal e de datas, unitários, no CI; código na `main`', 'Reauditoria, release'),
+ 'IMP-006': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Testes de caracteres inválidos, unitários, no CI; código na `main`', 'Reauditoria, release'),
+ 'IMP-007': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Testes de sufixo D/C, unitários, no CI; código na `main`', 'Reauditoria, release'),
+ 'IMP-016': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Valor inaceitável recusado em vez de 500; testes unitários no CI', 'Reauditoria, release'),
+ 'IMP-017': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Leitor original BB/Bradesco; código na `main` via #80; sem extratos reais', 'Extratos reais (D14)'),
+ 'IMP-018': ('integrado', f'[#85]({PR}85)', 'Cada linha não importada aparece com número e motivo; QA em Chrome real PASS WITH NOTES; fundida a 30/11 em `b9a77c2`', 'Reauditoria'),
+ 'IMP-019': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Datas com anos inválidos recusadas; testes unitários no CI', 'Reauditoria, release'),
+ 'IMP-020': ('aceite', f'[#81]({PR}81), [#88]({PR}88), [#124]({PR}124)', 'Limite de 2 000 movimentos anunciado: API devolve `truncated` e `limit`, e o ecrã avisa. Decisão registada em `docs/reports/rem-004/decisoes.md`', 'Revisão e QA de #81 e #88 não registadas'),
+ 'IMP-022': ('integrado', f'[#85]({PR}85)', 'Coluna opcional vazia deixa de dar 400 (R2.8, fundida a 30/11)', 'Reauditoria'),
+ 'XIMP-001': ('integrado', f'[#71]({PR}71)', 'Mapeamento reiniciado por ficheiro; revisão APPROVE WITH NOTES e QA PASS; fundida a 30/11 em `1fe21ab`', 'Reauditoria, release'),
+ 'XIMP-002': ('integrado', f'[#85]({PR}85)', 'Linhas legítimas por marcar aparecem com motivo; fundida a 30/11 em `b9a77c2`', 'Reauditoria'),
+ 'XIMP-003': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Conferência de saldos BB; código na `main` via #80', 'Extratos reais (D14)'),
+ 'TRC-003': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Leitor estrito (CR isolado); código na `main` via #80', 'Extratos reais (D14)'),
+ 'TRC-010': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Números de linha do ficheiro (via #80)', 'Extratos reais (D14)'),
+ 'TRC-013': ('integrado', f'[#85]({PR}85), [#121]({PR}121)', 'Decisão D9 ratificada a 01/12; implementação `recordedSince` verificada em #121; QA de #85 PASS WITH NOTES', 'Reauditoria'),
+ 'TRC-018': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Ficheiro com `;` e vírgulas aceite (via #80)', 'Extratos reais (D14)'),
+ 'TRC-019': ('pendente', f'[#80]({PR}80), [#122]({PR}122)', 'Ligação só com a mesma moeda e ±5 dias (ratificado a 01/12); #122 fundida sem QA independente, por declaração da PR', 'QA independente da #122'),
+ 'TRC-020': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Contador e colunas (via #80)', 'Extratos reais (D14)'),
+ 'TRC-022': ('integrado', f'[#71]({PR}71)', 'Mapeamento do identificador reiniciado por ficheiro (mesma causa que XIMP-001)', 'Reauditoria'),
+ 'DOM-008': ('parcial', f'[#83]({PR}83)', 'Sem linhas, não há decomposição; DE-13 aprovada. A PR declara por verificar a suite de integração completa, HTTP ponta a ponta e browser', 'Revisão, QA, validação HTTP e browser'),
+ 'DOM-015': ('pendente', f'[#73]({PR}73), [#90]({PR}90)', 'Alertas antigos fechados (#73) e confirmação do preço retroativo ao mudar a data (#90). Nenhuma das duas tem revisão independente registada', 'Revisão independente e QA'),
+ 'CON-008': ('integrado', f'[#107]({PR}107)', 'Chave de idempotência nas rotas de transações; testes da PR', 'Reauditoria, release'),
+ 'CON-017': ('pendente', f'[#87]({PR}87)', '`pg_isready` com `127.0.0.1` nos dois Compose; #87 declara revisão e QA por fazer', 'Revisão independente e QA'),
+ 'CON-018': ('integrado', f'[#107]({PR}107)', 'Falhas de rede (504, tempo esgotado, respostas que não são JSON) tratadas; testes da PR', 'Reauditoria, release'),
+ 'SEC-003': ('pendente', f'[#87]({PR}87)', 'Imagem de produção sem dependências de desenvolvimento, com `check-prod-deps.mjs`; #87 declara revisão e QA por fazer', 'Revisão independente e QA'),
+ 'SEC-004': ('pendente', f'[#87]({PR}87)', 'Limites de recursos medidos no ambiente de desenvolvimento; ressalvas na PR', 'Revisão independente, QA e medição fora deste ambiente'),
+ 'UI-001': ('pendente', f'[#51]({PR}51)', 'Terminar sessão; QA com uma ressalva; a revisão pediu quatro alterações; fundida a 29/11 em `37fc4c6`', 'Confirmar que as quatro alterações foram aplicadas; QA'),
+ 'UI-003': ('integrado', f'[#107]({PR}107)', 'Mensagens em português, formulário preservado e chave de idempotência reutilizada; testes da PR', 'Reauditoria, release'),
+ 'UI-005': ('pendente', f'[#51]({PR}51)', 'Sessão revogada leva ao login; mesma PR que UI-001, com revisão a pedir alterações', 'Confirmar que as alterações foram aplicadas; QA'),
+ 'UI-010': ('pendente', f'[#78]({PR}78)', 'Lista de transações em rótulos em ecrã estreito; #78 declara revisão e QA por fazer', 'Revisão independente e QA'),
+ 'UI-021': ('pendente', f'[#78]({PR}78)', 'Estados enganadores corrigidos (dois casos); #78 declara revisão e QA por fazer', 'Revisão independente e QA'),
+ 'UI-026': ('pendente', f'[#78]({PR}78)', 'Rótulo de data do backup; #78 declara revisão e QA por fazer', 'Revisão independente e QA'),
+ 'UI-025': ('integrado', f'[#85]({PR}85)', 'Ecrã de importação com o resultado de cada linha; QA em Chrome real PASS WITH NOTES', 'Reauditoria'),
+ 'FIN-004': ('pendente', f'[#73]({PR}73)', 'Faturas mais recentes no histórico; #73 declara revisão independente e QA por fazer', 'Revisão independente e QA'),
+ 'DOM-007': ('pendente', f'[#73]({PR}73)', 'Variação comparada no mesmo contrato; #73 declara revisão independente e QA por fazer', 'Revisão independente e QA'),
+ 'CON-012': ('pendente', f'[#77]({PR}77)', 'Categoria anterior lida dentro da transação; #77 declara revisão independente e QA por fazer', 'Revisão independente e QA'),
+ 'DOM-014': ('pendente', f'[#84]({PR}84)', 'Estados de fatura de cartão no painel; #84 declara revisão e QA por fazer', 'Revisão independente e QA'),
+}
+REMEDIATION.update(REM2)
+REM3 = {
+ 'IMP-001': ('integrado', f'[#80]({PR}80), [#98]({PR}98)', 'Regra única de duplicados na `main` (via #80). CI da `main` (run 46470115192, `6fd41d3`): `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'IMP-002': ('integrado', f'[#80]({PR}80), [#98]({PR}98)', 'Mesma regra (via #80). CI (run 46470115192): `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'IMP-008': ('integrado', f'[#80]({PR}80), [#101]({PR}101)', 'Pagamento de cartão não duplicado. CI (run 46470115192): `import-concurrent-payment` 1/1 e `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'IMP-009': ('integrado', f'[#80]({PR}80), [#101]({PR}101)', 'Linha do banco e do cartão não debitam duas vezes. CI (run 46470115192): `import-concurrent-payment` 1/1', 'Reauditoria, release'),
+ 'IMP-011': ('integrado', f'[#80]({PR}80), [#98]({PR}98)', 'Motivo por seleção e contagem. CI (run 46470115192): `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'IMP-012': ('integrado', f'[#80]({PR}80), [#98]({PR}98)', 'Pré-visualização e confirmação com a mesma regra. CI (run 46470115192): `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'TRC-004': ('integrado', f'[#80]({PR}80)', 'Ordem de marcação sem efeito na regra. CI (run 46470115192): `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'TRC-014': ('integrado', f'[#80]({PR}80)', 'Pagamento proposto a uma só linha. CI (run 46470115192): `import-duplicates` 14/14', 'Reauditoria, release'),
+ 'IMP-014': ('pendente', f'[#80]({PR}80), [#101]({PR}101)', 'Confirmação por linha, contada e auditada. CI (run 46470115192): `import-atomic-confirmation` 2/2. `P2028` pode dar 500 a meio (declarado na PR)', 'Decisão sobre a atomicidade por lote; aditamento ao ADR-0027'),
+ 'IMP-021': ('parcial', f'[#85]({PR}85), [#130]({PR}130) (com #72 empilhada; #72 fechada sem fusão própria)', 'Acentos corretos na leitura; #130 recusa texto com U+FFFD em vez de o gravar. CI (run 46470115192): `import-encoding` 13/13; #102 também valida', 'Original guardado sem os bytes originais; codificações de um byte lidas como Windows-1252 sem aviso; UTF-16 com BOM passa a ser recusado'),
+ 'IMP-010': ('parcial', f'[#124]({PR}124)', 'Declaração obrigatória para possível duplicado de movimento manual (DE-11 ratificada a 01/12); fundida em `9c69c4d`', 'A API já aceita `linkToTransactionId` e o ImportPage usa-o; confirmar se cobre movimentos manuais ou se fica para a issue #123'),
+ 'TRC-008': ('parcial', f'[#85]({PR}85)', 'Destino de cada linha visível na confirmação; a PR declara a correção parcial', 'Destino não gravado: `skippedLines` não é guardado (DE-10 por decidir)'),
+ 'TRC-021': ('parcial', f'[#85]({PR}85), [#130]({PR}130)', 'Caminho `payCardStatementInTx` com a descrição importada (#130) e reserva confirmada; teste de integração da PR', 'Outros caminhos que gravam descrição (`transactions.service.ts`, `transfer-pairing.service.ts`)'),
+ 'CON-013': ('integrado', f'[#77]({PR}77), [#131]({PR}131)', 'Evento de auditoria com autor em contas, cartões (crédito e alimentação), categorias, recorrências, câmbio, fornecedores e contratos; `@Auth()` nas rotas de controlo (#131); fundida a 02/12 em `9f0b11a`; testes de regressão da PR', 'Reauditoria, release'),
+ 'CON-016': ('parcial', f'[#87]({PR}87), [#131]({PR}131)', 'Falha de escrita apanhada pelo `put` (disco cheio) apaga o ficheiro parcial; ficheiros órfãos por processo morto ficam por tratar', 'Processo morto entre `put` e a transação; limpeza adiada para a issue #132'),
+ 'UI-004': ('parcial', f'[#86]({PR}86), [#134]({PR}134)', 'Leituras falhadas mostram erro em vez de «não há dados» nas contas, cartões, câmbio, entrada, `PersonSelect`, contador, relatórios e calendário; fundida a 02/12 em `6c480d9`; 15 testes falham na `main` antes da correção', 'Dados em cache sem aviso quando a atualização falha (issue #135); QA em browser e resposta que não é JSON por testar; Configurações → Utilizadores (escrita, UI-003)'),
+ 'UI-020': ('parcial', f'[#106]({PR}106)', 'Datas ISO e taxas com ponto decimal nos relatórios mensal e anual e no câmbio', '`BackupPage.tsx:43` (tamanhos) e `InboxPage.tsx:172` (percentagem) com `toFixed` e ponto decimal'),
+ 'UI-018': ('integrado', f'[#133]({PR}133)', 'Edição de contas com controlo de concorrência: `updatedAt` e `expectedUpdatedAt`, HTTP 409 e aviso na interface; fundida a 02/12 em `96831f9`; teste de regressão da PR', 'Revisão e QA em browser não registadas; reauditoria, release'),
+}
+REMEDIATION.update(REM3)
+assert not [k for k, v in REMEDIATION.items() if v[0] == 'a reconciliar'], 'stale label'
+LABEL2STATE = {'integrado': 'integrated', 'pendente': 'pendente', 'parcial': 'parcial', 'aceite': 'aceite', 'em branch': 'branch', 'aberto': 'open'}
+for _e in E:
+    if _e['id'] in REMEDIATION:
+        _e['state'] = LABEL2STATE[REMEDIATION[_e['id']][0]]
+    elif _e['state'] in ('pendente', 'parcial', 'aceite'):
+        raise SystemExit(f"{_e['id']}: estado {_e['state']} sem prova registada")
+
+# Dimensões: implementação, integração, validação e necessidade real (desenvolvimento, decisão, revisão, validação ou adiamento).
+META = {
+ 'IMP-003': ('completa', 'na main via #80 (#79 fechada sem fusão)', 'CI: statement-reader 70/70 e import-reader 6/6', 'validação', 'Validação durante a utilização experimental, com extratos reais (D14; decisão do proprietário, 02/12/2026); a #79 declarava risco de atualização em aberto'),
+ 'IMP-014': ('completa com ressalva', 'na main (#80, #101)', 'CI: import-atomic-confirmation 2/2', 'decisão', 'Decidir a atomicidade por lote e aditar ao ADR-0027'),
+ 'IMP-017': ('completa', 'na main via #80', 'CI: leitores unitários', 'validação', 'Validar com extratos reais BB e Bradesco (D14)'),
+ 'TRC-003': ('completa', 'na main via #80', 'CI: leitores unitários', 'validação', 'Validação durante a utilização experimental, com extratos reais (D14; decisão do proprietário, 02/12/2026)'),
+ 'TRC-010': ('completa', 'na main via #80', 'CI: leitores unitários', 'validação', 'Validar com extratos reais (D14)'),
+ 'TRC-018': ('completa', 'na main via #80', 'CI: leitores unitários', 'validação', 'Validar com extratos reais (D14)'),
+ 'TRC-020': ('completa', 'na main via #80', 'CI: leitores unitários', 'validação', 'Validar com extratos reais (D14)'),
+ 'XIMP-003': ('completa', 'na main via #80', 'CI: leitores unitários', 'validação', 'Validar com extratos reais (D14)'),
+ 'BKP-013': ('completa', 'na main (#117)', 'Não corridos: `test-backup-restore.mjs` e `test-upgrade.mjs`', 'validação', 'Correr os testes de restauro e de upgrade (sem Docker nesta sessão)'),
+ 'TRC-019': ('completa', 'na main (#80, #122)', 'CI: import-duplicates 14/14', 'revisão', 'QA independente da #122 (declarada por fazer)'),
+ 'DOM-015': ('completa', 'na main (#73, #90)', 'CI: testes de web e API', 'revisão', 'Revisão independente e QA de #73 e #90'),
+ 'FIN-004': ('completa', 'na main (#73)', 'CI: testes de API', 'revisão', 'Revisão dirigida antes da publicação (decisão do proprietário, 02/12/2026) e QA de #73'),
+ 'DOM-007': ('completa', 'na main (#73)', 'CI: testes de API', 'revisão', 'Revisão independente e QA de #73'),
+ 'CON-012': ('completa', 'na main (#77)', 'CI: testes de API', 'revisão', 'Revisão independente e QA de #77'),
+ 'DOM-014': ('completa', 'na main (#84)', 'CI: testes de web', 'revisão', 'Revisão e QA de #84 (declaradas por fazer)'),
+ 'UI-010': ('completa', 'na main (#78)', 'CI: testes de web', 'revisão', 'Revisão e QA de #78; Safari, Firefox e leitor de ecrã por testar'),
+ 'UI-021': ('completa', 'na main (#78)', 'CI: testes de web', 'revisão', 'Revisão e QA de #78'),
+ 'UI-026': ('completa', 'na main (#78)', 'CI: testes de web', 'revisão', 'Revisão e QA de #78'),
+ 'UI-001': ('completa', 'na main (#51)', 'QA de `8f9e2c2` com uma ressalva', 'revisão', 'Revisão dirigida antes da publicação (decisão do proprietário, 02/12/2026): confirmar que as quatro alterações pedidas pela revisão foram aplicadas'),
+ 'UI-005': ('completa', 'na main (#51)', 'QA de `8f9e2c2` com uma ressalva', 'revisão', 'Confirmar que as quatro alterações pedidas pela revisão foram aplicadas'),
+ 'CON-017': ('completa', 'na main (#87)', 'CI', 'revisão', 'Revisão e QA de #87 (declaradas por fazer)'),
+ 'SEC-003': ('completa', 'na main (#87)', 'CI; `check-prod-deps.mjs` na build', 'revisão', 'Revisão e QA de #87 (declaradas por fazer)'),
+ 'SEC-004': ('completa', 'na main (#87)', 'CI; limites medidos no ambiente de desenvolvimento', 'revisão', 'Revisão e QA de #87; medição fora deste ambiente'),
+ 'IMP-020': ('completa com limitação aceite', 'na main (#81, #88, #124)', 'Limite testado no CI', 'revisão', 'Revisão e QA de #81 e #88 (declaradas por fazer)'),
+ 'IMP-010': ('parcial', 'na main (#124)', 'Testes da PR no CI da `main`', 'desenvolvimento', 'Confirmar se a web liga a movimentos manuais (a API aceita `linkToTransactionId`) ou se fica para a issue #123'),
+ 'IMP-021': ('parcial', 'na main (#85, #130; #72 fechada, empilhada)', 'CI: `import-encoding` 13/13 e #102; #130 com teste de integração', 'desenvolvimento', 'Original guardado sem bytes originais (a API recebe texto UTF-8); codificações de um byte lidas como Windows-1252 sem aviso; #130 recusa U+FFFD e UTF-16 com BOM'),
+ 'TRC-008': ('parcial', 'na main (#85)', 'Testes da PR; declarado parcial', 'decisão', 'Destino de cada linha não é gravado (`skippedLines`); DE-10 por decidir'),
+ 'TRC-021': ('parcial', 'na main (#85, #130)', 'Teste de integração de #130 e testes de `payCardStatementInTx`', 'desenvolvimento', 'Outros caminhos que gravam descrição em `transactions.service.ts` e `transfer-pairing.service.ts`'),
+ 'DOM-008': ('parcial', 'na main (#83)', 'Não verificado: suite completa, HTTP e browser (declarado)', 'decisão', 'A PR declara «parcial» sem descrever o que falta; confirmar o âmbito com o proprietário'),
+ 'CON-013': ('completa', 'na main (#77, #131)', 'Testes de regressão de #131: autor registado nas rotas de contas e cartões', 'revisão', 'Revisão e QA independentes de #131 não registadas'),
+ 'CON-016': ('parcial', 'na main (#87, #131)', 'Testes do caso de disco cheio; #131 sem teste de processo morto', 'adiado', 'Processo morto entre `put` e a transação; limpeza adiada para a issue #132'),
+ 'UI-004': ('parcial', 'na main (#86, #134)', 'Testes de #134 (15 falham na `main` antes da correção); sem QA em browser', 'desenvolvimento', 'Cache sem aviso (issue #135); resposta que não é JSON e browser por testar; `/contas`, `/cartoes`, `PersonSelect` e contador já cobertos'),
+ 'UI-020': ('parcial', 'na main (#106)', 'Testes da PR (`reportDates.test.tsx`)', 'desenvolvimento', 'Lote autorizado a 02/12/2026: `BackupPage.tsx:43` e `InboxPage.tsx:172` com `toFixed` e ponto decimal'),
+ 'UI-008': ('não implementada', 'não', 'não', 'desenvolvimento', 'Lista de débito só com as 200 mais recentes; depende da DE-12'),
+ 'UI-009': ('não implementada', 'não', 'não', 'desenvolvimento', 'Quem só lê vê ações de escrita'),
+ 'UI-011': ('não implementada', 'não', 'não', 'adiado', 'Todos os ecrãs com o mesmo título (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
+ 'UI-012': ('não implementada', 'não', 'não', 'adiado', 'Contraste do contorno dos campos (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
+ 'UI-013': ('não implementada', 'não', 'não', 'adiado', 'Foco do teclado (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
+ 'UI-014': ('não implementada', 'não', 'não', 'desenvolvimento', 'Lote autorizado a 02/12/2026 (parte): mensagem de início de sessão sem associação aos campos em `LoginPage.tsx`. Textos da API em inglês e erros genéricos noutros formulários continuam por tratar'),
+ 'UI-016': ('não implementada', 'não', 'não', 'adiado', 'Contraste dos arquivados (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
+ 'UI-018': ('completa', 'na main (#133)', 'Testes de regressão e build da PR', 'revisão', 'Revisão independente e QA em browser não registadas'),
+ 'UI-022': ('não implementada', 'não', 'não', 'desenvolvimento', 'Formulários perdem-se sem aviso; bloqueado na PR #78'),
+ 'UI-023': ('não implementada', 'não', 'não', 'desenvolvimento', 'Lote autorizado a 02/12/2026: token de convite com formato inválido é descartado sem aviso em `LoginPage.tsx`'),
+ 'UI-024': ('não implementada', 'não', 'não', 'adiado', 'Estados do calendário só diferem na cor do contorno (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
+ 'PRF-001': ('não implementada', 'não', 'não', 'desenvolvimento', 'Transações mostram 100 linhas sem paginação; depende da DE-12'),
+ 'PRF-003': ('não implementada', 'não', 'não', 'desenvolvimento', 'Transações de 5 s expiram com 500; #87 mediu 4 respostas 500 em importações paralelas'),
+ 'PRF-004': ('não implementada', 'não', 'não', 'desenvolvimento', 'Importação grande passa os 60 s do proxy sem mensagem'),
+}
+STATE_NAMES = {'open': 'aberto', 'branch': 'em branch', 'integrated': 'integrado', 'parcial': 'parcial', 'pendente': 'pendente', 'aceite': 'aceite'}
 for e in E:
     expected = REMEDIATION.get(e['id'], ('aberto',))[0]
     assert STATE_NAMES[e['state']] == expected, (e['id'], e['state'], expected)
@@ -331,6 +451,33 @@ missing = [f'{p}-{n:03d}' for p,m in SERIES.items() for n in range(1,m+1) if f'{
 missing += [f'PRF-{n:03d}' for n in (1,2,3,4,6,7,8) if f'PRF-{n:03d}' not in ids]
 assert not missing, f'identifiers not accounted for: {missing}'
 
+# ---------------------------------------------------------------- reconciliação (02/12/2026)
+# Estados confirmados contra as PRs da API do GitHub em 02/12/2026.
+# «parcial»: PR fundida, mas o âmbito do defeito não fica todo coberto.
+# «a reconciliar»: PR fundida sem prova registada no catálogo; NÃO conta como corrigido.
+# Complexidade estimada (C1 baixa, C2 média, C3 alta): independente da gravidade.
+# Regra: a da funcionalidade, salvo exceções. É uma estimativa de esforço e risco de correção.
+AREA_C = {'Backup':'C3','Restauro':'C3','Concorrência':'C3','Importação':'C2','Segurança':'C2','Operação':'C2',
+ 'Documentação':'C1','Relatórios':'C1','Exportação':'C1','Datas':'C1','Localização':'C1','Interface':'C1',
+ 'Acessibilidade':'C2','Faturas':'C2','Cartões':'C2','Benefícios':'C2','Recorrências':'C2','Orçamento':'C2',
+ 'Auditoria':'C2','API':'C2','Desempenho':'C2'}
+CX = {
+ 'IMP-001':'C3','IMP-002':'C3','IMP-003':'C3','IMP-005':'C3','IMP-008':'C3','IMP-009':'C3','IMP-014':'C3',
+ 'IMP-016':'C1','IMP-019':'C1','IMP-006':'C2','IMP-007':'C2',
+ 'TRC-003':'C3','TRC-004':'C3','TRC-013':'C3','TRC-014':'C2','TRC-019':'C2','TRC-020':'C1','TRC-021':'C1','TRC-022':'C1',
+ 'BKP-009':'C2','BKP-012':'C2','BKP-013':'C2','BKP-014':'C1','BKP-016':'C1','BKP-017':'C2','BKP-015':'C2',
+ 'CON-003':'C1','CON-007':'C1','CON-010':'C1','CON-016':'C1','CON-017':'C1','CON-012':'C2','CON-013':'C2','CON-014':'C2','CON-018':'C2',
+ 'UI-001':'C2','UI-002':'C2','UI-003':'C2','UI-004':'C2','UI-005':'C2','UI-008':'C2','UI-009':'C2','UI-012':'C2','UI-013':'C2',
+ 'UI-014':'C2','UI-018':'C2','UI-019':'C2','UI-024':'C2','UI-025':'C2','UI-027':'C2','UI-028':'C1','UI-011':'C1','UI-016':'C1',
+ 'FIN-007':'C1','FIN-009':'C1','FIN-011':'C1','FIN-013':'C1','DOM-011':'C1','DOM-012':'C2','DOM-014':'C1','DOM-015':'C1',
+ 'PRF-006':'C1','PRF-007':'C1','SEC-002':'C1','SEC-003':'C2','XIMP-002':'C2','XIMP-003':'C1',
+}
+def cx(e):
+    return CX.get(e['id']) or AREA_C.get(e['area'], 'C2')
+TST_C = {'TST-013':'C3'}
+def cxt(t):
+    return TST_C.get(t[0]) or ('C1' if t[1] == 'P3' else 'C2')
+
 confirmed = [e for e in E if e['ver'] != 'S']
 suspected = [e for e in E if e['ver'] == 'S']
 out = []
@@ -344,7 +491,10 @@ def line(name, rows):
 line('**Defeitos de produto confirmados**', confirmed)
 line('  integrados na `main`, **sem release**', [e for e in confirmed if e['state']=='integrated'])
 line('  corrigidos em branch, por integrar', [e for e in confirmed if e['state']=='branch'])
-line('  **sem correção completa**', [e for e in confirmed if e['state']=='open'])
+line('  **não implementados** (aberto)', [e for e in confirmed if e['state']=='open'])
+line('  parciais (a PR declara que falta parte)', [e for e in confirmed if e['state']=='parcial'])
+line('  pendentes (fundidos; revisão, validação ou decisão por fazer)', [e for e in confirmed if e['state']=='pendente'])
+line('  limitação aceite (decisão registada)', [e for e in confirmed if e['state']=='aceite'])
 line('Suspeitas de produto por revisão de código', suspected)
 line('Verificação e CI (TST), confirmados', [dict(sev=t[1]) for t in T if t[3] != 'S'])
 line('Verificação e CI (TST), suspeitas por código', [dict(sev=t[1]) for t in T if t[3] == 'S'])
@@ -355,10 +505,10 @@ w('| Cenário | P0 | P1 | P2 | P3 |\n| --- | --- | --- | --- | --- |')
 for name, key in (('Todas pela avaliação mais grave','hi'), ('**Proposta**','sev'), ('Todas pela menos grave','lo')):
     c = counts([dict(sev=e[key]) for e in confirmed]); w(f'| {name} | ' + ' | '.join(map(str,c)) + ' |')
 w('')
-w('Em **qualquer** dos cenários há P0 e P1 abertos.\n')
+w(f"Por integrar: {sum(1 for e in confirmed if e['sev']=='P0' and e['state']!='integrated')} P0 e {sum(1 for e in confirmed if e['sev']=='P1' and e['state']!='integrated')} P1 (fundidos mas pendentes, parciais, aceites ou abertos).\n")
 w('«Em branch» **não** é corrigido, e «integrado» **não** é publicado nem instalado: sem uma release, **todos os defeitos continuam nas versões publicadas**.\n')
 w('## Estado da remediação\n')
-w('Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aberto → em branch → integrado → reauditado → publicado.\n')
+w('Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aberto → em branch → integrado → reauditado → publicado. **Parcial** e **a reconciliar** são intermédios: uma PR fundida não basta para dar um defeito por corrigido.\n')
 w('| ID | Estado | PR | Prova | Falta |\n| --- | --- | --- | --- | --- |')
 for k, v in REMEDIATION.items(): w(f'| {k} | {v[0]} | {v[1]} | {v[2]} | {v[3]} |')
 w('')
@@ -377,16 +527,42 @@ for sev in ORDER:
     n_s = sum(r['ver'] == 'S' for r in rows)
     extra = f' confirmados e {n_s} suspeita(s)' if n_s else ''
     w(f'## {sev} ({len(rows) - n_s}{extra})\n')
-    w('| ID | Área | Defeito | Também registado como | Prova | Notas |\n| --- | --- | --- | --- | --- | --- |')
+    w('| ID | Área | Defeito | Também registado como | Prova | C | Notas |\n| --- | --- | --- | --- | --- | --- | --- |')
     for e in rows:
         note = e['note']
-        label = {'branch': 'Em branch, por integrar. ', 'integrated': 'Integrado na `main`, sem release. '}.get(e['state'], '')
+        label = {'branch': 'Em branch, por integrar. ', 'integrated': 'Integrado na `main`, sem release. ', 'parcial': 'Parcialmente corrigido. ', 'pendente': 'Fundido; validação por registar. ', 'aceite': 'Limitação aceite. '}.get(e['state'], '')
         note = (label + note).strip()
-        w(f"| {e['id']} | {e['area']} | {e['text']} | {', '.join(e['aliases']) or '—'} | {e['ver']} | {note or '—'} |")
+        w(f"| {e['id']} | {e['area']} | {e['text']} | {', '.join(e['aliases']) or '—'} | {e['ver']} | {cx(e)} | {note or '—'} |")
     w('')
+rem = [e for e in confirmed if e['state'] != 'integrated']
+w('## Restantes por funcionalidade\n')
+w('Defeitos confirmados sem correção completa (estado diferente de integrado), agrupados pela funcionalidade. Não entram nas contagens por gravidade acima. Ordenados por gravidade; C é a complexidade estimada.\n')
+w('| Funcionalidade | Restantes | P0 | P1 | P2 | P3 | Identificadores (gravidade, C) |\n| --- | --- | --- | --- | --- | --- | --- |')
+for a in sorted({e['area'] for e in rem}):
+    rs = sorted([e for e in rem if e['area'] == a], key=lambda e: ORDER.index(e['sev']))
+    ids_ = ', '.join(f"{e['id']} ({e['sev']}, {cx(e)})" for e in rs)
+    w(f'| {a} | {len(rs)} | ' + ' | '.join(map(str, counts(rs))) + f' | {ids_} |')
+w('')
+# Parcial desenvolvimento-ready: IMP-021 é parcial sem linha antiga, cabe aqui via REM3.
+missing = [e['id'] for e in confirmed if e['state'] != 'integrated' and e['id'] not in META]
+assert not missing, f'sem dimensões: {missing}'
+w('## Estados por dimensão (não integrados)\n')
+w('Separa três coisas: **implementação** (o código existe e está completo?), **integração** (está na `main`?) e **validação** (o que foi provado e o que falta). **Necessidade** diz o que falta de facto: desenvolvimento, decisão do proprietário, revisão independente, validação (dados reais ou ambiente) ou adiamento por decisão do proprietário.\n')
+w('| ID | G | Implementação | Integração | Validação | Necessidade | Falta concretamente |\n| --- | --- | --- | --- | --- | --- | --- |')
+for e in confirmed:
+    if e['state'] == 'integrated': continue
+    m = META[e['id']]
+    w(f"| {e['id']} | {e['sev']} | {m[0]} | {m[1]} | {m[2]} | {m[3]} | {m[4]} |")
+w('')
+w('### Necessidades\n')
+w('| Necessidade | Quantidade | Defeitos |\n| --- | --- | --- |')
+for need in ('desenvolvimento', 'decisão', 'revisão', 'validação', 'adiado'):
+    ids_ = [e['id'] for e in confirmed if e['state'] != 'integrated' and META[e['id']][3] == need]
+    w(f"| {need} | {len(ids_)} | {', '.join(ids_)} |")
+w('')
 w(f'## Verificação e CI ({len(T)})\n')
-w('| ID | G | Defeito | Prova |\n| --- | --- | --- | --- |')
-for t in T: w(f'| {t[0]} | {t[1]} | {t[2]} | {t[3]} |')
+w('| ID | G | C | Defeito | Prova |\n| --- | --- | --- | --- | --- |')
+for t in T: w(f'| {t[0]} | {t[1]} | {cxt(t)} | {t[2]} | {t[3]} |')
 w('')
 w('## Não contados\n')
 w('| ID | Razão |\n| --- | --- |')

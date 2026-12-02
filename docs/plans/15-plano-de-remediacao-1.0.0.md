@@ -99,7 +99,7 @@ por isso a cadeia de restauro (onda 1) vem **antes** da primeira.
 <a id="rotina"></a>
 ## Lista de elegíveis para a rotina diária
 
-Versão da lista: FUNC-2026-11-28
+Versão da lista: FUNC-2026-12-02
 
 **Só estes lotes, por esta ordem** (ordem do proprietário de 28/11). A rotina lê
 esta lista quando o plano estiver na `main`. Um lote por execução; todas as
@@ -108,10 +108,13 @@ aplicar-se. «Parte» quer dizer que o identificador **não fecha** com o lote.
 
 | Lote | Funcionalidade e causa | Defeitos | Ficheiros permitidos | Prova na cloud |
 | --- | --- | --- | --- | --- |
-| RL-2 | **Relatórios:** documentação financeira errada | FIN-013 P3 | `docs/operations/05-politica-cambio-relatorios.md`, `docs/operations/08-regra-parcelamentos.md` | comparação com o código |
-| RL-3 | **Relatórios e câmbio:** datas ISO e taxas com ponto decimal | UI-020 P3 (parte: relatório mensal, anual e câmbio) | `apps/web/src/pages/{ReportPage,AnnualReportPage,RatesPage}.tsx`, `AnnualReportPage.test.tsx` | componente |
-| RL-7 | **Operação:** pedido abandonado sem registo | PRF-006 P3 | `apps/api/src/http/correlation.middleware.ts` e um teste | unitário |
-| RL-8 | **Testes:** a guarda não vê `confirm()` | TST-008 P3 | `apps/web/src/pages/confirmations.test.tsx` | teste |
+| UI-020 (resto) | Datas e decimais fora do formato português nos ecrãs de cópias de segurança e de entrada (`toFixed` e ponto decimal) | UI-020 | `apps/web/src/pages/BackupPage.tsx`, `apps/web/src/pages/InboxPage.tsx` e os testes de `apps/web/src/` que tocam nestes ecrãs | Teste que falha na `main` antes da correção e passa depois, na interface |
+| UI-023 | Token de convite com formato inválido em `/#convite=` é descartado sem aviso: `inviteFromUrl` devolve `null` e o ecrã mostra o início de sessão normal. Só aviso; sem mudar o fluxo de convite | UI-023 | `apps/web/src/pages/LoginPage.tsx` e `apps/web/src/pages/LoginPage.test.tsx` | Teste que falha na `main` (token inválido sem aviso) e passa depois, sem browser |
+| UI-014 (parte) | Mensagem de erro do início de sessão sem associação aos campos (`aria-describedby` e `aria-invalid`) | UI-014 | `apps/web/src/pages/LoginPage.tsx` e `apps/web/src/pages/LoginPage.test.tsx` | Teste que falha na `main` e passa depois, sem browser. **Não fecha UI-014**: textos da API em inglês e erros genéricos noutros formulários continuam por tratar |
+
+**Integrados a 02/12/2026 (PR #105, #106, #111 e #127):** os lotes RL-2, RL-3, RL-7 e RL-8 saíram da lista porque o âmbito de cada um está terminado. O UI-020 fica **parcial**; o resto dele tem lote autorizado pelo proprietário a 02/12/2026 (linha acima).
+
+**Lotes autorizados a 02/12/2026 (quarta passagem), por esta ordem:** UI-020 (resto), UI-023 e UI-014 (parte). Um lote por execução. UI-023 e UI-014 tocam ambos em `LoginPage.tsx`: não se abre PR de um enquanto o outro estiver aberto (zona de colisão). Nenhum outro lote tem aprovação. Dos 45 não integrados, 13 precisam de desenvolvimento ativo, 3 de decisão do proprietário, 15 de revisão independente ou QA, 8 de validação com dados reais ou com os testes de restauro e 6 estão adiados (5 por decisão do proprietário, issue #129, e CON-016, issue #132). A rotina não faz revisão, validação com dados reais nem decisões, nem retoma defeitos adiados sem autorização expressa.
 
 **Retirados a 28/11 (sessão interativa «REM-003», valores, datas e validações):**
 os lotes **RL-1, RL-4 e RL-5** saíram da tabela, porque o [R2.9](#r29) altera os
@@ -138,7 +141,7 @@ independente (R2) e, nas alterações visíveis, prova em browser real (secção
 
 **Cartão alimentação:** nenhum lote. Os defeitos abertos pedem sessão interativa.
 
-**Adiados (28/11):** UI-011, UI-012, UI-013, UI-016 e UI-024.
+**Adiados (28/11; ratificado em 02/12/2026):** UI-011, UI-012, UI-013, UI-016 e UI-024. [Issue #129](https://github.com/guiazca/home-erp/issues/129), fora da fila ativa e da rotina até autorização expressa do proprietário. Continuam abertos no catálogo.
 
 **Colisões:** o que está num lote fica reservado à rotina. Uma frente que precise
 de um destes ficheiros **retira primeiro o lote da lista**, no seu primeiro PR; se
@@ -170,6 +173,36 @@ plano; estar aqui não autoriza nenhum pacote.
 | Movimentos e contas | FIN-007, FIN-009, CON-014 | Validação de montantes e datas; concorrência |
 
 Os defeitos de importação (IMP, XIMP e TRC) estão reservados à sessão principal.
+
+## Encerramento do desenvolvimento e publicação (ordem do proprietário, 02/12/2026)
+
+- A fase de desenvolvimento intensivo encerra. Não se abrem novos lotes de correção sem nova ordem do proprietário.
+- Publicação de uma versão de utilização experimental durante dezembro de 2026.
+- Início da utilização oficial previsto para janeiro de 2027.
+- Os defeitos não bloqueantes passam para manutenção evolutiva. Os defeitos adiados não contam como corrigidos.
+
+### Validações mínimas antes da publicação experimental
+
+Estas são as validações necessárias para publicar. Não são uma nova auditoria e não repetem testes já registados como passados. O agente não as executa em produção.
+
+- **Segurança:** revisão e QA independentes de #87 (SEC-003 e SEC-004): imagem de produção sem dependências de desenvolvimento e limites de recursos. A medição em produção fica fora deste ambiente.
+- **Integridade financeira:** revisão dirigida e QA de #73 e #90 (FIN-004, DOM-007, DOM-015), de #77 (CON-012), de #84 (DOM-014) e de #122 (TRC-019).
+- **Backup:** correr `test-backup-restore.mjs` e `test-upgrade.mjs` (BKP-013), que não correram por falta de Docker nesta sessão.
+- **Restauro:** validação dirigida de BKP-021 e de #115, em dois pontos: (a) colisões com bases `pre_restore` já existentes; (b) distinguir base inexistente de falha de consulta ao PostgreSQL, para que uma falha não seja tratada como base livre. Correr `test-bkp015-locking.sh`, que exige Docker.
+- **Revisão dirigida** de UI-001: confirmar as quatro alterações pedidas pela revisão.
+- **Transversal:** CI verde no PR de cada alteração que entre na publicação (validação geral, sem acompanhamento manual).
+
+Validado durante a utilização experimental, por decisão do proprietário (02/12/2026): IMP-003, TRC-003 e XIMP-003, com extratos reais (D14). Não bloqueiam a publicação.
+
+### Bloqueadores da publicação experimental (proposta revista a 02/12/2026)
+
+| ID | Gravidade | Estado | Motivo |
+| --- | --- | --- | --- |
+| BKP-021 | P1 (proposta, fora da contagem) | pendente: fundido em #115; validação completa por fazer | Dois restauros com o mesmo segundo no nome podem apagar a base em uso; ver a validação dirigida acima |
+| FIN-004 | P1 | integrado; revisão dirigida por fazer | Faturas mais recentes no histórico |
+| UI-001 | P1 | integrado; revisão dirigida por fazer | Terminar sessão; confirmar as quatro alterações |
+
+Propostos como não bloqueadores, a confirmar pelo proprietário: UI-004 (resto em #135), CON-016 (limpeza em #132) e os P2 e P3 abertos, que iriam para manutenção evolutiva.
 
 ## Índice
 
@@ -521,7 +554,7 @@ Os defeitos de importação (IMP, XIMP e TRC) estão reservados à sessão princ
 
 - **Identificadores** (R1): UI-010 P2, UI-011 P2, UI-012 P2, UI-013 P2, UI-016 P2, UI-024 P2.
 - **Causa raiz:** Títulos, contraste, foco e larguras estreitas.
-- **Direção:** Correções pequenas e independentes. **UI-011, 012, 013, 016 e 024 estão adiadas (ordem de 28/11).**
+- **Direção:** Correções pequenas e independentes. **UI-011, 012, 013, 016 e 024 estão adiadas (ordem de 28/11, ratificada em 02/12/2026, issue #129).**
 - **Depende de:** —
 - **Ficheiros:** `styles.css`, `ui/`, `App.tsx`, `CalendarPage.tsx`
 - **Regressão:** Teste de contraste; teclado e larguras no browser.
