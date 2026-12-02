@@ -8,8 +8,8 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
 |   integrados na `main`, **sem release** | 6 | 10 | 19 | 19 | 54 |
-|   corrigidos em branch, por integrar | 0 | 1 | 3 | 2 | 6 |
-|   **sem correção completa** | 0 | 11 | 36 | 19 | 66 |
+|   corrigidos em branch, por integrar | 0 | 1 | 4 | 2 | 7 |
+|   **sem correção completa** | 0 | 11 | 35 | 19 | 65 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
 | Verificação e CI (TST), suspeitas por código | 0 | 0 | 2 | 2 | 4 |
@@ -104,7 +104,7 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | SEC-003 | em branch | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). QA com imagem própria: 166 pacotes, módulos de runtime carregam, CLIs de recuperação correm | `amd64`; aprovação, integração, reauditoria, release |
 | CON-017 | em branch | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). QA em volume novo: «pronto» com TCP a recusar em 2/3 na base; 3/3 corretos | `amd64`; aprovação, integração, reauditoria, release |
 | TST-014 | em branch | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). Erro de TypeScript injetado: a build sai com 1 | aprovação, integração, reauditoria, release |
-| UI-004 | aberto | [#86](https://github.com/guiazca/home-erp/pull/86) | Revisão e QA independentes (comentários dos PR). QA em browser: ausente nos 11 ecrãs tratados | `/contas`, `/cartoes`, `/cambio`, ecrã de entrada e ecrãs não revistos; aprovação, integração, reauditoria, release |
+| UI-004 | em branch | [#134](https://github.com/guiazca/home-erp/pull/134) | Revisão e QA independentes por fazer. Causa: leituras falhadas tratadas como vazio em contas, cartões (lista e faturas), câmbio, entrada (`/auth/me`), `PersonSelect`, contador de atenção, saldos e pessoas do relatório mensal, movimentos recentes do calendário, referências da importação; `problemMessage` sem texto. Testes de regressão: 15 falham na `main` (antes da correção), 3 confirmam o que já estava certo (relatório anual, mês do calendário, leitura de Utilizadores); `tsc`, `eslint` e 322/322 testes web; sem browser. Configurações → Utilizadores: só a leitura; a escrita é UI-003 | Browser com a API parada; resposta que não é JSON; cache mostrada sem aviso quando a atualização falha ([#135](https://github.com/guiazca/home-erp/pull/135)); Configurações → Utilizadores (escrita, UI-003, fora deste defeito); escritas sem aviso (UI-003, UI-009); aprovação, integração, reauditoria, release |
 | CON-013 | aberto | [#77](https://github.com/guiazca/home-erp/pull/77) | Revisão e QA independentes (comentários dos PR). QA: rotas tratadas cobertas por teste de integração; a parte do #77 está integrada em `ce79de3`; o defeito continua aberto | Eventos de contas e cartões continuam sem autor; reauditoria, release |
 | CON-016 | aberto | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). QA: disco cheio sem ficheiros parciais | Processo morto a meio (`kill -9`); exige as importações ou uma regra de limpeza; aprovação, integração, reauditoria, release |
 | SEC-004 | aberto | [#87](https://github.com/guiazca/home-erp/pull/87) | Revisão e QA independentes (comentários dos PR). QA: limites aplicados nos quatro serviços | Risco no `backup-agent` (`/tmp` em memória igual ao limite), não reproduzido; `amd64`; volume real; aprovação, integração, reauditoria, release |
@@ -212,7 +212,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | CON-004 | Concorrência | As verificações repõem como em falta uma cobrança paga ou descartada | — | R | Integrado na `main`, sem release. |
 | CON-009 | Concorrência | Gerar cobranças durante uma edição deixa duas no mesmo mês | — | R | Integrado na `main`, sem release. Reproduz-se pela rota da web (dois PATCH) |
 | CON-018 | Interface | 504 em HTML: sem mensagem; novo envio duplica | — | C | — |
-| UI-004 | Interface | Erro da API apresentado como «não há dados» | — | R | — |
+| UI-004 | Interface | Erro da API apresentado como «não há dados» | — | R | Em branch, por integrar. |
 | UI-005 | Interface | Sessão revogada não leva ao login; dados em cache visíveis | — | R | Em branch, por integrar. |
 | UI-008 | Interface | O seletor de débito só oferece as 200 despesas mais recentes | — | U | — |
 | UI-009 | Interface | Quem só lê vê ações de escrita | — | U | — |

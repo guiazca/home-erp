@@ -9,7 +9,7 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
 } from 'react';
-import { ApiError } from '../lib/api';
+import { ApiError, type ProblemDetails } from '../lib/api';
 
 export { NavMenu, type NavGroup } from './NavMenu';
 export { DataTable, type Column } from './DataTable';
@@ -38,8 +38,10 @@ export function Button({ variant = 'primary', busy, busyLabel = 'A guardar…', 
 export function problemMessage(error: unknown): string | null {
   if (!error) return null;
   if (error instanceof ApiError) {
-    const fields = Object.values(error.problem.errors ?? {}).flat();
-    const detail = error.problem.detail ?? error.problem.title;
+    // A body without JSON (or without title or detail) must still say that the request failed.
+    const problem: Partial<ProblemDetails> = error.problem ?? {};
+    const fields = Object.values(problem.errors ?? {}).flat();
+    const detail = problem.detail || problem.title || `Erro do servidor (HTTP ${error.status}).`;
     return fields.length ? `${detail} ${fields.join(' · ')}` : detail;
   }
   return 'Não foi possível contactar o servidor.';

@@ -122,7 +122,7 @@ d('CON-018','P2','Interface','504 em HTML: sem mensagem; novo envio duplica',ver
 d('UI-001','P1','Interface','A web não permite terminar sessão',state='branch')
 d('UI-002','P1','Interface','«1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização',state='integrated')
 d('UI-003','P1','Interface','Falha de rede sem mensagem; repetir duplica')
-d('UI-004','P2','Interface','Erro da API apresentado como «não há dados»')
+d('UI-004','P2','Interface','Erro da API apresentado como «não há dados»',state='branch')
 d('UI-005','P2','Interface','Sessão revogada não leva ao login; dados em cache visíveis',state='branch')
 d('UI-008','P2','Interface','O seletor de débito só oferece as 200 despesas mais recentes')
 d('UI-009','P2','Interface','Quem só lê vê ações de escrita')
@@ -254,7 +254,7 @@ REMEDIATION = {
  'SEC-003': ('em branch', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). QA com imagem própria: 166 pacotes, módulos de runtime carregam, CLIs de recuperação correm', '`amd64`; aprovação, integração, reauditoria, release'),
  'CON-017': ('em branch', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). QA em volume novo: «pronto» com TCP a recusar em 2/3 na base; 3/3 corretos', '`amd64`; aprovação, integração, reauditoria, release'),
  'TST-014': ('em branch', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). Erro de TypeScript injetado: a build sai com 1', 'aprovação, integração, reauditoria, release'),
- 'UI-004': ('aberto', f'[#86]({PR}86)', 'Revisão e QA independentes (comentários dos PR). QA em browser: ausente nos 11 ecrãs tratados', '`/contas`, `/cartoes`, `/cambio`, ecrã de entrada e ecrãs não revistos; aprovação, integração, reauditoria, release'),
+ 'UI-004': ('em branch', f'[#134]({PR}134)', 'Revisão e QA independentes por fazer. Causa: leituras falhadas tratadas como vazio em contas, cartões (lista e faturas), câmbio, entrada (`/auth/me`), `PersonSelect`, contador de atenção, saldos e pessoas do relatório mensal, movimentos recentes do calendário, referências da importação; `problemMessage` sem texto. Testes de regressão: 15 falham na `main` (antes da correção), 3 confirmam o que já estava certo (relatório anual, mês do calendário, leitura de Utilizadores); `tsc`, `eslint` e 322/322 testes web; sem browser. Configurações → Utilizadores: só a leitura; a escrita é UI-003', 'Browser com a API parada; resposta que não é JSON; cache mostrada sem aviso quando a atualização falha ([#135](' + PR + '135)); Configurações → Utilizadores (escrita, UI-003, fora deste defeito); escritas sem aviso (UI-003, UI-009); aprovação, integração, reauditoria, release'),
  'CON-013': ('aberto', f'[#77]({PR}77)', 'Revisão e QA independentes (comentários dos PR). QA: rotas tratadas cobertas por teste de integração; a parte do #77 está integrada em `ce79de3`; o defeito continua aberto', 'Eventos de contas e cartões continuam sem autor; reauditoria, release'),
  'CON-016': ('aberto', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). QA: disco cheio sem ficheiros parciais', 'Processo morto a meio (`kill -9`); exige as importações ou uma regra de limpeza; aprovação, integração, reauditoria, release'),
  'SEC-004': ('aberto', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). QA: limites aplicados nos quatro serviços', 'Risco no `backup-agent` (`/tmp` em memória igual ao limite), não reproduzido; `amd64`; volume real; aprovação, integração, reauditoria, release'),

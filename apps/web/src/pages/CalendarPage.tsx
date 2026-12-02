@@ -286,7 +286,7 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
 }
 
 /** Says which recorded movement paid an expected charge. It creates nothing. */
-function MatchCharge({ me, event, onDone }: { me: Me; event: CalendarEvent; onDone: () => void }) {
+export function MatchCharge({ me, event, onDone }: { me: Me; event: CalendarEvent; onDone: () => void }) {
   const locale = me.household.locale;
   const refresh = useRefresh();
   const [transactionId, setTransaction] = useState('');
@@ -320,6 +320,7 @@ function MatchCharge({ me, event, onDone }: { me: Me; event: CalendarEvent; onDo
         </Button>
       </div>
       <ErrorAlert error={match.error} />
+      <ErrorAlert error={recent.error} />
     </div>
   );
 }
