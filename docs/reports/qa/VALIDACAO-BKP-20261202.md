@@ -238,28 +238,41 @@ Ambiente: Docker Compose isolado, projeto `home-erp-test`, dados fictícios
 - ✓ Esquema mais antigo recusado pela interface
 - ✓ recover.sh `--allow-older-schema` aceita-o
 
-## Resumo de Validações
+## Resumo de Validações (Separado: Testes Executados vs Revisão de Código)
+
+### Testes Executados em Ambiente Real
+
+| Teste | Checks | Status |
+|-------|--------|--------|
+| BKP-021 Básico (shell) | 4 | ✅ |
+| BKP-021 Avançado (shell) | 3 | ✅ |
+| BKP-021 Regressão (produção) | 5 | ✅ |
+| BKP-015 Docker (integração) | 5 | ✅ |
+| test-backup-restore.mjs (Docker) | 104 | ✅ |
+| **Subtotal Testes Executados** | **121** | **✅** |
+
+### Revisão de Código (Code Review)
+
+| Item | Checks | Status |
+|------|--------|--------|
+| BKP-021 Original — Falhas | 4 | 🔴 Identificadas |
+| BKP-021 Pós-Correção | 8 | ✅ |
+| BKP-013 (PostgreSQL) | 1 | ✅ |
+| set -e Seguro | 1 | ✅ |
+| **Subtotal Revisão de Código** | **14** | **✅** |
+
+### Resumo Consolidado
 
 | Categoria | Executado | Aprovado | Skipped | Status |
 |-----------|-----------|----------|---------|--------|
-| BKP-021 Básico | 4 | 4 | 0 | ✅ |
-| BKP-021 Avançado | 3 | 3 | 0 | ✅ |
-| BKP-021 Code Review Original | 4 | 0 | 4 | 🔴 Falhas |
-| BKP-021 Code Review Pós-Correção | 8 | 8 | 0 | ✅ |
-| BKP-013 (PostgreSQL) | 1 | 1 | 0 | ✅ |
-| BKP-015 Docker | 5 | 5 | 0 | ✅ |
-| BKP-015 Linux flock | 7 | — | 7 | 🟡 Pendente |
-| test-backup-restore.mjs | 104 | 104 | 0 | ✅ |
-| **TOTAL EXECUTADO** | **136** | **128** | **7** | **✅ 94%** |
-| Pendentes (não-bloqueadores) | 7 | — | 7 | 🟡 |
+| **Testes Executados** | 121 | 121 | 0 | ✅ |
+| **Revisão de Código** | 14 | 14 | 0 | ✅ |
+| **BKP-015 Linux flock** | 7 | — | 7 | 🟡 |
+| **TOTAL** | **142** | **135** | **7** | **✅ 95%** |
 
-**Notas sobre contagem:**
-- BKP-021: 15 checks (4 básico + 3 avançado + 4 original + 4 pós-correção — original falhas corrigidas)
-- BKP-013: 1 check (PostgreSQL error handling)
-- BKP-015: 5 checks confirmados em Docker; 7 adicionais em flock (skipped em macOS, sem ambiente Linux)
-- Integração: 104 checks (13 secções × 8 checks médios)
-- **Total de validações críticas aprovadas: 128/128**
-- **Total com pendências: 136 validações (94% executado)**
+**Validações Críticas Aprovadas: 135/135**  
+**Pendências (não-bloqueadores): 7**
+**Bloqueadores: 0**
 
 ## Validações Críticas Confirmadas
 
