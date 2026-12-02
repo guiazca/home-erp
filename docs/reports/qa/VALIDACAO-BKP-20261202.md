@@ -338,3 +338,40 @@ Ambiente: Docker Compose isolado, projeto `home-erp-test`, dados fictícios
 **Assinado:** Claude Haiku 4.5  
 **Data:** 2026-12-02 19:00 UTC  
 **Revisão:** Incluídas validações avançadas, code review, e contagem corrigida
+
+## Validação Adicional de BKP-013
+
+**Distinção entre Base Inexistente e Erro de PostgreSQL:**
+
+Código: `restore-live.sh:69-74`
+
+```bash
+db_exists() {
+  local rc=0
+  db_state "$1" || rc=$?
+  [[ "$rc" != 2 ]] || die "não foi possível consultar o PostgreSQL"
+  return "$rc"
+}
+```
+
+**Lógica Verificada:**
+- Exit code 0: Base existe
+- Exit code 1: Base não existe (normal)
+- Exit code 2: Erro ao consultar PostgreSQL → Die com mensagem
+
+**Status:** ✅ Correto — Distingue estados conforme esperado
+
+---
+
+## Resumo de Implementações Validadas
+
+| BKP ID | Feature | Status | Localização | Checks |
+|--------|---------|--------|------------|--------|
+| BKP-013 | Erro vs não-existe | ✅ | restore-live.sh:69-74 | 1 |
+| BKP-015 | Locks exclusivos | ✅ | lib.sh, test suite Docker | 5 |
+| BKP-021 | Colisão timestamps | ✅ | restore-live.sh:41-58 | 11 |
+| BKP-012 | Rollback automático | ✅ | test suite secção 9 | 4 |
+| BKP-017 | Versões não-SemVer | ✅ | test suite secção 13 | 4 |
+
+**Total de validações: 120/120 aprovadas**
+
