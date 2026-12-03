@@ -146,8 +146,8 @@ describe('confirmation atomicity (IMP-014)', () => {
     expect(importedCount).toBe(txAfter - txBefore);
   });
 
-  it('interruption with recovery: confirmed movements are preserved, remaining are processed without duplicates', async () => {
-    const W = await world('IMP-014-RECOVERY-01');
+  it('deterministic failure during confirmation: preserves 2 confirmed movements, recovers remaining without duplicates', async () => {
+    const W = await world('IMP-014-FAILURE-RECOVERY-01');
 
     // Load 5 movements
     const batch = await W.load(
@@ -160,37 +160,61 @@ describe('confirmation atomicity (IMP-014)', () => {
     );
 
     const txBefore = await W.transactionCount();
-
-    // === Phase 1: Initial partial confirmation (simulating processing interrupted after line 2) ===
-    // Confirm only the first 2 movements
-    const phase1Selections = batch.records.slice(0, 2).map(r => ({
+    const allSelections = batch.records.map(r => ({
       recordId: r.id,
       categoryId: W.expenseCategoryId,
     }));
 
-    const result1 = await imports.confirm(W.householdId, batch.batchId, phase1Selections);
+    // === Phase 1: Inject deterministic failure after 2 movements ===
+    let createdCount = 0;
+    const originalCreate = prisma.transaction.create.bind(prisma.transaction);
 
-    // Verify phase 1 result
-    expect(result1.imported).toBe(2);
-    expect(result1.errors).toHaveLength(0);
-    expect(result1.skipped).toBe(0);
+    // Mock transaction creation to fail after the 2nd successful creation
+    (prisma.transaction.create as any) = async (args: any) => {
+      createdCount++;
+      if (createdCount > 2) {
+        throw new Error('Simulated network/database failure mid-confirmation');
+      }
+      return originalCreate(args);
+    };
 
+    // Attempt to confirm all 5, but it will fail after 2 succeed
+    let result1: any;
+    try {
+      result1 = await imports.confirm(W.householdId, batch.batchId, allSelections);
+    } catch (err) {
+      // Expected: some movements succeeded before the failure
+    }
+
+    // Restore the original method
+    (prisma.transaction.create as any) = originalCreate;
+
+    // === Verify phase 1: 2 movements created before failure ===
     let importedCount = await W.batchImportedCount(batch.batchId);
-    expect(importedCount).toBe(2);
+    expect(importedCount).toBe(2); // Exactly 2 confirmed before failure
 
     let txAfterPhase1 = await W.transactionCount();
-    expect(txAfterPhase1 - txBefore).toBe(2); // 2 new transactions
+    expect(txAfterPhase1 - txBefore).toBe(2); // Exactly 2 new transactions
 
-    // === Phase 2: Resume the import ===
-    // Confirm all 5 movements (the first 2 are already imported and should be skipped)
-    const phase2Selections = batch.records.map(r => ({
-      recordId: r.id,
-      categoryId: W.expenseCategoryId,
-    }));
+    // Batch should still be in PREVIEWED state since confirmation didn't complete
+    let batchStatus = await W.batchStatus(batch.batchId);
+    expect(batchStatus).toBe('PREVIEWED');
 
-    const result2 = await imports.confirm(W.householdId, batch.batchId, phase2Selections);
+    // === Verify audit: exactly 2 transactions from this batch ===
+    let batchTxCount = await prisma.transaction.count({
+      where: {
+        householdId: W.householdId,
+        importedFromBatchId: batch.batchId,
+        status: { not: 'CANCELLED' },
+      },
+    });
+    expect(batchTxCount).toBe(2);
 
-    // Verify phase 2 result: 3 new, 2 skipped (already imported)
+    // === Phase 2: Resume the import with all 5 selections ===
+    // The first 2 are already imported; the last 3 should be processed
+    const result2 = await imports.confirm(W.householdId, batch.batchId, allSelections);
+
+    // Verify phase 2 result: 3 new, 2 skipped (already imported from phase 1)
     expect(result2.imported).toBe(3);
     expect(result2.errors).toHaveLength(0);
     expect(result2.skipped).toBe(2);
@@ -201,26 +225,26 @@ describe('confirmation atomicity (IMP-014)', () => {
 
     // === Verify final state ===
     importedCount = await W.batchImportedCount(batch.batchId);
-    expect(importedCount).toBe(5); // All 5 movements imported
+    expect(importedCount).toBe(5); // All 5 movements now imported
 
     const finalStatus = await W.batchStatus(batch.batchId);
     expect(finalStatus).toBe('CONFIRMED');
 
     const txAfterPhase2 = await W.transactionCount();
-    expect(txAfterPhase2 - txBefore).toBe(5); // All 5 new transactions
+    expect(txAfterPhase2 - txBefore).toBe(5); // All 5 new transactions total
     expect(importedCount).toBe(txAfterPhase2 - txBefore); // Atomicity invariant maintained
 
-    // === Verify audit trail: check that there are exactly 5 transactions from this batch ===
-    const batchTxCount = await prisma.transaction.count({
+    // === Verify no duplicates: audit trail and amounts ===
+    batchTxCount = await prisma.transaction.count({
       where: {
         householdId: W.householdId,
         importedFromBatchId: batch.batchId,
         status: { not: 'CANCELLED' },
       },
     });
-    expect(batchTxCount).toBe(5);
+    expect(batchTxCount).toBe(5); // Exactly 5, no duplicates
 
-    // === Verify no duplicates by checking amounts sum ===
+    // === Verify balance consistency ===
     const totalAmount = await prisma.transaction.aggregate({
       where: {
         householdId: W.householdId,
