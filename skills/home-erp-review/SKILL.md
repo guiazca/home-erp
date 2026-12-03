@@ -18,6 +18,22 @@ Quem revê, quando e com que efeito:
 2. Abrir as classes que o diff toca (tabela na *skill*
    [`home-erp-development`](../home-erp-development/SKILL.md)) e procurar os
    sinais de **«Rever»**.
+
+**Coverage assessment (novo para validação orientada à cobertura):**
+
+Antes de aprovar, verificar (Standard, secção 3.0):
+- Os critérios de aceitação estão descritos no PR ou ligados à issue?
+- Cada critério tem cobertura atribuída: qual teste (unitário, componente,
+  integração, E2E, etc.) o demonstra?
+- Sem contradição: se um critério está marcado "não coberto", está ele
+  listado como fora do âmbito com ligação a trabalho futuro, ou assume-se
+  silenciosamente que está verificado noutro lugar?
+- Sem redundância: adicionar um teste numa camada diferente é proposto sem
+  evidência de que a cobertura atual é insuficiente?
+- Justificação da ferramenta: se o PR inclui testes em browser, servidor ou
+  manuais, endereçam eles lacunas de cobertura documentadas no PR, ou apenas
+  «boas práticas»?
+
 3. Quando há código (R1 a R3), passar estas quatro, **mesmo que o diff pareça não
    lhes tocar**; num ensaio (uma execução por condição), revisões sem este guia
    deixaram-nas escapar:
