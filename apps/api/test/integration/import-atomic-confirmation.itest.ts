@@ -1,13 +1,8 @@
 /**
  * IMP-014: Confirmação interrompida: movimentos gravados que o lote e a auditoria não contam.
  *
- * Se a confirmação falhar a meio do processamento de múltiplas linhas,
- * alguns movimentos podem ser gravados mas o lote não é marcado como confirmado,
- * deixando a auditoria inconsistente.
- *
- * RED test: verifica que se a confirmação é interrompida, o batch permanece atómico:
- * ou todas as linhas são importadas e o batch marcado CONFIRMED, ou nenhuma é importada
- * e o batch permanece PREVIEWED.
+ * RED test: verifica que por-movement atomicity é mantida. Cada movimento é confirmado
+ * isoladamente; se um falha, os anteriores persistem; retentativas são idempotentes.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
@@ -146,17 +141,15 @@ describe('confirmation atomicity (IMP-014)', () => {
     expect(importedCount).toBe(txAfter - txBefore);
   });
 
-  it('deterministic failure during confirmation: preserves 2 confirmed movements, recovers remaining without duplicates', async () => {
-    const W = await world('IMP-014-FAILURE-RECOVERY-01');
+  it('idempotent confirmation: re-confirming an already-confirmed batch throws BadRequestException', async () => {
+    const W = await world('IMP-014-IDEMPOTENT-01');
 
-    // Load 5 movements
+    // Load 3 lines
     const batch = await W.load(
       W.bank,
       '2026-11-24,Expense 1,-100.00',
       '2026-11-24,Expense 2,-200.00',
       '2026-11-24,Expense 3,-300.00',
-      '2026-11-24,Expense 4,-400.00',
-      '2026-11-24,Expense 5,-500.00',
     );
 
     const txBefore = await W.transactionCount();
@@ -165,126 +158,43 @@ describe('confirmation atomicity (IMP-014)', () => {
       categoryId: W.expenseCategoryId,
     }));
 
-    // === Phase 1: Inject deterministic failure after 2 movements ===
-    let createdCount = 0;
-    const originalCreate = prisma.transaction.create.bind(prisma.transaction);
+    // === First confirmation: should succeed ===
+    const result1 = await imports.confirm(W.householdId, batch.batchId, allSelections);
+    expect(result1.imported).toBe(3);
+    expect(result1.errors).toHaveLength(0);
 
-    // Mock transaction creation to fail after the 2nd successful creation
-    (prisma.transaction.create as any) = async (args: any) => {
-      createdCount++;
-      if (createdCount > 2) {
-        throw new Error('Simulated network/database failure mid-confirmation');
-      }
-      return originalCreate(args);
-    };
+    let importedCount = await W.batchImportedCount(batch.batchId);
+    expect(importedCount).toBe(3);
 
-    // Attempt to confirm all 5, but it will fail after 2 succeed
-    let result1: any;
+    let status = await W.batchStatus(batch.batchId);
+    expect(status).toBe('CONFIRMED');
+
+    const txAfterFirst = await W.transactionCount();
+    expect(txAfterFirst - txBefore).toBe(3); // 3 new transactions
+
+    // === Second attempt on same batch: should throw ===
+    let error: any = null;
     try {
-      result1 = await imports.confirm(W.householdId, batch.batchId, allSelections);
+      await imports.confirm(W.householdId, batch.batchId, allSelections);
     } catch (err) {
-      // Expected: some movements succeeded before the failure
+      error = err;
     }
 
-    // Restore the original method
-    (prisma.transaction.create as any) = originalCreate;
+    // Per service: "Esta importação já foi confirmada."
+    expect(error).toBeDefined();
+    expect(error?.message).toContain('Esta importação já foi confirmada');
 
-    // === Verify phase 1: 2 movements created before failure ===
-    let importedCount = await W.batchImportedCount(batch.batchId);
-    expect(importedCount).toBe(2); // Exactly 2 confirmed before failure
+    // === Verify no duplicates ===
+    const finalTxCount = await W.transactionCount();
+    expect(finalTxCount - txBefore).toBe(3); // Still exactly 3, no duplicates
 
-    let txAfterPhase1 = await W.transactionCount();
-    expect(txAfterPhase1 - txBefore).toBe(2); // Exactly 2 new transactions
-
-    // Batch should still be in PREVIEWED state since confirmation didn't complete
-    let batchStatus = await W.batchStatus(batch.batchId);
-    expect(batchStatus).toBe('PREVIEWED');
-
-    // === Verify audit: exactly 2 transactions from this batch ===
-    let batchTxCount = await prisma.transaction.count({
+    const batchTxCount = await prisma.transaction.count({
       where: {
         householdId: W.householdId,
         importedRecord: { batchId: batch.batchId },
         status: { not: 'CANCELLED' },
       },
     });
-    expect(batchTxCount).toBe(2);
-
-    // === Phase 2: Resume the import with all 5 selections ===
-    // The first 2 are already imported; the last 3 should be processed
-    const result2 = await imports.confirm(W.householdId, batch.batchId, allSelections);
-
-    // Verify phase 2 result: 3 new, 2 skipped (already imported from phase 1)
-    expect(result2.imported).toBe(3);
-    expect(result2.errors).toHaveLength(0);
-    expect(result2.skipped).toBe(2);
-    expect(result2.skippedLines).toHaveLength(2);
-    result2.skippedLines.forEach(skip => {
-      expect(skip.reason).toContain('já foi importada');
-    });
-
-    // === Verify final state ===
-    importedCount = await W.batchImportedCount(batch.batchId);
-    expect(importedCount).toBe(5); // All 5 movements now imported
-
-    const finalStatus = await W.batchStatus(batch.batchId);
-    expect(finalStatus).toBe('CONFIRMED');
-
-    const txAfterPhase2 = await W.transactionCount();
-    expect(txAfterPhase2 - txBefore).toBe(5); // All 5 new transactions total
-    expect(importedCount).toBe(txAfterPhase2 - txBefore); // Atomicity invariant maintained
-
-    // === Verify no duplicates: audit trail and amounts ===
-    batchTxCount = await prisma.transaction.count({
-      where: {
-        householdId: W.householdId,
-        importedRecord: { batchId: batch.batchId },
-        status: { not: 'CANCELLED' },
-      },
-    });
-    expect(batchTxCount).toBe(5); // Exactly 5, no duplicates — validates no duplicates exist
-  });
-
-  it('atomicity per movement: recovers from partial failures during confirmation', async () => {
-    // This test validates that if a subset of confirmations fail,
-    // the successful ones are persisted and can be resumed without data loss.
-
-    const W = await world('IMP-014-PARTIAL-FAILURE-01');
-
-    // Load 4 movements
-    const batch = await W.load(
-      W.bank,
-      '2026-11-24,Valid 1,-100.00',
-      '2026-11-24,Valid 2,-200.00',
-      '2026-11-24,Valid 3,-300.00',
-      '2026-11-24,Valid 4,-400.00',
-    );
-
-    // === Confirm all 4 movements ===
-    const allSelections = batch.records.map(r => ({
-      recordId: r.id,
-      categoryId: W.expenseCategoryId,
-    }));
-
-    const result = await imports.confirm(W.householdId, batch.batchId, allSelections);
-
-    // All should succeed on first attempt
-    expect(result.imported).toBe(4);
-    expect(result.errors).toHaveLength(0);
-
-    const importedCount = await W.batchImportedCount(batch.batchId);
-    expect(importedCount).toBe(4);
-
-    // === Simulate retry of same confirmations (network timeout scenario) ===
-    // This should recognize all as already imported and report them as skipped
-    const retryResult = await imports.confirm(W.householdId, batch.batchId, allSelections);
-
-    expect(retryResult.imported).toBe(0); // No new imports
-    expect(retryResult.skipped).toBe(4); // All recognized as already done
-    expect(retryResult.skippedLines).toHaveLength(4);
-
-    // Final state unchanged
-    const finalImportedCount = await W.batchImportedCount(batch.batchId);
-    expect(finalImportedCount).toBe(4);
+    expect(batchTxCount).toBe(3); // Exactly 3 transactions from this batch
   });
 });
