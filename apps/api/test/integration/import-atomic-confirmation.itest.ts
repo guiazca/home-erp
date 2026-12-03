@@ -4,7 +4,7 @@
  * RED test: verifica que por-movement atomicity é mantida. Cada movimento é confirmado
  * isoladamente; se um falha, os anteriores persistem; retentativas são idempotentes.
  */
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { ImportsService } from '../../src/imports/imports.service';
 import { newId } from '../../src/shared/id';
@@ -196,5 +196,112 @@ describe('confirmation atomicity (IMP-014)', () => {
       },
     });
     expect(batchTxCount).toBe(3); // Exactly 3 transactions from this batch
+  });
+
+  it('RED test: interrupted confirmation with deterministic failure injection', async () => {
+    // Validates that when ledger.createTransaction fails mid-confirmation,
+    // already-booked movements persist, batch state reflects only what was imported,
+    // and retentative confirms the remaining movements without duplicates.
+
+    const W = await world('IMP-014-RED-INTERRUPT-01');
+
+    // Load 5 lines
+    const batch = await W.load(
+      W.bank,
+      '2026-11-24,Expense 1,-100.00',
+      '2026-11-24,Expense 2,-200.00',
+      '2026-11-24,Expense 3,-300.00',
+      '2026-11-24,Expense 4,-400.00',
+      '2026-11-24,Expense 5,-500.00',
+    );
+
+    const txBefore = await W.transactionCount();
+    const allSelections = batch.records.map(r => ({
+      recordId: r.id,
+      categoryId: W.expenseCategoryId,
+    }));
+
+    // === First attempt: inject failure after 2 successful calls ===
+    let callCount = 0;
+    // Create a wrapper around ledger that counts and fails on the 3rd call
+    const mockedLedger = {
+      ...ledger,
+      createTransaction: async (input: any, tx: any) => {
+        callCount++;
+        if (callCount > 2) {
+          throw new Error('Injected failure: simulated network/database error');
+        }
+        return ledger.createTransaction(input, tx);
+      },
+    };
+
+    // Create a test-specific ImportsService with the mocked ledger
+    const importsWithMockedLedger = new ImportsService(prisma, mockedLedger as any, storage as never, cards, transactions);
+
+    // Attempt to confirm all 5: should fail after 2 succeed
+    let error1: any = null;
+    const result1 = await importsWithMockedLedger.confirm(W.householdId, batch.batchId, allSelections).catch((err) => {
+      error1 = err;
+      return null;
+    });
+
+    // If error was thrown (not caught), the error should contain the injected message
+    expect(error1).toBeDefined();
+    expect(error1?.message).toContain('Injected failure');
+
+    // Check partial state after interruption
+    const txAfterInterrupt = await W.transactionCount();
+    const importedAfterInterrupt = await W.batchImportedCount(batch.batchId);
+    const statusAfterInterrupt = await W.batchStatus(batch.batchId);
+
+    // The batch should still be in PREVIEWED (error happened, so not all selected succeeded)
+    // But batch.importedRecords should show only the 2 that actually booked
+    expect(statusAfterInterrupt).toBe('PREVIEWED');
+    expect(importedAfterInterrupt).toBe(2); // Only 2 were actually created before failure
+    expect(txAfterInterrupt - txBefore).toBe(2); // 2 transactions exist
+
+    // Verify the 2 that were created have the correct batch link
+    const batchTxCountAfterInterrupt = await prisma.transaction.count({
+      where: {
+        householdId: W.householdId,
+        importedRecord: { batchId: batch.batchId },
+        status: { not: 'CANCELLED' },
+      },
+    });
+    expect(batchTxCountAfterInterrupt).toBe(2); // Only the 2 that booked belong to this batch
+
+    // === Second attempt: resume the confirmation (retentative) ===
+    // Use the real ledger now (no more injection)
+    // Send all 5 selections again; first 2 are already imported and will be skipped,
+    // remaining 3 will be processed
+    const result2 = await imports.confirm(W.householdId, batch.batchId, allSelections);
+
+    // The first 2 are already imported, so they appear in skippedLines
+    expect(result2.imported).toBe(3); // The 3 that were not yet imported
+    expect(result2.skippedLines).toHaveLength(2); // The 2 already imported
+    expect(result2.errors).toHaveLength(0);
+
+    // Final state: all 5 imported
+    const importedFinal = await W.batchImportedCount(batch.batchId);
+    expect(importedFinal).toBe(5);
+
+    const statusFinal = await W.batchStatus(batch.batchId);
+    expect(statusFinal).toBe('CONFIRMED');
+
+    const txFinal = await W.transactionCount();
+    expect(txFinal - txBefore).toBe(5); // All 5 transactions exist
+
+    // Verify no duplicates: exactly 5 from this batch
+    const batchTxCountFinal = await prisma.transaction.count({
+      where: {
+        householdId: W.householdId,
+        importedRecord: { batchId: batch.batchId },
+        status: { not: 'CANCELLED' },
+      },
+    });
+    expect(batchTxCountFinal).toBe(5);
+
+    // KEY INVARIANT: batch.importedRecords === number of transactions created from this batch
+    expect(importedFinal).toBe(batchTxCountFinal);
   });
 });
