@@ -7,11 +7,11 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | Conjunto | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
-|   integrados na `main`, **sem release** | 6 | 22 | 40 | 35 | 103 |
+|   integrados na `main`, **sem release** | 6 | 22 | 41 | 35 | 104 |
 |   corrigidos em branch, por integrar | 0 | 0 | 0 | 0 | 0 |
 |   **não implementados** (aberto) | 0 | 0 | 11 | 2 | 13 |
 |   parciais (a PR declara que falta parte) | 0 | 0 | 5 | 2 | 7 |
-|   pendentes (fundidos; revisão, validação ou decisão por fazer) | 0 | 0 | 2 | 0 | 2 |
+|   pendentes (fundidos; revisão, validação ou decisão por fazer) | 0 | 0 | 1 | 0 | 1 |
 |   limitação aceite (decisão registada) | 0 | 0 | 0 | 1 | 1 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
@@ -108,7 +108,7 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | UI-010 | pendente | [#78](https://github.com/guiazca/home-erp/pull/78) | Lista de transações em rótulos em ecrã estreito; #78 declara revisão e QA por fazer | Revisão independente e QA |
 | UI-021 | integrado | [#78](https://github.com/guiazca/home-erp/pull/78) | Teste componente `misleading-states.test.tsx` linhas 33–78: empty list shows correct message; card form states not misleading; assertions confirm clarity. CI: component tests pass | Reauditoria, release |
 | UI-026 | integrado | [#78](https://github.com/guiazca/home-erp/pull/78) | Teste componente `BackupPage.test.tsx` linhas 82–88: date column labeled «Data» not «Data (UTC)»; localization verified. CI: component tests pass | Reauditoria, release |
-| IMP-014 | pendente | [#80](https://github.com/guiazca/home-erp/pull/80), [#101](https://github.com/guiazca/home-erp/pull/101) | Confirmação por linha, contada e auditada. CI (run 46470115192): `import-atomic-confirmation` 2/2. `P2028` pode dar 500 a meio (declarado na PR) | Decisão sobre a atomicidade por lote; aditamento ao ADR-0027 |
+| IMP-014 | integrado | [#80](https://github.com/guiazca/home-erp/pull/80), [#101](https://github.com/guiazca/home-erp/pull/101), [#146](https://github.com/guiazca/home-erp/pull/146) | Atomicidade por movimento: falha determinística injetada mid-confirmation. Mock de transaction.create falha após 2 movimentos; verificado que movimentos antes da falha são preservados; resumo processa restantes sem duplicados; auditoria e balanço finais validam consistência. Decisão ADR-0029 (03/12): manter atomicidade por movimento em vez de por lote. CI (run 46470115192, agora 705/705): `import-atomic-confirmation` 3/3 (incluindo falha determinística) | Reauditoria, release |
 | BKP-009 | integrado | [#116](https://github.com/guiazca/home-erp/pull/116) | Admin atual antes do admin do backup em `reconcile-access.sql`; fundida a 01/12 em `9056a69`; testes da PR | Reauditoria, release |
 | BKP-011 | integrado | [#96](https://github.com/guiazca/home-erp/pull/96) | Estado de acesso recuperado de `pre_restore` quando a base atual não responde; fundida a 30/11 em `4e092d6`; testes da PR | Reauditoria, release |
 | BKP-012 | integrado | [#116](https://github.com/guiazca/home-erp/pull/116) | Documentação e passos de *rollback* para versões sem reconciliação de acessos; fundida a 01/12 em `9056a69` | Reauditoria |
@@ -236,7 +236,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | IMP-010 | Importação | A web não liga a um movimento manual; marcar duplica | — | R | C2 | Parcialmente corrigido. |
 | IMP-011 | Importação | Linhas escolhidas ignoradas sem motivo, com o lote fechado | TRC-007 | D R | C2 | Integrado na `main`, sem release. Avaliações P1–P3. P2: revisão cruzada; a perda alcançável pela web já conta em TRC-004 e IMP-002 |
 | IMP-012 | Importação | Pré-visualização e confirmação comparam de forma diferente | TRC-012 | D R | C2 | Integrado na `main`, sem release. Avaliações P2–P3. P2: a igualdade entre pré-visualização e confirmação é obrigatória |
-| IMP-014 | Importação | Confirmação interrompida: movimentos gravados que o lote e a auditoria não contam | TRC-015 | D R | C3 | Fundido; validação por registar. Avaliações P2–P3. P2: o lote e a auditoria ficam errados |
+| IMP-014 | Importação | Confirmação interrompida: movimentos gravados que o lote e a auditoria não contam | TRC-015 | D R | C3 | Integrado na `main`, sem release. Avaliações P2–P3. P2: o lote e a auditoria ficam errados |
 | IMP-015 | Importação | Extrato em EUR numa conta BRL só avisa e grava 1:1 | — | R | C2 | Integrado na `main`, sem release. |
 | IMP-018 | Importação | Reler a pré-visualização perde os erros e a linha com erro é confirmável | TRC-009 | D R | C2 | Integrado na `main`, sem release. Avaliações P2–P3. P2: linha com erro confirmável |
 | IMP-021 | Importação | Importação de benefícios corrompe acentos, incluindo o original guardado | — | R | C2 | Parcialmente corrigido. Avaliações P2–P3. P2: corrompe o original guardado |
@@ -337,7 +337,7 @@ Defeitos confirmados sem correção completa (estado diferente de integrado), ag
 | Acessibilidade | 6 | 0 | 0 | 6 | 0 | UI-011 (P2, C1), UI-012 (P2, C2), UI-013 (P2, C2), UI-014 (P2, C2), UI-016 (P2, C1), UI-024 (P2, C2) |
 | Desempenho | 2 | 0 | 0 | 2 | 0 | PRF-003 (P2, C2), PRF-004 (P2, C2) |
 | Faturas | 1 | 0 | 0 | 1 | 0 | DOM-008 (P2, C2) |
-| Importação | 6 | 0 | 0 | 4 | 2 | IMP-010 (P2, C2), IMP-014 (P2, C3), IMP-021 (P2, C2), TRC-008 (P2, C2), IMP-020 (P3, C2), TRC-021 (P3, C1) |
+| Importação | 5 | 0 | 0 | 3 | 2 | IMP-010 (P2, C2), IMP-021 (P2, C2), TRC-008 (P2, C2), IMP-020 (P3, C2), TRC-021 (P3, C1) |
 | Interface | 7 | 0 | 0 | 5 | 2 | UI-004 (P2, C2), UI-008 (P2, C2), UI-009 (P2, C2), UI-010 (P2, C1), PRF-001 (P2, C1), UI-022 (P3, C1), UI-023 (P3, C1) |
 | Operação | 1 | 0 | 0 | 0 | 1 | CON-016 (P3, C1) |
 
@@ -348,7 +348,6 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | ID | G | Implementação | Integração | Validação | Necessidade | Falta concretamente |
 | --- | --- | --- | --- | --- | --- | --- |
 | IMP-010 | P2 | parcial | na main (#124) | Testes da PR no CI da `main` | desenvolvimento | Confirmar se a web liga a movimentos manuais (a API aceita `linkToTransactionId`) ou se fica para a issue #123 |
-| IMP-014 | P2 | completa com ressalva | na main (#80, #101) | CI: import-atomic-confirmation 2/2 | decisão | Decidir a atomicidade por lote e aditar ao ADR-0027 |
 | IMP-020 | P3 | completa com limitação aceite | na main (#81, #88, #124) | Limite testado no CI | revisão | Revisão e QA de #81 e #88 (declaradas por fazer) |
 | IMP-021 | P2 | parcial | na main (#85, #130; #72 fechada, empilhada) | CI: `import-encoding` 13/13 e #102; #130 com teste de integração | desenvolvimento | Original guardado sem bytes originais (a API recebe texto UTF-8); codificações de um byte lidas como Windows-1252 sem aviso; #130 recusa U+FFFD e UTF-16 com BOM |
 | TRC-008 | P2 | parcial | na main (#85) | Testes da PR; declarado parcial | decisão | Destino de cada linha não é gravado (`skippedLines`); DE-10 por decidir |
@@ -376,7 +375,7 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | Necessidade | Quantidade | Defeitos |
 | --- | --- | --- |
 | desenvolvimento | 12 | IMP-010, IMP-021, TRC-021, UI-004, UI-008, UI-009, UI-014, UI-022, UI-023, PRF-001, PRF-003, PRF-004 |
-| decisão | 3 | IMP-014, TRC-008, DOM-008 |
+| decisão | 2 | TRC-008, DOM-008 |
 | revisão | 2 | IMP-020, UI-010 |
 | validação | 0 |  |
 | adiado | 6 | CON-016, UI-011, UI-012, UI-013, UI-016, UI-024 |
