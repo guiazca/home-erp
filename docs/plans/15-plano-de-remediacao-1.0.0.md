@@ -26,6 +26,23 @@ por correções:** um pacote pode dividir-se, e uma correção pode não fechar 
 seus identificadores. Cada identificador só fecha com a **sua** reprodução a dar
 «ausente».
 
+## Validação orientada à cobertura
+
+Cada defeito num pacote de trabalho é validado por **cobertura demonstrada dos
+seus critérios de aceitação**, não por ferramenta ou camada técnica. O plano
+das ondas especifica quais defeitos são trabalhados juntos (causa comum,
+ficheiros partilhados, método de reprodução), mas a validação de cada defeito
+é determinada pelos critérios que ainda carecem de cobertura.
+
+**Exemplo:**
+- Um bug de cálculo financeiro (R3) é totalmente validado por testes de
+  integração que verificam a correção do cálculo e o seu impacto no livro.
+- A apresentação desse resultado na UI é um critério separado; se testes de
+  componente a cobrem, nenhuma testagem em browser é necessária.
+- Se um critério como "tratamento de erro em modo offline" não está coberto
+  por nenhum teste, adiciona-se ao âmbito do defeito e valida-se no ambiente
+  relevante (componente, E2E ou browser).
+
 ## Resumo
 
 126 defeitos de produto confirmados (um deles, a SEC-001, corrigido só em
@@ -34,6 +51,10 @@ agrupam-se em pacotes de trabalho com a mesma causa, os mesmos ficheiros ou o
 mesmo método de prova. Cada identificador está **num só** pacote (verificado por
 guião contra o catálogo). † marca suspeitas por leitura de código, a confirmar
 antes de corrigir.
+
+**Validação aplicada retroativamente:** Aproveitar evidências existentes quando
+suficientes. Não repetir testes que já demonstram integralmente a correção.
+Atualizar o catálogo com o encerramento do UI-020 (PR #140 integrado).
 
 | Frente | Pacotes | P0 | P1 | P2 | P3 | Produto | Suspeitas | TST | PR previstos |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
