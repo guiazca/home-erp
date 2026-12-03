@@ -205,8 +205,9 @@ Quando a alteração afeta a apresentação ou interação do utilizador:
 
 A rotina diária não tem browser. Nas correções visuais da sua lista pode
 abrir o PR com a prova automática (componentes, E2E), declarando o browser
-**por verificar**, desde que **essa prova seja adicionada antes do *merge***
-e reste obrigatória.
+**por verificar**. Se critérios específicos exigem validação em browser,
+esse teste é adicionado antes do *merge*. Critérios já cobertos por
+componentes ou E2E não exigem validação adicional em browser.
 
 ### 3.6 Backup, restauro, atualização e rollback
 

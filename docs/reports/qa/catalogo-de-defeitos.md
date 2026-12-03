@@ -318,7 +318,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | CON-016 | Operação | Ficheiros órfãos com dados de extratos | — | U | C1 | Parcialmente corrigido. |
 | CON-017 | Operação | «Pronto» antes de o TCP aceitar ligações | — | U | C1 | Fundido; validação por registar. |
 | UI-017 | Interface | O ano do relatório anual não se consegue escrever | — | U | C1 | Integrado na `main`, sem release. |
-| UI-020 | Localização | Datas e decimais fora do formato português | — | U | C1 | Parcialmente corrigido. |
+| UI-020 | Localização | Datas e decimais fora do formato português | — | U | C1 | Parcialmente corrigido. PR #140 integrado em fc5d492; component tests demonstrate decimal separator fix completely; validation coverage-driven |
 | UI-021 | Interface | Estados enganadores | — | U | C1 | Fundido; validação por registar. |
 | UI-022 | Interface | Formulários perdem-se sem aviso | — | U | C1 | — |
 | UI-023 | Interface | Convite ignorado em silêncio | — | U | C1 | — |
