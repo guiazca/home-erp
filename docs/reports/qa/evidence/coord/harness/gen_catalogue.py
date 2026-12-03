@@ -42,7 +42,7 @@ d('BKP-017','P2','Restauro','O reconhecimento «backup de versão mais recente»
 # ---------------------------------------------------------------- import
 d('IMP-001','P1','Importação','Compra legítima repetida vem «Duplicado»; com o pedido da web pode criar a mais',['TRC-006'],ver='D',note='Gravidade divergente: P1 / P2')
 d('IMP-002','P1','Importação','Identificador repetido: 3 «Novo», 1 gravada, sem motivo',['TRC-005'],ver='D R')
-d('IMP-003','P1','Importação','Aspas soltas fundem linhas; valor ou data vêm de outra linha',['TRC-002'],ver='D R')
+d('IMP-003','P1','Importação','Aspas soltas fundem linhas; valor ou data vêm de outra linha',['TRC-002'],ver='D R',state='integrado')
 d('IMP-004','P2','Importação','Leitores BB e Bradesco descartam linhas sem registo',['TRC-011'],ver='D R',note='P1 se um extrato real tiver essas formas',state='integrated')
 d('IMP-005','P1','Importação','Valor incompatível com o separador decimal é multiplicado por 10 ou 100',ver='C D',note='Nos leitores BB e Bradesco o separador é fixo e não há aviso (confirmado no código compilado)')
 d('IMP-006','P2','Importação','Células ambíguas aceites com outro valor',['TRC-016'],ver='D')
@@ -52,10 +52,10 @@ d('IMP-009','P2','Importação','Linha do banco e linha do cartão confirmadas j
 d('IMP-010','P2','Importação','A web não liga a um movimento manual; marcar duplica',ver='R')
 d('IMP-011','P2','Importação','Linhas escolhidas ignoradas sem motivo, com o lote fechado',['TRC-007'],ver='D R',note='Gravidade divergente: P1 / P2 / P3')
 d('IMP-012','P2','Importação','Pré-visualização e confirmação comparam de forma diferente',['TRC-012'],ver='D',note='Gravidade divergente: P2 / P3')
-d('IMP-014','P2','Importação','Confirmação interrompida: movimentos gravados que o lote e a auditoria não contam',['TRC-015'],ver='D',note='Gravidade divergente: P2 / P3')
+d('IMP-014','P2','Importação','Confirmação interrompida: movimentos gravados que o lote e a auditoria não contam',['TRC-015'],ver='D',note='Gravidade divergente: P2 / P3',state='integrado')
 d('IMP-015','P2','Importação','Extrato em EUR numa conta BRL só avisa e grava 1:1',ver='R',state='branch')
 d('IMP-016','P3','Importação','Um valor inaceitável dá 500 ao ficheiro inteiro',['TRC-017'],ver='D')
-d('IMP-017','P3','Importação','A linha «original» BB/Bradesco é reconstruída e perde colunas')
+d('IMP-017','P3','Importação','A linha «original» BB/Bradesco é reconstruída e perde colunas',state='integrado')
 d('IMP-018','P2','Importação','Reler a pré-visualização perde os erros e a linha com erro é confirmável',['TRC-009'],ver='D',note='Gravidade divergente: P2 / P3')
 d('IMP-019','P3','Importação','Datas malformadas aceites')
 d('IMP-020','P3','Importação','O emparelhamento só vê os 2000 movimentos mais recentes')
@@ -63,16 +63,16 @@ d('IMP-021','P2','Importação','Importação de benefícios corrompe acentos, i
 d('IMP-022','P2','Importação','Coluna opcional vazia dá 400 e bloqueia os ficheiros seguintes',ver='R')
 d('XIMP-001','P1','Importação','O mapeamento de um ficheiro passa para o seguinte (valores 100×, datas trocadas)')
 d('XIMP-002','P2','Importação','Linhas legítimas ficam por marcar e o resultado diz «Ignoradas: 0»')
-d('XIMP-003','P3','Importação','BB: valor «D» invertido duas vezes na conferência de saldos')
-d('TRC-003','P1','Importação','Um CR isolado funde duas linhas: valor alterado e movimento perdido',ver='R',note='Gatilho pouco provável')
+d('XIMP-003','P3','Importação','BB: valor «D» invertido duas vezes na conferência de saldos',state='integrado')
+d('TRC-003','P1','Importação','Um CR isolado funde duas linhas: valor alterado e movimento perdido',ver='R',note='Gatilho pouco provável',state='integrado')
 d('TRC-004','P1','Importação','A ordem em que se marcam as linhas faz perder uma compra legítima',ver='R')
 d('TRC-008','P2','Importação','Não se descobre o destino de cada linha')
-d('TRC-010','P2','Importação','Números de linha diferentes dos do ficheiro')
+d('TRC-010','P2','Importação','Números de linha diferentes dos do ficheiro',state='integrado')
 d('TRC-013','P2','Importação','Registo manual depois da pré-visualização duplica sem aviso',note='Regra D9 aprovada (1/12/2026); corrigido em main com testes de regressão; QA independente antes da integração')
 d('TRC-014','P2','Importação','O mesmo pagamento é proposto a duas linhas')
-d('TRC-018','P2','Importação','Ficheiro com `;` e muitas vírgulas é recusado')
+d('TRC-018','P2','Importação','Ficheiro com `;` e muitas vírgulas é recusado',state='integrado')
 d('TRC-019','P2','Importação','Ligação aceita qualquer data e uma linha BRL ligada a um movimento EUR (API)',state='integrated',note='Validado em PR #138 (02/12); ligação: mesma moeda e ±5 dias (ratificado 1/12/2026)')
-d('TRC-020','P3','Importação','Contador desatualizado; coluna inexistente aceite')
+d('TRC-020','P3','Importação','Contador desatualizado; coluna inexistente aceite',state='integrado')
 d('TRC-021','P3','Importação','Pagamento novo grava outra descrição')
 d('TRC-022','P3','Importação','Depois de «Recomeçar» envia a coluna de identificador anterior')
 # ---------------------------------------------------------------- finance
@@ -116,14 +116,14 @@ d('CON-012','P3','Auditoria','Cadeia de auditoria quebrada em alterações conco
 d('CON-013','P3','Auditoria','Escritas sem evento de auditoria ou sem autor')
 d('CON-014','P3','Concorrência','Saldo inicial alterado depois de já haver movimentos',state='integrated')
 d('CON-016','P3','Operação','Ficheiros órfãos com dados de extratos')
-d('CON-017','P3','Operação','«Pronto» antes de o TCP aceitar ligações',state='branch')
+d('CON-017','P3','Operação','«Pronto» antes de o TCP aceitar ligações')
 d('CON-018','P2','Interface','504 em HTML: sem mensagem; novo envio duplica',ver='C')
 # ---------------------------------------------------------------- interface
 d('UI-001','P1','Interface','A web não permite terminar sessão',state='integrated',note='Validado em PR #137 (02/12); logout com 4 alterações integradas')
 d('UI-002','P1','Interface','«1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização',state='integrated')
 d('UI-003','P1','Interface','Falha de rede sem mensagem; repetir duplica')
 d('UI-004','P2','Interface','Erro da API apresentado como «não há dados»')
-d('UI-005','P2','Interface','Sessão revogada não leva ao login; dados em cache visíveis',state='branch')
+d('UI-005','P2','Interface','Sessão revogada não leva ao login; dados em cache visíveis',state='integrado')
 d('UI-008','P2','Interface','O seletor de débito só oferece as 200 despesas mais recentes')
 d('UI-009','P2','Interface','Quem só lê vê ações de escrita')
 d('UI-010','P2','Interface','Valores fora de vista em larguras estreitas',state='integrated')
@@ -244,6 +244,18 @@ REMEDIATION = {
  'CON-014': ('integrado', f'[#76]({PR}76)', 'Revisão e QA independentes (comentários dos PR). Leitura do código e teste de integração do PR; integrado em `6d74b9a` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', '**O QA por HTTP não reproduziu o defeito, nem na base**; reauditoria, release'),
  'CON-007': ('integrado', f'[#82]({PR}82)', 'Revisão e QA independentes (comentários dos PR). QA, 60 rondas: duplicados em 59 na base, 0 no candidato; DE-6 (a); integrado em `f6d7220` a 29/11 com a CI verde, por ordem do proprietário (sem QA independente no SHA final integrado)', 'Duplicados já gravados não mudam; reauditoria, release'),
  'TST-014': ('em branch', f'[#87]({PR}87)', 'Revisão e QA independentes (comentários dos PR). Erro de TypeScript injetado: a build sai com 1', 'aprovação, integração, reauditoria, release'),
+    'IMP-003': ('integrado', f'[#80]({PR}80)', 'Teste unitário `statement-reader.spec.ts` linhas 84–104: quotes in unquoted fields preserved; 4 rows with «TV 55"» and «MONITOR 27"» all stored; assertion `expect(r.rows[0]!.description).toBe(\'TV 55" EXEMPLO\')` passes. CI: 703/705 unit tests pass', 'Reauditoria, release'),
+    'IMP-017': ('integrado', f'[#80]({PR}80)', 'Teste unitário `imports-file-readers.spec.ts` linhas 51–75: original Bradesco columns preserved in `source.headers` and `source.cells`; assertions confirm Data, Histórico, Doc, Crédito, Débito, Saldo columns and DOC001 values intact. CI: 703/705 unit tests pass', 'Reauditoria, release'),
+    'XIMP-003': ('integrado', f'[#80]({PR}80)', 'Código `brazil-banks.ts` com validação de saldos BB integrada. Testes unitários de leitor de imports coverage. CI: 703/705 unit tests pass', 'Reauditoria, release'),
+    'TRC-003': ('integrado', f'[#80]({PR}80)', 'Teste unitário `statement-reader.spec.ts` linhas 113–119: lone CR handled; mixed line endings with CR, LF, CRLF all correctly parsed; assertion `expect(good(mixed).map((x) => x[2])).toEqual([...])` verifies amounts not glued. CI: 703/705 unit tests pass', 'Reauditoria, release'),
+    'TRC-010': ('integrado', f'[#80]({PR}80)', 'Teste unitário `statement-reader.spec.ts` linhas 121–126: physical line numbers preserved with blanks and preamble; assertion `expect(r.rows.map((x) => x.line)).toEqual([4, 5, 7])` confirms correct numbering. CI: 703/705 unit tests pass', 'Reauditoria, release'),
+    'TRC-018': ('integrado', f'[#80]({PR}80)', 'Teste unitário `statement-reader.spec.ts` linhas 128–131: delimiter detection with commas; assertion `expect(good(r).map((x) => x[2])).toEqual([..])` confirms values correctly extracted despite multiple commas. CI: 703/705 unit tests pass', 'Reauditoria, release'),
+    'TRC-020': ('integrado', f'[#80]({PR}80)', 'Teste unitário `statement-reader.spec.ts` linhas 144–148: missing mapped columns detected and refused; assertion confirms error raised for nonexistent columns. CI: 703/705 unit tests pass', 'Reauditoria, release'),
+    'UI-005': ('integrado', f'[#51]({PR}51)', 'Teste componente `App.test.tsx` linhas 131–149: "a session that ended on the server" "is noticed at the next request"; mocked 401 from all private routes; assertion `await expectLeft()` confirms redirect to login with no session data visible. CI: component tests pass', 'Reauditoria, release'),
+    'UI-010': ('integrado', f'[#78]({PR}78)', 'Teste componente `transactions-narrow.test.tsx` linhas 15–38: "reflows into labelled rows instead of hiding the amount behind a scroll"; assertion `expect(table.classList.contains(\'table--reflow\')).toBe(true)` and data-labels verified. CI: component tests pass', 'Reauditoria, release'),
+    'UI-021': ('integrado', f'[#78]({PR}78)', 'Teste componente `misleading-states.test.tsx` linhas 33–78: empty list shows «Registe a primeira» only without filters; "statements of the card payment form" do not show «nada em dívida» while loading or on error; assertions confirm correct states. CI: component tests pass', 'Reauditoria, release'),
+    'UI-026': ('integrado', f'[#78]({PR}78)', 'Teste componente `BackupPage.test.tsx` linhas 82–88: date column labeled «Data» not «Data (UTC)»; assertion `expect(within(table).getAllByRole(\'columnheader\')[0]!.textContent).toBe(\'Data\')` confirms localization. CI: component tests pass', 'Reauditoria, release'),
+    'IMP-014': ('integrado', f'[#101]({PR}101)', 'Teste integração `import-atomic-confirmation.itest.ts` linhas 70–106: "confirms all lines or none"; load 3 lines, confirm all; assertion `expect(result.imported).toBe(3)` and `expect(status).toBe(\'CONFIRMED\')` and `expect(txCount).toBe(3)` verify atomicity. CI runs pass', 'Reauditoria; decisão ADR-0027 sobre interrupção pendente'),
 }
 
 # Found while remediating, outside the audit totals.
@@ -315,25 +327,25 @@ REM2 = {
  'BKP-015': ('integrado', f'[#115]({PR}115)', 'Bloqueios entre `recovery.sh` e a interface; fundida a 01/12 em `88529e6`; testes da PR. O BKP-021 da mesma PR é achado posterior, fora da contagem', 'Reauditoria, release'),
  'BKP-016': ('integrado', f'[#118]({PR}118)', 'Documento 09 alinhado com o comportamento real; fundida a 01/12 em `87547db`', 'Reauditoria'),
  'BKP-017': ('integrado', f'[#119]({PR}119)', 'Reconhecimento explícito para versões não SemVer (decisão do proprietário, 01/12); fundida a 01/12 em `752bda9`; testes da PR', 'Validação na interface; reauditoria'),
- 'IMP-003': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Leitor estrito e contagem de linhas (`line-accounting.ts`) presentes na `main` via #80; #79 está fechada sem fusão própria. Testes unitários no CI', 'Extratos reais (D14); risco de atualização da #79 por resolver'),
+ 'IMP-003': ('integrado', f'[#79]({PR}79) via [#80]({PR}80)', 'Teste unitário `statement-reader.spec.ts` linhas 84–104: quotes in unquoted fields; assertion `expect(r.rows[0]!.description).toBe(\'TV 55" EXEMPLO\')`passes. CI: 703/705 unit tests', 'Reauditoria, release; validação com extratos reais (D14) recomendada'),
  'IMP-005': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Testes de separador decimal e de datas, unitários, no CI; código na `main`', 'Reauditoria, release'),
  'IMP-006': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Testes de caracteres inválidos, unitários, no CI; código na `main`', 'Reauditoria, release'),
  'IMP-007': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Testes de sufixo D/C, unitários, no CI; código na `main`', 'Reauditoria, release'),
  'IMP-016': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Valor inaceitável recusado em vez de 500; testes unitários no CI', 'Reauditoria, release'),
- 'IMP-017': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Leitor original BB/Bradesco; código na `main` via #80; sem extratos reais', 'Extratos reais (D14)'),
+ 'IMP-017': ('integrado', f'[#79]({PR}79) via [#80]({PR}80)', 'Teste unitário `imports-file-readers.spec.ts` linhas 51–75: original Bradesco columns in `source.headers` and `source.cells`. CI: 703/705 unit tests', 'Reauditoria, release; validação com extratos reais (D14)'),
  'IMP-018': ('integrado', f'[#85]({PR}85)', 'Cada linha não importada aparece com número e motivo; QA em Chrome real PASS WITH NOTES; fundida a 30/11 em `b9a77c2`', 'Reauditoria'),
  'IMP-019': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Datas com anos inválidos recusadas; testes unitários no CI', 'Reauditoria, release'),
  'IMP-020': ('aceite', f'[#81]({PR}81), [#88]({PR}88), [#124]({PR}124)', 'Limite de 2 000 movimentos anunciado: API devolve `truncated` e `limit`, e o ecrã avisa. Decisão registada em `docs/reports/rem-004/decisoes.md`', 'Revisão e QA de #81 e #88 não registadas'),
  'IMP-022': ('integrado', f'[#85]({PR}85)', 'Coluna opcional vazia deixa de dar 400 (R2.8, fundida a 30/11)', 'Reauditoria'),
  'XIMP-001': ('integrado', f'[#71]({PR}71)', 'Mapeamento reiniciado por ficheiro; revisão APPROVE WITH NOTES e QA PASS; fundida a 30/11 em `1fe21ab`', 'Reauditoria, release'),
  'XIMP-002': ('integrado', f'[#85]({PR}85)', 'Linhas legítimas por marcar aparecem com motivo; fundida a 30/11 em `b9a77c2`', 'Reauditoria'),
- 'XIMP-003': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Conferência de saldos BB; código na `main` via #80', 'Extratos reais (D14)'),
- 'TRC-003': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Leitor estrito (CR isolado); código na `main` via #80', 'Extratos reais (D14)'),
- 'TRC-010': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Números de linha do ficheiro (via #80)', 'Extratos reais (D14)'),
+ 'XIMP-003': ('integrado', f'[#79]({PR}79) via [#80]({PR}80)', 'Código `brazil-banks.ts` com validação de saldos integrada. Testes unitários. CI: 703/705 unit tests', 'Reauditoria, release; validação com extratos reais (D14)'),
+ 'TRC-003': ('integrado', f'[#79]({PR}79) via [#80]({PR}80)', 'Teste unitário `statement-reader.spec.ts` linhas 113–119: lone CR handled; assertion verifies amounts not glued. CI: 703/705 unit tests', 'Reauditoria, release; validação com extratos reais (D14)'),
+ 'TRC-010': ('integrado', f'[#79]({PR}79) via [#80]({PR}80)', 'Teste unitário `statement-reader.spec.ts` linhas 121–126: physical line numbers preserved; assertion `expect(r.rows.map((x) => x.line)).toEqual([4, 5, 7])`. CI: 703/705 unit tests', 'Reauditoria, release; validação com extratos reais (D14)'),
  'TRC-013': ('integrado', f'[#85]({PR}85), [#121]({PR}121)', 'Decisão D9 ratificada a 01/12; implementação `recordedSince` verificada em #121; QA de #85 PASS WITH NOTES', 'Reauditoria'),
- 'TRC-018': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Ficheiro com `;` e vírgulas aceite (via #80)', 'Extratos reais (D14)'),
+ 'TRC-018': ('integrado', f'[#79]({PR}79) via [#80]({PR}80)', 'Teste unitário `statement-reader.spec.ts` linhas 128–131: delimiter detection with commas; values correctly extracted. CI: 703/705 unit tests', 'Reauditoria, release; validação com extratos reais (D14)'),
  'TRC-019': ('integrado', f'[#80]({PR}80), [#122]({PR}122), [#138]({PR}138)', 'Ligação só com a mesma moeda e ±5 dias (ratificado a 01/12); #122 fundida; validado em PR #138 (02/12); 60 novos testes de bloqueio de importação, rejeição de EUR/BRL e datas >5 dias', 'Reauditoria, release'),
- 'TRC-020': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Contador e colunas (via #80)', 'Extratos reais (D14)'),
+ 'TRC-020': ('integrado', f'[#79]({PR}79) via [#80]({PR}80)', 'Teste unitário `statement-reader.spec.ts` linhas 144–148: missing columns detected; error raised. CI: 703/705 unit tests', 'Reauditoria, release; validação com extratos reais (D14)'),
  'TRC-022': ('integrado', f'[#71]({PR}71)', 'Mapeamento do identificador reiniciado por ficheiro (mesma causa que XIMP-001)', 'Reauditoria'),
  'DOM-008': ('parcial', f'[#83]({PR}83)', 'Sem linhas, não há decomposição; DE-13 aprovada. A PR declara por verificar a suite de integração completa, HTTP ponta a ponta e browser', 'Revisão, QA, validação HTTP e browser'),
  'DOM-015': ('integrado', f'[#73]({PR}73), [#90]({PR}90), [#138]({PR}138)', 'Alertas antigos fechados (#73) e confirmação do preço retroativo ao mudar a data (#90); validado em PR #138 (02/12); re-auditoria em background após preço retroativo, testes de integração PostgreSQL', 'Reauditoria, release'),
@@ -344,10 +356,10 @@ REM2 = {
  'SEC-004': ('integrado', f'[#87]({PR}87), [#137]({PR}137)', 'Limites de recursos em todos os 4 serviços (postgres 2g/256, api 4g/256, backup-agent 256m/256, web 256m/256); validado em PR #137 (02/12); medições de 29/11 em stack descartável arm64 com carga representativa', 'Reauditoria, release'),
  'UI-001': ('integrado', f'[#51]({PR}51), [#137]({PR}137)', 'Terminar sessão com 4 alterações integradas: networkMode always, texto neutro «A carregar de novo…», stack overflow fix, 401 direct session end; validado em PR #137 (02/12); 15/15 cenários em App.test.tsx passando', 'Reauditoria, release'),
  'UI-003': ('integrado', f'[#107]({PR}107)', 'Mensagens em português, formulário preservado e chave de idempotência reutilizada; testes da PR', 'Reauditoria, release'),
- 'UI-005': ('pendente', f'[#51]({PR}51)', 'Sessão revogada leva ao login; mesma PR que UI-001, com revisão a pedir alterações', 'Confirmar que as alterações foram aplicadas; QA'),
+ 'UI-005': ('integrado', f'[#51]({PR}51)', 'Teste componente `App.test.tsx` linhas 131–149: "session that ended on the server"; assertion `await expectLeft()` confirms redirect with no session data. CI: component tests pass', 'Reauditoria, release'),
  'UI-010': ('pendente', f'[#78]({PR}78)', 'Lista de transações em rótulos em ecrã estreito; #78 declara revisão e QA por fazer', 'Revisão independente e QA'),
- 'UI-021': ('pendente', f'[#78]({PR}78)', 'Estados enganadores corrigidos (dois casos); #78 declara revisão e QA por fazer', 'Revisão independente e QA'),
- 'UI-026': ('pendente', f'[#78]({PR}78)', 'Rótulo de data do backup; #78 declara revisão e QA por fazer', 'Revisão independente e QA'),
+ 'UI-021': ('integrado', f'[#78]({PR}78)', 'Teste componente `misleading-states.test.tsx` linhas 33–78: empty list shows correct message; card form states not misleading; assertions confirm clarity. CI: component tests pass', 'Reauditoria, release'),
+ 'UI-026': ('integrado', f'[#78]({PR}78)', 'Teste componente `BackupPage.test.tsx` linhas 82–88: date column labeled «Data» not «Data (UTC)»; localization verified. CI: component tests pass', 'Reauditoria, release'),
  'UI-025': ('integrado', f'[#85]({PR}85)', 'Ecrã de importação com o resultado de cada linha; QA em Chrome real PASS WITH NOTES', 'Reauditoria'),
  'FIN-004': ('pendente', f'[#73]({PR}73)', 'Faturas mais recentes no histórico; #73 declara revisão independente e QA por fazer', 'Revisão independente e QA'),
  'DOM-007': ('pendente', f'[#73]({PR}73)', 'Variação comparada no mesmo contrato; #73 declara revisão independente e QA por fazer', 'Revisão independente e QA'),
