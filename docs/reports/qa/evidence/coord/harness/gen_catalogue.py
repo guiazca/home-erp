@@ -34,7 +34,7 @@ d('BKP-009','P3','Restauro','Troca de administrador entre backup e restauro (exi
 d('BKP-010','P0','Restauro','Rollback falso com o PostgreSQL em baixo; instância vazia e tomável',ver='C R',state='integrated',note='0.3.0 também')
 d('BKP-011','P1','Restauro','A recuperação documentada não converge e pode repor a palavra-passe antiga',ver='C R')
 d('BKP-012','P2','Restauro','Rollback para a 0.3.0 repõe acessos antigos; documentação incompleta')
-d('BKP-013','P3','Backup','Bases e pastas órfãs com cópias de dados nunca são apagadas',ver='C',state='integrated',note='Integrado PR #117 (01/12). Validação 03/12: 9/9 testes unitários PASS, integração em backup.sh:43 e restore-live.sh:214 verificada, proteção pre_restore confirmada. Cobertura integral (CA-1–CA-6)')
+d('BKP-013','P3','Backup','Bases e pastas órfãs com cópias de dados nunca são apagadas',ver='C',state='integrated',note='Integrado PR #117 (01/12). Validação 03/12: 9/9 testes unitários PASS, integração em backup.sh:43 e restore-live.sh:214, proteção pre_restore confirmada. **Decisão do proprietário (03/12) #145:** aceitar para utilização experimental com evidências existentes. Lacuna residual: validação do fluxo real de backup em modo direto com bases e pastas órfãs com nomes válidos (identificadores SQL delimitados, T/Z maiúsculos). Backlog, não bloqueia release.')
 d('BKP-014','P2','Operação','Sem `HOME_ERP_VERSION`, o compose resolve para a 0.2.0')
 d('BKP-015','P2','Restauro','`recover.sh` em paralelo com a interface pode retirar o bloqueio do outro',ver='S')
 d('BKP-016','P3','Documentação','O documento 09 contradiz o comportamento')
@@ -116,7 +116,7 @@ d('CON-012','P3','Auditoria','Cadeia de auditoria quebrada em alterações conco
 d('CON-013','P3','Auditoria','Escritas sem evento de auditoria ou sem autor')
 d('CON-014','P3','Concorrência','Saldo inicial alterado depois de já haver movimentos',state='integrated')
 d('CON-016','P3','Operação','Ficheiros órfãos com dados de extratos')
-d('CON-017','P3','Operação','«Pronto» antes de o TCP aceitar ligações')
+d('CON-017','P3','Operação','«Pronto» antes de o TCP aceitar ligações',state='integrated',note='Integrado PR #87 (via #131). **Decisão do proprietário (03/12) #145:** aceitar para utilização experimental. Lacuna residual: avaliar `pg_isready` por socket em restore-isolated.sh; verificar prontidão pelo transporte real (não emulado), confirmar que restauro não inicia antes de PostgreSQL aceitar ligações. Backlog, não bloqueia release.')
 d('CON-018','P2','Interface','504 em HTML: sem mensagem; novo envio duplica',ver='C')
 # ---------------------------------------------------------------- interface
 d('UI-001','P1','Interface','A web não permite terminar sessão',state='integrated',note='Validado em PR #137 (02/12); logout com 4 alterações integradas')
