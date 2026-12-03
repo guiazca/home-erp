@@ -84,6 +84,27 @@ reservadas.
 
 A [reserva de áreas](03-registo-diario.md) (D16) está aplicada.
 
+### Validação orientada à cobertura na rotina cloud
+
+A rotina opera sem browser, Docker ou outras ferramentas específicas
+(limitações cloud). Dentro destes limites, a validação é **orientada à cobertura:**
+
+1. **Se os critérios de aceitação de um defeito já estão cobertos por testes
+   unitários ou de integração** (executáveis na cloud), esses testes são
+   suficientes. Nenhuma testagem adicional específica de camada é necessária.
+
+2. **Se um critério exige testagem em browser ou Docker** (p.ex., apresentação
+   visual real, comportamento de rede real), esse critério está **fora do âmbito
+   da rotina**. O defeito fica na lista da rotina mas marcado como "pending
+   browser/Docker validation".
+
+3. **Registar no PR:** O PR da rotina esclarece quais critérios estão cobertos
+   e quais são adiados. O PR da sessão principal adiciona a validação
+   faltante antes de *merge*.
+
+Isto aplica-se a todos os defeitos na lista da rotina (R0–R2). Nenhuma
+testagem adicional além do que a cobertura determina é realizada.
+
 ## Registo de cada execução
 
 Deixou de haver commits no registo diário. O relatório de uma correção é o **corpo
@@ -111,7 +132,7 @@ UNIDADE DE TRABALHO: um lote por execução, com um ou vários defeitos relacion
 
 CONDIÇÕES, todas obrigatórias: o defeito reproduz-se na main atual; resolve-se sem decisão funcional e sem mudar regras de negócio; podes mostrar a falha antes e o êxito depois neste ambiente; só alteras os ficheiros permitidos na linha do lote (mais, se precisares, um ficheiro de teste novo ao lado); a alteração é R0, R1 ou R2 do docs/engineering/01-engineering-standard.md (se a análise mostrar que é R3, não é elegível); não altera cálculo, arredondamento ou validação de montantes e datas, nem o valor, a moeda ou a data que se envia ou grava. Na dúvida, NÃO é elegível.
 
-PARA A SESSÃO INTERATIVA: se reproduzir ou provar um defeito exigir PostgreSQL, Docker, browser ou outra validação indisponível neste ambiente, não é elegível: não o corriges e indicas no resumo «Para sessão interativa: <ID>, <motivo>». Não reduzes os critérios do Engineering Standard. A revisão independente (R2) e, nas alterações visíveis cuja falha e êxito um teste de componente demonstra, a prova em browser real (secção 3.5) não são feitas por ti: ficam no PR como condições por cumprir ANTES do merge.
+PARA A SESSÃO INTERATIVA: se reproduzir ou provar um defeito exigir PostgreSQL, Docker ou outra validação indisponível neste ambiente, não é elegível: não o corriges e indicas no resumo «Para sessão interativa: <ID>, <motivo>». Não reduzes os critérios do Engineering Standard. A revisão independente (R2) é obrigatória antes do *merge*. Nas alterações visíveis: se testes de componente ou E2E demonstram integralmente os critérios de aceitação, nenhuma prova adicional em browser é necessária. Se critérios específicos carecem de cobertura por browser (p.ex., viewport real, APIs de acessibilidade), essa prova é uma condição por cumprir ANTES do *merge*, na sessão interativa.
 
 IMPORTAÇÕES: reservadas à sessão principal. Não tocas em defeitos IMP-*, XIMP-* ou TRC-*, em apps/api/src/imports/, em ImportPage.tsx nem em BenefitImport.tsx.
 

@@ -67,5 +67,7 @@ Um módulo novo, financeiro ou não, tende a falhar aqui. Responder às que se a
   dar «ausente», integrado e com o estado no catálogo (Standard, secção 10).
 - Testar: *skill* `home-erp-testing`. Rever: `home-erp-review`, **por outro
   agente**.
+- **Validação orientada à cobertura** (Standard, secção 3.0): determinar quais
+  critérios carecem de cobertura; executar testes apenas para esses.
 - Apareceu um defeito que estas referências não preveniam? Seguir
   [aprendizagem contínua](references/aprendizagem.md).

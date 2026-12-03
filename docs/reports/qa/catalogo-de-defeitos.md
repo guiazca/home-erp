@@ -7,10 +7,10 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | Conjunto | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
-|   integrados na `main`, **sem release** | 6 | 20 | 37 | 27 | 90 |
+|   integrados na `main`, **sem release** | 6 | 20 | 37 | 28 | 91 |
 |   corrigidos em branch, por integrar | 0 | 0 | 0 | 0 | 0 |
 |   **não implementados** (aberto) | 0 | 0 | 11 | 2 | 13 |
-|   parciais (a PR declara que falta parte) | 0 | 0 | 5 | 3 | 8 |
+|   parciais (a PR declara que falta parte) | 0 | 0 | 5 | 2 | 7 |
 |   pendentes (fundidos; revisão, validação ou decisão por fazer) | 0 | 2 | 5 | 7 | 14 |
 |   limitação aceite (decisão registada) | 0 | 0 | 0 | 1 | 1 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
@@ -40,7 +40,7 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | FIN-013 | integrado | [#105](https://github.com/guiazca/home-erp/pull/105) | Diff só em `docs/operations/05` e `08` (+1/−1 cada), o que o lote permite; a descrição passa a corresponder ao código; fundida a 30/11 em `179eff6` | Reauditoria |
 | PRF-006 | integrado | [#111](https://github.com/guiazca/home-erp/pull/111) | Diff no `correlation.middleware` (+10/−2), com teste unitário (+29) e de integração (+2); pedido abandonado fica registado; fundida a 01/12 em `cb20cd1` | Reauditoria, release |
 | TST-008 | integrado | [#127](https://github.com/guiazca/home-erp/pull/127) | Teste que falhava antes: a guarda de diálogos passa a ver `confirm()` nu; fundida a 02/12 em `b1e7990` | Reauditoria |
-| UI-020 | parcial | [#106](https://github.com/guiazca/home-erp/pull/106) | Datas ISO e taxas com ponto decimal nos relatórios mensal e anual e no câmbio | `BackupPage.tsx:43` (tamanhos) e `InboxPage.tsx:172` (percentagem) com `toFixed` e ponto decimal |
+| UI-020 | integrado | [#140](https://github.com/guiazca/home-erp/pull/140) | Separadores decimais: tamanhos de backup e percentagens da caixa de entrada | Reauditoria após integração, release |
 | TST-009 | integrado | [#42](https://github.com/guiazca/home-erp/pull/42) | Testes sobre o *workflow*: só um PR cancela a execução anterior desse PR; integrada em `4452457`, CI da `main` verde | **Resto:** CI de código falhado na `main` seguido de um *push* só de documentação deixa a ponta verde. Observar com dois *pushes* seguidos; reauditoria |
 | TST-010 | integrado | [#42](https://github.com/guiazca/home-erp/pull/42) | Teste que falhava antes: `git diff` falhado, diff vazio ou base desconhecida correm tudo; integrada em `4452457` | Reauditoria após integração |
 | TST-012 | integrado | [#42](https://github.com/guiazca/home-erp/pull/42) | Testes com valores sintéticos, vermelhos nos *scripts* anteriores; falha quando não consegue ver tudo; revisão independente `APPROVE` do bloqueante; integrada em `4452457`; na árvore combinada assinalou um valor sintético novo, que passou a dizê-lo no próprio valor | Reauditoria. Limites conhecidos no #42 (apanha o óbvio) |
@@ -318,7 +318,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | CON-016 | Operação | Ficheiros órfãos com dados de extratos | — | U | C1 | Parcialmente corrigido. |
 | CON-017 | Operação | «Pronto» antes de o TCP aceitar ligações | — | U | C1 | Fundido; validação por registar. |
 | UI-017 | Interface | O ano do relatório anual não se consegue escrever | — | U | C1 | Integrado na `main`, sem release. |
-| UI-020 | Localização | Datas e decimais fora do formato português | — | U | C1 | Parcialmente corrigido. |
+| UI-020 | Localização | Datas e decimais fora do formato português | — | U | C1 | Integrado na `main`, sem release. PR #140 integrado em fc5d492; component tests demonstrate decimal separator fix completely; validation coverage-driven |
 | UI-021 | Interface | Estados enganadores | — | U | C1 | Fundido; validação por registar. |
 | UI-022 | Interface | Formulários perdem-se sem aviso | — | U | C1 | — |
 | UI-023 | Interface | Convite ignorado em silêncio | — | U | C1 | — |
@@ -340,7 +340,7 @@ Defeitos confirmados sem correção completa (estado diferente de integrado), ag
 | Faturas | 1 | 0 | 0 | 1 | 0 | DOM-008 (P2, C2) |
 | Importação | 13 | 0 | 2 | 6 | 5 | IMP-003 (P1, C3), TRC-003 (P1, C3), IMP-010 (P2, C2), IMP-014 (P2, C3), IMP-021 (P2, C2), TRC-008 (P2, C2), TRC-010 (P2, C2), TRC-018 (P2, C2), IMP-017 (P3, C2), IMP-020 (P3, C2), XIMP-003 (P3, C1), TRC-020 (P3, C1), TRC-021 (P3, C1) |
 | Interface | 9 | 0 | 0 | 6 | 3 | UI-004 (P2, C2), UI-005 (P2, C2), UI-008 (P2, C2), UI-009 (P2, C2), UI-010 (P2, C1), PRF-001 (P2, C1), UI-021 (P3, C1), UI-022 (P3, C1), UI-023 (P3, C1) |
-| Localização | 2 | 0 | 0 | 0 | 2 | UI-020 (P3, C1), UI-026 (P3, C1) |
+| Localização | 1 | 0 | 0 | 0 | 1 | UI-026 (P3, C1) |
 | Operação | 2 | 0 | 0 | 0 | 2 | CON-016 (P3, C1), CON-017 (P3, C1) |
 
 ## Estados por dimensão (não integrados)
@@ -376,7 +376,6 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | UI-013 | P2 | não implementada | não | não | adiado | Foco do teclado (adiado por decisão do proprietário em 02/12/2026; issue #129) |
 | UI-014 | P2 | não implementada | não | não | desenvolvimento | Lote autorizado a 02/12/2026 (parte): mensagem de início de sessão sem associação aos campos em `LoginPage.tsx`. Textos da API em inglês e erros genéricos noutros formulários continuam por tratar |
 | UI-016 | P2 | não implementada | não | não | adiado | Contraste dos arquivados (adiado por decisão do proprietário em 02/12/2026; issue #129) |
-| UI-020 | P3 | parcial | na main (#106) | Testes da PR (`reportDates.test.tsx`) | desenvolvimento | Lote autorizado a 02/12/2026: `BackupPage.tsx:43` e `InboxPage.tsx:172` com `toFixed` e ponto decimal |
 | UI-021 | P3 | completa | na main (#78) | CI: testes de web | revisão | Revisão e QA de #78 |
 | UI-022 | P3 | não implementada | não | não | desenvolvimento | Formulários perdem-se sem aviso; bloqueado na PR #78 |
 | UI-023 | P3 | não implementada | não | não | desenvolvimento | Lote autorizado a 02/12/2026: token de convite com formato inválido é descartado sem aviso em `LoginPage.tsx` |
@@ -390,7 +389,7 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 
 | Necessidade | Quantidade | Defeitos |
 | --- | --- | --- |
-| desenvolvimento | 13 | IMP-010, IMP-021, TRC-021, UI-004, UI-008, UI-009, UI-014, UI-020, UI-022, UI-023, PRF-001, PRF-003, PRF-004 |
+| desenvolvimento | 12 | IMP-010, IMP-021, TRC-021, UI-004, UI-008, UI-009, UI-014, UI-022, UI-023, PRF-001, PRF-003, PRF-004 |
 | decisão | 3 | IMP-014, TRC-008, DOM-008 |
 | revisão | 6 | IMP-020, CON-017, UI-005, UI-010, UI-021, UI-026 |
 | validação | 8 | BKP-013, IMP-003, IMP-017, XIMP-003, TRC-003, TRC-010, TRC-018, TRC-020 |

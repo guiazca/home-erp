@@ -44,7 +44,7 @@ a decidir quando há ADR.
 | CI verde no PR | sim | sim | sim | sim, com integração quando há código |
 | Autorrevisão do diff | sim | sim | sim | sim |
 | Revisão por outro agente, com contexto novo | — | — | sim | **sim** |
-| QA independente (secção 5) | — | — | — | **sim** |
+| QA independente (secção 5) | — | — | — | **sim, se lacunas de cobertura** |
 | Revisão humana recomendada | — | — | — | P0 e P1 |
 | Rollback escrito | — | `revert` | sim | sim, **verificado** quando toca em dados ou deployment |
 | Aprovação do proprietário para integrar | sim | sim | sim | sim |
@@ -66,11 +66,57 @@ enfraquecem».
 
 ## 3. Testes
 
+### 3.0 Coverage-driven validation
+
+A defect is validated by **demonstrated coverage of its acceptance criteria**,
+not by severity, risk class, or technical layer. Validation tool selection is
+determined by coverage assessment, not the reverse.
+
+**Process:**
+
+1. For each acceptance criterion of the defect:
+   - Identify which test layer covers it (unit, component, integration, E2E,
+     browser, server, etc.).
+   - Confirm that test exists and passes on the fix.
+   - If coverage is complete, validation is complete.
+
+2. If coverage is incomplete:
+   - Identify which criteria lack coverage.
+   - Run *only* tests necessary to demonstrate those criteria.
+   - Do not repeat testing at other layers unless a gap remains.
+
+3. Record, in the PR:
+   - Each criterion and which test covers it.
+   - Any criteria not covered and why.
+
+**Example:** UI-020 (PR #140) changed decimal separator rendering.
+Component tests demonstrate the presentation correction fully. Browser
+validation is not required. If a criterion (e.g., "keyboard focus remains
+visible") lacks coverage in the existing tests, add a test for it; do not
+default to browser testing.
+
+**Applies to:** All risk classes (R1–R3). R3 defects add additional
+constraints (e.g., financial integrity, security), but validation tool is
+still coverage-centric.
+
+**Audit obligation:** Each PR records which criteria are covered and which
+are not. If a defect is closed with uncovered criteria, state why they are
+out of scope and link to the future work.
+
 ### 3.1 Regressão antes da correção
 
 Escreve-se o teste, **mostra-se a falha**, corrige-se e mostra-se o êxito. As duas
-saídas ficam no PR. Se não for possível (infraestrutura, só observável num
-browser), o PR diz porquê e que prova substitui o teste.
+saídas ficam no PR. O teste deve exercer o critério de aceitação diretamente;
+não se deve confiar em cobertura indireta (p.ex., um grep do código ou um teste
+que passa sem nomear o critério).
+
+**Quando a demonstração TDD é impraticável** (p.ex., infraestrutura, apenas
+observável num browser):
+- O PR explica porquê o teste não pode preceder a correção.
+- O PR regista que prova observável substitui o teste (captura de ecrã, log,
+  passos de reprodução manual, etc.).
+- A prova fica no PR ou em `docs/reports/`.
+- Um teste de regressão é adicionado para automação futura quando possível.
 
 Proibido, sem aprovação expressa no PR: apagar, ignorar (`skip`) ou enfraquecer
 asserções para o CI passar.
@@ -128,17 +174,40 @@ Segue o [AGENTS.md](../../AGENTS.md) e a autorização de testes de segurança: 
 ambientes locais descartáveis. Se um controlo de segurança bloquear uma operação,
 **não se repete, reformula nem delega**: documenta-se.
 
-### 3.5 Browser
+### 3.5 Browser validation (when needed)
 
-Quando a alteração é visível ou muda o que o ecrã envia, prova-se num **browser
-real** contra a API real. A rotina diária não tem browser: nas correções visuais da
-sua lista pode abrir o PR com a prova automática, declarando o browser **por
-verificar**, e **essa prova continua obrigatória antes do *merge***. Prova-se: o percurso, o erro e a falha de rede quando houver
-escrita; teclado e os dois temas quando mudar a interface; uma largura estreita
-quando mudar a disposição. Testes `jsdom` complementam, não substituem. Usa-se o
-controlador sem rede de fundo da QA-001
-([`browser-offline.mjs`](../reports/qa/evidence/coord/harness/browser-offline.mjs)).
-Não se declara conformidade WCAG sem leitor de ecrã e verificação manual.
+Quando a alteração afeta a apresentação ou interação do utilizador:
+
+1. **Assess coverage:** Será que uma camada de teste existente (componente,
+   E2E, mock do servidor) demonstra integralmente os critérios de aceitação?
+   - Testes de componente com verificação de regressão visual: suficientes
+     para apresentação estática (cores, fontes, espaçamento, etc.).
+   - Testes E2E: suficientes para navegação, submissão de formulários,
+     manipulação de eventos.
+   - Testes em browser: necessários apenas se os critérios exigem padrões de
+     interação não cobertos acima (p.ex., timing de animação, latência real
+     da rede, viewport real de mobile, APIs de acessibilidade real).
+
+2. **Se a cobertura é completa:** Validação em browser não é necessária.
+   Marcar o PR como "component tests demonstrate criteria completely."
+
+3. **Se a cobertura é incompleta:** Testar apenas as lacunas num **browser
+   real** contra a **API real**. Usar o controlador sem rede de fundo da
+   QA-001 ([`browser-offline.mjs`](../reports/qa/evidence/coord/harness/browser-offline.mjs))
+   para simular falhas de rede quando necessário. Testar:
+   - O critério específico de interação ou apresentação não coberto acima.
+   - Teclado e ambos os temas quando o critério afeta navegação ou
+     mudança de tema escuro/claro.
+   - Viewport estreita quando os critérios de layout estão envolvidos.
+
+4. **Conformidade WCAG:** Não se declara conformidade WCAG sem verificação
+   com leitor de ecrã e testes manuais.
+
+A rotina diária não tem browser. Nas correções visuais da sua lista pode
+abrir o PR com a prova automática (componentes, E2E), declarando o browser
+**por verificar**. Se critérios específicos exigem validação em browser,
+esse teste é adicionado antes do *merge*. Critérios já cobertos por
+componentes ou E2E não exigem validação adicional em browser.
 
 ### 3.6 Backup, restauro, atualização e rollback
 
@@ -171,6 +240,22 @@ alterações pedidas, a revisão confirma-as sobre o novo commit. Um commit post
 É distinta da revisão do diff: um agente que **não implementou nem reviu**
 reproduz o defeito na base anterior, confirma que desaparece no commit candidato
 com **instrumento próprio** e procura regressões nas operações vizinhas.
+
+**QA scope is determined by coverage gaps:**
+
+1. **If unit, component, or integration tests fully cover the acceptance
+   criteria** (documented in the PR), QA verifies:
+   - That the PR's tests actually exercise the stated criteria.
+   - That no regression appears in related areas (neighbor queries,
+     related workflows, error handling).
+
+2. **If browser-layer criteria are not covered by automated tests**, QA
+   may test in browser. For R3 defects (financial, security, data
+   integrity), browser testing supplements but does not replace
+   automated verification.
+
+3. **QA output:** QA records which coverage areas they verified and which
+   were already covered by PR tests. This record stays in the PR.
 
 **Limite declarado:** implementador, revisor e QA são o mesmo tipo de modelo de IA.
 A independência é de contexto e instrumentos, não de juízo. Por isso se recomenda

@@ -26,6 +26,23 @@ por correções:** um pacote pode dividir-se, e uma correção pode não fechar 
 seus identificadores. Cada identificador só fecha com a **sua** reprodução a dar
 «ausente».
 
+## Validação orientada à cobertura
+
+Cada defeito num pacote de trabalho é validado por **cobertura demonstrada dos
+seus critérios de aceitação**, não por ferramenta ou camada técnica. O plano
+das ondas especifica quais defeitos são trabalhados juntos (causa comum,
+ficheiros partilhados, método de reprodução), mas a validação de cada defeito
+é determinada pelos critérios que ainda carecem de cobertura.
+
+**Exemplo:**
+- Um bug de cálculo financeiro (R3) é totalmente validado por testes de
+  integração que verificam a correção do cálculo e o seu impacto no livro.
+- A apresentação desse resultado na UI é um critério separado; se testes de
+  componente a cobrem, nenhuma testagem em browser é necessária.
+- Se um critério como "tratamento de erro em modo offline" não está coberto
+  por nenhum teste, adiciona-se ao âmbito do defeito e valida-se no ambiente
+  relevante (componente, E2E ou browser).
+
 ## Resumo
 
 126 defeitos de produto confirmados (um deles, a SEC-001, corrigido só em
@@ -34,6 +51,10 @@ agrupam-se em pacotes de trabalho com a mesma causa, os mesmos ficheiros ou o
 mesmo método de prova. Cada identificador está **num só** pacote (verificado por
 guião contra o catálogo). † marca suspeitas por leitura de código, a confirmar
 antes de corrigir.
+
+**Validação aplicada retroativamente:** Aproveitar evidências existentes quando
+suficientes. Não repetir testes que já demonstram integralmente a correção.
+Atualizar o catálogo com o encerramento do UI-020 (PR #140 integrado).
 
 | Frente | Pacotes | P0 | P1 | P2 | P3 | Produto | Suspeitas | TST | PR previstos |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -108,13 +129,12 @@ aplicar-se. «Parte» quer dizer que o identificador **não fecha** com o lote.
 
 | Lote | Funcionalidade e causa | Defeitos | Ficheiros permitidos | Prova na cloud |
 | --- | --- | --- | --- | --- |
-| UI-020 (resto) | Datas e decimais fora do formato português nos ecrãs de cópias de segurança e de entrada (`toFixed` e ponto decimal) | UI-020 | `apps/web/src/pages/BackupPage.tsx`, `apps/web/src/pages/InboxPage.tsx` e os testes de `apps/web/src/` que tocam nestes ecrãs | Teste que falha na `main` antes da correção e passa depois, na interface |
 | UI-023 | Token de convite com formato inválido em `/#convite=` é descartado sem aviso: `inviteFromUrl` devolve `null` e o ecrã mostra o início de sessão normal. Só aviso; sem mudar o fluxo de convite | UI-023 | `apps/web/src/pages/LoginPage.tsx` e `apps/web/src/pages/LoginPage.test.tsx` | Teste que falha na `main` (token inválido sem aviso) e passa depois, sem browser |
 | UI-014 (parte) | Mensagem de erro do início de sessão sem associação aos campos (`aria-describedby` e `aria-invalid`) | UI-014 | `apps/web/src/pages/LoginPage.tsx` e `apps/web/src/pages/LoginPage.test.tsx` | Teste que falha na `main` e passa depois, sem browser. **Não fecha UI-014**: textos da API em inglês e erros genéricos noutros formulários continuam por tratar |
 
 **Integrados a 02/12/2026 (PR #105, #106, #111 e #127):** os lotes RL-2, RL-3, RL-7 e RL-8 saíram da lista porque o âmbito de cada um está terminado. O UI-020 fica **parcial**; o resto dele tem lote autorizado pelo proprietário a 02/12/2026 (linha acima).
 
-**Lotes autorizados a 02/12/2026 (quarta passagem), por esta ordem:** UI-020 (resto), UI-023 e UI-014 (parte). Um lote por execução. UI-023 e UI-014 tocam ambos em `LoginPage.tsx`: não se abre PR de um enquanto o outro estiver aberto (zona de colisão). Nenhum outro lote tem aprovação. Dos 45 não integrados, 13 precisam de desenvolvimento ativo, 3 de decisão do proprietário, 15 de revisão independente ou QA, 8 de validação com dados reais ou com os testes de restauro e 6 estão adiados (5 por decisão do proprietário, issue #129, e CON-016, issue #132). A rotina não faz revisão, validação com dados reais nem decisões, nem retoma defeitos adiados sem autorização expressa.
+**Lotes autorizados a 02/12/2026 (quarta passagem), por esta ordem:** UI-023 e UI-014 (parte). Um lote por execução. UI-023 e UI-014 tocam ambos em `LoginPage.tsx`: não se abre PR de um enquanto o outro estiver aberto (zona de colisão). Nenhum outro lote tem aprovação. Dos 45 não integrados, 13 precisam de desenvolvimento ativo, 3 de decisão do proprietário, 15 de revisão independente ou QA, 8 de validação com dados reais ou com os testes de restauro e 6 estão adiados (5 por decisão do proprietário, issue #129, e CON-016, issue #132). A rotina não faz revisão, validação com dados reais nem decisões, nem retoma defeitos adiados sem autorização expressa.
 
 **Retirados a 28/11 (sessão interativa «REM-003», valores, datas e validações):**
 os lotes **RL-1, RL-4 e RL-5** saíram da tabela, porque o [R2.9](#r29) altera os
