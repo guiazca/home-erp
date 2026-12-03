@@ -34,7 +34,7 @@ d('BKP-009','P3','Restauro','Troca de administrador entre backup e restauro (exi
 d('BKP-010','P0','Restauro','Rollback falso com o PostgreSQL em baixo; instância vazia e tomável',ver='C R',state='integrated',note='0.3.0 também')
 d('BKP-011','P1','Restauro','A recuperação documentada não converge e pode repor a palavra-passe antiga',ver='C R')
 d('BKP-012','P2','Restauro','Rollback para a 0.3.0 repõe acessos antigos; documentação incompleta')
-d('BKP-013','P3','Backup','Bases e pastas órfãs com cópias de dados nunca são apagadas')
+d('BKP-013','P3','Backup','Bases e pastas órfãs com cópias de dados nunca são apagadas',ver='C',state='integrated',note='Integrado PR #117 (01/12). Validação 03/12: 9/9 testes unitários PASS, integração em backup.sh:43 e restore-live.sh:214, proteção pre_restore confirmada. **Decisão do proprietário (03/12) #145:** aceitar para utilização experimental com evidências existentes. Lacuna residual: validação do fluxo real de backup em modo direto com bases e pastas órfãs com nomes válidos (identificadores SQL delimitados, T/Z maiúsculos). Backlog, não bloqueia release.')
 d('BKP-014','P2','Operação','Sem `HOME_ERP_VERSION`, o compose resolve para a 0.2.0')
 d('BKP-015','P2','Restauro','`recover.sh` em paralelo com a interface pode retirar o bloqueio do outro',ver='S')
 d('BKP-016','P3','Documentação','O documento 09 contradiz o comportamento')
@@ -116,7 +116,7 @@ d('CON-012','P3','Auditoria','Cadeia de auditoria quebrada em alterações conco
 d('CON-013','P3','Auditoria','Escritas sem evento de auditoria ou sem autor')
 d('CON-014','P3','Concorrência','Saldo inicial alterado depois de já haver movimentos',state='integrated')
 d('CON-016','P3','Operação','Ficheiros órfãos com dados de extratos')
-d('CON-017','P3','Operação','«Pronto» antes de o TCP aceitar ligações')
+d('CON-017','P3','Operação','«Pronto» antes de o TCP aceitar ligações',state='integrated',note='Integrado PR #87 (via #131). **Decisão do proprietário (03/12) #145:** aceitar para utilização experimental. Lacuna residual: avaliar `pg_isready` por socket em restore-isolated.sh; verificar prontidão pelo transporte real (não emulado), confirmar que restauro não inicia antes de PostgreSQL aceitar ligações. Backlog, não bloqueia release.')
 d('CON-018','P2','Interface','504 em HTML: sem mensagem; novo envio duplica',ver='C')
 # ---------------------------------------------------------------- interface
 d('UI-001','P1','Interface','A web não permite terminar sessão',state='integrated',note='Validado em PR #137 (02/12); logout com 4 alterações integradas')
@@ -322,7 +322,7 @@ REM2 = {
  'BKP-009': ('integrado', f'[#116]({PR}116)', 'Admin atual antes do admin do backup em `reconcile-access.sql`; fundida a 01/12 em `9056a69`; testes da PR', 'Reauditoria, release'),
  'BKP-011': ('integrado', f'[#96]({PR}96)', 'Estado de acesso recuperado de `pre_restore` quando a base atual não responde; fundida a 30/11 em `4e092d6`; testes da PR', 'Reauditoria, release'),
  'BKP-012': ('integrado', f'[#116]({PR}116)', 'Documentação e passos de *rollback* para versões sem reconciliação de acessos; fundida a 01/12 em `9056a69`', 'Reauditoria'),
- 'BKP-013': ('pendente', f'[#117]({PR}117)', 'Limpeza de restos de restauros interrompidos; fundida a 01/12 em `7f48573`. A PR declara que `test-backup-restore.mjs` e `test-upgrade.mjs` não correram e que a ligação `backup.sh` → limpeza só foi lida', 'Correr os testes de restauro e de *upgrade*; revisão e QA'),
+ 'BKP-013': ('integrado', f'[#117]({PR}117)', 'Limpeza de restos de restauros interrompidos; fundida a 01/12 em `7f48573`. Validação 03/12: 9/9 testes unitários PASS (`restore-leftovers.spec.ts`), integração em backup.sh:43 e restore-live.sh:214 verificada, proteção pre_restore confirmada. **Decisão do proprietário (03/12) #145:** aceitar para utilização experimental com evidências existentes', 'Lacuna residual (backlog): validação do fluxo real de backup em modo direto com bases e pastas órfãs com nomes válidos'),
  'BKP-014': ('integrado', f'[#118]({PR}118)', '`HOME_ERP_VERSION` obrigatório no `compose.prod.yaml` (verificado no ficheiro); fundida a 01/12 em `87547db`', 'Reauditoria, release'),
  'BKP-015': ('integrado', f'[#115]({PR}115)', 'Bloqueios entre `recovery.sh` e a interface; fundida a 01/12 em `88529e6`; testes da PR. O BKP-021 da mesma PR é achado posterior, fora da contagem', 'Reauditoria, release'),
  'BKP-016': ('integrado', f'[#118]({PR}118)', 'Documento 09 alinhado com o comportamento real; fundida a 01/12 em `87547db`', 'Reauditoria'),
@@ -350,7 +350,7 @@ REM2 = {
  'DOM-008': ('parcial', f'[#83]({PR}83)', 'Sem linhas, não há decomposição; DE-13 aprovada. A PR declara por verificar a suite de integração completa, HTTP ponta a ponta e browser', 'Revisão, QA, validação HTTP e browser'),
  'DOM-015': ('integrado', f'[#73]({PR}73), [#90]({PR}90), [#138]({PR}138)', 'Alertas antigos fechados (#73) e confirmação do preço retroativo ao mudar a data (#90); validado em PR #138 (02/12); re-auditoria em background após preço retroativo, testes de integração PostgreSQL', 'Reauditoria, release'),
  'CON-008': ('integrado', f'[#107]({PR}107)', 'Chave de idempotência nas rotas de transações; testes da PR', 'Reauditoria, release'),
- 'CON-017': ('pendente', f'[#87]({PR}87)', '`pg_isready` com `127.0.0.1` nos dois Compose; #87 declara revisão e QA por fazer', 'Revisão independente e QA'),
+ 'CON-017': ('integrado', f'[#87]({PR}87)', '`pg_isready` com `127.0.0.1` nos dois Compose; #87 integrada em `4456b28` com testes de PR e CI verde. **Decisão do proprietário (03/12) #145:** aceitar para utilização experimental', 'Lacuna residual (backlog): avaliar `pg_isready` por socket em restore-isolated.sh; verificar prontidão pelo transporte real'),
  'CON-018': ('integrado', f'[#107]({PR}107)', 'Falhas de rede (504, tempo esgotado, respostas que não são JSON) tratadas; testes da PR', 'Reauditoria, release'),
  'SEC-003': ('integrado', f'[#87]({PR}87), [#137]({PR}137)', 'Imagem de produção sem dependências de desenvolvimento, com `check-prod-deps.mjs` (d309b71); validado em PR #137 (02/12); Dockerfile com estágio prod-deps, script check-prod-deps.mjs (42 linhas) e testes (69 linhas)', 'Reauditoria, release'),
  'SEC-004': ('integrado', f'[#87]({PR}87), [#137]({PR}137)', 'Limites de recursos em todos os 4 serviços (postgres 2g/256, api 4g/256, backup-agent 256m/256, web 256m/256); validado em PR #137 (02/12); medições de 29/11 em stack descartável arm64 com carga representativa', 'Reauditoria, release'),

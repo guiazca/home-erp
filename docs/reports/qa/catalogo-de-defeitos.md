@@ -7,11 +7,11 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | Conjunto | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
-|   integrados na `main`, **sem release** | 6 | 22 | 40 | 33 | 101 |
+|   integrados na `main`, **sem release** | 6 | 22 | 40 | 35 | 103 |
 |   corrigidos em branch, por integrar | 0 | 0 | 0 | 0 | 0 |
 |   **não implementados** (aberto) | 0 | 0 | 11 | 2 | 13 |
 |   parciais (a PR declara que falta parte) | 0 | 0 | 5 | 2 | 7 |
-|   pendentes (fundidos; revisão, validação ou decisão por fazer) | 0 | 0 | 2 | 2 | 4 |
+|   pendentes (fundidos; revisão, validação ou decisão por fazer) | 0 | 0 | 2 | 0 | 2 |
 |   limitação aceite (decisão registada) | 0 | 0 | 0 | 1 | 1 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
 | Verificação e CI (TST), confirmados | 0 | 0 | 7 | 4 | 11 |
@@ -112,7 +112,7 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | BKP-009 | integrado | [#116](https://github.com/guiazca/home-erp/pull/116) | Admin atual antes do admin do backup em `reconcile-access.sql`; fundida a 01/12 em `9056a69`; testes da PR | Reauditoria, release |
 | BKP-011 | integrado | [#96](https://github.com/guiazca/home-erp/pull/96) | Estado de acesso recuperado de `pre_restore` quando a base atual não responde; fundida a 30/11 em `4e092d6`; testes da PR | Reauditoria, release |
 | BKP-012 | integrado | [#116](https://github.com/guiazca/home-erp/pull/116) | Documentação e passos de *rollback* para versões sem reconciliação de acessos; fundida a 01/12 em `9056a69` | Reauditoria |
-| BKP-013 | pendente | [#117](https://github.com/guiazca/home-erp/pull/117) | Limpeza de restos de restauros interrompidos; fundida a 01/12 em `7f48573`. A PR declara que `test-backup-restore.mjs` e `test-upgrade.mjs` não correram e que a ligação `backup.sh` → limpeza só foi lida | Correr os testes de restauro e de *upgrade*; revisão e QA |
+| BKP-013 | integrado | [#117](https://github.com/guiazca/home-erp/pull/117) | Limpeza de restos de restauros interrompidos; fundida a 01/12 em `7f48573`. Validação 03/12: 9/9 testes unitários PASS (`restore-leftovers.spec.ts`), integração em backup.sh:43 e restore-live.sh:214 verificada, proteção pre_restore confirmada. **Decisão do proprietário (03/12) #145:** aceitar para utilização experimental com evidências existentes | Lacuna residual (backlog): validação do fluxo real de backup em modo direto com bases e pastas órfãs com nomes válidos |
 | BKP-014 | integrado | [#118](https://github.com/guiazca/home-erp/pull/118) | `HOME_ERP_VERSION` obrigatório no `compose.prod.yaml` (verificado no ficheiro); fundida a 01/12 em `87547db` | Reauditoria, release |
 | BKP-015 | integrado | [#115](https://github.com/guiazca/home-erp/pull/115) | Bloqueios entre `recovery.sh` e a interface; fundida a 01/12 em `88529e6`; testes da PR. O BKP-021 da mesma PR é achado posterior, fora da contagem | Reauditoria, release |
 | BKP-016 | integrado | [#118](https://github.com/guiazca/home-erp/pull/118) | Documento 09 alinhado com o comportamento real; fundida a 01/12 em `87547db` | Reauditoria |
@@ -133,7 +133,7 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | DOM-008 | parcial | [#83](https://github.com/guiazca/home-erp/pull/83) | Sem linhas, não há decomposição; DE-13 aprovada. A PR declara por verificar a suite de integração completa, HTTP ponta a ponta e browser | Revisão, QA, validação HTTP e browser |
 | DOM-015 | integrado | [#73](https://github.com/guiazca/home-erp/pull/73), [#90](https://github.com/guiazca/home-erp/pull/90), [#138](https://github.com/guiazca/home-erp/pull/138) | Alertas antigos fechados (#73) e confirmação do preço retroativo ao mudar a data (#90); validado em PR #138 (02/12); re-auditoria em background após preço retroativo, testes de integração PostgreSQL | Reauditoria, release |
 | CON-008 | integrado | [#107](https://github.com/guiazca/home-erp/pull/107) | Chave de idempotência nas rotas de transações; testes da PR | Reauditoria, release |
-| CON-017 | pendente | [#87](https://github.com/guiazca/home-erp/pull/87) | `pg_isready` com `127.0.0.1` nos dois Compose; #87 declara revisão e QA por fazer | Revisão independente e QA |
+| CON-017 | integrado | [#87](https://github.com/guiazca/home-erp/pull/87) | `pg_isready` com `127.0.0.1` nos dois Compose; #87 integrada em `4456b28` com testes de PR e CI verde. **Decisão do proprietário (03/12) #145:** aceitar para utilização experimental | Lacuna residual (backlog): avaliar `pg_isready` por socket em restore-isolated.sh; verificar prontidão pelo transporte real |
 | CON-018 | integrado | [#107](https://github.com/guiazca/home-erp/pull/107) | Falhas de rede (504, tempo esgotado, respostas que não são JSON) tratadas; testes da PR | Reauditoria, release |
 | SEC-003 | integrado | [#87](https://github.com/guiazca/home-erp/pull/87), [#137](https://github.com/guiazca/home-erp/pull/137) | Imagem de produção sem dependências de desenvolvimento, com `check-prod-deps.mjs` (d309b71); validado em PR #137 (02/12); Dockerfile com estágio prod-deps, script check-prod-deps.mjs (42 linhas) e testes (69 linhas) | Reauditoria, release |
 | SEC-004 | integrado | [#87](https://github.com/guiazca/home-erp/pull/87), [#137](https://github.com/guiazca/home-erp/pull/137) | Limites de recursos em todos os 4 serviços (postgres 2g/256, api 4g/256, backup-agent 256m/256, web 256m/256); validado em PR #137 (02/12); medições de 29/11 em stack descartável arm64 com carga representativa | Reauditoria, release |
@@ -287,7 +287,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | ID | Área | Defeito | Também registado como | Prova | C | Notas |
 | --- | --- | --- | --- | --- | --- | --- |
 | BKP-009 | Restauro | Troca de administrador entre backup e restauro (exige SQL) | — | U | C2 | Integrado na `main`, sem release. |
-| BKP-013 | Backup | Bases e pastas órfãs com cópias de dados nunca são apagadas | — | U | C2 | Fundido; validação por registar. |
+| BKP-013 | Backup | Bases e pastas órfãs com cópias de dados nunca são apagadas | — | C | C2 | Integrado na `main`, sem release. Integrado PR #117 (01/12). Validação 03/12: 9/9 testes unitários PASS, integração em backup.sh:43 e restore-live.sh:214, proteção pre_restore confirmada. **Decisão do proprietário (03/12) #145:** aceitar para utilização experimental com evidências existentes. Lacuna residual: validação do fluxo real de backup em modo direto com bases e pastas órfãs com nomes válidos (identificadores SQL delimitados, T/Z maiúsculos). Backlog, não bloqueia release. |
 | BKP-016 | Documentação | O documento 09 contradiz o comportamento | — | U | C1 | Integrado na `main`, sem release. |
 | IMP-016 | Importação | Um valor inaceitável dá 500 ao ficheiro inteiro | TRC-017 | D R | C1 | Integrado na `main`, sem release. |
 | IMP-017 | Importação | A linha «original» BB/Bradesco é reconstruída e perde colunas | — | R | C2 | Integrado na `main`, sem release. |
@@ -316,7 +316,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | CON-013 | Auditoria | Escritas sem evento de auditoria ou sem autor | — | U | C2 | Integrado na `main`, sem release. |
 | CON-014 | Concorrência | Saldo inicial alterado depois de já haver movimentos | — | U | C2 | Integrado na `main`, sem release. |
 | CON-016 | Operação | Ficheiros órfãos com dados de extratos | — | U | C1 | Parcialmente corrigido. |
-| CON-017 | Operação | «Pronto» antes de o TCP aceitar ligações | — | U | C1 | Fundido; validação por registar. |
+| CON-017 | Operação | «Pronto» antes de o TCP aceitar ligações | — | U | C1 | Integrado na `main`, sem release. Integrado PR #87 (via #131). **Decisão do proprietário (03/12) #145:** aceitar para utilização experimental. Lacuna residual: avaliar `pg_isready` por socket em restore-isolated.sh; verificar prontidão pelo transporte real (não emulado), confirmar que restauro não inicia antes de PostgreSQL aceitar ligações. Backlog, não bloqueia release. |
 | UI-017 | Interface | O ano do relatório anual não se consegue escrever | — | U | C1 | Integrado na `main`, sem release. |
 | UI-020 | Localização | Datas e decimais fora do formato português | — | U | C1 | Integrado na `main`, sem release. PR #140 integrado em fc5d492; component tests demonstrate decimal separator fix completely; validation coverage-driven |
 | UI-021 | Interface | Estados enganadores | — | U | C1 | Integrado na `main`, sem release. |
@@ -335,12 +335,11 @@ Defeitos confirmados sem correção completa (estado diferente de integrado), ag
 | Funcionalidade | Restantes | P0 | P1 | P2 | P3 | Identificadores (gravidade, C) |
 | --- | --- | --- | --- | --- | --- | --- |
 | Acessibilidade | 6 | 0 | 0 | 6 | 0 | UI-011 (P2, C1), UI-012 (P2, C2), UI-013 (P2, C2), UI-014 (P2, C2), UI-016 (P2, C1), UI-024 (P2, C2) |
-| Backup | 1 | 0 | 0 | 0 | 1 | BKP-013 (P3, C2) |
 | Desempenho | 2 | 0 | 0 | 2 | 0 | PRF-003 (P2, C2), PRF-004 (P2, C2) |
 | Faturas | 1 | 0 | 0 | 1 | 0 | DOM-008 (P2, C2) |
 | Importação | 6 | 0 | 0 | 4 | 2 | IMP-010 (P2, C2), IMP-014 (P2, C3), IMP-021 (P2, C2), TRC-008 (P2, C2), IMP-020 (P3, C2), TRC-021 (P3, C1) |
 | Interface | 7 | 0 | 0 | 5 | 2 | UI-004 (P2, C2), UI-008 (P2, C2), UI-009 (P2, C2), UI-010 (P2, C1), PRF-001 (P2, C1), UI-022 (P3, C1), UI-023 (P3, C1) |
-| Operação | 2 | 0 | 0 | 0 | 2 | CON-016 (P3, C1), CON-017 (P3, C1) |
+| Operação | 1 | 0 | 0 | 0 | 1 | CON-016 (P3, C1) |
 
 ## Estados por dimensão (não integrados)
 
@@ -348,7 +347,6 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 
 | ID | G | Implementação | Integração | Validação | Necessidade | Falta concretamente |
 | --- | --- | --- | --- | --- | --- | --- |
-| BKP-013 | P3 | completa | na main (#117) | Não corridos: `test-backup-restore.mjs` e `test-upgrade.mjs` | validação | Correr os testes de restauro e de upgrade (sem Docker nesta sessão) |
 | IMP-010 | P2 | parcial | na main (#124) | Testes da PR no CI da `main` | desenvolvimento | Confirmar se a web liga a movimentos manuais (a API aceita `linkToTransactionId`) ou se fica para a issue #123 |
 | IMP-014 | P2 | completa com ressalva | na main (#80, #101) | CI: import-atomic-confirmation 2/2 | decisão | Decidir a atomicidade por lote e aditar ao ADR-0027 |
 | IMP-020 | P3 | completa com limitação aceite | na main (#81, #88, #124) | Limite testado no CI | revisão | Revisão e QA de #81 e #88 (declaradas por fazer) |
@@ -357,7 +355,6 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | TRC-021 | P3 | parcial | na main (#85, #130) | Teste de integração de #130 e testes de `payCardStatementInTx` | desenvolvimento | Outros caminhos que gravam descrição em `transactions.service.ts` e `transfer-pairing.service.ts` |
 | DOM-008 | P2 | parcial | na main (#83) | Não verificado: suite completa, HTTP e browser (declarado) | decisão | A PR declara «parcial» sem descrever o que falta; confirmar o âmbito com o proprietário |
 | CON-016 | P3 | parcial | na main (#87, #131) | Testes do caso de disco cheio; #131 sem teste de processo morto | adiado | Processo morto entre `put` e a transação; limpeza adiada para a issue #132 |
-| CON-017 | P3 | completa | na main (#87) | CI | revisão | Revisão e QA de #87 (declaradas por fazer) |
 | UI-004 | P2 | parcial | na main (#86, #134) | Testes de #134 (15 falham na `main` antes da correção); sem QA em browser | desenvolvimento | Cache sem aviso (issue #135); resposta que não é JSON e browser por testar; `/contas`, `/cartoes`, `PersonSelect` e contador já cobertos |
 | UI-008 | P2 | não implementada | não | não | desenvolvimento | Lista de débito só com as 200 mais recentes; depende da DE-12 |
 | UI-009 | P2 | não implementada | não | não | desenvolvimento | Quem só lê vê ações de escrita |
@@ -380,8 +377,8 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | --- | --- | --- |
 | desenvolvimento | 12 | IMP-010, IMP-021, TRC-021, UI-004, UI-008, UI-009, UI-014, UI-022, UI-023, PRF-001, PRF-003, PRF-004 |
 | decisão | 3 | IMP-014, TRC-008, DOM-008 |
-| revisão | 3 | IMP-020, CON-017, UI-010 |
-| validação | 1 | BKP-013 |
+| revisão | 2 | IMP-020, UI-010 |
+| validação | 0 |  |
 | adiado | 6 | CON-016, UI-011, UI-012, UI-013, UI-016, UI-024 |
 
 ## Verificação e CI (15)
