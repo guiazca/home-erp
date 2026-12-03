@@ -139,3 +139,12 @@ describe('restauro de uma versão que não é SemVer (BKP-017)', () => {
     expect(screen.getByRole('checkbox', { name: /Foi criado pela versão 0\.3\.0/ })).toBeTruthy();
   });
 });
+
+describe('tamanhos com decimal português (UI-020)', () => {
+  it('mostra 1,5 KB e não 1.5 KB na lista de cópias', async () => {
+    open([set('tamanho-decimal', { sizeBytes: 1536 })]);
+    const row = await rowOf('tamanho-decimal');
+    expect(row.textContent).toContain('1,5 KB');
+    expect(row.textContent).not.toContain('1.5 KB');
+  });
+});

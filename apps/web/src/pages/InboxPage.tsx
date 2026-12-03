@@ -169,7 +169,7 @@ export function InboxPage({ me }: { me: Me }) {
                                   <td className="num">
                                     {formatMoney(item.evidence.deltaAmount, item.currency, locale)}
                                     {item.evidence.deltaPercent &&
-                                      ` (${Number(item.evidence.deltaPercent).toFixed(1)}%)`}
+                                      ` (${Number(item.evidence.deltaPercent).toFixed(1).replace('.', ',')}%)`}
                                   </td>
                                 </tr>
                               )}
