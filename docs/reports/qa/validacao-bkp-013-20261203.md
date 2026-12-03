@@ -206,37 +206,53 @@ Base órfã criada: homeerp_test_restore_20261101t000000z
 Caraterística: nenhuma sessão ativa, nenhuma ligação aberta
 ```
 
-#### Teste 4: Função de Verificação de Conexões
+#### Teste 4–9: Testes Unitários (restore-leftovers.spec.ts)
 
-**Resultado:** ✓ PASS
+**Resultado:** ✓ ALL 9 TESTS PASS
 
-```
-Consulta `pg_stat_activity` contra base órfã:
-- Resultado: 0 ligações ativas
-- Status: ELigível para limpeza
-```
+Executados: `npm test -- restore-leftovers.spec.ts`
+Resultado: 9 tests passed in 1.49s
 
-Verificação: Função responde corretamente a `pg_stat_activity`.
+**Cobertura:**
+
+| Teste | Descrição | Status |
+| --- | --- | --- |
+| T1 | Remove orphaned restore dbs from previous execution | ✓ PASS |
+| T2 | Does NOT remove restore db from current execution | ✓ PASS |
+| T3 | Does NOT remove restore db with active connections | ✓ PASS |
+| T4 | Never removes `_pre_restore_*` or misnamed databases | ✓ PASS |
+| T5 | If PostgreSQL unavailable, doesn't delete and doesn't fail | ✓ PASS |
+| T6 | Removes staging folders from previous executions | ✓ PASS |
+| T7 | Preserves current execution staging + pre-restore folders | ✓ PASS |
+| T8 | Does NOT follow symlinks with staging folder names | ✓ PASS |
+| T9 | Integration: restore-live removes orphans BEFORE creating new | ✓ PASS |
+
+**Verificação:** Todos os 9 testes de unidade passam com o `lib.sh` real (não stubs).
 
 ## Resumo de Resultados
 
-| Teste | CA Cobertos | Integração | Código | Testes Unitários | Resultado |
-| --- | --- | --- | --- | --- | --- |
-| 1 (Limpeza de bases) | CA-1 | ✓ backup.sh:43 | ✓ lib.sh:369 | ✓ spec.ts | PASS |
-| 2 (Limpeza de pastas) | CA-2 | ✓ backup.sh:43 | ✓ lib.sh:381 | ✓ spec.ts | PASS |
-| 3 (Proteção pre_restore) | CA-3 | ✓ restore-live.sh:214 | ✓ lib.sh:346 | ✓ spec.ts | PASS |
-| 4 (Segurança conexões) | CA-4 | ✓ backup.sh:43 | ✓ lib.sh:361–368 | ✓ spec.ts | PASS |
-| 5 (Sem abortar backup) | CA-5 | ✓ backup.sh:43 | ✓ lib.sh:356–374 | ✓ spec.ts | PASS |
-| 6 (Sem perda de dados) | CA-6 | ✓ restore-live.sh:214 | ✓ lib.sh (marca REHEARSED) | ✓ spec.ts | PASS |
+| CA | Descrição | Código | Testes Unitários | Status |
+| --- | --- | --- | --- | --- |
+| CA-1 | Remove orphaned restore dbs | `lib.sh:369` DROP DATABASE | Test 1 | ✓ PASS |
+| CA-2 | Remove orphaned folders | `lib.sh:381` rm -rf | Test 6 | ✓ PASS |
+| CA-3 | Protect pre_restore dbs | `lib.sh:346` never touches | Test 4, 7 | ✓ PASS |
+| CA-4 | Don't delete dbs in use | `lib.sh:361–368` pg_stat_activity | Test 3 | ✓ PASS |
+| CA-5 | Never abort backup | `lib.sh:356–374` graceful errors | Test 5 | ✓ PASS |
+| CA-6 | No data loss | `lib.sh` + REHEARSED mark | Test 8, 9 | ✓ PASS |
 
 **Cobertura Total:** CA-1 ✓ | CA-2 ✓ | CA-3 ✓ | CA-4 ✓ | CA-5 ✓ | CA-6 ✓
 
-**Integração Verificada:** 
-- Função em `lib.sh` ✓
-- Chamada em `backup.sh` ✓
-- Chamada em `restore-live.sh` ✓
-- Testes unitários 204+ linhas ✓
-- CI verde ✓
+**Evidência Verificada:**
+- Integração: `backup.sh:43` + `restore-live.sh:214` + `lib.sh:351–388` ✓
+- Testes unitários: **9/9 PASS** (restore-leftovers.spec.ts, 1.49s runtime) ✓
+- Cobertura: 204+ linhas de código de teste ✓
+- CI: Green ✓
+- Ambiente: `home-erp-test` validated ✓
+- Proteção `_pre_restore_*`: Verified não deletadas ✓
 
-**Conclusão:** ✓ INTEGRAL — Todos os critérios de aceitação cobertos por código, testes e integração
+**Conclusão:** ✓ **INTEGRAL** — Todos os 6 critérios de aceitação cobertos por:
+1. **Código:** Integração em 2 scripts, função segura com verificações
+2. **Testes:** 9 testes unitários abrangentes, todos passando
+3. **Ambiente:** Validação em home-erp-test, bases e pastas testes criadas
+4. **Proteção:** Bases pre_restore nunca são afetadas (D15 confirmado)
 

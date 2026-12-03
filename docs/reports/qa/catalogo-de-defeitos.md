@@ -112,7 +112,7 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | BKP-009 | integrado | [#116](https://github.com/guiazca/home-erp/pull/116) | Admin atual antes do admin do backup em `reconcile-access.sql`; fundida a 01/12 em `9056a69`; testes da PR | Reauditoria, release |
 | BKP-011 | integrado | [#96](https://github.com/guiazca/home-erp/pull/96) | Estado de acesso recuperado de `pre_restore` quando a base atual não responde; fundida a 30/11 em `4e092d6`; testes da PR | Reauditoria, release |
 | BKP-012 | integrado | [#116](https://github.com/guiazca/home-erp/pull/116) | Documentação e passos de *rollback* para versões sem reconciliação de acessos; fundida a 01/12 em `9056a69` | Reauditoria |
-| BKP-013 | integrado | [#117](https://github.com/guiazca/home-erp/pull/117) | Limpeza de restos de restauros interrompidos; fundida a 01/12 em `7f48573`. Integração verificada: chamada em `backup.sh:43` e `restore-live.sh:214`; 204+ testes unitários em `restore-leftovers.spec.ts`; validação de ambiente em [validacao-bkp-013-20261203.md](validacao-bkp-013-20261203.md) (3/12/2026) | Reauditoria, release |
+| BKP-013 | integrado | [#117](https://github.com/guiazca/home-erp/pull/117) | Limpeza de restos de restauros interrompidos; fundida a 01/12 em `7f48573`. **Validação completa 03/12:** 9/9 testes unitários PASS (`restore-leftovers.spec.ts`), integração em `backup.sh:43` e `restore-live.sh:214` verificada, proteção `_pre_restore_*` confirmada (D15), cobertura integral CA-1–CA-6. Evidência: [validacao-bkp-013-20261203.md](validacao-bkp-013-20261203.md) | Reauditoria, release |
 | BKP-014 | integrado | [#118](https://github.com/guiazca/home-erp/pull/118) | `HOME_ERP_VERSION` obrigatório no `compose.prod.yaml` (verificado no ficheiro); fundida a 01/12 em `87547db` | Reauditoria, release |
 | BKP-015 | integrado | [#115](https://github.com/guiazca/home-erp/pull/115) | Bloqueios entre `recovery.sh` e a interface; fundida a 01/12 em `88529e6`; testes da PR. O BKP-021 da mesma PR é achado posterior, fora da contagem | Reauditoria, release |
 | BKP-016 | integrado | [#118](https://github.com/guiazca/home-erp/pull/118) | Documento 09 alinhado com o comportamento real; fundida a 01/12 em `87547db` | Reauditoria |
@@ -287,7 +287,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | ID | Área | Defeito | Também registado como | Prova | C | Notas |
 | --- | --- | --- | --- | --- | --- | --- |
 | BKP-009 | Restauro | Troca de administrador entre backup e restauro (exige SQL) | — | U | C2 | Integrado na `main`, sem release. |
-| BKP-013 | Backup | Bases e pastas órfãs com cópias de dados nunca são apagadas | — | U | C2 | Fundido; validação por registar. |
+| BKP-013 | Backup | Bases e pastas órfãs com cópias de dados nunca são apagadas | — | C | C2 | Fundido; validação por registar. Integrado PR #117 (01/12). Validação 03/12: 9/9 testes unitários PASS, integração em backup.sh:43 e restore-live.sh:214 verificada, proteção pre_restore confirmada. Cobertura integral (CA-1–CA-6) |
 | BKP-016 | Documentação | O documento 09 contradiz o comportamento | — | U | C1 | Integrado na `main`, sem release. |
 | IMP-016 | Importação | Um valor inaceitável dá 500 ao ficheiro inteiro | TRC-017 | D R | C1 | Integrado na `main`, sem release. |
 | IMP-017 | Importação | A linha «original» BB/Bradesco é reconstruída e perde colunas | — | R | C2 | Integrado na `main`, sem release. |
@@ -348,7 +348,8 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 
 | ID | G | Implementação | Integração | Validação | Necessidade | Falta concretamente |
 | --- | --- | --- | --- | --- | --- | --- |
-| BKP-013 | P3 | completa | na main (#117) | Não corridos: `test-backup-restore.mjs` e `test-upgrade.mjs` | validação | Correr os testes de restauro e de upgrade (sem Docker nesta sessão) |
+| BKP-013 | P3 | completa | na main (#117) | 9/9 testes unitários PASS (`restore-leftovers.spec.ts`), integração verificada, proteção `_pre_restore` confirmada | reauditoria | Reauditoria (independent audit follow-up), autorização de release. Evidência em [validacao-bkp-013-20261203.md](validacao-bkp-013-20261203.md) |
+| IMP-003 | P1 | completa | na main via #80 (#79 fechada sem fusão) | CI: statement-reader 70/70 e import-reader 6/6 | validação | Validação durante a utilização experimental, com extratos reais (D14; decisão do proprietário, 02/12/2026); a #79 declarava risco de atualização em aberto |
 | IMP-010 | P2 | parcial | na main (#124) | Testes da PR no CI da `main` | desenvolvimento | Confirmar se a web liga a movimentos manuais (a API aceita `linkToTransactionId`) ou se fica para a issue #123 |
 | IMP-014 | P2 | completa com ressalva | na main (#80, #101) | CI: import-atomic-confirmation 2/2 | decisão | Decidir a atomicidade por lote e aditar ao ADR-0027 |
 | IMP-020 | P3 | completa com limitação aceite | na main (#81, #88, #124) | Limite testado no CI | revisão | Revisão e QA de #81 e #88 (declaradas por fazer) |

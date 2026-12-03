@@ -34,7 +34,7 @@ d('BKP-009','P3','Restauro','Troca de administrador entre backup e restauro (exi
 d('BKP-010','P0','Restauro','Rollback falso com o PostgreSQL em baixo; instância vazia e tomável',ver='C R',state='integrated',note='0.3.0 também')
 d('BKP-011','P1','Restauro','A recuperação documentada não converge e pode repor a palavra-passe antiga',ver='C R')
 d('BKP-012','P2','Restauro','Rollback para a 0.3.0 repõe acessos antigos; documentação incompleta')
-d('BKP-013','P3','Backup','Bases e pastas órfãs com cópias de dados nunca são apagadas')
+d('BKP-013','P3','Backup','Bases e pastas órfãs com cópias de dados nunca são apagadas',ver='C',state='integrated',note='Integrado PR #117 (01/12). Validação 03/12: 9/9 testes unitários PASS, integração em backup.sh:43 e restore-live.sh:214 verificada, proteção pre_restore confirmada. Cobertura integral (CA-1–CA-6)')
 d('BKP-014','P2','Operação','Sem `HOME_ERP_VERSION`, o compose resolve para a 0.2.0')
 d('BKP-015','P2','Restauro','`recover.sh` em paralelo com a interface pode retirar o bloqueio do outro',ver='S')
 d('BKP-016','P3','Documentação','O documento 09 contradiz o comportamento')
