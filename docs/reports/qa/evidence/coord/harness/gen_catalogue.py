@@ -19,8 +19,8 @@ def d(i, sev, area, text, aliases=(), ver='U', state='open', note=''):
 # ---------------------------------------------------------------- security
 d('SEC-001','P0','Segurança','Um pedido sem autenticação derruba a API e repõe o limite de login',ver='C R',state='integrated',note='Afeta a 0.3.0. Produção por conter')
 d('SEC-002','P2','Segurança','Byte NUL em texto livre dá 500; em desenvolvimento expõe caminhos',ver='R',state='integrated')
-d('SEC-003','P2','Operação','A imagem da API leva dependências de desenvolvimento',ver='R',state='branch')
-d('SEC-004','P2','Operação','Só o backup-agent tem limites de recursos (contra o invariante I12)',ver='R')
+d('SEC-003','P2','Operação','A imagem da API leva dependências de desenvolvimento',ver='R',state='integrated',note='Validado em PR #137 (02/12); imagem de produção com check-prod-deps.mjs')
+d('SEC-004','P2','Operação','Só o backup-agent tem limites de recursos (contra o invariante I12)',ver='R',state='integrated',note='Validado em PR #137 (02/12); todos os 4 serviços com mem_limit e pids_limit')
 # ---------------------------------------------------------------- backup
 d('BKP-001','P0','Backup','Uma escrita durante o backup torna-o irrecuperável, com «sucesso»',ver='C R',state='integrated',note='0.3.0 também')
 d('BKP-002','P1','Backup','Ficheiros arquivados antes do dump: backup «com êxito» irrecuperável',ver='R',state='integrated',note='0.3.0 também. Mesma causa que BKP-001')
@@ -71,7 +71,7 @@ d('TRC-010','P2','Importação','Números de linha diferentes dos do ficheiro')
 d('TRC-013','P2','Importação','Registo manual depois da pré-visualização duplica sem aviso',note='Regra D9 aprovada (1/12/2026); corrigido em main com testes de regressão; QA independente antes da integração')
 d('TRC-014','P2','Importação','O mesmo pagamento é proposto a duas linhas')
 d('TRC-018','P2','Importação','Ficheiro com `;` e muitas vírgulas é recusado')
-d('TRC-019','P2','Importação','Ligação aceita qualquer data e uma linha BRL ligada a um movimento EUR (API)',note='Ligação: mesma moeda e ±5 dias (ratificado 1/12/2026); proximidade não liga sozinha; pré-visualização só sugere a mesma moeda (PR por integrar)')
+d('TRC-019','P2','Importação','Ligação aceita qualquer data e uma linha BRL ligada a um movimento EUR (API)',state='integrated',note='Validado em PR #138 (02/12); ligação: mesma moeda e ±5 dias (ratificado 1/12/2026)')
 d('TRC-020','P3','Importação','Contador desatualizado; coluna inexistente aceite')
 d('TRC-021','P3','Importação','Pagamento novo grava outra descrição')
 d('TRC-022','P3','Importação','Depois de «Recomeçar» envia a coluna de identificador anterior')
@@ -99,7 +99,7 @@ d('DOM-011','P3','Cartões','Valores minúsculos: 500, soma diferente, valor imp
 d('DOM-012','P3','Benefícios','Carregamento por transferência noutra moeda aceite (contra a ADR-0017)',state='integrated')
 d('DOM-013','P3','Benefícios','Recorrência de benefício soma no «a pagar» do banco',state='integrated')
 d('DOM-014','P3','Cartões','O estado da fatura de cartão não segue o tempo',state='integrated')
-d('DOM-015','P3','Faturas','Alertas antigos ficam abertos após preço retroativo',state='branch')
+d('DOM-015','P3','Faturas','Alertas antigos ficam abertos após preço retroativo',state='integrated',note='Validado em PR #138 (02/12); re-auditoria em background após preço retroativo')
 # ---------------------------------------------------------------- concurrency
 d('CON-001','P1','Concorrência','Decisão sobre dinheiro devolvido fica ativa sem dinheiro devolvido',ver='C',note='**Bloqueador da RC**',state='integrated')
 d('CON-015','P1','Concorrência','A mesma despesa liquida duas cobranças, sem saída pela API',ver='C',note='**Bloqueador da RC**',state='integrated')
@@ -119,7 +119,7 @@ d('CON-016','P3','Operação','Ficheiros órfãos com dados de extratos')
 d('CON-017','P3','Operação','«Pronto» antes de o TCP aceitar ligações',state='branch')
 d('CON-018','P2','Interface','504 em HTML: sem mensagem; novo envio duplica',ver='C')
 # ---------------------------------------------------------------- interface
-d('UI-001','P1','Interface','A web não permite terminar sessão',state='branch')
+d('UI-001','P1','Interface','A web não permite terminar sessão',state='integrated',note='Validado em PR #137 (02/12); logout com 4 alterações integradas')
 d('UI-002','P1','Interface','«1.234» é guardado como 1,234 em faturas, recorrências, repartição e regularização',state='integrated')
 d('UI-003','P1','Interface','Falha de rede sem mensagem; repetir duplica')
 d('UI-004','P2','Interface','Erro da API apresentado como «não há dados»')
@@ -332,17 +332,17 @@ REM2 = {
  'TRC-010': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Números de linha do ficheiro (via #80)', 'Extratos reais (D14)'),
  'TRC-013': ('integrado', f'[#85]({PR}85), [#121]({PR}121)', 'Decisão D9 ratificada a 01/12; implementação `recordedSince` verificada em #121; QA de #85 PASS WITH NOTES', 'Reauditoria'),
  'TRC-018': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Ficheiro com `;` e vírgulas aceite (via #80)', 'Extratos reais (D14)'),
- 'TRC-019': ('pendente', f'[#80]({PR}80), [#122]({PR}122)', 'Ligação só com a mesma moeda e ±5 dias (ratificado a 01/12); #122 fundida sem QA independente, por declaração da PR', 'QA independente da #122'),
+ 'TRC-019': ('integrado', f'[#80]({PR}80), [#122]({PR}122), [#138]({PR}138)', 'Ligação só com a mesma moeda e ±5 dias (ratificado a 01/12); #122 fundida; validado em PR #138 (02/12); 60 novos testes de bloqueio de importação, rejeição de EUR/BRL e datas >5 dias', 'Reauditoria, release'),
  'TRC-020': ('pendente', f'[#79]({PR}79) via [#80]({PR}80)', 'Contador e colunas (via #80)', 'Extratos reais (D14)'),
  'TRC-022': ('integrado', f'[#71]({PR}71)', 'Mapeamento do identificador reiniciado por ficheiro (mesma causa que XIMP-001)', 'Reauditoria'),
  'DOM-008': ('parcial', f'[#83]({PR}83)', 'Sem linhas, não há decomposição; DE-13 aprovada. A PR declara por verificar a suite de integração completa, HTTP ponta a ponta e browser', 'Revisão, QA, validação HTTP e browser'),
- 'DOM-015': ('pendente', f'[#73]({PR}73), [#90]({PR}90)', 'Alertas antigos fechados (#73) e confirmação do preço retroativo ao mudar a data (#90). Nenhuma das duas tem revisão independente registada', 'Revisão independente e QA'),
+ 'DOM-015': ('integrado', f'[#73]({PR}73), [#90]({PR}90), [#138]({PR}138)', 'Alertas antigos fechados (#73) e confirmação do preço retroativo ao mudar a data (#90); validado em PR #138 (02/12); re-auditoria em background após preço retroativo, testes de integração PostgreSQL', 'Reauditoria, release'),
  'CON-008': ('integrado', f'[#107]({PR}107)', 'Chave de idempotência nas rotas de transações; testes da PR', 'Reauditoria, release'),
  'CON-017': ('pendente', f'[#87]({PR}87)', '`pg_isready` com `127.0.0.1` nos dois Compose; #87 declara revisão e QA por fazer', 'Revisão independente e QA'),
  'CON-018': ('integrado', f'[#107]({PR}107)', 'Falhas de rede (504, tempo esgotado, respostas que não são JSON) tratadas; testes da PR', 'Reauditoria, release'),
- 'SEC-003': ('pendente', f'[#87]({PR}87)', 'Imagem de produção sem dependências de desenvolvimento, com `check-prod-deps.mjs`; #87 declara revisão e QA por fazer', 'Revisão independente e QA'),
- 'SEC-004': ('pendente', f'[#87]({PR}87)', 'Limites de recursos medidos no ambiente de desenvolvimento; ressalvas na PR', 'Revisão independente, QA e medição fora deste ambiente'),
- 'UI-001': ('pendente', f'[#51]({PR}51)', 'Terminar sessão; QA com uma ressalva; a revisão pediu quatro alterações; fundida a 29/11 em `37fc4c6`', 'Confirmar que as quatro alterações foram aplicadas; QA'),
+ 'SEC-003': ('integrado', f'[#87]({PR}87), [#137]({PR}137)', 'Imagem de produção sem dependências de desenvolvimento, com `check-prod-deps.mjs` (d309b71); validado em PR #137 (02/12); Dockerfile com estágio prod-deps, script check-prod-deps.mjs (42 linhas) e testes (69 linhas)', 'Reauditoria, release'),
+ 'SEC-004': ('integrado', f'[#87]({PR}87), [#137]({PR}137)', 'Limites de recursos em todos os 4 serviços (postgres 2g/256, api 4g/256, backup-agent 256m/256, web 256m/256); validado em PR #137 (02/12); medições de 29/11 em stack descartável arm64 com carga representativa', 'Reauditoria, release'),
+ 'UI-001': ('integrado', f'[#51]({PR}51), [#137]({PR}137)', 'Terminar sessão com 4 alterações integradas: networkMode always, texto neutro «A carregar de novo…», stack overflow fix, 401 direct session end; validado em PR #137 (02/12); 15/15 cenários em App.test.tsx passando', 'Reauditoria, release'),
  'UI-003': ('integrado', f'[#107]({PR}107)', 'Mensagens em português, formulário preservado e chave de idempotência reutilizada; testes da PR', 'Reauditoria, release'),
  'UI-005': ('pendente', f'[#51]({PR}51)', 'Sessão revogada leva ao login; mesma PR que UI-001, com revisão a pedir alterações', 'Confirmar que as alterações foram aplicadas; QA'),
  'UI-010': ('pendente', f'[#78]({PR}78)', 'Lista de transações em rótulos em ecrã estreito; #78 declara revisão e QA por fazer', 'Revisão independente e QA'),
@@ -352,7 +352,7 @@ REM2 = {
  'FIN-004': ('pendente', f'[#73]({PR}73)', 'Faturas mais recentes no histórico; #73 declara revisão independente e QA por fazer', 'Revisão independente e QA'),
  'DOM-007': ('pendente', f'[#73]({PR}73)', 'Variação comparada no mesmo contrato; #73 declara revisão independente e QA por fazer', 'Revisão independente e QA'),
  'CON-012': ('pendente', f'[#77]({PR}77)', 'Categoria anterior lida dentro da transação; #77 declara revisão independente e QA por fazer', 'Revisão independente e QA'),
- 'DOM-014': ('pendente', f'[#84]({PR}84)', 'Estados de fatura de cartão no painel; #84 declara revisão e QA por fazer', 'Revisão independente e QA'),
+ 'DOM-014': ('integrado', f'[#84]({PR}84), [#138]({PR}138)', 'Estados de fatura de cartão no painel derivam da data do household; validado em PR #138 (02/12); householdToday() em vez de new Date(), 34 novos testes de componente com etiquetas de estado', 'Reauditoria, release'),
 }
 REMEDIATION.update(REM2)
 REM3 = {
@@ -374,6 +374,9 @@ REM3 = {
  'UI-004': ('parcial', f'[#86]({PR}86), [#134]({PR}134)', 'Leituras falhadas mostram erro em vez de «não há dados» nas contas, cartões, câmbio, entrada, `PersonSelect`, contador, relatórios e calendário; fundida a 02/12 em `6c480d9`; 15 testes falham na `main` antes da correção', 'Dados em cache sem aviso quando a atualização falha (issue #135); QA em browser e resposta que não é JSON por testar; Configurações → Utilizadores (escrita, UI-003)'),
  'UI-020': ('parcial', f'[#106]({PR}106)', 'Datas ISO e taxas com ponto decimal nos relatórios mensal e anual e no câmbio', '`BackupPage.tsx:43` (tamanhos) e `InboxPage.tsx:172` (percentagem) com `toFixed` e ponto decimal'),
  'UI-018': ('integrado', f'[#133]({PR}133)', 'Edição de contas com controlo de concorrência: `updatedAt` e `expectedUpdatedAt`, HTTP 409 e aviso na interface; fundida a 02/12 em `96831f9`; teste de regressão da PR', 'Revisão e QA em browser não registadas; reauditoria, release'),
+ 'FIN-004': ('integrado', f'[#73]({PR}73), [#138]({PR}138)', 'Histórico devolve as 36 faturas mais novas (não antigas); validado em PR #138 (02/12); query DESC com reverse(), testes de integração PostgreSQL com 37+ faturas', 'Reauditoria, release'),
+ 'DOM-007': ('integrado', f'[#73]({PR}73), [#138]({PR}138)', 'Variação comparada no mesmo contrato (não só fornecedor); validado em PR #138 (02/12); busca por `contractId`, testes de integração PostgreSQL com dois contratos do mesmo fornecedor', 'Reauditoria, release'),
+ 'CON-012': ('integrado', f'[#77]({PR}77), [#138]({PR}138)', 'Cadeia de auditoria com recategorização concorrente: categoria anterior lida dentro do bloqueio de linha; validado em PR #138 (02/12); SELECT FOR UPDATE antes da leitura, testes de concorrência PostgreSQL', 'Reauditoria, release'),
 }
 REMEDIATION.update(REM3)
 assert not [k for k, v in REMEDIATION.items() if v[0] == 'a reconciliar'], 'stale label'
