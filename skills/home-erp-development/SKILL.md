@@ -61,11 +61,34 @@ Um módulo novo, financeiro ou não, tende a falhar aqui. Responder às que se a
    dos originais e no ensaio de restauro?
 6. **Isolamento:** cada rota e cada id aninhado filtram por household?
 
+## Validação orientada à cobertura
+
+A validação é **determinada pela cobertura demonstrada dos critérios de aceitação**,
+não pela classe de risco, complexidade do código ou camada técnica.
+
+Para cada critério de aceitação do defeito:
+
+1. Verificar se um teste existente (unitário, de componente, de integração, E2E,
+   servidor, browser, etc.) já o demonstra.
+2. Se sim: esse critério está coberto. Passar ao próximo.
+3. Se todos estão cobertos: validação está completa.
+4. Se algum carece de cobertura: adicionar testes apenas para essas lacunas. Não
+   repetir testes noutras camadas.
+
+**Exemplo:** Corrigir um cálculo financeiro (R3). Testes de integração já verificam
+a correção do cálculo e o seu impacto no livro. Esses testes são suficientes.
+Não usar "R3 sempre precisa validação em browser" ou "deve-se correr testes
+manuais no servidor". Se um critério como "mensagem de erro visível na UI
+quando o cálculo falha" não estiver coberto, adicionar um teste de componente
+ou E2E para esse critério apenas.
+
 ## Enquanto se trabalha
 
 - Teste a falhar antes da correção; um defeito só fecha com a **sua** reprodução a
   dar «ausente», integrado e com o estado no catálogo (Standard, secção 10).
 - Testar: *skill* `home-erp-testing`. Rever: `home-erp-review`, **por outro
   agente**.
+- **Validação:** determinar quais critérios carecem de cobertura; executar testes
+  apenas para esses (secção 3.0 do Standard).
 - Apareceu um defeito que estas referências não preveniam? Seguir
   [aprendizagem contínua](references/aprendizagem.md).
