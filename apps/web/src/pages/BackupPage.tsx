@@ -40,7 +40,7 @@ function formatBytes(n: number | null): string {
     v /= 1024;
     i += 1;
   }
-  return `${v.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+  return `${v.toFixed(i === 0 ? 0 : 1).replace('.', ',')} ${units[i]}`;
 }
 
 function formatDateTime(iso: string | null, locale: string): string {
