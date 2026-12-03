@@ -1,34 +1,35 @@
 # Consolidação de Remediação — 03/12/2026
 
-**Decisão do proprietário:** Autorizar publicação experimental com aceites de limitações.
+**Decisão do proprietário:** Autorizar integração na `main` com aceites de limitações para publicação experimental.
 
 ## Estado da auditoria
 
-**Original:** 126 defeitos de produto confirmados (71db752).
+**Original:** 126 defeitos de produto confirmados (71db752).  
+**Fonte das contagens:** Catálogo gerado automaticamente em `docs/reports/qa/catalogo-de-defeitos.md`.
 
 ## Reconciliação — 03/12/2026
 
 | Estado | P0 | P1 | P2 | P3 | Total | % do original |
 |--------|----|----|----|----|-------|--------------|
-| **Corrigidos e integrados** | 6 | 22 | 41 | 35 | **104** | **82,5%** |
+| **Integrados na `main`** | 6 | 22 | 41 | 35 | **104** | **82,5%** |
 | **Em branch (a integrar)** | 0 | 0 | 0 | 0 | **0** | **0%** |
-| **Parciais (correção incompleta)** | 0 | 0 | 5 | 2 | **7** | **5,6%** |
-| **Pendentes (prova por registar)** | 0 | 0 | 1 | 0 | **1** | **0,8%** |
-| **Limitações aceites (03/12)** | 0 | 0 | 5 | 11 | **16** | **12,7%** |
+| **Parciais (correção incompleta)** | 0 | 0 | 1 | 0 | **1** | **0,8%** |
 | **Abertos (não iniciados)** | 0 | 0 | 2 | 1 | **3** | **2,4%** |
+| **Limitações aceites (03/12)** | 0 | 0 | 14 | 4 | **18** | **14,3%** |
 
-**Total tratado:** 128 (104 integrados + 1 pendente + 7 parciais + 16 aceites = 128).  
-**Nota:** UI-014 contabilizado uma única vez (1 parcial + 1 aceite de trabalho residual = 1 em aceite).
+**Total:** 104 + 0 + 1 + 3 + 18 = **126** (100%)
+
+**Nota:** UI-014 contabilizado uma única vez como parcial (implementação de parte ativa autorizada ao worker; residual no backlog).
 
 ## Decisões do proprietário — 03/12/2026
 
-### Aceitar para publicação experimental (16 defects)
+### Aceitar para publicação experimental (18 defects)
 
-Limitações conhecidas que ficam no backlog pós-publicação:
+Limitações conhecidas que ficam no backlog pós-publicação. Status: integrados na `main`, sem release ou deployment autorizado.
 
 | Defeito | Gravidade | Razão | Lacuna residual | Issue |
 |---------|-----------|-------|-----------------|-------|
-| TRC-008 | P2 | Destino de cada linha visível na confirmação | `skippedLines` não gravado; DE-10 por decidir | #150 |
+| TRC-008 | P2 | Destino de cada linha visível na confirmação | `skippedLines` não gravado; DE-10 por decidir | #147 |
 | DOM-008 | P2 | Sem linhas, sem decomposição; DE-13 aprovada | Suite completa, HTTP e browser por testar | #148 |
 | UI-010 | P2 | Lista de transações em rótulos em ecrã estreito | QA independente, Safari, Firefox e leitor de ecrã | #149 |
 | IMP-010 | P2 | Duplicado de movimento manual com declaração obrigatória | Confirmar se cobre movimentos manuais | #123 |
@@ -36,7 +37,6 @@ Limitações conhecidas que ficam no backlog pós-publicação:
 | TRC-021 | P3 | Descrição importada em `payCardStatementInTx` | Outros caminhos em `transactions.service.ts` | #151 |
 | UI-004 | P2 | Erros em vez de «não há dados» | Cache sem aviso; resposta não-JSON | #135 |
 | UI-009 | P2 | Quem só lê vê ações de escrita | Não implementada | #152 |
-| UI-014 (parte) | P2 | Mensagem de login sem associação aos campos | Textos em inglês e erros noutros formulários | #153 |
 | UI-022 | P3 | Formulários perdem-se sem aviso | Dependência de decisão arquitetural | #154, #155 |
 | PRF-003 | P2 | Transações de 5 s expiram com 500 | Limiares de desempenho por decidir | #156 |
 | PRF-004 | P2 | Importação grande passa proxy sem mensagem | Limiar de proxy por decidir | #157 |
@@ -47,7 +47,12 @@ Limitações conhecidas que ficam no backlog pós-publicação:
 | UI-024 | P2 | Estados do calendário só diferem na cor | Acessibilidade adiada | #129 |
 | CON-016 | P3 | Disco cheio apaga ficheiro parcial | Processo morto por tratar | #132 |
 
-**Total aceite:** 16 P2 + 2 P3 = 18 defects. (Nota: UI-014 contabilizado em aceite como trabalho residual.)
+**Aceites:** 15 P2 + 3 P3 = **18 defects**.
+
+### UI-014 — Parcial (implementação autorizada + residual aceite)
+
+**Lote do worker autorizado (02/12):** Mensagem de login sem associação aos campos em `LoginPage.tsx`.  
+**Trabalho residual aceite (03/12):** Textos da API em inglês e erros noutros formulários. Issue #153.
 
 ### Trabalho autorizado ao agente e worker diário
 
@@ -68,21 +73,47 @@ Reafirmado: **política de cobertura de critérios de aceitação**, não CI ver
 
 ## Próximas etapas
 
-1. **Integração:** Nada bloqueado; 104 defects já fundidos.
-2. **Release e instalação:** Autorizada pelo proprietário (data não agendada).
-3. **Reauditoria:** Recomendada em campo (produção) após utilização experimental.
-4. **Backlog:** 18 limitações aceites + 3 abertos + 7 parciais + 1 pendente = 29 defects para próximas releases.
+### Fase 1: Integração na `main` (completa)
+- ✓ 104 defects já integrados
+- ✓ 18 limitações aceites já integradas
+- ✓ 1 parcial (UI-014) com lote do worker autorizado
 
-## Decisão de arquitetura — DE-12
+### Fase 2: Release e Deployment (não autorizado nesta tarefa)
+- **Release:** Data não agendada (decisão do proprietário).
+- **Deployment:** Produção ainda não autorizada (ambiente separado em Proxmox).
+- **Publicação experimental:** Ficará no código-fonte integrado sem instalação em produção.
 
-Implementar paginação real e reutilizável, com ordenação estável, pesquisa e filtros sobre todos os registos.  
-Aplica-se a: UI-008, PRF-001.
+### Fase 3: Pós-publicação experimental
+- **Reauditoria:** Recomendada em campo (ambiente experimental) antes de release oficial.
+- **Backlog:** 18 limitações aceites + 3 abertos + 1 parcial = 22 defects para ciclos futuros.
+
+## Decisões de arquitetura
+
+### DE-12 — Paginação real e reutilizável
+
+Implementar paginação com ordenação estável, pesquisa e filtros sobre todos os registos.  
+Aplica-se a: UI-008 (seletor de débito), PRF-001 (relatório de transações).  
+Autorização: Lote único e futuro do worker, não nesta tarefa.
+
+### ADR-0029 — Atomicidade de importação por movimento
+
+Decisão do proprietário (03/12): Manter atomicidade por movimento em vez de por lote.  
+Validação completa em IMP-014 (PR #101, #146).
 
 ## Resumo executivo
 
-- **Corrigido e integrado:** 104 / 126 (82,5%).
-- **Aceite para experimental:** 16 / 126 (12,7%).
-- **Ainda em desenvolvimento:** 3 / 126 (2,4%).
-- **Efetivamente endereçado:** 120 / 126 (95,2%).
+| Categoria | Contagem | Percentagem |
+|-----------|----------|-----------|
+| **Integrados na `main`** | 104 | 82,5% |
+| **Aceites para experimental** | 18 | 14,3% |
+| **Parcial (worker ativo + residual)** | 1 | 0,8% |
+| **Abertos (não iniciados)** | 3 | 2,4% |
+| **Total** | **126** | **100%** |
 
-A publicação experimental com limitações conhecidas cumpre o objetivo da **1.0.0 Stable (data-alvo: 31 de dezembro de 2026)**.
+**Efetivamente endereçado:** 104 (integrados) + 18 (aceites) + 1 (parcial ativo) = **123 / 126 (97,6%)**.
+
+### Horizonte de publicação
+
+A integração de limitações conhecidas e a autorização do lote UI-014 ao worker cumprem o objetivo da **1.0.0 Stable (data-alvo: 31 de dezembro de 2026)**.
+
+Publicação experimental: Código integrado na `main`, sem release ou deployment autorizado. Reauditoria em campo recomendada antes de release oficial.
