@@ -84,6 +84,27 @@ reservadas.
 
 A [reserva de áreas](03-registo-diario.md) (D16) está aplicada.
 
+### Validação orientada à cobertura na rotina cloud
+
+A rotina opera sem browser, Docker ou outras ferramentas específicas
+(limitações cloud). Dentro destes limites, a validação é **orientada à cobertura:**
+
+1. **Se os critérios de aceitação de um defeito já estão cobertos por testes
+   unitários ou de integração** (executáveis na cloud), esses testes são
+   suficientes. Nenhuma testagem adicional específica de camada é necessária.
+
+2. **Se um critério exige testagem em browser ou Docker** (p.ex., apresentação
+   visual real, comportamento de rede real), esse critério está **fora do âmbito
+   da rotina**. O defeito fica na lista da rotina mas marcado como "pending
+   browser/Docker validation".
+
+3. **Registar no PR:** O PR da rotina esclarece quais critérios estão cobertos
+   e quais são adiados. O PR da sessão principal adiciona a validação
+   faltante antes de *merge*.
+
+Isto aplica-se a todos os defeitos na lista da rotina (R0–R2). Nenhuma
+testagem adicional além do que a cobertura determina é realizada.
+
 ## Registo de cada execução
 
 Deixou de haver commits no registo diário. O relatório de uma correção é o **corpo
