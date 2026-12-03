@@ -44,7 +44,7 @@ a decidir quando há ADR.
 | CI verde no PR | sim | sim | sim | sim, com integração quando há código |
 | Autorrevisão do diff | sim | sim | sim | sim |
 | Revisão por outro agente, com contexto novo | — | — | sim | **sim** |
-| QA independente (secção 5) | — | — | — | **sim** |
+| QA independente (secção 5) | — | — | — | **sim, se lacunas de cobertura** |
 | Revisão humana recomendada | — | — | — | P0 e P1 |
 | Rollback escrito | — | `revert` | sim | sim, **verificado** quando toca em dados ou deployment |
 | Aprovação do proprietário para integrar | sim | sim | sim | sim |
