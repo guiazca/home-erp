@@ -56,12 +56,17 @@ Limitações conhecidas que ficam no backlog pós-publicação. Status: integrad
 
 ### Trabalho autorizado ao agente e worker diário
 
-| Item | Autorização | Prioridade |
-|------|-------------|-----------|
-| UI-023 | Lote diário: convite inválido descartado sem aviso | 1.ª |
-| UI-014 (parte) | Lote diário: mensagem login sem associação aos campos | 2.ª |
-| UI-008 + PRF-001 | Paginação real (único PR futuro) | Conjuntamente |
-| Avaliação de backlog | Fora do escopo desta tarefa | — |
+| Item | Autorização | Escopo |
+|------|-------------|--------|
+| **UI-023** | Lote diário: convite inválido descartado sem aviso (LoginPage.tsx) | Autónomo |
+| **UI-014 (parte)** | Lote diário: mensagem login sem associação aos campos | Autónomo |
+| **UI-008 + PRF-001** | Sessão interativa futura: paginação real (DE-12); único PR | Dependente de decisão arquitetural; não nesta tarefa |
+
+**UI-008 + PRF-001 — Decisão formalizada (03/12):**
+- Será tratada numa sessão interativa única.
+- Um PR com ambas as correções.
+- Seguirá arquitetura DE-12 (paginação com ordenação, pesquisa, filtros).
+- Ambas dependem da mesma solução; ordem: UI-008 paginação de débito, PRF-001 paginação de transações.
 
 ## Critérios de validação
 
