@@ -48,6 +48,8 @@ reserva muda só por PR aprovado.
 **Importações: reservadas à sessão principal (28/11).** Defeitos IMP, XIMP e TRC,
 `apps/api/src/imports/`, `ImportPage.tsx` e `BenefitImport.tsx`.
 
+**Sessão interativa em curso (PR #160, 04/12/2026):** `apps/web/src/pages/LoginPage.tsx` e `apps/web/src/pages/LoginPage.test.tsx` estão reservados até o PR ser integrado (lotes UI-023 e UI-014 parte, retirados da lista de elegíveis).
+
 **Sessão principal e rotina (28/11):** a sessão principal trabalha nas
 funcionalidades maiores; a rotina, nos lotes da lista. Enquanto um lote estiver na
 lista, a sessão principal não corrige essa parte nem altera esses ficheiros sem

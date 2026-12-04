@@ -14,6 +14,8 @@ interface InvitePreview {
 export function LoginPage() {
   const queryClient = useQueryClient();
   const [inviteToken] = useState(inviteFromUrl);
+  // UI-023: a `#convite=` with an invalid format is ignored, but the user is told so.
+  const [inviteMalformed] = useState(() => window.location.hash.startsWith('#convite=') && inviteFromUrl() === null);
   const [mode, setMode] = useState<'login' | 'register'>(inviteToken ? 'register' : 'login');
   const invite = useQuery<InvitePreview>({
     queryKey: ['invite-preview', inviteToken],
@@ -77,8 +79,14 @@ export function LoginPage() {
           </div>
         )}
 
+        {inviteMalformed && (
+          <div className="alert alert--warning" role="status">
+            O convite não é válido. Peça um novo link ao administrador da casa, ou entre com a sua conta.
+          </div>
+        )}
+
         {error && (
-          <div className="alert alert--error" role="alert">
+          <div id="login-error" className="alert alert--error" role="alert">
             {error.detail ?? error.title}
           </div>
         )}
@@ -123,6 +131,8 @@ export function LoginPage() {
               onChange={(e) => setEmail(e.target.value)}
               required
               autoComplete="email"
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? 'login-error' : undefined}
             />
           </div>
 
@@ -136,7 +146,8 @@ export function LoginPage() {
               required
               minLength={mode === 'register' ? 12 : undefined}
               autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
-              aria-describedby={mode === 'register' ? 'password-hint' : undefined}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={[mode === 'register' ? 'password-hint' : null, error ? 'login-error' : null].filter(Boolean).join(' ') || undefined}
             />
             {mode === 'register' && (
               <span id="password-hint" className="small muted">
