@@ -260,7 +260,15 @@ export function TransactionsPage({ me }: { me: Me }) {
         <QueryState query={transactionList}>{() => null}</QueryState>
       ) : data.items.length === 0 ? (
         <div className="card empty">
-          {search || kindFilter ? (
+          {cursor ? (
+            // A later page can come back empty (rows cancelled meanwhile): never claim there are none.
+            <>
+              <p>Esta página não tem movimentos.</p>
+              <button type="button" className="secondary" onClick={() => setCursor(null)}>
+                ← Primeira página
+              </button>
+            </>
+          ) : search || kindFilter ? (
             <p>Nenhuma transação corresponde à pesquisa ou ao filtro.</p>
           ) : (
             <>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Category, type Me, type Transaction } from '../lib/api';
 import {
@@ -502,7 +502,7 @@ function History({ contractId }: { contractId: string }) {
   );
 }
 
-/** Recent expenses in one currency that could be a bank debit, with pagination and search. */
+/** Expenses in one currency that could be a bank debit, read page by page from the API (UI-008). */
 function useDebitOptions(currency: string) {
   const [search, setSearch] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
@@ -520,37 +520,64 @@ function useDebitOptions(currency: string) {
   });
 
   const options = (query.data?.items ?? []).filter((t) => t.currency === currency && !t.reversalOfId);
-  const nextCursor = query.data?.nextCursor ?? null;
-
-  return { options, error: query.error, search, setSearch, cursor, setCursor, nextCursor };
+  const paging: DebitPaging = {
+    currency,
+    search,
+    setSearch,
+    cursor,
+    setCursor,
+    nextCursor: query.data?.nextCursor ?? null,
+    loading: query.isLoading,
+  };
+  return { options, error: query.error, paging };
 }
 
-function DebitSelect({ id, label, value, onChange, options, locale, search, setSearch, cursor, setCursor, nextCursor }: {
+interface DebitPaging {
+  currency: string;
+  search: string;
+  setSearch: (s: string) => void;
+  cursor: string | null;
+  setCursor: (c: string | null) => void;
+  nextCursor: string | null;
+  loading: boolean;
+}
+
+function DebitSelect({ id, label, value, onChange, options, locale, paging }: {
   id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
   options: Transaction[];
   locale: string;
-  search?: string;
-  setSearch?: (s: string) => void;
-  cursor?: string | null;
-  setCursor?: (c: string | null) => void;
-  nextCursor?: string | null;
+  paging: DebitPaging;
 }) {
+  const { currency, search, setSearch, cursor, setCursor, nextCursor, loading } = paging;
+  // A choice that left the list (other page, other search, linked meanwhile) is
+  // dropped: the screen must never send a debit the person no longer sees.
+  const visible = options.some((t) => t.id === value);
+  useEffect(() => {
+    if (value && !visible) onChange('');
+  }, [value, visible, onChange]);
+
+  const go = (c: string | null) => {
+    setCursor(c);
+    onChange('');
+  };
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      {setSearch !== undefined && (
-        <input
-          type="search"
-          placeholder="Pesquisar por descrição…"
-          value={search || ''}
-          onChange={(e) => { setSearch(e.target.value); setCursor?.(null); onChange(''); }}
-          style={{ marginBottom: 'var(--space-2)' }}
-        />
-      )}
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
+      <input
+        type="search"
+        aria-label="Pesquisar débitos"
+        placeholder="Pesquisar por descrição…"
+        value={search}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          go(null);
+        }}
+        style={{ marginBottom: 'var(--space-2)' }}
+      />
+      <select id={id} value={visible ? value : ''} onChange={(e) => onChange(e.target.value)}>
         <option value="">Escolher débito…</option>
         {options.map((t) => (
           <option key={t.id} value={t.id}>
@@ -558,15 +585,28 @@ function DebitSelect({ id, label, value, onChange, options, locale, search, setS
           </option>
         ))}
       </select>
+      {loading ? (
+        <p className="small muted" role="status">A carregar débitos…</p>
+      ) : (
+        options.length === 0 && (
+          <p className="small muted" role="status">
+            {cursor || nextCursor
+              ? `Nenhum débito em ${currency} nesta página.`
+              : search
+                ? `Nenhum débito em ${currency} corresponde à pesquisa.`
+                : `Sem débitos em ${currency}.`}
+          </p>
+        )
+      )}
       {(cursor || nextCursor) && (
         <div className="form-row" style={{ marginTop: 'var(--space-2)', gap: 'var(--space-1)' }}>
           {cursor && (
-            <button type="button" className="secondary small" onClick={() => { setCursor?.(null); onChange(''); }}>
+            <button type="button" className="secondary small" onClick={() => go(null)}>
               ← Primeira página
             </button>
           )}
           {nextCursor && (
-            <button type="button" className="secondary small" onClick={() => { setCursor?.(nextCursor); onChange(''); }}>
+            <button type="button" className="secondary small" onClick={() => go(nextCursor)}>
               Próxima página →
             </button>
           )}
@@ -580,7 +620,7 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
   const locale = me.household.locale;
   const [billId, setBillId] = useState('');
   const [debitId, setDebitId] = useState('');
-  const { options, error: debitsError, search, setSearch, cursor, setCursor, nextCursor } = useDebitOptions(contract.currency);
+  const { options, error: debitsError, paging } = useDebitOptions(contract.currency);
   const bills = useQuery<ContractBill[]>({
     queryKey: ['contract-bills', contract.id],
     queryFn: () => api.get<ContractBill[]>(`/contracts/${contract.id}/bills`),
@@ -610,30 +650,26 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
           </select>
         </div>
         {!billId && (
-          <DebitSelect id="ck-debit" label="Débito sem fatura" value={debitId} onChange={setDebitId} options={options} locale={locale} search={search} setSearch={setSearch} cursor={cursor} setCursor={setCursor} nextCursor={nextCursor} />
+          <DebitSelect id="ck-debit" label="Débito sem fatura" value={debitId} onChange={setDebitId} options={options} locale={locale} paging={paging} />
         )}
       </div>
       <p className="small muted" style={{ marginTop: 0 }}>
         As faturas registam-se em «Contas de serviços», escolhendo este contrato.
       </p>
-      {billId && <AuditPanel key={billId} path={`/bills/${billId}/audit`} locale={locale} billId={billId} options={options} search={search} setSearch={setSearch} cursor={cursor} setCursor={setCursor} nextCursor={nextCursor} />}
+      {billId && <AuditPanel key={billId} path={`/bills/${billId}/audit`} locale={locale} billId={billId} options={options} paging={paging} />}
       {!billId && debitId && (
-        <AuditPanel key={debitId} path={`/contracts/${contract.id}/debits/${debitId}/audit`} locale={locale} options={options} search={search} setSearch={setSearch} cursor={cursor} setCursor={setCursor} nextCursor={nextCursor} />
+        <AuditPanel key={debitId} path={`/contracts/${contract.id}/debits/${debitId}/audit`} locale={locale} options={options} paging={paging} />
       )}
     </section>
   );
 }
 
-function AuditPanel({ path, locale, billId, options, search, setSearch, cursor, setCursor, nextCursor }: {
+function AuditPanel({ path, locale, billId, options, paging }: {
   path: string;
   locale: string;
   billId?: string;
   options: Transaction[];
-  search?: string;
-  setSearch?: (s: string) => void;
-  cursor?: string | null;
-  setCursor?: (c: string | null) => void;
-  nextCursor?: string | null;
+  paging: DebitPaging;
 }) {
   const refresh = useRefresh();
   const [toLink, setToLink] = useState('');
@@ -666,6 +702,9 @@ function AuditPanel({ path, locale, billId, options, search, setSearch, cursor, 
   const money = (v: string | null) => (v === null ? '—' : formatMoney(v, r.currency, locale));
   const shareReadable = share === '' || readDecimal(share, amountRule(r.currency)).ok;
   const linked = new Set(r.payments.map((p) => p.transactionId));
+  const linkable = options.filter((t) => !linked.has(t.id));
+  // Only what the selector shows can be linked, even before its reset lands.
+  const chosen = linkable.some((t) => t.id === toLink) ? toLink : '';
 
   return (
     <div className="stack">
@@ -716,7 +755,7 @@ function AuditPanel({ path, locale, billId, options, search, setSearch, cursor, 
             </div>
           ))}
           <div className="form-row">
-            <DebitSelect id="ck-link" label="Ligar um débito a esta fatura" value={toLink} onChange={setToLink} options={options.filter((t) => !linked.has(t.id))} locale={locale} search={search} setSearch={setSearch} cursor={cursor} setCursor={setCursor} nextCursor={nextCursor} />
+            <DebitSelect id="ck-link" label="Ligar um débito a esta fatura" value={toLink} onChange={setToLink} options={linkable} locale={locale} paging={paging} />
             <MoneyField
               currency={r.currency}
               label="Valor para esta fatura"
@@ -726,7 +765,7 @@ function AuditPanel({ path, locale, billId, options, search, setSearch, cursor, 
               hint="Preencha só se este débito pagar várias faturas."
             />
             <div className="field" style={{ justifyContent: 'flex-end' }}>
-              <button className="secondary" disabled={!toLink || !shareReadable || link.isPending} onClick={() => link.mutate(toLink)}>
+              <button className="secondary" disabled={!chosen || !shareReadable || link.isPending} onClick={() => link.mutate(chosen)}>
                 Ligar débito
               </button>
             </div>
