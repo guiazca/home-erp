@@ -502,26 +502,54 @@ function History({ contractId }: { contractId: string }) {
   );
 }
 
-/** Recent expenses in one currency that could be a bank debit. */
+/** Recent expenses in one currency that could be a bank debit, with pagination and search. */
 function useDebitOptions(currency: string) {
-  const query = useQuery<{ items: Transaction[] }>({
-    queryKey: ['transactions', 'debit-options'],
-    queryFn: () => api.get('/transactions?kind=EXPENSE&limit=200'),
+  const [search, setSearch] = useState('');
+  const [cursor, setCursor] = useState<string | null>(null);
+
+  const query = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
+    queryKey: ['transactions', 'debit-options', search, cursor],
+    queryFn: () => {
+      const q = new URLSearchParams();
+      q.set('kind', 'EXPENSE');
+      q.set('limit', '200');
+      if (search) q.set('search', search);
+      if (cursor) q.set('cursor', cursor);
+      return api.get(`/transactions?${q.toString()}`);
+    },
   });
-  return { options: (query.data?.items ?? []).filter((t) => t.currency === currency && !t.reversalOfId), error: query.error };
+
+  const options = (query.data?.items ?? []).filter((t) => t.currency === currency && !t.reversalOfId);
+  const nextCursor = query.data?.nextCursor ?? null;
+
+  return { options, error: query.error, search, setSearch, cursor, setCursor, nextCursor };
 }
 
-function DebitSelect({ id, label, value, onChange, options, locale }: {
+function DebitSelect({ id, label, value, onChange, options, locale, search, setSearch, cursor, setCursor, nextCursor }: {
   id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
   options: Transaction[];
   locale: string;
+  search?: string;
+  setSearch?: (s: string) => void;
+  cursor?: string | null;
+  setCursor?: (c: string | null) => void;
+  nextCursor?: string | null;
 }) {
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
+      {setSearch !== undefined && (
+        <input
+          type="search"
+          placeholder="Pesquisar por descrição…"
+          value={search || ''}
+          onChange={(e) => { setSearch(e.target.value); setCursor?.(null); }}
+          style={{ marginBottom: 'var(--space-2)' }}
+        />
+      )}
       <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">Escolher débito…</option>
         {options.map((t) => (
@@ -530,6 +558,20 @@ function DebitSelect({ id, label, value, onChange, options, locale }: {
           </option>
         ))}
       </select>
+      {(cursor || nextCursor) && (
+        <div className="form-row" style={{ marginTop: 'var(--space-2)', gap: 'var(--space-1)' }}>
+          {cursor && (
+            <button type="button" className="secondary small" onClick={() => setCursor?.(null)}>
+              ← Primeira página
+            </button>
+          )}
+          {nextCursor && (
+            <button type="button" className="secondary small" onClick={() => setCursor?.(nextCursor)}>
+              Próxima página →
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -538,7 +580,7 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
   const locale = me.household.locale;
   const [billId, setBillId] = useState('');
   const [debitId, setDebitId] = useState('');
-  const { options, error: debitsError } = useDebitOptions(contract.currency);
+  const { options, error: debitsError, search, setSearch, cursor, setCursor, nextCursor } = useDebitOptions(contract.currency);
   const bills = useQuery<ContractBill[]>({
     queryKey: ['contract-bills', contract.id],
     queryFn: () => api.get<ContractBill[]>(`/contracts/${contract.id}/bills`),
@@ -568,21 +610,31 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
           </select>
         </div>
         {!billId && (
-          <DebitSelect id="ck-debit" label="Débito sem fatura" value={debitId} onChange={setDebitId} options={options} locale={locale} />
+          <DebitSelect id="ck-debit" label="Débito sem fatura" value={debitId} onChange={setDebitId} options={options} locale={locale} search={search} setSearch={setSearch} cursor={cursor} setCursor={setCursor} nextCursor={nextCursor} />
         )}
       </div>
       <p className="small muted" style={{ marginTop: 0 }}>
         As faturas registam-se em «Contas de serviços», escolhendo este contrato.
       </p>
-      {billId && <AuditPanel key={billId} path={`/bills/${billId}/audit`} locale={locale} billId={billId} options={options} />}
+      {billId && <AuditPanel key={billId} path={`/bills/${billId}/audit`} locale={locale} billId={billId} options={options} search={search} setSearch={setSearch} cursor={cursor} setCursor={setCursor} nextCursor={nextCursor} />}
       {!billId && debitId && (
-        <AuditPanel key={debitId} path={`/contracts/${contract.id}/debits/${debitId}/audit`} locale={locale} options={options} />
+        <AuditPanel key={debitId} path={`/contracts/${contract.id}/debits/${debitId}/audit`} locale={locale} options={options} search={search} setSearch={setSearch} cursor={cursor} setCursor={setCursor} nextCursor={nextCursor} />
       )}
     </section>
   );
 }
 
-function AuditPanel({ path, locale, billId, options }: { path: string; locale: string; billId?: string; options: Transaction[] }) {
+function AuditPanel({ path, locale, billId, options, search, setSearch, cursor, setCursor, nextCursor }: {
+  path: string;
+  locale: string;
+  billId?: string;
+  options: Transaction[];
+  search?: string;
+  setSearch?: (s: string) => void;
+  cursor?: string | null;
+  setCursor?: (c: string | null) => void;
+  nextCursor?: string | null;
+}) {
   const refresh = useRefresh();
   const [toLink, setToLink] = useState('');
   const [share, setShare] = useState('');
@@ -664,7 +716,7 @@ function AuditPanel({ path, locale, billId, options }: { path: string; locale: s
             </div>
           ))}
           <div className="form-row">
-            <DebitSelect id="ck-link" label="Ligar um débito a esta fatura" value={toLink} onChange={setToLink} options={options.filter((t) => !linked.has(t.id))} locale={locale} />
+            <DebitSelect id="ck-link" label="Ligar um débito a esta fatura" value={toLink} onChange={setToLink} options={options.filter((t) => !linked.has(t.id))} locale={locale} search={search} setSearch={setSearch} cursor={cursor} setCursor={setCursor} nextCursor={nextCursor} />
             <MoneyField
               currency={r.currency}
               label="Valor para esta fatura"
