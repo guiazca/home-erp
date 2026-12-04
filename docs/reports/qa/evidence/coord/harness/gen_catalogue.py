@@ -390,6 +390,8 @@ REM3 = {
  'FIN-004': ('integrado', f'[#73]({PR}73), [#138]({PR}138)', 'Histórico devolve as 36 faturas mais novas (não antigas); validado em PR #138 (02/12); query DESC com reverse(), testes de integração PostgreSQL com 37+ faturas', 'Reauditoria, release'),
  'DOM-007': ('integrado', f'[#73]({PR}73), [#138]({PR}138)', 'Variação comparada no mesmo contrato (não só fornecedor); validado em PR #138 (02/12); busca por `contractId`, testes de integração PostgreSQL com dois contratos do mesmo fornecedor', 'Reauditoria, release'),
  'CON-012': ('integrado', f'[#77]({PR}77), [#138]({PR}138)', 'Cadeia de auditoria com recategorização concorrente: categoria anterior lida dentro do bloqueio de linha; validado em PR #138 (02/12); SELECT FOR UPDATE antes da leitura, testes de concorrência PostgreSQL', 'Reauditoria, release'),
+ 'UI-008': ('em branch', f'[#159]({PR}159)', 'Paginação por cursor e pesquisa no seletor de débitos (`ContractsPage.tsx`); a escolha que sai da lista é limpa e só o débito visível é enviado. `pagination-regression.test.tsx` (componentes reais): 5 testes UI-008 falham com as páginas da `main` e passam na branch; 4 deles falhavam também no código anterior do PR #159', 'Revisão, aprovação e integração; QA em browser não feito'),
+ 'PRF-001': ('em branch', f'[#159]({PR}159)', 'Paginação por cursor na lista de movimentos (`TransactionsPage.tsx`), reposta ao mudar pesquisa ou tipo; página seguinte vazia não diz «Sem transações». `pagination-regression.test.tsx`: 4 testes PRF-001, incluindo 100 prestações futuras à frente do gasto, falham com a página da `main` e passam na branch. Ordem estável e isolamento por household da API já cobertos em `list-cursor.itest.ts`', 'Revisão, aprovação e integração; QA em browser não feito'),
 }
 REMEDIATION.update(REM3)
 assert not [k for k, v in REMEDIATION.items() if v[0] == 'a reconciliar'], 'stale label'
@@ -435,7 +437,7 @@ META = {
  'CON-016': ('parcial', 'na main (#87, #131)', 'Testes do caso de disco cheio; #131 sem teste de processo morto', 'adiado', 'Processo morto entre `put` e a transação; limpeza adiada para a issue #132'),
  'UI-004': ('parcial', 'na main (#86, #134)', 'Testes de #134 (15 falham na `main` antes da correção); sem QA em browser', 'desenvolvimento', 'Cache sem aviso (issue #135); resposta que não é JSON e browser por testar; `/contas`, `/cartoes`, `PersonSelect` e contador já cobertos'),
  'UI-020': ('completa', 'na main (#140)', 'Testes de componente (`reportDates.test.tsx`) e ponto decimal na UI', 'revisão', 'Validação por cobertura de testes (03/12/2026): component tests demonstram completamente a correção'),
- 'UI-008': ('não implementada', 'não', 'não', 'desenvolvimento', 'Lista de débito só com as 200 mais recentes; depende da DE-12'),
+ 'UI-008': ('completa', 'não (PR #159, por integrar)', 'Testes de componente RED na `main`, GREEN na branch', 'revisão', 'Revisão independente e ordem de integração do proprietário; browser por testar'),
  'UI-009': ('não implementada', 'não', 'não', 'desenvolvimento', 'Quem só lê vê ações de escrita'),
  'UI-011': ('não implementada', 'não', 'não', 'adiado', 'Todos os ecrãs com o mesmo título (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
  'UI-012': ('não implementada', 'não', 'não', 'adiado', 'Contraste do contorno dos campos (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
@@ -446,7 +448,7 @@ META = {
  'UI-022': ('não implementada', 'não', 'não', 'desenvolvimento', 'Formulários perdem-se sem aviso; bloqueado na PR #78'),
  'UI-023': ('não implementada', 'não', 'não', 'desenvolvimento', 'Lote autorizado a 02/12/2026: token de convite com formato inválido é descartado sem aviso em `LoginPage.tsx`'),
  'UI-024': ('não implementada', 'não', 'não', 'adiado', 'Estados do calendário só diferem na cor do contorno (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
- 'PRF-001': ('não implementada', 'não', 'não', 'desenvolvimento', 'Transações mostram 100 linhas sem paginação; depende da DE-12'),
+ 'PRF-001': ('completa', 'não (PR #159, por integrar)', 'Testes de componente RED na `main`, GREEN na branch', 'revisão', 'Revisão independente e ordem de integração do proprietário; browser por testar'),
  'PRF-003': ('não implementada', 'não', 'não', 'desenvolvimento', 'Transações de 5 s expiram com 500; #87 mediu 4 respostas 500 em importações paralelas'),
  'PRF-004': ('não implementada', 'não', 'não', 'desenvolvimento', 'Importação grande passa os 60 s do proxy sem mensagem'),
 }

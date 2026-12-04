@@ -33,6 +33,7 @@ export function TransactionsPage({ me }: { me: Me }) {
   const [kindFilter, setKindFilter] = useState('');
   const [showExport, setShowExport] = useState(false);
   const [refundsOf, setRefundsOf] = useState<string | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
 
   const { data: accounts, error: accountsError } = useQuery<Account[]>({
     queryKey: ['accounts'],
@@ -58,10 +59,11 @@ export function TransactionsPage({ me }: { me: Me }) {
   const query = new URLSearchParams();
   if (search) query.set('search', search);
   if (kindFilter) query.set('kind', kindFilter);
+  if (cursor) query.set('cursor', cursor);
   query.set('limit', '100');
 
   const transactionList = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
-    queryKey: ['transactions', search, kindFilter],
+    queryKey: ['transactions', search, kindFilter, cursor],
     queryFn: () => api.get(`/transactions?${query.toString()}`),
   });
   const { data } = transactionList;
@@ -206,13 +208,13 @@ export function TransactionsPage({ me }: { me: Me }) {
             <input
               id="search"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setCursor(null); }}
               placeholder="Descrição…"
             />
           </div>
           <div className="field" style={{ margin: 0 }}>
             <label htmlFor="kind">Tipo</label>
-            <select id="kind" value={kindFilter} onChange={(e) => setKindFilter(e.target.value)}>
+            <select id="kind" value={kindFilter} onChange={(e) => { setKindFilter(e.target.value); setCursor(null); }}>
               <option value="">Todos</option>
               <option value="EXPENSE">Despesa</option>
               <option value="INCOME">Receita</option>
@@ -258,7 +260,15 @@ export function TransactionsPage({ me }: { me: Me }) {
         <QueryState query={transactionList}>{() => null}</QueryState>
       ) : data.items.length === 0 ? (
         <div className="card empty">
-          {search || kindFilter ? (
+          {cursor ? (
+            // A later page can come back empty (rows cancelled meanwhile): never claim there are none.
+            <>
+              <p>Esta página não tem movimentos.</p>
+              <button type="button" className="secondary" onClick={() => setCursor(null)}>
+                ← Primeira página
+              </button>
+            </>
+          ) : search || kindFilter ? (
             <p>Nenhuma transação corresponde à pesquisa ou ao filtro.</p>
           ) : (
             <>
@@ -362,6 +372,20 @@ export function TransactionsPage({ me }: { me: Me }) {
               </tbody>
             </table>
           </div>
+          {(cursor || data.nextCursor) && (
+            <div className="form-row" style={{ marginTop: 'var(--space-3)', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
+              {cursor && (
+                <button type="button" className="secondary" onClick={() => setCursor(null)}>
+                  ← Primeira página
+                </button>
+              )}
+              {data.nextCursor && (
+                <button type="button" onClick={() => setCursor(data.nextCursor)}>
+                  Próxima página →
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
     </>

@@ -60,7 +60,7 @@ Limitações conhecidas que ficam no backlog pós-publicação. Status: integrad
 |------|-------------|--------|
 | **UI-023** | Lote diário: convite inválido descartado sem aviso (LoginPage.tsx) | Autónomo |
 | **UI-014 (parte)** | Lote diário: mensagem login sem associação aos campos | Autónomo |
-| **UI-008 + PRF-001** | Sessão interativa futura: paginação real (DE-12); único PR | Dependente de decisão arquitetural; não nesta tarefa |
+| **UI-008 + PRF-001** | Sessão interativa única: paginação real (DE-12); único PR | Implementado na branch do PR #159; não integrado na `main` |
 
 **UI-008 + PRF-001 — Decisão formalizada (03/12):**
 - Será tratada numa sessão interativa única.
@@ -98,7 +98,7 @@ Reafirmado: **política de cobertura de critérios de aceitação**, não CI ver
 
 Implementar paginação com ordenação estável, pesquisa e filtros sobre todos os registos.  
 Aplica-se a: UI-008 (seletor de débito), PRF-001 (relatório de transações).  
-Autorização: Lote único e futuro do worker, não nesta tarefa.
+Autorização: sessão interativa única (PR #159); não pertence ao worker diário.
 
 ### ADR-0029 — Atomicidade de importação por movimento
 
