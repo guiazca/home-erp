@@ -546,7 +546,7 @@ function DebitSelect({ id, label, value, onChange, options, locale, search, setS
           type="search"
           placeholder="Pesquisar por descrição…"
           value={search || ''}
-          onChange={(e) => { setSearch(e.target.value); setCursor?.(null); }}
+          onChange={(e) => { setSearch(e.target.value); setCursor?.(null); onChange(''); }}
           style={{ marginBottom: 'var(--space-2)' }}
         />
       )}
@@ -561,12 +561,12 @@ function DebitSelect({ id, label, value, onChange, options, locale, search, setS
       {(cursor || nextCursor) && (
         <div className="form-row" style={{ marginTop: 'var(--space-2)', gap: 'var(--space-1)' }}>
           {cursor && (
-            <button type="button" className="secondary small" onClick={() => setCursor?.(null)}>
+            <button type="button" className="secondary small" onClick={() => { setCursor?.(null); onChange(''); }}>
               ← Primeira página
             </button>
           )}
           {nextCursor && (
-            <button type="button" className="secondary small" onClick={() => setCursor?.(nextCursor)}>
+            <button type="button" className="secondary small" onClick={() => { setCursor?.(nextCursor); onChange(''); }}>
               Próxima página →
             </button>
           )}
