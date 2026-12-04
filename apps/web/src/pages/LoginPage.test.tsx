@@ -33,8 +33,25 @@ describe('LoginPage', () => {
     fireEvent.change(screen.getByLabelText('Palavra-passe'), { target: { value: 'errada' } });
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }));
 
-    expect((await screen.findByRole('alert')).textContent).toBe('Credenciais inválidas.');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Credenciais inválidas.');
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Entrar' }).disabled).toBe(false);
+    // UI-014: the error is tied to the fields it refers to, not only shown above them.
+    for (const label of ['Email', 'Palavra-passe']) {
+      const field = screen.getByLabelText(label);
+      expect(field.getAttribute('aria-invalid')).toBe('true');
+      expect(field.getAttribute('aria-describedby')?.split(' ')).toContain(alert.id);
+    }
+  });
+
+  it('warns when the invite token in the address is malformed, and keeps the normal login', async () => {
+    window.location.hash = '#convite=token-invalido';
+    mockApi({ 'GET /instance/public': { body: { registrationOpen: true } } });
+    renderWithClient(<LoginPage />);
+
+    expect((await screen.findByRole('status')).textContent).toMatch(/convite.*não é válido/i);
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy();
+    window.location.hash = '';
   });
 
   it('switches to registration, asking for the name and a 12-character password', async () => {
