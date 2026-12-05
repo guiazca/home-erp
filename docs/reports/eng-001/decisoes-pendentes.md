@@ -85,6 +85,8 @@ danificado **não é apresentado como um backup normalmente restaurável**.
 
 **DE-11 decidida a 1/12/2026 pelo proprietário: opção (b), com uma alteração.** Não se implementa a ligação a movimentos manuais nesta fase; quem importar uma linha sinalizada como «Talvez duplicado» de um movimento manual tem de confirmar explicitamente que é outro movimento, e essa decisão fica auditada. Reutiliza a declaração existente de movimento registado (D9, `notRecordedMovement`). A ligação a movimentos manuais fica para avaliação futura em issue separado.
 
+**Alteração a 5/12/2026, pelo proprietário, só para a issue [#123](https://github.com/guiazca/home-erp/issues/123):** o proprietário autorizou a alternativa (a) antes da publicação experimental, substituindo o adiamento acima **apenas para esta funcionalidade**. A pré-visualização mostra o movimento manual candidato (data, descrição e valor) e a escolha é explícita: **ligar a esse movimento**, **é outro movimento** (declaração D9, auditada) ou **ignorar**. A ligação não cria movimento, não altera valor, categoria ou saldo do movimento existente, e nunca é aplicada sozinha: candidatos ambíguos (mais de um movimento igual à mesma distância) exigem escolha explícita. A API valida conta, moeda, montante, janela de 5 dias, household e não reutilização do movimento. Ligação via `linkToTransactionId`; testes em `apps/web/src/pages/import-link-manual.test.tsx` e `apps/api/test/integration/import-manual-link.itest.ts`.
+
 **DE-6 e DE-13 decididas a 29/11/2026**, com as recomendações da tabela abaixo
 ([registo](../sprint-29-11/decisoes.md)).
 
