@@ -7,6 +7,9 @@ formulário, alertas, estados, cartão de valor, tabela responsiva, diálogo de
 confirmação e navegação agrupada, sem dependências novas. **Storybook continua
 por aprovar; `packages/ui` não criado.** O inventário abaixo é anterior.
 
+**Continuação (06/12/2026):** tokens em [17](17-tokens-de-design.md); plano geral em
+[16](16-biblioteca-componentes-storybook.md).
+
 **Migração por fazer:** os ecrãs anteriores ainda usam marcação própria,
 incluindo blocos de erro duplicados. Já não há `window.confirm` (26/11/2026).
 
