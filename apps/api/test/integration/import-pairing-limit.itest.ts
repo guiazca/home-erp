@@ -184,7 +184,7 @@ describe('transfer candidates over the analysis limit', () => {
 
 describe('transfer candidates at the period edges', () => {
   it('keeps a pair that straddles the start of the period out of the candidates but counts it', async () => {
-    // RED before the fix: the old code had no context, so it did not know the pair existed.
+    // The margin before the period is loaded as context, so the straddling pair is counted, not listed.
     const H = await household();
     await insert(H, [
       { accountId: H.a, amount: '-100', date: '2026-09-30' },
