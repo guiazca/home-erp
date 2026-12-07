@@ -6,8 +6,8 @@
 
 ## Veredicto
 
-- **Defeito confirmado e corrigido** (PR #164, `fix/link-duplicate-check`): ligar uma linha já importada a outro movimento ignorava a regra de duplicados. Corrigido e pendente de integração.
-- **Pendente de decisão do proprietário:** a alteração de 5/12/2026 à DE-11, registada só no PR #161. Ver secção «Decisões do proprietário».
+- **Defeito confirmado e corrigido** (PR #164, `fix/link-duplicate-check`): ligar uma linha já importada a outro movimento ignorava a regra de duplicados. Corrigido e integrado na `main` pelo PR #164 (`c4842a9`).
+- **DE-11:** a ligação mantém-se ativa, conforme o registo de 7/12/2026 e a ordem de integração dos PRs.
 - O resto dos pontos ficou no backlog, com razões indicadas abaixo.
 
 ## Ambiente e método
@@ -34,7 +34,7 @@
 
 ### D2. Mensagem desatualizada no ecrã — nit, corrigido
 
-A frase «Este ecrã não a liga a um movimento já registado» aparece só em linhas «Talvez duplicado» sem candidato. Era verdadeira nesse ramo, mas enganava sobre o ecrã em geral. Substituída por «Nenhum movimento registado é sugerido para esta linha».
+A frase «Este ecrã não a liga a um movimento já registado» podia aparecer sem candidato ou depois de escolher outro movimento. A nova frase «Nenhum movimento registado é sugerido para esta linha» só aparece quando não há candidato nem pagamento registado sugerido.
 
 ## Pontos verificados sem defeito
 
@@ -50,8 +50,8 @@ A frase «Este ecrã não a liga a um movimento já registado» aparece só em l
 | ±3 dias | pesquisa de similares e «Talvez duplicado» | linhas a 3 dias ficam sinalizadas mas não ligáveis |
 | ±5 dias | `linkRecord` (API) | a API aceita ligação até 5 dias, mesmo que o ecrã não a ofereça |
 
-- Não há risco financeiro: a ligação exige ação explícita, e montante, conta e moeda iguais.
-- **Não está documentado como intencional.** S5 confirmou o comportamento: a API aceita a 3 dias. Ver «Decisões do proprietário».
+- A ligação não altera saldos, exige ação explícita e montante, conta e moeda iguais; permanece o risco de escolher o movimento errado.
+- S5 confirmou o comportamento: a API aceita a 3 dias. O [ADR-0030](../../decisions/ADR-0030-janelas-de-ligacao-de-importacao.md) regista as janelas existentes, sem mudar código.
 
 ## Candidatos ambíguos (item 3)
 
@@ -61,23 +61,21 @@ A frase «Este ecrã não a liga a um movimento já registado» aparece só em l
 
 ## Decisões do proprietário
 
-Não tomei nenhuma destas decisões.
+A revisão original deixou estes pontos em aberto; o registo de decisões de 7/12 e a autorização expressa para integrar os PRs permitem manter a funcionalidade existente, sem alterações de regra.
 
-1. **DE-11 e a alteração de 5/12/2026.** A DE-11 foi ratificada a 1/12 como opção (b), com «não se implementa a ligação a movimentos manuais nesta fase». O PR #161 acrescenta uma alteração a 5/12 que autoriza a alternativa (a). Não encontrei esta autorização noutro registo do repositório. **Confirmar por escrito, ou reverter a funcionalidade.**
-2. **Janelas ±2, ±3 e ±5.** Confirmar se são intencionais e, se forem, documentar como decisão.
-3. **Candidatos ambíguos.** Confirmar se o comportamento atual basta para a 1.0.0.
-4. **Integração.** O PR #161 já está na `main`. A AGENTS.md exige ordem expressa do proprietário para integrar um PR. Confirmar essa ordem para o #161.
+1. **DE-11:** manter a ligação ativa, conforme o registo de 7/12 em `decisoes-pendentes.md`.
+2. **Janelas:** manter o comportamento existente de ±2, ±3 e ±5 dias, documentado no ADR-0030.
+3. **Candidatos ambíguos:** melhoria futura, sem alteração neste lote.
+4. **Integração:** #161 e #164 integrados por ordem expressa do proprietário; #165 autorizado para integração após validação.
 
 ## Backlog (não bloqueia a 1.0.0, salvo decisão em contrário)
 
 - Mostrar todos os candidatos empatados, ou não oferecer ligação em empate (ver acima).
-- Documentar as janelas ±2, ±3 e ±5 (depende do ponto 2 das decisões).
 - Rótulo do bloco «movimento» na pré-visualização: mostra montante e moeda da linha, não do movimento. Iguais por construção, mas o rótulo pode enganar se a regra mudar.
 
 ## Antes da 1.0.0
 
-1. Integrar o PR #164 (correção de D1), depois de confirmada a DE-11.
-2. Confirmar o ponto 1 das decisões. Sem essa confirmação, reverter ou desativar a ligação.
+D1 corrigido e integrado no #164. Mantém-se a ligação a movimentos manuais. Não se identificaram outros bloqueios específicos nesta revisão; a validação de publicação da 1.0.0 segue o processo do projeto.
 
 ## Testes executados
 
