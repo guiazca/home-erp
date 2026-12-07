@@ -49,16 +49,17 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
 
   const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
   const purchases = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
-    queryKey: ['transactions', 'card-purchases', card.id, search, purchasePaging.cursor],
+    queryKey: ['transactions', 'card-purchases', card.id, search, date, purchasePaging.cursor],
     queryFn: () => {
       const q = new URLSearchParams({ kind: 'EXPENSE', accountId: card.accountId, limit: '50' });
+      // The server offers only the purchases this refund can reach (bought by its date).
+      if (date) q.set('purchasedTo', date);
       if (search) q.set('search', search);
       if (purchasePaging.cursor) q.set('cursor', purchasePaging.cursor);
       return api.get<{ items: Transaction[]; nextCursor: string | null }>(`/transactions?${q.toString()}`);
     },
   });
-  // Money cannot refund a later purchase; installments count from the purchase date.
-  const purchaseOptions = (purchases.data?.items ?? []).filter((t) => (t.installment?.purchaseDate ?? t.date) <= date);
+  const purchaseOptions = purchases.data?.items ?? [];
   // A purchase that left the page, the search or the date is dropped: the form must never send one the person no longer sees.
   const purchaseVisible = purchaseOptions.some((t) => t.id === purchaseId);
   useEffect(() => {

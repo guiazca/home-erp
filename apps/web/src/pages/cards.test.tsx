@@ -6,6 +6,7 @@ import { ADVANCE, CardLineChoice, RecordedCardPayment, cardSelection, type CardC
 import { CardPaymentForm } from './CardPaymentForm';
 import { mockApi, renderWithClient } from '../test-utils';
 import type { Account, CardSummary, PreviewRecord } from '../lib/api';
+import { todayIso } from '../lib/format';
 
 afterEach(() => {
   cleanup();
@@ -92,7 +93,7 @@ describe('card refund form (C5-A)', () => {
   it('sends the amount as a string, without a purchase unless one is chosen', async () => {
     const calls = mockApi({
       'GET /categories/flat': { body: [{ id: 'k1', name: 'Devoluções', type: 'INCOME', parentId: 'p', path: 'Receitas / Devoluções' }] },
-      'GET /transactions?kind=EXPENSE&accountId=a1&limit=50': { body: { items: [], nextCursor: null } },
+      [`GET /transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=${todayIso()}`]: { body: { items: [], nextCursor: null } },
       'POST /transactions/card-refund': { status: 201, body: { linked: '0.000000', unidentified: '12.500000' } },
     });
     renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
@@ -162,7 +163,8 @@ describe('paying a card (C9)', () => {
 
 describe('card refund form: the purchase choice is paged and searched (DE-12)', () => {
   const purchase = (id: string, description: string) => ({ id, date: '2026-10-02', description, amount: '9.000000', currency: 'EUR' });
-  const base = '/transactions?kind=EXPENSE&accountId=a1&limit=50';
+  // The refund date is today by default: the server is asked for the purchases bought by then.
+  const base = `/transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=${todayIso()}`;
 
   it('reaches older purchases with the cursor, and a search starts again from the first page', async () => {
     const calls = mockApi({
@@ -226,18 +228,20 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
     expect(sent.purchaseTransactionId).toBeUndefined();
   });
 
-  it('a chosen purchase dated after the refund date is hidden, and is not sent', async () => {
+  it('asks the server again when the refund date changes, and a chosen purchase it no longer offers is not sent', async () => {
     const calls = mockApi({
       'GET /categories/flat': { body: [{ id: 'k1', name: 'Devoluções', type: 'INCOME', parentId: 'p', path: 'Receitas / Devoluções' }] },
       [`GET ${base}`]: { body: { items: [purchase('p1', 'Compra recente')], nextCursor: null } },
+      'GET /transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01': { body: { items: [], nextCursor: null } },
       'POST /transactions/card-refund': { status: 201, body: { linked: '0.000000', unidentified: '3.000000' } },
     });
     renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
     await screen.findByRole('option', { name: /Compra recente/ });
     fireEvent.change(screen.getByLabelText('Compra devolvida (opcional)'), { target: { value: 'p1' } });
-    // The purchase is dated 2026-10-02; a refund dated 2026-10-01 cannot refer to it.
     fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-10-01' } });
-    expect(screen.queryByRole('option', { name: /Compra recente/ })).toBeNull();
+    // A refund dated 2026-10-01 cannot refer to a purchase dated 2026-10-02: the server answers without it.
+    await waitFor(() => expect(calls.map((c) => c.path)).toContain('/transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01'));
+    await waitFor(() => expect(screen.queryByRole('option', { name: /Compra recente/ })).toBeNull());
     expect(screen.getByLabelText<HTMLSelectElement>('Compra devolvida (opcional)').value).toBe('');
     fireEvent.change(screen.getByLabelText('Valor devolvido (EUR)'), { target: { value: '3,00' } });
     fireEvent.change(screen.getByLabelText('Categoria de receita'), { target: { value: 'k1' } });
@@ -247,5 +251,17 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
     const sent = calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>;
     expect(sent.date).toBe('2026-10-01');
     expect(sent.purchaseTransactionId).toBeUndefined();
+  });
+
+  it('shows the purchases the server answers with, without filtering them by date itself', async () => {
+    mockApi({
+      'GET /categories/flat': { body: [] },
+      [`GET ${base}`]: { body: { items: [], nextCursor: null } },
+      'GET /transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01': { body: { items: [purchase('p9', 'Compra do servidor')], nextCursor: null } },
+    });
+    renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-10-01' } });
+    // The purchase is dated 2026-10-02, after the refund date: the server decided it is offered, so the form shows it.
+    expect(await screen.findByRole('option', { name: /Compra do servidor/ })).toBeTruthy();
   });
 });
