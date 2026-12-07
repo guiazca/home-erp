@@ -5,42 +5,52 @@ description: Usar quando se procuram lacunas de teste no Home ERP, sobretudo em 
 
 # Lacunas de cobertura no Home ERP
 
-Os testes que importam são os de comportamento. Uma percentagem de cobertura só
-serve para localizar onde faltam testes.
+Método normativo: [Standard, secção 3.0](../../docs/engineering/01-engineering-standard.md)
+(validação orientada à cobertura de critérios). A cobertura de linhas **não** é
+critério de aprovação e o projeto **não tem** ferramenta de cobertura
+(`@vitest/coverage-*` não está no lockfile). Instalar uma é uma dependência nova e
+exige aprovação do proprietário ([AGENTS.md](../../AGENTS.md)). Esta skill não a
+instala nem a pressupõe.
+
+Regras de teste, com os achados da QA-001:
+[qualidade dos testes](../home-erp-development/references/classes/qualidade-dos-testes.md)
+e a skill [`home-erp-testing`](../home-erp-testing/SKILL.md).
 
 ## Método
 
-1. **Escolher o alvo por risco.** Prioridade, por ordem:
-   - isolamento por `household_id` (I1), em todos os módulos que leem dados privados;
+1. **Escolher o alvo por risco.** Por ordem:
+   - isolamento por `household_id` (I1), em cada rota que lê dados privados, incluindo
+     ficheiros, exportações, pesquisa e ids aninhados;
    - integridade financeira (I8): correções, saldos, faturas, cancelamentos, duplicados;
    - importação: validação, deduplicação, confirmação atómica;
    - autenticação e autorização (I2, I3).
    Código de interface e formatação fica para o fim.
-2. **Medir.** Ver os scripts de teste em `package.json` (raiz e `apps/api`) antes de
-   correr algo. Usar a cobertura do Vitest ou do Jest que o projeto já tenha, sem
-   instalar ferramentas novas (o `AGENTS.md` exige aprovação para dependências).
-   Registar o número medido, o comando e a data.
-3. **Procurar lacunas reais.** Para cada módulo de alto risco, listar caminhos sem
-   teste: ramos de erro, recusas de autorização, valores-limite de datas e montantes,
-   concorrência em operações de escrita.
-4. **Escrever testes de comportamento.** Cada teste descreve uma regra observável.
-   Não se escrevem testes só para subir a percentagem. Para isolamento, o teste usa
-   dois households e exige recusa em cada endpoint.
-5. **Usar dados sintéticos.** Nenhum dado pessoal real em fixtures ou seeds (I5).
+2. **Listar os critérios, não as linhas.** Para cada módulo do alvo, escrever as
+   regras observáveis (por exemplo: «o saldo de um cartão não inclui uma compra
+   cancelada»). Cada regra é um critério.
+3. **Mapear critério → teste.** Para cada critério, identificar o teste que o
+   exercita e confirmar que **falha** se a regra se partir. Um critério sem teste,
+   ou com um teste que nunca foi visto vermelho, fica como lacuna.
+4. **Escrever o teste em falta.** Comportamento, não implementação. Oráculo
+   independente: nunca a função testada nem uma cópia dela.
+5. **Dados sintéticos.** Nenhum dado pessoal real em fixtures ou seeds (I5).
    Montantes em decimal, nunca `number` ou `float` (ADR-0013).
-6. **Testes de regressão primeiro.** Para um defeito conhecido, o teste falha antes da
-   correção e passa depois.
+6. **Defeito conhecido:** teste de regressão a falhar antes da correção.
 
 ## Saída
 
-| Módulo | Risco | Caminho sem teste | Teste proposto | Tipo (unitário, integração, API) |
+Registar no PR, como manda o Standard 3.0:
+
+| Módulo | Critério | Teste que o demonstra | Falha se a regra se partir? | Lacuna |
 | --- | --- | --- | --- | --- |
 
-Incluir o número medido e o comando usado. Sem medição, escrever «não medido».
+Critérios sem cobertura ficam listados com a razão. Não se escreve «coberto» sem
+ligação a um teste concreto.
 
 ## Limites
 
-- Não se altera o limiar mínimo de cobertura no CI sem decisão do proprietário.
-- Não se remove um teste para baixar o número de falhas. Um teste falhado é reportado.
-- Testes de browser e manuais só entram quando cobrem um caminho que os testes de
-  API não cobrem, e isso fica escrito no PR.
+- Não se remove nem se salta um teste para o número subir ou descer. Um teste
+  falhado é reportado com o output.
+- Não se acrescentam testes noutra camada «por segurança» (Standard 3.0).
+- Testes de browser só entram quando há um critério que só o browser pode demonstrar,
+  e isso fica escrito no PR.
