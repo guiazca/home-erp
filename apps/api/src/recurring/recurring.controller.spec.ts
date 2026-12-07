@@ -14,7 +14,7 @@ function build() {
 }
 
 describe('GET /recurring/:id/dismissed-charges (parâmetros de query)', () => {
-  it('um cursor mal formado devolve uma página vazia e não chega ao serviço', async () => {
+  it('um cursor mal formado devolve uma página vazia e não chega ao serviço', () => {
     const { controller, listDismissed } = build();
 
     expect(controller.listDismissed(HOUSEHOLD, RULE, 'nao-e-uuid', '10')).toEqual({ items: [], nextCursor: null });
