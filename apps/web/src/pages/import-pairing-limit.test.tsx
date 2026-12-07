@@ -23,11 +23,45 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const side = (description: string, amount: string) => ({
+  transactionId: `t-${description}`,
+  accountId: 'acc',
+  accountName: 'Conta',
+  date: '2026-10-02',
+  amount,
+  currency: 'EUR',
+  description,
+});
+
 describe('transfer pairing cut at the limit (IMP-020, DE-12)', () => {
-  it('says the analysis is incomplete and proposes nothing, never that there is no pair', async () => {
+  it('says the analysis is incomplete, never that there is no pair', async () => {
     show({ period, candidates: [], crossCurrencyNote: 'nota', truncated: true, limit: 2000, boundaryPairs: null });
-    expect(await screen.findByText(/Análise incompleta: nenhum par foi proposto/)).toBeTruthy();
+    expect(await screen.findByText(/Análise incompleta/)).toBeTruthy();
     expect(screen.queryByText(/Não há transferências por emparelhar/)).toBeNull();
+  });
+
+  it('shows the partial pairs under the incomplete-analysis warning', async () => {
+    // RED before the fix: the warning said no pair was proposed, and the list was hidden behind it.
+    show({
+      period,
+      candidates: [
+        {
+          debit: side('Transferência poupança', '-100'),
+          credit: side('Entrada poupança', '100'),
+          crossCurrency: false,
+          impliedRate: null,
+          ambiguous: false,
+        },
+      ],
+      crossCurrencyNote: 'nota',
+      truncated: true,
+      limit: 2000,
+      boundaryPairs: null,
+    });
+    expect(await screen.findByText(/Análise incompleta/)).toBeTruthy();
+    expect(screen.getByText('Transferência poupança')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Confirmar: é uma transferência' })).toBeTruthy();
+    expect(screen.queryByText(/nenhum par foi proposto/)).toBeNull();
   });
 
   it('stays quiet when nothing was cut', async () => {

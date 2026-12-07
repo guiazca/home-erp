@@ -82,15 +82,31 @@ describe('transfer candidates over the analysis limit', () => {
     expect(await pairing.candidates(small.householdId, ...OCTOBER)).toMatchObject({ truncated: false, limit: 2000 });
   });
 
-  it('proposes no pair from an incomplete period, even one that was analysed', async () => {
-    // RED before the fix: the pair sits on the newest days, so the old cut kept it and proposed it.
+  it('does not show a pair that fell outside the analysed movements, and says the result is partial', async () => {
+    // The pair sits after the 2000 analysed movements: it is cut, so it is not listed.
     const H = await household();
     await insert(H, [
       ...bulkExpenses(H.a, 2001, '2026-10-15'),
       { accountId: H.a, amount: '-50', date: '2026-10-20' },
       { accountId: H.b, amount: '50', date: '2026-10-20' },
     ]);
-    expect(await pairing.candidates(H.householdId, ...OCTOBER)).toMatchObject({ truncated: true, candidates: [] });
+    expect(await pairing.candidates(H.householdId, ...OCTOBER)).toMatchObject({ truncated: true, candidates: [], boundaryPairs: null });
+  });
+
+  it('shows the pairs it did analyse when the period is over the limit, flagged as partial', async () => {
+    // RED before the fix: the old code returned candidates: [] for any cut, as if there were no transfers.
+    const H = await household();
+    await insert(H, [
+      { accountId: H.a, amount: '-100', date: '2026-10-01' },
+      { accountId: H.b, amount: '100', date: '2026-10-02' },
+      ...bulkExpenses(H.a, 2001, '2026-10-15'),
+    ]);
+    const result = await pairing.candidates(H.householdId, ...OCTOBER);
+    expect(result).toMatchObject({ truncated: true, boundaryPairs: null, limit: 2000 });
+    expect(result.candidates).toHaveLength(1);
+    expect(result.candidates[0]).toMatchObject({ debit: { amount: '-100.000000' }, credit: { amount: '100.000000' } });
+    expect(typeof result.analysisNote).toBe('string');
+    expect(result.analysisNote).toMatch(/parcial/);
   });
 
   it('analyses a full period even when the household has many movements outside it', async () => {
@@ -105,15 +121,18 @@ describe('transfer candidates over the analysis limit', () => {
     expect(result.candidates).toHaveLength(1);
   });
 
-  it('withholds pairs when the movements around the period edges exceed the limit', async () => {
-    // RED before the fix: those neighbours are context the old code never read.
+  it('keeps the pairs inside the period when the edge context exceeds the limit, flagged as partial', async () => {
+    // RED before the fix: the old code returned candidates: [] whenever an edge was cut.
+    // Edge movements never decide the candidates, so the in-period pair is still shown.
     const H = await household();
     await insert(H, [
       ...bulkExpenses(H.a, 2001, '2026-09-29'),
       { accountId: H.a, amount: '-50', date: '2026-10-10' },
       { accountId: H.b, amount: '50', date: '2026-10-10' },
     ]);
-    expect(await pairing.candidates(H.householdId, ...OCTOBER)).toMatchObject({ truncated: true, candidates: [] });
+    const result = await pairing.candidates(H.householdId, ...OCTOBER);
+    expect(result).toMatchObject({ truncated: true, boundaryPairs: null });
+    expect(result.candidates).toHaveLength(1);
   });
 });
 
@@ -142,8 +161,8 @@ describe('transfer candidates at the period edges', () => {
     expect((await pairing.candidates(H.householdId, ...SEPT_TO_OCT)).candidates).toHaveLength(1);
   });
 
-  it('marks a pair ambiguous when an outside movement could also take the debit', async () => {
-    // RED before the fix: the second credit lies outside the period and was never loaded.
+  it('does not mark a pair ambiguous because of a movement outside the period', async () => {
+    // RED before the fix: the credit on 29/09 is a context movement and made the pair ambiguous.
     const H = await household();
     await insert(H, [
       { accountId: H.a, amount: '-100', date: '2026-10-01' },
@@ -152,7 +171,21 @@ describe('transfer candidates at the period edges', () => {
     ]);
     const result = await pairing.candidates(H.householdId, ...OCTOBER);
     expect(result.candidates).toHaveLength(1);
-    expect(result.candidates[0]).toMatchObject({ ambiguous: true });
+    expect(result.candidates[0]).toMatchObject({ ambiguous: false });
+    // The 29/09 credit still counts as a pair across the boundary, not as a candidate.
+    expect(result.boundaryPairs).toBe(1);
+  });
+
+  it('marks a pair ambiguous when two movements inside the period could take the debit', async () => {
+    const H = await household();
+    await insert(H, [
+      { accountId: H.a, amount: '-100', date: '2026-10-01' },
+      { accountId: H.b, amount: '100', date: '2026-10-02' },
+      { accountId: H.b, amount: '100', date: '2026-10-03' },
+    ]);
+    const result = await pairing.candidates(H.householdId, ...OCTOBER);
+    expect(result.candidates).toHaveLength(2);
+    expect(result.candidates.every((c) => c.ambiguous)).toBe(true);
   });
 
   it('rejects a period that ends before it starts', async () => {
