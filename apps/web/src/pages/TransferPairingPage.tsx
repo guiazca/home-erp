@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me, type PairSide, type TransferCandidates } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
-import { ErrorAlert, Loading, SelectField, TextField } from '../ui';
+import { ErrorAlert, Loading, SelectField } from '../ui';
 
 /**
  * Emparelhar transferências entre contas. O sistema só propõe; nada é ligado
@@ -13,18 +13,9 @@ import { ErrorAlert, Loading, SelectField, TextField } from '../ui';
 export function TransferPairingPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
-  // Empty dates mean the API default: the last 60 days.
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
   const { data, isError, error: loadError } = useQuery<TransferCandidates>({
-    queryKey: ['transfer-candidates', from, to],
-    queryFn: () => {
-      const params = new URLSearchParams();
-      if (from) params.set('from', from);
-      if (to) params.set('to', to);
-      const qs = params.toString();
-      return api.get<TransferCandidates>(`/transfers/candidates${qs ? `?${qs}` : ''}`);
-    },
+    queryKey: ['transfer-candidates'],
+    queryFn: () => api.get<TransferCandidates>('/transfers/candidates'),
   });
   const [error, setError] = useState<string | null>(null);
   // Pair waiting for the explicit confirmation (UI-019): nothing is sent before it.
@@ -69,15 +60,6 @@ export function TransferPairingPage({ me }: { me: Me }) {
         Um débito numa conta e um crédito noutra que parecem a mesma transferência. Confirme só os que forem mesmo
         transferências suas: deixam de contar como despesa e receita.
       </p>
-      <div className="row" style={{ alignItems: 'flex-end', marginBottom: 'var(--space-3)' }}>
-        <TextField label="De" type="date" value={from} onChange={setFrom} />
-        <TextField label="Até" type="date" value={to} onChange={setTo} />
-        {(from || to) && (
-          <button className="secondary" onClick={() => { setFrom(''); setTo(''); }}>
-            Últimos 60 dias
-          </button>
-        )}
-      </div>
       {data && (
         <p className="small muted" style={{ marginTop: 0 }}>
           Período analisado: {formatDate(data.period.from, locale)} a {formatDate(data.period.to, locale)}
