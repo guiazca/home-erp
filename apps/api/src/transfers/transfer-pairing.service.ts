@@ -15,8 +15,11 @@ import { CROSS_CURRENCY_WINDOW_DAYS, findTransferCandidates, isPairable, type Pa
 
 const DAY_MS = 86_400_000;
 /**
- * Most movements that are analysed in full, per query (the period, and the
- * edges around it). Past this the answer is incomplete and no pair is proposed.
+ * Most movements analysed per query. Three queries run (the period, the margin
+ * before it and the margin after it), each capped at this. Past the cap the
+ * analysis is partial: pairs found in the loaded movements are still returned,
+ * marked ambiguous when a cut movement could compete for a leg, with an
+ * `analysisNote` saying the analysis is incomplete.
  */
 const ANALYSIS_LIMIT = 2000;
 /** Movements this close outside the period can still pair with one inside it. */

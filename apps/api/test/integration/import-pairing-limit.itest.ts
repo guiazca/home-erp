@@ -1,10 +1,11 @@
 /**
  * IMP-020 and DE-12: transfer pairing analyses a chosen period in full, keeps
  * movements just outside it as context (so boundary pairs are counted, not
- * lost, and ambiguity is judged on the whole neighbourhood), and never proposes
- * pairs from an incomplete analysis. Synthetic data only.
+ * lost, and ambiguity is judged on the whole neighbourhood), and flags an
+ * incomplete analysis instead of presenting it as complete. Synthetic data only.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BadRequestException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
 import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
 import { TransferPairingService } from '../../src/transfers/transfer-pairing.service';
@@ -250,6 +251,6 @@ describe('transfer candidates at the period edges', () => {
 
   it('rejects a period that ends before it starts', async () => {
     const H = await household();
-    await expect(pairing.candidates(H.householdId, day('2026-10-31'), day('2026-10-01'))).rejects.toThrow();
+    await expect(pairing.candidates(H.householdId, day('2026-10-31'), day('2026-10-01'))).rejects.toThrow(BadRequestException);
   });
 });
