@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type BillHistoryItem, type BillVariance, type Me, type Provider } from '../lib/api';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountRule, quantityRule, toApiDecimal } from '../lib/amount';
@@ -17,6 +17,13 @@ const SERVICE_TYPES: Record<string, string> = {
   other: 'Outro',
 };
 const serviceLabel = (t: string | null) => (t ? (SERVICE_TYPES[t.toLowerCase()] ?? t) : '—');
+
+/** Faturas por página na lista do fornecedor (DE-12). */
+const BILL_PAGE = 20;
+interface BillListPage {
+  items: BillHistoryItem[];
+  nextCursor: string | null;
+}
 
 /**
  * Contas de serviços: fornecedores, faturas com consumo, histórico e
@@ -157,6 +164,16 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
   const bills = history.data ?? [];
   const newestFirst = [...bills].reverse();
 
+  // The navigable list: every bill of the provider, newest first, a page at a time (DE-12).
+  const list = useInfiniteQuery({
+    queryKey: ['bill-list', provider.id],
+    queryFn: ({ pageParam }: { pageParam: string | null }) =>
+      api.get<BillListPage>(`/bills/list/${provider.id}?limit=${BILL_PAGE}${pageParam ? `&cursor=${pageParam}` : ''}`),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last: BillListPage) => last.nextCursor,
+  });
+  const rows = list.data?.pages.flatMap((page) => page.items) ?? [];
+
   const variance = useQuery<BillVariance>({
     queryKey: ['bill-variance', compareId, againstId],
     queryFn: () => api.get<BillVariance>(`/bills/${compareId}/variance${againstId ? `?previousBillId=${againstId}` : ''}`),
@@ -164,7 +181,8 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
   });
 
   // Maior valor, só para dimensionar as barras (apresentação, não cálculo financeiro).
-  const maxTotal = Math.max(...bills.map((b) => Number(b.totalAmount)), 0);
+  // Inclui as linhas da lista, para que uma fatura antiga fora da janela não saia da barra.
+  const maxTotal = Math.max(...bills.map((b) => Number(b.totalAmount)), ...rows.map((b) => Number(b.totalAmount)), 0);
 
   return (
     <>
@@ -180,6 +198,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
           onDone={() => {
             setShowBill(false);
             void queryClient.invalidateQueries({ queryKey: ['bill-history', provider.id] });
+            void queryClient.invalidateQueries({ queryKey: ['bill-list', provider.id] });
           }}
         />
       )}
@@ -192,6 +211,17 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
         </div>
       ) : (
         <>
+          {list.isPending ? (
+            <p className="small muted" role="status">A carregar faturas…</p>
+          ) : list.isError && !list.data ? (
+            <div className="alert alert--error" role="alert">
+              Não foi possível carregar as faturas.{' '}
+              <button className="secondary small" onClick={() => void list.refetch()}>
+                Tentar novamente
+              </button>
+            </div>
+          ) : (
+            <>
           <div className="card table-wrap">
             <table>
               <thead>
@@ -204,7 +234,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
                 </tr>
               </thead>
               <tbody>
-                {newestFirst.map((b) => (
+                {rows.map((b) => (
                   <tr key={b.id}>
                     <td>
                       {formatDate(b.periodStart, locale)} → {formatDate(b.periodEnd, locale)}
@@ -248,6 +278,22 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
               </tbody>
             </table>
           </div>
+          {list.isFetchNextPageError ? (
+            <div className="alert alert--error" role="alert">
+              Não foi possível carregar mais faturas. As linhas acima continuam válidas.{' '}
+              <button className="secondary small" onClick={() => void list.fetchNextPage()}>
+                Tentar novamente
+              </button>
+            </div>
+          ) : (
+            list.hasNextPage && (
+              <button className="secondary" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+                {list.isFetchingNextPage ? 'A carregar…' : 'Mostrar mais'}
+              </button>
+            )
+          )}
+            </>
+          )}
 
           {settlementId && <BillSettlement key={settlementId} billId={settlementId} locale={locale} />}
 

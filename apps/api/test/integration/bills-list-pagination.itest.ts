@@ -1,0 +1,155 @@
+/**
+ * DE-12 (issue #173): the bill list of a provider is paged by cursor, so every
+ * bill is reachable, while the 36-bill window stays for comparison and the
+ * chart (FIN-004). Synthetic data only.
+ */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { connect, makeHousehold } from './helpers';
+import { BillsService } from '../../src/bills/bills.service';
+import { newId } from '../../src/shared/id';
+
+const { prisma } = connect();
+const bills = new BillsService(prisma);
+
+beforeAll(async () => {
+  await prisma.$connect();
+});
+afterAll(async () => {
+  await prisma.$disconnect();
+});
+
+const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
+
+async function world(label: string) {
+  const H = await makeHousehold(prisma, label);
+  const h = H.householdId;
+  const providerId = newId();
+  await prisma.provider.create({ data: { id: providerId, householdId: h, name: `Fornecedor ${providerId.slice(-6)}` } });
+  const bill = async (periodEnd: string, total = '10.00', pid = providerId, household = h) => {
+    const id = newId();
+    await prisma.bill.create({
+      data: {
+        id,
+        householdId: household,
+        providerId: pid,
+        periodStart: day(periodEnd),
+        periodEnd: day(periodEnd),
+        issueDate: day(periodEnd),
+        dueDate: day(periodEnd),
+        totalAmount: total,
+        currency: 'EUR',
+      },
+    });
+    return id;
+  };
+  return { h, providerId, bill };
+}
+
+/** Reads every page, following nextCursor until it ends. */
+async function readAll(householdId: string, providerId: string, limit: number) {
+  const seen: string[] = [];
+  let cursor: string | null = null;
+  let guard = 0;
+  do {
+    const page: { items: { id: string }[]; nextCursor: string | null } = await bills.historyPage(householdId, providerId, cursor, limit);
+    seen.push(...page.items.map((b) => b.id));
+    cursor = page.nextCursor;
+    if (++guard > 1000) throw new Error('pagination does not end');
+  } while (cursor);
+  return seen;
+}
+
+describe('bill list by cursor (DE-12)', () => {
+  it('reaches every bill beyond the 36-bill window, once each, newest first', async () => {
+    const w = await world('DE12-ALL');
+    const created: { id: string; periodEnd: string }[] = [];
+    // 75 bills across six years. Three share a period end, so the id decides their order.
+    for (let m = 0; m < 72; m++) {
+      const y = 2021 + Math.floor(m / 12);
+      const mm = String((m % 12) + 1).padStart(2, '0');
+      const periodEnd = `${y}-${mm}-28`;
+      created.push({ id: await w.bill(periodEnd), periodEnd });
+    }
+    for (let i = 0; i < 3; i++) created.push({ id: await w.bill('2026-03-31'), periodEnd: '2026-03-31' });
+
+    // Oracle: sorted here, independently of the code under test.
+    const expected = [...created]
+      .sort((a, b) => (a.periodEnd === b.periodEnd ? (a.id < b.id ? 1 : -1) : a.periodEnd < b.periodEnd ? 1 : -1))
+      .map((b) => b.id);
+
+    const seen = await readAll(w.h, w.providerId, 20);
+    expect(seen).toHaveLength(75);
+    expect(new Set(seen).size).toBe(75);
+    expect(seen).toEqual(expected);
+  });
+
+  it('the oldest bill is reachable, which the 36-bill window alone never showed', async () => {
+    const w = await world('DE12-OLDEST');
+    const oldest = await w.bill('2019-01-31');
+    for (let m = 0; m < 40; m++) await w.bill(`2025-${String((m % 12) + 1).padStart(2, '0')}-28`);
+    const seen = await readAll(w.h, w.providerId, 10);
+    expect(seen).toHaveLength(41);
+    expect(seen.at(-1)).toBe(oldest);
+  });
+
+  it('a page ends with a nextCursor only while there are more bills', async () => {
+    const w = await world('DE12-END');
+    for (let m = 0; m < 3; m++) await w.bill(`2026-0${m + 1}-28`);
+    const first = await bills.historyPage(w.h, w.providerId, null, 2);
+    expect(first.items).toHaveLength(2);
+    expect(first.nextCursor).not.toBeNull();
+    const second = await bills.historyPage(w.h, w.providerId, first.nextCursor, 2);
+    expect(second.items).toHaveLength(1);
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it('an unknown cursor gives an empty page and reveals nothing', async () => {
+    const w = await world('DE12-UNKNOWN');
+    await w.bill('2026-01-28');
+    const page = await bills.historyPage(w.h, w.providerId, newId(), 10);
+    expect(page).toEqual({ items: [], nextCursor: null });
+  });
+
+  it('another household’s bill as cursor gives an empty page, never its position', async () => {
+    const a = await world('DE12-CUR-A');
+    const b = await world('DE12-CUR-B');
+    await a.bill('2026-01-28');
+    const foreign = await b.bill('2026-02-28');
+    await b.bill('2026-03-28');
+    const page = await bills.historyPage(a.h, a.providerId, foreign, 10);
+    expect(page).toEqual({ items: [], nextCursor: null });
+  });
+
+  it('a cursor of the same household but another provider gives an empty page', async () => {
+    const w = await world('DE12-CUR-PROVIDER');
+    const other = newId();
+    await prisma.provider.create({ data: { id: other, householdId: w.h, name: 'Outro fornecedor' } });
+    await w.bill('2026-01-28');
+    const otherBill = await w.bill('2026-02-28', '10.00', other);
+    const page = await bills.historyPage(w.h, w.providerId, otherBill, 10);
+    expect(page).toEqual({ items: [], nextCursor: null });
+  });
+
+  it('never lists another household’s bills', async () => {
+    const a = await world('DE12-ISO-A');
+    const b = await world('DE12-ISO-B');
+    await a.bill('2026-10-31');
+    const page = await bills.historyPage(b.h, a.providerId, null, 10);
+    expect(page).toEqual({ items: [], nextCursor: null });
+  });
+
+  it('the list rows carry the same values as the comparison window', async () => {
+    const w = await world('DE12-SAME');
+    for (let m = 0; m < 5; m++) await w.bill(`2026-0${m + 1}-28`, `${10 + m}.50`);
+    const window = await bills.history(w.h, w.providerId);
+    const page = await bills.historyPage(w.h, w.providerId, null, 50);
+    expect(page.items.map((b) => [b.id, b.totalAmount])).toEqual([...window].reverse().map((b) => [b.id, b.totalAmount]));
+  });
+
+  it('the comparison window keeps 36 bills, with their values, when there are more', async () => {
+    const w = await world('DE12-WINDOW');
+    for (let m = 0; m < 50; m++) await w.bill(`${2022 + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}-28`, '10.00');
+    expect(await bills.history(w.h, w.providerId)).toHaveLength(36);
+    expect(await readAll(w.h, w.providerId, 50)).toHaveLength(50);
+  });
+});
