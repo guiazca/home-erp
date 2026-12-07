@@ -225,4 +225,27 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
     const sent = calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>;
     expect(sent.purchaseTransactionId).toBeUndefined();
   });
+
+  it('a chosen purchase dated after the refund date is hidden, and is not sent', async () => {
+    const calls = mockApi({
+      'GET /categories/flat': { body: [{ id: 'k1', name: 'Devoluções', type: 'INCOME', parentId: 'p', path: 'Receitas / Devoluções' }] },
+      [`GET ${base}`]: { body: { items: [purchase('p1', 'Compra recente')], nextCursor: null } },
+      'POST /transactions/card-refund': { status: 201, body: { linked: '0.000000', unidentified: '3.000000' } },
+    });
+    renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
+    await screen.findByRole('option', { name: /Compra recente/ });
+    fireEvent.change(screen.getByLabelText('Compra devolvida (opcional)'), { target: { value: 'p1' } });
+    // The purchase is dated 2026-10-02; a refund dated 2026-10-01 cannot refer to it.
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-10-01' } });
+    expect(screen.queryByRole('option', { name: /Compra recente/ })).toBeNull();
+    expect(screen.getByLabelText<HTMLSelectElement>('Compra devolvida (opcional)').value).toBe('');
+    fireEvent.change(screen.getByLabelText('Valor devolvido (EUR)'), { target: { value: '3,00' } });
+    fireEvent.change(screen.getByLabelText('Categoria de receita'), { target: { value: 'k1' } });
+    fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Devolução fictícia' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Registar devolução' }));
+    await screen.findByText(/Devolução registada/);
+    const sent = calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>;
+    expect(sent.date).toBe('2026-10-01');
+    expect(sent.purchaseTransactionId).toBeUndefined();
+  });
 });
