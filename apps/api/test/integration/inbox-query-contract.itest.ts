@@ -56,7 +56,12 @@ beforeAll(async () => {
 
   app = moduleRef.createNestApplication({ logger: false });
 
-  // Same configuration as src/main.ts (the parts that affect request parsing and errors).
+  // Replicates part of src/main.ts: the cookie parser, the global prefix, the global
+  // ValidationPipe (whitelist, forbidNonWhitelisted, transform, transformOptions: enableImplicitConversion false)
+  // and the ProblemDetailsFilter, always in non-production mode.
+  // Not replicated: rejectNulBytes (main.ts), MaintenanceMiddleware and CorrelationMiddleware
+  // (app.module.ts), and also the JSON/urlencoded body limits, sameOriginGuard, CORS and trust proxy.
+  // This does not change the cases tested: none sends a NUL byte, and none depends on maintenance mode.
   app.use(cookieParser());
   app.setGlobalPrefix('api/v1');
   app.useGlobalPipes(
