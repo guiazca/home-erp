@@ -545,6 +545,8 @@ export interface RuleProposal {
     pattern: string;
     categoryId: string;
     similarCount: number;
+    /** True when `similarCount` only counts the most recent movements (a floor). */
+    truncated: boolean;
     conflictsWith: { id: string; name: string } | null;
   } | null;
 }
@@ -560,6 +562,13 @@ export interface PairSide {
 }
 
 export interface TransferCandidates {
+  /** The period analysed: the one chosen, or the last 60 days by default. */
+  period: { from: string; to: string };
+  /** True when the period or its edges had more movements than `limit`: no pair is proposed then. */
+  truncated: boolean;
+  limit: number;
+  /** Pairs with one leg inside the period and one outside it (not listed here). Null when truncated. */
+  boundaryPairs: number | null;
   candidates: Array<{
     debit: PairSide;
     credit: PairSide;

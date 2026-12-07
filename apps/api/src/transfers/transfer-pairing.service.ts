@@ -11,13 +11,20 @@ import { negate, toDecimal, toMoneyString } from '../shared/money';
 import { newId } from '../shared/id';
 import { countActiveLinks } from '../refunds/refund-guards';
 import { carryImportedLines } from '../imports/imported-lines';
-import { findTransferCandidates, isPairable, type PairItem } from './transfer-pairing';
+import { CROSS_CURRENCY_WINDOW_DAYS, findTransferCandidates, isPairable, type PairItem } from './transfer-pairing';
 
 const DAY_MS = 86_400_000;
-/** Most recent movements of the period that candidates are searched in. */
+/**
+ * Most movements that are analysed in full, per query (the period, and the
+ * edges around it). Past this the answer is incomplete and no pair is proposed.
+ */
 const ANALYSIS_LIMIT = 2000;
+/** Movements this close outside the period can still pair with one inside it. */
+const EDGE_DAYS = CROSS_CURRENCY_WINDOW_DAYS;
 
-type LoadedItem = PairItem & { isCardAccount: boolean; cardStatementId: string | null };
+type LoadedItem = PairItem & { isCardAccount: boolean; cardStatementId: string | null; inPeriod: boolean };
+
+const addDays = (d: Date, days: number) => new Date(d.getTime() + days * DAY_MS);
 
 @Injectable()
 export class TransferPairingService {
@@ -27,35 +34,56 @@ export class TransferPairingService {
     private readonly rates: ExchangeRatesService,
   ) {}
 
-  /** Despesas/receitas ainda não canceladas que têm um único lançamento de conta. */
-  private async loadItems(householdId: string, from: Date, to: Date): Promise<{ items: LoadedItem[]; truncated: boolean }> {
-    const rows = await this.prisma.transaction.findMany({
-      where: {
-        householdId,
-        kind: { in: ['EXPENSE', 'INCOME'] },
-        status: { not: 'CANCELLED' },
-        date: { gte: from, lte: to },
-        // Benefit card movements are never half of a bank transfer.
-        postings: { none: { account: { type: 'MEAL_BENEFIT' } } },
-        // Something identified as a refund (or refunded) is not a transfer.
-        refundsGiven: { none: { unlinkedAt: null } },
-        refundsReceived: { none: { unlinkedAt: null } },
+  /**
+   * Despesas/receitas ainda não canceladas com um único lançamento de conta, no
+   * período e nas margens de EDGE_DAYS dias à volta dele. Estas margens são
+   * contexto: sem elas, um par na fronteira ou uma ambiguidade com um movimento
+   * vizinho não se veria.
+   */
+  private async loadItems(
+    householdId: string,
+    from: Date,
+    to: Date,
+  ): Promise<{ items: LoadedItem[]; truncated: boolean }> {
+    const base: Prisma.TransactionWhereInput = {
+      householdId,
+      kind: { in: ['EXPENSE', 'INCOME'] },
+      status: { not: 'CANCELLED' },
+      // Benefit card movements are never half of a bank transfer.
+      postings: { none: { account: { type: 'MEAL_BENEFIT' } } },
+      // Something identified as a refund (or refunded) is not a transfer.
+      refundsGiven: { none: { unlinkedAt: null } },
+      refundsReceived: { none: { unlinkedAt: null } },
+    };
+    const select = {
+      id: true,
+      date: true,
+      description: true,
+      cardStatementId: true,
+      postings: {
+        where: { accountId: { not: null } },
+        select: { amount: true, currency: true, account: { select: { id: true, name: true, type: true } } },
       },
-      orderBy: { date: 'desc' },
-      // One more than analysed, only to know whether anything was left out.
-      take: ANALYSIS_LIMIT + 1,
-      select: {
-        id: true,
-        date: true,
-        description: true,
-        cardStatementId: true,
-        postings: {
-          where: { accountId: { not: null } },
-          select: { amount: true, currency: true, account: { select: { id: true, name: true, type: true } } },
+    } satisfies Prisma.TransactionSelect;
+    const order: Prisma.TransactionOrderByWithRelationInput[] = [{ date: 'asc' }, { id: 'asc' }];
+    // One more than analysed, only to know whether anything was left out.
+    const [period, edges] = await Promise.all([
+      this.prisma.transaction.findMany({ where: { ...base, date: { gte: from, lte: to } }, orderBy: order, take: ANALYSIS_LIMIT + 1, select }),
+      this.prisma.transaction.findMany({
+        where: {
+          ...base,
+          OR: [
+            { date: { gte: addDays(from, -EDGE_DAYS), lt: from } },
+            { date: { gt: to, lte: addDays(to, EDGE_DAYS) } },
+          ],
         },
-      },
-    });
-    const items = rows.slice(0, ANALYSIS_LIMIT).flatMap((t): LoadedItem[] => {
+        orderBy: order,
+        take: ANALYSIS_LIMIT + 1,
+        select,
+      }),
+    ]);
+    const inside = new Set(period.slice(0, ANALYSIS_LIMIT).map((t) => t.id));
+    const items = [...period.slice(0, ANALYSIS_LIMIT), ...edges.slice(0, ANALYSIS_LIMIT)].flatMap((t): LoadedItem[] => {
       const p = t.postings[0];
       if (t.postings.length !== 1 || !p?.account) return [];
       return [
@@ -69,43 +97,62 @@ export class TransferPairingService {
           description: t.description,
           isCardAccount: p.account.type === 'CREDIT_CARD',
           cardStatementId: t.cardStatementId,
+          inPeriod: inside.has(t.id),
         },
       ];
     });
-    return { items, truncated: rows.length > ANALYSIS_LIMIT };
+    return { items, truncated: period.length > ANALYSIS_LIMIT || edges.length > ANALYSIS_LIMIT };
   }
 
+  /**
+   * Pares propostos para um período (por omissão, os últimos 60 dias). Só entram
+   * pares com as duas pernas no período: um par que atravessa a fronteira é
+   * contado em `boundaryPairs` e aparece num período que o contenha. Os
+   * movimentos de margem só servem para julgar ambiguidades.
+   *
+   * Se o período (ou a margem) excede o limite, a análise não é completa: não se
+   * propõe nenhum par (`candidates: []`, `boundaryPairs: null`), para que nada
+   * pareça unívoco por falta de dados.
+   */
   async candidates(householdId: string, from?: Date, to?: Date) {
     const end = to ?? (await householdToday(this.prisma, householdId));
     const start = from ?? new Date(end.getTime() - 60 * DAY_MS);
+    if (start.getTime() > end.getTime()) throw new BadRequestException('O período acaba antes de começar.');
     const [{ items, truncated }, rates] = await Promise.all([
       this.loadItems(householdId, start, end),
-      this.rates.forPeriod(householdId, start, end),
+      this.rates.forPeriod(householdId, addDays(start, -EDGE_DAYS), addDays(end, EDGE_DAYS)),
     ]);
-    const rateFor = (a: string, b: string, date: Date) => pickRate(rates, a, b, date)?.rate ?? null;
-    // Money leaving a card is never half of a pair, and a card is only paid in its own currency.
-    const found = findTransferCandidates(items, rateFor).filter((c) => {
-      const debit = items.find((i) => i.transactionId === c.debit.transactionId)!;
-      const credit = items.find((i) => i.transactionId === c.credit.transactionId)!;
-      return !debit.isCardAccount && !(credit.isCardAccount && debit.currency !== credit.currency);
-    });
-    const candidates = await Promise.all(
-      found.map(async (c) => ({
-        ...c,
-        debit: { ...c.debit, date: c.debit.date.toISOString().slice(0, 10) },
-        credit: { ...c.credit, date: c.credit.date.toISOString().slice(0, 10) },
-        cardPayment: await this.cardPaymentOptions(householdId, items.find((i) => i.transactionId === c.credit.transactionId)!),
-      })),
-    );
-    return {
-      candidates,
-      // True when older movements of the period were not analysed (IMP-020).
-      truncated,
+    const period = { from: formatIso(start), to: formatIso(end) };
+    const base = {
+      period,
       limit: ANALYSIS_LIMIT,
       // Câmbio só é proposto com taxa de relatório registada (nunca inventada).
       crossCurrencyNote:
         'Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par.',
     };
+    // True when movements of the period (or of its edges) were not all analysed (IMP-020).
+    if (truncated) return { ...base, truncated: true, boundaryPairs: null, candidates: [] };
+
+    const rateFor = (a: string, b: string, date: Date) => pickRate(rates, a, b, date)?.rate ?? null;
+    const byId = new Map(items.map((i) => [i.transactionId, i]));
+    // Money leaving a card is never half of a pair, and a card is only paid in its own currency.
+    const found = findTransferCandidates(items, rateFor).filter((c) => {
+      const debit = byId.get(c.debit.transactionId)!;
+      const credit = byId.get(c.credit.transactionId)!;
+      return !debit.isCardAccount && !(credit.isCardAccount && debit.currency !== credit.currency);
+    });
+    const legsInside = (c: (typeof found)[number]) => [byId.get(c.debit.transactionId)!, byId.get(c.credit.transactionId)!].filter((i) => i.inPeriod).length;
+    const inside = found.filter((c) => legsInside(c) === 2);
+    const boundaryPairs = found.filter((c) => legsInside(c) === 1).length;
+    const candidates = await Promise.all(
+      inside.map(async (c) => ({
+        ...c,
+        debit: { ...c.debit, date: c.debit.date.toISOString().slice(0, 10) },
+        credit: { ...c.credit, date: c.credit.date.toISOString().slice(0, 10) },
+        cardPayment: await this.cardPaymentOptions(householdId, byId.get(c.credit.transactionId)!),
+      })),
+    );
+    return { ...base, truncated: false, boundaryPairs, candidates };
   }
 
   /**
