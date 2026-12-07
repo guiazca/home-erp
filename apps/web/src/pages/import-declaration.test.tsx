@@ -104,7 +104,7 @@ describe('statement import: a possible duplicate needs a declaration (IMP-010)',
     const calls = await openPreview();
     const row = screen.getByLabelText('Importar linha 3').closest('tr')!;
     expect(row.textContent).toContain('Marcar esta linha exige declarar que é outro movimento');
-    expect(row.textContent).toContain('Este ecrã não a liga a um movimento já registado');
+    expect(row.textContent).toContain('Nenhum movimento registado é sugerido para esta linha');
     expect(screen.getByLabelText('Importar linha 2').closest('tr')!.textContent).not.toContain('exige declarar');
     tick(3);
     choose(3);
