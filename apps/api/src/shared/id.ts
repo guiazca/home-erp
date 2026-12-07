@@ -19,5 +19,5 @@ export function isUuid(value: unknown): value is string {
   );
 }
 
-/** Forma de um UUID (qualquer versão). Um cursor que não a tenha nunca chega ao Prisma (coluna uuid). */
+/** Shape of a UUID (any version). A cursor without it never reaches Prisma (uuid column). */
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

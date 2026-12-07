@@ -6,7 +6,7 @@ const HOUSEHOLD = '0190f3a4-0000-7000-8000-000000000001';
 const RULE = '0190f3a4-0000-7000-8000-000000000002';
 const CURSOR = '0190f3a4-0000-7000-8000-000000000003';
 
-/** Controlador com serviço falso: cobre a leitura dos parâmetros de query, sem base de dados. */
+/** Controller with a fake service: covers reading the query parameters, without a database. */
 function build() {
   const listDismissed = vi.fn().mockResolvedValue({ items: [], nextCursor: null });
   const controller = new RecurringController({ listDismissed } as unknown as RecurringService);
