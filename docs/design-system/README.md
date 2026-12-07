@@ -6,9 +6,11 @@ novas**. Os componentes vivem em `apps/web/src/ui/`, conforme a
 [proposta de 26/11](../plans/13-design-system-proposta.md) e o
 [README de `ui/`](../../apps/web/src/ui/README.md).
 
-Esta pasta é a fundação documental para a futura biblioteca e o Storybook. Não
-implementa nada. A implementação depende de decisões do proprietário (secção 3)
-e de um lote aprovado.
+Esta pasta reúne documentação complementar para a futura biblioteca e o Storybook.
+O [plano mestre único](../plans/16-biblioteca-componentes-storybook.md) mantém o
+estado das áreas, a ordem de trabalho e a continuidade das próximas execuções.
+O [inventário de tokens](../plans/17-tokens-de-design.md) mantém os identificadores
+T1–T7 e D-T1–D-T6 de referência. Nada aqui implementa ou aprova alterações.
 
 ## Documentos
 
@@ -21,8 +23,9 @@ A proposta de 26/11 continua a ser o documento de decisão. Este inventário
 
 ## Roteiro das execuções
 
-A missão é contínua. Cada execução escolhe uma área pequena, aprofunda-a e
-atualiza esta secção.
+Roteiro original desta medição, mantido como referência complementar. Para o
+estado corrente e próximas ações, atualizar apenas o plano mestre 16. A organização
+no monorepo já tem uma proposta nesse plano.
 
 | Ordem | Área | Conteúdo previsto | Estado |
 | --- | --- | --- | --- |
@@ -42,7 +45,7 @@ caminho próprio:
    Mandato F-DS: só local, sem Chromatic, sem alojamento externo.
 2. **Reabrir a escolha de MUI (ADR-0003).** Mandato F-DS. Se mudar, é um ADR novo
    que substitui a parte relevante.
-3. **Tema escuro com seletor manual** (T6 no inventário).
+3. **Tema escuro com seletor manual** (D-T6 no documento 17).
 4. **Iconografia**: sem ícones por agora; qualquer biblioteca é dependência.
 5. **Agrupamento da navegação** (proposta de 26/11, secção 2): ainda sem decisão.
 
