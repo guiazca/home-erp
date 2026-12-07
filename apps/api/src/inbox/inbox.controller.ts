@@ -1,6 +1,6 @@
 import { householdToday } from '../shared/household-today';
 import { Body, Controller, Get, Injectable, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import type { Prisma } from '@prisma/client';
 import { NotFoundException } from '@nestjs/common';
@@ -217,7 +217,7 @@ export class ResolveDto {
 }
 
 export class ListInboxQuery {
-  @IsOptional() @IsIn(['OPEN', 'RESOLVED', 'ALL'] as const) status?: 'OPEN' | 'RESOLVED' | 'ALL';
+  @IsOptional() @IsString() status?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
   @IsOptional() @IsUUID() cursor?: string;
 }
@@ -232,7 +232,9 @@ export class InboxController {
 
   @Get()
   list(@HouseholdId() householdId: string, @Query() query: ListInboxQuery) {
-    return this.inbox.list(householdId, query.status ?? 'OPEN', { limit: query.limit, cursor: query.cursor });
+    // Unknown values are not rejected (no 400, as on origin/main); the service maps them to the RESOLVED branch.
+    const status = (query.status ?? 'OPEN') as 'OPEN' | 'RESOLVED' | 'ALL';
+    return this.inbox.list(householdId, status, { limit: query.limit, cursor: query.cursor });
   }
 
   @Get('counts')

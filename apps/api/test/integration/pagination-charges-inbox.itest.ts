@@ -1,9 +1,9 @@
 /** DE-12: paginação das cobranças descartadas e da fila de pendências. Dados sintéticos. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { BadRequestException, NotFoundException, ValidationPipe } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
 import { RecurringService } from '../../src/recurring/recurring.service';
-import { InboxService, ListInboxQuery } from '../../src/inbox/inbox.controller';
+import { InboxService } from '../../src/inbox/inbox.controller';
 import { newId } from '../../src/shared/id';
 
 const { prisma } = connect();
@@ -155,7 +155,7 @@ describe('cobranças descartadas de uma regra', () => {
     expect(page.items).toHaveLength(2);
   });
 
-  it('com mais de 50 descartadas e datas iguais noutra regra, a paginação não repete nem perde e a ordem é total', async () => {
+  it('com mais de 50 descartadas e datas iguais noutra regra, a paginação não repete nem perde e segue a ordem por data', async () => {
     const H = await makeHousehold(prisma, 'DE12TIE');
     const a = await makeRule(H.householdId, 'Empate A');
     const b = await makeRule(H.householdId, 'Empate B');
@@ -165,7 +165,8 @@ describe('cobranças descartadas de uma regra', () => {
 
     const seen = await walk((cursor) => recurring.listDismissed(H.householdId, a, { limit: 50, cursor }));
 
-    // Oráculo independente: a data é única por regra, logo a ordem por data é a ordem total esperada.
+    // Oráculo: ordem por data. A data é única por regra, por isso a ordem por data basta aqui;
+    // este teste não exercita o desempate por id.
     const expected = (
       await prisma.expectedCharge.findMany({ where: { ruleId: a }, orderBy: { dueDate: 'desc' }, select: { id: true } })
     ).map((c) => c.id);
@@ -275,17 +276,33 @@ describe('fila de pendências (inbox)', () => {
     expect(result).toEqual({ items: [], nextCursor: null });
   });
 
-  it('um status desconhecido é 400 pelo ValidationPipe global (antes caía em OPEN); um válido passa', async () => {
-    // Mesmas opções do ValidationPipe global de apps/api/src/main.ts.
-    const pipe = new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-      transformOptions: { enableImplicitConversion: false },
-    });
-    const meta = { type: 'query' as const, metatype: ListInboxQuery };
+  it('resolver a linha do cursor entre duas páginas não faz saltar nem repetir (Carregar mais)', async () => {
+    const H = await makeHousehold(prisma, 'DE12INBCUR');
+    await openItems(H.householdId, 120);
+    // Oráculo: a ordem da fila antes de qualquer alteração.
+    const before = (
+      await prisma.reviewItem.findMany({
+        where: { householdId: H.householdId, status: 'OPEN' },
+        orderBy: [{ severity: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+        select: { id: true },
+      })
+    ).map((r) => r.id);
 
-    await expect(pipe.transform({ status: 'FOO' }, meta)).rejects.toBeInstanceOf(BadRequestException);
-    await expect(pipe.transform({ status: 'RESOLVED' }, meta)).resolves.toMatchObject({ status: 'RESOLVED' });
+    const first = await inbox.list(H.householdId, 'OPEN', { limit: 50 });
+    const cursorId = first.nextCursor!;
+    expect(first.items[49]!.id).toBe(cursorId);
+    // O utilizador resolve o último item da página 1, que é o cursor.
+    await prisma.reviewItem.update({ where: { id: cursorId }, data: { status: 'RESOLVED' } });
+
+    // «Carregar mais» continua a partir do cursor já resolvido.
+    const rest: string[] = [];
+    let cursor: string | null = cursorId;
+    for (let guard = 0; cursor && guard < 100; guard++) {
+      const page = await inbox.list(H.householdId, 'OPEN', { limit: 50, cursor });
+      rest.push(...page.items.map((i) => i.id));
+      cursor = page.nextCursor;
+    }
+
+    expect([...first.items.map((i) => i.id), ...rest]).toEqual(before);
   });
 });
