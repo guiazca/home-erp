@@ -107,7 +107,7 @@ export interface PreviewRecord {
   suggestedCategoryId: string | null;
   suggestedCategoryName: string | null;
   /** Existing ledger movement proposed for "link" instead of "create". */
-  linkCandidate: LinkCandidate | null;
+  linkCandidate: PreviewLinkCandidate | null;
   /**
    * A bank line that looks like a card payment already recorded: a suggestion to
    * link it to `linkTo` instead of importing the money again.
@@ -119,6 +119,11 @@ export interface PreviewRecord {
     /** A recorded payment this line can be linked to. A suggestion: never applied alone. */
     existingPayment: LinkCandidate | null;
   } | null;
+}
+
+/** A suggested link, with the manual movement it points to, so the person can compare. */
+export interface PreviewLinkCandidate extends LinkCandidate {
+  movement: { date: string; description: string; amount: string; currency: string };
 }
 
 /** How far apart two records of one payment can be dated. */
@@ -748,12 +753,39 @@ export class ImportsService {
       })),
     );
 
+    // What the person compares before linking: the movement's description. The amount and
+    // currency are the line's, which the candidate already matches (same account, value, money).
+    const offered = [...linkCandidates.values()].map((c) => c.transactionId);
+    const movements = new Map(
+      (
+        offered.length
+          ? await this.prisma.transaction.findMany({
+              where: { householdId, id: { in: offered } },
+              select: { id: true, date: true, description: true },
+            })
+          : []
+      ).map((t) => [t.id, t]),
+    );
+
     return results.map((r) => {
       const existingPayment = existingPayments.get(r.id) ?? null;
       const recorded = recordedPayments.get(r.id);
+      const candidate = linkCandidates.get(r.id);
+      const movement = candidate && movements.get(candidate.transactionId);
       return {
         ...r,
-        linkCandidate: linkCandidates.get(r.id) ?? null,
+        linkCandidate:
+          candidate && movement
+            ? {
+                ...candidate,
+                movement: {
+                  date: formatIso(movement.date),
+                  description: movement.description,
+                  amount: r.amount ?? "",
+                  currency: r.currency ?? accountCurrency,
+                },
+              }
+            : null,
         recordedCardPayment: recorded
           ? { linkTo: recorded.transactionId }
           : null,

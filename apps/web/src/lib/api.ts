@@ -377,6 +377,13 @@ export interface PreviewRecord {
   suggestedCategoryName: string | null;
   /** A bank line already recorded as a card payment; `linkTo` is the payment it can stand for. */
   recordedCardPayment?: { linkTo: string } | null;
+  /** A manual movement already recorded that the line may be linked to. A suggestion: never applied alone. */
+  linkCandidate?: {
+    transactionId: string;
+    daysApart: number;
+    ambiguous: boolean;
+    movement: { date: string; description: string; amount: string; currency: string };
+  } | null;
   /** Positive lines of a credit card: the person says what each one is. */
   cardCredit?: {
     suggestion: { kind: 'REFUND' | 'PAYMENT'; reason: string } | null;

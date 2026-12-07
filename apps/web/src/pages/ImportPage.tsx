@@ -29,6 +29,7 @@ import {
   separateMovementFlag,
 } from "./separate-movement";
 import { ImportBatchLines } from "./ImportBatchLines";
+import { LinkedMovementChoice } from "./LinkedMovementChoice";
 import { UNREADABLE_STATEMENT, decodeStatement } from "./decode-statement";
 import {
   FileLines,
@@ -249,11 +250,26 @@ export function ImportPage({ me }: { me: Me }) {
     (l) => l !== null && l !== "incomplete",
   );
   const incompleteCardLines = cardLines.includes("incomplete");
-  const linkedBankLines = (preview?.records ?? []).flatMap((r) =>
-    bankChoices[r.id] === "LINK" && r.recordedCardPayment
-      ? [{ recordId: r.id, linkToTransactionId: r.recordedCardPayment.linkTo }]
-      : [],
-  );
+  /** A manual movement this line may be linked to; a card payment has its own choice. */
+  const linkOffer = (r: PreviewRecord) =>
+    r.linkCandidate && !r.recordedCardPayment && !r.cardCredit ? r.linkCandidate : null;
+  const linkedBankLines = (preview?.records ?? []).flatMap((r) => {
+    const target = r.recordedCardPayment?.linkTo ?? linkOffer(r)?.transactionId;
+    return bankChoices[r.id] === "LINK" && target
+      ? [{ recordId: r.id, linkToTransactionId: target }]
+      : [];
+  });
+  /** The choice for a line that may already be recorded: drops what was selected unless it is another movement. */
+  const chooseBank = (recordId: string, next: BankPaymentChoice): void => {
+    setBankChoices((current) => ({ ...current, [recordId]: next }));
+    if (next !== "SEPARATE") {
+      setSelected((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(([id]) => id !== recordId),
+        ),
+      );
+    }
+  };
 
   const selections = (): Selection[] => [
     ...Object.entries(selected).map(([recordId, categoryId]) => {
@@ -309,7 +325,9 @@ export function ImportPage({ me }: { me: Me }) {
                 ? "Não importada: não disse o que é esta linha (devolução ou pagamento)."
                 : r.recordedCardPayment && bankChoices[r.id] !== "SEPARATE"
                   ? "Não importada: parece um pagamento de cartão já registado e ficou em «Ignorar»."
-                  : r.suggestedCategoryId
+                  : linkOffer(r) && bankChoices[r.id] !== "SEPARATE"
+                    ? "Não importada: parece um movimento já registado e ficou em «Ignorar»."
+                    : r.suggestedCategoryId
                     ? undefined
                     : NO_SUGGESTION,
             ),
@@ -932,8 +950,9 @@ export function ImportPage({ me }: { me: Me }) {
                     const checked = record.id in selected;
                     const asksCard = Boolean(record.cardCredit && card);
                     // Until it is said to be another movement, such a line takes no category.
+                    const offer = linkOffer(record);
                     const asksBank =
-                      Boolean(record.recordedCardPayment) &&
+                      (Boolean(record.recordedCardPayment) || Boolean(offer)) &&
                       bankChoices[record.id] !== "SEPARATE";
 
                     return (
@@ -1027,6 +1046,7 @@ export function ImportPage({ me }: { me: Me }) {
                           {/* A recorded card payment in the preview has its own choice, which says the same. */}
                           {refusalOf(record)?.recorded &&
                             !record.recordedCardPayment &&
+                            !offer &&
                             checked &&
                             !asksCard && (
                               <SeparateMovementDeclaration
@@ -1072,21 +1092,16 @@ export function ImportPage({ me }: { me: Me }) {
                             <RecordedCardPayment
                               line={record.lineNumber}
                               value={bankChoices[record.id] ?? ""}
-                              onChange={(next) => {
-                                setBankChoices((current) => ({
-                                  ...current,
-                                  [record.id]: next,
-                                }));
-                                if (next !== "SEPARATE") {
-                                  setSelected((current) =>
-                                    Object.fromEntries(
-                                      Object.entries(current).filter(
-                                        ([id]) => id !== record.id,
-                                      ),
-                                    ),
-                                  );
-                                }
-                              }}
+                              onChange={(next) => chooseBank(record.id, next)}
+                            />
+                          )}
+                          {offer && (
+                            <LinkedMovementChoice
+                              line={record.lineNumber}
+                              candidate={offer}
+                              locale={locale}
+                              value={bankChoices[record.id] ?? ""}
+                              onChange={(next) => chooseBank(record.id, next)}
                             />
                           )}
                           {asksCard ? (
