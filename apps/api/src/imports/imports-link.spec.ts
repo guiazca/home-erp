@@ -14,7 +14,7 @@ function build(existing: { householdId: string; linked?: boolean }) {
     $queryRaw: vi.fn(() => Promise.resolve([])),
     transaction: { findFirst: vi.fn(() => Promise.resolve({ importedRecordId: null })), update: vi.fn() },
     importedRecordLink: { create: vi.fn() },
-    importedRecord: { updateMany: vi.fn(() => Promise.resolve({ count: 1 })) },
+    importedRecord: { updateMany: vi.fn(() => Promise.resolve({ count: 1 })), findMany: vi.fn(() => Promise.resolve([])) },
     reconciliationMatch: { create: vi.fn() },
     importBatch: { update: vi.fn() },
     auditEvent: { create: vi.fn() },

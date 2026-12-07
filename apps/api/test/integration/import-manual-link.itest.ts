@@ -191,3 +191,55 @@ describe('ambiguous candidates are never linked automatically (#123)', () => {
     expect(await linksOf(W.householdId)).toBe(0);
   });
 });
+
+describe('a link keeps the movement as it was, and never takes a line already imported (#123)', () => {
+  it('leaves the movement, its postings and its category unchanged after a link', async () => {
+    const W = await world('LINK-KEEP', '2026-11-02', '2026-11-03,Loja sintetica,-5.00');
+    const snapshot = async () => ({
+      tx: await prisma.transaction.findUniqueOrThrow({ where: { id: W.manual.id }, select: { description: true, date: true, status: true } }),
+      postings: await prisma.posting.findMany({
+        where: { transactionId: W.manual.id },
+        select: { accountId: true, categoryId: true, amount: true, currency: true },
+        orderBy: { id: 'asc' },
+      }),
+    });
+    const before = await snapshot();
+
+    const result = await imports.confirm(W.householdId, W.batch.batchId, [
+      { recordId: W.batch.records[0]!.id, linkToTransactionId: W.manual.id },
+    ]);
+
+    expect(result.errors).toEqual([]);
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it('does not link a second copy of a line already imported to another movement of the same amount', async () => {
+    const W = await world('LINK-COPY', '2026-11-02', '2026-11-03,Loja sintetica,-5.00');
+    const second = await transactions.createExpense(W.householdId, {
+      accountId: W.bank,
+      categoryId: W.expenseCategoryId,
+      amount: '5',
+      currency: 'EUR',
+      date: day('2026-11-02'),
+      description: 'Despesa manual sintetica dois',
+    });
+    // Two previews of the same statement, both made before either is confirmed.
+    const again = await W.load('2026-11-03,Loja sintetica,-5.00');
+
+    const first = await imports.confirm(W.householdId, W.batch.batchId, [
+      { recordId: W.batch.records[0]!.id, linkToTransactionId: W.manual.id },
+    ]);
+    const movements = await W.movements();
+    const balance = await W.balance();
+    const copy = await imports.confirm(W.householdId, again.batchId, [
+      { recordId: again.records[0]!.id, linkToTransactionId: second.id },
+    ]);
+
+    expect(first.imported).toBe(1);
+    expect(copy.imported).toBe(0);
+    expect(await prisma.reconciliationMatch.count({ where: { transactionId: second.id, isConfirmed: true } })).toBe(0);
+    expect(await linksOf(W.householdId)).toBe(1);
+    expect(await W.movements()).toBe(movements);
+    expect(await W.balance()).toBe(balance);
+  });
+});

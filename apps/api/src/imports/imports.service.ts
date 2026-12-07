@@ -1069,6 +1069,7 @@ export class ImportsService {
               batchId,
               record,
               selection.linkToTransactionId,
+              fileRule,
               actorId,
             ),
           );
@@ -1844,8 +1845,10 @@ export class ImportsService {
       parsedAmount: { equals(v: unknown): boolean } | null;
       parsedDate: Date | null;
       parsedCurrency: string | null;
+      externalId: string | null;
     },
     transactionId: string,
+    fileRule: FileRule,
     actorId?: string,
   ): Promise<boolean> {
     const posting = await this.prisma.posting.findFirst({
@@ -1905,6 +1908,19 @@ export class ImportsService {
       // A link creates no posting: steps 1 and 2 only.
       await this.lockImportQueues(tx, accountId);
       await this.lockMovement(tx, householdId, transactionId);
+      await this.lockAccountRow(tx, householdId, accountId);
+      // The same rule as the creation of a line: a copy of a line already imported is not
+      // linked again, whichever movement it is aimed at. Checked before anything is written.
+      const repeats = !(await this.acceptsLine(
+        tx,
+        householdId,
+        accountId,
+        batchId,
+        accountCurrency,
+        fileRule,
+        record,
+      ));
+      if (repeats) return false;
       const claim = await tx.importedRecord.updateMany({
         where: { id: record.id, isImported: false },
         data: { isImported: true },
