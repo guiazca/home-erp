@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type Category, type Me, type RecurringFrequency, type RecurringRule } from '../lib/api';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal, toFieldText } from '../lib/amount';
@@ -59,11 +59,12 @@ export function RecurringPage({ me }: { me: Me }) {
   const list = recurring.data;
   if (!list) return <QueryState query={recurring}>{() => null}</QueryState>;
 
-  const upcoming = list
+  // Resumo: cada regra traz só as suas próximas cobranças (ver RecurringService.list).
+  const allUpcoming = list
     .filter((r) => r.isActive)
     .flatMap((r) => r.nextCharges.filter((c) => c.status !== 'MATCHED' && c.status !== 'DISMISSED').map((c) => ({ rule: r, charge: c })))
-    .sort((a, b) => a.charge.dueDate.localeCompare(b.charge.dueDate))
-    .slice(0, 10);
+    .sort((a, b) => a.charge.dueDate.localeCompare(b.charge.dueDate));
+  const upcoming = allUpcoming.slice(0, 10);
 
   return (
     <>
@@ -132,6 +133,9 @@ export function RecurringPage({ me }: { me: Me }) {
               ))}
             </tbody>
           </table>
+          {allUpcoming.length > upcoming.length && (
+            <p className="small muted">Mostram-se só os {upcoming.length} vencimentos mais próximos.</p>
+          )}
         </div>
       )}
 
@@ -164,18 +168,7 @@ export function RecurringPage({ me }: { me: Me }) {
                       <div className="small muted">
                         {[r.category, r.account].filter(Boolean).join(' · ') || '—'}
                       </div>
-                      {Boolean(r.dismissedCharges?.length) && (
-                        <details className="small muted">
-                          <summary>Cobranças descartadas ({r.dismissedCharges!.length})</summary>
-                          <ul>
-                            {r.dismissedCharges!.map((c) => (
-                              <li key={c.id}>
-                                {formatDate(c.dueDate, locale)}: {c.reason}
-                              </li>
-                            ))}
-                          </ul>
-                        </details>
-                      )}
+                      {r.dismissedCount > 0 && <DismissedCharges ruleId={r.id} count={r.dismissedCount} locale={locale} />}
                     </td>
                     <td>
                       {FREQUENCY_LABELS[r.frequency]}
@@ -208,6 +201,46 @@ export function RecurringPage({ me }: { me: Me }) {
 }
 
 /** Tolerated change, in percent: two decimals, as the API takes it. */
+/** Descartadas de uma regra, por páginas. Só pede a primeira página quando a secção abre. */
+function DismissedCharges({ ruleId, count, locale }: { ruleId: string; count: number; locale: string }) {
+  const [open, setOpen] = useState(false);
+  const charges = useInfiniteQuery({
+    queryKey: ['recurring', ruleId, 'dismissed-charges'],
+    enabled: open,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => {
+      const query = new URLSearchParams({ limit: '50' });
+      if (pageParam) query.set('cursor', pageParam);
+      return api.get<{ items: Array<{ id: string; dueDate: string; reason: string | null }>; nextCursor: string | null }>(
+        `/recurring/${ruleId}/dismissed-charges?${query}`,
+      );
+    },
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  });
+  const rows = charges.data?.pages.flatMap((page) => page.items) ?? [];
+
+  return (
+    <details className="small muted" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>Cobranças descartadas ({count})</summary>
+      {rows.length > 0 && (
+        <ul>
+          {rows.map((c) => (
+            <li key={c.id}>
+              {formatDate(c.dueDate, locale)}: {c.reason}
+            </li>
+          ))}
+        </ul>
+      )}
+      <ErrorAlert error={charges.error} />
+      {charges.hasNextPage && (
+        <button type="button" className="secondary small" disabled={charges.isFetchingNextPage} onClick={() => void charges.fetchNextPage()}>
+          Carregar mais
+        </button>
+      )}
+    </details>
+  );
+}
+
 const PERCENT = { maxDecimals: 2, unit: '%' } as const;
 
 function RuleForm({

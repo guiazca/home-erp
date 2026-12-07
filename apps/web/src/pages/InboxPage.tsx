@@ -1,6 +1,6 @@
 import { addIsoDays } from '../lib/calendar';
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type InboxItem, type Me } from '../lib/api';
 import { formatMoney, todayIso } from '../lib/format';
 import { QueryState } from '../ui';
@@ -36,9 +36,13 @@ export function InboxPage({ me }: { me: Me }) {
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  const inbox = useQuery<InboxItem[]>({
+  // A fila chega por páginas: "Carregar mais" pede a seguinte, nunca a trunca em silêncio.
+  const inbox = useInfiniteQuery({
     queryKey: ['inbox'],
-    queryFn: () => api.get<InboxItem[]>('/inbox'),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      api.get<{ items: InboxItem[]; nextCursor: string | null }>(pageParam ? `/inbox?cursor=${pageParam}` : '/inbox'),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
 
   const invalidate = () => {
@@ -64,7 +68,7 @@ export function InboxPage({ me }: { me: Me }) {
     onSuccess: invalidate,
   });
 
-  const items = inbox.data;
+  const items = inbox.data?.pages.flatMap((page) => page.items);
   if (!items) return <QueryState query={inbox}>{() => null}</QueryState>;
 
   return (
@@ -219,6 +223,11 @@ export function InboxPage({ me }: { me: Me }) {
               </article>
             );
           })}
+          {inbox.hasNextPage && (
+            <button type="button" className="secondary" disabled={inbox.isFetchingNextPage} onClick={() => void inbox.fetchNextPage()}>
+              Carregar mais
+            </button>
+          )}
         </div>
       )}
     </>

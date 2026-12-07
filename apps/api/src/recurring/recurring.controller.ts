@@ -1,5 +1,5 @@
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
   IsBoolean,
   IsEnum,
@@ -60,6 +60,11 @@ export class UpdateRecurringDto {
   @IsOptionalNotNull() @IsBoolean() isActive?: boolean;
 }
 
+export class ListDismissedQuery {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
+  @IsOptional() @IsUUID() cursor?: string;
+}
+
 export class MatchChargeDto {
   @IsUUID() transactionId!: string;
 }
@@ -75,6 +80,15 @@ export class RecurringController {
   @Get()
   list(@HouseholdId() householdId: string) {
     return this.recurring.list(householdId);
+  }
+
+  @Get(':id/dismissed-charges')
+  listDismissed(
+    @HouseholdId() householdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: ListDismissedQuery,
+  ) {
+    return this.recurring.listDismissed(householdId, id, { limit: query.limit, cursor: query.cursor });
   }
 
   @Post()

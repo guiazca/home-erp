@@ -1,6 +1,8 @@
 import { householdToday } from '../shared/household-today';
 import { Body, Controller, Get, Injectable, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { IsEnum, IsOptional, IsString, Length } from 'class-validator';
+import { IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+import type { Prisma } from '@prisma/client';
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecurringService } from '../recurring/recurring.service';
@@ -29,30 +31,53 @@ export class InboxService {
     private readonly contractAudit?: ContractAuditService,
   ) {}
 
-  async list(householdId: string, status: 'OPEN' | 'RESOLVED' | 'ALL' = 'OPEN') {
+  /** Uma página da fila, pela ordem de prioridade. O cursor tem de ser uma pendência deste household. */
+  async list(
+    householdId: string,
+    status: 'OPEN' | 'RESOLVED' | 'ALL' = 'OPEN',
+    filters: { cursor?: string; limit?: number } = {},
+  ) {
     const today = await householdToday(this.prisma, householdId);
+    const limit = Math.min(filters.limit ?? 50, 200);
 
-    const items = await this.prisma.reviewItem.findMany({
-      where: {
-        householdId,
-        ...(status === 'ALL'
-          ? {}
-          : status === 'OPEN'
-            ? {
-                OR: [
-                  { status: 'OPEN' },
-                  // Adiados voltam a aparecer quando o prazo passa.
-                  { status: 'SNOOZED', snoozedUntil: { lte: today } },
-                ],
-              }
-            : { status: 'RESOLVED' }),
-      },
+    const statusFilter: Prisma.ReviewItemWhereInput =
+      status === 'ALL'
+        ? {}
+        : status === 'OPEN'
+          ? {
+              OR: [
+                { status: 'OPEN' },
+                // Adiados voltam a aparecer quando o prazo passa.
+                { status: 'SNOOZED', snoozedUntil: { lte: today } },
+              ],
+            }
+          : { status: 'RESOLVED' };
+
+    if (filters.cursor) {
+      const owned = await this.prisma.reviewItem.findFirst({
+        where: { id: filters.cursor, householdId },
+        select: { id: true },
+      });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+
+    const rows = await this.prisma.reviewItem.findMany({
+      // The cursor row may have left the filter since the previous page (resolved,
+      // snoozed). It stays in the query so that `skip: 1` drops it, not the next row.
+      where: filters.cursor
+        ? { householdId, OR: [{ AND: [statusFilter] }, { id: filters.cursor }] }
+        : { householdId, ...statusFilter },
       include: { discrepancy: true },
-      orderBy: [{ severity: 'desc' }, { createdAt: 'desc' }],
-      take: 100,
+      // `id` makes the order total: without it the cursor skips and repeats tied rows.
+      orderBy: [{ severity: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
     });
 
-    return items.map((item) => ({
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+
+    const items = page.map((item) => ({
       id: item.id,
       kind: item.kind,
       severity: item.severity,
@@ -80,6 +105,8 @@ export class InboxService {
           }
         : null,
     }));
+
+    return { items, nextCursor: hasMore ? page[page.length - 1]!.id : null };
   }
 
   async counts(householdId: string) {
@@ -189,6 +216,12 @@ export class ResolveDto {
   @IsOptional() @IsString() @Length(0, 500) resolution?: string;
 }
 
+export class ListInboxQuery {
+  @IsOptional() @IsIn(['OPEN', 'RESOLVED', 'ALL'] as const) status?: 'OPEN' | 'RESOLVED' | 'ALL';
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
+  @IsOptional() @IsUUID() cursor?: string;
+}
+
 export class SnoozeDto {
   @IsCivilDate() until!: string;
 }
@@ -198,11 +231,8 @@ export class InboxController {
   constructor(private readonly inbox: InboxService) {}
 
   @Get()
-  list(
-    @HouseholdId() householdId: string,
-    @Query('status') status?: 'OPEN' | 'RESOLVED' | 'ALL',
-  ) {
-    return this.inbox.list(householdId, status ?? 'OPEN');
+  list(@HouseholdId() householdId: string, @Query() query: ListInboxQuery) {
+    return this.inbox.list(householdId, query.status ?? 'OPEN', { limit: query.limit, cursor: query.cursor });
   }
 
   @Get('counts')

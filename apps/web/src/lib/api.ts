@@ -710,8 +710,8 @@ export interface RecurringRule {
   category: string | null;
   account: string | null;
   nextCharges: RecurringCharge[];
-  /** Discarded charges, newest first: history that stays. */
-  dismissedCharges?: Array<{ id: string; dueDate: string; reason: string | null }>;
+  /** Discarded charges: history that stays. The list is paged: GET /recurring/:id/dismissed-charges. */
+  dismissedCount: number;
 }
 
 export interface Provider {
