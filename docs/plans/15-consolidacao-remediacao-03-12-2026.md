@@ -100,6 +100,8 @@ Implementar paginação com ordenação estável, pesquisa e filtros sobre todos
 Aplica-se a: UI-008 (seletor de débito), PRF-001 (relatório de transações).  
 Autorização: sessão interativa única (PR #159); não pertence ao worker diário.
 
+Integrada na `main` por PRs: #159 (UI-008, PRF-001, 04/12/2026, `28689f6`), #177 (importações, `9037efa`), #174 (cartões e faturas, `983ab1c`), #175 (contratos, `f39d639`), #176 (análise de transferências, `c69aec9`), #178 (cobranças descartadas, inbox e calendário, `fe239c6`) e #172 (relatório IMP-120, `6b209f7`). Pendência aberta: paginação da pré-visualização de importação (`POST /imports`), adiada por decisão do proprietário (08/12/2026). Por isso a secção não está marcada como concluída.
+
 ### ADR-0029 — Atomicidade de importação por movimento
 
 Decisão do proprietário (03/12): Manter atomicidade por movimento em vez de por lote.  

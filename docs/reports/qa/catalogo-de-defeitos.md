@@ -7,8 +7,8 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | Conjunto | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
-|   integrados na `main`, **sem release** | 6 | 22 | 41 | 35 | 104 |
-|   corrigidos em branch, por integrar | 0 | 0 | 3 | 1 | 4 |
+|   integrados na `main`, **sem release** | 6 | 22 | 43 | 35 | 106 |
+|   corrigidos em branch, por integrar | 0 | 0 | 1 | 1 | 2 |
 |   **não implementados** (aberto) | 0 | 0 | 8 | 1 | 9 |
 |   parciais (a PR declara que falta parte) | 0 | 0 | 5 | 2 | 7 |
 |   pendentes (fundidos; revisão, validação ou decisão por fazer) | 0 | 0 | 1 | 0 | 1 |
@@ -123,7 +123,7 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | IMP-016 | integrado | [#97](https://github.com/guiazca/home-erp/pull/97) (código via [#79](https://github.com/guiazca/home-erp/pull/79)/[#80](https://github.com/guiazca/home-erp/pull/80)) | Valor inaceitável recusado em vez de 500; testes unitários no CI | Reauditoria, release |
 | IMP-018 | integrado | [#85](https://github.com/guiazca/home-erp/pull/85) | Cada linha não importada aparece com número e motivo; QA em Chrome real PASS WITH NOTES; fundida a 30/11 em `b9a77c2` | Reauditoria |
 | IMP-019 | integrado | [#97](https://github.com/guiazca/home-erp/pull/97) (código via [#79](https://github.com/guiazca/home-erp/pull/79)/[#80](https://github.com/guiazca/home-erp/pull/80)) | Datas com anos inválidos recusadas; testes unitários no CI | Reauditoria, release |
-| IMP-020 | aceite | [#81](https://github.com/guiazca/home-erp/pull/81), [#88](https://github.com/guiazca/home-erp/pull/88), [#124](https://github.com/guiazca/home-erp/pull/124) | Limite de 2 000 movimentos anunciado: API devolve `truncated` e `limit`, e o ecrã avisa. Decisão registada em `docs/reports/rem-004/decisoes.md` | Revisão e QA de #81 e #88 não registadas |
+| IMP-020 | aceite | [#81](https://github.com/guiazca/home-erp/pull/81), [#88](https://github.com/guiazca/home-erp/pull/88), [#124](https://github.com/guiazca/home-erp/pull/124), [#176](https://github.com/guiazca/home-erp/pull/176) | Limite de 2 000 movimentos anunciado: API devolve `truncated` e `limit`, e o ecrã avisa. Na análise de transferências (#176, 07/12/2026) o corte fica visível (`truncated`, `analysisNote`, candidatos `ambiguous`) e a análise nunca devolve `candidates: []` como se não houvesse transferências. Decisão registada em `docs/reports/rem-004/decisoes.md` | Revisão e QA de #81 e #88 não registadas |
 | IMP-022 | integrado | [#85](https://github.com/guiazca/home-erp/pull/85) | Coluna opcional vazia deixa de dar 400 (R2.8, fundida a 30/11) | Reauditoria |
 | XIMP-001 | integrado | [#71](https://github.com/guiazca/home-erp/pull/71) | Mapeamento reiniciado por ficheiro; revisão APPROVE WITH NOTES e QA PASS; fundida a 30/11 em `1fe21ab` | Reauditoria, release |
 | XIMP-002 | integrado | [#85](https://github.com/guiazca/home-erp/pull/85) | Linhas legítimas por marcar aparecem com motivo; fundida a 30/11 em `b9a77c2` | Reauditoria |
@@ -160,10 +160,10 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | CON-016 | parcial | [#87](https://github.com/guiazca/home-erp/pull/87), [#131](https://github.com/guiazca/home-erp/pull/131) | Falha de escrita apanhada pelo `put` (disco cheio) apaga o ficheiro parcial; ficheiros órfãos por processo morto ficam por tratar | Processo morto entre `put` e a transação; limpeza adiada para a issue #132 |
 | UI-004 | parcial | [#86](https://github.com/guiazca/home-erp/pull/86), [#134](https://github.com/guiazca/home-erp/pull/134) | Leituras falhadas mostram erro em vez de «não há dados» nas contas, cartões, câmbio, entrada, `PersonSelect`, contador, relatórios e calendário; fundida a 02/12 em `6c480d9`; 15 testes falham na `main` antes da correção | Dados em cache sem aviso quando a atualização falha (issue #135); QA em browser e resposta que não é JSON por testar; Configurações → Utilizadores (escrita, UI-003) |
 | UI-018 | integrado | [#133](https://github.com/guiazca/home-erp/pull/133) | Edição de contas com controlo de concorrência: `updatedAt` e `expectedUpdatedAt`, HTTP 409 e aviso na interface; fundida a 02/12 em `96831f9`; teste de regressão da PR | Revisão e QA em browser não registadas; reauditoria, release |
-| UI-008 | em branch | [#159](https://github.com/guiazca/home-erp/pull/159) | Paginação por cursor e pesquisa no seletor de débitos (`ContractsPage.tsx`); a escolha que sai da lista é limpa e só o débito visível é enviado. `pagination-regression.test.tsx` (componentes reais): 5 testes UI-008 falham com as páginas da `main` e passam na branch; 4 deles falhavam também no código anterior do PR #159 | Revisão, aprovação e integração; QA em browser não feito |
+| UI-008 | integrado | [#159](https://github.com/guiazca/home-erp/pull/159) | Paginação por cursor e pesquisa no seletor de débitos (`ContractsPage.tsx`); a escolha que sai da lista é limpa e só o débito visível é enviado. `pagination-regression.test.tsx` (componentes reais): 5 testes UI-008 falham com a página da `main` anterior à correção e passam após a correção; integrado a 04/12/2026 em `28689f6` | Reauditoria, release |
 | UI-014 | em branch | [#160](https://github.com/guiazca/home-erp/pull/160) | Testes de componente na branch: `aria-describedby` e `aria-invalid` no início de sessão; falham na `main` antes da correção | revisão |
 | UI-023 | em branch | [#160](https://github.com/guiazca/home-erp/pull/160) | Teste de componente na branch: aviso para `#convite=` com formato inválido; falha na `main` antes da correção | revisão |
-| PRF-001 | em branch | [#159](https://github.com/guiazca/home-erp/pull/159) | Paginação por cursor na lista de movimentos (`TransactionsPage.tsx`), reposta ao mudar pesquisa ou tipo; página seguinte vazia não diz «Sem transações». `pagination-regression.test.tsx`: 4 testes PRF-001, incluindo 100 prestações futuras à frente do gasto, falham com a página da `main` e passam na branch. Ordem estável e isolamento por household da API já cobertos em `list-cursor.itest.ts` | Revisão, aprovação e integração; QA em browser não feito |
+| PRF-001 | integrado | [#159](https://github.com/guiazca/home-erp/pull/159) | Paginação por cursor na lista de movimentos (`TransactionsPage.tsx`), reposta ao mudar pesquisa ou tipo; página seguinte vazia não diz «Sem transações». `pagination-regression.test.tsx`: 4 testes PRF-001, incluindo 100 prestações futuras à frente do gasto, falham com a página da `main` anterior à correção e passam após a correção. Ordem estável e isolamento por household da API já cobertos em `list-cursor.itest.ts`; integrado a 04/12/2026 em `28689f6` | Reauditoria, release |
 
 <a id="achados-posteriores"></a>
 
@@ -269,7 +269,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | CON-018 | Interface | 504 em HTML: sem mensagem; novo envio duplica | — | C | C2 | Integrado na `main`, sem release. |
 | UI-004 | Interface | Erro da API apresentado como «não há dados» | — | R | C2 | Parcialmente corrigido. |
 | UI-005 | Interface | Sessão revogada não leva ao login; dados em cache visíveis | — | R | C2 | Integrado na `main`, sem release. |
-| UI-008 | Interface | O seletor de débito só oferece as 200 despesas mais recentes | — | U | C2 | Em branch, por integrar. |
+| UI-008 | Interface | O seletor de débito só oferece as 200 despesas mais recentes | — | U | C2 | Integrado na `main`, sem release. |
 | UI-009 | Interface | Quem só lê vê ações de escrita | — | U | C2 | — |
 | UI-010 | Interface | Valores fora de vista em larguras estreitas | — | U | C1 | Fundido; validação por registar. |
 | UI-011 | Acessibilidade | Todos os ecrãs têm o mesmo título | — | U | C1 | — |
@@ -281,7 +281,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | UI-018 | Interface | Um formulário desatualizado repõe notas antigas | — | U | C2 | Integrado na `main`, sem release. |
 | UI-024 | Acessibilidade | Estados do calendário só diferem na cor do contorno | — | U | C2 | — |
 | UI-027 | Interface | Conta ou cartão alimentação sem movimentos não grava edições | — | R | C2 | Integrado na `main`, sem release. |
-| PRF-001 | Interface | Transações mostra só 100 linhas, sem paginação; prestações futuras escondem o que já se gastou | FIN-010, UI-007 | D R | C1 | Em branch, por integrar. Avaliações P1–P2. P2: a revisão cruzada confirmou a pesquisa e o CSV como contorno (1 avaliação P1, 3 P2). P1 se rever o mês neste ecrã for função essencial |
+| PRF-001 | Interface | Transações mostra só 100 linhas, sem paginação; prestações futuras escondem o que já se gastou | FIN-010, UI-007 | D R | C1 | Integrado na `main`, sem release. Avaliações P1–P2. P2: a revisão cruzada confirmou a pesquisa e o CSV como contorno (1 avaliação P1, 3 P2). P1 se rever o mês neste ecrã for função essencial |
 | PRF-002 | Desempenho | Relatório de benefícios dá sempre 500 acima de ~33 mil movimentos | — | U | C2 | Integrado na `main`, sem release. |
 | PRF-003 | Desempenho | Transações de 5 s expiram com um 500 genérico | CON-011, IMP-013 | D | C2 | — |
 | PRF-004 | Desempenho | Importação grande passa os 60 s do proxy e o ecrã não diz nada | — | R | C2 | — |
@@ -342,7 +342,7 @@ Defeitos confirmados sem correção completa (estado diferente de integrado), ag
 | Desempenho | 2 | 0 | 0 | 2 | 0 | PRF-003 (P2, C2), PRF-004 (P2, C2) |
 | Faturas | 1 | 0 | 0 | 1 | 0 | DOM-008 (P2, C2) |
 | Importação | 5 | 0 | 0 | 3 | 2 | IMP-010 (P2, C2), IMP-021 (P2, C2), TRC-008 (P2, C2), IMP-020 (P3, C2), TRC-021 (P3, C1) |
-| Interface | 7 | 0 | 0 | 5 | 2 | UI-004 (P2, C2), UI-008 (P2, C2), UI-009 (P2, C2), UI-010 (P2, C1), PRF-001 (P2, C1), UI-022 (P3, C1), UI-023 (P3, C1) |
+| Interface | 5 | 0 | 0 | 3 | 2 | UI-004 (P2, C2), UI-009 (P2, C2), UI-010 (P2, C1), UI-022 (P3, C1), UI-023 (P3, C1) |
 | Operação | 1 | 0 | 0 | 0 | 1 | CON-016 (P3, C1) |
 
 ## Estados por dimensão (não integrados)
@@ -359,7 +359,6 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | DOM-008 | P2 | parcial | na main (#83) | Não verificado: suite completa, HTTP e browser (declarado) | decisão | A PR declara «parcial» sem descrever o que falta; confirmar o âmbito com o proprietário |
 | CON-016 | P3 | parcial | na main (#87, #131) | Testes do caso de disco cheio; #131 sem teste de processo morto | adiado | Processo morto entre `put` e a transação; limpeza adiada para a issue #132 |
 | UI-004 | P2 | parcial | na main (#86, #134) | Testes de #134 (15 falham na `main` antes da correção); sem QA em browser | desenvolvimento | Cache sem aviso (issue #135); resposta que não é JSON e browser por testar; `/contas`, `/cartoes`, `PersonSelect` e contador já cobertos |
-| UI-008 | P2 | completa | não (PR #159, por integrar) | Testes de componente RED na `main`, GREEN na branch | revisão | Revisão independente e ordem de integração do proprietário; browser por testar |
 | UI-009 | P2 | não implementada | não | não | desenvolvimento | Quem só lê vê ações de escrita |
 | UI-010 | P2 | completa | na main (#78) | CI: testes de web | revisão | Revisão e QA de #78; Safari, Firefox e leitor de ecrã por testar |
 | UI-011 | P2 | não implementada | não | não | adiado | Todos os ecrãs com o mesmo título (adiado por decisão do proprietário em 02/12/2026; issue #129) |
@@ -370,7 +369,6 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | UI-022 | P3 | não implementada | não | não | desenvolvimento | Formulários perdem-se sem aviso; bloqueado na PR #78 |
 | UI-023 | P3 | em branch | [#160](https://github.com/guiazca/home-erp/pull/160) | Teste de componente na branch: aviso para `#convite=` com formato inválido; falha na `main` antes da correção | revisão | Browser por testar |
 | UI-024 | P2 | não implementada | não | não | adiado | Estados do calendário só diferem na cor do contorno (adiado por decisão do proprietário em 02/12/2026; issue #129) |
-| PRF-001 | P2 | completa | não (PR #159, por integrar) | Testes de componente RED na `main`, GREEN na branch | revisão | Revisão independente e ordem de integração do proprietário; browser por testar |
 | PRF-003 | P2 | não implementada | não | não | desenvolvimento | Transações de 5 s expiram com 500; #87 mediu 4 respostas 500 em importações paralelas |
 | PRF-004 | P2 | não implementada | não | não | desenvolvimento | Importação grande passa os 60 s do proxy sem mensagem |
 
@@ -380,7 +378,7 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | --- | --- | --- |
 | desenvolvimento | 8 | IMP-010, IMP-021, TRC-021, UI-004, UI-009, UI-022, PRF-003, PRF-004 |
 | decisão | 2 | TRC-008, DOM-008 |
-| revisão | 6 | IMP-020, UI-008, UI-010, UI-014, UI-023, PRF-001 |
+| revisão | 4 | IMP-020, UI-010, UI-014, UI-023 |
 | validação | 0 |  |
 | adiado | 6 | CON-016, UI-011, UI-012, UI-013, UI-016, UI-024 |
 
