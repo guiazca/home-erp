@@ -141,3 +141,89 @@ const line2 = (n: number) => ({
   description: `Linha sintética ${n}`,
   destination: { imported: false, transaction: null },
 });
+
+describe('import history paging: controls survive a failed or slow next page (DE-12, review of #177)', () => {
+  const batch = (n: number) => ({ ...BATCH, id: `b-${n}`, account: `Conta ${n}`, createdAt: `2026-11-${String(n).padStart(2, '0')}T10:00:00.000Z` });
+  const base = {
+    'GET /accounts': { body: [] },
+    'GET /categories/flat': { body: [] },
+    'GET /cards': { body: [] },
+  };
+
+  it('keeps the first-page control when the next page fails, and it works', async () => {
+    mockApi({
+      ...base,
+      'GET /imports': { body: { items: [batch(1)], nextCursor: 'b-1' } },
+      'GET /imports?cursor=b-1': { status: 500, body: { title: 'Erro' } },
+    });
+    renderWithClient(<ImportPage me={ME} />);
+    expect(await screen.findByText('Conta 1')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Não foi possível carregar as importações anteriores');
+    fireEvent.click(screen.getByRole('button', { name: '← Primeira página' }));
+    expect(await screen.findByText('Conta 1')).toBeTruthy();
+  });
+
+  it('keeps the history and the paging controls, with a loading status, while the next page loads', async () => {
+    let release: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    mockApi({
+      ...base,
+      'GET /imports': { body: { items: [batch(1)], nextCursor: 'b-1' } },
+    });
+    const previous = globalThis.fetch as unknown as (url: string, init?: unknown) => Promise<Response>;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: unknown) => {
+        if (url.endsWith('/imports?cursor=b-1')) {
+          return held.then(() => new Response(JSON.stringify({ items: [batch(2)], nextCursor: null }), { status: 200 }));
+        }
+        return previous(url, init);
+      }),
+    );
+    renderWithClient(<ImportPage me={ME} />);
+    expect(await screen.findByText('Conta 1')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
+    expect(await screen.findByText(/A carregar as importações anteriores/)).toBeTruthy();
+    expect(screen.getByText('Conta 1')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '← Primeira página' })).toBeTruthy();
+
+    release();
+    expect(await screen.findByText('Conta 2')).toBeTruthy();
+  });
+
+  it('a cursor that no longer exists goes back to the first page with a notice, not to an empty history', async () => {
+    const calls = mockApi({
+      ...base,
+      'GET /imports': { body: { items: [batch(1)], nextCursor: 'b-gone' } },
+      'GET /imports?cursor=b-gone': { body: { items: [], nextCursor: null } },
+    });
+    renderWithClient(<ImportPage me={ME} />);
+    expect(await screen.findByText('Conta 1')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
+    expect(await screen.findByText(/já não existe; a mostrar a primeira página/)).toBeTruthy();
+    expect(await screen.findByText('Conta 1')).toBeTruthy();
+    expect(calls.filter((c) => c.path === '/imports').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('a line cursor that no longer exists restarts the lines of the batch with a notice', async () => {
+    mockApi({
+      ...base,
+      'GET /imports': { body: { items: [BATCH], nextCursor: null } },
+      'GET /imports/b-1/preview': { body: { account: { currency: 'EUR' }, records: [line2(2)], nextCursor: 'r-gone' } },
+      'GET /imports/b-1/preview?cursor=r-gone': { body: { account: { currency: 'EUR' }, records: [], nextCursor: null } },
+    });
+    renderWithClient(<ImportPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Ver linhas/ }));
+    await screen.findByRole('list', { name: 'Linhas da importação' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
+    await waitFor(() => expect(screen.getByText(/já não existe; a mostrar a primeira página/)).toBeTruthy());
+    expect(screen.getByRole('list', { name: 'Linhas da importação' }).textContent).toContain('Linha 2');
+  });
+});

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   api,
   ApiError,
@@ -169,14 +169,30 @@ export function ImportPage({ me }: { me: Me }) {
   const { data: categories } = categoriesQuery;
   const historyPaging = useCursorPaging("history");
   const historyCursor = historyPaging.cursor;
+  // The page on screen stays while the next one loads, so the history does not vanish.
   const batchesQuery = useQuery<ImportBatchPage>({
     queryKey: ["imports", "history", historyCursor],
     queryFn: () =>
       api.get<ImportBatchPage>(
         `/imports${historyCursor ? `?cursor=${encodeURIComponent(historyCursor)}` : ""}`,
       ),
+    placeholderData: keepPreviousData,
   });
   const batches = batchesQuery.data?.items;
+  // A cursor that no longer names a batch answers an empty page: start again from the first page.
+  const historyGone =
+    historyCursor !== null && batchesQuery.isSuccess && !batchesQuery.isPlaceholderData && batches?.length === 0;
+  const [historyRestarted, setHistoryRestarted] = useState(false);
+  const resetHistory = historyPaging.reset;
+  useEffect(() => {
+    if (!historyGone) return;
+    resetHistory();
+    setHistoryRestarted(true);
+  }, [historyGone, resetHistory]);
+  const moveHistory = (next: string | null) => {
+    setHistoryRestarted(false);
+    historyPaging.goTo(next);
+  };
 
   const leafCategories = useMemo(
     () => (categories ?? []).filter((c) => c.parentId),
@@ -1194,9 +1210,14 @@ export function ImportPage({ me }: { me: Me }) {
       )}
 
       {/* --- Histórico --- */}
-      {step === "upload" && batches && batches.length > 0 && (
+      {step === "upload" && historyRestarted && (
+        <Alert tone="info">A página pedida já não existe; a mostrar a primeira página.</Alert>
+      )}
+      {step === "upload" && ((historyCursor !== null && !historyGone) || (batches && batches.length > 0)) && (
         <section className="card" style={{ marginTop: "var(--space-5)" }}>
           <h2>Importações anteriores</h2>
+          {batchesQuery.isFetching && <p role="status" className="small muted">A carregar as importações anteriores…</p>}
+          {batches && batches.length > 0 && (
           <div className="table-wrap">
             <table>
               <thead>
@@ -1248,20 +1269,21 @@ export function ImportPage({ me }: { me: Me }) {
               </tbody>
             </table>
           </div>
+          )}
           {(historyCursor || batchesQuery.data?.nextCursor) && (
             <div
               className="form-row"
               style={{ marginTop: "var(--space-3)", justifyContent: "flex-end", gap: "var(--space-2)" }}
             >
               {historyCursor && (
-                <button type="button" className="secondary" onClick={historyPaging.reset}>
+                <button type="button" className="secondary" onClick={() => moveHistory(null)}>
                   ← Primeira página
                 </button>
               )}
               {batchesQuery.data?.nextCursor && (
                 <button
                   type="button"
-                  onClick={() => historyPaging.goTo(batchesQuery.data?.nextCursor ?? null)}
+                  onClick={() => moveHistory(batchesQuery.data?.nextCursor ?? null)}
                 >
                   Próxima página →
                 </button>
