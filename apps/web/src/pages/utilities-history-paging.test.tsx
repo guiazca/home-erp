@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { UtilitiesPage } from './UtilitiesPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
 
@@ -90,5 +90,43 @@ describe('bill list paged by cursor (DE-12)', () => {
     renderWithClient(<UtilitiesPage me={ME} />);
     await screen.findByRole('heading', { name: 'Luz' });
     expect(await screen.findByText('Ainda não há faturas deste fornecedor.')).toBeTruthy();
+  });
+});
+
+describe('settlement state in the bill list (review of DE-12)', () => {
+  it('recording an adjustment updates the settlement state of the list row', async () => {
+    let settled = false;
+    const listRow = () => ({
+      ...bill(1),
+      pendingSettlement: settled ? '0.000000' : '20.000000',
+      hasSettlement: true,
+    });
+    const settlement = () => ({
+      billId: 'b001', currency: 'EUR', billTotal: '1.000000', reduced: settled ? '20.000000' : '0.000000', reopened: '0.000000',
+      pending: settled ? '0.000000' : '20.000000', billed: '1.000000', paid: '1.000000', outstanding: '0.000000',
+      adjustments: settled
+        ? [{ id: 'a1', kind: 'REDUCTION', amount: '20.000000', note: null, createdAt: '2026-12-01T10:00:00Z', revokedAt: null, revokeReason: null }]
+        : [],
+    });
+    const calls = mockApi(
+      providerRoutes({
+        'GET /bills/list/p1?limit=20': () => ({ body: { items: [listRow()], nextCursor: null } }),
+        'GET /bills/b001/settlement': () => ({ body: settlement() }),
+        'POST /bills/b001/adjustments': () => {
+          settled = true;
+          return { status: 201, body: {} };
+        },
+      }),
+    );
+    renderWithClient(<UtilitiesPage me={ME} />);
+    await screen.findByRole('heading', { name: 'Luz' });
+
+    fireEvent.click(await screen.findByRole('button', { name: /Regularização pendente na fatura de/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'O fornecedor reduziu a fatura' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(await screen.findByRole('button', { name: /Valores devolvidos na fatura de/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Regularização pendente na fatura de/ })).toBeNull();
   });
 });

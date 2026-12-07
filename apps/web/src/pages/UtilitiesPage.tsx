@@ -180,8 +180,10 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
     enabled: Boolean(compareId),
   });
 
-  // Maior valor, só para dimensionar as barras (apresentação, não cálculo financeiro).
-  // Inclui as linhas da lista, para que uma fatura antiga fora da janela não saia da barra.
+  // Maior valor, só para dimensionar as barras. `Number(...)` aqui não é cálculo monetário:
+  // o valor é só comparado e a largura da barra é uma percentagem aproximada. Nenhum total
+  // nem saldo sai daqui; os montantes mostrados são formatados a partir da string original
+  // (formatMoney). Inclui as linhas da lista, para que uma fatura antiga fora da janela não saia da barra.
   const maxTotal = Math.max(...bills.map((b) => Number(b.totalAmount)), ...rows.map((b) => Number(b.totalAmount)), 0);
 
   return (
