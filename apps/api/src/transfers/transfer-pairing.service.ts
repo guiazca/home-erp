@@ -65,25 +65,26 @@ export class TransferPairingService {
         select: { amount: true, currency: true, account: { select: { id: true, name: true, type: true } } },
       },
     } satisfies Prisma.TransactionSelect;
-    const order: Prisma.TransactionOrderByWithRelationInput[] = [{ date: 'asc' }, { id: 'asc' }];
-    // One more than analysed, only to know whether anything was left out.
-    const [period, edges] = await Promise.all([
-      this.prisma.transaction.findMany({ where: { ...base, date: { gte: from, lte: to } }, orderBy: order, take: ANALYSIS_LIMIT + 1, select }),
+    const newestFirst: Prisma.TransactionOrderByWithRelationInput[] = [{ date: 'desc' }, { id: 'desc' }];
+    // One more than analysed, only to know whether anything was left out. The period is read
+    // most recent first (as before); each margin is read starting from the nearest movement to the period.
+    const [period, before, after] = await Promise.all([
+      this.prisma.transaction.findMany({ where: { ...base, date: { gte: from, lte: to } }, orderBy: newestFirst, take: ANALYSIS_LIMIT + 1, select }),
       this.prisma.transaction.findMany({
-        where: {
-          ...base,
-          OR: [
-            { date: { gte: addDays(from, -EDGE_DAYS), lt: from } },
-            { date: { gt: to, lte: addDays(to, EDGE_DAYS) } },
-          ],
-        },
-        orderBy: order,
+        where: { ...base, date: { gte: addDays(from, -EDGE_DAYS), lt: from } },
+        orderBy: newestFirst,
+        take: ANALYSIS_LIMIT + 1,
+        select,
+      }),
+      this.prisma.transaction.findMany({
+        where: { ...base, date: { gt: to, lte: addDays(to, EDGE_DAYS) } },
+        orderBy: [{ date: 'asc' }, { id: 'asc' }],
         take: ANALYSIS_LIMIT + 1,
         select,
       }),
     ]);
     const inside = new Set(period.slice(0, ANALYSIS_LIMIT).map((t) => t.id));
-    const items = [...period.slice(0, ANALYSIS_LIMIT), ...edges.slice(0, ANALYSIS_LIMIT)].flatMap((t): LoadedItem[] => {
+    const items = [...period.slice(0, ANALYSIS_LIMIT), ...before.slice(0, ANALYSIS_LIMIT), ...after.slice(0, ANALYSIS_LIMIT)].flatMap((t): LoadedItem[] => {
       const p = t.postings[0];
       if (t.postings.length !== 1 || !p?.account) return [];
       return [
@@ -102,23 +103,24 @@ export class TransferPairingService {
       ];
     });
     const periodCut = period.length > ANALYSIS_LIMIT;
-    const edgeCut = edges.length > ANALYSIS_LIMIT;
+    const edgeCut = before.length > ANALYSIS_LIMIT || after.length > ANALYSIS_LIMIT;
     return {
       items,
       truncated: periodCut || edgeCut,
       edgeCut,
-      // The movements after this date, inside the period, were not loaded.
+      // Newest first: the movements of the period before this date were not loaded.
       periodCutAt: periodCut ? period[ANALYSIS_LIMIT - 1]!.date : null,
     };
   }
 
   /**
    * Pares propostos para um período (por omissão, os últimos 60 dias). Só entram
-   * pares com as duas pernas no período. A ambiguidade é julgada só com os
-   * movimentos do período: os de margem nunca tornam um par ambíguo. Um par que
-   * atravessa a fronteira não é candidato; conta-se em `boundaryPairs`.
+   * pares com as duas pernas no período. A ambiguidade é julgada com os movimentos
+   * do período e das margens carregadas: um movimento de margem que pudesse ficar
+   * com uma perna torna o par ambíguo. Um par que atravessa a fronteira não é
+   * candidato; conta-se em `boundaryPairs`.
    *
-   * Se o período ou a margem excede o limite, a análise é PARCIAL: devolvem-se os
+   * Se o período ou uma margem excede o limite, a análise é PARCIAL: devolvem-se os
    * pares encontrados nos movimentos analisados, com `truncated: true` e
    * `analysisNote`, e `boundaryPairs` é null (não se sabe quantos há). Os pares
    * listados são pares reais, mas podem faltar outros, e a ambiguidade pode não
@@ -140,26 +142,23 @@ export class TransferPairingService {
       const credit = byId.get(c.credit.transactionId)!;
       return !debit.isCardAccount && !(credit.isCardAccount && debit.currency !== credit.currency);
     };
-    // Ambiguity is judged on the period alone: movements outside it are context, never a reason.
-    const inside = findTransferCandidates(
-      items.filter((i) => i.inPeriod),
-      rateFor,
-    ).filter(keepsCardRule);
-    // A partial analysis can hide a movement that would compete for a leg: a cut edge
-    // (within EDGE_DAYS of either end of the period) or a cut period (after its last
-    // analysed movement, within EDGE_DAYS). Such a candidate is ambiguous, never a safe pair.
+    // Ambiguity counts the whole neighbourhood loaded (period and margins): a margin movement that
+    // could take a leg makes the pair ambiguous. Only pairs with both legs in the period are listed.
+    const all = findTransferCandidates(items, rateFor).filter(keepsCardRule);
+    const legsInside = (c: PairCandidate) =>
+      [byId.get(c.debit.transactionId)!, byId.get(c.credit.transactionId)!].filter((i) => i.inPeriod).length;
+    const inside = all.filter((c) => legsInside(c) === 2);
+    // A partial analysis can hide a movement that would compete for a leg: a cut margin (within
+    // EDGE_DAYS of either end of the period) or a cut period (movements before its last analysed
+    // date, so a candidate up to EDGE_DAYS after that date). Such a candidate is ambiguous, never safe.
     const mayHideCompetitor = (date: Date) =>
       (edgeCut && (date <= addDays(start, EDGE_DAYS) || date >= addDays(end, -EDGE_DAYS))) ||
-      (periodCutAt !== null && date >= addDays(periodCutAt, -EDGE_DAYS));
+      (periodCutAt !== null && date <= addDays(periodCutAt, EDGE_DAYS));
     const marked = inside.map((c) =>
       mayHideCompetitor(c.debit.date) || mayHideCompetitor(c.credit.date) ? { ...c, ambiguous: true } : c,
     );
     // Pairs with one leg in the period and one outside it. Not counted when the analysis is partial.
-    const legsInside = (c: PairCandidate) =>
-      [byId.get(c.debit.transactionId)!, byId.get(c.credit.transactionId)!].filter((i) => i.inPeriod).length;
-    const boundaryPairs = truncated
-      ? null
-      : findTransferCandidates(items, rateFor).filter(keepsCardRule).filter((c) => legsInside(c) === 1).length;
+    const boundaryPairs = truncated ? null : all.filter((c) => legsInside(c) === 1).length;
     const candidates = await Promise.all(
       marked.map(async (c) => ({
         ...c,

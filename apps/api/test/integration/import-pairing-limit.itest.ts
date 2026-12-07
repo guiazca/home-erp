@@ -83,23 +83,23 @@ describe('transfer candidates over the analysis limit', () => {
   });
 
   it('does not show a pair that fell outside the analysed movements, and says the result is partial', async () => {
-    // The pair sits after the 2000 analysed movements: it is cut, so it is not listed.
+    // The period is read most recent first: the oldest pair falls outside the 2000 analysed, so it is not listed.
     const H = await household();
     await insert(H, [
+      { accountId: H.a, amount: '-50', date: '2026-10-01' },
+      { accountId: H.b, amount: '50', date: '2026-10-02' },
       ...bulkExpenses(H.a, 2001, '2026-10-15'),
-      { accountId: H.a, amount: '-50', date: '2026-10-20' },
-      { accountId: H.b, amount: '50', date: '2026-10-20' },
     ]);
     expect(await pairing.candidates(H.householdId, ...OCTOBER)).toMatchObject({ truncated: true, candidates: [], boundaryPairs: null });
   });
 
   it('shows the pairs it did analyse when the period is over the limit, flagged as partial', async () => {
-    // RED before the fix: the old code returned candidates: [] for any cut, as if there were no transfers.
+    // The newest movements are analysed, so the pair (10/10 -> 10/11) is listed, and the analysis is flagged partial.
     const H = await household();
     await insert(H, [
-      { accountId: H.a, amount: '-100', date: '2026-10-01' },
-      { accountId: H.b, amount: '100', date: '2026-10-02' },
-      ...bulkExpenses(H.a, 2001, '2026-10-15'),
+      ...bulkExpenses(H.a, 2001, '2026-10-01'),
+      { accountId: H.a, amount: '-100', date: '2026-10-10' },
+      { accountId: H.b, amount: '100', date: '2026-10-11' },
     ]);
     const result = await pairing.candidates(H.householdId, ...OCTOBER);
     expect(result).toMatchObject({ truncated: true, boundaryPairs: null, limit: 2000 });
@@ -122,8 +122,8 @@ describe('transfer candidates over the analysis limit', () => {
   });
 
   it('keeps the pairs inside the period when the edge context exceeds the limit, flagged as partial', async () => {
-    // RED before the fix: the old code returned candidates: [] whenever an edge was cut.
-    // Edge movements never decide the candidates, so the in-period pair is still shown.
+    // Edge movements never make a listed pair disappear: the in-period pair is still shown,
+    // and the analysis is flagged partial because the margin before the period was cut.
     const H = await household();
     await insert(H, [
       ...bulkExpenses(H.a, 2001, '2026-09-29'),
@@ -136,8 +136,8 @@ describe('transfer candidates over the analysis limit', () => {
   });
 
   it('marks a pair ambiguous when a cut edge movement could also take its credit', async () => {
-    // RED before the fix: the 30/09 credit is cut from the edge context (the 2000 analysed
-    // edge movements are the 26/09 expenses), so the pair looked safe. It must not.
+    // The 30/09 credit is a margin movement that competes for the 01/10 debit (2 days apart), so the
+    // pair is ambiguous. The margin before the period is also cut (2001 movements), so it is partial.
     const H = await household();
     await insert(H, [
       ...bulkExpenses(H.a, 2000, '2026-09-26'),
@@ -152,14 +152,15 @@ describe('transfer candidates over the analysis limit', () => {
   });
 
   it('marks a pair ambiguous when a cut movement of the period could take one of its legs', async () => {
-    // RED before the fix: the period is cut after the 14/10 pair and the 15/10 expenses;
-    // the 16/10 credit was cut and competes with the 14/10 debit.
+    // The period is read newest first and is cut after 2000 movements: the 05/10 credit and the
+    // 04/10 debit are the last analysed, and the 03/10 credit (hidden) could also take the debit.
+    // The pair is listed, but ambiguous, because a movement near the cut is not analysed.
     const H = await household();
     await insert(H, [
-      { accountId: H.a, amount: '-100', date: '2026-10-14' },
-      { accountId: H.b, amount: '100', date: '2026-10-14' },
-      ...bulkExpenses(H.a, 2000, '2026-10-15'),
-      { accountId: H.b, amount: '100', date: '2026-10-16' },
+      { accountId: H.b, amount: '100', date: '2026-10-03' },
+      { accountId: H.a, amount: '-100', date: '2026-10-04' },
+      { accountId: H.b, amount: '100', date: '2026-10-05' },
+      ...bulkExpenses(H.a, 1998, '2026-10-20'),
     ]);
     const result = await pairing.candidates(H.householdId, ...OCTOBER);
     expect(result).toMatchObject({ truncated: true, boundaryPairs: null });
@@ -206,8 +207,9 @@ describe('transfer candidates at the period edges', () => {
     expect((await pairing.candidates(H.householdId, ...SEPT_TO_OCT)).candidates).toHaveLength(1);
   });
 
-  it('does not mark a pair ambiguous because of a movement outside the period', async () => {
-    // RED before the fix: the credit on 29/09 is a context movement and made the pair ambiguous.
+  it('marks a pair ambiguous when a movement in the margin could also take its debit', async () => {
+    // RED before the fix: the 29/09 credit is a margin movement, and ambiguity was judged on the
+    // period alone, so the 01/10 debit looked safe. The margin competitor must make it ambiguous.
     const H = await household();
     await insert(H, [
       { accountId: H.a, amount: '-100', date: '2026-10-01' },
@@ -216,9 +218,22 @@ describe('transfer candidates at the period edges', () => {
     ]);
     const result = await pairing.candidates(H.householdId, ...OCTOBER);
     expect(result.candidates).toHaveLength(1);
-    expect(result.candidates[0]).toMatchObject({ ambiguous: false });
+    expect(result.candidates[0]).toMatchObject({ ambiguous: true });
     // The 29/09 credit still counts as a pair across the boundary, not as a candidate.
     expect(result.boundaryPairs).toBe(1);
+  });
+
+  it('does not mark a pair ambiguous for a margin movement that cannot pair with it', async () => {
+    const H = await household();
+    await insert(H, [
+      { accountId: H.a, amount: '-100', date: '2026-10-01' },
+      { accountId: H.b, amount: '100', date: '2026-10-02' },
+      { accountId: H.b, amount: '50', date: '2026-09-29' },
+    ]);
+    const result = await pairing.candidates(H.householdId, ...OCTOBER);
+    expect(result.candidates).toHaveLength(1);
+    expect(result.candidates[0]).toMatchObject({ ambiguous: false });
+    expect(result.boundaryPairs).toBe(0);
   });
 
   it('marks a pair ambiguous when two movements inside the period could take the debit', async () => {
