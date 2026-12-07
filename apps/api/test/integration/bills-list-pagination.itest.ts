@@ -138,12 +138,25 @@ describe('bill list by cursor (DE-12)', () => {
     expect(page).toEqual({ items: [], nextCursor: null });
   });
 
-  it('the list rows carry the same values as the comparison window', async () => {
+  it('the list rows carry the same values as the comparison window, settlement included', async () => {
     const w = await world('DE12-SAME');
-    for (let m = 0; m < 5; m++) await w.bill(`2026-0${m + 1}-28`, `${10 + m}.50`);
+    const ids: string[] = [];
+    for (let m = 0; m < 5; m++) ids.push(await w.bill(`2026-0${m + 1}-28`, `${10 + m}.50`));
+    // Decisions on two bills, so the settlement fields are not all zero.
+    const [, reopenedBill, , reducedBill] = ids;
+    await prisma.billAdjustment.create({
+      data: { id: newId(), householdId: w.h, billId: reopenedBill!, kind: 'REOPENED', amount: '5.00' },
+    });
+    await prisma.billAdjustment.create({
+      data: { id: newId(), householdId: w.h, billId: reducedBill!, kind: 'REDUCTION', amount: '2.00' },
+    });
     const window = await bills.history(w.h, w.providerId);
     const page = await bills.historyPage(w.h, w.providerId, null, 50);
-    expect(page.items.map((b) => [b.id, b.totalAmount])).toEqual([...window].reverse().map((b) => [b.id, b.totalAmount]));
+    // Guard: the fixture really has settlement state, so the comparison below is not vacuous.
+    expect(page.items.some((b) => b.hasSettlement)).toBe(true);
+    const row = (b: (typeof page.items)[number]) => [b.id, b.totalAmount, b.pendingSettlement, b.hasSettlement];
+    expect(page.items.map(row)).toEqual([...window].reverse().map(row));
+    expect(page.items).toEqual([...window].reverse());
   });
 
   it('the comparison window keeps 36 bills, with their values, when there are more', async () => {
