@@ -200,7 +200,6 @@ export function RecurringPage({ me }: { me: Me }) {
   );
 }
 
-/** Tolerated change, in percent: two decimals, as the API takes it. */
 /** Descartadas de uma regra, por páginas. Só pede a primeira página quando a secção abre. */
 function DismissedCharges({ ruleId, count, locale }: { ruleId: string; count: number; locale: string }) {
   const [open, setOpen] = useState(false);
@@ -241,6 +240,7 @@ function DismissedCharges({ ruleId, count, locale }: { ruleId: string; count: nu
   );
 }
 
+/** Tolerated change, in percent: two decimals, as the API takes it. */
 const PERCENT = { maxDecimals: 2, unit: '%' } as const;
 
 function RuleForm({
