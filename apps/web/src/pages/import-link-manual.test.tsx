@@ -97,6 +97,7 @@ describe('statement import: a line can be linked to a manual movement already re
   it('imports the line as another movement only with the declaration sent', async () => {
     const calls = await openPreview(previewWith(linkOffer));
     pick('SEPARATE');
+    expect(screen.queryByText(/Nenhum movimento registado é sugerido para esta linha/)).toBeNull();
     fireEvent.click(screen.getByLabelText('Importar linha 3'));
     expect(await sent(calls)).toEqual([{ recordId: 'r3', categoryId: 'c1', notRecordedMovement: true }]);
   });
