@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { IsInt, IsOptional, ValidateIf, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { CardsService } from './cards.service';
@@ -26,6 +26,11 @@ export class UpdateCardDto {
   @IsOptional() @ValidateIf((_o, v) => v !== null) @Matches(/^\d{4}$/) lastFour?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() paymentAccountId?: string | null;
   @IsOptional() @ValidateIf((_o, v) => v !== null) @IsUUID() holderPersonId?: string | null;
+}
+
+export class ListUnassignedQuery {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
+  @IsOptional() @IsUUID() cursor?: string;
 }
 
 @Controller('cards')
@@ -68,8 +73,12 @@ export class CardsController {
   }
 
   @Get(':id/unassigned-movements')
-  unassigned(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.cards.unassignedMovements(householdId, id);
+  unassigned(
+    @HouseholdId() householdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: ListUnassignedQuery,
+  ) {
+    return this.cards.unassignedMovements(householdId, id, { limit: query.limit, cursor: query.cursor });
   }
 
   @Post(':id/unassigned-movements/:transactionId/assign')

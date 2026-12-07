@@ -54,7 +54,7 @@ describe('older movements without a statement (C3-B)', () => {
   };
 
   it('shows before and after, and writes only after confirmation', async () => {
-    const calls = mockApi({ 'GET /cards/c1/unassigned-movements': { body: [movement] }, 'POST /cards/c1/unassigned-movements/m1/assign': { status: 201, body: {} } });
+    const calls = mockApi({ 'GET /cards/c1/unassigned-movements': { body: { items: [movement], nextCursor: null } }, 'POST /cards/c1/unassigned-movements/m1/assign': { status: 201, body: {} } });
     renderWithClient(<UnassignedMovements card={card} locale="pt-PT" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Rever e associar' }));
     const dialog = screen.getByRole('dialog');
@@ -66,11 +66,33 @@ describe('older movements without a statement (C3-B)', () => {
   });
 });
 
+describe('older movements: every page is reachable (DE-12)', () => {
+  const one = (id: string, description: string) => ({
+    id, kind: 'EXPENSE', date: '2026-10-02', description, amount: '5.000000', currency: 'EUR',
+    preview: { statementClosingDate: '2026-10-20', createsStatement: false, changes: [] },
+  });
+
+  it('moves to the next page by cursor and back to the first one', async () => {
+    const calls = mockApi({
+      'GET /cards/c1/unassigned-movements': { body: { items: [one('m1', 'Primeira compra')], nextCursor: 'm1' } },
+      'GET /cards/c1/unassigned-movements?cursor=m1': { body: { items: [one('m2', 'Segunda compra')], nextCursor: null } },
+    });
+    renderWithClient(<UnassignedMovements card={card} locale="pt-PT" />);
+    expect(await screen.findByText(/Primeira compra/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
+    expect(await screen.findByText(/Segunda compra/)).toBeTruthy();
+    expect(screen.queryByText(/Primeira compra/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '← Primeira página' }));
+    expect(await screen.findByText(/Primeira compra/)).toBeTruthy();
+    expect(calls.map((c) => c.path)).toContain('/cards/c1/unassigned-movements?cursor=m1');
+  });
+});
+
 describe('card refund form (C5-A)', () => {
   it('sends the amount as a string, without a purchase unless one is chosen', async () => {
     const calls = mockApi({
       'GET /categories/flat': { body: [{ id: 'k1', name: 'Devoluções', type: 'INCOME', parentId: 'p', path: 'Receitas / Devoluções' }] },
-      'GET /transactions': { body: { items: [] } },
+      'GET /transactions?kind=EXPENSE&accountId=a1&limit=50': { body: { items: [], nextCursor: null } },
       'POST /transactions/card-refund': { status: 201, body: { linked: '0.000000', unidentified: '12.500000' } },
     });
     renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
@@ -135,5 +157,48 @@ describe('paying a card (C9)', () => {
     renderWithClient(<RecordedCardPayment line={3} value="" onChange={onChange} />);
     const select = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Pagamento de cartão na linha 3' });
     expect([select.value, [...select.options].map((o) => o.value)]).toEqual(['', ['', 'LINK', 'SEPARATE']]);
+  });
+});
+
+describe('card refund form: the purchase choice is paged and searched (DE-12)', () => {
+  const purchase = (id: string, description: string) => ({ id, date: '2026-10-02', description, amount: '9.000000', currency: 'EUR' });
+  const base = '/transactions?kind=EXPENSE&accountId=a1&limit=50';
+
+  it('reaches older purchases with the cursor, and a search starts again from the first page', async () => {
+    const calls = mockApi({
+      'GET /categories/flat': { body: [] },
+      [`GET ${base}`]: { body: { items: [purchase('p1', 'Compra recente')], nextCursor: 'p1' } },
+      [`GET ${base}&cursor=p1`]: { body: { items: [purchase('p2', 'Compra antiga')], nextCursor: null } },
+      [`GET ${base}&search=Loja`]: { body: { items: [purchase('p3', 'Loja Ficticia')], nextCursor: null } },
+    });
+    renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
+    expect(await screen.findByRole('option', { name: /Compra recente/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
+    expect(await screen.findByRole('option', { name: /Compra antiga/ })).toBeTruthy();
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Pesquisar compras' }), { target: { value: 'Loja' } });
+    expect(await screen.findByRole('option', { name: /Loja Ficticia/ })).toBeTruthy();
+    expect(calls.map((c) => c.path)).toContain(`${base}&search=Loja`);
+  });
+
+  it('drops a chosen purchase when it leaves the page, so it is never sent unseen', async () => {
+    const calls = mockApi({
+      'GET /categories/flat': { body: [{ id: 'k1', name: 'Devoluções', type: 'INCOME', parentId: 'p', path: 'Receitas / Devoluções' }] },
+      [`GET ${base}`]: { body: { items: [purchase('p1', 'Compra recente')], nextCursor: 'p1' } },
+      [`GET ${base}&cursor=p1`]: { body: { items: [purchase('p2', 'Compra antiga')], nextCursor: null } },
+      'POST /transactions/card-refund': { status: 201, body: { linked: '0.000000', unidentified: '3.000000' } },
+    });
+    renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
+    await screen.findByRole('option', { name: /Compra recente/ });
+    fireEvent.change(screen.getByLabelText('Compra devolvida (opcional)'), { target: { value: 'p1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
+    await screen.findByRole('option', { name: /Compra antiga/ });
+    fireEvent.change(screen.getByLabelText('Valor devolvido (EUR)'), { target: { value: '3,00' } });
+    fireEvent.change(screen.getByLabelText('Categoria de receita'), { target: { value: 'k1' } });
+    fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Devolução fictícia' } });
+    fireEvent.submit(screen.getByRole('form', { name: 'Registar devolução' }));
+    await screen.findByText(/Devolução registada/);
+    const sent = calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>;
+    expect(sent.purchaseTransactionId).toBeUndefined();
   });
 });

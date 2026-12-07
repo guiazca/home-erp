@@ -7,6 +7,7 @@ import { newId } from '../shared/id';
 import { assertPerson } from '../people/assert-person';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { formatIso, resolveStatementCycle, type StatementCycle } from '../shared/dates';
+import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 
 /** What putting one movement on the statement of its date would change, statement by statement. */
 function previewAssignment(
@@ -535,36 +536,57 @@ export class CardsService {
    * with what assigning it alone would change. Read only: nothing is assigned
    * until a person confirms that movement.
    */
-  async unassignedMovements(householdId: string, cardId: string) {
+  async unassignedMovements(householdId: string, cardId: string, options: { limit?: number; cursor?: string } = {}) {
     const card = await this.findOne(householdId, cardId);
-    const [movements, statements] = await Promise.all([
+    const limit = pageSize(options.limit);
+    const where: Prisma.TransactionWhereInput = {
+      householdId,
+      cardStatementId: null,
+      status: { not: 'CANCELLED' },
+      kind: { in: ['EXPENSE', 'INCOME'] },
+      postings: { some: { accountId: card.accountId } },
+    };
+
+    // The cursor only marks a position. It must be a movement of this card in this
+    // household: the position of any other row would show where it sorts among these.
+    // It is checked against the card, not against "unassigned": the row may have
+    // been assigned since the previous page, and the list must go on from it.
+    if (options.cursor) {
+      const owned = await this.prisma.transaction.findFirst({
+        where: { id: options.cursor, householdId, postings: { some: { accountId: card.accountId } } },
+        select: { id: true },
+      });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+
+    const [rows, statements] = await Promise.all([
       this.prisma.transaction.findMany({
-        where: {
-          householdId,
-          cardStatementId: null,
-          status: { not: 'CANCELLED' },
-          kind: { in: ['EXPENSE', 'INCOME'] },
-          postings: { some: { accountId: card.accountId } },
-        },
+        // The cursor row stays in the query so that `skip: 1` drops it, not the next row.
+        where: options.cursor ? { householdId, OR: [where, { id: options.cursor }] } : where,
         include: { postings: true },
-        orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
-        take: 200,
+        // `id` makes the order total, so the cursor neither repeats nor skips tied rows.
+        orderBy: [{ date: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+        ...cursorTake(limit, options.cursor),
       }),
       this.prisma.cardStatement.findMany({ where: { cardId }, orderBy: { closingDate: 'asc' } }),
     ]);
-    return movements.map((m) => {
-      // What the card account line adds to the total of a statement.
-      const effect = add(...m.postings.filter((p) => p.accountId === card.accountId).map((p) => p.amount.toString())).negated();
-      return {
-        id: m.id,
-        kind: m.kind as 'EXPENSE' | 'INCOME',
-        date: formatIso(m.date),
-        description: m.description,
-        amount: toMoneyString(effect.abs().toString()),
-        currency: card.currency,
-        preview: previewAssignment(card, statements, m.date, new Prisma.Decimal(effect.toString())),
-      };
-    });
+    const page = toCursorPage(rows, limit);
+    return {
+      nextCursor: page.nextCursor,
+      items: page.items.map((m) => {
+        // What the card account line adds to the total of a statement.
+        const effect = add(...m.postings.filter((p) => p.accountId === card.accountId).map((p) => p.amount.toString())).negated();
+        return {
+          id: m.id,
+          kind: m.kind as 'EXPENSE' | 'INCOME',
+          date: formatIso(m.date),
+          description: m.description,
+          amount: toMoneyString(effect.abs().toString()),
+          currency: card.currency,
+          preview: previewAssignment(card, statements, m.date, new Prisma.Decimal(effect.toString())),
+        };
+      }),
+    };
   }
 
   async assignMovement(householdId: string, cardId: string, transactionId: string, actorId?: string) {

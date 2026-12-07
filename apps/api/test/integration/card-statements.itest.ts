@@ -387,7 +387,7 @@ describe('older movements without a statement (decision C3-B)', () => {
   it('lists them with the figures before and after, changing nothing', async () => {
     const w = await legacy('C3-LIST');
     const before = await w.chain();
-    const list = await cards.unassignedMovements(w.h, w.card);
+    const list = (await cards.unassignedMovements(w.h, w.card)).items;
     expect(list.map((m) => [m.id, m.kind, two(m.amount), m.preview.statementClosingDate])).toEqual([
       [w.orphanBuy.id, 'EXPENSE', '20.00', '2026-10-20'],
       [w.refund.id, 'INCOME', '130.00', '2026-11-20'],
@@ -401,7 +401,7 @@ describe('older movements without a statement (decision C3-B)', () => {
 
   it('assigns one at a time, exactly as previewed, with revision and audit', async () => {
     const w = await legacy('C3-ASSIGN');
-    const preview = (await cards.unassignedMovements(w.h, w.card))[1]!.preview;
+    const preview = (await cards.unassignedMovements(w.h, w.card)).items[1]!.preview;
     const result = await cards.assignMovement(w.h, w.card, w.refund.id);
     expect(result.changes).toEqual(preview.changes);
     const chain = await w.chain();
@@ -409,7 +409,7 @@ describe('older movements without a statement (decision C3-B)', () => {
       const row = chain.find((r) => r[0] === change.closingDate)!;
       expect([row[1], row[4], row[5]]).toEqual([two(change.after.total), two(change.after.outstanding), two(change.after.creditCarriedForward)]);
     }
-    expect((await cards.unassignedMovements(w.h, w.card)).map((m) => m.id)).toEqual([w.orphanBuy.id]);
+    expect((await cards.unassignedMovements(w.h, w.card)).items.map((m) => m.id)).toEqual([w.orphanBuy.id]);
     const audit = await prisma.auditEvent.findFirstOrThrow({ where: { householdId: w.h, action: 'transaction.statement_assigned' } });
     expect(audit.reason).toContain('fatura 2026-11-20');
     expect(await prisma.transactionRevision.count({ where: { transactionId: w.refund.id } })).toBe(1);
