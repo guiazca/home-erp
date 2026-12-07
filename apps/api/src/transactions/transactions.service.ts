@@ -35,6 +35,9 @@ import { transferLegs } from '../shared/transfer-legs';
  * categoria. Por isso não pode aparecer em nenhum relatório de despesa. Não é
  * uma regra que alguém tenha de lembrar — é uma consequência da estrutura.
  */
+/** Most recent movements counted when proposing a rule (a suggestion, not a listing). */
+const SIMILAR_ANALYSIS_LIMIT = 2000;
+
 @Injectable()
 export class TransactionsService {
   constructor(
@@ -1392,19 +1395,23 @@ export class TransactionsService {
     }
 
     const rule = { matchType: 'STARTS_WITH', pattern };
+    // Análise para uma sugestão, não uma listagem: conta só os movimentos mais
+    // recentes. `truncated` diz que o número é um mínimo (nada é alterado aqui).
     const recent = await this.prisma.transaction.findMany({
       where: { householdId, kind: transaction.kind, status: { not: 'CANCELLED' }, id: { not: transactionId } },
       orderBy: { date: 'desc' },
-      take: 2000,
+      take: SIMILAR_ANALYSIS_LIMIT + 1,
       select: { description: true },
     });
-    const similarCount = recent.filter((t) => matchesRule(rule, t.description)).length;
+    const scanned = recent.slice(0, SIMILAR_ANALYSIS_LIMIT);
+    const similarCount = scanned.filter((t) => matchesRule(rule, t.description)).length;
     return {
       proposal: {
         matchType: 'STARTS_WITH',
         pattern,
         categoryId,
         similarCount,
+        truncated: recent.length > SIMILAR_ANALYSIS_LIMIT,
         conflictsWith: covering ? { id: covering.id, name: covering.name } : null,
       },
     };

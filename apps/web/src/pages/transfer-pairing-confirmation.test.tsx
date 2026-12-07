@@ -17,6 +17,10 @@ const side = (transactionId: string, accountName: string, amount: string) => ({
 });
 
 const candidates = {
+  period: { from: '2026-11-01', to: '2026-11-30' },
+  truncated: false,
+  limit: 2000,
+  boundaryPairs: 0,
   crossCurrencyNote: 'nota',
   candidates: [
     {

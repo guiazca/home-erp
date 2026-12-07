@@ -11,13 +11,23 @@ import { negate, toDecimal, toMoneyString } from '../shared/money';
 import { newId } from '../shared/id';
 import { countActiveLinks } from '../refunds/refund-guards';
 import { carryImportedLines } from '../imports/imported-lines';
-import { findTransferCandidates, isPairable, type PairItem } from './transfer-pairing';
+import { CROSS_CURRENCY_WINDOW_DAYS, findTransferCandidates, isPairable, type PairCandidate, type PairItem } from './transfer-pairing';
 
 const DAY_MS = 86_400_000;
-/** Most recent movements of the period that candidates are searched in. */
+/**
+ * Most movements analysed per query. Three queries run (the period, the margin
+ * before it and the margin after it), each capped at this. Past the cap the
+ * analysis is partial: pairs found in the loaded movements are still returned,
+ * marked ambiguous when a cut movement could compete for a leg, with an
+ * `analysisNote` saying the analysis is incomplete.
+ */
 const ANALYSIS_LIMIT = 2000;
+/** Movements this close outside the period can still pair with one inside it. */
+const EDGE_DAYS = CROSS_CURRENCY_WINDOW_DAYS;
 
-type LoadedItem = PairItem & { isCardAccount: boolean; cardStatementId: string | null };
+type LoadedItem = PairItem & { isCardAccount: boolean; cardStatementId: string | null; inPeriod: boolean };
+
+const addDays = (d: Date, days: number) => new Date(d.getTime() + days * DAY_MS);
 
 @Injectable()
 export class TransferPairingService {
@@ -27,35 +37,57 @@ export class TransferPairingService {
     private readonly rates: ExchangeRatesService,
   ) {}
 
-  /** Despesas/receitas ainda não canceladas que têm um único lançamento de conta. */
-  private async loadItems(householdId: string, from: Date, to: Date): Promise<{ items: LoadedItem[]; truncated: boolean }> {
-    const rows = await this.prisma.transaction.findMany({
-      where: {
-        householdId,
-        kind: { in: ['EXPENSE', 'INCOME'] },
-        status: { not: 'CANCELLED' },
-        date: { gte: from, lte: to },
-        // Benefit card movements are never half of a bank transfer.
-        postings: { none: { account: { type: 'MEAL_BENEFIT' } } },
-        // Something identified as a refund (or refunded) is not a transfer.
-        refundsGiven: { none: { unlinkedAt: null } },
-        refundsReceived: { none: { unlinkedAt: null } },
+  /**
+   * Despesas/receitas ainda não canceladas com um único lançamento de conta, no
+   * período e nas margens de EDGE_DAYS dias à volta dele. Estas margens são
+   * contexto: sem elas, um par na fronteira ou uma ambiguidade com um movimento
+   * vizinho não se veria.
+   */
+  private async loadItems(
+    householdId: string,
+    from: Date,
+    to: Date,
+  ): Promise<{ items: LoadedItem[]; truncated: boolean; edgeCut: boolean; periodCutAt: Date | null }> {
+    const base: Prisma.TransactionWhereInput = {
+      householdId,
+      kind: { in: ['EXPENSE', 'INCOME'] },
+      status: { not: 'CANCELLED' },
+      // Benefit card movements are never half of a bank transfer.
+      postings: { none: { account: { type: 'MEAL_BENEFIT' } } },
+      // Something identified as a refund (or refunded) is not a transfer.
+      refundsGiven: { none: { unlinkedAt: null } },
+      refundsReceived: { none: { unlinkedAt: null } },
+    };
+    const select = {
+      id: true,
+      date: true,
+      description: true,
+      cardStatementId: true,
+      postings: {
+        where: { accountId: { not: null } },
+        select: { amount: true, currency: true, account: { select: { id: true, name: true, type: true } } },
       },
-      orderBy: { date: 'desc' },
-      // One more than analysed, only to know whether anything was left out.
-      take: ANALYSIS_LIMIT + 1,
-      select: {
-        id: true,
-        date: true,
-        description: true,
-        cardStatementId: true,
-        postings: {
-          where: { accountId: { not: null } },
-          select: { amount: true, currency: true, account: { select: { id: true, name: true, type: true } } },
-        },
-      },
-    });
-    const items = rows.slice(0, ANALYSIS_LIMIT).flatMap((t): LoadedItem[] => {
+    } satisfies Prisma.TransactionSelect;
+    const newestFirst: Prisma.TransactionOrderByWithRelationInput[] = [{ date: 'desc' }, { id: 'desc' }];
+    // One more than analysed, only to know whether anything was left out. The period is read
+    // most recent first (as before); each margin is read starting from the nearest movement to the period.
+    const [period, before, after] = await Promise.all([
+      this.prisma.transaction.findMany({ where: { ...base, date: { gte: from, lte: to } }, orderBy: newestFirst, take: ANALYSIS_LIMIT + 1, select }),
+      this.prisma.transaction.findMany({
+        where: { ...base, date: { gte: addDays(from, -EDGE_DAYS), lt: from } },
+        orderBy: newestFirst,
+        take: ANALYSIS_LIMIT + 1,
+        select,
+      }),
+      this.prisma.transaction.findMany({
+        where: { ...base, date: { gt: to, lte: addDays(to, EDGE_DAYS) } },
+        orderBy: [{ date: 'asc' }, { id: 'asc' }],
+        take: ANALYSIS_LIMIT + 1,
+        select,
+      }),
+    ]);
+    const inside = new Set(period.slice(0, ANALYSIS_LIMIT).map((t) => t.id));
+    const items = [...period.slice(0, ANALYSIS_LIMIT), ...before.slice(0, ANALYSIS_LIMIT), ...after.slice(0, ANALYSIS_LIMIT)].flatMap((t): LoadedItem[] => {
       const p = t.postings[0];
       if (t.postings.length !== 1 || !p?.account) return [];
       return [
@@ -69,39 +101,86 @@ export class TransferPairingService {
           description: t.description,
           isCardAccount: p.account.type === 'CREDIT_CARD',
           cardStatementId: t.cardStatementId,
+          inPeriod: inside.has(t.id),
         },
       ];
     });
-    return { items, truncated: rows.length > ANALYSIS_LIMIT };
+    const periodCut = period.length > ANALYSIS_LIMIT;
+    const edgeCut = before.length > ANALYSIS_LIMIT || after.length > ANALYSIS_LIMIT;
+    return {
+      items,
+      truncated: periodCut || edgeCut,
+      edgeCut,
+      // Newest first: the movements of the period before this date were not loaded.
+      periodCutAt: periodCut ? period[ANALYSIS_LIMIT - 1]!.date : null,
+    };
   }
 
+  /**
+   * Pares propostos para um período (por omissão, os últimos 60 dias). Só entram
+   * pares com as duas pernas no período. A ambiguidade é julgada com os movimentos
+   * do período e das margens carregadas: um movimento de margem que pudesse ficar
+   * com uma perna torna o par ambíguo. Um par que atravessa a fronteira não é
+   * candidato; conta-se em `boundaryPairs`.
+   *
+   * Se o período ou uma margem excede o limite, a análise é PARCIAL: devolvem-se os
+   * pares encontrados nos movimentos analisados, com `truncated: true` e
+   * `analysisNote`, e `boundaryPairs` é null (não se sabe quantos há). Os pares
+   * listados são pares reais, mas podem faltar outros, e a ambiguidade pode não
+   * estar completa. Nunca se devolve uma lista vazia como se não houvesse pares.
+   */
   async candidates(householdId: string, from?: Date, to?: Date) {
     const end = to ?? (await householdToday(this.prisma, householdId));
     const start = from ?? new Date(end.getTime() - 60 * DAY_MS);
-    const [{ items, truncated }, rates] = await Promise.all([
+    if (start.getTime() > end.getTime()) throw new BadRequestException('O período acaba antes de começar.');
+    const [{ items, truncated, edgeCut, periodCutAt }, rates] = await Promise.all([
       this.loadItems(householdId, start, end),
-      this.rates.forPeriod(householdId, start, end),
+      this.rates.forPeriod(householdId, addDays(start, -EDGE_DAYS), addDays(end, EDGE_DAYS)),
     ]);
     const rateFor = (a: string, b: string, date: Date) => pickRate(rates, a, b, date)?.rate ?? null;
+    const byId = new Map(items.map((i) => [i.transactionId, i]));
     // Money leaving a card is never half of a pair, and a card is only paid in its own currency.
-    const found = findTransferCandidates(items, rateFor).filter((c) => {
-      const debit = items.find((i) => i.transactionId === c.debit.transactionId)!;
-      const credit = items.find((i) => i.transactionId === c.credit.transactionId)!;
+    const keepsCardRule = (c: PairCandidate) => {
+      const debit = byId.get(c.debit.transactionId)!;
+      const credit = byId.get(c.credit.transactionId)!;
       return !debit.isCardAccount && !(credit.isCardAccount && debit.currency !== credit.currency);
-    });
+    };
+    // Ambiguity counts the whole neighbourhood loaded (period and margins): a margin movement that
+    // could take a leg makes the pair ambiguous. Only pairs with both legs in the period are listed.
+    const all = findTransferCandidates(items, rateFor).filter(keepsCardRule);
+    const legsInside = (c: PairCandidate) =>
+      [byId.get(c.debit.transactionId)!, byId.get(c.credit.transactionId)!].filter((i) => i.inPeriod).length;
+    const inside = all.filter((c) => legsInside(c) === 2);
+    // A partial analysis can hide a movement that would compete for a leg: a cut margin (within
+    // EDGE_DAYS of either end of the period) or a cut period (movements before its last analysed
+    // date, so a candidate up to EDGE_DAYS after that date). Such a candidate is ambiguous, never safe.
+    const mayHideCompetitor = (date: Date) =>
+      (edgeCut && (date <= addDays(start, EDGE_DAYS) || date >= addDays(end, -EDGE_DAYS))) ||
+      (periodCutAt !== null && date <= addDays(periodCutAt, EDGE_DAYS));
+    const marked = inside.map((c) =>
+      mayHideCompetitor(c.debit.date) || mayHideCompetitor(c.credit.date) ? { ...c, ambiguous: true } : c,
+    );
+    // Pairs with one leg in the period and one outside it. Not counted when the analysis is partial.
+    const boundaryPairs = truncated ? null : all.filter((c) => legsInside(c) === 1).length;
     const candidates = await Promise.all(
-      found.map(async (c) => ({
+      marked.map(async (c) => ({
         ...c,
         debit: { ...c.debit, date: c.debit.date.toISOString().slice(0, 10) },
         credit: { ...c.credit, date: c.credit.date.toISOString().slice(0, 10) },
-        cardPayment: await this.cardPaymentOptions(householdId, items.find((i) => i.transactionId === c.credit.transactionId)!),
+        cardPayment: await this.cardPaymentOptions(householdId, byId.get(c.credit.transactionId)!),
       })),
     );
     return {
-      candidates,
-      // True when older movements of the period were not analysed (IMP-020).
-      truncated,
+      period: { from: formatIso(start), to: formatIso(end) },
       limit: ANALYSIS_LIMIT,
+      // True when movements of the period, or of its edges, were not all analysed (IMP-020).
+      truncated,
+      // Set only when the result is partial: says so to the person and to any client.
+      analysisNote: truncated
+        ? `Análise parcial: há mais de ${ANALYSIS_LIMIT} movimentos neste período ou nas datas à volta dele, e nem todos foram analisados. Podem faltar pares, e a ambiguidade pode não estar completa.`
+        : null,
+      boundaryPairs,
+      candidates,
       // Câmbio só é proposto com taxa de relatório registada (nunca inventada).
       crossCurrencyNote:
         'Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par.',

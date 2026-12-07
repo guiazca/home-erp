@@ -6,7 +6,7 @@ import type { LedgerService } from '../ledger/ledger.service';
 import type { CardsService } from '../cards/cards.service';
 import type { RefundsService } from '../refunds/refunds.service';
 
-function build(opts: { kind?: string; categoryType?: string; householdOk?: boolean } = {}) {
+function build(opts: { kind?: string; categoryType?: string; householdOk?: boolean; similar?: Array<{ description: string }> } = {}) {
   const tx = {
     posting: {
       update: vi.fn(),
@@ -31,7 +31,7 @@ function build(opts: { kind?: string; categoryType?: string; householdOk?: boole
               },
         ),
       ),
-      findMany: vi.fn(() => Promise.resolve([{ description: 'PIX ENVIADO LOJA 222' }, { description: 'OUTRA COISA' }])),
+      findMany: vi.fn(() => Promise.resolve(opts.similar ?? [{ description: 'PIX ENVIADO LOJA 222' }, { description: 'OUTRA COISA' }])),
     },
     category: {
       findFirst: vi.fn(({ where }: { where: { householdId: string } }) =>
@@ -78,5 +78,12 @@ describe('TransactionsService.proposeRule', () => {
     expect(r.proposal.similarCount).toBe(1);
     expect(r.proposal.categoryId).toBe('old');
     expect(tx.posting.update).not.toHaveBeenCalled();
+  });
+
+  it('says when the similar-movement count only covers the 2000 most recent movements', async () => {
+    // RED before the fix: the count was returned without saying it was a floor.
+    const { service } = build({ similar: Array.from({ length: 2001 }, (_, i) => ({ description: `PIX ENVIADO LOJA ${i}` })) });
+    const r = (await service.proposeRule('h1', 't1')) as { proposal: { similarCount: number; truncated: boolean } };
+    expect(r.proposal).toMatchObject({ similarCount: 2000, truncated: true });
   });
 });

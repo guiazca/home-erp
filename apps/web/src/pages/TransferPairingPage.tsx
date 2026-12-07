@@ -4,9 +4,6 @@ import { api, ApiError, type Me, type PairSide, type TransferCandidates } from '
 import { formatDate, formatMoney } from '../lib/format';
 import { ErrorAlert, Loading, SelectField } from '../ui';
 
-/** The API says when it only looked at the most recent movements (IMP-020). */
-type PairingCandidates = TransferCandidates & { truncated?: boolean; limit?: number };
-
 /**
  * Emparelhar transferências entre contas. O sistema só propõe; nada é ligado
  * sem confirmação. Ao confirmar, as duas transações originais ficam canceladas
@@ -16,9 +13,9 @@ type PairingCandidates = TransferCandidates & { truncated?: boolean; limit?: num
 export function TransferPairingPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
-  const { data, isError, error: loadError } = useQuery<PairingCandidates>({
+  const { data, isError, error: loadError } = useQuery<TransferCandidates>({
     queryKey: ['transfer-candidates'],
-    queryFn: () => api.get<PairingCandidates>('/transfers/candidates'),
+    queryFn: () => api.get<TransferCandidates>('/transfers/candidates'),
   });
   const [error, setError] = useState<string | null>(null);
   // Pair waiting for the explicit confirmation (UI-019): nothing is sent before it.
@@ -60,9 +57,14 @@ export function TransferPairingPage({ me }: { me: Me }) {
         <h1>Emparelhar transferências</h1>
       </div>
       <p className="muted small" style={{ marginTop: 0 }}>
-        Um débito numa conta e um crédito noutra que parecem a mesma transferência (últimos 60 dias). Confirme só os que
-        forem mesmo transferências suas: deixam de contar como despesa e receita.
+        Um débito numa conta e um crédito noutra que parecem a mesma transferência. Confirme só os que forem mesmo
+        transferências suas: deixam de contar como despesa e receita.
       </p>
+      {data && (
+        <p className="small muted" style={{ marginTop: 0 }}>
+          Período analisado: {formatDate(data.period.from, locale)} a {formatDate(data.period.to, locale)}
+        </p>
+      )}
       {error && (
         <div className="alert alert--error" role="alert">
           {error}
@@ -70,17 +72,32 @@ export function TransferPairingPage({ me }: { me: Me }) {
       )}
       <ErrorAlert error={loadError} />
       {data?.truncated && (
-        <div className="alert alert--warning" role="status">
-          Só foram analisados os {data.limit} movimentos mais recentes do período; os mais antigos ficaram de fora.
+        <div className="alert alert--warning" role="alert">
+          <p>
+            <strong>Análise incompleta.</strong> Este período, ou as datas logo antes e depois dele, tem mais de {data.limit}{' '}
+            movimentos, e nem todos foram analisados.{' '}
+            {data.candidates.length > 0
+              ? 'Os pares listados são reais, mas podem faltar outros.'
+              : 'Nenhum par foi encontrado nos movimentos analisados, mas isso não prova que não há transferências.'}{' '}
+            Escolha um período mais curto para analisar tudo.
+          </p>
         </div>
       )}
       {!data ? (
         !isError && <Loading />
       ) : data.candidates.length === 0 ? (
-        <div className="card empty">
-          <p>{data.truncated ? 'Nenhum par encontrado nos movimentos analisados.' : 'Não há transferências por emparelhar.'}</p>
-          <p className="small muted">{data.crossCurrencyNote}</p>
-        </div>
+        !data.truncated && (
+          <div className="card empty">
+            <p>Não há transferências por emparelhar neste período.</p>
+            {data.boundaryPairs ? (
+              <p className="small muted">
+                {data.boundaryPairs} par(es) liga(m) este período a movimentos de fora dele: não aparecem aqui. Alargue o período
+                para os ver.
+              </p>
+            ) : null}
+            <p className="small muted">{data.crossCurrencyNote}</p>
+          </div>
+        )
       ) : (
         <div className="stack">
           {data.candidates.map((c) => (
@@ -130,6 +147,12 @@ export function TransferPairingPage({ me }: { me: Me }) {
               )}
             </div>
           ))}
+          {data.boundaryPairs ? (
+            <p className="small muted">
+              {data.boundaryPairs} par(es) liga(m) este período a movimentos de fora dele: não aparecem aqui. Alargue o período
+              para os ver.
+            </p>
+          ) : null}
           <p className="small muted">{data.crossCurrencyNote}</p>
         </div>
       )}
