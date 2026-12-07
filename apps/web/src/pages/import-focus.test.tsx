@@ -37,7 +37,7 @@ const open = async () => {
   mockApi({
     'GET /accounts': { body: [ACCOUNT] },
     'GET /categories/flat': { body: [] },
-    'GET /imports': { body: [] },
+    'GET /imports': { body: { items: [], nextCursor: null } },
     'GET /cards': { body: [] },
     'POST /imports': { body: PREVIEW },
   });

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, type PreviewRecord } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
+import { useCursorPaging } from '../lib/use-cursor-paging';
 
 type PastLine = PreviewRecord & {
   destination: { imported: boolean; transaction: { id: string; status: string } | null };
@@ -8,6 +9,7 @@ type PastLine = PreviewRecord & {
 interface PastBatch {
   account: { currency: string } | null;
   records: PastLine[];
+  nextCursor: string | null;
 }
 
 const destinationText = ({ imported, transaction }: PastLine['destination']): string => {
@@ -26,9 +28,13 @@ const amountText = (amount: string, currency: string, locale: string): string =>
 
 /** Where each line of a past import went. Read only. */
 export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string; locale: string; onClose: () => void }) {
+  const paging = useCursorPaging(batchId);
   const batch = useQuery<PastBatch>({
-    queryKey: ['imports', batchId, 'lines'],
-    queryFn: () => api.get<PastBatch>(`/imports/${batchId}/preview`),
+    queryKey: ['imports', batchId, 'lines', paging.cursor],
+    queryFn: () =>
+      api.get<PastBatch>(
+        `/imports/${batchId}/preview${paging.cursor ? `?cursor=${encodeURIComponent(paging.cursor)}` : ''}`,
+      ),
   });
   return (
     <div className="stack">
@@ -50,6 +56,20 @@ export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string
             </li>
           ))}
         </ul>
+      )}
+      {(paging.cursor || batch.data?.nextCursor) && (
+        <div className="form-row" style={{ justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
+          {paging.cursor && (
+            <button type="button" className="secondary" onClick={paging.reset}>
+              ← Primeira página
+            </button>
+          )}
+          {batch.data?.nextCursor && (
+            <button type="button" onClick={() => paging.goTo(batch.data?.nextCursor ?? null)}>
+              Próxima página →
+            </button>
+          )}
+        </div>
       )}
       <button type="button" className="secondary" onClick={onClose}>
         Fechar linhas

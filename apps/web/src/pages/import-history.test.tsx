@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { ImportPage } from './ImportPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
 
@@ -36,7 +36,7 @@ const open = (preview: { status?: number; body: unknown }) => {
     'GET /accounts': { body: [] },
     'GET /categories/flat': { body: [] },
     'GET /cards': { body: [] },
-    'GET /imports': { body: [BATCH] },
+    'GET /imports': { body: { items: [BATCH], nextCursor: null } },
     'GET /imports/b-1/preview': preview,
   });
   renderWithClient(<ImportPage me={ME} />);
@@ -86,4 +86,58 @@ describe('import history: where each line went (TRC-008)', () => {
     expect(first).toContain('-11.000000 €');
     expect(second).toContain('-11.000000 R$');
   });
+});
+
+describe('import history and lines pages with a cursor (DE-12)', () => {
+  const batch = (n: number) => ({ ...BATCH, id: `b-${n}`, account: `Conta ${n}`, createdAt: `2026-11-${String(n).padStart(2, '0')}T10:00:00.000Z` });
+
+  it('shows the next page of the history and goes back to the first one', async () => {
+    const calls = mockApi({
+      'GET /accounts': { body: [] },
+      'GET /categories/flat': { body: [] },
+      'GET /cards': { body: [] },
+      'GET /imports': { body: { items: [batch(1)], nextCursor: 'b-1' } },
+      'GET /imports?cursor=b-1': { body: { items: [batch(2)], nextCursor: null } },
+    });
+    renderWithClient(<ImportPage me={ME} />);
+    expect(await screen.findByText('Conta 1')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
+    expect(await screen.findByText('Conta 2')).toBeTruthy();
+    expect(screen.queryByText('Conta 1')).toBeNull();
+    expect(calls.map((c) => c.path)).toContain('/imports?cursor=b-1');
+
+    fireEvent.click(screen.getByRole('button', { name: '← Primeira página' }));
+    expect(await screen.findByText('Conta 1')).toBeTruthy();
+  });
+
+  it('pages the lines of a batch and keeps the first page reachable', async () => {
+    const calls = mockApi({
+      'GET /accounts': { body: [] },
+      'GET /categories/flat': { body: [] },
+      'GET /cards': { body: [] },
+      'GET /imports': { body: { items: [BATCH], nextCursor: null } },
+      'GET /imports/b-1/preview': { body: { account: { currency: 'EUR' }, records: [line2(2)], nextCursor: 'r2' } },
+      'GET /imports/b-1/preview?cursor=r2': { body: { account: { currency: 'EUR' }, records: [line2(3)], nextCursor: null } },
+    });
+    renderWithClient(<ImportPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: /Ver linhas/ }));
+    const list = await screen.findByRole('list', { name: 'Linhas da importação' });
+    expect(list.textContent).toContain('Linha 2');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
+    await waitFor(() => expect(screen.getByRole('list', { name: 'Linhas da importação' }).textContent).toContain('Linha 3'));
+    expect(calls.map((c) => c.path)).toContain('/imports/b-1/preview?cursor=r2');
+    expect(screen.queryByText(/Linha 2 ·/)).toBeNull();
+  });
+});
+
+const line2 = (n: number) => ({
+  id: `r${n}`,
+  lineNumber: n,
+  date: '2026-11-10',
+  amount: '-11.000000',
+  currency: 'EUR',
+  description: `Linha sintética ${n}`,
+  destination: { imported: false, transaction: null },
 });

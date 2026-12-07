@@ -7,11 +7,12 @@ import {
   type CardSummary,
   type Category,
   type ColumnMapping,
-  type ImportBatchSummary,
+  type ImportBatchPage,
   type ImportPreview,
   type Me,
   type PreviewRecord,
 } from "../lib/api";
+import { useCursorPaging } from "../lib/use-cursor-paging";
 import { formatDate, formatMoney, isNegative } from "../lib/format";
 import { Alert, problemMessage } from "../ui";
 import {
@@ -166,11 +167,16 @@ export function ImportPage({ me }: { me: Me }) {
     queryFn: () => api.get<Category[]>("/categories/flat"),
   });
   const { data: categories } = categoriesQuery;
-  const batchesQuery = useQuery<ImportBatchSummary[]>({
-    queryKey: ["imports"],
-    queryFn: () => api.get<ImportBatchSummary[]>("/imports"),
+  const historyPaging = useCursorPaging("history");
+  const historyCursor = historyPaging.cursor;
+  const batchesQuery = useQuery<ImportBatchPage>({
+    queryKey: ["imports", "history", historyCursor],
+    queryFn: () =>
+      api.get<ImportBatchPage>(
+        `/imports${historyCursor ? `?cursor=${encodeURIComponent(historyCursor)}` : ""}`,
+      ),
   });
-  const { data: batches } = batchesQuery;
+  const batches = batchesQuery.data?.items;
 
   const leafCategories = useMemo(
     () => (categories ?? []).filter((c) => c.parentId),
@@ -1242,6 +1248,26 @@ export function ImportPage({ me }: { me: Me }) {
               </tbody>
             </table>
           </div>
+          {(historyCursor || batchesQuery.data?.nextCursor) && (
+            <div
+              className="form-row"
+              style={{ marginTop: "var(--space-3)", justifyContent: "flex-end", gap: "var(--space-2)" }}
+            >
+              {historyCursor && (
+                <button type="button" className="secondary" onClick={historyPaging.reset}>
+                  ← Primeira página
+                </button>
+              )}
+              {batchesQuery.data?.nextCursor && (
+                <button
+                  type="button"
+                  onClick={() => historyPaging.goTo(batchesQuery.data?.nextCursor ?? null)}
+                >
+                  Próxima página →
+                </button>
+              )}
+            </div>
+          )}
           {openBatch && (
             <ImportBatchLines
               batchId={openBatch}

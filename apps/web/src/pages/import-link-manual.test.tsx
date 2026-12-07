@@ -44,7 +44,7 @@ const openPreview = async (preview: unknown) => {
   const calls = mockApi({
     'GET /accounts': { body: [ACCOUNT] },
     'GET /categories/flat': { body: [CATEGORY] },
-    'GET /imports': { body: [] },
+    'GET /imports': { body: { items: [], nextCursor: null } },
     'GET /cards': { body: [] },
     'POST /imports': { body: preview },
     'POST /imports/b-1/confirm': { body: { imported: 0, skipped: 0, errors: [], skippedLines: [] } },

@@ -35,7 +35,7 @@ const open = (account: { id: string; name: string }, line: Record<string, unknow
   const calls = mockApi({
     'GET /accounts': { body: account.id === 'a2' ? [account, BANK] : [account] },
     'GET /categories/flat': { body: CATEGORIES },
-    'GET /imports': { body: [] },
+    'GET /imports': { body: { items: [], nextCursor: null } },
     'GET /cards': { body: account.id === 'a2' ? [{ id: 'card-1', accountId: 'a2', currency: 'EUR' }] : [] },
     'POST /imports': {
       body: {

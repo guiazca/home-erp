@@ -14,6 +14,7 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { LedgerService } from "../ledger/ledger.service";
 import { newId } from "../shared/id";
+import { cursorTake, pageSize, toCursorPage } from "../shared/cursor-page";
 import { formatIso } from "../shared/dates";
 import { negate, toMoneyString } from "../shared/money";
 import {
@@ -800,7 +801,11 @@ export class ImportsService {
     });
   }
 
-  async getPreview(householdId: string, batchId: string) {
+  async getPreview(
+    householdId: string,
+    batchId: string,
+    filters: { limit?: number; cursor?: string } = {},
+  ) {
     const batch = await this.prisma.importBatch.findFirst({
       where: { id: batchId, householdId },
       include: {
@@ -848,16 +853,29 @@ export class ImportsService {
       batch.accountId,
       normalized,
     );
-    const destinations = await this.destinations(householdId, records);
+    // The whole batch is analysed above (duplicates depend on every line); only the
+    // page of lines is returned. A cursor that is not a line of this batch, of any
+    // household, answers an empty page: it says nothing about the other lines.
+    const limit = pageSize(filters.limit);
+    const index = filters.cursor ? preview.findIndex((r) => r.id === filters.cursor) : -1;
+    const rest = filters.cursor && index === -1 ? [] : preview.slice(index + 1);
+    const page = toCursorPage(rest.slice(0, limit + 1), limit);
+    const pageIds = new Set(page.items.map((r) => r.id));
+
+    const destinations = await this.destinations(
+      householdId,
+      records.filter((r) => pageIds.has(r.id)),
+    );
 
     return {
       batchId,
       account: batch.account,
       status: batch.status,
-      records: preview.map((r) => ({
+      records: page.items.map((r) => ({
         ...r,
         destination: destinations.get(r.id)!,
       })),
+      nextCursor: page.nextCursor,
     };
   }
 
@@ -1978,15 +1996,28 @@ export class ImportsService {
     });
   }
 
-  async list(householdId: string) {
+  async list(householdId: string, filters: { limit?: number; cursor?: string } = {}) {
+    const limit = pageSize(filters.limit);
+    // The cursor only marks a position. It must be a batch of this household: the
+    // position of any other batch would show where it sorts among the caller's.
+    if (filters.cursor) {
+      const owned = await this.prisma.importBatch.findFirst({
+        where: { id: filters.cursor, householdId },
+        select: { id: true },
+      });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+
     const batches = await this.prisma.importBatch.findMany({
       where: { householdId },
       include: { account: { select: { name: true } } },
-      orderBy: { createdAt: "desc" },
-      take: 50,
+      // `id` makes the order total: tied creation instants neither repeat nor skip.
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      ...cursorTake(limit, filters.cursor),
     });
+    const page = toCursorPage(batches, limit);
 
-    return batches.map((batch) => ({
+    const items = page.items.map((batch) => ({
       id: batch.id,
       account: batch.account?.name ?? null,
       format: batch.format,
@@ -1998,5 +2029,6 @@ export class ImportsService {
       createdAt: batch.createdAt.toISOString(),
       confirmedAt: batch.confirmedAt?.toISOString() ?? null,
     }));
+    return { items, nextCursor: page.nextCursor };
   }
 }
