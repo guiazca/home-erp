@@ -101,7 +101,7 @@ export class RecurringService {
       where: filters.cursor
         ? { ruleId, OR: [{ status: 'DISMISSED' }, { id: filters.cursor }] }
         : { ruleId, status: 'DISMISSED' },
-      // `id` makes the order total, as in the transaction list.
+      // The unique [ruleId, dueDate] already gives a stable date order; `id` is only a defensive tiebreak.
       orderBy: [{ dueDate: 'desc' }, { id: 'desc' }],
       take: limit + 1,
       ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
