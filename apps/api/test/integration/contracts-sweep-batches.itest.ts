@@ -98,6 +98,22 @@ describe('sweep is idempotent', () => {
     expect(await prisma.reviewItem.count({ where: { householdId: H.householdId } })).toBe(520);
     expect(await prisma.bill.findMany({ where: { householdId: H.householdId }, orderBy: { id: 'asc' } })).toEqual(billsBefore);
   });
+
+  it('(e) an alert the user resolved between two sweeps stays closed', async () => {
+    const H = await household('SWP-USER', ['2026-10-31']);
+    await audit.sweep(H.householdId, TODAY);
+    await prisma.reviewItem.updateMany({
+      where: { householdId: H.householdId },
+      data: { status: 'RESOLVED', resolvedAt: new Date(), resolution: 'Resolvido pelo utilizador.' },
+    });
+
+    expect(await audit.sweep(H.householdId, TODAY)).toEqual({ audited: 1, created: 0 });
+    expect(await prisma.discrepancy.count({ where: { householdId: H.householdId } })).toBe(1);
+    expect(await prisma.reviewItem.findFirst({ where: { householdId: H.householdId }, select: { status: true, resolution: true } })).toEqual({
+      status: 'RESOLVED',
+      resolution: 'Resolvido pelo utilizador.',
+    });
+  });
 });
 
 describe('sweep stays inside its household', () => {
