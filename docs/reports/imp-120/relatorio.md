@@ -7,7 +7,7 @@ Estado verificado por leitura de `origin/main` (`ee89a49`). Não foram executado
 - **Recusa sem declaração (implementada).** Na confirmação, uma linha que coincide em valor com um movimento da mesma conta, a ±3 dias, é recusada salvo declaração explícita. Duas mensagens: «depois desta pré-visualização» (movimento criado após a pré-visualização) e «nesta conta há um movimento com este valor em datas próximas» (movimento já existente na pré-visualização). Código: `apps/api/src/imports/imports.service.ts` (`recordedNear`, confirmação).
 - **Declaração auditada (implementada).** Cada declaração fica registada como `import.duplicate_declared` ou `import.duplicate_overridden`. Testes: `apps/api/test/integration/import-declarations.itest.ts`.
 - **Duas linhas idênticas no mesmo ficheiro** são importadas como duas transações (testes «never refuses what this same confirmation created»).
-- **Movimento manual legítimo com a mesma data:** recusado sem declaração; importado com `notRecordedMovement` (teste em `import-declarations.itest.ts`, ~linhas 208–215).
+- **Movimento manual legítimo com a mesma data:** recusado sem declaração; importado com `notRecordedMovement`. O teste `refuses the line the preview flagged until the person says it is another movement, and audits that` em `import-declarations.itest.ts` cria o movimento manual e a linha do extrato em 10/11/2026, comprova uma única despesa e zero overrides antes da declaração, e duas despesas e um override depois.
 
 ## Cobertura existente
 
@@ -16,15 +16,14 @@ Estado verificado por leitura de `origin/main` (`ee89a49`). Não foram executado
 
 ## Lacunas
 
-- Sem teste com a mesma data exata e declaração de movimento separado.
-- Não verificado: se a interpretação «dois movimentos legítimos com o mesmo valor no mesmo dia continuam importáveis» significa «com declaração» (é o que o código faz) ou «sem declaração» (não é o que o código faz).
+- O teste de mesma data existe; não foi executado nesta revisão documental.
+- Na interface, quando existe aviso de duplicado provável sem candidato de ligação, pode ser necessário receber uma recusa da API antes de apresentar a declaração. O teste de componente `import-declaration.test.tsx` confirma que a primeira seleção pode ser enviada sem `notRecordedMovement`. A declaração antecipada é trabalho residual da #170, a validar antes de fechar a issue principal.
 
-## Decisão pendente
+## Regra em vigor e trabalho residual
 
-O issue #120 permanece aberto até o proprietário decidir a regra:
+A decisão escrita do proprietário de 1/12/2026 na #120 exige alerta e confirmação explícita quando existir possível duplicação, sem impedir movimentos legítimos. Assim, dois movimentos legítimos continuam importáveis mediante declaração quando sinalizados; duas linhas iguais no mesmo extrato continuam importáveis sem declaração quando não existe um movimento anterior correspondente. A formulação «sem exigir declaração» da #169 não deve substituir a regra vigente.
 
-1. **Com declaração explícita** — o comportamento atual satisfaz o issue; fecho com referência aos testes acima.
-2. **Importável sem declaração** — é uma mudança de regra, não um defeito; exige decisão de negócio e código novo.
+As subtarefas #166–#169 têm implementação ou cobertura existente a reconciliar; não duplicar desenvolvimento. A #170 deve verificar a lacuna de interface acima. Manter a #120 aberta até validar essa lacuna e reconciliar as subtarefas.
 
 ## Ligações
 
