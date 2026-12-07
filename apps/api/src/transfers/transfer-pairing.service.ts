@@ -11,7 +11,7 @@ import { negate, toDecimal, toMoneyString } from '../shared/money';
 import { newId } from '../shared/id';
 import { countActiveLinks } from '../refunds/refund-guards';
 import { carryImportedLines } from '../imports/imported-lines';
-import { CROSS_CURRENCY_WINDOW_DAYS, findTransferCandidates, isPairable, type PairItem } from './transfer-pairing';
+import { CROSS_CURRENCY_WINDOW_DAYS, findTransferCandidates, isPairable, type PairCandidate, type PairItem } from './transfer-pairing';
 
 const DAY_MS = 86_400_000;
 /**
@@ -106,13 +106,15 @@ export class TransferPairingService {
 
   /**
    * Pares propostos para um período (por omissão, os últimos 60 dias). Só entram
-   * pares com as duas pernas no período: um par que atravessa a fronteira é
-   * contado em `boundaryPairs` e aparece num período que o contenha. Os
-   * movimentos de margem só servem para julgar ambiguidades.
+   * pares com as duas pernas no período. A ambiguidade é julgada só com os
+   * movimentos do período: os de margem nunca tornam um par ambíguo. Um par que
+   * atravessa a fronteira não é candidato; conta-se em `boundaryPairs`.
    *
-   * Se o período (ou a margem) excede o limite, a análise não é completa: não se
-   * propõe nenhum par (`candidates: []`, `boundaryPairs: null`), para que nada
-   * pareça unívoco por falta de dados.
+   * Se o período ou a margem excede o limite, a análise é PARCIAL: devolvem-se os
+   * pares encontrados nos movimentos analisados, com `truncated: true` e
+   * `analysisNote`, e `boundaryPairs` é null (não se sabe quantos há). Os pares
+   * listados são pares reais, mas podem faltar outros, e a ambiguidade pode não
+   * estar completa. Nunca se devolve uma lista vazia como se não houvesse pares.
    */
   async candidates(householdId: string, from?: Date, to?: Date) {
     const end = to ?? (await householdToday(this.prisma, householdId));
@@ -122,28 +124,25 @@ export class TransferPairingService {
       this.loadItems(householdId, start, end),
       this.rates.forPeriod(householdId, addDays(start, -EDGE_DAYS), addDays(end, EDGE_DAYS)),
     ]);
-    const period = { from: formatIso(start), to: formatIso(end) };
-    const base = {
-      period,
-      limit: ANALYSIS_LIMIT,
-      // Câmbio só é proposto com taxa de relatório registada (nunca inventada).
-      crossCurrencyNote:
-        'Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par.',
-    };
-    // True when movements of the period (or of its edges) were not all analysed (IMP-020).
-    if (truncated) return { ...base, truncated: true, boundaryPairs: null, candidates: [] };
-
     const rateFor = (a: string, b: string, date: Date) => pickRate(rates, a, b, date)?.rate ?? null;
     const byId = new Map(items.map((i) => [i.transactionId, i]));
     // Money leaving a card is never half of a pair, and a card is only paid in its own currency.
-    const found = findTransferCandidates(items, rateFor).filter((c) => {
+    const keepsCardRule = (c: PairCandidate) => {
       const debit = byId.get(c.debit.transactionId)!;
       const credit = byId.get(c.credit.transactionId)!;
       return !debit.isCardAccount && !(credit.isCardAccount && debit.currency !== credit.currency);
-    });
-    const legsInside = (c: (typeof found)[number]) => [byId.get(c.debit.transactionId)!, byId.get(c.credit.transactionId)!].filter((i) => i.inPeriod).length;
-    const inside = found.filter((c) => legsInside(c) === 2);
-    const boundaryPairs = found.filter((c) => legsInside(c) === 1).length;
+    };
+    // Ambiguity is judged on the period alone: movements outside it are context, never a reason.
+    const inside = findTransferCandidates(
+      items.filter((i) => i.inPeriod),
+      rateFor,
+    ).filter(keepsCardRule);
+    // Pairs with one leg in the period and one outside it. Not counted when the analysis is partial.
+    const legsInside = (c: PairCandidate) =>
+      [byId.get(c.debit.transactionId)!, byId.get(c.credit.transactionId)!].filter((i) => i.inPeriod).length;
+    const boundaryPairs = truncated
+      ? null
+      : findTransferCandidates(items, rateFor).filter(keepsCardRule).filter((c) => legsInside(c) === 1).length;
     const candidates = await Promise.all(
       inside.map(async (c) => ({
         ...c,
@@ -152,7 +151,21 @@ export class TransferPairingService {
         cardPayment: await this.cardPaymentOptions(householdId, byId.get(c.credit.transactionId)!),
       })),
     );
-    return { ...base, truncated: false, boundaryPairs, candidates };
+    return {
+      period: { from: formatIso(start), to: formatIso(end) },
+      limit: ANALYSIS_LIMIT,
+      // True when movements of the period, or of its edges, were not all analysed (IMP-020).
+      truncated,
+      // Set only when the result is partial: says so to the person and to any client.
+      analysisNote: truncated
+        ? `Análise parcial: há mais de ${ANALYSIS_LIMIT} movimentos neste período ou nas datas à volta dele, e nem todos foram analisados. Podem faltar pares, e a ambiguidade pode não estar completa.`
+        : null,
+      boundaryPairs,
+      candidates,
+      // Câmbio só é proposto com taxa de relatório registada (nunca inventada).
+      crossCurrencyNote:
+        'Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par.',
+    };
   }
 
   /**

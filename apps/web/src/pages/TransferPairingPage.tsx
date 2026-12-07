@@ -92,9 +92,12 @@ export function TransferPairingPage({ me }: { me: Me }) {
       {data?.truncated && (
         <div className="alert alert--warning" role="alert">
           <p>
-            <strong>Análise incompleta: nenhum par foi proposto.</strong> Este período, ou as datas logo antes e depois dele,
-            tem mais de {data.limit} movimentos, e o sistema não os analisa todos. Não confirme nada com base nesta lista
-            vazia: escolha um período mais curto para analisar tudo.
+            <strong>Análise incompleta.</strong> Este período, ou as datas logo antes e depois dele, tem mais de {data.limit}{' '}
+            movimentos, e nem todos foram analisados.{' '}
+            {data.candidates.length > 0
+              ? 'Os pares listados são reais, mas podem faltar outros.'
+              : 'Nenhum par foi encontrado nos movimentos analisados, mas isso não prova que não há transferências.'}{' '}
+            Escolha um período mais curto para analisar tudo.
           </p>
         </div>
       )}
