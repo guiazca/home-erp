@@ -742,3 +742,26 @@ describe('money never refunds a later purchase (decision C10)', () => {
     expect(await activeSum(w.h)).toBe(10);
   });
 });
+
+describe('the purchases offered to a refund are those bought by its date (DE-12, server-side)', () => {
+  it('filters the card purchases by purchase date, so a later purchase never comes back', async () => {
+    const w = await world('C10-OFFER');
+    const card = (await cards.create(w.h, { name: 'Cartão', currency: 'EUR', closingDay: 20, dueDay: 28 })).id;
+    const cardAccount = (await prisma.card.findUniqueOrThrow({ where: { id: card } })).accountId;
+    const before = await transactions.createExpense(w.h, { cardId: card, categoryId: w.expenseCategoryId, amount: '10', currency: 'EUR', date: day('2026-11-05'), description: 'Antes' });
+    const after = await transactions.createExpense(w.h, { cardId: card, categoryId: w.expenseCategoryId, amount: '10', currency: 'EUR', date: day('2026-11-12'), description: 'Depois' });
+    // Installments are offered by their purchase date, not by the due dates of their parts.
+    await transactions.createInstallmentPurchase(w.h, { cardId: card, categoryId: w.expenseCategoryId, totalAmount: '90', installmentCount: 3, currency: 'EUR', purchaseDate: day('2026-11-05'), description: 'Parcelado' });
+    await transactions.createInstallmentPurchase(w.h, { cardId: card, categoryId: w.expenseCategoryId, totalAmount: '90', installmentCount: 3, currency: 'EUR', purchaseDate: day('2026-11-20'), description: 'Parcelado depois' });
+
+    const all = await transactions.list(w.h, { accountId: cardAccount, kind: 'EXPENSE', limit: 50 });
+    expect(all.items).toHaveLength(8);
+
+    const offered = await transactions.list(w.h, { accountId: cardAccount, kind: 'EXPENSE', purchasedTo: day('2026-11-10'), limit: 50 });
+    const ids = offered.items.map((t) => t.id);
+    expect(ids).toContain(before.id);
+    expect(ids).not.toContain(after.id);
+    expect(offered.items.filter((t) => t.installment).map((t) => t.installment!.purchaseDate)).toEqual(['2026-11-05', '2026-11-05', '2026-11-05']);
+    expect(offered.items).toHaveLength(4);
+  });
+});
