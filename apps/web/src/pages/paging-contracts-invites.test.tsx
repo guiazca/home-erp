@@ -89,6 +89,29 @@ describe('DE-12: contract history beyond the first page', () => {
     expect(calls(list, '/contracts/c1/history?cursor=h-last')).toHaveLength(1);
     expect(screen.queryByRole('button', { name: 'Mostrar mais alterações' })).toBeNull();
   });
+
+  it('keeps the more button when the first page has no tracked change', async () => {
+    // The first page holds only untracked events (no `changes`): the price change is on the next page.
+    const untracked = Array.from({ length: 50 }, (_, i) => ({ action: 'contract.viewed', occurredAt: new Date(Date.UTC(2026, 1, 1) + i * 86_400_000).toISOString(), changes: null }));
+    const list = mockApi({
+      'GET /contracts': { body: [contract] },
+      'GET /providers': { body: [provider] },
+      'GET /categories/flat': { body: [] },
+      'GET /people': { body: [] },
+      'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
+      'GET /contracts/c1/history': { body: { items: untracked, nextCursor: 'h-last' } },
+      'GET /contracts/c1/history?cursor=h-last': { body: { items: [old], nextCursor: null } },
+    });
+    renderWithClient(<ContractsPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Mostrar mais alterações' }));
+
+    expect(await screen.findByText(/preço inicial de 2025/)).toBeTruthy();
+    expect(screen.getByText('Histórico de alterações (1)')).toBeTruthy();
+    expect(calls(list, '/contracts/c1/history?cursor=h-last')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Mostrar mais alterações' })).toBeNull();
+  });
 });
 
 describe('DE-12: household invitations beyond the first page', () => {

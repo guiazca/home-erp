@@ -499,7 +499,9 @@ function History({ contractId }: { contractId: string }) {
     getNextPageParam: (last) => last.nextCursor,
   });
   const changes = (history.data?.pages.flatMap((p) => p.items) ?? []).filter((h) => h.changes);
-  if (changes.length === 0) return <ErrorAlert error={history.error} />;
+  // A page may hold only untracked events: the next page can still hold a price change, so the
+  // button stays whenever there is a next page, and the error alert is only for a real error.
+  if (changes.length === 0 && !history.hasNextPage) return <ErrorAlert error={history.error} />;
   return (
     <details style={{ marginTop: 'var(--space-3)' }}>
       <summary>Histórico de alterações ({changes.length})</summary>
@@ -515,6 +517,7 @@ function History({ contractId }: { contractId: string }) {
           Mostrar mais alterações
         </button>
       )}
+      <ErrorAlert error={history.error} />
     </details>
   );
 }
