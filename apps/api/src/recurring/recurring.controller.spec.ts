@@ -14,26 +14,26 @@ function build() {
 }
 
 describe('GET /recurring/:id/dismissed-charges (parâmetros de query)', () => {
-  it('um cursor mal formado devolve uma página vazia e não chega ao serviço', () => {
+  it('um cursor mal formado devolve uma página vazia e não chega ao serviço', async () => {
     const { controller, listDismissed } = build();
 
     expect(controller.listDismissed(HOUSEHOLD, RULE, 'nao-e-uuid', '10')).toEqual({ items: [], nextCursor: null });
     expect(listDismissed).not.toHaveBeenCalled();
   });
 
-  it('um cursor válido segue para o serviço', () => {
+  it('um cursor válido segue para o serviço', async () => {
     const { controller, listDismissed } = build();
 
-    controller.listDismissed(HOUSEHOLD, RULE, CURSOR, '10');
+    await controller.listDismissed(HOUSEHOLD, RULE, CURSOR, '10');
 
     expect(listDismissed).toHaveBeenCalledWith(HOUSEHOLD, RULE, { cursor: CURSOR, limit: 10 });
   });
 
-  it('um limit inválido usa o padrão (sem 400)', () => {
+  it('um limit inválido usa o padrão (sem 400)', async () => {
     const { controller, listDismissed } = build();
 
     for (const limit of ['abc', '0', '-3', '1.5', '']) {
-      controller.listDismissed(HOUSEHOLD, RULE, undefined, limit);
+      await controller.listDismissed(HOUSEHOLD, RULE, undefined, limit);
     }
 
     for (const call of listDismissed.mock.calls) {
@@ -41,10 +41,10 @@ describe('GET /recurring/:id/dismissed-charges (parâmetros de query)', () => {
     }
   });
 
-  it('sem parâmetros, o serviço recebe apenas a regra', () => {
+  it('sem parâmetros, o serviço recebe apenas a regra', async () => {
     const { controller, listDismissed } = build();
 
-    controller.listDismissed(HOUSEHOLD, RULE);
+    await controller.listDismissed(HOUSEHOLD, RULE);
 
     expect(listDismissed).toHaveBeenCalledWith(HOUSEHOLD, RULE, { cursor: undefined, limit: undefined });
   });
