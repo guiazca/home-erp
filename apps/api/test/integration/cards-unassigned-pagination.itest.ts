@@ -144,7 +144,8 @@ describe('the cursor of unassigned movements is checked before use', () => {
       categoryId: w.expenseCategoryId,
       amount: '2.00',
       currency: 'EUR',
-      date: day('2026-03-11'),
+      // Sorts before this card's rows (2026-03-10): without the guard, the page would not be empty.
+      date: day('2026-03-01'),
       description: 'Outro cartão',
     });
     expect(await cards.unassignedMovements(w.h, w.card, { limit: 2, cursor: sibling.id })).toEqual({ items: [], nextCursor: null });
