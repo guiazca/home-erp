@@ -6,6 +6,8 @@
 formulário, alertas, estados, cartão de valor, tabela responsiva, diálogo de
 confirmação e navegação agrupada, sem dependências novas. **Storybook continua
 por aprovar; `packages/ui` não criado.** O inventário abaixo é anterior.
+**Inventário atualizado (05/12/2026) e roteiro da biblioteca:**
+[docs/design-system](../design-system/README.md).
 
 **Migração por fazer:** os ecrãs anteriores ainda usam marcação própria,
 incluindo blocos de erro duplicados. Já não há `window.confirm` (26/11/2026).
