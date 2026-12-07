@@ -14,6 +14,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurringService } from './recurring.service';
+import { UUID_RE } from '../shared/id';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
@@ -60,11 +61,6 @@ export class UpdateRecurringDto {
   @IsOptionalNotNull() @IsBoolean() isActive?: boolean;
 }
 
-export class ListDismissedQuery {
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
-  @IsOptional() @IsUUID() cursor?: string;
-}
-
 export class MatchChargeDto {
   @IsUUID() transactionId!: string;
 }
@@ -86,9 +82,17 @@ export class RecurringController {
   listDismissed(
     @HouseholdId() householdId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() query: ListDismissedQuery,
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.recurring.listDismissed(householdId, id, { limit: query.limit, cursor: query.cursor });
+    // Same query contract as GET /inbox: a malformed cursor gives an empty page and a bad limit
+    // falls back to the default. The service caps limit at 200.
+    if (cursor && !UUID_RE.test(String(cursor))) return { items: [], nextCursor: null };
+    const parsedLimit = Number(limit);
+    return this.recurring.listDismissed(householdId, id, {
+      cursor: cursor || undefined,
+      limit: Number.isInteger(parsedLimit) && parsedLimit >= 1 ? parsedLimit : undefined,
+    });
   }
 
   @Post()

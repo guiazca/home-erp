@@ -9,13 +9,9 @@ import { ContractAuditService } from '../contracts/contract-audit.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { formatIso } from '../shared/dates';
-import { newId } from '../shared/id';
+import { UUID_RE, newId } from '../shared/id';
 import { toMoneyString } from '../shared/money';
 import { IsCivilDate } from '../shared/validation';
-
-// Cursors are review item ids (Postgres uuid column). Anything else is rejected
-// before it reaches Prisma, which would otherwise fail with a 500.
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Financial Inbox.

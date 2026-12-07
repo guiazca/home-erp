@@ -138,6 +138,17 @@ describe('cobranças descartadas de uma regra', () => {
     expect(result).toEqual({ items: [], nextCursor: null });
   });
 
+  it('um limit acima de 200 é limitado a 200 em silêncio', async () => {
+    const H = await makeHousehold(prisma, 'DE12MAX');
+    const rule = await makeRule(H.householdId, 'Limite');
+    await dismissedCharges(rule, 201);
+
+    const page = await recurring.listDismissed(H.householdId, rule, { limit: 500 });
+
+    expect(page.items).toHaveLength(200);
+    expect(page.nextCursor).not.toBeNull();
+  });
+
   it('a contagem da regra ignora cobranças ativas (EXPECTED) e pagas (MATCHED)', async () => {
     const H = await makeHousehold(prisma, 'DE12CNTST');
     const rule = await makeRule(H.householdId, 'Mista');
@@ -274,6 +285,23 @@ describe('fila de pendências (inbox)', () => {
 
     const result = await inbox.list(H.householdId, 'OPEN', { limit: 10, cursor: newId() });
     expect(result).toEqual({ items: [], nextCursor: null });
+  });
+
+  it('um status desconhecido ou repetido cai no ramo RESOLVED, como em origin/main', async () => {
+    const H = await makeHousehold(prisma, 'DE12STA');
+    await openItems(H.householdId, 2, 'RESOLVED');
+    await openItems(H.householdId, 2, 'OPEN');
+    const resolved = (
+      await prisma.reviewItem.findMany({ where: { householdId: H.householdId, status: 'RESOLVED' }, select: { id: true } })
+    )
+      .map((r) => r.id)
+      .sort();
+
+    // Valores que o controller pode passar: texto fora do enum, e o array que o Express cria para parâmetros repetidos.
+    for (const status of ['FOO', ['OPEN', 'ALL']]) {
+      const page = await inbox.list(H.householdId, status as never, { limit: 10 });
+      expect(page.items.map((i) => i.id).sort()).toEqual(resolved);
+    }
   });
 
   it('resolver a linha do cursor entre duas páginas não faz saltar nem repetir (Carregar mais)', async () => {
