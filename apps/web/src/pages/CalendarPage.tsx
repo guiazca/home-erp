@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api, type Me, type Transaction } from '../lib/api';
 import {
@@ -290,9 +290,15 @@ export function MatchCharge({ me, event, onDone }: { me: Me; event: CalendarEven
   const locale = me.household.locale;
   const refresh = useRefresh();
   const [transactionId, setTransaction] = useState('');
-  const recent = useQuery<{ items: Transaction[] }>({
+  // Os movimentos mais antigos também podem ser o pagamento: pagina-se em vez de ficar nos 200 mais recentes.
+  const recent = useInfiniteQuery({
     queryKey: ['transactions', 'match-options'],
-    queryFn: () => api.get('/transactions?limit=200'),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      api.get<{ items: Transaction[]; nextCursor: string | null }>(
+        pageParam ? `/transactions?limit=200&cursor=${pageParam}` : '/transactions?limit=200',
+      ),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
   const match = useMutation({
     mutationFn: () => api.post(`/recurring/charges/${event.expectedChargeId}/match`, { transactionId }),
@@ -301,7 +307,7 @@ export function MatchCharge({ me, event, onDone }: { me: Me; event: CalendarEven
       onDone();
     },
   });
-  const options = (recent.data?.items ?? []).filter(
+  const options = (recent.data?.pages.flatMap((page) => page.items) ?? []).filter(
     (t) => t.currency === event.currency && (t.kind === 'EXPENSE' || t.kind === 'INCOME') && !t.reversalOfId,
   );
   return (
@@ -320,6 +326,13 @@ export function MatchCharge({ me, event, onDone }: { me: Me; event: CalendarEven
         </Button>
       </div>
       <ErrorAlert error={match.error} />
+      {recent.hasNextPage && (
+        <div className="field" style={{ justifyContent: 'flex-end' }}>
+          <Button variant="secondary" busy={recent.isFetchingNextPage} onClick={() => void recent.fetchNextPage()}>
+            Mais movimentos
+          </Button>
+        </div>
+      )}
       <ErrorAlert error={recent.error} />
     </div>
   );

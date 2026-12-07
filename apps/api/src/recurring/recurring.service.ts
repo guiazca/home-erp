@@ -44,16 +44,16 @@ export class RecurringService {
       orderBy: [{ isActive: 'desc' }, { name: 'asc' }],
     });
 
-    const discarded = await this.prisma.expectedCharge.findMany({
+    // Só a contagem: a lista de cada regra pagina-se em listDismissed.
+    const discarded = await this.prisma.expectedCharge.groupBy({
+      by: ['ruleId'],
       where: { rule: { householdId }, status: 'DISMISSED' },
-      orderBy: { dueDate: 'desc' },
-      take: 100,
+      _count: { _all: true },
     });
+    const discardedByRule = new Map(discarded.map((d) => [d.ruleId, d._count._all]));
 
     return rules.map((rule) => ({
-      dismissedCharges: discarded
-        .filter((c) => c.ruleId === rule.id)
-        .map((c) => ({ id: c.id, dueDate: formatIso(c.dueDate), reason: c.dismissReason })),
+      dismissedCount: discardedByRule.get(rule.id) ?? 0,
       id: rule.id,
       name: rule.name,
       expectedAmount: rule.expectedAmount ? toMoneyString(rule.expectedAmount.toString()) : null,
@@ -78,6 +78,43 @@ export class RecurringService {
         status: c.status,
       })),
     }));
+  }
+
+  /**
+   * Cobranças descartadas de uma regra, mais recentes primeiro, por páginas.
+   * O cursor tem de ser uma cobrança desta regra: qualquer outro não revela posição.
+   */
+  async listDismissed(householdId: string, ruleId: string, filters: { cursor?: string; limit?: number } = {}) {
+    const rule = await this.prisma.recurringRule.findFirst({ where: { id: ruleId, householdId }, select: { id: true } });
+    if (!rule) throw new NotFoundException('Recorrência não encontrada.');
+
+    const limit = Math.min(filters.limit ?? 20, 200);
+
+    if (filters.cursor) {
+      const owned = await this.prisma.expectedCharge.findFirst({ where: { id: filters.cursor, ruleId }, select: { id: true } });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+
+    const rows = await this.prisma.expectedCharge.findMany({
+      // The cursor was validated above by ruleId, so it is a charge of this rule. The OR keeps
+      // it in the query so that `skip: 1` drops the cursor row itself, not the next row. DISMISSED
+      // is terminal, so the row should not leave the filter in practice: the OR is defensive.
+      where: filters.cursor
+        ? { ruleId, OR: [{ status: 'DISMISSED' }, { id: filters.cursor }] }
+        : { ruleId, status: 'DISMISSED' },
+      // The unique [ruleId, dueDate] already gives a stable date order; `id` is only a defensive tiebreak.
+      orderBy: [{ dueDate: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
+    });
+
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+
+    return {
+      items: page.map((c) => ({ id: c.id, dueDate: formatIso(c.dueDate), reason: c.dismissReason })),
+      nextCursor: hasMore ? page[page.length - 1]!.id : null,
+    };
   }
 
   async create(

@@ -1,5 +1,5 @@
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
   IsBoolean,
   IsEnum,
@@ -14,6 +14,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RecurringService } from './recurring.service';
+import { UUID_RE } from '../shared/id';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
@@ -75,6 +76,23 @@ export class RecurringController {
   @Get()
   list(@HouseholdId() householdId: string) {
     return this.recurring.list(householdId);
+  }
+
+  @Get(':id/dismissed-charges')
+  listDismissed(
+    @HouseholdId() householdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string,
+  ) {
+    // Same query contract as GET /inbox: a malformed cursor gives an empty page and a bad limit
+    // falls back to the default. The service caps limit at 200.
+    if (cursor && !UUID_RE.test(String(cursor))) return { items: [], nextCursor: null };
+    const parsedLimit = Number(limit);
+    return this.recurring.listDismissed(householdId, id, {
+      cursor: cursor || undefined,
+      limit: Number.isInteger(parsedLimit) && parsedLimit >= 1 ? parsedLimit : undefined,
+    });
   }
 
   @Post()

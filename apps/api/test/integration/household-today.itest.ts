@@ -136,10 +136,10 @@ describe('what is due today is still today', () => {
     const w = await world('TZ-SNOOZE');
     await prisma.reviewItem.create({ data: { id: newId(), householdId: w.h, kind: 'DISCREPANCY', severity: 'LOW', title: 'Alerta ficticio', description: 'x', status: 'SNOOZED', snoozedUntil: day('2026-12-01') } });
     at(SP_EVENING);
-    expect(await inbox.list(w.h)).toHaveLength(0);
+    expect((await inbox.list(w.h)).items).toHaveLength(0);
     expect((await inbox.counts(w.h)).open).toBe(0);
     at('2026-12-01T12:00:00Z');
-    expect(await inbox.list(w.h)).toHaveLength(1);
+    expect((await inbox.list(w.h)).items).toHaveLength(1);
   });
 
   it('a discount that ends today still applies today', async () => {

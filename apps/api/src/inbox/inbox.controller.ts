@@ -1,6 +1,7 @@
 import { householdToday } from '../shared/household-today';
 import { Body, Controller, Get, Injectable, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { IsEnum, IsOptional, IsString, Length } from 'class-validator';
+import type { Prisma } from '@prisma/client';
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecurringService } from '../recurring/recurring.service';
@@ -8,7 +9,7 @@ import { ContractAuditService } from '../contracts/contract-audit.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { formatIso } from '../shared/dates';
-import { newId } from '../shared/id';
+import { UUID_RE, newId } from '../shared/id';
 import { toMoneyString } from '../shared/money';
 import { IsCivilDate } from '../shared/validation';
 
@@ -29,30 +30,53 @@ export class InboxService {
     private readonly contractAudit?: ContractAuditService,
   ) {}
 
-  async list(householdId: string, status: 'OPEN' | 'RESOLVED' | 'ALL' = 'OPEN') {
+  /** Uma página da fila, pela ordem de prioridade. O cursor tem de ser uma pendência deste household. */
+  async list(
+    householdId: string,
+    status: 'OPEN' | 'RESOLVED' | 'ALL' = 'OPEN',
+    filters: { cursor?: string; limit?: number } = {},
+  ) {
     const today = await householdToday(this.prisma, householdId);
+    const limit = Math.min(filters.limit ?? 50, 200);
 
-    const items = await this.prisma.reviewItem.findMany({
-      where: {
-        householdId,
-        ...(status === 'ALL'
-          ? {}
-          : status === 'OPEN'
-            ? {
-                OR: [
-                  { status: 'OPEN' },
-                  // Adiados voltam a aparecer quando o prazo passa.
-                  { status: 'SNOOZED', snoozedUntil: { lte: today } },
-                ],
-              }
-            : { status: 'RESOLVED' }),
-      },
+    const statusFilter: Prisma.ReviewItemWhereInput =
+      status === 'ALL'
+        ? {}
+        : status === 'OPEN'
+          ? {
+              OR: [
+                { status: 'OPEN' },
+                // Adiados voltam a aparecer quando o prazo passa.
+                { status: 'SNOOZED', snoozedUntil: { lte: today } },
+              ],
+            }
+          : { status: 'RESOLVED' };
+
+    if (filters.cursor) {
+      const owned = await this.prisma.reviewItem.findFirst({
+        where: { id: filters.cursor, householdId },
+        select: { id: true },
+      });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+
+    const rows = await this.prisma.reviewItem.findMany({
+      // The cursor row may have left the filter since the previous page (resolved,
+      // snoozed). It stays in the query so that `skip: 1` drops it, not the next row.
+      where: filters.cursor
+        ? { householdId, OR: [{ AND: [statusFilter] }, { id: filters.cursor }] }
+        : { householdId, ...statusFilter },
       include: { discrepancy: true },
-      orderBy: [{ severity: 'desc' }, { createdAt: 'desc' }],
-      take: 100,
+      // `id` makes the order total: without it the cursor skips and repeats tied rows.
+      orderBy: [{ severity: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+      take: limit + 1,
+      ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
     });
 
-    return items.map((item) => ({
+    const hasMore = rows.length > limit;
+    const page = hasMore ? rows.slice(0, limit) : rows;
+
+    const items = page.map((item) => ({
       id: item.id,
       kind: item.kind,
       severity: item.severity,
@@ -80,6 +104,8 @@ export class InboxService {
           }
         : null,
     }));
+
+    return { items, nextCursor: hasMore ? page[page.length - 1]!.id : null };
   }
 
   async counts(householdId: string) {
@@ -201,8 +227,18 @@ export class InboxController {
   list(
     @HouseholdId() householdId: string,
     @Query('status') status?: 'OPEN' | 'RESOLVED' | 'ALL',
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string,
   ) {
-    return this.inbox.list(householdId, status ?? 'OPEN');
+    // As on origin/main, no query value is rejected with 400: an unknown status
+    // still takes the RESOLVED branch in the service.
+    // A malformed cursor yields an empty page (same as a cursor from another household).
+    if (cursor && !UUID_RE.test(String(cursor))) return { items: [], nextCursor: null };
+    const parsedLimit = Number(limit);
+    return this.inbox.list(householdId, status ?? 'OPEN', {
+      cursor: cursor || undefined,
+      limit: Number.isInteger(parsedLimit) && parsedLimit >= 1 ? parsedLimit : undefined,
+    });
   }
 
   @Get('counts')

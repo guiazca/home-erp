@@ -153,7 +153,7 @@ describe('a charge that will not arrive can be discarded (D17)', () => {
     const events = (await calendar.events(w.h, { from: w.first.dueDate, to: w.first.dueDate }, later)).events;
     expect(events.find((e) => e.source === 'RECURRING')).toMatchObject({ status: 'CANCELLED', detail: 'Descartada: contrato cancelado' });
     expect((await dashboard.summary(w.h, w.first.dueDate)).upcoming.items.filter((i) => i.dueDate === iso(w.first.dueDate))).toEqual([]);
-    expect((await recurring.list(w.h))[0]!.dismissedCharges).toEqual([{ id: w.first.id, dueDate: iso(w.first.dueDate), reason: 'contrato cancelado' }]);
+    expect((await recurring.listDismissed(w.h, w.rule.id)).items).toEqual([{ id: w.first.id, dueDate: iso(w.first.dueDate), reason: 'contrato cancelado' }]);
     const spend = await transactions.createExpense(w.h, { accountId: w.bank, categoryId: w.expenseCategoryId, amount: '30', currency: 'EUR', date: w.first.dueDate, description: 'x' });
     await expect(recurring.matchCharge(w.h, w.first.id, spend.id)).rejects.toBeInstanceOf(ConflictException);
   });

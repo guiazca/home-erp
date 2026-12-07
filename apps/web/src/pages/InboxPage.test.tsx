@@ -32,7 +32,7 @@ const item = {
 
 describe('percentagem da diferença com decimal português (UI-020)', () => {
   it('mostra 12,5% e não 12.5% na evidência', async () => {
-    mockApi({ 'GET /inbox': { body: [item] } });
+    mockApi({ 'GET /inbox': { body: { items: [item], nextCursor: null } } });
     renderWithClient(<InboxPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ver evidência' }));
