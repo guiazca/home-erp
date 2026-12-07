@@ -1,5 +1,6 @@
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { PageQueryDto } from '../shared/page-query.dto';
 import {
   IsBoolean,
   IsEnum,
@@ -81,13 +82,13 @@ export class ContractsController {
   }
 
   @Get(':id/history')
-  history(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.contracts.history(householdId, id);
+  history(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string, @Query() page: PageQueryDto) {
+    return this.contracts.history(householdId, id, page);
   }
 
   @Get(':id/bills')
-  bills(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.audit.billsOfContract(householdId, id);
+  bills(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string, @Query() page: PageQueryDto) {
+    return this.audit.billsOfContract(householdId, id, page);
   }
 
   /** Contract × a bank debit that has no bill. POST records the alert; GET only reads. */

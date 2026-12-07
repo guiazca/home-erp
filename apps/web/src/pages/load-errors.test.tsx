@@ -180,8 +180,8 @@ const contractRoutes = {
   'GET /providers': { body: [{ ...provider, name: 'Telecom Fictícia', notes: null, isActive: true, contractCount: 1, billCount: 0 }] },
   'GET /categories/flat': empty,
   'GET /people': empty,
-  'GET /contracts/c1/history': empty,
-  'GET /contracts/c1/bills': empty,
+  'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
+  'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
   'GET /transactions?kind=EXPENSE&limit=200': { body: { items: [] } },
 };
 

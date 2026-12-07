@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Category, type Me, type Transaction } from '../lib/api';
 import {
   AUDIT_STATUS,
@@ -481,13 +481,27 @@ function PriceHistory({ contract }: { contract: ContractItem }) {
   );
 }
 
+interface HistoryEvent {
+  action: string;
+  occurredAt: string;
+  changes: string | null;
+}
+
+/** Audit trail of the contract, page by page (DE-12): «Mostrar mais» reads the next page. */
 function History({ contractId }: { contractId: string }) {
-  const history = useQuery<Array<{ action: string; occurredAt: string; changes: string | null }>>({
+  const history = useInfiniteQuery({
     queryKey: ['contract-history', contractId],
-    queryFn: () => api.get(`/contracts/${contractId}/history`),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      api.get<{ items: HistoryEvent[]; nextCursor: string | null }>(
+        pageParam ? `/contracts/${contractId}/history?cursor=${pageParam}` : `/contracts/${contractId}/history`,
+      ),
+    getNextPageParam: (last) => last.nextCursor,
   });
-  const changes = (history.data ?? []).filter((h) => h.changes);
-  if (changes.length === 0) return <ErrorAlert error={history.error} />;
+  const changes = (history.data?.pages.flatMap((p) => p.items) ?? []).filter((h) => h.changes);
+  // A page may hold only untracked events: the next page can still hold a price change, so the
+  // button stays whenever there is a next page, and the error alert is only for a real error.
+  if (changes.length === 0 && !history.hasNextPage) return <ErrorAlert error={history.error} />;
   return (
     <details style={{ marginTop: 'var(--space-3)' }}>
       <summary>Histórico de alterações ({changes.length})</summary>
@@ -498,6 +512,12 @@ function History({ contractId }: { contractId: string }) {
           </li>
         ))}
       </ul>
+      {history.hasNextPage && (
+        <button type="button" className="secondary small" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
+          Mostrar mais alterações
+        </button>
+      )}
+      <ErrorAlert error={history.error} />
     </details>
   );
 }
@@ -621,10 +641,17 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
   const [billId, setBillId] = useState('');
   const [debitId, setDebitId] = useState('');
   const { options, error: debitsError, paging } = useDebitOptions(contract.currency);
-  const bills = useQuery<ContractBill[]>({
+  // Bills page by page (DE-12): a contract with many bills must still reach every one.
+  const bills = useInfiniteQuery({
     queryKey: ['contract-bills', contract.id],
-    queryFn: () => api.get<ContractBill[]>(`/contracts/${contract.id}/bills`),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      api.get<{ items: ContractBill[]; nextCursor: string | null }>(
+        pageParam ? `/contracts/${contract.id}/bills?cursor=${pageParam}` : `/contracts/${contract.id}/bills`,
+      ),
+    getNextPageParam: (last) => last.nextCursor,
   });
+  const billList = bills.data?.pages.flatMap((p) => p.items);
 
   return (
     <section className="card" style={{ marginTop: 'var(--space-4)' }} aria-label={`Cobranças de ${contract.name}`}>
@@ -641,13 +668,18 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
               setDebitId('');
             }}
           >
-            <option value="">{bills.data?.length === 0 ? 'Sem faturas neste contrato' : 'Escolher fatura…'}</option>
-            {(bills.data ?? []).map((b) => (
+            <option value="">{billList?.length === 0 ? 'Sem faturas neste contrato' : 'Escolher fatura…'}</option>
+            {(billList ?? []).map((b) => (
               <option key={b.id} value={b.id}>
                 {formatDate(b.periodEnd, locale)} · {formatMoney(b.totalAmount, b.currency, locale)}
               </option>
             ))}
           </select>
+          {bills.hasNextPage && (
+            <button type="button" className="secondary small" style={{ marginTop: 'var(--space-2)' }} disabled={bills.isFetchingNextPage} onClick={() => void bills.fetchNextPage()}>
+              Mostrar mais faturas
+            </button>
+          )}
         </div>
         {!billId && (
           <DebitSelect id="ck-debit" label="Débito sem fatura" value={debitId} onChange={setDebitId} options={options} locale={locale} paging={paging} />

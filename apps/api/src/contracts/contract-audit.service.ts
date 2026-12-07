@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
+import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { formatIso } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 import { ACTIVE_ADJUSTMENTS, DEBIT_INCLUDE, activePayments, billStanding, grossAmount, returnedAmount, revokeStaleAdjustments, settlementOf, type DebitRow } from './bill-settlement';
@@ -12,6 +13,12 @@ import { AUDIT_RULE, AUDIT_RULE_VERSION, auditThreeLevels, type AuditResult, typ
 import { assertCurrencyPrecision } from '../shared/money-input';
 
 export { AUTO_RESOLUTION };
+
+/**
+ * Bills read per query by the sweep. A processing batch, not a listing limit: the
+ * sweep goes on until no bill is left, so the number of bills is not capped.
+ */
+export const SWEEP_BATCH_SIZE = 100;
 
 interface Subject {
   /** What the alert is about. A debit is judged against one contract, so both are in the key. */
@@ -82,22 +89,34 @@ function addPendingSettlement(result: AuditResult, pending: string, billed: stri
 export class ContractAuditService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async billsOfContract(householdId: string, contractId: string) {
+  /** Bills of a contract, newest period first, one page at a time (DE-12). */
+  async billsOfContract(householdId: string, contractId: string, filters: { limit?: number; cursor?: string } = {}) {
     await this.contract(householdId, contractId);
-    const bills = await this.prisma.bill.findMany({
-      where: { householdId, contractId },
-      orderBy: { periodEnd: 'desc' },
-      take: 36,
+    const limit = pageSize(filters.limit);
+    const where = { householdId, contractId };
+    // The cursor only marks a position: it must be a bill of this contract and household.
+    if (filters.cursor) {
+      const owned = await this.prisma.bill.findFirst({ where: { ...where, id: filters.cursor }, select: { id: true } });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+    const rows = await this.prisma.bill.findMany({
+      where,
+      orderBy: [{ periodEnd: 'desc' }, { id: 'desc' }],
+      ...cursorTake(limit, filters.cursor),
     });
-    return bills.map((b) => ({
-      id: b.id,
-      billNumber: b.billNumber,
-      periodStart: formatIso(b.periodStart),
-      periodEnd: formatIso(b.periodEnd),
-      dueDate: formatIso(b.dueDate),
-      totalAmount: toMoneyString(b.totalAmount.toString()),
-      currency: b.currency,
-    }));
+    const page = toCursorPage(rows, limit);
+    return {
+      items: page.items.map((b) => ({
+        id: b.id,
+        billNumber: b.billNumber,
+        periodStart: formatIso(b.periodStart),
+        periodEnd: formatIso(b.periodEnd),
+        dueDate: formatIso(b.dueDate),
+        totalAmount: toMoneyString(b.totalAmount.toString()),
+        currency: b.currency,
+      })),
+      nextCursor: page.nextCursor,
+    };
   }
 
   /**
@@ -159,20 +178,42 @@ export class ContractAuditService {
    * Looks for divergences in every bill with a contract from the last year. It
    * only raises or closes alerts: linking and paying stay human decisions.
    * Signatures make repeated sweeps add nothing without new facts.
+   *
+   * Reads the bills in batches of `batchSize` (keyset on periodEnd desc, id desc),
+   * so every bill is reached however many there are. `batchSize` limits how many
+   * rows one query loads, not how many bills are audited.
    */
-  async sweep(householdId: string, today: Date = new Date()): Promise<{ audited: number; created: number }> {
-    const bills = await this.prisma.bill.findMany({
-      where: { householdId, contractId: { not: null }, periodEnd: { gte: new Date(today.getTime() - 366 * 86_400_000) } },
-      select: { id: true },
-      orderBy: { periodEnd: 'desc' },
-      take: 500,
-    });
+  async sweep(
+    householdId: string,
+    today: Date = new Date(),
+    batchSize: number = SWEEP_BATCH_SIZE,
+  ): Promise<{ audited: number; created: number }> {
+    const window = { householdId, contractId: { not: null }, periodEnd: { gte: new Date(today.getTime() - 366 * 86_400_000) } };
+    // Zero or fractional would end the loop at once and report nothing audited: refuse it.
+    if (!Number.isInteger(batchSize) || batchSize < 1) throw new RangeError('batchSize tem de ser um inteiro positivo.');
+    let audited = 0;
     let created = 0;
-    for (const bill of bills) {
-      const result = await this.auditBill(householdId, bill.id, true, today);
-      created += (result.alerts?.created ?? 0) + (result.alerts?.reopened ?? 0);
+    let after: { periodEnd: Date; id: string } | null = null;
+    for (;;) {
+      // Strictly after the last bill read: the id breaks ties on periodEnd, so no bill repeats or is skipped.
+      const page: Prisma.BillWhereInput | undefined = after
+        ? { OR: [{ periodEnd: { lt: after.periodEnd } }, { periodEnd: after.periodEnd, id: { lt: after.id } }] }
+        : undefined;
+      const bills: { id: string; periodEnd: Date }[] = await this.prisma.bill.findMany({
+        where: page ? { AND: [window, page] } : window,
+        select: { id: true, periodEnd: true },
+        orderBy: [{ periodEnd: 'desc' }, { id: 'desc' }],
+        take: batchSize,
+      });
+      if (bills.length === 0) break;
+      for (const bill of bills) {
+        const result = await this.auditBill(householdId, bill.id, true, today);
+        created += (result.alerts?.created ?? 0) + (result.alerts?.reopened ?? 0);
+      }
+      audited += bills.length;
+      after = bills[bills.length - 1]!;
     }
-    return { audited: bills.length, created };
+    return { audited, created };
   }
 
   async auditBill(householdId: string, billId: string, record: boolean, now: Date = new Date()) {

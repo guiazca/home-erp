@@ -3,6 +3,7 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import type { Contract, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
+import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { formatIso, parseIso } from '../shared/dates';
 import { toDecimal, toMoneyString } from '../shared/money';
 import { assertPerson } from '../people/assert-person';
@@ -420,16 +421,27 @@ export class ContractsService {
     return from;
   }
 
-  /** Audit trail of one contract, newest first. */
-  async history(householdId: string, id: string) {
+  /** Audit trail of one contract, newest first, one page at a time (DE-12). */
+  async history(householdId: string, id: string, filters: { limit?: number; cursor?: string } = {}) {
     const found = await this.prisma.contract.findFirst({ where: { id, householdId }, select: { id: true } });
     if (!found) throw new NotFoundException('Contrato não encontrado.');
+    const limit = pageSize(filters.limit);
+    const where = { householdId, entityType: 'Contract', entityId: id };
+    // The cursor only marks a position: it must be an event of this contract and household.
+    if (filters.cursor) {
+      const owned = await this.prisma.auditEvent.findFirst({ where: { ...where, id: filters.cursor }, select: { id: true } });
+      if (!owned) return { items: [], nextCursor: null };
+    }
     const events = await this.prisma.auditEvent.findMany({
-      where: { householdId, entityType: 'Contract', entityId: id },
+      where,
       orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
-      take: 100,
+      ...cursorTake(limit, filters.cursor),
     });
-    return events.map((e) => ({ action: e.action, occurredAt: e.occurredAt.toISOString(), changes: e.reason }));
+    const page = toCursorPage(events, limit);
+    return {
+      items: page.items.map((e) => ({ action: e.action, occurredAt: e.occurredAt.toISOString(), changes: e.reason })),
+      nextCursor: page.nextCursor,
+    };
   }
 
   /** The provider must belong to the same household and be active. */

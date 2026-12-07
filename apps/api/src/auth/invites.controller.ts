@@ -1,4 +1,5 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, Req } from '@nestjs/common';
+import { PageQueryDto } from '../shared/page-query.dto';
 import { IsEmail, IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 import { ASSIGNABLE_ROLES, type AssignableRole } from './access-roles';
 import { IsOptionalNotNull } from '../shared/validation';
@@ -23,8 +24,8 @@ export class InvitesController {
   constructor(private readonly invites: InvitesService) {}
 
   @Get('invites')
-  list(@Auth() auth: AuthenticatedContext) {
-    return this.invites.list(auth);
+  list(@Auth() auth: AuthenticatedContext, @Query() page: PageQueryDto) {
+    return this.invites.list(auth, page);
   }
 
   @Post('invites')

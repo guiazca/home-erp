@@ -90,7 +90,7 @@ describe('invitations', () => {
 
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     expect(await users(admin.householdId)).toBe(before + 1);
-    expect((await invites.list(admin)).find((i) => i.id === invite.id)!.status).toBe('ACCEPTED');
+    expect((await invites.list(admin)).items.find((i) => i.id === invite.id)!.status).toBe('ACCEPTED');
   });
 
   it('refuses expired, revoked, unknown and other-address invitations with the same message, creating nothing', async () => {
