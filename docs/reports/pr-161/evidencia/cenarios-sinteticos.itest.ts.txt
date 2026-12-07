@@ -1,0 +1,111 @@
+// SCRATCH (QA PR #161). Untracked; synthetic data only. Deleted after the run.
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { connect, makeHousehold } from './helpers';
+import { ImportsService } from '../../src/imports/imports.service';
+import { newId } from '../../src/shared/id';
+
+const { prisma, ledger, accounts, cards, transactions } = connect();
+const storage = { put: () => Promise.resolve(), get: () => Promise.resolve(Buffer.from('')), delete: () => Promise.resolve(), exists: () => Promise.resolve(true), checksum: () => Promise.resolve('x') };
+const imports = new ImportsService(prisma, ledger, storage as never, cards, transactions);
+beforeAll(async () => { await prisma.$connect(); });
+afterAll(async () => { await prisma.$disconnect(); });
+
+const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
+const MAPPING = { date: 'date', description: 'description', amount: 'amount' };
+
+async function setup(label: string) {
+  const H = await makeHousehold(prisma, label);
+  const bank = (await accounts.create(H.householdId, { name: `Banco ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000', openingBalanceDate: day('2026-01-01') })).id;
+  const mk = (date: string, description: string) => transactions.createExpense(H.householdId, { accountId: bank, categoryId: H.expenseCategoryId, amount: '5', currency: 'EUR', date: day(date), description });
+  const load = (rows: string) => imports.createBatch(H.householdId, { accountId: bank, filename: 'synthetic.csv', content: `date,description,amount\n${rows}\n`, mapping: MAPPING });
+  const links = async () => prisma.reconciliationMatch.count({ where: { transactionId: { in: (await prisma.transaction.findMany({ where: { householdId: H.householdId }, select: { id: true } })).map((t) => t.id) }, scoreDetail: { path: ['source'], equals: 'import-link' } } });
+  const movements = () => prisma.transaction.count({ where: { householdId: H.householdId } });
+  const balance = () => ledger.accountBalance(H.householdId, bank);
+  return { ...H, bank, mk, load, links, movements, balance };
+}
+
+describe('QA PR161 scenario 1: stale preview, two equal manual movements', () => {
+  it('S1: second preview of the same line cannot link it to the second movement', async () => {
+    const W = await setup('QA-S1');
+    const M1 = await W.mk('2026-11-02', 'Manual A');
+    const M2 = await W.mk('2026-11-02', 'Manual B');
+    const P1 = await W.load('2026-11-03,Loja,-5.00');
+    const P2 = await W.load('2026-11-03,Loja,-5.00');
+    const c1 = P1.records[0]!.linkCandidate, c2 = P2.records[0]!.linkCandidate;
+    console.log('S1 offers', { c1: c1?.transactionId === M1.id ? 'M1' : c1?.transactionId === M2.id ? 'M2' : c1, c1amb: c1?.ambiguous, c2: c2?.transactionId === M1.id ? 'M1' : c2?.transactionId === M2.id ? 'M2' : c2, c2amb: c2?.ambiguous });
+    const bal = await W.balance(), mv = await W.movements();
+    const r1 = await imports.confirm(W.householdId, P1.batchId, [{ recordId: P1.records[0]!.id, linkToTransactionId: M1.id }]);
+    const r2 = await imports.confirm(W.householdId, P2.batchId, [{ recordId: P2.records[0]!.id, linkToTransactionId: M2.id }]);
+    console.log('S1 r1', JSON.stringify({ imported: r1.imported, errors: r1.errors.map((e) => e.message), skipped: r1.skippedLines.length }));
+    console.log('S1 r2', JSON.stringify({ imported: r2.imported, errors: r2.errors.map((e) => e.message), skipped: r2.skippedLines.length }));
+    console.log('S1 links', await W.links(), 'movements delta', (await W.movements()) - mv, 'balance same', (await W.balance()) === bal);
+    const m2links = await prisma.reconciliationMatch.count({ where: { transactionId: M2.id, isConfirmed: true } });
+    console.log('S1 M2 confirmed links', m2links);
+    expect(await W.links()).toBe(1);
+  });
+
+  it('S2: two identical lines in two previews, one manual movement; both confirmed', async () => {
+    const W = await setup('QA-S2');
+    const M1 = await W.mk('2026-11-02', 'Manual solo');
+    const P1 = await W.load('2026-11-03,Loja,-5.00');
+    const P2 = await W.load('2026-11-03,Loja,-5.00');
+    console.log('S2 offers', P1.records[0]!.linkCandidate?.transactionId === M1.id, P2.records[0]!.linkCandidate?.transactionId === M1.id);
+    const r1 = await imports.confirm(W.householdId, P1.batchId, [{ recordId: P1.records[0]!.id, linkToTransactionId: M1.id }]);
+    const r2 = await imports.confirm(W.householdId, P2.batchId, [{ recordId: P2.records[0]!.id, linkToTransactionId: M1.id }]);
+    console.log('S2 r1', JSON.stringify({ imported: r1.imported, errors: r1.errors.map((e) => e.message) }));
+    console.log('S2 r2', JSON.stringify({ imported: r2.imported, errors: r2.errors.map((e) => e.message), skipped: r2.skippedLines.length }));
+    console.log('S2 links', await W.links());
+    expect(await W.links()).toBe(1);
+  });
+
+  it('S3: concurrent confirmations of two lines to one movement', async () => {
+    const W = await setup('QA-S3');
+    const M1 = await W.mk('2026-11-02', 'Manual conc');
+    const P1 = await W.load('2026-11-03,Loja,-5.00');
+    const P2 = await W.load('2026-11-03,Loja,-5.00');
+    const [a, b] = await Promise.allSettled([
+      imports.confirm(W.householdId, P1.batchId, [{ recordId: P1.records[0]!.id, linkToTransactionId: M1.id }]),
+      imports.confirm(W.householdId, P2.batchId, [{ recordId: P2.records[0]!.id, linkToTransactionId: M1.id }]),
+    ]);
+    console.log('S3', JSON.stringify([a, b].map((x) => x.status === 'fulfilled' ? { imported: x.value.imported, errors: x.value.errors.map((e) => e.message) } : { rejected: String((x as any).reason?.message ?? x) })));
+    console.log('S3 links', await W.links());
+    expect(await W.links()).toBe(1);
+  });
+
+  it('S4: concurrent confirmations of one line to two movements', async () => {
+    const W = await setup('QA-S4');
+    const M1 = await W.mk('2026-11-02', 'Manual x1');
+    const M2 = await W.mk('2026-11-02', 'Manual x2');
+    const P1 = await W.load('2026-11-03,Loja,-5.00');
+    const [a, b] = await Promise.allSettled([
+      imports.confirm(W.householdId, P1.batchId, [{ recordId: P1.records[0]!.id, linkToTransactionId: M1.id }]),
+      imports.confirm(W.householdId, P1.batchId, [{ recordId: P1.records[0]!.id, linkToTransactionId: M2.id }]),
+    ]);
+    console.log('S4', JSON.stringify([a, b].map((x) => x.status === 'fulfilled' ? { imported: x.value.imported, errors: x.value.errors.map((e) => e.message) } : { rejected: String((x as any).reason?.message ?? x) })));
+    console.log('S4 links', await W.links());
+    expect(await W.links()).toBe(1);
+  });
+
+  it('S5: window per path: suggestion 2d, link 5d, search 3d', async () => {
+    const W = await setup('QA-S5');
+    const M3 = await W.mk('2026-10-31', 'Manual 3d'); // line 2026-11-03: 3 days
+    const P = await W.load('2026-11-03,Loja,-5.00');
+    console.log('S5 offered at 3 days:', P.records[0]!.linkCandidate ? 'YES' : 'NO', 'verdict/reason:', P.records[0]!.duplicateVerdict ?? P.records[0]!.verdict, P.records[0]!.reason);
+    const r = await imports.confirm(W.householdId, P.batchId, [{ recordId: P.records[0]!.id, linkToTransactionId: M3.id }]);
+    console.log('S5 API link at 3 days', JSON.stringify({ imported: r.imported, errors: r.errors.map((e) => e.message) }));
+  });
+});
+
+describe('QA PR161 baseline: same race through the CREATE path (no link)', () => {
+  it('S6: two previews of the same line, both confirmed as new', async () => {
+    const W = await setup('QA-S6');
+    const P1 = await W.load('2026-11-03,Loja,-5.00');
+    const P2 = await W.load('2026-11-03,Loja,-5.00');
+    const r1 = await imports.confirm(W.householdId, P1.batchId, [{ recordId: P1.records[0]!.id, categoryId: W.expenseCategoryId }]);
+    const r2 = await imports.confirm(W.householdId, P2.batchId, [{ recordId: P2.records[0]!.id, categoryId: W.expenseCategoryId }]);
+    console.log('S6 create r1', JSON.stringify({ imported: r1.imported, errors: r1.errors.map((e) => e.message) }));
+    console.log('S6 create r2', JSON.stringify({ imported: r2.imported, errors: r2.errors.map((e) => e.message), skipped: r2.skippedLines.length }));
+    console.log('S6 movements', await W.movements());
+    expect(r2.imported).toBe(0);
+  });
+});

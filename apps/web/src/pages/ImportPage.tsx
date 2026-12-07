@@ -1013,9 +1013,9 @@ export function ImportPage({ me }: { me: Me }) {
                               <div className="small">
                                 Atenção: «Talvez duplicado». Marcar esta linha
                                 exige declarar que é outro movimento; sem essa
-                                declaração a confirmação recusa-a. Este ecrã não
-                                a liga a um movimento já registado. Se é o
-                                mesmo, deixe-a por marcar.
+                                declaração a confirmação recusa-a. Nenhum
+                                movimento registado é sugerido para esta linha.
+                                Se é o mesmo, deixe-a por marcar.
                               </div>
                             )}
                           {Object.values(refusalOf(record) ?? {}).map(
