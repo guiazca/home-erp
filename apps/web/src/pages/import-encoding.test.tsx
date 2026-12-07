@@ -89,7 +89,7 @@ describe('statement import: file encoding', () => {
     const calls = mockApi({
       'GET /accounts': { body: [{ id: 'a1', name: 'Conta Teste', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' }] },
       'GET /categories/flat': { body: [] },
-      'GET /imports': { body: [] },
+      'GET /imports': { body: { items: [], nextCursor: null } },
       'GET /cards': { body: [] },
       'POST /imports': { status: 400, body: { title: 'Recusado', status: 400 } },
     });

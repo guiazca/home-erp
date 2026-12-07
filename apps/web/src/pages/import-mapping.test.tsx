@@ -22,7 +22,7 @@ const openPage = () => {
   const calls = mockApi({
     'GET /accounts': { body: [ACCOUNT] },
     'GET /categories/flat': { body: [] },
-    'GET /imports': { body: [] },
+    'GET /imports': { body: { items: [], nextCursor: null } },
     'GET /cards': { body: [] },
     // The analysis is refused on purpose: the screen stays on the mapping step.
     'POST /imports': { status: 400, body: { title: 'Recusado', status: 400 } },

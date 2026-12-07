@@ -420,6 +420,12 @@ export interface ImportBatchSummary {
   confirmedAt: string | null;
 }
 
+/** One page of the history of imports (DE-12). */
+export interface ImportBatchPage {
+  items: ImportBatchSummary[];
+  nextCursor: string | null;
+}
+
 export type BudgetLevel = 'OK' | 'NEAR' | 'OVER';
 
 export interface BudgetLineStatus {

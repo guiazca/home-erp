@@ -23,6 +23,7 @@ afterEach(() => {
 /** A failed read must never be presented as «there is nothing» (UI-004). Synthetic data only. */
 const FAILED = { status: 500, body: { title: 'Erro', status: 500, detail: 'Falha fictícia do servidor.' } };
 const empty = { body: [] };
+const emptyPage = { body: { items: [], nextCursor: null } };
 
 const render = (page: ReactElement) => renderWithClient(<MemoryRouter>{page}</MemoryRouter>);
 const alertsText = () => screen.getAllByRole('alert').map((a) => a.textContent).join(' ');
@@ -117,7 +118,7 @@ describe('import screen (UI-004)', () => {
     mockApi({
       'GET /accounts': empty,
       'GET /categories/flat': empty,
-      'GET /imports': empty,
+      'GET /imports': emptyPage,
       'GET /cards': empty,
       [route]: FAILED,
     });

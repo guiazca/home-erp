@@ -1,12 +1,15 @@
-import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsInt,
   IsOptional,
   IsString,
   IsUUID,
   Length,
+  Max,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -27,6 +30,12 @@ export class ColumnMappingDto {
   @IsOptional() @IsString() @Length(1, 100) reference?: string;
   @IsOptional() @IsEnum(['ISO', 'DMY', 'MDY'] as const) dateFormat?: 'ISO' | 'DMY' | 'MDY';
   @IsOptional() @IsEnum([',', '.'] as const) decimalSeparator?: ',' | '.';
+}
+
+/** Page of the history of imports, or of the lines of one batch (DE-12). */
+export class ImportPageQuery {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
+  @IsOptional() @IsUUID() cursor?: string;
 }
 
 export class CreateImportDto {
@@ -81,8 +90,8 @@ export class ImportsController {
   ) {}
 
   @Get()
-  list(@HouseholdId() householdId: string) {
-    return this.imports.list(householdId);
+  list(@HouseholdId() householdId: string, @Query() query: ImportPageQuery) {
+    return this.imports.list(householdId, query);
   }
 
   /**
@@ -95,8 +104,12 @@ export class ImportsController {
   }
 
   @Get(':id/preview')
-  preview(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.imports.getPreview(householdId, id);
+  preview(
+    @HouseholdId() householdId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: ImportPageQuery,
+  ) {
+    return this.imports.getPreview(householdId, id, query);
   }
 
   @Post(':id/confirm')
