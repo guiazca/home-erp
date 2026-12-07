@@ -239,7 +239,8 @@ export function TransactionsPage({ me }: { me: Me }) {
           <p className="small" style={{ marginTop: 0 }}>
             Descrições que começam por <strong>«{proposal.pattern}»</strong> passariam a sugerir a categoria{' '}
             <strong>{categories?.find((c) => c.id === proposal.categoryId)?.path ?? ''}</strong> nas próximas
-            importações. {proposal.similarCount} movimento(s) já registados parecem-se com este e{' '}
+            importações. {proposal.truncated ? 'Pelo menos ' : ''}
+            {proposal.similarCount} movimento(s) já registados parecem-se com este e{' '}
             <strong>não serão alterados</strong>.
           </p>
           {proposal.conflictsWith && (
