@@ -96,8 +96,9 @@ export class RecurringService {
     }
 
     const rows = await this.prisma.expectedCharge.findMany({
-      // The cursor row may have left the filter since the previous page. It stays in the
-      // query so that `skip: 1` drops it, not the next row.
+      // The cursor was validated above by ruleId, so it is a charge of this rule. The OR keeps
+      // it in the query so that `skip: 1` drops the cursor row itself, not the next row. DISMISSED
+      // is terminal, so the row should not leave the filter in practice: the OR is defensive.
       where: filters.cursor
         ? { ruleId, OR: [{ status: 'DISMISSED' }, { id: filters.cursor }] }
         : { ruleId, status: 'DISMISSED' },
