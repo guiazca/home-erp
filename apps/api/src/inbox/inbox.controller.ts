@@ -1,7 +1,6 @@
 import { householdToday } from '../shared/household-today';
 import { Body, Controller, Get, Injectable, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { IsEnum, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsEnum, IsOptional, IsString, Length } from 'class-validator';
 import type { Prisma } from '@prisma/client';
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,6 +12,10 @@ import { formatIso } from '../shared/dates';
 import { newId } from '../shared/id';
 import { toMoneyString } from '../shared/money';
 import { IsCivilDate } from '../shared/validation';
+
+// Cursors are review item ids (Postgres uuid column). Anything else is rejected
+// before it reaches Prisma, which would otherwise fail with a 500.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Financial Inbox.
@@ -216,12 +219,6 @@ export class ResolveDto {
   @IsOptional() @IsString() @Length(0, 500) resolution?: string;
 }
 
-export class ListInboxQuery {
-  @IsOptional() @IsString() status?: string;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
-  @IsOptional() @IsUUID() cursor?: string;
-}
-
 export class SnoozeDto {
   @IsCivilDate() until!: string;
 }
@@ -231,10 +228,21 @@ export class InboxController {
   constructor(private readonly inbox: InboxService) {}
 
   @Get()
-  list(@HouseholdId() householdId: string, @Query() query: ListInboxQuery) {
-    // Unknown values are not rejected (no 400, as on origin/main); the service maps them to the RESOLVED branch.
-    const status = (query.status ?? 'OPEN') as 'OPEN' | 'RESOLVED' | 'ALL';
-    return this.inbox.list(householdId, status, { limit: query.limit, cursor: query.cursor });
+  list(
+    @HouseholdId() householdId: string,
+    @Query('status') status?: 'OPEN' | 'RESOLVED' | 'ALL',
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string,
+  ) {
+    // As on origin/main, no query value is rejected with 400: an unknown status
+    // still takes the RESOLVED branch in the service.
+    // A malformed cursor yields an empty page (same as a cursor from another household).
+    if (cursor && !UUID_RE.test(String(cursor))) return { items: [], nextCursor: null };
+    const parsedLimit = Number(limit);
+    return this.inbox.list(householdId, status ?? 'OPEN', {
+      cursor: cursor || undefined,
+      limit: Number.isInteger(parsedLimit) && parsedLimit >= 1 ? parsedLimit : undefined,
+    });
   }
 
   @Get('counts')
