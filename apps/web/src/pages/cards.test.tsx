@@ -253,6 +253,26 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
     expect(sent.purchaseTransactionId).toBeUndefined();
   });
 
+  it('starts the purchase list again from the first page when the refund date changes on a later page', async () => {
+    const calls = mockApi({
+      'GET /categories/flat': { body: [] },
+      [`GET ${base}`]: { body: { items: [purchase('p1', 'Compra recente')], nextCursor: 'p1' } },
+      [`GET ${base}&cursor=p1`]: { body: { items: [purchase('p2', 'Compra antiga')], nextCursor: null } },
+      'GET /transactions?kind=EXPENSE&accountId=a1&limit=50&purchasedTo=2026-10-01': { body: { items: [purchase('p9', 'Compra de outubro')], nextCursor: null } },
+    });
+    renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />);
+    await screen.findByRole('option', { name: /Compra recente/ });
+    fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
+    await screen.findByRole('option', { name: /Compra antiga/ });
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-10-01' } });
+    // The new date is asked for from the first page: the old cursor is never sent with it.
+    expect(await screen.findByRole('option', { name: /Compra de outubro/ })).toBeTruthy();
+    const withNewDate = calls.map((c) => c.path).filter((path) => path.includes('purchasedTo=2026-10-01'));
+    expect(withNewDate.length).toBeGreaterThan(0);
+    expect(withNewDate.some((path) => path.includes('cursor='))).toBe(false);
+    expect(screen.queryByRole('button', { name: '← Primeira página' })).toBeNull();
+  });
+
   it('shows the purchases the server answers with, without filtering them by date itself', async () => {
     mockApi({
       'GET /categories/flat': { body: [] },

@@ -44,7 +44,8 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
   const [description, setDescription] = useState('');
   const [purchaseId, setPurchaseId] = useState('');
   const [search, setSearch] = useState('');
-  const purchasePaging = useCursorPaging(JSON.stringify([card.id, search]));
+  // The key holds every filter the purchase query sends: a cursor from another date would skip the newest purchases.
+  const purchasePaging = useCursorPaging(JSON.stringify([card.id, search, date]));
   const [done, setDone] = useState<{ linked: string; unidentified: string } | null>(null);
 
   const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
