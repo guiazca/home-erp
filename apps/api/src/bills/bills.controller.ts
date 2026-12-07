@@ -2,8 +2,11 @@ import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query } from
 import {
   IsArray,
   IsIn,
+  IsInt,
   IsObject,
+  Max,
   MaxLength,
+  Min,
   IsOptional,
   IsString,
   IsUUID,
@@ -59,6 +62,11 @@ export class BillAdjustmentDto {
   @IsIn(['REDUCTION', 'REOPENED']) kind!: 'REDUCTION' | 'REOPENED';
   @Matches(/^\d{1,14}(\.\d{1,6})?$/, { message: 'amount tem de ser um decimal positivo em string' }) amount!: string;
   @IsOptionalNotNull() @IsString() @MaxLength(500) note?: string;
+}
+
+export class BillListQuery {
+  @IsOptional() @IsUUID() cursor?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
 }
 
 export class RevokeAdjustmentDto {
@@ -140,6 +148,16 @@ export class BillsController {
     @Param('providerId', ParseUUIDPipe) providerId: string,
   ) {
     return this.bills.history(householdId, providerId);
+  }
+
+  /** Lista paginada por cursor das faturas de um fornecedor (DE-12). */
+  @Get('list/:providerId')
+  list(
+    @HouseholdId() householdId: string,
+    @Param('providerId', ParseUUIDPipe) providerId: string,
+    @Query() query: BillListQuery,
+  ) {
+    return this.bills.historyPage(householdId, providerId, query.cursor, query.limit);
   }
 
   /** Decomposição da variação: quanto foi consumo, quanto foi tarifa. */

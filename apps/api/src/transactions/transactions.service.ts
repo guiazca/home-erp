@@ -916,6 +916,8 @@ export class TransactionsService {
     filters: {
       from?: Date;
       to?: Date;
+      /** Only movements bought by this day: an installment by its purchase date, anything else by its date. */
+      purchasedTo?: Date;
       accountId?: string;
       categoryId?: string;
       holderPersonId?: string;
@@ -934,6 +936,14 @@ export class TransactionsService {
       ...(filters.responsiblePersonId ? { responsiblePersonId: filters.responsiblePersonId } : {}),
       ...(filters.from || filters.to
         ? { date: { ...(filters.from ? { gte: filters.from } : {}), ...(filters.to ? { lte: filters.to } : {}) } }
+        : {}),
+      ...(filters.purchasedTo
+        ? {
+            OR: [
+              { installment: { is: null }, date: { lte: filters.purchasedTo } },
+              { installment: { plan: { purchaseDate: { lte: filters.purchasedTo } } } },
+            ],
+          }
         : {}),
       ...(filters.kind ? { kind: filters.kind as Prisma.EnumTransactionKindFilter } : {}),
       ...(filters.search

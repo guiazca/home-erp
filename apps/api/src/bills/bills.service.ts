@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ACTIVE_ADJUSTMENTS, activePayments, billStanding, type Adjustment, type DebitRow } from '../contracts/bill-settlement';
 import { newId } from '../shared/id';
+import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { formatIso } from '../shared/dates';
 import { add, subtract, toDecimal, toFixedNoNegativeZero, toMoneyString } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
@@ -37,6 +38,37 @@ export interface VarianceBreakdown {
   narrative: string;
   /** O que não foi possível concluir e porquê. Nunca inventar. */
   limitations: string[];
+}
+
+type HistoryBill = Parameters<typeof settlementSummary>[0] & {
+  id: string;
+  periodStart: Date;
+  periodEnd: Date;
+  totalAmount: Prisma.Decimal;
+  currency: string;
+  consumption: Prisma.Decimal | null;
+  consumptionUnit: string | null;
+  lines: unknown[];
+};
+
+/** Uma linha do histórico de faturas, igual na janela de comparação e na lista. */
+function presentHistoryRow(bill: HistoryBill) {
+  const unitPrice =
+    bill.consumption && bill.consumption.greaterThan(0) ? bill.totalAmount.dividedBy(bill.consumption) : null;
+
+  return {
+    id: bill.id,
+    periodStart: formatIso(bill.periodStart),
+    periodEnd: formatIso(bill.periodEnd),
+    totalAmount: toMoneyString(bill.totalAmount.toString()),
+    currency: bill.currency,
+    consumption: bill.consumption ? bill.consumption.toString() : null,
+    consumptionUnit: bill.consumptionUnit,
+    /** Preço médio por unidade — total dividido pelo consumo. */
+    averageUnitPrice: unitPrice ? unitPrice.toFixed(6) : null,
+    lineCount: bill.lines.length,
+    ...settlementSummary(bill),
+  };
 }
 
 function settlementSummary(bill: Parameters<typeof billStanding>[0] & { payments: Array<{ transaction: DebitRow }>; adjustments: Adjustment[] }) {
@@ -192,26 +224,34 @@ export class BillsService {
     });
     const bills = newest.reverse();
 
-    return bills.map((bill) => {
-      const unitPrice =
-        bill.consumption && bill.consumption.greaterThan(0)
-          ? bill.totalAmount.dividedBy(bill.consumption)
-          : null;
+    return bills.map(presentHistoryRow);
+  }
 
-      return {
-        id: bill.id,
-        periodStart: formatIso(bill.periodStart),
-        periodEnd: formatIso(bill.periodEnd),
-        totalAmount: toMoneyString(bill.totalAmount.toString()),
-        currency: bill.currency,
-        consumption: bill.consumption ? bill.consumption.toString() : null,
-        consumptionUnit: bill.consumptionUnit,
-        /** Preço médio por unidade — total dividido pelo consumo. */
-        averageUnitPrice: unitPrice ? unitPrice.toFixed(6) : null,
-        lineCount: bill.lines.length,
-        ...settlementSummary(bill),
-      };
+  /**
+   * Lista navegável das faturas de um fornecedor, da mais recente para a mais antiga
+   * (DE-12). A janela de `history` não muda: serve só a comparação e o gráfico.
+   */
+  async historyPage(householdId: string, providerId: string, cursor?: string | null, limit?: number) {
+    const size = pageSize(limit);
+    // The cursor only marks a position. It must be a bill of this household and this
+    // provider: any other bill would show where it sorts among these bills.
+    if (cursor) {
+      const owned = await this.prisma.bill.findFirst({
+        where: { id: cursor, householdId, providerId },
+        select: { id: true },
+      });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+
+    const rows = await this.prisma.bill.findMany({
+      where: { householdId, providerId },
+      include: { lines: true, payments: activePayments(householdId), adjustments: ACTIVE_ADJUSTMENTS },
+      // `id` makes the order total, so a cursor never skips or repeats tied bills.
+      orderBy: [{ periodEnd: 'desc' }, { id: 'desc' }],
+      ...cursorTake(size, cursor),
     });
+    const page = toCursorPage(rows, size);
+    return { items: page.items.map(presentHistoryRow), nextCursor: page.nextCursor };
   }
 
   /**

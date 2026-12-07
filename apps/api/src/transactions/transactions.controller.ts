@@ -103,6 +103,7 @@ export class CreateInstallmentDto {
 export class ListTransactionsQuery {
   @IsOptional() @IsCivilDate() from?: string;
   @IsOptional() @IsCivilDate() to?: string;
+  @IsOptional() @IsCivilDate() purchasedTo?: string;
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() categoryId?: string;
   @IsOptional() @IsUUID() holderPersonId?: string;
@@ -140,6 +141,7 @@ export class TransactionsController {
     return this.transactions.list(householdId, {
       from: query.from ? new Date(query.from) : undefined,
       to: query.to ? new Date(query.to) : undefined,
+      purchasedTo: query.purchasedTo ? new Date(query.purchasedTo) : undefined,
       accountId: query.accountId,
       categoryId: query.categoryId,
       holderPersonId: query.holderPersonId,

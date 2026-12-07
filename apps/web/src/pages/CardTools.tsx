@@ -1,9 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type CardSummary, type Category, type Transaction, type UnassignedMovement } from '../lib/api';
 import { Alert, Button, ConfirmDialog, ErrorAlert, FormCard, MoneyField, SelectField, TextField } from '../ui';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountRule, toApiDecimal } from '../lib/amount';
+import { useCursorPaging } from '../lib/use-cursor-paging';
+
+/** One page of movements without a statement (DE-12): the cursor is the id of its last row. */
+interface UnassignedPage {
+  items: UnassignedMovement[];
+  nextCursor: string | null;
+}
 
 /** Everything that can change when money moves on a card. */
 function useCardRefresh(cardId: string) {
@@ -36,13 +43,29 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
   const [categoryId, setCategoryId] = useState('');
   const [description, setDescription] = useState('');
   const [purchaseId, setPurchaseId] = useState('');
+  const [search, setSearch] = useState('');
+  // The key holds every filter the purchase query sends: a cursor from another date would skip the newest purchases.
+  const purchasePaging = useCursorPaging(JSON.stringify([card.id, search, date]));
   const [done, setDone] = useState<{ linked: string; unidentified: string } | null>(null);
 
   const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
-  const purchases = useQuery<{ items: Transaction[] }>({
-    queryKey: ['transactions', 'card-purchases', card.id],
-    queryFn: () => api.get<{ items: Transaction[] }>(`/transactions?kind=EXPENSE&accountId=${card.accountId}&limit=100`),
+  const purchases = useQuery<{ items: Transaction[]; nextCursor: string | null }>({
+    queryKey: ['transactions', 'card-purchases', card.id, search, date, purchasePaging.cursor],
+    queryFn: () => {
+      const q = new URLSearchParams({ kind: 'EXPENSE', accountId: card.accountId, limit: '50' });
+      // The server offers only the purchases this refund can reach (bought by its date).
+      if (date) q.set('purchasedTo', date);
+      if (search) q.set('search', search);
+      if (purchasePaging.cursor) q.set('cursor', purchasePaging.cursor);
+      return api.get<{ items: Transaction[]; nextCursor: string | null }>(`/transactions?${q.toString()}`);
+    },
   });
+  const purchaseOptions = purchases.data?.items ?? [];
+  // A purchase that left the page, the search or the date is dropped: the form must never send one the person no longer sees.
+  const purchaseVisible = purchaseOptions.some((t) => t.id === purchaseId);
+  useEffect(() => {
+    if (purchaseId && !purchaseVisible) setPurchaseId('');
+  }, [purchaseId, purchaseVisible]);
 
   const save = useMutation({
     mutationFn: () =>
@@ -101,22 +124,43 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
             ))}
         </SelectField>
         <TextField label="Descrição" value={description} onChange={setDescription} required maxLength={200} />
-        <SelectField
-          label="Compra devolvida (opcional)"
-          hint="Sem compra, o valor fica como receita por identificar. Se exceder o que a compra ainda aceita, o resto também."
-          value={purchaseId}
-          onChange={setPurchaseId}
-        >
-          <option value="">Não associar</option>
-          {(purchases.data?.items ?? [])
-            // Money cannot refund a later purchase; installments count from the purchase date.
-            .filter((t) => (t.installment?.purchaseDate ?? t.date) <= date)
-            .map((t) => (
+        <div className="field">
+          <input
+            type="search"
+            aria-label="Pesquisar compras"
+            placeholder="Pesquisar por descrição…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            style={{ marginBottom: 'var(--space-2)' }}
+          />
+          <SelectField
+            label="Compra devolvida (opcional)"
+            hint="Sem compra, o valor fica como receita por identificar. Se exceder o que a compra ainda aceita, o resto também."
+            value={purchaseVisible ? purchaseId : ''}
+            onChange={setPurchaseId}
+          >
+            <option value="">Não associar</option>
+            {purchaseOptions.map((t) => (
               <option key={t.id} value={t.id}>
                 {formatDate(t.date, locale)} · {t.description} · {formatMoney(t.amount, t.currency, locale)}
               </option>
             ))}
-        </SelectField>
+          </SelectField>
+          {(purchasePaging.cursor || purchases.data?.nextCursor) && (
+            <div className="form-row" style={{ marginTop: 'var(--space-2)', gap: 'var(--space-1)' }}>
+              {purchasePaging.cursor && (
+                <button type="button" className="secondary small" onClick={() => purchasePaging.reset()}>
+                  ← Primeira página
+                </button>
+              )}
+              {purchases.data?.nextCursor && (
+                <button type="button" className="secondary small" onClick={() => purchasePaging.goTo(purchases.data.nextCursor)}>
+                  Próxima página →
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
     </FormCard>
   );
@@ -126,9 +170,13 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
 export function UnassignedMovements({ card, locale }: { card: CardSummary; locale: string }) {
   const refresh = useCardRefresh(card.id);
   const [asking, setAsking] = useState<UnassignedMovement | null>(null);
-  const list = useQuery<UnassignedMovement[]>({
-    queryKey: ['unassigned', card.id],
-    queryFn: () => api.get<UnassignedMovement[]>(`/cards/${card.id}/unassigned-movements`),
+  const paging = useCursorPaging(card.id);
+  const list = useQuery<UnassignedPage>({
+    queryKey: ['unassigned', card.id, paging.cursor],
+    queryFn: () => {
+      const q = paging.cursor ? `?${new URLSearchParams({ cursor: paging.cursor }).toString()}` : '';
+      return api.get<UnassignedPage>(`/cards/${card.id}/unassigned-movements${q}`);
+    },
   });
   const assign = useMutation({
     mutationFn: (id: string) => api.post(`/cards/${card.id}/unassigned-movements/${id}/assign`),
@@ -136,18 +184,18 @@ export function UnassignedMovements({ card, locale }: { card: CardSummary; local
   });
   const money = (value: string) => formatMoney(value, card.currency, locale);
 
-  if (!list.data?.length) return list.isError ? <ErrorAlert error={list.error} /> : null;
+  if (!list.data?.items.length && !paging.cursor) return list.isError ? <ErrorAlert error={list.error} /> : null;
 
   return (
     <section className="card" style={{ marginTop: 'var(--space-4)' }} aria-label="Movimentos sem fatura">
-      <h3>Movimentos sem fatura ({list.data.length})</h3>
+      <h3>Movimentos sem fatura</h3>
       <p className="small muted">
         Estão na dívida do cartão, mas em nenhuma fatura. Confirme um de cada vez. Um valor recebido pode ser o pagamento
         de uma fatura e não uma devolução: nesse caso não o associe aqui.
       </p>
       <ErrorAlert error={assign.error} />
       <ul className="stack">
-        {list.data.map((m) => (
+        {(list.data?.items ?? []).map((m) => (
           <li key={m.id}>
             <div className="spread">
               <span>
@@ -164,6 +212,20 @@ export function UnassignedMovements({ card, locale }: { card: CardSummary; local
           </li>
         ))}
       </ul>
+      {(paging.cursor || list.data?.nextCursor) && (
+        <div className="form-row" style={{ marginTop: 'var(--space-2)', gap: 'var(--space-1)' }}>
+          {paging.cursor && (
+            <button type="button" className="secondary small" onClick={() => paging.reset()}>
+              ← Primeira página
+            </button>
+          )}
+          {list.data?.nextCursor && (
+            <button type="button" className="secondary small" onClick={() => paging.goTo(list.data.nextCursor)}>
+              Próxima página →
+            </button>
+          )}
+        </div>
+      )}
       {asking && (
         <ConfirmDialog
           title={`Associar «${asking.description}» à fatura?`}
