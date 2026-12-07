@@ -17,6 +17,8 @@ incluindo blocos de erro duplicados. Já não há `window.confirm` (26/11/2026).
 desenhado, teclado e nomes acessíveis nos [percursos de browser](../../scripts/e2e/README.md).
 Leitor de ecrã não avaliado.
 
+**Inventário complementar (05/12/2026):** [docs/design-system](../design-system/README.md).
+
 ## 1. Inventário (26/11/2026)
 
 | Item | Medido |
