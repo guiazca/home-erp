@@ -21,14 +21,14 @@ const routes = {
   'GET /providers': { body: [provider] },
   'GET /categories/flat': { body: [] },
   'GET /people': { body: [] },
-  'GET /contracts/c1/history': { body: [] },
+  'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
 };
 
 describe('ContractsPage', () => {
   it('shows the three levels and the explanation the API gives for a divergent debit', async () => {
     mockApi({
       ...routes,
-      'GET /contracts/c1/bills': { body: [] },
+      'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } },
       'GET /transactions?kind=EXPENSE&limit=200': { body: { items: [{ id: 't1', date: '2026-10-20', description: 'Débito', amount: '49.900000', currency: 'EUR' }] } },
       'GET /contracts/c1/debits/t1/audit': {
         body: {

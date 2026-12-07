@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { InstanceService } from '../instance/instance.service';
 import { assertPerson } from '../people/assert-person';
 import { newId } from '../shared/id';
+import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { CredentialThrottle, type Attempt } from './credential-throttle';
 
 export const DEFAULT_INVITE_DAYS = 7;
@@ -40,23 +41,37 @@ export class InvitesService {
     private readonly throttle: CredentialThrottle,
   ) {}
 
-  async list(actor: { userId: string; householdId: string }) {
+  /** Invitations of the household, newest first, one page at a time (DE-12). */
+  async list(actor: { userId: string; householdId: string }, filters: { limit?: number; cursor?: string } = {}) {
     await this.assertAdmin(actor.userId);
     const now = new Date();
-    const invites = await this.prisma.householdInvite.findMany({
+    const limit = pageSize(filters.limit);
+    // The cursor only marks a position: it must be an invitation of this household.
+    if (filters.cursor) {
+      const owned = await this.prisma.householdInvite.findFirst({
+        where: { householdId: actor.householdId, id: filters.cursor },
+        select: { id: true },
+      });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+    const rows = await this.prisma.householdInvite.findMany({
       where: { householdId: actor.householdId },
-      orderBy: { createdAt: 'desc' },
-      take: 50,
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       include: { person: { select: { id: true, displayName: true } } },
+      ...cursorTake(limit, filters.cursor),
     });
-    return invites.map((i) => ({
-      id: i.id,
-      email: i.email,
-      person: i.person,
-      expiresAt: i.expiresAt.toISOString(),
-      status: i.acceptedAt ? 'ACCEPTED' : i.revokedAt ? 'REVOKED' : i.expiresAt <= now ? 'EXPIRED' : 'PENDING',
-      role: i.role,
-    }));
+    const page = toCursorPage(rows, limit);
+    return {
+      items: page.items.map((i) => ({
+        id: i.id,
+        email: i.email,
+        person: i.person,
+        expiresAt: i.expiresAt.toISOString(),
+        status: i.acceptedAt ? 'ACCEPTED' : i.revokedAt ? 'REVOKED' : i.expiresAt <= now ? 'EXPIRED' : 'PENDING',
+        role: i.role,
+      })),
+      nextCursor: page.nextCursor,
+    };
   }
 
   async create(

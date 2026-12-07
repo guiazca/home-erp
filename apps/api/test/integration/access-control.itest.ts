@@ -83,7 +83,7 @@ describe('roles (decision R1-B)', () => {
   it('an invitation gives full access by default, or read only, and the session carries it', async () => {
     const [full, reader] = [await guest(), await guest('VIEWER')];
     expect([full.session.context.role, reader.session.context.role]).toEqual(['MEMBER', 'VIEWER']);
-    expect((await invites.list(admin)).map((i) => i.role)).toContain('VIEWER');
+    expect((await invites.list(admin)).items.map((i) => i.role)).toContain('VIEWER');
   });
 
   it('the administrator changes it later and it applies to the next request, without a new login', async () => {

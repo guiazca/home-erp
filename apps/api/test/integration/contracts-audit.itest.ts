@@ -200,7 +200,7 @@ describe('contract terms and providers', () => {
     await contracts.update(S.householdId, S.contractId, { contractedAmount: '54.90', categoryId: S.expenseCategoryId, customerRef: 'REF-NOVA-1111' });
     [view] = await contracts.list(S.householdId);
     expect(view).toMatchObject({ expectedToday: '44.900000', category: { id: S.expenseCategoryId } });
-    const [latest] = await contracts.history(S.householdId, S.contractId);
+    const [latest] = (await contracts.history(S.householdId, S.contractId)).items;
     expect(latest!.changes).toContain('contractedAmount: 49.900000 → 54.900000');
     expect(latest!.changes).not.toContain('REF-');
   });

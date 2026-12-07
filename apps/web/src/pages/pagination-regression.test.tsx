@@ -149,8 +149,8 @@ describe('UI-008: debit selector beyond the 200 most recent expenses', () => {
     'GET /providers': { body: [provider] },
     'GET /categories/flat': { body: [] },
     'GET /people': { body: [] },
-    'GET /contracts/c1/history': { body: [] },
-    'GET /contracts/c1/bills': { body: [{ id: 'b1', periodEnd: '2026-03-31', totalAmount: '39.900000', currency: 'EUR' }] },
+    'GET /contracts/c1/history': { body: { items: [], nextCursor: null } },
+    'GET /contracts/c1/bills': { body: { items: [{ id: 'b1', periodEnd: '2026-03-31', totalAmount: '39.900000', currency: 'EUR' }], nextCursor: null } },
     'GET /bills/b1/settlement': { body: { billId: 'b1', currency: 'EUR', pending: '0.000000', adjustments: [] } },
     'POST /bills/b1/payments': { status: 201, body: {} },
   };

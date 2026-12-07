@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
+import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { formatIso } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 import { ACTIVE_ADJUSTMENTS, DEBIT_INCLUDE, activePayments, billStanding, grossAmount, returnedAmount, revokeStaleAdjustments, settlementOf, type DebitRow } from './bill-settlement';
@@ -82,22 +83,34 @@ function addPendingSettlement(result: AuditResult, pending: string, billed: stri
 export class ContractAuditService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async billsOfContract(householdId: string, contractId: string) {
+  /** Bills of a contract, newest period first, one page at a time (DE-12). */
+  async billsOfContract(householdId: string, contractId: string, filters: { limit?: number; cursor?: string } = {}) {
     await this.contract(householdId, contractId);
-    const bills = await this.prisma.bill.findMany({
-      where: { householdId, contractId },
-      orderBy: { periodEnd: 'desc' },
-      take: 36,
+    const limit = pageSize(filters.limit);
+    const where = { householdId, contractId };
+    // The cursor only marks a position: it must be a bill of this contract and household.
+    if (filters.cursor) {
+      const owned = await this.prisma.bill.findFirst({ where: { ...where, id: filters.cursor }, select: { id: true } });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+    const rows = await this.prisma.bill.findMany({
+      where,
+      orderBy: [{ periodEnd: 'desc' }, { id: 'desc' }],
+      ...cursorTake(limit, filters.cursor),
     });
-    return bills.map((b) => ({
-      id: b.id,
-      billNumber: b.billNumber,
-      periodStart: formatIso(b.periodStart),
-      periodEnd: formatIso(b.periodEnd),
-      dueDate: formatIso(b.dueDate),
-      totalAmount: toMoneyString(b.totalAmount.toString()),
-      currency: b.currency,
-    }));
+    const page = toCursorPage(rows, limit);
+    return {
+      items: page.items.map((b) => ({
+        id: b.id,
+        billNumber: b.billNumber,
+        periodStart: formatIso(b.periodStart),
+        periodEnd: formatIso(b.periodEnd),
+        dueDate: formatIso(b.dueDate),
+        totalAmount: toMoneyString(b.totalAmount.toString()),
+        currency: b.currency,
+      })),
+      nextCursor: page.nextCursor,
+    };
   }
 
   /**

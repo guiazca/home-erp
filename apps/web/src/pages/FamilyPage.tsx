@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type InstanceInfo } from '../lib/api';
 import { PersonSelect, usePeople, type Person } from '../lib/people';
 import { Button, DataTable, ErrorAlert, FormCard, QueryState, SelectField, TextField } from '../ui';
@@ -142,7 +142,15 @@ function PersonForm({ person, onDone, onCancel }: { person: Person | null; onDon
 
 function Invites() {
   const queryClient = useQueryClient();
-  const invites = useQuery<Invite[]>({ queryKey: ['invites'], queryFn: () => api.get<Invite[]>('/invites') });
+  // Invitations page by page (DE-12): every invitation of the household stays reachable.
+  const invites = useInfiniteQuery({
+    queryKey: ['invites'],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      api.get<{ items: Invite[]; nextCursor: string | null }>(pageParam ? `/invites?cursor=${pageParam}` : '/invites'),
+    getNextPageParam: (last) => last.nextCursor,
+  });
+  const inviteList = invites.data?.pages.flatMap((p) => p.items);
   const people = usePeople();
   const [personId, setPersonId] = useState('');
   const [email, setEmail] = useState('');
@@ -193,7 +201,7 @@ function Invites() {
         </div>
       )}
       <ErrorAlert error={revoke.error} />
-      <QueryState query={invites}>
+      <QueryState query={{ data: inviteList, isError: invites.isError, error: invites.error }}>
         {(list) =>
           list.length === 0 ? (
             <p className="small muted">Ainda não há convites.</p>
@@ -219,6 +227,11 @@ function Invites() {
                   },
                 ]}
               />
+              {invites.hasNextPage && (
+                <Button variant="secondary" onClick={() => void invites.fetchNextPage()} disabled={invites.isFetchingNextPage}>
+                  Mostrar mais convites
+                </Button>
+              )}
             </section>
           )
         }
