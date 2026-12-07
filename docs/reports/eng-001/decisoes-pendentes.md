@@ -110,4 +110,4 @@ danificado **não é apresentado como um backup normalmente restaurável**.
 | DE-14 | **Avaliação de 15/12** (aceite): o que cabe em 31/12? | Se a onda 1 e os P1 não estiverem fechados, mover a data por escrito. **Não baixar critérios** |
 | DE-15 | Afrouxar a proteção de `home-erp-postgres` (regra fixada na QA-001) | Manter: as correções usam bases descartáveis |
 
-**Pendente de confirmação do proprietário (7/12/2026):** a alteração de 5/12/2026 que autoriza a alternativa (a) aparece só no PR #161, sem outro registo no repositório. Ver [revisão do PR #161](../pr-161/revisao.md), secção «Decisões do proprietário». Até confirmação, não se considera decidida.
+**Confirmada pelo proprietário a 7/12/2026 (conversa): a ligação a movimentos manuais fica ativa.** A alteração de 5/12 que a autoriza aparece no PR #161 e passa a ser a decisão vigente. Ver [revisão do PR #161](../pr-161/revisao.md).
