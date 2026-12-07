@@ -3,6 +3,7 @@
 **Data da medição:** 05/12/2026, sobre a `main` em `242ac6d`.
 **Âmbito:** `apps/web/src/` (`styles.css`, `ui/`, `pages/`, `lib/`). Não inclui a API.
 **Natureza:** estado atual. As propostas estão na secção 4 e são separadas do que foi medido.
+**Continuidade:** este é um inventário complementar. O [plano mestre 16](../plans/16-biblioteca-componentes-storybook.md) e o [documento 17](../plans/17-tokens-de-design.md) são as referências para a fila e os identificadores de lotes e decisões. Os T1–T6 desta medição são propostas locais, não uma segunda fila. As 227 ocorrências em páginas (documento 17) e 231 em `src` têm âmbitos diferentes; não são contagens diretamente comparáveis. As divergências de contagem e de cobertura devem ser verificadas antes de implementação.
 
 Este documento atualiza o inventário de 26/11/2026 da
 [proposta de design system](../plans/13-design-system-proposta.md), que ficou
