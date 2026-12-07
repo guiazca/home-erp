@@ -7,9 +7,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { BillsService } from '../../src/bills/bills.service';
 import { newId } from '../../src/shared/id';
+import { ContractAuditService } from '../../src/contracts/contract-audit.service';
 
-const { prisma } = connect();
+const { prisma, accounts, transactions, refunds } = connect();
 const bills = new BillsService(prisma);
+const audit = new ContractAuditService(prisma);
 
 beforeAll(async () => {
   await prisma.$connect();
@@ -42,7 +44,7 @@ async function world(label: string) {
     });
     return id;
   };
-  return { h, providerId, bill };
+  return { h, providerId, bill, expenseCategoryId: H.expenseCategoryId, incomeCategoryId: H.incomeCategoryId };
 }
 
 /** Reads every page, following nextCursor until it ends. */
@@ -157,6 +159,26 @@ describe('bill list by cursor (DE-12)', () => {
     const row = (b: (typeof page.items)[number]) => [b.id, b.totalAmount, b.pendingSettlement, b.hasSettlement];
     expect(page.items.map(row)).toEqual([...window].reverse().map(row));
     expect(page.items).toEqual([...window].reverse());
+  });
+
+  it('a bill whose returned money is not explained yet shows it as pending, in the list as in the window', async () => {
+    const w = await world('DE12-PENDING');
+    const billId = await w.bill('2026-04-28', '49.90');
+    const bank = (await accounts.create(w.h, { name: 'Conta', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' })).id;
+    // The bill is paid by a debit of 49.90; 10.00 of it comes back and nobody has decided about it (C7-C).
+    const debit = (
+      await transactions.createExpense(w.h, { accountId: bank, categoryId: w.expenseCategoryId, amount: '49.90', currency: 'EUR', date: new Date('2026-04-29T00:00:00.000Z'), description: 'Pagamento fictício' })
+    ).id;
+    await audit.linkPayment(w.h, billId, debit);
+    const credit = (
+      await transactions.createIncome(w.h, { accountId: bank, categoryId: w.incomeCategoryId, amount: '10.00', currency: 'EUR', date: new Date('2026-05-02T00:00:00.000Z'), description: 'Devolução fictícia' })
+    ).id;
+    await refunds.link(w.h, { creditTransactionId: credit, allocations: [{ expenseTransactionId: debit, amount: '10.00' }] });
+
+    const row = (await bills.historyPage(w.h, w.providerId, null, 10)).items.find((b) => b.id === billId)!;
+    expect([row.pendingSettlement, row.hasSettlement]).toEqual(['10.000000', true]);
+    const windowRow = (await bills.history(w.h, w.providerId)).find((b) => b.id === billId)!;
+    expect([windowRow.pendingSettlement, windowRow.hasSettlement]).toEqual(['10.000000', true]);
   });
 
   it('the comparison window keeps 36 bills, with their values, when there are more', async () => {
