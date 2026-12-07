@@ -44,7 +44,7 @@ export class TransferPairingService {
     householdId: string,
     from: Date,
     to: Date,
-  ): Promise<{ items: LoadedItem[]; truncated: boolean }> {
+  ): Promise<{ items: LoadedItem[]; truncated: boolean; edgeCut: boolean; periodCutAt: Date | null }> {
     const base: Prisma.TransactionWhereInput = {
       householdId,
       kind: { in: ['EXPENSE', 'INCOME'] },
@@ -101,7 +101,15 @@ export class TransferPairingService {
         },
       ];
     });
-    return { items, truncated: period.length > ANALYSIS_LIMIT || edges.length > ANALYSIS_LIMIT };
+    const periodCut = period.length > ANALYSIS_LIMIT;
+    const edgeCut = edges.length > ANALYSIS_LIMIT;
+    return {
+      items,
+      truncated: periodCut || edgeCut,
+      edgeCut,
+      // The movements after this date, inside the period, were not loaded.
+      periodCutAt: periodCut ? period[ANALYSIS_LIMIT - 1]!.date : null,
+    };
   }
 
   /**
@@ -120,7 +128,7 @@ export class TransferPairingService {
     const end = to ?? (await householdToday(this.prisma, householdId));
     const start = from ?? new Date(end.getTime() - 60 * DAY_MS);
     if (start.getTime() > end.getTime()) throw new BadRequestException('O período acaba antes de começar.');
-    const [{ items, truncated }, rates] = await Promise.all([
+    const [{ items, truncated, edgeCut, periodCutAt }, rates] = await Promise.all([
       this.loadItems(householdId, start, end),
       this.rates.forPeriod(householdId, addDays(start, -EDGE_DAYS), addDays(end, EDGE_DAYS)),
     ]);
@@ -137,6 +145,15 @@ export class TransferPairingService {
       items.filter((i) => i.inPeriod),
       rateFor,
     ).filter(keepsCardRule);
+    // A partial analysis can hide a movement that would compete for a leg: a cut edge
+    // (within EDGE_DAYS of either end of the period) or a cut period (after its last
+    // analysed movement, within EDGE_DAYS). Such a candidate is ambiguous, never a safe pair.
+    const mayHideCompetitor = (date: Date) =>
+      (edgeCut && (date <= addDays(start, EDGE_DAYS) || date >= addDays(end, -EDGE_DAYS))) ||
+      (periodCutAt !== null && date >= addDays(periodCutAt, -EDGE_DAYS));
+    const marked = inside.map((c) =>
+      mayHideCompetitor(c.debit.date) || mayHideCompetitor(c.credit.date) ? { ...c, ambiguous: true } : c,
+    );
     // Pairs with one leg in the period and one outside it. Not counted when the analysis is partial.
     const legsInside = (c: PairCandidate) =>
       [byId.get(c.debit.transactionId)!, byId.get(c.credit.transactionId)!].filter((i) => i.inPeriod).length;
@@ -144,7 +161,7 @@ export class TransferPairingService {
       ? null
       : findTransferCandidates(items, rateFor).filter(keepsCardRule).filter((c) => legsInside(c) === 1).length;
     const candidates = await Promise.all(
-      inside.map(async (c) => ({
+      marked.map(async (c) => ({
         ...c,
         debit: { ...c.debit, date: c.debit.date.toISOString().slice(0, 10) },
         credit: { ...c.credit, date: c.credit.date.toISOString().slice(0, 10) },

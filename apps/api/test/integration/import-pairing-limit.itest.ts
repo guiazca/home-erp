@@ -134,6 +134,51 @@ describe('transfer candidates over the analysis limit', () => {
     expect(result).toMatchObject({ truncated: true, boundaryPairs: null });
     expect(result.candidates).toHaveLength(1);
   });
+
+  it('marks a pair ambiguous when a cut edge movement could also take its credit', async () => {
+    // RED before the fix: the 30/09 credit is cut from the edge context (the 2000 analysed
+    // edge movements are the 26/09 expenses), so the pair looked safe. It must not.
+    const H = await household();
+    await insert(H, [
+      ...bulkExpenses(H.a, 2000, '2026-09-26'),
+      { accountId: H.b, amount: '100', date: '2026-09-30' },
+      { accountId: H.a, amount: '-100', date: '2026-10-01' },
+      { accountId: H.b, amount: '100', date: '2026-10-02' },
+    ]);
+    const result = await pairing.candidates(H.householdId, ...OCTOBER);
+    expect(result).toMatchObject({ truncated: true, boundaryPairs: null });
+    expect(result.candidates).toHaveLength(1);
+    expect(result.candidates[0]).toMatchObject({ ambiguous: true });
+  });
+
+  it('marks a pair ambiguous when a cut movement of the period could take one of its legs', async () => {
+    // RED before the fix: the period is cut after the 14/10 pair and the 15/10 expenses;
+    // the 16/10 credit was cut and competes with the 14/10 debit.
+    const H = await household();
+    await insert(H, [
+      { accountId: H.a, amount: '-100', date: '2026-10-14' },
+      { accountId: H.b, amount: '100', date: '2026-10-14' },
+      ...bulkExpenses(H.a, 2000, '2026-10-15'),
+      { accountId: H.b, amount: '100', date: '2026-10-16' },
+    ]);
+    const result = await pairing.candidates(H.householdId, ...OCTOBER);
+    expect(result).toMatchObject({ truncated: true, boundaryPairs: null });
+    expect(result.candidates).toHaveLength(1);
+    expect(result.candidates[0]).toMatchObject({ ambiguous: true });
+  });
+
+  it('never counts boundary pairs in a partial analysis, even when the boundary pair was loaded', async () => {
+    // A real pair across the start of the period (30/09 -> 01/10) is loaded as context,
+    // but the analysis is partial: boundaryPairs stays null, not a guessed count.
+    const H = await household();
+    await insert(H, [
+      { accountId: H.a, amount: '-100', date: '2026-09-30' },
+      { accountId: H.b, amount: '100', date: '2026-10-02' },
+      ...bulkExpenses(H.a, 2001, '2026-10-15'),
+    ]);
+    const result = await pairing.candidates(H.householdId, ...OCTOBER);
+    expect(result).toMatchObject({ truncated: true, boundaryPairs: null });
+  });
 });
 
 describe('transfer candidates at the period edges', () => {
