@@ -18,6 +18,7 @@ T1–T7 e D-T1–D-T6 de referência. Nada aqui implementa ou aprova alteraçõe
 | --- | --- | --- |
 | [01-inventario-e-tokens.md](01-inventario-e-tokens.md) | Medição de componentes, tokens e duplicações; propostas de tokens | Feito (05/12) |
 | [02-padroes-de-componente.md](02-padroes-de-componente.md) | Contratos de props, estados, montantes, acessibilidade, modelo de ficha e lotes C1–C7 | Feito (06/12) |
+| [03-acessibilidade-e-testes.md](03-acessibilidade-e-testes.md) | Diagnóstico de acessibilidade e testes dos componentes; lacunas A-L1 a A-L9; lotes A1 a A8 | Feito (10/12); lotes por fazer |
 
 A proposta de 26/11 continua a ser o documento de decisão. Este inventário
 **não a substitui**: o que lá está desatualizado está assinalado aqui.
@@ -33,7 +34,7 @@ no monorepo já tem uma proposta nesse plano.
 | 1 | Inventário e tokens | Componentes, duplicações, cores, tipografia, espaço, raio, sombra, ícones | **Feito** (`01`) |
 | 2 | Organização no monorepo | Manter `ui/` ou passar a `packages/ui`; critério de passagem (segundo consumidor real); impacto no `pnpm -r` e no CI; se for preciso, ADR | Pendente |
 | 3 | Padrões de componente | Contrato de props, estados (erro, vazio, carregamento, sucesso), montantes, nomes acessíveis, o que é e não é um componente | **Feito** (`02`) |
-| 4 | Acessibilidade e testes | Teste de contraste ampliado, foco, teclado, leitor de ecrã (ainda não avaliado), o que o teste de componente prova e o que exige browser | Pendente |
+| 4 | Acessibilidade e testes | Teste de contraste ampliado, foco, teclado, leitor de ecrã (ainda não avaliado), o que o teste de componente prova e o que exige browser | **Diagnóstico feito** (`03`, 10/12); lotes A1 a A8 propostos |
 | 5 | Planeamento do Storybook | Âmbito local, stories dos estados de erro, vazio, carregamento e montantes-limite (F-DS), sem alojamento externo, dependências a aprovar | Pendente |
 | 6 | Plano de implementação | Lotes pequenos, um componente ou uma página por PR, critérios e rollback | Pendente |
 
