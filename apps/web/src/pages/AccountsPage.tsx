@@ -6,6 +6,7 @@ import { formatMoney, isNegative, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 import { StatusBadge } from '../lib/StatusBadge';
 import { PersonSelect, personName, usePeople } from '../lib/people';
+import { canWrite } from '../lib/permissions';
 
 const TYPE_LABELS: Record<string, string> = {
   CHECKING: 'Conta corrente',
@@ -82,12 +83,14 @@ export function AccountsPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Contas</h1>
-        <button onClick={() => setShowForm(!showForm)}>
-          {showForm ? 'Cancelar' : 'Nova conta'}
-        </button>
+        {canWrite(me) && (
+          <button onClick={() => setShowForm(!showForm)}>
+            {showForm ? 'Cancelar' : 'Nova conta'}
+          </button>
+        )}
       </div>
 
-      {showForm && (
+      {showForm && canWrite(me) && (
         <form
           className="card"
           style={{ marginBottom: 'var(--space-5)' }}
@@ -201,7 +204,7 @@ export function AccountsPage({ me }: { me: Me }) {
                 </thead>
                 <tbody>
                   {assets.map((account) => (
-                    <AccountRow key={account.id} account={account} locale={locale} onEdit={setEditing} />
+                    <AccountRow key={account.id} account={account} locale={locale} onEdit={setEditing} writable={canWrite(me)} />
                   ))}
                 </tbody>
               </table>
@@ -230,8 +233,8 @@ export function AccountsPage({ me }: { me: Me }) {
                           {account.name} <StatusBadge status={account.status} />
                         </td>
                         <td className="muted">{account.currency}</td>
-                        <td className={`num ${isNegative(account.balance) ? 'negative' : ''}`}>
-                          {formatMoney(account.balance, account.currency, locale)}
+                        <td className={`num ${isNegative(account.currentBalance ?? account.balance) ? 'negative' : ''}`}>
+                          <BalanceCell account={account} locale={locale} />
                         </td>
                       </tr>
                     ))}
@@ -250,10 +253,12 @@ function AccountRow({
   account,
   locale,
   onEdit,
+  writable,
 }: {
   account: Account;
   locale: string;
   onEdit: (a: Account) => void;
+  writable: boolean;
 }) {
   const queryClient = useQueryClient();
   const archived = account.status !== 'ACTIVE';
@@ -290,14 +295,16 @@ function AccountRow({
       <td>
         {account.name} <StatusBadge status={account.status} />
         {/* Ações junto ao nome: ficam visíveis em ecrãs estreitos, onde a tabela faz scroll. */}
-        <div style={{ marginTop: 'var(--space-2)', whiteSpace: 'nowrap' }}>
-          <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onEdit(account)}>
-            Editar
-          </button>{' '}
-          <button className="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
-            {archived ? 'Reativar' : 'Arquivar'}
-          </button>
-        </div>
+        {writable && (
+          <div style={{ marginTop: 'var(--space-2)', whiteSpace: 'nowrap' }}>
+            <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onEdit(account)}>
+              Editar
+            </button>{' '}
+            <button className="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
+              {archived ? 'Reativar' : 'Arquivar'}
+            </button>
+          </div>
+        )}
         {confirmation}
         {problem && (
           <div className="alert alert--error" role="alert" style={{ marginTop: 'var(--space-2)' }}>
@@ -312,8 +319,8 @@ function AccountRow({
       <td className="muted">{account.institutionName ?? '—'}</td>
       <td className="muted">{account.country ?? '—'}</td>
       <td className="muted">{account.currency}</td>
-      <td className={`num ${isNegative(account.balance) ? 'negative' : ''}`}>
-        {formatMoney(account.balance, account.currency, locale)}
+      <td className={`num ${isNegative(account.currentBalance ?? account.balance) ? 'negative' : ''}`}>
+        <BalanceCell account={account} locale={locale} />
       </td>
     </tr>
   );
@@ -429,5 +436,18 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
         Cancelar
       </button>
     </form>
+  );
+}
+
+/** Today's balance; the projected one is shown only when movements dated after today make them differ. */
+function BalanceCell({ account, locale }: { account: Account; locale: string }) {
+  const current = account.currentBalance ?? account.balance;
+  return (
+    <>
+      {formatMoney(current, account.currency, locale)}
+      {current !== account.balance && (
+        <div className="small muted">previsto {formatMoney(account.balance, account.currency, locale)}</div>
+      )}
+    </>
   );
 }

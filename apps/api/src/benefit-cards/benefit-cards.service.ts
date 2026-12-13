@@ -6,7 +6,7 @@ import { LedgerService, type CreateTransactionInput } from '../ledger/ledger.ser
 import { AccountsService } from '../accounts/accounts.service';
 import { newId } from '../shared/id';
 import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
-import { add, negate, toDecimal, toMoneyString } from '../shared/money';
+import { add, negate, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
 
 /**
@@ -113,7 +113,7 @@ export async function assertReversible(
   const remaining = toDecimal(debit.amount.toString()).negated().minus(alreadyReversed);
   if (toDecimal(amount).greaterThan(remaining)) {
     throw new BadRequestException(
-      `O estorno excede o que falta estornar desta compra no cartão (${remaining.toFixed(2)} ${currency}).`,
+      `O estorno excede o que falta estornar desta compra no cartão (${moneyText(remaining, currency)}).`,
     );
   }
   // Reversals and money received elsewhere together never exceed the purchase.
@@ -126,7 +126,7 @@ export async function assertReversible(
   if (typed) assertCurrencyPrecision(amount, currency, 'amount', remaining, left);
   if (toDecimal(amount).greaterThan(left)) {
     throw new BadRequestException(
-      `Esta compra já tem reembolsos ligados: só faltam ${left.toFixed(2)} ${currency}. Desfaça uma ligação para estornar mais.`,
+      `Esta compra já tem reembolsos ligados: só faltam ${moneyText(left, currency)}. Desfaça uma ligação para estornar mais.`,
     );
   }
   return {

@@ -14,7 +14,7 @@ import { revokeStaleAdjustments } from '../contracts/bill-settlement';
 import { releaseLinksForCancellation } from '../refunds/refund-guards';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
 import { formatIso, installmentCycles } from '../shared/dates';
-import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits, toDecimal } from '../shared/money';
+import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits, toDecimal, moneyText } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
 import { transferLegs } from '../shared/transfer-legs';
 
@@ -724,7 +724,7 @@ export class TransactionsService {
     if (new Prisma.Decimal(input.amount).greaterThan(outstanding)) {
       if (!input.allowExcess) {
         throw new BadRequestException(
-          `O pagamento (${input.amount}) excede o valor em dívida da fatura (${outstanding.toFixed(2)}). ` +
+          `O pagamento (${moneyText(input.amount, card.currency)}) excede o valor em dívida da fatura (${moneyText(outstanding, card.currency)}). ` +
             'Para pagar a mais, confirme que o excedente fica como saldo a favor.',
         );
       }

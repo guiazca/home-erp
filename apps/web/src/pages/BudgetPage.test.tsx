@@ -119,7 +119,11 @@ describe('BudgetPage', () => {
     expect(screen.getByText('Limite atingido', { selector: '.badge' })).toBeTruthy();
     // Disponível negativo mostra «Excedido» na linha, mesmo com o rótulo do estado noutro sítio.
     expect(screen.getByText('Excedido')).toBeTruthy();
-    expect(screen.getByRole('img', { name: '120.00% usado' })).toBeTruthy();
+    // UI-031: percentagens no formato regional, como os montantes.
+    expect(screen.getByRole('img', { name: /^120,0\s?% usado$/ })).toBeTruthy();
+    expect(screen.getByText(/^110,0\s?% do total orçamentado$/)).toBeTruthy();
+    expect(screen.getByText(/· 120,0\s?%$/)).toBeTruthy();
+    expect(screen.queryByText(/120\.00%/)).toBeNull();
   });
 
   it('explica o gasto sem limite, sem o inventar quando é zero', async () => {
