@@ -370,6 +370,8 @@ function CardDetail({
     onSuccess: refresh,
   });
   const [confirming, setConfirming] = useState<{ type: 'toggle' } | { type: 'cancel'; movement: BenefitMovement } | null>(null);
+  // Only what is drawn is limited: the import still needs the full list to find reversible purchases.
+  const [shown, setShown] = useState(MOVEMENTS_STEP);
   const close = () => setAction(null);
 
   return (
@@ -459,7 +461,7 @@ function CardDetail({
               </tr>
             </thead>
             <tbody>
-              {history.data!.movements.map((m) => {
+              {history.data!.movements.slice(0, shown).map((m) => {
                 const cancelled = m.status === 'CANCELLED';
                 const reversible = !cancelled && m.reversibleAmount !== '0.000000';
                 return (
@@ -503,11 +505,20 @@ function CardDetail({
               })}
             </tbody>
           </table>
+          {history.data!.movements.length > shown && (
+            <div className="row" style={{ justifyContent: 'center', padding: 'var(--space-3)' }}>
+              <button className="secondary" onClick={() => setShown(shown + MOVEMENTS_STEP)}>
+                Mostrar mais
+              </button>
+            </div>
+          )}
         </div>
       )}
     </section>
   );
 }
+
+const MOVEMENTS_STEP = 50;
 
 /** One idempotency key per opened form: retrying the same form never duplicates. */
 function useMovement(path: string, body: () => object, onDone: () => void) {
