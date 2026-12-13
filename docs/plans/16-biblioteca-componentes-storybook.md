@@ -15,8 +15,8 @@ tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
 | Inventário de componentes e duplicações | Feito (26/11/2026) | [13](13-design-system-proposta.md) | Migração por página, uma de cada vez |
 | Design tokens | Inventário e propostas (06/12/2026) | [17](17-tokens-de-design.md) | Decisões D-T1 a D-T6 |
 | Organização no monorepo | Proposta: manter em `apps/web` | Secção 3 | Rever quando houver segundo consumidor |
-| Padrões de documentação dos componentes | Por fazer | — | Próxima execução |
-| Acessibilidade e testes dos componentes | Por fazer; contraste de texto já testado (36 verificações) | — | Próxima execução, depois de 17 |
+| Padrões de documentação dos componentes | Feito (06/12/2026): contratos, estados, montantes, desvios G1–G9 | [02](../design-system/02-padroes-de-componente.md) | Decisões D-C1 a D-C4; lotes C1 a C7 |
+| Acessibilidade e testes dos componentes | Por fazer; contraste de texto já testado (36 verificações) | — | Próxima execução (área 4), a partir de 02 |
 | Integração do Storybook | Por fazer; dependência por aprovar | Secção 4 | Não iniciar sem aprovação |
 | Plano de implementação por lotes | Esboço de tokens (17, secção 5) | 17 | Consolidar quando as áreas estiverem feitas |
 
@@ -67,3 +67,12 @@ há instalação nem configuração.
   alterações ao código.
   - Próximas áreas, por ordem: padrões de documentação dos componentes; testes e
     acessibilidade dos componentes.
+- **06/12/2026, segunda execução.** Padrões de componente em
+  [02](../design-system/02-padroes-de-componente.md), sobre `origin/main` `fe239c6`.
+  Verificados por código: `StatCard` cumpre a regra dos dois usos (7); o `Field`
+  duplicado está concentrado em `BenefitCardsPage` (20 usos). Novos desvios
+  G1–G9 (incluindo `aria-describedby` substituído em `TextField`, `SelectField` e
+  `MoneyField`, e texto fixo «A guardar…» em todo o botão ocupado). Sem alterações
+  ao código.
+  - Próxima área: acessibilidade e testes dos componentes. Começar por confirmar
+    G1 com um teste, não por leitura.
