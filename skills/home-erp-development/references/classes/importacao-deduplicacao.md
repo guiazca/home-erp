@@ -30,6 +30,11 @@ A ordem em que se marcavam as linhas fazia perder uma compra legítima.
 - **Detetar:** iguais legítimos, extratos sobrepostos, id repetido, **todas as ordens de seleção**, o corpo exatamente como o ecrã o envia, registo manual feito entre as duas fases.
 - **Rever:** chave de comparação diferente entre `preview` e `confirm`; resultado que depende da ordem do array.
 
+Achados posteriores à QA-001: IMP-023 (linha descartada por duplicação marcada como importada, sem movimento) e IMP-024 (mensagem «Talvez duplicado» que descrevia uma recusa que a API não faz).
+- **Prevenir:** reivindicar o registo só quando a linha vai gerar movimento; a mensagem descreve a regra efetiva.
+- **Detetar:** duas pré-visualizações do mesmo extrato confirmadas em sequência; texto comparado com a condição real da API.
+- **Rever:** escrita de estado antes de uma verificação que pode retornar sem erro.
+
 ## O ecrã não transporta estado de um ficheiro para o seguinte
 QA-001: XIMP-001, IMP-022, TRC-022.
 - **Prevenir:** repor mapeamento e escolhas a cada ficheiro; um erro num ficheiro não bloqueia os seguintes; o que o ecrã mostra é o que envia.

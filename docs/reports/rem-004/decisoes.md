@@ -21,6 +21,8 @@ proprietário antes de integrar o respetivo PR. A delegação **não** autoriza
 
 **Ratificação (1/12/2026), IMP-010 (DE-11):** o proprietário ratificou a opção (b) da DE-11, com uma alteração: importar uma linha sinalizada como possível duplicação de um movimento manual exige confirmação explícita e fica auditado. Não se implementa a ligação a movimentos manuais nesta fase. A verificação reutiliza a declaração de movimento registado da D9, com a mesma janela de ±3 dias e a mesma moeda que o aviso do ecrã. Testes: `apps/api/test/integration/import-declarations.itest.ts` (bloco IMP-010) e `import-locks.itest.ts`. A ligação a movimentos manuais fica para avaliação futura, em issue separado. IMP-020 confirmado por testes (limite de 2 000 com aviso na API e no ecrã; sem alteração de código).
 
+**Estado reconciliado (13/12/2026), IMP-010:** a frase «não se implementa a ligação a movimentos manuais nesta fase» deixou de descrever a implementação. A ligação a movimento manual existe na API (`linkToTransactionId`) e na web, e o [ADR-0030](../../decisions/ADR-0030-janelas-de-ligacao-de-importacao.md) (7/12/2026, aceite) fixa as janelas como parte do desenho. A declaração obrigatória da ratificação de 1/12 mantém-se. O estado passa a integrado no [catálogo](../qa/catalogo-de-defeitos.md). Continua por fazer: desligar uma ligação errada (sem decisão).
+
 **Continua por decidir (não está na lista delegada):** o risco de atualização
 encontrado pela QA do R2.7, descrito no [relatório](relatorio.md). Aceitar um
 risco é uma decisão do proprietário.

@@ -7,10 +7,10 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | Conjunto | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
-|   integrados na `main`, **sem release** | 6 | 22 | 43 | 35 | 106 |
+|   integrados na `main`, **sem release** | 6 | 22 | 44 | 35 | 107 |
 |   corrigidos em branch, por integrar | 0 | 0 | 1 | 1 | 2 |
 |   **não implementados** (aberto) | 0 | 0 | 8 | 1 | 9 |
-|   parciais (a PR declara que falta parte) | 0 | 0 | 5 | 2 | 7 |
+|   parciais (a PR declara que falta parte) | 0 | 0 | 4 | 2 | 6 |
 |   pendentes (fundidos; revisão, validação ou decisão por fazer) | 0 | 0 | 1 | 0 | 1 |
 |   limitação aceite (decisão registada) | 0 | 0 | 0 | 1 | 1 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
@@ -153,7 +153,7 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | TRC-004 | integrado | [#80](https://github.com/guiazca/home-erp/pull/80) | Ordem de marcação sem efeito na regra. CI (run 46470115192): `import-duplicates` 14/14 | Reauditoria, release |
 | TRC-014 | integrado | [#80](https://github.com/guiazca/home-erp/pull/80) | Pagamento proposto a uma só linha. CI (run 46470115192): `import-duplicates` 14/14 | Reauditoria, release |
 | IMP-021 | parcial | [#85](https://github.com/guiazca/home-erp/pull/85), [#130](https://github.com/guiazca/home-erp/pull/130) (com #72 empilhada; #72 fechada sem fusão própria) | Acentos corretos na leitura; #130 recusa texto com U+FFFD em vez de o gravar. CI (run 46470115192): `import-encoding` 13/13; #102 também valida | Original guardado sem os bytes originais; codificações de um byte lidas como Windows-1252 sem aviso; UTF-16 com BOM passa a ser recusado |
-| IMP-010 | parcial | [#124](https://github.com/guiazca/home-erp/pull/124) | Declaração obrigatória para possível duplicado de movimento manual (DE-11 ratificada a 01/12); fundida em `9c69c4d` | A API já aceita `linkToTransactionId` e o ImportPage usa-o; confirmar se cobre movimentos manuais ou se fica para a issue #123 |
+| IMP-010 | integrado | [#124](https://github.com/guiazca/home-erp/pull/124) | Declaração obrigatória para possível duplicado de movimento manual (DE-11 ratificada a 01/12); fundida em `9c69c4d` | A API já aceita `linkToTransactionId` e o ImportPage usa-o; confirmar se cobre movimentos manuais ou se fica para a issue #123 |
 | TRC-008 | parcial | [#85](https://github.com/guiazca/home-erp/pull/85) | Destino de cada linha visível na confirmação; a PR declara a correção parcial | Destino não gravado: `skippedLines` não é guardado (DE-10 por decidir) |
 | TRC-021 | parcial | [#85](https://github.com/guiazca/home-erp/pull/85), [#130](https://github.com/guiazca/home-erp/pull/130) | Caminho `payCardStatementInTx` com a descrição importada (#130) e reserva confirmada; teste de integração da PR | Outros caminhos que gravam descrição (`transactions.service.ts`, `transfer-pairing.service.ts`) |
 | CON-013 | integrado | [#77](https://github.com/guiazca/home-erp/pull/77), [#131](https://github.com/guiazca/home-erp/pull/131) | Evento de auditoria com autor em contas, cartões (crédito e alimentação), categorias, recorrências, câmbio, fornecedores e contratos; `@Auth()` nas rotas de controlo (#131); fundida a 02/12 em `9f0b11a`; testes de regressão da PR | Reauditoria, release |
@@ -179,6 +179,8 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | BKP-021 | P1 (proposta) | Dois restauros com o mesmo segundo no nome: o *rollback* do segundo trata a cópia do primeiro como sua, apaga a base em uso e diz que repôs o estado anterior | em branch | [#187](https://github.com/guiazca/home-erp/pull/187): o regex das cópias `_pre_restore_` (`pre_restore_where()` em `lib.sh`) aceita o sufixo `-N` que `get_unique_stamp()` dá em colisões; antes, a recuperação ignorava essas cópias. Teste 7 de `test-bkp021-regression.sh` (TDD: falhou antes, passa depois); testes 1-6 do mesmo ensaio passam, incluindo (a) colisões com bases `pre_restore` existentes e (b) falhas de consulta ao PostgreSQL tratadas como erro, não como base inexistente. `test-bkp021-collision.sh` testa uma cópia local da função e não serve de prova. Ordenação: `copy_order()` ordena por carimbo e depois pelo sufixo como número (`-100` antes de `-9`); `test-bkp021-order.sh` corre o SQL em PostgreSQL 16 real e falhou com `ORDER BY datname DESC` (escolhia `-9`) | A CI não corre os ensaios de BKP-021. `test-restore-recovery.mjs` (PostgreSQL 16 real, Docker): 157/158; a falha («nothing was lost», cenas C e D) é igual com os scripts de `origin/main`, por isso não é desta alteração. Revisão e integração pelo proprietário |
 | CON-019 | P2 (proposta) | Uma ligação de recuperação emitida enquanto o acesso é retirado pode ficar válida | aberto | Desenvolvimento do #50, só com a sobreposição forçada (0/40 em tentativas temporizadas); confirmado por leitura na revisão | Bloquear ou reconferir a pertença durante a emissão |
 | SEC-005 | P2 (proposta) | Terminar sessão responde 204 mesmo que a escrita da revogação falhe: uma cópia do cookie continua válida | aberto | QA do #51, forçando a falha da escrita; `AuthService.logout` engole o erro | Não engolir o erro |
+| IMP-023 | P2 (proposta) | Duas pré-visualizações do mesmo extrato: a segunda confirmação descarta uma linha já importada pela primeira e marca-a como importada, sem movimento nem ligação | em branch | Teste `import-duplicates.itest.ts`, bloco D1: falha antes da correção (`isImported` a true) e passa depois, com a declaração posterior a produzir um movimento | Integração e revisão do PR |
+| IMP-024 | P3 (proposta) | A mensagem «Talvez duplicado» diz que a confirmação recusa a linha sem declaração, mas a API só a recusa quando há um movimento registado em ±3 dias | em branch | Revisão do texto contra `imports.service.ts` (confirmação) e `ImportPage.tsx`; sem teste de texto | Integração e revisão do PR |
 | FIN-016 | P1 (proposta) | Um pagamento de fatura registado depois de a saída bancária já ter sido importada como despesa cobra o mesmo dinheiro duas vezes: a conta sai duas vezes e a despesa conta o pagamento, a somar às compras do cartão | em branch | Teste de integração `apps/api/test/integration/card-payment-bank-expense.itest.ts`: 3 de 4 falham antes da correção (pagamento aceite em silêncio; duas saídas de 100 na conta; gasto a 400 em vez de 300) e 4/4 passam depois. Dois testes novos do formulário em `cards.test.tsx`. Ramo `fix/fin-cartao-pagamento-importado` | Revisão e integração pelo proprietário; QA independente no SHA integrado. Pagamentos já duplicados antes da correção não são corrigidos: identificá-los é outra tarefa |
 
 ## Como ler a coluna «Prova»
@@ -238,7 +240,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | IMP-006 | Importação | Células ambíguas aceites com outro valor | TRC-016 | D R | C2 | Integrado na `main`, sem release. Avaliações P1–P2. P2: revisão cruzada da importação |
 | IMP-007 | Importação | Sufixo D/C lido com o sinal errado (formato não demonstrado) | — | R | C2 | Integrado na `main`, sem release. Avaliações P1–P2. P2: formato não demonstrado |
 | IMP-009 | Importação | Linha do banco e linha do cartão confirmadas juntas tiram o dinheiro duas vezes | — | R | C3 | Integrado na `main`, sem release. |
-| IMP-010 | Importação | A web não liga a um movimento manual; marcar duplica | — | R | C2 | Parcialmente corrigido. |
+| IMP-010 | Importação | A web não liga a um movimento manual; marcar duplica | — | R | C2 | Integrado na `main`, sem release. Reconciliado a 13/12/2026 com ADR-0030 e com a implementação: a ligação a movimento manual existe na API e na web, e a declaração é obrigatória. A ratificação de 1/12 previa não ligar; o ADR-0030 (7/12) tornou a ligação parte do desenho. |
 | IMP-011 | Importação | Linhas escolhidas ignoradas sem motivo, com o lote fechado | TRC-007 | D R | C2 | Integrado na `main`, sem release. Avaliações P1–P3. P2: revisão cruzada; a perda alcançável pela web já conta em TRC-004 e IMP-002 |
 | IMP-012 | Importação | Pré-visualização e confirmação comparam de forma diferente | TRC-012 | D R | C2 | Integrado na `main`, sem release. Avaliações P2–P3. P2: a igualdade entre pré-visualização e confirmação é obrigatória |
 | IMP-014 | Importação | Confirmação interrompida: movimentos gravados que o lote e a auditoria não contam | TRC-015 | D R | C3 | Integrado na `main`, sem release. Avaliações P2–P3. P2: o lote e a auditoria ficam errados |
@@ -342,7 +344,7 @@ Defeitos confirmados sem correção completa (estado diferente de integrado), ag
 | Acessibilidade | 6 | 0 | 0 | 6 | 0 | UI-011 (P2, C1), UI-012 (P2, C2), UI-013 (P2, C2), UI-014 (P2, C2), UI-016 (P2, C1), UI-024 (P2, C2) |
 | Desempenho | 2 | 0 | 0 | 2 | 0 | PRF-003 (P2, C2), PRF-004 (P2, C2) |
 | Faturas | 1 | 0 | 0 | 1 | 0 | DOM-008 (P2, C2) |
-| Importação | 5 | 0 | 0 | 3 | 2 | IMP-010 (P2, C2), IMP-021 (P2, C2), TRC-008 (P2, C2), IMP-020 (P3, C2), TRC-021 (P3, C1) |
+| Importação | 4 | 0 | 0 | 2 | 2 | IMP-021 (P2, C2), TRC-008 (P2, C2), IMP-020 (P3, C2), TRC-021 (P3, C1) |
 | Interface | 5 | 0 | 0 | 3 | 2 | UI-004 (P2, C2), UI-009 (P2, C2), UI-010 (P2, C1), UI-022 (P3, C1), UI-023 (P3, C1) |
 | Operação | 1 | 0 | 0 | 0 | 1 | CON-016 (P3, C1) |
 
@@ -352,7 +354,6 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 
 | ID | G | Implementação | Integração | Validação | Necessidade | Falta concretamente |
 | --- | --- | --- | --- | --- | --- | --- |
-| IMP-010 | P2 | parcial | na main (#124) | Testes da PR no CI da `main` | desenvolvimento | Confirmar se a web liga a movimentos manuais (a API aceita `linkToTransactionId`) ou se fica para a issue #123 |
 | IMP-020 | P3 | completa com limitação aceite | na main (#81, #88, #124) | Limite testado no CI | revisão | Revisão e QA de #81 e #88 (declaradas por fazer) |
 | IMP-021 | P2 | parcial | na main (#85, #130; #72 fechada, empilhada) | CI: `import-encoding` 13/13 e #102; #130 com teste de integração | desenvolvimento | Original guardado sem bytes originais (a API recebe texto UTF-8); codificações de um byte lidas como Windows-1252 sem aviso; #130 recusa U+FFFD e UTF-16 com BOM |
 | TRC-008 | P2 | parcial | na main (#85) | Testes da PR; declarado parcial | decisão | Destino de cada linha não é gravado (`skippedLines`); DE-10 por decidir |
@@ -377,7 +378,7 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 
 | Necessidade | Quantidade | Defeitos |
 | --- | --- | --- |
-| desenvolvimento | 8 | IMP-010, IMP-021, TRC-021, UI-004, UI-009, UI-022, PRF-003, PRF-004 |
+| desenvolvimento | 7 | IMP-021, TRC-021, UI-004, UI-009, UI-022, PRF-003, PRF-004 |
 | decisão | 2 | TRC-008, DOM-008 |
 | revisão | 4 | IMP-020, UI-010, UI-014, UI-023 |
 | validação | 0 |  |

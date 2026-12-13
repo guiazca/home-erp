@@ -1034,8 +1034,10 @@ export function ImportPage({ me }: { me: Me }) {
                             !asksBank && (
                               <div className="small">
                                 Atenção: «Talvez duplicado». Marcar esta linha
-                                exige declarar que é outro movimento; sem essa
-                                declaração a confirmação recusa-a.{" "}
+                                exige declarar que é outro movimento, se já
+                                existe um movimento registado desta conta com o
+                                mesmo valor em ±3 dias; sem essa declaração a
+                                confirmação recusa-a.{" "}
                                 {!offer && !record.recordedCardPayment && (
                                   <>Nenhum movimento registado é sugerido para esta linha.{" "}</>
                                 )}

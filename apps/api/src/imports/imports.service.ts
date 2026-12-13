@@ -1159,15 +1159,6 @@ export class ImportsService {
           // It follows the order of manual writes, so neither side can deadlock.
           await this.lockImportQueues(tx, batch.accountId!);
 
-          // Reivindica o registo de forma atómica: numa confirmação simultânea só
-          // uma transação passa daqui; a outra salta o registo em vez de duplicar
-          // ou rebentar na chave de idempotência.
-          const claim = await tx.importedRecord.updateMany({
-            where: { id: record.id, isImported: false },
-            data: { isImported: true },
-          });
-          if (claim.count !== 1) return false;
-
           const reversalOfId =
             benefitCredit === "REVERSAL"
               ? selection.reversalOfTransactionId!
@@ -1200,6 +1191,14 @@ export class ImportsService {
           ));
           // Exact duplicates are silently discarded; similar lines (D9) still require declaration.
           if (repeats && !selection.separateMovement) return false;
+          // Claimed only now, once the line is known to book: a line discarded above must
+          // not stay marked as imported. The import queue taken first serialises the
+          // confirmations of the account, so no other one can claim it meanwhile.
+          const claim = await tx.importedRecord.updateMany({
+            where: { id: record.id, isImported: false },
+            data: { isImported: true },
+          });
+          if (claim.count !== 1) return false;
           let overridden = repeats;
 
           let categoryId = topUpCategoryId ?? selection.categoryId!;
