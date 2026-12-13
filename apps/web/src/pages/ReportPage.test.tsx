@@ -139,7 +139,7 @@ describe('relatório mensal: moedas e categorias', () => {
     );
     renderWithClient(<ReportPage me={ME} />);
 
-    expect(await screen.findByText(/1 BRL = 0,1650 EUR/)).toBeTruthy();
+    expect(await screen.findByText(/1 BRL = 0,165 EUR/)).toBeTruthy();
     expect(screen.getByText(/Conversões com taxas manuais \(manual\)/)).toBeTruthy();
   });
 

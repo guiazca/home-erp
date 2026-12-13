@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me, type ReportingRate } from '../lib/api';
-import { todayIso, dec, formatDate } from '../lib/format';
+import { dec, formatDate, formatRate, todayIso } from '../lib/format';
 import { ErrorAlert } from '../ui';
 
 /**
@@ -118,7 +118,7 @@ export function RatesPage({ me }: { me: Me }) {
                 <td>
                   {r.fromCurrency} → {r.toCurrency}
                 </td>
-                <td className="num">{r.rate.replace('.', ',')}</td>
+                <td className="num">{formatRate(r.rate)}</td>
                 <td>{r.source}</td>
               </tr>
             ))}

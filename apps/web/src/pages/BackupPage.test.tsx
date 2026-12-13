@@ -148,3 +148,25 @@ describe('tamanhos com decimal português (UI-020)', () => {
     expect(row.textContent).not.toContain('1.5 KB');
   });
 });
+
+// UI-033 (UX-A5): when a backup job ends, the list of backups is refreshed without reloading the page.
+describe('the backup list after a job ends (UI-033)', () => {
+  it('shows the new backup once the running job has finished', async () => {
+    let running = true;
+    const idle = { config: { destinationId: 'default', schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 }, retention: { keepLast: 14 }, nextRun: null }, destinations: [{ id: 'default', ok: true }], maintenance: null, timezone: 'Europe/Lisbon', appVersion: '0.4.0' };
+    const job = { id: 'j1', kind: 'backup', trigger: 'manual', status: 'running', phase: 'a copiar', startedAt: '2026-12-13T10:00:00Z', finishedAt: null, destinationId: 'default', backupName: null, sizeBytes: null, error: null };
+    mockApi({
+      'GET /backup/status': () => ({ body: { ...idle, running: running ? job : null } }),
+      'GET /backup/backups': () => ({ body: running ? [] : [set('home-erp-scheduled-or-manual-20261213T100000Z', {})] }),
+      'GET /backup/jobs': () => ({ body: [] }),
+    });
+    renderWithClient(
+      <MemoryRouter>
+        <BackupPage me={ME} />
+      </MemoryRouter>,
+    );
+    await screen.findByText('Em curso', {}, { timeout: 3000 });
+    running = false;
+    expect(await screen.findByText('home-erp-scheduled-or-manual-20261213T100000Z', {}, { timeout: 8000 })).toBeTruthy();
+  }, 15_000);
+});

@@ -49,6 +49,15 @@ export function toMoneyString(value: MoneyInput): string {
   return toDecimal(value).toFixed(MONEY_SCALE);
 }
 
+/**
+ * Montante para mensagens ao utilizador: vírgula decimal e duas casas, como no
+ * resto da interface pt-PT (ex.: "42,30 EUR"). Nunca usar para persistir ou para a API.
+ */
+export function moneyText(value: MoneyInput, currency?: string): string {
+  const text = toDecimal(value).toFixed(2).replace('.', ',');
+  return currency ? `${text} ${currency}` : text;
+}
+
 export function toRateString(value: MoneyInput): string {
   return toDecimal(value).toFixed(RATE_SCALE);
 }

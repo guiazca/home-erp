@@ -11,7 +11,7 @@ import {
   type RuleProposal,
   type Transaction,
 } from '../lib/api';
-import { KIND_LABELS, formatDate, formatMoney, todayIso } from '../lib/format';
+import { KIND_LABELS, formatDate, formatMoney, isNegative, todayIso } from '../lib/format';
 import { amountRule, installmentPreview, toApiDecimal } from '../lib/amount';
 import { hasValue } from '../lib/refunds';
 import { generateIdempotencyKey, translateError } from '../lib/idempotency';
@@ -26,6 +26,11 @@ type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
  * Divulgação progressiva: os campos comuns aparecem primeiro. Uma despesa
  * simples exige valor, descrição e categoria — não quinze campos.
  */
+/** The account the money left first, then where it went; postings keep the order they were written in. */
+function accountsByFlow(accounts: Transaction['accounts']): Transaction['accounts'] {
+  return [...accounts].sort((a, b) => Number(isNegative(b.amount)) - Number(isNegative(a.amount)));
+}
+
 export function TransactionsPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
@@ -335,7 +340,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                       )}
                     </td>
                     <td className="muted" data-label="Conta">
-                      {t.accounts.map((a) => a.name).join(' → ')}
+                      {accountsByFlow(t.accounts).map((a) => a.name).join(' → ')}
                     </td>
                     <td data-label="Tipo">
                       <span

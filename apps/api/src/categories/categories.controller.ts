@@ -37,13 +37,19 @@ export class CategoriesService {
       include: { parent: { select: { name: true } } },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     });
-    return all.map((c) => ({
-      id: c.id,
-      name: c.name,
-      type: c.type,
-      parentId: c.parentId,
-      path: c.parent ? `${c.parent.name} / ${c.name}` : c.name,
-    }));
+    // Alphabetical by parent, then by subcategory: the seed's sortOrder only orders siblings.
+    const collator = new Intl.Collator('pt', { sensitivity: 'base' });
+    const top = (c: (typeof all)[number]) => c.parent?.name ?? c.name;
+    const own = (c: (typeof all)[number]) => (c.parent ? c.name : '');
+    return [...all]
+      .sort((a, b) => collator.compare(top(a), top(b)) || collator.compare(own(a), own(b)))
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        type: c.type,
+        parentId: c.parentId,
+        path: c.parent ? `${c.parent.name} / ${c.name}` : c.name,
+      }));
   }
 
   async create(

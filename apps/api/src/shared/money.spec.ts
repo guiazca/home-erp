@@ -4,6 +4,7 @@ import {
   add,
   convert,
   minorUnits,
+  moneyText,
   roundToCurrency,
   splitIntoInstallments,
   subtract,
@@ -137,5 +138,18 @@ describe('money', () => {
     it('calcula diferenças exatas', () => {
       expect(subtract('47.99', '39.99').toFixed(2)).toBe('8.00');
     });
+  });
+});
+
+// UI-030 (UX-A2): amounts in user-facing messages use the pt-PT decimal comma.
+describe('moneyText (UI-030)', () => {
+  it('formats with a decimal comma, two places and the currency', () => {
+    expect(moneyText('80', 'EUR')).toBe('80,00 EUR');
+    expect(moneyText('9.8', 'EUR')).toBe('9,80 EUR');
+    expect(moneyText('42.300000', 'EUR')).toBe('42,30 EUR');
+  });
+
+  it('leaves out the currency when none is given', () => {
+    expect(moneyText('70.000000')).toBe('70,00');
   });
 });

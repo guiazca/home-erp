@@ -233,8 +233,8 @@ export function AccountsPage({ me }: { me: Me }) {
                           {account.name} <StatusBadge status={account.status} />
                         </td>
                         <td className="muted">{account.currency}</td>
-                        <td className={`num ${isNegative(account.balance) ? 'negative' : ''}`}>
-                          {formatMoney(account.balance, account.currency, locale)}
+                        <td className={`num ${isNegative(account.currentBalance ?? account.balance) ? 'negative' : ''}`}>
+                          <BalanceCell account={account} locale={locale} />
                         </td>
                       </tr>
                     ))}
@@ -319,8 +319,8 @@ function AccountRow({
       <td className="muted">{account.institutionName ?? '—'}</td>
       <td className="muted">{account.country ?? '—'}</td>
       <td className="muted">{account.currency}</td>
-      <td className={`num ${isNegative(account.balance) ? 'negative' : ''}`}>
-        {formatMoney(account.balance, account.currency, locale)}
+      <td className={`num ${isNegative(account.currentBalance ?? account.balance) ? 'negative' : ''}`}>
+        <BalanceCell account={account} locale={locale} />
       </td>
     </tr>
   );
@@ -436,5 +436,18 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
         Cancelar
       </button>
     </form>
+  );
+}
+
+/** Today's balance; the projected one is shown only when movements dated after today make them differ. */
+function BalanceCell({ account, locale }: { account: Account; locale: string }) {
+  const current = account.currentBalance ?? account.balance;
+  return (
+    <>
+      {formatMoney(current, account.currency, locale)}
+      {current !== account.balance && (
+        <div className="small muted">previsto {formatMoney(account.balance, account.currency, locale)}</div>
+      )}
+    </>
   );
 }
