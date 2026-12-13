@@ -116,3 +116,14 @@ testes de integração falharam; em série, todos passam.
 - O web não tem suíte de integração: a medição web é de componentes e unitários.
 - Os números dependem da base de dados disponível: a integração só entra com
   `TEST_DATABASE_URL` definida.
+- **Funções: ler a combinada, não a integração isolada.** Um ficheiro que a execução
+  não carrega aparece no `coverage-final.json` com um único registo
+  `(empty-report)`, em vez da lista real de funções, e as sentenças ficam a zero. Na
+  medição de 13/12/2026 são 61 ficheiros na integração (152 funções reais que não
+  entram no denominador) e 5 na unitária e na combinada (`main.ts`, `cli/*`,
+  `shared/page-query.dto.ts`). Por isso a integração isolada mostra 75,74% de funções
+  (634/837), contra 73,66% (730/991) na combinada, e o denominador corrigido da integração
+  seria 989 (64,1%). Os dois restantes desvios são de `imports/csv-parser.ts` (23 contra
+  25 funções). Os registos placeholder também explicam 100% de funções em `cli/`, com 0%
+  de linhas. As linhas não sofrem o efeito: o denominador de sentenças é igual nas três
+  execuções (16431).
