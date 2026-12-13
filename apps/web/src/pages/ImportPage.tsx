@@ -124,6 +124,8 @@ export function ImportPage({ me }: { me: Me }) {
   const [amountMode, setAmountMode] = useState<"single" | "split">("split");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [selected, setSelected] = useState<Record<string, string>>({});
+  // Category of an unticked line: kept so ticking it again restores it. Never sent.
+  const [heldCategory, setHeldCategory] = useState<Record<string, string>>({});
   // Lines the person declared, in words on the screen, to be another movement.
   const [declared, setDeclared] = useState<Record<string, boolean>>({});
   // The same, about a payment or expense already recorded: a separate statement.
@@ -379,6 +381,7 @@ export function ImportPage({ me }: { me: Me }) {
     setHeaders([]);
     setPreview(null);
     setSelected({});
+    setHeldCategory({});
     setDeclared({});
     setDeclaredRecorded({});
     setCardChoices({});
@@ -995,12 +998,21 @@ export function ImportPage({ me }: { me: Me }) {
                               style={{ width: "auto" }}
                               aria-label={`Importar linha ${record.lineNumber}`}
                               onChange={(e) => {
+                                if (!e.target.checked && checked) {
+                                  setHeldCategory((current) => ({
+                                    ...current,
+                                    [record.id]: selected[record.id] ?? "",
+                                  }));
+                                }
                                 setSelected((current) => {
                                   const next = { ...current };
                                   if (e.target.checked) {
-                                    // Never a default category: only what a rule suggested.
+                                    // Never a default category: only what the person chose
+                                    // before, or what a rule suggested.
                                     next[record.id] =
-                                      record.suggestedCategoryId ?? "";
+                                      heldCategory[record.id] ??
+                                      record.suggestedCategoryId ??
+                                      "";
                                   } else {
                                     delete next[record.id];
                                   }
@@ -1149,7 +1161,11 @@ export function ImportPage({ me }: { me: Me }) {
                             />
                           ) : asksBank ? null : (
                             <select
-                              value={selected[record.id] ?? ""}
+                              value={
+                                selected[record.id] ??
+                                heldCategory[record.id] ??
+                                ""
+                              }
                               disabled={!checked}
                               aria-label={`Categoria da linha ${record.lineNumber}`}
                               onChange={(e) =>
