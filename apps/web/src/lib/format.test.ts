@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dec, formatDate, formatMoney, isNegative } from './format';
+import { dec, formatDate, formatMoney, isNegative, formatPercent } from './format';
 
 // O Intl usa espaços não separáveis; normalizam-se para comparar texto legível.
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
@@ -44,5 +44,17 @@ describe('isNegative and dec', () => {
     expect(dec(' 12,50 ')).toBe('12.50');
     expect(dec('12.50')).toBe('12.50');
     expect(dec('')).toBe('');
+  });
+});
+
+describe('formatPercent (UI-031)', () => {
+  it('segue o formato regional, com uma casa decimal', () => {
+    expect(formatPercent('110.00', 'pt-PT')).toMatch(/^110,0\s?%$/);
+    expect(formatPercent('85.5', 'pt-BR')).toMatch(/^85,5\s?%$/);
+    expect(formatPercent('7', 'en-GB')).toBe('7.0%');
+  });
+
+  it('um valor ilegível fica como veio', () => {
+    expect(formatPercent('abc', 'pt-PT')).toBe('abc');
   });
 });

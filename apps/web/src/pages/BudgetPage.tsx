@@ -11,7 +11,7 @@ import {
   type Category,
   type Me,
 } from '../lib/api';
-import { currentMonth, formatMoney } from '../lib/format';
+import { currentMonth, formatMoney, formatPercent } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 import { hasValue } from '../lib/refunds';
 
@@ -187,9 +187,9 @@ function CurrencySection({
         <div style={{ marginTop: 'var(--space-3)' }}>
           <div className="row" style={{ gap: 'var(--space-2)', marginBottom: 4 }}>
             <span className={`badge ${LEVEL[t.status].badge}`}>{LEVEL[t.status].label}</span>
-            <span className="small muted">{t.usedPercent}% do total orçamentado</span>
+            <span className="small muted">{formatPercent(t.usedPercent, locale)} do total orçamentado</span>
           </div>
-          <Bar percent={t.usedPercent} level={t.status} label={`${t.usedPercent}% do total usado`} />
+          <Bar percent={t.usedPercent} level={t.status} label={`${formatPercent(t.usedPercent, locale)} do total usado`} />
         </div>
       )}
 
@@ -259,9 +259,9 @@ function LineCard({
       </div>
 
       <div className="small" style={{ margin: '4px 0' }}>
-        {fmt(line.spent)} de {fmt(line.planned)} · <span className={over ? 'negative' : 'muted'}>disponível {fmt(line.available)}</span> · {line.usedPercent}%
+        {fmt(line.spent)} de {fmt(line.planned)} · <span className={over ? 'negative' : 'muted'}>disponível {fmt(line.available)}</span> · {formatPercent(line.usedPercent, locale)}
       </div>
-      <Bar percent={line.usedPercent} level={line.status} label={`${line.usedPercent}% usado`} />
+      <Bar percent={line.usedPercent} level={line.status} label={`${formatPercent(line.usedPercent, locale)} usado`} />
       {hasValue(line.refunded) && (
         <div className="small muted" style={{ marginTop: 4 }}>
           Gasto bruto {fmt(line.grossSpent)} · reembolsos {fmt(line.refunded)} · conta o líquido
