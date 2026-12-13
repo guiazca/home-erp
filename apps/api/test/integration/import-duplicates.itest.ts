@@ -344,3 +344,39 @@ describe('selected lines ignored (IMP-011)', () => {
     expect(await expenses(W.householdId, W.bank)).toBe(2);
   });
 });
+
+describe('a line discarded as a duplicate (D1)', () => {
+  it('stays unimported when the confirmation discards it, and a fresh load still offers it', async () => {
+    const W = await world('DUP-DISCARD-STATE');
+    // Two previews of the same extract, both open before either is confirmed.
+    const first = await load(W.householdId, W.bank, csv(COFFEE));
+    const second = await load(W.householdId, W.bank, csv(COFFEE));
+    await imports.confirm(W.householdId, first.batchId, [
+      { recordId: first.records[0]!.id, categoryId: W.expenseCategoryId },
+    ]);
+
+    const result = await imports.confirm(W.householdId, second.batchId, [
+      { recordId: second.records[0]!.id, categoryId: W.expenseCategoryId },
+    ]);
+
+    // Discarded, reported, and nothing booked: the counters and the movements stay as they were.
+    expect(result).toMatchObject({ imported: 0, errors: [] });
+    expect(result.skippedLines).toHaveLength(1);
+    expect(await expenses(W.householdId, W.bank)).toBe(1);
+    // It was never imported: no movement, no link, and the preview says so.
+    expect(await prisma.importedRecord.findUniqueOrThrow({ where: { id: second.records[0]!.id } })).toMatchObject({
+      isImported: false,
+    });
+    const read = await imports.getPreview(W.householdId, second.batchId);
+    expect(read.records[0]!.destination).toEqual({ imported: false, transaction: null });
+    // A new load of the same extract still shows the line as a copy, and can declare it.
+    const again = await load(W.householdId, W.bank, csv(COFFEE));
+    expect(again.records[0]!.verdict).toBe('EXACT');
+    expect(
+      await imports.confirm(W.householdId, again.batchId, [
+        { recordId: again.records[0]!.id, categoryId: W.expenseCategoryId, separateMovement: true },
+      ]),
+    ).toMatchObject({ imported: 1, errors: [] });
+    expect(await expenses(W.householdId, W.bank)).toBe(2);
+  });
+});
