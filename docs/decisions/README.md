@@ -52,6 +52,7 @@ um ADR é obrigatório.
 | [0030](ADR-0030-janelas-de-ligacao-de-importacao.md) | Janelas de dias da ligação de importação: 2, 3 e 5 dias, intencionais | Aceite (07/12/2026) | Remediação |
 | [0031](ADR-0031-medicao-de-cobertura.md) | Medição de cobertura com `@vitest/coverage-v8` 3.2.7; sem limiar e fora do CI | Aceite (13/12/2026) | Fora de Gate (ferramenta) |
 | [0032](ADR-0032-acesso-mcp-somente-leitura.md) | Acesso de clientes de IA por servidor MCP, só de leitura, com credencial de API revogável e ligada a um household | Proposto (13/12/2026) | Gate 10 (parcial, só MCP de leitura) |
+| [0033](ADR-0033-decisoes-auditoria-cartoes-calendario.md) | Decisões da auditoria de cartões e calendário: sem cobranças retroativas; saldo negativo alimentação; limite informativo; ocorrências excluídas fora dos totais; datas partilhadas; vencidas até liquidação | Aceite (13/12/2026) | Fora de Gate (integridade) |
 
 ## Template
 

@@ -8,6 +8,15 @@ export const RESET_TTL_MS = 60 * 60_000;
 export const hashResetToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
 /**
+ * Serializes every change to one user's recovery links and sessions (issue, use,
+ * withdrawal). Taken before any of their rows, so no two of them wait on each
+ * other's rows in opposite order (ADR-0032). Held until the transaction commits.
+ */
+export async function lockResetsOf(tx: Prisma.TransactionClient, userId: string): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`home-erp:password-reset:${userId}`}))`;
+}
+
+/**
  * Creates a single-use recovery token, cancelling the earlier unused ones. Only
  * the hash is stored; the token is returned once. Shared by the administrator
  * screen and the server command line.
@@ -20,9 +29,9 @@ export async function issueResetToken(
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(now.getTime() + RESET_TTL_MS);
   // One issue at a time for each user, until commit: otherwise two of them cancel
-  // only what they can see and both links stay valid. Not a lock on the user row:
-  // using a link locks the token first and the user after, which could deadlock.
-  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`home-erp:password-reset:${input.userId}`}))`;
+  // only what they can see and both links stay valid. The same lock is taken first
+  // by using a link and by withdrawing access, in the same order (ADR-0032).
+  await lockResetsOf(tx, input.userId);
   await tx.passwordResetToken.updateMany({
     where: { userId: input.userId, usedAt: null, revokedAt: null },
     data: { revokedAt: now },

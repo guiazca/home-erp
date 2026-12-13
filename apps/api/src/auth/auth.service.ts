@@ -4,6 +4,7 @@ import {
   ConflictException,
   ForbiddenException,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import * as argon2 from 'argon2';
@@ -395,10 +396,18 @@ export class AuthService {
     return rows.map((r) => ({ membershipId: r.id, personId: r.personId, displayName: r.user.displayName, role: r.role }));
   }
 
+  /**
+   * Ends the session. If the revocation cannot be stored, it throws: a copy of the
+   * cookie would still open the session, so the client must never read it as a logout.
+   */
   async logout(sessionId: string): Promise<void> {
-    await this.prisma.session
-      .update({ where: { id: sessionId }, data: { revokedAt: new Date() } })
-      .catch(() => undefined);
+    try {
+      await this.prisma.session.updateMany({ where: { id: sessionId }, data: { revokedAt: new Date() } });
+    } catch {
+      // Logged without the database error: it can carry query values.
+      this.logger.error(JSON.stringify({ msg: 'session_revoke_failed', sessionId }));
+      throw new ServiceUnavailableException('Não foi possível terminar a sessão. Tente novamente.');
+    }
   }
 
   /** Revoga todas as sessões do utilizador — usado após alterações sensíveis. */

@@ -53,5 +53,12 @@ Não se executa durante o congelamento: a fila suspensa do
 os incrementos 2–5 de investimentos, a autenticação de dois fatores, os
 adiantamentos de cartão, o Storybook e as issues de funcionalidades futuras.
 
+Itens registados por decisão do proprietário (13/12/2026,
+[ADR-0033](../decisions/ADR-0033-decisoes-auditoria-cartoes-calendario.md)):
+
+- **Aviso de ultrapassagem do limite de crédito do cartão.** O limite é hoje
+  informativo: não bloqueia nem avisa. O aviso fica para evolução futura, sem
+  bloqueio de movimentos.
+
 Se a auditoria QA ou o proprietário considerarem algum destes itens essencial para
 a 1.0.0, a decisão de o retirar do backlog é do proprietário.

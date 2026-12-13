@@ -13,6 +13,7 @@ import { occurrences, type Repeat } from './occurrences';
 import {
   paymentStatus,
   totalsByCurrency,
+  withTerminalStatusFlags,
   type CalendarEvent,
   type Source,
   type Status,
@@ -82,6 +83,7 @@ export class CalendarService {
     ).flat();
 
     const events = all
+      .map(withTerminalStatusFlags)
       .filter((e) => !query.personId || e.personId === query.personId)
       .filter((e) => !query.source || e.source === query.source)
       .filter((e) => !query.status || e.status === query.status)

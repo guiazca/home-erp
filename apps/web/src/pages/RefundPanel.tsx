@@ -4,6 +4,7 @@ import { api, type Me } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 import { hasValue, type RefundCandidate, type RefundCandidates, type RefundDetail, type RefundLinkRow } from '../lib/refunds';
+import { canWrite } from '../lib/permissions';
 import { Button, ConfirmDialog, DataTable, ErrorAlert, Loading, MoneyField, QueryState, StatCard, TextField } from '../ui';
 
 /** Queries whose figures change when a link is made or undone. */
@@ -114,7 +115,7 @@ export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactio
                     {
                       header: 'Ação',
                       cell: (l) =>
-                        l.active ? (
+                        l.active && canWrite(me) ? (
                           <Button variant="secondary" onClick={() => setUnlinking(l)} aria-label={`Desfazer a ligação com ${l.other.description}`}>
                             Desfazer
                           </Button>
@@ -126,7 +127,7 @@ export function RefundPanel({ me, transactionId, onClose }: { me: Me; transactio
                 />
               )}
 
-              {d.role === 'CREDIT' && d.linkable && !searching && (
+              {d.role === 'CREDIT' && d.linkable && !searching && canWrite(me) && (
                 <div>
                   <Button onClick={() => setSearching(true)}>Identificar como reembolso</Button>
                 </div>
