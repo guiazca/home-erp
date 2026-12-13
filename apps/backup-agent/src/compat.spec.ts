@@ -68,6 +68,16 @@ describe('evaluateCompat', () => {
 });
 
 describe('compareVersions', () => {
+  // Ordem de precedência do semver.org (§11), como lista de referência independente do código.
+  it('ordena os pré-lançamentos como o semver.org define, incluindo identificadores numéricos', () => {
+    const ordered = ['1.0.0-alpha', '1.0.0-alpha.1', '1.0.0-alpha.beta', '1.0.0-beta', '1.0.0-beta.2', '1.0.0-beta.11', '1.0.0-rc.1', '1.0.0'];
+    for (let i = 0; i < ordered.length - 1; i++) {
+      expect(compareVersions(ordered[i]!, ordered[i + 1]!)).toBeLessThan(0);
+      expect(compareVersions(ordered[i + 1]!, ordered[i]!)).toBeGreaterThan(0);
+    }
+    expect(compareVersions('1.0.0+build.9', '1.0.0')).toBe(0);
+    expect(compareVersions('1.0.0', 'não-é-semver')).toBeNull();
+  });
   it('compara numericamente e devolve null quando não é semver', () => {
     expect(compareVersions('0.10.0', '0.9.5')).toBeGreaterThan(0);
     expect(compareVersions('0.2.0', '0.2.0')).toBe(0);

@@ -8,6 +8,7 @@ describe('nomes e caminhos de backup', () => {
   it('aceita só o formato gerado pelos scripts', () => {
     expect(isBackupName('home-erp-20261122T030000Z')).toBe(true);
     expect(isBackupName('home-erp-prerestore-20261122T030000Z')).toBe(true);
+    expect(isBackupName(20261122)).toBe(false);
   });
   it.each(['../etc', 'home-erp-20261122T030000Z/../x', '/etc/passwd', 'home-erp-2026', '.partial-home-erp-20261122T030000Z', 'home-erp-20261122T030000Z ', '', 'a'.repeat(300)])(
     'recusa %j',
@@ -65,6 +66,15 @@ describe('what a set says about itself', () => {
     fs.writeFileSync(path.join(dir, name, 'INFO.txt'), 'created_utc=x app_version=0.4.0 kind=prerestore meta=2 schema_count=1 schema_latest=a originals_damaged=3');
     fs.writeFileSync(path.join(dir, name, 'REHEARSED'), 'rehearsed_utc=2026-11-02T04:00:00Z\n');
     expect(listBackups({ id: 'd', path: dir })[0]).toMatchObject({ originalsDamaged: 3, rehearsedAt: '2026-11-02T04:00:00Z' });
+  });
+  it('uma marca de ensaio que não se consegue ler conta como ensaiada, com data desconhecida', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bk-'));
+    const name = 'home-erp-20261102T030000Z';
+    fs.mkdirSync(path.join(dir, name));
+    for (const f of ['db.dump', 'files.tar.gz', 'counts.txt', 'SHA256SUMS']) fs.writeFileSync(path.join(dir, name, f), 'x');
+    fs.writeFileSync(path.join(dir, name, 'INFO.txt'), 'created_utc=x app_version=0.4.0 kind=scheduled meta=2 schema_count=1 schema_latest=a originals_damaged=0');
+    fs.mkdirSync(path.join(dir, name, 'REHEARSED')); // existe, mas não se lê como ficheiro
+    expect(listBackups({ id: 'd', path: dir })[0]).toMatchObject({ rehearsedAt: 'unknown' });
   });
 });
 
