@@ -393,6 +393,14 @@ model Session {
   expiresAt  DateTime  @db.Timestamptz(6)
   revokedAt  DateTime? @db.Timestamptz(6)
 
+  /// Credencial da API para clientes de IA (ADR-0034). Nunca recebe cookie e só
+  /// aceita leituras, qualquer que seja o papel do utilizador.
+  apiReadOnly Boolean @default(false)
+  /// Household da credencial, fixado na emissão. Sem ele, uma credencial de leitura
+  /// não é aceite. Revogar esse acesso termina a credencial, mesmo que o utilizador
+  /// mantenha outro household.
+  apiHouseholdId String? @db.Uuid
+
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])

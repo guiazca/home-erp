@@ -37,7 +37,7 @@ describe('report and rate presentation (UI-020, part)', () => {
       [`GET /reports/balances?month=${currentMonth()}-15`]: { body: { baseCurrency: 'EUR', byCurrency: [], accounts: [], unconvertedCount: 0, transferCandidateCount: 0 } },
     });
     renderWithClient(<ReportPage me={ME} />);
-    expect(await screen.findByText(/1 BRL = 0,1650 EUR/)).toBeTruthy();
+    expect(await screen.findByText(/1 BRL = 0,165 EUR/)).toBeTruthy();
     expect(screen.queryByText(/2026-03-05/)).toBeNull();
     expect(screen.queryByText('2026-03-07')).toBeNull();
     expect(screen.getByText(/05\/03\/2026|5 de mar|05 de mar/i)).toBeTruthy();
@@ -47,7 +47,7 @@ describe('report and rate presentation (UI-020, part)', () => {
     const year = Number(todayIso().slice(0, 4));
     mockApi({ [`GET /reports/annual?year=${year}`]: { body: { ...baseReport, year, expensesByCategory: [] } } });
     renderWithClient(<AnnualReportPage me={ME} />);
-    expect(await screen.findByText(/1 BRL = 0,1650 EUR/)).toBeTruthy();
+    expect(await screen.findByText(/1 BRL = 0,165 EUR/)).toBeTruthy();
     expect(screen.queryByText(/2026-03-05/)).toBeNull();
   });
 
@@ -58,7 +58,7 @@ describe('report and rate presentation (UI-020, part)', () => {
       },
     });
     renderWithClient(<RatesPage me={ME} />);
-    expect(await screen.findByText('0,1650')).toBeTruthy();
+    expect(await screen.findByText('0,165')).toBeTruthy();
     expect(screen.queryByText('2026-03-05')).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Put, Query } from '@nestjs/common';
 import { IsOptional, IsUUID, Matches } from 'class-validator';
 import { BudgetsService } from './budgets.service';
-import { Auth, HouseholdId } from '../auth/session.guard';
+import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { IsCivilMonthOrDate, IsCurrencyCode } from '../shared/validation';
 
@@ -34,6 +34,7 @@ export class BudgetsController {
     return this.budgets.listPeriods(householdId);
   }
 
+  @ApiReadOnlyAllowed()
   @Get('status')
   async status(@HouseholdId() householdId: string, @Query() query: BudgetStatusQuery) {
     const month = query.month ? new Date(query.month) : await this.budgets.today(householdId);

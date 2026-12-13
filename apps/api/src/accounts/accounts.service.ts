@@ -16,12 +16,14 @@ export interface AccountBalance {
   currency: string;
   country: string | null;
   institutionName: string | null;
+  /** Saldo de hoje: só movimentos com data até hoje (no fuso do agregado). */
+  currentBalance: string;
   /** Saldo inicial; editável apenas se hasMovements for false. */
   openingBalance: string;
   hasMovements: boolean;
   /** Titular (pessoa, com ou sem login); null = partilhada. */
   holderPersonId: string | null;
-  /** Saldo = saldo inicial + soma dos movimentos. Sempre recalculado. */
+  /** Saldo projetado: inclui movimentos com data futura já registados. */
   balance: string;
   status: string;
   notes: string | null;
@@ -49,19 +51,22 @@ export class AccountsService {
 
     if (accounts.length === 0) return [];
 
+    const today = await householdToday(this.prisma, householdId);
     // Cross-currency transfers also leave a counterpart posting in the OTHER
     // currency on each account (so every currency closes to zero). Those legs
     // are not money in the account: only postings in the account's own
     // currency count towards its balance.
-    const sums = await this.prisma.posting.groupBy({
-      by: ['accountId', 'currency'],
-      where: {
-        accountId: { in: accounts.map((a) => a.id) },
-        // Transações canceladas não contam para o saldo.
-        transaction: { status: { not: 'CANCELLED' } },
-      },
-      _sum: { amount: true },
-    });
+    const sumsUpTo = (date?: { lte: Date }) =>
+      this.prisma.posting.groupBy({
+        by: ['accountId', 'currency'],
+        where: {
+          accountId: { in: accounts.map((a) => a.id) },
+          // Transações canceladas não contam para o saldo.
+          transaction: { status: { not: 'CANCELLED' }, ...(date ? { date } : {}) },
+        },
+        _sum: { amount: true },
+      });
+    const [sums, currentSums] = await Promise.all([sumsUpTo(), sumsUpTo({ lte: today })]);
 
     const withMovements = new Set(
       (
@@ -73,11 +78,14 @@ export class AccountsService {
     );
 
     const currencyOf = new Map(accounts.map((a) => [a.id, a.currency]));
-    const sumByAccount = new Map(
-      sums
-        .filter((s) => s.currency === currencyOf.get(s.accountId!))
-        .map((s) => [s.accountId!, s._sum.amount ?? new Prisma.Decimal(0)]),
-    );
+    const ownCurrencySums = (rows: typeof sums) =>
+      new Map(
+        rows
+          .filter((s) => s.currency === currencyOf.get(s.accountId!))
+          .map((s) => [s.accountId!, s._sum.amount ?? new Prisma.Decimal(0)]),
+      );
+    const sumByAccount = ownCurrencySums(sums);
+    const currentSumByAccount = ownCurrencySums(currentSums);
 
     return accounts.map((a) => ({
       id: a.id,
@@ -92,6 +100,9 @@ export class AccountsService {
       holderPersonId: a.holderPersonId,
       balance: toMoneyString(
         add(a.openingBalance.toString(), (sumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString()),
+      ),
+      currentBalance: toMoneyString(
+        add(a.openingBalance.toString(), (currentSumByAccount.get(a.id) ?? new Prisma.Decimal(0)).toString()),
       ),
       status: a.status,
       notes: a.notes,
@@ -113,7 +124,7 @@ export class AccountsService {
       // Restricted benefit value is never part of the money totals (ADR-0017).
       if (account.type === 'MEAL_BENEFIT') continue;
       const current = totals[account.currency] ?? '0';
-      totals[account.currency] = toMoneyString(add(current, account.balance));
+      totals[account.currency] = toMoneyString(add(current, account.currentBalance));
     }
     return totals;
   }

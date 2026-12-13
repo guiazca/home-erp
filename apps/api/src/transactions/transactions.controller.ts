@@ -15,7 +15,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { TransactionsService } from './transactions.service';
-import { Auth, HouseholdId } from '../auth/session.guard';
+import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
@@ -146,6 +146,7 @@ export class TransactionsController {
     private readonly audit: ContractAuditService,
   ) {}
 
+  @ApiReadOnlyAllowed()
   @Get()
   list(@HouseholdId() householdId: string, @Query() query: ListTransactionsQuery) {
     return this.transactions.list(householdId, {

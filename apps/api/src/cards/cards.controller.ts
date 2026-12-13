@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from 
 import { IsInt, IsOptional, ValidateIf, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { CardsService } from './cards.service';
-import { Auth, HouseholdId } from '../auth/session.guard';
+import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { IsCurrencyCode } from '../shared/validation';
 
@@ -37,6 +37,7 @@ export class ListUnassignedQuery {
 export class CardsController {
   constructor(private readonly cards: CardsService) {}
 
+  @ApiReadOnlyAllowed()
   @Get()
   list(@HouseholdId() householdId: string) {
     return this.cards.list(householdId);
@@ -67,6 +68,7 @@ export class CardsController {
     return this.cards.reactivate(householdId, id, auth.userId);
   }
 
+  @ApiReadOnlyAllowed()
   @Get(':id/statements')
   statements(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
     return this.cards.listStatements(householdId, id);

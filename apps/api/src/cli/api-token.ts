@@ -1,0 +1,120 @@
+/**
+ * Read-only API credentials for AI clients (ADR-0034). Run on the server only,
+ * like the other commands here: whoever runs this already controls the database.
+ *
+ *   node dist/cli/api-token.js issue <email> [days=30]   # prints the token once
+ *   node dist/cli/api-token.js revoke <email>            # revokes every such credential of the user
+ *
+ * The token is shown once; only its hash is stored, in the same `sessions` table
+ * as browser sessions, flagged `apiReadOnly`. Each issue and revoke is audited.
+ */
+import { PrismaClient } from '@prisma/client';
+import { generateSessionToken } from '../auth/auth.service';
+import { newId } from '../shared/id';
+
+export const MAX_API_TOKEN_DAYS = 90;
+
+type Db = PrismaClient;
+
+export async function issueApiToken(prisma: Db, email: string, days = 30): Promise<string> {
+  if (!Number.isInteger(days) || days < 1 || days > MAX_API_TOKEN_DAYS) {
+    throw new Error(`O prazo tem de ser de 1 a ${MAX_API_TOKEN_DAYS} dias.`);
+  }
+  const normalized = email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({
+    where: { email: normalized },
+    include: { memberships: { where: { revokedAt: null }, take: 1, orderBy: { createdAt: 'asc' } } },
+  });
+  if (!user || !user.isActive || user.memberships.length === 0) {
+    throw new Error('Não há nenhuma conta ativa com acesso a um household com esse email.');
+  }
+  const membership = user.memberships[0]!;
+  const { token, tokenHash } = generateSessionToken();
+  const sessionId = newId();
+  await prisma.$transaction(async (tx) => {
+    await tx.session.create({
+      data: {
+        id: sessionId,
+        userId: user.id,
+        tokenHash,
+        userAgent: 'api-token-cli',
+        expiresAt: new Date(Date.now() + days * 24 * 60 * 60 * 1000),
+        apiReadOnly: true,
+        apiHouseholdId: membership.householdId,
+      },
+    });
+    await tx.auditEvent.create({
+      data: {
+        id: newId(),
+        householdId: membership.householdId,
+        actorType: 'SYSTEM',
+        action: 'api_token.issued',
+        entityType: 'Session',
+        entityId: sessionId,
+        reason: `Credencial só de leitura, ${days} dias. Comando no servidor.`,
+      },
+    });
+  });
+  return token;
+}
+
+export async function revokeApiTokens(prisma: Db, email: string): Promise<number> {
+  const normalized = email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({
+    where: { email: normalized },
+    include: { memberships: { take: 1, orderBy: { createdAt: 'asc' } } },
+  });
+  if (!user) throw new Error('Não há nenhuma conta com esse email.');
+  const householdId = user.memberships[0]?.householdId;
+  const active = await prisma.session.findMany({
+    where: { userId: user.id, apiReadOnly: true, revokedAt: null },
+    select: { id: true },
+  });
+  if (active.length === 0) return 0;
+  if (!householdId) throw new Error('A conta não tem nenhum household associado.');
+  await prisma.$transaction(async (tx) => {
+    await tx.session.updateMany({
+      where: { id: { in: active.map((s) => s.id) } },
+      data: { revokedAt: new Date() },
+    });
+    for (const session of active) {
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'SYSTEM',
+          action: 'api_token.revoked',
+          entityType: 'Session',
+          entityId: session.id,
+          reason: 'Comando no servidor.',
+        },
+      });
+    }
+  });
+  return active.length;
+}
+
+async function main(): Promise<void> {
+  const [command, email, days] = process.argv.slice(2);
+  const prisma = new PrismaClient();
+  try {
+    if (command === 'issue' && email) {
+      const token = await issueApiToken(prisma, email, days === undefined ? 30 : Number(days));
+      process.stdout.write(`${token}\n`);
+      process.stderr.write('Guarde este token agora: não volta a ser mostrado.\n');
+    } else if (command === 'revoke' && email) {
+      const count = await revokeApiTokens(prisma, email);
+      process.stdout.write(`Credenciais revogadas: ${count}.\n`);
+    } else {
+      process.stderr.write('Uso: api-token.js issue <email> [dias] | revoke <email>\n');
+      process.exitCode = 2;
+    }
+  } catch (error) {
+    process.stderr.write(`${(error as Error).message}\n`);
+    process.exitCode = 1;
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+if (require.main === module) void main();
