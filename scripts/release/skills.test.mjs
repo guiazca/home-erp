@@ -18,7 +18,7 @@ const markdownUnder = (dir) =>
   );
 
 test('the three project skills exist, with matching names, a trigger description and a short body', () => {
-  assert.deepEqual(names, ['home-erp-development', 'home-erp-review', 'home-erp-testing']);
+  assert.deepEqual(names, ['home-erp-coverage-gaps', 'home-erp-development', 'home-erp-review', 'home-erp-security-audit', 'home-erp-testing']);
   for (const name of names) {
     const text = readFileSync(join(SKILLS, name, 'SKILL.md'), 'utf8');
     const front = /^---\n([\s\S]*?)\n---\n/.exec(text);
