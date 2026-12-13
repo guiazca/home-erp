@@ -12,9 +12,41 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 
 ### Corrigido
 
+- **Confirmação de importação por movimento** (IMP-014, [ADR-0029](docs/decisions/ADR-0029-import-atomicity-per-movement.md)): uma confirmação interrompida deixa a contagem do lote igual aos movimentos gravados, e a repetição só processa o que falta ([#80](https://github.com/guiazca/home-erp/pull/80), [#101](https://github.com/guiazca/home-erp/pull/101), [#146](https://github.com/guiazca/home-erp/pull/146)).
+- **Duplicado descartado volta a ficar por importar** (IMP-010, [#191](https://github.com/guiazca/home-erp/pull/191)).
+- **Categoria escolhida mantém-se** quando uma linha importada é desmarcada e voltada a marcar ([#193](https://github.com/guiazca/home-erp/pull/193)).
+- **Pagamento de cartão que repete uma despesa bancária importada** pede confirmação antes de gravar ([#190](https://github.com/guiazca/home-erp/pull/190)).
+- **Conflito bancário recusado** mostra-se uma vez, com montantes formatados ([#194](https://github.com/guiazca/home-erp/pull/194)).
+- **Inbox:** as transações sem categoria são revistas em lotes. Antes só as primeiras 50 eram lidas, e as restantes nunca recebiam item ([#189](https://github.com/guiazca/home-erp/pull/189)).
+- **Restauros:** as cópias com sufixo de colisão são reconhecidas ([#187](https://github.com/guiazca/home-erp/pull/187)).
 - **Restos de um restauro cortado nunca eram apagados** (BKP-013): uma base `<base>_restore_<data>` e uma pasta `.restore-staging-<data>` que um restauro interrompido deixava ficavam para sempre, com cópias dos dados. O backup e o restauro seguintes apagam esses restos, sob o bloqueio de operações e só se não tiverem ligações abertas. As cópias `_pre_restore` e as pastas `.pre-restore-*` não são tocadas.
 - **Valores, datas e validações (R2.9):** o ecrã passa a ler a notação portuguesa, e «1.234» é mil duzentos e trinta e quatro, em vez de ser gravado como 1,234 (UI-002); o que não se consegue ler bloqueia o formulário com o motivo e, quando há separadores de milhares, o ecrã mostra o número que leu. Os campos preenchidos usam vírgula. Contas e cartões alimentação sem movimentos voltam a gravar (UI-027); montantes grandes aparecem ao cêntimo (UI-028). A API **passa a recusar** valores com mais casas do que a moeda, sem os arredondar (FIN-008, DOM-011; casas segundo a ISO 4217), datas que não existam, com hora ou depois de 2999 (FIN-006), moedas que não existam, parcelamentos e transferências contraditórios e contas de cartão sem cartão (FIN-009), e responde 400 em vez de 500 a entradas inválidas (FIN-007, SEC-002). **Valores já guardados não são alterados** e um resíduo antigo continua a poder ser liquidado pelo valor exato. As importações não mudam. **Clientes próprios da API** que enviem data com hora ou casas a mais passam a receber 400.
 - **Recorrências, calendário e orçamento (REM-002):** a mesma despesa podia pagar duas cobranças (CON-015); as verificações repunham como em falta uma cobrança paga ou descartada e repetiam avisos (CON-004, CON-003); pedidos em simultâneo criavam recorrências ou cobranças a dobrar (CON-002, CON-009); mudar o dia fazia reaparecer um mês pago ou desaparecer o corrente (DOM-001, DOM-003); pausar apagava cobranças vencidas (DOM-002); uma paragem longa deixava meses em falta (DOM-005); uma fatura de contrato paga continuava comprometida e gerava «não chegou» (DOM-004). **Dados já afetados não são reparados.** Na primeira verificação depois de uma paragem podem surgir vários avisos de uma vez.
+- **O ano do relatório anual não se conseguia escrever** (UI-017).
+- O dashboard somava BRL com EUR nas receitas e despesas do mês; passa a mostrar um total por moeda.
+- Os compromissos dos próximos 30 dias contavam as parcelas duas vezes (sozinhas e dentro da fatura).
+- O relatório de saldos ignorava o saldo inicial das contas.
+- Faturas de consumo: aceitavam o contrato de outro household; um período invertido devolvia erro 500; comparavam faturas em moedas diferentes; cada análise repetida criava um alerta novo.
+- Enviar `null` num campo obrigatório de um `PATCH` (contas, contratos, recorrências, regras, categorias, investimentos) devolvia erro 500; passa a 400. `isArchived` das categorias não era validado.
+- Em telemóvel, a barra de navegação ocupava até um terço do ecrã em páginas curtas.
+- Transferências: «EUR» e «eur» eram tratadas como moedas diferentes e o montante movia-se em dobro.
+- Nomes com «_» ou «%» funcionavam como padrões na procura sem distinção de maiúsculas: uma conta podia ficar ligada à instituição errada e nomes distintos eram recusados como repetidos.
+- Montantes com mais dígitos do que a base de dados suporta, e datas com hora num contrato, devolviam erro 500.
+- Emparelhar transferências bloqueia agora as duas transações originais antes de as voltar a verificar.
+- Parcelas de faturas já pagas continuavam nos compromissos.
+- Antes da publicação desta versão, a revisão independente corrigiu nos cartões alimentação e contratos: emparelhamento de estornos, corrida entre estorno e mudança de categoria, repetição idempotente com dados diferentes, alertas de débito partilhados entre contratos ou impossíveis de fechar e débitos estornados contados como pagos.
+- **Segurança (P0):** o limite de tentativas de login contornava-se com pedidos em simultâneo, sem falsificar nada: todos passavam a verificação antes de a primeira falha ser contada (0.2.0 e 0.3.0). A tentativa passa a contar antes de qualquer espera, no login, na confirmação de palavra-passe e nos convites. Muitos outros emails também deixam de libertar uma conta bloqueada.
+- **Segurança:** atrás do nginx, um cabeçalho `X-Forwarded-For` enviado por um dispositivo da LAN contornava o limite de tentativas do login (presente desde a 0.2.0). O nginx passa a substituí-lo.
+- Antes da publicação, a segunda revisão independente corrigiu: linhas importadas e anuladas que não podiam voltar a ser importadas; deduplicação que duplicava saldo ao mudar o formato do valor ou a coluna de identificador; confirmação que parava a meio; limite de tentativas dos convites; eventos movidos para antes do início da série; cobranças substituídas em duplicado; «vencido» calculado em UTC.
+- No tema escuro, o texto dos botões principais era quase ilegível (contraste 1,86:1); o texto secundário não cumpria o mínimo.
+- `pnpm db:seed` falhava quando o household de demonstração tinha orçamentos e deixava-o apagado a meio; a limpeza passa a ser feita numa transação.
+- O contexto de build do Docker incluía `apps/api/.env` numa construção local (ficava na fase de build da imagem da API, não na imagem final).
+- Nos relatórios, uma moeda sem receitas ou sem despesas devolvia `"0"` em vez de `"0.000000"`.
+- Movimentos lançados diretamente na conta de um cartão de crédito não entravam em nenhuma fatura: as compras passam a entrar na do seu ciclo, e uma devolução reduz a fatura quando cabe no que falta pagar.
+- A auditoria de contratos e as faturas de serviços ignoravam os reembolsos ligados; passam a considerá-los sem deixar uma fatura abaixo do total, e os alertas são reavaliados quando um reembolso é ligado, desfeito ou anulado.
+- «Hoje» passa a ser a data no fuso do household em toda a aplicação, e não em UTC; as recorrências deixam de saltar o vencimento do dia, o dashboard deixa de esconder o que vence hoje e os formulários deixam de sugerir a data de amanhã.
+- As confirmações usam o diálogo da aplicação em vez do diálogo do browser; o histórico de reembolsos de uma despesa continua acessível depois de desfeitas as ligações.
+- Caixas de seleção com a mesma altura das caixas de texto; ligações legíveis no tema escuro.
 
 ### Segurança
 
@@ -52,34 +84,9 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 - **Cartões alimentação/refeição** (issue #24, [ADR-0017](docs/decisions/ADR-0017-meal-benefit-cards.md), [estado](docs/operations/15-cartoes-alimentacao.md)): cadastro, carregamentos, compras, pagamento misto, estornos ligados à compra, previsão mensal e saldos separados do dinheiro no banco. Ecrã `/beneficios`. Migration aditiva `meal_benefit_cards`.
 - **Contratos e fornecedores** ([estado](docs/operations/16-contratos-e-auditoria.md)): ecrã `/contratos`; categoria, natureza fixa/variável, desconto com validade e tolerância; gestão e arquivo de fornecedores; histórico de alterações; ligação de débitos a faturas; auditoria contrato × fatura × banco com alertas sem repetição. Migration aditiva `contract_terms`.
 - Contas: instituição e tipo nas vistas; saldo inicial editável enquanto não há movimentos.
-
-### Corrigido
-
-- **O ano do relatório anual não se conseguia escrever** (UI-017).
-- O dashboard somava BRL com EUR nas receitas e despesas do mês; passa a mostrar um total por moeda.
-- Os compromissos dos próximos 30 dias contavam as parcelas duas vezes (sozinhas e dentro da fatura).
-- O relatório de saldos ignorava o saldo inicial das contas.
-- Faturas de consumo: aceitavam o contrato de outro household; um período invertido devolvia erro 500; comparavam faturas em moedas diferentes; cada análise repetida criava um alerta novo.
-- Enviar `null` num campo obrigatório de um `PATCH` (contas, contratos, recorrências, regras, categorias, investimentos) devolvia erro 500; passa a 400. `isArchived` das categorias não era validado.
-- Em telemóvel, a barra de navegação ocupava até um terço do ecrã em páginas curtas.
-- Transferências: «EUR» e «eur» eram tratadas como moedas diferentes e o montante movia-se em dobro.
-- Nomes com «_» ou «%» funcionavam como padrões na procura sem distinção de maiúsculas: uma conta podia ficar ligada à instituição errada e nomes distintos eram recusados como repetidos.
-- Montantes com mais dígitos do que a base de dados suporta, e datas com hora num contrato, devolviam erro 500.
-- Emparelhar transferências bloqueia agora as duas transações originais antes de as voltar a verificar.
-- Parcelas de faturas já pagas continuavam nos compromissos.
-- Antes da publicação desta versão, a revisão independente corrigiu nos cartões alimentação e contratos: emparelhamento de estornos, corrida entre estorno e mudança de categoria, repetição idempotente com dados diferentes, alertas de débito partilhados entre contratos ou impossíveis de fechar e débitos estornados contados como pagos.
-- **Segurança (P0):** o limite de tentativas de login contornava-se com pedidos em simultâneo, sem falsificar nada: todos passavam a verificação antes de a primeira falha ser contada (0.2.0 e 0.3.0). A tentativa passa a contar antes de qualquer espera, no login, na confirmação de palavra-passe e nos convites. Muitos outros emails também deixam de libertar uma conta bloqueada.
-- **Segurança:** atrás do nginx, um cabeçalho `X-Forwarded-For` enviado por um dispositivo da LAN contornava o limite de tentativas do login (presente desde a 0.2.0). O nginx passa a substituí-lo.
-- Antes da publicação, a segunda revisão independente corrigiu: linhas importadas e anuladas que não podiam voltar a ser importadas; deduplicação que duplicava saldo ao mudar o formato do valor ou a coluna de identificador; confirmação que parava a meio; limite de tentativas dos convites; eventos movidos para antes do início da série; cobranças substituídas em duplicado; «vencido» calculado em UTC.
-- No tema escuro, o texto dos botões principais era quase ilegível (contraste 1,86:1); o texto secundário não cumpria o mínimo.
-- `pnpm db:seed` falhava quando o household de demonstração tinha orçamentos e deixava-o apagado a meio; a limpeza passa a ser feita numa transação.
-- O contexto de build do Docker incluía `apps/api/.env` numa construção local (ficava na fase de build da imagem da API, não na imagem final).
-- Nos relatórios, uma moeda sem receitas ou sem despesas devolvia `"0"` em vez de `"0.000000"`.
-- Movimentos lançados diretamente na conta de um cartão de crédito não entravam em nenhuma fatura: as compras passam a entrar na do seu ciclo, e uma devolução reduz a fatura quando cabe no que falta pagar.
-- A auditoria de contratos e as faturas de serviços ignoravam os reembolsos ligados; passam a considerá-los sem deixar uma fatura abaixo do total, e os alertas são reavaliados quando um reembolso é ligado, desfeito ou anulado.
-- «Hoje» passa a ser a data no fuso do household em toda a aplicação, e não em UTC; as recorrências deixam de saltar o vencimento do dia, o dashboard deixa de esconder o que vence hoje e os formulários deixam de sugerir a data de amanhã.
-- As confirmações usam o diálogo da aplicação em vez do diálogo do browser; o histórico de reembolsos de uma despesa continua acessível depois de desfeitas as ligações.
-- Caixas de seleção com a mesma altura das caixas de texto; ligações legíveis no tema escuro.
+- **Ligação de linha importada a movimento manual** (DE-11, [#161](https://github.com/guiazca/home-erp/pull/161)): uma linha pode ligar-se a um movimento manual de igual valor e moeda, em ±3 dias. A ligação não cria movimento nem altera saldo ou categoria. Confirmar sem ligação exige declaração explícita, auditada.
+- **Categoria criada a partir da pré-visualização da importação** ([#192](https://github.com/guiazca/home-erp/pull/192)).
+- **Paginação por cursor** nas listas longas (DE-12): transações e seletor de débito ([#159](https://github.com/guiazca/home-erp/pull/159)), importações ([#177](https://github.com/guiazca/home-erp/pull/177)), cartões ([#174](https://github.com/guiazca/home-erp/pull/174)), contratos ([#175](https://github.com/guiazca/home-erp/pull/175)), transferências ([#176](https://github.com/guiazca/home-erp/pull/176)), recorrências e inbox ([#178](https://github.com/guiazca/home-erp/pull/178)), câmbio ([#185](https://github.com/guiazca/home-erp/pull/185)). Os limites que se mantêm estão no [estado atual](docs/operations/01-current-state.md).
 
 ## [0.3.0] — 2026-11-24
 

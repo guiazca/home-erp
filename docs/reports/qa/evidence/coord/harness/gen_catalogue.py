@@ -53,7 +53,7 @@ d('IMP-010','P2','Importação','A web não liga a um movimento manual; marcar d
 d('IMP-011','P2','Importação','Linhas escolhidas ignoradas sem motivo, com o lote fechado',['TRC-007'],ver='D R',note='Gravidade divergente: P1 / P2 / P3')
 d('IMP-012','P2','Importação','Pré-visualização e confirmação comparam de forma diferente',['TRC-012'],ver='D',note='Gravidade divergente: P2 / P3')
 d('IMP-014','P2','Importação','Confirmação interrompida: movimentos gravados que o lote e a auditoria não contam',['TRC-015'],ver='D',note='Gravidade divergente: P2 / P3',state='integrado')
-d('IMP-015','P2','Importação','Extrato em EUR numa conta BRL só avisa e grava 1:1',ver='R',state='branch')
+d('IMP-015','P2','Importação','Extrato em EUR numa conta BRL só avisa e grava 1:1',ver='R',state='integrated')
 d('IMP-016','P3','Importação','Um valor inaceitável dá 500 ao ficheiro inteiro',['TRC-017'],ver='D')
 d('IMP-017','P3','Importação','A linha «original» BB/Bradesco é reconstruída e perde colunas',state='integrado')
 d('IMP-018','P2','Importação','Reler a pré-visualização perde os erros e a linha com erro é confirmável',['TRC-009'],ver='D',note='Gravidade divergente: P2 / P3')
@@ -130,7 +130,7 @@ d('UI-010','P2','Interface','Valores fora de vista em larguras estreitas',state=
 d('UI-011','P2','Acessibilidade','Todos os ecrãs têm o mesmo título')
 d('UI-012','P2','Acessibilidade','Contorno dos campos abaixo do contraste exigido')
 d('UI-013','P2','Acessibilidade','O foco do teclado perde-se')
-d('UI-014','P2','Acessibilidade','Erros genéricos ou em inglês, sem associação ao campo',state='branch')
+d('UI-014','P2','Acessibilidade','Erros genéricos ou em inglês, sem associação ao campo',state='parcial')
 d('UI-015','P2','Interface','Moeda preferida ignorada',state='integrated')
 d('UI-016','P2','Acessibilidade','Arquivados abaixo do contraste exigido')
 d('UI-017','P3','Interface','O ano do relatório anual não se consegue escrever',state='integrated')
@@ -139,7 +139,7 @@ d('UI-019','P1','Interface','Emparelhar é um clique sem confirmação e anular 
 d('UI-020','P3','Localização','Datas e decimais fora do formato português',state='integrated',note='PR #140 integrado em fc5d492; component tests demonstrate decimal separator fix completely; validation coverage-driven')
 d('UI-021','P3','Interface','Estados enganadores',state='integrated')
 d('UI-022','P3','Interface','Formulários perdem-se sem aviso')
-d('UI-023','P3','Interface','Convite ignorado em silêncio',state='branch')
+d('UI-023','P3','Interface','Convite ignorado em silêncio',state='integrated')
 d('UI-024','P2','Acessibilidade','Estados do calendário só diferem na cor do contorno')
 d('UI-025','P3','Interface','Importação: usabilidade e foco')
 d('UI-026','P3','Localização','Coluna «Data (UTC)» com hora local (respostas simuladas)',state='integrated')
@@ -394,8 +394,8 @@ REM3 = {
  'DOM-007': ('integrado', f'[#73]({PR}73), [#138]({PR}138)', 'Variação comparada no mesmo contrato (não só fornecedor); validado em PR #138 (02/12); busca por `contractId`, testes de integração PostgreSQL com dois contratos do mesmo fornecedor', 'Reauditoria, release'),
  'CON-012': ('integrado', f'[#77]({PR}77), [#138]({PR}138)', 'Cadeia de auditoria com recategorização concorrente: categoria anterior lida dentro do bloqueio de linha; validado em PR #138 (02/12); SELECT FOR UPDATE antes da leitura, testes de concorrência PostgreSQL', 'Reauditoria, release'),
  'UI-008': ('integrado', f'[#159]({PR}159)', 'Paginação por cursor e pesquisa no seletor de débitos (`ContractsPage.tsx`); a escolha que sai da lista é limpa e só o débito visível é enviado. `pagination-regression.test.tsx` (componentes reais): 5 testes UI-008 falham com a página da `main` anterior à correção e passam após a correção; integrado a 04/12/2026 em `28689f6`', 'Reauditoria, release'),
- 'UI-014': ('em branch', f'[#160]({PR}160)', 'Testes de componente na branch: `aria-describedby` e `aria-invalid` no início de sessão; falham na `main` antes da correção', 'revisão', 'Residual (textos da API em inglês e erros noutros formulários) na issue #153; browser por testar'),
- 'UI-023': ('em branch', f'[#160]({PR}160)', 'Teste de componente na branch: aviso para `#convite=` com formato inválido; falha na `main` antes da correção', 'revisão', 'Browser por testar'),
+ 'UI-014': ('parcial', f'[#160]({PR}160)', 'Testes de componente, fundidos em `242ac6d`: `aria-describedby` e `aria-invalid` no início de sessão; falham na `main` antes da correção', 'revisão', 'Residual (textos da API em inglês e erros noutros formulários) na issue #153; browser por testar'),
+ 'UI-023': ('integrado', f'[#160]({PR}160)', 'Teste de componente, fundido em `242ac6d`: aviso para `#convite=` com formato inválido; falha na `main` antes da correção', 'revisão', 'Browser por testar'),
  'PRF-001': ('integrado', f'[#159]({PR}159)', 'Paginação por cursor na lista de movimentos (`TransactionsPage.tsx`), reposta ao mudar pesquisa ou tipo; página seguinte vazia não diz «Sem transações». `pagination-regression.test.tsx`: 4 testes PRF-001, incluindo 100 prestações futuras à frente do gasto, falham com a página da `main` anterior à correção e passam após a correção. Ordem estável e isolamento por household da API já cobertos em `list-cursor.itest.ts`; integrado a 04/12/2026 em `28689f6`', 'Reauditoria, release'),
 }
 REMEDIATION.update(REM3)
@@ -447,11 +447,11 @@ META = {
  'UI-011': ('não implementada', 'não', 'não', 'adiado', 'Todos os ecrãs com o mesmo título (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
  'UI-012': ('não implementada', 'não', 'não', 'adiado', 'Contraste do contorno dos campos (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
  'UI-013': ('não implementada', 'não', 'não', 'adiado', 'Foco do teclado (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
- 'UI-014': ('em branch', f'[#160]({PR}160)', 'Testes de componente na branch: `aria-describedby` e `aria-invalid` no início de sessão; falham na `main` antes da correção', 'revisão', 'Residual (textos da API em inglês e erros noutros formulários) na issue #153; browser por testar'),
+ 'UI-014': ('parcial', f'[#160]({PR}160)', 'Testes de componente, fundidos em `242ac6d`: `aria-describedby` e `aria-invalid` no início de sessão; falham na `main` antes da correção', 'revisão', 'Residual (textos da API em inglês e erros noutros formulários) na issue #153; browser por testar'),
  'UI-016': ('não implementada', 'não', 'não', 'adiado', 'Contraste dos arquivados (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
  'UI-018': ('completa', 'na main (#133)', 'Testes de regressão e build da PR', 'revisão', 'Revisão independente e QA em browser não registadas'),
  'UI-022': ('não implementada', 'não', 'não', 'desenvolvimento', 'Formulários perdem-se sem aviso; bloqueado na PR #78'),
- 'UI-023': ('em branch', f'[#160]({PR}160)', 'Teste de componente na branch: aviso para `#convite=` com formato inválido; falha na `main` antes da correção', 'revisão', 'Browser por testar'),
+ 'UI-023': ('integrado', f'[#160]({PR}160)', 'Teste de componente, fundido em `242ac6d`: aviso para `#convite=` com formato inválido; falha na `main` antes da correção', 'revisão', 'Browser por testar'),
  'UI-024': ('não implementada', 'não', 'não', 'adiado', 'Estados do calendário só diferem na cor do contorno (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
 
  'PRF-003': ('não implementada', 'não', 'não', 'desenvolvimento', 'Transações de 5 s expiram com 500; #87 mediu 4 respostas 500 em importações paralelas'),

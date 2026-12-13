@@ -1,6 +1,6 @@
 # Estado Atual
 
-**Última atualização:** 7 de dezembro de 2026
+**Última atualização:** 13 de dezembro de 2026
 **Estado:** vertical financeiro funcional em desenvolvimento local. A última release é a `v0.3.0` (24/11/2026). A `main` está em `0.4.0-alpha.0`; o trabalho de 25 e 26/11 está em `origin/main`, **sem tag, imagens publicadas ou release**.
 
 **Fase:** [congelamento funcional](../plans/14-congelamento-funcional-1.0.0.md) desde 26/11/2026; alvo 1.0.0 Stable a 31/12/2026.
@@ -152,7 +152,6 @@ Uma rotina na cloud executa uma microtarefa por dia a partir de
 | `bills.isPaid` | A coluna existe e nada a escreve; o pagamento deriva dos débitos ligados |
 | Worker do outbox | Eventos podem ser escritos; nada os consome |
 | Pré-visualização de importação sem paginação | `POST /imports` ainda devolve e renderiza todas as linhas do lote. Paginar mexe na seleção e na confirmação atómica (IMP-014, ADR-0029): adiado por decisão do proprietário (08/12/2026). A página de linhas recalcula a análise do lote inteiro a cada página |
-| Inbox: transações sem categoria sem ordenação | `runChecks` da inbox faz `findMany` com `take: 50` sem `orderBy`; com mais de 50 sem categoria, algumas podem nunca receber item na fila. Defeito pré-existente, item separado (decisão do proprietário, 08/12/2026) |
 | Cobertura automatizada do frontend ainda parcial | Há páginas sem testes de componente; o teste de browser cobre carregamento, contraste e teclado, não todas as ações |
 | Colunas obsoletas | `financial_accounts.ownerMembershipId` e `transactions.billId` ficam na base, sem uso |
 | Orçamentos: melhorias futuras | Limites em categorias principais. Ver [12](12-orcamentos-mensais.md) |
@@ -186,5 +185,6 @@ após merge. Ver
 7. Autorização para usar dados reais
 8. Incrementos 2–5 de investimentos ([ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integration.md))
 9. Validação, com um extrato bancário real, da C8 e dos adiantamentos de cartão ([21](21-duvidas-em-aberto.md))
+10. Aceitar ou substituir o [ADR-0025](../decisions/ADR-0025-persistent-credential-failures.md) (limites de login que sobrevivem a um reinício). O código já está em `origin/main` (PR #94), mas o ADR continua «Proposto»
 
 Defeitos conhecidos por corrigir: [auditoria de 26/11](23-auditoria-funcional.md#por-corrigir).

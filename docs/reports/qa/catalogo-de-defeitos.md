@@ -7,10 +7,10 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | Conjunto | P0 | P1 | P2 | P3 | Total |
 | --- | --- | --- | --- | --- | --- |
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
-|   integrados na `main`, **sem release** | 6 | 22 | 44 | 35 | 107 |
-|   corrigidos em branch, por integrar | 0 | 0 | 1 | 1 | 2 |
+|   integrados na `main`, **sem release** | 6 | 22 | 44 | 36 | 108 |
+|   corrigidos em branch, por integrar | 0 | 0 | 0 | 0 | 0 |
 |   **não implementados** (aberto) | 0 | 0 | 8 | 1 | 9 |
-|   parciais (a PR declara que falta parte) | 0 | 0 | 4 | 2 | 6 |
+|   parciais (a PR declara que falta parte) | 0 | 0 | 5 | 2 | 7 |
 |   pendentes (fundidos; revisão, validação ou decisão por fazer) | 0 | 0 | 1 | 0 | 1 |
 |   limitação aceite (decisão registada) | 0 | 0 | 0 | 1 | 1 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
@@ -161,8 +161,8 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | UI-004 | parcial | [#86](https://github.com/guiazca/home-erp/pull/86), [#134](https://github.com/guiazca/home-erp/pull/134) | Leituras falhadas mostram erro em vez de «não há dados» nas contas, cartões, câmbio, entrada, `PersonSelect`, contador, relatórios e calendário; fundida a 02/12 em `6c480d9`; 15 testes falham na `main` antes da correção | Dados em cache sem aviso quando a atualização falha (issue #135); QA em browser e resposta que não é JSON por testar; Configurações → Utilizadores (escrita, UI-003) |
 | UI-018 | integrado | [#133](https://github.com/guiazca/home-erp/pull/133) | Edição de contas com controlo de concorrência: `updatedAt` e `expectedUpdatedAt`, HTTP 409 e aviso na interface; fundida a 02/12 em `96831f9`; teste de regressão da PR | Revisão e QA em browser não registadas; reauditoria, release |
 | UI-008 | integrado | [#159](https://github.com/guiazca/home-erp/pull/159) | Paginação por cursor e pesquisa no seletor de débitos (`ContractsPage.tsx`); a escolha que sai da lista é limpa e só o débito visível é enviado. `pagination-regression.test.tsx` (componentes reais): 5 testes UI-008 falham com a página da `main` anterior à correção e passam após a correção; integrado a 04/12/2026 em `28689f6` | Reauditoria, release |
-| UI-014 | em branch | [#160](https://github.com/guiazca/home-erp/pull/160) | Testes de componente na branch: `aria-describedby` e `aria-invalid` no início de sessão; falham na `main` antes da correção | revisão |
-| UI-023 | em branch | [#160](https://github.com/guiazca/home-erp/pull/160) | Teste de componente na branch: aviso para `#convite=` com formato inválido; falha na `main` antes da correção | revisão |
+| UI-014 | parcial | [#160](https://github.com/guiazca/home-erp/pull/160) | Testes de componente, fundidos em `242ac6d`: `aria-describedby` e `aria-invalid` no início de sessão; falham na `main` antes da correção | revisão |
+| UI-023 | integrado | [#160](https://github.com/guiazca/home-erp/pull/160) | Teste de componente, fundido em `242ac6d`: aviso para `#convite=` com formato inválido; falha na `main` antes da correção | revisão |
 | PRF-001 | integrado | [#159](https://github.com/guiazca/home-erp/pull/159) | Paginação por cursor na lista de movimentos (`TransactionsPage.tsx`), reposta ao mudar pesquisa ou tipo; página seguinte vazia não diz «Sem transações». `pagination-regression.test.tsx`: 4 testes PRF-001, incluindo 100 prestações futuras à frente do gasto, falham com a página da `main` anterior à correção e passam após a correção. Ordem estável e isolamento por household da API já cobertos em `list-cursor.itest.ts`; integrado a 04/12/2026 em `28689f6` | Reauditoria, release |
 
 <a id="achados-posteriores"></a>
@@ -278,7 +278,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | UI-011 | Acessibilidade | Todos os ecrãs têm o mesmo título | — | U | C1 | — |
 | UI-012 | Acessibilidade | Contorno dos campos abaixo do contraste exigido | — | U | C2 | — |
 | UI-013 | Acessibilidade | O foco do teclado perde-se | — | U | C2 | — |
-| UI-014 | Acessibilidade | Erros genéricos ou em inglês, sem associação ao campo | — | U | C2 | Em branch, por integrar. |
+| UI-014 | Acessibilidade | Erros genéricos ou em inglês, sem associação ao campo | — | U | C2 | Parcialmente corrigido. |
 | UI-015 | Interface | Moeda preferida ignorada | — | U | C1 | Integrado na `main`, sem release. |
 | UI-016 | Acessibilidade | Arquivados abaixo do contraste exigido | — | U | C1 | — |
 | UI-018 | Interface | Um formulário desatualizado repõe notas antigas | — | U | C2 | Integrado na `main`, sem release. |
@@ -328,7 +328,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | UI-020 | Localização | Datas e decimais fora do formato português | — | U | C1 | Integrado na `main`, sem release. PR #140 integrado em fc5d492; component tests demonstrate decimal separator fix completely; validation coverage-driven |
 | UI-021 | Interface | Estados enganadores | — | U | C1 | Integrado na `main`, sem release. |
 | UI-022 | Interface | Formulários perdem-se sem aviso | — | U | C1 | — |
-| UI-023 | Interface | Convite ignorado em silêncio | — | U | C1 | Em branch, por integrar. |
+| UI-023 | Interface | Convite ignorado em silêncio | — | U | C1 | Integrado na `main`, sem release. |
 | UI-025 | Interface | Importação: usabilidade e foco | — | U | C2 | Integrado na `main`, sem release. |
 | UI-026 | Localização | Coluna «Data (UTC)» com hora local (respostas simuladas) | — | U | C1 | Integrado na `main`, sem release. |
 | UI-028 | Interface | Montantes enormes aparecem com um cêntimo a menos | FIN-012 | D | C1 | Integrado na `main`, sem release. |
@@ -345,7 +345,7 @@ Defeitos confirmados sem correção completa (estado diferente de integrado), ag
 | Desempenho | 2 | 0 | 0 | 2 | 0 | PRF-003 (P2, C2), PRF-004 (P2, C2) |
 | Faturas | 1 | 0 | 0 | 1 | 0 | DOM-008 (P2, C2) |
 | Importação | 4 | 0 | 0 | 2 | 2 | IMP-021 (P2, C2), TRC-008 (P2, C2), IMP-020 (P3, C2), TRC-021 (P3, C1) |
-| Interface | 5 | 0 | 0 | 3 | 2 | UI-004 (P2, C2), UI-009 (P2, C2), UI-010 (P2, C1), UI-022 (P3, C1), UI-023 (P3, C1) |
+| Interface | 4 | 0 | 0 | 3 | 1 | UI-004 (P2, C2), UI-009 (P2, C2), UI-010 (P2, C1), UI-022 (P3, C1) |
 | Operação | 1 | 0 | 0 | 0 | 1 | CON-016 (P3, C1) |
 
 ## Estados por dimensão (não integrados)
@@ -366,10 +366,9 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | UI-011 | P2 | não implementada | não | não | adiado | Todos os ecrãs com o mesmo título (adiado por decisão do proprietário em 02/12/2026; issue #129) |
 | UI-012 | P2 | não implementada | não | não | adiado | Contraste do contorno dos campos (adiado por decisão do proprietário em 02/12/2026; issue #129) |
 | UI-013 | P2 | não implementada | não | não | adiado | Foco do teclado (adiado por decisão do proprietário em 02/12/2026; issue #129) |
-| UI-014 | P2 | em branch | [#160](https://github.com/guiazca/home-erp/pull/160) | Testes de componente na branch: `aria-describedby` e `aria-invalid` no início de sessão; falham na `main` antes da correção | revisão | Residual (textos da API em inglês e erros noutros formulários) na issue #153; browser por testar |
+| UI-014 | P2 | parcial | [#160](https://github.com/guiazca/home-erp/pull/160) | Testes de componente, fundidos em `242ac6d`: `aria-describedby` e `aria-invalid` no início de sessão; falham na `main` antes da correção | revisão | Residual (textos da API em inglês e erros noutros formulários) na issue #153; browser por testar |
 | UI-016 | P2 | não implementada | não | não | adiado | Contraste dos arquivados (adiado por decisão do proprietário em 02/12/2026; issue #129) |
 | UI-022 | P3 | não implementada | não | não | desenvolvimento | Formulários perdem-se sem aviso; bloqueado na PR #78 |
-| UI-023 | P3 | em branch | [#160](https://github.com/guiazca/home-erp/pull/160) | Teste de componente na branch: aviso para `#convite=` com formato inválido; falha na `main` antes da correção | revisão | Browser por testar |
 | UI-024 | P2 | não implementada | não | não | adiado | Estados do calendário só diferem na cor do contorno (adiado por decisão do proprietário em 02/12/2026; issue #129) |
 | PRF-003 | P2 | não implementada | não | não | desenvolvimento | Transações de 5 s expiram com 500; #87 mediu 4 respostas 500 em importações paralelas |
 | PRF-004 | P2 | não implementada | não | não | desenvolvimento | Importação grande passa os 60 s do proxy sem mensagem |
@@ -380,7 +379,7 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | --- | --- | --- |
 | desenvolvimento | 7 | IMP-021, TRC-021, UI-004, UI-009, UI-022, PRF-003, PRF-004 |
 | decisão | 2 | TRC-008, DOM-008 |
-| revisão | 4 | IMP-020, UI-010, UI-014, UI-023 |
+| revisão | 3 | IMP-020, UI-010, UI-014 |
 | validação | 0 |  |
 | adiado | 6 | CON-016, UI-011, UI-012, UI-013, UI-016, UI-024 |
 
