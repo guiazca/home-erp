@@ -127,4 +127,36 @@ describe('AccountsPage', () => {
     fireEvent.click(within(locked).getByRole('button', { name: 'Editar' }));
     expect(screen.queryByLabelText('Saldo inicial', { selector: '#ae-balance' })).toBeNull();
   });
+
+  it('shows validation error when trying to create an account with empty name field', async () => {
+    mockApi({ 'GET /accounts': { body: [account({})] } });
+    renderWithClient(<AccountsPage me={ME} />);
+
+    // Open the form
+    fireEvent.click(await screen.findByRole('button', { name: 'Nova conta' }));
+
+    // Clear the name field (it has placeholder "Conta Corrente")
+    const nameField = screen.getByLabelText('Nome') as HTMLInputElement;
+    fireEvent.change(nameField, { target: { value: '' } });
+    expect(nameField.value).toBe('');
+
+    // Try to submit
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    // Browser prevents submission, but we should show a helpful message
+    // Expect error feedback (either aria-invalid, error class, or error message)
+    await waitFor(() => {
+      const form = nameField.closest('form');
+      const errorAlert = form?.querySelector('[role="alert"]');
+      const hasErrorClass = nameField.classList.contains('error') || nameField.classList.contains('invalid');
+      const isInvalid = nameField.getAttribute('aria-invalid') === 'true';
+
+      expect(
+        errorAlert?.textContent?.includes('Nome') ||
+        hasErrorClass ||
+        isInvalid ||
+        nameField.validationMessage
+      ).toBeTruthy();
+    });
+  });
 });
