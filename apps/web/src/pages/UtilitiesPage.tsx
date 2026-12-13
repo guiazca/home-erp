@@ -4,6 +4,7 @@ import { api, ApiError, type BillHistoryItem, type BillVariance, type Me, type P
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountRule, quantityRule, toApiDecimal } from '../lib/amount';
 import type { ContractItem } from '../lib/contracts';
+import { BillPayments } from './ContractsPage';
 import { BillSettlement } from './BillSettlement';
 import { DecimalInput, ErrorAlert, QueryState } from '../ui';
 
@@ -156,6 +157,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
   const [compareId, setCompareId] = useState('');
   const [againstId, setAgainstId] = useState('');
   const [settlementId, setSettlementId] = useState('');
+  const [openBill, setOpenBill] = useState<{ id: string; currency: string } | null>(null);
 
   const history = useQuery<BillHistoryItem[]>({
     queryKey: ['bill-history', provider.id],
@@ -260,6 +262,16 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
                           </button>
                         </div>
                       )}
+                      <div>
+                        <button
+                          className="secondary"
+                          aria-expanded={openBill?.id === b.id}
+                          onClick={() => setOpenBill(openBill?.id === b.id ? null : { id: b.id, currency: b.currency })}
+                          aria-label={`Pagamentos da fatura de ${formatDate(b.periodStart, locale)}`}
+                        >
+                          Pagamentos
+                        </button>
+                      </div>
                     </td>
                     <td className="num">{b.consumption ? `${Number(b.consumption)} ${b.consumptionUnit ?? ''}` : '—'}</td>
                     <td className="num">{b.averageUnitPrice ? formatMoney(b.averageUnitPrice, b.currency, locale) : '—'}</td>
@@ -297,7 +309,9 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
             </>
           )}
 
-          {settlementId && <BillSettlement key={settlementId} billId={settlementId} locale={locale} />}
+          {/* The payments panel already shows the settlement of its bill: do not show it twice. */}
+          {settlementId && settlementId !== openBill?.id && <BillSettlement key={settlementId} billId={settlementId} locale={locale} />}
+          {openBill && <BillPayments key={openBill.id} billId={openBill.id} currency={openBill.currency} locale={locale} />}
 
           <h2 style={{ marginTop: 'var(--space-6)' }}>Comparar períodos</h2>
           <div className="card stack">
