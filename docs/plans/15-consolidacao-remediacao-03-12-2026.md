@@ -60,7 +60,7 @@ Limitações conhecidas que ficam no backlog pós-publicação. Status: integrad
 |------|-------------|--------|
 | **UI-023** | Lote diário: convite inválido descartado sem aviso (LoginPage.tsx) | Autónomo |
 | **UI-014 (parte)** | Lote diário: mensagem login sem associação aos campos | Autónomo |
-| **UI-008 + PRF-001** | Sessão interativa única: paginação real (DE-12); único PR | Implementado na branch do PR #159; não integrado na `main` |
+| **UI-008 + PRF-001** | Sessão interativa única: paginação real (DE-12); único PR | Integrado na `main` pelo PR #159 (`28689f6`, 04/12/2026) |
 
 **UI-008 + PRF-001 — Decisão formalizada (03/12):**
 - Será tratada numa sessão interativa única.
