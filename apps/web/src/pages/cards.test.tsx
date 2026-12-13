@@ -149,6 +149,43 @@ describe('paying a card (C9)', () => {
     expect((calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>).statementId).toBeUndefined();
   });
 
+  /** The bank expense of the same amount that the import recorded first (IMP-008, reverse order). */
+  const candidatesUrl = () => `GET /transactions/card-payment-candidates?fromAccountId=b1&amount=100.00&date=${todayIso()}`;
+  const bankExpense = [{ id: 'e1', date: '2026-11-24', description: 'Pagamento fatura cartao' }];
+
+  it('alerts about the bank expense before paying, and sends the one the person links', async () => {
+    const calls = mockApi({
+      'GET /cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
+      [candidatesUrl()]: { body: bankExpense },
+      'POST /transactions/card-payment': { status: 201, body: { id: 'p' } },
+    });
+    render();
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
+    fireEvent.change(screen.getByLabelText('Pagar a partir de'), { target: { value: 'b1' } });
+    expect(await screen.findByText(/Já existe uma despesa de/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Associar a esta despesa' }));
+    submit();
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ linkToTransactionId: 'e1' });
+    expect((calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>).separateMovement).toBeUndefined();
+  });
+
+  it('a payment that is another movement is sent only after the person says so', async () => {
+    const calls = mockApi({
+      'GET /cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
+      [candidatesUrl()]: { body: bankExpense },
+      'POST /transactions/card-payment': { status: 201, body: { id: 'p' } },
+    });
+    render();
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
+    fireEvent.change(screen.getByLabelText('Pagar a partir de'), { target: { value: 'b1' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'É outro movimento' }));
+    submit();
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    expect(calls.find((c) => c.method === 'POST')!.body).toMatchObject({ separateMovement: true });
+    expect((calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>).linkToTransactionId).toBeUndefined();
+  });
+
   it('an imported advance needs the box, and a recorded bank payment is left out by default', () => {
     expect(cardSelection(line(), { kind: 'PAYMENT', fromAccountId: 'b', statementId: ADVANCE })).toBe('incomplete');
     expect(cardSelection(line(), { kind: 'PAYMENT', fromAccountId: 'b', statementId: ADVANCE, allowExcess: true })).toEqual({

@@ -1,9 +1,23 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Account, type CardSummary, type Statement } from '../lib/api';
 import { FormCard, MoneyField, SelectField, TextField } from '../ui';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
+
+/** A bank expense that may already hold this debit: the person decides, the server never guesses. */
+type BankChoice = { kind: 'link'; id: string } | { kind: 'separate' } | null;
+
+type BankCandidate = { id: string; date: string; description: string };
+
+/** The amount as the server reads it, or null while the field is not yet a valid amount. */
+function readApiAmount(text: string, currency: string, prefilled?: string): string | null {
+  try {
+    return toApiDecimal(text, amountRule(currency), prefilled);
+  } catch {
+    return null;
+  }
+}
 
 const newKey = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 /** "13.000000" → "13.00", without turning the amount into a number. */
@@ -39,6 +53,7 @@ export function CardPaymentForm({
   const [typed, setTyped] = useState<string | null>(null);
   const [allowExcess, setAllowExcess] = useState(false);
   const [date, setDate] = useState(todayIso());
+  const [bankChoice, setBankChoice] = useState<BankChoice>(null);
 
   const statements = useQuery<Statement[]>({
     queryKey: ['statements', card.id],
@@ -51,6 +66,19 @@ export function CardPaymentForm({
   const prefilled = selected ? amountFieldText(selected.outstanding, card.currency) : undefined;
   const amount = typed ?? prefilled ?? '';
   const sources = accounts.filter((a) => a.kind === 'ASSET' && a.type !== 'MEAL_BENEFIT' && a.currency === card.currency);
+  const apiAmount = readApiAmount(amount, card.currency, prefilled);
+
+  // Bank expenses of the source account that may already hold this debit (imported first).
+  const candidates = useQuery<BankCandidate[]>({
+    queryKey: ['card-payment-candidates', fromAccountId, apiAmount, date],
+    enabled: Boolean(fromAccountId && apiAmount && date),
+    queryFn: () =>
+      api.get<BankCandidate[]>(
+        `/transactions/card-payment-candidates?fromAccountId=${fromAccountId}&amount=${apiAmount}&date=${date}`,
+      ),
+  });
+  // A choice belongs to the amount, account and date it was made for.
+  useEffect(() => setBankChoice(null), [fromAccountId, apiAmount, date]);
 
   const pay = useMutation({
     mutationFn: () =>
@@ -61,6 +89,8 @@ export function CardPaymentForm({
         date,
         statementId: statementId || undefined,
         allowExcess: allowExcess || undefined,
+        linkToTransactionId: bankChoice?.kind === 'link' ? bankChoice.id : undefined,
+        separateMovement: bankChoice?.kind === 'separate' || undefined,
         idempotencyKey,
       }),
     onSuccess: () => {
@@ -121,6 +151,37 @@ export function CardPaymentForm({
         <input type="checkbox" style={{ width: 'auto' }} checked={allowExcess} onChange={(e) => setAllowExcess(e.target.checked)} />
         Aceito pagar a mais ou antecipadamente: o que a fatura não pedir fica como saldo a favor
       </label>
+      {bankChoice === null && apiAmount !== null && (candidates.data ?? []).length > 0 && (
+        <div className="alert alert--warning" role="alert">
+          <p>
+            Já existe uma despesa de {formatMoney(apiAmount, card.currency, locale)} nesta conta, em datas próximas. Se é a saída deste pagamento,
+            associe-a: fica cancelada e o pagamento passa a ser o único movimento. Não é automático.
+          </p>
+          {(candidates.data ?? []).map((c) => (
+            <div key={c.id} className="row small">
+              <span>
+                {formatDate(c.date, locale)} · {c.description}
+              </span>
+              <button type="button" onClick={() => setBankChoice({ kind: 'link', id: c.id })}>
+                Associar a esta despesa
+              </button>
+            </div>
+          ))}
+          <button type="button" onClick={() => setBankChoice({ kind: 'separate' })}>
+            É outro movimento
+          </button>
+        </div>
+      )}
+      {bankChoice !== null && (
+        <p className="small" role="status">
+          {bankChoice.kind === 'link'
+            ? 'A despesa escolhida será cancelada e substituída por este pagamento.'
+            : 'Será registado como um movimento distinto da despesa da conta.'}{' '}
+          <button type="button" onClick={() => setBankChoice(null)}>
+            Alterar
+          </button>
+        </p>
+      )}
     </FormCard>
   );
 }

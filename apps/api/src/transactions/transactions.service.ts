@@ -18,6 +18,9 @@ import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits
 import { assertCurrencyPrecision } from '../shared/money-input';
 import { transferLegs } from '../shared/transfer-legs';
 
+/** Same window the import uses to match a bank line with a recorded movement (five days each side). */
+const BANK_MATCH_WINDOW_MS = 5 * 86_400_000;
+
 /**
  * Operações financeiras de alto nível.
  *
@@ -601,6 +604,10 @@ export class TransactionsService {
       allowExcess?: boolean;
       /** Sending the same form twice records one payment. */
       idempotencyKey?: string;
+      /** The bank expense already holding this debit, replaced by the payment (never automatic). */
+      linkToTransactionId?: string;
+      /** The person states the payment is a distinct movement from the bank expense. */
+      separateMovement?: boolean;
     },
     actorId?: string,
   ): Promise<{ id: string }> {
@@ -670,6 +677,29 @@ export class TransactionsService {
     // Locked before reading what is owed: two simultaneous payments must not
     // both fit in the same debt and exceed it together.
     await this.cards.lockCard(input.cardId, tx);
+    // A person's payment may repeat a debit already in the ledger as an expense of
+    // this account (its statement imported first). It is shown, never booked over.
+    let bankExpense: { id: string; importedRecordId: string | null } | null = null;
+    let declaredSeparate = false;
+    if (typed) {
+      await tx.$queryRaw`SELECT id FROM financial_accounts WHERE id = ${input.fromAccountId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
+      const matches = (await this.bankExpensesFor(tx, householdId, input.fromAccountId, input.amount, input.date)).map((p) => p.transaction);
+      if (input.linkToTransactionId && input.separateMovement) {
+        throw new BadRequestException('Escolha associar a despesa ou declarar outro movimento, não as duas coisas.');
+      }
+      if (input.linkToTransactionId) {
+        bankExpense = matches.find((m) => m.id === input.linkToTransactionId) ?? null;
+        if (!bankExpense) throw new BadRequestException('Essa despesa não existe nesta conta, com este valor e nesta data.');
+      } else if (matches.length > 0) {
+        if (!input.separateMovement) {
+          throw new ConflictException(
+            `Já existe uma despesa de ${input.amount} nesta conta, em datas próximas (${matches[0]!.description}). ` +
+              'Associe-a a este pagamento ou confirme que é outro movimento.',
+          );
+        }
+        declaredSeparate = true;
+      }
+    }
     // Without a statement, the payment goes to the oldest one still owing
     // (never to the one of the payment date's cycle).
     const statements = await tx.cardStatement.findMany({
@@ -704,6 +734,12 @@ export class TransactionsService {
     // Nothing owed at all: an advance, placed where its credit reaches what follows.
     const statementId = target?.id ?? (await this.cards.resolveLastClosedStatement(input.cardId, input.date, tx));
 
+    if (bankExpense) {
+      // Cancelled, not deleted: the expense stays in the history with its reason.
+      const expense = await tx.transaction.findUniqueOrThrow({ where: { id: bankExpense.id }, include: { postings: true } });
+      await this.cancelInTx(tx, householdId, expense, `Associada ao pagamento da fatura de ${card.name}`, actorId);
+    }
+
     const id = await this.ledger.createTransaction(
       {
         householdId,
@@ -728,8 +764,66 @@ export class TransactionsService {
       tx,
     );
 
+    // The imported line keeps its trail: it now points to the payment that replaced its debit.
+    if (bankExpense?.importedRecordId) {
+      await tx.importedRecordLink.create({
+        data: { id: newId(), householdId, importedRecordId: bankExpense.importedRecordId, transactionId: id },
+      });
+    }
+    if (declaredSeparate) {
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'card_payment.separate_movement_declared',
+          entityType: 'Transaction',
+          entityId: id,
+          reason: 'Pagamento declarado como movimento distinto de uma despesa da mesma conta.',
+        },
+      });
+    }
+
     await this.cards.recalculateStatement(statementId, tx);
     return { id };
+  }
+
+  /**
+   * Bank expenses of this account that may hold the debit of a statement payment:
+   * same amount, within the window the import uses. Read-only; a payment shows them
+   * and never books over them by itself.
+   */
+  async bankExpensesFor(
+    tx: Prisma.TransactionClient,
+    householdId: string,
+    fromAccountId: string,
+    amount: string,
+    date: Date,
+  ) {
+    return tx.posting.findMany({
+      where: {
+        accountId: fromAccountId,
+        amount: new Prisma.Decimal(amount).negated(),
+        transaction: {
+          householdId,
+          kind: 'EXPENSE',
+          status: { not: 'CANCELLED' },
+          date: { gte: new Date(date.getTime() - BANK_MATCH_WINDOW_MS), lte: new Date(date.getTime() + BANK_MATCH_WINDOW_MS) },
+        },
+      },
+      select: { transaction: { select: { id: true, date: true, description: true, importedRecordId: true } } },
+    });
+  }
+
+  /** What the payment form shows before it is sent: the same candidates the write checks. */
+  async cardPaymentCandidates(householdId: string, input: { fromAccountId: string; amount: string; date: Date }) {
+    const rows = await this.bankExpensesFor(this.prisma, householdId, input.fromAccountId, input.amount, input.date);
+    return rows.map(({ transaction: t }) => ({
+      id: t.id,
+      date: formatIso(t.date),
+      description: t.description,
+    }));
   }
 
   // -------------------------------------------------------------------------

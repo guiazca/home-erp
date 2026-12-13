@@ -71,10 +71,20 @@ export class PayCardDto {
   @IsOptional() @IsUUID() statementId?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
   @IsOptionalNotNull() @IsBoolean() allowExcess?: boolean;
+  /** A bank expense of this account that is this payment: replaced by it, never automatically. */
+  @IsOptional() @IsUUID() linkToTransactionId?: string;
+  /** The person states this payment is another movement than the bank expense shown. */
+  @IsOptional() @IsBoolean() separateMovement?: boolean;
   /** Required with allowExcess: without the limit, only the key stops a double submit. */
   @ValidateIf((o: PayCardDto, v) => o.allowExcess === true || v !== undefined)
   @Matches(/^[A-Za-z0-9_-]{8,80}$/, { message: 'idempotencyKey é obrigatória para pagar a mais' })
   idempotencyKey?: string;
+}
+
+export class CardPaymentCandidatesQuery {
+  @IsUUID() fromAccountId!: string;
+  @Matches(MONEY) amount!: string;
+  @IsCivilDate() date!: string;
 }
 
 export class CardRefundDto {
@@ -228,6 +238,16 @@ export class TransactionsController {
       { ...dto, date: new Date(dto.date) },
       auth.userId,
     );
+  }
+
+  /** Bank expenses that may already hold a statement payment's debit (shown before paying). */
+  @Get('card-payment-candidates')
+  cardPaymentCandidates(@HouseholdId() householdId: string, @Query() query: CardPaymentCandidatesQuery) {
+    return this.transactions.cardPaymentCandidates(householdId, {
+      fromAccountId: query.fromAccountId,
+      amount: query.amount,
+      date: new Date(query.date),
+    });
   }
 
   @Post('card-refund')
