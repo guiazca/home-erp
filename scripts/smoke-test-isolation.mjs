@@ -150,6 +150,7 @@ const BY_PATH = {
   'POST /benefit-cards/:id/purchases': [`/benefit-cards/${A.benefit}/purchases`, { ...money, description: 'x', categoryId: B.expense }],
   'POST /benefit-cards/:id/purchases/:purchaseId/reversals': [`/benefit-cards/${B.benefit}/purchases/${A.purchase}/reversals`, money],
   'GET /bills/history/:providerId': [`/bills/history/${A.provider}`],
+  'GET /bills/list/:providerId': [`/bills/list/${A.provider}`],
   'GET /bills/:id/variance': [`/bills/${A.bill}/variance`],
   'POST /bills/:id/analyse': [`/bills/${A.bill}/analyse`, {}],
   'GET /bills/:id/audit': [`/bills/${A.bill}/audit`],
@@ -197,6 +198,7 @@ const BY_PATH = {
   'PATCH /people/:id': [`/people/${A.person}`, { displayName: 'tomado' }],
   'PATCH /providers/:id': [`/providers/${A.provider}`, { name: 'tomado' }],
   'PATCH /recurring/:id': [`/recurring/${A.recurring}`, { name: 'tomado' }],
+  'GET /recurring/:id/dismissed-charges': [`/recurring/${A.recurring}/dismissed-charges`],
   'POST /recurring/:id/generate': [`/recurring/${A.recurring}/generate`, {}],
   'POST /recurring/charges/:chargeId/dismiss': [`/recurring/charges/${A.charge}/dismiss`, { reason: 'tomado' }],
   'POST /recurring/charges/:chargeId/match': [`/recurring/charges/${A.charge ?? NIL}/match`, { transactionId: B.tx }],
@@ -211,6 +213,8 @@ const BY_PATH = {
 const ADMIN_ONLY = /^\w+ \/backup\//;
 const withIds = routes.filter((r) => r.path.includes(':')).map((r) => `${r.method} ${r.path}`);
 check('todas as rotas com identificador estão cobertas', [], withIds.filter((r) => !BY_PATH[r] && !ADMIN_ONLY.test(r)));
+// QA-SMK-01: a rota dos orçamentos é PUT /budgets/limits (a referência acima usa-a).
+check('a rota dos orçamentos existe com o caminho usado', [], routes.some((r) => r.method === 'PUT' && r.path === '/budgets/limits') ? [] : ['PUT /budgets/limits em falta']);
 check('sem entradas para rotas que já não existem', [], Object.keys(BY_PATH).filter((k) => !withIds.includes(k)));
 check('há cobrança esperada e alerta para atacar', [true, true], [A.charge !== null, A.review !== null]);
 
@@ -220,7 +224,8 @@ for (const [route, [path, body]] of Object.entries(BY_PATH)) {
   const method = route.split(' ')[0];
   const res = await B.c.raw(method, path, method === 'GET' ? undefined : body);
   // An empty list for a foreign id is as good as "not found"; any content is not.
-  const empty = res.status === 200 && Array.isArray(res.json) && res.json.length === 0;
+  // Paged lists answer { items, nextCursor }: an empty items list counts too.
+  const empty = res.status === 200 && ((Array.isArray(res.json) && res.json.length === 0) || (Array.isArray(res.json?.items) && res.json.items.length === 0));
   if (![400, 403, 404, 409].includes(res.status) && !empty) accepted.push(`${route} → ${res.status}`);
   if (res.status >= 500) accepted.push(`${route} → ${res.status}`);
   if (res.text.includes(MARK)) leaks.push(route);
