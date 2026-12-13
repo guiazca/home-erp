@@ -16,7 +16,7 @@ tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
 | Design tokens | Inventário e propostas (06/12/2026) | [17](17-tokens-de-design.md) | Decisões D-T1 a D-T6 |
 | Organização no monorepo | Proposta: manter em `apps/web` | Secção 3 | Rever quando houver segundo consumidor |
 | Padrões de documentação dos componentes | Feito (06/12/2026): contratos, estados, montantes, desvios G1–G9 | [02](../design-system/02-padroes-de-componente.md) | Decisões D-C1 a D-C4; lotes C1 a C7 |
-| Acessibilidade e testes dos componentes | Por fazer; contraste de texto já testado (36 verificações) | — | Próxima execução (área 4), a partir de 02 |
+| Acessibilidade e testes dos componentes | Diagnóstico feito (10/12/2026); lotes A1 a A8 propostos, nenhum iniciado | [03](../design-system/03-acessibilidade-e-testes.md) | Decisões D-A1 a D-A5 |
 | Integração do Storybook | Por fazer; dependência por aprovar | Secção 4 | Não iniciar sem aprovação |
 | Plano de implementação por lotes | Esboço de tokens (17, secção 5) | 17 | Consolidar quando as áreas estiverem feitas |
 
@@ -82,3 +82,10 @@ há instalação nem configuração.
   `02` da `main`, verificado por código. A versão de 09/12 fica no histórico do
   commit `67404b1`; a matriz de estados por família e o modelo de ficha dessa
   versão ainda não estão no `02`. Sem alterações ao código.
+- **10/12/2026.** Acessibilidade e testes dos componentes ([03](../design-system/03-acessibilidade-e-testes.md)).
+  Medidos: testes existentes, uso de ARIA, foco, movimento, tabela em ecrã estreito e
+  contraste não textual calculado a partir dos tokens. Encontrada uma fronteira de
+  campos abaixo de 3:1 nos dois temas (D-A3). Sem alterações ao código e sem testes
+  executados.
+  - Padrões de documentação: fica o `02` da `main` (ver 09/12).
+  - Próxima área: planeamento do Storybook (secção 4 deste plano).
