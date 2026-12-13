@@ -166,9 +166,13 @@ PENDING_MARK='home-erp: set aside by a restore that has not finished'
 REPLACED_MARK='home-erp: replaced by a completed restore'
 MARK_SQL="coalesce(shobj_description(oid, 'pg_database'), '')"
 # Condition matching the names of the copies of a database.
-pre_restore_where() { printf "datname ~ '^%s_pre_restore_[0-9]{8}T[0-9]{6}Z$'" "$1"; }
+# The optional -N is the collision suffix of get_unique_stamp (BKP-021).
+pre_restore_where() { printf "datname ~ '^%s_pre_restore_[0-9]{8}T[0-9]{6}Z(-[0-9]+)?$'" "$1"; }
+# Newest first: the timestamp, then the collision suffix as a number (-10 after -9).
+# A plain text sort gets that wrong. NULLS LAST keeps names that are not copies last.
+copy_order() { printf "substring(datname from '[0-9]{8}T[0-9]{6}Z') desc nulls last, coalesce(nullif(substring(datname from 'Z-([0-9]+)\$'), ''), '0')::bigint desc nulls last"; }
 # newest_copy <db> [extra condition]: prints a name, or nothing.
-newest_copy() { adm -c "select datname from pg_database where $(pre_restore_where "$1") ${2:+and $2} order by datname desc limit 1"; }
+newest_copy() { adm -c "select datname from pg_database where $(pre_restore_where "$1") ${2:+and $2} order by $(copy_order) limit 1"; }
 
 # check_interrupted_state <db> <stamp>
 # A restore cut half way can leave the database closed to connections, or the data
@@ -222,7 +226,7 @@ check_interrupted_state() {
     proposed='<cópia escolhida>'
     why="A cópia de um restauro que não terminou («${pending}») não é a mais recente, e não é possível saber qual tem os dados atuais: compare-as e substitua ${proposed} nos comandos abaixo."
   fi
-  list="$(adm -c "select '  ' || datname || ' · ' || case $MARK_SQL when '$PENDING_MARK' then 'de um restauro que não terminou' when '$REPLACED_MARK' then 'substituída por um restauro concluído' else 'sem marca (versão anterior, ou guardada sem decisão)' end from pg_database where $(pre_restore_where "$db") order by datname desc")" \
+  list="$(adm -c "select '  ' || datname || ' · ' || case $MARK_SQL when '$PENDING_MARK' then 'de um restauro que não terminou' when '$REPLACED_MARK' then 'substituída por um restauro concluído' else 'sem marca (versão anterior, ou guardada sem decisão)' end from pg_database where $(pre_restore_where "$db") order by $(copy_order)")" \
     || { echo "$unsure" >&2; return 1; }
   {
     echo "[restore] PARADO: a base «${db}» está em falta ou vazia, e há cópias que um restauro concluído não substituiu. Uma das cópias pode ser a única com os dados atuais."
