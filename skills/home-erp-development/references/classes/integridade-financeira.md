@@ -36,6 +36,13 @@ Uma saída do extrato, importada como despesa, e o pagamento de fatura que a pag
 - **Detetar:** importar a saída e depois registar o pagamento; e o inverso. Conferir a conta, o gasto e a fatura, não só o total de uma das pernas.
 - **Rever:** um `INSERT` de saída numa conta sem leitura prévia das saídas da mesma conta; um alerta só na interface, sem recusa no servidor.
 
+## Saldo de hoje e saldo previsto são números diferentes
+QA-001: FIN-017, FIN-018.
+Movimentos com data futura entravam no saldo da conta e no total do painel. Uma fatura de serviço sem contrato não tinha caminho para ficar paga e ficava «Vencido» para sempre.
+- **Prevenir:** o saldo que o ecrã chama «atual» soma só movimentos até à data civil da casa (`householdToday`); o previsto é um campo à parte e só aparece quando difere. Uma fatura paga, com ou sem contrato, liga-se a um pagamento auditado e não se apaga.
+- **Detetar:** conta com movimentos futuros, cancelados e em moeda estrangeira; fatura sem contrato paga por um débito já existente e pelo calendário, que deixa de a mostrar como em dívida.
+- **Rever:** soma de `amount` sem filtro de data; total do painel que recalcula sem o campo atual; fatura sem contrato sem caminho de pagamento na interface.
+
 ## Rasto de quem mudou o quê
 QA-001: CON-012, CON-013.
 - **Prevenir:** evento na **mesma transação**, com autor e o valor anterior lido sob bloqueio; a cadeia de eventos sem saltos.
