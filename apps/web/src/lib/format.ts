@@ -48,6 +48,17 @@ export function formatPercent(percent: string, locale = 'pt-PT'): string {
   return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value / 100);
 }
 
+/**
+ * An exchange rate the API stores with 12 decimal places («0.165000000000»): the
+ * same number with the decimal comma and without the zeros that add nothing.
+ * Text only, never `Number`, so no digit is rounded away.
+ */
+export function formatRate(rate: string): string {
+  const [whole = '', fraction = ''] = rate.split('.');
+  const trimmed = fraction.replace(/0+$/, '');
+  return trimmed ? `${whole},${trimmed}` : whole;
+}
+
 export function isNegative(amount: string): boolean {
   return amount.trim().startsWith('-');
 }
