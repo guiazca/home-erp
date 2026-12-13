@@ -27,6 +27,9 @@ export default tseslint.config(
       '**/vitest.config.ts',
       '**/vitest.integration.config.ts',
       '**/vitest.combined.config.ts',
+      // Ferramenta de transpilação dos testes de integração, importada pelo vitest.integration.config.ts;
+      // fica fora do projeto do ESLint como os outros ficheiros vitest.*.
+      '**/vitest.decorator-transform.ts',
       // Testes de integração (PostgreSQL real): verificados por `pnpm typecheck`.
       'apps/api/test/**',
       // O seed é verificado por `pnpm typecheck` com tsconfig.typecheck.json.
