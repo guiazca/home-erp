@@ -20,7 +20,7 @@ describe('CategoriesService.flat order (UI-029)', () => {
       row('7', 'Renda', 'Moradia', 0),
       row('8', 'Outros', null, 9),
     ];
-    const prisma = { category: { findMany: async () => rows } } as unknown as PrismaService;
+    const prisma = { category: { findMany: () => Promise.resolve(rows) } } as unknown as PrismaService;
 
     const paths = (await new CategoriesService(prisma).flat('h')).map((c) => c.path);
 
