@@ -136,7 +136,7 @@ describe('AccountsPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Nova conta' }));
 
     // Clear the name field (it has placeholder "Conta Corrente")
-    const nameField = screen.getByLabelText('Nome') as HTMLInputElement;
+    const nameField = screen.getByLabelText('Nome');
     fireEvent.change(nameField, { target: { value: '' } });
     expect(nameField.value).toBe('');
 
