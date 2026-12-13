@@ -76,3 +76,9 @@ há instalação nem configuração.
   ao código.
   - Próxima área: acessibilidade e testes dos componentes. Começar por confirmar
     G1 com um teste, não por leitura.
+- **09/12/2026.** Revisão de documentação (PR #183), não integrada no `02`: esse
+  texto e o da `main` descrevem o mesmo tema com identificadores diferentes
+  (D-P1 a D-P3 contra D-C1 a D-C4; lotes 1 a 5 contra C1 a C7). Mantém-se o
+  `02` da `main`, verificado por código. A versão de 09/12 fica no histórico do
+  commit `67404b1`; a matriz de estados por família e o modelo de ficha dessa
+  versão ainda não estão no `02`. Sem alterações ao código.
