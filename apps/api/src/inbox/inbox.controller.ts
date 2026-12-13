@@ -166,49 +166,76 @@ export class InboxService {
     const missingCharges = await this.recurring.detectMissingCharges(householdId);
     const contractDivergences = this.contractAudit ? (await this.contractAudit.sweep(householdId)).created : 0;
 
-    // Transações sem categoria precisam de intervenção humana.
-    const uncategorizedTx = await this.prisma.transaction.findMany({
-      where: {
-        householdId,
-        status: { not: 'CANCELLED' },
-        kind: { in: ['EXPENSE', 'INCOME'] },
-        postings: { none: { categoryId: { not: null } } },
-      },
-      select: { id: true, description: true, date: true },
-      take: 50,
-    });
-
-    let uncategorized = 0;
-    for (const tx of uncategorizedTx) {
-      const existing = await this.prisma.reviewItem.findFirst({
-        where: {
-          householdId,
-          kind: 'UNCATEGORIZED',
-          subjectId: tx.id,
-          status: { in: ['OPEN', 'SNOOZED'] },
-        },
-        select: { id: true },
-      });
-      if (existing) continue;
-
-      await this.prisma.reviewItem.create({
-        data: {
-          id: newId(),
-          householdId,
-          kind: 'UNCATEGORIZED',
-          severity: 'LOW',
-          title: `Por categorizar: ${tx.description}`,
-          description: `Transação de ${formatIso(tx.date)} sem categoria.`,
-          subjectType: 'Transaction',
-          subjectId: tx.id,
-        },
-      });
-      uncategorized += 1;
-    }
+    const uncategorized = await this.flagUncategorized(householdId);
 
     return { missingCharges, uncategorized, contractDivergences };
   }
+
+  /**
+   * Cria itens para transações sem categoria, da mais recente para a mais antiga,
+   * até UNCATEGORIZED_RUN_LIMIT itens por verificação. Lê em lotes por cursor, para
+   * que nenhuma transação fique de fora por já ter um item (as primeiras do lote).
+   */
+  private async flagUncategorized(householdId: string): Promise<number> {
+    let created = 0;
+    let after: string | undefined;
+    while (created < UNCATEGORIZED_RUN_LIMIT) {
+      const batch = await this.prisma.transaction.findMany({
+        where: {
+          householdId,
+          status: { not: 'CANCELLED' },
+          kind: { in: ['EXPENSE', 'INCOME'] },
+          postings: { none: { categoryId: { not: null } } },
+        },
+        select: { id: true, description: true, date: true },
+        orderBy: [{ date: 'desc' }, { id: 'desc' }],
+        take: UNCATEGORIZED_BATCH,
+        ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+      });
+      if (batch.length === 0) break;
+      after = batch[batch.length - 1]!.id;
+
+      const flagged = new Set(
+        (
+          await this.prisma.reviewItem.findMany({
+            where: {
+              householdId,
+              kind: 'UNCATEGORIZED',
+              subjectId: { in: batch.map((tx) => tx.id) },
+              status: { in: ['OPEN', 'SNOOZED'] },
+            },
+            select: { subjectId: true },
+          })
+        ).map((item) => item.subjectId),
+      );
+
+      for (const tx of batch) {
+        if (flagged.has(tx.id)) continue;
+        if (created >= UNCATEGORIZED_RUN_LIMIT) break;
+
+        await this.prisma.reviewItem.create({
+          data: {
+            id: newId(),
+            householdId,
+            kind: 'UNCATEGORIZED',
+            severity: 'LOW',
+            title: `Por categorizar: ${tx.description}`,
+            description: `Transação de ${formatIso(tx.date)} sem categoria.`,
+            subjectType: 'Transaction',
+            subjectId: tx.id,
+          },
+        });
+        created += 1;
+      }
+    }
+    return created;
+  }
 }
+
+/** Itens novos de transações sem categoria por verificação. */
+const UNCATEGORIZED_RUN_LIMIT = 200;
+/** Transações lidas por consulta ao verificar transações sem categoria. */
+const UNCATEGORIZED_BATCH = 100;
 
 export class ResolveDto {
   @IsEnum(['RESOLVED', 'DISMISSED'] as const) action!: 'RESOLVED' | 'DISMISSED';
