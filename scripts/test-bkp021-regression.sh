@@ -133,6 +133,26 @@ echo "$output" | grep -q "não foi possível consultar o PostgreSQL" || { echo "
 echo "   ✓ PostgreSQL error on pre-restore detected"
 echo ""
 
+echo "✅ TEST 7: a collision stamp still names a copy that recovery recognises"
+# A collision gives a stamp with a suffix (-N). The copy regex in lib.sh must
+# accept it, or check_interrupted_state does not see that copy.
+_collision_restore_db="homeerp_test_restore_$STAMP1"
+_collision_prerestore_db="none"
+_pg_error_restore="false"
+_pg_error_prerestore="false"
+rc=0; output=$(get_unique_stamp 2>&1) || rc=$?
+STAMP7="$output"
+[[ $rc -eq 0 ]] || { echo "   ✗ FAILED: Exit code $rc"; exit 1; }
+[[ "$STAMP7" != "$STAMP1" ]] || { echo "   ✗ FAILED: Expected a collision stamp"; exit 1; }
+eval "$(sed -n '/^pre_restore_where()/p' "$DEPLOY_DIR/scripts/lib.sh")"
+copy_sql="$(pre_restore_where homeerp_test)"
+copy_re="${copy_sql#*\'}"; copy_re="${copy_re%\'}"
+[[ "homeerp_test_pre_restore_$STAMP1" =~ $copy_re ]] || { echo "   ✗ FAILED: Plain copy name not recognised"; exit 1; }
+[[ "homeerp_test_pre_restore_$STAMP7" =~ $copy_re ]] || { echo "   ✗ FAILED: Collision copy '$STAMP7' not recognised by recovery regex"; exit 1; }
+echo "   Collision stamp: $STAMP7"
+echo "   ✓ Collision copy recognised"
+echo ""
+
 echo "✅ All BKP-021 regression tests passed!"
 echo ""
 echo "Tested scenarios:"

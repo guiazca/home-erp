@@ -166,7 +166,8 @@ PENDING_MARK='home-erp: set aside by a restore that has not finished'
 REPLACED_MARK='home-erp: replaced by a completed restore'
 MARK_SQL="coalesce(shobj_description(oid, 'pg_database'), '')"
 # Condition matching the names of the copies of a database.
-pre_restore_where() { printf "datname ~ '^%s_pre_restore_[0-9]{8}T[0-9]{6}Z$'" "$1"; }
+# The optional -N is the collision suffix of get_unique_stamp (BKP-021).
+pre_restore_where() { printf "datname ~ '^%s_pre_restore_[0-9]{8}T[0-9]{6}Z(-[0-9]+)?$'" "$1"; }
 # newest_copy <db> [extra condition]: prints a name, or nothing.
 newest_copy() { adm -c "select datname from pg_database where $(pre_restore_where "$1") ${2:+and $2} order by datname desc limit 1"; }
 
