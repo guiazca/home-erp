@@ -51,18 +51,13 @@ Resoluções testadas:
 (nenhum encontrado)
 
 ### Médios (P2)
+(nenhum defeito verificado; ver OBS-UI-01 abaixo)
 
-**UI-001: Validação de Formulário sem Feedback Visual**
-- **Localização:** Formulário "Nova Conta"
-- **Descrição:** Campo "Nome" aceita valor vazio sem mostrar mensagem de erro ou aviso visual
-- **Passos de Reprodução:**
-  1. Navegar para Contas → Nova conta
-  2. Limpar campo "Nome"
-  3. Clicar "Criar conta"
-  4. Observar: Formulário permanece sem feedback de validação
-- **Impacto:** Usuário não sabe por que a operação não completou; confusão sobre requisitos de campo
-- **Gravidade:** P2 (funcionalidade prejudicada, não critica)
-- **Status:** Verificado em 13/12/2026
+**OBS-UI-01: Campo obrigatório sem mensagem própria da aplicação** (observação, não é defeito; o ID foi renomeado para não colidir com o UI-001 do catálogo, que é «terminar sessão»)
+- **Localização:** formulário "Nova conta", campo "Nome" (atributo `required`)
+- **Observado:** com o campo vazio, o navegador bloqueia a submissão com a sua própria mensagem. A aplicação não mostra aviso próprio no formulário.
+- **Verificação:** `apps/web/src/pages/AccountsPage.test.tsx` confirma que o campo fica `required` e `valueMissing`. A primeira versão deste teste passava pelo `validationMessage` do jsdom e não provava a ausência de feedback; foi reescrita nesta integração.
+- **Estado:** decisão de produto (mensagem própria no ecrã, ou manter a validação nativa). Fora da 1.0.0 salvo decisão do proprietário.
 
 ### Baixos (P3)
 (nenhum encontrado)
