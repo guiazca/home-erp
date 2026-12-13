@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -16,4 +17,14 @@ export default defineConfig({
     },
   },
   build: { outDir: 'dist', sourcemap: true },
+  test: {
+    coverage: {
+      provider: 'v8',
+      // Todo o código de produção entra, incluindo ficheiros sem testes (all: true).
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test-utils.tsx'],
+      reporter: ['text-summary', 'html', 'json', 'json-summary'],
+      reportsDirectory: 'coverage',
+    },
+  },
 });
