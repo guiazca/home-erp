@@ -50,6 +50,7 @@ um ADR é obrigatório.
 | [0027](ADR-0027-recurring-lock-order.md) | Ordem única de bloqueios nas recorrências e na liquidação; um período, uma cobrança, sem migration | Aceite (28/11/2026) | Remediação |
 | [0028](ADR-0028-unverified-version-acknowledgement.md) | Restaurar um backup cuja versão não se pode comparar exige reconhecimento explícito | Aceite (01/12/2026) | Remediação |
 | [0030](ADR-0030-janelas-de-ligacao-de-importacao.md) | Janelas de dias da ligação de importação: 2, 3 e 5 dias, intencionais | Aceite (07/12/2026) | Remediação |
+| [0031](ADR-0031-medicao-de-cobertura.md) | Medição de cobertura com `@vitest/coverage-v8` 3.2.7; sem limiar e fora do CI | Aceite (13/12/2026) | Fora de Gate (ferramenta) |
 
 ## Template
 

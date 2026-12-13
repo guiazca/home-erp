@@ -1,6 +1,6 @@
 # Cobertura dos testes — estado atual
 
-**Atualizado:** 27/11/2026 (com a DE-4). Descreve o que **existe**, não o que se exige: as
+**Atualizado:** 13/12/2026 (medição de cobertura, secção própria; antes, 27/11/2026, com a DE-4). Descreve o que **existe**, não o que se exige: as
 exigências estão no [Engineering Standard](01-engineering-standard.md#3-testes) e
 nos [invariantes de segurança](../constitution/03-security-invariants.md). Quem
 mudar o que corre no CI ou na release atualiza esta página.
@@ -36,3 +36,83 @@ página não o altera. **Cobertura real:** há testes negativos entre households
 várias áreas, unitários e de integração, **sem percorrer todos os endpoints**. O CI
 corre os unitários quando há código e a integração nas condições da tabela. O
 varrimento rota a rota (`pnpm smoke:isolation`) é **manual**.
+
+## Medição de cobertura (ferramenta)
+
+Ferramenta: `@vitest/coverage-v8` **3.2.7**, igual ao `vitest` do lockfile, em
+`apps/api`, `apps/web` e `apps/backup-agent`. Serve para **medir**: não há limiar
+mínimo, não bloqueia o CI e não é critério de aprovação. A validação continua
+orientada a critérios ([Standard 3.0](01-engineering-standard.md#30-coverage-driven-validation),
+[ADR-0031](../decisions/ADR-0031-medicao-de-cobertura.md)).
+
+### Comandos
+
+Na raiz do repositório, depois de `pnpm install`:
+
+```bash
+# API: unitários (corre o prisma generate antes)
+pnpm --filter @home-erp/api test:coverage
+
+# API: integração (exige TEST_DATABASE_URL, ver abaixo)
+pnpm --filter @home-erp/api test:coverage:integration
+
+# API: unitários + integração numa só execução, cobertura combinada (exige TEST_DATABASE_URL)
+pnpm --filter @home-erp/api test:coverage:combined
+
+# Web (componentes) e backup-agent (unitários)
+pnpm --filter @home-erp/web test:coverage
+pnpm --filter @home-erp/backup-agent test:coverage
+
+# Resumo por módulo, em Markdown (profundidade 1 = pasta sob src/)
+node scripts/coverage-by-module.mjs apps/api/coverage/unit/coverage-summary.json 1
+node scripts/coverage-by-module.mjs apps/api/coverage/integration/coverage-summary.json 1
+node scripts/coverage-by-module.mjs apps/api/coverage/combined/coverage-summary.json 1
+node scripts/coverage-by-module.mjs apps/web/coverage/coverage-summary.json 1
+node scripts/coverage-by-module.mjs apps/backup-agent/coverage/coverage-summary.json 1
+```
+
+Cada execução imprime o resumo global no terminal e escreve, em `coverage/` na app
+(ignorado pelo Git):
+
+- `index.html`: relatório navegável, por pasta e por ficheiro;
+- `coverage-final.json`: cobertura detalhada por ficheiro;
+- `coverage-summary.json`: totais por ficheiro, o que o script por módulo lê.
+
+Na API, cada modo tem a sua pasta: `coverage/unit`, `coverage/integration` e
+`coverage/combined`.
+
+### Integração e base de dados
+
+A integração exige um PostgreSQL **descartável**: `TEST_DATABASE_URL` tem de apontar
+a uma base cujo nome termina em `_it` (o helper recusa as restantes). Ver
+[INTEGRATION_TESTS.md](../../apps/api/INTEGRATION_TESTS.md). Não usar a base de
+desenvolvimento `homeerp`.
+
+A combinada corre com `--no-file-parallelism`, já no script. Os ficheiros de
+integração partilham uma base: o teste de reconexão (`maintenance-reconnect.itest.ts`)
+termina todas as ligações da base e o estado de administrador é partilhado. Em
+paralelo, esses ficheiros colidem entre si. Medido a 13/12/2026: com paralelismo, 14
+testes de integração falharam; em série, todos passam.
+
+### O que entra na medição
+
+- **Todo o código de produção** (`src/**/*.ts`, no web `src/**/*.{ts,tsx}`), incluindo
+  ficheiros que nenhum teste carrega: o Vitest 3 inclui-os por omissão (`all: true`)
+  e aparecem com 0%.
+- **Excluídos, por serem testes:** `*.spec.ts` na API e no backup-agent;
+  `*.test.{ts,tsx}` no web.
+- **Excluído, por ser utilitário só de testes:** `src/test-utils.tsx` no web.
+- **Não excluídos** (são código de produção, medidos com 0% quando não testados):
+  `main.ts` (arranque da API e do backup-agent), `cli/` da API e `compat-cli.ts`.
+- **Fora da medição:** `prisma/`, `scripts/` da raiz, os testes de *smoke* e
+  *e2e* em `scripts/` e os testes `node:test` de `scripts/release/`, porque não são
+  Vitest.
+
+### Leitura
+
+- A cobertura de linhas mostra o que foi **executado**, não que um critério foi
+  **verificado**. A lista de critérios e os testes que os demonstram continuam a ser
+  o método ([skill `home-erp-coverage-gaps`](../../skills/home-erp-coverage-gaps/SKILL.md)).
+- O web não tem suíte de integração: a medição web é de componentes e unitários.
+- Os números dependem da base de dados disponível: a integração só entra com
+  `TEST_DATABASE_URL` definida.
