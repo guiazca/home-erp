@@ -27,7 +27,7 @@ QA-001: BKP-007, BKP-008, BKP-010.
 
 ## Vazio com êxito e nomes repetidos
 Achados da remediação: BKP-020, BKP-021.
-- **Prevenir:** um backup de uma base que perdeu os dados também tem «êxito»: não pode contar para apagar os que os têm. Antes de alterar, recusar se algum nome que a execução vai criar já existir: um *rollback* não pode tratar como seu o que encontrou (BKP-021, **por corrigir**).
+- **Prevenir:** um backup de uma base que perdeu os dados também tem «êxito»: não pode contar para apagar os que os têm. Antes de alterar, recusar se algum nome que a execução vai criar já existir: um *rollback* não pode tratar como seu o que encontrou (BKP-021, corrigido em [#187](https://github.com/guiazca/home-erp/pull/187): o regex das cópias aceita o sufixo `-N` que `get_unique_stamp()` dá em colisões).
 - **Detetar:** esvaziar a base com o agendamento ligado; repetir uma operação com o mesmo carimbo de tempo.
 - **Rever:** «êxito» medido só por contagens iguais; *rollback* que apaga por nome.
 
