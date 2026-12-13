@@ -1,4 +1,4 @@
-/** Read-only API credentials (ADR-0031) against a real PostgreSQL. Synthetic data only. */
+/** Read-only API credentials (ADR-0032) against a real PostgreSQL. Synthetic data only. */
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { AuthService } from '../../src/auth/auth.service';
@@ -32,7 +32,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe('API read-only credential (ADR-0031)', () => {
+describe('API read-only credential (ADR-0032)', () => {
 
   it('issues a token that validates to its own household, flagged read-only, and stores only its hash', async () => {
     const a = await makeHousehold(prisma, 'TokA');
@@ -50,8 +50,8 @@ describe('API read-only credential (ADR-0031)', () => {
   it('a browser session carries no read-only flag', async () => {
     const h = await makeHousehold(prisma, 'Browser');
     const user = await makeUser(h.householdId, 'browser');
-    const { createHash } = await import('node:crypto');
-    const token = 'browser-session-token-for-the-integration-test-0000';
+    const { createHash, randomBytes } = await import('node:crypto');
+    const token = randomBytes(32).toString('base64url');
     await prisma.session.create({
       data: {
         id: newId(),
@@ -89,6 +89,20 @@ describe('API read-only credential (ADR-0031)', () => {
 
     const events = await prisma.auditEvent.findMany({ where: { householdId: h.householdId }, orderBy: { id: 'asc' } });
     expect(events.map((e) => e.action).sort()).toEqual(['api_token.issued', 'api_token.revoked']);
+  });
+
+  it('binds the credential to its household: revoking that membership ends it even if the user keeps another household', async () => {
+    const first = await makeHousehold(prisma, 'BindFirst');
+    const second = await makeHousehold(prisma, 'BindSecond');
+    const user = await makeUser(first.householdId, 'bind');
+    await prisma.householdMembership.create({ data: { id: newId(), householdId: second.householdId, userId: user.userId, role: 'OWNER' } });
+
+    const token = await issueApiToken(prisma, user.email, 7);
+    expect((await auth.validateSession(token))?.householdId).toBe(first.householdId);
+
+    // Only the membership changes; the sessions are not ended here.
+    await prisma.householdMembership.updateMany({ where: { userId: user.userId, householdId: first.householdId }, data: { revokedAt: new Date() } });
+    expect(await auth.validateSession(token)).toBeNull();
   });
 
   it('refuses an expired token', async () => {

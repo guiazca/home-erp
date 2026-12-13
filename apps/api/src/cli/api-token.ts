@@ -1,5 +1,5 @@
 /**
- * Read-only API credentials for AI clients (ADR-0031). Run on the server only,
+ * Read-only API credentials for AI clients (ADR-0032). Run on the server only,
  * like the other commands here: whoever runs this already controls the database.
  *
  *   node dist/cli/api-token.js issue <email> [days=30]   # prints the token once
@@ -40,6 +40,7 @@ export async function issueApiToken(prisma: Db, email: string, days = 30): Promi
         userAgent: 'api-token-cli',
         expiresAt: new Date(Date.now() + days * 24 * 60 * 60 * 1000),
         apiReadOnly: true,
+        apiHouseholdId: membership.householdId,
       },
     });
     await tx.auditEvent.create({

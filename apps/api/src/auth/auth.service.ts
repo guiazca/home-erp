@@ -33,13 +33,15 @@ import { ARGON2_OPTIONS, CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, verifyPasswo
  * to the next one.
  */
 const ACTIVE_MEMBERSHIP = { where: { revokedAt: null }, take: 1, orderBy: { createdAt: 'asc' } } as const;
+/** Every active membership: a read-only credential picks its own household from these. */
+const ALL_ACTIVE_MEMBERSHIPS = { where: { revokedAt: null }, orderBy: { createdAt: 'asc' } } as const;
 
 export interface AuthenticatedContext {
   userId: string;
   householdId: string;
   role: string;
   sessionId: string;
-  /** Credencial de API só de leitura (ADR-0031). Ausente nas sessões do browser. */
+  /** Credencial de API só de leitura (ADR-0032). Ausente nas sessões do browser. */
   apiReadOnly?: boolean;
 }
 
@@ -345,7 +347,7 @@ export class AuthService {
     const session = await this.prisma.session.findUnique({
       where: { tokenHash },
       include: {
-        user: { include: { memberships: ACTIVE_MEMBERSHIP } },
+        user: { include: { memberships: ALL_ACTIVE_MEMBERSHIPS } },
       },
     });
 
@@ -356,7 +358,11 @@ export class AuthService {
     if (now - session.lastSeenAt.getTime() > this.config.sessionIdleMs) return null;
     if (!session.user.isActive) return null;
 
-    const membership = session.user.memberships[0];
+    // A read-only credential belongs to the household it was issued for (ADR-0032).
+    // Without it, or once that membership is gone, the credential is refused.
+    const membership = session.apiReadOnly
+      ? session.user.memberships.find((m) => m.householdId === session.apiHouseholdId)
+      : session.user.memberships[0];
     if (!membership) return null;
 
     // Actualiza lastSeenAt no máximo uma vez por minuto, para não escrever a
