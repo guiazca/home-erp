@@ -4,7 +4,7 @@ import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID, Length } from 'class-v
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { Auth, HouseholdId } from '../auth/session.guard';
+import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { newId } from '../shared/id';
 
@@ -127,6 +127,7 @@ export class CategoriesController {
     return this.categories.tree(householdId);
   }
 
+  @ApiReadOnlyAllowed()
   @Get('flat')
   flat(@HouseholdId() householdId: string) {
     return this.categories.flat(householdId);

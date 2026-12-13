@@ -10,7 +10,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ForbiddenException, RequestMethod, UnauthorizedException, type ExecutionContext, type Type } from '@nestjs/common';
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
-import { IS_PUBLIC_KEY, SESSION_COOKIE, SessionGuard, type RequestWithAuth } from './session.guard';
+import { SetMetadata } from '@nestjs/common';
+import { API_READONLY_ALLOWED_KEY, IS_PUBLIC_KEY, SESSION_COOKIE, SessionGuard, type RequestWithAuth } from './session.guard';
 import type { AuthService, AuthenticatedContext } from './auth.service';
 
 vi.stubEnv('SESSION_SECRET', 'x'.repeat(40));
@@ -179,12 +180,18 @@ describe('SessionGuard: what is open without a session', () => {
   });
 });
 
-describe('SessionGuard: API read-only credential (ADR-0031)', () => {
+/** A route the read-only credential may call (marked as the MCP routes are). */
+const ALLOWED_HANDLER = (): void => {};
+SetMetadata(API_READONLY_ALLOWED_KEY, true)(ALLOWED_HANDLER);
+class AllowedController {}
+const allowedRoute = (method: string): Route => ({ name: 'AllowedController.handler', method, controller: AllowedController, handler: ALLOWED_HANDLER });
+
+describe('SessionGuard: API read-only credential (ADR-0032)', () => {
   const BEARER = `Bearer ${TOKEN}`;
 
-  it('accepts the bearer token and lets a read-only credential read', async () => {
+  it('accepts the bearer token and lets a read-only credential read an allowed route', async () => {
     for (const method of READ_METHODS) {
-      const { result, validateSession, request } = run(newRoute(method), { cookie: undefined, authorization: BEARER, role: 'OWNER', apiReadOnly: true });
+      const { result, validateSession, request } = run(allowedRoute(method), { cookie: undefined, authorization: BEARER, role: 'OWNER', apiReadOnly: true });
       await expect(result).resolves.toBe(true);
       expect(validateSession).toHaveBeenCalledWith(TOKEN);
       expect(request.auth).toMatchObject({ apiReadOnly: true });
@@ -193,7 +200,7 @@ describe('SessionGuard: API read-only credential (ADR-0031)', () => {
 
   it('refuses every writing method with a read-only credential, even for an OWNER', async () => {
     for (const method of WRITE_METHODS) {
-      await expect(run(newRoute(method), { cookie: undefined, authorization: BEARER, role: 'OWNER', apiReadOnly: true }).result, method)
+      await expect(run(allowedRoute(method), { cookie: undefined, authorization: BEARER, role: 'OWNER', apiReadOnly: true }).result, method)
         .rejects.toBeInstanceOf(ForbiddenException);
     }
   });
@@ -209,15 +216,64 @@ describe('SessionGuard: API read-only credential (ADR-0031)', () => {
     expect(validateSession).toHaveBeenCalledWith(TOKEN);
   });
 
-  it('refuses a malformed Authorization header without asking the session store', async () => {
-    for (const authorization of ['Basic abc', 'Bearer', TOKEN, ['Bearer x'], 42]) {
-      const { result, validateSession } = run(newRoute('GET'), { cookie: undefined, authorization });
-      await expect(result, String(authorization)).rejects.toBeInstanceOf(UnauthorizedException);
+  it('refuses a malformed Bearer header, even with a valid cookie, without asking the session store', async () => {
+    for (const authorization of ['Bearer', 'Bearer ', 'Bearer a b']) {
+      const { result, validateSession } = run(newRoute('GET'), { authorization });
+      await expect(result, authorization).rejects.toBeInstanceOf(UnauthorizedException);
       expect(validateSession).not.toHaveBeenCalled();
     }
   });
 
   it('keeps browser sessions unchanged: a cookie session with the OWNER role may write', async () => {
     await expect(run(newRoute('POST'), { role: 'OWNER' }).result).resolves.toBe(true);
+  });
+
+  it('a non-Bearer Authorization header (e.g. Basic, set by a proxy) does not stop a browser session', async () => {
+    const { result, validateSession } = run(newRoute('POST'), { role: 'OWNER', authorization: 'Basic dXNlcjpwYXNz' });
+    await expect(result).resolves.toBe(true);
+    expect(validateSession).toHaveBeenCalledWith(TOKEN);
+  });
+
+  it('a read-only credential is never accepted from a non-Bearer header either', async () => {
+    const { result } = run(newRoute('GET'), { cookie: undefined, authorization: 'Basic dXNlcjpwYXNz', apiReadOnly: true });
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+});
+
+describe('SessionGuard: the read-only credential is limited to the routes the MCP uses (ADR-0032)', () => {
+  const BEARER = `Bearer ${TOKEN}`;
+  const readOnly = (route: Route) => run(route, { cookie: undefined, authorization: BEARER, role: 'OWNER', apiReadOnly: true }).result;
+
+  it('is refused on every route that does not say it is allowed, even a plain read', async () => {
+    await expect(readOnly(newRoute('GET'))).rejects.toBeInstanceOf(ForbiddenException);
+    const notAllowed = allRoutes().find((r) => r.name === 'BudgetsController.list')!;
+    await expect(readOnly(notAllowed)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('is exactly the routes reviewed for the MCP: a new entry here is a security decision', () => {
+    const allowed = allRoutes()
+      .filter((r) => new Reflector().getAllAndOverride<boolean>(API_READONLY_ALLOWED_KEY, [r.handler, r.controller]) === true)
+      .map((r) => r.name)
+      .sort();
+    expect(allowed).toEqual([
+      'AccountsController.list',
+      'AccountsController.totals',
+      'BudgetsController.status',
+      'CardsController.list',
+      'CardsController.statements',
+      'CategoriesController.flat',
+      'ContractsController.list',
+      'TransactionsController.list',
+    ]);
+  });
+
+  it('none of the allowed routes writes: every one of them is a GET', () => {
+    const allowed = allRoutes().filter((r) => new Reflector().getAllAndOverride<boolean>(API_READONLY_ALLOWED_KEY, [r.handler, r.controller]) === true);
+    expect(allowed.every((r) => r.method === 'GET')).toBe(true);
+  });
+
+  it('does not change what a browser session may do', async () => {
+    const { result } = run(newRoute('GET'), { role: 'VIEWER' });
+    await expect(result).resolves.toBe(true);
   });
 });

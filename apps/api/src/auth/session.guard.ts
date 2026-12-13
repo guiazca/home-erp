@@ -26,6 +26,14 @@ export const READ_ONLY_ALLOWED_KEY = 'allowedForReadOnly';
  */
 export const AllowedForReadOnly = (): MethodDecorator => SetMetadata(READ_ONLY_ALLOWED_KEY, true);
 
+export const API_READONLY_ALLOWED_KEY = 'apiReadOnlyAllowed';
+
+/**
+ * A route a read-only API credential (ADR-0032) may call. Only the routes the MCP
+ * server uses are marked; the set is fixed by a test, so adding one is a review.
+ */
+export const ApiReadOnlyAllowed = (): MethodDecorator => SetMetadata(API_READONLY_ALLOWED_KEY, true);
+
 const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export type RequestWithAuth = Request & { auth?: AuthenticatedContext };
@@ -57,10 +65,15 @@ export class SessionGuard implements CanActivate {
     const auth = await this.authService.validateSession(credential.token);
     if (!auth) throw new UnauthorizedException('Sessão inválida ou expirada.');
 
-    // A read-only API credential (ADR-0031) never travels as a cookie and never writes.
+    // A read-only API credential (ADR-0032) never travels as a cookie and never writes.
     if (auth.apiReadOnly) {
       if (credential.source !== 'bearer') throw new UnauthorizedException('Sessão inválida ou expirada.');
       if (!SAFE_METHODS.has(request.method)) throw new ForbiddenException('Esta credencial só permite leitura.');
+      const allowed = this.reflector.getAllAndOverride<boolean>(API_READONLY_ALLOWED_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
+      if (!allowed) throw new ForbiddenException('Esta credencial não tem acesso a esta rota.');
     }
 
     request.auth = auth;
@@ -81,14 +94,15 @@ export class SessionGuard implements CanActivate {
 type Credential = { token: string; source: 'bearer' | 'cookie' };
 
 /**
- * `Authorization: Bearer` (clientes de API, ADR-0031) ou o cookie da sessão do
- * browser. Um cabeçalho presente mas mal formado recusa o pedido: nunca cai para
- * o cookie.
+ * `Authorization: Bearer` (clientes de API, ADR-0032) ou o cookie da sessão do
+ * browser. Um cabeçalho `Bearer` mal formado recusa o pedido: nunca cai para o
+ * cookie. Outro esquema (p.ex. `Basic`, posto por um proxy) é ignorado, como antes
+ * desta função existir, e a sessão do browser continua a valer.
  */
 function extractCredential(request: Request): Credential | undefined {
   const header: unknown = request.headers?.authorization;
-  if (header !== undefined) {
-    const match = typeof header === 'string' ? /^Bearer (\S+)$/.exec(header) : null;
+  if (typeof header === 'string' && /^bearer(\s|$)/i.test(header)) {
+    const match = /^bearer (\S+)$/i.exec(header);
     return match?.[1] ? { token: match[1], source: 'bearer' } : undefined;
   }
   const cookies: Record<string, unknown> | undefined = (
