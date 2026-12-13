@@ -60,7 +60,7 @@ Limitações conhecidas que ficam no backlog pós-publicação. Status: integrad
 |------|-------------|--------|
 | **UI-023** | Lote diário: convite inválido descartado sem aviso (LoginPage.tsx) | Autónomo |
 | **UI-014 (parte)** | Lote diário: mensagem login sem associação aos campos | Autónomo |
-| **UI-008 + PRF-001** | Sessão interativa única: paginação real (DE-12); único PR | Implementado na branch do PR #159; não integrado na `main` |
+| **UI-008 + PRF-001** | Sessão interativa única: paginação real (DE-12); único PR | Integrado na `main` pelo PR #159 (`28689f6`, 04/12/2026) |
 
 **UI-008 + PRF-001 — Decisão formalizada (03/12):**
 - Será tratada numa sessão interativa única.
@@ -99,6 +99,8 @@ Reafirmado: **política de cobertura de critérios de aceitação**, não CI ver
 Implementar paginação com ordenação estável, pesquisa e filtros sobre todos os registos.  
 Aplica-se a: UI-008 (seletor de débito), PRF-001 (relatório de transações).  
 Autorização: sessão interativa única (PR #159); não pertence ao worker diário.
+
+Integrada na `main` por PRs: #159 (UI-008, PRF-001, 04/12/2026, `28689f6`), #177 (importações, `9037efa`), #174 (cartões e faturas, `983ab1c`), #175 (contratos, `f39d639`), #176 (análise de transferências, `c69aec9`), #178 (cobranças descartadas, inbox e calendário, `fe239c6`) e #172 (relatório IMP-120, `6b209f7`). Pendência aberta: paginação da pré-visualização de importação (`POST /imports`), adiada por decisão do proprietário (08/12/2026). Por isso a secção não está marcada como concluída.
 
 ### ADR-0029 — Atomicidade de importação por movimento
 

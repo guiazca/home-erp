@@ -124,7 +124,7 @@ d('UI-002','P1','Interface','«1.234» é guardado como 1,234 em faturas, recorr
 d('UI-003','P1','Interface','Falha de rede sem mensagem; repetir duplica')
 d('UI-004','P2','Interface','Erro da API apresentado como «não há dados»')
 d('UI-005','P2','Interface','Sessão revogada não leva ao login; dados em cache visíveis',state='integrado')
-d('UI-008','P2','Interface','O seletor de débito só oferece as 200 despesas mais recentes')
+d('UI-008','P2','Interface','O seletor de débito só oferece as 200 despesas mais recentes',state='integrated')
 d('UI-009','P2','Interface','Quem só lê vê ações de escrita')
 d('UI-010','P2','Interface','Valores fora de vista em larguras estreitas',state='integrated')
 d('UI-011','P2','Acessibilidade','Todos os ecrãs têm o mesmo título')
@@ -146,7 +146,7 @@ d('UI-026','P3','Localização','Coluna «Data (UTC)» com hora local (respostas
 d('UI-027','P2','Interface','Conta ou cartão alimentação sem movimentos não grava edições',state='integrated')
 d('UI-028','P3','Interface','Montantes enormes aparecem com um cêntimo a menos',['FIN-012'],ver='D',state='integrated')
 # ---------------------------------------------------------------- performance
-d('PRF-001','P1','Interface','Transações mostra só 100 linhas, sem paginação; prestações futuras escondem o que já se gastou',['FIN-010','UI-007'],ver='D',note='Gravidade divergente: P1 / P2')
+d('PRF-001','P1','Interface','Transações mostra só 100 linhas, sem paginação; prestações futuras escondem o que já se gastou',['FIN-010','UI-007'],ver='D',note='Gravidade divergente: P1 / P2',state='integrated')
 d('PRF-002','P2','Desempenho','Relatório de benefícios dá sempre 500 acima de ~33 mil movimentos',state='integrated')
 d('PRF-003','P2','Desempenho','Transações de 5 s expiram com um 500 genérico',['CON-011','IMP-013'],ver='D')
 d('PRF-004','P2','Desempenho','Importação grande passa os 60 s do proxy e o ecrã não diz nada')
@@ -335,7 +335,7 @@ REM2 = {
  'IMP-017': ('integrado', f'[#79]({PR}79) via [#80]({PR}80)', 'Teste unitário `imports-file-readers.spec.ts` linhas 51–75: original Bradesco columns in `source.headers` and `source.cells`. CI: 703/705 unit tests', 'Reauditoria, release; validação com extratos reais (D14)'),
  'IMP-018': ('integrado', f'[#85]({PR}85)', 'Cada linha não importada aparece com número e motivo; QA em Chrome real PASS WITH NOTES; fundida a 30/11 em `b9a77c2`', 'Reauditoria'),
  'IMP-019': ('integrado', f'[#97]({PR}97) (código via [#79]({PR}79)/[#80]({PR}80))', 'Datas com anos inválidos recusadas; testes unitários no CI', 'Reauditoria, release'),
- 'IMP-020': ('aceite', f'[#81]({PR}81), [#88]({PR}88), [#124]({PR}124)', 'Limite de 2 000 movimentos anunciado: API devolve `truncated` e `limit`, e o ecrã avisa. Decisão registada em `docs/reports/rem-004/decisoes.md`', 'Revisão e QA de #81 e #88 não registadas'),
+ 'IMP-020': ('aceite', f'[#81]({PR}81), [#88]({PR}88), [#124]({PR}124), [#176]({PR}176)', 'Limite de 2 000 movimentos anunciado: API devolve `truncated` e `limit`, e o ecrã avisa. Na análise de transferências (#176, 07/12/2026) o corte fica visível (`truncated`, `analysisNote`, candidatos `ambiguous`) e a análise nunca devolve `candidates: []` como se não houvesse transferências. Decisão registada em `docs/reports/rem-004/decisoes.md`', 'Revisão e QA de #81 e #88 não registadas'),
  'IMP-022': ('integrado', f'[#85]({PR}85)', 'Coluna opcional vazia deixa de dar 400 (R2.8, fundida a 30/11)', 'Reauditoria'),
  'XIMP-001': ('integrado', f'[#71]({PR}71)', 'Mapeamento reiniciado por ficheiro; revisão APPROVE WITH NOTES e QA PASS; fundida a 30/11 em `1fe21ab`', 'Reauditoria, release'),
  'XIMP-002': ('integrado', f'[#85]({PR}85)', 'Linhas legítimas por marcar aparecem com motivo; fundida a 30/11 em `b9a77c2`', 'Reauditoria'),
@@ -390,10 +390,10 @@ REM3 = {
  'FIN-004': ('integrado', f'[#73]({PR}73), [#138]({PR}138)', 'Histórico devolve as 36 faturas mais novas (não antigas); validado em PR #138 (02/12); query DESC com reverse(), testes de integração PostgreSQL com 37+ faturas', 'Reauditoria, release'),
  'DOM-007': ('integrado', f'[#73]({PR}73), [#138]({PR}138)', 'Variação comparada no mesmo contrato (não só fornecedor); validado em PR #138 (02/12); busca por `contractId`, testes de integração PostgreSQL com dois contratos do mesmo fornecedor', 'Reauditoria, release'),
  'CON-012': ('integrado', f'[#77]({PR}77), [#138]({PR}138)', 'Cadeia de auditoria com recategorização concorrente: categoria anterior lida dentro do bloqueio de linha; validado em PR #138 (02/12); SELECT FOR UPDATE antes da leitura, testes de concorrência PostgreSQL', 'Reauditoria, release'),
- 'UI-008': ('em branch', f'[#159]({PR}159)', 'Paginação por cursor e pesquisa no seletor de débitos (`ContractsPage.tsx`); a escolha que sai da lista é limpa e só o débito visível é enviado. `pagination-regression.test.tsx` (componentes reais): 5 testes UI-008 falham com as páginas da `main` e passam na branch; 4 deles falhavam também no código anterior do PR #159', 'Revisão, aprovação e integração; QA em browser não feito'),
+ 'UI-008': ('integrado', f'[#159]({PR}159)', 'Paginação por cursor e pesquisa no seletor de débitos (`ContractsPage.tsx`); a escolha que sai da lista é limpa e só o débito visível é enviado. `pagination-regression.test.tsx` (componentes reais): 5 testes UI-008 falham com a página da `main` anterior à correção e passam após a correção; integrado a 04/12/2026 em `28689f6`', 'Reauditoria, release'),
  'UI-014': ('em branch', f'[#160]({PR}160)', 'Testes de componente na branch: `aria-describedby` e `aria-invalid` no início de sessão; falham na `main` antes da correção', 'revisão', 'Residual (textos da API em inglês e erros noutros formulários) na issue #153; browser por testar'),
  'UI-023': ('em branch', f'[#160]({PR}160)', 'Teste de componente na branch: aviso para `#convite=` com formato inválido; falha na `main` antes da correção', 'revisão', 'Browser por testar'),
- 'PRF-001': ('em branch', f'[#159]({PR}159)', 'Paginação por cursor na lista de movimentos (`TransactionsPage.tsx`), reposta ao mudar pesquisa ou tipo; página seguinte vazia não diz «Sem transações». `pagination-regression.test.tsx`: 4 testes PRF-001, incluindo 100 prestações futuras à frente do gasto, falham com a página da `main` e passam na branch. Ordem estável e isolamento por household da API já cobertos em `list-cursor.itest.ts`', 'Revisão, aprovação e integração; QA em browser não feito'),
+ 'PRF-001': ('integrado', f'[#159]({PR}159)', 'Paginação por cursor na lista de movimentos (`TransactionsPage.tsx`), reposta ao mudar pesquisa ou tipo; página seguinte vazia não diz «Sem transações». `pagination-regression.test.tsx`: 4 testes PRF-001, incluindo 100 prestações futuras à frente do gasto, falham com a página da `main` anterior à correção e passam após a correção. Ordem estável e isolamento por household da API já cobertos em `list-cursor.itest.ts`; integrado a 04/12/2026 em `28689f6`', 'Reauditoria, release'),
 }
 REMEDIATION.update(REM3)
 assert not [k for k, v in REMEDIATION.items() if v[0] == 'a reconciliar'], 'stale label'
@@ -439,7 +439,7 @@ META = {
  'CON-016': ('parcial', 'na main (#87, #131)', 'Testes do caso de disco cheio; #131 sem teste de processo morto', 'adiado', 'Processo morto entre `put` e a transação; limpeza adiada para a issue #132'),
  'UI-004': ('parcial', 'na main (#86, #134)', 'Testes de #134 (15 falham na `main` antes da correção); sem QA em browser', 'desenvolvimento', 'Cache sem aviso (issue #135); resposta que não é JSON e browser por testar; `/contas`, `/cartoes`, `PersonSelect` e contador já cobertos'),
  'UI-020': ('completa', 'na main (#140)', 'Testes de componente (`reportDates.test.tsx`) e ponto decimal na UI', 'revisão', 'Validação por cobertura de testes (03/12/2026): component tests demonstram completamente a correção'),
- 'UI-008': ('completa', 'não (PR #159, por integrar)', 'Testes de componente RED na `main`, GREEN na branch', 'revisão', 'Revisão independente e ordem de integração do proprietário; browser por testar'),
+
  'UI-009': ('não implementada', 'não', 'não', 'desenvolvimento', 'Quem só lê vê ações de escrita'),
  'UI-011': ('não implementada', 'não', 'não', 'adiado', 'Todos os ecrãs com o mesmo título (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
  'UI-012': ('não implementada', 'não', 'não', 'adiado', 'Contraste do contorno dos campos (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
@@ -450,7 +450,7 @@ META = {
  'UI-022': ('não implementada', 'não', 'não', 'desenvolvimento', 'Formulários perdem-se sem aviso; bloqueado na PR #78'),
  'UI-023': ('em branch', f'[#160]({PR}160)', 'Teste de componente na branch: aviso para `#convite=` com formato inválido; falha na `main` antes da correção', 'revisão', 'Browser por testar'),
  'UI-024': ('não implementada', 'não', 'não', 'adiado', 'Estados do calendário só diferem na cor do contorno (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
- 'PRF-001': ('completa', 'não (PR #159, por integrar)', 'Testes de componente RED na `main`, GREEN na branch', 'revisão', 'Revisão independente e ordem de integração do proprietário; browser por testar'),
+
  'PRF-003': ('não implementada', 'não', 'não', 'desenvolvimento', 'Transações de 5 s expiram com 500; #87 mediu 4 respostas 500 em importações paralelas'),
  'PRF-004': ('não implementada', 'não', 'não', 'desenvolvimento', 'Importação grande passa os 60 s do proxy sem mensagem'),
 }
