@@ -64,6 +64,48 @@ async function guest(role?: 'MEMBER' | 'VIEWER') {
   return { userId, membershipId: membership.id, personId: membership.personId!, email: address, session, login, alive };
 }
 
+/** The real database, with a pause right after a recovery link is written, before its transaction commits. */
+function pausedAfterLinkWritten(hold: () => Promise<void>): PrismaService {
+  const wrap = (tx: Prisma.TransactionClient) =>
+    new Proxy(tx, {
+      get: (target, key) => {
+        if (key !== 'passwordResetToken') return Reflect.get(target, key) as unknown;
+        return new Proxy(target.passwordResetToken, {
+          get: (delegate, method) => {
+            if (method !== 'create') {
+              const value: unknown = Reflect.get(delegate, method);
+              return typeof value === 'function' ? value.bind(delegate) : value;
+            }
+            return async (args: Prisma.PasswordResetTokenCreateArgs) => {
+              const row = await delegate.create(args);
+              await hold();
+              return row;
+            };
+          },
+        });
+      },
+    });
+  return {
+    $transaction: <T>(work: (tx: Prisma.TransactionClient) => Promise<T>) => prisma.$transaction((tx) => work(wrap(tx))),
+  } as unknown as PrismaService;
+}
+
+/** 'settled' when the work finishes; 'blocked' when it waits on a row lock on the given table. */
+async function settledOrBlocked(work: Promise<unknown>, table: string): Promise<'settled' | 'blocked'> {
+  let settled = false;
+  work.then(() => (settled = true), () => (settled = true));
+  for (let i = 0; i < 500; i++) {
+    if (settled) return 'settled';
+    const rows = await prisma.$queryRaw<{ waiting: number }[]>`
+      SELECT count(*)::int AS waiting FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'
+        AND query ILIKE ${`%${table}%`} AND query ILIKE '%FOR UPDATE%'`;
+    if ((rows[0]?.waiting ?? 0) > 0) return 'blocked';
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error('a operação não concluiu nem ficou bloqueada');
+}
+
 /** The real database, with a pause before `user.update` inside a transaction. */
 function pausedBeforeUserUpdate(hold: () => Promise<void>): PrismaService {
   const wrap = (tx: Prisma.TransactionClient) =>
@@ -341,6 +383,63 @@ describe('changing and recovering passwords (decision R3)', () => {
     const issued = await prisma.auditEvent.findFirstOrThrow({ where: { entityId: admin.userId, action: 'password.reset_issued' } });
     expect([issued.actorType, issued.actorId]).toEqual(['SYSTEM', null]);
   });
+
+  // CON-019 (#186): a link issued while the access is being withdrawn must not survive the withdrawal.
+  it('a link issued while the access is being withdrawn does not survive the withdrawal', async () => {
+    const g = await guest();
+    let linkWritten!: () => void;
+    const written = new Promise<void>((resolve) => (linkWritten = resolve));
+    let release!: () => void;
+    const released = new Promise<void>((resolve) => (release = resolve));
+    // The issue stops after writing its link and before committing it.
+    const paused = pausedAfterLinkWritten(async () => {
+      linkWritten();
+      await released;
+    });
+    const issuing = new PasswordService(paused, instance, new CredentialThrottle()).issue(admin, g.membershipId);
+    await written;
+    const revoking = members.revoke(admin, g.membershipId);
+    // The withdrawal must wait for the issue (same row lock order), never run past its uncommitted link.
+    const order = await settledOrBlocked(revoking, 'household_memberships');
+    release();
+    const [issued, revoked] = await Promise.allSettled([issuing, revoking]);
+
+    expect(revoked.status).toBe('fulfilled');
+    expect(issued.status).toBe('fulfilled');
+    expect(
+      await prisma.passwordResetToken.count({
+        where: { userId: g.userId, usedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+      }),
+    ).toBe(0);
+    await expect(services().passwords.reset((issued as PromiseFulfilledResult<{ token: string }>).value.token, NEW_PASSWORD, '10.6.0.1')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    // The lock order that makes it so: the withdrawal waits for the issue.
+    expect(order).toBe('blocked');
+  });
+
+  // CON-019 (#186): issue, withdrawal and use of a link at once: no deadlock, no live link after the withdrawal.
+  it('issue, withdrawal and use of a link at the same moment: no deadlock, and no live link afterwards', async () => {
+    for (let round = 0; round < 8; round++) {
+      const g = await guest();
+      const earlier = await services().passwords.issue(admin, g.membershipId);
+      const outcomes = await Promise.allSettled([
+        services().passwords.issue(admin, g.membershipId),
+        members.revoke(admin, g.membershipId),
+        services().passwords.reset(earlier.token, NEW_PASSWORD, `10.7.${round}.1`),
+      ]);
+      // A refusal is a business answer; any other error would be a database failure, such as a deadlock.
+      for (const outcome of outcomes) {
+        if (outcome.status === 'rejected') expect(outcome.reason).toBeInstanceOf(HttpException);
+      }
+      expect(outcomes[1].status).toBe('fulfilled');
+      expect(
+        await prisma.passwordResetToken.count({
+          where: { userId: g.userId, usedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+        }),
+      ).toBe(0);
+    }
+  }, 120_000);
 });
 
 describe('audit of 26/11: sessions and the household records', () => {

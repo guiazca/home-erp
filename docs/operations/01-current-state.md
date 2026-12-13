@@ -82,9 +82,9 @@ sintéticos.
 
 | Verificação | Resultado |
 | --- | --- |
-| Testes unitários | **461** API, **102** web, **91** backup-agent; 15 de release |
+| Testes unitários | **461** API, **102** web, **91** backup-agent (26/11); **282** backup-agent a 13/12/2026, após os testes acrescentados (ver cobertura); 15 de release |
 | Integração PostgreSQL (base descartável) | **325 passaram**, nenhum pendente |
-| Cobertura de linhas medida a 13/12/2026 (`@vitest/coverage-v8`, fora do CI e sem limiar): API unitários 48,48%, integração 77,91%, combinada 90,05%; web 77,16%; backup-agent 86,33% | Comandos e leitura em [cobertura dos testes](../engineering/02-cobertura-dos-testes.md#medição-de-cobertura-ferramenta). Sem percentagem mínima exigida. Funções: usar a combinada, a integração isolada subconta o denominador |
+| Cobertura de linhas medida a 13/12/2026 (`@vitest/coverage-v8`, fora do CI e sem limiar): API unitários 48,48%, integração 77,91%, combinada 90,05%; web 77,16%; backup-agent 86,33% antes e **99,40%** linhas, **96,95%** ramos e 100% funções depois dos testes acrescentados a 13/12/2026 | Comandos e leitura em [cobertura dos testes](../engineering/02-cobertura-dos-testes.md#medição-de-cobertura-ferramenta). Sem percentagem mínima exigida. Funções: usar a combinada, a integração isolada subconta o denominador |
 | Smoke HTTP e auditoria funcional, contra a API compilada | 16 conjuntos, 648 verificações, **0 falhas e 0 respostas 5xx** |
 | Isolamento, leitura apenas, acessos e rajada de login (`pnpm smoke:isolation`) | **37/37** |
 | Sequências aleatórias pela API, com comparação entre ecrãs | 8 households × 120 operações; 0 divergências e 0 5xx |
