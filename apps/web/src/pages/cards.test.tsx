@@ -188,7 +188,7 @@ describe('paying a card (C9)', () => {
 
   /** Lets the pending request settle before the screen is read. */
   const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
-  const conflict = { status: 409, body: { title: 'Conflito', detail: 'Já existe uma despesa de 100.00 nesta conta.' } };
+  const conflict = { status: 409, body: { title: 'Conflito', detail: 'Já existe uma despesa de 100,00 € nesta conta.', code: 'CARD_PAYMENT_BANK_EXPENSE' } };
 
   it('a refused bank conflict is presented once, with the amount in the card currency and locale', async () => {
     const calls = mockApi({
@@ -207,7 +207,42 @@ describe('paying a card (C9)', () => {
     expect(alerts).toHaveLength(1);
     expect(alerts[0]!.textContent).toContain('100,00');
     expect(alerts[0]!.textContent).not.toContain('100.00');
-    expect(screen.queryByText('Já existe uma despesa de 100.00 nesta conta.')).toBeNull();
+    expect(screen.queryByText('Já existe uma despesa de 100,00 € nesta conta.')).toBeNull();
+  });
+
+  it('another 409 is shown as the ordinary error, not as the bank conflict', async () => {
+    mockApi({
+      'GET /cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
+      [candidatesUrl()]: { body: bankExpense },
+      'POST /transactions/card-payment': { status: 409, body: { title: 'Conflito', detail: 'O cartão foi alterado entretanto.' } },
+    });
+    render();
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
+    fireEvent.change(screen.getByLabelText('Pagar a partir de'), { target: { value: 'b1' } });
+    expect(await screen.findByText(/Já existe uma despesa de/)).toBeTruthy();
+    submit();
+    expect(await screen.findByText('O cartão foi alterado entretanto.')).toBeTruthy();
+    // The ordinary error is shown once; the candidates warning is a different message and stays.
+    expect(screen.getAllByText('O cartão foi alterado entretanto.')).toHaveLength(1);
+    expect(screen.getByText(/Já existe uma despesa de/)).toBeTruthy();
+  });
+
+  it('a refused bank conflict stays visible once a link or a separate movement is chosen', async () => {
+    for (const choice of ['Associar a esta despesa', 'É outro movimento']) {
+      cleanup();
+      mockApi({
+        'GET /cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
+        [candidatesUrl()]: { body: bankExpense },
+        'POST /transactions/card-payment': conflict,
+      });
+      render();
+      await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
+      fireEvent.change(screen.getByLabelText('Pagar a partir de'), { target: { value: 'b1' } });
+      fireEvent.click(await screen.findByRole('button', { name: choice }));
+      submit();
+      expect(await screen.findByText('Já existe uma despesa de 100,00 € nesta conta.')).toBeTruthy();
+      expect(screen.getAllByRole('alert')).toHaveLength(1);
+    }
   });
 
   it('a refused bank conflict with no candidate yet still shows one formatted alert', async () => {

@@ -105,10 +105,12 @@ export function CardPaymentForm({
     resetPay();
   }, [fromAccountId, apiAmount, date, resetPay]);
 
-  // The server's refusal is the same bank conflict this form already presents below,
-  // so it is shown there, once, formatted here, and not repeated as the form error.
-  const bankConflict = pay.error instanceof ApiError && pay.error.status === 409;
+  // Only the FIN-016 refusal (identified by its code, not by the status alone) is
+  // presented by the warning below. Any other 409 keeps its ordinary error message.
+  const bankConflict = pay.error instanceof ApiError && pay.error.status === 409 && pay.error.problem.code === 'CARD_PAYMENT_BANK_EXPENSE';
+  // The warning is shown only while no choice is made; once one is, a refusal is the form error.
   const bankAlert = bankChoice === null && apiAmount !== null && (bankConflict || (candidates.data ?? []).length > 0);
+  const formError = bankConflict && bankAlert ? undefined : (pay.error ?? statements.error);
 
   return (
     <FormCard
@@ -116,7 +118,7 @@ export function CardPaymentForm({
       hint="O pagamento abate a dívida e a fatura. Não é uma nova despesa: a despesa aconteceu na compra."
       submitLabel="Confirmar pagamento"
       pending={pay.isPending}
-      error={bankConflict ? undefined : (pay.error ?? statements.error)}
+      error={formError}
       onSubmit={() => pay.mutate()}
       onCancel={onCancel}
     >
