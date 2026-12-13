@@ -13,6 +13,7 @@ import {
   type PreviewRecord,
 } from "../lib/api";
 import { useCursorPaging } from "../lib/use-cursor-paging";
+import { ImportCategoryForm, NEW_CATEGORY } from "./ImportCategoryForm";
 import { formatDate, formatMoney, isNegative } from "../lib/format";
 import { Alert, problemMessage } from "../ui";
 import {
@@ -200,6 +201,8 @@ export function ImportPage({ me }: { me: Me }) {
     () => (categories ?? []).filter((c) => c.parentId),
     [categories],
   );
+  // The line whose «Criar nova categoria» form is open, if any.
+  const [creatingFor, setCreatingFor] = useState<string | null>(null);
 
   // Restarting or choosing a file starts a new attempt: late answers of an older one are ignored.
   const attempt = useRef(0);
@@ -1018,6 +1021,9 @@ export function ImportPage({ me }: { me: Me }) {
                                   }
                                   return next;
                                 });
+                                if (!e.target.checked) {
+                                  setCreatingFor((current) => (current === record.id ? null : current));
+                                }
                                 setDeclared((current) => ({
                                   ...current,
                                   [record.id]: false,
@@ -1143,15 +1149,19 @@ export function ImportPage({ me }: { me: Me }) {
                             />
                           )}
                           {asksCard ? (
+                            <>
                             <CardLineChoice
                               record={record}
                               choice={cardChoices[record.id] ?? { kind: "" }}
-                              onChange={(next) =>
+                              onChange={(next) => {
+                                // Another kind of line, or none: an open creation form no longer applies.
+                                setCreatingFor((current) => (current === record.id ? null : current));
                                 setCardChoices((current) => ({
                                   ...current,
                                   [record.id]: next,
-                                }))
-                              }
+                                }));
+                              }}
+                              onNewCategory={() => setCreatingFor(record.id)}
                               cardId={card!.id}
                               refusals={refusalOf(record)}
                               currency={card!.currency}
@@ -1159,7 +1169,25 @@ export function ImportPage({ me }: { me: Me }) {
                               accounts={accounts ?? []}
                               locale={locale}
                             />
+                            {creatingFor === record.id && (
+                              <ImportCategoryForm
+                                type="INCOME"
+                                mains={(categories ?? []).filter((c) => !c.parentId && c.type === "INCOME")}
+                                onCreated={(created) => {
+                                  // Only a refund line that is still a refund takes it.
+                                  setCardChoices((current) => {
+                                    const choice = current[record.id];
+                                    if (choice?.kind !== "REFUND") return current;
+                                    return { ...current, [record.id]: { ...choice, categoryId: created.id } };
+                                  });
+                                  setCreatingFor(null);
+                                }}
+                                onCancel={() => setCreatingFor(null)}
+                              />
+                            )}
+                            </>
                           ) : asksBank ? null : (
+                            <>
                             <select
                               value={
                                 selected[record.id] ??
@@ -1168,12 +1196,16 @@ export function ImportPage({ me }: { me: Me }) {
                               }
                               disabled={!checked}
                               aria-label={`Categoria da linha ${record.lineNumber}`}
-                              onChange={(e) =>
+                              onChange={(e) => {
+                                if (e.target.value === NEW_CATEGORY) {
+                                  setCreatingFor(record.id);
+                                  return;
+                                }
                                 setSelected((current) => ({
                                   ...current,
                                   [record.id]: e.target.value,
-                                }))
-                              }
+                                }));
+                              }}
                             >
                               <option value="">Escolher…</option>
                               {leafCategories
@@ -1189,7 +1221,35 @@ export function ImportPage({ me }: { me: Me }) {
                                     {c.path}
                                   </option>
                                 ))}
+                              <option value={NEW_CATEGORY}>Criar nova categoria…</option>
                             </select>
+                            {creatingFor === record.id && (
+                              <ImportCategoryForm
+                                type={
+                                  record.amount && isNegative(record.amount)
+                                    ? "EXPENSE"
+                                    : "INCOME"
+                                }
+                                mains={(categories ?? []).filter(
+                                  (c) =>
+                                    !c.parentId &&
+                                    c.type ===
+                                      (record.amount && isNegative(record.amount)
+                                        ? "EXPENSE"
+                                        : "INCOME"),
+                                )}
+                                onCreated={(created) => {
+                                  // Selected in this line only; the other choices stay as they are.
+                                  setSelected((current) => ({
+                                    ...current,
+                                    [record.id]: created.id,
+                                  }));
+                                  setCreatingFor(null);
+                                }}
+                                onCancel={() => setCreatingFor(null)}
+                              />
+                            )}
+                            </>
                           )}
                         </td>
                       </tr>

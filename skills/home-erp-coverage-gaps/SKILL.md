@@ -7,14 +7,24 @@ description: Usar quando se procuram lacunas de teste no Home ERP, sobretudo em 
 
 Método normativo: [Standard, secção 3.0](../../docs/engineering/01-engineering-standard.md)
 (validação orientada à cobertura de critérios). A cobertura de linhas **não** é
-critério de aprovação e o projeto **não tem** ferramenta de cobertura
-(`@vitest/coverage-*` não está no lockfile). Instalar uma é uma dependência nova e
-exige aprovação do proprietário ([AGENTS.md](../../AGENTS.md)). Esta skill não a
-instala nem a pressupõe.
+critério de aprovação. O método principal é o de critérios, descrito abaixo; a
+medição de cobertura é uma ferramenta de apoio.
 
 Regras de teste, com os achados da QA-001:
 [qualidade dos testes](../home-erp-development/references/classes/qualidade-dos-testes.md)
 e a skill [`home-erp-testing`](../home-erp-testing/SKILL.md).
+
+## Medição de cobertura (ferramenta disponível)
+
+Desde 13/12/2026 há `@vitest/coverage-v8` 3.2.7 em `apps/api`, `apps/web` e
+`apps/backup-agent` ([ADR-0031](../../docs/decisions/ADR-0031-medicao-de-cobertura.md));
+comandos em [cobertura dos testes](../../docs/engineering/02-cobertura-dos-testes.md#medição-de-cobertura-ferramenta).
+Ao usá-la:
+
+- Localiza módulos sem cobertura como ponto de partida do passo 1; não substitui o passo 3.
+- Um ficheiro a 0% é uma pergunta («há critérios de produto aqui?»), não uma lacuna por si só.
+- Uma percentagem alta não prova um critério: cada critério liga-se a um teste concreto.
+- Sem limiar nem percentagem mínima, e fora do CI.
 
 ## Método
 

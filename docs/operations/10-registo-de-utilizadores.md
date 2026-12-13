@@ -22,11 +22,14 @@ O administrador da instância é o primeiro utilizador registado. É atribuído 
 - A definição vive na base de dados: um **restauro** devolve o valor que o backup tinha (se foi feito com o registo aberto, fica aberto). Verificar o estado depois de restaurar.
 - Se o utilizador administrador for apagado, `adminUserId` fica nulo e ninguém administra a instância; reatribuir manualmente: `update instance_settings set "adminUserId" = '<id>' where id = 1;`.
 - Não há transferência de administração. A gestão de acessos e de palavras-passe está [abaixo](#permissões-acessos-e-palavras-passe).
+- **Base de desenvolvimento (`pnpm setup` / `pnpm db:seed`):** o seed cria a conta de demonstração sem passar pelo registo, por isso atribui-lhe o administrador da instância **só se** não houver outro (ou se a própria demonstração já era administradora numa execução anterior). Nunca substitui um administrador definido. Numa base com outros utilizadores e sem administrador, não promove a conta de demonstração (cuja palavra-passe é pública) e regista um aviso. Recusa correr com `NODE_ENV=production`. Cobertura: `apps/api/test/integration/seed-demo.itest.ts`.
 
 ## Convites (desde a `0.4.0-alpha.0`, ainda sem release)
 
 Acrescentam uma pessoa ao household **mesmo com o registo fechado**.
 Modelo e razões em [ADR-0018](../decisions/ADR-0018-people-holders-and-invites.md).
+
+**Verificado no browser (13/12/2026, base de desenvolvimento descartável, dados fictícios):** o administrador cria um convite «Só leitura» para um email; a pré-visualização mostra a casa e o email; a aceitação cria a conta e entra no agregado; o início de sessão seguinte funciona; a pessoa convidada não vê Configurações; a escrita (`POST /people`, `POST /invites`) devolve 403 «O seu acesso é só de leitura» e a leitura devolve 200. **Não verificado:** reutilização do mesmo link depois de aceite; convite com validade expirada; o ecrã de Transações com a permissão de só leitura (não foi percorrido).
 
 - Só o administrador da instância emite e revoga, e só para o próprio household
   (ecrã **Família**; `GET/POST /invites`, `POST /invites/:id/revoke`).

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api, type Account, type Category, type PreviewRecord, type Statement } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { SeparateMovementDeclaration, separateMovementFlag, type LineRefusals } from './separate-movement';
+import { NEW_CATEGORY } from './ImportCategoryForm';
 
 /** What the person said about one positive line of a card statement. Empty kind = ignore it. */
 export interface CardChoice {
@@ -93,6 +94,7 @@ export function CardLineChoice({
   accounts,
   locale,
   refusals,
+  onNewCategory,
 }: {
   record: PreviewRecord;
   choice: CardChoice;
@@ -104,6 +106,8 @@ export function CardLineChoice({
   locale: string;
   /** Why previous confirmations refused this line as a possible duplicate. */
   refusals?: LineRefusals;
+  /** Opens the «Criar nova categoria» form of this line, when the page offers it. */
+  onNewCategory?: () => void;
 }) {
   const line = record.lineNumber;
   const existing = record.cardCredit?.existingPayment;
@@ -135,7 +139,11 @@ export function CardLineChoice({
         <select
           aria-label={`Categoria da linha ${line}`}
           value={choice.categoryId ?? ''}
-          onChange={(e) => onChange({ ...choice, categoryId: e.target.value })}
+          onChange={(e) =>
+            e.target.value === NEW_CATEGORY && onNewCategory
+              ? onNewCategory()
+              : onChange({ ...choice, categoryId: e.target.value })
+          }
         >
           <option value="">Categoria de receita…</option>
           {categories
@@ -145,6 +153,7 @@ export function CardLineChoice({
                 {c.path}
               </option>
             ))}
+          {onNewCategory && <option value={NEW_CATEGORY}>Criar nova categoria…</option>}
         </select>
       )}
       {(choice.kind === 'REFUND' || (choice.kind === 'PAYMENT' && !existing)) &&

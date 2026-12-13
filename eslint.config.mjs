@@ -26,6 +26,7 @@ export default tseslint.config(
       '**/vite.config.ts',
       '**/vitest.config.ts',
       '**/vitest.integration.config.ts',
+      '**/vitest.combined.config.ts',
       // Testes de integração (PostgreSQL real): verificados por `pnpm typecheck`.
       'apps/api/test/**',
       // O seed é verificado por `pnpm typecheck` com tsconfig.typecheck.json.

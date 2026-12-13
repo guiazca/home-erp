@@ -13,6 +13,8 @@ export interface ProblemDetails {
   detail?: string;
   errors?: Record<string, string[]>;
   correlationId?: string;
+  /** Machine-readable reason for the refusals the screens treat specially (e.g. CARD_PAYMENT_BANK_EXPENSE). */
+  code?: string;
 }
 
 export class ApiError extends Error {

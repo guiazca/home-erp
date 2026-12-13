@@ -692,10 +692,14 @@ export class TransactionsService {
         if (!bankExpense) throw new BadRequestException('Essa despesa não existe nesta conta, com este valor e nesta data.');
       } else if (matches.length > 0) {
         if (!input.separateMovement) {
-          throw new ConflictException(
-            `Já existe uma despesa de ${input.amount} nesta conta, em datas próximas (${matches[0]!.description}). ` +
+          // The code lets the screen tell this refusal (FIN-016) from other 409s. No amount in the text:
+          // the screen formats it in the card's currency and locale.
+          throw new ConflictException({
+            message:
+              `Já existe uma despesa nesta conta, em datas próximas (${matches[0]!.description}). ` +
               'Associe-a a este pagamento ou confirme que é outro movimento.',
-          );
+            code: 'CARD_PAYMENT_BANK_EXPENSE',
+          });
         }
         declaredSeparate = true;
       }

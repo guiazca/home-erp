@@ -24,6 +24,8 @@ interface ProblemDetails {
   instance?: string;
   correlationId?: string;
   errors?: Record<string, string[]>;
+  /** Machine-readable reason for a refusal the screens treat specially (e.g. CARD_PAYMENT_BANK_EXPENSE). */
+  code?: string;
 }
 
 @Catch()
@@ -82,11 +84,12 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 
       let detail: string | undefined;
       let errors: Record<string, string[]> | undefined;
+      let code: string | undefined;
 
       if (typeof body === 'string') {
         detail = body;
       } else if (typeof body === 'object' && body !== null) {
-        const b = body as { message?: unknown; error?: unknown };
+        const b = body as { message?: unknown; error?: unknown; code?: unknown };
         if (Array.isArray(b.message)) {
           // Saída do ValidationPipe.
           errors = groupValidationMessages(b.message as string[]);
@@ -94,6 +97,8 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         } else if (typeof b.message === 'string') {
           detail = b.message;
         }
+        // Only the explicit, machine-readable codes the code base throws on purpose.
+        if (typeof b.code === 'string') code = b.code;
       }
 
       return {
@@ -104,6 +109,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         instance,
         correlationId,
         errors,
+        ...(code ? { code } : {}),
       };
     }
 
