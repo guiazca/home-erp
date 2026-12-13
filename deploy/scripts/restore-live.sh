@@ -261,7 +261,7 @@ recover_access_state() {
     # Find the most recent pre_restore database, which may be the actual current
     # state left from an interrupted restore that the user is now recovering from.
     local pre_restore
-    pre_restore="$(adm -c "select datname from pg_database where datname like '${DB}_pre_restore_%' order by datname desc limit 1" 2>/dev/null)"
+    pre_restore="$(adm -c "select datname from pg_database where $(pre_restore_where "$DB") order by $(copy_order) limit 1" 2>/dev/null)"
     if [[ -n "$pre_restore" ]]; then
       source_db="$pre_restore"
       recovered=1
