@@ -10,10 +10,13 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convites, reembolsos) segue para a 0.4.0.
 
+Esta secção reúne o que está integrado em `origin/main` e **ainda não publicado**. Destina-se à 1.0.0 Stable (meta 31/12/2026, [congelamento](docs/plans/14-congelamento-funcional-1.0.0.md)). Não é uma release, não a autoriza e não aprova nenhum Gate.
+
 ### Corrigido
 
 - **Confirmação de importação por movimento** (IMP-014, [ADR-0029](docs/decisions/ADR-0029-import-atomicity-per-movement.md)): uma confirmação interrompida deixa a contagem do lote igual aos movimentos gravados, e a repetição só processa o que falta ([#80](https://github.com/guiazca/home-erp/pull/80), [#101](https://github.com/guiazca/home-erp/pull/101), [#146](https://github.com/guiazca/home-erp/pull/146)).
-- **Duplicado descartado volta a ficar por importar** (IMP-010, [#191](https://github.com/guiazca/home-erp/pull/191)).
+- **Duplicado descartado na confirmação deixa de ficar marcado como importado**, sem movimento nem ligação (IMP-023, [#191](https://github.com/guiazca/home-erp/pull/191)). O aviso «Talvez duplicado» passa a descrever a regra que a API aplica (IMP-024, mesma PR).
+- **Seed de desenvolvimento** (`pnpm db:seed`): a conta de demonstração passa a administradora da instância quando a base não tem administrador. Nunca substitui um administrador existente e recusa correr com `NODE_ENV=production` ([#195](https://github.com/guiazca/home-erp/pull/195)).
 - **Categoria escolhida mantém-se** quando uma linha importada é desmarcada e voltada a marcar ([#193](https://github.com/guiazca/home-erp/pull/193)).
 - **Pagamento de cartão que repete uma despesa bancária importada** pede confirmação antes de gravar ([#190](https://github.com/guiazca/home-erp/pull/190)).
 - **Conflito bancário recusado** mostra-se uma vez, com montantes formatados ([#194](https://github.com/guiazca/home-erp/pull/194)).
@@ -86,6 +89,7 @@ O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convite
 - Contas: instituição e tipo nas vistas; saldo inicial editável enquanto não há movimentos.
 - **Ligação de linha importada a movimento manual** (DE-11, [#161](https://github.com/guiazca/home-erp/pull/161)): uma linha pode ligar-se a um movimento manual de igual valor e moeda, em ±3 dias. A ligação não cria movimento nem altera saldo ou categoria. Confirmar sem ligação exige declaração explícita, auditada.
 - **Categoria criada a partir da pré-visualização da importação** ([#192](https://github.com/guiazca/home-erp/pull/192)).
+- **Medição de cobertura** com `@vitest/coverage-v8` 3.2.7 nos pacotes da API, da web e do backup-agent. Ferramenta de desenvolvimento: sem limiar e fora do CI, com a configuração em `pnpm-lock.yaml` ([ADR-0031](docs/decisions/ADR-0031-medicao-de-cobertura.md), [cobertura](docs/engineering/02-cobertura-dos-testes.md); [#196](https://github.com/guiazca/home-erp/pull/196)).
 - **Paginação por cursor** nas listas longas (DE-12): transações e seletor de débito ([#159](https://github.com/guiazca/home-erp/pull/159)), importações ([#177](https://github.com/guiazca/home-erp/pull/177)), cartões ([#174](https://github.com/guiazca/home-erp/pull/174)), contratos ([#175](https://github.com/guiazca/home-erp/pull/175)), transferências ([#176](https://github.com/guiazca/home-erp/pull/176)), recorrências e inbox ([#178](https://github.com/guiazca/home-erp/pull/178)), câmbio ([#185](https://github.com/guiazca/home-erp/pull/185)). Os limites que se mantêm estão no [estado atual](docs/operations/01-current-state.md).
 
 ## [0.3.0] — 2026-11-24

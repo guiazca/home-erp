@@ -8,7 +8,7 @@ o que já falhou apesar delas.
 QA-001: SEC-001, SEC-002.
 - **Prevenir:** manter atualizado o que lê pedidos antes da autenticação; recusar no proxy o que o cliente nunca envia. Relacionado, mas diferente (SEC-002, exige sessão com escrita e não derruba o serviço): texto livre com NUL ou Unicode inválido dá 400, não 500.
 - **Detetar:** corpos comprimidos, truncados e com bytes a mais, sem sessão, confirmando que o processo não reinicia; byte NUL em campos de texto autenticados.
-- **Rever:** proteção guardada só em memória (um reinício repõe-na); dependência nova no caminho antes da sessão.
+- **Rever:** um contador de proteção guardado só em memória perde-se com um reinício. Os limites de login são persistidos desde a PR #94 (ADR-0025, ainda proposto); um contador novo tem de sobreviver a um reinício, ou documentar porque não. Dependência nova no caminho antes da sessão.
 
 ## Um limite de tentativas contorna-se pela forma do pedido
 QA-001: BKP-005.

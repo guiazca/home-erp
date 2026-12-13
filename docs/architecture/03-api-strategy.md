@@ -1,6 +1,29 @@
 # Estratégia da API
 
-**Estado:** aprovado no Gate 0
+**Estado:** a estratégia (secções «REST, não GraphQL» a «Limites e proteção») foi
+aceite com o Gate 0, mas a aprovação formal do Gate 0 não está registada (ver
+[roadmap](../plans/00-roadmap-gates.md#estado-de-aprovação)). Esta página separa a
+**intenção** (o resto do documento) do **estado atual** (a secção seguinte).
+
+---
+
+## Estado atual (13/12/2026)
+
+Verificado contra o código de `origin/main` (`3fb7d13`). Quando isto mudar,
+atualizar esta secção.
+
+| Aspeto | Implementado |
+| --- | --- |
+| Base `/api/v1` | Sim, por `setGlobalPrefix`. Exceção: `/health/live` e `/health/ready` estão **fora** do prefixo |
+| Erros | Sim: `application/problem+json` com `type`, `title`, `status`, `detail`, `instance` e `correlationId`. Em produção não há stack trace na resposta |
+| Correlação | Sim: `correlation.middleware`, presente em logs e erros |
+| Sessão | Sim: **cookie** de sessão; a base guarda só o hash do token |
+| Paginação | Cursor nas listas longas (DE-12, 04–07/12/2026). Os limites que se mantêm estão no [estado atual](../operations/01-current-state.md) |
+| Idempotência | **Pelo corpo do pedido**: campo `idempotencyKey` (8 a 80 caracteres `[A-Za-z0-9_-]`) em transações, calendário e cartões alimentação. Nas importações a repetição é tratada pela deduplicação e pela confirmação por movimento ([ADR-0029](../decisions/ADR-0029-import-atomicity-per-movement.md)). O cliente web tem um parâmetro de cabeçalho `Idempotency-Key` em `apps/web/src/lib/api.ts`, mas nenhum chamador o usa e a API não o lê: é código morto, a tratar em separado |
+| Limites de autenticação | Sim: 8 falhas por endereço e conta e 30 por endereço em 10 minutos, persistidas desde a PR #94 ([ADR-0020](../decisions/ADR-0020-access-control.md); [ADR-0025](../decisions/ADR-0025-persistent-credential-failures.md), proposto) |
+| OpenAPI | Gerado pelo backend em `/api/docs`, **só fora de produção** (`apps/api/src/main.ts`). Em produção não está publicado |
+| Cliente do frontend | **Não gerado.** `apps/web/src/lib/api.ts` é escrito à mão e diz-o no cabeçalho. O [ADR-0008](../decisions/ADR-0008-generated-api-client.md) continua por cumprir; é dívida registada em [estado atual](../operations/01-current-state.md) |
+| Verificação de compatibilidade do cliente gerado | Não existe, porque o cliente não é gerado |
 
 ---
 

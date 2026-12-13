@@ -3,7 +3,7 @@
 **Última atualização:** 13 de dezembro de 2026
 **Estado:** vertical financeiro funcional em desenvolvimento local. A última release é a `v0.3.0` (24/11/2026). A `main` está em `0.4.0-alpha.0`; o trabalho de 25 e 26/11 está em `origin/main`, **sem tag, imagens publicadas ou release**.
 
-**Fase:** [congelamento funcional](../plans/14-congelamento-funcional-1.0.0.md) desde 26/11/2026; alvo 1.0.0 Stable a 31/12/2026.
+**Fase:** [congelamento funcional](../plans/14-congelamento-funcional-1.0.0.md) desde 26/11/2026; alvo 1.0.0 Stable a 31/12/2026. A aprovação formal de cada Gate está em [Estado de aprovação](../plans/00-roadmap-gates.md#estado-de-aprovação): só o Gate 5B tem aprovação registada.
 
 **⚠️ Dois P0 abertos em produção:**
 
@@ -185,6 +185,7 @@ após merge. Ver
 7. Autorização para usar dados reais
 8. Incrementos 2–5 de investimentos ([ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integration.md))
 9. Validação, com um extrato bancário real, da C8 e dos adiantamentos de cartão ([21](21-duvidas-em-aberto.md))
-10. Aceitar ou substituir o [ADR-0025](../decisions/ADR-0025-persistent-credential-failures.md) (limites de login que sobrevivem a um reinício). O código já está em `origin/main` (PR #94), mas o ADR continua «Proposto»
+10. Aceitar ou substituir o [ADR-0025](../decisions/ADR-0025-persistent-credential-failures.md) (limites de login que sobrevivem a um reinício). O código já está em `origin/main` (PR #94), mas o ADR continua «Proposto»; a evidência está no próprio ADR
+11. Registar ou confirmar a aprovação formal dos Gates 0 a 5, que não está registada no repositório ([roadmap, Estado de aprovação](../plans/00-roadmap-gates.md#estado-de-aprovação))
 
 Defeitos conhecidos por corrigir: [auditoria de 26/11](23-auditoria-funcional.md#por-corrigir).

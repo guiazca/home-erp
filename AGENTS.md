@@ -115,8 +115,10 @@ Nunca faças estas coisas por iniciativa própria:
 
 Em [`skills/`](skills/) está o saber prático sobre os erros que este projeto já
 cometeu: `home-erp-development` (antes de escrever código),
-`home-erp-testing` (testar e fazer QA) e `home-erp-review` (rever). **Não criam
-regras:** em caso de conflito prevalece este ficheiro. A fonte é `skills/`;
+`home-erp-testing` (testar e fazer QA), `home-erp-review` (rever),
+`home-erp-security-audit` (auditar autenticação, autorização, isolamento e
+segredos) e `home-erp-coverage-gaps` (procurar lacunas de teste antes de um PR).
+**Não criam regras:** em caso de conflito prevalece este ficheiro. A fonte é `skills/`;
 `.claude/skills/` e `.agents/skills/` são ligações para lá. Um defeito de um padrão
 novo segue a
 [aprendizagem contínua](skills/home-erp-development/references/aprendizagem.md).
