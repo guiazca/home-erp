@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type Account, type CardSummary, type Statement } from '../lib/api';
+import { api, ApiError, type Account, type CardSummary, type Statement } from '../lib/api';
 import { FormCard, MoneyField, SelectField, TextField } from '../ui';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
@@ -77,9 +77,6 @@ export function CardPaymentForm({
         `/transactions/card-payment-candidates?fromAccountId=${fromAccountId}&amount=${apiAmount}&date=${date}`,
       ),
   });
-  // A choice belongs to the amount, account and date it was made for.
-  useEffect(() => setBankChoice(null), [fromAccountId, apiAmount, date]);
-
   const pay = useMutation({
     mutationFn: () =>
       api.post('/transactions/card-payment', {
@@ -101,13 +98,27 @@ export function CardPaymentForm({
     },
   });
 
+  // A choice belongs to the amount, account and date it was made for; so does a refusal.
+  const resetPay = pay.reset;
+  useEffect(() => {
+    setBankChoice(null);
+    resetPay();
+  }, [fromAccountId, apiAmount, date, resetPay]);
+
+  // Only the FIN-016 refusal (identified by its code, not by the status alone) is
+  // presented by the warning below. Any other 409 keeps its ordinary error message.
+  const bankConflict = pay.error instanceof ApiError && pay.error.status === 409 && pay.error.problem.code === 'CARD_PAYMENT_BANK_EXPENSE';
+  // The warning is shown only while no choice is made; once one is, a refusal is the form error.
+  const bankAlert = bankChoice === null && apiAmount !== null && (bankConflict || (candidates.data ?? []).length > 0);
+  const formError = bankConflict && bankAlert ? undefined : (pay.error ?? statements.error);
+
   return (
     <FormCard
       title={`Pagar o cartão ${card.name}`}
       hint="O pagamento abate a dívida e a fatura. Não é uma nova despesa: a despesa aconteceu na compra."
       submitLabel="Confirmar pagamento"
       pending={pay.isPending}
-      error={pay.error ?? statements.error}
+      error={formError}
       onSubmit={() => pay.mutate()}
       onCancel={onCancel}
     >
@@ -151,11 +162,13 @@ export function CardPaymentForm({
         <input type="checkbox" style={{ width: 'auto' }} checked={allowExcess} onChange={(e) => setAllowExcess(e.target.checked)} />
         Aceito pagar a mais ou antecipadamente: o que a fatura não pedir fica como saldo a favor
       </label>
-      {bankChoice === null && apiAmount !== null && (candidates.data ?? []).length > 0 && (
+      {bankAlert && (
         <div className="alert alert--warning" role="alert">
           <p>
-            Já existe uma despesa de {formatMoney(apiAmount, card.currency, locale)} nesta conta, em datas próximas. Se é a saída deste pagamento,
-            associe-a: fica cancelada e o pagamento passa a ser o único movimento. Não é automático.
+            Já existe uma despesa de {formatMoney(apiAmount, card.currency, locale)} nesta conta, em datas próximas.
+            {(candidates.data ?? []).length > 0
+              ? ' Se é a saída deste pagamento, associe-a: fica cancelada e o pagamento passa a ser o único movimento. Não é automático.'
+              : ' Confirme se é outro movimento; o pagamento não associa nada automaticamente.'}
           </p>
           {(candidates.data ?? []).map((c) => (
             <div key={c.id} className="row small">
