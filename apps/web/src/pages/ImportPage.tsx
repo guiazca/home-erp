@@ -537,12 +537,16 @@ export function ImportPage({ me }: { me: Me }) {
   const uncategorised = (preview?.records ?? []).filter(
     (r) => selected[r.id] === "",
   );
-  const error =
-    analyse.error instanceof ApiError
-      ? analyse.error.problem
-      : confirm.error instanceof ApiError
-        ? confirm.error.problem
-        : null;
+  // Every failure is shown, including a lost connection (not an ApiError), never silently.
+  // A lost confirmation may still have been recorded: say so before the person repeats it.
+  const error = analyse.error
+    ? problemMessage(analyse.error)
+    : confirm.error
+      ? problemMessage(confirm.error) +
+        (confirm.error instanceof ApiError
+          ? ''
+          : ' A importação pode já ter sido gravada: confirme no histórico antes de repetir.')
+      : null;
 
   return (
     <>
@@ -569,7 +573,7 @@ export function ImportPage({ me }: { me: Me }) {
 
       {error && (
         <div className="alert alert--error" role="alert">
-          {error.detail ?? error.title}
+          {error}
         </div>
       )}
       {outcome && step === "upload" && (
