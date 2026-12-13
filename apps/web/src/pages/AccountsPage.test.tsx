@@ -138,4 +138,19 @@ describe('AccountsPage', () => {
     fireEvent.click(within(locked).getByRole('button', { name: 'Editar' }));
     expect(screen.queryByLabelText('Saldo inicial', { selector: '#ae-balance' })).toBeNull();
   });
+
+  it('marks an empty required name as invalid through native constraint validation', async () => {
+    mockApi({ 'GET /accounts': { body: [account({})] } });
+    renderWithClient(<AccountsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Nova conta' }));
+
+    const nameField = screen.getByLabelText<HTMLInputElement>('Nome');
+    fireEvent.change(nameField, { target: { value: '' } });
+
+    // O campo é obrigatório: o navegador bloqueia a submissão com a sua própria mensagem.
+    // A aplicação não mostra mensagem própria (observação OBS-UI-01 do relatório).
+    expect(nameField.required).toBe(true);
+    expect(nameField.validity.valueMissing).toBe(true);
+  });
 });
