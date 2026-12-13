@@ -1,9 +1,41 @@
 # Roadmap por Gates
 
-**Estado:** aprovado no Gate 0
+**Estado:** documento de planeamento. A aprovação formal de cada Gate **não é
+inferida** do código nem dos testes: está registada, ou não, na secção
+[Estado de aprovação](#estado-de-aprovação).
 
 A estrutura obrigatória de um Gate e as regras de aprovação estão em
 [Definição dos Gates](../constitution/06-gates-definition.md).
+
+---
+
+## Estado de aprovação
+
+Registo a **13/12/2026**. Separa três coisas: **implementado** (há código integrado
+em `origin/main`), **aprovado formalmente** (decisão do proprietário registada no
+repositório) e **futuro**. Ter código e testes não é aprovação, como diz a
+[definição dos Gates](../constitution/06-gates-definition.md).
+
+| Gate | Implementado | Aprovação formal registada | Evidência |
+| --- | --- | --- | --- |
+| **0** Fundação e decisões | Documentação, ADRs e threat model inicial | **Não registada.** O relatório de 08/08/2026 diz «aguarda decisão expressa do proprietário». Os documentos que dizem «aprovado no Gate 0» aguardam essa confirmação | [relatório](../reports/gate-0-report.md) |
+| **1** Skeleton executável | Monorepo, Compose, saúde, smoke tests, CI | **Não registada** | [inventário de evidências](../reports/gates-1-5-evidencias-pendentes.md) |
+| **2** Identidade e household | Sessões, Argon2id, isolamento, acessos ([ADR-0020](../decisions/ADR-0020-access-control.md)), limites de login | **Não registada**. Falta o threat model de identidade que o próprio Gate exige | idem |
+| **3** Financeiro core | Ledger, cartões, faturas, recorrências, reembolsos, contratos | **Não registada**. ADRs 0013, 0019 e 0021–0024 aceites | idem |
+| **4** Importação, ficheiros e auditoria | CSV, deduplicação, ligação manual, confirmação por movimento ([ADR-0029](../decisions/ADR-0029-import-atomicity-per-movement.md)) | **Não registada**. Falta o threat model de ficheiros e importação | idem |
+| **5** MVP operacional e recuperação | Backup, restauro e atualização ensaiados em Docker; pacote de produção | **Não registada**. Restauro num ambiente limpo **real** não demonstrado | idem; [09](../operations/09-backup-e-restauracao.md) |
+| **5B** Investimentos Brasil | Incremento 1 (cadastro), [PR #20](https://github.com/guiazca/home-erp/pull/20). Incrementos 2–5 não autorizados | **Aprovado pelo proprietário a 22/11/2026**, como exceção de execução paralela e só com dados fictícios | [secção Gate 5B](#gate-5b--investimentos-brasil) |
+| **6** Agenda e notificações | Não aberto. O calendário financeiro é a extensão E2 de 26/11, que **não** abre o Gate 6 | **Não aberto** | [extensões de 26/11](#extensões-limitadas-de-26112026) |
+| **7** Gestão médica | Não iniciado | **Bloqueado** até a política de dados médicos ser aprovada | — |
+| **8–10** | Não iniciados | Planeados | — |
+
+Além dos Gates, o proprietário autorizou por escrito, a 26/11/2026, as
+[extensões limitadas](#extensões-limitadas-de-26112026) e as
+[interpretações do congelamento](../plans/14-congelamento-funcional-1.0.0.md#interpretações-aprovadas-26112026).
+Essas autorizações **não abrem nem aprovam Gates**.
+
+Quem aprova um Gate é só o proprietário. Os Gates 1 a 5 não se consideram
+concluídos até haver essa decisão registada.
 
 ---
 
@@ -225,10 +257,10 @@ de mercado. Entrada: pipeline de ficheiros maduro.
 | Versão / período | Estado | Objetivo | Referência |
 | --- | --- | --- | --- |
 | **0.2.0** | Código integrado na `main` e tag `v0.2.0`; sem instalação operacional no servidor definitivo | Parcelamentos, backup/restauro e ecrãs de recorrências, serviços e CSV; correções de segurança | [PR #6](https://github.com/guiazca/home-erp/pull/6), [#3](https://github.com/guiazca/home-erp/issues/3) |
-| **0.3.0** | Publicada a 24/11/2026 (tag `v0.3.0`) | Contas/cartões, orçamentos, correções de integridade e testes básicos do frontend; o restante da #7 (relatórios avançados, convites, reembolsos) passa à 0.4.0 | [#7](https://github.com/guiazca/home-erp/issues/7) |
-| **0.4.0 — em desenvolvimento** | `0.4.0-alpha.0`; trabalho de 25–26/11 na `main` local, sem publicação | Cartões alimentação (prazo 31/12), contratos e auditoria a três níveis; convites por priorizar | [#24](https://github.com/guiazca/home-erp/issues/24), [15](../operations/15-cartoes-alimentacao.md), [16](../operations/16-contratos-e-auditoria.md) |
+| **0.3.0** | Publicada a 24/11/2026 (tag `v0.3.0`) | Contas/cartões, orçamentos, correções de integridade e testes básicos do frontend; o restante da #7 (dashboard, fornecedores, convites, reembolsos) passa à 0.4.0, como consta do [CHANGELOG](../../CHANGELOG.md) | [#7](https://github.com/guiazca/home-erp/issues/7) |
+| **0.4.0 — em desenvolvimento** | `0.4.0-alpha.0`; trabalho de 25–26/11 integrado em `origin/main`, sem tag nem publicação | Conteúdo já integrado e ainda não publicado (ver «Não lançado» no [CHANGELOG](../../CHANGELOG.md)): cartões alimentação, contratos e auditoria, pessoas e convites, reembolsos e calendário financeiro. Publicar só depois de uma decisão de release | [#24](https://github.com/guiazca/home-erp/issues/24), [15](../operations/15-cartoes-alimentacao.md), [16](../operations/16-contratos-e-auditoria.md) |
 | **Investimentos Brasil — Gate 5B** | Incremento 1 (cadastro) integrado ([PR #20](https://github.com/guiazca/home-erp/pull/20)); incrementos 2–5 não autorizados; só dados fictícios | Operações e ligação ao ledger em incrementos posteriores, condicionados a D2 e D4–D8; não equivale a aprovação de produção | [#14](https://github.com/guiazca/home-erp/issues/14), [PR #15](https://github.com/guiazca/home-erp/pull/15) |
-| **1.0.0 Stable (meta: 31/12/2026)** | [Congelamento funcional](14-congelamento-funcional-1.0.0.md) desde 26/11; critérios de saída por definir | Estabilidade, segurança, integridade financeira e qualidade; **não autoriza release nem deployment** | [14](14-congelamento-funcional-1.0.0.md) |
+| **1.0.0 Stable (meta: 31/12/2026)** | [Congelamento funcional](14-congelamento-funcional-1.0.0.md) desde 26/11; critérios de saída em **proposta, por aprovar** pelo proprietário ([proposta QA-001](../reports/qa/criterios-1.0.0-proposta.md), observada a 27/11 em `71db752`) | Estabilidade, segurança, integridade financeira e qualidade; **não autoriza release nem deployment** | [14](14-congelamento-funcional-1.0.0.md) |
 | **Janeiro de 2027 (meta)** | Planeado; dependente de autorização | Validação operacional e preparação para uso real no OnPromise, incluindo recuperação demonstrada num ambiente limpo | Gate 5, [#7](https://github.com/guiazca/home-erp/issues/7) |
 | **Release Management & Distribution** | Implementado e integrado na `main`; ciclos Development, Beta (`0.3.0-beta.1`) e Stable (`0.3.0`) executados a 24/11/2026 | Versão semântica, canais Development/Beta/Stable, `GET /api/v1/system/version`, manifesto JSON, GitHub Releases + changelog, imagens com digest. Iniciativa transversal ordenada pelo proprietário (fora da sequência de Gates; não altera critérios de nenhum). Só consulta: sem atualização automática | [ADR-0016](../decisions/ADR-0016-release-management.md), [contrato](../operations/14-contrato-releases.md) |
 | **Design System / Storybook** | Planeado; posterior à prioridade financeira | Auditoria e ADR primeiro; implementação apenas com aprovação explícita de dependências estruturais | [#5](https://github.com/guiazca/home-erp/issues/5) |

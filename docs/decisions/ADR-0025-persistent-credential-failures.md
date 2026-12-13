@@ -77,6 +77,45 @@ Reiniciar a API deixa de dar tentativas novas. Sem dependências novas.
 - Não trava um ataque distribuído por muitos endereços (limite já no ADR-0020),
   nem o contorno da mitigação da 0.3.0, que é do nginx e do código da 0.3.0.
 
+## Estado da implementação (13/12/2026)
+
+Esta secção acrescenta evidência para a decisão de aceitar ou não o ADR. **Não
+altera o estado**, que é do proprietário. Não foram reexecutadas suítes de testes
+nesta consolidação: a evidência é leitura do código e do histórico.
+
+- **Integrado:** PR #94, «Fix/sec 001 throttle persistence», fundida a 30/11/2026
+  (commit `396f8d0`), em `origin/main`. Ainda não está numa release.
+- **Migration:** `20261126300000_credential_failures`, tabela `credential_failures`
+  sem `household_id`.
+
+| Ponto da decisão | Onde está | Cobertura |
+| --- | --- | --- |
+| 1. Decisão em memória, num passo síncrono, antes de qualquer espera | `credential-throttle.ts`, `begin()`: contagem e verificação do limite antes do primeiro `await` | `credential-throttle.spec.ts` e `login-throttle.bursts.spec.ts` |
+| 2. Gravar antes de verificar; falha fechada | `begin()`: se `store.add` falha, a contagem é desfeita e o erro sobe; o segredo nunca é verificado | `credential-throttle.persistence.spec.ts`: «fails closed…» e «the attempt is stored before the caller may check the secret» |
+| 3. Recarregar os últimos 10 minutos antes de aceitar pedidos | `onModuleInit()` chama `restore()`, que lê `since(agora − 10 min)` | «limits survive a restart…» (4 casos) |
+| 4. Chaves em SHA-256, sem endereços nem emails em claro | `hash()` em `credential-throttle.ts`; o modelo `CredentialFailure` só tem `accountKey`, `addressKey` (`Char(64)`) e `failedAt` | «stores no address and no e-mail in readable form» |
+| 5. Sucesso apaga a própria tentativa e desliga as da conta; o endereço continua a contar | `succeeded()` faz `remove(id)` e `forgetAccount(key)`; o endereço só perde esta tentativa | «a success clears the account and not the address, also after a restart» |
+| 6. Só tentativas avaliadas são gravadas; limpeza dos mais de 10 minutos na escrita seguinte | Pedidos bloqueados lançam 429 antes de `add`; `PrismaFailureStore.add` apaga as linhas anteriores a `failedAt − 10 min` | «the block still ends ten minutes…», «repeated restarts never add up…» |
+| 7. Falha na limpeza não estraga um login certo; aviso sem chaves | `settle()` apanha o erro e regista `credential_failure_cleanup_failed` | «a failure to clean up never breaks a successful sign-in» |
+
+Testes de integração contra PostgreSQL: `apps/api/test/integration/credential-failures.itest.ts`
+(não reexecutado nesta consolidação).
+
+**Limites que a decisão já assume:** uma só instância da API; o desbloqueio por
+reinício deixa de existir; uma migration nova que faz um backup anterior exigir
+`recover.sh --allow-older-schema` ([09](../operations/09-backup-e-restauracao.md)).
+
+**Onde a aceitação tem efeito documental:** o próprio ADR diz que substitui, em
+parte, o ponto «Contagens em memória: um reinício da API limpa-as» do
+[ADR-0020](ADR-0020-access-control.md). Se for aceite, essa parte do ADR-0020
+passa a ser substituída por este; a anotação no ADR-0020 é decisão do proprietário,
+como manda o [registo de decisões](README.md).
+
+**Documentos que ainda descrevem o estado antigo (só para 0.3.0 e anteriores):**
+[24](../operations/24-contencao-sec-001.md) e [07](../operations/07-auditoria-0.1.0.md)
+são históricos e descrevem as instalações antigas. A contenção da 0.3.0 continua
+válida para as instalações que não tenham a correção.
+
 ## Quando reconsiderar
 
 Se houver mais do que uma instância da API, ou se a espera sem desbloqueio por

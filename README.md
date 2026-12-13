@@ -62,26 +62,27 @@ ocupada nesta máquina).
 
 ## O que já funciona
 
-- Registo, sessões seguras e isolamento por household
-- Contas em várias moedas e países, com saldos calculados
-- Categorias hierárquicas
-- Receitas, despesas e transferências
-- Cartões de crédito com ciclos e faturas
-- Compras parceladas como série ligada a uma origem única
-- Pagamento de fatura sem duplicar a despesa
-- Dashboard com saldos, fluxo do mês, compromissos e maiores categorias
-- Recorrências com cobranças esperadas e deteção de ausência
-- Faturas de consumo com leituras, mapa histórico e decomposição de variação
-- Financial Inbox com evidência por item
-- Importação de extratos CSV com deduplicação e confirmação humana
+Resumo. A lista completa, com limites e evidência, está no
+[estado atual](docs/operations/01-current-state.md).
+
+- Registo, sessões, isolamento por household e acessos (total ou só leitura)
+- Contas e cartões em várias moedas e países, com saldos calculados
+- Cartões de crédito com ciclos, faturas, pagamentos e saldo a favor
+- Receitas, despesas, transferências e reembolsos ligados
+- Recorrências, calendário financeiro, contratos e fornecedores
+- Faturas de consumo, divergências e Financial Inbox
+- Orçamentos mensais, relatórios e câmbio, sempre por moeda
+- Importação CSV (Millennium BCP, Banco do Brasil e Bradesco) com deduplicação e confirmação humana
+- Backup, restauro e atualização, com ensaio isolado ([documento 09](docs/operations/09-backup-e-restauracao.md))
+- Pacote Docker de produção em [`deploy/`](deploy/), ainda não instalado numa máquina real
 
 ## O que ainda não existe
 
-Importação OFX e outros formatos, conciliação de importados contra lançamentos
-existentes, orçamentos, contratos com auditoria a três níveis, anexos, exportação,
-backup e restore, CI e lint. Ver
-[mandatos em fila](docs/plans/04-queued-mandates.md) e o
-[estado atual](docs/operations/01-current-state.md).
+Autenticação de dois fatores, autorização por titular, importação OFX, XLSX,
+CAMT ou MT940, conciliação geral de movimentos importados, anexos de contratos e
+faturas, e operações de investimento. Ver a lista completa em
+[estado atual](docs/operations/01-current-state.md#o-que-não-existe) e os
+[mandatos em fila](docs/plans/04-queued-mandates.md).
 
 ## Arquitetura
 

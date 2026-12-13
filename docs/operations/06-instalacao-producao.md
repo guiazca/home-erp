@@ -39,7 +39,7 @@ Guarde uma cópia desse ficheiro fora do servidor (gestor de palavras-passe). **
 
 **Com Infisical** (padrão do OnPromise): ver [`deploy/infisical/README.md`](../../deploy/infisical/README.md). O Agent escreve `/srv/homelab/secrets/home-erp/.env` e (serviço de backup, menor privilégio) `backup-agent.env`; arranca-se com `ENV_FILE=…/.env BACKUP_AGENT_ENV_FILE=…/backup-agent.env`.
 
-Definições relevantes (em `.env.example`):
+Definições relevantes (em `deploy/.env.example`):
 
 | Variável | Notas |
 | --- | --- |
@@ -51,11 +51,11 @@ Definições relevantes (em `.env.example`):
 
 ```bash
 docker login                                         # repositório privado guiazca/home-erp no Docker Hub
-HOME_ERP_VERSION=0.1.0 docker compose -f compose.prod.yaml up -d
+HOME_ERP_VERSION=<versão a instalar, por exemplo 0.3.0> docker compose -f compose.prod.yaml up -d
 docker compose -f compose.prod.yaml ps               # api, postgres e web em "healthy"
 ```
 
-As imagens (`guiazca/home-erp:api-<versão>` e `web-<versão>`, linux/amd64) são publicadas pelo workflow manual **Publish Docker images** (GitHub Actions → Run workflow, a partir da `main`; corre lint, typecheck, testes e secret-scan antes de publicar; recusa sobrescrever uma versão existente). Cada publicação cria também tags imutáveis `api-<sha completo>` e `web-<sha completo>`. Para construir no servidor em vez de descarregar: `docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build`. Defina `HOME_ERP_VERSION` no `.env` para não o repetir.
+As imagens (`guiazca/home-erp:api-<versão>` e `web-<versão>`, linux/amd64) são publicadas pelo workflow **Release** (`.github/workflows/release.yml`). Corre quando o proprietário empurra uma tag `vX.Y.Z` (estável) ou `vX.Y.Z-beta.N` (beta), ou manualmente para o canal Development a partir da `main`. Antes de publicar, corre o secret-scan, o lint, o typecheck e os testes unitários e de integração, com migrations e *drift*, e **recusa sobrescrever uma versão existente**. As imagens `backup-agent-<versão>` saem no mesmo ciclo. Cada publicação cria também tags imutáveis `api-<sha completo>` e `web-<sha completo>`. Para construir no servidor em vez de descarregar: `docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build`. Defina `HOME_ERP_VERSION` no `.env` para não o repetir.
 
 Abrir `http://<WEB_BIND>:<WEB_PORT>` e criar a conta do agregado. HTTPS por proxy reverso (Traefik do OnPromise) é uma decisão futura; quando existir, ligar o serviço `web` à rede `proxy` num ficheiro de override e pôr `COOKIE_SECURE=true`.
 
@@ -94,20 +94,15 @@ Verificar a integridade a qualquer momento: `./scripts/verify-backup.sh <conjunt
 
 Confirma que o dump restaura sem erros, que as contagens batem com as do backup e que cada ficheiro restaurado tem o SHA-256 guardado na base.
 
-**Restauro real** (perda da base ou do servidor; manual e deliberado, nunca automático):
-
-1. Instalar a stack (passos 1–2, com os **mesmos** segredos) e arrancar só o PostgreSQL: `docker compose -f compose.prod.yaml up -d postgres`.
-2. Parar a API se estiver a correr: `docker compose -f compose.prod.yaml stop api web`.
-3. A base tem de estar vazia (instalação nova). Se não estiver, **não continuar**: restaurar para um projeto novo (`COMPOSE_PROJECT_NAME=home-erp-novo`) e só depois trocar.
-4. `docker compose -f compose.prod.yaml exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --exit-on-error' < <conjunto>/db.dump`
-5. Ficheiros: `docker run --rm -v <projeto>-files:/data -v <conjunto>:/in:ro postgres:17-bookworm tar xzf /in/files.tar.gz -C /data`
-6. `docker compose -f compose.prod.yaml up -d` e confirmar o acesso e as contagens.
+**Restauro real** (perda da base ou do servidor; manual e deliberado, nunca automático): siga o procedimento do [documento 09, «Recuperação sem a API»](09-backup-e-restauracao.md#recuperação-sem-a-api-nem-o-serviço), com `recover.sh`, e tenha em conta a nota «Por confirmar» desse documento sobre bases perdidas. **Não use o `pg_restore` manual que este guia descrevia:** a API passou a recusar arrancar sobre uma base perdida (BKP-010), e o restauro manual não reconcilia os acessos nem respeita o bloqueio de escritas (D12, BKP-008).
 
 ## 7. Recuperar sem o Infisical
 
 O ficheiro `.env` já renderizado continua válido enquanto existir em disco; a aplicação não consulta o Infisical em tempo de execução. Se o Agent ou o Infisical estiverem em baixo, arrancar normalmente com `ENV_FILE`. Se o `.env` se perdeu, repor a partir da cópia dos segredos. Gerar segredos novos (`gen-secrets.sh`) só serve numa instalação nova: a palavra-passe do PostgreSQL só é aplicada na criação do volume. Trocar `SESSION_SECRET` apenas termina as sessões abertas.
 
-## Estado verificado (2026-11-20)
+## Estado verificado em 20/11/2026 (stack 0.2.0)
+
+Tabela **histórica**: regista o que foi verificado a 20/11/2026, na stack 0.2.0. Desde então entraram alterações ao backup, ao restauro e ao arranque (0.3.0 e `main`) que **não** foram repetidas nesta stack. Para o estado atual, ver [estado atual](01-current-state.md) e o [documento 09](09-backup-e-restauracao.md).
 
 | Item | Estado |
 | --- | --- |

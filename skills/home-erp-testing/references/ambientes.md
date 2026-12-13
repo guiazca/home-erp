@@ -57,8 +57,9 @@ Para uma *stack* de teste: `-f deploy/compose.prod.yaml` **sempre**, incluindo n
 letras e algarismos) **e passar o mesmo valor em `-p`**; e exportar `ENV_FILE`,
 `BACKUP_AGENT_ENV_FILE`, `HOME_ERP_IMAGE` (local), `HOME_ERP_VERSION` e
 `BACKUP_HOST_DIR` (novo e vazio) **em cada comando seguinte**, incluindo o
-`recover.sh`: sem eles, valem a imagem publicada 0.2.0 e
-`/srv/backups/home-erp`.
+`recover.sh`. `HOME_ERP_VERSION` **não tem valor por omissão**: sem ela o Compose
+recusa-se a arrancar (BKP-014). `HOME_ERP_IMAGE` tem a omissão `guiazca/home-erp`;
+`BACKUP_HOST_DIR` tem a omissão `/srv/backups/home-erp`.
 
 As variáveis podem **não sobreviver entre chamadas** de um agente: defini-las e
 confirmá-las no **mesmo comando** que age.

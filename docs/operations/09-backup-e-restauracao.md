@@ -1,6 +1,6 @@
-# Backup e restauração (0.2.0)
+# Backup e restauração
 
-Estado: implementado e testado em Docker local com dados fictícios. **Não validado no servidor OnPromise** (ver «Por validar no servidor»).
+Estado: implementado na 0.2.0 e alterado até à `main` de 13/12/2026 (ver [CHANGELOG](../../CHANGELOG.md), secção «Não lançado»). Testado em Docker local com dados fictícios. **Não validado no servidor OnPromise** (ver «Por validar no servidor»).
 
 ## Arquitetura
 
@@ -143,9 +143,31 @@ Nada disto foi feito pelo desenvolvimento; é o procedimento a seguir quando o p
 
 1. Segredos: `./scripts/add-agent-token.sh` (instalação existente) ou `gen-secrets.sh` (nova). Cria o ficheiro **próprio** do serviço, `.env.backup-agent` (`BACKUP_AGENT_ENV_FILE`), só com `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` e `BACKUP_AGENT_TOKEN`; o `.env` da API recebe o mesmo token. O serviço **nunca** vê `SESSION_SECRET` nem `DATABASE_URL`. Com Infisical: sub-pasta `/home-erp/backup-agent` e o modelo `home-erp-backup-agent.env.tmpl` (ver `deploy/infisical/README.md`).
 2. Criar o diretório de destino e dar-lhe ao uid 1000: `mkdir -p /srv/backups/home-erp && chown 1000:1000 /srv/backups/home-erp` (ou definir `BACKUP_HOST_DIR`). **Idealmente outro disco/máquina montado**; um destino no mesmo disco não protege de uma falha do disco.
-3. Imagens: `backup-agent-<versão>` (publicação manual pelo workflow; ou `-f compose.build.yaml`). `HOME_ERP_VERSION=<versão a instalar> docker compose -f compose.prod.yaml up -d`. A variável é obrigatória: sem ela o Compose recusa-se a arrancar (BKP-014).
+3. Imagens: `backup-agent-<versão>` (publicada pelo workflow Release, ver [06](06-instalacao-producao.md); ou `-f compose.build.yaml`). `HOME_ERP_VERSION=<versão a instalar> docker compose -f compose.prod.yaml up -d`. A variável é obrigatória: sem ela o Compose recusa-se a arrancar (BKP-014).
 4. Aceder a Configurações → Backup e restauração; confirmar «Destino utilizável»; **Backup agora**; **Verificar**; **Ensaiar restauro**.
 5. Definir agendamento e retenção.
+
+## Arranque recusado
+
+Ainda não publicado (secção «Não lançado» do [CHANGELOG](../../CHANGELOG.md)). Corrige
+o caso em que uma instalação que já tinha dados perdia a base (BKP-010, decisão D6):
+antes, o arranque criava a base vazia e quem se registasse primeiro ficava
+administrador.
+
+Como decide (`apps/api/src/cli/preflight.ts` e `apps/api/src/instance/installation.ts`):
+
+- o **preflight** corre no contentor **antes** de `prisma migrate deploy` (`deploy/api-entrypoint.sh`) e só lê;
+- a **prova de instalação anterior** é o ficheiro `.home-erp-installation` no volume de ficheiros (`STORAGE_DIR`), escrito quando a instalação tem o primeiro utilizador. Qualquer outro conteúdo nesse volume também conta como prova, exceto `lost+found`;
+- a base é classificada como `missing` (falta), `blank` (sem tabelas), `no-users` ou `has-users`;
+- com prova de instalação anterior e base em falta, vazia ou sem utilizadores, a API **recusa-se a arrancar**, e nada é criado nem migrado. Se o volume não puder ser lido, também recusa: em dúvida nunca é «instalação nova»;
+- sem prova, é uma instalação nova: arranca e grava a marca.
+
+Se a base for esvaziada **com a API a correr**, o registo fica fechado, também com
+convite. Os testes deste comportamento estão em `scripts/test-boot-guard.mjs`
+(não reexecutados nesta revisão).
+
+**Efeito na recuperação:** uma base perdida já não se repõe por um arranque
+vazio. Ver a secção seguinte, que descreve o que está por confirmar.
 
 ## Recuperação sem a API (nem o serviço)
 
@@ -157,7 +179,9 @@ ENV_FILE=… BACKUP_AGENT_ENV_FILE=… ./scripts/recover.sh default home-erp-AAA
 # pede «RESTAURAR <nome>»; corre um contentor descartável com a imagem do backup-agent
 ```
 
-Faz: verificar → ensaio isolado → backup de segurança → restauro com bloqueio (`--maintenance`). Só precisa de Docker. Se o próprio PostgreSQL estiver perdido: subir só o `postgres` com um volume novo (nova base vazia + migrations pela API) e correr o `recover.sh`; o dump traz `_prisma_migrations`.
+Por baixo, `recover.sh` chama `restore-full.sh` dentro do contentor do backup-agent. Este encadeia verificação, ensaio isolado, backup de segurança e restauro com bloqueio, e para no primeiro erro. `restore-full.sh` é um script do anfitrião dentro da imagem; não é um quinto script do serviço: o serviço continua a executar só os quatro de `SCRIPTS`.
+
+Faz: verificar → ensaio isolado → backup de segurança → restauro com bloqueio (`--maintenance`). Só precisa de Docker. Se o próprio PostgreSQL estiver perdido: subir só o `postgres` com um volume novo e correr o `recover.sh`; o dump traz `_prisma_migrations`. **Por confirmar:** com a marca de instalação no volume de ficheiros, o arranque da API recusa uma base vazia, por isso as migrations **não** podem ser aplicadas pela API nesse caso. O procedimento para as aplicar à mão antes do restauro não foi ensaiado nesta revisão. Até ser ensaiado, a recuperação de uma base perdida depende de decisão e validação do proprietário.
 
 Se o serviço morreu a meio de um restauro: o ecrã mostra «Requer atenção» e as escritas ficam bloqueadas. Repetir o restauro (do mesmo backup ou do `prerestore`) com `recover.sh` pode concluir a recuperação. Se o script parar com instruções, o bloqueio mantém-se e a decisão é do administrador, no servidor. **Não há desbloqueio pelo browser.**
 

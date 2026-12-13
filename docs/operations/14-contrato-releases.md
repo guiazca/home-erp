@@ -314,7 +314,7 @@ commit `096079e`, versão `0.3.0-alpha.1`, dispararam-se pela `main`; os três j
 | Digests do manifesto × Docker Hub (`api`, `web`, `backup-agent`) | Coincidem; `api-development` aponta para o mesmo digest da `api-0.3.0-alpha.1` |
 | Release `channel-development` (pré-lançamento) com `manifest.json` e `manifest.json.sha256` | Criada; `sha256sum -c` → OK |
 | Download do manifesto via API REST com token GitHub | OK (§3). Sem token: `404` (repositório privado) |
-| `/releases/latest` | `404` — ainda não existe nenhuma release estável, como esperado |
+| `/releases/latest` | `404` **no momento deste ciclo de development (24/11), antes da Stable.** Desde o ciclo Stable (abaixo), `/releases/latest` aponta para `v0.3.0` |
 | Imagem da API publicada, obtida pelo `pinnedReference` e executada | `GET /api/v1/system/version` devolve versão, canal, commit e nº de build **iguais ao manifesto**; `image.digest` (injetado) igual ao digest do manifesto; sem token → `401` |
 
 O token usado no teste foi o do `gh` do proprietário (scope `repo`, mais largo do que o
