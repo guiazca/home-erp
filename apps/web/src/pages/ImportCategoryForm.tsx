@@ -1,9 +1,12 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, type Category } from "../lib/api";
 import { ErrorAlert } from "../ui";
 
 const NEW_MAIN = "__nova_principal__";
+
+/** Valor do seletor de categoria que abre a criação de uma nova categoria. */
+export const NEW_CATEGORY = "__nova__";
 
 /**
  * Cria uma subcategoria do tipo do movimento na linha em edição. Pode criar a
@@ -22,6 +25,14 @@ export function ImportCategoryForm({
   onCancel: () => void;
 }) {
   const queryClient = useQueryClient();
+  // Closed form: a category created later is still saved, but is not selected for the line.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
   const [name, setName] = useState("");
   const [parentId, setParentId] = useState("");
   const [mainName, setMainName] = useState("");
@@ -40,7 +51,9 @@ export function ImportCategoryForm({
       }
       return api.post<Category>("/categories", { name: name.trim(), type, parentId: parent });
     },
-    onSuccess: (created) => onCreated(created),
+    onSuccess: (created) => {
+      if (open.current) onCreated(created);
+    },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["categories"] }),
   });
 

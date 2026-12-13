@@ -13,7 +13,7 @@ import {
   type PreviewRecord,
 } from "../lib/api";
 import { useCursorPaging } from "../lib/use-cursor-paging";
-import { ImportCategoryForm } from "./ImportCategoryForm";
+import { ImportCategoryForm, NEW_CATEGORY } from "./ImportCategoryForm";
 import { formatDate, formatMoney, isNegative } from "../lib/format";
 import { Alert, problemMessage } from "../ui";
 import {
@@ -67,9 +67,6 @@ type ImportOutcome = {
 type Selection = { recordId: string } & Record<string, unknown>;
 
 /** Contas que recebem extratos: de dinheiro e de cartão de crédito. */
-/** Valor do seletor de categoria que abre a criação de uma nova categoria. */
-const NEW_CATEGORY = "__nova__";
-
 const isImportTarget = (a: Account): boolean =>
   (a.kind === "ASSET" && a.type !== "MEAL_BENEFIT") || a.type === "CREDIT_CARD";
 
@@ -1012,6 +1009,9 @@ export function ImportPage({ me }: { me: Me }) {
                                   }
                                   return next;
                                 });
+                                if (!e.target.checked) {
+                                  setCreatingFor((current) => (current === record.id ? null : current));
+                                }
                                 setDeclared((current) => ({
                                   ...current,
                                   [record.id]: false,
@@ -1135,15 +1135,19 @@ export function ImportPage({ me }: { me: Me }) {
                             />
                           )}
                           {asksCard ? (
+                            <>
                             <CardLineChoice
                               record={record}
                               choice={cardChoices[record.id] ?? { kind: "" }}
-                              onChange={(next) =>
+                              onChange={(next) => {
+                                // Another kind of line, or none: an open creation form no longer applies.
+                                setCreatingFor((current) => (current === record.id ? null : current));
                                 setCardChoices((current) => ({
                                   ...current,
                                   [record.id]: next,
-                                }))
-                              }
+                                }));
+                              }}
+                              onNewCategory={() => setCreatingFor(record.id)}
                               cardId={card!.id}
                               refusals={refusalOf(record)}
                               currency={card!.currency}
@@ -1151,6 +1155,23 @@ export function ImportPage({ me }: { me: Me }) {
                               accounts={accounts ?? []}
                               locale={locale}
                             />
+                            {creatingFor === record.id && (
+                              <ImportCategoryForm
+                                type="INCOME"
+                                mains={(categories ?? []).filter((c) => !c.parentId && c.type === "INCOME")}
+                                onCreated={(created) => {
+                                  // Only a refund line that is still a refund takes it.
+                                  setCardChoices((current) => {
+                                    const choice = current[record.id];
+                                    if (choice?.kind !== "REFUND") return current;
+                                    return { ...current, [record.id]: { ...choice, categoryId: created.id } };
+                                  });
+                                  setCreatingFor(null);
+                                }}
+                                onCancel={() => setCreatingFor(null)}
+                              />
+                            )}
+                            </>
                           ) : asksBank ? null : (
                             <>
                             <select

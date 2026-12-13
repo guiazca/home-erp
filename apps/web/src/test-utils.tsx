@@ -22,9 +22,9 @@ export interface FetchCall {
  * «MÉTODO /caminho» para a resposta (`status` + `body`). Devolve as chamadas
  * feitas, para os testes verificarem o que o ecrã enviou.
  */
-export function mockApi(
-  routes: Record<string, { status?: number; body?: unknown } | ((call: FetchCall) => { status?: number; body?: unknown })>,
-) {
+type Answer = { status?: number; body?: unknown };
+
+export function mockApi(routes: Record<string, Answer | ((call: FetchCall) => Answer | Promise<Answer>)>) {
   const calls: FetchCall[] = [];
   vi.stubGlobal(
     'fetch',
@@ -35,10 +35,12 @@ export function mockApi(
       calls.push(call);
       const route = routes[`${method} ${path}`];
       if (!route) return Promise.resolve(new Response(JSON.stringify({ title: `sem rota ${method} ${path}`, status: 404 }), { status: 404 }));
-      const { status = 200, body = null } = typeof route === 'function' ? route(call) : route;
-      const text = body === null ? '' : JSON.stringify(body);
-      // A 204 cannot carry a body, not even an empty one.
-      return Promise.resolve(new Response(status === 204 ? null : text, { status }));
+      // A route may answer later (a promise), for a test that must act while a request is pending.
+      return Promise.resolve(typeof route === 'function' ? route(call) : route).then(({ status = 200, body = null }) => {
+        const text = body === null ? '' : JSON.stringify(body);
+        // A 204 cannot carry a body, not even an empty one.
+        return new Response(status === 204 ? null : text, { status });
+      });
     }),
   );
   return calls;
