@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import type { RateRow } from './rate-policy';
+import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 
 @Injectable()
 export class ExchangeRatesService {
@@ -42,13 +43,24 @@ export class ExchangeRatesService {
     return this.present(row);
   }
 
-  async list(householdId: string) {
+  /** Página por cursor. Um cursor de outro household devolve uma página vazia (sem revelar nada). */
+  async list(householdId: string, opts: { cursor?: string | null; limit?: number } = {}) {
+    const size = pageSize(opts.limit);
+    if (opts.cursor) {
+      const owned = await this.prisma.reportingRate.findFirst({
+        where: { id: opts.cursor, householdId },
+        select: { id: true },
+      });
+      if (!owned) return { items: [], nextCursor: null };
+    }
     const rows = await this.prisma.reportingRate.findMany({
       where: { householdId },
-      orderBy: [{ referenceDate: 'desc' }, { createdAt: 'desc' }],
-      take: 500,
+      // `id` last makes the order total, so a cursor never skips or repeats rows.
+      orderBy: [{ referenceDate: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
+      ...cursorTake(size, opts.cursor),
     });
-    return rows.map((r) => this.present(r));
+    const page = toCursorPage(rows, size);
+    return { items: page.items.map((r) => this.present(r)), nextCursor: page.nextCursor };
   }
 
   /** Rates that may apply to movements between `from` and `to` (policy window included). */
