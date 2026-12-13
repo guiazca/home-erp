@@ -31,6 +31,11 @@ atualiza o calendário sem duplicados; ler não escreve nada; o tempo nunca paga
 «hoje» é a data no fuso do household; marcar um evento manual não cria despesa;
 moedas nunca se somam; nada de datas ou valores inventados.
 
+Linhas pagas, canceladas ou informativas **não contam no total a pagar**: têm
+`countsInTotal` falso, e uma linha cancelada tem `outstanding` a zero. Duas
+ocorrências podem partilhar a mesma data e contam ambas; uma ocorrência vencida
+mantém-se até ser liquidada ou cancelada ([ADR-0033](../decisions/ADR-0033-decisoes-auditoria-cartoes-calendario.md)).
+
 ## Evidência
 
 6 testes unitários de datas e estados (31/01, anos bissextos, passagem de ano),
@@ -57,6 +62,9 @@ o 9 não se aplica: não há interruptor de módulo), 23 verificações HTTP.
 
 - Sem alertas nem notificações (C5 e Gate 6).
 - O critério «desligar o módulo» do Gate 6 não foi implementado.
+- Uma recorrência criada com data de início no passado não gera as cobranças dos
+  períodos anteriores nem as assinala como em falta. É decisão, não lacuna
+  ([ADR-0033](../decisions/ADR-0033-decisoes-auditoria-cartoes-calendario.md), decisão 1).
 - Mudar o dia para um já passado e depois pausar e reativar, ou reativar depois
   do vencimento, pode deixar o mês corrente sem cobrança (por decidir).
 - Cobranças afetadas por defeitos anteriores à REM-002 não são reparadas.

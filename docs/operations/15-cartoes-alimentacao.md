@@ -59,6 +59,9 @@ Ecrã `/beneficios`. API `/api/v1/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
 5. Pagamento misto com cartão de crédito como segundo meio.
 6. O estorno de um pagamento misto devolve só a parte do cartão alimentação; o resto, se for devolvido em dinheiro, [liga-se como reembolso](19-reembolsos.md).
 7. Sem componentes de Storybook.
+8. O saldo pode ficar negativo, também depois de anular um carregamento já gasto.
+   O sistema mostra o valor em vez de bloquear
+   ([ADR-0033](../decisions/ADR-0033-decisoes-auditoria-cartoes-calendario.md), decisão 2).
 
 ## Atualização e rollback
 
