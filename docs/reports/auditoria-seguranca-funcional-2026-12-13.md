@@ -8,7 +8,7 @@ serviços externos. Base de partida: `origin/main` em `339dde1` (inclui #201 e #
 
 | Id | Gravidade | Estado nesta branch | Resumo |
 | --- | --- | --- | --- |
-| AUT-12 | Médio (I3) | **Não corrigido — decisão necessária** | Com registo aberto, o registo revela se um email já tem conta. |
+| AUT-12 | Médio (I3) | **Risco conhecido — aceitação formal pendente do proprietário** | Com registo aberto, o registo revela se um email já tem conta. |
 | ROB-01 | Baixo | Corrigido | JSON com ~3000 níveis de aninhamento dava HTTP 500 em pedidos autenticados. |
 | UI-RO-01 | Baixo (UI-001/UI-009, #152) | Corrigido | O ecrã de Contas mostrava ações de escrita a utilizadores só de leitura. |
 | QA-SMK-01 | Verificação | Corrigido | O smoke de isolamento não tinha duas rotas com identificador. |
@@ -29,22 +29,21 @@ igual para os dois casos exigiria dizer «conta criada» quando não foi criada 
 email existente, o que é um falso sucesso e não é aceitável. Não existe, portanto,
 uma mudança pequena que elimine a enumeração com o registo aberto.
 
-**Decisão necessária do proprietário (escolher uma):**
+**Estado: risco conhecido, pendente de aceitação formal do proprietário.** Não é
+bloqueante para a 1.0.0. Nenhuma correção de código foi feita nesta branch.
 
-1. **Verificação de email antes da ativação.** A conta nova fica pendente até confirmar
-   o email; a resposta ao registo é igual para qualquer email. Elimina a enumeração,
-   mas exige um serviço de envio de email (serviço externo, fora desta autorização) e
-   um novo estado de conta. É uma alteração relevante ao modelo de registo e pede ADR.
-2. **Fechar o registo por omissão** e criar contas só por convite ou pelo administrador
-   da instância. Elimina a superfície, mas contraria a decisão de manter o registo
-   aberto por omissão.
-3. **Aceitar o risco** e documentá-lo. A enumeração exige um pedido por email. Não
-   foi verificado se o limite de tentativas existente se aplica ao registo.
-4. **Limitar o registo por endereço** para tornar a enumeração lenta. Atenua, não
-   elimina.
+Evolução futura, sem prazo imposto: **verificação de email antes da ativação**. A conta
+nova fica pendente até confirmar o email, e a resposta ao registo é igual para qualquer
+email. Elimina a enumeração, mas exige um serviço de envio de email (serviço externo,
+fora desta autorização), um novo estado de conta e um ADR. Enquanto não existir, a
+enumeração continua possível com o registo aberto.
 
-Recomendação: a opção 3 para já, com a opção 1 registada como dívida para a 1.0.0 se
-o proprietário quiser fechar o problema de forma definitiva.
+Outras opções consideradas e não escolhidas: fechar o registo por omissão (contraria a
+decisão de manter o registo aberto) e limitar o registo por endereço (atenua, não
+elimina; não foi verificado se o limite de tentativas existente se aplica ao registo).
+
+Pedido ao proprietário: aceitar formalmente este risco para a 1.0.0, ou indicar outra
+opção.
 
 ## ROB-01 — JSON excessivamente aninhado
 
@@ -106,6 +105,10 @@ Esta correção cobre o ecrã de Contas. Os outros ecrãs de #152 ficam para a i
 
 ## Verificação
 
+O smoke de isolamento cria, no household A, uma recorrência e uma cobrança
+efetivamente descartada. Verifica que A a consulta e que B recebe 404 sem o id no
+corpo. Assim a recusa não passa só por não haver dados.
+
 | Verificação | Resultado |
 | --- | --- |
 | `pnpm --filter @home-erp/api exec vitest run src/http` | 8 ficheiros, 42 testes, todos passam |
@@ -113,7 +116,7 @@ Esta correção cobre o ecrã de Contas. Os outros ecrãs de #152 ficam para a i
 | `pnpm typecheck` | sem erros |
 | `pnpm lint` | sem erros |
 | `pnpm secret-scan` | limpo, 1851 ficheiros |
-| `scripts/smoke-test-isolation.mjs` contra a API corrigida, base vazia | 38 verificações passam, 0 falhas |
+| `scripts/smoke-test-isolation.mjs` contra a API corrigida, base vazia | 40 verificações passam, 0 falhas |
 | ROB-01 em tempo real | ver tabela acima |
 
 O smoke ficou vermelho em `main` antes desta correção (QA-SMK-01, duas rotas em falta).
@@ -123,7 +126,7 @@ projeto, não uma procura de variantes feita nesta auditoria. Passou.
 
 ## Não feito
 
-- Nenhuma alteração ao comportamento do registo (AUT-12 fica para decisão).
+- Nenhuma alteração ao comportamento do registo (AUT-12 fica como risco conhecido).
 - Nenhum merge, release ou deployment.
 - Issues #186 e #188 não foram tocadas.
 - Ecrãs de #152 além de Contas não foram alterados.
