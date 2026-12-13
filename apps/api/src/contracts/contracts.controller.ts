@@ -15,7 +15,7 @@ import {
 } from 'class-validator';
 import { ContractsService } from './contracts.service';
 import { ContractAuditService } from './contract-audit.service';
-import { Auth, HouseholdId } from '../auth/session.guard';
+import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
 const FREQUENCIES = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'] as const;
@@ -76,6 +76,7 @@ export class ContractsController {
     private readonly audit: ContractAuditService,
   ) {}
 
+  @ApiReadOnlyAllowed()
   @Get()
   list(@HouseholdId() householdId: string) {
     return this.contracts.list(householdId);

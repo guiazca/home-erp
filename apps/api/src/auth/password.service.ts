@@ -5,7 +5,7 @@ import { InstanceService } from '../instance/instance.service';
 import { newId } from '../shared/id';
 import { CredentialThrottle } from './credential-throttle';
 import { CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from './passwords';
-import { hashResetToken, issueResetToken } from './password-reset';
+import { hashResetToken, issueResetToken, lockResetsOf } from './password-reset';
 import { generateSessionToken } from './auth.service';
 
 const INVALID_LINK = 'Ligação de recuperação inválida, já usada ou expirada. Peça uma nova.';
@@ -59,6 +59,9 @@ export class PasswordService {
       throw new ForbiddenException('Apenas o administrador da instância pode criar ligações de recuperação.');
     }
     return this.prisma.$transaction(async (tx) => {
+      // The same row lock that withdrawing access takes (MembersService.revoke), taken first: the
+      // check below and the new link are one step, and a withdrawal waits for the link to commit.
+      await tx.$queryRaw`SELECT id FROM household_memberships WHERE id = ${membershipId}::uuid AND "householdId" = ${actor.householdId}::uuid FOR UPDATE`;
       const member = await tx.householdMembership.findFirst({
         where: { id: membershipId, householdId: actor.householdId },
       });
@@ -92,6 +95,8 @@ export class PasswordService {
     await attempt.succeeded();
     const passwordHash = await hashPassword(newPassword);
     await this.prisma.$transaction(async (tx) => {
+      // Before the link's row: a withdrawal or a new link of the same user waits here, never in the middle.
+      await lockResetsOf(tx, found.userId);
       const now = new Date();
       // The conditional update makes the link single use under concurrency.
       const { count } = await tx.passwordResetToken.updateMany({

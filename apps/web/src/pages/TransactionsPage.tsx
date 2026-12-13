@@ -11,12 +11,13 @@ import {
   type RuleProposal,
   type Transaction,
 } from '../lib/api';
-import { KIND_LABELS, formatDate, formatMoney, todayIso } from '../lib/format';
+import { KIND_LABELS, formatDate, formatMoney, isNegative, todayIso } from '../lib/format';
 import { amountRule, installmentPreview, toApiDecimal } from '../lib/amount';
 import { hasValue } from '../lib/refunds';
 import { generateIdempotencyKey, translateError } from '../lib/idempotency';
 import { RefundPanel } from './RefundPanel';
 import { CardPaymentForm } from './CardPaymentForm';
+import { canWrite } from '../lib/permissions';
 import { ConfirmDialog, DecimalInput, ErrorAlert, QueryState } from '../ui';
 
 type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
@@ -25,6 +26,11 @@ type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
  * Divulgação progressiva: os campos comuns aparecem primeiro. Uma despesa
  * simples exige valor, descrição e categoria — não quinze campos.
  */
+/** The account the money left first, then where it went; postings keep the order they were written in. */
+function accountsByFlow(accounts: Transaction['accounts']): Transaction['accounts'] {
+  return [...accounts].sort((a, b) => Number(isNegative(b.amount)) - Number(isNegative(a.amount)));
+}
+
 export function TransactionsPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
@@ -126,22 +132,26 @@ export function TransactionsPage({ me }: { me: Me }) {
       <div className="page-header">
         <h1>Transações</h1>
         <div className="row">
-          <button onClick={() => setMode(mode === 'expense' ? null : 'expense')}>Despesa</button>
-          <button className="secondary" onClick={() => setMode(mode === 'income' ? null : 'income')}>
-            Receita
-          </button>
-          <button
-            className="secondary"
-            onClick={() => setMode(mode === 'transfer' ? null : 'transfer')}
-          >
-            Transferência
-          </button>
-          <button
-            className="secondary"
-            onClick={() => setMode(mode === 'installment' ? null : 'installment')}
-          >
-            Parcelado
-          </button>
+          {canWrite(me) && (
+            <>
+              <button onClick={() => setMode(mode === 'expense' ? null : 'expense')}>Despesa</button>
+              <button className="secondary" onClick={() => setMode(mode === 'income' ? null : 'income')}>
+                Receita
+              </button>
+              <button
+                className="secondary"
+                onClick={() => setMode(mode === 'transfer' ? null : 'transfer')}
+              >
+                Transferência
+              </button>
+              <button
+                className="secondary"
+                onClick={() => setMode(mode === 'installment' ? null : 'installment')}
+              >
+                Parcelado
+              </button>
+            </>
+          )}
           <button className="secondary" aria-expanded={showExport} onClick={() => setShowExport(!showExport)}>
             Exportar CSV
           </button>
@@ -310,7 +320,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                       {t.merchant && <div className="small muted">{t.merchant}</div>}
                     </td>
                     <td data-label="Categoria" className={t.kind === 'EXPENSE' || t.kind === 'INCOME' ? '' : 'muted'}>
-                      {(t.kind === 'EXPENSE' && !t.reversalOfId) || t.kind === 'INCOME' ? (
+                      {canWrite(me) && ((t.kind === 'EXPENSE' && !t.reversalOfId) || t.kind === 'INCOME') ? (
                         <select
                           aria-label={`Categoria de ${t.description}`}
                           style={{ minWidth: '13rem' }}
@@ -330,7 +340,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                       )}
                     </td>
                     <td className="muted" data-label="Conta">
-                      {t.accounts.map((a) => a.name).join(' → ')}
+                      {accountsByFlow(t.accounts).map((a) => a.name).join(' → ')}
                     </td>
                     <td data-label="Tipo">
                       <span
@@ -344,7 +354,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                       >
                         {t.reversalOfId ? 'Estorno' : (KIND_LABELS[t.kind] ?? t.kind)}
                       </span>
-                      <RefundCell t={t} locale={locale} onOpen={() => setRefundsOf(t.id)} />
+                      <RefundCell t={t} locale={locale} writable={canWrite(me)} onOpen={() => setRefundsOf(t.id)} />
                     </td>
                     <td
                       data-label="Valor"
@@ -356,17 +366,19 @@ export function TransactionsPage({ me }: { me: Me }) {
                       {formatMoney(t.amount, t.currency, locale)}
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        className="secondary small"
-                        onClick={() => {
-                          cancel.reset();
-                          setCancelling(t);
-                        }}
-                        aria-label={`Anular ${t.description} de ${formatDate(t.date, locale)}`}
-                      >
-                        Anular
-                      </button>
+                      {canWrite(me) && (
+                        <button
+                          type="button"
+                          className="secondary small"
+                          onClick={() => {
+                            cancel.reset();
+                            setCancelling(t);
+                          }}
+                          aria-label={`Anular ${t.description} de ${formatDate(t.date, locale)}`}
+                        >
+                          Anular
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -399,10 +411,12 @@ export function TransactionsPage({ me }: { me: Me }) {
  * What the row says about refunds. A credit offers to be identified; an expense
  * shows the entry only once something is linked to it.
  */
-function RefundCell({ t, locale, onOpen }: { t: Transaction; locale: string; onOpen: () => void }) {
+function RefundCell({ t, locale, writable, onOpen }: { t: Transaction; locale: string; writable: boolean; onOpen: () => void }) {
   const linked = hasValue(t.refundLinked);
   const seen = linked || t.refundHistory === true;
   if (t.kind !== 'INCOME' && !(t.kind === 'EXPENSE' && !t.reversalOfId && seen)) return null;
+  // Starting a refund is a write; a read-only member may only open the ones already recorded.
+  if (!seen && !writable) return null;
   const label = seen ? 'Ver reembolsos' : 'Reembolso…';
   return (
     <div style={{ marginTop: 'var(--space-2)' }}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { occurrences } from './occurrences';
-import { paymentStatus, totalsByCurrency, type CalendarEvent } from './events';
+import { paymentStatus, totalsByCurrency, withTerminalStatusFlags, type CalendarEvent } from './events';
 import { formatIso, parseIso } from '../shared/dates';
 
 const d = parseIso;
@@ -74,4 +74,40 @@ describe('totals', () => {
     ]);
   });
 
+});
+
+describe('terminal statuses (ADR-0033)', () => {
+  const event = (extra: Partial<CalendarEvent>): CalendarEvent => ({
+    id: 'x', source: 'MANUAL', date: '2026-12-28', title: 't', detail: null, status: 'FORECAST', direction: 'OUT',
+    amount: '120', outstanding: '120', currency: 'EUR', countsInTotal: true, personId: null, link: '/', ...extra,
+  });
+
+  it('a cancelled occurrence owes nothing and does not count in the total', () => {
+    expect(withTerminalStatusFlags(event({ status: 'CANCELLED' }))).toMatchObject({
+      countsInTotal: false,
+      outstanding: '0.000000',
+    });
+  });
+
+  it('a paid occurrence does not count in the total either', () => {
+    expect(withTerminalStatusFlags(event({ status: 'PAID', outstanding: '0.000000' }))).toMatchObject({ countsInTotal: false });
+  });
+
+  it('open occurrences keep their flags and amounts', () => {
+    expect(withTerminalStatusFlags(event({ status: 'OVERDUE' }))).toMatchObject({ countsInTotal: true, outstanding: '120' });
+    expect(withTerminalStatusFlags(event({ status: 'INFO', amount: null, outstanding: null, countsInTotal: false }))).toMatchObject({
+      countsInTotal: false,
+      outstanding: null,
+    });
+  });
+
+  it('normalising the flags leaves the totals unchanged', () => {
+    const list = [
+      event({}),
+      event({ status: 'CANCELLED' }),
+      event({ status: 'PAID', outstanding: '0.000000' }),
+      event({ status: 'OVERDUE', amount: null, outstanding: null }),
+    ];
+    expect(totalsByCurrency(list.map(withTerminalStatusFlags))).toEqual(totalsByCurrency(list));
+  });
 });

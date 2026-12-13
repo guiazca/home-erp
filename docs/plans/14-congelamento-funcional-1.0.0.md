@@ -29,6 +29,14 @@ espera-se pelo proprietário.
 | 4 | A deteção de duplicados é só **sugestão**: o sistema nunca liga nem descarta sozinho, e só cria outro movimento se a pessoa disser que é diferente | [ADR-0021](../decisions/ADR-0021-card-credit-and-card-lines.md) |
 | 5 | Descartar uma cobrança **não se desfaz** na interface | [ADR-0023](../decisions/ADR-0023-contract-prices-and-informative-items.md) |
 
+## Exceções autorizadas
+
+| Data | Exceção | Âmbito | Referência |
+| --- | --- | --- | --- |
+| 13/12/2026 | Servidor MCP de leitura, em desenvolvimento | Só as ferramentas de leitura de contas, categorias, movimentos, receitas e despesas, cartões e faturas, orçamentos e contratos. Sem calendário, investimentos ou escrita. O congelamento global mantém-se | [ADR-0034](../decisions/ADR-0034-acesso-mcp-somente-leitura.md), [issue #65](https://github.com/guiazca/home-erp/issues/65) |
+
+O MCP não é requisito para a 1.0.0.
+
 ## Pendente
 
 | Item | Situação |
@@ -44,6 +52,13 @@ Não se executa durante o congelamento: a fila suspensa do
 [registo diário](../operations/03-registo-diario.md#backlog-suspenso-pelo-congelamento-funcional),
 os incrementos 2–5 de investimentos, a autenticação de dois fatores, os
 adiantamentos de cartão, o Storybook e as issues de funcionalidades futuras.
+
+Itens registados por decisão do proprietário (13/12/2026,
+[ADR-0033](../decisions/ADR-0033-decisoes-auditoria-cartoes-calendario.md)):
+
+- **Aviso de ultrapassagem do limite de crédito do cartão.** O limite é hoje
+  informativo: não bloqueia nem avisa. O aviso fica para evolução futura, sem
+  bloqueio de movimentos.
 
 Se a auditoria QA ou o proprietário considerarem algum destes itens essencial para
 a 1.0.0, a decisão de o retirar do backlog é do proprietário.

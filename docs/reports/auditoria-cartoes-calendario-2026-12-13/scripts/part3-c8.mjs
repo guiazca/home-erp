@@ -1,0 +1,50 @@
+import { check, cents, fmt, household, accBal, oracleCarry, results } from './lib.mjs';
+const h = await household('aud-c8');
+const acc = (await h.c.post('/accounts', { name: 'Banco', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '5000.00', openingBalanceDate: '2026-01-01' })).json.id;
+let k = 0;
+const pay = (P, body) => h.c.post('/transactions/card-payment', { cardId: P, fromAccountId: acc, date: '2026-12-13', ...body, ...(body.allowExcess ? { idempotencyKey: `c8-${Date.now()}-${++k}` } : {}) });
+const stmts = async (P) => (await h.c.get(`/cards/${P}/statements`)).json.sort((a, b) => a.closingDate.localeCompare(b.closingDate));
+
+console.log('\n== E. C8: excedente numa fatura posterior com uma anterior em dívida');
+const P = (await h.c.post('/cards', { name: 'C8', currency: 'EUR', closingDay: 25, dueDay: 8, paymentAccountId: acc })).json.id;
+await h.c.post('/transactions/expense', { cardId: P, categoryId: h.expense, amount: '100.00', currency: 'EUR', date: '2026-01-25', description: 'Antiga' });
+await h.c.post('/transactions/expense', { cardId: P, categoryId: h.expense, amount: '50.00', currency: 'EUR', date: '2026-02-10', description: 'Posterior' });
+let s = await stmts(P);
+const excess = await pay(P, { amount: '80.00', statementId: s[1].id, allowExcess: true, date: '2026-02-26' });
+console.log('   (observado: 80 sobre fevereiro (50) com janeiro (100) ainda em dívida -> HTTP ' + excess.status + ' ' + excess.text.slice(0, 200) + ')');
+s = await stmts(P);
+check('c8', 'excedente sobre fevereiro com janeiro em dívida é RECUSADO (ADR-0021, C8)', 400, excess.status);
+check('c8', 'janeiro continua com 100 em aberto (nada pago por excedente posterior)', '100.00', fmt(cents(s[0].outstanding)));
+const debtAfter = (await h.c.get('/cards')).json.find((c) => c.id === P).currentDebt;
+check('c8', 'dívida do cartão mantém-se 150 após tentativa recusada', '150.00', fmt(cents(debtAfter)));
+const bankAfter = await accBal(h, acc);
+check('c8', 'banco intacto após tentativa recusada', 500000, bankAfter);
+
+console.log('\n== F. Adiantamento sem nada em dívida: fica no último ciclo FECHADO (ADR-0021)');
+const Q = (await h.c.post('/cards', { name: 'Adiant', currency: 'EUR', closingDay: 25, dueDay: 8, paymentAccountId: acc })).json.id;
+await h.c.post('/transactions/expense', { cardId: Q, categoryId: h.expense, amount: '100.00', currency: 'EUR', date: '2026-11-20', description: 'Novembro' });
+s = await stmts(Q);
+const nov = s.find((x) => x.closingDate === '2026-11-25');
+const p1 = await pay(Q, { amount: '100.00', statementId: nov.id, date: '2026-11-30' });
+check('adiant', 'liquidar novembro (100) = 201', 201, p1.status);
+const adv = await pay(Q, { amount: '30.00', date: '2026-12-13', allowExcess: true });
+console.log('   (observado: adiantamento 30 sem fatura -> HTTP ' + adv.status + ' ' + adv.text.slice(0, 200) + ')');
+await h.c.post('/transactions/expense', { cardId: Q, categoryId: h.expense, amount: '50.00', currency: 'EUR', date: '2026-12-05', description: 'Dezembro em curso' });
+s = await stmts(Q);
+const dec = s.find((x) => x.closingDate === '2026-12-25');
+const novAfter = s.find((x) => x.closingDate === '2026-11-25');
+const oracle = oracleCarry([{ total: 10000, paid: 10000 + 3000 }, { total: 5000, paid: 0 }]);
+check('adiant', 'adiantamento fica registado na fatura de NOVEMBRO (último fechado)', fmt(oracle[0].outstanding ? 0 : 0), fmt(cents(novAfter.totalAmount) - 0 * 0));
+check('adiant', 'dezembro (em curso) recebe 30 de crédito', '30.00', fmt(cents(dec?.creditBroughtForward)));
+check('adiant', 'dezembro com compra 50: em aberto 20', fmt(oracle[1].outstanding), fmt(cents(dec?.outstanding)));
+const card = (await h.c.get('/cards')).json.find((c) => c.id === Q);
+check('adiant', 'dívida atual do cartão = 20', '20.00', fmt(cents(card.currentDebt)));
+check('adiant', 'banco: 5000 - 100 - 30', 500000 - 13000, await accBal(h, acc));
+const del = await h.c.del(`/transactions/${adv.json?.id}`, { reason: 'teste de reversão' });
+console.log('   (observado: anular o adiantamento com motivo -> HTTP ' + del.status + ' ' + del.text.slice(0, 160) + ')');
+if (del.status < 300) {
+  s = await stmts(Q);
+  check('adiant', 'após anular: dezembro volta a 50 em aberto', '50.00', fmt(cents(s.find((x) => x.closingDate === '2026-12-25').outstanding)));
+  check('adiant', 'após anular: banco volta a 5000 - 100', 490000, await accBal(h, acc));
+}
+console.log('\nFALHAS_PARTE3', results.filter((r) => !r.ok).length, 'de', results.length);

@@ -2,7 +2,7 @@ import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/valida
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { IsEnum, ValidateIf, IsOptional, IsString, IsUUID, Length, Matches } from 'class-validator';
 import { AccountsService } from './accounts.service';
-import { Auth, HouseholdId } from '../auth/session.guard';
+import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
 const ACCOUNT_KINDS = ['ASSET', 'LIABILITY'] as const;
@@ -61,11 +61,13 @@ export class UpdateAccountDto {
 export class AccountsController {
   constructor(private readonly accounts: AccountsService) {}
 
+  @ApiReadOnlyAllowed()
   @Get()
   list(@HouseholdId() householdId: string) {
     return this.accounts.listWithBalances(householdId);
   }
 
+  @ApiReadOnlyAllowed()
   @Get('totals')
   totals(@HouseholdId() householdId: string) {
     return this.accounts.totalsByCurrency(householdId);

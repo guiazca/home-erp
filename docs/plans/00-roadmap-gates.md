@@ -201,6 +201,11 @@ de mercado. Entrada: pipeline de ficheiros maduro.
 
 ## Gate 10 — IA e automações
 
+> **Abertura parcial (13/12/2026, proprietário).** Autorizado só o servidor MCP de
+> leitura, em desenvolvimento, com dados sintéticos: [ADR-0034](../decisions/ADR-0034-acesso-mcp-somente-leitura.md)
+> e [docs/mcp](../mcp/README.md). O restante Gate 10 continua fechado, e a fase de
+> escrita do MCP também. Não aprova o Gate nem autoriza exposição externa.
+
 | Campo | Conteúdo |
 | --- | --- |
 | **Objetivo** | Sugestões explicáveis sobre dados aprovados |

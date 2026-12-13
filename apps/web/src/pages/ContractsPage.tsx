@@ -696,6 +696,17 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
   );
 }
 
+/** Payments of a bill, with or without a contract: the bill is audited on its own (FIN-018). */
+export function BillPayments({ billId, currency, locale }: { billId: string; currency: string; locale: string }) {
+  const { options, error, paging } = useDebitOptions(currency);
+  return (
+    <div className="stack">
+      <ErrorAlert error={error} />
+      <AuditPanel path={`/bills/${billId}/audit`} locale={locale} billId={billId} options={options} paging={paging} />
+    </div>
+  );
+}
+
 function AuditPanel({ path, locale, billId, options, paging }: {
   path: string;
   locale: string;

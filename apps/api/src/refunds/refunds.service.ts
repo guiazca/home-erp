@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { revokeStaleAdjustments } from '../contracts/bill-settlement';
 import { newId } from '../shared/id';
-import { add, toDecimal, toMoneyString } from '../shared/money';
+import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { formatIso } from '../shared/dates';
 import {
   AMOUNTS_SELECT,
@@ -82,7 +82,7 @@ export class RefundsService {
     const total = add(...input.allocations.map((a) => a.amount));
     if (total.greaterThan(money.remaining)) {
       throw new BadRequestException(
-        `O total a associar (${total.toFixed(2)} ${money.currency}) excede o que falta identificar deste crédito (${money.remaining.toFixed(2)} ${money.currency}).`,
+        `O total a associar (${moneyText(total, money.currency)}) excede o que falta identificar deste crédito (${moneyText(money.remaining, money.currency)}).`,
       );
     }
 
@@ -110,7 +110,7 @@ export class RefundsService {
       }
       if (toDecimal(allocation.amount).greaterThan(amounts.eligible)) {
         throw new BadRequestException(
-          `O valor excede o que ainda é elegível em «${expense.description}» (${amounts.eligible.toFixed(2)} ${amounts.currency}).`,
+          `O valor excede o que ainda é elegível em «${expense.description}» (${moneyText(amounts.eligible, amounts.currency)}).`,
         );
       }
       const id = newId();

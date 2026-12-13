@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -96,6 +96,17 @@ export function BackupPage({ me }: { me: Me }) {
     enabled: Boolean(status.data),
     refetchInterval: status.data?.running ? 1500 : 15_000,
   });
+
+  // A job that ends changes the lists: refresh them then, not only on a manual reload (UI-033).
+  const isRunning = Boolean(status.data?.running);
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (wasRunning.current && !isRunning) {
+      void queryClient.invalidateQueries({ queryKey: ['backup-sets'] });
+      void queryClient.invalidateQueries({ queryKey: ['backup-jobs'] });
+    }
+    wasRunning.current = isRunning;
+  }, [isRunning, queryClient]);
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['backup-status'] });

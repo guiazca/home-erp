@@ -187,6 +187,30 @@ describe('manual events', () => {
     expect((await read(S.householdId, '2027-03-01', '2027-03-31')).events).toEqual([]);
   });
 
+  it('a cancelled occurrence owes nothing and leaves the totals; distinct occurrences may share a date (ADR-0033)', async () => {
+    const S = await setup('CAL-CANC');
+    const cancelled = await calendar.createManual(S.householdId, { title: 'Seguro', kind: 'INSURANCE', startDate: day('2026-12-28'), amount: '120.00', currency: 'EUR' });
+    const other = await calendar.createManual(S.householdId, { title: 'Imposto', kind: 'TAX', startDate: day('2026-12-28'), amount: '60.00', currency: 'EUR' });
+    await calendar.setOccurrence(S.householdId, cancelled.id, day('2026-12-28'), { status: 'CANCELLED' });
+
+    const r = await read(S.householdId, '2026-12-01', '2026-12-31');
+    expect(r.events.find((e) => e.manual?.eventId === cancelled.id)).toMatchObject({ status: 'CANCELLED', countsInTotal: false, outstanding: '0.000000' });
+    expect(r.events.find((e) => e.manual?.eventId === other.id)).toMatchObject({ status: 'FORECAST', countsInTotal: true, outstanding: '60.000000' });
+    expect(r.events.filter((e) => e.date === '2026-12-28').map((e) => e.title).sort()).toEqual(['Imposto', 'Seguro']);
+    expect(r.totalsByCurrency).toEqual([{ currency: 'EUR', toPay: '60.000000', withoutAmount: 0 }]);
+  });
+
+  it('an unpaid past occurrence stays overdue until it is settled or cancelled', async () => {
+    const S = await setup('CAL-OVERDUE');
+    const { id } = await calendar.createManual(S.householdId, { title: 'Renda', kind: 'OTHER', startDate: day('2026-10-01'), amount: '500.00', currency: 'EUR' });
+    const status = async (now: Date) =>
+      (await read(S.householdId, '2026-10-01', '2026-10-31', {}, now)).events.find((e) => e.manual?.eventId === id)?.status;
+    expect(await status(NOW)).toBe('OVERDUE');
+    expect(await status(day('2027-06-01'))).toBe('OVERDUE');
+    await calendar.setOccurrence(S.householdId, id, day('2026-10-01'), { status: 'PAID' });
+    expect(await status(day('2027-06-01'))).toBe('PAID');
+  });
+
   it('creation is idempotent under concurrency, and amounts need a currency', async () => {
     const S = await setup('CAL-IDEM');
     const input = { title: 'IUC', startDate: day('2026-12-01'), amount: '120', currency: 'EUR', idempotencyKey: 'calendar-key-0001' };

@@ -18,6 +18,12 @@ QA-001: UI-011, UI-013, UI-025.
 - **Detetar:** percorrer o fluxo só com teclado e ver onde está o foco após cada ação.
 - **Rever:** rota nova sem título; elemento focado removido sem destino.
 
+## A interface mostra a ordem e o sentido do que aconteceu
+QA-001: UI-029, UI-032, UI-033.
+- **Prevenir:** listas de categorias ordenadas como a pessoa as lê (pai e filho, em português); a seta de uma transferência ou de um pagamento de cartão segue o sentido do dinheiro; uma lista que depende de uma tarefa em curso atualiza-se quando ela termina.
+- **Detetar:** ver a ordem e a seta com dados reais; terminar um backup e confirmar, sem recarregar, que a lista do destino mostra o novo.
+- **Rever:** `sort` sem `localeCompare` em português; seta fixa por tipo de movimento; lista carregada uma vez e nunca invalidada.
+
 ## Em ecrãs estreitos nada fica inalcançável
 QA-001: UI-010.
 - **Prevenir:** conteúdo que reflui ou rola dentro da sua área; nada de `overflow-x: hidden` a esconder valores.

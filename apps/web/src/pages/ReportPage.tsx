@@ -4,7 +4,7 @@ import { api, type BalanceReport, type Me, type MonthlyReport } from '../lib/api
 import { CategoryTable } from './CategoryTable';
 import { personName, usePeople } from '../lib/people';
 import { Alert, ErrorAlert, problemMessage } from '../ui';
-import { currentMonth, formatDate, formatMoney } from '../lib/format';
+import { currentMonth, formatDate, formatMoney, formatRate } from '../lib/format';
 
 /**
  * Relatório mensal consolidado. Todos os totais vêm da API; este ecrã só
@@ -205,7 +205,7 @@ export function ReportPage({ me }: { me: Me }) {
                 <ul>
                   {report.ratesUsed.map((r) => (
                     <li key={`${r.fromCurrency}-${r.referenceDate}-${r.rate}`}>
-                      1 {r.fromCurrency} = {r.rate.replace('.', ',')} {r.toCurrency} (de {formatDate(r.referenceDate, locale)}; fonte: {r.source};{' '}
+                      1 {r.fromCurrency} = {formatRate(r.rate)} {r.toCurrency} (de {formatDate(r.referenceDate, locale)}; fonte: {r.source};{' '}
                       {r.movements} movimento(s))
                     </li>
                   ))}

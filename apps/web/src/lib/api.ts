@@ -180,7 +180,9 @@ export interface Account {
   openingBalance?: string;
   /** Com movimentos, o saldo inicial deixa de ser editável. */
   hasMovements?: boolean;
-  /** String decimal. Nunca converter para number antes de formatar. */
+  /** Saldo de hoje (movimentos até hoje). String decimal. */
+  currentBalance?: string;
+  /** Saldo projetado, com movimentos futuros. String decimal. Nunca converter para number antes de formatar. */
   balance: string;
   status: 'ACTIVE' | 'ARCHIVED' | 'CLOSED';
   notes?: string | null;
