@@ -29,6 +29,14 @@ espera-se pelo proprietário.
 | 4 | A deteção de duplicados é só **sugestão**: o sistema nunca liga nem descarta sozinho, e só cria outro movimento se a pessoa disser que é diferente | [ADR-0021](../decisions/ADR-0021-card-credit-and-card-lines.md) |
 | 5 | Descartar uma cobrança **não se desfaz** na interface | [ADR-0023](../decisions/ADR-0023-contract-prices-and-informative-items.md) |
 
+## Exceções autorizadas
+
+| Data | Exceção | Âmbito | Referência |
+| --- | --- | --- | --- |
+| 13/12/2026 | Servidor MCP de leitura, em desenvolvimento | Só as ferramentas de leitura de contas, categorias, movimentos, receitas e despesas, cartões e faturas, orçamentos e contratos. Sem calendário, investimentos ou escrita. O congelamento global mantém-se | [ADR-0031](../decisions/ADR-0031-acesso-mcp-somente-leitura.md), [issue #65](https://github.com/guiazca/home-erp/issues/65) |
+
+O MCP não é requisito para a 1.0.0.
+
 ## Pendente
 
 | Item | Situação |
