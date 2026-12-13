@@ -1,7 +1,7 @@
 # Servidor MCP do Home ERP
 
 **Estado:** em desenvolvimento, só leitura, só em loopback. Não está instalado em
-nenhum ambiente nem exposto. Desenho em [ADR-0032](../decisions/ADR-0032-acesso-mcp-somente-leitura.md);
+nenhum ambiente nem exposto. Desenho em [ADR-0034](../decisions/ADR-0034-acesso-mcp-somente-leitura.md);
 pedido em [issue #65](https://github.com/guiazca/home-erp/issues/65).
 
 O serviço (`apps/mcp-server`) dá a clientes de IA compatíveis com MCP acesso de
@@ -62,7 +62,7 @@ claude mcp add --transport http home-erp http://127.0.0.1:3333/mcp \
 | Cliente | Estado |
 | --- | --- |
 | Cliente oficial do SDK TypeScript, Streamable HTTP | **Verificado** (testes automáticos e o script de smoke contra a API real) |
-| Claude Code, Claude Desktop, ChatGPT | **Não verificado.** Os conectores remotos desses clientes pedem um endpoint HTTPS público e autenticação OAuth. Nenhum dos dois existe nesta fase, por decisão do ADR-0032. |
+| Claude Code, Claude Desktop, ChatGPT | **Não verificado.** Os conectores remotos desses clientes pedem um endpoint HTTPS público e autenticação OAuth. Nenhum dos dois existe nesta fase, por decisão do ADR-0034. |
 
 ## 4. Ferramentas (só leitura)
 
@@ -106,6 +106,6 @@ O smoke test imprime só contagens, nunca os dados.
 ## 7. O que não está feito
 
 - Ferramentas de escrita (fase 2 do Gate 10, com pré-visualização e confirmação).
-- Exposição externa, OAuth e conectores remotos (decisão MCP-1 no ADR-0032).
+- Exposição externa, OAuth e conectores remotos (decisão MCP-1 no ADR-0034).
 - Verificação com Claude Code, Claude Desktop e ChatGPT.
 - Rotação automática de credenciais. Hoje renova-se por emissão e revogação manual.

@@ -1,5 +1,5 @@
 /**
- * Read-only API credentials for AI clients (ADR-0032). Run on the server only,
+ * Read-only API credentials for AI clients (ADR-0034). Run on the server only,
  * like the other commands here: whoever runs this already controls the database.
  *
  *   node dist/cli/api-token.js issue <email> [days=30]   # prints the token once

@@ -42,7 +42,7 @@ export interface AuthenticatedContext {
   householdId: string;
   role: string;
   sessionId: string;
-  /** Credencial de API só de leitura (ADR-0032). Ausente nas sessões do browser. */
+  /** Credencial de API só de leitura (ADR-0034). Ausente nas sessões do browser. */
   apiReadOnly?: boolean;
 }
 
@@ -359,7 +359,7 @@ export class AuthService {
     if (now - session.lastSeenAt.getTime() > this.config.sessionIdleMs) return null;
     if (!session.user.isActive) return null;
 
-    // A read-only credential belongs to the household it was issued for (ADR-0032).
+    // A read-only credential belongs to the household it was issued for (ADR-0034).
     // Without it, or once that membership is gone, the credential is refused.
     const membership = session.apiReadOnly
       ? session.user.memberships.find((m) => m.householdId === session.apiHouseholdId)

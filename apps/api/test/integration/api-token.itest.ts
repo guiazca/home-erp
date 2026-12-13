@@ -1,4 +1,4 @@
-/** Read-only API credentials (ADR-0032) against a real PostgreSQL. Synthetic data only. */
+/** Read-only API credentials (ADR-0034) against a real PostgreSQL. Synthetic data only. */
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { AuthService } from '../../src/auth/auth.service';
@@ -32,7 +32,7 @@ afterAll(async () => {
   await prisma.$disconnect();
 });
 
-describe('API read-only credential (ADR-0032)', () => {
+describe('API read-only credential (ADR-0034)', () => {
 
   it('issues a token that validates to its own household, flagged read-only, and stores only its hash', async () => {
     const a = await makeHousehold(prisma, 'TokA');

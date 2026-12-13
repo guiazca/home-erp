@@ -1,6 +1,6 @@
 /**
  * Runtime configuration from the environment. Loopback only: the service is not
- * exposed externally in this phase (issue #65, ADR-0032).
+ * exposed externally in this phase (issue #65, ADR-0034).
  */
 export interface McpConfig {
   apiUrl: string;

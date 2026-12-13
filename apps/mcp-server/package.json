@@ -2,7 +2,7 @@
   "name": "@home-erp/mcp-server",
   "version": "0.4.0-alpha.0",
   "private": true,
-  "description": "Servidor MCP do Home ERP (Gate 10, só leitura, ADR-0032). Usa a API existente; sem acesso à base de dados.",
+  "description": "Servidor MCP do Home ERP (Gate 10, só leitura, ADR-0034). Usa a API existente; sem acesso à base de dados.",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/main.js",

@@ -2,7 +2,7 @@
  * HTTP endpoint for MCP clients (Streamable HTTP, stateless).
  *
  * Every request carries its own credential (`Authorization: Bearer`, an API
- * read-only token from ADR-0032). A fresh MCP server is built per request and
+ * read-only token from ADR-0034). A fresh MCP server is built per request and
  * bound to that token, so one client's session can never reach another's data.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';

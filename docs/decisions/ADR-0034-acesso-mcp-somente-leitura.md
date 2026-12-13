@@ -1,4 +1,4 @@
-# ADR-0032 — Acesso de clientes de IA por servidor MCP, só de leitura, com credencial de API revogável
+# ADR-0034 — Acesso de clientes de IA por servidor MCP, só de leitura, com credencial de API revogável
 
 | Campo | Valor |
 | --- | --- |

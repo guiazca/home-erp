@@ -186,7 +186,7 @@ SetMetadata(API_READONLY_ALLOWED_KEY, true)(ALLOWED_HANDLER);
 class AllowedController {}
 const allowedRoute = (method: string): Route => ({ name: 'AllowedController.handler', method, controller: AllowedController, handler: ALLOWED_HANDLER });
 
-describe('SessionGuard: API read-only credential (ADR-0032)', () => {
+describe('SessionGuard: API read-only credential (ADR-0034)', () => {
   const BEARER = `Bearer ${TOKEN}`;
 
   it('accepts the bearer token and lets a read-only credential read an allowed route', async () => {
@@ -240,7 +240,7 @@ describe('SessionGuard: API read-only credential (ADR-0032)', () => {
   });
 });
 
-describe('SessionGuard: the read-only credential is limited to the routes the MCP uses (ADR-0032)', () => {
+describe('SessionGuard: the read-only credential is limited to the routes the MCP uses (ADR-0034)', () => {
   const BEARER = `Bearer ${TOKEN}`;
   const readOnly = (route: Route) => run(route, { cookie: undefined, authorization: BEARER, role: 'OWNER', apiReadOnly: true }).result;
 
