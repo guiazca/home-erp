@@ -186,6 +186,50 @@ describe('paying a card (C9)', () => {
     expect((calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>).linkToTransactionId).toBeUndefined();
   });
 
+  /** Lets the pending request settle before the screen is read. */
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+  const conflict = { status: 409, body: { title: 'Conflito', detail: 'Já existe uma despesa de 100.00 nesta conta.' } };
+
+  it('a refused bank conflict is presented once, with the amount in the card currency and locale', async () => {
+    const calls = mockApi({
+      'GET /cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
+      [candidatesUrl()]: { body: bankExpense },
+      'POST /transactions/card-payment': conflict,
+    });
+    render();
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
+    fireEvent.change(screen.getByLabelText('Pagar a partir de'), { target: { value: 'b1' } });
+    expect(await screen.findByText(/Já existe uma despesa de/)).toBeTruthy();
+    submit();
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    await settle();
+    const alerts = screen.getAllByRole('alert');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.textContent).toContain('100,00');
+    expect(alerts[0]!.textContent).not.toContain('100.00');
+    expect(screen.queryByText('Já existe uma despesa de 100.00 nesta conta.')).toBeNull();
+  });
+
+  it('a refused bank conflict with no candidate yet still shows one formatted alert', async () => {
+    const calls = mockApi({
+      'GET /cards/c1/statements': { body: [statement('nov', '2026-11-20', '100.000000')] },
+      [candidatesUrl()]: { body: [] },
+      'POST /transactions/card-payment': conflict,
+    });
+    render();
+    await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Valor (EUR)').value).toBe('100,00'));
+    fireEvent.change(screen.getByLabelText('Pagar a partir de'), { target: { value: 'b1' } });
+    await settle();
+    expect(screen.queryAllByRole('alert')).toHaveLength(0);
+    submit();
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    await settle();
+    const alerts = screen.getAllByRole('alert');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.textContent).toContain('100,00');
+    expect(alerts[0]!.textContent).not.toContain('100.00');
+  });
+
   it('an imported advance needs the box, and a recorded bank payment is left out by default', () => {
     expect(cardSelection(line(), { kind: 'PAYMENT', fromAccountId: 'b', statementId: ADVANCE })).toBe('incomplete');
     expect(cardSelection(line(), { kind: 'PAYMENT', fromAccountId: 'b', statementId: ADVANCE, allowExcess: true })).toEqual({
