@@ -93,7 +93,7 @@ export async function signUp(t: TestApp, label: string): Promise<Session> {
     .post("/api/v1/auth/register")
     .send({
       email,
-      password: "senha-sintetica-123",
+      password: "senha-fake-123",
       displayName: `Pessoa ${label}`,
       householdName: `Casa ${label}`,
     })

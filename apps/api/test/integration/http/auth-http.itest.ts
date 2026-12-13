@@ -83,7 +83,7 @@ describe("validação de entrada na autenticação", () => {
       .post("/api/v1/auth/register")
       .send({
         email: "nao-e-email",
-        password: "senha-sintetica-123",
+        password: "senha-fake-123",
         displayName: "Teste",
       })
       .expect(400);
@@ -113,7 +113,7 @@ describe("validação de entrada na autenticação", () => {
       .post("/api/v1/auth/login")
       .send({
         email: owner.email,
-        password: "senha-sintetica-123",
+        password: "senha-fake-123",
         perfil: "ADMIN",
       })
       .expect(400);
@@ -134,14 +134,14 @@ describe("credenciais", () => {
     const wrong = await t
       .http()
       .post("/api/v1/auth/login")
-      .send({ email: owner.email, password: "senha-errada-999999" })
+      .send({ email: owner.email, password: "senha-fake-errada-999999" })
       .expect(401);
     const unknown = await t
       .http()
       .post("/api/v1/auth/login")
       .send({
         email: "ninguem.aqui@example.test",
-        password: "senha-errada-999999",
+        password: "senha-fake-errada-999999",
       })
       .expect(401);
     // O correlationId é único por pedido; o resto da resposta tem de ser idêntico.
@@ -166,7 +166,7 @@ describe("credenciais", () => {
       .http()
       .post("/api/v1/auth/login")
       .set("Origin", "https://atacante.example")
-      .send({ email: owner.email, password: "senha-sintetica-123" })
+      .send({ email: owner.email, password: "senha-fake-123" })
       .expect(403);
     expect(res.body.title).toBe("Forbidden");
   });

@@ -278,15 +278,15 @@ describe("membros, acessos e convites", () => {
       .post("/api/v1/auth/password")
       .set("Cookie", a.cookie)
       .send({
-        currentPassword: "errada-sintetica-000",
-        newPassword: "nova-sintetica-123456",
+        currentPassword: "errada-fake-000",
+        newPassword: "nova-fake-123456",
       })
       .expect(403);
     await t
       .http()
       .post("/api/v1/auth/password")
       .set("Cookie", a.cookie)
-      .send({ currentPassword: "senha-sintetica-123", newPassword: "curta" })
+      .send({ currentPassword: "senha-fake-123", newPassword: "curta" })
       .expect(400);
   });
 });
