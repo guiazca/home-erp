@@ -1,7 +1,7 @@
 # Servidor MCP do Home ERP
 
 **Estado:** em desenvolvimento, só leitura, só em loopback. Não está instalado em
-nenhum ambiente nem exposto. Desenho em [ADR-0031](../decisions/ADR-0031-acesso-mcp-somente-leitura.md);
+nenhum ambiente nem exposto. Desenho em [ADR-0032](../decisions/ADR-0032-acesso-mcp-somente-leitura.md);
 pedido em [issue #65](https://github.com/guiazca/home-erp/issues/65).
 
 O serviço (`apps/mcp-server`) dá a clientes de IA compatíveis com MCP acesso de
@@ -10,8 +10,8 @@ existente com a credencial de quem liga. A API decide o que essa credencial vê.
 
 ## 1. Emitir uma credencial
 
-A credencial é uma sessão só de leitura, com prazo, revogável. Emite-se no servidor
-onde corre a API, nunca pelo browser:
+A credencial é uma sessão só de leitura, com prazo, revogável, ligada ao household
+em que foi emitida. Emite-se no servidor onde corre a API, nunca pelo browser:
 
 ```bash
 cd apps/api
@@ -20,8 +20,13 @@ node dist/cli/api-token.js revoke <email>       # revoga todas as credenciais de
 ```
 
 Cada emissão e revogação fica registada na auditoria, sem o token. A credencial
-nunca funciona como cookie e recusa qualquer método que não seja leitura, mesmo para
-um OWNER. Expira também por inatividade (7 dias, regra da sessão).
+nunca funciona como cookie, recusa qualquer método que não seja leitura, mesmo para
+um OWNER, e só entra nas oito rotas que o MCP usa. Expira também por inatividade (7
+dias, regra da sessão).
+
+A credencial termina com a alteração ou recuperação da palavra-passe, com a retirada
+do acesso ao household, com a revogação pela CLI e quando o utilizador é desativado.
+**Não** termina com o logout do browser.
 
 ## 2. Configurar e arrancar
 
@@ -57,7 +62,7 @@ claude mcp add --transport http home-erp http://127.0.0.1:3333/mcp \
 | Cliente | Estado |
 | --- | --- |
 | Cliente oficial do SDK TypeScript, Streamable HTTP | **Verificado** (testes automáticos e o script de smoke contra a API real) |
-| Claude Code, Claude Desktop, ChatGPT | **Não verificado.** Os conectores remotos desses clientes pedem um endpoint HTTPS público e autenticação OAuth. Nenhum dos dois existe nesta fase, por decisão do ADR-0031. |
+| Claude Code, Claude Desktop, ChatGPT | **Não verificado.** Os conectores remotos desses clientes pedem um endpoint HTTPS público e autenticação OAuth. Nenhum dos dois existe nesta fase, por decisão do ADR-0032. |
 
 ## 4. Ferramentas (só leitura)
 
@@ -72,7 +77,8 @@ claude mcp add --transport http home-erp http://127.0.0.1:3333/mcp \
 | `get_budget_status` | Estado dos orçamentos de um mês (`AAAA-MM`) | `GET /budgets/status` |
 | `list_contracts` | Contratos, fornecedor, preço esperado hoje e número de cobranças | `GET /contracts` |
 
-Todas as ferramentas declaram `readOnlyHint`. Os argumentos são validados antes de
+Todas as ferramentas declaram `readOnlyHint`. A credencial só entra nas rotas acima,
+todas `GET`; qualquer outra rota responde 403 mesmo com leitura. Os argumentos são validados antes de
 qualquer chamada à API: datas `AAAA-MM-DD`, `limit` de 1 a 100, `cardId` um UUID.
 
 **Fora desta fase:** calendário, investimentos e qualquer escrita.
@@ -100,6 +106,6 @@ O smoke test imprime só contagens, nunca os dados.
 ## 7. O que não está feito
 
 - Ferramentas de escrita (fase 2 do Gate 10, com pré-visualização e confirmação).
-- Exposição externa, OAuth e conectores remotos (decisão MCP-1 no ADR-0031).
+- Exposição externa, OAuth e conectores remotos (decisão MCP-1 no ADR-0032).
 - Verificação com Claude Code, Claude Desktop e ChatGPT.
 - Rotação automática de credenciais. Hoje renova-se por emissão e revogação manual.

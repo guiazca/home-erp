@@ -1,4 +1,4 @@
-# ADR-0031 — Acesso de clientes de IA por servidor MCP, só de leitura, com credencial de API revogável
+# ADR-0032 — Acesso de clientes de IA por servidor MCP, só de leitura, com credencial de API revogável
 
 | Campo | Valor |
 | --- | --- |
@@ -37,25 +37,36 @@ corre fora do browser. Um cliente de IA precisa de uma credencial que:
    - uma credencial `apiReadOnly` **nunca** é aceite como cookie;
    - uma credencial `apiReadOnly` recusa todo o método que não seja GET, HEAD ou
      OPTIONS, qualquer que seja o papel (inclui OWNER);
-   - um cabeçalho `Authorization` presente mas mal formado recusa o pedido, sem
-     cair para o cookie.
-3. **Emissão e revogação só no servidor**, por CLI (`apps/api/src/cli/api-token.ts`):
+   - uma credencial `apiReadOnly` só entra nas rotas marcadas com
+     `@ApiReadOnlyAllowed()`. São oito, todas `GET`, as que o MCP usa: contas e
+     totais, categorias, movimentos, cartões, faturas de cartão, orçamentos e
+     contratos. O conjunto é fixado por teste, e acrescentar uma rota é uma decisão
+     de revisão;
+   - um cabeçalho `Bearer` mal formado recusa o pedido, mesmo com cookie, sem cair
+     para o cookie. Outro esquema (p.ex. `Basic`, posto por um proxy) é ignorado e a
+     sessão do browser continua a valer.
+3. **Household fixado na emissão.** Uma credencial guarda o household da sua
+   emissão (`apiHouseholdId`) e só vale enquanto o utilizador tiver associação ativa
+   a esse household. Sem isto, a leitura passava para o primeiro household que o
+   utilizador ainda tivesse, quando o acesso ao primeiro era retirado. Uma sessão do
+   browser continua a resolver pela associação ativa mais antiga, como antes.
+4. **Emissão e revogação só no servidor**, por CLI (`apps/api/src/cli/api-token.ts`):
    `issue <email> [dias]` mostra o token uma vez (1 a 90 dias); `revoke <email>`
    revoga as credenciais de leitura desse utilizador e nenhuma sessão do browser.
    Cada operação grava um evento de auditoria (`api_token.issued`,
    `api_token.revoked`) sem o token.
-4. **Serviço MCP `apps/mcp-server`, sem acesso à base de dados.** Usa o SDK oficial
+5. **Serviço MCP `apps/mcp-server`, sem acesso à base de dados.** Usa o SDK oficial
    `@modelcontextprotocol/sdk` (versão fixada em `1.32.2`, linha estável 1.x) e
    chama só as rotas `GET` existentes da API, com o token do próprio cliente. A API
    decide o que esse token vê; o serviço não repete regras de negócio.
-5. **Sem estado entre pedidos.** Cada pedido HTTP cria um servidor MCP ligado a esse
+6. **Sem estado entre pedidos.** Cada pedido HTTP cria um servidor MCP ligado a esse
    token. Um cliente nunca usa dados de outro. Não há sessões MCP nem SSE.
-6. **Minimização.** Cada ferramenta devolve uma lista branca de campos. Sem
+7. **Minimização.** Cada ferramenta devolve uma lista branca de campos. Sem
    `lastFour`, IBAN, titulares, responsáveis, histórico de preços de contratos,
    ligações de reembolso nem detalhe de parcelas.
-7. **Só loopback.** O serviço recusa escutar em qualquer endereço que não seja de
+8. **Só loopback.** O serviço recusa escutar em qualquer endereço que não seja de
    loopback. A exposição externa fica fora desta fase e exigiria um ADR próprio.
-8. **Auditoria.** Uma linha JSON por chamada de ferramenta (ferramenta, resultado,
+9. **Auditoria.** Uma linha JSON por chamada de ferramenta (ferramenta, resultado,
    motivo, nomes dos argumentos, número de linhas, duração), no stderr. Nunca o
    token nem os valores dos argumentos.
 
@@ -79,16 +90,43 @@ corre fora do browser. Um cliente de IA precisa de uma credencial que:
 - Uma credencial de API expira por inatividade ao fim de 7 dias (regra existente).
   Um cliente parado mais tempo recebe «credencial recusada» e precisa de uma nova.
 - Um token emitido para uma conta de OWNER continua a só ler, por construção.
-- A revogação de uma conta (`revokeAllSessions`) também revoga estas credenciais,
-  porque são sessões da mesma tabela.
+- Terminam com a palavra-passe alterada ou recuperada, com a associação ao
+  household retirada, com `revokeAllSessions` e com a revogação pela CLI. **Não**
+  terminam com o logout do browser: a credencial é independente da sessão do browser.
 
 ## Verificação
 
-- Testes unitários do guard: leitura com bearer, escrita recusada com bearer de
-  OWNER, cookie com credencial de API recusado, cabeçalho mal formado recusado,
-  sessão do browser inalterada.
+Revisão de segurança de 13/12/2026 (`home-erp-security-audit`), sobre as alterações
+à autenticação:
+
+| Achado | Gravidade | Estado |
+| --- | --- | --- |
+| Um cabeçalho `Authorization` não-Bearer (p.ex. `Basic`, posto por um proxy) recusava sessões do browser válidas | Alta (regressão introduzida por esta alteração) | Corrigido, com teste de regressão |
+| Uma credencial de leitura entrava em **qualquer** `GET` da API, não só nas rotas do MCP | Alta | Corrigido: lista fixa de rotas, com teste |
+| A leitura de uma credencial passava para outro household do utilizador quando o primeiro era retirado | Alta (isolamento) | Corrigido: household fixado na emissão, com teste de integração que falhava antes |
+| As sessões do browser não ficam ligadas a um household; resolvem pela associação ativa mais antiga | Média (desenho existente) | **Não alterado.** Mudança de sessão e de regra de negócio, a decidir pelo proprietário |
+| Um `GET` de rota marcada pode escrever | Alta, se existir | Não encontrado. Corpos dos métodos lidos, e um instantâneo das tabelas confirmou que as leituras não escrevem |
+
+Verificado em execução (base descartável com dados sintéticos):
+
+- CSRF: POST com cookie e `Sec-Fetch-Site: cross-site` → 403. POST sem `Origin` nem
+  `Sec-Fetch-Site` passa a guarda, como antes desta alteração (ver `same-origin.middleware.ts`).
+- Sessão do browser: login 200, leitura com cookie 200, com cookie e cabeçalho
+  `Basic` 200, logout 204 e cookie 401 depois.
+- Credencial de leitura: as oito rotas 200; escritas em rotas existentes 403;
+  rotas fora da lista 403; o cookie com o valor de uma credencial de API 401.
+- Instantâneo das tabelas (hash de todas as tabelas, exceto `sessions`) antes e depois
+  das oito leituras do MCP e das escritas recusadas: **igual**.
+- Logs da API e do MCP: sem token, cookie, palavra-passe nem cabeçalho `Authorization`.
+
+- Testes unitários do guard: leitura com bearer numa rota marcada, escrita recusada
+  com bearer de OWNER, rota não marcada recusada, cookie com credencial de API
+  recusado, `Bearer` mal formado recusado, `Basic` ignorado, sessão do browser
+  inalterada, conjunto de rotas fixado.
 - Testes de integração contra PostgreSQL: emissão, validação, isolamento entre
-  households, revogação, expiração, conta inativa e prazo fora do intervalo.
+  households, revogação, revogação da associação com o household fixado, expiração,
+  conta inativa e prazo fora do intervalo. A suite completa de integração da API
+  passa (ver PR).
 - Ponta a ponta, em desenvolvimento, com dados sintéticos: leitura 200, escrita 403,
   cookie 401, sem credencial 401, origem não permitida 403, e credencial revogada
   recusada pelo MCP.

@@ -1,6 +1,6 @@
 /**
  * The only way this service reads household data: the existing REST API, with
- * the caller's own read-only credential forwarded as a bearer token (ADR-0031).
+ * the caller's own read-only credential forwarded as a bearer token (ADR-0032).
  * No database access, no business rules: the API decides what the token may see.
  */
 
