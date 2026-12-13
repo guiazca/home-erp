@@ -25,7 +25,49 @@ const id = (): string => uuidv7();
 const d = (iso: string): Date => new Date(`${iso}T00:00:00.000Z`);
 const dec = (v: string): Prisma.Decimal => new Prisma.Decimal(v);
 
+/**
+ * Instance administrator for the development database. Registration through the app
+ * makes the first user the administrator; the seed creates the demo account directly,
+ * so it must assign the role itself, or nobody can manage invites or settings.
+ *
+ * - Never replaces an administrator that is already set (a real one, or the demo
+ *   account when it was set before the cleanup above removed it).
+ * - Without an administrator, and with other users present, it does not hand the
+ *   role to the demo account, whose password is public.
+ */
+async function assignDemoInstanceAdmin(userId: string, demoWasAdmin: boolean): Promise<void> {
+  const settings = await prisma.instanceSettings.upsert({
+    where: { id: 1 },
+    create: { id: 1 },
+    update: {},
+    select: { adminUserId: true },
+  });
+  if (settings.adminUserId !== null) {
+    console.log('  administrador da instância mantido');
+    return;
+  }
+
+  const otherUsers = await prisma.user.count({ where: { id: { not: userId } } });
+  if (otherUsers > 0 && !demoWasAdmin) {
+    console.log(
+      '  AVISO: a base tem outros utilizadores e nenhum administrador da instância. ' +
+        'A conta de demonstração não foi promovida; definir o administrador manualmente.',
+    );
+    return;
+  }
+
+  await prisma.instanceSettings.updateMany({
+    where: { id: 1, adminUserId: null },
+    data: { adminUserId: userId },
+  });
+  console.log('  administrador da instância: conta de demonstração');
+}
+
 async function main(): Promise<void> {
+  // The API image ships this file; the seed must never write to a production instance.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('O seed de demonstração não corre com NODE_ENV=production.');
+  }
   console.log('A preparar dados de demonstração…');
 
   // --- Limpeza idempotente --------------------------------------------------
@@ -33,6 +75,15 @@ async function main(): Promise<void> {
     where: { email: DEMO_EMAIL },
     include: { memberships: true },
   });
+  const previousAdminId = (
+    await prisma.instanceSettings.upsert({
+      where: { id: 1 },
+      create: { id: 1 },
+      update: {},
+      select: { adminUserId: true },
+    })
+  ).adminUserId;
+  const demoWasAdmin = existing !== null && previousAdminId === existing.id;
 
   if (existing) {
     // One transaction: a failure leaves the previous demo data intact.
@@ -88,6 +139,8 @@ async function main(): Promise<void> {
       displayName: 'Utilizador de Demonstração',
     },
   });
+
+  await assignDemoInstanceAdmin(userId, demoWasAdmin);
 
   await prisma.household.create({
     data: { id: householdId, name: 'Casa de Demonstração', baseCurrency: 'EUR' },
