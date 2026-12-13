@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
-import { toDecimal, toMoneyString } from '../shared/money';
+import { toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { lockBillStanding } from './bill-settlement';
 import { assertCurrencyPrecision } from '../shared/money-input';
 
@@ -50,7 +50,7 @@ export class BillAdjustmentsService {
       assertCurrencyPrecision(input.amount, found.bill.currency, 'amount', found.standing.pending);
       if (amount.greaterThan(found.standing.pending)) {
         throw new BadRequestException(
-          `O valor excede o que está por regularizar (${toDecimal(found.standing.pending).toFixed(2)} ${found.bill.currency}).`,
+          `O valor excede o que está por regularizar (${moneyText(toDecimal(found.standing.pending), found.bill.currency)}).`,
         );
       }
       const id = newId();

@@ -7,12 +7,13 @@ import { ACTIVE_ADJUSTMENTS, activePayments, billStanding } from '../contracts/b
 import { newId } from '../shared/id';
 import { chargeKey, loadSchedules } from '../recurring/bill-substitution';
 import { addDays, civilDate, formatIso, resolveDayInMonth, toCivil } from '../shared/dates';
-import { add, toDecimal, toMoneyString } from '../shared/money';
+import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { todayIn } from '../shared/today';
 import { occurrences, type Repeat } from './occurrences';
 import {
   paymentStatus,
   totalsByCurrency,
+  withTerminalStatusFlags,
   type CalendarEvent,
   type Source,
   type Status,
@@ -82,6 +83,7 @@ export class CalendarService {
     ).flat();
 
     const events = all
+      .map(withTerminalStatusFlags)
       .filter((e) => !query.personId || e.personId === query.personId)
       .filter((e) => !query.source || e.source === query.source)
       .filter((e) => !query.status || e.status === query.status)
@@ -127,7 +129,7 @@ export class CalendarService {
           detail:
             [
               s.closingDate >= today ? 'Ciclo ainda aberto: o valor pode mudar.' : null,
-              s.creditApplied.greaterThan(0) ? `Saldo a favor aplicado: ${s.creditApplied.toFixed(2)} ${s.currency}.` : null,
+              s.creditApplied.greaterThan(0) ? `Saldo a favor aplicado: ${moneyText(s.creditApplied, s.currency)}.` : null,
             ]
               .filter(Boolean)
               .join(' ') || null,
@@ -235,7 +237,7 @@ export class CalendarService {
       // A bill lowered to nothing owes nothing.
       const cleared = toDecimal(standing.reduced).greaterThan(0) && toDecimal(standing.outstanding).isZero();
       const status: Status = cleared ? 'PAID' : computed.status;
-      const amountText = (value: string) => `${toDecimal(value).toFixed(2)} ${bill.currency}`;
+      const amountText = (value: string) => `${moneyText(toDecimal(value), bill.currency)}`;
       const detail = [
         toDecimal(standing.pending).greaterThan(0)
           ? `Regularização pendente: foram devolvidos ${amountText(standing.pending)}. Indique se a fatura foi reduzida ou se o valor volta a estar em dívida.`
@@ -406,7 +408,7 @@ export class CalendarService {
             source: 'BENEFIT_TOPUP' as const,
             date: formatIso(date),
             title: `Carregamento previsto — ${card.name}`,
-            detail: got ? `Recebido neste mês: ${toDecimal(got).toFixed(2)} ${card.currency}.` : null,
+            detail: got ? `Recebido neste mês: ${moneyText(toDecimal(got), card.currency)}.` : null,
             status,
             direction: 'IN' as const,
             amount: toMoneyString(card.amount),

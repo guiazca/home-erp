@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { formatIso } from '../shared/dates';
-import { add, toDecimal, toMoneyString } from '../shared/money';
+import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { ACTIVE_ADJUSTMENTS, DEBIT_INCLUDE, activePayments, billStanding, grossAmount, returnedAmount, revokeStaleAdjustments, settlementOf, type DebitRow } from './bill-settlement';
 import { PRICE_VERSIONS, toTerms } from './contract-terms';
 import { todayIn } from '../shared/today';
@@ -148,7 +148,7 @@ export class ContractAuditService {
         throw new BadRequestException('Este débito já está totalmente atribuído a outras faturas.');
       }
       if (!toDecimal(value).greaterThan(0) || toDecimal(value).greaterThan(left)) {
-        throw new BadRequestException(`O valor tem de ser positivo e não exceder o que falta atribuir (${toDecimal(left).toFixed(2)} ${bill.currency}).`);
+        throw new BadRequestException(`O valor tem de ser positivo e não exceder o que falta atribuir (${moneyText(toDecimal(left), bill.currency)}).`);
       }
       await tx.billPayment.create({
         data: { id: newId(), householdId, billId, transactionId, amount: value, createdById: actorId },
@@ -274,10 +274,10 @@ export class ContractAuditService {
       });
       if (toDecimal(standing.pending).greaterThan(0)) addPendingSettlement(result, standing.pending, standing.billed, bill.currency);
       if (toDecimal(standing.reduced).greaterThan(0)) {
-        result.notes.push(`O fornecedor reduziu a fatura em ${toDecimal(standing.reduced).toFixed(2)} ${bill.currency} (emitida por ${toDecimal(standing.billTotal).toFixed(2)}).`);
+        result.notes.push(`O fornecedor reduziu a fatura em ${moneyText(toDecimal(standing.reduced), bill.currency)} (emitida por ${toDecimal(standing.billTotal).toFixed(2)}).`);
       }
       if (toDecimal(standing.reopened).greaterThan(0)) {
-        result.notes.push(`${toDecimal(standing.reopened).toFixed(2)} ${bill.currency} foram devolvidos e voltam a estar em dívida.`);
+        result.notes.push(`${moneyText(toDecimal(standing.reopened), bill.currency)} foram devolvidos e voltam a estar em dívida.`);
       }
       const alerts = record
         ? await this.record(tx, householdId, result, {
@@ -297,7 +297,7 @@ export class ContractAuditService {
       for (const d of debits) {
         if (toDecimal(d.unallocated).greaterThan(0)) {
           result.notes.push(
-            `Do débito de ${d.date} faltam atribuir ${toDecimal(d.unallocated).toFixed(2)} ${bill.currency} a uma fatura.`,
+            `Do débito de ${d.date} faltam atribuir ${moneyText(toDecimal(d.unallocated), bill.currency)} a uma fatura.`,
           );
         }
       }

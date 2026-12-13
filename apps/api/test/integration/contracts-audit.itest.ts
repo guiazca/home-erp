@@ -248,7 +248,7 @@ describe('one debit paying several bills', () => {
     const partial = await audit.auditBill(S.householdId, b1, false);
     await audit.linkPayment(S.householdId, b2, debit); // the remainder: 40
 
-    expect(partial.notes.join(' ')).toContain('faltam atribuir 40.00 EUR');
+    expect(partial.notes.join(' ')).toContain('faltam atribuir 40,00 EUR');
     for (const bill of [b1, b2]) {
       expect(await audit.auditBill(S.householdId, bill, true)).toMatchObject({ debited: '40.000000', status: 'CONFORMANT' });
     }

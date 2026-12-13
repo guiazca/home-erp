@@ -174,7 +174,7 @@ describe('bill reduced or owed again (decision C7-C)', () => {
     expect(state(await adjustments.detail(w.h, w.billId))).toEqual(['50.00', '50.00', '50.00', '0.00', '20.00']);
     const event = await w.billEvent(w.billId);
     expect(event).toMatchObject({ status: 'PAID', outstanding: '0.000000' });
-    expect(event.detail).toMatch(/Regularização pendente.*20\.00 EUR/);
+    expect(event.detail).toMatch(/Regularização pendente.*20,00 EUR/);
     expect(await settlementAlerts(w.h)).toBe(1);
   });
 

@@ -4,7 +4,7 @@ import { IsBoolean, IsEnum, IsOptional, IsString, IsUUID, Length } from 'class-v
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { Auth, HouseholdId } from '../auth/session.guard';
+import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { newId } from '../shared/id';
 
@@ -37,13 +37,19 @@ export class CategoriesService {
       include: { parent: { select: { name: true } } },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     });
-    return all.map((c) => ({
-      id: c.id,
-      name: c.name,
-      type: c.type,
-      parentId: c.parentId,
-      path: c.parent ? `${c.parent.name} / ${c.name}` : c.name,
-    }));
+    // Alphabetical by parent, then by subcategory: the seed's sortOrder only orders siblings.
+    const collator = new Intl.Collator('pt', { sensitivity: 'base' });
+    const top = (c: (typeof all)[number]) => c.parent?.name ?? c.name;
+    const own = (c: (typeof all)[number]) => (c.parent ? c.name : '');
+    return [...all]
+      .sort((a, b) => collator.compare(top(a), top(b)) || collator.compare(own(a), own(b)))
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        type: c.type,
+        parentId: c.parentId,
+        path: c.parent ? `${c.parent.name} / ${c.name}` : c.name,
+      }));
   }
 
   async create(
@@ -127,6 +133,7 @@ export class CategoriesController {
     return this.categories.tree(householdId);
   }
 
+  @ApiReadOnlyAllowed()
   @Get('flat')
   flat(@HouseholdId() householdId: string) {
     return this.categories.flat(householdId);

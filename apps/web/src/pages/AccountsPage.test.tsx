@@ -39,6 +39,17 @@ describe('AccountsPage', () => {
     expect(archived.querySelector('.negative')).not.toBeNull();
   });
 
+  it('shows the balance of today, and the projected one only when it differs (FIN-017)', async () => {
+    mockApi({ 'GET /accounts': { body: [account({ currentBalance: '1000.00', balance: '1234.50' }), account({ id: 'a2', name: 'Conta Igual', currentBalance: '5.00', balance: '5.00' })] } });
+    renderWithClient(<AccountsPage me={ME} />);
+
+    const differs = (await screen.findByText('Conta Ficticia')).closest('tr')!;
+    expect(differs.textContent).toContain('1000,00');
+    expect(differs.textContent).toContain('previsto 1234,50');
+    const same = screen.getByText('Conta Igual').closest('tr')!;
+    expect(same.textContent).not.toContain('previsto');
+  });
+
   it('does not archive when the user declines the confirmation', async () => {
     const calls = mockApi({ 'GET /accounts': { body: [account({})] } });
     renderWithClient(<AccountsPage me={ME} />);

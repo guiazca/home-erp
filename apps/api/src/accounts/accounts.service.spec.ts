@@ -60,6 +60,7 @@ describe('AccountsService balances with cross-currency transfers', () => {
   it('ignores counterpart postings in a currency other than the account currency', async () => {
     const dec = (v: string) => ({ toString: () => v });
     const prisma = {
+      household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ timezone: 'Europe/Lisbon' })) },
       financialAccount: {
         findMany: vi.fn(() =>
           Promise.resolve([
@@ -184,5 +185,29 @@ describe('AccountsService opening balance and institution', () => {
     const { service, accountUpdate } = make(0, false);
     await service.update(HOUSEHOLD_A, ACCOUNT, { institutionName: null });
     expect(accountUpdate.mock.calls[0]![0].data.institutionId).toBeNull();
+  });
+});
+
+describe('AccountsService current versus projected balance (FIN-017)', () => {
+  it('leaves movements dated after today out of the current balance', async () => {
+    const dec = (v: string) => ({ toString: () => v });
+    const groupBy = vi.fn(({ where }: { where: { transaction?: { date?: { lte?: Date } } } }) => {
+      if (!('transaction' in where) || !where.transaction?.date) return Promise.resolve([{ accountId: 'cgd', currency: 'EUR', _sum: { amount: dec('-100.00') } }]);
+      return Promise.resolve([{ accountId: 'cgd', currency: 'EUR', _sum: { amount: dec('-600.00') } }]);
+    });
+    const prisma = {
+      household: { findUniqueOrThrow: vi.fn(() => Promise.resolve({ timezone: 'Europe/Lisbon' })) },
+      financialAccount: {
+        findMany: vi.fn(() =>
+          Promise.resolve([
+            { id: 'cgd', name: 'CGD', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', country: null, institution: null, holderPersonId: null, openingBalance: dec('1000.00'), status: 'ACTIVE', sortOrder: 0 },
+          ]),
+        ),
+      },
+      posting: { groupBy },
+    };
+    const [account] = await new AccountsService(prisma as unknown as PrismaService).listWithBalances('h');
+    expect(account!.balance).toBe('900.000000');
+    expect(account!.currentBalance).toBe('400.000000');
   });
 });

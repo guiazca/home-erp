@@ -58,6 +58,19 @@ export function paymentStatus(input: {
   return { status: paid.greaterThan(0) ? 'PARTIALLY_PAID' : input.open, outstanding };
 }
 
+/**
+ * A paid, cancelled or informative line is shown but never counts in the money
+ * still to pay (ADR-0033). Its flags say so: `countsInTotal` is false and a
+ * cancelled line owes nothing. Totals are the same as before.
+ */
+export function withTerminalStatusFlags(e: CalendarEvent): CalendarEvent {
+  if (e.status === 'PAID' || e.status === 'CANCELLED') {
+    return { ...e, countsInTotal: false, outstanding: '0.000000' };
+  }
+  if (e.status === 'INFO') return { ...e, countsInTotal: false };
+  return e;
+}
+
 /** Money still to pay per currency. Never adds currencies; never counts a line twice. */
 export function totalsByCurrency(events: CalendarEvent[]): Array<{ currency: string; toPay: string; withoutAmount: number }> {
   const totals = new Map<string, { toPay: string; withoutAmount: number }>();

@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { InstanceService } from '../instance/instance.service';
 import { newId } from '../shared/id';
 import { canWrite, type AssignableRole } from './access-roles';
+import { lockResetsOf } from './password-reset';
 
 type Actor = { userId: string; householdId: string };
 
@@ -63,6 +64,7 @@ export class MembersService {
     return this.prisma.$transaction(async (tx) => {
       const member = await this.lockTarget(tx, actor, membershipId);
       if (member.revokedAt) throw new BadRequestException('O acesso desta pessoa já foi retirado.');
+      await lockResetsOf(tx, member.userId);
       const wasCurrent = (await this.currentMembership(tx, member.userId)) === membershipId;
       await tx.householdMembership.update({
         where: { id: membershipId },

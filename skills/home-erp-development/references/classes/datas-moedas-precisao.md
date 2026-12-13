@@ -12,7 +12,7 @@ QA-001: FIN-006, IMP-019, UI-017, UI-026.
 - **Rever:** `new Date(textoDoCliente)`; `@IsDateString()` como única validação; `toISOString().slice(0, 10)` sobre hora local; campo numérico que não deixa escrever o ano.
 
 ## Montantes: um só modo de ler, guardar e mostrar
-QA-001: UI-002, UI-027, UI-028, FIN-008, DOM-011, FIN-011, UI-015, UI-020.
+QA-001: UI-002, UI-027, UI-028, FIN-008, DOM-011, FIN-011, UI-015, UI-020, UI-030, UI-031.
 (FIN-011 é uma suspeita por leitura.)
 «1.234» foi gravado como 1,234; um parcelamento mudou o total; o ecrã perdeu um cêntimo.
 - **Prevenir:** decimal ou texto de ponta a ponta; uma função de leitura no ecrã que nunca reinterpreta uma entrada ambígua; a soma das partes é o total; **por decidir (D8):** se se recusam casas abaixo da unidade mínima, e onde. Hoje a API aceita até 6 casas: não mudar sem decisão; apresentar com o formato do país sem passar por `number`; nunca somar moedas diferentes sem uma taxa explícita, nem compará-las numa mesma escala; respeitar a moeda preferida; o valor que o ecrã preenche é aceite pelo próprio campo.

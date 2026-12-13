@@ -23,8 +23,8 @@ QA-001: UI-001, UI-005, UI-009, UI-023, CON-010.
 - **Rever:** `role !== '…'` (um papel novo ganha poderes); permissão só no componente; rota nova sem teste de outro household, só leitura, revogado e anónimo.
 
 ## Retirar o acesso e sair acontecem mesmo
-Achados da remediação: CON-019, SEC-005 (**por corrigir**).
-- **Prevenir:** o que concede acesso (uma ligação de recuperação) volta a conferir, dentro do mesmo bloqueio, que o acesso não está a ser retirado; uma saída só responde êxito se a revogação ficou gravada.
+Achados da remediação: CON-019, SEC-005 (**corrigidos em branch**, por integrar), CON-020 (deadlock entre uso de ligação e retirada).
+- **Prevenir:** o que concede acesso (uma ligação de recuperação) volta a conferir, dentro do mesmo bloqueio, que o acesso não está a ser retirado; uma saída só responde êxito se a revogação ficou gravada. Ordem de bloqueios das ligações e sessões de um utilizador: pertença, depois o bloqueio de advisory por utilizador, depois as linhas ([ADR-0032](../../../../docs/decisions/ADR-0032-ordem-de-bloqueios-recuperacao-e-acesso.md)).
 - **Detetar:** sobrepor à força a emissão e a retirada do acesso; falhar a escrita da revogação e voltar a usar o mesmo *cookie*.
 - **Rever:** `.catch(() => undefined)` numa revogação; pertença lida fora do bloqueio.
 
