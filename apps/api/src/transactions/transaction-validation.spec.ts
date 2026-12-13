@@ -19,6 +19,9 @@ function build(opts: { accountCurrency?: string; categoryType?: string; cardCurr
     financialAccount: { findFirst: vi.fn(() => Promise.resolve({ currency: opts.accountCurrency ?? 'EUR' })) },
     category: { findFirst: vi.fn(() => Promise.resolve({ type: opts.categoryType ?? 'EXPENSE' })) },
     card: { findFirst: vi.fn(() => Promise.resolve({ accountId: 'cacc', currency: opts.cardCurrency ?? 'EUR', name: 'Visa' })) },
+    // Bank expenses that may hold a card payment's debit: none in these cases.
+    $queryRaw: vi.fn(() => Promise.resolve([])),
+    posting: { findMany: vi.fn(() => Promise.resolve([])) },
     cardStatement: {
       // The card's statements, oldest first. «old» and «st1» owe the same.
       findMany: vi.fn(() => {
