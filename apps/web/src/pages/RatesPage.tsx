@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me, type ReportingRate } from '../lib/api';
 import { todayIso, dec, formatDate } from '../lib/format';
 import { ErrorAlert } from '../ui';
@@ -11,11 +11,18 @@ import { ErrorAlert } from '../ui';
  */
 export function RatesPage({ me }: { me: Me }) {
   const queryClient = useQueryClient();
-  const ratesQuery = useQuery<ReportingRate[]>({
+  // Por páginas: "Carregar mais" pede a seguinte, nunca corta a lista em silêncio.
+  const ratesQuery = useInfiniteQuery({
     queryKey: ['exchange-rates'],
-    queryFn: () => api.get<ReportingRate[]>('/exchange-rates'),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) =>
+      api.get<{ items: ReportingRate[]; nextCursor: string | null }>(
+        pageParam ? `/exchange-rates?cursor=${pageParam}` : '/exchange-rates',
+      ),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
   });
-  const { data: rates, isLoading } = ratesQuery;
+  const isLoading = ratesQuery.isLoading;
+  const rates = ratesQuery.data?.pages.flatMap((p) => p.items);
 
   const [fromCurrency, setFrom] = useState('BRL');
   const [toCurrency, setTo] = useState(me.household.baseCurrency);
@@ -117,6 +124,13 @@ export function RatesPage({ me }: { me: Me }) {
             ))}
           </tbody>
         </table>
+        {ratesQuery.hasNextPage && (
+          <div className="row" style={{ justifyContent: 'center', padding: 'var(--space-3)' }}>
+            <button className="secondary" disabled={ratesQuery.isFetchingNextPage} onClick={() => void ratesQuery.fetchNextPage()}>
+              Carregar mais
+            </button>
+          </div>
+        )}
         </div>
       )}
     </>

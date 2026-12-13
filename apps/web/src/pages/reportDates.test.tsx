@@ -54,7 +54,7 @@ describe('report and rate presentation (UI-020, part)', () => {
   it('shows ISO dates and decimal rates in the Portuguese format on the rates page', async () => {
     mockApi({
       'GET /exchange-rates': {
-        body: [{ id: 'r1', ...RATE, note: null, createdAt: '2026-03-05T10:00:00Z' }],
+        body: { items: [{ id: 'r1', ...RATE, note: null, createdAt: '2026-03-05T10:00:00Z' }], nextCursor: null },
       },
     });
     renderWithClient(<RatesPage me={ME} />);

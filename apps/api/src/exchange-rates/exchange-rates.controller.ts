@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { IsOptional, IsString, Length, Matches } from 'class-validator';
 import { ExchangeRatesService } from './exchange-rates.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
+import { UUID_RE } from '../shared/id';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { BadRequestException } from '@nestjs/common';
 import { IsCivilDate, IsCurrencyCode } from '../shared/validation';
@@ -22,8 +23,18 @@ export class ExchangeRatesController {
   constructor(private readonly rates: ExchangeRatesService) {}
 
   @Get()
-  list(@HouseholdId() householdId: string) {
-    return this.rates.list(householdId);
+  list(
+    @HouseholdId() householdId: string,
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string,
+  ) {
+    // A malformed cursor yields an empty page, as in the inbox; it never reaches the database.
+    if (cursor && !UUID_RE.test(cursor)) return { items: [], nextCursor: null };
+    const parsedLimit = Number(limit);
+    return this.rates.list(householdId, {
+      cursor: cursor || undefined,
+      limit: Number.isInteger(parsedLimit) && parsedLimit >= 1 ? parsedLimit : undefined,
+    });
   }
 
   @Post()
