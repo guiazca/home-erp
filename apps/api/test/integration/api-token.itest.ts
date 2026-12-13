@@ -1,0 +1,112 @@
+/** Read-only API credentials (ADR-0031) against a real PostgreSQL. Synthetic data only. */
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { connect, makeHousehold } from './helpers';
+import { AuthService } from '../../src/auth/auth.service';
+import { CredentialThrottle } from '../../src/auth/credential-throttle';
+import { InvitesService } from '../../src/auth/invites.service';
+import { InstanceService } from '../../src/instance/instance.service';
+import { issueApiToken, revokeApiTokens, MAX_API_TOKEN_DAYS } from '../../src/cli/api-token';
+import { hashToken } from '../../src/auth/auth.service';
+import { newId } from '../../src/shared/id';
+
+const { prisma } = connect();
+vi.stubEnv('SESSION_SECRET', 'dummy-session-secret-for-integration-tests-0000');
+
+const auth = (() => {
+  const instance = new InstanceService(prisma);
+  const throttle = new CredentialThrottle();
+  return new AuthService(prisma, instance, new InvitesService(prisma, instance, throttle), throttle);
+})();
+
+async function makeUser(householdId: string, label: string, isActive = true) {
+  const userId = newId();
+  const email = `api-token-${label}-${userId.slice(-8)}@example.test`;
+  await prisma.user.create({
+    data: { id: userId, email, passwordHash: 'x', displayName: `Sintético ${label}`, isActive },
+  });
+  await prisma.householdMembership.create({ data: { id: newId(), householdId, userId, role: 'OWNER' } });
+  return { userId, email };
+}
+
+afterAll(async () => {
+  await prisma.$disconnect();
+});
+
+describe('API read-only credential (ADR-0031)', () => {
+
+  it('issues a token that validates to its own household, flagged read-only, and stores only its hash', async () => {
+    const a = await makeHousehold(prisma, 'TokA');
+    const user = await makeUser(a.householdId, 'a');
+    const token = await issueApiToken(prisma, user.email, 7);
+
+    const context = await auth.validateSession(token);
+    expect(context).toMatchObject({ userId: user.userId, householdId: a.householdId, role: 'OWNER', apiReadOnly: true });
+
+    const stored = await prisma.session.findUnique({ where: { tokenHash: hashToken(token) } });
+    expect(stored?.apiReadOnly).toBe(true);
+    expect(stored?.tokenHash).not.toBe(token);
+  });
+
+  it('a browser session carries no read-only flag', async () => {
+    const h = await makeHousehold(prisma, 'Browser');
+    const user = await makeUser(h.householdId, 'browser');
+    const { createHash } = await import('node:crypto');
+    const token = 'browser-session-token-for-the-integration-test-0000';
+    await prisma.session.create({
+      data: {
+        id: newId(),
+        userId: user.userId,
+        tokenHash: createHash('sha256').update(token).digest('hex'),
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    const context = await auth.validateSession(token);
+    expect(context).not.toBeNull();
+    expect(context).not.toHaveProperty('apiReadOnly');
+  });
+
+  it('keeps households apart: each token only ever resolves to its own household', async () => {
+    const b1 = await makeHousehold(prisma, 'IsoB1');
+    const b2 = await makeHousehold(prisma, 'IsoB2');
+    const u1 = await makeUser(b1.householdId, 'iso1');
+    const u2 = await makeUser(b2.householdId, 'iso2');
+    const t1 = await issueApiToken(prisma, u1.email, 1);
+    const t2 = await issueApiToken(prisma, u2.email, 1);
+    expect((await auth.validateSession(t1))?.householdId).toBe(b1.householdId);
+    expect((await auth.validateSession(t2))?.householdId).toBe(b2.householdId);
+  });
+
+  it('refuses a revoked token, and revoking touches only read-only credentials of that user', async () => {
+    const h = await makeHousehold(prisma, 'Revoke');
+    const user = await makeUser(h.householdId, 'revoke');
+    const token = await issueApiToken(prisma, user.email, 30);
+    expect(await auth.validateSession(token)).not.toBeNull();
+
+    const revoked = await revokeApiTokens(prisma, user.email);
+    expect(revoked).toBe(1);
+    expect(await auth.validateSession(token)).toBeNull();
+    expect(await revokeApiTokens(prisma, user.email)).toBe(0);
+
+    const events = await prisma.auditEvent.findMany({ where: { householdId: h.householdId }, orderBy: { id: 'asc' } });
+    expect(events.map((e) => e.action).sort()).toEqual(['api_token.issued', 'api_token.revoked']);
+  });
+
+  it('refuses an expired token', async () => {
+    const h = await makeHousehold(prisma, 'Expired');
+    const user = await makeUser(h.householdId, 'expired');
+    const token = await issueApiToken(prisma, user.email, 1);
+    await prisma.session.updateMany({ where: { userId: user.userId }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    expect(await auth.validateSession(token)).toBeNull();
+  });
+
+  it('refuses to issue for an inactive account, for an unknown email, and for a window out of range', async () => {
+    const h = await makeHousehold(prisma, 'Refuse');
+    const inactive = await makeUser(h.householdId, 'inactive', false);
+    await expect(issueApiToken(prisma, inactive.email, 7)).rejects.toThrow('Não há nenhuma conta ativa');
+    await expect(issueApiToken(prisma, 'nobody-here@example.test', 7)).rejects.toThrow('Não há nenhuma conta ativa');
+    const active = await makeUser(h.householdId, 'window');
+    for (const days of [0, MAX_API_TOKEN_DAYS + 1, 1.5]) {
+      await expect(issueApiToken(prisma, active.email, days)).rejects.toThrow('prazo');
+    }
+  });
+});

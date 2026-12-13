@@ -39,6 +39,8 @@ export interface AuthenticatedContext {
   householdId: string;
   role: string;
   sessionId: string;
+  /** Credencial de API só de leitura (ADR-0031). Ausente nas sessões do browser. */
+  apiReadOnly?: boolean;
 }
 
 /** Neutral: it does not say who the administrator is. */
@@ -371,6 +373,7 @@ export class AuthService {
       householdId: membership.householdId,
       role: membership.role,
       sessionId: session.id,
+      ...(session.apiReadOnly ? { apiReadOnly: true } : {}),
     };
   }
 

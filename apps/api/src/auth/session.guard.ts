@@ -51,11 +51,17 @@ export class SessionGuard implements CanActivate {
     if (isPublic) return true;
 
     const request = context.switchToHttp().getRequest<RequestWithAuth>();
-    const token = extractToken(request);
-    if (!token) throw new UnauthorizedException('Sessão necessária.');
+    const credential = extractCredential(request);
+    if (!credential) throw new UnauthorizedException('Sessão necessária.');
 
-    const auth = await this.authService.validateSession(token);
+    const auth = await this.authService.validateSession(credential.token);
     if (!auth) throw new UnauthorizedException('Sessão inválida ou expirada.');
+
+    // A read-only API credential (ADR-0031) never travels as a cookie and never writes.
+    if (auth.apiReadOnly) {
+      if (credential.source !== 'bearer') throw new UnauthorizedException('Sessão inválida ou expirada.');
+      if (!SAFE_METHODS.has(request.method)) throw new ForbiddenException('Esta credencial só permite leitura.');
+    }
 
     request.auth = auth;
 
@@ -72,12 +78,24 @@ export class SessionGuard implements CanActivate {
   }
 }
 
-function extractToken(request: Request): string | undefined {
+type Credential = { token: string; source: 'bearer' | 'cookie' };
+
+/**
+ * `Authorization: Bearer` (clientes de API, ADR-0031) ou o cookie da sessão do
+ * browser. Um cabeçalho presente mas mal formado recusa o pedido: nunca cai para
+ * o cookie.
+ */
+function extractCredential(request: Request): Credential | undefined {
+  const header: unknown = request.headers?.authorization;
+  if (header !== undefined) {
+    const match = typeof header === 'string' ? /^Bearer (\S+)$/.exec(header) : null;
+    return match?.[1] ? { token: match[1], source: 'bearer' } : undefined;
+  }
   const cookies: Record<string, unknown> | undefined = (
     request as Request & { cookies?: Record<string, unknown> }
   ).cookies;
   const token = cookies?.[SESSION_COOKIE];
-  return typeof token === 'string' ? token : undefined;
+  return typeof token === 'string' ? { token, source: 'cookie' } : undefined;
 }
 
 /** Contexto autenticado do pedido. */

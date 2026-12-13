@@ -61,13 +61,18 @@ class NewController {}
 const handler = (): void => {};
 const newRoute = (method: string): Route => ({ name: 'NewController.handler', method, controller: NewController, handler });
 
-function run(route: Route, options: { role?: string | null; cookie?: unknown } = {}) {
-  const { role = 'VIEWER', cookie = TOKEN } = options;
-  const auth: AuthenticatedContext | null = role === null ? null : { userId: 'u1', householdId: 'h1', role, sessionId: 's1' };
+function run(
+  route: Route,
+  options: { role?: string | null; cookie?: unknown; authorization?: unknown; apiReadOnly?: boolean } = {},
+) {
+  const { role = 'VIEWER', cookie = TOKEN, authorization, apiReadOnly } = options;
+  const auth: AuthenticatedContext | null =
+    role === null ? null : { userId: 'u1', householdId: 'h1', role, sessionId: 's1', ...(apiReadOnly ? { apiReadOnly: true } : {}) };
   const validateSession = vi.fn(() => Promise.resolve(auth));
   const request = {
     method: route.method,
     cookies: cookie === undefined ? undefined : { [SESSION_COOKIE]: cookie },
+    headers: authorization === undefined ? {} : { authorization },
   } as unknown as RequestWithAuth;
   const context = {
     getHandler: () => route.handler,
@@ -171,5 +176,48 @@ describe('SessionGuard: what is open without a session', () => {
     const { AppModule } = await import('../app.module');
     const providers = Reflect.getMetadata('providers', AppModule) as unknown[];
     expect(providers).toContainEqual({ provide: APP_GUARD, useClass: SessionGuard });
+  });
+});
+
+describe('SessionGuard: API read-only credential (ADR-0031)', () => {
+  const BEARER = `Bearer ${TOKEN}`;
+
+  it('accepts the bearer token and lets a read-only credential read', async () => {
+    for (const method of READ_METHODS) {
+      const { result, validateSession, request } = run(newRoute(method), { cookie: undefined, authorization: BEARER, role: 'OWNER', apiReadOnly: true });
+      await expect(result).resolves.toBe(true);
+      expect(validateSession).toHaveBeenCalledWith(TOKEN);
+      expect(request.auth).toMatchObject({ apiReadOnly: true });
+    }
+  });
+
+  it('refuses every writing method with a read-only credential, even for an OWNER', async () => {
+    for (const method of WRITE_METHODS) {
+      await expect(run(newRoute(method), { cookie: undefined, authorization: BEARER, role: 'OWNER', apiReadOnly: true }).result, method)
+        .rejects.toBeInstanceOf(ForbiddenException);
+    }
+  });
+
+  it('refuses a read-only credential presented as a cookie (fail-closed)', async () => {
+    const { result } = run(newRoute('GET'), { apiReadOnly: true });
+    await expect(result).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('ignores the cookie when a bearer token is sent', async () => {
+    const { result, validateSession } = run(newRoute('GET'), { cookie: 'cookie-token-that-is-not-used-0000000', authorization: BEARER });
+    await expect(result).resolves.toBe(true);
+    expect(validateSession).toHaveBeenCalledWith(TOKEN);
+  });
+
+  it('refuses a malformed Authorization header without asking the session store', async () => {
+    for (const authorization of ['Basic abc', 'Bearer', TOKEN, ['Bearer x'], 42]) {
+      const { result, validateSession } = run(newRoute('GET'), { cookie: undefined, authorization });
+      await expect(result, String(authorization)).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(validateSession).not.toHaveBeenCalled();
+    }
+  });
+
+  it('keeps browser sessions unchanged: a cookie session with the OWNER role may write', async () => {
+    await expect(run(newRoute('POST'), { role: 'OWNER' }).result).resolves.toBe(true);
   });
 });
