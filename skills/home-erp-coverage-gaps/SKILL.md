@@ -54,3 +54,9 @@ ligação a um teste concreto.
 - Não se acrescentam testes noutra camada «por segurança» (Standard 3.0).
 - Testes de browser só entram quando há um critério que só o browser pode demonstrar,
   e isso fica escrito no PR.
+
+## Antes de começar
+
+0. **[Antes de qualquer tarefa](../home-erp-development/references/antes-de-comecar.md).**
+
+A [proporção](../home-erp-development/references/proporcao.md) devida decide quanto desta skill aplicar.

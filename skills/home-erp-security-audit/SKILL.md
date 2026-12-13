@@ -67,3 +67,9 @@ Só achados com evidência. Sem evidência, a linha diz «não verificado», nun
   proprietário.
 - Se a correção exigir uma regra de negócio nova, a dúvida fica registada e espera-se
   pelo proprietário ([congelamento funcional](../../docs/plans/14-congelamento-funcional-1.0.0.md)).
+
+## Antes de começar
+
+0. **[Antes de qualquer tarefa](../home-erp-development/references/antes-de-comecar.md).**
+
+A [proporção](../home-erp-development/references/proporcao.md) devida decide quanto desta skill aplicar.
