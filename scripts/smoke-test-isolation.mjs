@@ -94,6 +94,13 @@ async function household(label, secret) {
     const events = (await ok(c.get('/calendar?from=2026-11-01&to=2027-06-30'), 'calendário')).events;
     w.charge = events.find((e) => e.expectedChargeId)?.expectedChargeId ?? null;
   }
+  // A cobrança descartada de verdade: sem ela o teste de cobranças descartadas
+  // passaria só por não haver dados. Criada e descartada nesta casa.
+  w.dismissedRule = (await ok(c.post('/recurring', { name: tag('recorrencia descartada'), accountId: w.account, categoryId: w.expense, currency: 'EUR', frequency: 'MONTHLY', dayOfMonth: 6, startDate: '2026-01-01', expectedAmount: '10.00' }), 'recorrência descartada')).id;
+  const dismissable = (await ok(c.get('/recurring'), 'recorrências')).find((r) => r.id === w.dismissedRule);
+  // The rule list carries its next charges as `nextCharges`.
+  w.dismissedCharge = (dismissable?.nextCharges ?? [])[0]?.id ?? null;
+  if (w.dismissedCharge) await ok(c.post(`/recurring/charges/${w.dismissedCharge}/dismiss`, { reason: 'tomado' }), 'descartar cobrança');
   w.benefit = (await ok(c.post('/benefit-cards', { name: tag('refeicao'), currency: 'EUR', openingBalance: '500.00' }), 'cartão alimentação')).id;
   w.purchase = (await ok(c.post(`/benefit-cards/${w.benefit}/purchases`, { amount: '20.00', date: '2026-11-05', description: tag('mercado'), categoryId: w.expense }), 'compra benefício')).id;
   w.event = (await ok(c.post('/calendar/events', { title: tag('evento'), startDate: '2026-11-15' }), 'evento')).id;
@@ -217,6 +224,15 @@ check('todas as rotas com identificador estão cobertas', [], withIds.filter((r)
 check('a rota dos orçamentos existe com o caminho usado', [], routes.some((r) => r.method === 'PUT' && r.path === '/budgets/limits') ? [] : ['PUT /budgets/limits em falta']);
 check('sem entradas para rotas que já não existem', [], Object.keys(BY_PATH).filter((k) => !withIds.includes(k)));
 check('há cobrança esperada e alerta para atacar', [true, true], [A.charge !== null, A.review !== null]);
+
+// Cobrança descartada real: A tem de a ver, para que a recusa de B signifique algo.
+{
+  const path = `/recurring/${A.dismissedRule}/dismissed-charges`;
+  const own = await A.c.get(path);
+  const foreign = await B.c.get(path);
+  check('a cobrança descartada existe e A consegue consultá-la', [], A.dismissedCharge && own.status === 200 && own.text.includes(A.dismissedCharge) ? [] : [`A → ${own.status}, id ${A.dismissedCharge}`]);
+  check('B não consulta a cobrança descartada de A', [], foreign.status === 404 && !foreign.text.includes(A.dismissedCharge) ? [] : [`B → ${foreign.status}`]);
+}
 
 const leaks = [];
 const accepted = [];
