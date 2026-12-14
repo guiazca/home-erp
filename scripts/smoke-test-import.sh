@@ -123,8 +123,8 @@ console.log(JSON.stringify({accountId:acc,filename:"dup.csv",content:csv,
   mapping:{date:"Data",description:"Descricao",debit:"Debito",credit:"Credito",dateFormat:"DMY",decimalSeparator:","}}));' "$CSV_DUP" "$ACC_ID")
 
 IMPORT3=$(api POST /imports "$BODY_DUP")
-check "linha repetida detetada dentro do ficheiro" "1" "$(echo "$IMPORT3" | jqv "o.summary.exactDuplicates")"
-check "a primeira continua importável" "1" "$(echo "$IMPORT3" | jqv "o.summary.importable")"
+check "linhas iguais dentro do ficheiro são dois movimentos (regra de contagem)" "0" "$(echo "$IMPORT3" | jqv "o.summary.exactDuplicates")"
+check "as duas linhas continuam importáveis" "2" "$(echo "$IMPORT3" | jqv "o.summary.importable")"
 
 echo
 echo "5. Isolamento"
