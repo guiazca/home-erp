@@ -1,0 +1,66 @@
+name: Bug report
+description: Report a reproducible problem in Home ERP.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Use **fictional data** in the description and attachments.
+        Do not paste real personal or financial information, passwords, tokens or
+        internal network addresses. Security issues go to the private channel (see the Security tab).
+  - type: input
+    id: version
+    attributes:
+      label: Home ERP version or commit
+      placeholder: "e.g. 1.0.0 or the commit SHA"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run Home ERP?
+      options:
+        - Docker (production package)
+        - Development setup (pnpm)
+        - Other (describe below)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps that reproduce the problem from a clean state.
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include the error message and the relevant log lines, with secrets removed.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Environment and additional context
+      description: Operating system, browser, database version, anything else that helps.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the existing issues and found no duplicate.
+          required: true
+        - label: My description and attachments contain no real personal or financial data.
+          required: true
