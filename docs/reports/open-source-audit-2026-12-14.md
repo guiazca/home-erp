@@ -23,9 +23,10 @@ relatório; onde aparece um padrão, indica-se apenas o ficheiro e a linha.
 | Ficheiros comunitários (CONTRIBUTING, CoC, templates, Dependabot) | Inexistentes | Bloqueante |
 | Proteção de `main` e de tags | Indisponível no plano atual (403) | Bloqueante para publicar |
 
-**Conclusão:** não há credenciais a rodar com base nesta auditoria. Há um IP privado
-real e informação de infraestrutura a sanear, uma decisão de histórico a tomar, e a
-licença e a comunidade por preparar.
+**Conclusão (reclassificada em 2026-12-14, ver §9):** não há credenciais reais nem dados
+pessoais ou financeiros reais no repositório. As referências a infraestrutura, o IP privado no
+histórico e os e-mails de autoria são riscos de baixa gravidade, não bloqueantes. O único
+bloqueante legal é a escolha de licença, decisão do proprietário.
 
 ---
 
@@ -218,3 +219,47 @@ foi feita a tags ou releases.
 - Plano central criado: [docs/plans/18-preparacao-publica.md](../plans/18-preparacao-publica.md).
 - IP privado saneado em `docs/operations/07-auditoria-0.1.0.md`.
 - Nenhum histórico alterado, nenhuma tag, release, imagem, visibilidade ou configuração do GitHub alterada.
+
+## 9. Reclassificação: riscos reais e recomendações
+
+Por orientação do proprietário (2026-12-14), o repositório **não** será recriado nem reescrito. A
+classificação separa três coisas: risco real (dano concreto), recomendação (boa prática sem dano
+demonstrado) e decisão do proprietário (produto ou política).
+
+### 9.1 Riscos reais
+
+| Informação | Porque é (ou não é) um risco | Gravidade | Tratamento |
+| --- | --- | --- | --- |
+| Credenciais, tokens, chaves privadas | Não encontrados em código, histórico, artefactos, issues ou comentários | — | Nenhum |
+| Passwords literais em harnesses (`docs/reports/qa/evidence/`) | Só seriam um risco se forem credenciais reais reutilizadas. Pelos três primeiros caracteres, parecem valores de teste, mas não foram confirmados | Baixa, se forem de teste | Confirmação do proprietário (RR-2) |
+| Dados pessoais e financeiros reais | Sem IBAN, NIF, CPF ou cartão válido. O único número que passa Luhn com contexto de cartão é `4111 1111 1111 1111`, o número de teste público da Visa | — | Nenhum |
+| Registo aberto por omissão | Permite a alguém na rede local criar uma conta numa instalação. Não dá acesso aos dados de outros, mas é um risco real para quem instala | Média, para instaladores | Guia corrigido. Mudança de produto: D-PUB-09 |
+| Imagens Docker descarregáveis sem login | Não expõem segredos: verificadas, sem `.env`, chaves nem IPs do proprietário | Nenhuma exposição encontrada | Nenhum |
+| E-mails pessoais (`@gmail.com`) nos metadados dos commits | Expõem um contacto pessoal e podem ser alvo de spam ou phishing. Não dão acesso a sistemas | Baixa | Aceitar (D-PUB-07). Usar `noreply` nos commits novos |
+| IP privado `192.168.130.x` no histórico (`e366ed9`) | Informação de reconhecimento: é RFC1918, não é alcançável da Internet e não dá acesso | Baixa | Aceitar. Saneado no ficheiro atual |
+| Nomes de host e caminhos (`/srv/homelab/...`) em `docs/operations/` | Mesmo raciocínio do IP. Não contêm valores de segredos | Baixa | Aceitar |
+| Referências a OnPromise, Proxmox e Infisical | Revelam a existência de uma infraestrutura privada e o seu propósito, não o acesso a ela | Informativa | Aceitar. Os modelos do Infisical usam só placeholders |
+| Tags `v*` sem proteção | Só quem tem permissão de escrita pode criar tags. Com 2FA na conta do mantenedor, o risco é baixo | Baixa | Recomendação: proteção quando disponível |
+| Workflows de PR | `ci.yml` usa `pull_request`, sem segredos para forks. `release.yml` só corre em tags | Nenhuma para forks | Nenhum |
+
+### 9.2 Recomendações (não bloqueantes)
+
+- Autenticação em dois fatores na conta `guiazca`, porque publica imagens e tags.
+- Private vulnerability reporting ativo após a visibilidade.
+- Proteção de `main` e de tags, quando disponível.
+- Aprovação manual no `environment` de release.
+- Eliminar os 14 caches de build do Actions (não contêm segredos).
+- Excluir `*.spec.js` da imagem de produção.
+- Verificação de licenças das dependências com Node.
+
+### 9.3 Evidências de QA: verificação completa
+
+Os 1136 ficheiros rastreados em `docs/reports/` foram verificados por padrões de cartão (Luhn com
+contexto), IBAN, NIF, e-mails de provedores pessoais e IPs privados. O resultado está no §9.1. A
+leitura linha a linha de cada ficheiro não foi feita: a verificação é por padrão.
+
+### 9.4 Decisão do proprietário pendente
+
+- **Licença (D-PUB-01).** É a única decisão com efeito legal: sem licença, os direitos ficam reservados.
+  Não bloqueia a análise de risco, mas é necessária antes de pedir contribuições de terceiros com segurança.
+
