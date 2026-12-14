@@ -57,7 +57,7 @@ Testes de regressão: `transaction-validation.spec.ts`, `due-dates.spec.ts`, `pr
 
 ## Problemas pendentes / não verificados
 
-- **Instalação no OnPromise:** não consegui alcançar `192.168.130.100:8091` a partir desta máquina (timeouts); não foi verificada a exposição real (portas, cabeçalhos) nem a persistência no servidor. A verificação equivalente foi feita na stack Docker local.
+- **Instalação no OnPromise:** não consegui alcançar o endereço interno do servidor de destino (`<IP-INTERNO>:<PORTA>`, omitido neste repositório) a partir desta máquina (timeouts); não foi verificada a exposição real (portas, cabeçalhos) nem a persistência no servidor. A verificação equivalente foi feita na stack Docker local.
 - **Infisical** e **backups no OnPromise** continuam por validar (pendentes, conforme indicado).
 - `COOKIE_SECURE=false` em HTTP na LAN: a sessão viaja sem TLS. Aceitável numa rede privada; HTTPS (Traefik) fica para a versão seguinte.
 - Limite de login é por instância e em memória (reinicia com o contentor).
