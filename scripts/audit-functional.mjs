@@ -286,8 +286,10 @@ section('7. Caixa de entrada financeira');
 {
   const run = await A.post('/inbox/run-checks');
   check('verificações correm', 201, run.status);
-  const open = (await A.get('/inbox')).json;
-  check('lista legível', true, Array.isArray(open));
+  // Desde a paginação por cursor (DE-12) a Inbox devolve { items, nextCursor }.
+  const page = (await A.get('/inbox')).json;
+  const open = page.items ?? [];
+  check('lista legível', true, Array.isArray(page.items));
   const counts = (await A.get('/inbox/counts')).json;
   check('contagem coerente com a lista', open.length, counts.open);
   if (open.length) {
