@@ -25,6 +25,14 @@ diário. Todo o trabalho vai em branches isoladas e entra por pull request.
 **Nenhum agente integra um PR** sem ordem expressa do proprietário para esse PR; CI
 verde e revisão favorável não são aprovação.
 
+**Robô de issues (14 de dezembro de 2026):** por ordem expressa do proprietário,
+as três tarefas agendadas descritas em
+[docs/operations/25-robo-de-issues.md](docs/operations/25-robo-de-issues.md)
+têm autorização para fazer push das branches `*/rot-issue-*`, abrir os respetivos
+PR e, na revisão de domingo, **fazer merge desses PR** nas condições desse
+documento. Essa autorização é a ordem expressa exigida acima, vale só para PR de
+`*/rot-issue-*` e não se estende a outras sessões nem a outros PR.
+
 O agente diário tem autorização para fazer push das **suas** branches
 (`fix/rot-*`, `docs/rot-*`) e abrir o respetivo PR, quando as verificações
 necessárias estiverem concluídas, dentro da sua
@@ -58,15 +66,13 @@ sobre **dados de desenvolvimento**, não sobre eliminação indiscriminada de c�
 histórico Git ou repositórios; os Gates, revisões, testes e restrições de
 infraestrutura mantêm-se em vigor.
 
-## Congelamento funcional (26 de novembro de 2026)
+## Congelamento funcional — levantado (14 de dezembro de 2026)
 
-Por ordem do proprietário, **não acrescentes funcionalidades, não inicies módulos
-e não expandas o escopo**. O trabalho é estabilidade, segurança, integridade
-financeira, qualidade e preparação da **1.0.0 Stable** (data-alvo: 31 de dezembro
-de 2026). Melhorias não essenciais ficam no backlog. Releases e deployment
-continuam sem autorização. Detalhe, exceções e pendentes em
+O congelamento funcional de 26/11/2026 foi **levantado pelo proprietário** a
+14/12/2026, depois da 1.0.0. Funcionalidades e módulos novos voltam a ser
+possíveis, **dentro dos Gates abertos** (a regra fundamental abaixo mantém-se).
+Releases e deployment continuam sem autorização. Histórico em
 [docs/plans/14-congelamento-funcional-1.0.0.md](docs/plans/14-congelamento-funcional-1.0.0.md).
-Só o proprietário levanta o congelamento.
 
 ## Regra fundamental
 
