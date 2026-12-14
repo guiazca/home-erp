@@ -139,4 +139,8 @@ Agentes de IA: ler [AGENTS.md](AGENTS.md) antes de tocar em código.
 
 ## Licença
 
-Projeto privado. Todos os direitos reservados.
+Home ERP é software livre, licenciado sob a **GNU Affero General Public License v3.0**
+(`AGPL-3.0-only`). Ver [LICENSE](LICENSE).
+
+A AGPL exige que, se executar uma versão modificada e a disponibilizar a outras pessoas pela
+rede, lhes ofereça o código-fonte correspondente a essa versão.

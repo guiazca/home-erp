@@ -2,6 +2,7 @@
   "name": "@home-erp/api",
   "version": "1.0.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "type": "commonjs",
   "scripts": {
     "dev": "nest start --watch",

@@ -177,5 +177,8 @@ AI-assisted contributions are welcome under the rules in [AGENTS.md](AGENTS.md).
 
 ## Licence
 
-**Not yet defined.** The repository does not yet grant a licence, so all rights are
-reserved. The licence will be added before the project is made public.
+Home ERP is free software, licensed under the **GNU Affero General Public License v3.0**
+(`AGPL-3.0-only`). See [LICENSE](LICENSE).
+
+The AGPL requires that if you run a modified version and let others use it over a network,
+you must offer them the corresponding source code of that version.
