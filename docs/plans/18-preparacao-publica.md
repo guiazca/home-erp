@@ -49,7 +49,7 @@ Legenda de estado: ✅ concluído · 🔄 em curso · ⬜ por iniciar · ⛔ blo
 | R5 | Scanner de segredos no CI com allowlist explícita (`.gitleaks.toml`) | ⬜ | PR de CI |
 | R6 | Remover ou anonimizar os artefactos de build do Docker guardados no Actions (14 ficheiros, sem segredos encontrados) | ⛔ | D-PUB-04 |
 | R7 | Screenshots com dados fictícios (requer ambiente com Node/pnpm ou Docker) | ⬜ | A planear |
-| R8 | Validação de instalação por terceiros em ambiente descartável, só com documentação pública | ⬜ | A planear; ver §3 |
+| R8 | Validação de instalação por terceiros em ambiente descartável, só com documentação pública | 🔄 | Parcial: arranque, registo, backup e restauro isolado validados; upgrade, Infisical, HTTPS e Debian real por validar. Ver `docs/reports/install-validation-2026-12-14.md` |
 | R9 | Checklist de backup, restauro e atualização revisto para o leitor externo | ⬜ | Após R8 |
 | R10 | Confirmar que nenhum dos 1134 ficheiros de `docs/reports/` contém dados reais ou caminhos privados | ⬜ | Após D-PUB-03 |
 | R11 | Verificar licenças das dependências (`pnpm licenses`) e das imagens base dos Dockerfiles; `node`/`pnpm` indisponíveis na máquina de auditoria | ⬜ | A executar com ambiente Node |
@@ -96,15 +96,17 @@ Verificado a 2026-12-14 com `gh api`:
 | D-PUB-05 | Contacto para código de conduta e reporte de vulnerabilidades | Email dedicado; formulário; apenas GitHub | Email dedicado ou apenas o canal privado do GitHub. |
 | D-PUB-06 | Plano GitHub para proteção de `main` e tags | Subscrever GitHub Pro; manter privado sem proteção; publicar | Publicar só depois de D-PUB-02 e com GitHub Pro se quiser rulesets em repositório privado. |
 | D-PUB-07 | E-mails pessoais nos commits históricos (287 commits com `@gmail.com`) | Aceitar; reescrever (ver D-PUB-02); usar e-mail `noreply` a partir de agora | Usar `noreply` a partir de já; o histórico depende de D-PUB-02. |
-| D-PUB-08 | Publicação de imagens Docker e tag `latest` | Manter o fluxo atual; exigir aprovação manual no `environment` | Exigir aprovação manual (B10). |
+| D-PUB-08 | Visibilidade das imagens Docker (`guiazca/home-erp`) e tag `latest`. **Verificado a 2026-12-14: as imagens já são descarregáveis sem login.** | (a) manter públicas, com o guia corrigido; (b) tornar privadas, o que impede a instalação por terceiros com as imagens publicadas; (c) só depois da abertura, com a publicação controlada | (a), com aprovação manual no `environment` de release (B10) para as próximas publicações. Não remover imagens já publicadas. |
+| D-PUB-09 | Registo de novos utilizadores aberto por omissão (`instance_settings.registrationOpen`) | (a) manter aberto e documentar o fecho (já feito no guia); (b) fechar por omissão após a primeira conta, com mudança de comportamento do produto | (b). Com o guia atual, quem instala tem de fechar o registo à mão. Requer alteração de produto e decisão sua. |
 
 ## 6. Registo de PRs
 
 | Branch | Conteúdo | Estado |
 | --- | --- | --- |
-| `docs/open-source-audit` | Plano central, relatório de auditoria, saneamento do IP | Em PR |
-| `chore/open-source-community` | CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, templates, Dependabot | Por abrir |
-| `docs/readme-public` | README em inglês e português | Por abrir |
+| `docs/open-source-audit` (PR #217) | Plano central, relatório de auditoria, saneamento do IP | Integrado (`c0aa174`) |
+| `chore/open-source-community` (PR #218) | CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, templates, Dependabot | Integrado (`9c35d1c`) |
+| `docs/readme-public` (PR #219) | README em inglês e português | Integrado (`0dc3731`) |
+| `docs/install-validation-fixes` | Correções do guia de instalação (F1–F5 e F6 do relatório de validação) e relatório de validação | Em PR |
 
 ## 7. Checklist de abertura pública
 

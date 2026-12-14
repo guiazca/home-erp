@@ -22,10 +22,10 @@ Docker Engine com o plugin Compose v2 (`docker compose version`) e `openssl`. Na
 ## 1. Obter o código
 
 ```bash
-git clone <repositório> home-erp && cd home-erp/deploy
+git clone https://github.com/guiazca/home-erp.git home-erp && cd home-erp/deploy
 ```
 
-(Alternativa sem Git no servidor: construir noutra máquina, `docker save home-erp-api:local home-erp-web:local | gzip > home-erp-images.tgz`, copiar e `docker load`; neste caso omitir `--build` no passo 3.)
+(Alternativa sem descarregar imagens: construir as imagens a partir deste código, com `docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build` no passo 3, em vez do comando com `HOME_ERP_VERSION`. Alternativa sem acesso à Internet no servidor: construir noutra máquina, `docker save guiazca/home-erp:api-<versão> guiazca/home-erp:web-<versão> guiazca/home-erp:backup-agent-<versão> | gzip > home-erp-images.tgz`, copiar, `docker load` e usar o mesmo comando do passo 3.)
 
 ## 2. Segredos
 
@@ -50,14 +50,16 @@ Definições relevantes (em `deploy/.env.example`):
 ## 3. Arrancar
 
 ```bash
-docker login                                         # repositório privado guiazca/home-erp no Docker Hub
-HOME_ERP_VERSION=<versão a instalar, por exemplo 0.3.0> docker compose -f compose.prod.yaml up -d
-docker compose -f compose.prod.yaml ps               # api, postgres e web em "healthy"
+export HOME_ERP_VERSION=<versão a instalar, por exemplo 1.0.0>   # obrigatória em TODOS os comandos compose deste guia
+docker compose -f compose.prod.yaml up -d
+docker compose -f compose.prod.yaml ps               # api, postgres, web e backup-agent em "healthy"
 ```
 
 As imagens (`guiazca/home-erp:api-<versão>` e `web-<versão>`, linux/amd64) são publicadas pelo workflow **Release** (`.github/workflows/release.yml`). Corre quando o proprietário empurra uma tag `vX.Y.Z` (estável) ou `vX.Y.Z-beta.N` (beta), ou manualmente para o canal Development a partir da `main`. Antes de publicar, corre o secret-scan, o lint, o typecheck e os testes unitários e de integração, com migrations e *drift*, e **recusa sobrescrever uma versão existente**. As imagens `backup-agent-<versão>` saem no mesmo ciclo. Cada publicação cria também tags imutáveis `api-<sha completo>` e `web-<sha completo>`. Para construir no servidor em vez de descarregar: `docker compose -f compose.prod.yaml -f compose.build.yaml up -d --build`. Defina `HOME_ERP_VERSION` no `.env` para não o repetir.
 
-Abrir `http://<WEB_BIND>:<WEB_PORT>` e criar a conta do agregado. HTTPS por proxy reverso (Traefik do OnPromise) é uma decisão futura; quando existir, ligar o serviço `web` à rede `proxy` num ficheiro de override e pôr `COOKIE_SECURE=true`.
+Abrir `http://<WEB_BIND>:<WEB_PORT>` e criar a conta do agregado.
+
+**Depois de criar a conta, feche o registo**: em Configurações → Utilizadores, com a sessão do administrador da instância, passe o registo de «Aberto» a «Fechado» (ver [documento 10](10-registo-de-utilizadores.md)). O registo fica **aberto por omissão**; sem este passo, qualquer pessoa com acesso à porta pode criar uma conta na instalação. HTTPS por proxy reverso (Traefik do OnPromise) é uma decisão futura; quando existir, ligar o serviço `web` à rede `proxy` num ficheiro de override e pôr `COOKIE_SECURE=true`.
 
 ## 4. Atualizar
 
@@ -75,6 +77,7 @@ docker compose -f compose.prod.yaml logs api | grep -i -E "migrat|error"
 
 ```bash
 BACKUP_DIR=/srv/backups/home-erp ./scripts/backup.sh            # cria home-erp-<data>/ e verifica-o
+# Os scripts usam o projeto Compose `home-erp` (definido em compose.prod.yaml). Se o alterar, defina COMPOSE_PROJECT_NAME com o mesmo nome.
 BACKUP_DIR=/srv/backups/home-erp ./scripts/backup.sh --prune    # idem + mantém só os 14 mais recentes
 ```
 
