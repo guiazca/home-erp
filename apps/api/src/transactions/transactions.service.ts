@@ -90,22 +90,17 @@ export class TransactionsService {
       if (card) expectedPayingAccountId = card.accountId;
     }
 
+    const expectedAccountLines: Array<[string, string]> = [
+      [expectedPayingAccountId!, negate(input.amount).toString()],
+    ];
+    const replay = () =>
+      this.findIdempotentTransaction(householdId, input.idempotencyKey, 'EXPENSE', input.date, expectedAccountLines, input.categoryId);
     if (input.idempotencyKey) {
-      const expectedAccountLines: Array<[string, string]> = [
-        [expectedPayingAccountId!, negate(input.amount).toString()],
-      ];
-      const replay = await this.findIdempotentTransaction(
-        householdId,
-        input.idempotencyKey,
-        'EXPENSE',
-        input.date,
-        expectedAccountLines,
-        input.categoryId,
-      );
-      if (replay) return replay;
+      const existing = await replay();
+      if (existing) return existing;
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    return this.replayOnKeyRace(() => this.prisma.$transaction(async (tx) => {
       let payingAccountId = input.accountId;
       let cardStatementId: string | undefined;
 
@@ -167,7 +162,7 @@ export class TransactionsService {
       }
 
       return { id, cardStatementId };
-    });
+    }), replay);
   }
 
   async createIncome(
@@ -188,20 +183,15 @@ export class TransactionsService {
     assertCurrencyPrecision(input.amount, input.currency, 'amount');
 
     // Check for idempotent replay BEFORE the main transaction
+    const expectedAccountLines: Array<[string, string]> = [[input.accountId, input.amount]];
+    const replay = () =>
+      this.findIdempotentTransaction(householdId, input.idempotencyKey, 'INCOME', input.date, expectedAccountLines, input.categoryId);
     if (input.idempotencyKey) {
-      const expectedAccountLines: Array<[string, string]> = [[input.accountId, input.amount]];
-      const replay = await this.findIdempotentTransaction(
-        householdId,
-        input.idempotencyKey,
-        'INCOME',
-        input.date,
-        expectedAccountLines,
-        input.categoryId,
-      );
-      if (replay) return replay;
+      const existing = await replay();
+      if (existing) return existing;
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    return this.replayOnKeyRace(() => this.prisma.$transaction(async (tx) => {
       await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
       await this.assertAccountCurrency(tx, householdId, input.accountId, input.currency);
       // Money into a card account is a refund to the card (payments are CARD_PAYMENT).
@@ -236,7 +226,7 @@ export class TransactionsService {
       );
       if (cardStatementId) await this.cards.recalculateStatement(cardStatementId, tx);
       return { id, cardStatementId };
-    });
+    }), replay);
   }
 
   // -------------------------------------------------------------------------
@@ -426,24 +416,24 @@ export class TransactionsService {
     }
 
     // Check for idempotent replay BEFORE the main transaction
+    const receivedAmt = isCrossCurrency ? input.receivedAmount! : input.amount;
+    const expectedAccountLines: Array<[string, string]> = [
+      [input.fromAccountId, negate(input.amount).toString()],
+      [input.toAccountId, receivedAmt],
+    ];
+    const replay = () =>
+      this.findIdempotentTransaction(householdId, input.idempotencyKey, 'TRANSFER', input.date, expectedAccountLines);
     if (input.idempotencyKey) {
-      const receivedAmt = isCrossCurrency ? input.receivedAmount! : input.amount;
-      const expectedAccountLines: Array<[string, string]> = [
-        [input.fromAccountId, negate(input.amount).toString()],
-        [input.toAccountId, receivedAmt],
-      ];
-      const replay = await this.findIdempotentTransaction(
-        householdId,
-        input.idempotencyKey,
-        'TRANSFER',
-        input.date,
-        expectedAccountLines,
-      );
-      if (replay) return replay;
+      const existing = await replay();
+      if (existing) return existing;
     }
 
-    return this.prisma.$transaction((tx) =>
-      this.createTransferInTx(tx, householdId, input, actorId, isCrossCurrency),
+    return this.replayOnKeyRace(
+      () =>
+        this.prisma.$transaction((tx) =>
+          this.createTransferInTx(tx, householdId, input, actorId, isCrossCurrency),
+        ),
+      replay,
     );
   }
 
@@ -1513,6 +1503,26 @@ export class TransactionsService {
         conflictsWith: covering ? { id: covering.id, name: covering.name } : null,
       },
     };
+  }
+
+  /**
+   * Dois pedidos com a mesma chave em simultâneo: o segundo perde na restrição única
+   * (P2002 em idempotencyKey). Nesse caso repete-se o replay normal, com a mesma
+   * verificação de conflito, e devolve-se a transação que o primeiro gravou.
+   */
+  private async replayOnKeyRace<T>(attempt: () => Promise<T>, replay: () => Promise<T | null>): Promise<T> {
+    try {
+      return await attempt();
+    } catch (error) {
+      const raced =
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002' &&
+        JSON.stringify(error.meta?.target ?? '').includes('idempotencyKey');
+      if (!raced) throw error;
+      const existing = await replay();
+      if (existing) return existing;
+      throw error;
+    }
   }
 
   /**

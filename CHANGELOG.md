@@ -6,11 +6,11 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 projeto adere a [Semantic Versioning](https://semver.org/lang/pt-BR/). Enquanto o
 MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instável.
 
-## [Não lançado]
+## [1.0.0] — 2026-12-14
 
 O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convites, reembolsos) segue para a 0.4.0.
 
-Esta secção reúne o que está integrado em `origin/main` e **ainda não publicado**. Destina-se à 1.0.0 Stable (meta 31/12/2026, [congelamento](docs/plans/14-congelamento-funcional-1.0.0.md)). Não é uma release, não a autoriza e não aprova nenhum Gate.
+Esta secção regista as alterações integradas na `main` para a versão 1.0.0 Stable. A publicação exige a validação do pipeline de release e a criação da tag pelo proprietário.
 
 ### Corrigido
 
