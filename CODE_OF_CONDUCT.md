@@ -22,7 +22,12 @@ In short:
 If you experience or witness behaviour that breaks this code, report it to the
 maintainer:
 
-**Contact:** `[CONTACT TO BE DEFINED BEFORE PUBLIC RELEASE — decision D-PUB-05]`
+**Contact:** open a private report in the repository's **Security** tab, using **Report a
+vulnerability**, and start the title with `[Code of Conduct]`. The report is read only by the
+maintainer. Do not use public issues for conduct reports.
+
+(The private reporting channel becomes available when the repository is public. Until then,
+contact the maintainer directly.)
 
 Reports are read by the maintainer and handled in confidence. Security
 vulnerabilities are not code-of-conduct matters: report them as described in
