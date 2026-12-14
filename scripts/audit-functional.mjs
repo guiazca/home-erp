@@ -286,8 +286,10 @@ section('7. Caixa de entrada financeira');
 {
   const run = await A.post('/inbox/run-checks');
   check('verificações correm', 201, run.status);
-  const open = (await A.get('/inbox')).json;
-  check('lista legível', true, Array.isArray(open));
+  // Desde a paginação por cursor (DE-12) a Inbox devolve { items, nextCursor }.
+  const page = (await A.get('/inbox')).json;
+  const open = page.items ?? [];
+  check('lista legível', true, Array.isArray(page.items));
   const counts = (await A.get('/inbox/counts')).json;
   check('contagem coerente com a lista', open.length, counts.open);
   if (open.length) {
@@ -343,9 +345,10 @@ section('9. Dashboard e consistência de totais');
     check(`saldo do dashboard ${cur} = soma das contas`, money(sum), money(d.balancesByCurrency[cur]));
   }
   const tot = (await A.get('/accounts/totals')).json;
-  // /accounts/totals é o líquido (ativos − dívida do cartão); o dashboard mostra só os ativos.
-  const debt = Number((await A.get('/cards')).json.reduce((s, c) => s + Number(c.currentDebt), 0));
-  check('/accounts/totals EUR = ativos do dashboard − dívida dos cartões', money(Number(d.balancesByCurrency.EUR) - debt), money(tot.EUR));
+  // /accounts/totals usa o saldo de HOJE de cada conta (só movimentos com data até hoje).
+  // O dashboard usa o saldo total, que inclui movimentos futuros; por isso não é a base certa aqui.
+  const hojeEur = accs.filter((a) => a.currency === 'EUR' && a.type !== 'MEAL_BENEFIT').reduce((s, a) => s + Number(a.currentBalance), 0);
+  check('/accounts/totals EUR = soma do saldo de hoje das contas EUR', money(hojeEur), money(tot.EUR));
   const m = (await A.get('/reports/monthly?month=2026-10-15')).json;
   const eurRep = m.byCurrency.find((x) => x.currency === 'EUR');
   check('despesas do dashboard (EUR) = relatório mensal (EUR)', money(d.month.expense), money(eurRep.expenses));
