@@ -145,7 +145,7 @@ R=$(api GET "/reports/monthly?month=2026-10-15&holderPersonId=$(uuidgen | tr A-Z
 check "titular sem contas: totais a zero" "0" "$(echo "$R" | jqv "o.byCurrency.length")"
 
 echo "7. Isolamento entre households"
-check "outro household não vê taxas" "0" "$(api2 GET /exchange-rates | jqv "o.length")"
+check "outro household não vê taxas" "0" "$(api2 GET /exchange-rates | jqv "o.items.length")"
 check "outro household não vê movimentos no relatório" "0" "$(api2 GET '/reports/monthly?month=2026-10-15' | jqv "o.byCurrency.length")"
 check "outro household não importa para a minha conta" "404" "$(curl -s -o /dev/null -w '%{http_code}' -b "$JAR2" -X POST "$API/imports" -H 'Content-Type: application/json' -d "$(body "$BB_ACC" "$BB" "$GENERIC")")"
 
