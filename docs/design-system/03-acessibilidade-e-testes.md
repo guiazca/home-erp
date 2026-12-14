@@ -226,8 +226,9 @@ verificações. Não se criam testes nem ficheiros nesta execução.
 
 ## 8. Continuidade
 
-Próxima execução: planeamento do Storybook (área 5 do roteiro), que depende da decisão
-do proprietário sobre o documento de padrões de componente, ainda em revisão fora de
-`main`. Ao iniciar, ler primeiro o [plano mestre](../plans/16-biblioteca-componentes-storybook.md)
+Planeamento do Storybook feito a 14/12/2026 ([04](04-planeamento-storybook.md)); os
+lotes A1 a A8 deste documento são pré-requisito de parte dele (addon de acessibilidade
+e *stories* de `DataTable` e `NavMenu`). Próxima execução: plano de implementação
+consolidado (área 6). Ao iniciar, ler primeiro o [plano mestre](../plans/16-biblioteca-componentes-storybook.md)
 e este documento. Não repetir as medições da secção 1 sem uma razão: o código mudou se o
 histórico de `main` mostrar commits em `apps/web/src/ui/` ou em `styles.css`.

@@ -3,7 +3,7 @@
 **Estado:** planeamento. Sem implementação. O Storybook **não está aprovado** e
 `packages/ui` **não existe**. A biblioteca atual vive em `apps/web/src/ui/`
 (extensão E3, 26/11/2026).
-**Última atualização:** 06/12/2026.
+**Última atualização:** 14/12/2026.
 
 Este documento é o ponto de continuidade das execuções de planeamento. Cada área
 tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
@@ -17,7 +17,7 @@ tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
 | Organização no monorepo | Proposta: manter em `apps/web` | Secção 3 | Rever quando houver segundo consumidor |
 | Padrões de documentação dos componentes | Feito (06/12/2026): contratos, estados, montantes, desvios G1–G9 | [02](../design-system/02-padroes-de-componente.md) | Decisões D-C1 a D-C4; lotes C1 a C7 |
 | Acessibilidade e testes dos componentes | Diagnóstico feito (10/12/2026); lotes A1 a A8 propostos, nenhum iniciado | [03](../design-system/03-acessibilidade-e-testes.md) | Decisões D-A1 a D-A5 |
-| Integração do Storybook | Por fazer; dependência por aprovar | Secção 4 | Não iniciar sem aprovação |
+| Integração do Storybook | Planeamento feito (14/12/2026); dependência por aprovar | [04](../design-system/04-planeamento-storybook.md) | Decisões D-S1 a D-S7; não iniciar sem aprovação |
 | Plano de implementação por lotes | Esboço de tokens (17, secção 5) | 17 | Consolidar quando as áreas estiverem feitas |
 
 ## 2. Restrições que se aplicam
@@ -49,16 +49,11 @@ não criar abstrações para um só caso aplica-se.
 
 ## 4. Storybook: o que fixar antes de instalar
 
-Estas regras são propostas para quando o proprietário aprovar a dependência. Não
-há instalação nem configuração.
-
-- *Stories* só para componentes de `ui/`, com dados fictícios.
-- Build local, sem publicação externa.
-- Os tokens são documentados numa página de fundações gerada a partir do
-  inventário de [17](17-tokens-de-design.md); não se mantém uma segunda lista.
-- Qualquer addon de acessibilidade é dependência própria e pede aprovação
-  separada. Até lá, a acessibilidade verifica-se com os testes existentes.
-- A decisão de adotar o Storybook regista-se num ADR quando for tomada.
+Planeamento completo em [04-planeamento-storybook](../design-system/04-planeamento-storybook.md):
+estado atual, decisões D-S1 a D-S7, matriz de *stories* por componente, relação com
+os testes e lotes S0 a S7. Não há instalação nem configuração. Mantém-se aqui só o
+princípio que não muda: *stories* só para `ui/`, com dados fictícios, em build local,
+sem publicação externa, e com ADR quando a decisão for tomada.
 
 ## 5. Histórico de execuções
 
@@ -89,3 +84,11 @@ há instalação nem configuração.
   executados.
   - Padrões de documentação: fica o `02` da `main` (ver 09/12).
   - Próxima área: planeamento do Storybook (secção 4 deste plano).
+- **14/12/2026.** Planeamento do Storybook ([04](../design-system/04-planeamento-storybook.md)).
+  Medido em `origin/main` `659834e`: 16 componentes visuais e um utilitário em `ui/`,
+  sem Storybook nem dependências novas. Propostas D-S1 a D-S7 (recomendação: instalar
+  depois de 1.0.0, com o builder Vite já existente), matriz de *stories* e lotes S0 a
+  S7. Desvios registados: `DecimalInput` sem linha no `ui/README.md`; `problemMessage`
+  no código contra `useProblemMessage` na proposta 13. Sem alterações ao código.
+  - Próxima área: plano de implementação consolidado (área 6), depois de decisões D-S1
+    a D-S7 e D-T1 a D-T6.
