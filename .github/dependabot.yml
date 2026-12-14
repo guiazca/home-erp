@@ -4,6 +4,11 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+    # Atualizações maiores das Actions (ex.: docker/* v3→v4) são revistas à mão:
+    # o workflow de release só corre numa tag e não é exercitado pelo CI de PR.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       github-actions:
         patterns: ["*"]
