@@ -19,14 +19,14 @@ relatório; onde aparece um padrão, indica-se apenas o ficheiro e a linha.
 | Dados pessoais ou financeiros reais | Nenhum CPF, IBAN ou número de cartão encontrado; fixtures e relatórios usam dados sintéticos | Baixa |
 | Issues, PRs, comentários | Sem segredos nem IPs nos 216 issues/PRs e 129 comentários analisados | Baixa |
 | Artefactos do Actions (14) e assets de releases (10) | Sem segredos nem dados internos após análise | Baixa |
-| Licença | Inexistente. O README diz «Todos os direitos reservados» | **Bloqueante** |
+| Licença | Resolvida: AGPL-3.0-only (2026-12-14), com `LICENSE` e dependências verificadas | Resolvido |
 | Ficheiros comunitários (CONTRIBUTING, CoC, templates, Dependabot) | Inexistentes | Bloqueante |
 | Proteção de `main` e de tags | Indisponível no plano atual (403) | Bloqueante para publicar |
 
 **Conclusão (reclassificada em 2026-12-14, ver §9):** não há credenciais reais nem dados
 pessoais ou financeiros reais no repositório. As referências a infraestrutura, o IP privado no
 histórico e os e-mails de autoria são riscos de baixa gravidade, não bloqueantes. O único
-bloqueante legal é a escolha de licença, decisão do proprietário.
+bloqueante legal era a escolha de licença, já decidida (AGPL-3.0-only).
 
 ---
 
@@ -42,12 +42,22 @@ bloqueante legal é a escolha de licença, decisão do proprietário.
 
 ### 2.2 Dependências
 
-Não foi possível fazer a verificação completa de licenças das dependências: o `node`
-e o `pnpm` não estão instalados nesta máquina e `node_modules` não existe. Fica como
-trabalho pendente (plano, R11). Nenhum componente de terceiros foi copiado
-para o repositório que exija atribuição, segundo a inspeção dos ficheiros
-rastreados. Os tipos de imagem base dos Dockerfiles (`node`, `postgres`) devem ser
-verificados quanto às suas licenças antes da publicação.
+Verificação executada em 2026-12-14 numa imagem `node:22-alpine` descartável, a partir das lockfiles
+(`pnpm install --frozen-lockfile --ignore-scripts`), com `pnpm licenses list`:
+
+| Conjunto | Entradas | Licenças |
+| --- | --- | --- |
+| Produção (vai para as imagens) | 192 | MIT (161), Apache-2.0 (13), ISC (8), BSD-3-Clause (5), BSD-2-Clause (3), Python-2.0 (1), 0BSD (1) |
+| Desenvolvimento | 583 (total) | Acrescenta BlueOak-1.0.0 (7), Unlicense (2), CC-BY-4.0 (1: `caniuse-lite`, dados de compatibilidade, só dev) |
+
+**Compatibilidade com AGPL-3.0-only:** todas são permissivas ou compatíveis com a AGPL. Não há GPL-2.0-only,
+licenças com cláusulas de não-comercialidade, source-available nem licenças desconhecidas.
+
+**Imagens base:** `node` (MIT), `nginx` (BSD-2-Clause), `postgres` (licença PostgreSQL, permissiva). Compatíveis.
+
+**Código copiado:** não foi encontrado código de terceiros com cabeçalho de licença fora de dependências.
+
+**Conclusão:** sem incompatibilidades. Nenhuma atribuição especial é exigida além das licenças das próprias dependências.
 
 ### 2.3 Opções comparadas
 
@@ -70,7 +80,7 @@ Como o Home ERP é um sistema **self-hosted pessoal e familiar**, a ameaça típ
   projetos, aceitando que derivados possam ser fechados.
 - **MIT** se a prioridade for a simplicidade absoluta.
 
-**A decisão é do proprietário (D-PUB-01).** Nenhuma licença foi adicionada.
+**Decidida pelo proprietário (D-PUB-01): AGPL-3.0-only**, com `LICENSE` oficial e campo `license` nos manifestos.
 
 ---
 
@@ -95,6 +105,29 @@ Executado com `gitleaks detect` no working tree (`--no-git`) e no histórico com
 
 Os valores das passwords literais foram verificados apenas com os três primeiros
 caracteres. Não foram usados nem testados contra nenhum sistema.
+
+#### 3.1.1 Literais a confirmar pelo proprietário (RR-2)
+
+Pesquisa de atribuições literais de password em `docs/reports/qa/evidence/` (34 linhas com
+«password» ou equivalentes; estas 8 são atribuições de um valor fixo). Os valores não são reproduzidos.
+
+| Ficheiro | Linha | Prefixo | Tamanho |
+| --- | --- | --- | --- |
+| `docs/reports/qa/evidence/backup/harness/s6-d12-matrix.mjs` | 8 | `du…` | 29 |
+| `docs/reports/qa/evidence/concurrency/harness/lib.mjs` | 7 | `pa…` | 30 |
+| `docs/reports/qa/evidence/concurrency/repro/_client.mjs` | 4 | `pa…` | 30 |
+| `docs/reports/qa/evidence/finance/harness/lib/base.mjs` | 158 | `qa…` | 25 |
+| `docs/reports/qa/evidence/imptrace/harness/lib.mjs` | 8 | `sy…` | 28 |
+| `docs/reports/qa/evidence/perf/harness/lib/common.mjs` | 13 | `qa…` | 30 |
+| `docs/reports/qa/evidence/xbackup/harness/client.mjs` | 50 | `pa…` | 26 |
+| `docs/reports/qa/evidence/ximport/harness/lib.mjs` | 5 | `pa…` | 26 |
+
+Não precisam de confirmação, por serem evidentemente sintéticos ou não serem literais de credencial:
+`synthetic-only` (`concurrency/harness/boot-window.sh`), `unused` (`xcr/harness/restore-gate-e2e.sh`),
+gerados por `fake(24)` (`tests/harness/secret-scan-cases.mjs`) e as atribuições a variáveis (`xlib.mjs`).
+
+**O que confirmar:** se algum dos oito valores é a palavra-passe de uma instalação real ou de uma conta
+usada fora de um ambiente descartável. Se for, deve ser rodado. Se forem todos de teste, nada muda.
 
 **Ação recomendada:** após o proprietário confirmar que os literais são de teste,
 adicionar `.gitleaks.toml` com allowlist explícita dos caminhos de teste e harness,
@@ -250,7 +283,6 @@ demonstrado) e decisão do proprietário (produto ou política).
 - Aprovação manual no `environment` de release.
 - Eliminar os 14 caches de build do Actions (não contêm segredos).
 - Excluir `*.spec.js` da imagem de produção.
-- Verificação de licenças das dependências com Node.
 
 ### 9.3 Evidências de QA: verificação completa
 

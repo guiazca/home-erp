@@ -73,9 +73,8 @@ responsible for every line in it, whatever tool wrote it.
 
 ## Licensing of contributions
 
-By submitting a contribution you agree that it may be distributed under the project
-licence. The licence is not yet defined. The maintainer will add it before the
-repository is made public, and this section will then name it.
+The project is licensed under the [GNU AGPL v3.0](LICENSE) (`AGPL-3.0-only`). By submitting a
+contribution you agree to license it under the same terms.
 
 ## Code of conduct
 

@@ -2,6 +2,7 @@
   "name": "home-erp",
   "version": "1.0.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "description": "Private self-hosted ERP for personal and family management",
   "packageManager": "pnpm@10.25.0",
   "engines": {

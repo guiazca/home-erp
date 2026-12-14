@@ -55,15 +55,15 @@ depende do proprietário, e só se tornaria um risco se houver uma credencial re
 
 ## 4. Decisões do proprietário
 
-Estas decisões não bloqueiam a visibilidade, exceto a licença, que tem consequências legais para quem contribui.
+Decisões tomadas pelo proprietário em 2026-12-14 estão marcadas como tal. Nenhuma bloqueia a visibilidade, exceto a confirmação de RR-2.
 
 | ID | Decisão | Tipo | Recomendação |
 | --- | --- | --- | --- |
-| D-PUB-01 | Licença | **Única decisão com efeito legal**: sem licença, os direitos ficam reservados e terceiros não podem usar nem contribuir com clareza | Escolher entre MIT, Apache-2.0, GPL-3.0 e AGPL-3.0 (comparação no relatório, §2). Adicionar `LICENSE` antes de tornar público |
-| D-PUB-07 | E-mails pessoais nos commits históricos | Aceitação de risco (RR-7) | Aceitar. Usar o e-mail `noreply` do GitHub nos commits novos |
+| D-PUB-01 | Licença | **Decidida pelo proprietário: AGPL-3.0-only.** `LICENSE` adicionado; campo `license` nos manifestos; dependências verificadas (ver relatório §2.2) | — |
+| D-PUB-07 | E-mails pessoais nos commits históricos | **Risco residual aceite pelo proprietário** (RR-7). Os commits novos usam `noreply` | — |
 | D-PUB-05 | Contacto para o código de conduta | Texto em falta | Definir um contacto, ou remover a frase do placeholder. Não é um bloqueante técnico |
-| D-PUB-08 | Visibilidade das imagens Docker | Política de distribuição | Manter as imagens públicas, que é o estado atual. Não remover imagens publicadas |
-| D-PUB-09 | Registo aberto por omissão | Mudança de produto | Decidir se o produto passa a fechar o registo após a primeira conta. Fora do âmbito de abertura |
+| D-PUB-08 | Visibilidade das imagens Docker | **Decidida: manter públicas.** Não remover imagens publicadas | — |
+| D-PUB-09 | Registo aberto por omissão | **Melhoria futura de produto**, não requisito de abertura. O guia já manda fechar o registo | — |
 | D-PUB-03 | Manter ou mover `docs/operations/` e `docs/reports/` | Preferência de organização | Manter. O conteúdo não contém segredos nem dados pessoais verificados |
 | D-PUB-04 | Eliminar os 14 caches de build do Actions | Limpeza | Opcional. Não contêm segredos |
 | D-PUB-06 | Plano GitHub Pro | Custo | Opcional. A proteção de `main` e de tags fica disponível em repositório público sem Pro |
@@ -75,7 +75,7 @@ Estas decisões não bloqueiam a visibilidade, exceto a licença, que tem conseq
 - Proteção de tags `v*` e de `main`, quando disponível.
 - Confirmar a autenticação em dois fatores na conta `guiazca`, porque ela pode publicar imagens e tags.
 - Excluir `*.spec.js` da imagem de produção (F7 do relatório de validação).
-- Verificação de licenças das dependências (`pnpm licenses`), a executar com Node.
+- ~~Verificação de licenças das dependências~~ — concluída (relatório §2.2).
 - Screenshots com dados fictícios.
 - Validação de atualização entre versões, quando existir uma versão posterior a 1.0.0.
 
@@ -83,8 +83,8 @@ Estas decisões não bloqueiam a visibilidade, exceto a licença, que tem conseq
 
 Só os itens da lista que ficam marcados são necessários. O resto é recomendação.
 
-- [ ] RR-2 confirmado pelo proprietário (passwords de harness são de teste)
-- [ ] D-PUB-01 licença escolhida e `LICENSE` adicionado
+- [ ] RR-2 confirmado pelo proprietário (passwords de harness são de teste) — ver relatório §3.1
+- [x] D-PUB-01 licença AGPL-3.0-only decidida e `LICENSE` adicionado
 - [ ] D-PUB-05 contacto definido, ou frase removida do código de conduta
 - [x] Gitleaks e padrões de segredos sem achados reais (histórico completo, artefactos, issues)
 - [x] Dados pessoais e financeiros verificados em fixtures e evidências
