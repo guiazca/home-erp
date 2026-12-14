@@ -343,9 +343,10 @@ section('9. Dashboard e consistência de totais');
     check(`saldo do dashboard ${cur} = soma das contas`, money(sum), money(d.balancesByCurrency[cur]));
   }
   const tot = (await A.get('/accounts/totals')).json;
-  // /accounts/totals é o líquido (ativos − dívida do cartão); o dashboard mostra só os ativos.
-  const debt = Number((await A.get('/cards')).json.reduce((s, c) => s + Number(c.currentDebt), 0));
-  check('/accounts/totals EUR = ativos do dashboard − dívida dos cartões', money(Number(d.balancesByCurrency.EUR) - debt), money(tot.EUR));
+  // /accounts/totals usa o saldo de HOJE de cada conta (só movimentos com data até hoje).
+  // O dashboard usa o saldo total, que inclui movimentos futuros; por isso não é a base certa aqui.
+  const hojeEur = accs.filter((a) => a.currency === 'EUR' && a.type !== 'MEAL_BENEFIT').reduce((s, a) => s + Number(a.currentBalance), 0);
+  check('/accounts/totals EUR = soma do saldo de hoje das contas EUR', money(hojeEur), money(tot.EUR));
   const m = (await A.get('/reports/monthly?month=2026-10-15')).json;
   const eurRep = m.byCurrency.find((x) => x.currency === 'EUR');
   check('despesas do dashboard (EUR) = relatório mensal (EUR)', money(d.month.expense), money(eurRep.expenses));
