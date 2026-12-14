@@ -4,9 +4,9 @@
  * RED: Browser resends POST after network cut. Requests arrive at API with same key.
  * Expected: First request creates transaction, second returns existing, third (different data) rejected.
  *
- * NOTE: These tests demonstrate idempotency atomicity but require production isolation level
- * configuration. Skipped in CI (no TEST_DATABASE_URL). Unit tests verify replay/conflict logic.
- * For production use, database must enforce serialization or use ON CONFLICT handling.
+ * The database unique constraint on idempotencyKey is the arbiter: the request that loses the
+ * race is answered with the transaction the winner wrote (see replayOnKeyRace in
+ * transactions.service.ts). These tests run in the integration suite, not skipped.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ConflictException } from '@nestjs/common';
@@ -25,7 +25,7 @@ afterAll(async () => {
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 
 describe('idempotency concurrent requests (CON-008)', () => {
-  it.skip('RED: concurrent requests with same idempotency key create exactly one transaction', async () => {
+  it('RED: concurrent requests with same idempotency key create exactly one transaction', async () => {
     const H = await makeHousehold(prisma, 'CON-008-CONCURRENT');
     const account = (
       await accounts.create(H.householdId, {
@@ -144,7 +144,7 @@ describe('idempotency concurrent requests (CON-008)', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
-  it.skip('income idempotency: concurrent requests with same key create one transaction', async () => {
+  it('income idempotency: concurrent requests with same key create one transaction', async () => {
     const H = await makeHousehold(prisma, 'CON-008-INCOME');
     const account = (
       await accounts.create(H.householdId, {
