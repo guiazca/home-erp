@@ -333,6 +333,7 @@ await flow('Cartões de crédito: saldo a favor, importação e conciliação', 
   `);
   await b.goto(`${BASE}/conciliacao`);
   await b.click('Confirmar: é o pagamento da fatura');
+  await b.click('Emparelhar');
   await b.has('Não há transferências por emparelhar');
   data = await cardData();
   ok('a conciliação liquida a fatura', data.statements[0].paidAmount === '37.000000' && data.statements[0].outstanding === '13.000000');
