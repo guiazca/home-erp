@@ -140,12 +140,12 @@ ANALYSE=$(api POST "/bills/$BILL_CUR_ID/analyse" '{}')
 check "divergência registada" "1" "$(echo "$ANALYSE" | jqv "o.discrepancies")"
 
 INBOX=$(api GET /inbox)
-check "item na Inbox" "1" "$(echo "$INBOX" | jqv "o.length")"
-check "severidade alta" "HIGH" "$(echo "$INBOX" | jqv "o[0].severity")"
-check "impacto financeiro quantificado" "23.500000" "$(echo "$INBOX" | jqv "o[0].financialImpact")"
-check "tem evidência" "bill-variance-decomposition" "$(echo "$INBOX" | jqv "o[0].evidence.detectedByRule")"
-check "regra versionada" "1" "$(echo "$INBOX" | jqv "o[0].evidence.ruleVersion")"
-echo "      título: $(echo "$INBOX" | jqv "o[0].title")"
+check "item na Inbox" "1" "$(echo "$INBOX" | jqv "o.items.length")"
+check "severidade alta" "HIGH" "$(echo "$INBOX" | jqv "o.items[0].severity")"
+check "impacto financeiro quantificado" "23.500000" "$(echo "$INBOX" | jqv "o.items[0].financialImpact")"
+check "tem evidência" "bill-variance-decomposition" "$(echo "$INBOX" | jqv "o.items[0].evidence.detectedByRule")"
+check "regra versionada" "1" "$(echo "$INBOX" | jqv "o.items[0].evidence.ruleVersion")"
+echo "      título: $(echo "$INBOX" | jqv "o.items[0].title")"
 
 # --- 5. Variação abaixo do limiar não gera ruído ----------------------------
 echo
@@ -184,7 +184,7 @@ COUNTS=$(api GET /inbox/counts)
 check "1 item em aberto" "1" "$(echo "$COUNTS" | jqv "o.open")"
 check "1 de severidade alta" "1" "$(echo "$COUNTS" | jqv "o.high")"
 
-ITEM_ID=$(echo "$INBOX" | jqv "o[0].id")
+ITEM_ID=$(echo "$INBOX" | jqv "o.items[0].id")
 api PATCH "/inbox/$ITEM_ID/resolve" '{"action":"RESOLVED","resolution":"Confirmado com o fornecedor."}' >/dev/null
 check "após resolver, fila vazia" "0" "$(api GET /inbox/counts | jqv "o.open")"
 

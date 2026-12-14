@@ -41,10 +41,10 @@ const url = `/contracts/${contract}/debits/${debit}/audit`;
 const read = (await A.c.get(url)).json;
 check('diferença identificada', '10.000000', read.findings[0].delta);
 check('explicação', 'Contratado 39.90 EUR, debitado 49.90 EUR: diferença de 10.00 EUR.', read.findings[0].explanation);
-check('ler não cria alertas', 0, (await A.c.get('/inbox')).json.length);
+check('ler não cria alertas', 0, (await A.c.get('/inbox')).json.items.length);
 check('registar cria um alerta', 1, (await A.c.post(url)).json.alerts.created);
 check('repetir não cria outro', 0, (await A.c.post(url)).json.alerts.created);
-check('um item na Inbox', 1, (await A.c.get('/inbox')).json.length);
+check('um item na Inbox', 1, (await A.c.get('/inbox')).json.items.length);
 check('o débito não foi alterado', '49.900000', (await A.c.get('/transactions?limit=5')).json.items[0].amount);
 
 section('3. Fatura e banco');
@@ -54,8 +54,8 @@ const paid = await expense('39.90');
 check('ligar débito = 201', 201, (await A.c.post(`/bills/${bill}/payments`, { transactionId: paid })).status);
 check('conforme', 'CONFORMANT', (await A.c.post(`/bills/${bill}/audit`)).json.status);
 check('desligar = 200', 200, (await A.c.del(`/bills/${bill}/payments/${paid}`)).status);
-check('faturas do contrato', 1, (await A.c.get(`/contracts/${contract}/bills`)).json.length);
-check('histórico do contrato', 'contract.created', (await A.c.get(`/contracts/${contract}/history`)).json[0].action);
+check('faturas do contrato', 1, (await A.c.get(`/contracts/${contract}/bills`)).json.items.length);
+check('histórico do contrato', 'contract.created', (await A.c.get(`/contracts/${contract}/history`)).json.items[0].action);
 
 section('4. Isolamento');
 const attempts = [
