@@ -1,5 +1,9 @@
 # Congelamento funcional e preparação da 1.0.0 Stable
 
+**Levantado pelo proprietário a 14/12/2026**, depois da 1.0.0. Este documento
+fica como histórico. O trabalho autónomo segue o
+[robô de issues](../operations/25-robo-de-issues.md).
+
 **Decisão do proprietário (26/11/2026).** A ronda de decisões funcionais está
 **encerrada** e o projeto está em **congelamento funcional**.
 

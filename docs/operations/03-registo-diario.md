@@ -19,7 +19,15 @@ vigor.**
 Sem dados reais, sem operações destrutivas e sem dependências estruturais novas
 sem aprovação.
 
-## ⛔ Congelamento funcional (26/11/2026) — prevalece sobre tudo abaixo
+## Robô de issues (14/12/2026) — prevalece sobre tudo abaixo para as suas tarefas
+
+O congelamento funcional foi **levantado** a 14/12/2026. As tarefas do
+[robô de issues](25-robo-de-issues.md) seguem a missão e as autorizações desse
+documento; as reservas desta página não se lhes aplicam, exceto as branches
+abertas de outras sessões. A rotina das 03:00 mantém a sua missão (design system
+e Storybook).
+
+## Congelamento funcional (26/11/2026) — levantado a 14/12/2026 (histórico)
 
 Ordem do proprietário ([decisão](../plans/14-congelamento-funcional-1.0.0.md)):
 **sem funcionalidades, módulos ou expansão de escopo**. Alvo: 1.0.0 Stable a
