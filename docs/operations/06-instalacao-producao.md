@@ -50,6 +50,7 @@ Definições relevantes (em `deploy/.env.example`):
 ## 3. Arrancar
 
 ```bash
+docker login                                         # só se o repositório guiazca/home-erp no Docker Hub for privado (pull anónimo negado)
 export HOME_ERP_VERSION=<versão a instalar, por exemplo 1.0.0>   # obrigatória em TODOS os comandos compose deste guia
 docker compose -f compose.prod.yaml up -d
 docker compose -f compose.prod.yaml ps               # api, postgres, web e backup-agent em "healthy"

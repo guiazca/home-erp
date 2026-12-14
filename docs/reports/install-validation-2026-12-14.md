@@ -11,7 +11,7 @@ como faria alguém sem acesso à infraestrutura do proprietário, com dados fict
 
 - Clone superficial e limpo de `origin/main` numa pasta de trabalho temporária, fora do repositório.
 - Segredos gerados pelo `deploy/scripts/gen-secrets.sh`, sem nenhum valor do proprietário.
-- Imagens `guiazca/home-erp:api-1.0.0`, `web-1.0.0` e `backup-agent-1.0.0`, descarregadas **sem login**.
+- Imagens `guiazca/home-erp:api-1.0.0`, `web-1.0.0` e `backup-agent-1.0.0`, descarregadas com as credenciais Docker Hub já guardadas neste anfitrião (ver §4: esta premissa estava errada).
 - Projeto Compose com nome explícito `hev-validation` (`-p`), para não colidir com outros projetos do anfitrião.
   Portas em `127.0.0.1`, porta `8080`. Os restantes passos seguem o guia.
 - Conta de administrador fictícia (`@example.invalid`), palavra-passe aleatória não guardada.
@@ -43,7 +43,7 @@ como faria alguém sem acesso à infraestrutura do proprietário, com dados fict
 | --- | --- | --- | --- |
 | F1 | O guia dizia `git clone <repositório>` (placeholder). | Média | ✅ Corrigido com o URL do repositório |
 | F2 | O caminho de construção a partir do código estava descrito como «omitir `--build` no passo 3», mas o passo 3 não tinha `--build` nem o `compose.build.yaml`. | Média | ✅ Corrigido: comando explícito com `-f compose.build.yaml --build` |
-| F3 | O guia pedia `docker login` a um repositório privado. **As imagens são descarregáveis sem login.** | Alta (ver §4) | ✅ Guia corrigido; **decisão pendente** sobre a visibilidade das imagens (D-PUB-08) |
+| F3 | O guia tinha removido `docker login`, com base numa premissa errada: as imagens **não** são descarregáveis sem login (ver §4). | Alta | ✅ Guia corrigido para voltar a pedir `docker login` quando o repositório de imagens for privado. **Decisão pendente** sobre a visibilidade das imagens no Docker Hub (D-PUB-08) |
 | F4 | `HOME_ERP_VERSION` é obrigatória para qualquer comando `docker compose` deste projeto (interpolação do ficheiro), incluindo `ps` e `logs`. O guia só a definia no passo de arranque. | Média | ✅ Corrigido: exportar uma vez, com nota explícita |
 | F5 | Exemplo de versão desatualizado (`0.3.0`). | Baixa | ✅ Corrigido para `1.0.0` |
 | F6 | Com o registo aberto por omissão, um segundo utilizador pode criar uma conta na rede local. O guia não manda fechar o registo depois de criar a primeira conta, embora o documento 10 o recomende. | **Alta** | ✅ Passo adicionado ao guia. Ver decisão D-PUB-09 sobre o comportamento por omissão |
@@ -57,7 +57,9 @@ Não é um defeito do projeto, mas o guia já diz qual é o nome esperado.
 
 ## 4. Imagens públicas: a constatação mais importante
 
-As imagens `guiazca/home-erp` estão **acessíveis sem autenticação** no Docker Hub. Foram inspecionadas:
+**Correção (2026-12-14, após a publicação do repositório).** A afirmação inicial de que as imagens eram descarregáveis sem login estava errada. O pull funcionou no teste porque o anfitrião tinha credenciais Docker Hub guardadas. Depois de `docker logout`, o pull anónimo de `guiazca/home-erp:web-1.0.0` falhou com `denied`, e a API pública do Docker Hub devolve 404 para o repositório. Conclusão: o repositório de imagens **parece privado**. Não é possível confirmá-lo pela interface do Docker Hub daqui.
+
+As imagens foram inspecionadas enquanto estavam acessíveis:
 
 - Camadas extraídas e analisadas com gitleaks: **0 segredos reais**. A API tem 2 falsos positivos, um nome de
   variável de teste e uma macro do V8.
