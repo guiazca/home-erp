@@ -54,8 +54,8 @@ const paid = await expense('39.90');
 check('ligar débito = 201', 201, (await A.c.post(`/bills/${bill}/payments`, { transactionId: paid })).status);
 check('conforme', 'CONFORMANT', (await A.c.post(`/bills/${bill}/audit`)).json.status);
 check('desligar = 200', 200, (await A.c.del(`/bills/${bill}/payments/${paid}`)).status);
-check('faturas do contrato', 1, (await A.c.get(`/contracts/${contract}/bills`)).json.length);
-check('histórico do contrato', 'contract.created', (await A.c.get(`/contracts/${contract}/history`)).json[0].action);
+check('faturas do contrato', 1, (await A.c.get(`/contracts/${contract}/bills`)).json.items.length);
+check('histórico do contrato', 'contract.created', (await A.c.get(`/contracts/${contract}/history`)).json.items[0].action);
 
 section('4. Isolamento');
 const attempts = [
