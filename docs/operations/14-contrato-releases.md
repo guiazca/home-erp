@@ -329,6 +329,27 @@ necessário). O token só de leitura recomendado em §6 **não foi criado nem te
 | Stack `compose.prod.yaml` com as imagens **beta publicadas** (linux/amd64 emulado), base nova | Migrations aplicadas do zero; `/system/version` correto (com `image.digest` via compose); backup/restauro isolado **136/136**; auditoria funcional 172/172 |
 | Stable `v0.3.0` ([run 45447741344](https://github.com/guiazca/home-erp/actions/runs/45447741344)) | `/releases/latest` → `v0.3.0` (não pré-lançamento); SHA256 OK; digests coincidem; commit do manifesto = commit da tag; `api-stable` = digest da `api-0.3.0` |
 
+**Ciclo Stable 1.0.0 (14/12/2026):**
+
+Tag `v1.0.0` no commit `65d2a8e` da `main` ([run 49336053033](https://github.com/guiazca/home-erp/actions/runs/49336053033)). Os três jobs terminaram com sucesso: verificação e decisão de versão, build e publicação das imagens, manifesto e GitHub Release.
+
+| Imagem (`linux/amd64`) | Digest publicado |
+| --- | --- |
+| `api-1.0.0` | `sha256:6bd7a642fb06bb91a5c2a49b7758313fd7f70c96872318748a92f3125a2f547e` |
+| `web-1.0.0` | `sha256:222698c4f096889f6e4c58b4ff3fd49159b5af78c4f35031311693dc34ae4720` |
+| `backup-agent-1.0.0` | `sha256:ebc4a847ec88260050cc982ddd89141465d27844dc6afeeb9ad1723d8f0b89da` |
+
+Os digests coincidem no log do push e no `manifest.json` (canal `stable`, versão `1.0.0`). `/releases/latest` devolve `v1.0.0`, que não é draft nem pré-lançamento.
+
+Verificação antes da publicação: `pnpm secret-scan`, lint, typecheck, testes unitários, integração com migrations e drift (no CI da release), e o E2E de browser (`scripts/e2e/run.mjs`) com 66 verificações e 0 falhas numa base descartável vazia. Duas correções de scripts de teste foram integradas antes: [#214](https://github.com/guiazca/home-erp/pull/214) (expectativas de importação e cartões alimentação) e [#215](https://github.com/guiazca/home-erp/pull/215) (percurso E2E que não confirmava o emparelhamento de fatura). Nenhuma alterava código de produto nem regras de negócio.
+
+**Ainda não verificado nesta publicação:**
+
+- Não foi feito `docker pull` das imagens para confirmar os digests de forma independente; a confirmação assenta nos logs do próprio workflow.
+- A stack `compose.prod.yaml` não foi executada com as imagens `1.0.0`.
+- A atualização de uma instalação real (§8) não foi feita, nem o restauro numa instalação real.
+- Nenhum contacto com OnPromise, Proxmox ou produção.
+
 Durante a verificação corrigiu-se um defeito do teste `scripts/test-backup-restore.mjs`
 (contava utilizadores antes de registar o segundo; só falhava numa stack nova).
 

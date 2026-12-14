@@ -1,7 +1,7 @@
 # Estado Atual
 
-**Última atualização:** 13 de dezembro de 2026
-**Estado:** vertical financeiro funcional em desenvolvimento local. A última release é a `v0.3.0` (24/11/2026). A `main` está em `0.4.0-alpha.0`; o trabalho de 25 e 26/11 está em `origin/main`, **sem tag, imagens publicadas ou release**.
+**Última atualização:** 14 de dezembro de 2026
+**Estado:** a última release estável é a `v1.0.0` (14/12/2026, commit `65d2a8e`), marcada como Latest no GitHub, com as imagens `api`, `web` e `backup-agent` publicadas (digests no [contrato de releases](14-contrato-releases.md#ciclo-stable-100-14122026)). A `v0.3.0` (24/11/2026) é a release anterior. A instalação em produção ainda não foi atualizada para a 1.0.0: esta publicação não tocou em nenhum ambiente real.
 
 **Fase:** [congelamento funcional](../plans/14-congelamento-funcional-1.0.0.md) desde 26/11/2026; alvo 1.0.0 Stable a 31/12/2026. A aprovação formal de cada Gate está em [Estado de aprovação](../plans/00-roadmap-gates.md#estado-de-aprovação): só o Gate 5B tem aprovação registada.
 

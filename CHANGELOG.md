@@ -10,7 +10,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convites, reembolsos) segue para a 0.4.0.
 
-Esta secção regista as alterações integradas na `main` para a versão 1.0.0 Stable. A publicação exige a validação do pipeline de release e a criação da tag pelo proprietário.
+Esta secção regista as alterações integradas na `main` para a versão 1.0.0 Stable. Publicada a 14/12/2026 pela tag `v1.0.0` (ver [contrato de releases](docs/operations/14-contrato-releases.md#ciclo-stable-100-14122026)).
 
 ### Corrigido
 
