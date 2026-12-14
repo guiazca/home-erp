@@ -1,140 +1,181 @@
 # Home ERP
 
-ERP privado e self-hosted para gestão pessoal e familiar.
+**A private, self-hosted ERP for personal and family finances.** Modular by design,
+with finance as the first module.
 
-**Estado:** vertical financeiro funcional em desenvolvimento local. Frontend e
-backend ligados, dados persistidos, fluxo completo verificado por smoke test.
+[![CI](https://github.com/guiazca/home-erp/actions/workflows/ci.yml/badge.svg)](https://github.com/guiazca/home-erp/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/guiazca/home-erp?sort=semver)](https://github.com/guiazca/home-erp/releases/latest)
+
+> Leia em português: [README.pt.md](README.pt.md)
 
 ---
 
-## O que é
+## What it is
 
-Um sistema privado para organizar informação pessoal e familiar sensível. O
-primeiro vertical é **financeiro**; agenda, saúde, fitness e património vêm
-depois, cada um atrás do seu Gate.
+Home ERP is a system to organise sensitive personal and family information on your own
+hardware. It does not send data to a hosted service.
 
-Não é mais um registador de despesas. O objetivo é saber **o que deveria
-acontecer**, observar **o que aconteceu**, e explicar a **diferença** — com os
-documentos, o histórico e as contas à vista. Ver
-[estudo do vertical financeiro](docs/plans/05-financial-vertical-study.md).
+The first module is **finance**. Its goal is to show what *should* happen to your money,
+what *did* happen, and why the two differ, with the documents, the history and the
+balances to support it. It is not just an expense tracker.
 
-## Arranque rápido
+Future modules (calendar, health, fitness, property) are planned and gated. They are
+not implemented.
 
-Requisitos: Node 22+, pnpm 10+, Docker.
+## Philosophy
+
+- **Your data stays yours.** The software runs on your own server, in your network.
+- **Correct by construction.** Money is decimal end to end, and every transaction is
+  a set of postings that sum to zero. Transfers and card payments touch accounts, never
+  categories, so they cannot be counted as spending by accident.
+- **Multi-currency is the normal case.** Each line keeps its original amount and currency.
+  Conversions are dated and never overwrite the original.
+- **Fail closed.** When in doubt, deny access and fail the operation.
+- **One step at a time.** Work is organised in gates. A gate closes only when its
+  evidence is recorded.
+
+## Current features (v1.0.0)
+
+See the [current state](docs/operations/01-current-state.md) for limits and evidence.
+
+- Registration, sessions, per-household isolation, full or read-only access
+- Accounts and cards in several currencies and countries, with calculated balances
+- Credit cards with cycles, statements, payments and credit carry-over
+- Income, expenses, transfers and linked refunds
+- Recurring items, financial calendar, contracts and suppliers
+- Service bills, variances and a financial inbox
+- Monthly budgets, reports and exchange rates, always per currency
+- CSV import for Millennium BCP, Banco do Brasil and Bradesco, with duplicate detection
+  and explicit human confirmation
+- Backup, restore and update, with an isolated rehearsal ([guide](docs/operations/09-backup-e-restauracao.md))
+- A production Docker package in [`deploy/`](deploy/)
+
+## Not yet available
+
+Two-factor authentication, per-holder authorisation, OFX, XLSX, CAMT and MT940 import,
+general reconciliation of imported movements, contract and invoice attachments, and
+investment operations. The queue is in [queued mandates](docs/plans/04-queued-mandates.md).
+
+## Screenshots
+
+*Pending.* Screenshots will use fictional data only and will be added once the
+demo environment is captured on a clean install.
+
+## Architecture
+
+| Layer | Choice |
+| --- | --- |
+| Frontend | React, TypeScript, Vite |
+| Backend | NestJS, TypeScript |
+| Database | PostgreSQL |
+| ORM and migrations | Prisma |
+| API | REST with OpenAPI |
+| Repository layout | pnpm workspaces monorepo |
+| Shape | Modular monolith |
+
+Every decision has an ADR in [docs/decisions/](docs/decisions/).
+
+## Quick start (development)
+
+Requirements: Node.js 22+, pnpm 10+, Docker.
 
 ```bash
-pnpm setup     # instala, levanta o PostgreSQL, aplica migrations e cria dados de demonstração
-pnpm dev       # arranca API e frontend
+pnpm setup     # installs, starts PostgreSQL, applies migrations, seeds demo data
+pnpm dev       # starts the API and the web app
 ```
 
-Depois abrir <http://127.0.0.1:5173> e entrar com:
+Then open <http://127.0.0.1:5173> and sign in with the demo account:
 
 ```
 email:    demo@home-erp.local
 password: demonstracao-local-123
 ```
 
-Os dados de demonstração são **inteiramente sintéticos**. Nenhum dado pessoal
-real entra em seeds ou testes.
+The demo data is fully synthetic and exists only for local development. Use your own
+credentials in any other installation.
 
-## Comandos
+Useful commands:
 
-| Comando | O que faz |
+| Command | Purpose |
 | --- | --- |
-| `pnpm dev` | API e frontend em modo de desenvolvimento |
-| `pnpm dev:api` / `pnpm dev:web` | Apenas um deles |
-| `pnpm build` | Build de produção de tudo |
-| `pnpm typecheck` | Verificação de tipos |
-| `pnpm test` | Testes unitários |
-| `pnpm smoke` | Três suites de fluxo completo contra a API a correr |
-| `pnpm check:quick` | Secret scan, typecheck e testes |
-| `pnpm check:full` | O acima, mais build e smoke test |
-| `pnpm secret-scan` | Procura segredos antes de commit |
-| `pnpm db:up` / `pnpm db:down` | PostgreSQL em Docker |
-| `pnpm db:migrate` | Aplica migrations |
-| `pnpm db:reset` | Recria a base de dados do zero |
-| `pnpm db:seed` | Dados de demonstração (idempotente) |
-| `pnpm db:studio` | Prisma Studio |
+| `pnpm check:quick` | Secret scan, lint, typecheck, unit tests, release checks |
+| `pnpm check:full` | The above, plus build and smoke tests against a running API |
+| `pnpm db:migrate` / `pnpm db:reset` | Apply migrations / recreate the database |
 
-A API fica em <http://127.0.0.1:3333/api/v1>, o OpenAPI em
-<http://127.0.0.1:3333/api/docs> e o PostgreSQL na porta **5434** (a 5433 estava
-ocupada nesta máquina).
+## Installation with Docker (production package)
 
-## O que já funciona
+The production package builds and runs three containers (web, API, PostgreSQL) with
+no published database port and no secrets in the repository. The full guide is
+[docs/operations/06-instalacao-producao.md](docs/operations/06-instalacao-producao.md).
 
-Resumo. A lista completa, com limites e evidência, está no
-[estado atual](docs/operations/01-current-state.md).
+In short:
 
-- Registo, sessões, isolamento por household e acessos (total ou só leitura)
-- Contas e cartões em várias moedas e países, com saldos calculados
-- Cartões de crédito com ciclos, faturas, pagamentos e saldo a favor
-- Receitas, despesas, transferências e reembolsos ligados
-- Recorrências, calendário financeiro, contratos e fornecedores
-- Faturas de consumo, divergências e Financial Inbox
-- Orçamentos mensais, relatórios e câmbio, sempre por moeda
-- Importação CSV (Millennium BCP, Banco do Brasil e Bradesco) com deduplicação e confirmação humana
-- Backup, restauro e atualização, com ensaio isolado ([documento 09](docs/operations/09-backup-e-restauracao.md))
-- Pacote Docker de produção em [`deploy/`](deploy/), ainda não instalado numa máquina real
+1. Requirements: Docker Engine with Compose v2 and `openssl`.
+2. Generate secrets with `deploy/scripts/gen-secrets.sh`, and store a copy outside the server.
+3. Start with `docker compose -f compose.prod.yaml up -d`.
+4. Open the web address, then create the household account.
 
-## O que ainda não existe
+> **Status.** The package has been validated on the maintainer's own server (see the
+> [current state](docs/operations/01-current-state.md)). The installation guide still
+> records older checks as historical. An independent installation, from the public
+> documentation alone, has not been validated yet. Images are published to Docker Hub as `guiazca/home-erp`; check the
+> repository visibility before you pull them.
 
-Autenticação de dois fatores, autorização por titular, importação OFX, XLSX,
-CAMT ou MT940, conciliação geral de movimentos importados, anexos de contratos e
-faturas, e operações de investimento. Ver a lista completa em
-[estado atual](docs/operations/01-current-state.md#o-que-não-existe) e os
-[mandatos em fila](docs/plans/04-queued-mandates.md).
+Optional: secrets can be delivered by [Infisical](deploy/infisical/README.md). It is not required.
 
-## Arquitetura
+## Updates, backup and restore
 
-| Camada | Decisão |
+- Updates and rollback: [docs/operations/18-atualizacao-e-rollback.md](docs/operations/18-atualizacao-e-rollback.md)
+- Backup, restore and isolated rehearsal: [docs/operations/09-backup-e-restauracao.md](docs/operations/09-backup-e-restauracao.md)
+
+Run a restore rehearsal in an isolated environment before you rely on a backup.
+
+## Release policy
+
+- Versions follow [Semantic Versioning](https://semver.org/).
+- Changes are recorded in [CHANGELOG.md](CHANGELOG.md), following
+  [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+- Three channels: **stable** (tags `vX.Y.Z`), **beta** and **development**, the last two
+  published as pre-releases.
+- Release decisions are recorded in [ADR-0016](docs/decisions/ADR-0016-release-management.md)
+  and the [release contract](docs/operations/14-contrato-releases.md).
+
+## Roadmap
+
+Gate by gate. The current plan and the gate criteria are in
+[docs/plans/00-roadmap-gates.md](docs/plans/00-roadmap-gates.md). Items listed under
+"Not yet available" above are planned, not implemented.
+
+## Known limitations
+
+- The maintainer is one person. Response times follow the table in [SECURITY.md](SECURITY.md).
+- Over plain HTTP on a local network, cookies are not marked secure, so the session
+  travels without TLS. Use a reverse proxy with HTTPS for any exposure beyond a private
+  network. Built-in HTTPS is not implemented.
+- The login rate limit is per instance and kept in memory. It resets when the container restarts.
+- The production package has been validated only on the maintainer's hardware.
+- Most project documents under `docs/` are in Portuguese.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Report security issues privately, as
+described in [SECURITY.md](SECURITY.md). Participation is governed by the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
+AI-assisted contributions are welcome under the rules in [AGENTS.md](AGENTS.md).
+
+## Documentation
+
+| Area | Content |
 | --- | --- |
-| Frontend | React + TypeScript + Vite |
-| Backend | NestJS + TypeScript |
-| Base de dados | PostgreSQL |
-| ORM e migrations | Prisma |
-| API | REST + OpenAPI |
-| Organização | Monorepo com pnpm workspaces |
-| Arquitetura | Monólito modular |
+| [docs/constitution/](docs/constitution/) | Principles the project does not break |
+| [docs/architecture/](docs/architecture/) | Architecture, module boundaries, data flow |
+| [docs/decisions/](docs/decisions/) | ADRs and decision register |
+| [docs/security/](docs/security/) | Threat model, classification, secrets |
+| [docs/operations/](docs/operations/) | Current state, installation, backup, updates |
+| [docs/plans/](docs/plans/) | Roadmap, financial study, risks |
 
-Cada decisão tem um ADR em [docs/decisions/](docs/decisions/).
+## Licence
 
-### As três decisões que não são retroativas
-
-1. **Partida dobrada simplificada.** Uma `Transaction` tem duas ou mais
-   `Posting` cuja soma é zero. Transferências e pagamentos de fatura tocam
-   apenas contas, nunca categorias — por isso **não podem** ser contados como
-   despesa. Não é uma regra a lembrar; é uma consequência da estrutura.
-2. **Multimoeda como caso normal.** Cada linha carrega o seu montante e moeda
-   originais. A conversão é um campo adicional que nunca substitui o original, e
-   as taxas ficam datadas para nunca recalcular o histórico.
-3. **Decimal em todo o lado.** `numeric(20,6)` para montantes,
-   `numeric(24,12)` para taxas. `number` está barrado de qualquer caminho de
-   cálculo — aparece só na formatação final.
-
-## Documentação
-
-| Área | Conteúdo |
-| --- | --- |
-| [docs/constitution/](docs/constitution/) | Regras que o projeto não viola |
-| [docs/architecture/](docs/architecture/) | Dossier, módulos, fluxos de dados |
-| [docs/decisions/](docs/decisions/) | ADRs e registo de decisões |
-| [docs/security/](docs/security/) | Threat model, classificação, segredos |
-| [docs/operations/](docs/operations/) | Estado atual e descoberta de ambiente |
-| [docs/plans/](docs/plans/) | Roadmap, estudo financeiro, riscos, mandatos |
-
-Começa por [docs/operations/01-current-state.md](docs/operations/01-current-state.md)
-para saber o que existe de facto.
-
-Agentes de IA: ler [AGENTS.md](AGENTS.md) antes de tocar em código.
-
-## Convenções
-
-- Documentação em português europeu; código, identificadores e mensagens de
-  commit em inglês.
-- Conventional Commits, branches curtas, squash merge.
-- Montantes viajam na API como **string** — um decimal não sobrevive a JSON como
-  número.
-
-## Licença
-
-Projeto privado. Todos os direitos reservados.
+**Not yet defined.** The repository does not yet grant a licence, so all rights are
+reserved. The licence will be added before the project is made public.
