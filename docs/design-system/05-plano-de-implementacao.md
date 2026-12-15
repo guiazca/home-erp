@@ -26,9 +26,10 @@ substitui: cada lote mantém a definição do seu documento de origem. Aqui fica
 4. **Só entra componente com dois usos reais** ([`ui/README.md`](../../apps/web/src/ui/README.md)).
 5. **Sem dependências novas sem aprovação expressa e ADR.** Entram aqui `eslint-plugin-jsx-a11y`
    (D-A1), Storybook (D-S1) e qualquer addon (D-S3, S5).
-6. **Congelamento funcional.** O congelamento de 26/11 foi levantado a 14/12 ([AGENTS.md](../../AGENTS.md)),
-   mas o Storybook continua a ser decisão do proprietário (D-S2). Os lotes de API
-   (C2, C3) mudam props públicas e devem ser confirmados como correção de estabilidade.
+6. **Congelamento funcional.** O congelamento de 26/11 continua em vigor ([plano 14](../plans/14-congelamento-funcional-1.0.0.md),
+   [AGENTS.md](../../AGENTS.md)); só o proprietário o levanta. O Storybook é decisão do
+   proprietário (D-S2). Os lotes de API (C2, C3) mudam props públicas e exigem confirmação
+   expressa de que são correção de estabilidade.
 7. **Reserva de áreas.** Lotes que tocam páginas (C4, C5, A8, T7) devem ser
    confrontados com a reserva de áreas do [registo diário](../operations/03-registo-diario.md)
    antes de começar, para não colidirem com o trabalho financeiro em curso.
@@ -72,9 +73,9 @@ destrava T1 e T6. O bloco Storybook só é preciso quando a fase 3 estiver perto
 ## 4. Sequência global
 
 A sequência segue dependências, não a numeração de cada documento de origem.
-A coluna **Rotina** indica se o lote pode ser feito por uma execução cloud sem browser
-(ver a [rotina](../operations/04-rotina-diaria.md)). Os lotes marcados **não** entram na
-lista de elegíveis da rotina de remediação: essa lista só muda por ordem do proprietário.
+A coluna **Rotina** indica se o lote pode correr numa execução cloud sem browser
+(ver a [rotina](../operations/04-rotina-diaria.md)). Essa capacidade **não** torna o lote
+elegível para a rotina de remediação: essa lista só muda por ordem do proprietário.
 
 ### Fase 0 — Decisões (sem código)
 
@@ -98,7 +99,7 @@ cobertura dos campos.
 
 | Lote | Conteúdo | Depende de | Risco | Prova visual | Rotina |
 | --- | --- | --- | --- | --- | --- |
-| **L5** | `busyLabel` sem texto fixo; rever os 7 usos de `busy` (C2, desvio G2) | D-C1; L4 | R2 | Sim, texto visível | Não |
+| **L5** | `busyLabel` sem texto fixo; rever os 6 usos de `busy` nas páginas (C2, desvio G2) | D-C1; L4 | R2 | Sim, texto visível | Não |
 | **L6** | `ConfirmDialog` aceita `busy` e desativa a confirmação (C3, G7) | D-C2 | R2 | Não | Não |
 | **L7** | Alinhar contentores de `Loading` e `EmptyState` (C7, G6) | D-C3 | R2 | Sim | Não |
 | **L8** | `BenefitCardsPage` usa `Field`, `TextField` e `MoneyField` da `ui/` e remove as cópias locais (C4, G3) | Reserva de áreas | R2 | Sim | Não |
@@ -136,9 +137,9 @@ indicados em cada lote.
 | **L24 (S6)** | Tema forçado nas *stories* | D-T6 (= L13) | Idem |
 | **L25 (S7)** | Entrada no CI, se aprovado | L19 a L22 estáveis; D-S6; tempo de execução medido | Alteração ao [CI](../../.github/workflows/ci.yml) com prova do tempo |
 
-**Nota de rotina.** L1, L2 e L3a são os únicos lotes desta fase que a rotina cloud
-pode executar sem browser nem dependência nova. Não estão na lista de elegíveis da
-rotina de remediação e não devem lá entrar sem ordem do proprietário.
+**Nota de rotina.** L1, L2, L3a e L4 podem correr numa execução cloud sem browser
+(coluna Rotina). Não entram na lista de elegíveis da rotina de remediação sem ordem do
+proprietário.
 
 ### Fase 5 — Organização no monorepo (sem data)
 
