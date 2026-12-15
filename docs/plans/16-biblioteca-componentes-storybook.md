@@ -3,7 +3,7 @@
 **Estado:** planeamento. Sem implementação. O Storybook **não está aprovado** e
 `packages/ui` **não existe**. A biblioteca atual vive em `apps/web/src/ui/`
 (extensão E3, 26/11/2026).
-**Última atualização:** 14/12/2026.
+**Última atualização:** 15/12/2026.
 
 Este documento é o ponto de continuidade das execuções de planeamento. Cada área
 tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
@@ -18,7 +18,7 @@ tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
 | Padrões de documentação dos componentes | Feito (06/12/2026): contratos, estados, montantes, desvios G1–G9 | [02](../design-system/02-padroes-de-componente.md) | Decisões D-C1 a D-C4; lotes C1 a C7 |
 | Acessibilidade e testes dos componentes | Diagnóstico feito (10/12/2026); lotes A1 a A8 propostos, nenhum iniciado | [03](../design-system/03-acessibilidade-e-testes.md) | Decisões D-A1 a D-A5 |
 | Integração do Storybook | Planeamento feito (14/12/2026); dependência por aprovar | [04](../design-system/04-planeamento-storybook.md) | Decisões D-S1 a D-S7; não iniciar sem aprovação |
-| Plano de implementação por lotes | Esboço de tokens (17, secção 5) | 17 | Consolidar quando as áreas estiverem feitas |
+| Plano de implementação por lotes | Consolidado (15/12/2026): ordem global em cinco fases, duplicações e dependências | [05](../design-system/05-plano-de-implementacao.md) | Respostas do proprietário por blocos de decisões (secção 2 do 05); lote L1 sem decisão |
 
 ## 2. Restrições que se aplicam
 
@@ -92,3 +92,9 @@ sem publicação externa, e com ADR quando a decisão for tomada.
   no código contra `useProblemMessage` na proposta 13. Sem alterações ao código.
   - Próxima área: plano de implementação consolidado (área 6), depois de decisões D-S1
     a D-S7 e D-T1 a D-T6.
+- **15/12/2026.** Plano de implementação por lotes ([05](../design-system/05-plano-de-implementacao.md)),
+  sobre `origin/main` `8436315`. Sem commits em `ui/` nem em `styles.css` desde `659834e`.
+  Encontradas duas duplicações (C6 contido em A1; T3 = A3) e um erro de classificação:
+  a fronteira dos campos mede abaixo de 3:1, pelo que o teste de bordas (L3b) não pode
+  entrar antes de D-A3. Lotes L1 a L25 em cinco fases. Sem alterações ao código.
+  - Próxima área: reavaliar o plano depois da primeira resposta do proprietário.

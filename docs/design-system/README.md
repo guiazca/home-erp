@@ -20,6 +20,7 @@ T1–T7 e D-T1–D-T6 de referência. Nada aqui implementa ou aprova alteraçõe
 | [02-padroes-de-componente.md](02-padroes-de-componente.md) | Contratos de props, estados, montantes, acessibilidade, modelo de ficha e lotes C1–C7 | Feito (06/12) |
 | [03-acessibilidade-e-testes.md](03-acessibilidade-e-testes.md) | Diagnóstico de acessibilidade e testes dos componentes; lacunas A-L1 a A-L9; lotes A1 a A8 | Feito (10/12); lotes por fazer |
 | [04-planeamento-storybook.md](04-planeamento-storybook.md) | Estado do Storybook, decisões D-S1 a D-S7, matriz de *stories*, relação com os testes e lotes S0 a S7 | Feito (14/12); sem instalação |
+| [05-plano-de-implementacao.md](05-plano-de-implementacao.md) | Ordem global dos lotes L1 a L25 em cinco fases, decisões que os desbloqueiam, duplicações e riscos | Feito (15/12); nada iniciado |
 
 A proposta de 26/11 continua a ser o documento de decisão. Este inventário
 **não a substitui**: o que lá está desatualizado está assinalado aqui.
@@ -37,7 +38,7 @@ no monorepo já tem uma proposta nesse plano.
 | 3 | Padrões de componente | Contrato de props, estados (erro, vazio, carregamento, sucesso), montantes, nomes acessíveis, o que é e não é um componente | **Feito** (`02`) |
 | 4 | Acessibilidade e testes | Teste de contraste ampliado, foco, teclado, leitor de ecrã (ainda não avaliado), o que o teste de componente prova e o que exige browser | **Diagnóstico feito** (`03`, 10/12); lotes A1 a A8 propostos |
 | 5 | Planeamento do Storybook | Âmbito local, stories dos estados de erro, vazio, carregamento e montantes-limite (F-DS), sem alojamento externo, dependências a aprovar | **Feito** ([`04`](04-planeamento-storybook.md), 14/12) |
-| 6 | Plano de implementação | Lotes pequenos, um componente ou uma página por PR, critérios e rollback | Pendente |
+| 6 | Plano de implementação | Lotes pequenos, um componente ou uma página por PR, critérios e rollback | **Feito** ([`05`](05-plano-de-implementacao.md), 15/12) |
 
 ## Decisões em aberto
 

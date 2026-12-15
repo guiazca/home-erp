@@ -226,9 +226,9 @@ Quando o Storybook for instalado, o [estado atual](../operations/01-current-stat
 
 ## 9. Próxima execução
 
-Sugestão para a próxima execução da missão (documental, sem código):
+A área 6 está consolidada em [05](05-plano-de-implementacao.md) (15/12). Os lotes S0 a S7
+deste documento são os L18 a L25 desse plano, na fase 4. Próxima execução (documental, sem código):
 
-1. Consolidar o plano de implementação por lotes (área 6 do roteiro de
-   [README](README.md)) depois de o proprietário responder a D-S1 a D-S7.
-2. Se o proprietário não tiver respondido, registar a verificação de compatibilidade
-   de versões para S0 como ficha de leitura, sem instalar nada.
+1. Reavaliar a fase 4 do 05 quando o proprietário responder a D-S1 a D-S7.
+2. Se não houver resposta, registar a verificação de compatibilidade de versões
+   para S0 como ficha de leitura, sem instalar nada.
