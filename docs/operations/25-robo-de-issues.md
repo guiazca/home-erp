@@ -55,9 +55,6 @@ empate, o número mais baixo.
   essas palavras, ou que crie ou altere configuração de Storybook): pertencem à rotina
   das 03:00.
 - Issues com uma branch aberta de outra sessão que toque nos mesmos ficheiros.
-- Issues que exijam abrir um Gate fechado do
-  [roadmap](../plans/00-roadmap-gates.md): o robô comenta no issue a dizer que
-  precisa de decisão e passa ao seguinte.
 - Issues que exijam uma regra de negócio nova não descrita no issue: o robô
   pergunta no issue e passa ao seguinte. Não adivinha regras de negócio.
 

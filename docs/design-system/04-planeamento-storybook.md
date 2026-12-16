@@ -79,9 +79,8 @@ pelo menos um uso na aplicação (regra de dois usos do [`ui/README.md`](../../a
 
 ## 2. Enquadramento e restrições
 
-- **Congelamento funcional até 1.0.0 (alvo 31/12/2026).** O Storybook está no
-  backlog ([14](../plans/14-congelamento-funcional-1.0.0.md)). Só o proprietário o
-  levanta. Storybook não é uma funcionalidade para o utilizador final, mas é uma
+- **Dependência estrutural.** O Storybook está no backlog. Só o proprietário o
+  autoriza. Storybook não é uma funcionalidade para o utilizador final, mas é uma
   dependência estrutural: continua a pedir aprovação.
 - **Ordem do mandato F-DS.** A decisão de biblioteca de design e o Storybook vêm
   depois de o frontend financeiro estar funcional e integrado ao backend.
@@ -107,7 +106,7 @@ pode ser recusada.
 | ID | Decisão | Recomendação | Porquê |
 | --- | --- | --- | --- |
 | **D-S1** | Aprovar o Storybook como dependência de desenvolvimento, com o builder Vite | Sim, com o builder Vite | Reutiliza o Vite 6 já instalado; não introduz segundo *bundler* |
-| **D-S2** | Quando instalar | Depois de 1.0.0 Stable (31/12/2026) | O congelamento inclui o Storybook no backlog; instalar antes exige levantar o congelamento para este item |
+| **D-S2** | Quando instalar | Quando o proprietário autorizar | Dependência estrutural: exige decisão expressa do proprietário |
 | **D-S3** | Addons: acessibilidade e testes de interação | Acessibilidade só depois do lote A1 de [03](03-acessibilidade-e-testes.md) e com aprovação própria. Testes de interação não no primeiro lote | Vitest e Testing Library já são o oráculo; dois oráculos para o mesmo comportamento são manutenção a dobrar |
 | **D-S4** | Telemetria | Desativar antes do primeiro arranque | O Storybook tem telemetria própria e desativável; a opção exata confirma-se no momento da instalação |
 | **D-S5** | Localização | `apps/web/.storybook/` e *stories* em `apps/web/src/ui/stories/` | Mantém a decisão da secção 3 do [plano 16](../plans/16-biblioteca-componentes-storybook.md): sem pacote novo |
@@ -207,7 +206,7 @@ Quando o Storybook for instalado, o [estado atual](../operations/01-current-stat
 | Duplicação da ficha de componente | A ficha em 02 é a fonte única; a *story* aponta para ela |
 | Dados reais em *fixtures* ou capturas | Dados sintéticos escritos à mão; sem importação de dados de desenvolvimento |
 | Telemetria ou tráfego externo | Telemetria desligada (D-S4); só build local; sem alojamento |
-| Desvio do congelamento funcional | Instalação só após 1.0.0 (D-S2), salvo decisão expressa do proprietário |
+| Dependência estrutural sem autorização | Instalação só com decisão expressa do proprietário (D-S2) |
 
 ---
 

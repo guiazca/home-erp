@@ -1,6 +1,6 @@
 # Protocolo de Mudança
 
-**Estado:** aprovado no Gate 0
+**Estado:** normativo
 
 Define como uma alteração entra no projeto, desde a ideia até `main`.
 
@@ -11,7 +11,7 @@ Define como uma alteração entra no projeto, desde a ideia até `main`.
 | Classe | Exemplos | Exige |
 | --- | --- | --- |
 | **Estrutural** | Framework, ORM, base de dados, autenticação, fronteiras de módulo, formato de contrato | ADR + decisão do proprietário |
-| **Significativa** | Novo módulo, nova entidade, migration, novo endpoint público, dependência com lock-in | Pull request + registo no plano do Gate |
+| **Significativa** | Novo módulo, nova entidade, migration, novo endpoint público, dependência com lock-in | Pull request |
 | **Rotina** | Correção de bug, refatoração interna, teste, documentação, ajuste de interface | Pull request |
 | **Trivial** | Erro tipográfico, formatação | Commit direto na branch de trabalho |
 
@@ -20,7 +20,7 @@ Na dúvida entre duas classes, aplica-se a mais exigente.
 ## 2. Fluxo obrigatório
 
 ```
-1. Confirmar que a alteração cabe no Gate aberto
+1. Confirmar que a alteração respeita o roadmap e as dependências técnicas
 2. Confirmar que não viola invariantes de segurança
 3. Verificar ADRs existentes sobre o tema
 4. Criar branch curta a partir de main
@@ -121,7 +121,6 @@ de ser aplicada.
 
 ## 10. O que exige decisão expressa do proprietário
 
-- Aprovação de qualquer Gate.
 - Alterações estruturais.
 - Autorização para usar dados pessoais reais.
 - Política de dados médicos.

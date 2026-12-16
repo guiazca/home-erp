@@ -36,7 +36,7 @@ com uma autorização que já estava revogada.
   regra. Marcar: «**Por decidir (identificador):** …».
 - Onde procurar: [AGENTS.md](../../../AGENTS.md), o estado de cada
   [ADR](../../../docs/decisions/), os
-  [Gates](../../../docs/plans/00-roadmap-gates.md) e o registo de decisões em
+  [roadmap](../../../docs/plans/00-roadmap.md) e o registo de decisões em
   vigor (hoje, o da
   [ENG-001](../../../docs/reports/eng-001/decisoes-pendentes.md)).
 

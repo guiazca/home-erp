@@ -1531,7 +1531,7 @@ model InstanceSettings {
 }
 
 // ---------------------------------------------------------------------------
-// Investimentos Brasil — Gate 5B, incremento 1 (cadastro). ADR-0015.
+// Investimentos Brasil — incremento 1 (cadastro). ADR-0015.
 // Sem ligação ao ledger: nenhum campo aqui guarda dinheiro, quantidade ou cotação.
 // ---------------------------------------------------------------------------
 

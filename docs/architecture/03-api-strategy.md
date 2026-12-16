@@ -1,8 +1,7 @@
 # Estratégia da API
 
-**Estado:** a estratégia (secções «REST, não GraphQL» a «Limites e proteção») foi
-aceite com o Gate 0, mas a aprovação formal do Gate 0 não está registada (ver
-[roadmap](../plans/00-roadmap-gates.md#estado-de-aprovação)). Esta página separa a
+**Estado:** normativa. As secções «REST, não GraphQL» a «Limites e proteção» são
+a estratégia em vigor. Esta página separa a
 **intenção** (o resto do documento) do **estado atual** (a secção seguinte).
 
 ---

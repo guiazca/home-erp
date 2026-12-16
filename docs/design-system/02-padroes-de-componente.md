@@ -222,8 +222,7 @@ um comportamento que o próprio `DecimalInput` já resolve.
 - **D-C1:** texto de `busy` por omissão. Propõe-se «A processar…», neutro, com
   `busyLabel` obrigatório quando a ação não é guardar.
 - **D-C2:** `ConfirmDialog` com `busy` (desvio G7, secção 1.4). É uma pequena
-  alteração de API durante o congelamento funcional; confirmar que conta como
-  correção de estabilidade.
+  alteração de API; confirmar com o proprietário antes de a fazer.
 - **D-C3:** vocabulário de tom. Opções: (a) manter os dois vocabulários e documentar
   a diferença; (b) unificar em `neutral`, `positive`, `negative`, `warning`, `info`.
   Tom de sucesso é funcionalidade nova; com (b) fica no backlog.

@@ -1,7 +1,7 @@
 # Design System — auditoria e proposta
 
 **Estado:** base implementada a 26/11/2026 em `apps/web/src/ui/`
-([extensão E3](00-roadmap-gates.md#extensões-limitadas-de-26112026),
+([extensão E3](00-roadmap.md#extensões-limitadas-de-26112026),
 [README](../../apps/web/src/ui/README.md)): botões, campos, campo monetário,
 formulário, alertas, estados, cartão de valor, tabela responsiva, diálogo de
 confirmação e navegação agrupada, sem dependências novas. **Storybook continua

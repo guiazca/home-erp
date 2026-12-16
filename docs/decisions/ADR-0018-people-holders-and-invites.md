@@ -4,7 +4,7 @@
 | --- | --- |
 | **Estado** | **Aceite** quanto ao âmbito (autorização do proprietário de 26/11/2026); pormenores de implementação abertos a revisão |
 | **Data** | 2026-11-26 |
-| **Gate** | Extensão limitada de 2 e 3 (ver [roadmap](../plans/00-roadmap-gates.md#extensões-limitadas-de-26112026)); só dados fictícios |
+| **Gate** | Extensão limitada de 2 e 3 (ver [roadmap](../plans/00-roadmap.md#extensões-limitadas-de-26112026)); só dados fictícios |
 | **Aprovador** | Proprietário |
 | **Substitui** | A parte de titularidade da D10 do ADR-0015 (só no cadastro de carteiras) |
 

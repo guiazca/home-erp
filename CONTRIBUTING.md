@@ -11,9 +11,9 @@ ones that get merged fastest.
 ## Before you start
 
 - For a bug, search the open issues first and open one if none matches.
-- For a feature, open an issue **before** writing code. Features follow the
-  roadmap and the current gate (see [docs/plans/00-roadmap-gates.md](docs/plans/00-roadmap-gates.md)).
-  A pull request that does not fit the current gate may be declined, even if it works.
+- For a feature, open an issue **before** writing code, so it can be placed in the
+  [roadmap](docs/plans/00-roadmap.md) and its technical dependencies checked. A pull
+  request that conflicts with the project's purpose may be declined, even if it works.
 - For a security issue, **do not open a public issue**. See [SECURITY.md](SECURITY.md).
 
 ## Development setup

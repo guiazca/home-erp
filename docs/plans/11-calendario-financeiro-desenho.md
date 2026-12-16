@@ -1,7 +1,7 @@
 # Calendário financeiro — desenho técnico
 
 **Estado:** C1–C4 **implementados** a 26/11/2026 sob a
-[extensão E2](00-roadmap-gates.md#extensões-limitadas-de-26112026) (o Gate 6
+[extensão E2](00-roadmap.md#extensões-limitadas-de-26112026) (o Gate 6
 continua fechado). C5, alertas antes do prazo, não está feito. Estado real:
 [17](../operations/17-calendario-financeiro.md). [Issue #28](https://github.com/guiazca/home-erp/issues/28).
 

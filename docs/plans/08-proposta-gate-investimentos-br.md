@@ -2,7 +2,7 @@
 
 **Estado:** proposta **aprovada em parte** em 22/11/2026: o Gate 5B e o incremento 1
 (cadastro) foram autorizados pelo proprietário e registados no
-[roadmap](00-roadmap-gates.md). O resto deste documento continua proposta. O estado
+[roadmap](00-roadmap.md). O resto deste documento continua proposta. O estado
 exato de cada decisão está no [ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integration.md#estado-das-aprovações).
 
 Ligações: [ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integration.md)
@@ -18,7 +18,7 @@ Ligações: [ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integrati
 | 2 | `investments` não está no catálogo de módulos; `assets` (Gate 9) é para bens | [01-module-boundaries.md](../architecture/01-module-boundaries.md) | Proprietário, no mesmo ato que D1 |
 | 3 | O desenho exige duas alterações estruturais ao ledger: `AccountType.INVESTMENT` e `TransactionKind.INVESTMENT_RESULT` | ADR-0015, D2 | Proprietário |
 | 4 | A decisão de tratamento de rendimentos nos relatórios (D4) define o que o proprietário vê | ADR-0015, D4 | Proprietário |
-| 5 | Os Gates 3–5 não têm relatório de aprovação formal; o Gate 5 é a fronteira para dados reais | [00-roadmap-gates.md](00-roadmap-gates.md) | Proprietário |
+| 5 | Os Gates 3–5 não têm relatório de aprovação formal; o Gate 5 é a fronteira para dados reais | [00-roadmap.md](00-roadmap.md) | Proprietário |
 
 **Atualização do proprietário em 22/11/2026:** D1 e o cadastro do incremento 1
 foram expressamente aprovados; a criação das tabelas específicas do cadastro
@@ -60,7 +60,7 @@ não estão autorizados.
 ## 3. Alteração proposta ao roadmap
 
 O proprietário aprovou a antecipação do Gate 5B em 22/11/2026; a formalização
-consta do [roadmap](00-roadmap-gates.md):
+consta do [roadmap](00-roadmap.md):
 
 ```
 Gate 5   MVP operacional e recuperação    ← fronteira para dados reais

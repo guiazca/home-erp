@@ -6,8 +6,6 @@ validação. É vinculativo quando está na `main`.
 
 **Posição.** Complementa o [AGENTS.md](../../AGENTS.md) e a
 [constituição](../constitution/). Não os substitui, nem os
-[Gates](../plans/00-roadmap-gates.md), o
-[congelamento funcional](../plans/14-congelamento-funcional-1.0.0.md) ou os
 [invariantes de segurança](../constitution/03-security-invariants.md). Em caso de
 conflito, prevalecem esses documentos e o conflito apresenta-se ao proprietário.
 
@@ -265,7 +263,7 @@ revisão humana dos P0 e P1.
 
 | Papel | Pode | Não pode |
 | --- | --- | --- |
-| Implementador | commits na branch, push dela e PR quando autorizado | aprovar o próprio trabalho, integrar |
+| Implementador | commits na branch, push dela e PR, na tarefa atribuída pelo proprietário | aprovar o próprio trabalho, integrar |
 | Revisor / QA | ler, executar em ambiente próprio, escrever o veredicto | alterar a branch revista |
 | Proprietário | aprovar, integrar, aceitar riscos | — |
 
@@ -286,7 +284,7 @@ aprovação.**
   automaticamente**: uma branch que guarde evidência nunca é a origem de um PR.
 - Sem `push --force` em branches publicadas. Para atualizar, junta-se a `main` na
   branch.
-- Antes de pedir aprovação, a branch inclui a `main` atual e o CI correu sobre
+- Antes de abrir o PR, a branch inclui a `main` atual e o CI correu sobre
   esse estado.
 - Migrations: **um PR com migration aberto de cada vez**. Migrations aplicadas não
   se editam.
@@ -364,7 +362,7 @@ Não se repete a QA-001 inteira.
 
 - **Uma sessão, um pacote de trabalho.** Contexto limitado: lê o AGENTS.md, este
   documento, o pacote no plano e os achados desses identificadores.
-- Um checkpoint persistente em `docs/reports/<frente>/CONTINUACAO.md`, na branch:
+- Em trabalho longo, um checkpoint em `docs/reports/<frente>/CONTINUACAO.md`, na branch:
   objetivo, autorizações em vigor (com data), commits, testes corridos, o que
   falta, bloqueios e recursos criados. Deve bastar **sem a conversa anterior**.
 - Atualiza-se ao fim de cada passo verificável e antes de qualquer pausa.
@@ -377,7 +375,7 @@ Não se repete a QA-001 inteira.
 | Agente | Escrita no GitHub | Ambientes | Conectores externos |
 | --- | --- | --- | --- |
 | Rotina diária | push de `*/rot-*` e abrir PR | só a *sandbox* na cloud | nenhum necessário |
-| Implementador | push da sua branch e PR, quando autorizado | contentores descartáveis próprios, em *loopback* | nenhum |
+| Implementador | push da sua branch e PR, na tarefa atribuída pelo proprietário | contentores descartáveis próprios, em *loopback* | nenhum |
 | Revisor e QA | nenhuma (o coordenador publica o veredicto) | os seus, com nomes e portas próprios | nenhum |
 | Todos | **sem** *merge*, release, push para a `main` ou deployment | **nunca** produção, `home-erp-postgres` nem o seu volume sem perguntar | só com autorização para a tarefa |
 
@@ -391,7 +389,7 @@ Não se repete a QA-001 inteira.
 ## 14. Alterações simples
 
 Para R0 e R1 basta: descrição curta com o critério, o teste quando fizer sentido,
-secret scan, CI e a aprovação. **Sem** plano, ADR, checkpoint ou revisor extra. Se
+secret scan e CI. **Sem** plano, ADR, checkpoint ou revisor extra. Se
 uma alteração simples revelar risco maior, **sobe de classe**.
 
 ## 15. Revisão deste documento

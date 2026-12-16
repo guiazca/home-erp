@@ -1,6 +1,6 @@
 # Princípios de Arquitetura
 
-**Estado:** aprovado no Gate 0
+**Estado:** normativo
 
 Estes princípios orientam decisões de desenho. São subordinados à
 [Constituição](01-project-constitution.md).
@@ -86,8 +86,8 @@ PostgreSQL não resolva — não antes.
 
 ## 7. Testes como evidência, não como ritual
 
-A pirâmide de testes existe para produzir evidência de Gate, não para atingir uma
-percentagem de cobertura.
+A pirâmide de testes existe para produzir evidência de que o comportamento está
+correto, não para atingir uma percentagem de cobertura.
 
 Prioridade absoluta: testes negativos de isolamento entre households, cálculos
 monetários, deduplicação de importações e fluxos de autenticação. Um bug crítico

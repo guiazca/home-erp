@@ -13,7 +13,7 @@ backend ligados, dados persistidos, fluxo completo verificado por smoke test.
 
 Um sistema privado para organizar informação pessoal e familiar sensível. O
 primeiro vertical é **financeiro**; agenda, saúde, fitness e património vêm
-depois, cada um atrás do seu Gate.
+depois, por ordem de prioridade.
 
 Não é mais um registador de despesas. O objetivo é saber **o que deveria
 acontecer**, observar **o que aconteceu**, e explicar a **diferença** — com os
