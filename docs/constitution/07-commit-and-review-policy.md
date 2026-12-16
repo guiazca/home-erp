@@ -1,6 +1,6 @@
 # Política de Commits e Revisão
 
-**Estado:** aprovado no Gate 0
+**Estado:** normativo
 
 ---
 
@@ -20,7 +20,7 @@ enquanto o projeto tiver um único mantenedor.
 | Regra | Estado | Aplicação |
 | --- | --- | --- |
 | Alterações apenas por pull request | Obrigatório | **Disciplina** — ver limitação abaixo |
-| Status checks obrigatórios | A partir do Gate 1 (quando existir CI) | Disciplina |
+| Status checks obrigatórios | CI `Verify` | Disciplina |
 | Resolução de conversas antes do merge | Obrigatório | Disciplina |
 | Proibição de `push --force` | Obrigatório | Disciplina |
 | Proibição de eliminar a branch | Obrigatório | Disciplina |
@@ -56,7 +56,7 @@ não se aplica marca-se como tal, não se ignora em silêncio.
 
 ### Fronteiras
 
-- [ ] A alteração cabe no Gate atualmente aberto.
+- [ ] A alteração respeita o roadmap e as dependências técnicas.
 - [ ] Nenhum módulo acede a tabelas ou repositórios internos de outro módulo.
 - [ ] Controllers não contêm regras de negócio.
 - [ ] O domínio não importa tipos do Prisma.
@@ -119,4 +119,4 @@ Alterações incompatíveis levam `BREAKING CHANGE:` no rodapé.
   definição.
 - Tags anotadas no formato `v0.x.y`.
 - Changelog atualizado a cada release.
-- A primeira tag é criada na aprovação do Gate 1.
+- As tags são criadas por decisão de release do proprietário.

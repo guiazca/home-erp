@@ -3,7 +3,7 @@
 **Estado:** proposta (ENG-001). Não abre a QA-002 nem autoriza uma release.
 
 **Objetivo:** dizer, com prova, se **uma Release Candidate concreta** pode ser a
-1.0.0. Não substitui os [Gates](../../plans/00-roadmap-gates.md) nem os
+1.0.0. Não substitui os [Gates](../../plans/00-roadmap.md) nem os
 [critérios de saída propostos](../qa/criterios-1.0.0-proposta.md) (C-01 a C-23,
 por aprovar): **a QA-002 é a forma de os verificar.**
 

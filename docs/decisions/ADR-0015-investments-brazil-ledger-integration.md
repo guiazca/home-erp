@@ -4,7 +4,7 @@
 | --- | --- |
 | **Estado** | **Parcialmente aprovado (22/11/2026).** Gate 5B e primeiro incremento (cadastro) autorizados; D3 aprovada só em princípio; as restantes pendentes. O ADR **não** passa a «Aceite» enquanto D2 e D4–D8 não forem decididas (ver [Estado das aprovações](#estado-das-aprovações)) |
 | **Data** | 2026-11-22 |
-| **Gate** | **5B — Investimentos Brasil**, em paralelo ao Gate 5, só com dados fictícios (ver [roadmap](../plans/00-roadmap-gates.md)) |
+| **Gate** | **5B — Investimentos Brasil**, em paralelo ao Gate 5, só com dados fictícios (ver [roadmap](../plans/00-roadmap.md)) |
 | **Aprovador** | Proprietário (aprovações parciais de 22/11/2026) |
 | **Substitui** | — |
 | **Substituído por** | — |
@@ -196,7 +196,7 @@ história. **Recusada** em favor de eventos imutáveis e posição derivada.
 
 | # | Decisão | Recomendação | Porquê precisa de aprovação |
 | --- | --- | --- | --- |
-| **D1** | **Gate para investimentos.** Hoje: «9 ou posterior» (F2-INV); a issue #14 pede prioridade; não existe Gate aberto que o cubra. | Definir um **Gate novo «Investimentos BR»** logo após o Gate 5 (ou antes, se o proprietário o decidir), com a estrutura de [06-gates-definition.md](../constitution/06-gates-definition.md) (rascunho no estudo). Atualizar roadmap e catálogo de módulos. | O AGENTS.md proíbe implementar fora do Gate aberto; só o proprietário altera o roadmap. |
+| **D1** | **Gate para investimentos.** Hoje: «9 ou posterior» (F2-INV); a issue #14 pede prioridade; não existe Gate aberto que o cubra. | Definir um **Gate novo «Investimentos BR»** logo após o Gate 5 (ou antes, se o proprietário o decidir), com a estrutura de `06-gates-definition.md` (removido; ver histórico Git) (rascunho no estudo). Atualizar roadmap e catálogo de módulos. | O AGENTS.md proíbe implementar fora do Gate aberto; só o proprietário altera o roadmap. |
 | **D2** | Módulo `investments` e **migrations estruturais**: tabelas novas; `AccountType.INVESTMENT`; `TransactionKind.INVESTMENT_RESULT`. | Aprovar o desenho; migrations **novas**, nunca alterar as aplicadas. | Alterações estruturais ao ledger. |
 | **D3** | Ledger a **custo** + sub-razão (este ADR, secções 1–3). | Aprovar. | Decisão central de arquitetura. |
 | **D4** | **Rendimentos e resultados realizados**: (a) só no módulo de investimentos; (b) linha separada «Rendimentos de investimentos» nos relatórios; (c) receita normal. | **(b)**, nunca (c). | Define o que os relatórios do proprietário mostram. A issue diz «resgate não é receita operacional»: um ganho é receita? |

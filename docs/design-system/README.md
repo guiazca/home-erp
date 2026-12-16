@@ -58,8 +58,8 @@ caminho próprio:
 - Estado atual e intenção futura estão em secções separadas, e o inventário
   mede o que existe.
 - Não se repete conteúdo da proposta de 26/11: aponta-se para ela.
-- Congelamento funcional até à 1.0.0: esta documentação não abre funcionalidades.
-  A biblioteca melhora a manutenção e a consistência, não acrescenta ecrãs.
+- Esta documentação não abre funcionalidades. A biblioteca melhora a manutenção e a
+  consistência, não acrescenta ecrãs.
 - Quando a biblioteca mudar de sítio ou ganhar pacote, o
   [estado atual](../operations/01-current-state.md) é atualizado nessa altura,
   não antes.

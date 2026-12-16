@@ -1,7 +1,7 @@
 # Perfis e estrutura familiar — proposta
 
 **Estado:** documento **histórico**. A 26/11/2026 o proprietário autorizou o
-trabalho (extensão E1 do [roadmap](00-roadmap-gates.md)) e a primeira versão foi
+trabalho (extensão E1 do [roadmap](00-roadmap.md)) e a primeira versão foi
 implementada. O que existe está no
 [ADR-0018](../decisions/ADR-0018-people-holders-and-invites.md) e no
 [estado atual](../operations/01-current-state.md). O texto abaixo descreve a

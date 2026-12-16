@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Features follow the roadmap and the current gate. Describe the problem first;
-        the solution can come later. Requests that do not fit the current gate may be declined.
+        Features follow the roadmap. Describe the problem first;
+        the solution can come later. Requests that conflict with the project's purpose may be declined.
   - type: textarea
     id: problem
     attributes:

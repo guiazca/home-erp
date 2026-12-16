@@ -48,7 +48,7 @@ O MCP não é requisito para a 1.0.0.
 | **P0 de segurança em produção** | **ABERTO.** A 0.2.0 e a 0.3.0 permitem contornar o limite de login. A correção está na `main`, sem release. [Mitigação para a 0.3.0](../operations/20-mitigacao-login-0.3.0.md), a aplicar pelo proprietário; retirar esse override antes de atualizar para uma versão com a verificação CSRF. Só fecha com a mitigação aplicada ou a correção instalada, **e verificada** |
 | Auditoria QA independente e profunda | **Feita (QA-001, fases 1 e 2, 27/11/2026): NO-GO**, aceite pelo proprietário. [Relatório](../reports/qa/relatorio-executivo.md). Correções e reauditoria por iniciar |
 | C8 e adiantamentos de cartão | Por validar com um extrato bancário real |
-| Critérios de saída da 1.0.0 | **Por aprovar** pelo proprietário; há uma [proposta da auditoria](../reports/qa/criterios-1.0.0-proposta.md). Os critérios dos [Gates](00-roadmap-gates.md) continuam a aplicar-se |
+| Critérios de saída da 1.0.0 | **Por aprovar** pelo proprietário; há uma [proposta da auditoria](../reports/qa/criterios-1.0.0-proposta.md). Os critérios dos [Gates](00-roadmap.md) continuam a aplicar-se |
 
 ## Backlog
 

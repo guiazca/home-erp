@@ -19,7 +19,7 @@ The first module is **finance**. Its goal is to show what *should* happen to you
 what *did* happen, and why the two differ, with the documents, the history and the
 balances to support it. It is not just an expense tracker.
 
-Future modules (calendar, health, fitness, property) are planned and gated. They are
+Future modules (calendar, health, fitness, property) are planned. They are
 not implemented.
 
 ## Philosophy
@@ -31,8 +31,8 @@ not implemented.
 - **Multi-currency is the normal case.** Each line keeps its original amount and currency.
   Conversions are dated and never overwrite the original.
 - **Fail closed.** When in doubt, deny access and fail the operation.
-- **One step at a time.** Work is organised in gates. A gate closes only when its
-  evidence is recorded.
+- **Evidence before claims.** A feature is described as done only when its tests and
+  its documentation show it.
 
 ## Current features (v1.0.0)
 
@@ -142,8 +142,8 @@ Run a restore rehearsal in an isolated environment before you rely on a backup.
 
 ## Roadmap
 
-Gate by gate. The current plan and the gate criteria are in
-[docs/plans/00-roadmap-gates.md](docs/plans/00-roadmap-gates.md). Items listed under
+Modules and priorities are in
+[docs/plans/00-roadmap.md](docs/plans/00-roadmap.md). Items listed under
 "Not yet available" above are planned, not implemented.
 
 ## Known limitations

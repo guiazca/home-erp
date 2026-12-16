@@ -2,7 +2,7 @@
 
 **Proposta da auditoria QA-001, por aprovar pelo proprietário.** Não é uma
 recomendação GO/NO-GO e não autoriza nenhuma release. Os
-[Gates](../../plans/00-roadmap-gates.md) continuam a aplicar-se. A data-alvo
+[Gates](../../plans/00-roadmap.md) continuam a aplicar-se. A data-alvo
 (31/12/2026) não reduz nenhum critério.
 
 A coluna «Hoje» descreve o que a auditoria **observou** até ao fecho, a 27/11, em

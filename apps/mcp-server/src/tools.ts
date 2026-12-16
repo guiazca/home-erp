@@ -1,7 +1,7 @@
 /**
  * The read-only tools. Each one maps to an existing API route and a projection
  * (projections.ts). Writing tools will be added here later, behind their own
- * approval (Gate 10, phase 2); nothing in this file writes.
+ * approval (phase 2); nothing in this file writes.
  */
 import { z } from 'zod';
 import type { ErpClient, Query } from './erp-client';

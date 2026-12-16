@@ -128,7 +128,7 @@ export interface Preferences {
   startPage: string | null;
 }
 
-// Investimentos (Gate 5B, incremento 1: só cadastro; sem valores nem posições).
+// Investimentos (incremento 1: só cadastro; sem valores nem posições).
 export type InvestmentAssetClass =
   | 'TESOURO_DIRETO'
   | 'CDB'

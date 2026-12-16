@@ -7,7 +7,7 @@ import { assertPerson } from '../people/assert-person';
 const CURRENCY = 'BRL';
 
 /**
- * Carteiras de investimento (Gate 5B, incremento 1: só cadastro).
+ * Carteiras de investimento (incremento 1: só cadastro).
  *
  * Pertencem ao household e seguem as permissões existentes: todos os membros as
  * veem. O titular é descritivo (ADR-0018). Não tocam no ledger.

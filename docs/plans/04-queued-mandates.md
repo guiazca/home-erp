@@ -153,7 +153,7 @@ altera silenciosamente a decisão registada.
 
 ## F2-INV — Património, investimentos e inteligência financeira
 
-**Estado:** **parcialmente antecipado em 22/11/2026.** A parte *Investimentos Brasil* passa ao [Gate 5B](00-roadmap-gates.md), em paralelo ao Gate 5, só com dados fictícios, com autorização limitada ao cadastro de carteiras e ativos. O restante (alocação, benchmarks, simuladores, assistente, património consolidado, importação por corretora) **continua em fila**: pesquisa e desenho, sem implementação, Gate 9 ou posterior.
+**Estado:** **parcialmente antecipado em 22/11/2026.** A parte *Investimentos Brasil* passa ao [Gate 5B](00-roadmap.md), em paralelo ao Gate 5, só com dados fictícios, com autorização limitada ao cadastro de carteiras e ativos. O restante (alocação, benchmarks, simuladores, assistente, património consolidado, importação por corretora) **continua em fila**: pesquisa e desenho, sem implementação, Gate 9 ou posterior.
 **Natureza (resto do mandato):** pesquisa e desenho.
 **Gate previsto (resto):** 9 ou posterior, nunca antes do MVP financeiro estar aprovado.
 

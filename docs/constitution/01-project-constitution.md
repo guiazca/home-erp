@@ -1,6 +1,6 @@
 # Constituição do Projeto
 
-**Estado:** aprovado no Gate 0
+**Estado:** normativo
 **Aplica-se a:** todo o projeto, indefinidamente
 
 Este é o documento de mais alta autoridade do projeto. Nenhum ADR, plano, relatório
@@ -87,16 +87,16 @@ partilhando processo e base de dados.
 
 Detalhe em [docs/architecture/01-module-boundaries.md](../architecture/01-module-boundaries.md).
 
-## Artigo 8 — Governação por Gates
+## Artigo 8 — Prioridades e decisões
 
-O trabalho avança por Gates sequenciais. Um Gate abre quando o anterior for
-aprovado por decisão expressa do proprietário.
+O trabalho organiza-se por módulos com prioridades e dependências técnicas, descritos
+em [00-roadmap.md](../plans/00-roadmap.md). O roadmap orienta; não impõe uma
+sequência. Vários módulos podem avançar em paralelo, em branches separadas.
 
-**Nenhum Gate é aprovado porque o código compila.** A aprovação exige evidência:
-testes executados com output, documentação atualizada, plano de rollback e revisão
-de segurança quando aplicável.
-
-Definição completa em [06-gates-definition.md](06-gates-definition.md).
+O proprietário decide as regras de negócio materialmente indefinidas, as decisões
+estruturais, a autorização de dados reais, a integração de PR e as integrações
+externas. Nenhuma funcionalidade é dada como concluída porque o código compila: a
+conclusão exige testes executados com output e documentação atualizada.
 
 ## Artigo 9 — Reversibilidade
 
@@ -125,5 +125,5 @@ Em caso de conflito, prevalece por esta ordem:
 3. [Política de dados](04-data-policy.md).
 4. [Princípios de arquitetura](02-architecture-principles.md).
 5. ADRs aceites, do mais recente para o mais antigo.
-6. Planos de Gate.
+6. Roadmap de módulos.
 7. Convenções e preferências.

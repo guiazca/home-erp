@@ -1,6 +1,6 @@
 # Invariantes de Segurança
 
-**Estado:** aprovado no Gate 0
+**Estado:** normativo
 **Natureza:** normativo. Uma violação é um defeito crítico, não uma questão de estilo.
 
 Cada invariante indica como é verificado. Um invariante sem verificação é uma
@@ -15,7 +15,7 @@ privados é executada sem filtro por household.
 
 **Verificação.** Testes negativos obrigatórios: um utilizador do household A não
 consegue ler, alterar nem apagar dados do household B, por nenhum endpoint. Estes
-testes são critério de aprovação do Gate 2 e correm em CI a partir daí.
+testes são obrigatórios e correm em CI.
 
 **Nota.** Utilizador e pessoa da família não são a mesma entidade. Memberships
 definem papel e estado. O acesso a dados médicos pode ser mais restrito do que o
@@ -43,7 +43,7 @@ interface, com sessões de papéis insuficientes.
 - Rate limiting em login e em recuperação de conta.
 - Mensagens de erro que não revelam se uma conta existe.
 
-**Verificação.** Suite de testes de autenticação no Gate 2, incluindo sessão
+**Verificação.** Suite de testes de autenticação, incluindo sessão
 expirada, sessão revogada, CSRF e limites de tentativas.
 
 ## I4 — Segredos fora do controlo de versões
@@ -51,8 +51,7 @@ expirada, sessão revogada, CSRF e limites de tentativas.
 Nenhum segredo é versionado: passwords, tokens, chaves de API, chaves privadas,
 certificados, strings de ligação com credenciais, chaves de cifra de backup.
 
-**Verificação.** `scripts/secret-scan.sh` antes de cada commit; verificação em CI a
-partir do Gate 1.
+**Verificação.** `scripts/secret-scan.sh` antes de cada commit; verificação em CI.
 
 Exposição — ainda que suspeita, ainda que em repositório privado — obriga a
 rotação da credencial. Remover o commit não é suficiente.
@@ -63,7 +62,7 @@ Fixtures, seeds, testes, exemplos de documentação e ambientes de desenvolvimen
 usam exclusivamente dados sintéticos.
 
 **Verificação.** Revisão em pull request. A autorização para usar dados reais é
-uma decisão expressa do proprietário no Gate 5.
+uma decisão expressa do proprietário, precedida de restauro demonstrado.
 
 ## I6 — Dados proibidos em logs e auditoria
 
@@ -94,7 +93,7 @@ reescrito silenciosamente.
 Correções produzem evento de correção, ligação ao estado anterior, motivo, autor e
 novo estado, de forma a permitir reconstrução histórica.
 
-**Verificação.** Testes de correção e de reconciliação no Gate 3 e no Gate 4.
+**Verificação.** Testes de correção e de reconciliação no módulo financeiro e na importação.
 
 ## I9 — A IA não escreve em dados
 
@@ -106,7 +105,7 @@ converte sugestão em alteração de dados, e essa conversão é auditada com or
 automática identificada.
 
 **Verificação.** Ausência de qualquer caminho de escrita direta de `ai` para
-tabelas de domínio; critério de aprovação do Gate 10.
+tabelas de domínio.
 
 ## I10 — Uploads não são confiáveis
 
@@ -117,7 +116,7 @@ tabelas de domínio; critério de aprovação do Gate 10.
 - Limites de tamanho e de tipo aplicados antes do armazenamento.
 
 **Verificação.** Testes com ficheiros malformados, extensões enganadoras e nomes
-com travessia de diretórios, no Gate 4.
+com travessia de diretórios.
 
 ## I11 — Superfície de rede mínima
 
@@ -143,7 +142,7 @@ Um backup sem restore testado não conta como recuperação. O restore é valida
 ambiente limpo antes do primeiro uso com dados reais e, depois, com periodicidade
 definida.
 
-**Verificação.** Relatório de restore, critério de aprovação do Gate 5.
+**Verificação.** Relatório de restauro num ambiente limpo.
 
 ## I15 — Fail-closed
 

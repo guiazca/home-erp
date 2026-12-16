@@ -1,6 +1,6 @@
 # Política de Dados
 
-**Estado:** aprovado no Gate 0
+**Estado:** normativo
 
 Define como os dados são identificados, representados, datados, corrigidos e
 rastreados. Subordinado à [Constituição](01-project-constitution.md).
@@ -106,7 +106,7 @@ A auditoria observa; nunca participa em decisões de negócio.
 ## 8. Retenção e eliminação
 
 - A retenção da auditoria é uma decisão pendente do proprietário.
-- A retenção de dados médicos é uma decisão pendente e **bloqueia o Gate 7**.
+- A retenção de dados médicos é uma decisão pendente e **bloqueia a gestão médica**.
 - Ficheiros carregados têm estado de retenção próprio.
 - Eliminação a pedido tem de remover blobs, metadados e derivados, preservando a
   entrada de auditoria que regista a eliminação.
@@ -119,12 +119,12 @@ requisito do MVP.
 
 ## 10. Decisões pendentes
 
-Estas decisões pertencem ao proprietário e bloqueiam os Gates indicados:
+Estas decisões pertencem ao proprietário e bloqueiam o que é indicado:
 
 | Decisão | Bloqueia |
 | --- | --- |
-| Prazo de retenção da auditoria | Gate 5 |
-| Política específica para dados médicos | **Gate 7** |
-| RPO e RTO finais | Gate 5 |
-| Destino e chave dos backups | Gate 5 |
-| Autorização para uso de dados reais | Gate 5 |
+| Prazo de retenção da auditoria | Eliminação e exportação definitivas |
+| Política específica para dados médicos | **Gestão médica** |
+| RPO e RTO finais | Operação com dados reais |
+| Destino e chave dos backups | Operação com dados reais |
+| Autorização para uso de dados reais | Operação com dados reais |

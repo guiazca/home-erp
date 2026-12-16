@@ -6,8 +6,6 @@ validação. É vinculativo quando está na `main`.
 
 **Posição.** Complementa o [AGENTS.md](../../AGENTS.md) e a
 [constituição](../constitution/). Não os substitui, nem os
-[Gates](../plans/00-roadmap-gates.md), o
-[congelamento funcional](../plans/14-congelamento-funcional-1.0.0.md) ou os
 [invariantes de segurança](../constitution/03-security-invariants.md). Em caso de
 conflito, prevalecem esses documentos e o conflito apresenta-se ao proprietário.
 
