@@ -1,4 +1,4 @@
-import { ConfirmDialog, ErrorAlert, QueryState } from '../ui';
+import { ConfirmDialog, ErrorAlert, QueryState, StaleDataAlert } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -86,6 +86,7 @@ function PortfoliosSection() {
         </label>
       )}
 
+      {portfolios && portfolioList.isError && <StaleDataAlert />}
       {!portfolios ? (
         <QueryState query={portfolioList}>{() => null}</QueryState>
       ) : visible.length === 0 ? (
@@ -255,6 +256,7 @@ function AssetsSection({ locale }: { locale: string }) {
         </label>
       )}
 
+      {assets && assetList.isError && <StaleDataAlert />}
       {!assets ? (
         <QueryState query={assetList}>{() => null}</QueryState>
       ) : visible.length === 0 ? (
