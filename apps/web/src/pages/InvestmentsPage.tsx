@@ -16,7 +16,7 @@ import { StatusBadge } from '../lib/StatusBadge';
 import { PersonSelect } from '../lib/people';
 
 /**
- * Cadastro de carteiras e ativos brasileiros (Gate 5B, incremento 1).
+ * Cadastro de carteiras e ativos brasileiros (incremento 1).
  * Só cadastro: não há operações, posições, valores nem cotações.
  */
 export function InvestmentsPage({ me }: { me: Me }) {

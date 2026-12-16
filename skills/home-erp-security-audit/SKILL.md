@@ -66,7 +66,7 @@ Só achados com evidência. Sem evidência, a linha diz «não verificado», nun
   correção segue o fluxo normal de branch e PR, sem integração sem ordem do
   proprietário.
 - Se a correção exigir uma regra de negócio nova, a dúvida fica registada e espera-se
-  pelo proprietário ([congelamento funcional](../../docs/plans/14-congelamento-funcional-1.0.0.md)).
+  pelo proprietário.
 
 ## Antes de começar
 

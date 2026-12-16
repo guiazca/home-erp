@@ -26,9 +26,8 @@ substitui: cada lote mantém a definição do seu documento de origem. Aqui fica
 4. **Só entra componente com dois usos reais** ([`ui/README.md`](../../apps/web/src/ui/README.md)).
 5. **Sem dependências novas sem aprovação expressa e ADR.** Entram aqui `eslint-plugin-jsx-a11y`
    (D-A1), Storybook (D-S1) e qualquer addon (D-S3, S5).
-6. **Congelamento funcional.** O congelamento de 26/11 continua em vigor ([plano 14](../plans/14-congelamento-funcional-1.0.0.md),
-   [AGENTS.md](../../AGENTS.md)); só o proprietário o levanta. O Storybook é decisão do
-   proprietário (D-S2). Os lotes de API (C2, C3) mudam props públicas e exigem confirmação
+6. **Decisões do proprietário.** O Storybook é decisão do
+   proprietário (D-S2), por ser dependência estrutural. Os lotes de API (C2, C3) mudam props públicas e exigem confirmação
    expressa de que são correção de estabilidade.
 7. **Reserva de áreas.** Lotes que tocam páginas (C4, C5, A8, T7) devem ser
    confrontados com a reserva de áreas do [registo diário](../operations/03-registo-diario.md)
@@ -156,7 +155,7 @@ próprio enquanto a condição não se verificar.
 | --- | --- | --- |
 | Testes de L3b falham antes de D-A3 | Bloqueia o `main` | Não integrar L3b antes da decisão |
 | Lotes de páginas colidem com trabalho financeiro | Conflitos e regressões em código de dados financeiros | Reserva de áreas antes de cada página; um PR por página |
-| Mudanças de API (L5, L6) durante o congelamento | Interpretação como funcionalidade | Confirmação explícita de D-C2 e registo como correção de estabilidade |
+| Mudanças de API (L5, L6) | Mudança de props públicas sem aviso | Confirmação explícita de D-C2 e registo no changelog |
 | Prova visual sem browser na rotina | Lotes visuais ficam sem validação | Lotes com prova visual só na sessão interativa |
 | Storybook adiantado sem decisão de quando (D-S2) | Dependência antes do tempo | L18 só depois da resposta a D-S2 |
 

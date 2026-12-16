@@ -105,7 +105,7 @@ O smoke test imprime só contagens, nunca os dados.
 
 ## 7. O que não está feito
 
-- Ferramentas de escrita (fase 2 do Gate 10, com pré-visualização e confirmação).
+- Ferramentas de escrita (fase 2 do MCP, com pré-visualização e confirmação; não autorizada).
 - Exposição externa, OAuth e conectores remotos (decisão MCP-1 no ADR-0034).
 - Verificação com Claude Code, Claude Desktop e ChatGPT.
 - Rotação automática de credenciais. Hoje renova-se por emissão e revogação manual.

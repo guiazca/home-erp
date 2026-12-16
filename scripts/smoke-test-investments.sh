@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# smoke-test-investments.sh — cadastro de carteiras e ativos (Gate 5B, incremento 1),
+# smoke-test-investments.sh — cadastro de carteiras e ativos (incremento 1),
 # contra a API real e com dois households (isolamento).
 #
 # Dados exclusivamente fictícios. Usar uma base descartável (nunca a de uso real).

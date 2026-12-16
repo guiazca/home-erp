@@ -4,7 +4,7 @@
 **Natureza:** inventário de evidências. **Nenhum Gate de 1 a 5 está declarado
 concluído.** Só existe relatório formal do [Gate 0](gate-0-report.md). Este
 documento não aprova nada: lista o que cada Gate exige
-([00-roadmap-gates.md](../plans/00-roadmap-gates.md)), o que o repositório
+([00-roadmap.md](../plans/00-roadmap.md)), o que o repositório
 mostra hoje ([01-current-state.md](../operations/01-current-state.md)) e o que
 falta para o proprietário poder aprovar.
 

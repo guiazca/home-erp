@@ -186,8 +186,7 @@ padrões):
   verificações (formulário com erro, diálogo de confirmação, tabela em ecrã estreito,
   navegação em grupos, carregamento e vazio) e regista o resultado no documento.
 - **D-A5 — Ligação para saltar conteúdo.** Não é uma funcionalidade, mas é um elemento
-  visível novo durante o congelamento funcional. O proprietário decide se entra como
-  exceção de estabilidade (ver [14](../plans/14-congelamento-funcional-1.0.0.md)).
+  visível novo. O proprietário decide se entra.
 
 ---
 

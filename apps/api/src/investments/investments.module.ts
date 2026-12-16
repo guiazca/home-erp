@@ -4,7 +4,7 @@ import { InvestmentsController } from './investments.controller';
 import { PortfoliosService } from './portfolios.service';
 
 /**
- * Investimentos — Gate 5B, incremento 1 (cadastro). Não importa nem exporta
+ * Investimentos — incremento 1 (cadastro). Não importa nem exporta
  * nada do ledger: não move dinheiro.
  */
 @Module({

@@ -17,7 +17,7 @@ export interface CreateAssetInput {
 }
 
 /**
- * Cadastro de ativos brasileiros (Gate 5B, incremento 1).
+ * Cadastro de ativos brasileiros (incremento 1).
  *
  * Classe, código e moeda são imutáveis: são a identidade do ativo. O `indexer` e
  * o `rateNote` são texto descritivo — nada aqui calcula rendimento.
