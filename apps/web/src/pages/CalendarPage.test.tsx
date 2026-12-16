@@ -39,6 +39,8 @@ describe('CalendarPage', () => {
     expect(screen.getByText('Mais 1 sem valor conhecido')).toBeTruthy();
     expect(await screen.findByRole('table', { name: 'Vencimentos por resolver' })).toBeTruthy();
 
+    // The state is written, not only drawn as the colour of the border (QA-001 UI-024).
+    expect(within(grid).getByRole('button', { name: /IRS fictício/ }).textContent).toContain('Previsto');
     fireEvent.click(within(grid).getByRole('button', { name: /IRS fictício, .*Previsto/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Marcar como concluído' }));
 
