@@ -25,8 +25,10 @@ proporcional ao risco → merge só com autorização vigente.**
 - **Ninguém faz commit direto na `main`**, incluindo documentação, reservas e registo
   diário. Branches: `feat/`, `fix/`, `docs/`, `chore/`, `refactor/`, `test/`, em
   kebab-case.
+- **Tarefa atribuída pelo proprietário** (regra de 16/12/2026): autoriza implementação, testes, commits, push da branch e abertura de PR, sem confirmação por passo.
 - **Nenhum agente integra um PR** sem ordem expressa do proprietário para esse PR.
   CI verde e revisão favorável não são aprovação.
+- Decisões técnicas de baixo risco são autónomas, sem registo obrigatório.
 - Não são necessárias aprovações adicionais para escolhas técnicas reversíveis e de
   baixo risco. Não se criam fases, formulários, comités nem relatórios obrigatórios.
 - Testes acompanham a alteração. Bugs críticos recebem teste de regressão antes da
@@ -58,12 +60,13 @@ credenciais, serviços externos, nem sobre recursos cuja identidade seja incerta
 ## Exige aprovação explícita do proprietário
 
 - Criar, apagar ou renomear repositórios.
-- Fazer `git push` para branches não autorizadas acima, abrir PR fora dessas
-  autorizações, ou criar releases e tags.
+- Push ou PR fora de uma tarefa atribuída pelo proprietário e fora das autorizações de rotina e de robô acima.
+- Criar releases ou tags.
 - Integrar (merge) qualquer PR sem ordem expressa para esse PR.
 - Instalar ferramentas no sistema do proprietário.
 - Adicionar dependências estruturais (framework, ORM, biblioteca de estado, design
   system, runtime, base de dados, broker).
+- Alterações arquiteturais relevantes: fronteiras de módulo, autenticação e autorização, contratos da API, decisões que exigem ADR.
 - Alterar migrations já aplicadas.
 - Operações destrutivas fora dos dados de desenvolvimento acima.
 - Tocar em dados pessoais reais.

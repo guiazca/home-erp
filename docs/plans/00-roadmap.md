@@ -16,9 +16,9 @@ pendências de aprovação.
   ([04-data-policy](../constitution/04-data-policy.md)).
 - Produção e desenvolvimento são separados
   ([AGENTS.md](../../AGENTS.md)).
-- Uma tarefa atribuída pelo proprietário, ou um issue elegível para um robô, é
-  autorização suficiente para implementar e testar em desenvolvimento com dados
-  fictícios.
+- Uma tarefa atribuída pelo proprietário autoriza implementação, testes, commits,
+  push da branch e abertura de PR. Merge, produção e dados reais mantêm as suas
+  regras de autorização.
 - Uma regra de negócio materialmente indefinida pergunta-se ao proprietário, só
   sobre essa regra.
 
@@ -30,7 +30,7 @@ pendências de aprovação.
 | --- | --- | --- |
 | **Fundação** (monorepo, Compose, saúde, CI) | Implementado | — |
 | **Identidade e household** (sessões, Argon2id, isolamento, acessos [ADR-0020](../decisions/ADR-0020-access-control.md), limites de login) | Implementado | Falta o threat model de identidade. Política de recuperação, papéis e MFA são decisões do proprietário |
-| **Financeiro** (ledger, cartões, faturas, recorrências, reembolsos, contratos, calendário financeiro) | Implementado | Escopo em revisão pelo mandato F1-FIN |
+| **Financeiro** (ledger, cartões, faturas, recorrências, reembolsos, contratos, calendário financeiro) | Implementado | Mandato F1-FIN (pesquisa e desenho do módulo) em curso |
 | **Importação, ficheiros e auditoria** (CSV, deduplicação, ligação manual, confirmação por movimento [ADR-0029](../decisions/ADR-0029-import-atomicity-per-movement.md)) | Implementado | Falta o threat model de ficheiros e importação. OCR e classificação por IA ficam fora |
 | **Backup, restauro e operação** (Docker, ensaios de backup e atualização, pacote de produção) | Implementado e ensaiado em Docker | **Restauro num ambiente limpo real ainda não demonstrado.** Obrigatório antes de dados reais. RPO/RTO, destino e chave dos backups são decisões do proprietário |
 | **Investimentos Brasil** ([proposta](08-proposta-gate-investimentos-br.md), [especificação](09-investimentos-brasil-especificacao.md), [issue #14](https://github.com/guiazca/home-erp/issues/14)) | Incremento 1 (cadastro de carteiras e ativos, [PR #20](https://github.com/guiazca/home-erp/pull/20)) | Incrementos 2 a 5 (operações, posições, rendimentos, reconciliação) **exigem nova autorização escrita** (D2, D5–D8). Só dados fictícios; sem tocar no ledger, nos enums financeiros nem em migrations existentes |
@@ -38,8 +38,8 @@ pendências de aprovação.
 | **Gestão médica** | **Bloqueado** | Aguarda a política do proprietário para dados médicos, retenção e permissões |
 | **Treino e fitness** | Não iniciado | Depende do modelo de pessoa estabilizado |
 | **Património e documentos** | Não iniciado | Depende do pipeline de ficheiros maduro |
-| **IA e automações** | Parcial | Autorizado só o servidor MCP de leitura, em desenvolvimento e com dados sintéticos ([ADR-0034](../decisions/ADR-0034-acesso-mcp-somente-leitura.md), [docs/mcp](../mcp/README.md)). A fase de escrita e o restante continuam por autorizar |
-| **Design system e biblioteca de componentes** | Em curso (rotina das 03:00) | [Proposta](13-design-system-proposta.md), [plano](16-biblioteca-componentes-storybook.md). Storybook e dependências estruturais exigem aprovação |
+| **IA e automações** | Parcial | Autorização do proprietário (13/12/2026) só para o servidor MCP de leitura, em desenvolvimento e com dados sintéticos ([ADR-0034](../decisions/ADR-0034-acesso-mcp-somente-leitura.md), ainda «Proposto»; [docs/mcp](../mcp/README.md)). A fase de escrita e o restante continuam por autorizar |
+| **Design system e biblioteca de componentes** | Em curso: plano por fases ([PR #230](https://github.com/guiazca/home-erp/pull/230)) | Execução pela rotina das 03:00; [proposta](13-design-system-proposta.md), [plano](16-biblioteca-componentes-storybook.md). Storybook e dependências estruturais exigem aprovação |
 | **Central de e-mails (várias contas)** | Planeado, sem urgência | OAuth individual, consentimento e isolamento antes de implementar |
 
 ---
@@ -151,10 +151,10 @@ e 4A ([desenho](10-reembolsos-desenho.md), [ADR-0019](../decisions/ADR-0019-refu
 | --- | --- | --- | --- |
 | **0.2.0** | Código integrado na `main` e tag `v0.2.0`; sem instalação operacional no servidor definitivo | Parcelamentos, backup/restauro e ecrãs de recorrências, serviços e CSV; correções de segurança | [PR #6](https://github.com/guiazca/home-erp/pull/6), [#3](https://github.com/guiazca/home-erp/issues/3) |
 | **0.3.0** | Publicada a 24/11/2026 (tag `v0.3.0`) | Contas/cartões, orçamentos, correções de integridade e testes básicos do frontend | [#7](https://github.com/guiazca/home-erp/issues/7), [CHANGELOG](../../CHANGELOG.md) |
-| **0.4.0 — em desenvolvimento** | `0.4.0-alpha.0`; integrado em `origin/main`, sem tag nem publicação | Cartões alimentação, contratos e auditoria, pessoas e convites, reembolsos e calendário financeiro. Publicar só depois de decisão de release | [#24](https://github.com/guiazca/home-erp/issues/24), [15](../operations/15-cartoes-alimentacao.md), [16](../operations/16-contratos-e-auditoria.md) |
-| **1.0.0 Stable** (meta: 31/12/2026) | Congelamento funcional levantado a 14/12/2026. Critérios de saída em **proposta, por aprovar** pelo proprietário ([proposta QA-001](../reports/qa/criterios-1.0.0-proposta.md)) | Estabilidade, segurança, integridade financeira e qualidade. **Não autoriza release nem deployment** | [14](14-congelamento-funcional-1.0.0.md) |
+| **0.4.0** | Sem tag própria: o conteúdo foi publicado dentro da 1.0.0 (14/12/2026) | Cartões alimentação, contratos e auditoria, pessoas e convites, reembolsos e calendário financeiro | [#24](https://github.com/guiazca/home-erp/issues/24), [15](../operations/15-cartoes-alimentacao.md), [16](../operations/16-contratos-e-auditoria.md) |
+| **1.0.0 Stable** | Publicada a 14/12/2026 (tag `v1.0.0`, marcada como Latest). A instalação em produção não foi atualizada | Estabilidade, segurança, integridade financeira e qualidade. Critérios de saída: [proposta QA-001](../reports/qa/criterios-1.0.0-proposta.md) | [CHANGELOG](../../CHANGELOG.md), [estado atual](../operations/01-current-state.md) |
 | **Janeiro de 2027 (meta)** | Planeado; dependente de autorização | Validação operacional e preparação para uso real no OnPromise, incluindo restauro demonstrado num ambiente limpo | Backup e restauro; [#7](https://github.com/guiazca/home-erp/issues/7) |
-| **Release Management & Distribution** | Implementado; ciclos Development, Beta (`0.3.0-beta.1`) e Stable (`0.3.0`) executados a 24/11/2026 | Versão semântica, canais, `GET /api/v1/system/version`, manifesto JSON, GitHub Releases, imagens com digest. Só consulta: sem atualização automática | [ADR-0016](../decisions/ADR-0016-release-management.md), [contrato](../operations/14-contrato-releases.md) |
+| **Release Management & Distribution** | Implementado; canais Development, Beta e Stable usados (`0.3.0-beta.1`, `0.3.0`, `1.0.0`) | Versão semântica, canais, `GET /api/v1/system/version`, manifesto JSON, GitHub Releases, imagens com digest. Só consulta: sem atualização automática | [ADR-0016](../decisions/ADR-0016-release-management.md), [contrato](../operations/14-contrato-releases.md) |
 
 **Limites:** a meta de janeiro não autoriza instalação, publicação ou dados reais.
 Os PRs abertos não são funcionalidades integradas.
