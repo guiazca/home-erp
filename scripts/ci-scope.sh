@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
-# Prints `code=` and `database=` (true/false) for the changes since <base>.
+# Prints what the changes since <base> need, one `name=true|false` per line:
+#   code      a check that needs the code (install, lint, build) runs
+#   database  the PostgreSQL integration tests run (API, migrations, shared gates)
+#   api       typecheck and unit tests of apps/api run
+#   web       typecheck and unit tests of apps/web run
+#   other     typecheck and unit tests of the other packages run
+#   all       everything runs (a shared file changed, or the scope is unknown)
 #   scripts/ci-scope.sh <base commit>
 # Anything unknown runs everything: a first push, a manual run, a base that is
 # no longer in the history, a diff that fails or one that lists nothing.
@@ -7,7 +13,7 @@ set -euo pipefail
 base="${1:-}"
 
 everything() {
-  printf 'code=true\ndatabase=true\n'
+  printf 'code=true\ndatabase=true\napi=true\nweb=true\nother=true\nall=true\n'
   exit 0
 }
 
@@ -29,17 +35,38 @@ fi
 
 code=false
 database=false
+api=false
+web=false
+other=false
+all=false
 while IFS= read -r file; do
   case "$file" in
     # Documentation only. A README next to code does not change behaviour either.
     docs/* | *.md) ;;
-    # What the integration tests depend on.
-    apps/api/* | package.json | pnpm-lock.yaml | pnpm-workspace.yaml | tsconfig*.json | .github/workflows/ci.yml | scripts/ci-scope.sh | scripts/ci-integration.sh)
+    # Shared inputs of every package: the install, the workspace and the CI itself.
+    package.json | pnpm-lock.yaml | pnpm-workspace.yaml | tsconfig*.json | .github/workflows/* | scripts/ci-scope.sh | scripts/ci-run.sh | scripts/ci-integration.sh | scripts/secret-scan.sh | eslint.config.* | .nvmrc)
+      all=true
+      ;;
+    # The API, and what its integration tests depend on.
+    apps/api/*)
       code=true
+      api=true
       database=true
       ;;
-    *) code=true ;;
+    apps/web/*)
+      code=true
+      web=true
+      ;;
+    # Any other code (other packages, deploy files, scripts): checked as the other packages.
+    *)
+      code=true
+      other=true
+      ;;
   esac
 done <<< "$changed"
 
-printf 'code=%s\ndatabase=%s\n' "$code" "$database"
+if [[ "$all" == true ]]; then
+  everything
+fi
+
+printf 'code=%s\ndatabase=%s\napi=%s\nweb=%s\nother=%s\nall=%s\n' "$code" "$database" "$api" "$web" "$other" "$all"
