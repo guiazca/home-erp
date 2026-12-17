@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type CardSummary, type Statement } from '../lib/api';
-import { FormCard, MoneyField, SelectField, TextField } from '../ui';
+import { FormCard, MoneyField, SelectField, StaleDataAlert, TextField } from '../ui';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 
@@ -170,6 +170,7 @@ export function CardPaymentForm({
               ? ' Se é a saída deste pagamento, associe-a: fica cancelada e o pagamento passa a ser o único movimento. Não é automático.'
               : ' Confirme se é outro movimento; o pagamento não associa nada automaticamente.'}
           </p>
+          {candidates.data && candidates.isError && <StaleDataAlert />}
           {(candidates.data ?? []).map((c) => (
             <div key={c.id} className="row small">
               <span>

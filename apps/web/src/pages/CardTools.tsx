@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type CardSummary, type Category, type Transaction, type UnassignedMovement } from '../lib/api';
-import { Alert, Button, ConfirmDialog, ErrorAlert, FormCard, MoneyField, SelectField, TextField } from '../ui';
+import { Alert, Button, ConfirmDialog, ErrorAlert, FormCard, MoneyField, SelectField, StaleDataAlert, TextField } from '../ui';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountRule, toApiDecimal } from '../lib/amount';
 import { useCursorPaging } from '../lib/use-cursor-paging';
@@ -113,6 +113,7 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
       <div className="form-row">
         <MoneyField label={`Valor devolvido (${card.currency})`} currency={card.currency} value={amount} onChange={setAmount} required />
         <TextField label="Data" type="date" value={date} onChange={setDate} required />
+        {categories.data && categories.isError && <StaleDataAlert />}
         <SelectField label="Categoria de receita" value={categoryId} onChange={setCategoryId} required>
           <option value="">Escolher…</option>
           {(categories.data ?? [])
@@ -133,6 +134,7 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
             onChange={(e) => setSearch(e.target.value)}
             style={{ marginBottom: 'var(--space-2)' }}
           />
+          {purchases.data && purchases.isError && <StaleDataAlert />}
           <SelectField
             label="Compra devolvida (opcional)"
             hint="Sem compra, o valor fica como receita por identificar. Se exceder o que a compra ainda aceita, o resto também."
