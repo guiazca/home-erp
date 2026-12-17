@@ -14,6 +14,7 @@ import { formatDate } from '../lib/format';
 import { ASSET_CLASS_LABELS, ASSET_CLASSES, hasFixedIncomeFields, requiresCode } from '../lib/investments';
 import { StatusBadge } from '../lib/StatusBadge';
 import { PersonSelect } from '../lib/people';
+import { canWrite } from '../lib/permissions';
 
 /**
  * Cadastro de carteiras e ativos brasileiros (incremento 1).
@@ -30,8 +31,8 @@ export function InvestmentsPage({ me }: { me: Me }) {
         nem rentabilidade.
       </p>
       <div className="stack">
-        <PortfoliosSection />
-        <AssetsSection locale={me.household.locale} />
+        <PortfoliosSection writable={canWrite(me)} />
+        <AssetsSection locale={me.household.locale} writable={canWrite(me)} />
       </div>
     </>
   );
@@ -39,7 +40,7 @@ export function InvestmentsPage({ me }: { me: Me }) {
 
 const problemOf = (e: unknown) => (e instanceof ApiError ? e.problem : null);
 
-function PortfoliosSection() {
+function PortfoliosSection({ writable }: { writable: boolean }) {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<InvestmentPortfolio | null>(null);
@@ -62,7 +63,7 @@ function PortfoliosSection() {
     <section className="card" aria-labelledby="portfolios-title">
       <div className="page-header" style={{ marginBottom: 'var(--space-3)' }}>
         <h2 id="portfolios-title" style={{ margin: 0 }}>Carteiras</h2>
-        <button onClick={() => { setEditing(null); setShowForm(!showForm); }}>{showForm ? 'Cancelar' : 'Nova carteira'}</button>
+        {writable && <button onClick={() => { setEditing(null); setShowForm(!showForm); }}>{showForm ? 'Cancelar' : 'Nova carteira'}</button>}
       </div>
 
       <ErrorAlert error={institutionsError} />
@@ -100,7 +101,7 @@ function PortfoliosSection() {
               <tr><th>Carteira</th><th>Instituição</th><th>Moeda</th></tr>
             </thead>
             <tbody>
-              {visible.map((p) => <PortfolioRow key={p.id} portfolio={p} onEdit={setEditing} />)}
+              {visible.map((p) => <PortfolioRow key={p.id} portfolio={p} onEdit={setEditing} writable={writable} />)}
             </tbody>
           </table>
         </div>
@@ -109,7 +110,7 @@ function PortfoliosSection() {
   );
 }
 
-function PortfolioRow({ portfolio, onEdit }: { portfolio: InvestmentPortfolio; onEdit: (p: InvestmentPortfolio) => void }) {
+function PortfolioRow({ portfolio, onEdit, writable }: { portfolio: InvestmentPortfolio; onEdit: (p: InvestmentPortfolio) => void; writable: boolean }) {
   const queryClient = useQueryClient();
   const archived = portfolio.status !== 'ACTIVE';
   const toggle = useMutation({
@@ -137,12 +138,14 @@ function PortfolioRow({ portfolio, onEdit }: { portfolio: InvestmentPortfolio; o
     <tr className={archived ? 'row--archived' : undefined}>
       <td>
         {portfolio.name} <StatusBadge status={portfolio.status} />
-        <div style={{ marginTop: 'var(--space-2)', whiteSpace: 'nowrap' }}>
-          <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onEdit(portfolio)}>Editar</button>{' '}
-          <button className="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
-            {archived ? 'Reativar' : 'Arquivar'}
-          </button>
-        </div>
+        {writable && (
+          <div style={{ marginTop: 'var(--space-2)', whiteSpace: 'nowrap' }}>
+            <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onEdit(portfolio)}>Editar</button>{' '}
+            <button className="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
+              {archived ? 'Reativar' : 'Arquivar'}
+            </button>
+          </div>
+        )}
         {confirmation}
         {problem && <div className="alert alert--error" role="alert" style={{ marginTop: 'var(--space-2)' }}>{problem.detail ?? problem.title}</div>}
       </td>
@@ -213,7 +216,7 @@ function PortfolioForm({
   );
 }
 
-function AssetsSection({ locale }: { locale: string }) {
+function AssetsSection({ locale, writable }: { locale: string; writable: boolean }) {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<InvestmentAsset | null>(null);
@@ -234,7 +237,7 @@ function AssetsSection({ locale }: { locale: string }) {
     <section className="card" aria-labelledby="assets-title">
       <div className="page-header" style={{ marginBottom: 'var(--space-3)' }}>
         <h2 id="assets-title" style={{ margin: 0 }}>Ativos</h2>
-        <button onClick={() => { setEditing(null); setShowForm(!showForm); }}>{showForm ? 'Cancelar' : 'Novo ativo'}</button>
+        {writable && <button onClick={() => { setEditing(null); setShowForm(!showForm); }}>{showForm ? 'Cancelar' : 'Novo ativo'}</button>}
       </div>
 
       {showForm && !editing && <AssetForm onDone={() => { setShowForm(false); refresh(); }} />}
@@ -269,7 +272,7 @@ function AssetsSection({ locale }: { locale: string }) {
               <tr><th>Ativo</th><th>Classe</th><th>Código</th><th>Vencimento</th></tr>
             </thead>
             <tbody>
-              {visible.map((a) => <AssetRow key={a.id} asset={a} locale={locale} onEdit={setEditing} />)}
+              {visible.map((a) => <AssetRow key={a.id} asset={a} locale={locale} onEdit={setEditing} writable={writable} />)}
             </tbody>
           </table>
         </div>
@@ -278,7 +281,7 @@ function AssetsSection({ locale }: { locale: string }) {
   );
 }
 
-function AssetRow({ asset, locale, onEdit }: { asset: InvestmentAsset; locale: string; onEdit: (a: InvestmentAsset) => void }) {
+function AssetRow({ asset, locale, onEdit, writable }: { asset: InvestmentAsset; locale: string; onEdit: (a: InvestmentAsset) => void; writable: boolean }) {
   const queryClient = useQueryClient();
   const archived = asset.status !== 'ACTIVE';
   const toggle = useMutation({
@@ -309,12 +312,14 @@ function AssetRow({ asset, locale, onEdit }: { asset: InvestmentAsset; locale: s
         {(asset.indexer || asset.rateNote) && (
           <div className="small muted">{[asset.indexer, asset.rateNote].filter(Boolean).join(' · ')}</div>
         )}
-        <div style={{ marginTop: 'var(--space-2)', whiteSpace: 'nowrap' }}>
-          <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onEdit(asset)}>Editar</button>{' '}
-          <button className="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
-            {archived ? 'Reativar' : 'Arquivar'}
-          </button>
-        </div>
+        {writable && (
+          <div style={{ marginTop: 'var(--space-2)', whiteSpace: 'nowrap' }}>
+            <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onEdit(asset)}>Editar</button>{' '}
+            <button className="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
+              {archived ? 'Reativar' : 'Arquivar'}
+            </button>
+          </div>
+        )}
         {confirmation}
         {problem && <div className="alert alert--error" role="alert" style={{ marginTop: 'var(--space-2)' }}>{problem.detail ?? problem.title}</div>}
       </td>

@@ -285,3 +285,26 @@ describe('ativos', () => {
     await waitFor(() => expect(calls.some((c) => c.path === '/investments/assets/a3/reactivate')).toBe(true));
   });
 });
+
+describe('permissões de leitura (#152)', () => {
+  it('quem só lê vê as listas, sem botões de criar, editar ou arquivar', async () => {
+    mockApi(routes());
+    renderWithClient(<InvestmentsPage me={{ ...ME, readOnly: true }} />);
+
+    expect(await screen.findByText('Carteira Principal')).toBeTruthy();
+    expect(screen.getByText('Petrobras Fictícia')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Nova carteira' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Novo ativo' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Arquivar' })).toBeNull();
+  });
+
+  it('quem pode escrever continua a ver os botões', async () => {
+    mockApi(routes());
+    renderPage();
+
+    expect(await screen.findByRole('button', { name: 'Nova carteira' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Novo ativo' })).toBeTruthy();
+    expect((await screen.findAllByRole('button', { name: 'Editar' })).length).toBeGreaterThan(0);
+  });
+});
