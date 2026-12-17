@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type CategorizationRule, type Category, type Me } from '../lib/api';
+import { useCanWrite } from '../lib/permissions';
 import { ConfirmDialog, ErrorAlert, QueryState } from '../ui';
 
 const MATCH_LABELS: Record<CategorizationRule['matchType'], string> = {
@@ -16,6 +17,7 @@ const MATCH_LABELS: Record<CategorizationRule['matchType'], string> = {
  */
 export function RulesPage(_props: { me: Me }) {
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
   const ruleList = useQuery<CategorizationRule[]>({
     queryKey: ['rules'],
     queryFn: () => api.get<CategorizationRule[]>('/categorization/rules'),
@@ -67,6 +69,7 @@ export function RulesPage(_props: { me: Me }) {
         </div>
       )}
 
+      {writable && (
       <form
         className="card"
         onSubmit={(e) => {
@@ -105,6 +108,7 @@ export function RulesPage(_props: { me: Me }) {
           {create.isPending ? 'A criar…' : 'Criar regra'}
         </button>
       </form>
+      )}
 
       {!rules ? (
         <QueryState query={ruleList}>{() => null}</QueryState>
@@ -137,12 +141,16 @@ export function RulesPage(_props: { me: Me }) {
                     </span>
                   </td>
                   <td className="num">
-                    <button className="secondary" onClick={() => toggle.mutate(r)}>
-                      {r.isActive ? 'Desativar' : 'Ativar'}
-                    </button>{' '}
-                    <button className="secondary" aria-label={`Apagar a regra «${r.pattern}»`} onClick={() => setDeleting(r)}>
-                      Apagar
-                    </button>
+                    {writable && (
+                      <>
+                        <button className="secondary" onClick={() => toggle.mutate(r)}>
+                          {r.isActive ? 'Desativar' : 'Ativar'}
+                        </button>{' '}
+                        <button className="secondary" aria-label={`Apagar a regra «${r.pattern}»`} onClick={() => setDeleting(r)}>
+                          Apagar
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -150,7 +158,7 @@ export function RulesPage(_props: { me: Me }) {
           </table>
         </div>
       )}
-      {deleting && (
+      {writable && deleting && (
         <ConfirmDialog
           title={`Apagar a regra «${deleting.pattern}»?`}
           confirmLabel="Apagar regra"

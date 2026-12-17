@@ -11,6 +11,7 @@ import {
   type BackupStatus,
   type Me,
 } from '../lib/api';
+import { useCanWrite } from '../lib/permissions';
 import { ErrorAlert, QueryState } from '../ui';
 
 const JOB_KIND: Record<BackupJob['kind'], string> = {
@@ -76,6 +77,7 @@ export function acksShownFor(set: Pick<BackupSet, 'legacy' | 'appVersion'> | und
 export function BackupPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
 
   const status = useQuery<BackupStatus>({
     queryKey: ['backup-status'],
@@ -265,9 +267,11 @@ export function BackupPage({ me }: { me: Me }) {
               Base de dados + ficheiros importados, com verificação de integridade. A aplicação continua a funcionar.
             </p>
           </div>
-          <button disabled={busy || !dest?.ok} onClick={() => runNow.mutate()}>
-            {busy ? 'A executar…' : 'Fazer backup agora'}
-          </button>
+          {writable && (
+            <button disabled={busy || !dest?.ok} onClick={() => runNow.mutate()}>
+              {busy ? 'A executar…' : 'Fazer backup agora'}
+            </button>
+          )}
         </div>
         {running && (
           <p className="small" role="status">
@@ -289,6 +293,8 @@ export function BackupPage({ me }: { me: Me }) {
         onChange={() => setDirty(true)}
       >
         <h2 style={{ margin: 0 }}>Destino, agendamento e retenção</h2>
+        {/* A read-only member sees the settings but cannot change them (issue #152). */}
+        <fieldset disabled={!writable} style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
         <div className="form-row">
           <div className="field">
             <label htmlFor="bk-dest">Destino no servidor</label>
@@ -335,6 +341,7 @@ export function BackupPage({ me }: { me: Me }) {
             <input id="bk-keep" type="number" min={1} max={365} value={keepLast} onChange={(e) => setKeepLast(e.target.value)} required />
           </div>
         </div>
+        </fieldset>
         {dest && (
           <p className="small muted" style={{ margin: 0 }}>
             {dest.ok ? (
@@ -357,9 +364,11 @@ export function BackupPage({ me }: { me: Me }) {
         </p>
         {problem(save.error) && <div className="alert alert--error" role="alert">{problem(save.error)}</div>}
         <div className="row">
-          <button type="submit" disabled={save.isPending || !dirty}>
-            {save.isPending ? 'A guardar…' : 'Guardar'}
-          </button>
+          {writable && (
+            <button type="submit" disabled={save.isPending || !dirty}>
+              {save.isPending ? 'A guardar…' : 'Guardar'}
+            </button>
+          )}
           {save.isSuccess && !dirty && <span className="small positive">Guardado.</span>}
         </div>
       </form>
@@ -421,25 +430,29 @@ export function BackupPage({ me }: { me: Me }) {
                   </td>
                   <td>
                     <div className="row">
-                      <button className="secondary" disabled={busy} onClick={() => verify.mutate(b.name)}>
-                        Verificar
-                      </button>
-                      <button className="secondary" disabled={busy} onClick={() => rehearse.mutate(b.name)} title="Restaura para uma base temporária e confere os dados, sem tocar na produção">
-                        Ensaiar restauro
-                      </button>
-                      <button
-                        className="secondary"
-                        disabled={busy || !b.complete || b.originalsDamaged > 0}
-                        onClick={() => {
-                          setRestoring(restoring === b.name ? null : b.name);
-                          setConfirm('');
-                          setPassword('');
-                          setAckLegacy(false);
-                          setAckNewer(false);
-                        }}
-                      >
-                        Restaurar…
-                      </button>
+                      {writable && (
+                        <>
+                          <button className="secondary" disabled={busy} onClick={() => verify.mutate(b.name)}>
+                            Verificar
+                          </button>
+                          <button className="secondary" disabled={busy} onClick={() => rehearse.mutate(b.name)} title="Restaura para uma base temporária e confere os dados, sem tocar na produção">
+                            Ensaiar restauro
+                          </button>
+                          <button
+                            className="secondary"
+                            disabled={busy || !b.complete || b.originalsDamaged > 0}
+                            onClick={() => {
+                              setRestoring(restoring === b.name ? null : b.name);
+                              setConfirm('');
+                              setPassword('');
+                              setAckLegacy(false);
+                              setAckNewer(false);
+                            }}
+                          >
+                            Restaurar…
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -452,7 +465,7 @@ export function BackupPage({ me }: { me: Me }) {
         <div className="alert alert--error" role="alert">{problem(verify.error) ?? problem(rehearse.error)}</div>
       )}
 
-      {restoring && (
+      {writable && restoring && (
         <form
           className="card stack"
           style={{ marginTop: 'var(--space-4)', borderColor: 'var(--color-negative)' }}

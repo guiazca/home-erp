@@ -19,6 +19,7 @@ import { amountFieldText, amountRule, readField, toApiDecimal } from '../lib/amo
 import { PersonSelect, personName, usePeople } from '../lib/people';
 import { Button, DataTable, ErrorAlert, FormCard, Loading, MoneyField, SelectField, StatCard, TextField } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
+import { useCanWrite } from '../lib/permissions';
 
 /**
  * Calendário financeiro. A API calcula os eventos, os estados e os totais a
@@ -37,6 +38,7 @@ export function CalendarPage({ me }: { me: Me }) {
   /** An event id, or 'new'. */
   const [editing, setEditing] = useState<string | null>(null);
   const people = usePeople();
+  const writable = useCanWrite();
 
   const query = (from: string, to: string) => {
     const params = new URLSearchParams({ from, to });
@@ -79,16 +81,18 @@ export function CalendarPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Calendário</h1>
-        <Button onClick={() => { setSelected(null); setEditing(editing === 'new' ? null : 'new'); }} aria-expanded={editing === 'new'}>
-          Novo evento
-        </Button>
+        {writable && (
+          <Button onClick={() => { setSelected(null); setEditing(editing === 'new' ? null : 'new'); }} aria-expanded={editing === 'new'}>
+            Novo evento
+          </Button>
+        )}
       </div>
       <p className="muted small">
         Vencimentos calculados a partir dos seus registos, mais os eventos que escrever. O calendário não cria despesas nem faz
         pagamentos, e não inventa datas fiscais nem valores. Fuso: {monthView.data?.timezone ?? me.household.timezone}.
       </p>
 
-      {editing && <EventForm key={editing} me={me} eventId={editing === 'new' ? null : editing} onDone={() => { setEditing(null); setSelected(null); }} />}
+      {writable && editing && <EventForm key={editing} me={me} eventId={editing === 'new' ? null : editing} onDone={() => { setEditing(null); setSelected(null); }} />}
 
       <div className="card form-row" role="group" aria-label="Filtros">
         <PersonSelect label="Pessoa" value={filters.personId} onChange={set('personId')} emptyLabel="Todas" />
@@ -224,6 +228,7 @@ function useRefresh() {
 function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: CalendarEvent; holder: string; onClose: () => void; onEdit: (id: string) => void }) {
   const locale = me.household.locale;
   const refresh = useRefresh();
+  const writable = useCanWrite();
   const [newDate, setNewDate] = useState(event.date);
   const occurrence = useMutation({
     mutationFn: (body: { status?: 'PAID' | 'CANCELLED' | null; movedTo?: string | null }) =>
@@ -255,23 +260,27 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
       <ErrorAlert error={occurrence.error} />
       {event.manual ? (
         <>
-          <div className="row">
-            {event.status !== 'PAID' && <Button onClick={() => occurrence.mutate({ status: 'PAID' })} busy={occurrence.isPending}>Marcar como concluído</Button>}
-            {(event.status === 'PAID' || event.status === 'CANCELLED') && <Button variant="secondary" onClick={() => occurrence.mutate({ status: null })}>Reabrir</Button>}
-            {event.status !== 'CANCELLED' && <Button variant="secondary" onClick={() => occurrence.mutate({ status: 'CANCELLED' })}>Cancelar esta data</Button>}
-            <Button variant="secondary" onClick={() => onEdit(event.manual!.eventId)}>{event.manual.recurring ? 'Editar a série' : 'Editar'}</Button>
-          </div>
-          <div className="form-row">
-            <TextField label="Mudar só esta data para" type="date" value={newDate} onChange={setNewDate} />
-            <div className="field" style={{ justifyContent: 'flex-end' }}>
-              <Button variant="secondary" disabled={!newDate || newDate === event.date} onClick={() => occurrence.mutate({ movedTo: newDate })}>Mover</Button>
-            </div>
-          </div>
-          <p className="small muted">Marcar como concluído não regista nenhuma despesa.</p>
+          {writable && (
+            <>
+              <div className="row">
+                {event.status !== 'PAID' && <Button onClick={() => occurrence.mutate({ status: 'PAID' })} busy={occurrence.isPending}>Marcar como concluído</Button>}
+                {(event.status === 'PAID' || event.status === 'CANCELLED') && <Button variant="secondary" onClick={() => occurrence.mutate({ status: null })}>Reabrir</Button>}
+                {event.status !== 'CANCELLED' && <Button variant="secondary" onClick={() => occurrence.mutate({ status: 'CANCELLED' })}>Cancelar esta data</Button>}
+                <Button variant="secondary" onClick={() => onEdit(event.manual!.eventId)}>{event.manual.recurring ? 'Editar a série' : 'Editar'}</Button>
+              </div>
+              <div className="form-row">
+                <TextField label="Mudar só esta data para" type="date" value={newDate} onChange={setNewDate} />
+                <div className="field" style={{ justifyContent: 'flex-end' }}>
+                  <Button variant="secondary" disabled={!newDate || newDate === event.date} onClick={() => occurrence.mutate({ movedTo: newDate })}>Mover</Button>
+                </div>
+              </div>
+              <p className="small muted">Marcar como concluído não regista nenhuma despesa.</p>
+            </>
+          )}
         </>
       ) : (
         <>
-          {event.expectedChargeId && (
+          {writable && event.expectedChargeId && (
             <>
               <MatchCharge me={me} event={event} onDone={onClose} />
               <p className="small muted">Se esta cobrança não vai chegar, descarte-a:</p>

@@ -14,6 +14,7 @@ import {
 import { currentMonth, formatMoney, formatPercent } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 import { hasValue } from '../lib/refunds';
+import { useCanWrite } from '../lib/permissions';
 
 /**
  * Orçamentos mensais.
@@ -46,6 +47,7 @@ export function BudgetPage({ me }: { me: Me }) {
   const queryClient = useQueryClient();
   const [month, setMonth] = useState(currentMonth());
   const [adding, setAdding] = useState(false);
+  const writable = useCanWrite();
 
   const budget = useQuery<BudgetStatus>({
     queryKey: ['budget', month],
@@ -74,7 +76,7 @@ export function BudgetPage({ me }: { me: Me }) {
             Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto.
           </p>
         </div>
-        <button onClick={() => setAdding(!adding)}>{adding ? 'Cancelar' : 'Novo limite'}</button>
+        {writable && <button onClick={() => setAdding(!adding)}>{adding ? 'Cancelar' : 'Novo limite'}</button>}
       </div>
 
       <div className="row" style={{ marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
@@ -101,7 +103,7 @@ export function BudgetPage({ me }: { me: Me }) {
         )}
       </div>
 
-      {adding && (
+      {writable && adding && (
         <LimitForm
           month={month}
           categories={expenseCategories}
@@ -228,6 +230,7 @@ function LineCard({
   locale: string;
   onChanged: () => void;
 }) {
+  const writable = useCanWrite();
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
   const [storedLimit] = useState(() => amountFieldText(line.planned, currency));
@@ -279,7 +282,7 @@ function LineCard({
         </div>
       )}
 
-      {editing ? (
+      {writable && editing ? (
         <form
           style={{ marginTop: 'var(--space-2)' }}
           onSubmit={(e) => {
@@ -305,7 +308,7 @@ function LineCard({
             Cancelar
           </button>
         </form>
-      ) : (
+      ) : writable ? (
         <div style={{ marginTop: 'var(--space-2)' }}>
           <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => setEditing(true)}>
             Editar limite
@@ -333,7 +336,7 @@ function LineCard({
             </ConfirmDialog>
           )}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

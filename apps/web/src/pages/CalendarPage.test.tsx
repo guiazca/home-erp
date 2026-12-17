@@ -46,4 +46,26 @@ describe('CalendarPage', () => {
     expect(calls.find((c) => c.method === 'PUT')!.body).toEqual({ status: 'PAID' });
     expect(calls.filter((c) => c.path.startsWith('/transactions'))).toHaveLength(0);
   });
+
+  it('shows the events to a read-only member without any write control (issue #152)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
+    mockApi({
+      'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
+      'GET /calendar?from=2025-12-21&to=2027-01-25': { body: response },
+      'GET /people': { body: [] },
+    });
+    renderWithClient(<MemoryRouter><CalendarPage me={ME} /></MemoryRouter>, { ...ME, readOnly: true });
+
+    const grid = await screen.findByRole('table', { name: /Eventos de/ });
+    expect(within(grid).getByRole('button', { name: /IRS fictício, .*Previsto/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Novo evento' })).toBeNull();
+
+    fireEvent.click(within(grid).getByRole('button', { name: /IRS fictício, .*Previsto/ }));
+    expect(screen.getByRole('region', { name: 'Detalhe: IRS fictício' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Marcar como concluído' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Editar a série' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mover' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Fechar' })).toBeTruthy();
+  });
 });

@@ -289,7 +289,7 @@ describe('ativos', () => {
 describe('permissões de leitura (#152)', () => {
   it('quem só lê vê as listas, sem botões de criar, editar ou arquivar', async () => {
     mockApi(routes());
-    renderWithClient(<InvestmentsPage me={{ ...ME, readOnly: true }} />);
+    renderWithClient(<InvestmentsPage me={{ ...ME, readOnly: true }} />, { ...ME, readOnly: true });
 
     expect(await screen.findByText('Carteira Principal')).toBeTruthy();
     expect(screen.getByText('Petrobras Fictícia')).toBeTruthy();

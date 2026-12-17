@@ -4,6 +4,7 @@ import { api, type Category, type Me } from '../lib/api';
 import type { BenefitCard, BenefitMovement } from '../lib/benefits';
 import { formatDate, formatMoney } from '../lib/format';
 import { Alert, Button, DataTable, ErrorAlert, FormCard, SelectField } from '../ui';
+import { useCanWrite } from '../lib/permissions';
 import {
   SeparateMovementDeclaration,
   refusalKind,
@@ -56,6 +57,7 @@ const guess = (columns: string[], pattern: RegExp) => columns.find((c) => patter
  */
 export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: BenefitCard; movements: BenefitMovement[]; onClose: () => void }) {
   const locale = me.household.locale;
+  const writable = useCanWrite();
   const queryClient = useQueryClient();
   const [file, setFile] = useState<{ name: string; content: string; columns: string[] } | null>(null);
   const [mapping, setMapping] = useState(DEFAULT_MAPPING);
@@ -187,6 +189,9 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
       (refusalOf(r)?.imported && !choices[r.id]!.separateMovement) ||
       (refusalOf(r)?.recorded && !choices[r.id]!.notRecordedMovement),
   );
+
+  // The whole import writes: the upload is stored as a batch and the confirmation records lines (issue #152).
+  if (!writable) return null;
 
   if (confirm.data) {
     const sent = new Set(confirm.variables.map((x) => x.recordId));

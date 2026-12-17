@@ -54,6 +54,24 @@ function renderPage() {
 }
 
 describe('lista de cartões', () => {
+  it('a um membro só de leitura mostra os cartões e as faturas, sem controlos de escrita (issue #152)', async () => {
+    mockApi(routes([card({ id: 'c1', name: 'Cartão Principal', creditLimit: '1000.000000' })]));
+    renderWithClient(
+      <MemoryRouter>
+        <CardsPage me={ME} />
+      </MemoryRouter>,
+      { ...ME, readOnly: true },
+    );
+
+    expect(await screen.findByRole('heading', { name: /Cartão Principal/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ver faturas' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Novo cartão' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Arquivar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pagar cartão' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Registar devolução' })).toBeNull();
+  });
+
   it('sem cartões, convida a criar um', async () => {
     mockApi(routes([]));
     renderPage();

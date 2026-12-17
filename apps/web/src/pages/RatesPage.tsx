@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me, type ReportingRate } from '../lib/api';
 import { dec, formatDate, formatRate, todayIso } from '../lib/format';
+import { useCanWrite } from '../lib/permissions';
 import { ErrorAlert } from '../ui';
 
 /**
@@ -11,6 +12,7 @@ import { ErrorAlert } from '../ui';
  */
 export function RatesPage({ me }: { me: Me }) {
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
   // Por páginas: "Carregar mais" pede a seguinte, nunca corta a lista em silêncio.
   const ratesQuery = useInfiniteQuery({
     queryKey: ['exchange-rates'],
@@ -55,6 +57,7 @@ export function RatesPage({ me }: { me: Me }) {
           {error.detail ?? error.title}
         </div>
       )}
+      {writable && (
       <form
         className="card"
         onSubmit={(e) => {
@@ -88,6 +91,7 @@ export function RatesPage({ me }: { me: Me }) {
           {create.isPending ? 'A registar…' : 'Registar taxa'}
         </button>
       </form>
+      )}
 
       {isLoading ? (
         <div className="empty">A carregar…</div>

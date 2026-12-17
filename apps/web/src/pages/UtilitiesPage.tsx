@@ -6,6 +6,7 @@ import { amountRule, quantityRule, toApiDecimal } from '../lib/amount';
 import type { ContractItem } from '../lib/contracts';
 import { BillPayments } from './ContractsPage';
 import { BillSettlement } from './BillSettlement';
+import { useCanWrite } from '../lib/permissions';
 import { DecimalInput, ErrorAlert, QueryState } from '../ui';
 
 const SERVICE_TYPES: Record<string, string> = {
@@ -34,6 +35,7 @@ interface BillListPage {
 export function UtilitiesPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
   const [providerId, setProviderId] = useState('');
   const [showProvider, setShowProvider] = useState(false);
 
@@ -55,14 +57,14 @@ export function UtilitiesPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Contas de serviços</h1>
-        <button onClick={() => setShowProvider(!showProvider)}>{showProvider ? 'Cancelar' : 'Novo fornecedor'}</button>
+        {writable && <button onClick={() => setShowProvider(!showProvider)}>{showProvider ? 'Cancelar' : 'Novo fornecedor'}</button>}
       </div>
       <p className="muted small" style={{ marginTop: 0 }}>
         Registe as faturas de eletricidade, água, gás, internet… com o consumo. O histórico mostra o preço médio por unidade e a
         comparação separa quanto da variação veio do consumo e quanto do preço, quando as faturas têm linhas detalhadas.
       </p>
 
-      {showProvider && (
+      {writable && showProvider && (
         <ProviderForm
           onDone={(id) => {
             setShowProvider(false);
@@ -153,6 +155,7 @@ function ProviderForm({ onDone }: { onDone: (id: string) => void }) {
 
 function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; locale: string }) {
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
   const [showBill, setShowBill] = useState(false);
   const [compareId, setCompareId] = useState('');
   const [againstId, setAgainstId] = useState('');
@@ -192,10 +195,10 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
     <>
       <div className="spread" style={{ marginBottom: 'var(--space-3)' }}>
         <h2 style={{ margin: 0 }}>{provider.name}</h2>
-        <button onClick={() => setShowBill(!showBill)}>{showBill ? 'Cancelar' : 'Registar fatura'}</button>
+        {writable && <button onClick={() => setShowBill(!showBill)}>{showBill ? 'Cancelar' : 'Registar fatura'}</button>}
       </div>
 
-      {showBill && (
+      {writable && showBill && (
         <BillForm
           provider={provider}
           defaultCurrency={me.household.baseCurrency}

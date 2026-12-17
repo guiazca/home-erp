@@ -4,8 +4,8 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { CardRefundForm, UnassignedMovements } from './CardTools';
 import { ADVANCE, CardLineChoice, RecordedCardPayment, cardSelection, type CardChoice } from './CardLineChoice';
 import { CardPaymentForm } from './CardPaymentForm';
-import { mockApi, renderWithClient } from '../test-utils';
-import type { Account, CardSummary, PreviewRecord } from '../lib/api';
+import { ME, mockApi, renderWithClient } from '../test-utils';
+import type { Account, CardSummary, PreviewRecord, UnassignedMovement } from '../lib/api';
 import { todayIso } from '../lib/format';
 
 afterEach(() => {
@@ -399,5 +399,32 @@ describe('card refund form: the purchase choice is paged and searched (DE-12)', 
     fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-10-01' } });
     // The purchase is dated 2026-10-02, after the refund date: the server decided it is offered, so the form shows it.
     expect(await screen.findByRole('option', { name: /Compra do servidor/ })).toBeTruthy();
+  });
+});
+
+describe('card screens for a read-only member (issue #152)', () => {
+  const readOnly = { ...ME, readOnly: true };
+
+  it('keeps the older movements visible but offers no assign action', async () => {
+    const movement = {
+      id: 'm1', kind: 'INCOME', date: '2026-10-02', description: 'Crédito antigo', amount: '30.000000', currency: 'EUR',
+      preview: { statementClosingDate: '2026-10-20', createsStatement: true, changes: [] },
+    } as unknown as UnassignedMovement;
+    mockApi({ 'GET /cards/c1/unassigned-movements': { body: { items: [movement], nextCursor: null } } });
+    renderWithClient(<UnassignedMovements card={card} locale="pt-PT" />, readOnly);
+
+    expect(await screen.findByText(/Crédito antigo/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Rever e associar' })).toBeNull();
+  });
+
+  it('gives no refund form and no payment form to a read-only member', () => {
+    mockApi({ 'GET /cards/c1/statements': { body: [] } });
+    const refund = renderWithClient(<CardRefundForm card={card} locale="pt-PT" onClose={() => undefined} />, readOnly);
+    expect(refund.container.textContent).toBe('');
+    refund.unmount();
+
+    const payment = renderWithClient(<CardPaymentForm card={card} accounts={[]} locale="pt-PT" onDone={() => undefined} />, readOnly);
+    expect(payment.container.textContent).toBe('');
+    expect(screen.queryByRole('button', { name: 'Confirmar pagamento' })).toBeNull();
   });
 });

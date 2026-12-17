@@ -75,3 +75,34 @@ describe('BenefitCardsPage', () => {
     expect(second!.idempotencyKey).toBe(first!.idempotencyKey);
   });
 });
+
+describe('BenefitCardsPage for a read-only member (issue #152)', () => {
+  it('shows the cards and their movements without any write control', async () => {
+    mockApi({
+      ...routes,
+      'GET /benefit-cards/c1/movements': {
+        body: {
+          movements: [
+            {
+              transactionId: 'm1', date: '2026-11-03', kind: 'EXPENSE', status: 'POSTED', description: 'Supermercado Fictício',
+              category: 'Alimentação', amount: '-10.000000', balanceAfter: '110.000000', reversalOfId: null,
+              reversibleAmount: '10.000000', otherPayments: [],
+            },
+          ],
+        },
+      },
+    });
+    renderWithClient(<BenefitCardsPage me={{ ...ME, readOnly: true }} />, { ...ME, readOnly: true });
+
+    fireEvent.click(await screen.findByRole('button', { name: /Refeição A •••• 1234/ }));
+    expect(await screen.findByText(/Supermercado Fictício/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Novo cartão' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Registar compra' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Registar carregamento' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Importar extrato' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Arquivar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Estornar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Anular' })).toBeNull();
+  });
+});

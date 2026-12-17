@@ -13,6 +13,7 @@ import {
   type PreviewRecord,
 } from "../lib/api";
 import { useCursorPaging } from "../lib/use-cursor-paging";
+import { useCanWrite } from "../lib/permissions";
 import { ImportCategoryForm, NEW_CATEGORY } from "./ImportCategoryForm";
 import { formatDate, formatMoney, isNegative } from "../lib/format";
 import { Alert, problemMessage } from "../ui";
@@ -115,6 +116,7 @@ export function ImportPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
+  const writable = useCanWrite();
 
   const [step, setStep] = useState<Step>("upload");
   const [accountId, setAccountId] = useState("");
@@ -557,7 +559,7 @@ export function ImportPage({ me }: { me: Me }) {
             Nada é gravado antes de confirmar.
           </p>
         </div>
-        {step !== "upload" && (
+        {step !== "upload" && writable && (
           <button
             className="secondary"
             onClick={reset}
@@ -681,9 +683,11 @@ export function ImportPage({ me }: { me: Me }) {
               conta em BRL; BRL e EUR nunca são somados diretamente.
             </div>
           )}
-          <button type="submit" disabled={analyse.isPending || !accountId}>
-            {analyse.isPending ? "A analisar…" : "Analisar ficheiro"}
-          </button>
+          {writable && (
+            <button type="submit" disabled={analyse.isPending || !accountId}>
+              {analyse.isPending ? "A analisar…" : "Analisar ficheiro"}
+            </button>
+          )}
         </form>
       )}
 
@@ -903,9 +907,11 @@ export function ImportPage({ me }: { me: Me }) {
             </div>
           </fieldset>
 
-          <button type="submit" disabled={analyse.isPending}>
-            {analyse.isPending ? "A analisar…" : "Analisar ficheiro"}
-          </button>
+          {writable && (
+            <button type="submit" disabled={analyse.isPending}>
+              {analyse.isPending ? "A analisar…" : "Analisar ficheiro"}
+            </button>
+          )}
         </form>
       )}
 
@@ -997,7 +1003,7 @@ export function ImportPage({ me }: { me: Me }) {
                                 ? "Sim"
                                 : "Não"}
                             </span>
-                          ) : (
+                          ) : writable ? (
                             <input
                               type="checkbox"
                               checked={checked}
@@ -1038,7 +1044,7 @@ export function ImportPage({ me }: { me: Me }) {
                                 }));
                               }}
                             />
-                          )}
+                          ) : null}
                         </td>
                         <td className="muted small">{record.lineNumber}</td>
                         <td className="muted">
@@ -1074,7 +1080,8 @@ export function ImportPage({ me }: { me: Me }) {
                               </div>
                             ),
                           )}
-                          {(record.verdict === "EXACT" ||
+                          {writable &&
+                            (record.verdict === "EXACT" ||
                             refusalOf(record)?.imported) &&
                             checked &&
                             !asksCard &&
@@ -1092,7 +1099,8 @@ export function ImportPage({ me }: { me: Me }) {
                               />
                             )}
                           {/* A recorded card payment in the preview has its own choice, which says the same. */}
-                          {refusalOf(record)?.recorded &&
+                          {writable &&
+                            refusalOf(record)?.recorded &&
                             !record.recordedCardPayment &&
                             !offer &&
                             checked &&
@@ -1136,14 +1144,14 @@ export function ImportPage({ me }: { me: Me }) {
                           </span>
                         </td>
                         <td>
-                          {record.recordedCardPayment && (
+                          {writable && record.recordedCardPayment && (
                             <RecordedCardPayment
                               line={record.lineNumber}
                               value={bankChoices[record.id] ?? ""}
                               onChange={(next) => chooseBank(record.id, next)}
                             />
                           )}
-                          {offer && (
+                          {writable && offer && (
                             <LinkedMovementChoice
                               line={record.lineNumber}
                               candidate={offer}
@@ -1154,6 +1162,7 @@ export function ImportPage({ me }: { me: Me }) {
                           )}
                           {asksCard ? (
                             <>
+                            {writable && (
                             <CardLineChoice
                               record={record}
                               choice={cardChoices[record.id] ?? { kind: "" }}
@@ -1173,7 +1182,8 @@ export function ImportPage({ me }: { me: Me }) {
                               accounts={accounts ?? []}
                               locale={locale}
                             />
-                            {creatingFor === record.id && (
+                            )}
+                            {writable && creatingFor === record.id && (
                               <ImportCategoryForm
                                 type="INCOME"
                                 mains={(categories ?? []).filter((c) => !c.parentId && c.type === "INCOME")}
@@ -1192,7 +1202,7 @@ export function ImportPage({ me }: { me: Me }) {
                             </>
                           ) : asksBank ? null : (
                             <>
-                            <select
+                            {writable && <select
                               value={
                                 selected[record.id] ??
                                 heldCategory[record.id] ??
@@ -1226,8 +1236,8 @@ export function ImportPage({ me }: { me: Me }) {
                                   </option>
                                 ))}
                               <option value={NEW_CATEGORY}>Criar nova categoria…</option>
-                            </select>
-                            {creatingFor === record.id && (
+                            </select>}
+                            {writable && creatingFor === record.id && (
                               <ImportCategoryForm
                                 type={
                                   record.amount && isNegative(record.amount)
@@ -1273,20 +1283,22 @@ export function ImportPage({ me }: { me: Me }) {
                 ` Falta a categoria na linha ${uncategorised.map((r) => r.lineNumber).join(", ")}.`}
               {incompleteCardLines && " Há linhas do cartão por completar."}
             </span>
-            <button
-              onClick={() => confirm.mutate(selections())}
-              disabled={
-                confirm.isPending ||
-                selectedCount === 0 ||
-                incompleteCardLines ||
-                undeclared.length > 0 ||
-                Object.values(selected).some((v) => !v)
-              }
-            >
-              {confirm.isPending
-                ? "A importar…"
-                : `Importar ${selectedCount} lançamentos`}
-            </button>
+            {writable && (
+              <button
+                onClick={() => confirm.mutate(selections())}
+                disabled={
+                  confirm.isPending ||
+                  selectedCount === 0 ||
+                  incompleteCardLines ||
+                  undeclared.length > 0 ||
+                  Object.values(selected).some((v) => !v)
+                }
+              >
+                {confirm.isPending
+                  ? "A importar…"
+                  : `Importar ${selectedCount} lançamentos`}
+              </button>
+            )}
           </div>
         </div>
       )}

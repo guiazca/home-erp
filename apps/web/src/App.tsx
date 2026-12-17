@@ -1,5 +1,6 @@
 import { ResetPasswordPage, resetTokenFromUrl } from './pages/ResetPasswordPage';
 import { setHouseholdTimeZone } from './lib/format';
+import { PermissionProvider } from './lib/permissions';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
@@ -318,6 +319,7 @@ export function App() {
             O seu acesso é <strong>só de leitura</strong>: pode consultar tudo, mas não alterar os dados do agregado.
           </div>
         )}
+        <PermissionProvider me={view}>
         <Routes>
           <Route path="/" element={<DashboardPage me={view} />} />
           <Route path="/atencao" element={<InboxPage me={view} />} />
@@ -344,6 +346,7 @@ export function App() {
           <Route path="/configuracoes/backup" element={<BackupPage me={view} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </PermissionProvider>
       </main>
     </div>
   );

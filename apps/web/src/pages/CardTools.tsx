@@ -5,6 +5,7 @@ import { Alert, Button, ConfirmDialog, ErrorAlert, FormCard, MoneyField, SelectF
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountRule, toApiDecimal } from '../lib/amount';
 import { useCursorPaging } from '../lib/use-cursor-paging';
+import { useCanWrite } from '../lib/permissions';
 
 /** One page of movements without a statement (DE-12): the cursor is the id of its last row. */
 interface UnassignedPage {
@@ -36,6 +37,7 @@ const newKey = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toS
 /** «Registar devolução» (decision C5-A): an amount returned to this card, optionally naming the purchase. */
 export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; locale: string; onClose: () => void }) {
   const refresh = useCardRefresh(card.id);
+  const writable = useCanWrite();
   // One key per opened form: sending it twice records the refund once.
   const [idempotencyKey] = useState(newKey);
   const [amount, setAmount] = useState('');
@@ -83,6 +85,9 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
       setDone(result);
     },
   });
+
+  // A refund is a write: a member who cannot write gets no form (issue #152).
+  if (!writable) return null;
 
   if (done) {
     return (
@@ -169,6 +174,7 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
 /** Older purchases and refunds no statement includes (decision C3-B): assigned one at a time. */
 export function UnassignedMovements({ card, locale }: { card: CardSummary; locale: string }) {
   const refresh = useCardRefresh(card.id);
+  const writable = useCanWrite();
   const [asking, setAsking] = useState<UnassignedMovement | null>(null);
   const paging = useCursorPaging(card.id);
   const list = useQuery<UnassignedPage>({
@@ -205,9 +211,11 @@ export function UnassignedMovements({ card, locale }: { card: CardSummary; local
                   {money(m.amount)}
                 </strong>
               </span>
-              <Button variant="secondary" onClick={() => setAsking(m)} disabled={assign.isPending}>
-                Rever e associar
-              </Button>
+              {writable && (
+                <Button variant="secondary" onClick={() => setAsking(m)} disabled={assign.isPending}>
+                  Rever e associar
+                </Button>
+              )}
             </div>
           </li>
         ))}

@@ -170,3 +170,27 @@ describe('the backup list after a job ends (UI-033)', () => {
     expect(await screen.findByText('home-erp-scheduled-or-manual-20261213T100000Z', {}, { timeout: 8000 })).toBeTruthy();
   }, 15_000);
 });
+
+// Issue #152 (UI-009): a read-only member sees the backups but no control that changes them.
+describe('quem só pode ler (issue #152)', () => {
+  it('vê os backups e o histórico, mas não oferece nenhum controlo de escrita', async () => {
+    const name = 'home-erp-20261127T030000Z';
+    mockApi({
+      'GET /backup/status': { body: { config: { destinationId: 'default', schedule: { kind: 'off', hour: 3, minute: 0, weekday: 0 }, retention: { keepLast: 14 }, nextRun: null }, destinations: [{ id: 'default', ok: true }], running: null, maintenance: null, timezone: 'Europe/Lisbon', appVersion: '0.4.0' } },
+      'GET /backup/backups': { body: [set(name, { lastVerify: { at: '2026-11-27T03:10:00Z', ok: true } })] },
+      'GET /backup/jobs': { body: [] },
+    });
+    renderWithClient(
+      <MemoryRouter>
+        <BackupPage me={{ ...ME, readOnly: true }} />
+      </MemoryRouter>,
+      { ...ME, readOnly: true },
+    );
+    expect(await screen.findByText(name)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Fazer backup agora' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Guardar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Verificar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ensaiar restauro' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Restaurar…' })).toBeNull();
+  });
+});

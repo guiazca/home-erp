@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, type Me } from '../lib/api';
+import { ME, mockApi, renderWithClient } from '../test-utils';
 import { TransferPairingPage } from './TransferPairingPage';
 
 const me = { household: { locale: 'pt-PT' } } as Me;
@@ -35,11 +35,7 @@ const candidates = {
 function show() {
   vi.spyOn(api, 'get').mockResolvedValue(candidates);
   const post = vi.spyOn(api, 'post').mockResolvedValue({});
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <TransferPairingPage me={me} />
-    </QueryClientProvider>,
-  );
+  renderWithClient(<TransferPairingPage me={me} />);
   return post;
 }
 
@@ -74,5 +70,16 @@ describe('UI-019: pairing needs an explicit confirmation', () => {
 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
     expect(post).toHaveBeenCalledWith('/transfers/pair', expect.objectContaining({ debitTransactionId: 't-debit', creditTransactionId: 't-credit' }));
+  });
+});
+
+describe('issue #152: a read-only member sees the transfers but cannot pair them', () => {
+  it('shows the candidate movements without the pairing control', async () => {
+    mockApi({ 'GET /transfers/candidates': { body: candidates } });
+    renderWithClient(<TransferPairingPage me={me} />, { ...ME, readOnly: true });
+
+    expect(await screen.findByText('Transferência Conta A')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Confirmar: é uma transferência' })).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

@@ -16,6 +16,7 @@ import { amountFieldText, amountRule, readDecimal, toApiDecimal } from '../lib/a
 import { PersonSelect } from '../lib/people';
 import { DecimalInput, ErrorAlert, MoneyField } from '../ui';
 import { BillSettlement } from './BillSettlement';
+import { useCanWrite } from '../lib/permissions';
 
 /**
  * Contratos e fornecedores, com a conferência contrato × fatura × banco.
@@ -36,6 +37,7 @@ export function ContractsPage({ me }: { me: Me }) {
   const [editing, setEditing] = useState<ContractItem | 'new' | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showProviders, setShowProviders] = useState(false);
+  const writable = useCanWrite();
   const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/contracts') });
   const providers = useQuery<ProviderFull[]>({ queryKey: ['providers'], queryFn: () => api.get<ProviderFull[]>('/providers') });
 
@@ -55,9 +57,11 @@ export function ContractsPage({ me }: { me: Me }) {
           <button className="secondary" aria-expanded={showProviders} onClick={() => setShowProviders(!showProviders)}>
             Fornecedores
           </button>
-          <button disabled={!suppliers.some((p) => p.isActive)} onClick={() => setEditing(editing === 'new' ? null : 'new')}>
-            Novo contrato
-          </button>
+          {writable && (
+            <button disabled={!suppliers.some((p) => p.isActive)} onClick={() => setEditing(editing === 'new' ? null : 'new')}>
+              Novo contrato
+            </button>
+          )}
         </div>
       </div>
 
@@ -65,7 +69,7 @@ export function ContractsPage({ me }: { me: Me }) {
       {(showProviders || suppliers.length === 0) && (
         <Providers providers={suppliers} onSaved={() => setShowProviders(true)} />
       )}
-      {editing && (
+      {writable && editing && (
         <ContractForm
           key={editing === 'new' ? 'new' : editing.id}
           me={me}
@@ -104,9 +108,11 @@ export function ContractsPage({ me }: { me: Me }) {
                       <button className="secondary" aria-pressed={c.id === selectedId} onClick={() => setSelectedId(c.id === selectedId ? null : c.id)}>
                         Conferir cobranças
                       </button>
-                      <button className="secondary" onClick={() => setEditing(c)}>
-                        Editar
-                      </button>
+                      {writable && (
+                        <button className="secondary" onClick={() => setEditing(c)}>
+                          Editar
+                        </button>
+                      )}
                     </div>
                   </td>
                   <td className="num">
@@ -139,6 +145,7 @@ export function ContractsPage({ me }: { me: Me }) {
 
 function Providers({ providers, onSaved }: { providers: ProviderFull[]; onSaved: () => void }) {
   const refresh = useRefresh();
+  const writable = useCanWrite();
   const [editing, setEditing] = useState<ProviderFull | null>(null);
   const [name, setName] = useState('');
   const [notes, setNotes] = useState('');
@@ -167,6 +174,7 @@ function Providers({ providers, onSaved }: { providers: ProviderFull[]; onSaved:
     <section className="card" style={{ marginBottom: 'var(--space-4)' }}>
       <h2>Fornecedores</h2>
       <ErrorAlert error={save.error ?? toggle.error} />
+      {writable && (
       <form
         className="form-row"
         onSubmit={(e) => {
@@ -195,6 +203,7 @@ function Providers({ providers, onSaved }: { providers: ProviderFull[]; onSaved:
           </div>
         </div>
       </form>
+      )}
       {providers.length > 0 && (
         <div className="table-wrap">
           <table>
@@ -206,21 +215,23 @@ function Providers({ providers, onSaved }: { providers: ProviderFull[]; onSaved:
                     <div className="small muted">
                       {p.contractCount} contrato(s) · {p.billCount} fatura(s){p.notes ? ` · ${p.notes}` : ''}
                     </div>
-                    <div className="row" style={{ marginTop: 'var(--space-1)' }}>
-                      <button
-                        className="secondary"
-                        onClick={() => {
-                          setEditing(p);
-                          setName(p.name);
-                          setNotes(p.notes ?? '');
-                        }}
-                      >
-                        Editar
-                      </button>
-                      <button className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>
-                        {p.isActive ? 'Arquivar' : 'Reativar'}
-                      </button>
-                    </div>
+                    {writable && (
+                      <div className="row" style={{ marginTop: 'var(--space-1)' }}>
+                        <button
+                          className="secondary"
+                          onClick={() => {
+                            setEditing(p);
+                            setName(p.name);
+                            setNotes(p.notes ?? '');
+                          }}
+                        >
+                          Editar
+                        </button>
+                        <button className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>
+                          {p.isActive ? 'Arquivar' : 'Reativar'}
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -715,6 +726,7 @@ function AuditPanel({ path, locale, billId, options, paging }: {
   paging: DebitPaging;
 }) {
   const refresh = useRefresh();
+  const writable = useCanWrite();
   const [toLink, setToLink] = useState('');
   const [share, setShare] = useState('');
   const audit = useQuery<AuditResult>({ queryKey: ['contract-audit', path], queryFn: () => api.get<AuditResult>(path) });
@@ -792,11 +804,14 @@ function AuditPanel({ path, locale, billId, options, paging }: {
                 {formatDate(p.date, locale)} · {p.description} · {money(p.amount)}
                 {p.debitTotal && p.debitTotal !== p.amount ? ` de um débito de ${money(p.debitTotal)}` : ''} · {p.accounts.join(' + ')}
               </span>
-              <button className="secondary" disabled={unlink.isPending} onClick={() => unlink.mutate(p.transactionId)}>
-                Desligar
-              </button>
+              {writable && (
+                <button className="secondary" disabled={unlink.isPending} onClick={() => unlink.mutate(p.transactionId)}>
+                  Desligar
+                </button>
+              )}
             </div>
           ))}
+          {writable && (
           <div className="form-row">
             <DebitSelect id="ck-link" label="Ligar um débito a esta fatura" value={toLink} onChange={setToLink} options={linkable} locale={locale} paging={paging} />
             <MoneyField
@@ -813,14 +828,17 @@ function AuditPanel({ path, locale, billId, options, paging }: {
               </button>
             </div>
           </div>
+          )}
         </>
       )}
 
       <div className="row">
         {/* Também fecha alertas que deixaram de se verificar, por isso fica sempre disponível. */}
-        <button disabled={record.isPending} onClick={() => record.mutate()}>
-          Atualizar «Precisa de atenção»
-        </button>
+        {writable && (
+          <button disabled={record.isPending} onClick={() => record.mutate()}>
+            Atualizar «Precisa de atenção»
+          </button>
+        )}
         {record.data?.alerts && (
           <span className="small muted" role="status">
             {record.data.alerts.created + record.data.alerts.reopened > 0

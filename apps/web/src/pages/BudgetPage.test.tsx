@@ -66,6 +66,17 @@ const baseRoutes = {
 };
 
 describe('BudgetPage', () => {
+  it('mostra o orçamento a um membro só de leitura, sem controlos de escrita (issue #152)', async () => {
+    mockApi({ ...baseRoutes, [STATUS_URL]: { body: status([currency()]) } });
+    renderWithClient(<BudgetPage me={ME} />, { ...ME, readOnly: true });
+
+    expect(await screen.findByText('Supermercado')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Novo limite' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Editar limite' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Eliminar limite' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Mês anterior' })).toBeTruthy();
+  });
+
   it('sem limites nem despesas no mês, diz isso e não mostra secções', async () => {
     mockApi({ ...baseRoutes, [STATUS_URL]: { body: status([]) } });
     renderWithClient(<BudgetPage me={ME} />);

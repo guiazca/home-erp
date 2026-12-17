@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, cleanup } from '@testing-library/react';
+import { screen, cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, type Me } from '../lib/api';
+import { renderWithClient } from '../test-utils';
 import { TransferPairingPage } from './TransferPairingPage';
 
 const me = { household: { locale: 'pt-PT' } } as Me;
@@ -11,11 +11,7 @@ const period = { from: '2026-10-01', to: '2026-10-31' };
 
 function show(response: object) {
   vi.spyOn(api, 'get').mockResolvedValue(response);
-  render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <TransferPairingPage me={me} />
-    </QueryClientProvider>,
-  );
+  renderWithClient(<TransferPairingPage me={me} />);
 }
 
 afterEach(() => {

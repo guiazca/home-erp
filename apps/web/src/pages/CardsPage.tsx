@@ -8,10 +8,12 @@ import { STATEMENT_STATUS_LABELS, formatDate, formatMoney } from '../lib/format'
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 import { CardRefundForm, UnassignedMovements } from './CardTools';
 import { CardPaymentForm } from './CardPaymentForm';
+import { useCanWrite } from '../lib/permissions';
 
 export function CardsPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
   const [showForm, setShowForm] = useState(false);
   const [openCardId, setOpenCardId] = useState<string | null>(null);
   const [refundCardId, setRefundCardId] = useState<string | null>(null);
@@ -66,12 +68,14 @@ export function CardsPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Cartões</h1>
-        <button onClick={() => setShowForm(!showForm)}>
-          {showForm ? 'Cancelar' : 'Novo cartão'}
-        </button>
+        {writable && (
+          <button onClick={() => setShowForm(!showForm)}>
+            {showForm ? 'Cancelar' : 'Novo cartão'}
+          </button>
+        )}
       </div>
 
-      {showForm && (
+      {writable && showForm && (
         <form
           className="card"
           style={{ marginBottom: 'var(--space-5)' }}
@@ -197,15 +201,17 @@ export function CardsPage({ me }: { me: Me }) {
               </div>
 
               <CardActions card={card} accounts={accounts ?? []} />
-              <button
-                className="secondary"
-                style={{ marginTop: 'var(--space-2)', marginRight: 'var(--space-2)' }}
-                onClick={() => setPaying(paying?.cardId === card.id ? null : { cardId: card.id })}
-                aria-expanded={paying?.cardId === card.id}
-              >
-                Pagar cartão
-              </button>
-              {card.status === 'ACTIVE' && (
+              {writable && (
+                <button
+                  className="secondary"
+                  style={{ marginTop: 'var(--space-2)', marginRight: 'var(--space-2)' }}
+                  onClick={() => setPaying(paying?.cardId === card.id ? null : { cardId: card.id })}
+                  aria-expanded={paying?.cardId === card.id}
+                >
+                  Pagar cartão
+                </button>
+              )}
+              {writable && card.status === 'ACTIVE' && (
                 <button
                   className="secondary"
                   style={{ marginTop: 'var(--space-2)' }}
@@ -215,7 +221,7 @@ export function CardsPage({ me }: { me: Me }) {
                   Registar devolução
                 </button>
               )}
-              {paying?.cardId === card.id && (
+              {writable && paying?.cardId === card.id && (
                 <CardPaymentForm
                   key={paying.statementId ?? 'oldest'}
                   card={card}
@@ -226,7 +232,7 @@ export function CardsPage({ me }: { me: Me }) {
                   onCancel={() => setPaying(null)}
                 />
               )}
-              {refundCardId === card.id && (
+              {writable && refundCardId === card.id && (
                 <CardRefundForm card={card} locale={locale} onClose={() => setRefundCardId(null)} />
               )}
 
@@ -289,6 +295,7 @@ function StatementList({
   locale: string;
   onPay: (statementId: string) => void;
 }) {
+  const writable = useCanWrite();
   const statementsQuery = useQuery<Statement[]>({
     queryKey: ['statements', card.id],
     queryFn: () => api.get<Statement[]>(`/cards/${card.id}/statements`),
@@ -350,7 +357,7 @@ function StatementList({
                     </span>
                   </td>
                   <td>
-                    {outstanding > 0 && (
+                    {writable && outstanding > 0 && (
                       <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onPay(s.id)}>
                         Pagar
                       </button>
@@ -369,6 +376,7 @@ function StatementList({
 
 function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[] }) {
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(card.name);
   const [storedLimit] = useState(() => amountFieldText(card.creditLimit, card.currency));
@@ -428,14 +436,18 @@ function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[
           {problem.detail ?? problem.title}
         </div>
       )}
-      <button className="secondary" onClick={() => setEditing(!editing)} aria-expanded={editing}>
-        {editing ? 'Cancelar edição' : 'Editar'}
-      </button>{' '}
-      <button className="secondary" onClick={onToggle} disabled={toggle.isPending}>
-        {archived ? 'Reativar' : 'Arquivar'}
-      </button>
+      {writable && (
+        <>
+          <button className="secondary" onClick={() => setEditing(!editing)} aria-expanded={editing}>
+            {editing ? 'Cancelar edição' : 'Editar'}
+          </button>{' '}
+          <button className="secondary" onClick={onToggle} disabled={toggle.isPending}>
+            {archived ? 'Reativar' : 'Arquivar'}
+          </button>
+        </>
+      )}
 
-      {editing && (
+      {writable && editing && (
         <form
           style={{ marginTop: 'var(--space-3)' }}
           onSubmit={(e) => {

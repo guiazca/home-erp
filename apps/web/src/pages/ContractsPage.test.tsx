@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { ContractsPage } from './ContractsPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
 
@@ -25,6 +25,24 @@ const routes = {
 };
 
 describe('ContractsPage', () => {
+  it('shows contracts and suppliers to a read-only member without write controls (issue #152)', async () => {
+    mockApi({ ...routes, 'GET /contracts/c1/bills': { body: { items: [], nextCursor: null } } });
+    renderWithClient(<ContractsPage me={ME} />, { ...ME, readOnly: true });
+
+    expect(await screen.findByText('Internet')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Conferir cobranças' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Novo contrato' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Arquivar' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fornecedores' }));
+    const panel = (await screen.findByRole('heading', { name: 'Fornecedores' })).closest('section')!;
+    expect(within(panel).getByText(/Telecom Ficticia/)).toBeTruthy();
+    expect(within(panel).queryByRole('button', { name: 'Criar fornecedor' })).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Editar' })).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Arquivar' })).toBeNull();
+  });
+
   it('shows the three levels and the explanation the API gives for a divergent debit', async () => {
     mockApi({
       ...routes,

@@ -14,7 +14,7 @@ import { formatDate } from '../lib/format';
 import { ASSET_CLASS_LABELS, ASSET_CLASSES, hasFixedIncomeFields, requiresCode } from '../lib/investments';
 import { StatusBadge } from '../lib/StatusBadge';
 import { PersonSelect } from '../lib/people';
-import { canWrite } from '../lib/permissions';
+import { useCanWrite } from '../lib/permissions';
 
 /**
  * Cadastro de carteiras e ativos brasileiros (incremento 1).
@@ -31,8 +31,8 @@ export function InvestmentsPage({ me }: { me: Me }) {
         nem rentabilidade.
       </p>
       <div className="stack">
-        <PortfoliosSection writable={canWrite(me)} />
-        <AssetsSection locale={me.household.locale} writable={canWrite(me)} />
+        <PortfoliosSection />
+        <AssetsSection locale={me.household.locale} />
       </div>
     </>
   );
@@ -40,7 +40,8 @@ export function InvestmentsPage({ me }: { me: Me }) {
 
 const problemOf = (e: unknown) => (e instanceof ApiError ? e.problem : null);
 
-function PortfoliosSection({ writable }: { writable: boolean }) {
+function PortfoliosSection() {
+  const writable = useCanWrite();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<InvestmentPortfolio | null>(null);
@@ -216,7 +217,8 @@ function PortfolioForm({
   );
 }
 
-function AssetsSection({ locale, writable }: { locale: string; writable: boolean }) {
+function AssetsSection({ locale }: { locale: string }) {
+  const writable = useCanWrite();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<InvestmentAsset | null>(null);

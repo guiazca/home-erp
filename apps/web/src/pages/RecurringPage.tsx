@@ -5,6 +5,7 @@ import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal, toFieldText } from '../lib/amount';
 import type { ContractItem } from '../lib/contracts';
 import { PersonSelect } from '../lib/people';
+import { useCanWrite } from '../lib/permissions';
 import { DecimalInput, ErrorAlert, QueryState, SelectField } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
 
@@ -33,6 +34,7 @@ const CHARGE_STATUS: Record<string, { label: string; badge: string }> = {
 export function RecurringPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
   const [editing, setEditing] = useState<RecurringRule | 'new' | null>(null);
 
   const recurring = useQuery<RecurringRule[]>({
@@ -70,7 +72,7 @@ export function RecurringPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Recorrências</h1>
-        <button onClick={() => setEditing(editing ? null : 'new')}>{editing ? 'Cancelar' : 'Nova recorrência'}</button>
+        {writable && <button onClick={() => setEditing(editing ? null : 'new')}>{editing ? 'Cancelar' : 'Nova recorrência'}</button>}
       </div>
       <p className="muted small" style={{ marginTop: 0 }}>
         O que costuma ser cobrado todos os meses, anos… O sistema gera as próximas cobranças esperadas e avisa quando uma não
@@ -84,7 +86,7 @@ export function RecurringPage({ me }: { me: Me }) {
         </div>
       )}
 
-      {editing && (
+      {writable && editing && (
         <RuleForm
           key={editing === 'new' ? 'new' : editing.id}
           rule={editing === 'new' ? null : editing}
@@ -127,7 +129,7 @@ export function RecurringPage({ me }: { me: Me }) {
                     </span>
                   </td>
                   <td>
-                    <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />
+                    {writable && <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />}
                   </td>
                 </tr>
               ))}
@@ -180,14 +182,16 @@ export function RecurringPage({ me }: { me: Me }) {
                       <span className={`badge ${r.isActive ? 'badge--positive' : 'badge--neutral'}`}>{r.isActive ? 'Ativa' : 'Pausada'}</span>
                     </td>
                     <td>
-                      <div className="row">
-                        <button className="secondary" onClick={() => setEditing(r)}>
-                          Editar
-                        </button>
-                        <button className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(r)}>
-                          {r.isActive ? 'Pausar' : 'Reativar'}
-                        </button>
-                      </div>
+                      {writable && (
+                        <div className="row">
+                          <button className="secondary" onClick={() => setEditing(r)}>
+                            Editar
+                          </button>
+                          <button className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(r)}>
+                            {r.isActive ? 'Pausar' : 'Reativar'}
+                          </button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );

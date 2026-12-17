@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me, type PairSide, type TransferCandidates } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
+import { useCanWrite } from '../lib/permissions';
 import { ErrorAlert, Loading, SelectField } from '../ui';
 
 /**
@@ -13,6 +14,7 @@ import { ErrorAlert, Loading, SelectField } from '../ui';
 export function TransferPairingPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
   const { data, isError, error: loadError } = useQuery<TransferCandidates>({
     queryKey: ['transfer-candidates'],
     queryFn: () => api.get<TransferCandidates>('/transfers/candidates'),
@@ -118,33 +120,35 @@ export function TransferPairingPage({ me }: { me: Me }) {
                   {side(c.credit)}
                 </div>
               </div>
-              {c.cardPayment ? (
-                <CardPaymentConfirm
-                  option={c.cardPayment}
-                  locale={locale}
-                  currency={c.credit.currency}
-                  selected={statementChoice[c.credit.transactionId] ?? c.cardPayment.suggestedStatementId ?? ''}
-                  onSelect={(id) => setStatementChoice({ ...statementChoice, [c.credit.transactionId]: id })}
-                  pending={pair.isPending}
-                  onConfirm={(statementId, allowExcess) =>
-                    pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId, statementId, allowExcess })
-                  }
-                />
-              ) : (
-                <div style={{ marginTop: 'var(--space-3)' }}>
-                  {confirming === pairKey(c) ? (
-                    <PairingConfirm
+              {c.cardPayment
+                ? writable && (
+                    <CardPaymentConfirm
+                      option={c.cardPayment}
+                      locale={locale}
+                      currency={c.credit.currency}
+                      selected={statementChoice[c.credit.transactionId] ?? c.cardPayment.suggestedStatementId ?? ''}
+                      onSelect={(id) => setStatementChoice({ ...statementChoice, [c.credit.transactionId]: id })}
                       pending={pair.isPending}
-                      onCancel={() => setConfirming(null)}
-                      onConfirm={() => pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId })}
+                      onConfirm={(statementId, allowExcess) =>
+                        pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId, statementId, allowExcess })
+                      }
                     />
-                  ) : (
-                    <button disabled={pair.isPending} onClick={() => setConfirming(pairKey(c))}>
-                      Confirmar: é uma transferência
-                    </button>
+                  )
+                : writable && (
+                    <div style={{ marginTop: 'var(--space-3)' }}>
+                      {confirming === pairKey(c) ? (
+                        <PairingConfirm
+                          pending={pair.isPending}
+                          onCancel={() => setConfirming(null)}
+                          onConfirm={() => pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId })}
+                        />
+                      ) : (
+                        <button disabled={pair.isPending} onClick={() => setConfirming(pairKey(c))}>
+                          Confirmar: é uma transferência
+                        </button>
+                      )}
+                    </div>
                   )}
-                </div>
-              )}
             </div>
           ))}
           {data.boundaryPairs ? (

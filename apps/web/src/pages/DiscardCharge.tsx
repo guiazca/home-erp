@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { Button, ConfirmDialog, ErrorAlert } from '../ui';
+import { useCanWrite } from '../lib/permissions';
 
 /**
  * A charge that will not arrive (decision D17). It stops being expected or
@@ -9,6 +10,7 @@ import { Button, ConfirmDialog, ErrorAlert } from '../ui';
  */
 export function DiscardCharge({ chargeId, label, onDone }: { chargeId: string; label: string; onDone?: () => void }) {
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
   const [asking, setAsking] = useState(false);
   const discard = useMutation({
     mutationFn: (reason: string) => api.post(`/recurring/charges/${chargeId}/dismiss`, { reason }),
@@ -21,9 +23,11 @@ export function DiscardCharge({ chargeId, label, onDone }: { chargeId: string; l
   });
   return (
     <>
-      <Button variant="secondary" busy={discard.isPending} onClick={() => setAsking(true)} aria-label={`Descartar a cobrança ${label}`}>
-        Descartar
-      </Button>
+      {writable && (
+        <Button variant="secondary" busy={discard.isPending} onClick={() => setAsking(true)} aria-label={`Descartar a cobrança ${label}`}>
+          Descartar
+        </Button>
+      )}
       <ErrorAlert error={discard.error} />
       {asking && (
         <ConfirmDialog

@@ -30,6 +30,20 @@ const item = {
   },
 };
 
+describe('issue #152: a read-only member sees the inbox but no write control', () => {
+  it('shows the item and its evidence, but no resolve, snooze, ignore or run-checks control', async () => {
+    mockApi({ 'GET /inbox': { body: { items: [item], nextCursor: null } } });
+    renderWithClient(<InboxPage me={ME} />, { ...ME, readOnly: true });
+
+    expect(await screen.findByRole('heading', { name: 'Diferença no pagamento' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ver evidência' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Verificar agora' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Resolvido' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Adiar 7 dias' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ignorar' })).toBeNull();
+  });
+});
+
 describe('percentagem da diferença com decimal português (UI-020)', () => {
   it('mostra 12,5% e não 12.5% na evidência', async () => {
     mockApi({ 'GET /inbox': { body: { items: [item], nextCursor: null } } });

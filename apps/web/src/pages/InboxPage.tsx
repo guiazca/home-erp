@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, type InboxItem, type Me } from '../lib/api';
 import { formatMoney, todayIso } from '../lib/format';
+import { useCanWrite } from '../lib/permissions';
 import { QueryState } from '../ui';
 
 /**
@@ -34,6 +35,7 @@ const KIND_LABELS: Record<string, string> = {
 export function InboxPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
   const [expanded, setExpanded] = useState<string | null>(null);
 
   // A fila chega por páginas: "Carregar mais" pede a seguinte, nunca a trunca em silêncio.
@@ -80,13 +82,15 @@ export function InboxPage({ me }: { me: Me }) {
             O que o sistema encontrou e ainda não foi resolvido.
           </p>
         </div>
-        <button
-          className="secondary"
-          onClick={() => runChecks.mutate()}
-          disabled={runChecks.isPending}
-        >
-          {runChecks.isPending ? 'A verificar…' : 'Verificar agora'}
-        </button>
+        {writable && (
+          <button
+            className="secondary"
+            onClick={() => runChecks.mutate()}
+            disabled={runChecks.isPending}
+          >
+            {runChecks.isPending ? 'A verificar…' : 'Verificar agora'}
+          </button>
+        )}
       </div>
 
       {items.length === 0 ? (
@@ -198,28 +202,30 @@ export function InboxPage({ me }: { me: Me }) {
                   </div>
                 )}
 
-                <div className="row" style={{ marginTop: 'var(--space-4)' }}>
-                  <button
-                    onClick={() => resolve.mutate({ id: item.id, action: 'RESOLVED' })}
-                    disabled={resolve.isPending}
-                  >
-                    Resolvido
-                  </button>
-                  <button
-                    className="secondary"
-                    onClick={() => snooze.mutate(item.id)}
-                    disabled={snooze.isPending}
-                  >
-                    Adiar 7 dias
-                  </button>
-                  <button
-                    className="secondary"
-                    onClick={() => resolve.mutate({ id: item.id, action: 'DISMISSED' })}
-                    disabled={resolve.isPending}
-                  >
-                    Ignorar
-                  </button>
-                </div>
+                {writable && (
+                  <div className="row" style={{ marginTop: 'var(--space-4)' }}>
+                    <button
+                      onClick={() => resolve.mutate({ id: item.id, action: 'RESOLVED' })}
+                      disabled={resolve.isPending}
+                    >
+                      Resolvido
+                    </button>
+                    <button
+                      className="secondary"
+                      onClick={() => snooze.mutate(item.id)}
+                      disabled={snooze.isPending}
+                    >
+                      Adiar 7 dias
+                    </button>
+                    <button
+                      className="secondary"
+                      onClick={() => resolve.mutate({ id: item.id, action: 'DISMISSED' })}
+                      disabled={resolve.isPending}
+                    >
+                      Ignorar
+                    </button>
+                  </div>
+                )}
               </article>
             );
           })}

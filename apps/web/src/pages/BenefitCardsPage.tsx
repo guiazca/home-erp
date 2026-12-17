@@ -15,6 +15,7 @@ import { StatusBadge } from '../lib/StatusBadge';
 import { BenefitImport } from './BenefitImport';
 import { BenefitReport } from './BenefitReport';
 import { ConfirmDialog, DecimalInput, ErrorAlert } from '../ui';
+import { useCanWrite } from '../lib/permissions';
 
 /**
  * Cartões alimentação/refeição (ADR-0017). Saldo próprio, separado do dinheiro
@@ -121,6 +122,7 @@ export function BenefitCardsPage({ me }: { me: Me }) {
   const [action, setAction] = useState<Action>(null);
   /** View filter only: everyone in the household can see every card. */
   const [personId, setPersonId] = useState('');
+  const writable = useCanWrite();
 
   const overview = useQuery<BenefitOverview>({
     queryKey: ['benefit-cards', personId],
@@ -140,16 +142,18 @@ export function BenefitCardsPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Cartões alimentação</h1>
-        <button onClick={() => setCreating(!creating)} aria-expanded={creating}>
-          Novo cartão
-        </button>
+        {writable && (
+          <button onClick={() => setCreating(!creating)} aria-expanded={creating}>
+            Novo cartão
+          </button>
+        )}
       </div>
 
       <div className="form-row">
         <PersonSelect label="Ver cartões de" value={personId} onChange={(v) => { setPersonId(v); setSelectedId(null); }} emptyLabel="Toda a família" />
       </div>
 
-      {creating && <CardForm me={me} onDone={() => setCreating(false)} />}
+      {creating && writable && <CardForm me={me} onDone={() => setCreating(false)} />}
 
       {cards.length === 0 ? (
         <div className="card empty">
@@ -356,6 +360,7 @@ function CardDetail({
 }) {
   const locale = me.household.locale;
   const refresh = useRefresh();
+  const writable = useCanWrite();
   const active = card.status === 'ACTIVE';
   const history = useQuery<{ movements: BenefitMovement[] }>({
     queryKey: ['benefit-movements', card.id],
@@ -379,7 +384,7 @@ function CardDetail({
       <div className="spread" style={{ flexWrap: 'wrap' }}>
         <h2 style={{ margin: 0 }}>{card.name}</h2>
         <div className="row">
-          {active && (
+          {active && writable && (
             <>
               <button onClick={() => setAction({ type: 'purchase' })}>Registar compra</button>
               <button className="secondary" onClick={() => setAction({ type: 'topUp' })}>
@@ -390,16 +395,20 @@ function CardDetail({
               </button>
             </>
           )}
-          <button className="secondary" onClick={() => setAction({ type: 'edit' })}>
-            Editar
-          </button>
-          <button
-            className="secondary"
-            disabled={toggle.isPending}
-            onClick={() => setConfirming({ type: 'toggle' })}
-          >
-            {active ? 'Arquivar' : 'Reativar'}
-          </button>
+          {writable && (
+            <>
+              <button className="secondary" onClick={() => setAction({ type: 'edit' })}>
+                Editar
+              </button>
+              <button
+                className="secondary"
+                disabled={toggle.isPending}
+                onClick={() => setConfirming({ type: 'toggle' })}
+              >
+                {active ? 'Arquivar' : 'Reativar'}
+              </button>
+            </>
+          )}
         </div>
       </div>
       <ErrorAlert error={toggle.error ?? cancel.error} />
@@ -436,11 +445,11 @@ function CardDetail({
       )}
 
       <div style={{ marginTop: 'var(--space-3)' }}>
-        {action?.type === 'edit' && <CardForm me={me} card={card} onDone={close} />}
-        {action?.type === 'topUp' && <TopUpForm card={card} onDone={close} />}
-        {action?.type === 'import' && <BenefitImport me={me} card={card} movements={history.data?.movements ?? []} onClose={close} />}
-        {action?.type === 'purchase' && <PurchaseForm card={card} onDone={close} />}
-        {action?.type === 'reverse' && (
+        {writable && action?.type === 'edit' && <CardForm me={me} card={card} onDone={close} />}
+        {writable && action?.type === 'topUp' && <TopUpForm card={card} onDone={close} />}
+        {writable && action?.type === 'import' && <BenefitImport me={me} card={card} movements={history.data?.movements ?? []} onClose={close} />}
+        {writable && action?.type === 'purchase' && <PurchaseForm card={card} onDone={close} />}
+        {writable && action?.type === 'reverse' && (
           <ReversalForm key={action.movement.transactionId} card={card} purchase={action.movement} onDone={close} />
         )}
       </div>
@@ -477,7 +486,7 @@ function CardDetail({
                         {m.kind === 'EXPENSE' && m.category ? ` · ${m.category}` : null}
                         {m.otherPayments.map((o) => ` · + ${formatMoney(o.amount, card.currency, locale)} de ${o.accountName}`)}
                       </div>
-                      {!cancelled && active && (
+                      {!cancelled && active && writable && (
                         <div className="row" style={{ marginTop: 'var(--space-1)' }}>
                           {reversible && (
                             <button className="secondary" onClick={() => setAction({ type: 'reverse', movement: m })}>

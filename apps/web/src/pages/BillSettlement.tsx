@@ -4,6 +4,7 @@ import { api, type BillSettlementDetail } from '../lib/api';
 import { Alert, Button, ConfirmDialog, ErrorAlert, MoneyField } from '../ui';
 import { formatDate, formatMoney } from '../lib/format';
 import { amountFieldText, amountRule, readField } from '../lib/amount';
+import { useCanWrite } from '../lib/permissions';
 
 const KIND_LABELS = { REDUCTION: 'Fatura reduzida', REOPENED: 'Volta a estar em dívida' } as const;
 type Kind = keyof typeof KIND_LABELS;
@@ -14,6 +15,7 @@ type Kind = keyof typeof KIND_LABELS;
  */
 export function BillSettlement({ billId, locale }: { billId: string; locale: string }) {
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
   // null = untouched: the whole pending amount.
   const [typed, setTyped] = useState<string | null>(null);
   const [asking, setAsking] = useState<Kind | null>(null);
@@ -59,22 +61,26 @@ export function BillSettlement({ billId, locale }: { billId: string; locale: str
             <strong>Regularização pendente.</strong> Foram devolvidos {money(s.pending)} desta fatura. Até indicar o que
             aconteceu, a fatura conta como estava e nenhuma dívida nova é assumida.
           </Alert>
-          <MoneyField
-            currency={s.currency}
-            prefilled={prefilled}
-            label={`Valor a regularizar (${s.currency})`}
-            hint="Pode regularizar em partes."
-            value={amount}
-            onChange={setTyped}
-          />
-          <div className="row">
-            <Button variant="secondary" disabled={!reading.ok || decide.isPending} onClick={() => setAsking('REDUCTION')}>
-              O fornecedor reduziu a fatura
-            </Button>
-            <Button variant="secondary" disabled={!reading.ok || decide.isPending} onClick={() => setAsking('REOPENED')}>
-              O valor volta a estar em dívida
-            </Button>
-          </div>
+          {writable && (
+            <>
+              <MoneyField
+                currency={s.currency}
+                prefilled={prefilled}
+                label={`Valor a regularizar (${s.currency})`}
+                hint="Pode regularizar em partes."
+                value={amount}
+                onChange={setTyped}
+              />
+              <div className="row">
+                <Button variant="secondary" disabled={!reading.ok || decide.isPending} onClick={() => setAsking('REDUCTION')}>
+                  O fornecedor reduziu a fatura
+                </Button>
+                <Button variant="secondary" disabled={!reading.ok || decide.isPending} onClick={() => setAsking('REOPENED')}>
+                  O valor volta a estar em dívida
+                </Button>
+              </div>
+            </>
+          )}
         </>
       )}
       {s.adjustments.length > 0 && (
@@ -85,7 +91,7 @@ export function BillSettlement({ billId, locale }: { billId: string; locale: str
                 {formatDate(a.createdAt.slice(0, 10), locale)} · {KIND_LABELS[a.kind]} · {money(a.amount)}
                 {a.revokedAt ? ` · Anulada: ${a.revokeReason}` : ''}
               </span>
-              {!a.revokedAt && (
+              {!a.revokedAt && writable && (
                 <Button
                   variant="secondary"
                   onClick={() => setRevoking(a.id)}

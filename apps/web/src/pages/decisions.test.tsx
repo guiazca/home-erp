@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { DiscardCharge } from './DiscardCharge';
-import { mockApi, renderWithClient } from '../test-utils';
+import { ME, mockApi, renderWithClient } from '../test-utils';
 
 afterEach(() => {
   cleanup();
@@ -21,5 +21,14 @@ describe('discarding a charge (D17)', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Descartar cobrança' }));
     await waitFor(() => expect(calls[0]?.body).toEqual({ reason: 'contrato cancelado' }));
     await waitFor(() => expect(done).toHaveBeenCalled());
+  });
+});
+
+describe('discarding a charge for a read-only member (issue #152)', () => {
+  it('offers no discard button', () => {
+    mockApi({});
+    const { container } = renderWithClient(<DiscardCharge chargeId="c1" label="Ginásio" />, { ...ME, readOnly: true });
+    expect(screen.queryByRole('button', { name: 'Descartar a cobrança Ginásio' })).toBeNull();
+    expect(container.textContent).toBe('');
   });
 });

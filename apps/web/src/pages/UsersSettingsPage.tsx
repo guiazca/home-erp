@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type InstanceInfo } from '../lib/api';
+import { useCanWrite } from '../lib/permissions';
 
 /**
  * Configurações → Utilizadores. O cadastro público só pode ser alterado pelo
@@ -8,6 +9,7 @@ import { api, ApiError, type InstanceInfo } from '../lib/api';
  */
 export function UsersSettingsPage() {
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
   const { data, isLoading, isError } = useQuery<InstanceInfo>({
     queryKey: ['instance'],
     queryFn: () => api.get<InstanceInfo>('/instance'),
@@ -46,7 +48,7 @@ export function UsersSettingsPage() {
                 </span>
               </p>
             </div>
-            {data.isInstanceAdmin && (
+            {writable && data.isInstanceAdmin && (
               <button
                 className={data.registrationOpen ? undefined : 'secondary'}
                 disabled={toggle.isPending}

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { BillSettlement } from './BillSettlement';
-import { mockApi, renderWithClient } from '../test-utils';
+import { ME, mockApi, renderWithClient } from '../test-utils';
 import type { BillSettlementDetail } from '../lib/api';
 
 afterEach(() => {
@@ -44,5 +44,19 @@ describe('BillSettlement (C7-C)', () => {
     fireEvent.change(within(dialog).getByLabelText('Motivo'), { target: { value: 'engano' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Anular decisão' }));
     await waitFor(() => expect(calls.find((c) => c.path.endsWith('/revoke'))?.body).toEqual({ reason: 'engano' }));
+  });
+});
+
+describe('BillSettlement for a read-only member (issue #152)', () => {
+  it('shows the returned money but no decision or revoke control', async () => {
+    const adjustments = [{ id: 'a1', kind: 'REOPENED' as const, amount: '20.000000', note: null, createdAt: '2026-11-26T10:00:00Z', revokedAt: null, revokeReason: null }];
+    mockApi({ 'GET /bills/b1/settlement': { body: detail({ adjustments }) } });
+    renderWithClient(<BillSettlement billId="b1" locale="pt-PT" />, { ...ME, readOnly: true });
+
+    expect(await screen.findByText(/nenhuma dívida nova é assumida/)).toBeTruthy();
+    expect(screen.getByText(/Volta a estar em dívida · /)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'O fornecedor reduziu a fatura' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'O valor volta a estar em dívida' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Anular a decisão/ })).toBeNull();
   });
 });

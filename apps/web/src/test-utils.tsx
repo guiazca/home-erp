@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import type { Me } from './lib/api';
+import { PermissionProvider } from './lib/permissions';
 
 /** Utilizador fictício para os testes de componentes. */
 export const ME: Me = {
@@ -47,7 +48,12 @@ export function mockApi(routes: Record<string, Answer | ((call: FetchCall) => An
 }
 
 /** Renderiza com um QueryClient novo e sem repetições (falhas aparecem logo). */
-export function renderWithClient(ui: ReactElement) {
+/** `me` sets what the screen may offer (issue #152); by default, a member who can write. */
+export function renderWithClient(ui: ReactElement, me: Me = ME) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return render(
+    <QueryClientProvider client={client}>
+      <PermissionProvider me={me}>{ui}</PermissionProvider>
+    </QueryClientProvider>,
+  );
 }

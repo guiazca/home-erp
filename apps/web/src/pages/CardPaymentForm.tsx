@@ -4,6 +4,7 @@ import { api, ApiError, type Account, type CardSummary, type Statement } from '.
 import { FormCard, MoneyField, SelectField, TextField } from '../ui';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
+import { useCanWrite } from '../lib/permissions';
 
 /** A bank expense that may already hold this debit: the person decides, the server never guesses. */
 type BankChoice = { kind: 'link'; id: string } | { kind: 'separate' } | null;
@@ -45,6 +46,7 @@ export function CardPaymentForm({
   onCancel?: () => void;
 }) {
   const queryClient = useQueryClient();
+  const writable = useCanWrite();
   // One key per opened form: sending it twice pays once.
   const [idempotencyKey] = useState(newKey);
   const [fromAccountId, setFrom] = useState(initialFromAccountId ?? '');
@@ -111,6 +113,9 @@ export function CardPaymentForm({
   // The warning is shown only while no choice is made; once one is, a refusal is the form error.
   const bankAlert = bankChoice === null && apiAmount !== null && (bankConflict || (candidates.data ?? []).length > 0);
   const formError = bankConflict && bankAlert ? undefined : (pay.error ?? statements.error);
+
+  // Paying is a write: a member who cannot write gets no payment form (issue #152).
+  if (!writable) return null;
 
   return (
     <FormCard
