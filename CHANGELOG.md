@@ -6,6 +6,12 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 projeto adere a [Semantic Versioning](https://semver.org/lang/pt-BR/). Enquanto o
 MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instável.
 
+## [Não lançado]
+
+### Corrigido
+
+- **Dados em cache sem aviso** (UI-004 residual, [#135](https://github.com/guiazca/home-erp/issues/135)): quando a atualização de uma lista falha, o ecrã continua a mostrar os dados anteriores com um aviso «Estes dados podem estar desatualizados». Aplica-se a carteiras, ativos, compras e categorias de reembolso, candidatos e faturas de pagamento de cartão, e categorias e contas dos benefícios e da importação.
+
 ## [1.0.0] — 2026-12-14
 
 O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convites, reembolsos) segue para a 0.4.0.
