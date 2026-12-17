@@ -57,7 +57,7 @@ Cada um passa a ser um problema no momento em que `ui/` sair dessa pasta.
 - **35 ficheiros** em `apps/web/src` importam o *barrel* `ui` (contagem por
   `from '…ui'`; não foram contadas importações dinâmicas).
 - **Nenhum** consumidor fora de `apps/web`.
-- **Nenhuma** aplicação React prevista no [roadmap de gates](../plans/00-roadmap-gates.md)
+- **Nenhuma** aplicação React prevista no [roadmap](../plans/00-roadmap.md)
   para além da web. O roadmap não menciona um segundo cliente de interface.
 
 Storybook não conta como segundo consumidor. Vive em `apps/web/.storybook/`
@@ -104,8 +104,8 @@ ficarem registadas:
 
 1. **Existe um segundo consumidor de interface React** que precisa dos componentes
    e que não é a aplicação web. Um Storybook, um protótipo ou um teste não contam.
-2. **O consumidor está aprovado ou no roadmap** por um gate aberto, não apenas
-   imaginado.
+2. **O consumidor está aprovado ou no roadmap** por decisão registada do
+   proprietário, não apenas imaginado.
 3. **Os acoplamentos da secção 1.3 estão resolvidos** ou têm plano próprio
    (lote M1 abaixo). Em particular, `ui/` não importa `lib/api` nem `lib/amount`.
 4. **Há uma decisão registada** em ADR, porque a passagem altera a estrutura do
@@ -191,3 +191,6 @@ Reabrir esta área quando **qualquer** destes for verdade e estiver medido:
   de lint e CI, acoplamentos de `ui/` com `lib/api` e `lib/amount`, e
   discrepâncias entre ADR-0007, ADR-0008 e o estado atual. Recomendação: manter em
   `apps/web`. Sem alterações ao código.
+- **17/12/2026.** Correção de ligações: a referência ao roadmap de gates
+  (`00-roadmap-gates.md`), removido na `main` por `55b58f9`, passa a apontar para
+  `00-roadmap.md`. Rebase sobre `origin/main` `55b58f9`. Sem alterações ao código.
