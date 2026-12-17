@@ -224,6 +224,7 @@ model Household {
   investmentPortfolios InvestmentPortfolio[]
   investmentAssets     InvestmentAsset[]
   reportingRates       ReportingRate[]
+  documentInboxItems   DocumentInboxItem[]
   discrepancies        Discrepancy[]
   reviewItems          ReviewItem[]
   files                FileObject[]
@@ -400,6 +401,9 @@ model Session {
   /// não é aceite. Revogar esse acesso termina a credencial, mesmo que o utilizador
   /// mantenha outro household.
   apiHouseholdId String? @db.Uuid
+  /// Credencial de leitura que também pode submeter QR à pilha de documentos (ADR-0035).
+  /// Só tem efeito com `apiReadOnly`, e só na rota de submissão marcada.
+  apiSubmitInbox Boolean @default(false)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -1720,4 +1724,42 @@ model CredentialFailure {
   @@index([failedAt])
   @@index([accountKey])
   @@map("credential_failures")
+}
+
+// ===========================================================================
+// Pilha de documentos por rever (#231, ADR-0035)
+// ===========================================================================
+
+/// Documento submetido à pilha de revisão. Guarda só os campos lidos do QR e nunca o
+/// texto bruto. Não cria movimentos: a revisão e a importação são decisões do utilizador.
+model DocumentInboxItem {
+  id                String   @id @db.Uuid
+  householdId       String   @db.Uuid
+  status            String   @default("PENDING") @db.VarChar(16)
+  source            String   @default("QR_FISCAL") @db.VarChar(16)
+  /// SHA-256 do texto do QR (sem espaços exteriores). Um mesmo documento não entra duas vezes.
+  contentHash       String   @db.Char(64)
+  issuerNif         String   @db.Char(9)
+  customerNif       String   @db.Char(9)
+  documentType      String   @db.VarChar(4)
+  documentStatus    String   @db.Char(1)
+  documentDate      DateTime @db.Date
+  documentNumber    String   @db.VarChar(60)
+  atcud             String   @db.VarChar(100)
+  totalTaxes        Decimal  @db.Decimal(20, 6)
+  grossTotal        Decimal  @db.Decimal(20, 6)
+  hashFour          String   @db.Char(4)
+  certificateNumber String   @db.VarChar(20)
+  /// Avisos da leitura (campos opcionais em falta), tal como foram calculados na submissão.
+  warnings          String[]
+  createdByUserId   String   @db.Uuid
+  createdByActor    ActorType @default(HUMAN)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  household Household @relation(fields: [householdId], references: [id], onDelete: Cascade)
+
+  @@unique([householdId, contentHash])
+  @@index([householdId, status, createdAt])
+  @@map("document_inbox_items")
 }

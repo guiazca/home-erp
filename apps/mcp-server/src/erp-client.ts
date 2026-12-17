@@ -10,6 +10,13 @@ export class ErpAccessError extends Error {
   }
 }
 
+/** The API refused the data sent (400): nothing was stored. The API's own text is not repeated. */
+export class ErpRejectedError extends Error {
+  constructor() {
+    super('A API recusou os dados enviados (formato inválido). Nada foi guardado.');
+  }
+}
+
 export class ErpUnavailableError extends Error {
   constructor(reason: string) {
     super(`A API do Home ERP não respondeu como esperado (${reason}).`);
@@ -20,6 +27,8 @@ export type Query = Record<string, string | number | undefined>;
 
 export interface ErpClient {
   get(path: string, token: string, query?: Query): Promise<unknown>;
+  /** Writes one resource (ADR-0035). Only the inbox submission uses it. */
+  post(path: string, token: string, body: unknown): Promise<unknown>;
 }
 
 const TIMEOUT_MS = 10_000;
@@ -36,32 +45,40 @@ export function createErpClient(baseUrl: string, fetchImpl: typeof fetch = fetch
   }
   const root = base.toString().replace(/\/$/, '');
 
+  async function send(method: 'GET' | 'POST', path: string, token: string, init: { query?: Query; body?: unknown }): Promise<unknown> {
+    const url = new URL(`${root}${path}`);
+    for (const [key, value] of Object.entries(init.query ?? {})) {
+      if (value !== undefined) url.searchParams.set(key, String(value));
+    }
+
+    const headers: Record<string, string> = { authorization: `Bearer ${token}`, accept: 'application/json' };
+    if (init.body !== undefined) headers['content-type'] = 'application/json';
+
+    let response: Response;
+    try {
+      response = await fetchImpl(url, {
+        method,
+        headers,
+        ...(init.body !== undefined ? { body: JSON.stringify(init.body) } : {}),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+    } catch {
+      throw new ErpUnavailableError('ligação');
+    }
+
+    if (response.status === 401 || response.status === 403) throw new ErpAccessError();
+    if (response.status === 400 && method === 'POST') throw new ErpRejectedError();
+    if (!response.ok) throw new ErpUnavailableError(`estado ${response.status}`);
+
+    try {
+      return await response.json();
+    } catch {
+      throw new ErpUnavailableError('resposta sem JSON');
+    }
+  }
+
   return {
-    async get(path, token, query = {}) {
-      const url = new URL(`${root}${path}`);
-      for (const [key, value] of Object.entries(query)) {
-        if (value !== undefined) url.searchParams.set(key, String(value));
-      }
-
-      let response: Response;
-      try {
-        response = await fetchImpl(url, {
-          method: 'GET',
-          headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-        });
-      } catch {
-        throw new ErpUnavailableError('ligação');
-      }
-
-      if (response.status === 401 || response.status === 403) throw new ErpAccessError();
-      if (!response.ok) throw new ErpUnavailableError(`estado ${response.status}`);
-
-      try {
-        return await response.json();
-      } catch {
-        throw new ErpUnavailableError('resposta sem JSON');
-      }
-    },
+    get: (path, token, query = {}) => send('GET', path, token, { query }),
+    post: (path, token, body) => send('POST', path, token, { body }),
   };
 }

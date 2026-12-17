@@ -15,10 +15,12 @@ const TOKEN_B = 'synthetic-api-token-household-b-0000000';
 const UUID = '0190a000-0000-7000-8000-0000000000aa';
 
 interface Call {
+  method: string;
   path: string;
   query: string;
   authorization: string | null;
   cookie: string | null;
+  body: string | null;
 }
 
 const FIXTURES: Record<string, unknown> = {
@@ -31,6 +33,7 @@ const FIXTURES: Record<string, unknown> = {
   '/api/v1/cards': [{ id: UUID, name: 'Cartão Sintético', currency: 'EUR', lastFour: '4242', holderPersonId: 'p' }],
   [`/api/v1/cards/${UUID}/statements`]: [{ id: UUID, dueDate: '2027-01-05', outstanding: '5.00', status: 'OPEN', transactions: [] }],
   '/api/v1/budgets/status': { month: '2026-12-01', budgets: [] },
+  '/api/v1/documents/inbox/qr': { id: UUID, status: 'PENDING', duplicate: false, warnings: [], raw: 'nunca-devolvido' },
   '/api/v1/contracts': [{ id: UUID, name: 'Contrato Sintético', isActive: true, holderPersonId: 'p', provider: { id: UUID, name: 'Fornecedor', serviceType: 'TELECOM' } }],
 };
 
@@ -46,10 +49,12 @@ const fakeUpstream = ((input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(hrefOf(input));
   const headers = new Headers(init?.headers);
   calls.push({
+    method: init?.method ?? 'GET',
     path: url.pathname,
     query: url.search,
     authorization: headers.get('authorization'),
     cookie: headers.get('cookie'),
+    body: typeof init?.body === 'string' ? init.body : null,
   });
   if (failUpstreamWith !== null) return Promise.resolve(new Response('{"message":"detalhe interno"}', { status: failUpstreamWith }));
   const body = FIXTURES[url.pathname];
@@ -128,17 +133,70 @@ describe('MCP endpoint: credentials and transport', () => {
   });
 });
 
-describe('MCP tools: read-only surface', () => {
-  it('exposes exactly the read tools, every one marked read-only', async () => {
+describe('MCP tools: read surface and the one inbox submission (ADR-0035)', () => {
+  it('exposes the read tools, plus the single submission to the review pile, and marks each one honestly', async () => {
     const client = await connect(TOKEN_A);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['get_budget_status', 'get_card_statements', 'list_accounts', 'list_calendar', 'list_cards', 'list_categories', 'list_contracts', 'list_income_expenses', 'list_investments', 'list_movements', 'list_recurring_rules'].sort(),
+      [
+        'get_budget_status',
+        'get_card_statements',
+        'list_accounts',
+        'list_calendar',
+        'list_cards',
+        'list_categories',
+        'list_contracts',
+        'list_income_expenses',
+        'list_investments',
+        'list_movements',
+        'list_recurring_rules',
+        'submit_fiscal_qr',
+      ].sort(),
     );
-    for (const tool of tools) {
+    for (const tool of tools.filter((t) => t.name !== 'submit_fiscal_qr')) {
       expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
       expect(tool.name, tool.name).not.toMatch(/create|update|delete|post|put|pay|confirm|import/i);
     }
+    const submit = tools.find((t) => t.name === 'submit_fiscal_qr')!;
+    expect(submit.annotations?.readOnlyHint).toBe(false);
+    expect(submit.annotations?.destructiveHint).toBe(false);
+    await client.close();
+  });
+
+  it('submits a QR as one POST with the caller token, and answers with the receipt only, never the text', async () => {
+    const client = await connect(TOKEN_A);
+    const RAW = 'A:123456789*B:999999990*C:PT*D:FT*E:N*F:20261201*G:FT SINT/1*H:ATSINT-1*N:23.00*O:123.00*Q:abcd*R:1234';
+    const result = await client.callTool({ name: 'submit_fiscal_qr', arguments: { raw: RAW } });
+    expect(result.isError).toBeFalsy();
+    expect(JSON.parse(textOf(result))).toEqual({ id: UUID, status: 'PENDING', duplicate: false, warnings: [] });
+    expect(textOf(result)).not.toContain('nunca-devolvido');
+
+    const call = calls.find((c) => c.path === '/api/v1/documents/inbox/qr')!;
+    expect(call.method).toBe('POST');
+    expect(call.authorization).toBe(`Bearer ${TOKEN_A}`);
+    expect(call.cookie).toBeNull();
+    expect(JSON.parse(call.body!)).toEqual({ raw: RAW });
+    await client.close();
+  });
+
+  it('refuses an empty or oversized QR text before calling the API', async () => {
+    const client = await connect(TOKEN_A);
+    for (const raw of ['', 'x'.repeat(2001)]) {
+      const result = await client.callTool({ name: 'submit_fiscal_qr', arguments: { raw } });
+      expect(result.isError, raw.length.toString()).toBe(true);
+    }
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(0);
+    await client.close();
+  });
+
+  it('reports a rejected QR without repeating the API text or the QR', async () => {
+    failUpstreamWith = 400;
+    const client = await connect(TOKEN_A);
+    const result = await client.callTool({ name: 'submit_fiscal_qr', arguments: { raw: 'A:1*B:2' } });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain('Nada foi guardado');
+    expect(textOf(result)).not.toContain('A:1*B:2');
+    expect(textOf(result)).not.toContain('detalhe interno');
     await client.close();
   });
 

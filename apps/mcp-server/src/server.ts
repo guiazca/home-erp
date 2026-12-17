@@ -8,7 +8,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { ErpAccessError, ErpUnavailableError, type ErpClient } from './erp-client';
+import { ErpAccessError, ErpRejectedError, ErpUnavailableError, type ErpClient } from './erp-client';
 import { TOOLS } from './tools';
 
 export interface AuditLine {
@@ -102,7 +102,9 @@ function buildServer(erp: ErpClient, token: string, audit: HandlerOptions['audit
         title: tool.title,
         description: tool.description,
         inputSchema: tool.inputSchema,
-        annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+        annotations: tool.write
+          ? { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+          : { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
       },
       async (args) => {
         const started = Date.now();
@@ -113,9 +115,10 @@ function buildServer(erp: ErpClient, token: string, audit: HandlerOptions['audit
           audit({ ts: now(), event: 'mcp.tool', outcome: 'ok', tool: tool.name, argumentNames, rows, durationMs: Date.now() - started });
           return { content: [{ type: 'text' as const, text: JSON.stringify(data) }] };
         } catch (error) {
-          const reason = error instanceof ErpAccessError ? 'access' : error instanceof ErpUnavailableError ? 'unavailable' : 'internal';
+          const reason = error instanceof ErpAccessError ? 'access' : error instanceof ErpRejectedError ? 'rejected' : error instanceof ErpUnavailableError ? 'unavailable' : 'internal';
           audit({ ts: now(), event: 'mcp.tool', outcome: 'error', tool: tool.name, reason, argumentNames, durationMs: Date.now() - started });
-          const message = error instanceof ErpAccessError || error instanceof ErpUnavailableError ? error.message : GENERIC_FAILURE;
+          const known = error instanceof ErpAccessError || error instanceof ErpRejectedError || error instanceof ErpUnavailableError;
+          const message = known ? error.message : GENERIC_FAILURE;
           return { isError: true, content: [{ type: 'text' as const, text: message }] };
         }
       },

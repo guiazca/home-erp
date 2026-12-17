@@ -11,7 +11,7 @@ import { ForbiddenException, RequestMethod, UnauthorizedException, type Executio
 import { APP_GUARD, Reflector } from '@nestjs/core';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { SetMetadata } from '@nestjs/common';
-import { API_READONLY_ALLOWED_KEY, IS_PUBLIC_KEY, SESSION_COOKIE, SessionGuard, type RequestWithAuth } from './session.guard';
+import { API_READONLY_ALLOWED_KEY, API_SUBMIT_INBOX_ALLOWED_KEY, IS_PUBLIC_KEY, SESSION_COOKIE, SessionGuard, type RequestWithAuth } from './session.guard';
 import type { AuthService, AuthenticatedContext } from './auth.service';
 
 vi.stubEnv('SESSION_SECRET', 'x'.repeat(40));
@@ -64,11 +64,20 @@ const newRoute = (method: string): Route => ({ name: 'NewController.handler', me
 
 function run(
   route: Route,
-  options: { role?: string | null; cookie?: unknown; authorization?: unknown; apiReadOnly?: boolean } = {},
+  options: { role?: string | null; cookie?: unknown; authorization?: unknown; apiReadOnly?: boolean; apiSubmitInbox?: boolean } = {},
 ) {
-  const { role = 'VIEWER', cookie = TOKEN, authorization, apiReadOnly } = options;
+  const { role = 'VIEWER', cookie = TOKEN, authorization, apiReadOnly, apiSubmitInbox } = options;
   const auth: AuthenticatedContext | null =
-    role === null ? null : { userId: 'u1', householdId: 'h1', role, sessionId: 's1', ...(apiReadOnly ? { apiReadOnly: true } : {}) };
+    role === null
+      ? null
+      : {
+          userId: 'u1',
+          householdId: 'h1',
+          role,
+          sessionId: 's1',
+          ...(apiReadOnly ? { apiReadOnly: true } : {}),
+          ...(apiReadOnly && apiSubmitInbox ? { apiSubmitInbox: true } : {}),
+        };
   const validateSession = vi.fn(() => Promise.resolve(auth));
   const request = {
     method: route.method,
@@ -275,5 +284,58 @@ describe('SessionGuard: the read-only credential is limited to the routes the MC
   it('does not change what a browser session may do', async () => {
     const { result } = run(newRoute('GET'), { role: 'VIEWER' });
     await expect(result).resolves.toBe(true);
+  });
+});
+
+/** The one write a read-only credential may make: the inbox submission (ADR-0035). */
+const SUBMIT_HANDLER = (): void => {};
+SetMetadata(API_SUBMIT_INBOX_ALLOWED_KEY, true)(SUBMIT_HANDLER);
+class SubmitController {}
+const submitRoute = (method: string): Route => ({ name: 'SubmitController.handler', method, controller: SubmitController, handler: SUBMIT_HANDLER });
+
+describe('SessionGuard: read-only credential with inbox submission (ADR-0035)', () => {
+  const BEARER = `Bearer ${TOKEN}`;
+  const credential = (route: Route, role = 'OWNER', apiSubmitInbox = true) =>
+    run(route, { cookie: undefined, authorization: BEARER, role, apiReadOnly: true, apiSubmitInbox });
+
+  it('lets a submit credential POST to the submission route, for a role that may write', async () => {
+    const { result, request } = credential(submitRoute('POST'), 'MEMBER');
+    await expect(result).resolves.toBe(true);
+    expect(request.auth).toMatchObject({ apiReadOnly: true, apiSubmitInbox: true });
+  });
+
+  it('refuses a submit credential on any other write route, even one that is open to read-only users', async () => {
+    await expect(credential(newRoute('POST')).result).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(credential(allowedRoute('GET')).result).resolves.toBe(true);
+    const otherWrite = { ...allowedRoute('POST') };
+    await expect(credential(otherWrite).result).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('refuses a submit credential on the submission route when the credential was not issued with inbox', async () => {
+    await expect(credential(submitRoute('POST'), 'OWNER', false).result).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('refuses a submit credential whose role cannot write (fail-closed, the credential does not widen the role)', async () => {
+    await expect(credential(submitRoute('POST'), 'VIEWER').result).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('refuses a plain read-only credential on the submission route', async () => {
+    const plain = run(submitRoute('POST'), { cookie: undefined, authorization: BEARER, role: 'OWNER', apiReadOnly: true });
+    await expect(plain.result).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('never accepts a submit credential as a cookie', async () => {
+    const asCookie = run(submitRoute('POST'), { cookie: TOKEN, role: 'OWNER', apiReadOnly: true, apiSubmitInbox: true });
+    await expect(asCookie.result).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('leaves browser sessions unchanged: a VIEWER cookie is still refused on the submission route', async () => {
+    await expect(run(submitRoute('POST'), { role: 'VIEWER' }).result).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(run(submitRoute('POST'), { role: 'MEMBER' }).result).resolves.toBe(true);
+  });
+
+  it('is exactly one route: the inbox submission, a POST and nothing else', () => {
+    const submit = allRoutes().filter((r) => new Reflector().getAllAndOverride<boolean>(API_SUBMIT_INBOX_ALLOWED_KEY, [r.handler, r.controller]) === true);
+    expect(submit.map((r) => `${r.method} ${r.name}`)).toEqual(['POST DocumentInboxController.submitQr']);
   });
 });

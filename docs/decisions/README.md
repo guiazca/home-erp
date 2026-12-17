@@ -55,6 +55,7 @@ um ADR é obrigatório.
 | [0032](ADR-0032-ordem-de-bloqueios-recuperacao-e-acesso.md) | Ordem de bloqueios entre ligações de recuperação, uso e retirada de acesso (CON-019, CON-020) | Proposto (13/12/2026) | Fora de Gate (correção de segurança durante o congelamento) |
 | [0033](ADR-0033-decisoes-auditoria-cartoes-calendario.md) | Decisões da auditoria de cartões e calendário: sem cobranças retroativas; saldo negativo alimentação; limite informativo; ocorrências excluídas fora dos totais; datas partilhadas; vencidas até liquidação | Aceite (13/12/2026) | Fora de Gate (integridade) |
 | [0034](ADR-0034-acesso-mcp-somente-leitura.md) | Acesso de clientes de IA por servidor MCP, só de leitura, com credencial de API revogável e ligada a um household | Proposto (13/12/2026) | Gate 10 (parcial, só MCP de leitura) |
+| [0035](ADR-0035-submissao-qr-pilha-de-documentos.md) | Submissão de QR fiscal por credencial de API, para uma pilha de documentos por rever (exceção ao ADR-0034, só esta rota) | Proposto (17/12/2026) | Gate 10 e documentos (#231) |
 
 ## Template
 

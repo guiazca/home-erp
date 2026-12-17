@@ -148,3 +148,9 @@ export function projectAssets(raw: unknown): Obj[] {
     pick(a, ['id', 'assetClass', 'code', 'name', 'currency', 'issuer', 'maturityDate', 'indexer', 'rateNote', 'status']),
   );
 }
+
+/** What the API answers for a submitted QR: the id, the state and the reader's warnings. No raw text. */
+export function projectInboxReceipt(raw: unknown): Obj {
+  const r = asObject(raw);
+  return pick(r, ['id', 'status', 'duplicate', 'warnings']);
+}

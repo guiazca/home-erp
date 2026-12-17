@@ -34,6 +34,15 @@ export const API_READONLY_ALLOWED_KEY = 'apiReadOnlyAllowed';
  */
 export const ApiReadOnlyAllowed = (): MethodDecorator => SetMetadata(API_READONLY_ALLOWED_KEY, true);
 
+export const API_SUBMIT_INBOX_ALLOWED_KEY = 'apiSubmitInboxAllowed';
+
+/**
+ * The one writing route a read-only credential may call, and only when it was
+ * issued with `apiSubmitInbox` (ADR-0035): it adds a document to the review pile,
+ * nothing else. The set is fixed by a test.
+ */
+export const ApiSubmitInboxAllowed = (): MethodDecorator => SetMetadata(API_SUBMIT_INBOX_ALLOWED_KEY, true);
+
 const SAFE_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export type RequestWithAuth = Request & { auth?: AuthenticatedContext };
@@ -66,14 +75,27 @@ export class SessionGuard implements CanActivate {
     if (!auth) throw new UnauthorizedException('Sessão inválida ou expirada.');
 
     // A read-only API credential (ADR-0034) never travels as a cookie and never writes.
+    // Fail-closed: a credential decides by its own rules and never falls through to the role check.
     if (auth.apiReadOnly) {
       if (credential.source !== 'bearer') throw new UnauthorizedException('Sessão inválida ou expirada.');
-      if (!SAFE_METHODS.has(request.method)) throw new ForbiddenException('Esta credencial só permite leitura.');
-      const allowed = this.reflector.getAllAndOverride<boolean>(API_READONLY_ALLOWED_KEY, [
-        context.getHandler(),
-        context.getClass(),
-      ]);
-      if (!allowed) throw new ForbiddenException('Esta credencial não tem acesso a esta rota.');
+      if (SAFE_METHODS.has(request.method)) {
+        const allowed = this.reflector.getAllAndOverride<boolean>(API_READONLY_ALLOWED_KEY, [
+          context.getHandler(),
+          context.getClass(),
+        ]);
+        if (!allowed) throw new ForbiddenException('Esta credencial não tem acesso a esta rota.');
+      } else {
+        // Only the inbox submission, and only for a credential issued with it by a role that may write.
+        const submitAllowed = this.reflector.getAllAndOverride<boolean>(API_SUBMIT_INBOX_ALLOWED_KEY, [
+          context.getHandler(),
+          context.getClass(),
+        ]);
+        if (!auth.apiSubmitInbox || !submitAllowed || !canWrite(auth.role)) {
+          throw new ForbiddenException('Esta credencial só permite leitura.');
+        }
+      }
+      request.auth = auth;
+      return true;
     }
 
     request.auth = auth;

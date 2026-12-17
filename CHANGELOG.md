@@ -6,6 +6,17 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 projeto adere a [Semantic Versioning](https://semver.org/lang/pt-BR/). Enquanto o
 MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instável.
 
+## [Não lançado]
+
+### Adicionado
+
+- MCP: ferramentas de leitura para calendário, regras recorrentes e investimentos (#65).
+- Pilha de documentos por rever: `POST /documents/inbox/qr` e `GET /documents/inbox`. Um QR fiscal
+  português entra como pendente, sem criar movimentos, com detecção de duplicados por household
+  (#231, ADR-0035). Leitura do QR no servidor e ecrã de revisão ficam para depois.
+- MCP: ferramenta `submit_fiscal_qr`, a única de escrita, e só para uma credencial emitida com
+  `api-token issue <email> [dias] --inbox`.
+
 ## [1.0.0] — 2026-12-14
 
 O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convites, reembolsos) segue para a 0.4.0.
