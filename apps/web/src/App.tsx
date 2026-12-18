@@ -333,7 +333,7 @@ export function App() {
           <Route path="/beneficios" element={<BenefitCardsPage me={view} />} />
           <Route path="/investimentos" element={<InvestmentsPage me={view} />} />
           <Route path="/recorrencias" element={<RecurringPage me={view} />} />
-          <Route path="/familia" element={<FamilyPage />} />
+          <Route path="/familia" element={<FamilyPage me={view} />} />
           <Route path="/calendario" element={<CalendarPage me={view} />} />
           <Route path="/perfil" element={<ProfilePage me={me} />} />
           <Route path="/servicos" element={<UtilitiesPage me={view} />} />
