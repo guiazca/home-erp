@@ -41,9 +41,7 @@ aberto).
 2. **Há um único `OWNER` por agregado.** É o titular do agregado, que o criou. O
    `OWNER` pode atribuir `MEMBER` ou `VIEWER` a qualquer pessoa do seu agregado.
    `ASSIGNABLE_ROLES` passa a `['MEMBER', 'VIEWER']`.
-3. **Atribuir `OWNER` a outra pessoa não está decidido** e fica fora desta decisão
-   (ver perguntas em aberto). Até decisão em contrário, nenhum pedido de
-   atribuição pode criar um segundo `OWNER`.
+3. **Não se atribui `OWNER` a outra pessoa.** Só há um `OWNER` por agregado (decisão do proprietário, 18/12/2026).
 4. **Migração das linhas existentes:** cada linha de agregado com `role = 'ADMIN'`
    passa a `MEMBER`. Como `ADMIN` e `MEMBER` têm o mesmo acesso total, **nenhum
    utilizador perde ou ganha permissões de escrita**. A migração é uma nova
@@ -108,7 +106,8 @@ exige o papel do agregado. Recusada: retira uma camada de cautela sem ganho clar
 ## Perguntas em aberto para o proprietário
 
 1. O `OWNER` pode atribuir `OWNER` a outra pessoa (transferir a titularidade)?
-   Proposta por defeito: **não**, até haver processo próprio para isso.
+   **Decidido pelo proprietário (18/12/2026): não. Só há um `OWNER` por agregado.**
+   Uma transferência de titularidade, se alguma vez for necessária, terá processo próprio.
 2. Quem altera papéis: o `OWNER` do agregado (como sugerido na conversa) ou
    continua a ser só o administrador da instância? Esta decisão **não** muda isso
    sem resposta.
