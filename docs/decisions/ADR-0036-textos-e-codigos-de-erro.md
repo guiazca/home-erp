@@ -1,11 +1,11 @@
-# ADR-0036 — Textos do utilizador num catálogo em português e erros de validação com código
+# ADR-0036 — Internacionalização dos textos do utilizador e códigos de erro
 
 | Campo | Valor |
 | --- | --- |
 | **Estado** | Proposto |
 | **Data** | 2026-12-18 |
 | **Gate** | — (não está ligado a um Gate do roadmap) |
-| **Aprovador** | Proprietário. **Aceitação deste ADR: pendente** |
+| **Aprovador** | Proprietário. Estratégia i18next aprovada em 18/12/2026; aceitação integral do ADR e contrato da API pendentes de revisão. |
 | **Substitui** | — |
 | **Substituído por** | — |
 
@@ -32,88 +32,124 @@ Restrições aplicáveis:
 - O português é a língua de origem. Outras línguas são evolução futura, mas o
   catálogo deve permitir acrescentá-las sem reescrever o código.
 
-O que não se sabe: se haverá uma segunda língua, e quando. A decisão não depende
-disso, mas a escolha de ferramenta sim.
+Em 18/12/2026, o proprietário decidiu dedicar um worker à internacionalização
+do frontend e backend, começando pelo catálogo pt-PT e usando a infraestrutura
+definitiva desde o início. A escolha de i18next e react-i18next foi autorizada
+na mesma data. O épico de execução é o #247.
 
 ## Decisão
 
-1. **Catálogo de textos do frontend.** Os textos visíveis ao utilizador ficam num
-   catálogo em português europeu, em ficheiros JSON organizados por área (por
-   exemplo `pt-PT/transacoes.json`). Cada texto tem uma chave estável, em inglês,
-   em notação pontuada (`transactions.form.amount.required`). Os componentes
-   recebem o texto por essa chave, através de uma função pequena e local, sem
-   biblioteca de internacionalização nesta fase.
+1. **Infraestrutura e catálogo partilhados.** Usar `i18next` como motor e
+   `react-i18next` na aplicação React. Organizar o catálogo de origem em JSON
+   num pacote partilhado do monorepo, `packages/i18n`, com recursos por área,
+   por exemplo `locales/pt-PT/transactions.json` e `errors.json`.
+   Manter chaves estáveis em inglês, em notação pontuada dentro de cada
+   namespace. Usar interpolação, plurais e fallback do i18next; não concatenar
+   frases nem criar um motor de tradução próprio. O único idioma nesta primeira
+   entrega é pt-PT. Não adicionar catálogos vazios para idiomas futuros.
+   A integração deve ser compatível com React, Vite, NestJS, TypeScript,
+   pnpm e as configurações ESM/CommonJS existentes; validar versões, licenças,
+   builds e lockfile no PR de implementação.
 
-2. **Verificação de textos fixos.** Um teste automático falha quando um componente
-   de interface contém texto em português escrito diretamente no código, fora do
-   catálogo. A regra aplica-se aos ficheiros novos e aos alterados, para que a dívida
-   atual não bloqueie o trabalho. A lista de exceções fica explícita e pequena.
+2. **Extração e verificação.** Usar `i18next-cli` como ferramenta de
+   desenvolvimento e CI para apoiar extração, deteção de textos fixos e geração
+   de tipos. Complementar a cobertura do backend, atributos de acessibilidade,
+   chaves dinâmicas e outros casos não detetados automaticamente com testes ou
+   verificações específicas. A regra aplica-se inicialmente a ficheiros novos
+   ou alterados; manter exceções explícitas e pequenas. No encerramento do
+   épico, verificar todo o âmbito FE/BE, não apenas os ficheiros alterados.
+   O CI deve detetar chaves inexistentes, textos fixos não autorizados e,
+   quando existirem outros idiomas, chaves e parâmetros em falta. Não
+   sobrescrever traduções revistas durante a extração automática.
 
-3. **Erros de validação com campo e código.** A API devolve, para cada erro de
-   validação, o campo, um código estável e os parâmetros (por exemplo
-   `VALIDATION_LENGTH_MIN` com `{ min: 12 }`). A mensagem em português é do cliente.
-   A mensagem por omissão do `class-validator` deixa de ser devolvida ao utilizador.
-   O campo é indicado pelo `ValidationPipe`, e não deduzido do texto. A forma do
-   `errors` por campo mantém-se.
+3. **Erros da API com campo e código.** A API devolve códigos estáveis,
+   parâmetros seguros e, quando aplicável, o campo determinado estruturalmente
+   pelo ValidationPipe. Exemplo: `VALIDATION_LENGTH_MIN` com `{ min: 12 }`.
+   O frontend traduz os erros pelo catálogo; o MCP e integrações consomem
+   códigos estáveis, sem interpretar frases. Não expor mensagens por omissão
+   do class-validator, dados sensíveis ou detalhes internos. Preservar a
+   compatibilidade dos clientes da v1.0.0, incluindo a forma atual de
+   `errors` por campo e texto de fallback enquanto necessário; validar o
+   contrato real, OpenAPI, clientes e testes antes de alterar formatos.
+   Uma eventual remoção incompatível exige decisão própria. Separar textos
+   apresentados ao utilizador de logs e códigos técnicos.
 
-4. **Ordem de entrega.** Primeiro o catálogo e os erros por campo nos formulários
-   que já os usam; depois os restantes formulários, em PRs pequenos por área; por
-   último, os DTOs sem mensagem própria, com os códigos.
+4. **Textos gerados no backend.** Quando o servidor é responsável pela
+   apresentação (por exemplo documentos, notificações ou mensagens de
+   fallback), usar o próprio i18next e o catálogo partilhado com idioma
+   explícito por pedido ou destinatário; não alterar um idioma global
+   partilhado entre pedidos concorrentes. Nesta fase usar pt-PT. Não adicionar
+   uma segunda biblioteca como nestjs-i18n sem necessidade demonstrada.
+   Usar Intl para datas, números e moedas, preservando a moeda e a precisão
+   monetária originais e sem alterar regras de negócio, datas armazenadas ou
+   dados introduzidos pelo utilizador. Não enviar textos ou dados para
+   serviços externos de tradução.
+
+5. **Entrega incremental.** O worker dedicado ao #247 trabalha em pequenos PRs
+   por área, começando pelo pacote partilhado, configuração do frontend,
+   contratos de erro e verificações. Depois migra formulários, ecrãs,
+   componentes e textos do backend até completar o catálogo pt-PT. Coordenar
+   com a Component Library (#5) e outros PRs em curso para evitar duplicação.
+   Cada PR inclui testes proporcionais ao âmbito; a validação integrada em
+   browser ocorre depois dos merges, segundo a estratégia do proprietário.
+   Novos idiomas, seleção de idioma no perfil e deteção automática ficam para
+   evolução posterior, sem exigir reescrita dos consumidores das chaves.
 
 ## Alternativas consideradas
 
-### Alternativa A — biblioteca de internacionalização desde já
+### Alternativa A — i18next desde o início (escolhida)
 
-Adotar uma biblioteca como `react-i18next`, com formatação e plurais completos.
+Motor comum para JavaScript/TypeScript, React e Node.js; catálogos JSON,
+interpolação, plurais e fallback. Evita construir e migrar uma implementação
+própria quando chegar o segundo idioma.
 
-Recusada por agora: é uma dependência estrutural, exige aprovação explícita, e o
-projeto precisa hoje de um único idioma. Fica reavaliada quando houver uma segunda
-língua aprovada (ver «Quando reconsiderar»). A migração do catálogo para uma
-biblioteca é mecânica, porque as chaves já são as mesmas.
+### Alternativa B — função local ou textos fixos
 
-### Alternativa B — textos no código, traduzir depois
+Menos dependências inicialmente, mas obriga a manter regras próprias ou a
+reescrever consumidores posteriormente. Recusada.
 
-Manter as frases nos componentes e extraí-las mais tarde.
+### Alternativa C — FormatJS/React Intl ou Lingui
 
-Recusada: a extração posterior é mais cara do que a organização desde já, e a
-verificação do ponto 2 não é possível sem um sítio único para os textos.
+Alternativas válidas, com formatação ICU ou extração/compilação próprias.
+Não escolhidas nesta fase: i18next oferece uma integração direta com a
+estrutura JSON pretendida e pode ser reutilizado no backend sem segundo motor.
 
-### Alternativa C — o servidor traduz as mensagens
+### Alternativa D — tradução de todos os erros pelo servidor
 
-O servidor devolve texto já traduzido.
-
-Recusada: o servidor passaria a conhecer a língua de cada utilizador e a
-apresentação, o que mistura responsabilidades. Com códigos, o cliente decide.
+Recusada como contrato principal da API: clientes e MCP precisam de códigos
+independentes da língua. Admitida para textos efetivamente apresentados pelo
+servidor e fallback compatível, conforme os pontos 3 e 4.
 
 ## Consequências
 
 ### Positivas
 
-- Um sítio único para rever o português, com revisão possível por quem não é
-  programador.
-- Os erros de validação deixam de depender da redação de cada DTO.
-- Acrescentar uma língua passa a ser copiar o catálogo e traduzir.
+- Catálogo único de referência, reutilizável por módulos, frontend e backend.
+- Menos manutenção de infraestrutura própria e menos conflitos entre workers.
+- Novos idiomas passam sobretudo por traduzir os JSON e validar plurais,
+  parâmetros, formatação regional e apresentação.
+- Erros da API deixam de depender da redação das mensagens.
 
 ### Negativas
 
-- Um contrato novo: a API passa a devolver códigos além do texto por campo. Clientes
-  antigos continuam a ler o `errors` por campo, mas as mensagens mudam de texto.
-- Trabalho inicial de extração em cerca de 72 pontos e em dezenas de DTOs. Não é
-  curto, e é a parte mais cara da decisão.
-- Um teste de textos fixos pode dar falsos positivos (números, siglas, nomes
-  próprios). Exige lista de exceções mantida à mão.
+- Novas dependências e verificações de CI a manter.
+- Trabalho inicial de extração em cerca de 72 pontos de apresentação de erros
+  identificados e dezenas de DTOs, além dos restantes textos a inventariar.
+- Alterações no contrato de erros requerem atenção à compatibilidade e
+  testes de regressão.
+- Extração automática pode omitir textos ou gerar falsos positivos.
 
 ### Riscos aceites
 
-- Até a extração estar completa, haverá textos fora do catálogo. A regra do ponto 2
-  impede que aumentem, mas não os remove sozinha.
-- Se a tradução para outra língua for pedida antes de o catálogo estar completo, o
-  trabalho de extração tem de ser retomado. Aceita-se, porque a alternativa é pior.
+- Durante a migração coexistem textos antigos e catálogo; o épico não pode
+  ser encerrado enquanto permanecerem textos visíveis fora do catálogo sem
+  exceção justificada.
+- A tradução de outro idioma antes de concluir pt-PT pode exigir retrabalho.
 
 ## Quando reconsiderar
 
-- Quando for aprovada uma segunda língua. Nesse momento avalia-se a Alternativa A.
-- Se a lista de exceções do teste de textos fixos crescer para mais de metade dos
-  casos verificados, a regra não está a servir e deve ser revista.
-- Se um cliente de IA ou outra integração precisar de mensagens em texto e não
-  conseguir usar códigos, revê-se o ponto 3.
+- Se a ferramenta deixar de ser compatível, mantida ou segura.
+- Se as verificações de extração tiverem lacunas ou falsos positivos
+  persistentes, ajustar as regras e complementar com testes.
+- Se uma integração precisar de texto localizado além dos códigos, rever a
+  apresentação e o fallback sem tornar o texto o identificador do erro.
