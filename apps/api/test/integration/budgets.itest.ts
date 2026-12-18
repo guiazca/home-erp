@@ -75,7 +75,7 @@ describe('budget limits: create, edit, delete, audit', () => {
     await expect(budgets.removeLimit(B.householdId, base)).rejects.toBeInstanceOf(NotFoundException);
     await expect(budgets.setLimit(B.householdId, { ...base, plannedAmount: '5' })).rejects.toBeInstanceOf(NotFoundException);
     expect((await line(m)).planned).toBe('100.000000');
-    expect((await budgets.listPeriods(B.householdId)).some((p) => p.periodStart === day(m, 1).toISOString().slice(0, 10))).toBe(false);
+    expect((await budgets.listPeriods(B.householdId)).items.some((p) => p.periodStart === day(m, 1).toISOString().slice(0, 10))).toBe(false);
   });
 
   it('simultaneous creations in a new month give one budget and one line, no error', async () => {

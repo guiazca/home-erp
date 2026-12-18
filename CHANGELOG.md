@@ -6,6 +6,12 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o
 projeto adere a [Semantic Versioning](https://semver.org/lang/pt-BR/). Enquanto o
 MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instável.
 
+## [Não lançado]
+
+### Alterado
+
+- **`GET /budgets` pagina por cursor** (#173): devolve `{ items, nextCursor }` em vez de uma lista, com `limit` e `cursor` como nas outras listagens. Antes cortava os períodos mais antigos depois de 36, sem aviso. Não há consumidor na interface web; quem consumir a API diretamente tem de ler `items`.
+
 ## [1.0.0] — 2026-12-14
 
 O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convites, reembolsos) segue para a 0.4.0.

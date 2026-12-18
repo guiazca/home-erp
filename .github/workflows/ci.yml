@@ -77,12 +77,23 @@ jobs:
       - name: Lint
         if: steps.scope.outputs.code == 'true'
         run: pnpm db:generate && pnpm lint
+      # Only the packages the change touches (scripts/ci-run.sh); everything when a shared file changed.
       - name: Typecheck
         if: steps.scope.outputs.code == 'true'
-        run: pnpm typecheck
+        env:
+          SCOPE_ALL: ${{ steps.scope.outputs.all }}
+          SCOPE_API: ${{ steps.scope.outputs.api }}
+          SCOPE_WEB: ${{ steps.scope.outputs.web }}
+          SCOPE_OTHER: ${{ steps.scope.outputs.other }}
+        run: bash scripts/ci-run.sh typecheck
       - name: Unit tests
         if: steps.scope.outputs.code == 'true'
-        run: pnpm test
+        env:
+          SCOPE_ALL: ${{ steps.scope.outputs.all }}
+          SCOPE_API: ${{ steps.scope.outputs.api }}
+          SCOPE_WEB: ${{ steps.scope.outputs.web }}
+          SCOPE_OTHER: ${{ steps.scope.outputs.other }}
+        run: bash scripts/ci-run.sh test
       - name: Build
         if: steps.scope.outputs.code == 'true'
         run: pnpm build
