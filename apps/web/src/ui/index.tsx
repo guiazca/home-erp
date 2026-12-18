@@ -85,6 +85,15 @@ export function QueryState<T>({
   query: { data: T | undefined; isError: boolean; error: unknown };
   children: (data: T) => ReactNode;
 }) {
+  // A refresh that failed keeps the cached data on screen, so say that it may be out of date (#249).
+  if (query.data !== undefined && query.isError) {
+    return (
+      <>
+        <Alert tone="warning">Não foi possível atualizar. Os dados mostrados podem estar desatualizados.</Alert>
+        {children(query.data)}
+      </>
+    );
+  }
   if (query.data !== undefined) return <>{children(query.data)}</>;
   if (query.isError) return <ErrorAlert error={query.error} />;
   return <Loading />;
