@@ -3,6 +3,7 @@ import { api, type Account, type Category, type PreviewRecord, type Statement } 
 import { formatDate, formatMoney } from '../lib/format';
 import { SeparateMovementDeclaration, separateMovementFlag, type LineRefusals } from './separate-movement';
 import { NEW_CATEGORY } from './ImportCategoryForm';
+import { StaleDataAlert } from '../ui';
 
 /** What the person said about one positive line of a card statement. Empty kind = ignore it. */
 export interface CardChoice {
@@ -195,6 +196,7 @@ export function CardLineChoice({
                 </option>
               ))}
           </select>
+          {statements.data && statements.isError && <StaleDataAlert />}
           <select
             aria-label={`Fatura paga pela linha ${line}`}
             value={choice.statementId ?? ''}

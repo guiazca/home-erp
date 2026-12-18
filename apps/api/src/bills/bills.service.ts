@@ -79,6 +79,28 @@ function settlementSummary(bill: Parameters<typeof billStanding>[0] & { payments
   };
 }
 
+/**
+ * Tipo da alerta de variância. Só se diz «consumo» ou «tarifa» quando a decomposição
+ * o mostra; sem decomposição, ou quando nem consumo nem preço explicam a subida, a causa
+ * é desconhecida (#148).
+ */
+export function alertTypeFor(input: {
+  increased: boolean;
+  taxEffect: string | null;
+  consumptionEffect: string | null;
+  priceEffect: string | null;
+}): 'AMOUNT_INCREASE' | 'TARIFF_INCREASE' | 'CONSUMPTION_INCREASE' | 'AMOUNT_DECREASE' {
+  if (!input.increased) return 'AMOUNT_DECREASE';
+  if (input.taxEffect === null || input.consumptionEffect === null || input.priceEffect === null) {
+    return 'AMOUNT_INCREASE';
+  }
+  const consumption = toDecimal(input.consumptionEffect);
+  const price = toDecimal(input.priceEffect);
+  if (price.greaterThan(0) && price.abs().greaterThan(consumption.abs())) return 'TARIFF_INCREASE';
+  if (consumption.greaterThan(0)) return 'CONSUMPTION_INCREASE';
+  return 'AMOUNT_INCREASE';
+}
+
 @Injectable()
 export class BillsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -339,8 +361,15 @@ export class BillsService {
       ).toString();
 
     const hasLines = current.lines.length > 0 && previous.lines.length > 0;
+    // Outros encargos (linhas OTHER, p.ex. uma cobrança pontual) não são tarifa nem consumo:
+    // ficam fora da base de preço e aparecem na variação não explicada (#148).
+    const otherOf = (lines: Array<{ lineType: string; amount: Prisma.Decimal }>): string =>
+      add(...lines.filter((l) => l.lineType === 'OTHER').map((l) => l.amount.toString())).toString();
+
     const taxCurrent = hasLines ? taxOf(current.lines) : null;
     const taxPrevious = hasLines ? taxOf(previous.lines) : null;
+    const otherCurrent = hasLines ? otherOf(current.lines) : null;
+    const otherPrevious = hasLines ? otherOf(previous.lines) : null;
     const taxEffect = taxCurrent !== null && taxPrevious !== null
       ? subtract(taxCurrent, taxPrevious)
       : null;
@@ -366,14 +395,14 @@ export class BillsService {
     // blamed on the unit price (DOM-008).
     if (hasLines && hasReadings) {
       // Base energética: total menos impostos e taxas, quando conhecidos.
-      const energyCurrent =
-        taxCurrent !== null
-          ? subtract(current.totalAmount.toString(), taxCurrent)
-          : toDecimal(current.totalAmount.toString());
-      const energyPrevious =
-        taxPrevious !== null
-          ? subtract(previous.totalAmount.toString(), taxPrevious)
-          : toDecimal(previous.totalAmount.toString());
+      const energyCurrent = subtract(
+        subtract(current.totalAmount.toString(), taxCurrent!),
+        otherCurrent!,
+      );
+      const energyPrevious = subtract(
+        subtract(previous.totalAmount.toString(), taxPrevious!),
+        otherPrevious!,
+      );
 
       const q1 = toDecimal(current.consumption!.toString());
       const q0 = toDecimal(previous.consumption!.toString());
@@ -557,15 +586,7 @@ export class BillsService {
     }
 
     const increased = percent.greaterThan(0);
-    const priceDriven =
-      comparison.priceEffect !== null &&
-      comparison.consumptionEffect !== null &&
-      toDecimal(comparison.priceEffect).abs().greaterThan(
-        toDecimal(comparison.consumptionEffect).abs(),
-      );
-
-    // No tax effect past this point means a bill without lines: no cause is named.
-    const undecomposed = comparison.taxEffect === null;
+    const alertType = alertTypeFor({ increased, ...comparison });
 
     const discrepancyId = newId();
 
@@ -583,13 +604,7 @@ export class BillsService {
           id: discrepancyId,
           householdId,
           billId,
-          type: increased
-            ? undecomposed
-              ? 'AMOUNT_INCREASE'
-              : priceDriven
-                ? 'TARIFF_INCREASE'
-                : 'CONSUMPTION_INCREASE'
-            : 'AMOUNT_DECREASE',
+          type: alertType,
           severity: increased ? 'HIGH' : 'LOW',
           title: `${bill.provider.name} — ${increased ? 'aumento' : 'redução'} de ${percent.abs().toFixed(0)}%`,
           explanation: comparison.narrative,

@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, type InstanceInfo } from '../lib/api';
+import { api, ApiError, type InstanceInfo, type Me } from '../lib/api';
+import { canWrite } from '../lib/permissions';
 
 /**
  * Configurações → Utilizadores. O cadastro público só pode ser alterado pelo
  * administrador da INSTÂNCIA (decidido pela API), não por qualquer proprietário
  * de um household.
  */
-export function UsersSettingsPage() {
+export function UsersSettingsPage({ me }: { me: Me }) {
+  const writable = canWrite(me);
   const queryClient = useQueryClient();
   const { data, isLoading, isError } = useQuery<InstanceInfo>({
     queryKey: ['instance'],
@@ -46,7 +48,7 @@ export function UsersSettingsPage() {
                 </span>
               </p>
             </div>
-            {data.isInstanceAdmin && (
+            {data.isInstanceAdmin && writable && (
               <button
                 className={data.registrationOpen ? undefined : 'secondary'}
                 disabled={toggle.isPending}

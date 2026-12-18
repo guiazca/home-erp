@@ -55,6 +55,11 @@ export function Alert({ tone = 'error', children }: { tone?: 'error' | 'warning'
   );
 }
 
+/** Shown above cached data when its refresh failed: the data may be out of date (#135). */
+export function StaleDataAlert() {
+  return <Alert tone="warning">Estes dados podem estar desatualizados: não foi possível atualizá-los.</Alert>;
+}
+
 export function ErrorAlert({ error }: { error: unknown }) {
   const message = problemMessage(error);
   return message ? <Alert>{message}</Alert> : null;
@@ -85,7 +90,14 @@ export function QueryState<T>({
   query: { data: T | undefined; isError: boolean; error: unknown };
   children: (data: T) => ReactNode;
 }) {
-  if (query.data !== undefined) return <>{children(query.data)}</>;
+  // Cached data stays on screen, but a failed refresh must not pass for current data (#135).
+  if (query.data !== undefined)
+    return (
+      <>
+        {query.isError && <StaleDataAlert />}
+        {children(query.data)}
+      </>
+    );
   if (query.isError) return <ErrorAlert error={query.error} />;
   return <Loading />;
 }

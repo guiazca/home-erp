@@ -1,3 +1,4 @@
+import { canWrite } from '../lib/permissions';
 import { addIsoDays } from '../lib/calendar';
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -33,6 +34,8 @@ const KIND_LABELS: Record<string, string> = {
 
 export function InboxPage({ me }: { me: Me }) {
   const locale = me.household.locale;
+  // Resolving or running checks writes on the server (ADR-0020): read-only members only read.
+  const writable = canWrite(me);
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -80,13 +83,15 @@ export function InboxPage({ me }: { me: Me }) {
             O que o sistema encontrou e ainda não foi resolvido.
           </p>
         </div>
-        <button
-          className="secondary"
-          onClick={() => runChecks.mutate()}
-          disabled={runChecks.isPending}
-        >
-          {runChecks.isPending ? 'A verificar…' : 'Verificar agora'}
-        </button>
+        {writable && (
+          <button
+            className="secondary"
+            onClick={() => runChecks.mutate()}
+            disabled={runChecks.isPending}
+          >
+            {runChecks.isPending ? 'A verificar…' : 'Verificar agora'}
+          </button>
+        )}
       </div>
 
       {items.length === 0 ? (
@@ -198,6 +203,7 @@ export function InboxPage({ me }: { me: Me }) {
                   </div>
                 )}
 
+                {writable && (
                 <div className="row" style={{ marginTop: 'var(--space-4)' }}>
                   <button
                     onClick={() => resolve.mutate({ id: item.id, action: 'RESOLVED' })}
@@ -220,6 +226,7 @@ export function InboxPage({ me }: { me: Me }) {
                     Ignorar
                   </button>
                 </div>
+                )}
               </article>
             );
           })}
