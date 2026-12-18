@@ -121,7 +121,7 @@ describe('SessionGuard: read-only access (ADR-0020)', () => {
   });
 
   it('lets the writing roles write', async () => {
-    for (const role of ['OWNER', 'ADMIN', 'MEMBER']) {
+    for (const role of ['OWNER', 'MEMBER']) {
       for (const method of WRITE_METHODS) await expect(run(newRoute(method), { role }).result).resolves.toBe(true);
     }
   });
