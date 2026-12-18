@@ -1,3 +1,4 @@
+import { canWrite } from '../lib/permissions';
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -79,9 +80,11 @@ export function CalendarPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Calendário</h1>
-        <Button onClick={() => { setSelected(null); setEditing(editing === 'new' ? null : 'new'); }} aria-expanded={editing === 'new'}>
-          Novo evento
-        </Button>
+        {canWrite(me) && (
+          <Button onClick={() => { setSelected(null); setEditing(editing === 'new' ? null : 'new'); }} aria-expanded={editing === 'new'}>
+            Novo evento
+          </Button>
+        )}
       </div>
       <p className="muted small">
         Vencimentos calculados a partir dos seus registos, mais os eventos que escrever. O calendário não cria despesas nem faz

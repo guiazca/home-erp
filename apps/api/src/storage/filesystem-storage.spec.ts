@@ -67,4 +67,17 @@ describe("FilesystemStorage", () => {
     ).rejects.toThrow();
     await expect(storage.get("..", randomUUID())).rejects.toThrow();
   });
+
+  it("lists the blobs of one household with their modification time", async () => {
+    const key = randomUUID();
+    await storage.put(household, key, Buffer.from("x"));
+    await storage.put(randomUUID(), randomUUID(), Buffer.from("other household"));
+    const listed = await storage.list(household);
+    expect(listed.map((b) => b.key)).toEqual([key]);
+    expect(listed[0]!.modifiedAt).toBeInstanceOf(Date);
+  });
+
+  it("lists nothing for a household without files", async () => {
+    expect(await storage.list(randomUUID())).toEqual([]);
+  });
 });
