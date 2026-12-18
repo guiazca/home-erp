@@ -1,3 +1,4 @@
+import { canWrite } from '../lib/permissions';
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -79,9 +80,11 @@ export function CalendarPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Calendário</h1>
-        <Button onClick={() => { setSelected(null); setEditing(editing === 'new' ? null : 'new'); }} aria-expanded={editing === 'new'}>
-          Novo evento
-        </Button>
+        {canWrite(me) && (
+          <Button onClick={() => { setSelected(null); setEditing(editing === 'new' ? null : 'new'); }} aria-expanded={editing === 'new'}>
+            Novo evento
+          </Button>
+        )}
       </div>
       <p className="muted small">
         Vencimentos calculados a partir dos seus registos, mais os eventos que escrever. O calendário não cria despesas nem faz
@@ -222,6 +225,7 @@ function useRefresh() {
 }
 
 function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: CalendarEvent; holder: string; onClose: () => void; onEdit: (id: string) => void }) {
+  const writable = canWrite(me);
   const locale = me.household.locale;
   const refresh = useRefresh();
   const [newDate, setNewDate] = useState(event.date);
@@ -255,25 +259,29 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
       <ErrorAlert error={occurrence.error} />
       {event.manual ? (
         <>
+          {writable && (
           <div className="row">
             {event.status !== 'PAID' && <Button onClick={() => occurrence.mutate({ status: 'PAID' })} busy={occurrence.isPending}>Marcar como concluído</Button>}
             {(event.status === 'PAID' || event.status === 'CANCELLED') && <Button variant="secondary" onClick={() => occurrence.mutate({ status: null })}>Reabrir</Button>}
             {event.status !== 'CANCELLED' && <Button variant="secondary" onClick={() => occurrence.mutate({ status: 'CANCELLED' })}>Cancelar esta data</Button>}
             <Button variant="secondary" onClick={() => onEdit(event.manual!.eventId)}>{event.manual.recurring ? 'Editar a série' : 'Editar'}</Button>
           </div>
+          )}
+          {writable && (
           <div className="form-row">
             <TextField label="Mudar só esta data para" type="date" value={newDate} onChange={setNewDate} />
             <div className="field" style={{ justifyContent: 'flex-end' }}>
               <Button variant="secondary" disabled={!newDate || newDate === event.date} onClick={() => occurrence.mutate({ movedTo: newDate })}>Mover</Button>
             </div>
           </div>
+          )}
           <p className="small muted">Marcar como concluído não regista nenhuma despesa.</p>
         </>
       ) : (
         <>
           {event.expectedChargeId && (
             <>
-              <MatchCharge me={me} event={event} onDone={onClose} />
+              {writable && <MatchCharge me={me} event={event} onDone={onClose} />}
               <p className="small muted">Se esta cobrança não vai chegar, descarte-a:</p>
               <DiscardCharge chargeId={event.expectedChargeId} label={`${event.title} de ${formatDate(event.date, locale)}`} onDone={onClose} />
             </>
