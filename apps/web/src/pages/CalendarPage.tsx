@@ -166,6 +166,7 @@ export function CalendarPage({ me }: { me: Me }) {
                                       aria-label={`${e.title}, ${formatDate(e.date, locale)}, ${statusLabel(e)}`}
                                     >
                                       {e.title}
+                                      <span className="calendar__event-status">{statusLabel(e)}</span>
                                     </button>
                                   </li>
                                 ))}
