@@ -15,6 +15,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 ### Corrigido
 
 - **Variação de faturas atribuía encargos pontuais à tarifa** (DOM-008, [#148](https://github.com/guiazca/home-erp/issues/148)): as linhas de tipo `OTHER` (p.ex. uma cobrança pontual) saem da base de preço e aparecem na variação não explicada. Uma fatura sem leituras de consumo deixa de ser classificada como «aumento de consumo»: a causa fica desconhecida.
+- **Dados em cache sem aviso** (UI-004 residual, [#249](https://github.com/guiazca/home-erp/issues/249), antes #135): quando a atualização de uma lista falha, o ecrã continua a mostrar os dados anteriores com um aviso «Estes dados podem estar desatualizados». Aplica-se a carteiras, ativos, compras e categorias de reembolso, candidatos e faturas de pagamento de cartão, e categorias e contas dos benefícios e da importação.
 
 ## [1.0.0] — 2026-12-14
 

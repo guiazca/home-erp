@@ -355,3 +355,14 @@ describe('what a signed-out browser may still show', () => {
     expect(await screen.findByLabelText('Contagem de itens por rever indisponível')).toBeTruthy();
   });
 });
+
+describe('page titles (QA-001 UI-011)', () => {
+  it('names each page in the document title, so that tabs and history tell pages apart', async () => {
+    signedIn();
+    openApp('/transacoes');
+    await waitFor(() => expect(document.title).toBe('Transações · Home ERP'));
+    cleanup();
+    openApp('/cambio');
+    await waitFor(() => expect(document.title).toBe('Câmbio · Home ERP'));
+  });
+});

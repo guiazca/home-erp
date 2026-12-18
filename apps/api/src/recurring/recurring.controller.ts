@@ -15,7 +15,7 @@ import {
 import { Type } from 'class-transformer';
 import { RecurringService } from './recurring.service';
 import { UUID_RE } from '../shared/id';
-import { Auth, HouseholdId } from '../auth/session.guard';
+import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
 // DAILY não é suportado pelo cálculo de vencimentos (cairia num calendário mensal): recusado.
@@ -73,6 +73,7 @@ export class DismissChargeDto {
 export class RecurringController {
   constructor(private readonly recurring: RecurringService) {}
 
+  @ApiReadOnlyAllowed()
   @Get()
   list(@HouseholdId() householdId: string) {
     return this.recurring.list(householdId);

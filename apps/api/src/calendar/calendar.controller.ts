@@ -12,7 +12,7 @@ import {
 } from 'class-validator';
 import { CalendarService, type ManualEventInput } from './calendar.service';
 import { SOURCES, STATUSES, type Source, type Status } from './events';
-import { Auth, HouseholdId } from '../auth/session.guard';
+import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull, isCivilDate } from '../shared/validation';
 import { parseIso } from '../shared/dates';
@@ -73,6 +73,7 @@ const optionalDate = (value: string | null | undefined) =>
 export class CalendarController {
   constructor(private readonly calendar: CalendarService) {}
 
+  @ApiReadOnlyAllowed()
   @Get()
   events(@HouseholdId() householdId: string, @Query() q: CalendarQueryDto) {
     return this.calendar.events(householdId, { ...q, from: parseIso(q.from), to: parseIso(q.to) });

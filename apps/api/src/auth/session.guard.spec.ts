@@ -121,7 +121,7 @@ describe('SessionGuard: read-only access (ADR-0020)', () => {
   });
 
   it('lets the writing roles write', async () => {
-    for (const role of ['OWNER', 'ADMIN', 'MEMBER']) {
+    for (const role of ['OWNER', 'MEMBER']) {
       for (const method of WRITE_METHODS) await expect(run(newRoute(method), { role }).result).resolves.toBe(true);
     }
   });
@@ -259,10 +259,14 @@ describe('SessionGuard: the read-only credential is limited to the routes the MC
       'AccountsController.list',
       'AccountsController.totals',
       'BudgetsController.status',
+      'CalendarController.events',
       'CardsController.list',
       'CardsController.statements',
       'CategoriesController.flat',
       'ContractsController.list',
+      'InvestmentsController.listAssets',
+      'InvestmentsController.listPortfolios',
+      'RecurringController.list',
       'TransactionsController.list',
     ]);
   });

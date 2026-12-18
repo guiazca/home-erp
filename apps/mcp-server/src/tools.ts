@@ -120,4 +120,32 @@ export const TOOLS: ToolDefinition[] = [
     inputSchema: {},
     run: single(() => '/contracts', () => undefined, view.projectContracts),
   },
+  {
+    name: 'list_calendar',
+    title: 'Calendário financeiro',
+    description: 'Lista os eventos do calendário financeiro entre duas datas (vencimentos, faturas, cobranças previstas, movimentos manuais), com o estado e o valor em aberto. Máximo de 366 dias por pedido.',
+    inputSchema: { from: DATE, to: DATE },
+    run: single(() => '/calendar', (args) => ({ from: args.from as string, to: args.to as string }), view.projectCalendar),
+  },
+  {
+    name: 'list_recurring_rules',
+    title: 'Vencimentos recorrentes',
+    description: 'Lista as regras recorrentes do household (contas e cobranças previstas), com o valor esperado e as próximas cobranças.',
+    inputSchema: {},
+    run: single(() => '/recurring', () => undefined, view.projectRecurring),
+  },
+  {
+    name: 'list_investments',
+    title: 'Investimentos',
+    description: 'Lista as carteiras e os ativos de investimento do household. Filtro opcional por estado (ACTIVE ou ARCHIVED).',
+    inputSchema: { status: z.enum(['ACTIVE', 'ARCHIVED']).optional() },
+    run: async (erp, token, args) => {
+      const query = { status: args.status as string | undefined };
+      const [portfolios, assets] = await Promise.all([
+        erp.get('/investments/portfolios', token, query),
+        erp.get('/investments/assets', token, query),
+      ]);
+      return { portfolios: view.projectPortfolios(portfolios), assets: view.projectAssets(assets) };
+    },
+  },
 ];
