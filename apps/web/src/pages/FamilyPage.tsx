@@ -43,9 +43,11 @@ export function FamilyPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Família</h1>
-        <Button onClick={() => setEditing(editing === 'new' ? null : 'new')} aria-expanded={editing === 'new'}>
-          Nova pessoa
-        </Button>
+        {writable && (
+          <Button onClick={() => setEditing(editing === 'new' ? null : 'new')} aria-expanded={editing === 'new'}>
+            Nova pessoa
+          </Button>
+        )}
       </div>
       <p className="muted small">
         Uma pessoa pode ser titular de contas, cartões, contratos ou despesas sem ter acesso à aplicação. Quem tem acesso vê
@@ -88,10 +90,12 @@ export function FamilyPage({ me }: { me: Me }) {
                   header: 'Ações',
                   cell: (p) => (
                     <div className="row">
-                      <Button variant="secondary" onClick={() => setEditing(p)} aria-label={`Editar ${p.displayName}`}>
-                        Editar
-                      </Button>
-                      {!p.hasLogin && !p.accessRevoked && (
+                      {writable && (
+                        <Button variant="secondary" onClick={() => setEditing(p)} aria-label={`Editar ${p.displayName}`}>
+                          Editar
+                        </Button>
+                      )}
+                      {writable && !p.hasLogin && !p.accessRevoked && (
                         <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>
                           {p.isActive ? 'Arquivar' : 'Reativar'}
                         </Button>
