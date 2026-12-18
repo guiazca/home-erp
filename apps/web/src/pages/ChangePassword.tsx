@@ -28,6 +28,7 @@ export function ChangePassword() {
         submitLabel="Mudar palavra-passe"
         pending={change.isPending}
         error={change.error}
+        fieldErrorsInline
         onSubmit={() => {
           setMismatch(newPassword !== repeat);
           if (newPassword === repeat) change.mutate();

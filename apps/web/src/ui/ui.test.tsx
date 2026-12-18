@@ -41,6 +41,12 @@ describe('ui components', () => {
     expect(onSubmit).toHaveBeenCalledOnce();
   });
 
+  it('FormCard leaves field messages to their fields when the form shows them there (#153)', () => {
+    const error = new ApiError({ type: 'x', title: 'Pedido inválido', status: 400, detail: 'Campos inválidos.', errors: { name: ['name é obrigatório'] } }, 400);
+    render(<FormCard title="Criar" onSubmit={vi.fn()} error={error} fieldErrorsInline><span /></FormCard>);
+    expect(screen.getByRole('alert').textContent).toBe('Campos inválidos.');
+  });
+
   it('QueryState and ErrorAlert cover loading, error and data', () => {
     const { rerender } = render(<QueryState query={{ data: undefined, isError: false, error: null }}>{() => <p>dados</p>}</QueryState>);
     expect(screen.getByRole('status').textContent).toBe('A carregar…');

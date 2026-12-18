@@ -35,12 +35,12 @@ export function Button({ variant = 'primary', busy, busyLabel = 'A guardar…', 
 // --- Messages and states ------------------------------------------------------
 
 /** The message to show for a failed request; null when there is no error. */
-export function problemMessage(error: unknown): string | null {
+export function problemMessage(error: unknown, { fieldMessages = true }: { fieldMessages?: boolean } = {}): string | null {
   if (!error) return null;
   if (error instanceof ApiError) {
     // A body without JSON (or without title or detail) must still say that the request failed.
     const problem: Partial<ProblemDetails> = error.problem ?? {};
-    const fields = Object.values(problem.errors ?? {}).flat();
+    const fields = fieldMessages ? Object.values(problem.errors ?? {}).flat() : [];
     const detail = problem.detail || problem.title || `Erro do servidor (HTTP ${error.status}).`;
     return fields.length ? `${detail} ${fields.join(' · ')}` : detail;
   }
@@ -55,8 +55,8 @@ export function Alert({ tone = 'error', children }: { tone?: 'error' | 'warning'
   );
 }
 
-export function ErrorAlert({ error }: { error: unknown }) {
-  const message = problemMessage(error);
+export function ErrorAlert({ error, fieldMessages }: { error: unknown; fieldMessages?: boolean }) {
+  const message = problemMessage(error, { fieldMessages });
   return message ? <Alert>{message}</Alert> : null;
 }
 
@@ -252,6 +252,7 @@ export function FormCard({
   submitLabel = 'Guardar',
   pending,
   error,
+  fieldErrorsInline = false,
   onSubmit,
   onCancel,
   children,
@@ -261,6 +262,8 @@ export function FormCard({
   submitLabel?: string;
   pending?: boolean;
   error?: unknown;
+  /** True when the children already show each field's message next to its control (#153). */
+  fieldErrorsInline?: boolean;
   onSubmit: () => void;
   onCancel?: () => void;
   children: ReactNode;
@@ -277,7 +280,7 @@ export function FormCard({
     >
       <h2 id={titleId}>{title}</h2>
       {hint && <p className="small muted form-card__hint">{hint}</p>}
-      <ErrorAlert error={error} />
+      <ErrorAlert error={error} fieldMessages={!fieldErrorsInline} />
       {children}
       <div className="row">
         <Button type="submit" busy={pending}>
