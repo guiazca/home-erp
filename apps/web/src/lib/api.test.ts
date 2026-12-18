@@ -6,11 +6,11 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { ApiError } from './api';
 
 describe('API client error handling (CON-018, UI-003)', () => {
-  let fetchMock: ReturnType<typeof vi.fn>;
+  let fetchMock: ReturnType<typeof vi.fn<(...args: unknown[]) => Promise<unknown>>>;
 
   beforeEach(() => {
-    fetchMock = vi.fn();
-    global.fetch = fetchMock;
+    fetchMock = vi.fn<(...args: unknown[]) => Promise<unknown>>();
+    global.fetch = fetchMock as unknown as typeof fetch;
   });
 
   afterEach(() => {
