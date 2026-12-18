@@ -1,0 +1,201 @@
+# Necessidades de componentes por módulo
+
+**Estado (18/12/2026):** planeamento. **Nada implementado.** Nenhum ficheiro de código,
+dependência ou configuração foi alterado.
+**Base medida:** `origin/main` `55b58f9`. Os números das secções 3 e 4 foram medidos
+nesta execução por pesquisa no código; não há execução de testes (são só documentação).
+
+Este documento responde a uma pergunta que os documentos 01 a 05 não cobrem: **que
+componentes os módulos futuros vão precisar, e o que já existe para os servir.** A
+biblioteca é transversal. Se for desenhada só para o financeiro, cada módulo novo
+reinventa formulários, listas e avisos. Se for desenhada para todos os módulos
+antecipadamente, cria abstrações sem uso. O caminho aqui é o intermédio: mapear as
+necessidades prováveis, marcar o que é específico de cada módulo e fixar as regras
+para o que só entra depois de haver dois usos reais.
+
+---
+
+## 1. Módulos e estado
+
+Estados segundo o [roadmap](../plans/00-roadmap.md), secção de estado por área. Não
+são reavaliados aqui.
+
+| Módulo | Estado no roadmap | Desenho existente | Restrição de dados relevante |
+| --- | --- | --- | --- |
+| Financeiro (contas, cartões, transações, orçamentos, reembolsos, contratos) | Implementado | Ecrãs em `apps/web/src/pages/` | Nível 2; montantes em decimal |
+| Pessoas, perfis e convites (E1) | Implementado | [ADR-0018](../decisions/ADR-0018-people-holders-and-invites.md), [12](../plans/12-perfis-e-estrutura-familiar-proposta.md) | Nível 2 |
+| Calendário financeiro (E2) | Implementado | [11](../plans/11-calendario-financeiro-desenho.md) | Nível 2; datas no fuso `America/Sao_Paulo` |
+| Investimentos Brasil | Em curso (roadmap) | [08](../plans/08-proposta-gate-investimentos-br.md), [09](../plans/09-investimentos-brasil-especificacao.md) | Nível 2 |
+| Agenda e notificações | Não iniciado | Só a descrição do roadmap | Nível 1 a 2 (a definir) |
+| Gestão médica | **Bloqueado** pela política do proprietário | Só a descrição do roadmap | **Nível 3** |
+| Treino e fitness | Não iniciado | Só a descrição do roadmap | A definir (medidas e progressão) |
+| Património e documentos | Não iniciado; depende do pipeline de ficheiros | Só a descrição do roadmap | **Nível 3** quando o conteúdo é identificação ou contrato |
+| IA e automações | Parcial (servidor MCP só de leitura, [ADR-0034](../decisions/ADR-0034-acesso-mcp-somente-leitura.md)) | [ADR-0034](../decisions/ADR-0034-acesso-mcp-somente-leitura.md) | Nunca escreve em dados financeiros, médicos ou pessoais |
+| Central de e-mails (várias contas) | Planeado, sem urgência | Só a descrição do roadmap | OAuth individual; consentimento |
+
+**Regra de leitura.** Onde o desenho é só a descrição do roadmap, a necessidade de
+componentes é uma **hipótese** e está marcada como tal. Não se deve tratá-la como
+requisito antes de o módulo ter desenho próprio.
+
+---
+
+## 2. O que a biblioteca já cobre
+
+Os 17 símbolos de `apps/web/src/ui/index.tsx` (inventário no
+[01](01-inventario-e-tokens.md), secção 1.2) cobrem estas necessidades transversais:
+
+| Necessidade | Componente que já a cobre |
+| --- | --- |
+| Ação principal, secundária e destrutiva, com estado ocupado | `Button` |
+| Campo com rótulo ligado, ajuda e erro | `Field`, `TextField`, `SelectField`, `MoneyField` |
+| Formulário com título, erro, guardar e cancelar | `FormCard` |
+| Mensagem anunciada a leitores de ecrã | `Alert`, `ErrorAlert`, `problemMessage` |
+| Carregamento, vazio e erro iguais em todo o lado | `Loading`, `EmptyState`, `QueryState` |
+| Um número com rótulo | `StatCard` |
+| Lista que em telemóvel passa a cartões | `DataTable` |
+| Confirmação de ação destrutiva | `ConfirmDialog` |
+| Navegação agrupada | `NavMenu` |
+
+Não cobrem, hoje, três necessidades que os módulos futuros vão ter (secção 4).
+
+---
+
+## 3. Medições desta execução
+
+Pesquisa no código de `apps/web/src` em `origin/main` `55b58f9`:
+
+| Medida | Resultado | Leitura |
+| --- | --- | --- |
+| Campos de data `type="date"` | 10 ocorrências em 4 ficheiros: 4 via `TextField` (`CalendarPage.tsx`, `CardPaymentForm.tsx`) e 6 via `<input>` nativo (`TransactionsPage.tsx`, 5; `RatesPage.tsx`, 1) | Padrão de data já repetido; 6 ocorrências contornam o `Field`. Confirmar, ao migrar, se têm rótulo ligado |
+| Campos de ficheiro `type="file"` | 2 ecrãs: `ImportPage.tsx` e `BenefitImport.tsx` | Dois usos reais, com o mesmo padrão de leitura de CSV |
+| Uso de `StatusBadge` | Definido em `lib/StatusBadge.tsx` (fora de `ui/`) e usado em 4 páginas: `CardsPage`, `InvestmentsPage`, `BenefitCardsPage`, `AccountsPage` | Componente partilhado fora da biblioteca |
+| Ficheiros com `<input>` fora de `ui/` | 25 | Consistente com a duplicação já identificada no [01](01-inventario-e-tokens.md) e no [02](02-padroes-de-componente.md) |
+| Biblioteca de gráficos | Nenhuma em `apps/web/package.json` nem no `package.json` da raiz | Qualquer gráfico exige dependência nova |
+
+---
+
+## 4. Necessidades por módulo
+
+Cada linha separa o que **já serve**, o que é **provavelmente novo** e o que é
+**específico do módulo**. Específico não sobe para `ui/` (secção 6).
+
+| Módulo | Já serve | Provavelmente novo (hipótese) | Específico do módulo |
+| --- | --- | --- | --- |
+| Calendário | `DataTable`, `StatCard` (totais por moeda), `SelectField` (fonte, responsável), `ConfirmDialog` (cancelar ocorrência), `StatusBadge` (estado da ocorrência) | Agrupamento por data numa lista; `DateField` (secção 5) | Regra de vencimento e de moeda, que vêm do servidor |
+| Investimentos | `DataTable` com filtro por classe, `StatCard`, `StatusBadge` («Arquivada»), `ConfirmDialog` para arquivar | Campos que aparecem conforme a classe do ativo; gráfico de rendimentos (se houver) | Classes de ativo e regras de rendimento |
+| Pessoas e convites | `FormCard`, `TextField`, `ConfirmDialog` (retirar titularidade), `Alert` | Nenhum componente de domínio novo previsto | Titularidade e responsabilidade ([ADR-0018](../decisions/ADR-0018-people-holders-and-invites.md)) |
+| Agenda e notificações | `DataTable`, `Button`, `Alert` (anúncio das notificações) | Aviso não modal, do tipo «toast» (**zero usos**); editor de recorrência | Tarefas, lembretes e regras de recorrência |
+| Gestão médica (**bloqueado**) | `FormCard`, `DataTable`, `ConfirmDialog` para eliminar | Campo com valor oculto por defeito e revelação explícita (**zero usos**) | Tipos de resultado e de documento. **Nenhum componente antes da política de dados médicos** |
+| Treino e fitness | `StatCard`, `DataTable` | Gráfico de progressão e de medidas (depende de D-M1) | Exercícios, planos e medidas |
+| Património e documentos | `FormCard`, `DataTable`, `ConfirmDialog` | Envio de ficheiro com aviso de nível de classificação (`FileField`, secção 5) | Tipos de bem, garantias, contratos e seguros |
+| IA e automações | `Alert` (explicação), `Button` | Cartão de sugestão com origem visível e aceitar ou rejeitar (**zero usos**) | Tipo de sugestão e modelo de avaliação |
+| Central de e-mails | `DataTable` (contas), `Button`, `ConfirmDialog` (desligar conta), `Alert` | Nenhum previsto | Fluxo OAuth e consentimento |
+
+---
+
+## 5. Candidatos a componente
+
+Só entra na biblioteca quando cumpre a regra dos dois usos de
+[`ui/README.md`](../../apps/web/src/ui/README.md). Esta tabela **não** cria
+componentes.
+
+| Candidato | Usos atuais medidos | Cumpre a regra? | Recomendação |
+| --- | --- | --- | --- |
+| `DateField` (campo de data com rótulo, ajuda e erro) | 10 em 4 ficheiros; 6 sem `Field` | **Sim** | Propor a entrada em `ui/` num lote próprio, com contrato no [02](02-padroes-de-componente.md). Decisão D-M2 |
+| `FileField` (escolha de ficheiro com formatos aceites) | 2 ecrãs | **Sim** | Propor só com a política de ficheiros por nível (ver D-M4). Não desenhar o envio de documentos antes disso |
+| Promoção de `StatusBadge` para `ui/` | 4 páginas, fora de `ui/` | **Sim** (já usado em vários ecrãs) | Mover quando for tocado por outro motivo. Risco baixo, sem urgência |
+| Aviso não modal (toast) | 0 | Não | Usar `Alert` até haver dois usos reais. Não criar para a Agenda antes do desenho do módulo |
+| Gráfico | 0 (sem biblioteca) | Não aplicável: é dependência | Decisão D-M1 do proprietário |
+| Cartão de sugestão de IA | 0 | Não | Não desenhar antes do módulo de IA ter contrato de avaliação |
+| Valor sensível com revelação explícita | 0 | Não | Bloqueado pela política médica |
+| Barra de filtros de lista | **A medir** na próxima execução (padrão de filtros em `DataTable` e páginas) | A decidir | Próxima área da continuidade (secção 9) |
+
+---
+
+## 6. Regras para os módulos futuros
+
+Propostas. Só se tornam regra depois da decisão D-M3.
+
+1. **Componente de domínio fica no módulo.** Um componente que conhece uma entidade
+   (conta, ativo, ocorrência, sugestão) vive na pasta do módulo, não em `ui/`. Sobe
+   para `ui/` só com dois usos reais e sem regra de negócio.
+2. **`ui/` não conhece módulos.** Nenhum componente transversal importa tipos de um
+   módulo nem tem texto específico de um módulo.
+3. **Dados de nível 3 não aparecem em log, erro ou atributo de teste.** Vale para
+   documentos, médico e identificação. Os [dados classificados](../security/02-data-classification.md)
+   e o [invariante de logs](../constitution/03-security-invariants.md) mandam; os
+   componentes não criam exceções.
+4. **Exemplos e *stories* com dados sintéticos por módulo**, incluindo médico e
+   documentos. Nunca dados reais, mesmo anonimizados à mão.
+5. **IA sempre com origem visível e confirmação explícita.** Um componente de IA não
+   aplica alterações por si. Isto segue o invariante de que a IA não escreve em dados
+   financeiros, médicos ou pessoais.
+6. **Antes de um módulo novo ter ecrãs, faz-se a lista dos componentes que vai usar**,
+   contra a tabela da secção 4. Serve para ver se algum componente novo é transversal
+   (candidato a `ui/`) ou específico (fica no módulo).
+7. **Componentes não recebem dados de outro household.** Isto é das APIs, mas a
+   biblioteca não deve oferecer um seletor de entidades que não venha do household
+   atual.
+
+---
+
+## 7. Decisões para o proprietário
+
+Nenhuma decisão é tomada aqui. Cada uma tem recomendação para facilitar a resposta.
+
+| Código | Decisão | Recomendação |
+| --- | --- | --- |
+| **D-M1** | Aceitar uma biblioteca de gráficos como dependência estrutural, e quando | Só quando um módulo com gráfico entrar em desenho (Treino ou Investimentos). Exige ADR. Antes disso, nenhuma |
+| **D-M2** | Entrada de `DateField` em `ui/` | Sim. Cumpre a regra dos dois usos. Migrar os 6 campos sem `Field` no mesmo lote |
+| **D-M3** | Regra «componente de domínio fica no módulo» (secção 6, pontos 1 e 2) | Aceitar. É regra de organização, sem efeito em código atual |
+| **D-M4** | Política de ficheiros por nível, antes de `FileField` | Depende da política de documentos e do pipeline de ficheiros, que o roadmap já coloca como pré-requisito |
+
+A decisão de dados médicos (política de retenção e permissões) já está bloqueada no
+roadmap e não é duplicada aqui.
+
+---
+
+## 8. Relação com os outros documentos
+
+- A **organização no monorepo** não muda com este documento. A análise está na
+  branch de [`docs/rot-organizacao-monorepo-ui`](../plans/16-biblioteca-componentes-storybook.md)
+  (PR #232, por integrar). Este documento não a repete.
+- Os **contratos, estados e montantes** estão no [02](02-padroes-de-componente.md).
+  Os candidatos da secção 5 usam esse contrato como referência.
+- O **Storybook** não é tratado aqui. As *stories* de um componente de módulo seguem o
+  [04](04-planeamento-storybook.md) e a regra 4 da secção 6.
+- A **ordem dos lotes** continua no [05](05-plano-de-implementacao.md). Os candidatos
+  `DateField` e `FileField`, se aprovados, entram como lotes novos nessa ordem; este
+  documento não atribui números de lote.
+
+---
+
+## 9. Limitações desta versão
+
+- Os módulos sem desenho próprio (Agenda, Médica, Treino, Património, Central de
+  e-mails) estão descritos só pelo roadmap. As necessidades da secção 4 são hipóteses.
+- A medição é por pesquisa de texto no código (`type="date"`, `type="file"`,
+  `StatusBadge`). Não há análise de árvore de componentes nem execução da aplicação.
+- Investimentos está em curso e a `InvestmentsPage.tsx` já existe. Não avaliei o
+  estado real do módulo além do roadmap.
+- Não se mediu o padrão de filtros de lista (ver secção 10).
+
+---
+
+## 10. Continuidade
+
+**Esta execução (18/12/2026):** mapa de necessidades por módulo, medições de datas,
+ficheiros, `StatusBadge` e gráficos, candidatos e decisões D-M1 a D-M4.
+
+**Próxima execução, por ordem:**
+
+1. Medir o padrão de **filtros e listas** em `DataTable` e nas páginas (Investimentos,
+   Calendário, Transações) e registar se há um padrão repetido que justifique
+   componente. Este é o único candidato da secção 5 ainda sem medição.
+2. Ao ler a resposta do proprietário a D-M2, confirmar o contrato de `DateField` no
+   [02](02-padroes-de-componente.md) (secção 2 «Contratos de props») e propor o lote.
+3. Só depois, se o módulo de Treino ou Investimentos entrar em desenho, rever D-M1.
+
+**Não repetir:** a medição de componentes (01), os contratos (02), o contraste e os
+testes (03), o Storybook (04) e o plano de lotes (05). Atualizar o plano mestre
+[16](../plans/16-biblioteca-componentes-storybook.md) quando esta análise for integrada.
