@@ -47,6 +47,10 @@ while IFS= read -r file; do
     package.json | pnpm-lock.yaml | pnpm-workspace.yaml | tsconfig*.json | .github/workflows/* | scripts/ci-scope.sh | scripts/ci-run.sh | scripts/ci-integration.sh | scripts/secret-scan.sh | eslint.config.* | .nvmrc)
       all=true
       ;;
+    # A shared package (ADR-0036 and later): its consumers are not known here, so everything runs.
+    packages/*)
+      all=true
+      ;;
     # The API, and what its integration tests depend on.
     apps/api/*)
       code=true

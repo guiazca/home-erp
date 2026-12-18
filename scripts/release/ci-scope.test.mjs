@@ -49,6 +49,10 @@ test('API changes run the API checks and the integration tests', () => {
   }
 });
 
+test('a shared package runs everything, since its consumers are not known here', () => {
+  assert.equal(scopeOf(['packages/i18n/src/index.ts']), scope(EVERYTHING));
+});
+
 test('other code runs only the other packages', () => {
   assert.equal(scopeOf(['apps/mcp-server/src/tools.ts']), scope({ code: true, other: true }));
   assert.equal(scopeOf(['deploy/nginx.conf']), scope({ code: true, other: true }));
