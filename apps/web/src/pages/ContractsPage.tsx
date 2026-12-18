@@ -16,6 +16,7 @@ import { amountFieldText, amountRule, readDecimal, toApiDecimal } from '../lib/a
 import { PersonSelect } from '../lib/people';
 import { DecimalInput, ErrorAlert, MoneyField } from '../ui';
 import { BillSettlement } from './BillSettlement';
+import { canWrite } from '../lib/permissions';
 
 /**
  * Contratos e fornecedores, com a conferência contrato × fatura × banco.
@@ -33,6 +34,7 @@ function useRefresh() {
 
 export function ContractsPage({ me }: { me: Me }) {
   const locale = me.household.locale;
+  const writable = canWrite(me);
   const [editing, setEditing] = useState<ContractItem | 'new' | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showProviders, setShowProviders] = useState(false);
@@ -55,17 +57,19 @@ export function ContractsPage({ me }: { me: Me }) {
           <button className="secondary" aria-expanded={showProviders} onClick={() => setShowProviders(!showProviders)}>
             Fornecedores
           </button>
-          <button disabled={!suppliers.some((p) => p.isActive)} onClick={() => setEditing(editing === 'new' ? null : 'new')}>
-            Novo contrato
-          </button>
+          {writable && (
+            <button disabled={!suppliers.some((p) => p.isActive)} onClick={() => setEditing(editing === 'new' ? null : 'new')}>
+              Novo contrato
+            </button>
+          )}
         </div>
       </div>
 
       {/* Depois de criar o primeiro fornecedor o painel continua aberto. */}
-      {(showProviders || suppliers.length === 0) && (
-        <Providers providers={suppliers} onSaved={() => setShowProviders(true)} />
+      {(showProviders || (writable && suppliers.length === 0)) && (
+        <Providers providers={suppliers} writable={writable} onSaved={() => setShowProviders(true)} />
       )}
-      {editing && (
+      {editing && writable && (
         <ContractForm
           key={editing === 'new' ? 'new' : editing.id}
           me={me}
@@ -104,9 +108,11 @@ export function ContractsPage({ me }: { me: Me }) {
                       <button className="secondary" aria-pressed={c.id === selectedId} onClick={() => setSelectedId(c.id === selectedId ? null : c.id)}>
                         Conferir cobranças
                       </button>
-                      <button className="secondary" onClick={() => setEditing(c)}>
-                        Editar
-                      </button>
+                      {writable && (
+                        <button className="secondary" onClick={() => setEditing(c)}>
+                          Editar
+                        </button>
+                      )}
                     </div>
                   </td>
                   <td className="num">
@@ -137,7 +143,7 @@ export function ContractsPage({ me }: { me: Me }) {
   );
 }
 
-function Providers({ providers, onSaved }: { providers: ProviderFull[]; onSaved: () => void }) {
+function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]; writable: boolean; onSaved: () => void }) {
   const refresh = useRefresh();
   const [editing, setEditing] = useState<ProviderFull | null>(null);
   const [name, setName] = useState('');
@@ -167,6 +173,7 @@ function Providers({ providers, onSaved }: { providers: ProviderFull[]; onSaved:
     <section className="card" style={{ marginBottom: 'var(--space-4)' }}>
       <h2>Fornecedores</h2>
       <ErrorAlert error={save.error ?? toggle.error} />
+      {writable && (
       <form
         className="form-row"
         onSubmit={(e) => {
@@ -195,6 +202,7 @@ function Providers({ providers, onSaved }: { providers: ProviderFull[]; onSaved:
           </div>
         </div>
       </form>
+      )}
       {providers.length > 0 && (
         <div className="table-wrap">
           <table>
@@ -206,21 +214,23 @@ function Providers({ providers, onSaved }: { providers: ProviderFull[]; onSaved:
                     <div className="small muted">
                       {p.contractCount} contrato(s) · {p.billCount} fatura(s){p.notes ? ` · ${p.notes}` : ''}
                     </div>
-                    <div className="row" style={{ marginTop: 'var(--space-1)' }}>
-                      <button
-                        className="secondary"
-                        onClick={() => {
-                          setEditing(p);
-                          setName(p.name);
-                          setNotes(p.notes ?? '');
-                        }}
-                      >
-                        Editar
-                      </button>
-                      <button className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>
-                        {p.isActive ? 'Arquivar' : 'Reativar'}
-                      </button>
-                    </div>
+                    {writable && (
+                      <div className="row" style={{ marginTop: 'var(--space-1)' }}>
+                        <button
+                          className="secondary"
+                          onClick={() => {
+                            setEditing(p);
+                            setName(p.name);
+                            setNotes(p.notes ?? '');
+                          }}
+                        >
+                          Editar
+                        </button>
+                        <button className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>
+                          {p.isActive ? 'Arquivar' : 'Reativar'}
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -688,31 +698,34 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
       <p className="small muted" style={{ marginTop: 0 }}>
         As faturas registam-se em «Contas de serviços», escolhendo este contrato.
       </p>
-      {billId && <AuditPanel key={billId} path={`/bills/${billId}/audit`} locale={locale} billId={billId} options={options} paging={paging} />}
+      {billId && (
+        <AuditPanel key={billId} path={`/bills/${billId}/audit`} locale={locale} billId={billId} options={options} paging={paging} writable={canWrite(me)} />
+      )}
       {!billId && debitId && (
-        <AuditPanel key={debitId} path={`/contracts/${contract.id}/debits/${debitId}/audit`} locale={locale} options={options} paging={paging} />
+        <AuditPanel key={debitId} path={`/contracts/${contract.id}/debits/${debitId}/audit`} locale={locale} options={options} paging={paging} writable={canWrite(me)} />
       )}
     </section>
   );
 }
 
 /** Payments of a bill, with or without a contract: the bill is audited on its own (FIN-018). */
-export function BillPayments({ billId, currency, locale }: { billId: string; currency: string; locale: string }) {
+export function BillPayments({ billId, currency, locale, writable }: { billId: string; currency: string; locale: string; writable: boolean }) {
   const { options, error, paging } = useDebitOptions(currency);
   return (
     <div className="stack">
       <ErrorAlert error={error} />
-      <AuditPanel path={`/bills/${billId}/audit`} locale={locale} billId={billId} options={options} paging={paging} />
+      <AuditPanel path={`/bills/${billId}/audit`} locale={locale} billId={billId} options={options} paging={paging} writable={writable} />
     </div>
   );
 }
 
-function AuditPanel({ path, locale, billId, options, paging }: {
+function AuditPanel({ path, locale, billId, options, paging, writable }: {
   path: string;
   locale: string;
   billId?: string;
   options: Transaction[];
   paging: DebitPaging;
+  writable: boolean;
 }) {
   const refresh = useRefresh();
   const [toLink, setToLink] = useState('');
@@ -777,7 +790,7 @@ function AuditPanel({ path, locale, billId, options, paging }: {
           <strong>{finding.title}.</strong> {finding.explanation}
         </div>
       ))}
-      {billId && <BillSettlement billId={billId} locale={locale} />}
+      {billId && <BillSettlement billId={billId} locale={locale} writable={writable} />}
       {r.notes.map((note) => (
         <p className="small muted" style={{ margin: 0 }} key={note}>
           {note}
@@ -792,35 +805,41 @@ function AuditPanel({ path, locale, billId, options, paging }: {
                 {formatDate(p.date, locale)} · {p.description} · {money(p.amount)}
                 {p.debitTotal && p.debitTotal !== p.amount ? ` de um débito de ${money(p.debitTotal)}` : ''} · {p.accounts.join(' + ')}
               </span>
-              <button className="secondary" disabled={unlink.isPending} onClick={() => unlink.mutate(p.transactionId)}>
-                Desligar
-              </button>
+              {writable && (
+                <button className="secondary" disabled={unlink.isPending} onClick={() => unlink.mutate(p.transactionId)}>
+                  Desligar
+                </button>
+              )}
             </div>
           ))}
-          <div className="form-row">
-            <DebitSelect id="ck-link" label="Ligar um débito a esta fatura" value={toLink} onChange={setToLink} options={linkable} locale={locale} paging={paging} />
-            <MoneyField
-              currency={r.currency}
-              label="Valor para esta fatura"
-              value={share}
-              onChange={setShare}
-              placeholder="Todo o restante"
-              hint="Preencha só se este débito pagar várias faturas."
-            />
-            <div className="field" style={{ justifyContent: 'flex-end' }}>
-              <button className="secondary" disabled={!chosen || !shareReadable || link.isPending} onClick={() => link.mutate(chosen)}>
-                Ligar débito
-              </button>
+          {writable && (
+            <div className="form-row">
+              <DebitSelect id="ck-link" label="Ligar um débito a esta fatura" value={toLink} onChange={setToLink} options={linkable} locale={locale} paging={paging} />
+              <MoneyField
+                currency={r.currency}
+                label="Valor para esta fatura"
+                value={share}
+                onChange={setShare}
+                placeholder="Todo o restante"
+                hint="Preencha só se este débito pagar várias faturas."
+              />
+              <div className="field" style={{ justifyContent: 'flex-end' }}>
+                <button className="secondary" disabled={!chosen || !shareReadable || link.isPending} onClick={() => link.mutate(chosen)}>
+                  Ligar débito
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </>
       )}
 
       <div className="row">
         {/* Também fecha alertas que deixaram de se verificar, por isso fica sempre disponível. */}
-        <button disabled={record.isPending} onClick={() => record.mutate()}>
-          Atualizar «Precisa de atenção»
-        </button>
+        {writable && (
+          <button disabled={record.isPending} onClick={() => record.mutate()}>
+            Atualizar «Precisa de atenção»
+          </button>
+        )}
         {record.data?.alerts && (
           <span className="small muted" role="status">
             {record.data.alerts.created + record.data.alerts.reopened > 0
