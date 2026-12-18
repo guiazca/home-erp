@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type CategorizationRule, type Category, type Me } from '../lib/api';
 import { ConfirmDialog, ErrorAlert, QueryState } from '../ui';
+import { canWrite } from '../lib/permissions';
 
 const MATCH_LABELS: Record<CategorizationRule['matchType'], string> = {
   CONTAINS: 'contém',
@@ -14,8 +15,9 @@ const MATCH_LABELS: Record<CategorizationRule['matchType'], string> = {
  * alteram transações já existentes. A ordem (prioridade) decide: ganha a
  * primeira regra que corresponde.
  */
-export function RulesPage(_props: { me: Me }) {
+export function RulesPage({ me }: { me: Me }) {
   const queryClient = useQueryClient();
+  const writable = canWrite(me);
   const ruleList = useQuery<CategorizationRule[]>({
     queryKey: ['rules'],
     queryFn: () => api.get<CategorizationRule[]>('/categorization/rules'),
@@ -67,12 +69,13 @@ export function RulesPage(_props: { me: Me }) {
         </div>
       )}
 
-      <form
-        className="card"
-        onSubmit={(e) => {
-          e.preventDefault();
-          create.mutate();
-        }}
+      {writable && (
+        <form
+          className="card"
+          onSubmit={(e) => {
+            e.preventDefault();
+            create.mutate();
+          }}
       >
         <div className="form-row">
           <div className="field">
@@ -105,6 +108,7 @@ export function RulesPage(_props: { me: Me }) {
           {create.isPending ? 'A criar…' : 'Criar regra'}
         </button>
       </form>
+      )}
 
       {!rules ? (
         <QueryState query={ruleList}>{() => null}</QueryState>
@@ -137,12 +141,16 @@ export function RulesPage(_props: { me: Me }) {
                     </span>
                   </td>
                   <td className="num">
-                    <button className="secondary" onClick={() => toggle.mutate(r)}>
-                      {r.isActive ? 'Desativar' : 'Ativar'}
-                    </button>{' '}
-                    <button className="secondary" aria-label={`Apagar a regra «${r.pattern}»`} onClick={() => setDeleting(r)}>
-                      Apagar
-                    </button>
+                    {writable && (
+                      <>
+                        <button className="secondary" onClick={() => toggle.mutate(r)}>
+                          {r.isActive ? 'Desativar' : 'Ativar'}
+                        </button>{' '}
+                        <button className="secondary" aria-label={`Apagar a regra «${r.pattern}»`} onClick={() => setDeleting(r)}>
+                          Apagar
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))}
