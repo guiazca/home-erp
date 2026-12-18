@@ -34,7 +34,7 @@ function build(currency: string) {
     {} as never,
     {} as never,
   );
-  vi.spyOn(service as never, 'buildPreview' as never).mockResolvedValue([] as never);
+  vi.spyOn(service as unknown as { buildPreview: (...args: unknown[]) => Promise<unknown> }, 'buildPreview').mockResolvedValue([]);
   return { service, created };
 }
 
