@@ -1,4 +1,5 @@
 import { householdToday } from '../shared/household-today';
+import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -112,19 +113,31 @@ export class BudgetsService {
     return householdToday(this.prisma, householdId);
   }
 
-  async listPeriods(householdId: string) {
-    const budgets = await this.prisma.budget.findMany({
+  /** Budget periods, newest first, one page at a time (#173). */
+  async listPeriods(householdId: string, opts: { cursor?: string | null; limit?: number } = {}) {
+    const size = pageSize(opts.limit);
+    if (opts.cursor) {
+      // A cursor from another household reveals nothing: it yields an empty page, never a read.
+      const owned = await this.prisma.budget.findFirst({ where: { id: opts.cursor, householdId }, select: { id: true } });
+      if (!owned) return { items: [], nextCursor: null };
+    }
+    const rows = await this.prisma.budget.findMany({
       where: { householdId },
-      orderBy: { periodStart: 'desc' },
-      take: 36,
+      // `id` last makes the order total, so a cursor never skips or repeats rows.
+      orderBy: [{ periodStart: 'desc' }, { id: 'desc' }],
+      ...cursorTake(size, opts.cursor),
       select: { id: true, name: true, periodStart: true, periodEnd: true },
     });
-    return budgets.map((b) => ({
-      id: b.id,
-      name: b.name,
-      periodStart: formatIso(b.periodStart),
-      periodEnd: formatIso(b.periodEnd),
-    }));
+    const page = toCursorPage(rows, size);
+    return {
+      items: page.items.map((b) => ({
+        id: b.id,
+        name: b.name,
+        periodStart: formatIso(b.periodStart),
+        periodEnd: formatIso(b.periodEnd),
+      })),
+      nextCursor: page.nextCursor,
+    };
   }
 
   /**
