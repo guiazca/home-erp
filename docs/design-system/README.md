@@ -21,6 +21,7 @@ T1–T7 e D-T1–D-T6 de referência. Nada aqui implementa ou aprova alteraçõe
 | [03-acessibilidade-e-testes.md](03-acessibilidade-e-testes.md) | Diagnóstico de acessibilidade e testes dos componentes; lacunas A-L1 a A-L9; lotes A1 a A8 | Feito (10/12); lotes por fazer |
 | [04-planeamento-storybook.md](04-planeamento-storybook.md) | Estado do Storybook, decisões D-S1 a D-S7, matriz de *stories*, relação com os testes e lotes S0 a S7 | Feito (14/12); sem instalação |
 | [05-plano-de-implementacao.md](05-plano-de-implementacao.md) | Ordem global dos lotes L1 a L25 em cinco fases, decisões que os desbloqueiam, duplicações e riscos | Feito (15/12); nada iniciado |
+| [06-organizacao-no-monorepo.md](06-organizacao-no-monorepo.md) | Estrutura medida do monorepo, acoplamentos de `ui/`, critério de passagem a `packages/ui`, impacto em lint e CI, discrepâncias das ADR-0007 e ADR-0008, lotes M1 a M4 condicionais | Feito (16/12); nada iniciado |
 
 A proposta de 26/11 continua a ser o documento de decisão. Este inventário
 **não a substitui**: o que lá está desatualizado está assinalado aqui.
@@ -34,7 +35,7 @@ no monorepo já tem uma proposta nesse plano.
 | Ordem | Área | Conteúdo previsto | Estado |
 | --- | --- | --- | --- |
 | 1 | Inventário e tokens | Componentes, duplicações, cores, tipografia, espaço, raio, sombra, ícones | **Feito** (`01`) |
-| 2 | Organização no monorepo | Manter `ui/` ou passar a `packages/ui`; critério de passagem (segundo consumidor real); impacto no `pnpm -r` e no CI; se for preciso, ADR | Pendente |
+| 2 | Organização no monorepo | Manter `ui/` ou passar a `packages/ui`; critério de passagem (segundo consumidor real); impacto no `pnpm -r` e no CI; se for preciso, ADR | **Feito** ([`06`](06-organizacao-no-monorepo.md), 16/12): recomendação manter em `apps/web`; decisões D-M1 a D-M5 |
 | 3 | Padrões de componente | Contrato de props, estados (erro, vazio, carregamento, sucesso), montantes, nomes acessíveis, o que é e não é um componente | **Feito** (`02`) |
 | 4 | Acessibilidade e testes | Teste de contraste ampliado, foco, teclado, leitor de ecrã (ainda não avaliado), o que o teste de componente prova e o que exige browser | **Diagnóstico feito** (`03`, 10/12); lotes A1 a A8 propostos |
 | 5 | Planeamento do Storybook | Âmbito local, stories dos estados de erro, vazio, carregamento e montantes-limite (F-DS), sem alojamento externo, dependências a aprovar | **Feito** ([`04`](04-planeamento-storybook.md), 14/12) |
