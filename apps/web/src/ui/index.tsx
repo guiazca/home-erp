@@ -35,12 +35,15 @@ export function Button({ variant = 'primary', busy, busyLabel = 'A guardar…', 
 // --- Messages and states ------------------------------------------------------
 
 /** The message to show for a failed request; null when there is no error. */
-export function problemMessage(error: unknown, { fieldMessages = true }: { fieldMessages?: boolean } = {}): string | null {
+export function problemMessage(error: unknown, { inlineFields = [] }: { inlineFields?: readonly string[] } = {}): string | null {
   if (!error) return null;
   if (error instanceof ApiError) {
     // A body without JSON (or without title or detail) must still say that the request failed.
     const problem: Partial<ProblemDetails> = error.problem ?? {};
-    const fields = fieldMessages ? Object.values(problem.errors ?? {}).flat() : [];
+    // Messages of fields the form shows next to their controls are not repeated here (#153).
+    const fields = Object.entries(problem.errors ?? {})
+      .filter(([field]) => !inlineFields.includes(field))
+      .flatMap(([, messages]) => messages);
     const detail = problem.detail || problem.title || `Erro do servidor (HTTP ${error.status}).`;
     return fields.length ? `${detail} ${fields.join(' · ')}` : detail;
   }
@@ -55,8 +58,8 @@ export function Alert({ tone = 'error', children }: { tone?: 'error' | 'warning'
   );
 }
 
-export function ErrorAlert({ error, fieldMessages }: { error: unknown; fieldMessages?: boolean }) {
-  const message = problemMessage(error, { fieldMessages });
+export function ErrorAlert({ error, inlineFields }: { error: unknown; inlineFields?: readonly string[] }) {
+  const message = problemMessage(error, { inlineFields });
   return message ? <Alert>{message}</Alert> : null;
 }
 
@@ -252,7 +255,7 @@ export function FormCard({
   submitLabel = 'Guardar',
   pending,
   error,
-  fieldErrorsInline = false,
+  inlineFields,
   onSubmit,
   onCancel,
   children,
@@ -262,8 +265,8 @@ export function FormCard({
   submitLabel?: string;
   pending?: boolean;
   error?: unknown;
-  /** True when the children already show each field's message next to its control (#153). */
-  fieldErrorsInline?: boolean;
+  /** Fields whose message the children already show next to their control (#153). */
+  inlineFields?: readonly string[];
   onSubmit: () => void;
   onCancel?: () => void;
   children: ReactNode;
@@ -280,7 +283,7 @@ export function FormCard({
     >
       <h2 id={titleId}>{title}</h2>
       {hint && <p className="small muted form-card__hint">{hint}</p>}
-      <ErrorAlert error={error} fieldMessages={!fieldErrorsInline} />
+      <ErrorAlert error={error} inlineFields={inlineFields} />
       {children}
       <div className="row">
         <Button type="submit" busy={pending}>
