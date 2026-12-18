@@ -73,7 +73,7 @@ describe('UI-002: «1.234» is one thousand two hundred and thirty-four', () => 
       'GET /bills/b1/settlement': { body: { billId: 'b1', currency: 'EUR', pending: '2000.000000', adjustments: [] } },
       'POST /bills/b1/adjustments': { status: 201, body: {} },
     });
-    renderWithClient(<BillSettlement billId="b1" locale="pt-PT" />);
+    renderWithClient(<BillSettlement billId="b1" locale="pt-PT" writable />);
     await screen.findByLabelText('Valor a regularizar (EUR)');
     expect(input('Valor a regularizar (EUR)').value).toBe('2000,00');
     type('Valor a regularizar (EUR)', '1.234');
@@ -87,7 +87,7 @@ describe('UI-002: «1.234» is one thousand two hundred and thirty-four', () => 
     mockApi({
       'GET /bills/b1/settlement': { body: { billId: 'b1', currency: 'EUR', pending: '5.000000', adjustments: [] } },
     });
-    renderWithClient(<BillSettlement billId="b1" locale="pt-PT" />);
+    renderWithClient(<BillSettlement billId="b1" locale="pt-PT" writable />);
     await screen.findByLabelText('Valor a regularizar (EUR)');
     type('Valor a regularizar (EUR)', '1,234');
     expect(input('Valor a regularizar (EUR)').validity.valid).toBe(false);
