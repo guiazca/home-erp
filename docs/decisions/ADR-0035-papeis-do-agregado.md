@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 | --- | --- |
-| **Estado** | Proposto (18/12/2026) |
+| **Estado** | Aceite (18/12/2026) |
 | **Data** | 2026-12-18 |
 | **Gate** | 2 (autorização), extensão de ADR-0020 |
-| **Aprovador** | Pendente (proprietário) |
+| **Aprovador** | Proprietário (18/12/2026) |
 | **Substitui** | A parte de [ADR-0020](ADR-0020-access-control.md) que lista `ADMIN` como papel de acesso total e a regra de quem pode fazer backup |
 | **Substituído por** | — |
 
