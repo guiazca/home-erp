@@ -30,6 +30,8 @@ export interface LinkInput {
 }
 
 const MAX_CANDIDATES = 50;
+/** Expenses read per candidate search. Beyond this the list is partial and says so. */
+const CANDIDATE_SCAN_LIMIT = 500;
 /** Older expenses are only offered when searched for by description. */
 const CANDIDATE_DAYS = 400;
 const DAY_MS = 86_400_000;
@@ -257,7 +259,7 @@ export class RefundsService {
         refundsReceived: { none: { creditTransactionId: creditId, unlinkedAt: null } },
       },
       orderBy: [{ date: 'desc' }, { id: 'desc' }],
-      take: 500,
+      take: CANDIDATE_SCAN_LIMIT,
       select: { ...AMOUNTS_SELECT, merchantId: true, merchant: { select: { name: true } } },
     });
 
@@ -326,7 +328,9 @@ export class RefundsService {
         unidentified: toMoneyString(money.remaining),
       },
       items: ordered.slice(0, MAX_CANDIDATES),
-      truncated: ordered.length > MAX_CANDIDATES,
+      // Partial when the scan hit its cap (older expenses were never read) or when
+      // more than MAX_CANDIDATES qualified: both mean the list is not the full set.
+      truncated: rows.length === CANDIDATE_SCAN_LIMIT || ordered.length > MAX_CANDIDATES,
     };
   }
 
