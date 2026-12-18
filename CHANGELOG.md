@@ -17,6 +17,15 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 - **Variação de faturas atribuía encargos pontuais à tarifa** (DOM-008, [#148](https://github.com/guiazca/home-erp/issues/148)): as linhas de tipo `OTHER` (p.ex. uma cobrança pontual) saem da base de preço e aparecem na variação não explicada. Uma fatura sem leituras de consumo deixa de ser classificada como «aumento de consumo»: a causa fica desconhecida.
 - **Dados em cache sem aviso** (UI-004 residual, [#249](https://github.com/guiazca/home-erp/issues/249), antes #135): quando a atualização de uma lista falha, o ecrã continua a mostrar os dados anteriores com um aviso «Estes dados podem estar desatualizados». Aplica-se a carteiras, ativos, compras e categorias de reembolso, candidatos e faturas de pagamento de cartão, e categorias e contas dos benefícios e da importação.
 
+### Adicionado
+
+- MCP: ferramentas de leitura para calendário, regras recorrentes e investimentos (#65).
+- Pilha de documentos por rever: `POST /documents/inbox/qr` e `GET /documents/inbox`. Um QR fiscal
+  português entra como pendente, sem criar movimentos, com detecção de duplicados por household
+  (#231, ADR-0037). Leitura do QR no servidor e ecrã de revisão ficam para depois.
+- MCP: ferramenta `submit_fiscal_qr`, a única de escrita, e só para uma credencial emitida com
+  `api-token issue <email> [dias] --inbox`.
+
 ## [1.0.0] — 2026-12-14
 
 O âmbito da issue #7 que não entrou na 0.3.0 (dashboard, fornecedores, convites, reembolsos) segue para a 0.4.0.

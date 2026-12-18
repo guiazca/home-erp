@@ -2,21 +2,29 @@
  * Read-only API credentials for AI clients (ADR-0034). Run on the server only,
  * like the other commands here: whoever runs this already controls the database.
  *
- *   node dist/cli/api-token.js issue <email> [days=30]   # prints the token once
+ *   node dist/cli/api-token.js issue <email> [days=30] [--inbox]   # prints the token once
  *   node dist/cli/api-token.js revoke <email>            # revokes every such credential of the user
  *
  * The token is shown once; only its hash is stored, in the same `sessions` table
- * as browser sessions, flagged `apiReadOnly`. Each issue and revoke is audited.
+ * as browser sessions, flagged `apiReadOnly`. `--inbox` (ADR-0037) also lets that
+ * credential submit fiscal QR codes to the review pile, and only to a role that may
+ * write. Each issue and revoke is audited.
  */
 import { PrismaClient } from '@prisma/client';
 import { generateSessionToken } from '../auth/auth.service';
 import { newId } from '../shared/id';
+import { canWrite } from '../auth/access-roles';
 
 export const MAX_API_TOKEN_DAYS = 90;
 
 type Db = PrismaClient;
 
-export async function issueApiToken(prisma: Db, email: string, days = 30): Promise<string> {
+export async function issueApiToken(
+  prisma: Db,
+  email: string,
+  days = 30,
+  options: { inbox?: boolean } = {},
+): Promise<string> {
   if (!Number.isInteger(days) || days < 1 || days > MAX_API_TOKEN_DAYS) {
     throw new Error(`O prazo tem de ser de 1 a ${MAX_API_TOKEN_DAYS} dias.`);
   }
@@ -29,6 +37,9 @@ export async function issueApiToken(prisma: Db, email: string, days = 30): Promi
     throw new Error('Não há nenhuma conta ativa com acesso a um household com esse email.');
   }
   const membership = user.memberships[0]!;
+  if (options.inbox && !canWrite(membership.role)) {
+    throw new Error('Só um papel com escrita pode receber credencial de submissão (--inbox).');
+  }
   const { token, tokenHash } = generateSessionToken();
   const sessionId = newId();
   await prisma.$transaction(async (tx) => {
@@ -40,6 +51,7 @@ export async function issueApiToken(prisma: Db, email: string, days = 30): Promi
         userAgent: 'api-token-cli',
         expiresAt: new Date(Date.now() + days * 24 * 60 * 60 * 1000),
         apiReadOnly: true,
+        apiSubmitInbox: options.inbox === true,
         apiHouseholdId: membership.householdId,
       },
     });
@@ -51,7 +63,7 @@ export async function issueApiToken(prisma: Db, email: string, days = 30): Promi
         action: 'api_token.issued',
         entityType: 'Session',
         entityId: sessionId,
-        reason: `Credencial só de leitura, ${days} dias. Comando no servidor.`,
+        reason: `Credencial só de leitura${options.inbox ? ' com submissão à pilha de documentos' : ''}, ${days} dias. Comando no servidor.`,
       },
     });
   });
@@ -95,18 +107,20 @@ export async function revokeApiTokens(prisma: Db, email: string): Promise<number
 }
 
 async function main(): Promise<void> {
-  const [command, email, days] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const inbox = args.includes('--inbox');
+  const [command, email, days] = args.filter((a) => a !== '--inbox');
   const prisma = new PrismaClient();
   try {
     if (command === 'issue' && email) {
-      const token = await issueApiToken(prisma, email, days === undefined ? 30 : Number(days));
+      const token = await issueApiToken(prisma, email, days === undefined ? 30 : Number(days), { inbox });
       process.stdout.write(`${token}\n`);
       process.stderr.write('Guarde este token agora: não volta a ser mostrado.\n');
     } else if (command === 'revoke' && email) {
       const count = await revokeApiTokens(prisma, email);
       process.stdout.write(`Credenciais revogadas: ${count}.\n`);
     } else {
-      process.stderr.write('Uso: api-token.js issue <email> [dias] | revoke <email>\n');
+      process.stderr.write('Uso: api-token.js issue <email> [dias] [--inbox] | revoke <email>\n');
       process.exitCode = 2;
     }
   } catch (error) {

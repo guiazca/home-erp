@@ -1,7 +1,7 @@
 /**
- * The read-only tools. Each one maps to an existing API route and a projection
- * (projections.ts). Writing tools will be added here later, behind their own
- * approval (phase 2); nothing in this file writes.
+ * The tools. Each one maps to an existing API route and a projection
+ * (projections.ts). All but one only read. The one writing tool sends a fiscal QR
+ * to the review pile (ADR-0037): it never creates a movement or a payment.
  */
 import { z } from 'zod';
 import type { ErpClient, Query } from './erp-client';
@@ -18,6 +18,8 @@ export interface ToolDefinition {
   description: string;
   /** Zod raw shape: the MCP SDK validates the arguments with it before the call. */
   inputSchema: z.ZodRawShape;
+  /** True only for the inbox submission (ADR-0037). Every other tool is read-only. */
+  write?: boolean;
   /** Calls the API with the caller's token and returns the allow-listed result. */
   run(erp: ErpClient, token: string, args: Record<string, unknown>): Promise<unknown>;
 }
@@ -147,5 +149,14 @@ export const TOOLS: ToolDefinition[] = [
       ]);
       return { portfolios: view.projectPortfolios(portfolios), assets: view.projectAssets(assets) };
     },
+  },
+  {
+    name: 'submit_fiscal_qr',
+    title: 'Enviar QR fiscal para revisão',
+    description:
+      'Envia o texto de um QR de uma fatura portuguesa para a pilha de documentos por rever do household. Não cria despesas, movimentos nem pagamentos: o utilizador revê e decide depois. Repetir o mesmo documento não o duplica.',
+    inputSchema: { raw: z.string().min(1).max(2000) },
+    write: true,
+    run: async (erp, token, args) => view.projectInboxReceipt(await erp.post('/documents/inbox/qr', token, { raw: args.raw })),
   },
 ];
