@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 | --- | --- |
-| **Estado** | Proposto |
+| **Estado** | Aceite (18/12/2026) |
 | **Data** | 2026-12-17 |
 | **Gate** | 10 (MCP) e documentos (#231) |
-| **Aprovador** | Proprietário: escolheu a opção A (17/12/2026, issue [#231](https://github.com/guiazca/home-erp/issues/231)). **Aceitação deste ADR: pendente** |
+| **Aprovador** | Proprietário: escolheu a opção A (17/12/2026, issue [#231](https://github.com/guiazca/home-erp/issues/231)). ADR aceite pelo proprietário a 18/12/2026 |
 | **Estende** | [ADR-0034](ADR-0034-acesso-mcp-somente-leitura.md) (a regra «só leitura» passa a ter uma exceção explícita) |
 | **Substitui** | — |
 | **Substituído por** | — |
