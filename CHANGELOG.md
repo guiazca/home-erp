@@ -8,9 +8,14 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+### Alterado
+
+- **`GET /budgets` pagina por cursor** (#173): devolve `{ items, nextCursor }` em vez de uma lista, com `limit` e `cursor` como nas outras listagens. Antes cortava os períodos mais antigos depois de 36, sem aviso. Não há consumidor na interface web; quem consumir a API diretamente tem de ler `items`.
+
 ### Corrigido
 
-- **Dados em cache sem aviso** (UI-004 residual, [#135](https://github.com/guiazca/home-erp/issues/135)): quando a atualização de uma lista falha, o ecrã continua a mostrar os dados anteriores com um aviso «Estes dados podem estar desatualizados». Aplica-se a carteiras, ativos, compras e categorias de reembolso, candidatos e faturas de pagamento de cartão, e categorias e contas dos benefícios e da importação.
+- **Variação de faturas atribuía encargos pontuais à tarifa** (DOM-008, [#148](https://github.com/guiazca/home-erp/issues/148)): as linhas de tipo `OTHER` (p.ex. uma cobrança pontual) saem da base de preço e aparecem na variação não explicada. Uma fatura sem leituras de consumo deixa de ser classificada como «aumento de consumo»: a causa fica desconhecida.
+- **Dados em cache sem aviso** (UI-004 residual, [#249](https://github.com/guiazca/home-erp/issues/249), antes #135): quando a atualização de uma lista falha, o ecrã continua a mostrar os dados anteriores com um aviso «Estes dados podem estar desatualizados». Aplica-se a carteiras, ativos, compras e categorias de reembolso, candidatos e faturas de pagamento de cartão, e categorias e contas dos benefícios e da importação.
 
 ## [1.0.0] — 2026-12-14
 

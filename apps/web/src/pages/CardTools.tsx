@@ -169,7 +169,7 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
 }
 
 /** Older purchases and refunds no statement includes (decision C3-B): assigned one at a time. */
-export function UnassignedMovements({ card, locale }: { card: CardSummary; locale: string }) {
+export function UnassignedMovements({ card, locale, writable }: { card: CardSummary; locale: string; writable: boolean }) {
   const refresh = useCardRefresh(card.id);
   const [asking, setAsking] = useState<UnassignedMovement | null>(null);
   const paging = useCursorPaging(card.id);
@@ -192,8 +192,9 @@ export function UnassignedMovements({ card, locale }: { card: CardSummary; local
     <section className="card" style={{ marginTop: 'var(--space-4)' }} aria-label="Movimentos sem fatura">
       <h3>Movimentos sem fatura</h3>
       <p className="small muted">
-        Estão na dívida do cartão, mas em nenhuma fatura. Confirme um de cada vez. Um valor recebido pode ser o pagamento
-        de uma fatura e não uma devolução: nesse caso não o associe aqui.
+        Estão na dívida do cartão, mas em nenhuma fatura.
+        {writable &&
+          ' Confirme um de cada vez. Um valor recebido pode ser o pagamento de uma fatura e não uma devolução: nesse caso não o associe aqui.'}
       </p>
       <ErrorAlert error={assign.error} />
       <ul className="stack">
@@ -207,9 +208,11 @@ export function UnassignedMovements({ card, locale }: { card: CardSummary; local
                   {money(m.amount)}
                 </strong>
               </span>
-              <Button variant="secondary" onClick={() => setAsking(m)} disabled={assign.isPending}>
-                Rever e associar
-              </Button>
+              {writable && (
+                <Button variant="secondary" onClick={() => setAsking(m)} disabled={assign.isPending}>
+                  Rever e associar
+                </Button>
+              )}
             </div>
           </li>
         ))}
