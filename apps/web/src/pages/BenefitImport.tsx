@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Category, type Me } from '../lib/api';
 import type { BenefitCard, BenefitMovement } from '../lib/benefits';
 import { formatDate, formatMoney } from '../lib/format';
-import { Alert, Button, DataTable, ErrorAlert, FormCard, SelectField } from '../ui';
+import { Alert, Button, DataTable, ErrorAlert, FormCard, SelectField, StaleDataAlert } from '../ui';
 import {
   SeparateMovementDeclaration,
   refusalKind,
@@ -280,6 +280,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
         Escolha o que registar. Valor negativo é uma compra; num valor positivo tem de dizer se é um carregamento ou o estorno de
         uma compra. Linhas já importadas de outro ficheiro não entram, mesmo que as marque.
       </p>
+      {categories.data && categories.isError && <StaleDataAlert />}
       {preview.warnings.map((w) => <Alert tone="warning" key={w}>{w}</Alert>)}
       <FileLines physicalLines={preview.physicalLines} skippedLines={preview.skippedLines} />
       <ErrorAlert error={confirm.error} />

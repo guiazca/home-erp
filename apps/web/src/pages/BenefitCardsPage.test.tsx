@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BenefitCardsPage } from './BenefitCardsPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
 import type { BenefitOverview } from '../lib/benefits';
+import type { Account, Category } from '../lib/api';
 
 afterEach(() => {
   cleanup();
@@ -73,5 +75,60 @@ describe('BenefitCardsPage', () => {
     expect(first!.amount).toBe('180.50');
     expect(first!.idempotencyKey).toMatch(/^[0-9a-f]{32}$/);
     expect(second!.idempotencyKey).toBe(first!.idempotencyKey);
+  });
+
+  it('the purchase form keeps its categories on screen but warns when refreshing them failed (#135)', async () => {
+    let fail = false;
+    const food = { id: 'cat1', name: 'Alimentação', type: 'EXPENSE', parentId: 'p1', path: 'Alimentação' } as unknown as Category;
+    mockApi({
+      ...routes,
+      'GET /categories/flat': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [food] }),
+      'GET /accounts': { body: [] },
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <BenefitCardsPage me={ME} />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Refeição A/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Registar compra' }));
+    expect(await screen.findByRole('option', { name: 'Alimentação' })).toBeTruthy();
+    expect(screen.queryByText(/não foi possível atualizá-los/)).toBeNull();
+
+    fail = true;
+    await act(() => client.refetchQueries({ queryKey: ['categories'] }));
+
+    expect(await screen.findByText(/não foi possível atualizá-los/)).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Alimentação' })).toBeTruthy();
+  });
+
+  it('the mixed-payment account list keeps its accounts on screen but warns when refreshing them failed (#135)', async () => {
+    let fail = false;
+    const bank = { id: 'a1', name: 'Conta Fictícia', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', status: 'ACTIVE' } as unknown as Account;
+    mockApi({
+      ...routes,
+      'GET /categories/flat': { body: [] },
+      'GET /accounts': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [bank] }),
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <BenefitCardsPage me={ME} />
+      </QueryClientProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: /Refeição A/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Registar compra' }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Parte paga por outro meio/ }));
+    expect(await screen.findByRole('option', { name: 'Conta Fictícia' })).toBeTruthy();
+    expect(screen.queryByText(/não foi possível atualizá-los/)).toBeNull();
+
+    fail = true;
+    await act(() => client.refetchQueries({ queryKey: ['accounts'] }));
+
+    expect(await screen.findByText(/não foi possível atualizá-los/)).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'Conta Fictícia' })).toBeTruthy();
   });
 });

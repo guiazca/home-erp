@@ -4,6 +4,7 @@ import { BudgetsService } from './budgets.service';
 import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { IsCivilMonthOrDate, IsCurrencyCode } from '../shared/validation';
+import { UUID_RE } from '../shared/id';
 
 export class SetLimitDto {
   /** Qualquer dia do mês orçamentado. */
@@ -30,8 +31,14 @@ export class BudgetsController {
   constructor(private readonly budgets: BudgetsService) {}
 
   @Get()
-  list(@HouseholdId() householdId: string) {
-    return this.budgets.listPeriods(householdId);
+  list(@HouseholdId() householdId: string, @Query('cursor') cursor?: string, @Query('limit') limit?: string) {
+    // A malformed cursor yields an empty page, as elsewhere; it never reaches the database.
+    if (cursor && !UUID_RE.test(cursor)) return { items: [], nextCursor: null };
+    const parsedLimit = Number(limit);
+    return this.budgets.listPeriods(householdId, {
+      cursor: cursor || undefined,
+      limit: Number.isInteger(parsedLimit) && parsedLimit >= 1 ? parsedLimit : undefined,
+    });
   }
 
   @ApiReadOnlyAllowed()

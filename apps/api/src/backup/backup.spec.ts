@@ -22,15 +22,13 @@ afterEach(() => {
 });
 
 describe('BackupService.assertAdmin', () => {
-  it('aceita o primeiro utilizador registado com papel OWNER/ADMIN', async () => {
-    const s = svc('u1');
-    await expect(s.assertAdmin(ctx())).resolves.toBeUndefined();
-    await expect(s.assertAdmin(ctx({ role: 'ADMIN' }))).resolves.toBeUndefined();
+  it('aceita o primeiro utilizador registado com papel OWNER', async () => {
+    await expect(svc('u1').assertAdmin(ctx())).resolves.toBeUndefined();
   });
   it('recusa um proprietário que não é o administrador da instância (registo aberto)', async () => {
     await expect(svc('outro').assertAdmin(ctx())).rejects.toBeInstanceOf(ForbiddenException);
   });
-  it.each(['MEMBER', 'VIEWER', ''])('recusa o papel %j mesmo sendo o primeiro utilizador', async (role) => {
+  it.each(['MEMBER', 'VIEWER', 'ADMIN', ''])('recusa o papel %j mesmo sendo o primeiro utilizador', async (role) => {
     await expect(svc('u1').assertAdmin(ctx({ role }))).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

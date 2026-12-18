@@ -11,7 +11,8 @@ import { newId } from '../shared/id';
 import { InstanceService } from '../instance/instance.service';
 
 export const BACKUP_NAME_RE = /^home-erp(-prerestore)?-\d{8}T\d{6}Z$/;
-const ADMIN_ROLES = new Set(['OWNER', 'ADMIN']);
+/** ADR-0035: backup is for the household OWNER, and also needs the instance administrator. */
+const BACKUP_ROLES = new Set(['OWNER']);
 
 export interface BackupActor {
   userId: string;
@@ -41,7 +42,7 @@ export class BackupService {
    * não qualquer proprietário de um household. Não confundir os dois papéis.
    */
   async assertAdmin(actor: BackupActor): Promise<void> {
-    if (!ADMIN_ROLES.has(actor.role) || !(await this.instance.isAdmin(actor.userId))) {
+    if (!BACKUP_ROLES.has(actor.role) || !(await this.instance.isAdmin(actor.userId))) {
       throw new ForbiddenException('Apenas o administrador da instância gere os backups.');
     }
   }

@@ -52,6 +52,14 @@ describe('ui components', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('QueryState keeps cached data visible but warns when the refresh failed (#135)', () => {
+    const { rerender } = render(<QueryState<string> query={{ data: 'saldo 10,00', isError: false, error: null }}>{(d) => <p>{d}</p>}</QueryState>);
+    expect(screen.queryByText(/não foi possível atualizar/i)).toBeNull();
+    rerender(<QueryState<string> query={{ data: 'saldo 10,00', isError: true, error: new Error('x') }}>{(d) => <p>{d}</p>}</QueryState>);
+    expect(screen.getByText('saldo 10,00')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('Estes dados podem estar desatualizados: não foi possível atualizá-los.');
+  });
+
   it('DataTable names the table and labels every cell for the narrow layout', () => {
     render(<DataTable caption="Pessoas" rows={[{ id: '1', n: 'A' }]} rowKey={(r) => r.id} columns={[{ header: 'Nome', cell: (r) => r.n }]} />);
     expect(screen.getByRole('table', { name: 'Pessoas' })).toBeTruthy();
