@@ -16,6 +16,7 @@ import { amountFieldText, amountRule, readDecimal, toApiDecimal } from '../lib/a
 import { PersonSelect } from '../lib/people';
 import { DecimalInput, ErrorAlert, MoneyField } from '../ui';
 import { BillSettlement } from './BillSettlement';
+import { canWrite } from '../lib/permissions';
 
 /**
  * Contratos e fornecedores, com a conferência contrato × fatura × banco.
@@ -33,6 +34,7 @@ function useRefresh() {
 
 export function ContractsPage({ me }: { me: Me }) {
   const locale = me.household.locale;
+  const writable = canWrite(me);
   const [editing, setEditing] = useState<ContractItem | 'new' | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showProviders, setShowProviders] = useState(false);
@@ -55,17 +57,19 @@ export function ContractsPage({ me }: { me: Me }) {
           <button className="secondary" aria-expanded={showProviders} onClick={() => setShowProviders(!showProviders)}>
             Fornecedores
           </button>
-          <button disabled={!suppliers.some((p) => p.isActive)} onClick={() => setEditing(editing === 'new' ? null : 'new')}>
-            Novo contrato
-          </button>
+          {writable && (
+            <button disabled={!suppliers.some((p) => p.isActive)} onClick={() => setEditing(editing === 'new' ? null : 'new')}>
+              Novo contrato
+            </button>
+          )}
         </div>
       </div>
 
       {/* Depois de criar o primeiro fornecedor o painel continua aberto. */}
-      {(showProviders || suppliers.length === 0) && (
-        <Providers providers={suppliers} onSaved={() => setShowProviders(true)} />
+      {(showProviders || (writable && suppliers.length === 0)) && (
+        <Providers providers={suppliers} writable={writable} onSaved={() => setShowProviders(true)} />
       )}
-      {editing && (
+      {editing && writable && (
         <ContractForm
           key={editing === 'new' ? 'new' : editing.id}
           me={me}
@@ -104,9 +108,11 @@ export function ContractsPage({ me }: { me: Me }) {
                       <button className="secondary" aria-pressed={c.id === selectedId} onClick={() => setSelectedId(c.id === selectedId ? null : c.id)}>
                         Conferir cobranças
                       </button>
-                      <button className="secondary" onClick={() => setEditing(c)}>
-                        Editar
-                      </button>
+                      {writable && (
+                        <button className="secondary" onClick={() => setEditing(c)}>
+                          Editar
+                        </button>
+                      )}
                     </div>
                   </td>
                   <td className="num">
@@ -137,7 +143,7 @@ export function ContractsPage({ me }: { me: Me }) {
   );
 }
 
-function Providers({ providers, onSaved }: { providers: ProviderFull[]; onSaved: () => void }) {
+function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]; writable: boolean; onSaved: () => void }) {
   const refresh = useRefresh();
   const [editing, setEditing] = useState<ProviderFull | null>(null);
   const [name, setName] = useState('');
@@ -167,6 +173,7 @@ function Providers({ providers, onSaved }: { providers: ProviderFull[]; onSaved:
     <section className="card" style={{ marginBottom: 'var(--space-4)' }}>
       <h2>Fornecedores</h2>
       <ErrorAlert error={save.error ?? toggle.error} />
+      {writable && (
       <form
         className="form-row"
         onSubmit={(e) => {
@@ -195,6 +202,7 @@ function Providers({ providers, onSaved }: { providers: ProviderFull[]; onSaved:
           </div>
         </div>
       </form>
+      )}
       {providers.length > 0 && (
         <div className="table-wrap">
           <table>
@@ -206,21 +214,23 @@ function Providers({ providers, onSaved }: { providers: ProviderFull[]; onSaved:
                     <div className="small muted">
                       {p.contractCount} contrato(s) · {p.billCount} fatura(s){p.notes ? ` · ${p.notes}` : ''}
                     </div>
-                    <div className="row" style={{ marginTop: 'var(--space-1)' }}>
-                      <button
-                        className="secondary"
-                        onClick={() => {
-                          setEditing(p);
-                          setName(p.name);
-                          setNotes(p.notes ?? '');
-                        }}
-                      >
-                        Editar
-                      </button>
-                      <button className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>
-                        {p.isActive ? 'Arquivar' : 'Reativar'}
-                      </button>
-                    </div>
+                    {writable && (
+                      <div className="row" style={{ marginTop: 'var(--space-1)' }}>
+                        <button
+                          className="secondary"
+                          onClick={() => {
+                            setEditing(p);
+                            setName(p.name);
+                            setNotes(p.notes ?? '');
+                          }}
+                        >
+                          Editar
+                        </button>
+                        <button className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>
+                          {p.isActive ? 'Arquivar' : 'Reativar'}
+                        </button>
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}
