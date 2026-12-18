@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import { fieldErrorsOf } from '../lib/field-errors';
 import { Alert, FormCard, TextField } from '../ui';
 
 export function ChangePassword() {
@@ -17,6 +18,8 @@ export function ChangePassword() {
     },
   });
 
+  const fieldErrors = fieldErrorsOf(change.error);
+
   return (
     <section style={{ marginTop: 'var(--space-6)' }}>
       <FormCard
@@ -32,8 +35,8 @@ export function ChangePassword() {
       >
         {mismatch && <Alert>As duas palavras-passe novas não são iguais.</Alert>}
         <div className="form-row">
-          <TextField label="Palavra-passe atual" type="password" autoComplete="current-password" value={currentPassword} onChange={setCurrent} required />
-          <TextField label="Nova palavra-passe" type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={setNew} required hint="Mínimo de 12 caracteres." />
+          <TextField label="Palavra-passe atual" type="password" autoComplete="current-password" value={currentPassword} onChange={setCurrent} required error={fieldErrors.currentPassword} />
+          <TextField label="Nova palavra-passe" type="password" autoComplete="new-password" minLength={12} value={newPassword} onChange={setNew} required hint="Mínimo de 12 caracteres." error={fieldErrors.newPassword} />
           <TextField label="Repetir a nova" type="password" autoComplete="new-password" minLength={12} value={repeat} onChange={setRepeat} required />
         </div>
       </FormCard>
