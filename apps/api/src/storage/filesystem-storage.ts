@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdir, open, readFile, rm, stat } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { StoragePort } from "./storage.port";
+import type { StoragePort, StoredBlobInfo } from "./storage.port";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -61,5 +61,22 @@ export class FilesystemStorage implements StoragePort {
     return createHash("sha256")
       .update(await this.get(householdId, key))
       .digest("hex");
+  }
+
+  async list(householdId: string): Promise<StoredBlobInfo[]> {
+    if (!UUID.test(householdId)) throw new Error("Invalid storage key.");
+    const directory = join(this.root, householdId);
+    let names: string[];
+    try {
+      names = await readdir(directory);
+    } catch {
+      return [];
+    }
+    const blobs: StoredBlobInfo[] = [];
+    for (const key of names) {
+      const info = await stat(join(directory, key));
+      if (info.isFile()) blobs.push({ key, modifiedAt: info.mtime });
+    }
+    return blobs;
   }
 }
