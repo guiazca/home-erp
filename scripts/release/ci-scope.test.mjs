@@ -29,18 +29,42 @@ function scopeOf(files, baseOverride) {
   }
 }
 
-test('documentation only: nothing but the secret scan', () => {
-  assert.equal(scopeOf(['docs/a.md', 'README.md', 'apps/web/src/ui/README.md', 'docs/x/y.png']), 'code=false database=false');
+// The scope is written as one `name=value` pair per key, in this order.
+const KEYS = ['code', 'database', 'api', 'web', 'other', 'all'];
+const scope = (flags) => KEYS.map((key) => `${key}=${flags[key] ? 'true' : 'false'}`).join(' ');
+const NOTHING = {};
+const EVERYTHING = { code: true, database: true, api: true, web: true, other: true, all: true };
+
+test('documentation only: nothing runs', () => {
+  assert.equal(scopeOf(['docs/a.md', 'README.md', 'apps/web/src/ui/README.md', 'docs/x/y.png']), scope(NOTHING));
 });
 
-test('web or deploy changes run the checks without a database', () => {
-  assert.equal(scopeOf(['apps/web/src/App.tsx', 'docs/a.md']), 'code=true database=false');
-  assert.equal(scopeOf(['deploy/nginx.conf']), 'code=true database=false');
+test('web changes run only the web checks, without a database', () => {
+  assert.equal(scopeOf(['apps/web/src/App.tsx', 'docs/a.md']), scope({ code: true, web: true }));
 });
 
-test('API, migrations and dependencies also run the integration tests', () => {
-  for (const file of ['apps/api/src/a.ts', 'apps/api/prisma/migrations/1/migration.sql', 'pnpm-lock.yaml', '.github/workflows/ci.yml', 'scripts/ci-integration.sh']) {
-    assert.equal(scopeOf(['docs/a.md', file]), 'code=true database=true', file);
+test('API changes run the API checks and the integration tests', () => {
+  for (const file of ['apps/api/src/a.ts', 'apps/api/prisma/migrations/1/migration.sql']) {
+    assert.equal(scopeOf(['docs/a.md', file]), scope({ code: true, database: true, api: true }), file);
+  }
+});
+
+test('a shared package runs everything, since its consumers are not known here', () => {
+  assert.equal(scopeOf(['packages/i18n/src/index.ts']), scope(EVERYTHING));
+});
+
+test('other code runs only the other packages', () => {
+  assert.equal(scopeOf(['apps/mcp-server/src/tools.ts']), scope({ code: true, other: true }));
+  assert.equal(scopeOf(['deploy/nginx.conf']), scope({ code: true, other: true }));
+});
+
+test('a web and an API change run both, with the database', () => {
+  assert.equal(scopeOf(['apps/web/src/App.tsx', 'apps/api/src/a.ts']), scope({ code: true, database: true, api: true, web: true }));
+});
+
+test('a shared file runs everything: the install, the workspace and the CI itself', () => {
+  for (const file of ['pnpm-lock.yaml', 'package.json', '.github/workflows/ci.yml', 'scripts/ci-run.sh', 'scripts/ci-integration.sh', 'tsconfig.base.json']) {
+    assert.equal(scopeOf(['docs/a.md', file]), scope(EVERYTHING), file);
   }
 });
 
@@ -48,22 +72,22 @@ test('API, migrations and dependencies also run the integration tests', () => {
 test('a git diff that fails runs everything', () => {
   // A base that exists but shares no history with HEAD: `base...HEAD` has no merge base.
   const unrelated = (git) => git('commit-tree', git('rev-parse', 'HEAD^{tree}').trim(), '-m', 'unrelated').trim();
-  assert.equal(scopeOf(['apps/api/src/a.ts'], unrelated), 'code=true database=true');
+  assert.equal(scopeOf(['apps/api/src/a.ts'], unrelated), scope(EVERYTHING));
 });
 
 // git quotes such a path by default, and the quoted form matches no pattern.
 test('a non-ASCII file name is classified like any other', () => {
-  assert.equal(scopeOf(['apps/api/src/ação.ts']), 'code=true database=true');
-  assert.equal(scopeOf(['docs/decisão.md']), 'code=false database=false');
+  assert.equal(scopeOf(['apps/api/src/ação.ts']), scope({ code: true, database: true, api: true }));
+  assert.equal(scopeOf(['docs/decisão.md']), scope(NOTHING));
 });
 
 // Nothing listed is not "nothing to check": the base may be ahead of HEAD.
 test('an empty diff runs everything', () => {
-  assert.equal(scopeOf([]), 'code=true database=true');
+  assert.equal(scopeOf([]), scope(EVERYTHING));
 });
 
 test('an unknown base runs everything', () => {
   for (const base of ['', '0'.repeat(40), 'f'.repeat(40)]) {
-    assert.equal(scopeOf(['docs/a.md'], base), 'code=true database=true', JSON.stringify(base));
+    assert.equal(scopeOf(['docs/a.md'], base), scope(EVERYTHING), JSON.stringify(base));
   }
 });

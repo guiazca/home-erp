@@ -3,7 +3,7 @@
 **Estado:** planeamento. Sem implementação. O Storybook **não está aprovado** e
 `packages/ui` **não existe**. A biblioteca atual vive em `apps/web/src/ui/`
 (extensão E3, 26/11/2026).
-**Última atualização:** 15/12/2026.
+**Última atualização:** 16/12/2026.
 
 Este documento é o ponto de continuidade das execuções de planeamento. Cada área
 tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
@@ -14,7 +14,7 @@ tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
 | --- | --- | --- | --- |
 | Inventário de componentes e duplicações | Feito (26/11/2026) | [13](13-design-system-proposta.md) | Migração por página, uma de cada vez |
 | Design tokens | Inventário e propostas (06/12/2026) | [17](17-tokens-de-design.md) | Decisões D-T1 a D-T6 |
-| Organização no monorepo | Proposta: manter em `apps/web` | Secção 3 | Rever quando houver segundo consumidor |
+| Organização no monorepo | Aprofundada (16/12/2026): medidos acoplamentos de `ui/`, ciclo de lint e CI; recomendação: manter em `apps/web` | [06](../design-system/06-organizacao-no-monorepo.md) | Decisões D-M1 a D-M5; lotes M1 a M4 só com segundo consumidor |
 | Padrões de documentação dos componentes | Feito (06/12/2026): contratos, estados, montantes, desvios G1–G9 | [02](../design-system/02-padroes-de-componente.md) | Decisões D-C1 a D-C4; lotes C1 a C7 |
 | Acessibilidade e testes dos componentes | Diagnóstico feito (10/12/2026); lotes A1 a A8 propostos, nenhum iniciado | [03](../design-system/03-acessibilidade-e-testes.md) | Decisões D-A1 a D-A5 |
 | Integração do Storybook | Planeamento feito (14/12/2026); dependência por aprovar | [04](../design-system/04-planeamento-storybook.md) | Decisões D-S1 a D-S7; não iniciar sem aprovação |
@@ -43,9 +43,15 @@ tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
 de código. Um Storybook dentro do mesmo pacote lê os mesmos componentes e
 estilos; não justifica um pacote separado.
 
-**Condição para mudar.** Criar `packages/ui` quando existir um segundo pacote que
-precise dos componentes. Até lá, a extração é custo sem benefício, e a regra de
-não criar abstrações para um só caso aplica-se.
+**Condição para mudar.** Criar `packages/ui` quando existir uma segunda aplicação de
+interface React que precise dos componentes (o Storybook não conta). Até lá, a
+extração é custo sem benefício, e a regra de não criar abstrações para um só caso
+aplica-se.
+
+**Acoplamentos a resolver antes de extrair.** `ui/` importa `lib/api` (`ApiError`)
+e `lib/amount` (regras decimais). Um pacote não pode depender de `apps/web/src/lib`.
+O detalhe, o critério de passagem, o impacto em `eslint`, `pnpm -r`, CI e
+`tsconfig`, e as opções A, B e C estão no [documento 06](../design-system/06-organizacao-no-monorepo.md).
 
 ## 4. Storybook: o que fixar antes de instalar
 
@@ -98,3 +104,13 @@ sem publicação externa, e com ADR quando a decisão for tomada.
   a fronteira dos campos mede abaixo de 3:1, pelo que o teste de bordas (L3b) não pode
   entrar antes de D-A3. Lotes L1 a L25 em cinco fases. Sem alterações ao código.
   - Próxima área: reavaliar o plano depois da primeira resposta do proprietário.
+- **16/12/2026.** Organização no monorepo ([06](../design-system/06-organizacao-no-monorepo.md)),
+  sobre `origin/main` `8b15195`. Medidos: `packages/` inexistente (zero ficheiros
+  rastreados); `eslint` da raiz sem `packages`; 35 ficheiros importam `ui`, todos em
+  `apps/web`; `ui/index.tsx` depende de `lib/api` e `lib/amount`. Discrepâncias para o
+  proprietário: ADR-0008 descreve `packages/api-client`, que não existe (o estado atual
+  diz que o cliente é escrito à mão); ADR-0007 fala em «quatro pacotes». Recomendação:
+  manter em `apps/web`. Sem alterações ao código.
+  - Próxima área: rever as decisões D-M1 a D-M5 com o proprietário. Se não houver
+    resposta, a área seguinte é o lote L1 de [05](../design-system/05-plano-de-implementacao.md),
+    que não depende de decisão desta área.
