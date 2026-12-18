@@ -315,8 +315,12 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
           )}
 
           {/* The payments panel already shows the settlement of its bill: do not show it twice. */}
-          {settlementId && settlementId !== openBill?.id && <BillSettlement key={settlementId} billId={settlementId} locale={locale} />}
-          {openBill && <BillPayments key={openBill.id} billId={openBill.id} currency={openBill.currency} locale={locale} />}
+          {settlementId && settlementId !== openBill?.id && (
+            <BillSettlement key={settlementId} billId={settlementId} locale={locale} writable={canWrite(me)} />
+          )}
+          {openBill && (
+            <BillPayments key={openBill.id} billId={openBill.id} currency={openBill.currency} locale={locale} writable={canWrite(me)} />
+          )}
 
           <h2 style={{ marginTop: 'var(--space-6)' }}>Comparar períodos</h2>
           <div className="card stack">
