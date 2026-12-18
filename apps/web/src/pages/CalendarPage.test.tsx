@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { CalendarPage } from './CalendarPage';
 import { ME, renderWithClient } from '../test-utils';
 
@@ -66,5 +67,28 @@ describe('the event detail shows its actions only to people who may write (#152)
     expect(screen.queryByRole('button', { name: 'Marcar como concluído' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Editar' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Mover' })).toBeNull();
+  });
+});
+
+describe('an expected charge offers matching only to people who may write (#152)', () => {
+  it('hides the matching control from a read-only member and shows no stray text', async () => {
+    const chargeEvent = { ...manualEvent, id: 'e2', source: 'RECURRING', title: 'Cobrança sintética', manual: null, expectedChargeId: 'c1' };
+    const body = { from: TODAY, to: TODAY, today: TODAY, timezone: 'Europe/Lisbon', events: [chargeEvent], totalsByCurrency: [] };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const answer = String(url).includes('/calendar') ? body : [];
+        return Promise.resolve(new Response(JSON.stringify(answer), { status: 200 }));
+      }),
+    );
+    renderWithClient(
+      <MemoryRouter>
+        <CalendarPage me={{ ...ME, readOnly: true }} />
+      </MemoryRouter>,
+    );
+    fireEvent.click((await screen.findAllByText('Cobrança sintética'))[0]!);
+    await screen.findByText('Ir para a origem');
+    expect(screen.queryByLabelText('Já foi pago? Escolha o movimento')).toBeNull();
+    expect(screen.queryByText(/writable &&/)).toBeNull();
   });
 });

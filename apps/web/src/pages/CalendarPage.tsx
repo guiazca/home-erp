@@ -281,7 +281,7 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
         <>
           {event.expectedChargeId && (
             <>
-              writable && <MatchCharge me={me} event={event} onDone={onClose} />
+              {writable && <MatchCharge me={me} event={event} onDone={onClose} />}
               <p className="small muted">Se esta cobrança não vai chegar, descarte-a:</p>
               <DiscardCharge chargeId={event.expectedChargeId} label={`${event.title} de ${formatDate(event.date, locale)}`} onDone={onClose} />
             </>
