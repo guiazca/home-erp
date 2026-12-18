@@ -1,5 +1,6 @@
 import { Inject, Module, type OnModuleDestroy } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+import { MaintenanceService } from "../maintenance/maintenance.service";
 import { OrphanCollectionScheduler } from "./orphan-collection-scheduler";
 import { OrphanCollector } from "./orphan-collector";
 import { STORAGE_PORT, type StoragePort } from "./storage.port";
@@ -14,9 +15,9 @@ const GRACE_MS = ONE_DAY_MS;
   providers: [
     {
       provide: OrphanCollectionScheduler,
-      inject: [PrismaService, STORAGE_PORT],
-      useFactory: (prisma: PrismaService, storage: StoragePort) => {
-        const collector = new OrphanCollector(prisma, storage, () => new Date(), GRACE_MS);
+      inject: [PrismaService, STORAGE_PORT, MaintenanceService],
+      useFactory: (prisma: PrismaService, storage: StoragePort, maintenance: MaintenanceService) => {
+        const collector = new OrphanCollector(prisma, storage, () => new Date(), GRACE_MS, maintenance);
         const scheduler = new OrphanCollectionScheduler(collector);
         scheduler.start(ONE_DAY_MS);
         return scheduler;

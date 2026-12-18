@@ -79,3 +79,49 @@ describe("OrphanCollector (#132)", () => {
     expect(report).toEqual({ scanned: 2, deleted: 1, failed: 1 });
   });
 });
+
+describe("OrphanCollector during a restore (#132)", () => {
+  it("does not touch storage while maintenance is on: a restore swaps the files and the database", async () => {
+    const h1 = randomUUID();
+    const orphan = randomUUID();
+    const { storage, deleted } = fakeStorage({ [h1]: [{ key: orphan, modifiedAt: OLD }] });
+    const prisma = fakePrisma({ [h1]: [] }, [h1]);
+    const maintenance = { current: () => ({ since: "x", phase: "Restauro" }), beginWork: vi.fn(() => () => {}) };
+    const collector = new OrphanCollector(prisma, storage, () => NOW, DAY, maintenance);
+
+    const report = await collector.run();
+
+    expect(deleted).toEqual([]);
+    expect(maintenance.beginWork).not.toHaveBeenCalled();
+    expect(report).toEqual({ scanned: 0, deleted: 0, failed: 0 });
+  });
+
+  it("counts each household as work in flight, so a restore waits for it to end", async () => {
+    const h1 = randomUUID();
+    const orphan = randomUUID();
+    const { storage, remove } = fakeStorage({ [h1]: [{ key: orphan, modifiedAt: OLD }] });
+    const prisma = fakePrisma({ [h1]: [] }, [h1]);
+    let inFlight = 0;
+    let seenWhileDeleting = -1;
+    remove.mockImplementation(() => {
+      seenWhileDeleting = inFlight;
+      return Promise.resolve();
+    });
+    const maintenance = {
+      current: () => null,
+      beginWork: () => {
+        inFlight += 1;
+        return () => {
+          inFlight -= 1;
+        };
+      },
+    };
+    const collector = new OrphanCollector(prisma, storage, () => NOW, DAY, maintenance);
+
+    await collector.run();
+
+    expect(remove).toHaveBeenCalledWith(h1, orphan);
+    expect(seenWhileDeleting).toBe(1);
+    expect(inFlight).toBe(0);
+  });
+});

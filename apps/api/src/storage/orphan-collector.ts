@@ -19,11 +19,24 @@ interface CollectorPrisma {
   };
 }
 
+/** What the collector needs from the maintenance flag (MaintenanceService). */
+export interface CollectorMaintenance {
+  current(): unknown;
+  beginWork(): () => void;
+}
+
+const NO_MAINTENANCE: CollectorMaintenance = { current: () => null, beginWork: () => () => {} };
+
 /**
  * Removes blobs that no file object refers to (#132, option A). Each household
  * is checked against its own references only, and a blob younger than the
  * grace period is kept: an import may still be committing it. Every removal
  * is logged with its household and key, never with the content.
+ *
+ * A restore swaps the files and the database one after the other, and restored
+ * blobs keep their old modification time: comparing them in between would
+ * delete valid originals. So nothing runs while maintenance is on, and each
+ * household counts as work in flight, which a restore waits for (BKP-008).
  */
 export class OrphanCollector {
   private readonly logger = new Logger("OrphanCollector");
@@ -33,36 +46,48 @@ export class OrphanCollector {
     private readonly storage: StoragePort,
     private readonly clock: () => Date,
     private readonly graceMs: number,
+    private readonly maintenance: CollectorMaintenance = NO_MAINTENANCE,
   ) {}
 
   async run(): Promise<CollectionReport> {
     const report: CollectionReport = { scanned: 0, deleted: 0, failed: 0 };
     const households = await this.prisma.household.findMany({ select: { id: true } });
     for (const { id: householdId } of households) {
-      const blobs: StoredBlob[] = (await this.storage.list(householdId)).map((b) => ({
-        householdId,
-        key: b.key,
-        modifiedAt: b.modifiedAt,
-      }));
-      report.scanned += blobs.length;
-      const rows = await this.prisma.fileObject.findMany({
-        where: { householdId },
-        select: { storageKey: true },
-      });
-      const referenced = new Set(rows.map((r) => r.storageKey));
-      for (const orphan of selectOrphans(blobs, referenced, this.clock(), this.graceMs)) {
-        try {
-          await this.storage.delete(householdId, orphan.key);
-          report.deleted += 1;
-          this.logger.log(`orphan blob removed household=${householdId} key=${orphan.key}`);
-        } catch (error) {
-          report.failed += 1;
-          this.logger.warn(
-            `orphan blob not removed household=${householdId} key=${orphan.key}: ${(error as Error).message}`,
-          );
-        }
+      // No await between this check and beginWork.
+      if (this.maintenance.current()) break;
+      const done = this.maintenance.beginWork();
+      try {
+        await this.collectHousehold(householdId, report);
+      } finally {
+        done();
       }
     }
     return report;
+  }
+
+  private async collectHousehold(householdId: string, report: CollectionReport): Promise<void> {
+    const blobs: StoredBlob[] = (await this.storage.list(householdId)).map((b) => ({
+      householdId,
+      key: b.key,
+      modifiedAt: b.modifiedAt,
+    }));
+    report.scanned += blobs.length;
+    const rows = await this.prisma.fileObject.findMany({
+      where: { householdId },
+      select: { storageKey: true },
+    });
+    const referenced = new Set(rows.map((r) => r.storageKey));
+    for (const orphan of selectOrphans(blobs, referenced, this.clock(), this.graceMs)) {
+      try {
+        await this.storage.delete(householdId, orphan.key);
+        report.deleted += 1;
+        this.logger.log(`orphan blob removed household=${householdId} key=${orphan.key}`);
+      } catch (error) {
+        report.failed += 1;
+        this.logger.warn(
+          `orphan blob not removed household=${householdId} key=${orphan.key}: ${(error as Error).message}`,
+        );
+      }
+    }
   }
 }
