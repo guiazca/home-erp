@@ -7,6 +7,7 @@ import type { ContractItem } from '../lib/contracts';
 import { PersonSelect } from '../lib/people';
 import { DecimalInput, ErrorAlert, QueryState, SelectField } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
+import { canWrite } from '../lib/permissions';
 
 const FREQUENCY_LABELS: Record<RecurringFrequency, string> = {
   WEEKLY: 'Semanal',
@@ -127,7 +128,9 @@ export function RecurringPage({ me }: { me: Me }) {
                     </span>
                   </td>
                   <td>
-                    <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />
+                    {canWrite(me) && (
+                      <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />
+                    )}
                   </td>
                 </tr>
               ))}

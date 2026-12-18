@@ -19,6 +19,7 @@ import { amountFieldText, amountRule, readField, toApiDecimal } from '../lib/amo
 import { PersonSelect, personName, usePeople } from '../lib/people';
 import { Button, DataTable, ErrorAlert, FormCard, Loading, MoneyField, SelectField, StatCard, TextField } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
+import { canWrite } from '../lib/permissions';
 
 /**
  * Calendário financeiro. A API calcula os eventos, os estados e os totais a
@@ -274,8 +275,12 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
           {event.expectedChargeId && (
             <>
               <MatchCharge me={me} event={event} onDone={onClose} />
-              <p className="small muted">Se esta cobrança não vai chegar, descarte-a:</p>
-              <DiscardCharge chargeId={event.expectedChargeId} label={`${event.title} de ${formatDate(event.date, locale)}`} onDone={onClose} />
+              {canWrite(me) && (
+                <>
+                  <p className="small muted">Se esta cobrança não vai chegar, descarte-a:</p>
+                  <DiscardCharge chargeId={event.expectedChargeId} label={`${event.title} de ${formatDate(event.date, locale)}`} onDone={onClose} />
+                </>
+              )}
             </>
           )}
           <Link to={event.link}>Ir para a origem</Link>
