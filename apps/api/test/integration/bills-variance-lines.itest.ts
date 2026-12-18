@@ -24,15 +24,24 @@ async function world() {
   const { householdId: h } = await makeHousehold(prisma, 'DOM-008');
   const providerId = newId();
   await prisma.provider.create({ data: { id: providerId, householdId: h, name: `Fornecedor ${providerId.slice(-6)}` } });
-  const bill = async (periodEnd: string, total: string, withLines: boolean) => {
+  const bill = async (
+    periodEnd: string,
+    total: string,
+    withLines: boolean,
+    { consumption = '100', lines }: { consumption?: string | null; lines?: Array<{ lineType: string; amount: string }> } = {},
+  ) => {
     const id = newId();
     await prisma.bill.create({
       data: {
         id, householdId: h, providerId, periodStart: day(`${periodEnd.slice(0, 7)}-01`), periodEnd: day(periodEnd),
-        issueDate: day(periodEnd), dueDate: day(periodEnd), totalAmount: total, currency: 'EUR', consumption: '100', consumptionUnit: 'kWh',
+        issueDate: day(periodEnd), dueDate: day(periodEnd), totalAmount: total, currency: 'EUR', consumption, consumptionUnit: 'kWh',
       },
     });
-    if (withLines) {
+    if (lines) {
+      for (const l of lines) {
+        await prisma.billLine.create({ data: { id: newId(), billId: id, description: l.lineType, lineType: l.lineType, amount: l.amount, currency: 'EUR' } });
+      }
+    } else if (withLines) {
       await prisma.billLine.create({ data: { id: newId(), billId: id, description: 'Energia', lineType: 'ENERGY', amount: total, currency: 'EUR' } });
     }
     return id;
@@ -83,5 +92,48 @@ describe('variance of bills without lines (DOM-008)', () => {
     await expect(bills.compareBills(mine.h, current)).rejects.toBeInstanceOf(NotFoundException);
     await expect(bills.analyseBill(mine.h, current)).rejects.toBeInstanceOf(NotFoundException);
     expect(await prisma.discrepancy.count({ where: { billId: current } })).toBe(0);
+  });
+});
+
+describe('residual cases of the variance (#148)', () => {
+  it('without lines, the physical variation is still shown and the totals are unchanged', async () => {
+    const w = await world();
+    await w.bill('2026-09-30', '20.00', false, { consumption: '100' });
+    const current = await w.bill('2026-10-31', '50.00', false, { consumption: '150' });
+    const variance = await bills.compareBills(w.h, current);
+    expect(variance).toMatchObject({ ...NO_EFFECTS, totalDelta: '30.000000' });
+    expect(Number(variance.consumptionDelta)).toBe(50);
+    expect(Number(variance.consumptionDeltaPercent)).toBe(50);
+    expect(variance.narrative).toContain('Sem decomposição');
+  });
+
+  it('a one-off charge (OTHER) is not blamed on the tariff', async () => {
+    const w = await world();
+    await w.bill('2026-09-30', '60.00', false, { consumption: '300', lines: [{ lineType: 'ENERGY', amount: '60.00' }] });
+    const current = await w.bill('2026-10-31', '85.00', false, {
+      consumption: '300',
+      lines: [{ lineType: 'ENERGY', amount: '60.00' }, { lineType: 'OTHER', amount: '25.00' }],
+    });
+    const variance = await bills.compareBills(w.h, current);
+    expect(Number(variance.priceEffect)).toBe(0);
+    expect(Number(variance.consumptionEffect)).toBe(0);
+    expect(Number(variance.unexplained)).toBe(25);
+    expect(variance.narrative).not.toMatch(/tarifa mais/);
+    await bills.analyseBill(w.h, current);
+    const alert = await prisma.discrepancy.findFirstOrThrow({ where: { householdId: w.h, billId: current } });
+    expect(alert.type).toBe('AMOUNT_INCREASE');
+  });
+
+  it('with lines but no meter readings, the alert does not blame the consumption', async () => {
+    const w = await world();
+    await w.bill('2026-09-30', '60.00', false, { consumption: null, lines: [{ lineType: 'ENERGY', amount: '60.00' }] });
+    const current = await w.bill('2026-10-31', '85.00', false, { consumption: null, lines: [{ lineType: 'ENERGY', amount: '85.00' }] });
+    const variance = await bills.compareBills(w.h, current);
+    // Taxes are known (no tax lines: zero), but without readings nothing is attributed to consumption or price.
+    expect(variance).toMatchObject({ consumptionEffect: null, priceEffect: null, unexplained: null, taxEffect: '0.000000' });
+    expect(variance.narrative).toContain('não traz leituras de contador');
+    await bills.analyseBill(w.h, current);
+    const alert = await prisma.discrepancy.findFirstOrThrow({ where: { householdId: w.h, billId: current } });
+    expect(alert.type).toBe('AMOUNT_INCREASE');
   });
 });
