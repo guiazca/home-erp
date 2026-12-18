@@ -33,7 +33,7 @@ function build(previousHousehold: string | null) {
   };
   const storage = { put: vi.fn(), delete: vi.fn() };
   const service = new ImportsService(prisma as never, {} as never, storage as never, {} as never, {} as never);
-  vi.spyOn(service as never, 'buildPreview' as never).mockResolvedValue([] as never);
+  vi.spyOn(service as unknown as { buildPreview: (...args: unknown[]) => Promise<unknown> }, 'buildPreview').mockResolvedValue([]);
   return { service, prisma };
 }
 
