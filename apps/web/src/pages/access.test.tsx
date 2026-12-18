@@ -18,7 +18,7 @@ const list = [member({ membershipId: 'm1', displayName: 'Eu Ficticio', role: 'OW
 describe('AccessSection', () => {
   it('offers nothing to change on oneself, and only restore for withdrawn access', async () => {
     mockApi({ 'GET /members': { body: list } });
-    renderWithClient(<AccessSection />);
+    renderWithClient(<AccessSection writable />);
     expect(await screen.findByText('Acesso total (administrador)')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Retirar o acesso de Eu Ficticio' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Restaurar o acesso de Antiga' })).toBeTruthy();
@@ -27,7 +27,7 @@ describe('AccessSection', () => {
 
   it('changes the permission, and withdraws access only with a reason', async () => {
     const calls = mockApi({ 'GET /members': { body: list }, 'PATCH /members/m2': { body: {} }, 'POST /members/m2/revoke': { body: {} } });
-    renderWithClient(<AccessSection />);
+    renderWithClient(<AccessSection writable />);
     fireEvent.change(await screen.findByRole('combobox', { name: 'Permissão de Par Ficticio' }), { target: { value: 'VIEWER' } });
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ role: 'VIEWER' }));
     fireEvent.click(screen.getByRole('button', { name: 'Retirar o acesso de Par Ficticio' }));
@@ -42,7 +42,7 @@ describe('AccessSection', () => {
   it('creates a recovery link only after confirmation, and keeps the token in the fragment', async () => {
     const token = 't'.repeat(43);
     const calls = mockApi({ 'GET /members': { body: list }, 'POST /members/m2/password-reset': { status: 201, body: { token, expiresAt: '2026-11-26T18:00:00Z' } } });
-    renderWithClient(<AccessSection />);
+    renderWithClient(<AccessSection writable />);
     fireEvent.click(await screen.findByRole('button', { name: 'Recuperar a palavra-passe de Par Ficticio' }));
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Criar ligação' }));

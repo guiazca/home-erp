@@ -12,6 +12,7 @@ import {
   type Me,
 } from '../lib/api';
 import { ErrorAlert, QueryState } from '../ui';
+import { canWrite } from '../lib/permissions';
 
 const JOB_KIND: Record<BackupJob['kind'], string> = {
   backup: 'Backup',
@@ -75,6 +76,9 @@ export function acksShownFor(set: Pick<BackupSet, 'legacy' | 'appVersion'> | und
  */
 export function BackupPage({ me }: { me: Me }) {
   const locale = me.household.locale;
+  // Backup, verification and restore write on the server (ADR-0020). The server also requires the OWNER role
+  // and the instance administrator (ADR-0035); here only the write access is shown.
+  const writable = canWrite(me);
   const queryClient = useQueryClient();
 
   const status = useQuery<BackupStatus>({
@@ -265,9 +269,11 @@ export function BackupPage({ me }: { me: Me }) {
               Base de dados + ficheiros importados, com verificação de integridade. A aplicação continua a funcionar.
             </p>
           </div>
-          <button disabled={busy || !dest?.ok} onClick={() => runNow.mutate()}>
-            {busy ? 'A executar…' : 'Fazer backup agora'}
-          </button>
+          {writable && (
+            <button disabled={busy || !dest?.ok} onClick={() => runNow.mutate()}>
+              {busy ? 'A executar…' : 'Fazer backup agora'}
+            </button>
+          )}
         </div>
         {running && (
           <p className="small" role="status">
@@ -279,6 +285,7 @@ export function BackupPage({ me }: { me: Me }) {
       </div>
 
       {/* ---------------- Destino e agendamento ---------------- */}
+      {writable && (
       <form
         className="card stack"
         style={{ marginTop: 'var(--space-4)' }}
@@ -363,6 +370,7 @@ export function BackupPage({ me }: { me: Me }) {
           {save.isSuccess && !dirty && <span className="small positive">Guardado.</span>}
         </div>
       </form>
+      )}
 
       {/* ---------------- Backups existentes ---------------- */}
       <h2 style={{ marginTop: 'var(--space-6)' }}>Backups no destino</h2>
@@ -421,6 +429,8 @@ export function BackupPage({ me }: { me: Me }) {
                   </td>
                   <td>
                     <div className="row">
+                      {writable && (
+                      <>
                       <button className="secondary" disabled={busy} onClick={() => verify.mutate(b.name)}>
                         Verificar
                       </button>
@@ -440,6 +450,8 @@ export function BackupPage({ me }: { me: Me }) {
                       >
                         Restaurar…
                       </button>
+                      </>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -452,7 +464,7 @@ export function BackupPage({ me }: { me: Me }) {
         <div className="alert alert--error" role="alert">{problem(verify.error) ?? problem(rehearse.error)}</div>
       )}
 
-      {restoring && (
+      {restoring && writable && (
         <form
           className="card stack"
           style={{ marginTop: 'var(--space-4)', borderColor: 'var(--color-negative)' }}

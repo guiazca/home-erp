@@ -372,7 +372,7 @@ export function App() {
           <Route path="/contratos" element={<ContractsPage me={view} />} />
           <Route path="/importar" element={<ImportPage me={view} />} />
           <Route path="/configuracoes" element={<Navigate to="/configuracoes/backup" replace />} />
-          <Route path="/configuracoes/utilizadores" element={<UsersSettingsPage />} />
+          <Route path="/configuracoes/utilizadores" element={<UsersSettingsPage me={view} />} />
           <Route path="/configuracoes/backup" element={<BackupPage me={view} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

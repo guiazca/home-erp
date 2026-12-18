@@ -27,6 +27,7 @@ const INVITE_STATUS: Record<Invite['status'], { label: string; badge: string }> 
  * acesso continuam a ver tudo o que é do agregado.
  */
 export function FamilyPage({ me }: { me: Me }) {
+  // Access and invitations are written on the server (ADR-0020): read-only members only read them.
   const writable = canWrite(me);
   const people = usePeople();
   const instance = useQuery<InstanceInfo>({ queryKey: ['instance'], queryFn: () => api.get<InstanceInfo>('/instance') });
@@ -109,7 +110,7 @@ export function FamilyPage({ me }: { me: Me }) {
       </QueryState>
       {instance.data?.isInstanceAdmin && (
         <>
-          <AccessSection />
+          <AccessSection writable={writable} />
           <Invites writable={writable} />
         </>
       )}
@@ -185,6 +186,7 @@ function Invites({ writable }: { writable: boolean }) {
         Um convite serve uma única vez, vale 7 dias e funciona mesmo com o registo fechado. Quem o usar passa a ver todos os
         dados deste agregado. Entregue o link só à pessoa certa.
       </p>
+      {writable && (
       <FormCard title="Novo convite" submitLabel="Criar convite" pending={create.isPending} error={create.error} onSubmit={() => create.mutate()}>
         <div className="form-row">
           <PersonSelect label="Para a pessoa (opcional)" value={personId} onChange={setPersonId} emptyLabel="Uma pessoa nova" hint={withLogin.has(personId) ? 'Essa pessoa já tem acesso.' : undefined} />
@@ -198,6 +200,7 @@ function Invites({ writable }: { writable: boolean }) {
           </SelectField>
         </div>
       </FormCard>
+      )}
       {link && (
         <div className="alert alert--info" role="status">
           <p style={{ marginTop: 0 }}>
