@@ -25,7 +25,7 @@ export class DocumentInboxController {
     });
   }
 
-  /** Único ponto de escrita que a credencial de submissão pode chamar (ADR-0035). */
+  /** Único ponto de escrita que a credencial de submissão pode chamar (ADR-0037). */
   @Post('qr')
   @ApiSubmitInboxAllowed()
   submitQr(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: SubmitQrDto) {

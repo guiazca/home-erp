@@ -13,7 +13,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 - MCP: ferramentas de leitura para calendário, regras recorrentes e investimentos (#65).
 - Pilha de documentos por rever: `POST /documents/inbox/qr` e `GET /documents/inbox`. Um QR fiscal
   português entra como pendente, sem criar movimentos, com detecção de duplicados por household
-  (#231, ADR-0035). Leitura do QR no servidor e ecrã de revisão ficam para depois.
+  (#231, ADR-0037). Leitura do QR no servidor e ecrã de revisão ficam para depois.
 - MCP: ferramenta `submit_fiscal_qr`, a única de escrita, e só para uma credencial emitida com
   `api-token issue <email> [dias] --inbox`.
 

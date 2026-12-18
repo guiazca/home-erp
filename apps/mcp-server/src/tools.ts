@@ -1,7 +1,7 @@
 /**
  * The tools. Each one maps to an existing API route and a projection
  * (projections.ts). All but one only read. The one writing tool sends a fiscal QR
- * to the review pile (ADR-0035): it never creates a movement or a payment.
+ * to the review pile (ADR-0037): it never creates a movement or a payment.
  */
 import { z } from 'zod';
 import type { ErpClient, Query } from './erp-client';
@@ -18,7 +18,7 @@ export interface ToolDefinition {
   description: string;
   /** Zod raw shape: the MCP SDK validates the arguments with it before the call. */
   inputSchema: z.ZodRawShape;
-  /** True only for the inbox submission (ADR-0035). Every other tool is read-only. */
+  /** True only for the inbox submission (ADR-0037). Every other tool is read-only. */
   write?: boolean;
   /** Calls the API with the caller's token and returns the allow-listed result. */
   run(erp: ErpClient, token: string, args: Record<string, unknown>): Promise<unknown>;

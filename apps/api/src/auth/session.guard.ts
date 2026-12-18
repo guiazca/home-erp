@@ -38,7 +38,7 @@ export const API_SUBMIT_INBOX_ALLOWED_KEY = 'apiSubmitInboxAllowed';
 
 /**
  * The one writing route a read-only credential may call, and only when it was
- * issued with `apiSubmitInbox` (ADR-0035): it adds a document to the review pile,
+ * issued with `apiSubmitInbox` (ADR-0037): it adds a document to the review pile,
  * nothing else. The set is fixed by a test.
  */
 export const ApiSubmitInboxAllowed = (): MethodDecorator => SetMetadata(API_SUBMIT_INBOX_ALLOWED_KEY, true);

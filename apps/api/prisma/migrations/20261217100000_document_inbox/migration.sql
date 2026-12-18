@@ -1,4 +1,4 @@
--- Pilha de documentos por rever (#231) e credencial de leitura com submissão de QR (ADR-0035).
+-- Pilha de documentos por rever (#231) e credencial de leitura com submissão de QR (ADR-0037).
 -- Aditiva: nenhuma tabela ou coluna existente é alterada além do acrescento abaixo.
 ALTER TABLE "sessions" ADD COLUMN "apiSubmitInbox" BOOLEAN NOT NULL DEFAULT false;
 

@@ -16,7 +16,7 @@ export interface InboxSubmission {
 }
 
 /**
- * Pilha de documentos por rever (#231, ADR-0035). Um QR fiscal entra como PENDING
+ * Pilha de documentos por rever (#231, ADR-0037). Um QR fiscal entra como PENDING
  * e só isso: nenhum movimento, despesa ou pagamento é criado aqui.
  */
 @Injectable()

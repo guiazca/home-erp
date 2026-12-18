@@ -32,7 +32,7 @@ function fakePrisma(opts: { existing?: { id: string; status: string } | null; ow
 const service = (prisma: ReturnType<typeof fakePrisma>['prisma']) => new DocumentInboxService(prisma as unknown as PrismaService);
 const actor = { userId: USER, actor: 'AI' as const };
 
-describe('DocumentInboxService.submitQr (#231, ADR-0035)', () => {
+describe('DocumentInboxService.submitQr (#231, ADR-0037)', () => {
   it('stores a pending item for the household of the request, and only the fiscal fields', async () => {
     const f = fakePrisma();
     const result = await service(f.prisma).submitQr(H_A, actor, RAW);

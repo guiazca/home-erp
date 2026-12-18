@@ -287,13 +287,13 @@ describe('SessionGuard: the read-only credential is limited to the routes the MC
   });
 });
 
-/** The one write a read-only credential may make: the inbox submission (ADR-0035). */
+/** The one write a read-only credential may make: the inbox submission (ADR-0037). */
 const SUBMIT_HANDLER = (): void => {};
 SetMetadata(API_SUBMIT_INBOX_ALLOWED_KEY, true)(SUBMIT_HANDLER);
 class SubmitController {}
 const submitRoute = (method: string): Route => ({ name: 'SubmitController.handler', method, controller: SubmitController, handler: SUBMIT_HANDLER });
 
-describe('SessionGuard: read-only credential with inbox submission (ADR-0035)', () => {
+describe('SessionGuard: read-only credential with inbox submission (ADR-0037)', () => {
   const BEARER = `Bearer ${TOKEN}`;
   const credential = (route: Route, role = 'OWNER', apiSubmitInbox = true) =>
     run(route, { cookie: undefined, authorization: BEARER, role, apiReadOnly: true, apiSubmitInbox });

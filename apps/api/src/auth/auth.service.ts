@@ -44,7 +44,7 @@ export interface AuthenticatedContext {
   sessionId: string;
   /** Credencial de API só de leitura (ADR-0034). Ausente nas sessões do browser. */
   apiReadOnly?: boolean;
-  /** Credencial de leitura que também pode submeter à pilha de documentos (ADR-0035). */
+  /** Credencial de leitura que também pode submeter à pilha de documentos (ADR-0037). */
   apiSubmitInbox?: boolean;
 }
 

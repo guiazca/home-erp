@@ -133,7 +133,7 @@ describe('MCP endpoint: credentials and transport', () => {
   });
 });
 
-describe('MCP tools: read surface and the one inbox submission (ADR-0035)', () => {
+describe('MCP tools: read surface and the one inbox submission (ADR-0037)', () => {
   it('exposes the read tools, plus the single submission to the review pile, and marks each one honestly', async () => {
     const client = await connect(TOKEN_A);
     const { tools } = await client.listTools();

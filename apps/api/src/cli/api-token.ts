@@ -6,7 +6,7 @@
  *   node dist/cli/api-token.js revoke <email>            # revokes every such credential of the user
  *
  * The token is shown once; only its hash is stored, in the same `sessions` table
- * as browser sessions, flagged `apiReadOnly`. `--inbox` (ADR-0035) also lets that
+ * as browser sessions, flagged `apiReadOnly`. `--inbox` (ADR-0037) also lets that
  * credential submit fiscal QR codes to the review pile, and only to a role that may
  * write. Each issue and revoke is audited.
  */

@@ -1,4 +1,4 @@
-# ADR-0035 — Submissão de QR fiscal por credencial de API, para uma pilha de documentos por rever
+# ADR-0037 — Submissão de QR fiscal por credencial de API, para uma pilha de documentos por rever
 
 | Campo | Valor |
 | --- | --- |

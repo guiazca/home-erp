@@ -27,7 +27,7 @@ export type Query = Record<string, string | number | undefined>;
 
 export interface ErpClient {
   get(path: string, token: string, query?: Query): Promise<unknown>;
-  /** Writes one resource (ADR-0035). Only the inbox submission uses it. */
+  /** Writes one resource (ADR-0037). Only the inbox submission uses it. */
   post(path: string, token: string, body: unknown): Promise<unknown>;
 }
 
