@@ -56,7 +56,7 @@ describe('older movements without a statement (C3-B)', () => {
 
   it('shows before and after, and writes only after confirmation', async () => {
     const calls = mockApi({ 'GET /cards/c1/unassigned-movements': { body: { items: [movement], nextCursor: null } }, 'POST /cards/c1/unassigned-movements/m1/assign': { status: 201, body: {} } });
-    renderWithClient(<UnassignedMovements card={card} locale="pt-PT" />);
+    renderWithClient(<UnassignedMovements card={card} locale="pt-PT" writable />);
     fireEvent.click(await screen.findByRole('button', { name: 'Rever e associar' }));
     const dialog = screen.getByRole('dialog');
     expect(dialog.textContent).toContain('será criada');
@@ -78,7 +78,7 @@ describe('older movements: every page is reachable (DE-12)', () => {
       'GET /cards/c1/unassigned-movements': { body: { items: [one('m1', 'Primeira compra')], nextCursor: 'm1' } },
       'GET /cards/c1/unassigned-movements?cursor=m1': { body: { items: [one('m2', 'Segunda compra')], nextCursor: null } },
     });
-    renderWithClient(<UnassignedMovements card={card} locale="pt-PT" />);
+    renderWithClient(<UnassignedMovements card={card} locale="pt-PT" writable />);
     expect(await screen.findByText(/Primeira compra/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Próxima página →' }));
     expect(await screen.findByText(/Segunda compra/)).toBeTruthy();
