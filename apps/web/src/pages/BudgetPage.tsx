@@ -1,4 +1,5 @@
 import { ConfirmDialog, DecimalInput, ErrorAlert, QueryState } from '../ui';
+import { canWrite } from '../lib/permissions';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -42,6 +43,7 @@ function monthLabel(month: string, locale: string): string {
 }
 
 export function BudgetPage({ me }: { me: Me }) {
+  const writable = canWrite(me);
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const [month, setMonth] = useState(currentMonth());
@@ -74,7 +76,7 @@ export function BudgetPage({ me }: { me: Me }) {
             Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto.
           </p>
         </div>
-        <button onClick={() => setAdding(!adding)}>{adding ? 'Cancelar' : 'Novo limite'}</button>
+        {writable && <button onClick={() => setAdding(!adding)}>{adding ? 'Cancelar' : 'Novo limite'}</button>}
       </div>
 
       <div className="row" style={{ marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
@@ -101,7 +103,7 @@ export function BudgetPage({ me }: { me: Me }) {
         )}
       </div>
 
-      {adding && (
+      {adding && writable && (
         <LimitForm
           month={month}
           categories={expenseCategories}
@@ -126,7 +128,7 @@ export function BudgetPage({ me }: { me: Me }) {
       ) : (
         <div className="stack">
           {status.byCurrency.map((c) => (
-            <CurrencySection key={c.currency} data={c} month={month} locale={locale} onChanged={refresh} />
+            <CurrencySection key={c.currency} data={c} month={month} locale={locale} writable={writable} onChanged={refresh} />
           ))}
         </div>
       )}
@@ -153,11 +155,13 @@ function CurrencySection({
   data,
   month,
   locale,
+  writable,
   onChanged,
 }: {
   data: BudgetCurrencyStatus;
   month: string;
   locale: string;
+  writable: boolean;
   onChanged: () => void;
 }) {
   const t = data.totals;
@@ -208,7 +212,15 @@ function CurrencySection({
 
       <div className="stack" style={{ marginTop: 'var(--space-4)' }}>
         {data.lines.map((line) => (
-          <LineCard key={line.categoryId} line={line} currency={data.currency} month={month} locale={locale} onChanged={onChanged} />
+          <LineCard
+            key={line.categoryId}
+            line={line}
+            currency={data.currency}
+            month={month}
+            locale={locale}
+            writable={writable}
+            onChanged={onChanged}
+          />
         ))}
       </div>
     </section>
@@ -220,12 +232,14 @@ function LineCard({
   currency,
   month,
   locale,
+  writable,
   onChanged,
 }: {
   line: BudgetLineStatus;
   currency: string;
   month: string;
   locale: string;
+  writable: boolean;
   onChanged: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -307,17 +321,21 @@ function LineCard({
         </form>
       ) : (
         <div style={{ marginTop: 'var(--space-2)' }}>
-          <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => setEditing(true)}>
-            Editar limite
-          </button>{' '}
-          <button
-            className="secondary"
-            style={{ padding: '2px 8px' }}
-            disabled={remove.isPending}
-            onClick={() => setAsking(true)}
-          >
-            Eliminar limite
-          </button>
+          {writable && (
+            <>
+              <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => setEditing(true)}>
+                Editar limite
+              </button>{' '}
+              <button
+                className="secondary"
+                style={{ padding: '2px 8px' }}
+                disabled={remove.isPending}
+                onClick={() => setAsking(true)}
+              >
+                Eliminar limite
+              </button>
+            </>
+          )}
           {asking && (
             <ConfirmDialog
               title={`Eliminar o limite de "${line.categoryName}" (${currency})?`}
