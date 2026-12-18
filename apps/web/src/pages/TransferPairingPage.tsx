@@ -1,3 +1,4 @@
+import { canWrite } from '../lib/permissions';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me, type PairSide, type TransferCandidates } from '../lib/api';
@@ -12,6 +13,8 @@ import { ErrorAlert, Loading, SelectField } from '../ui';
  */
 export function TransferPairingPage({ me }: { me: Me }) {
   const locale = me.household.locale;
+  // Confirming a pair writes on the server (ADR-0020): read-only members only see the candidates.
+  const writable = canWrite(me);
   const queryClient = useQueryClient();
   const { data, isError, error: loadError } = useQuery<TransferCandidates>({
     queryKey: ['transfer-candidates'],
@@ -118,7 +121,7 @@ export function TransferPairingPage({ me }: { me: Me }) {
                   {side(c.credit)}
                 </div>
               </div>
-              {c.cardPayment ? (
+              {writable && (c.cardPayment ? (
                 <CardPaymentConfirm
                   option={c.cardPayment}
                   locale={locale}
@@ -144,7 +147,7 @@ export function TransferPairingPage({ me }: { me: Me }) {
                     </button>
                   )}
                 </div>
-              )}
+              ))}
             </div>
           ))}
           {data.boundaryPairs ? (
