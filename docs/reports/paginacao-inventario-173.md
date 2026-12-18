@@ -17,7 +17,7 @@ Estado a 18/12/2026, verificado por leitura do código na `main`. Classificaçã
 | `contracts/contracts.service.ts` `billsOfContract` | cursor | Paginado | Faturas de um contrato. |
 | `transactions/transactions.service.ts` (sugestões de descrição) | `SIMILAR_ANALYSIS_LIMIT` | Intencional | Limite de análise de sugestões, não listagem de registos. |
 | `refunds/refunds.service.ts` | `take: 500`, `MAX_CANDIDATES` | Intencional (confirmar) | Candidatos de análise de reembolsos. Confirmar com o proprietário que não é listagem. |
-| `budgets/budgets.service.ts` | `take: 36` | A decidir | Já tratado pelo PR #237 (paginação de períodos por cursor). Não alterar aqui. |
+| `budgets/budgets.service.ts` `listPeriods` | cursor | Paginado | Passou a cursor no PR #237 (antes cortava nos 36 mais recentes). |
 | `imports/transfer-pairing.service.ts` | análise de 2.000 movimentos, com aviso `truncated` | A decidir | Paginar de forma ingénua pode perder pares nas fronteiras. Precisa de desenho próprio. |
 
 ## Próximos passos
