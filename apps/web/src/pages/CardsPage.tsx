@@ -7,6 +7,7 @@ import { PersonSelect } from '../lib/people';
 import { STATEMENT_STATUS_LABELS, formatDate, formatMoney } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 import { CardRefundForm, UnassignedMovements } from './CardTools';
+import { canWrite } from '../lib/permissions';
 import { CardPaymentForm } from './CardPaymentForm';
 
 export function CardsPage({ me }: { me: Me }) {
@@ -66,9 +67,11 @@ export function CardsPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Cartões</h1>
-        <button onClick={() => setShowForm(!showForm)}>
-          {showForm ? 'Cancelar' : 'Novo cartão'}
-        </button>
+        {canWrite(me) && (
+          <button onClick={() => setShowForm(!showForm)}>
+            {showForm ? 'Cancelar' : 'Novo cartão'}
+          </button>
+        )}
       </div>
 
       {showForm && (
@@ -196,16 +199,18 @@ export function CardsPage({ me }: { me: Me }) {
                 </button>
               </div>
 
-              <CardActions card={card} accounts={accounts ?? []} />
-              <button
-                className="secondary"
-                style={{ marginTop: 'var(--space-2)', marginRight: 'var(--space-2)' }}
-                onClick={() => setPaying(paying?.cardId === card.id ? null : { cardId: card.id })}
-                aria-expanded={paying?.cardId === card.id}
-              >
-                Pagar cartão
-              </button>
-              {card.status === 'ACTIVE' && (
+              <CardActions card={card} accounts={accounts ?? []} writable={canWrite(me)} />
+              {canWrite(me) && (
+                <button
+                  className="secondary"
+                  style={{ marginTop: 'var(--space-2)', marginRight: 'var(--space-2)' }}
+                  onClick={() => setPaying(paying?.cardId === card.id ? null : { cardId: card.id })}
+                  aria-expanded={paying?.cardId === card.id}
+                >
+                  Pagar cartão
+                </button>
+              )}
+              {card.status === 'ACTIVE' && canWrite(me) && (
                 <button
                   className="secondary"
                   style={{ marginTop: 'var(--space-2)' }}
@@ -267,9 +272,10 @@ export function CardsPage({ me }: { me: Me }) {
                   <StatementList
                     card={card}
                     locale={locale}
+                    writable={canWrite(me)}
                     onPay={(statementId) => setPaying({ cardId: card.id, statementId })}
                   />
-                  <UnassignedMovements card={card} locale={locale} />
+                  <UnassignedMovements card={card} locale={locale} writable={canWrite(me)} />
                 </>
               )}
             </section>
@@ -283,10 +289,12 @@ export function CardsPage({ me }: { me: Me }) {
 function StatementList({
   card,
   locale,
+  writable,
   onPay,
 }: {
   card: CardSummary;
   locale: string;
+  writable: boolean;
   onPay: (statementId: string) => void;
 }) {
   const statementsQuery = useQuery<Statement[]>({
@@ -350,7 +358,7 @@ function StatementList({
                     </span>
                   </td>
                   <td>
-                    {outstanding > 0 && (
+                    {writable && outstanding > 0 && (
                       <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onPay(s.id)}>
                         Pagar
                       </button>
@@ -367,7 +375,7 @@ function StatementList({
   );
 }
 
-function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[] }) {
+function CardActions({ card, accounts, writable }: { card: CardSummary; accounts: Account[]; writable: boolean }) {
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(card.name);
@@ -419,6 +427,8 @@ function CardActions({ card, accounts }: { card: CardSummary; accounts: Account[
 
   const err = save.error ?? toggle.error;
   const problem = err instanceof ApiError ? err.problem : null;
+
+  if (!writable) return null;
 
   return (
     <div style={{ marginTop: 'var(--space-3)' }}>

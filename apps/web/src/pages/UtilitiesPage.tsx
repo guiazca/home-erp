@@ -56,14 +56,16 @@ export function UtilitiesPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Contas de serviços</h1>
-        <button onClick={() => setShowProvider(!showProvider)}>{showProvider ? 'Cancelar' : 'Novo fornecedor'}</button>
+        {canWrite(me) && (
+          <button onClick={() => setShowProvider(!showProvider)}>{showProvider ? 'Cancelar' : 'Novo fornecedor'}</button>
+        )}
       </div>
       <p className="muted small" style={{ marginTop: 0 }}>
         Registe as faturas de eletricidade, água, gás, internet… com o consumo. O histórico mostra o preço médio por unidade e a
         comparação separa quanto da variação veio do consumo e quanto do preço, quando as faturas têm linhas detalhadas.
       </p>
 
-      {showProvider && (
+      {canWrite(me) && showProvider && (
         <ProviderForm
           onDone={(id) => {
             setShowProvider(false);
@@ -193,10 +195,12 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
     <>
       <div className="spread" style={{ marginBottom: 'var(--space-3)' }}>
         <h2 style={{ margin: 0 }}>{provider.name}</h2>
-        <button onClick={() => setShowBill(!showBill)}>{showBill ? 'Cancelar' : 'Registar fatura'}</button>
+        {canWrite(me) && (
+          <button onClick={() => setShowBill(!showBill)}>{showBill ? 'Cancelar' : 'Registar fatura'}</button>
+        )}
       </div>
 
-      {showBill && (
+      {canWrite(me) && showBill && (
         <BillForm
           provider={provider}
           defaultCurrency={me.household.baseCurrency}
