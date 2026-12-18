@@ -260,7 +260,7 @@ model HouseholdMembership {
   id          String @id @db.Uuid
   householdId String @db.Uuid
   userId      String @db.Uuid
-  /// OWNER, ADMIN and MEMBER may change data; VIEWER (and any other value) only reads.
+  /// OWNER and MEMBER may change data; VIEWER (and any other value) only reads. ADMIN was removed (ADR-0035).
   role        String @default("OWNER")
 
   /// Set when access to THIS household is withdrawn. The row, the person and the

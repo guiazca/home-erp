@@ -30,6 +30,7 @@ import { InstanceModule } from './instance/instance.module';
 import { BackupModule } from './backup/backup.module';
 import { SystemModule } from './system/system.module';
 import { MaintenanceModule } from './maintenance/maintenance.module';
+import { OrphanCollectionModule } from './storage/orphan-collection.module';
 import { MaintenanceMiddleware } from './maintenance/maintenance.middleware';
 import { SessionGuard } from './auth/session.guard';
 import { CorrelationMiddleware } from './http/correlation.middleware';
@@ -37,6 +38,7 @@ import { CorrelationMiddleware } from './http/correlation.middleware';
 @Module({
   imports: [
     PrismaModule,
+    OrphanCollectionModule,
     AuthModule,
     HealthModule,
     AccountsModule,

@@ -14,7 +14,8 @@ import { KIND_LABELS, formatDate, formatMoney, isNegative, todayIso } from '../l
 import { StatusBadge } from '../lib/StatusBadge';
 import { BenefitImport } from './BenefitImport';
 import { BenefitReport } from './BenefitReport';
-import { ConfirmDialog, DecimalInput, ErrorAlert } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert, StaleDataAlert } from '../ui';
+import { canWrite } from '../lib/permissions';
 
 /**
  * Cartões alimentação/refeição (ADR-0017). Saldo próprio, separado do dinheiro
@@ -116,6 +117,7 @@ function MoneyInput({
 
 export function BenefitCardsPage({ me }: { me: Me }) {
   const locale = me.household.locale;
+  const writable = canWrite(me);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [action, setAction] = useState<Action>(null);
@@ -140,16 +142,18 @@ export function BenefitCardsPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Cartões alimentação</h1>
-        <button onClick={() => setCreating(!creating)} aria-expanded={creating}>
-          Novo cartão
-        </button>
+        {writable && (
+          <button onClick={() => setCreating(!creating)} aria-expanded={creating}>
+            Novo cartão
+          </button>
+        )}
       </div>
 
       <div className="form-row">
         <PersonSelect label="Ver cartões de" value={personId} onChange={(v) => { setPersonId(v); setSelectedId(null); }} emptyLabel="Toda a família" />
       </div>
 
-      {creating && <CardForm me={me} onDone={() => setCreating(false)} />}
+      {writable && creating && <CardForm me={me} onDone={() => setCreating(false)} />}
 
       {cards.length === 0 ? (
         <div className="card empty">
@@ -220,7 +224,7 @@ export function BenefitCardsPage({ me }: { me: Me }) {
           </section>
 
           {selected && (
-            <CardDetail key={selected.id} me={me} card={selected} action={action} setAction={setAction} />
+            <CardDetail key={selected.id} me={me} card={selected} action={action} setAction={setAction} writable={writable} />
           )}
 
           <BenefitReport me={me} personId={personId} />
@@ -348,11 +352,13 @@ function CardDetail({
   card,
   action,
   setAction,
+  writable,
 }: {
   me: Me;
   card: BenefitCard;
   action: Action;
   setAction: (a: Action) => void;
+  writable: boolean;
 }) {
   const locale = me.household.locale;
   const refresh = useRefresh();
@@ -378,29 +384,31 @@ function CardDetail({
     <section className="card" aria-label={`Detalhe de ${card.name}`}>
       <div className="spread" style={{ flexWrap: 'wrap' }}>
         <h2 style={{ margin: 0 }}>{card.name}</h2>
-        <div className="row">
-          {active && (
-            <>
-              <button onClick={() => setAction({ type: 'purchase' })}>Registar compra</button>
-              <button className="secondary" onClick={() => setAction({ type: 'topUp' })}>
-                Registar carregamento
-              </button>
-              <button className="secondary" onClick={() => setAction({ type: 'import' })}>
-                Importar extrato
-              </button>
-            </>
-          )}
-          <button className="secondary" onClick={() => setAction({ type: 'edit' })}>
-            Editar
-          </button>
-          <button
-            className="secondary"
-            disabled={toggle.isPending}
-            onClick={() => setConfirming({ type: 'toggle' })}
-          >
-            {active ? 'Arquivar' : 'Reativar'}
-          </button>
-        </div>
+        {writable && (
+          <div className="row">
+            {active && (
+              <>
+                <button onClick={() => setAction({ type: 'purchase' })}>Registar compra</button>
+                <button className="secondary" onClick={() => setAction({ type: 'topUp' })}>
+                  Registar carregamento
+                </button>
+                <button className="secondary" onClick={() => setAction({ type: 'import' })}>
+                  Importar extrato
+                </button>
+              </>
+            )}
+            <button className="secondary" onClick={() => setAction({ type: 'edit' })}>
+              Editar
+            </button>
+            <button
+              className="secondary"
+              disabled={toggle.isPending}
+              onClick={() => setConfirming({ type: 'toggle' })}
+            >
+              {active ? 'Arquivar' : 'Reativar'}
+            </button>
+          </div>
+        )}
       </div>
       <ErrorAlert error={toggle.error ?? cancel.error} />
       {confirming?.type === 'toggle' && (
@@ -436,11 +444,11 @@ function CardDetail({
       )}
 
       <div style={{ marginTop: 'var(--space-3)' }}>
-        {action?.type === 'edit' && <CardForm me={me} card={card} onDone={close} />}
-        {action?.type === 'topUp' && <TopUpForm card={card} onDone={close} />}
-        {action?.type === 'import' && <BenefitImport me={me} card={card} movements={history.data?.movements ?? []} onClose={close} />}
-        {action?.type === 'purchase' && <PurchaseForm card={card} onDone={close} />}
-        {action?.type === 'reverse' && (
+        {writable && action?.type === 'edit' && <CardForm me={me} card={card} onDone={close} />}
+        {writable && action?.type === 'topUp' && <TopUpForm card={card} onDone={close} />}
+        {writable && action?.type === 'import' && <BenefitImport me={me} card={card} movements={history.data?.movements ?? []} onClose={close} />}
+        {writable && action?.type === 'purchase' && <PurchaseForm card={card} onDone={close} />}
+        {writable && action?.type === 'reverse' && (
           <ReversalForm key={action.movement.transactionId} card={card} purchase={action.movement} onDone={close} />
         )}
       </div>
@@ -477,7 +485,7 @@ function CardDetail({
                         {m.kind === 'EXPENSE' && m.category ? ` · ${m.category}` : null}
                         {m.otherPayments.map((o) => ` · + ${formatMoney(o.amount, card.currency, locale)} de ${o.accountName}`)}
                       </div>
-                      {!cancelled && active && (
+                      {!cancelled && active && writable && (
                         <div className="row" style={{ marginTop: 'var(--space-1)' }}>
                           {reversible && (
                             <button className="secondary" onClick={() => setAction({ type: 'reverse', movement: m })}>
@@ -609,6 +617,7 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
       <Field id="pu-desc" label="Descrição">
         <input id="pu-desc" value={description} onChange={(e) => setDescription(e.target.value)} required maxLength={200} />
       </Field>
+      {categories.data && categories.isError && <StaleDataAlert />}
       <Field id="pu-cat" label="Categoria">
         <select id="pu-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
           <option value="">Escolher…</option>
@@ -630,6 +639,7 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
       </Field>
       {mixed && (
         <>
+          {accounts.data && accounts.isError && <StaleDataAlert />}
           <Field id="pu-other-acc" label="Outro meio">
             <select id="pu-other-acc" value={otherAccountId} onChange={(e) => setOtherAccount(e.target.value)} required>
               <option value="">Escolher…</option>
