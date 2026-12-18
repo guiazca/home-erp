@@ -130,7 +130,7 @@ describe('import screen (UI-004)', () => {
 describe('users settings (UI-004)', () => {
   it('a failed read is said, not a blank screen', async () => {
     mockApi({ 'GET /instance': FAILED });
-    render(<UsersSettingsPage />);
+    render(<UsersSettingsPage me={ME} />);
     await waitFor(() => expect(screen.getByText('Não foi possível carregar as definições.')).toBeTruthy());
   });
 });

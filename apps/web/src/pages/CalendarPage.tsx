@@ -166,6 +166,7 @@ export function CalendarPage({ me }: { me: Me }) {
                                       aria-label={`${e.title}, ${formatDate(e.date, locale)}, ${statusLabel(e)}`}
                                     >
                                       {e.title}
+                                      <span className="calendar__event-status">{statusLabel(e)}</span>
                                     </button>
                                   </li>
                                 ))}
@@ -281,9 +282,13 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
         <>
           {event.expectedChargeId && (
             <>
-              {writable && <MatchCharge me={me} event={event} onDone={onClose} />}
-              <p className="small muted">Se esta cobrança não vai chegar, descarte-a:</p>
-              <DiscardCharge chargeId={event.expectedChargeId} label={`${event.title} de ${formatDate(event.date, locale)}`} onDone={onClose} />
+              {writable && (
+                <>
+                  <MatchCharge me={me} event={event} onDone={onClose} />
+                  <p className="small muted">Se esta cobrança não vai chegar, descarte-a:</p>
+                  <DiscardCharge chargeId={event.expectedChargeId} label={`${event.title} de ${formatDate(event.date, locale)}`} onDone={onClose} />
+                </>
+              )}
             </>
           )}
           <Link to={event.link}>Ir para a origem</Link>

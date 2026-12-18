@@ -108,6 +108,32 @@ function SignOut({ onSignedOut }: { onSignedOut: () => void }) {
   );
 }
 
+/** Title of each page, shown in the document title (QA-001 UI-011). */
+const PAGE_TITLES: Record<string, string> = {
+  '/': 'Dashboard',
+  '/atencao': 'Precisa de atenção',
+  '/transacoes': 'Transações',
+  '/contas': 'Contas',
+  '/relatorio': 'Relatório mensal',
+  '/relatorio-anual': 'Relatório anual',
+  '/conciliacao': 'Conciliação',
+  '/regras': 'Regras',
+  '/cambio': 'Câmbio',
+  '/orcamento': 'Orçamento',
+  '/cartoes': 'Cartões',
+  '/beneficios': 'Cartões alimentação',
+  '/investimentos': 'Investimentos',
+  '/recorrencias': 'Recorrências',
+  '/familia': 'Família',
+  '/calendario': 'Calendário',
+  '/perfil': 'O meu perfil',
+  '/servicos': 'Serviços',
+  '/contratos': 'Contratos',
+  '/importar': 'Importar',
+  '/configuracoes/utilizadores': 'Utilizadores',
+  '/configuracoes/backup': 'Backup',
+};
+
 export function App() {
   const [leavingReason, setLeavingReason] = useState<'session-ended' | 'cache-restored' | null>(null);
   const left = useRef(false);
@@ -188,6 +214,12 @@ export function App() {
       void navigate(start, { replace: true });
     }
   }, [me, location.pathname, navigate]);
+
+  // Each page names itself in the title, so tabs and history tell the pages apart (QA-001 UI-011).
+  useEffect(() => {
+    const page = PAGE_TITLES[location.pathname];
+    document.title = page ? `${page} · Home ERP` : 'Home ERP';
+  }, [location.pathname]);
 
   const queryClient = useQueryClient();
   // The session may have been revoked or have expired: whatever request found
@@ -340,7 +372,7 @@ export function App() {
           <Route path="/contratos" element={<ContractsPage me={view} />} />
           <Route path="/importar" element={<ImportPage me={view} />} />
           <Route path="/configuracoes" element={<Navigate to="/configuracoes/backup" replace />} />
-          <Route path="/configuracoes/utilizadores" element={<UsersSettingsPage />} />
+          <Route path="/configuracoes/utilizadores" element={<UsersSettingsPage me={view} />} />
           <Route path="/configuracoes/backup" element={<BackupPage me={view} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

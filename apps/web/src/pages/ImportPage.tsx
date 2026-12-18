@@ -33,6 +33,7 @@ import {
 import { ImportBatchLines } from "./ImportBatchLines";
 import { LinkedMovementChoice } from "./LinkedMovementChoice";
 import { UNREADABLE_STATEMENT, decodeStatement } from "./decode-statement";
+import { canWrite } from "../lib/permissions";
 import {
   FileLines,
   LineList,
@@ -113,6 +114,8 @@ const VERDICT: Record<
 
 export function ImportPage({ me }: { me: Me }) {
   const locale = me.household.locale;
+  // Starting an import writes a batch on the server (ADR-0020): read-only members only see the history.
+  const writable = canWrite(me);
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -597,7 +600,12 @@ export function ImportPage({ me }: { me: Me }) {
       )}
 
       {/* --- Passo 1: ficheiro --- */}
-      {step === "upload" && (
+      {step === "upload" && !writable && (
+        <div className="card">
+          <p className="muted">Só pode consultar as importações anteriores.</p>
+        </div>
+      )}
+      {step === "upload" && writable && (
         <div className="card">
           <h2 ref={stepHeading} tabIndex={-1}>
             1. Escolher conta e ficheiro
@@ -642,7 +650,7 @@ export function ImportPage({ me }: { me: Me }) {
       )}
 
       {/* --- Passo 2 (extratos reconhecidos): confirmar banco e conta --- */}
-      {step === "detected" && hintedBank && (
+      {step === "detected" && hintedBank && writable && (
         <form
           className="card"
           onSubmit={(e) => {
@@ -688,7 +696,7 @@ export function ImportPage({ me }: { me: Me }) {
       )}
 
       {/* --- Passo 2: mapeamento --- */}
-      {step === "mapping" && (
+      {step === "mapping" && writable && (
         <form
           className="card"
           onSubmit={(e) => {
