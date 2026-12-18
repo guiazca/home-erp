@@ -19,7 +19,7 @@ export const ROLE_LABELS = { MEMBER: 'Acesso total', VIEWER: 'Só leitura' } as 
  * Who can get in (instance administrator only; the server enforces it). Changing
  * a level or withdrawing access applies to the person's next request.
  */
-export function AccessSection() {
+export function AccessSection({ writable }: { writable: boolean }) {
   const queryClient = useQueryClient();
   const members = useQuery<Member[]>({ queryKey: ['access-members'], queryFn: () => api.get<Member[]>('/members') });
   const [revoking, setRevoking] = useState<Member | null>(null);
@@ -86,6 +86,8 @@ export function AccessSection() {
                   cell: (m) =>
                     !managed(m) ? (
                       'Acesso total (administrador)'
+                    ) : !writable ? (
+                      ROLE_LABELS[m.readOnly ? 'VIEWER' : 'MEMBER']
                     ) : (
                       <select
                         aria-label={`Permissão de ${m.displayName}`}
@@ -109,7 +111,7 @@ export function AccessSection() {
                 {
                   header: 'Ações',
                   cell: (m) =>
-                    !managed(m) ? (
+                    !managed(m) || !writable ? (
                       '—'
                     ) : m.revokedAt ? (
                       <Button variant="secondary" onClick={() => restore.mutate(m.membershipId)} aria-label={`Restaurar o acesso de ${m.displayName}`}>
