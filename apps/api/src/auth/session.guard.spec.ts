@@ -259,10 +259,14 @@ describe('SessionGuard: the read-only credential is limited to the routes the MC
       'AccountsController.list',
       'AccountsController.totals',
       'BudgetsController.status',
+      'CalendarController.events',
       'CardsController.list',
       'CardsController.statements',
       'CategoriesController.flat',
       'ContractsController.list',
+      'InvestmentsController.listAssets',
+      'InvestmentsController.listPortfolios',
+      'RecurringController.list',
       'TransactionsController.list',
     ]);
   });

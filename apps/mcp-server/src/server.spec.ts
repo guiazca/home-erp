@@ -133,7 +133,7 @@ describe('MCP tools: read-only surface', () => {
     const client = await connect(TOKEN_A);
     const { tools } = await client.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      ['get_budget_status', 'get_card_statements', 'list_accounts', 'list_cards', 'list_categories', 'list_contracts', 'list_income_expenses', 'list_movements'].sort(),
+      ['get_budget_status', 'get_card_statements', 'list_accounts', 'list_calendar', 'list_cards', 'list_categories', 'list_contracts', 'list_income_expenses', 'list_investments', 'list_movements', 'list_recurring_rules'].sort(),
     );
     for (const tool of tools) {
       expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);

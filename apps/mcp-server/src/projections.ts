@@ -114,3 +114,37 @@ export function projectBudgetStatus(raw: unknown): Obj {
 export function projectTotals(raw: unknown): Obj {
   return asObject(raw);
 }
+
+/** Calendário: eventos do intervalo com a lista mínima de campos (sem pessoa, sem ligações internas). */
+export function projectCalendar(raw: unknown): Obj {
+  const o = asObject(raw);
+  return {
+    ...pick(o, ['from', 'to', 'today', 'timezone', 'totalsByCurrency']),
+    events: asArray(o.events ?? []).map((e) =>
+      pick(e, ['id', 'source', 'date', 'title', 'detail', 'status', 'direction', 'amount', 'outstanding', 'currency', 'countsInTotal']),
+    ),
+  };
+}
+
+/** Regras recorrentes (vencimentos previstos): o nome, o valor esperado e as próximas cobranças. */
+export function projectRecurring(raw: unknown): Obj[] {
+  return asArray(raw).map((r) => ({
+    ...pick(r, ['id', 'name', 'expectedAmount', 'isVariable', 'currency', 'frequency', 'dayOfMonth', 'isActive', 'category', 'account', 'dismissedCount']),
+    nextCharges: asArray(r.nextCharges ?? []).map((c) => pick(c, ['id', 'dueDate', 'expectedAmount', 'status'])),
+  }));
+}
+
+/** Carteiras de investimento. O titular (pessoa) não vai para a conversa. */
+export function projectPortfolios(raw: unknown): Obj[] {
+  return asArray(raw).map((p) => ({
+    ...pick(p, ['id', 'name', 'currency', 'status']),
+    institution: pickNested(p.institution, ['id', 'name']),
+  }));
+}
+
+/** Ativos de investimento. */
+export function projectAssets(raw: unknown): Obj[] {
+  return asArray(raw).map((a) =>
+    pick(a, ['id', 'assetClass', 'code', 'name', 'currency', 'issuer', 'maturityDate', 'indexer', 'rateNote', 'status']),
+  );
+}
