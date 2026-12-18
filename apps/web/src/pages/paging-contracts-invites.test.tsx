@@ -127,7 +127,7 @@ describe('DE-12: household invitations beyond the first page', () => {
       'GET /invites': { body: { items: first, nextCursor: 'i49' } },
       'GET /invites?cursor=i49': { body: { items: [invite('old', 'antigo@exemplo.local')], nextCursor: null } },
     });
-    renderWithClient(<FamilyPage />);
+    renderWithClient(<FamilyPage me={ME} />);
 
     expect(await screen.findByText('recente0@exemplo.local')).toBeTruthy();
     expect(screen.queryByText('antigo@exemplo.local')).toBeNull();
