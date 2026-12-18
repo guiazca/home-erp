@@ -14,7 +14,7 @@ import { KIND_LABELS, formatDate, formatMoney, isNegative, todayIso } from '../l
 import { StatusBadge } from '../lib/StatusBadge';
 import { BenefitImport } from './BenefitImport';
 import { BenefitReport } from './BenefitReport';
-import { ConfirmDialog, DecimalInput, ErrorAlert } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert, StaleDataAlert } from '../ui';
 import { canWrite } from '../lib/permissions';
 
 /**
@@ -617,6 +617,7 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
       <Field id="pu-desc" label="Descrição">
         <input id="pu-desc" value={description} onChange={(e) => setDescription(e.target.value)} required maxLength={200} />
       </Field>
+      {categories.data && categories.isError && <StaleDataAlert />}
       <Field id="pu-cat" label="Categoria">
         <select id="pu-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
           <option value="">Escolher…</option>
@@ -638,6 +639,7 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
       </Field>
       {mixed && (
         <>
+          {accounts.data && accounts.isError && <StaleDataAlert />}
           <Field id="pu-other-acc" label="Outro meio">
             <select id="pu-other-acc" value={otherAccountId} onChange={(e) => setOtherAccount(e.target.value)} required>
               <option value="">Escolher…</option>
