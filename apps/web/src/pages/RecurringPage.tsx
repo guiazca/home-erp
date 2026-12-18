@@ -4,6 +4,7 @@ import { api, ApiError, type Account, type Category, type Me, type RecurringFreq
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal, toFieldText } from '../lib/amount';
 import type { ContractItem } from '../lib/contracts';
+import { canWrite } from '../lib/permissions';
 import { PersonSelect } from '../lib/people';
 import { DecimalInput, ErrorAlert, QueryState, SelectField } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
@@ -32,6 +33,7 @@ const CHARGE_STATUS: Record<string, { label: string; badge: string }> = {
  */
 export function RecurringPage({ me }: { me: Me }) {
   const locale = me.household.locale;
+  const writable = canWrite(me);
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<RecurringRule | 'new' | null>(null);
 
@@ -70,7 +72,9 @@ export function RecurringPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Recorrências</h1>
-        <button onClick={() => setEditing(editing ? null : 'new')}>{editing ? 'Cancelar' : 'Nova recorrência'}</button>
+        {writable && (
+          <button onClick={() => setEditing(editing ? null : 'new')}>{editing ? 'Cancelar' : 'Nova recorrência'}</button>
+        )}
       </div>
       <p className="muted small" style={{ marginTop: 0 }}>
         O que costuma ser cobrado todos os meses, anos… O sistema gera as próximas cobranças esperadas e avisa quando uma não
@@ -84,7 +88,7 @@ export function RecurringPage({ me }: { me: Me }) {
         </div>
       )}
 
-      {editing && (
+      {editing && writable && (
         <RuleForm
           key={editing === 'new' ? 'new' : editing.id}
           rule={editing === 'new' ? null : editing}
@@ -180,14 +184,16 @@ export function RecurringPage({ me }: { me: Me }) {
                       <span className={`badge ${r.isActive ? 'badge--positive' : 'badge--neutral'}`}>{r.isActive ? 'Ativa' : 'Pausada'}</span>
                     </td>
                     <td>
-                      <div className="row">
-                        <button className="secondary" onClick={() => setEditing(r)}>
-                          Editar
-                        </button>
-                        <button className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(r)}>
-                          {r.isActive ? 'Pausar' : 'Reativar'}
-                        </button>
-                      </div>
+                      {writable && (
+                        <div className="row">
+                          <button className="secondary" onClick={() => setEditing(r)}>
+                            Editar
+                          </button>
+                          <button className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(r)}>
+                            {r.isActive ? 'Pausar' : 'Reativar'}
+                          </button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );
