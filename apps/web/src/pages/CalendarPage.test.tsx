@@ -50,6 +50,63 @@ describe('CalendarPage', () => {
   });
 });
 
+describe('removing a manual event (#281)', () => {
+  const routesFor = (extra: Record<string, unknown>) => ({
+    'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
+    'GET /calendar?from=2025-12-21&to=2027-01-25': { body: response },
+    'GET /people': { body: [] },
+    ...extra,
+  });
+  const openDetail = async () => {
+    const grid = await screen.findByRole('table', { name: /Eventos de/ });
+    fireEvent.click(within(grid).getByRole('button', { name: /IRS fictício, .*Previsto/ }));
+  };
+
+  it('removes the event only after a confirmation step', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
+    const calls = mockApi(routesFor({ 'DELETE /calendar/events/e1': { status: 204 } }));
+    renderWithClient(<MemoryRouter><CalendarPage me={ME} /></MemoryRouter>);
+    await openDetail();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remover evento' }));
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar remoção' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
+    expect(calls.find((c) => c.method === 'DELETE')!.path).toBe('/calendar/events/e1');
+  });
+
+  it('when a paid occurrence refuses the removal, offers to end the series', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
+    const detail = 'Este evento tem ocorrências pagas e não pode ser removido. Pode terminar a série.';
+    const calls = mockApi(
+      routesFor({
+        'DELETE /calendar/events/e1': { status: 409, body: { title: 'Conflito', status: 409, detail } },
+        'POST /calendar/events/e1/end-series': { body: {} },
+      }),
+    );
+    renderWithClient(<MemoryRouter><CalendarPage me={ME} /></MemoryRouter>);
+    await openDetail();
+    fireEvent.click(screen.getByRole('button', { name: 'Remover evento' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar remoção' }));
+
+    expect(await screen.findByText(detail)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar a série' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/calendar/events/e1/end-series')).toBe(true));
+  });
+
+  it('is not offered to a member who can only read', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
+    mockApi(routesFor({}));
+    renderWithClient(<MemoryRouter><CalendarPage me={{ ...ME, readOnly: true }} /></MemoryRouter>);
+    await openDetail();
+    expect(screen.queryByRole('button', { name: 'Remover evento' })).toBeNull();
+  });
+});
+
 // The calendar answers with no events: only the page header is under test here.
 function stubEmptyCalendar() {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify({ from: '', to: '', today: '', items: [] }), { status: 200 }))));
