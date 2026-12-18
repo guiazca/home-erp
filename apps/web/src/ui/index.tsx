@@ -102,16 +102,38 @@ export function StatCard({ label, value, hint, tone }: { label: string; value: R
 
 // --- Fields -------------------------------------------------------------------
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string, describedBy?: string) => ReactNode }) {
+/**
+ * A labelled control. A validation `error` is shown under the control and
+ * linked to it (`aria-describedby`, and `invalid` for `aria-invalid`), so a
+ * screen reader announces the field and its message together (#153).
+ */
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  children: (id: string, describedBy: string | undefined, invalid: boolean | undefined) => ReactNode;
+}) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      {children(id, hintId)}
+      {children(id, describedBy, error ? true : undefined)}
       {hint && (
         <span id={hintId} className="small muted">
           {hint}
+        </span>
+      )}
+      {error && (
+        <span id={errorId} className="small field-error" role="alert">
+          {error}
         </span>
       )}
     </div>
@@ -121,14 +143,18 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'id'> & {
   label: string;
   hint?: string;
+  /** Validation message for this field, from the server. */
+  error?: string;
   value: string;
   onChange: (value: string) => void;
 };
 
-export function TextField({ label, hint, onChange, ...rest }: InputProps) {
+export function TextField({ label, hint, error, onChange, ...rest }: InputProps) {
   return (
-    <Field label={label} hint={hint}>
-      {(id, describedBy) => <input {...rest} id={id} aria-describedby={describedBy} onChange={(e) => onChange(e.target.value)} />}
+    <Field label={label} hint={hint} error={error}>
+      {(id, describedBy, invalid) => (
+        <input {...rest} id={id} aria-describedby={describedBy} aria-invalid={invalid} onChange={(e) => onChange(e.target.value)} />
+      )}
     </Field>
   );
 }
