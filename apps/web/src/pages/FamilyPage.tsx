@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type InstanceInfo } from '../lib/api';
+import { api, type InstanceInfo, type Me } from '../lib/api';
+import { canWrite } from '../lib/permissions';
 import { PersonSelect, usePeople, type Person } from '../lib/people';
 import { Button, DataTable, ErrorAlert, FormCard, QueryState, SelectField, TextField } from '../ui';
 import { AccessSection, ROLE_LABELS } from './AccessSection';
@@ -25,7 +26,8 @@ const INVITE_STATUS: Record<Invite['status'], { label: string; badge: string }> 
  * Pessoas do agregado, com ou sem acesso à aplicação. Todos os membros com
  * acesso continuam a ver tudo o que é do agregado.
  */
-export function FamilyPage() {
+export function FamilyPage({ me }: { me: Me }) {
+  const writable = canWrite(me);
   const people = usePeople();
   const instance = useQuery<InstanceInfo>({ queryKey: ['instance'], queryFn: () => api.get<InstanceInfo>('/instance') });
   const [editing, setEditing] = useState<Person | 'new' | null>(null);
@@ -40,9 +42,11 @@ export function FamilyPage() {
     <>
       <div className="page-header">
         <h1>Família</h1>
-        <Button onClick={() => setEditing(editing === 'new' ? null : 'new')} aria-expanded={editing === 'new'}>
-          Nova pessoa
-        </Button>
+        {writable && (
+          <Button onClick={() => setEditing(editing === 'new' ? null : 'new')} aria-expanded={editing === 'new'}>
+            Nova pessoa
+          </Button>
+        )}
       </div>
       <p className="muted small">
         Uma pessoa pode ser titular de contas, cartões, contratos ou despesas sem ter acesso à aplicação. Quem tem acesso vê
@@ -85,10 +89,12 @@ export function FamilyPage() {
                   header: 'Ações',
                   cell: (p) => (
                     <div className="row">
-                      <Button variant="secondary" onClick={() => setEditing(p)} aria-label={`Editar ${p.displayName}`}>
-                        Editar
-                      </Button>
-                      {!p.hasLogin && !p.accessRevoked && (
+                      {writable && (
+                        <Button variant="secondary" onClick={() => setEditing(p)} aria-label={`Editar ${p.displayName}`}>
+                          Editar
+                        </Button>
+                      )}
+                      {writable && !p.hasLogin && !p.accessRevoked && (
                         <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>
                           {p.isActive ? 'Arquivar' : 'Reativar'}
                         </Button>
@@ -104,7 +110,7 @@ export function FamilyPage() {
       {instance.data?.isInstanceAdmin && (
         <>
           <AccessSection />
-          <Invites />
+          <Invites writable={writable} />
         </>
       )}
     </>
@@ -140,7 +146,7 @@ function PersonForm({ person, onDone, onCancel }: { person: Person | null; onDon
   );
 }
 
-function Invites() {
+function Invites({ writable }: { writable: boolean }) {
   const queryClient = useQueryClient();
   // Invitations page by page (DE-12): every invitation of the household stays reachable.
   const invites = useInfiniteQuery({
@@ -219,7 +225,7 @@ function Invites() {
                   {
                     header: 'Ações',
                     cell: (i) =>
-                      i.status === 'PENDING' ? (
+                      writable && i.status === 'PENDING' ? (
                         <Button variant="secondary" onClick={() => revoke.mutate(i.id)} disabled={revoke.isPending}>
                           Anular
                         </Button>
