@@ -38,7 +38,7 @@ async function load(content: string, mapping: Partial<ColumnMapping> = {}, curre
   };
   const service = new ImportsService(prisma as never, {} as never, { put, delete: vi.fn() } as never, {} as never, {} as never);
   // The preview is not under test: every stored record is echoed with its errors.
-  vi.spyOn(service as never, 'buildPreview' as never).mockImplementation(((...args: unknown[]) =>
+  vi.spyOn(service as unknown as { buildPreview: (...args: unknown[]) => Promise<unknown> }, 'buildPreview').mockImplementation(((...args: unknown[]) =>
     Promise.resolve((args[3] as Array<{ lineNumber: number; errors: string[] }>).map((r) => ({ ...r, verdict: 'NEW' })))));
   const result = (await service.createBatch('h1', {
     accountId: 'acc1',
