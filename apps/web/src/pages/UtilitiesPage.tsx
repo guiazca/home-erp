@@ -7,6 +7,7 @@ import type { ContractItem } from '../lib/contracts';
 import { BillPayments } from './ContractsPage';
 import { BillSettlement } from './BillSettlement';
 import { DecimalInput, ErrorAlert, QueryState } from '../ui';
+import { canWrite } from '../lib/permissions';
 
 const SERVICE_TYPES: Record<string, string> = {
   electricity: 'Eletricidade',
@@ -55,14 +56,16 @@ export function UtilitiesPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>Contas de serviços</h1>
-        <button onClick={() => setShowProvider(!showProvider)}>{showProvider ? 'Cancelar' : 'Novo fornecedor'}</button>
+        {canWrite(me) && (
+          <button onClick={() => setShowProvider(!showProvider)}>{showProvider ? 'Cancelar' : 'Novo fornecedor'}</button>
+        )}
       </div>
       <p className="muted small" style={{ marginTop: 0 }}>
         Registe as faturas de eletricidade, água, gás, internet… com o consumo. O histórico mostra o preço médio por unidade e a
         comparação separa quanto da variação veio do consumo e quanto do preço, quando as faturas têm linhas detalhadas.
       </p>
 
-      {showProvider && (
+      {canWrite(me) && showProvider && (
         <ProviderForm
           onDone={(id) => {
             setShowProvider(false);
@@ -192,10 +195,12 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
     <>
       <div className="spread" style={{ marginBottom: 'var(--space-3)' }}>
         <h2 style={{ margin: 0 }}>{provider.name}</h2>
-        <button onClick={() => setShowBill(!showBill)}>{showBill ? 'Cancelar' : 'Registar fatura'}</button>
+        {canWrite(me) && (
+          <button onClick={() => setShowBill(!showBill)}>{showBill ? 'Cancelar' : 'Registar fatura'}</button>
+        )}
       </div>
 
-      {showBill && (
+      {canWrite(me) && showBill && (
         <BillForm
           provider={provider}
           defaultCurrency={me.household.baseCurrency}
@@ -310,8 +315,12 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
           )}
 
           {/* The payments panel already shows the settlement of its bill: do not show it twice. */}
-          {settlementId && settlementId !== openBill?.id && <BillSettlement key={settlementId} billId={settlementId} locale={locale} />}
-          {openBill && <BillPayments key={openBill.id} billId={openBill.id} currency={openBill.currency} locale={locale} />}
+          {settlementId && settlementId !== openBill?.id && (
+            <BillSettlement key={settlementId} billId={settlementId} locale={locale} writable={canWrite(me)} />
+          )}
+          {openBill && (
+            <BillPayments key={openBill.id} billId={openBill.id} currency={openBill.currency} locale={locale} writable={canWrite(me)} />
+          )}
 
           <h2 style={{ marginTop: 'var(--space-6)' }}>Comparar períodos</h2>
           <div className="card stack">

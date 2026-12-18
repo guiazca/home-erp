@@ -50,3 +50,27 @@ describe.each([['claro', light], ['escuro', dark]] as const)('contrast, tema %s'
     expect(value).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+/** WCAG 1.4.11: the border of a field is a control boundary, so it needs 3:1 against its surface (UI-012). */
+const BOUNDARY_PAIRS: Array<[foreground: string, background: string]> = [['field-border', 'surface']];
+describe.each([['claro', light], ['escuro', dark]] as const)('contorno dos campos, tema %s', (_theme, tokens) => {
+  it.each(BOUNDARY_PAIRS)('%s sobre %s ≥ 3:1', (fg, bg) => {
+    const value = ratio(resolve(tokens, `--color-${fg}`), resolve(tokens, `--color-${bg}`));
+    expect(value).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/** Archived rows are dimmed by colour, not by opacity: opacity drops the text below 4.5:1 (UI-016). */
+describe('arquivados', () => {
+  it.each(['.row--archived td:not(:first-child)', '.card--archived h2 + span', '.card--archived .grid'])(
+    '%s não reduz a opacidade do texto',
+    (selector) => {
+      const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const rule = new RegExp(`${escaped}[^{]*\\{([^}]*)\\}`).exec(css);
+      expect(rule).not.toBeNull();
+      const block = rule![1]!;
+      expect(block).not.toMatch(/opacity/);
+      expect(block).toMatch(/color:\s*var\(--color-text-muted\)/);
+    },
+  );
+});

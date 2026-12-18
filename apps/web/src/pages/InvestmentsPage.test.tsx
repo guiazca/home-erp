@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { InvestmentsPage } from './InvestmentsPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
 import type { InvestmentAsset, InvestmentPortfolio } from '../lib/api';
@@ -62,6 +63,53 @@ describe('carteiras', () => {
 
     expect(await screen.findByText('Ainda não há carteiras.')).toBeTruthy();
     expect(screen.getByText(/Crie uma carteira para cada corretora/)).toBeTruthy();
+  });
+
+  it('carteiras em cache continuam visíveis, mas avisam quando a atualização falha (#135)', async () => {
+    let fail = false;
+    mockApi({
+      ...routes(),
+      'GET /investments/portfolios': () =>
+        fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [portfolioActive] },
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <InvestmentsPage me={ME} />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText('Carteira Principal')).toBeTruthy();
+    expect(screen.queryByText(/não foi possível atualizá-los/)).toBeNull();
+
+    fail = true;
+    await act(() => client.refetchQueries({ queryKey: ['investments', 'portfolios'] }));
+
+    expect(await screen.findByText(/não foi possível atualizá-los/)).toBeTruthy();
+    expect(screen.getByText('Carteira Principal')).toBeTruthy();
+  });
+
+  it('ativos em cache avisam quando a atualização falha (#135)', async () => {
+    let fail = false;
+    mockApi({
+      ...routes(),
+      'GET /investments/assets': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [assetAcao] }),
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <InvestmentsPage me={ME} />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText('Petrobras Fictícia')).toBeTruthy();
+    expect(screen.queryByText(/não foi possível atualizá-los/)).toBeNull();
+
+    fail = true;
+    await act(() => client.refetchQueries({ queryKey: ['investments', 'assets'] }));
+
+    expect(await screen.findByText(/não foi possível atualizá-los/)).toBeTruthy();
+    expect(screen.getByText('Petrobras Fictícia')).toBeTruthy();
   });
 
   it('as arquivadas ficam escondidas até marcar «Mostrar arquivadas», e o rótulo concorda com o género (feminino)', async () => {
