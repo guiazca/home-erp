@@ -8,7 +8,6 @@ import { canWrite } from '../lib/permissions';
 import { PersonSelect } from '../lib/people';
 import { DecimalInput, ErrorAlert, QueryState, SelectField } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
-import { canWrite } from '../lib/permissions';
 
 const FREQUENCY_LABELS: Record<RecurringFrequency, string> = {
   WEEKLY: 'Semanal',
