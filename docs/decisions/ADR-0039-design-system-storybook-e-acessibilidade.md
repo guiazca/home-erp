@@ -24,13 +24,17 @@ sem registo.
 1. **Storybook 11.0.7 com `@storybook/react-vite`**, dependências de desenvolvimento em
    `apps/web`, sobre o Vite 6 já instalado. Scripts `pnpm --filter @home-erp/web storybook`
    (servidor local) e `build-storybook` (saída em `apps/web/storybook-static/`, ignorada
-   pelo Git). Telemetria desativada em `.storybook/main.ts`. Sem entrada no CI nesta
-   entrega (D-S6).
+   pelo Git). Telemetria desativada em `.storybook/main.ts`. **Atualização de 19/12/2026:**
+   o CI corre `build-storybook` só quando mudam componentes, histórias, configuração do
+   Storybook ou `styles.css` (`scripts/ci-scope.sh`, saída `storybook`), não em todos os PR.
 2. **Histórias em `apps/web/src/ui/stories/`**, com dados sintéticos e um ficheiro por
-   componente, porque o formato CSF tem uma exportação por omissão por ficheiro. Estão
-   cobertos `Button`, `Alert`, `ErrorAlert`, `Loading`, `EmptyState`, `QueryState`,
-   `ConfirmDialog`, `TextField`, `SelectField`, `MoneyField`, `DecimalInput`, `FormCard` e
-   `StatCard`. `DataTable` e `NavMenu` ficam de fora (D-S7).
+   família, porque o formato CSF tem uma exportação por omissão por ficheiro. Pastas por
+   camada (`primitivos/`, `campos/`, `feedback/`, `padroes/`) e `visao-geral/` com páginas
+   MDX. **Atualização de 19/12/2026:** os 19 componentes exportados por `ui/index.tsx`
+   têm história com `autodocs` (página de documentação via `@storybook/addon-docs`,
+   aprovado pelo proprietário), incluindo `DataTable` e `NavMenu`, que antes ficavam de
+   fora (D-S7). Um teste (`ui/completude.test.ts`) falha se um componente novo não tiver
+   história com documentação.
 3. **Tema forçado.** Feito com `color-scheme` e `light-dark()`, sem bloco duplicado.
    Ver [ADR-0040](ADR-0040-tokens-de-tema-com-light-dark.md), que substitui o espelho manual
    descrito anteriormente.
@@ -61,7 +65,7 @@ preferir outra opção, reverte-se num commit próprio.
 - Migração das páginas para os componentes (lotes L5, L7, L8, L14 a L17 do plano 05).
   Fica para lotes próprios, uma página de cada vez.
 - Addon de acessibilidade do Storybook (D-S3, lote S5). Exige aprovação própria.
-- Entrada do Storybook no CI (D-S6, lote S7). Só depois de medir tempo e estabilidade.
+- Build do Storybook no CI (D-S6, lote S7): **feito em 19/12/2026**, só quando o DS muda (ver ponto 1).
 - Escala tipográfica completa e pesos 550/650 (D-T3). Exige revisão visual.
 - Breakpoints de referência (D-T4). Alteram o layout.
 - Ícones (D-T5). Mantêm-se sem ícones até decisão própria.
