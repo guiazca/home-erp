@@ -60,7 +60,10 @@ o 9 não se aplica: não há interruptor de módulo), 23 verificações HTTP.
 
 ## Lacunas
 
-- Sem alertas nem notificações (C5 e Gate 6).
+- Sem notificações push nem email. Os prazos a cumprir aparecem na Inbox
+  («Prazos a cumprir»), calculados a cada leitura: não são guardados, por isso
+  não se repetem nem ficam obsoletos. Não há adiar nem dispensar: um prazo sai
+  quando é pago, cancelado, ou quando passam 90 dias do vencimento.
 - O critério «desligar o módulo» do Gate 6 não foi implementado.
 - Uma recorrência criada com data de início no passado não gera as cobranças dos
   períodos anteriores nem as assinala como em falta. É decisão, não lacuna
@@ -81,6 +84,12 @@ o 9 não se aplica: não há interruptor de módulo), 23 verificações HTTP.
   aviso «cobrança em falta» da Inbox.
 
 ## Alterações de 19/12/2026
+
+- Prazos a cumprir (C5, issue #28): `GET /calendar/alerts?days=` (por omissão 7,
+  máximo 60) lista dinheiro por pagar em atraso ou com vencimento dentro do
+  prazo, na Inbox. Só saídas que contam no total; não inclui pagamentos por
+  benefício nem linhas informativas. A antecedência de 7 dias é uma escolha do
+  produto, não um prazo legal.
 
 - Contratos: o formulário permite indicar fim da fidelização, prazo de pré-aviso
   (dias) e renovação automática, já aceites pela API. O prazo de pré-aviso aparece

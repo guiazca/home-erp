@@ -1,4 +1,4 @@
-import { addDays } from '../shared/dates';
+import { addDays, formatIso, parseIso } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 
 export const SOURCES = [
@@ -107,4 +107,44 @@ export function noticeDeadline(input: {
     return { reference: input.endDate, basis: 'END', date: addDays(input.endDate, -input.noticePeriodDays) };
   }
   return null;
+}
+
+/** Default look-ahead for deadline alerts, in days. A product choice, not a legal deadline. */
+export const DEFAULT_ALERT_DAYS = 7;
+
+export interface DeadlineAlert {
+  id: string;
+  source: Source;
+  date: string;
+  title: string;
+  status: Status;
+  outstanding: string | null;
+  currency: string | null;
+  /** Negative when overdue: days from today to the due date. */
+  daysLeft: number;
+  link: string;
+}
+
+/**
+ * Money still to pay that is overdue or due within `days` days. Only what is
+ * really unpaid: paid, cancelled, informative and benefit-paid lines never alert.
+ * Read-only: nothing is stored, so an alert cannot repeat or go stale.
+ */
+export function deadlineAlerts(events: CalendarEvent[], today: string, days: number): DeadlineAlert[] {
+  const todayDate = parseIso(today);
+  const horizon = formatIso(addDays(todayDate, days));
+  return events
+    .filter((e) => e.direction === 'OUT' && e.countsInTotal && !e.paidWithBenefit)
+    .filter((e) => (e.status === 'OVERDUE' || e.status === 'CONFIRMED' || e.status === 'FORECAST' || e.status === 'PARTIALLY_PAID') && e.date <= horizon)
+    .map((e) => ({
+      id: e.id,
+      source: e.source,
+      date: e.date,
+      title: e.title,
+      status: e.status,
+      outstanding: e.outstanding,
+      currency: e.currency,
+      daysLeft: Math.trunc((parseIso(e.date).getTime() - todayDate.getTime()) / 86_400_000),
+      link: e.link,
+    }));
 }
