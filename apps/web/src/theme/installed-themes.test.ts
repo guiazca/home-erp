@@ -7,7 +7,8 @@ import { checkTheme, primitivesDefined } from './themeContract';
 
 const styles = readFileSync(fileURLToPath(new URL('../styles.css', import.meta.url)), 'utf8');
 const defined = primitivesDefined(styles);
-const required = defined; // completo = mesmos primitivos do tema central
+// Um tema pode ser parcial: o que não define herda o tema central. Em runtime, o seletor avisa o que falta.
+const required = new Set<string>();
 
 const DIRS = ['../../../../deploy/themes-examples', '../../../../deploy/themes'].map((d) => fileURLToPath(new URL(d, import.meta.url)));
 const FILES = DIRS.flatMap((dir) => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith('.css')).map((f) => join(dir, f)) : []));
@@ -20,15 +21,17 @@ describe('contrato dos temas instalados', () => {
 });
 
 describe('o próprio contrato apanha defeitos (fixtures)', () => {
-  const full = [...required].map((name) => `${name}: #112233;`).join('\n');
+  const full = [...defined].map((name) => `${name}: #112233;`).join('\n');
   const wrap = (body: string, id = 'exemplo') => `:root[data-theme='${id}'] {\n${body}\n}`;
 
   it('aceita um tema completo e válido', () => {
     expect(checkTheme('exemplo', wrap(full), required, defined)).toEqual([]);
   });
-  it('apanha um primitivo em falta', () => {
-    const body = full.replace(/--brand-ice:[^\n]*\n/, '');
-    expect(checkTheme('exemplo', wrap(body), required, defined).join(' ')).toMatch(/faltam primitivos.*--brand-ice/);
+  it('o contrato exige completude quando recebe a lista (lógica reutilizável)', () => {
+    expect(checkTheme('exemplo', wrap('--brand-ice: #ffffff;'), new Set(['--brand-ice', '--brand-navy']), defined).join(' ')).toMatch(/faltam primitivos.*--brand-navy/);
+  });
+  it('aceita um tema parcial (o resto herda do central)', () => {
+    expect(checkTheme('exemplo', wrap('--brand-ice: #ffffff;'), required, defined)).toEqual([]);
   });
   it('apanha uma gralha num nome', () => {
     expect(checkTheme('exemplo', wrap(full + '\n--brand-tael: #000000;'), required, defined).join(' ')).toMatch(/--brand-tael.*não existe/);
