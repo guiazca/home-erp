@@ -114,3 +114,10 @@ sem publicação externa, e com ADR quando a decisão for tomada.
   - Próxima área: rever as decisões D-M1 a D-M5 com o proprietário. Se não houver
     resposta, a área seguinte é o lote L1 de [05](../design-system/05-plano-de-implementacao.md),
     que não depende de decisão desta área.
+- **19/12/2026.** Padrão de filtros e listas ([07](../design-system/07-necessidades-por-modulo.md), secção 5.1),
+  sobre `origin/main` `69304ce`. Medidos três ecrãs com filtros (Calendário, Investimentos,
+  Transações): três marcações, dois modelos de filtragem (servidor e cliente) e nenhum
+  botão de reposição. Recomendação: não criar componente agora; alinhar a marcação (F1) e
+  decidir a reposição (D-F1, D-F2). Sem alterações ao código.
+  - Próxima área: rever o lote F1 quando houver resposta a D-F2; sem resposta, fechar o
+    padrão de pesquisa (campos `type="search"` de Contratos e Ferramentas de cartão).

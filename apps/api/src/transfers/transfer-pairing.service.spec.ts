@@ -32,12 +32,14 @@ function build(rows: ReturnType<typeof tx>[], householdOfRows = 'h1') {
         Promise.resolve(where.householdId === householdOfRows ? rows.filter((r) => where.id?.in.includes(r.id)) : []),
       ),
     },
+    card: { findFirst: vi.fn(() => Promise.resolve({ id: 'card-1' })) },
     financialAccount: { findFirst: vi.fn(({ where }: { where: { id: string } }) => Promise.resolve({ id: where.id, name: where.id })) },
     $transaction: (fn: (t: typeof dbTx) => Promise<unknown>) => fn(dbTx),
   };
   const transactions = {
     createTransferInTx: vi.fn(() => Promise.resolve({ id: 'transfer-1' })),
     cancelInTx: vi.fn(() => Promise.resolve()),
+    payCardStatementInTx: vi.fn(() => Promise.resolve({ id: 'payment-1' })),
   };
   const service = new TransferPairingService(prisma as unknown as PrismaService, transactions as unknown as TransactionsService, {} as ExchangeRatesService);
   return { service, transactions, prisma, dbTx };
@@ -73,5 +75,19 @@ describe('TransferPairingService.pair', () => {
     await expect(service.pair('h2', 'd', 'c')).rejects.toBeInstanceOf(NotFoundException);
     expect((prisma.transaction.findMany.mock.calls[0] as unknown as [{ where: { householdId: string } }])[0].where.householdId).toBe('h2');
     expect(transactions.createTransferInTx).not.toHaveBeenCalled();
+  });
+
+  it('keeps the bank text of a debit paired with a card statement payment (TRC-021)', async () => {
+    const { service, transactions, prisma } = build([
+      { ...tx('d', 'A', '-200.00'), description: 'COMPRA PAG CARTAO 4471' },
+      tx('c', 'C', '200.00'),
+    ]);
+    prisma.financialAccount.findFirst.mockImplementation(({ where }: { where: { id: string } }) =>
+      Promise.resolve({ id: where.id, name: where.id, type: where.id === 'C' ? 'CREDIT_CARD' : 'CHECKING' }),
+    );
+    await service.pair('h1', 'd', 'c', 'u1', 'statement-1');
+    expect(transactions.payCardStatementInTx).toHaveBeenCalledOnce();
+    const options = (transactions.payCardStatementInTx.mock.calls[0] as unknown as unknown[])[4];
+    expect(options).toEqual({ description: 'COMPRA PAG CARTAO 4471' });
   });
 });

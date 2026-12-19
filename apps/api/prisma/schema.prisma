@@ -1189,6 +1189,12 @@ model ImportBatch {
   @@map("import_batches")
 }
 
+/// Porque a confirmação não importou uma linha: recusada (erro) ou ignorada (já importada).
+enum ImportLineRefusal {
+  REFUSED
+  SKIPPED
+}
+
 /// O registo tal como veio da fonte. IMUTÁVEL. Nunca alterado, em nenhuma
 /// circunstância. Invariante I8.
 /// Porque a confirmação não importou uma linha: recusada (erro) ou ignorada (já importada).
