@@ -135,5 +135,7 @@ Verificado em execução (base descartável com dados sintéticos):
 
 - **Por decidir (MCP-1):** modelo de exposição externa e autenticação para
   conectores remotos (Claude, ChatGPT). Fora desta fase.
-- **Por decidir (MCP-2):** ferramentas de escrita e confirmação prévia. Gate 10,
-  fase 2; sem decisão nesta fase.
+- **Decidido (MCP-2), em [ADR-0038](ADR-0038-escrita-mcp-por-permissao.md) (19/12/2026):**
+  a escrita pelo MCP é aceite em princípio, uma ferramenta de cada vez, com permissão
+  própria na credencial e só para áreas de revisão humana. Este ADR continua válido para
+  a leitura; a regra «só leitura» deixa de ser geral (ver ADR-0037 e ADR-0038).
