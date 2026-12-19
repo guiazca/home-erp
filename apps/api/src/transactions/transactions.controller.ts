@@ -33,6 +33,9 @@ export class CreateExpenseDto {
   @IsOptional() @IsString() @Length(1, 120) merchantName?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
   @IsOptional() @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey?: string;
+  /** Compra em moeda estrangeira no cartão: valor e moeda originais (issue #2). */
+  @IsOptional() @Matches(MONEY, { message: 'originalAmount tem de ser um decimal positivo em string' }) originalAmount?: string;
+  @IsOptional() @IsCurrencyCode() originalCurrency?: string;
 }
 
 export class CreateIncomeDto {
