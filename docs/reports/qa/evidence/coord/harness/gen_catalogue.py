@@ -407,6 +407,12 @@ REM3 = {
  'PRF-001': ('integrado', f'[#159]({PR}159)', 'Paginação por cursor na lista de movimentos (`TransactionsPage.tsx`), reposta ao mudar pesquisa ou tipo; página seguinte vazia não diz «Sem transações». `pagination-regression.test.tsx`: 4 testes PRF-001, incluindo 100 prestações futuras à frente do gasto, falham com a página da `main` anterior à correção e passam após a correção. Ordem estável e isolamento por household da API já cobertos em `list-cursor.itest.ts`; integrado a 04/12/2026 em `28689f6`', 'Reauditoria, release'),
 }
 REMEDIATION.update(REM3)
+# PRF-003 (issue #156): parcial. Limitação aceite; não é correção completa até a PR
+# ser integrada pelo proprietário e reauditada. O timeout não foi alterado.
+REM4 = {
+ 'PRF-003': ('parcial', f'[#321]({PR}321)', 'Seis compras de 120 prestações em simultâneo no mesmo cartão passam (antes, três respondiam `P2028`); recálculo único e escritas em lote; `P2028` responde 503 com `TRANSACTION_TIMEOUT`; testes de rollback e de concorrência', 'Merge pelo proprietário; revisão independente; importações em paralelo não reproduziram `P2028` (medidas, sem falha); o limite de 120 prestações mantém-se por decisão do proprietário'),
+}
+REMEDIATION.update(REM4)
 assert not [k for k, v in REMEDIATION.items() if v[0] == 'a reconciliar'], 'stale label'
 LABEL2STATE = {'integrado': 'integrated', 'pendente': 'pendente', 'parcial': 'parcial', 'aceite': 'aceite', 'em branch': 'branch', 'aberto': 'open'}
 for _e in E:
@@ -462,7 +468,7 @@ META = {
  'UI-023': ('integrado', f'[#160]({PR}160)', 'Teste de componente, fundido em `242ac6d`: aviso para `#convite=` com formato inválido; falha na `main` antes da correção', 'revisão', 'Browser por testar'),
  'UI-024': ('não implementada', 'não', 'não', 'adiado', 'Estados do calendário só diferem na cor do contorno (adiado por decisão do proprietário em 02/12/2026; issue #129)'),
 
- 'PRF-003': ('não implementada', 'não', 'não', 'desenvolvimento', 'Transações de 5 s expiram com 500; #87 mediu 4 respostas 500 em importações paralelas'),
+ 'PRF-003': ('parcial', 'na PR #321, não integrada', 'Testes de integração de concorrência, rollback e recálculo na PR', 'revisão', 'Limitação aceite: seis compras de 120 prestações passam; timeout não alterado; falta merge pelo proprietário e reauditoria'),
  'PRF-004': ('não implementada', 'não', 'não', 'desenvolvimento', 'Importação grande passa os 60 s do proxy sem mensagem'),
 }
 STATE_NAMES = {'open': 'aberto', 'branch': 'em branch', 'integrated': 'integrado', 'parcial': 'parcial', 'pendente': 'pendente', 'aceite': 'aceite'}
