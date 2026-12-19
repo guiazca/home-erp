@@ -122,6 +122,8 @@ Variação de julho para agosto: +23,50 (+24,53%)
   por explicar  0,00
 ```
 
+**Limitação conhecida ([#148](https://github.com/guiazca/home-erp/issues/148)).** A regra corrigida (#238) aplica-se só aos alertas criados depois dela. Os alertas gravados antes não são reclassificados: podem ainda dizer «tarifa» ou «consumo» onde a causa era um encargo pontual (linha `OTHER`). Não há reclassificação em massa. Os encargos pontuais não entram na base de preço; sem leituras de consumo, a causa é tratada como desconhecida.
+
 ## O que NÃO existe
 
 - Autenticação de dois fatores (tarefa futura, decidida a 26/11/2026)
