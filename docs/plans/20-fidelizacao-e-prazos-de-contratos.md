@@ -1,6 +1,6 @@
 # Fidelização de contratos e prazos no calendário — plano
 
-**Estado:** F1 e F2 implementadas em 19/12/2026; F3 e F4 por fazer. Plano de execução para o issue
+**Estado:** F1 a F4 implementadas em 19/12/2026 (ver secção 5 para limites). Plano de execução para o issue
 [#276](https://github.com/guiazca/home-erp/issues/276), em faseamento. Relaciona-se
 com o [desenho do calendário](11-calendario-financeiro-desenho.md) (issue #28).
 Não altera o Gate 6 nem as prioridades do [roadmap](00-roadmap.md).
@@ -24,7 +24,7 @@ Não altera o Gate 6 nem as prioridades do [roadmap](00-roadmap.md).
 | F1 | Prazo de pré-aviso no calendário (evento informativo derivado) | calendar | não |
 | F2 | Campos de fidelização, pré-aviso e renovação no formulário de contratos | web, contracts (só leitura da API existente) | não |
 | F3 | Atalhos de duração de fidelização (6, 12, 24 meses, personalizado) | web | não |
-| F4 | Ligação opcional ao documento do contrato | contracts, web, schema | sim, aditiva |
+| F4 | Ligação opcional ao documento do contrato | contracts, web, schema | sim, aditiva (`20261219120000`) |
 
 Cada fase é um PR pequeno. F4 mexe em esquema, validação de URLs e permissões de
 escrita; antes de a implementar, é preciso confirmar as limitações de abertura de
@@ -52,3 +52,17 @@ depender de outra data, a fase F1 não a inventa.
 - Notificações push ou por email (C5 e Gate 6 do calendário).
 - Prazos legais por jurisdição.
 - Qualquer alteração automática do contrato, de pagamentos ou de transações.
+
+## 5. Estado da implementação (19/12/2026)
+
+- **F3:** atalhos de 6, 12 e 24 meses a partir do início do contrato. A data é
+  calculada pelo dia anterior ao mesmo dia n meses depois, com fim de mês
+  respeitado. «Data personalizada» permite escrever a data. A duração não é
+  guardada: só a data final.
+- **F4:** `documentUrl` (até 2048 caracteres), só http/https, sem credenciais no
+  URL. Quem pode ver o contrato vê a ligação; só quem pode escrever a altera. O
+  destino decide o acesso. Caminhos locais e `file://` não são aceites: os browsers
+  bloqueiam-nos ou não os abrem de forma fiável. Sem ADR: é um campo aditivo, sem
+  nova fronteira de módulo nem mudança de autenticação.
+- **Por fazer:** alertas antes do prazo (issue #28, C5), que dependem de decisão
+  sobre o Gate 6.

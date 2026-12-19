@@ -29,6 +29,7 @@ export interface ContractItem {
   startDate: string;
   endDate: string | null;
   lockInUntil: string | null;
+  documentUrl: string | null;
   noticePeriodDays: number | null;
   autoRenew: boolean;
   promoEndsOn: string | null;
@@ -103,3 +104,30 @@ export function endsWithin(date: string, today: string, days: number): boolean {
 
 /** Drops the API's trailing zeros so a stored value can be edited: "39.900000" → "39.90". */
 export const editable = (amount: string | null): string => amount?.replace(/(\.\d\d)0+$/, '$1') ?? '';
+
+/**
+ * Last day of a lock-in of `months` months from `startIso` (YYYY-MM-DD): the day
+ * before the same day `months` later, clamped to the month end. Start 1 Jan + 12
+ * months ends 31 Dec. Calendar arithmetic only, so no time zone can move it.
+ */
+export function lockInEndFromDuration(startIso: string, months: number): string {
+  const [year, month, day] = startIso.split('-').map(Number) as [number, number, number];
+  const monthIndex = month - 1 + months;
+  const targetYear = year + Math.floor(monthIndex / 12);
+  const targetMonth = monthIndex % 12;
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate();
+  const end = new Date(Date.UTC(targetYear, targetMonth, Math.min(day, lastDay)));
+  end.setUTCDate(end.getUTCDate() - 1);
+  return end.toISOString().slice(0, 10);
+}
+
+/** Only http and https links are offered as «Abrir contrato». Anything else is not a link. */
+export function isWebLink(value: string | null | undefined): value is string {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}

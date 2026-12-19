@@ -8,11 +8,16 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  IsUrl,
   Length,
   Matches,
   Max,
   Min,
 } from 'class-validator';
+
+/** Only web links. Local paths and schemes such as javascript: or data: are refused (issue #276). */
+type UrlOptions = NonNullable<Parameters<typeof IsUrl>[0]>;
+const DOCUMENT_URL: UrlOptions = { protocols: ['http', 'https'], require_protocol: true, require_tld: false, disallow_auth: true };
 import { ContractsService } from './contracts.service';
 import { ContractAuditService } from './contract-audit.service';
 import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
@@ -42,6 +47,7 @@ export class CreateContractDto {
   @IsOptional() @IsBoolean() autoRenew?: boolean;
   @IsOptional() @IsInt() @Min(0) @Max(730) noticePeriodDays?: number;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+  @IsOptional() @IsUrl(DOCUMENT_URL) @Length(1, 2048) documentUrl?: string;
 }
 
 export class UpdateContractDto {
@@ -67,6 +73,7 @@ export class UpdateContractDto {
   @IsOptional() @IsInt() @Min(0) @Max(730) noticePeriodDays?: number | null;
   @IsOptionalNotNull() @IsBoolean() isActive?: boolean;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string | null;
+  @IsOptional() @IsUrl(DOCUMENT_URL) @Length(1, 2048) documentUrl?: string | null;
 }
 
 @Controller('contracts')

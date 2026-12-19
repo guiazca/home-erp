@@ -86,7 +86,10 @@ o 9 não se aplica: não há interruptor de módulo), 23 verificações HTTP.
   (dias) e renovação automática, já aceites pela API. O prazo de pré-aviso aparece
   no calendário como evento informativo, com a data de referência indicada no
   detalhe ([plano 20](../plans/20-fidelizacao-e-prazos-de-contratos.md), fase F1–F2).
-  Ainda não há atalhos de duração nem ligação ao documento do contrato.
+  Atalhos de fidelização de 6, 12 e 24 meses (a partir do início; termina no dia
+  anterior ao mesmo dia n meses depois) e ligação ao documento: link http ou https
+  guardado no contrato, com «Abrir contrato» na lista. O ficheiro não é copiado;
+  caminhos locais e esquemas como `javascript:` são recusados.
 
 ## Alterações de 26/11/2026
 
