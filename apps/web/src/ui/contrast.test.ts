@@ -14,6 +14,7 @@ const blockAfter = (marker: string) => {
 };
 const light = declarations(blockAfter(':root {'));
 const dark = { ...light, ...declarations(blockAfter(":root:not([data-theme='light'])")) };
+const darkForced = { ...light, ...declarations(blockAfter(":root[data-theme='dark'] {")) };
 
 function resolve(tokens: Record<string, string>, name: string): string {
   const value = tokens[name];
@@ -42,6 +43,7 @@ const TEXT_PAIRS: Array<[foreground: string, background: string]> = [
   ['positive', 'surface'], ['positive', 'positive-subtle'],
   ['negative', 'surface'], ['negative', 'negative-subtle'],
   ['warning', 'warning-subtle'], ['info', 'info-subtle'],
+  ['text', 'surface-raised'], ['text-muted', 'surface-raised'],
 ];
 
 describe.each([['claro', light], ['escuro', dark]] as const)('contrast, tema %s', (_theme, tokens) => {
@@ -52,11 +54,23 @@ describe.each([['claro', light], ['escuro', dark]] as const)('contrast, tema %s'
 });
 
 /** WCAG 1.4.11: the border of a field is a control boundary, so it needs 3:1 against its surface (UI-012). */
-const BOUNDARY_PAIRS: Array<[foreground: string, background: string]> = [['field-border', 'surface']];
+const BOUNDARY_PAIRS: Array<[foreground: string, background: string]> = [
+  ['field-border', 'surface'],
+  // Focus ring (WCAG 1.4.11): the accent outline must stand out on the surfaces it sits on.
+  ['accent', 'surface'],
+  ['accent', 'bg'],
+];
 describe.each([['claro', light], ['escuro', dark]] as const)('contorno dos campos, tema %s', (_theme, tokens) => {
   it.each(BOUNDARY_PAIRS)('%s sobre %s ≥ 3:1', (fg, bg) => {
     const value = ratio(resolve(tokens, `--color-${fg}`), resolve(tokens, `--color-${bg}`));
     expect(value).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/** The forced dark theme must not drift from the automatic one (plan 17, T6). */
+describe('tema escuro manual', () => {
+  it.each(Object.keys(darkForced))('%s igual ao tema escuro automático', (token) => {
+    expect(darkForced[token]).toBe(dark[token]);
   });
 });
 

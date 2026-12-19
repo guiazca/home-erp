@@ -137,10 +137,17 @@ type InputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'id'>
   onChange: (value: string) => void;
 };
 
+/** Joins the description ids of the caller and of the field, so neither one replaces the other. */
+function joinIds(...ids: Array<string | undefined>): string | undefined {
+  return ids.filter(Boolean).join(' ') || undefined;
+}
+
 export function TextField({ label, hint, onChange, ...rest }: InputProps) {
   return (
     <Field label={label} hint={hint}>
-      {(id, describedBy) => <input {...rest} id={id} aria-describedby={describedBy} onChange={(e) => onChange(e.target.value)} />}
+      {(id, describedBy) => (
+        <input {...rest} id={id} aria-describedby={joinIds(rest['aria-describedby'], describedBy)} onChange={(e) => onChange(e.target.value)} />
+      )}
     </Field>
   );
 }
@@ -224,7 +231,7 @@ export function SelectField({
   return (
     <Field label={label} hint={hint}>
       {(id, describedBy) => (
-        <select {...rest} id={id} aria-describedby={describedBy} value={value} onChange={(e) => onChange(e.target.value)}>
+        <select {...rest} id={id} aria-describedby={joinIds(rest['aria-describedby'], describedBy)} value={value} onChange={(e) => onChange(e.target.value)}>
           {children}
         </select>
       )}
@@ -290,6 +297,7 @@ export function ConfirmDialog({
   children,
   confirmLabel,
   danger,
+  busy,
   reasonLabel,
   onConfirm,
   onCancel,
@@ -298,6 +306,8 @@ export function ConfirmDialog({
   children?: ReactNode;
   confirmLabel: string;
   danger?: boolean;
+  /** The confirmation is being sent: the button is disabled and Escape does not cancel it. */
+  busy?: boolean;
   reasonLabel?: string;
   onConfirm: (reason: string) => void;
   onCancel: () => void;
@@ -322,20 +332,20 @@ export function ConfirmDialog({
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
-        onCancel();
+        if (!busy) onCancel();
       }}
     >
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          onConfirm(reason.trim());
+          if (!busy) onConfirm(reason.trim());
         }}
       >
         <h2 id={titleId}>{title}</h2>
         {children}
         {reasonLabel && <TextField label={reasonLabel} value={reason} onChange={setReason} required minLength={3} maxLength={500} />}
         <div className="row">
-          <Button type="submit" variant={danger ? 'danger' : 'primary'}>
+          <Button type="submit" variant={danger ? 'danger' : 'primary'} busy={busy} busyLabel="A confirmar…">
             {confirmLabel}
           </Button>
           <Button variant="secondary" onClick={onCancel}>

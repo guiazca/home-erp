@@ -2,10 +2,124 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { Button, ConfirmDialog, DataTable, ErrorAlert, FormCard, MoneyField, NavMenu, QueryState, TextField } from '.';
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  DataTable,
+  DecimalInput,
+  EmptyState,
+  ErrorAlert,
+  FormCard,
+  Loading,
+  MoneyField,
+  NavMenu,
+  QueryState,
+  SelectField,
+  StatCard,
+  TextField,
+  problemMessage,
+} from '.';
 import { ApiError } from '../lib/api';
+import { amountRule } from '../lib/amount';
 
 afterEach(cleanup);
+
+/** Estados e componentes que antes só eram vistos através de outros (contrato A1, plano 05 L1). */
+describe('componentes sem teste direto', () => {
+  it('Alert: erro anuncia-se como alert; aviso e informação como status', () => {
+    const { rerender } = render(<Alert>Falhou</Alert>);
+    expect(screen.getByRole('alert').textContent).toBe('Falhou');
+    rerender(<Alert tone="warning">Atenção</Alert>);
+    expect(screen.getByRole('status').className).toContain('alert--warning');
+    rerender(<Alert tone="info">Nota</Alert>);
+    expect(screen.getByRole('status').className).toContain('alert--info');
+  });
+
+  it('Loading: anuncia o texto de carregamento, com etiqueta própria se for dada', () => {
+    const { rerender } = render(<Loading />);
+    expect(screen.getByRole('status').textContent).toBe('A carregar…');
+    rerender(<Loading label="A calcular saldos…" />);
+    expect(screen.getByRole('status').textContent).toBe('A calcular saldos…');
+  });
+
+  it('EmptyState: mostra o título e, opcionalmente, uma explicação', () => {
+    const { rerender } = render(<EmptyState title="Sem movimentos" />);
+    expect(screen.getByText('Sem movimentos')).toBeTruthy();
+    rerender(<EmptyState title="Sem movimentos">Importe um extrato.</EmptyState>);
+    expect(screen.getByText('Importe um extrato.')).toBeTruthy();
+  });
+
+  it('StatCard: rótulo e valor; o tom é aplicado ao valor', () => {
+    render(<StatCard label="Saldo" value="1 234,00 €" tone="negative" hint="Exemplo" />);
+    expect(screen.getByText('Saldo')).toBeTruthy();
+    expect(screen.getByText('1 234,00 €').className).toContain('negative');
+    expect(screen.getByText('Exemplo')).toBeTruthy();
+  });
+
+  it('SelectField: tem nome acessível e funde a descrição do chamador com a ajuda', () => {
+    render(
+      <>
+        <span id="externa">Aviso do chamador</span>
+        <SelectField label="Conta" hint="Onde fica o saldo" value="a" onChange={() => {}} aria-describedby="externa">
+          <option value="a">Conta exemplo</option>
+        </SelectField>
+      </>,
+    );
+    const select = screen.getByLabelText('Conta');
+    const ids = select.getAttribute('aria-describedby')!.split(' ');
+    expect(ids).toHaveLength(2);
+    expect(ids).toContain('externa');
+    expect(ids.map((id) => document.getElementById(id)?.textContent)).toContain('Onde fica o saldo');
+  });
+
+  it('TextField: a descrição do chamador não substitui a ajuda do campo', () => {
+    render(<TextField label="Nome" hint="Como aparece" value="" onChange={() => {}} aria-describedby="externa" />);
+    const ids = screen.getByLabelText('Nome').getAttribute('aria-describedby')!.split(' ');
+    expect(ids).toContain('externa');
+    expect(ids).toHaveLength(2);
+  });
+
+  it('DecimalInput: valor ilegível marca o campo como inválido e explica porquê', () => {
+    const onChange = vi.fn();
+    render(<DecimalInput aria-label="Valor" value="x" onChange={onChange} rule={amountRule('EUR')} />);
+    const input = screen.getByLabelText('Valor');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('inputmode')).toBe('decimal');
+    expect(document.getElementById(input.getAttribute('aria-describedby')!)?.textContent).not.toBe('');
+  });
+
+  it('problemMessage: sem erro devolve null; falha de rede tem mensagem própria', () => {
+    expect(problemMessage(null)).toBeNull();
+    expect(problemMessage(new Error('rede'))).toBe('Não foi possível contactar o servidor.');
+  });
+});
+
+describe('ConfirmDialog em envio', () => {
+  it('busy desativa a confirmação e não aceita submissão nem Escape', () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    render(<ConfirmDialog title="Anular?" confirmLabel="Anular" busy onConfirm={onConfirm} onCancel={onCancel} />);
+    const button = screen.getByRole<HTMLButtonElement>('button', { name: 'A confirmar…' });
+    expect(button.disabled).toBe(true);
+    const dialog = screen.getByRole('dialog', { hidden: true });
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    fireEvent.submit(dialog.querySelector('form')!);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('abre com showModal quando o navegador o implementa (o foco preso é verificado no browser)', () => {
+    const showModal = vi.fn();
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: showModal });
+    try {
+      render(<ConfirmDialog title="Anular?" confirmLabel="Anular" onConfirm={() => {}} onCancel={() => {}} />);
+      expect(showModal).toHaveBeenCalledOnce();
+    } finally {
+      delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>).showModal;
+    }
+  });
+});
 
 describe('ui components', () => {
   it('Button: busy disables and says what is happening; defaults to type=button', () => {
