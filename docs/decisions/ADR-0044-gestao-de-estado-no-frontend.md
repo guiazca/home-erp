@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 | --- | --- |
-| **Estado** | Proposto |
+| **Estado** | Aceite (19/12/2026) |
 | **Data** | 2026-12-19 |
 | **Gate** | — (investigação da issue #155; não está ligada a um Gate) |
-| **Aprovador** | Proprietário. Aceitação pendente, incluindo a migração do router da secção «Decisão», ponto 3. |
+| **Aprovador** | Proprietário, 19/12/2026: aprovação geral das decisões propostas pelo agente, incluindo a migração para router de dados (ponto 3). |
 | **Substitui** | — |
 | **Substituído por** | — |
 
