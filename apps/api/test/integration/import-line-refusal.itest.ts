@@ -92,6 +92,28 @@ describe('the reason of a line not imported is stored and shown (TRC-008)', () =
     expect(await W.line(b)).toMatchObject({ refusal: null, refusalReason: null, isImported: true });
   });
 
+  it('keeps the batch open while a refused line is still not imported', async () => {
+    const W = await world();
+    const { a, b } = W.ids;
+    const categoryId = W.expenseCategoryId;
+    const status = async () =>
+      (await prisma.importBatch.findUniqueOrThrow({ where: { id: W.batchId }, select: { status: true } })).status;
+
+    // b is refused; a books.
+    await imports.confirm(W.householdId, W.batchId, [{ recordId: a, categoryId }, { recordId: b }]);
+    expect(await status()).toBe('PREVIEWED');
+
+    // Only the already-imported a is confirmed again: nothing fails now, but b is still refused.
+    await imports.confirm(W.householdId, W.batchId, [{ recordId: a, categoryId }]);
+    expect(await W.line(b)).toMatchObject({ refusal: 'REFUSED', isImported: false });
+    expect(await status()).toBe('PREVIEWED');
+
+    // Correcting b books it: no refused line is left, so the batch closes.
+    await imports.confirm(W.householdId, W.batchId, [{ recordId: b, categoryId }]);
+    expect(await W.line(b)).toMatchObject({ refusal: null, isImported: true });
+    expect(await status()).toBe('CONFIRMED');
+  });
+
   it('never shows a batch of another household', async () => {
     const W = await world();
     const other = await makeHousehold(prisma, 'REFUSAL-OTHER');

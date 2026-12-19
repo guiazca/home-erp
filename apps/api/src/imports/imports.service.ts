@@ -1461,13 +1461,17 @@ export class ImportsService {
       await this.prisma.importedRecord.updateMany({ where: { batchId, id }, data });
 
     // The counter and the audit of each line were written with it. Here only the
-    // batch closes: not with refused lines, which can be corrected and retried,
-    // and not when nothing was chosen.
+    // batch closes: not while any line is still refused (from this confirmation or
+    // an earlier one), since it can be corrected and retried, and not when nothing
+    // was chosen.
     if (selections.length > 0) {
+      const stillRefused = await this.prisma.importedRecord.count({
+        where: { batchId, refusal: "REFUSED", isImported: false },
+      });
       await this.prisma.importBatch.update({
         where: { id: batchId },
         data:
-          errors.length > 0
+          stillRefused > 0
             ? { status: "PREVIEWED" }
             : { status: "CONFIRMED", confirmedAt: new Date() },
       });
