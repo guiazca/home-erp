@@ -261,6 +261,20 @@ export function BenefitCardsPage({ me }: { me: Me }) {
   );
 }
 
+/**
+ * Carregamento previsto para a API. Zero significa «sem carregamento previsto»:
+ * a API recusa 0, por isso não se envia.
+ */
+function positiveOrNull(
+  text: string,
+  rule: Parameters<typeof toApiDecimal>[1],
+  prefilled?: string,
+): string | null {
+  if (!text) return null;
+  const value = toApiDecimal(text, rule, prefilled);
+  return /[1-9]/.test(value) ? value : null;
+}
+
 /** Create (no `card`) or edit a card. Currency never changes after creation. */
 function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: () => void }) {
   const refresh = useRefresh();
@@ -287,7 +301,7 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
           issuerName: issuerName.trim() || null,
           lastFour: lastFour || null,
           holderPersonId: holder || null,
-          expectedTopUpAmount: expected ? toApiDecimal(expected, amountRule(card.currency), storedExpected) : null,
+          expectedTopUpAmount: positiveOrNull(expected, amountRule(card.currency), storedExpected),
           expectedTopUpDay: day,
           // Empty restores the default window (30 days).
           validityAlertDays: validityDays === '' ? null : Number.parseInt(validityDays, 10),
@@ -306,7 +320,7 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
         holderPersonId: holder || undefined,
         openingBalance: toApiDecimal(openingBalance, amountRule(currency)),
         openingBalanceDate: todayIso(),
-        expectedTopUpAmount: expected ? toApiDecimal(expected, amountRule(currency)) : undefined,
+        expectedTopUpAmount: positiveOrNull(expected, amountRule(currency)) ?? undefined,
         expectedTopUpDay: day ?? undefined,
         validityAlertDays: validityDays === '' ? undefined : Number.parseInt(validityDays, 10),
       });
