@@ -9,5 +9,6 @@ import { ContractsModule } from '../contracts/contracts.module';
   imports: [LedgerModule, AccountsModule, ContractsModule],
   providers: [BenefitCardsService],
   controllers: [BenefitCardsController],
+  exports: [BenefitCardsService],
 })
 export class BenefitCardsModule {}

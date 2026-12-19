@@ -35,6 +35,8 @@ export class UpdateBenefitCardDto {
   /** null = shared by the household. */
   @IsOptional() @ValidateIf(notNull) @IsUUID() holderPersonId?: string | null;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
+  /** Whole days before a validity end that asks for attention; null restores the default (30). */
+  @IsOptional() @ValidateIf(notNull) @IsInt() @Min(0) @Max(365) validityAlertDays?: number | null;
   /** Accepted only while the card has no movements. */
   @IsOptionalNotNull() @Matches(SIGNED_MONEY) openingBalance?: string;
   @IsOptional() @ValidateIf(notNull) @Matches(MONEY) expectedTopUpAmount?: string | null;
@@ -51,6 +53,7 @@ export class CreateBenefitCardDto {
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
   @IsOptional() @Matches(MONEY) openingBalance?: string;
   @IsOptional() @IsCivilDate() openingBalanceDate?: string;
+  @IsOptional() @IsInt() @Min(0) @Max(365) validityAlertDays?: number;
   @IsOptional() @Matches(MONEY) expectedTopUpAmount?: string;
   @IsOptional() @IsInt() @Min(1) @Max(31) expectedTopUpDay?: number;
 }

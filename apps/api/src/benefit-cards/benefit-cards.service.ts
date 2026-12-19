@@ -29,9 +29,13 @@ interface CardSettings {
   /** Planned monthly top-up: a forecast, never a movement. */
   expectedTopUpAmount?: string;
   expectedTopUpDay?: number;
+  /** Days before a validity end when the balance asks for attention (issue #287). */
+  validityAlertDays?: number;
 }
 
 export interface CardInput {
+  /** Whole days, 0 to 365. null restores the default. */
+  validityAlertDays?: number | null;
   name?: string;
   issuerName?: string | null;
   lastFour?: string | null;
@@ -149,7 +153,7 @@ const settingsOf = (value: Prisma.JsonValue | null): CardSettings =>
 /** Applies a patch: undefined keeps the value, null or '' removes it. */
 function mergeSettings(current: CardSettings, input: CardInput, currency: string): CardSettings {
   const next: Record<string, unknown> = { ...current };
-  for (const key of ['lastFour', 'expectedTopUpAmount', 'expectedTopUpDay'] as const) {
+  for (const key of ['lastFour', 'expectedTopUpAmount', 'expectedTopUpDay', 'validityAlertDays'] as const) {
     const value = input[key];
     if (value === undefined) continue;
     if (value === null || value === '') delete next[key];
@@ -162,6 +166,10 @@ function mergeSettings(current: CardSettings, input: CardInput, currency: string
     }
     assertCurrencyPrecision(amount, currency, 'expectedTopUpAmount', current.expectedTopUpAmount);
     next.expectedTopUpAmount = toMoneyString(amount);
+  }
+  const window = next.validityAlertDays as number | undefined;
+  if (window !== undefined && (!Number.isInteger(window) || window < 0 || window > 365)) {
+    throw new BadRequestException('A janela de aviso tem de ser um número inteiro de dias, entre 0 e 365.');
   }
   return next;
 }
@@ -229,6 +237,7 @@ export class BenefitCardsService {
       },
       select: { accountId: true, amount: true, transaction: { select: { benefitValidUntil: true } } },
     });
+    const settings = new Map(rows.map((r) => [r.id, settingsOf(r.extraIdentifiers)]));
     const todayIso = formatIso(await this.today(householdId));
     const validity = new Map<string, ValiditySummary>();
     for (const card of balances) {
@@ -238,10 +247,9 @@ export class BenefitCardsService {
           amount: l.amount.toString(),
           validUntil: l.transaction.benefitValidUntil ? formatIso(l.transaction.benefitValidUntil) : null,
         }));
-      validity.set(card.id, validityOfBalance(loads, card.balance, todayIso, VALIDITY_ALERT_DAYS));
+      validity.set(card.id, validityOfBalance(loads, card.balance, todayIso, settings.get(card.id)?.validityAlertDays ?? VALIDITY_ALERT_DAYS));
     }
 
-    const settings = new Map(rows.map((r) => [r.id, settingsOf(r.extraIdentifiers)]));
     const activity = new Map<string, { topUps: string; spent: string }>();
     const categories = new Map<string, { categoryId: string; name: string; currency: string; amount: string }>();
     for (const line of lines) {
@@ -291,6 +299,7 @@ export class BenefitCardsService {
           balance: card.balance,
           /** Balance split by registered validity; alert when something expires soon. */
           validity: validity.get(card.id)!,
+          validityAlertDays: s.validityAlertDays ?? VALIDITY_ALERT_DAYS,
           expectedTopUp: s.expectedTopUpAmount
             ? { amount: s.expectedTopUpAmount, day: s.expectedTopUpDay ?? null }
             : null,
@@ -321,6 +330,20 @@ export class BenefitCardsService {
    * power puts money and benefits side by side and their sum is labelled as
    * such: it is NOT net worth, which excludes benefits (ADR-0017).
    */
+  /** Balances that expire within their card's window: what the attention list reads (issue #287). */
+  async expiringValidity(householdId: string) {
+    const { cards } = await this.overview(householdId);
+    return cards.flatMap((card) =>
+      card.validity.expiringSoon.map((e) => ({
+        cardId: card.id,
+        cardName: card.name,
+        currency: card.currency,
+        validUntil: e.validUntil,
+        amount: e.amount,
+      })),
+    );
+  }
+
   async report(householdId: string, reference: Date, holderPersonId?: string) {
     const from = startOfMonth(reference);
     const to = endOfMonth(reference);

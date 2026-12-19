@@ -6,6 +6,7 @@ import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecurringService } from '../recurring/recurring.service';
 import { ContractAuditService } from '../contracts/contract-audit.service';
+import { BenefitCardsService } from '../benefit-cards/benefit-cards.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { formatIso } from '../shared/dates';
@@ -28,6 +29,7 @@ export class InboxService {
     private readonly prisma: PrismaService,
     private readonly recurring: RecurringService,
     private readonly contractAudit?: ContractAuditService,
+    private readonly benefits?: BenefitCardsService,
   ) {}
 
   /** Uma página da fila, pela ordem de prioridade. O cursor tem de ser uma pendência deste household. */
@@ -160,15 +162,58 @@ export class InboxService {
    *
    * Sem IA. Regras identificadas e versionadas, resultado reproduzível.
    */
-  async runChecks(
-    householdId: string,
-  ): Promise<{ missingCharges: number; uncategorized: number; contractDivergences: number }> {
+  async runChecks(householdId: string): Promise<{
+    missingCharges: number;
+    uncategorized: number;
+    contractDivergences: number;
+    benefitValidity: number;
+  }> {
     const missingCharges = await this.recurring.detectMissingCharges(householdId);
     const contractDivergences = this.contractAudit ? (await this.contractAudit.sweep(householdId)).created : 0;
 
     const uncategorized = await this.flagUncategorized(householdId);
+    const benefitValidity = this.benefits ? await this.flagBenefitValidity(householdId) : 0;
 
-    return { missingCharges, uncategorized, contractDivergences };
+    return { missingCharges, uncategorized, contractDivergences, benefitValidity };
+  }
+
+  /**
+   * Um item por cartão e dia de validade que entra na janela de aviso. Não se
+   * repete enquanto o item estiver por resolver ou adiado (issue #287).
+   */
+  private async flagBenefitValidity(householdId: string): Promise<number> {
+    let created = 0;
+    for (const expiring of await this.benefits!.expiringValidity(householdId)) {
+      const title = `Saldo alimentação a expirar em ${expiring.validUntil}: ${expiring.cardName}`;
+      const existing = await this.prisma.reviewItem.findFirst({
+        where: {
+          householdId,
+          kind: 'BENEFIT_VALIDITY',
+          subjectId: expiring.cardId,
+          title,
+          status: { in: ['OPEN', 'SNOOZED'] },
+        },
+        select: { id: true },
+      });
+      if (existing) continue;
+
+      await this.prisma.reviewItem.create({
+        data: {
+          id: newId(),
+          householdId,
+          kind: 'BENEFIT_VALIDITY',
+          severity: 'MEDIUM',
+          title,
+          description: `Saldo de ${expiring.amount} ${expiring.currency} com validade até ${expiring.validUntil}. Confirme se vai ser usado.`,
+          financialImpact: expiring.amount,
+          currency: expiring.currency,
+          subjectType: 'FinancialAccount',
+          subjectId: expiring.cardId,
+        },
+      });
+      created += 1;
+    }
+    return created;
   }
 
   /**
