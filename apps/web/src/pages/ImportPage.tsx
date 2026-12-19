@@ -15,7 +15,7 @@ import {
 import { useCursorPaging } from "../lib/use-cursor-paging";
 import { ImportCategoryForm, NEW_CATEGORY } from "./ImportCategoryForm";
 import { formatDate, formatMoney, isNegative } from "../lib/format";
-import { Alert, problemMessage } from "../ui";
+import { Alert, problemMessage, UnsavedChangesGuard } from "../ui";
 import {
   CardLineChoice,
   RecordedCardPayment,
@@ -567,8 +567,12 @@ export function ImportPage({ me }: { me: Me }) {
           : ' A importação pode já ter sido gravada: confirme no histórico antes de repetir.')
       : null;
 
+  // Work in progress: any step after the file is read, until the import is recorded.
+  const importInProgress = step !== "upload" && outcome === null;
+
   return (
     <>
+      <UnsavedChangesGuard dirty={importInProgress} />
       <div className="page-header">
         <div>
           <h1>Importar extrato</h1>

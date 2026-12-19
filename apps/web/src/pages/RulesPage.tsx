@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type CategorizationRule, type Category, type Me } from '../lib/api';
-import { ConfirmDialog, ErrorAlert, QueryState } from '../ui';
+import { ConfirmDialog, ErrorAlert, QueryState, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { canWrite } from '../lib/permissions';
 
 const MATCH_LABELS: Record<CategorizationRule['matchType'], string> = {
@@ -54,6 +54,7 @@ export function RulesPage({ me }: { me: Me }) {
   const failure = [create.error, toggle.error, remove.error].find((e): e is ApiError => e instanceof ApiError);
   const leaf = (categories ?? []).filter((c) => c.parentId);
 
+  const dirty = useIsDirty([pattern, matchType, categoryId]);
   return (
     <>
       <div className="page-header">
@@ -70,6 +71,8 @@ export function RulesPage({ me }: { me: Me }) {
       )}
 
       {writable && (
+        <>
+          <UnsavedChangesGuard dirty={dirty} />
         <form
           className="card"
           onSubmit={(e) => {
@@ -108,6 +111,7 @@ export function RulesPage({ me }: { me: Me }) {
           {create.isPending ? 'A criar…' : 'Criar regra'}
         </button>
       </form>
+        </>
       )}
 
       {!rules ? (

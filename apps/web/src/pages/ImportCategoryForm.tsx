@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, type Category } from "../lib/api";
-import { ErrorAlert } from "../ui";
+import { ErrorAlert, UnsavedChangesGuard, useIsDirty } from "../ui";
 
 const NEW_MAIN = "__nova_principal__";
 
@@ -57,7 +57,10 @@ export function ImportCategoryForm({
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["categories"] }),
   });
 
+  const dirty = useIsDirty([name, parentId, mainName]);
   return (
+    <>
+      <UnsavedChangesGuard dirty={dirty} />
     <form
       aria-label="Nova categoria"
       onSubmit={(e) => {
@@ -105,5 +108,6 @@ export function ImportCategoryForm({
       </button>
       <ErrorAlert error={create.error} />
     </form>
+    </>
   );
 }

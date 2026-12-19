@@ -22,4 +22,4 @@ export { DecimalInput, MoneyField } from './fields/DecimalInput';
 export { StatCard } from './patterns/StatCard';
 export { FormCard } from './patterns/FormCard';
 export { ConfirmDialog } from './patterns/ConfirmDialog';
-export { UnsavedChangesGuard } from './patterns/UnsavedChangesGuard';
+export { UnsavedChangesGuard, useIsDirty } from './patterns/UnsavedChangesGuard';

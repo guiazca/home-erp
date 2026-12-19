@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Category, type Me } from '../lib/api';
 import type { BenefitCard, BenefitMovement } from '../lib/benefits';
 import { formatDate, formatMoney } from '../lib/format';
-import { Alert, Button, DataTable, ErrorAlert, FormCard, SelectField, StaleDataAlert } from '../ui';
+import { Alert, Button, DataTable, ErrorAlert, FormCard, SelectField, StaleDataAlert, useIsDirty } from '../ui';
 import {
   SeparateMovementDeclaration,
   refusalKind,
@@ -188,6 +188,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
       (refusalOf(r)?.recorded && !choices[r.id]!.notRecordedMovement),
   );
 
+  const dirty = useIsDirty([file, mapping, preview, choices, refusals, readError]);
   if (confirm.data) {
     const sent = new Set(confirm.variables.map((x) => x.recordId));
     const notImported = notImportedLines(
@@ -230,7 +231,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
 
   if (!preview) {
     return (
-      <FormCard
+      <FormCard dirty={dirty}
         title={`Importar extrato para «${card.name}»`}
         hint="Ficheiro CSV com uma linha de cabeçalho. Pré-visualiza antes de registar qualquer coisa."
         submitLabel="Pré-visualizar"

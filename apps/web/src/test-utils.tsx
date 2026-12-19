@@ -47,17 +47,12 @@ export function mockApi(routes: Record<string, Answer | ((call: FetchCall) => An
   return calls;
 }
 
-/** Renderiza com um QueryClient novo e sem repetições (falhas aparecem logo). */
-export function renderWithClient(ui: ReactElement) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
-}
-
 /**
- * Como renderWithClient, mas com router de dados (createMemoryRouter), necessário
- * para componentes que usam useBlocker (ADR-0044). Não aninhar outro router dentro.
+ * Renderiza com um QueryClient novo, sem repetições (falhas aparecem logo) e dentro de um
+ * router de dados (createMemoryRouter). Os formulários usam useBlocker (ADR-0044), que só
+ * funciona com router de dados. Não aninhar outro router dentro de `ui`.
  */
-export function renderWithDataRouter(ui: ReactElement) {
+export function renderWithClient(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const router = createMemoryRouter([{ path: '*', element: ui }]);
   return render(
@@ -65,4 +60,15 @@ export function renderWithDataRouter(ui: ReactElement) {
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
+}
+
+/** Mesmo que renderWithClient; mantido para os testes que já o usam. */
+export const renderWithDataRouter = renderWithClient;
+
+/**
+ * Embrulha um elemento num router de dados, para `render` e `rerender` diretos (sem
+ * QueryClient). Cada chamada cria um router novo, por isso um rerender remonta a árvore.
+ */
+export function withDataRouter(ui: ReactElement) {
+  return <RouterProvider router={createMemoryRouter([{ path: '*', element: ui }])} />;
 }

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BenefitCardsPage } from './BenefitCardsPage';
-import { ME, mockApi, renderWithClient } from '../test-utils';
+import { ME, mockApi, renderWithClient, withDataRouter } from '../test-utils';
 import type { BenefitOverview } from '../lib/benefits';
 import type { Account, Category } from '../lib/api';
 
@@ -88,11 +88,11 @@ describe('BenefitCardsPage', () => {
       'GET /accounts': { body: [] },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
+    render(withDataRouter(
       <QueryClientProvider client={client}>
         <BenefitCardsPage me={ME} />
       </QueryClientProvider>,
-    );
+    ));
 
     fireEvent.click(await screen.findByRole('button', { name: /Refeição A/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Registar compra' }));
@@ -115,11 +115,11 @@ describe('BenefitCardsPage', () => {
       'GET /accounts': () => (fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: [bank] }),
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
+    render(withDataRouter(
       <QueryClientProvider client={client}>
         <BenefitCardsPage me={ME} />
       </QueryClientProvider>,
-    );
+    ));
 
     fireEvent.click(await screen.findByRole('button', { name: /Refeição A/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Registar compra' }));

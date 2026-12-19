@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { Alert, FormCard, TextField } from '../ui';
+import { Alert, FormCard, TextField, useIsDirty } from '../ui';
 
 export function ChangePassword() {
   const [currentPassword, setCurrent] = useState('');
@@ -17,9 +17,10 @@ export function ChangePassword() {
     },
   });
 
+  const dirty = useIsDirty([currentPassword, newPassword, repeat]);
   return (
     <section style={{ marginTop: 'var(--space-6)' }}>
-      <FormCard
+      <FormCard dirty={dirty}
         title="Mudar a palavra-passe"
         hint="As outras sessões abertas terminam; esta continua."
         submitLabel="Mudar palavra-passe"

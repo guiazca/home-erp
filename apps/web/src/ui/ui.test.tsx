@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import {
   Alert,
   Button,
@@ -23,6 +22,7 @@ import {
   problemMessage,
 } from '.';
 import { ApiError } from '../lib/api';
+import { withDataRouter } from '../test-utils';
 import { amountRule } from '../lib/amount';
 
 afterEach(cleanup);
@@ -189,10 +189,10 @@ describe('ui components', () => {
   it('FormCard is named by its title, shows field errors and ignores a double submit', () => {
     const onSubmit = vi.fn();
     const error = new ApiError({ type: 'x', title: 'Pedido inválido', status: 400, detail: 'Campos inválidos.', errors: { name: ['name é obrigatório'] } }, 400);
-    const { rerender } = render(<FormCard title="Criar" onSubmit={onSubmit} error={error}><span /></FormCard>);
+    const { rerender } = render(withDataRouter(<FormCard title="Criar" onSubmit={onSubmit} error={error}><span /></FormCard>));
     expect(screen.getByRole('alert').textContent).toContain('name é obrigatório');
     fireEvent.submit(screen.getByRole('form', { name: 'Criar' }));
-    rerender(<FormCard title="Criar" onSubmit={onSubmit} pending><span /></FormCard>);
+    rerender(withDataRouter(<FormCard title="Criar" onSubmit={onSubmit} pending><span /></FormCard>));
     fireEvent.submit(screen.getByRole('form', { name: 'Criar' }));
     expect(onSubmit).toHaveBeenCalledOnce();
   });
@@ -242,11 +242,7 @@ describe('ui components', () => {
   });
 
   it('NavMenu groups links and exposes the menu state', () => {
-    render(
-      <MemoryRouter>
-        <NavMenu groups={[{ title: 'Dia a dia', links: [{ to: '/', label: 'Dashboard' }] }]} />
-      </MemoryRouter>,
-    );
+    render(withDataRouter(<NavMenu groups={[{ title: 'Dia a dia', links: [{ to: '/', label: 'Dashboard' }] }]} />));
     const toggle = screen.getByRole('button', { name: 'Menu' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(toggle);

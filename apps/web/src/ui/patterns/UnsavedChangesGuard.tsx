@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -42,4 +42,14 @@ export function UnsavedChangesGuard({ dirty }: { dirty: boolean }) {
       <p>Há alterações que ainda não foram guardadas. Se sair agora, perdem-se.</p>
     </ConfirmDialog>
   );
+}
+
+/**
+ * True while any of `values` differs from what it was on the first render. Pass the
+ * form's state (for example `[name, amount]`): the first render is the saved baseline.
+ * A form that is reset after a successful save should be unmounted or keep its own baseline.
+ */
+export function useIsDirty(values: readonly unknown[]): boolean {
+  const initial = useRef(values);
+  return values.some((value, index) => !Object.is(value, initial.current[index]));
 }

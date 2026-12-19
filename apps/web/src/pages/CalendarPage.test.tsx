@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { CalendarPage } from './CalendarPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
 
@@ -32,7 +31,7 @@ describe('CalendarPage', () => {
       'PUT /calendar/events/e1/occurrences/2026-11-30': { body: { id: 'e1' } },
     };
     const calls = mockApi(routes);
-    renderWithClient(<MemoryRouter><CalendarPage me={ME} /></MemoryRouter>);
+    renderWithClient(<CalendarPage me={ME} />);
 
     const grid = await screen.findByRole('table', { name: /Eventos de/ });
     expect(screen.getByText('Por pagar no mês EUR')).toBeTruthy();
@@ -66,7 +65,7 @@ describe('removing a manual event (#281)', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
     const calls = mockApi(routesFor({ 'DELETE /calendar/events/e1': { status: 204 } }));
-    renderWithClient(<MemoryRouter><CalendarPage me={ME} /></MemoryRouter>);
+    renderWithClient(<CalendarPage me={ME} />);
     await openDetail();
 
     fireEvent.click(screen.getByRole('button', { name: 'Remover evento' }));
@@ -87,7 +86,7 @@ describe('removing a manual event (#281)', () => {
         'POST /calendar/events/e1/end-series': { body: {} },
       }),
     );
-    renderWithClient(<MemoryRouter><CalendarPage me={ME} /></MemoryRouter>);
+    renderWithClient(<CalendarPage me={ME} />);
     await openDetail();
     fireEvent.click(screen.getByRole('button', { name: 'Remover evento' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar remoção' }));
@@ -101,7 +100,7 @@ describe('removing a manual event (#281)', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
     mockApi(routesFor({}));
-    renderWithClient(<MemoryRouter><CalendarPage me={{ ...ME, readOnly: true }} /></MemoryRouter>);
+    renderWithClient(<CalendarPage me={{ ...ME, readOnly: true }} />);
     await openDetail();
     expect(screen.queryByRole('button', { name: 'Remover evento' })).toBeNull();
   });
@@ -179,9 +178,7 @@ describe('an expected charge offers matching only to people who may write (#152)
       }),
     );
     renderWithClient(
-      <MemoryRouter>
-        <CalendarPage me={{ ...ME, readOnly: true }} />
-      </MemoryRouter>,
+      <CalendarPage me={{ ...ME, readOnly: true }} />,
     );
     fireEvent.click((await screen.findAllByText('Cobrança sintética'))[0]!);
     await screen.findByText('Ir para a origem');
