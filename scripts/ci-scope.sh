@@ -65,8 +65,9 @@ importer_block() {
 }
 
 # A lockfile change needs a job only where its importer changed. A transitive
-# package used by the back end without an importer change is not seen here: that
-# residual risk is accepted and is written in docs/operations/ci.md.
+# package used by the back end without an importer change is not seen here. The owner
+# accepted that residual risk on 19/12/2026, in exchange for not running the back end on
+# every front-end dependency change.
 lock_changed() {
   if ! git cat-file -e "${base}:pnpm-lock.yaml" 2>/dev/null || ! git cat-file -e "HEAD:pnpm-lock.yaml" 2>/dev/null; then
     everything
@@ -106,6 +107,10 @@ while IFS= read -r file; do
     apps/api/*)
       be=true
       database=true
+      ;;
+    # Other back-end apps: their unit tests run in the back-end job, without the database.
+    apps/mcp-server/* | apps/backup-agent/*)
+      be=true
       ;;
     # Design system: components, stories, Storybook configuration and the styles they render.
     apps/web/src/ui/* | apps/web/src/styles.css)
