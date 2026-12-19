@@ -504,13 +504,12 @@ export class BillsService {
       const consumption = toDecimal(input.consumptionEffect);
       const price = toDecimal(input.priceEffect);
 
-      parts.push(
-        `Cerca de ${pp(input.consumptionEffect)} vêm de ${
-          consumption.greaterThan(0) ? 'maior' : 'menor'
-        } consumo, e ${pp(input.priceEffect)} de ${
-          price.greaterThan(0) ? 'tarifa mais alta' : 'tarifa mais baixa'
-        }.`,
-      );
+      // Só se nomeia um efeito que existe: um zero não tem direção («menor consumo»).
+      const clauses = [
+        consumption.isZero() ? null : `${pp(input.consumptionEffect)} vêm de ${consumption.greaterThan(0) ? 'maior' : 'menor'} consumo`,
+        price.isZero() ? null : `${pp(input.priceEffect)} de ${price.greaterThan(0) ? 'tarifa mais alta' : 'tarifa mais baixa'}`,
+      ].filter((c): c is string => c !== null);
+      parts.push(clauses.length > 0 ? `Cerca de ${clauses.join(', e ')}.` : 'Nem o consumo nem a tarifa mudaram.');
 
       if (input.taxEffect && !toDecimal(input.taxEffect).isZero()) {
         parts.push(`Impostos e taxas contribuíram com ${pp(input.taxEffect)}.`);
