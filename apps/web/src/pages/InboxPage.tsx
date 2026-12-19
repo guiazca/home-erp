@@ -2,7 +2,7 @@ import { canWrite } from '../lib/permissions';
 import { addIsoDays } from '../lib/calendar';
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { api, type InboxItem, type Me } from '../lib/api';
+import { api, ApiError, type InboxItem, type Me } from '../lib/api';
 import { formatMoney, todayIso } from '../lib/format';
 import { QueryState } from '../ui';
 
@@ -32,6 +32,82 @@ const KIND_LABELS: Record<string, string> = {
   CONTRACT_EXPIRING: 'Contrato a expirar',
   NEW_SUBSCRIPTION: 'Nova subscrição',
 };
+
+/** Motivos que o utilizador pode escolher para uma divergência (issue #286). */
+const ANSWER_LABELS: Record<string, string> = {
+  CONTRACT_CHANGE: 'Alteração contratual',
+  HIGHER_CONSUMPTION: 'Consumo maior',
+  UNDUE_CHARGE: 'Cobrança indevida',
+  PERIOD_SETTLEMENT: 'Acerto de período',
+  EXCEPTIONAL_EXPENSE: 'Despesa excecional',
+  DONT_KNOW: 'Não sei',
+  OTHER: 'Outro motivo',
+};
+
+/**
+ * Pergunta ao utilizador o motivo de uma divergência. Guarda a resposta com trilha
+ * de auditoria; não altera o débito, a fatura nem o contrato.
+ */
+function AnswerForm({ item, onSaved }: { item: InboxItem; onSaved: () => void }) {
+  const [answer, setAnswer] = useState(item.answer ?? '');
+  const [note, setNote] = useState('');
+  const save = useMutation({
+    mutationFn: () => api.patch(`/inbox/${item.id}/answer`, { answer, note: note.trim() || undefined }),
+    onSuccess: onSaved,
+  });
+  const error = save.error
+    ? save.error instanceof ApiError
+      ? save.error.message
+      : 'Não foi possível guardar o motivo. Tente de novo.'
+    : null;
+
+  return (
+    <form
+      className="stack"
+      style={{ marginTop: 'var(--space-4)' }}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (answer) save.mutate();
+      }}
+    >
+      <label className="small">
+        Qual é o motivo?
+        <select value={answer} onChange={(event) => setAnswer(event.target.value)} required>
+          <option value="" disabled>
+            Escolha um motivo
+          </option>
+          {Object.entries(ANSWER_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="small">
+        Explicação (opcional; obrigatória para «Outro motivo»)
+        <input
+          type="text"
+          maxLength={500}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </label>
+      <div className="row">
+        <button type="submit" disabled={!answer || save.isPending}>
+          {save.isPending ? 'A guardar…' : 'Guardar motivo'}
+        </button>
+        {item.answer && (
+          <span className="small muted">Motivo guardado: {ANSWER_LABELS[item.answer] ?? item.answer}</span>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="small">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
 
 export function InboxPage({ me }: { me: Me }) {
   const locale = me.household.locale;
@@ -202,6 +278,10 @@ export function InboxPage({ me }: { me: Me }) {
                       </div>
                     )}
                   </div>
+                )}
+
+                {writable && item.kind === 'DISCREPANCY' && (
+                  <AnswerForm key={`${item.id}:${item.answer ?? ''}`} item={item} onSaved={invalidate} />
                 )}
 
                 {writable && (

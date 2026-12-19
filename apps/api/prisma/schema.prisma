@@ -161,6 +161,18 @@ enum Severity {
   HIGH
 }
 
+/// Resposta do utilizador a um alerta de divergência. Não altera nenhum valor
+/// contabilizado: fica como registo do motivo, auditado.
+enum ReviewAnswer {
+  CONTRACT_CHANGE
+  HIGHER_CONSUMPTION
+  UNDUE_CHARGE
+  PERIOD_SETTLEMENT
+  EXCEPTIONAL_EXPENSE
+  DONT_KNOW
+  OTHER
+}
+
 enum ReviewItemStatus {
   OPEN
   SNOOZED
@@ -1395,6 +1407,9 @@ model ReviewItem {
   resolvedAt   DateTime?        @db.Timestamptz(6)
   resolvedBy   String?          @db.Uuid
   resolution   String?
+  /// Motivo escolhido pelo utilizador para um alerta de divergência.
+  answer       ReviewAnswer?
+  answeredAt   DateTime?        @db.Timestamptz(6)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)

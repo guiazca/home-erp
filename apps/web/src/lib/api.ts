@@ -335,6 +335,9 @@ export interface InboxItem {
   financialImpact: string | null;
   currency: string | null;
   status: string;
+  /** Motivo escolhido pelo utilizador para uma divergência (issue #286). */
+  answer: string | null;
+  answeredAt: string | null;
   snoozedUntil: string | null;
   createdAt: string;
   subject: { type: string; id: string | null } | null;
