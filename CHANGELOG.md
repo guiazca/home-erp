@@ -8,6 +8,8 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+## [1.1.0] — 2026-12-19
+
 ### Alterado
 
 - **`GET /budgets` pagina por cursor** (#173): devolve `{ items, nextCursor }` em vez de uma lista, com `limit` e `cursor` como nas outras listagens. Antes cortava os períodos mais antigos depois de 36, sem aviso. Não há consumidor na interface web; quem consumir a API diretamente tem de ler `items`.
