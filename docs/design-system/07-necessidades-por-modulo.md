@@ -1,9 +1,10 @@
 # Necessidades de componentes por módulo
 
-**Estado (18/12/2026):** planeamento. **Nada implementado.** Nenhum ficheiro de código,
+**Estado (19/12/2026):** planeamento. **Nada implementado.** Nenhum ficheiro de código,
 dependência ou configuração foi alterado.
-**Base medida:** `origin/main` `55b58f9`. Os números das secções 3 e 4 foram medidos
-nesta execução por pesquisa no código; não há execução de testes (são só documentação).
+**Base medida:** `origin/main` `69304ce` (secção 5.1, 19/12); as secções 3 e 4 foram medidas
+em 18/12 sobre `55b58f9`. Os números foram obtidos por pesquisa no código; não há execução de
+testes (são só documentação).
 
 Este documento responde a uma pergunta que os documentos 01 a 05 não cobrem: **que
 componentes os módulos futuros vão precisar, e o que já existe para os servir.** A
@@ -108,7 +109,70 @@ componentes.
 | Gráfico | 0 (sem biblioteca) | Não aplicável: é dependência | Decisão D-M1 do proprietário |
 | Cartão de sugestão de IA | 0 | Não | Não desenhar antes do módulo de IA ter contrato de avaliação |
 | Valor sensível com revelação explícita | 0 | Não | Bloqueado pela política médica |
-| Barra de filtros de lista | **A medir** na próxima execução (padrão de filtros em `DataTable` e páginas) | A decidir | Próxima área da continuidade (secção 9) |
+| Barra de filtros de lista | 3 ecrãs (Calendário, Investimentos, Transações), três marcações e dois modelos de filtragem (secção 5.1) | Em número, sim; em contrato, não | **Não criar componente agora.** Alinhar a marcação primeiro (F1) e decidir a reposição de filtros (D-F1) |
+
+---
+
+## 5.1 Padrão de filtros e listas (medido em 19/12/2026)
+
+Medido em `origin/main` `69304ce`, por pesquisa de texto no código. Os filtros de
+lista existem em três ecrãs de módulos com listas de dados:
+
+| Ecrã | Controlos | Marcação | Onde filtra | Cursor de paginação |
+| --- | --- | --- | --- | --- |
+| Calendário (`CalendarPage.tsx`) | Pessoa, Tipo, Estado, Moeda | `div.card.form-row` com `role="group"` e rótulo «Filtros»; `PersonSelect`, `SelectField`, `TextField` | Servidor: `/calendar` com os filtros na query e na chave de cache | Não (a lista de filtros não pagina) |
+| Investimentos (`InvestmentsPage.tsx`) | Classe de ativo | `div.field` com `label htmlFor` e `select` nativos (`as-filter`) | Cliente: `filter` sobre a lista já carregada | Não aplicável |
+| Transações (`TransactionsPage.tsx`) | Pesquisa (texto), Tipo | `div.form-row` com `label htmlFor`, `input` e `select` nativos (`search`, `kind`) | Servidor: `search` e `kind` no pedido e na exportação | Sim: cada alteração repõe o cursor (`setCursor(null)`) |
+
+Fora deste grupo há dois campos `type="search"` (Contratos, `ContractsPage.tsx:600`;
+Ferramentas de cartão, `CardTools.tsx:130`), não analisados em detalhe.
+
+**Medições:**
+
+- `Field`, `SelectField` ou `TextField`: 15 usos no Calendário, 1 em Investimentos, 0 em
+  Transações.
+- `<label htmlFor>` escrito à mão: 0 no Calendário, 10 em Investimentos, 29 em Transações.
+- Botão «limpar filtros»: 0 nos três ecrãs.
+
+**Observações:**
+
+1. **Três marcações para o mesmo controlo.** O Calendário usa os componentes partilhados;
+   os outros dois escrevem rótulos e selects à mão, fora do contrato do [02](02-padroes-de-componente.md).
+2. **Dois modelos de filtragem.** Calendário e Transações filtram no servidor;
+   Investimentos filtra no cliente. Esta escolha pertence ao contrato de dados do módulo.
+   Um componente de filtro não deve decidi-la.
+3. **Sem reposição.** Com quatro filtros no Calendário, a única forma de os limpar é
+   voltar a «Todos» em cada um.
+4. **Pesquisa de texto só em Transações**, ligada à exportação. Não é um padrão de
+   pesquisa ainda; os dois campos `type="search"` não seguem o mesmo modelo.
+
+**Decisão proposta para o candidato «Barra de filtros de lista»: não criar componente
+agora.** Cumpre a regra dos dois usos em número de ecrãs (três), mas os três não partilham
+contrato: modelos de filtragem diferentes, marcações diferentes e nenhum tem reposição.
+Extrair uma barra agora obrigaria a escolher, por eles, um modelo de dados. Isso é uma
+abstração desnecessária.
+
+Passos, do menor para o maior:
+
+- **F1. Alinhar a marcação.** Investimentos e Transações passam a usar `Field` e
+  `SelectField`, sem alterar comportamento. É um lote de refactor, sem componente novo.
+  Depende de D-F2.
+- **F2. Invólucro de layout, só depois de F1.** Se os três ecrãs partilharem o mesmo
+  contrato, extrair para `ui/` um invólucro de layout (`role="group"`, rótulo, filhos).
+  Não se extrai o comportamento de dados nem a reposição.
+- **F3. Reposição de filtros.** Só depois de D-F1.
+
+**Regras propostas para a secção 6, quando um módulo tiver filtros:**
+
+- Um filtro que altera uma lista declara se filtra no servidor ou no cliente.
+- Se a lista usa cursor, qualquer alteração de filtro repõe o cursor, como em Transações.
+- Os controlos usam `Field`, `SelectField` ou `TextField`, não rótulos escritos à mão.
+
+**Decisões para o proprietário:**
+
+- **D-F1. Botão «limpar filtros».** Sim ou não, e em que ecrãs. É comportamento de produto.
+- **D-F2. Alinhar a marcação (F1).** Aceitar um lote de refactor visual, sem mudança de
+  comportamento, em Investimentos e Transações.
 
 ---
 
@@ -178,23 +242,29 @@ roadmap e não é duplicada aqui.
   `StatusBadge`). Não há análise de árvore de componentes nem execução da aplicação.
 - Investimentos está em curso e a `InvestmentsPage.tsx` já existe. Não avaliei o
   estado real do módulo além do roadmap.
-- Não se mediu o padrão de filtros de lista (ver secção 10).
+- O padrão de filtros (secção 5.1) mede marcação e modelo de dados pelo código. Não se
+  viu a barra em ecrã estreito nem com leitor de ecrã; a execução da aplicação não foi feita.
 
 ---
 
 ## 10. Continuidade
 
-**Esta execução (18/12/2026):** mapa de necessidades por módulo, medições de datas,
+**Execução de 18/12/2026:** mapa de necessidades por módulo, medições de datas,
 ficheiros, `StatusBadge` e gráficos, candidatos e decisões D-M1 a D-M4.
+
+**Execução de 19/12/2026:** padrão de filtros e listas (secção 5.1). Decisão proposta:
+não criar componente; alinhar a marcação primeiro (F1) e decidir a reposição (D-F1).
+O único candidato da secção 5 que estava por medir passa a estar medido.
 
 **Próxima execução, por ordem:**
 
-1. Medir o padrão de **filtros e listas** em `DataTable` e nas páginas (Investimentos,
-   Calendário, Transações) e registar se há um padrão repetido que justifique
-   componente. Este é o único candidato da secção 5 ainda sem medição.
-2. Ao ler a resposta do proprietário a D-M2, confirmar o contrato de `DateField` no
+1. Ao ler a resposta do proprietário a D-M2, confirmar o contrato de `DateField` no
    [02](02-padroes-de-componente.md) (secção 2 «Contratos de props») e propor o lote.
-3. Só depois, se o módulo de Treino ou Investimentos entrar em desenho, rever D-M1.
+2. Se houver resposta a D-F1 ou D-F2, detalhar o lote F1 (lista de ecrãs, testes de
+   regressão dos filtros e a marcação-alvo) ou o desenho da reposição.
+3. Se não houver resposta a nada, medir os dois campos `type="search"` de Contratos e
+   Ferramentas de cartão, para fechar a análise do padrão de pesquisa (secção 5.1).
+4. Só depois, se o módulo de Treino ou Investimentos entrar em desenho, rever D-M1.
 
 **Não repetir:** a medição de componentes (01), os contratos (02), o contraste e os
 testes (03), o Storybook (04) e o plano de lotes (05). Atualizar o plano mestre
