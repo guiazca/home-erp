@@ -146,7 +146,7 @@ function Bar({ percent, level, label }: { percent: string; level: BudgetLevel; l
     >
       <div style={{ width: `${width}%`, height: '100%', background: LEVEL[level].color }} />
       {/* marca dos 80% */}
-      <div style={{ position: 'absolute', left: '80%', top: 0, bottom: 0, width: 1, background: 'var(--color-border, #888)' }} />
+      <div style={{ position: 'absolute', left: '80%', top: 0, bottom: 0, width: 1, background: 'var(--color-border)' }} />
     </div>
   );
 }
@@ -266,7 +266,7 @@ function LineCard({
   const problem = (save.error ?? remove.error) instanceof ApiError ? ((save.error ?? remove.error) as ApiError).problem : null;
 
   return (
-    <div style={{ borderTop: '1px solid var(--color-border, rgba(128,128,128,.25))', paddingTop: 'var(--space-3)' }}>
+    <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 'var(--space-3)' }}>
       <div className="spread" style={{ flexWrap: 'wrap', gap: 'var(--space-2)' }}>
         <strong>{line.categoryName}</strong>
         <span className={`badge ${level.badge}`}>{over ? 'Excedido' : level.label}</span>

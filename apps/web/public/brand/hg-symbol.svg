@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- HG Outline 06 monogram, reconstructed from the identity board (19/12/2026). Definitive.
+     The outline uses currentColor so it follows the theme; the G accent uses the brand teal. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="248" height="172" viewBox="0 0 248 172" role="img" aria-labelledby="hg-title">
+  <title id="hg-title">Home ERP — símbolo HG</title>
+  <defs>
+    <path id="hg-shape" d="M 5.5 15.5 Q 5.5 5.5 15.5 5.5 H 41 Q 50.75 5.5 50.75 15.5 V 64 H 119.25 V 16 Q 119.25 5.5 130 5.5 H 229 Q 238.25 5.5 238.25 15.5 V 35.75 Q 238.25 45.75 228.25 45.75 H 158.75 V 128.5 H 201.25 Q 206.25 128.5 206.25 123.5 V 111.5 Q 206.25 106.5 201.25 106.5 H 196.5 Q 192 106.5 192 102 V 90 Q 192 84 198 84 H 233 Q 242.5 84 242.5 94 V 156.25 Q 242.5 166.5 232 166.5 H 130 Q 119.25 166.5 119.25 156.25 V 106.5 H 50.75 V 156.25 Q 50.75 166.5 40.5 166.5 H 15.5 Q 5.5 166.5 5.5 156.25 Z"/>
+    <clipPath id="hg-h-clip"><rect x="0" y="0" width="124" height="172"/></clipPath>
+    <clipPath id="hg-g-clip"><rect x="124" y="0" width="124" height="172"/></clipPath>
+  </defs>
+  <use href="#hg-shape" fill="none" stroke="currentColor" stroke-width="10.6" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#hg-h-clip)"/>
+  <use href="#hg-shape" fill="none" stroke="#16B8A6" stroke-width="10.6" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#hg-g-clip)"/>
+</svg>

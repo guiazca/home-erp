@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -12,8 +13,17 @@ const blockAfter = (marker: string) => {
   const start = css.indexOf('{', css.indexOf(marker));
   return css.slice(start, css.indexOf('}', start));
 };
-const light = declarations(blockAfter(':root {'));
-const dark = { ...light, ...declarations(blockAfter(":root:not([data-theme='light'])")) };
+
+/** Cada token tem uma definição; `light-dark(claro, escuro)` dá o valor de cada tema (ADR-0040). */
+const rootTokens = declarations(blockAfter(':root {'));
+const LIGHT_DARK = /^light-dark\((.+),\s*(.+)\)$/;
+const light: Record<string, string> = {};
+const dark: Record<string, string> = {};
+for (const [name, value] of Object.entries(rootTokens)) {
+  const pair = LIGHT_DARK.exec(value);
+  light[name] = pair ? pair[1]!.trim() : value;
+  dark[name] = pair ? pair[2]!.trim() : value;
+}
 
 function resolve(tokens: Record<string, string>, name: string): string {
   const value = tokens[name];
@@ -52,11 +62,64 @@ describe.each([['claro', light], ['escuro', dark]] as const)('contrast, tema %s'
 });
 
 /** WCAG 1.4.11: the border of a field is a control boundary, so it needs 3:1 against its surface (UI-012). */
-const BOUNDARY_PAIRS: Array<[foreground: string, background: string]> = [['field-border', 'surface']];
+const BOUNDARY_PAIRS: Array<[foreground: string, background: string]> = [
+  ['field-border', 'surface'],
+  // Focus ring (WCAG 1.4.11): the accent outline must stand out on the surfaces it sits on.
+  ['accent', 'surface'],
+  ['accent', 'bg'],
+];
 describe.each([['claro', light], ['escuro', dark]] as const)('contorno dos campos, tema %s', (_theme, tokens) => {
   it.each(BOUNDARY_PAIRS)('%s sobre %s ≥ 3:1', (fg, bg) => {
     const value = ratio(resolve(tokens, `--color-${fg}`), resolve(tokens, `--color-${bg}`));
     expect(value).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/** ADR-0042: every named theme must pass the same pairs in both modes. Themes override primitives only. */
+// Temas da instalação (ADR-0042): exemplos no repositório e, se existirem, os da instalação.
+const THEME_DIRS = ['../../../../deploy/themes-examples', '../../../../deploy/themes'].map((d) => fileURLToPath(new URL(d, import.meta.url)));
+const THEME_BLOCKS = THEME_DIRS.flatMap((dir) =>
+  existsSync(dir)
+    ? readdirSync(dir)
+        .filter((f) => f.endsWith('.css'))
+        .map((f) => {
+          const id = f.slice(0, -4);
+          const m = new RegExp(`:root\\[data-theme='${id}'\\]\\s*\\{([^}]*)\\}`).exec(readFileSync(join(dir, f), 'utf8'));
+          if (!m) throw new Error(`${f}: tem de definir :root[data-theme='${id}']`);
+          return [id, m[1]!] as const;
+        })
+    : [],
+);
+function splitModes(raw: Record<string, string>) {
+  const l: Record<string, string> = {};
+  const d: Record<string, string> = {};
+  for (const [name, value] of Object.entries(raw)) {
+    const pair = LIGHT_DARK.exec(value);
+    l[name] = pair ? pair[1]!.trim() : value;
+    d[name] = pair ? pair[2]!.trim() : value;
+  }
+  return { light: l, dark: d };
+}
+describe.each(THEME_BLOCKS.map(([id, body]) => [id, declarations(body)] as const))('tema %s', (_id, overrides) => {
+  const { light: tl, dark: td } = splitModes({ ...rootTokens, ...overrides });
+  describe.each([['claro', tl], ['escuro', td]] as const)('modo %s', (_mode, tokens) => {
+    it.each(TEXT_PAIRS)('%s sobre %s ≥ 4.5:1', (fg, bg) => {
+      expect(ratio(resolve(tokens, `--color-${fg}`), resolve(tokens, `--color-${bg}`))).toBeGreaterThanOrEqual(4.5);
+    });
+    it.each(BOUNDARY_PAIRS)('%s sobre %s ≥ 3:1', (fg, bg) => {
+      expect(ratio(resolve(tokens, `--color-${fg}`), resolve(tokens, `--color-${bg}`))).toBeGreaterThanOrEqual(3);
+    });
+  });
+});
+
+/** One definition per token: a second block would be able to drift from the first (ADR-0040). */
+describe('tokens', () => {
+  it('não há tema escuro por media query nem bloco duplicado', () => {
+    expect(css).not.toMatch(/prefers-color-scheme/);
+    expect(css).not.toMatch(/:root:not\(\[data-theme='light'\]\)/);
+  });
+  it('--color-surface-raised foi removido (sem uso)', () => {
+    expect(css).not.toMatch(/--color-surface-raised/);
   });
 });
 
