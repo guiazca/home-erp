@@ -1,7 +1,11 @@
 # Acessibilidade e testes dos componentes — diagnóstico e proposta
 
-**Estado (10/12/2026):** só documentação. Nenhum código, dependência ou configuração
-foi alterado, e nenhum teste foi executado nesta execução.
+**Estado (10/12/2026, atualizado 19/12/2026):** diagnóstico de 10/12. Em 19/12 foram
+implementados: testes diretos dos componentes (A1), foco e contraste de anel (A3 sem bordas),
+jsx-a11y (A5) e ligação para saltar conteúdo (A6). **Correção:** a fronteira dos campos já
+cumpre 3:1 desde UI-012 (`--color-field-border`, `slate-500`); a medição de 1,48:1 da secção
+2 refere-se ao token antigo `--color-border-strong`, que deixou de ser o contorno dos campos.
+O teste de foco preso (A2) não pode correr no jsdom; fica para o browser.
 **Base:** leitura de `origin/main` (`fe239c6`) em `apps/web/src/ui/`, `apps/web/src/styles.css`,
 `apps/web/index.html`, `eslint.config.mjs` e nos ficheiros `*.test.*` de `apps/web/src`.
 

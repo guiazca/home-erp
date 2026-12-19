@@ -5,6 +5,7 @@
 #   api       typecheck and unit tests of apps/api run
 #   web       typecheck and unit tests of apps/web run
 #   other     typecheck and unit tests of the other packages run
+#   storybook the Storybook static build runs (its inputs changed: components, stories, config, styles)
 #   all       everything runs (a shared file changed, or the scope is unknown)
 #   scripts/ci-scope.sh <base commit>
 # Anything unknown runs everything: a first push, a manual run, a base that is
@@ -13,7 +14,7 @@ set -euo pipefail
 base="${1:-}"
 
 everything() {
-  printf 'code=true\ndatabase=true\napi=true\nweb=true\nother=true\nall=true\n'
+  printf 'code=true\ndatabase=true\napi=true\nweb=true\nother=true\nstorybook=true\nall=true\n'
   exit 0
 }
 
@@ -38,6 +39,7 @@ database=false
 api=false
 web=false
 other=false
+storybook=false
 all=false
 while IFS= read -r file; do
   case "$file" in
@@ -57,6 +59,12 @@ while IFS= read -r file; do
       api=true
       database=true
       ;;
+    # The design system: its components, stories, Storybook configuration and the global styles it renders.
+    apps/web/src/ui/* | apps/web/.storybook/* | apps/web/src/styles.css)
+      code=true
+      web=true
+      storybook=true
+      ;;
     apps/web/*)
       code=true
       web=true
@@ -73,4 +81,4 @@ if [[ "$all" == true ]]; then
   everything
 fi
 
-printf 'code=%s\ndatabase=%s\napi=%s\nweb=%s\nother=%s\nall=%s\n' "$code" "$database" "$api" "$web" "$other" "$all"
+printf 'code=%s\ndatabase=%s\napi=%s\nweb=%s\nother=%s\nstorybook=%s\nall=%s\n' "$code" "$database" "$api" "$web" "$other" "$storybook" "$all"

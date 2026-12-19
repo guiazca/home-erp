@@ -2,6 +2,7 @@
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
+import jsxA11y from 'eslint-plugin-jsx-a11y';
 import globals from 'globals';
 
 /**
@@ -24,6 +25,8 @@ export default tseslint.config(
       '**/*.mjs',
       'scripts/**',
       '**/vite.config.ts',
+      // Configuração do Storybook: fora do tsconfig do projeto, verificada pelo build-storybook.
+      'apps/web/.storybook/**',
       '**/vitest.config.ts',
       '**/vitest.integration.config.ts',
       '**/vitest.combined.config.ts',
@@ -158,9 +161,27 @@ export default tseslint.config(
     languageOptions: {
       globals: { ...globals.browser },
     },
-    plugins: { 'react-hooks': reactHooks },
+    plugins: { 'react-hooks': reactHooks, 'jsx-a11y': jsxA11y },
     rules: {
       ...reactHooks.configs.recommended.rules,
+
+      // Acessibilidade (ADR-0039): conjunto reduzido, só regras que o código atual cumpre.
+      // Não se ativa o preset completo: cada regra nova entra com a sua razão e com o código que a cumpre.
+      'jsx-a11y/alt-text': 'error',
+      'jsx-a11y/anchor-has-content': 'error',
+      'jsx-a11y/anchor-is-valid': 'error',
+      'jsx-a11y/aria-props': 'error',
+      'jsx-a11y/aria-proptypes': 'error',
+      'jsx-a11y/aria-role': 'error',
+      'jsx-a11y/aria-unsupported-elements': 'error',
+      'jsx-a11y/heading-has-content': 'error',
+      'jsx-a11y/html-has-lang': 'error',
+      'jsx-a11y/iframe-has-title': 'error',
+      'jsx-a11y/img-redundant-alt': 'error',
+      'jsx-a11y/no-redundant-roles': 'error',
+      'jsx-a11y/role-has-required-aria-props': 'error',
+      'jsx-a11y/role-supports-aria-props': 'error',
+      'jsx-a11y/tabindex-no-positive': 'error',
 
       // Regras de negócio vivem no servidor. Ver invariante I2.
       'no-restricted-imports': [

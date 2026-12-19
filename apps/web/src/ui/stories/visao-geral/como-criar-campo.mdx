@@ -1,0 +1,48 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Visão geral/Como criar um campo" />
+
+# Como criar um campo novo
+
+Para quando fores tu, ou outra pessoa, a estender o design system. Segue os passos por esta ordem.
+
+## 1. Escolhe a camada
+
+- Sem rótulo, sem regra de negócio, base de outros componentes: `primitives/`.
+- Campo com rótulo e ajuda: `fields/`, construído sobre `Field` e um primitivo.
+- Um montante nunca é um `TextField`: usa `MoneyField` (ou `DecimalInput` dentro de outro bloco).
+
+## 2. Liga o rótulo ao controlo
+
+Usa `Field` com a função `(id, describedBy)`, e junta a descrição do chamador com a ajuda usando `joinIds`. A descrição do chamador nunca substitui a ajuda.
+
+```tsx
+<Field label="Nome" hint="Como aparece nas listas">
+  {(id, describedBy) => <Input id={id} aria-describedby={joinIds(rest['aria-describedby'], describedBy)} value={nome} onChange={setNome} />}
+</Field>
+```
+
+## 3. Regras que não se negoceiam
+
+- Nenhuma regra de negócio nem decisão de autorização no componente de UI.
+- Montantes: nunca `number` ou `float` para cálculo; a leitura passa por `lib/amount`.
+- Um erro de leitura nunca aparece como lista vazia (#134); as leituras passam por `QueryState`.
+- Dados antigos com falha na atualização mostram-se com `StaleDataAlert` (#135).
+
+## 4. Escreve a história e a documentação
+
+Em `stories/` na pasta da camada, com `tags: ['autodocs']` e uma descrição em português: quando usar, quando não usar, exemplo. As props ganham descrições em `argTypes`. Dados sintéticos apenas.
+
+## 5. Testa e exporta
+
+- Testes em `ui.test.tsx`: nome acessível, descrição fundida, estado inválido.
+- Exporta no `index.tsx` (o barril). O teste de completude falha se faltar a história com documentação.
+- Atualiza a tabela no `ui/README.md`.
+
+## 6. Verifica
+
+```bash
+pnpm --filter @home-erp/web exec vitest run src/ui
+pnpm --filter @home-erp/web exec tsc -b
+pnpm exec eslint apps/web/src/ui
+```

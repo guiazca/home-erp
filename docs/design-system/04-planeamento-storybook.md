@@ -1,9 +1,12 @@
 # Planeamento do Storybook
 
-**Estado (14/12/2026):** planeamento. **Não existe** Storybook instalado, nem
-`.storybook/`, nem script de Storybook, nem *stories*. Nenhuma dependência foi
-adicionada. A instalação depende de aprovação do proprietário (decisões D-S1 a D-S7,
-secção 3).
+**Estado (19/12/2026):** Storybook 11 instalado em `apps/web` (`.storybook/`, scripts
+`storybook` e `build-storybook`), com os 19 componentes de `src/ui/` documentados (histórias
+com `autodocs`, pastas por camada, páginas de visão geral e de tokens). Decisões D-S1 a D-S7
+tomadas em [ADR-0043](../decisions/ADR-0043-design-system-storybook-e-acessibilidade.md).
+As secções 1 e 3 abaixo descrevem o estado de 14/12/2026 e ficam como histórico. Estado
+atual: `DataTable` e `NavMenu` têm história (D-S7 revisto); entrada no CI (S7) feita só
+quando o DS muda. Não existe: addon de acessibilidade (S5), que aguarda decisão própria.
 
 **Medido a:** 14/12/2026, sobre `origin/main` `659834e`, por leitura de código e de
 documentação. Não se instalou nem executou nada.
@@ -111,7 +114,7 @@ pode ser recusada.
 | **D-S4** | Telemetria | Desativar antes do primeiro arranque | O Storybook tem telemetria própria e desativável; a opção exata confirma-se no momento da instalação |
 | **D-S5** | Localização | `apps/web/.storybook/` e *stories* em `apps/web/src/ui/stories/` | Mantém a decisão da secção 3 do [plano 16](../plans/16-biblioteca-componentes-storybook.md): sem pacote novo |
 | **D-S6** | Entrada no CI | Não entrar no CI no primeiro lote; só script local | Medir o tempo e a estabilidade do build antes de alterar o [CI](../../.github/workflows/ci.yml) |
-| **D-S7** | *Stories* de `DataTable` e `NavMenu` | Só depois da área de acessibilidade e de testes (lotes A1 a A8 de 03) | A ficha 02 (secção 6) já adia estas duas famílias pelas regras de teclado e de ecrã estreito |
+| **D-S7** | *Stories* de `DataTable` e `NavMenu` | *Revisto em 19/12/2026 pelo proprietário: têm história e docs (ver ADR-0043).* Antes: só depois da área de acessibilidade e de testes (lotes A1 a A8 de 03) | A ficha 02 (secção 6) já adia estas duas famílias pelas regras de teclado e de ecrã estreito |
 
 ---
 

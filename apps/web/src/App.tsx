@@ -276,6 +276,9 @@ export function App() {
 
   return (
     <div className="app">
+      <a className="skip-link" href="#conteudo">
+        Saltar para o conteúdo
+      </a>
       <aside className="sidebar">
         <div>
           <div className="sidebar__brand">
@@ -350,7 +353,7 @@ export function App() {
         <SignOut onSignedOut={sessionEnded} />
       </aside>
 
-      <main className="main">
+      <main className="main" id="conteudo" tabIndex={-1}>
         {me.readOnly && (
           <div className="alert alert--info" role="status">
             O seu acesso é <strong>só de leitura</strong>: pode consultar tudo, mas não alterar os dados do agregado.
