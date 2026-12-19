@@ -58,6 +58,7 @@ um ADR é obrigatório.
 | [0035](ADR-0035-papeis-do-agregado.md) | Papéis do agregado: sem `ADMIN`; `OWNER` único atribui `MEMBER` e `VIEWER`; backup só com `OWNER` e administrador da instância | Aceite (18/12/2026) | 2 (extensão de ADR-0020) |
 | [0036](ADR-0036-textos-e-codigos-de-erro.md) | Internacionalização dos textos do utilizador e códigos de erro (i18next, catálogo pt-PT, códigos de erro estáveis) | Proposto (18/12/2026) | — |
 | [0037](ADR-0037-submissao-qr-pilha-de-documentos.md) | Submissão de QR fiscal por credencial de API, para uma pilha de documentos por rever (exceção ao ADR-0034, só esta rota) | Aceite (18/12/2026) | Gate 10 e documentos (#231) |
+| [0038](ADR-0038-escrita-mcp-por-permissao.md) | Escrita pelo MCP aceite em princípio, uma ferramenta de cada vez, com permissão própria e só para áreas de revisão humana (resolve MCP-2 do ADR-0034) | Aceite (19/12/2026) | Gate 10 (fase 2) |
 
 ## Template
 
