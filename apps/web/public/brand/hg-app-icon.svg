@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- PROVISIONAL app icon: reconstructed HG symbol on the brand navy. Fixed colours (no currentColor), so it works as favicon and PWA icon. -->
+<!-- App icon: HG monogram on the brand navy. Fixed colours (no currentColor), so it works as favicon and PWA icon. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <title>Home ERP</title>
   <rect width="512" height="512" rx="112" fill="#121C30"/>

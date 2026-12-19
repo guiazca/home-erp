@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- PROVISIONAL: reconstruction of the HG Outline 06 monogram from the identity board (19/12/2026).
-     Not the original vector artwork. The outline uses currentColor so it follows the theme;
-     the G accent uses the brand teal. Replace when the original vector is available. -->
+<!-- HG Outline 06 monogram, reconstructed from the identity board (19/12/2026). Definitive.
+     The outline uses currentColor so it follows the theme; the G accent uses the brand teal. -->
 <svg xmlns="http://www.w3.org/2000/svg" width="248" height="172" viewBox="0 0 248 172" role="img" aria-labelledby="hg-title">
   <title id="hg-title">Home ERP — símbolo HG</title>
   <defs>

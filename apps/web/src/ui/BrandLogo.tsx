@@ -1,6 +1,5 @@
-// Provisional HG symbol (reconstruction of the identity board, 19/12/2026).
-// The outline follows currentColor so it works in light and dark themes;
-// the G uses the brand teal. Replace the paths when the original vector arrives.
+// HG monogram (reconstruction of the identity board, 19/12/2026; definitive).
+// The outline follows currentColor so it works in light and dark themes; the G uses the brand teal.
 
 type BrandLogoProps = {
   /** Height in CSS pixels; width follows the symbol's proportions. */

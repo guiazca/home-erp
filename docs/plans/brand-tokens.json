@@ -21,12 +21,13 @@
     "darkBackground": "navy",
     "darkText": "ice",
     "darkAccent": "teal (6.84:1 with navy text)",
-    "slateText": "not used for text: 4.43:1 on ice and 3.57:1 on navy; the existing muted tokens stay",
+    "slateText": "not used for text: 4.43:1 on ice and 3.57:1 on navy; the existing muted tokens stay (decision 19/12/2026)",
     "modules": "blue, violet, amber and coral are defined as primitives for module accents; no page uses them yet"
   },
   "typography": {
     "family": "Inter",
     "fallback": "system-ui, sans-serif",
     "status": "reference only; licence to be checked before embedding"
-  }
+  },
+  "symbol": "definitive reconstruction from the identity board; no original vector exists"
 }

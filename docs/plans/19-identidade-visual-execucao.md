@@ -26,10 +26,11 @@ Preservar o contorno HG original, sem efeitos luminosos no uso normal. Gradiente
 
 A direção visual está aprovada, não os vetores finais. A prancha original ainda precisa de ser anexada ao repositório. Este PR é documental, não altera UI, dependências, dados, releases ou infraestrutura.
 
-## Símbolo HG — versão provisória (19/12/2026)
+## Símbolo HG — definitivo (19/12/2026)
 
-- O ficheiro vetorial original não foi encontrado. Foi criada uma reconstrução em `apps/web/public/brand/hg-symbol.svg` a partir da prancha PNG.
-- A moldura usa `currentColor` (funciona em tema claro e escuro); o G usa o teal `#16B8A6`.
-- Limitações conhecidas: o encontro H/G tem uma costura de 0,5 px no traço do H; o brilho (glow) da prancha não foi reproduzido; não foi comparado píxel a píxel com a prancha.
-- Feito (provisório): favicon (`apps/web/public/favicon.svg`, ligado no `index.html`), ícones PWA 192 e 512 (`apps/web/public/brand/`), componente `BrandLogo` (`apps/web/src/ui/BrandLogo.tsx`, com testes). O `BrandLogo` não está ligado a nenhuma página nem à barra lateral.
-- Por fazer: manifest PWA (não existe no projeto); substituir o símbolo pela versão vetorial original se for encontrada.
+- O símbolo é uma reconstrução a partir da prancha, e é o definitivo: o vetorial original não existe e não será encontrado.
+- Ficheiros: `apps/web/public/brand/hg-symbol.svg` (símbolo, com `currentColor`), `apps/web/public/favicon.svg` e `apps/web/public/brand/hg-app-icon.svg` (ícone, cores fixas), `apps/web/public/brand/icon-192.png` e `icon-512.png`.
+- `BrandLogo` (`apps/web/src/ui/BrandLogo.tsx`) está na barra lateral.
+- Cinza secundário: mantêm-se os tokens atuais (cumprem o contraste); o cinza técnico da prancha não é usado para texto.
+- Por fazer: manifest PWA (não existe no projeto).
+- Por fazer antes do merge: revisão visual da app em execução no tema central, claro e escuro.
