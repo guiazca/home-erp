@@ -12,6 +12,7 @@ import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AccountsPage } from './pages/AccountsPage';
 import { ContractsPage } from './pages/ContractsPage';
+import { DocumentInboxPage } from './pages/DocumentInboxPage';
 import { BenefitCardsPage } from './pages/BenefitCardsPage';
 import { InvestmentsPage } from './pages/InvestmentsPage';
 import { TransactionsPage } from './pages/TransactionsPage';
@@ -129,6 +130,7 @@ const PAGE_TITLES: Record<string, string> = {
   '/perfil': 'O meu perfil',
   '/servicos': 'Serviços',
   '/contratos': 'Contratos',
+  '/documentos': 'Documentos por rever',
   '/importar': 'Importar',
   '/configuracoes/utilizadores': 'Utilizadores',
   '/configuracoes/backup': 'Backup',
@@ -319,6 +321,7 @@ export function App() {
                 { to: '/recorrencias', label: 'Recorrências' },
                 { to: '/servicos', label: 'Contas de serviços' },
                 { to: '/contratos', label: 'Contratos' },
+                { to: '/documentos', label: 'Documentos por rever' },
                 { to: '/orcamento', label: 'Orçamento' },
               ],
             },
@@ -370,6 +373,7 @@ export function App() {
           <Route path="/perfil" element={<ProfilePage me={me} />} />
           <Route path="/servicos" element={<UtilitiesPage me={view} />} />
           <Route path="/contratos" element={<ContractsPage me={view} />} />
+          <Route path="/documentos" element={<DocumentInboxPage me={view} />} />
           <Route path="/importar" element={<ImportPage me={view} />} />
           <Route path="/configuracoes" element={<Navigate to="/configuracoes/backup" replace />} />
           <Route path="/configuracoes/utilizadores" element={<UsersSettingsPage me={view} />} />

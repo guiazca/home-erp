@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { describe, expect, it, vi } from 'vitest';
 import { DocumentInboxService } from './document-inbox.service';
 import type { PrismaService } from '../prisma/prisma.service';
+import type { TransactionsService } from '../transactions/transactions.service';
 
 // Synthetic QR: every value is invented, no real NIF, number or total.
 const H_A = '00000000-0000-4000-8000-00000000000a';
@@ -29,7 +30,7 @@ function fakePrisma(opts: { existing?: { id: string; status: string } | null; ow
   return { prisma, create, audit, findUnique, findFirst, findMany };
 }
 
-const service = (prisma: ReturnType<typeof fakePrisma>['prisma']) => new DocumentInboxService(prisma as unknown as PrismaService);
+const service = (prisma: ReturnType<typeof fakePrisma>['prisma']) => new DocumentInboxService(prisma as unknown as PrismaService, {} as unknown as TransactionsService);
 const actor = { userId: USER, actor: 'AI' as const };
 
 describe('DocumentInboxService.submitQr (#231, ADR-0037)', () => {

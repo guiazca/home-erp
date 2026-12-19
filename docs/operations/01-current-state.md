@@ -71,6 +71,7 @@ pnpm setup && pnpm dev
 | Calendário financeiro (26/11, extensão E2) | Vista mensal e próximos compromissos: faturas de cartão, recorrências, contratos, parcelas, carregamentos previstos e eventos manuais; estados e filtros; datas derivadas calculadas na leitura; «hoje» no fuso do household. Remoção de um evento manual só sem ocorrências pagas (com ocorrências pagas recusa e oferece «terminar a série», que termina em hoje); auditada ([#281](https://github.com/guiazca/home-erp/issues/281)). A agenda ainda não está iniciada. [Regras e limites](17-calendario-financeiro.md) |
 | Biblioteca de componentes (26/11, extensão E3) | `apps/web/src/ui`, sem dependências novas, com teste de contraste dos tokens; navegação agrupada e menu em ecrã estreito. Migração **incremental**; as confirmações já usam o diálogo da aplicação. [Guia](../../apps/web/src/ui/README.md) |
 | Release Management (24/11/2026, `main`) | Semver nos 4 pacotes (`0.3.0-alpha.0`), canais por pré-lançamento (`alpha`/`beta`/estável), `GET /api/v1/system/version` com token de serviço (404 sem `SYSTEM_INFO_TOKEN`), scripts `scripts/release/` (check, set-version, manifesto, notas do CHANGELOG), workflow `release.yml` (substitui `publish-images.yml`) com digests confirmados e GitHub Release. Verificado: testes unitários e imagem da API construída e consultada com PostgreSQL descartável. **Ciclo Development executado a 24/11/2026** (run 45432830493: imagens, digests, release `channel-development`, manifesto e download autenticado confirmados e coerentes com a imagem em execução). Beta `0.3.0-beta.1` e Stable `0.3.0` também publicadas e validadas (stack completa com as imagens publicadas, backup/restauro 136/136). Atualização de instalação real: [14 §8](14-contrato-releases.md), por executar. Contrato: [14](14-contrato-releases.md) |
+| Documentos por rever (19/12, #231, ADR-0037 e ADR-0038) | QR fiscal português entra como pendente, por browser ou por MCP com credencial de submissão; na pilha de documentos (`/documentos`), uma pessoa aprova (cria **uma** despesa, com conta ou cartão e categoria escolhidos, chave de idempotência por documento) ou rejeita. Nada entra nas finanças sem aprovação humana. Testes unitários e de integração contra PostgreSQL, com isolamento entre households. Leitura de fotos e de PDF, e armazenamento dos originais, continuam por fazer. |
 | Lint | Regras de fronteira entre módulos aplicadas por ESLint |
 | Deduplicação | Identificador externo, impressão digital, sinal fraco por janela |
 | Auditoria | Escrita na mesma transação do facto de negócio |
@@ -128,7 +129,7 @@ Variação de julho para agosto: +23,50 (+24,53%)
 - Autorização por titular: quem entra vê toda a casa
 - Importação OFX, XLSX, CAMT ou MT940 — só CSV
 - Conciliação geral de movimentos importados contra lançamentos existentes (a importação só sugere ligação)
-- Anexos e documentos de contratos e faturas
+- Anexos e documentos de contratos e faturas (os originais dos QR não são guardados)
 - Operações e posições de investimento
 - Sugestão de movimentos candidatos para uma fatura (a ligação é manual)
 - Juntar a um household um utilizador que já tem conta (o convite só cria utilizadores novos)

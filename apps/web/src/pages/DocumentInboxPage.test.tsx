@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DocumentInboxPage } from './DocumentInboxPage';
+import { ME, mockApi, renderWithClient } from '../test-utils';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+// Dados sintéticos: NIF e número inventados.
+const doc = {
+  id: '00000000-0000-4000-8000-0000000000c1',
+  documentType: 'FT',
+  documentDate: '2026-12-01',
+  documentNumber: 'FT SINT/1',
+  issuerNif: '999999990',
+  grossTotal: '123.00',
+  warnings: [],
+  createdAt: '2026-12-01T10:00:00Z',
+};
+const ACCOUNT = { id: '00000000-0000-4000-8000-0000000000e1', name: 'Conta corrente' };
+const CATEGORY = { id: '00000000-0000-4000-8000-0000000000f1', name: 'Saúde', type: 'EXPENSE', parentId: null };
+
+function routes(extra: Record<string, { body: unknown }> = {}) {
+  return {
+    'GET /documents/inbox': { body: { items: [doc], nextCursor: null } },
+    'GET /accounts': { body: [ACCOUNT] },
+    'GET /cards': { body: [] },
+    'GET /categories/flat': { body: [CATEGORY] },
+    ...extra,
+  };
+}
+
+describe('DocumentInboxPage (#231)', () => {
+  it('shows the pending document with its number, issuer and total', async () => {
+    mockApi(routes());
+    renderWithClient(<DocumentInboxPage me={ME} />);
+    expect(await screen.findByText(/FT SINT\/1/)).toBeTruthy();
+    expect(screen.getByText(/999999990/)).toBeTruthy();
+  });
+
+  it('keeps "Importar" disabled until an account and a category are chosen', async () => {
+    mockApi(routes());
+    renderWithClient(<DocumentInboxPage me={ME} />);
+    const importButton = await screen.findByRole('button', { name: 'Importar como despesa' });
+    expect((importButton as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText('Conta ou cartão'), { target: { value: `account:${ACCOUNT.id}` } });
+    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: CATEGORY.id } });
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Importar como despesa' }).disabled).toBe(false);
+  });
+
+  it('sends the chosen account and category to the approve route', async () => {
+    const calls = mockApi(
+      routes({
+        'POST /documents/inbox/00000000-0000-4000-8000-0000000000c1/approve': { body: { transactionId: 't1' } },
+      }),
+    );
+    renderWithClient(<DocumentInboxPage me={ME} />);
+    await screen.findByText(/FT SINT\/1/);
+    fireEvent.change(screen.getByLabelText('Conta ou cartão'), { target: { value: `account:${ACCOUNT.id}` } });
+    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: CATEGORY.id } });
+    fireEvent.click(screen.getByRole('button', { name: 'Importar como despesa' }));
+
+    await waitFor(() => {
+      const post = calls.find((c) => c.method === 'POST' && c.path.endsWith('/approve'));
+      expect(post).toBeTruthy();
+      expect(post!.body).toEqual({ accountId: ACCOUNT.id, categoryId: CATEGORY.id, currency: 'EUR' });
+    });
+  });
+
+  it('rejects a document through its own route', async () => {
+    const calls = mockApi(
+      routes({
+        'POST /documents/inbox/00000000-0000-4000-8000-0000000000c1/reject': { body: { id: doc.id, status: 'REJECTED' } },
+      }),
+    );
+    renderWithClient(<DocumentInboxPage me={ME} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Rejeitar' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/reject'))).toBe(true));
+  });
+
+  it('hides the review actions for a read-only member', async () => {
+    mockApi(routes());
+    renderWithClient(<DocumentInboxPage me={{ ...ME, readOnly: true }} />);
+    expect(await screen.findByText(/FT SINT\/1/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Rejeitar' })).toBeNull();
+  });
+});
