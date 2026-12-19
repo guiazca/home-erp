@@ -11,6 +11,7 @@ import { rejectNulBytes } from './http/nul-byte.middleware';
 import { rejectExcessiveNesting } from './http/json-depth.middleware';
 import { loadConfig } from './config/env';
 import { loadBuildInfo } from './system/build-info';
+import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from './attachments/attachment-types';
 
 async function bootstrap(): Promise<void> {
   const config = loadConfig();
@@ -23,6 +24,8 @@ async function bootstrap(): Promise<void> {
   // Limite de payload. Uploads terão limite próprio no módulo de ficheiros.
   app.useBodyParser('json', { limit: '1mb' });
   app.useBodyParser('urlencoded', { limit: '1mb', extended: true });
+  // Anexos (issue #284): só os tipos aceites, com o tamanho máximo do módulo de anexos.
+  app.useBodyParser('raw', { type: [...ALLOWED_ATTACHMENT_TYPES], limit: MAX_ATTACHMENT_BYTES });
 
   // Confia apenas no proxy local. Sem isto, `req.ip` seria falsificável por
   // cabeçalho quando houver reverse proxy à frente.
