@@ -1,9 +1,10 @@
 # Planeamento do Storybook
 
-**Estado (14/12/2026):** planeamento. **Não existe** Storybook instalado, nem
-`.storybook/`, nem script de Storybook, nem *stories*. Nenhuma dependência foi
-adicionada. A instalação depende de aprovação do proprietário (decisões D-S1 a D-S7,
-secção 3).
+**Estado (19/12/2026):** Storybook 11 instalado em `apps/web` (`.storybook/`, scripts
+`storybook` e `build-storybook`, 41 histórias em `src/ui/stories/`). Decisões D-S1 a D-S7
+tomadas em [ADR-0039](../decisions/ADR-0039-design-system-storybook-e-acessibilidade.md).
+As secções 1 e 3 abaixo descrevem o estado de 14/12/2026 e ficam como histórico. Não
+existem: `DataTable` e `NavMenu` (D-S7), addon de acessibilidade (S5) e entrada no CI (S7).
 
 **Medido a:** 14/12/2026, sobre `origin/main` `659834e`, por leitura de código e de
 documentação. Não se instalou nem executou nada.

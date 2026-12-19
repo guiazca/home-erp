@@ -126,6 +126,17 @@ verificações.
 - **D-T5:** iconografia: manter sem ícones até à 1.0.0, ou aprovar uma biblioteca.
 - **D-T6:** aceitar apenas o seletor CSS manual, sem botão de tema.
 
+## 6a. Decisões tomadas em 19/12/2026
+
+Por pedido do proprietário, com [ADR-0039](../decisions/ADR-0039-design-system-storybook-e-acessibilidade.md):
+
+- **D-T1 e D-T2:** `--shadow-sm`, `--shadow-md` e `--font-mono` removidos (sem uso).
+- **D-T3:** por fazer (exige revisão visual).
+- **D-T4:** por fazer (alteraria o layout).
+- **D-T5:** sem ícones.
+- **D-T6:** feito como seletor CSS `:root[data-theme='dark']`, sem botão de tema.
+- `--leading-normal`, `--focus-ring-width`, `--focus-ring-offset` e `--overlay-bg` acrescentados.
+
 ## 7. Limitações desta versão
 
 - Medições por pesquisa de texto sobre o código, não sobre ecrãs renderizados.

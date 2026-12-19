@@ -12,14 +12,19 @@ cores. Regras:
 | Componente | Para quê |
 | --- | --- |
 | `Button` | `primary` (omissão), `secondary`, `danger`; estado `busy` |
+| `TextField`, `SelectField`, `DecimalInput` | campos com ajuda; descrição do chamador somada à ajuda, nunca substituída |
 | `Field`, `TextField`, `SelectField`, `MoneyField` | rótulo ligado ao campo, ajuda e um único padrão de montante |
 | `FormCard` | formulário com título, ajuda, erro, guardar e cancelar |
 | `Alert`, `ErrorAlert`, `problemMessage` | mensagens anunciadas por leitores de ecrã |
 | `Loading`, `EmptyState`, `QueryState` | carregamento, vazio e erro iguais em todo o lado |
 | `StatCard` | um número com rótulo |
 | `DataTable` | tabela que em telemóvel passa a lista, sem esconder colunas |
-| `ConfirmDialog` | confirmação em `<dialog>` nativo, no lugar de `window.confirm` |
+| `ConfirmDialog` | confirmação em `<dialog>` nativo, no lugar de `window.confirm`; `busy` desativa a confirmação |
 | `NavMenu` | navegação agrupada, com botão de menu em ecrãs estreitos |
 
-Migração: incremental, uma página de cada vez. Storybook não está instalado
-(dependência por aprovar).
+Migração: incremental, uma página de cada vez.
+
+Catálogo: `pnpm --filter @home-erp/web storybook` (local, porta 6006). Histórias em
+`stories/`, com dados sintéticos e um seletor de tema. Decisões em
+[ADR-0039](../../../../docs/decisions/ADR-0039-design-system-storybook-e-acessibilidade.md).
+Ficam sem história: `DataTable` e `NavMenu` (ver a secção de acessibilidade do ADR).

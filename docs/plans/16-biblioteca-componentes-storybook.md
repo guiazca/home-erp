@@ -1,9 +1,9 @@
 # Biblioteca de componentes e Storybook — plano mestre
 
-**Estado:** planeamento. Sem implementação. O Storybook **não está aprovado** e
-`packages/ui` **não existe**. A biblioteca atual vive em `apps/web/src/ui/`
+**Estado:** Storybook local instalado (19/12/2026, [ADR-0039](../decisions/ADR-0039-design-system-storybook-e-acessibilidade.md)).
+`packages/ui` **não existe**, por decisão do ADR. A biblioteca vive em `apps/web/src/ui/`
 (extensão E3, 26/11/2026).
-**Última atualização:** 16/12/2026.
+**Última atualização:** 19/12/2026.
 
 Este documento é o ponto de continuidade das execuções de planeamento. Cada área
 tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
@@ -17,7 +17,7 @@ tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
 | Organização no monorepo | Aprofundada (16/12/2026): medidos acoplamentos de `ui/`, ciclo de lint e CI; recomendação: manter em `apps/web` | [06](../design-system/06-organizacao-no-monorepo.md) | Decisões D-M1 a D-M5; lotes M1 a M4 só com segundo consumidor |
 | Padrões de documentação dos componentes | Feito (06/12/2026): contratos, estados, montantes, desvios G1–G9 | [02](../design-system/02-padroes-de-componente.md) | Decisões D-C1 a D-C4; lotes C1 a C7 |
 | Acessibilidade e testes dos componentes | Diagnóstico feito (10/12/2026); lotes A1 a A8 propostos, nenhum iniciado | [03](../design-system/03-acessibilidade-e-testes.md) | Decisões D-A1 a D-A5 |
-| Integração do Storybook | Planeamento feito (14/12/2026); dependência por aprovar | [04](../design-system/04-planeamento-storybook.md) | Decisões D-S1 a D-S7; não iniciar sem aprovação |
+| Integração do Storybook | Instalado (19/12/2026): S0 a S4 e S6; S5 (addon) e S7 (CI) por fazer | [04](../design-system/04-planeamento-storybook.md) | Addon e CI só com aprovação própria |
 | Plano de implementação por lotes | Consolidado (15/12/2026): ordem global em cinco fases, duplicações e dependências | [05](../design-system/05-plano-de-implementacao.md) | Respostas do proprietário por blocos de decisões (secção 2 do 05); lote L1 sem decisão |
 
 ## 2. Restrições que se aplicam
@@ -114,3 +114,12 @@ sem publicação externa, e com ADR quando a decisão for tomada.
   - Próxima área: rever as decisões D-M1 a D-M5 com o proprietário. Se não houver
     resposta, a área seguinte é o lote L1 de [05](../design-system/05-plano-de-implementacao.md),
     que não depende de decisão desta área.
+- **19/12/2026.** Preparação da Component Library e do Storybook, por pedido do proprietário
+  («faz tudo, mas não migra os componentes»). Decisão registada em
+  [ADR-0039](../decisions/ADR-0039-design-system-storybook-e-acessibilidade.md). Estado por lote
+  em [05](../design-system/05-plano-de-implementacao.md), secção «Execução de 19/12».
+  - Feito: Storybook 11 local, 41 histórias, tema forçado, jsx-a11y reduzido, ligação para saltar
+    conteúdo, testes diretos de componentes, contraste de foco, `busy` no `ConfirmDialog`, tokens sem
+    uso removidos e valores fixos eliminados.
+  - Não feito, de propósito: migração de páginas (L5, L7, L8, L14 a L17), addon de acessibilidade (S5),
+    entrada no CI (S7), histórias de `DataTable` e `NavMenu`, pesos e breakpoints (D-T3, D-T4) e `packages/ui`.
