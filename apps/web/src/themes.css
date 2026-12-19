@@ -1,0 +1,17 @@
+/*
+ * Temas nomeados (ADR-0042).
+ *
+ * Um tema sobrepõe APENAS primitivos (--brand-*, --slate-*). Os tokens semânticos
+ * de styles.css não são redefinidos aqui. Ids registados em src/themes/registry.ts.
+ * O tema central (HG Outline 06) é o :root de styles.css, sem atributo.
+ */
+
+/* Alto contraste: exemplo de tema, não é decisão de marca. */
+:root[data-theme='alto-contraste'] {
+  --brand-navy: #000000;
+  --brand-ice: #ffffff;
+  --brand-teal: #5ef0e0;
+  --brand-teal-ink: #005f58;
+  --brand-teal-hover: #004a45;
+  --slate-600: #334155;
+}

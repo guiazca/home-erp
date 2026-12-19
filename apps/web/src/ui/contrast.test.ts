@@ -74,6 +74,31 @@ describe.each([['claro', light], ['escuro', dark]] as const)('contorno dos campo
   });
 });
 
+/** ADR-0042: every named theme must pass the same pairs in both modes. Themes override primitives only. */
+const themesCss = readFileSync(fileURLToPath(new URL('../themes.css', import.meta.url)), 'utf8');
+const THEME_BLOCKS = [...themesCss.matchAll(/:root\[data-theme='([a-z0-9-]+)'\]\s*\{([^}]*)\}/g)];
+function splitModes(raw: Record<string, string>) {
+  const l: Record<string, string> = {};
+  const d: Record<string, string> = {};
+  for (const [name, value] of Object.entries(raw)) {
+    const pair = LIGHT_DARK.exec(value);
+    l[name] = pair ? pair[1]!.trim() : value;
+    d[name] = pair ? pair[2]!.trim() : value;
+  }
+  return { light: l, dark: d };
+}
+describe.each(THEME_BLOCKS.map((m) => [m[1]!, declarations(m[2]!)] as const))('tema %s', (_id, overrides) => {
+  const { light: tl, dark: td } = splitModes({ ...rootTokens, ...overrides });
+  describe.each([['claro', tl], ['escuro', td]] as const)('modo %s', (_mode, tokens) => {
+    it.each(TEXT_PAIRS)('%s sobre %s ≥ 4.5:1', (fg, bg) => {
+      expect(ratio(resolve(tokens, `--color-${fg}`), resolve(tokens, `--color-${bg}`))).toBeGreaterThanOrEqual(4.5);
+    });
+    it.each(BOUNDARY_PAIRS)('%s sobre %s ≥ 3:1', (fg, bg) => {
+      expect(ratio(resolve(tokens, `--color-${fg}`), resolve(tokens, `--color-${bg}`))).toBeGreaterThanOrEqual(3);
+    });
+  });
+});
+
 /** One definition per token: a second block would be able to drift from the first (ADR-0040). */
 describe('tokens', () => {
   it('não há tema escuro por media query nem bloco duplicado', () => {

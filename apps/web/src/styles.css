@@ -10,6 +10,8 @@
  * Ver ADR-0040. Browsers sem light-dark() (Chrome < 123, Safari < 17.5) veem o tema claro.
  */
 
+@import './themes.css';
+
 :root {
   color-scheme: light dark;
 

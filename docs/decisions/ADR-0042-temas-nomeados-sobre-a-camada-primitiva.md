@@ -1,0 +1,42 @@
+# ADR-0042 — Temas nomeados sobrepõem a camada primitiva
+
+| Campo | Valor |
+| --- | --- |
+| **Estado** | Aceite (19/12/2026) |
+| **Data** | 2026-12-19 |
+| **Gate** | — |
+| **Aprovador** | Proprietário, pedido de 19/12/2026 (o design system tem de aceitar vários temas, com um tema central) |
+| **Estende** | [ADR-0040](ADR-0040-tokens-de-tema-com-light-dark.md) |
+| **Substitui** | — |
+| **Substituído por** | — |
+
+## Contexto
+
+O tema central é a identidade HG Outline 06 ([ADR-0041](ADR-0041-identidade-visual-hg-outline.md)). Outras pessoas podem querer criar e usar temas próprios. Até agora o DS só distinguia claro e escuro, com `light-dark()` nos tokens semânticos (ADR-0040). Não havia forma de um tema nomeado entrar sem editar os tokens semânticos.
+
+## Decisão
+
+1. Um **tema** é um bloco `:root[data-theme='<id>']` em `apps/web/src/themes.css` que sobrepõe **apenas primitivos**: `--brand-*` e `--slate-*`.
+2. Os tokens semânticos (`--color-*`, `--space-*`, etc.) não são redefinidos por temas. Continuam com uma única definição em `styles.css`, e obtêm os valores dos primitivos por `var()`.
+3. O modo claro ou escuro continua a ser decidido por `color-scheme` (sistema ou `data-theme='light'|'dark'`). Um tema nomeado funciona nos dois modos, porque os primitivos são sobrepostos por igual.
+4. Os ids de tema são registados em `apps/web/src/themes/registry.ts`. `light`, `dark` e `auto` são reservados.
+5. Qualquer tema tem de passar, nos dois modos, os mesmos testes de contraste do tema central. O teste `themes.test.ts` falha se um tema registado não tiver bloco, se um bloco não estiver registado, ou se sobrepuser algo que não seja primitivo.
+6. Exemplo incluído: `alto-contraste`. É uma escolha técnica minha, para provar o mecanismo; não é uma decisão de marca.
+
+## Alternativas consideradas
+
+### Alternativa A: redefinir os tokens semânticos em cada tema
+Recusada: multiplica as definições por tema e é exatamente o problema que o ADR-0040 resolveu.
+
+### Alternativa B: temas em runtime, com JavaScript a escrever variáveis CSS
+Recusada por agora: exige um seletor na interface e um sítio para guardar a escolha, o que é uma funcionalidade. O mecanismo CSS fica pronto e o seletor pode vir depois.
+
+## Consequências
+
+### Positivas
+- Um tema novo é um bloco de primitivos e passa a ser testado automaticamente.
+- O tema central e os temas de terceiros usam o mesmo caminho.
+
+### Negativas
+- Um tema que altere primitivos afeta todos os tokens que os usam; isso só é controlável pelo teste de contraste, que cobre os pares de texto e de contorno, não todos os usos.
+- Não há seletor de tema na aplicação. Só o Storybook o usa.
