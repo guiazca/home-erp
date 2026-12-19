@@ -40,9 +40,6 @@ export const ruleContent = (
 
 export const MAX_PHYSICAL_LINES = 20_000;
 
-export const UNLINKABLE =
-  "Não é possível ligar a linha a esse movimento: não corresponde a esta conta e valor, foi anulado ou já tem uma linha deste extrato.";
-
 export type StatementEncoding = "utf-8" | "windows-1252";
 
 export const UTF16_REFUSED =
