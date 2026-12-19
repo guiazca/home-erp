@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 | --- | --- |
-| **Estado** | Proposto |
+| **Estado** | Aceite (19/12/2026) |
 | **Data** | 2026-12-19 |
 | **Gate** | Fora de Gate (ferramenta de teste) |
-| **Aprovador** | (proprietário, por decidir) |
+| **Aprovador** | Proprietário, em 19/12/2026: aprovação geral («aprovo tudo que você achar melhor»), que cobre esta recomendação |
 | **Substitui** | — |
 | **Substituído por** | — |
 
@@ -36,13 +36,13 @@ Ainda não se sabe, medido neste projeto: estabilidade dos percursos, tempo de
 execução no CI, custo de manutenção. Esta decisão baseia-se em características
 conhecidas das ferramentas, não numa comparação executada.
 
-## Decisão proposta
+## Decisão
 
 Adotar **Playwright** como ferramenta E2E, quando o proprietário aprovar esta
 decisão. Manter as verificações de acessibilidade e de contraste do harness atual
 como código próprio do projeto, sobre o mesmo driver, e não as perder na migração.
 
-A recomendação é condicional: só se torna decisão com aprovação explícita.
+Aprovado pelo proprietário a 19/12/2026. A aprovação cobre a escolha da ferramenta e não instala nada: a dependência só entra depois da prova de conceito do plano abaixo e de uma nova aprovação para adicionar a dependência ao projeto.
 
 ## Alternativas consideradas
 
