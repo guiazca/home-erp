@@ -324,6 +324,8 @@ export class TransferPairingService {
             householdId,
             { cardId: card.id, fromAccountId: d.accountId, amount: toMoneyString(amount), date: d.date, statementId, notes: reason, allowExcess },
             actorId,
+            // Keeps the bank text instead of the generic «Pagamento de fatura» (TRC-021).
+            { description: d.description },
           )
         : await this.transactions.createTransferInTx(
           tx,
