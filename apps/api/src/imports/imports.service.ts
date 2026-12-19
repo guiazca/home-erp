@@ -178,6 +178,46 @@ type FileRule = ReturnType<typeof fileDuplicateRule>;
 const UNLINKABLE =
   "Não é possível ligar a linha a esse movimento: não corresponde a esta conta e valor, foi anulado ou já tem uma linha deste extrato.";
 
+export type StatementEncoding = "utf-8" | "windows-1252";
+
+const UTF16_REFUSED =
+  "O ficheiro parece estar em UTF-16. Grave-o como texto UTF-8 (ou Windows-1252) e carregue-o de novo.";
+
+/**
+ * The original bytes of a statement and the text read from them (IMP-021). A client
+ * that sends bytes says how it read them, and the text must be exactly what those
+ * bytes decode to. Without bytes, the text is stored as UTF-8, as before.
+ */
+function statementBytes(input: {
+  content?: string;
+  contentBase64?: string;
+  encoding?: StatementEncoding;
+}): { bytes: Buffer; content: string; encoding: StatementEncoding | null } {
+  if (input.contentBase64 === undefined) {
+    if (input.content === undefined)
+      throw new BadRequestException("Envie o conteúdo do ficheiro.");
+    return { bytes: Buffer.from(input.content, "utf8"), content: input.content, encoding: null };
+  }
+  if (!input.encoding)
+    throw new BadRequestException("Indique a codificação em que o ficheiro foi lido.");
+  const bytes = Buffer.from(input.contentBase64, "base64");
+  const first = bytes[0];
+  const second = bytes[1];
+  if ((first === 0xff && second === 0xfe) || (first === 0xfe && second === 0xff))
+    throw new BadRequestException(UTF16_REFUSED);
+  let content: string;
+  try {
+    content = new TextDecoder(input.encoding, { fatal: input.encoding === "utf-8" }).decode(bytes);
+  } catch {
+    throw new BadRequestException(
+      "O ficheiro não é UTF-8 válido. Grave-o como UTF-8 e carregue-o de novo.",
+    );
+  }
+  if (input.content !== undefined && input.content !== content)
+    throw new BadRequestException("O texto enviado não corresponde ao ficheiro original.");
+  return { bytes, content, encoding: input.encoding };
+}
+
 /** Refuses a line whose occurrence the account already holds, and says what to do. */
 /**
  * PostgreSQL cannot store a NUL and rewrites a lone surrogate, so neither may
@@ -289,10 +329,12 @@ export class ImportsService {
    */
   async createBatch(
     householdId: string,
-    input: {
+    raw: {
       accountId: string;
       filename: string;
-      content: string;
+      content?: string;
+      contentBase64?: string;
+      encoding?: StatementEncoding;
       mapping: ColumnMapping;
       adapter?: string;
     },
@@ -309,6 +351,9 @@ export class ImportsService {
     /** Lines that are not records, with the reason. Only returned here: not persisted. */
     skippedLines: SkippedLine[];
   }> {
+    // The bytes are the original file (IMP-021); the text is what they decode to.
+    const statement = statementBytes(raw);
+    const input = { ...raw, content: statement.content };
     const account = await this.prisma.financialAccount.findFirst({
       where: { id: input.accountId, householdId },
       select: { id: true, currency: true, status: true, type: true },
@@ -391,7 +436,7 @@ export class ImportsService {
     );
 
     // Hash do ficheiro: reimportar o mesmo ficheiro é detetável de imediato.
-    const fileHash = createHash("sha256").update(input.content).digest("hex");
+    const fileHash = createHash("sha256").update(statement.bytes).digest("hex");
 
     // Same file already imported into this account? Warn, never block: the
     // per-record fingerprints still protect against duplicate transactions.
@@ -409,7 +454,7 @@ export class ImportsService {
 
     // Preserve the original file (ADR-0010). The physical key is generated
     // here, never derived from the uploaded name (invariant I10).
-    const original = Buffer.from(input.content, "utf8");
+    const original = statement.bytes;
     const fileId = newId();
     const storageKey = newId();
     await this.storage.put(householdId, storageKey, original);
@@ -425,6 +470,7 @@ export class ImportsService {
             mimeDeclared: "text/csv",
             sizeBytes: original.length,
             sha256: fileHash,
+            textEncoding: statement.encoding,
           },
         });
         await tx.importBatch.create({
@@ -955,19 +1001,21 @@ export class ImportsService {
     if (!batch.fileId) return none;
     const file = await this.prisma.fileObject.findFirst({
       where: { id: batch.fileId, householdId },
-      select: { storageKey: true, sha256: true },
+      select: { storageKey: true, sha256: true, textEncoding: true },
     });
     if (!file) return none;
     let content: string;
     try {
-      content = (await this.storage.get(householdId, file.storageKey)).toString(
-        "utf8",
-      );
+      const bytes = await this.storage.get(householdId, file.storageKey);
+      if (createHash("sha256").update(bytes).digest("hex") !== file.sha256)
+        return none;
+      // Files stored before the encoding was kept are UTF-8 text.
+      content = file.textEncoding
+        ? new TextDecoder(file.textEncoding).decode(bytes)
+        : bytes.toString("utf8");
     } catch {
       return none;
     }
-    if (createHash("sha256").update(content).digest("hex") !== file.sha256)
-      return none;
 
     // An old file the current reader rejects must not fail the preview either.
     try {

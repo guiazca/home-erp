@@ -1418,6 +1418,8 @@ model FileObject {
   sizeBytes    Int
   /// SHA-256 para deduplicação e integridade.
   sha256       String
+  /// Codificação em que o texto foi lido (extratos): UTF-8 ou Windows-1252. Nulo nos ficheiros anteriores.
+  textEncoding String?
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
