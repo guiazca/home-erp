@@ -25,8 +25,18 @@ instalado em produção nem usado com dados reais.** Modelo e questões em abert
 
 Ecrã `/beneficios`. API `/api/v1/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
 `POST /:id/archive|reactivate`, `GET /:id/movements`, `POST /:id/top-ups`,
-`POST /:id/purchases`, `POST /:id/purchases/:txId/reversals`). A anulação usa
-`DELETE /transactions/:id`.
+`POST /:id/purchases`, `POST /:id/purchases/:txId/reversals`, `GET /:id/top-up-matches`).
+A anulação usa `DELETE /transactions/:id`.
+
+**Conciliação de carregamentos (issue #288, só leitura).** `GET /:id/top-up-matches`
+sugere, para cada carregamento, as transferências bancárias da mesma moeda, com o
+mesmo montante exato e até 3 dias de diferença (`TOP_UP_MATCH_WINDOW_DAYS`). Duas
+situações: `SAME_LOAD_AS_TRANSFER`, em que a transferência do banco já carregou o
+cartão (lançar também o carregamento contaria o saldo duas vezes), e
+`POSSIBLE_BANK_SOURCE`, saída bancária sem ligação ao cartão. Não liga nem escreve
+nada. Um carregamento do empregador sem movimento bancário devolve lista vazia, o
+caso normal. A ligação persistida e a confirmação por uma pessoa ficam por fazer:
+precisam de decisão sobre o modelo de ligação antes de se implementar.
 
 ## Casos de aceitação da issue #24
 
@@ -52,7 +62,7 @@ Ecrã `/beneficios`. API `/api/v1/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
 
 1. Um segundo titular **com login** depende de um convite do administrador.
 2. Sem permissões por titular: todos os membros veem todos os cartões.
-3. Só CSV e sem integração com emissores. A validade dos saldos é indicada pelo utilizador em cada carregamento (issue #287, [ADR-0039](../decisions/ADR-0039-validade-saldo-cartoes-alimentacao.md)); não vem do CSV nem do emissor, e o aviso chega só a «Precisa de atenção».
+3. Só CSV e sem integração com emissores. **Decisão (issue #288):** não há integração por emissor no repositório, e não se presume acesso automático. O levantamento de APIs oficiais de emissores **não foi feito** nesta entrega; fica como pendência. Sem uma via oficial verificada e aprovação do proprietário, não se liga nenhum serviço externo. A validade dos saldos é indicada pelo utilizador em cada carregamento (issue #287, [ADR-0039](../decisions/ADR-0039-validade-saldo-cartoes-alimentacao.md)); não vem do CSV nem do emissor, e o aviso chega só a «Precisa de atenção».
 4. A deduplicação reconhece linhas iguais (data, valor e descrição) ou o
    identificador do banco; se o emissor mudar o texto, a linha parece nova. Um
    movimento já registado **à mão** é apenas assinalado como parecido.
