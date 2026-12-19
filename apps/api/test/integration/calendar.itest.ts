@@ -260,3 +260,74 @@ describe('8. isolation and filters', () => {
     expect((await read(S.householdId, '2026-11-01', '2026-12-31', { source: 'MANUAL' })).events).toHaveLength(2);
   });
 });
+
+describe('remove a manual event, with audit (#281)', () => {
+  const REMOVE_NOW = new Date('2026-11-26T12:00:00Z');
+  // Audit actors are user ids (UUID): fixed ones, so each assertion can name its author.
+  const [ACTOR_1, ACTOR_2, ACTOR_3] = [newId(), newId(), newId()];
+
+  it('removes a manual event with no paid occurrence, with its audit row, and touches no money', async () => {
+    const S = await setup('CAL-DEL-OK');
+    const { id } = await calendar.createManual(S.householdId, { title: 'Declaração de IRS', kind: 'TAX', startDate: day('2026-05-31'), frequency: 'ANNUAL' }, ACTOR_1);
+    // A cancelled occurrence is an override too: removing the event removes it with the event.
+    await calendar.setOccurrence(S.householdId, id, day('2026-05-31'), { status: 'CANCELLED' }, ACTOR_1);
+    const before = await snapshot(S.householdId);
+
+    await calendar.deleteManual(S.householdId, id, ACTOR_2);
+
+    expect(await prisma.calendarEvent.count({ where: { id } })).toBe(0);
+    expect(await prisma.calendarEventOverride.count({ where: { eventId: id } })).toBe(0);
+    expect(await only(S.householdId, 'MANUAL')).toEqual([]);
+    const removed = await prisma.auditEvent.findFirstOrThrow({ where: { householdId: S.householdId, action: 'calendar.event_deleted', entityId: id } });
+    expect(removed.actorId).toBe(ACTOR_2);
+    expect(removed.occurredAt).toBeInstanceOf(Date);
+    // Only the event and its audit row changed: no transaction, charge or balance.
+    expect(await snapshot(S.householdId)).toEqual([before[0], before[1], before[2]! - 1, before[3]! + 1]);
+  });
+
+  it('refuses to remove an event with a paid occurrence, and says how to end the series instead', async () => {
+    const S = await setup('CAL-DEL-PAID');
+    const { id } = await calendar.createManual(S.householdId, { title: 'Seguro', kind: 'INSURANCE', startDate: day('2026-01-15'), frequency: 'ANNUAL' });
+    await calendar.setOccurrence(S.householdId, id, day('2026-01-15'), { status: 'PAID' });
+
+    const attempt = calendar.deleteManual(S.householdId, id);
+    await expect(attempt).rejects.toBeInstanceOf(ConflictException);
+    await expect(attempt).rejects.toThrow(/terminar a série/);
+    expect(await prisma.calendarEvent.count({ where: { id } })).toBe(1);
+    expect(await prisma.auditEvent.count({ where: { entityId: id, action: 'calendar.event_deleted' } })).toBe(0);
+  });
+
+  it('household B cannot remove or end the series of A’s event (404)', async () => {
+    const A = await setup('CAL-DEL-ISO-A');
+    const B = await setup('CAL-DEL-ISO-B');
+    const { id } = await calendar.createManual(A.householdId, { title: 'Privado', kind: 'OTHER', startDate: day('2026-12-01') });
+
+    await expect(calendar.deleteManual(B.householdId, id)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(calendar.endSeries(B.householdId, id, REMOVE_NOW)).rejects.toBeInstanceOf(NotFoundException);
+    expect(await prisma.calendarEvent.count({ where: { id } })).toBe(1);
+  });
+
+  it('ends a series with paid occurrences: nothing after today is left, the past stays, and it is audited', async () => {
+    const S = await setup('CAL-END');
+    const { id } = await calendar.createManual(S.householdId, { title: 'Imposto anual', kind: 'TAX', startDate: day('2026-01-15'), frequency: 'ANNUAL' });
+    await calendar.setOccurrence(S.householdId, id, day('2026-01-15'), { status: 'PAID' });
+    expect((await only(S.householdId, 'MANUAL', '2026-01-01', '2027-01-31')).length).toBe(2);
+
+    await calendar.endSeries(S.householdId, id, REMOVE_NOW, ACTOR_3);
+
+    const left = await only(S.householdId, 'MANUAL', '2026-01-01', '2027-01-31');
+    expect(left.map((e) => e.date)).toEqual(['2026-01-15']);
+    const ended = await prisma.calendarEvent.findUniqueOrThrow({ where: { id } });
+    expect(ended.endDate?.toISOString().slice(0, 10)).toBe('2026-11-26');
+    const audit = await prisma.auditEvent.findFirstOrThrow({ where: { householdId: S.householdId, action: 'calendar.series_ended', entityId: id } });
+    expect(audit.actorId).toBe(ACTOR_3);
+  });
+
+  it('ending a series that starts after today is refused: there is no future to end', async () => {
+    const S = await setup('CAL-END-FUTURE');
+    const { id } = await calendar.createManual(S.householdId, { title: 'Futuro', kind: 'OTHER', startDate: day('2027-03-01') });
+    await expect(calendar.endSeries(S.householdId, id, REMOVE_NOW)).rejects.toBeInstanceOf(BadRequestException);
+    expect((await prisma.calendarEvent.findUniqueOrThrow({ where: { id } })).endDate).toBeNull();
+  });
+});
+

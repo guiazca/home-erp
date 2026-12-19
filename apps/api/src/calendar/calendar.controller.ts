@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, BadRequestException } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, BadRequestException } from '@nestjs/common';
 import {
   IsBoolean,
   IsEnum,
@@ -106,6 +106,18 @@ export class CalendarController {
       endDate: optionalDate(dto.endDate),
     };
     return this.calendar.updateManual(householdId, id, input, auth.userId);
+  }
+
+  @Delete('events/:id')
+  @HttpCode(204)
+  remove(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.calendar.deleteManual(householdId, id, auth.userId);
+  }
+
+  @Post('events/:id/end-series')
+  @HttpCode(200)
+  endSeries(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.calendar.endSeries(householdId, id, new Date(), auth.userId);
   }
 
   @Put('events/:id/occurrences/:date')

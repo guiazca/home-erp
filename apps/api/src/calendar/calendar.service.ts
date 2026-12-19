@@ -607,6 +607,54 @@ export class CalendarService {
   }
 
   /**
+   * Removes a manual event that has no paid occurrence (#281). With one it
+   * refuses, and the series can be ended instead. Its occurrence marks go with
+   * it; no transaction, charge or balance is touched.
+   */
+  async deleteManual(householdId: string, id: string, actorId?: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const event = await tx.calendarEvent.findFirst({
+        where: { id, householdId },
+        include: { overrides: { select: { status: true } } },
+      });
+      if (!event) throw new NotFoundException('Evento não encontrado.');
+      if (event.overrides.some((o) => o.status === 'PAID')) {
+        throw new ConflictException(
+          'Este evento tem ocorrências pagas e não pode ser removido. Pode terminar a série.',
+        );
+      }
+      await tx.calendarEvent.delete({ where: { id } });
+      await this.audit(tx, householdId, 'calendar.event_deleted', id, actorId);
+    });
+  }
+
+  /**
+   * Ends a manual series at today's household date: no occurrence after today
+   * remains, and the past stays (ADR-0033, item 6). A series that starts after
+   * today has nothing to end, so it is refused.
+   */
+  async endSeries(householdId: string, id: string, now: Date = new Date(), actorId?: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
+      const event = await tx.calendarEvent.findFirst({
+        where: { id, householdId },
+        include: { household: { select: { timezone: true } } },
+      });
+      if (!event) throw new NotFoundException('Evento não encontrado.');
+      const today = todayIn(event.household.timezone, now);
+      if (event.startDate > today) {
+        throw new BadRequestException('A série começa depois de hoje: não há ocorrências a terminar.');
+      }
+      // Never extends a series that already ends earlier.
+      const endDate = event.endDate && event.endDate < today ? event.endDate : today;
+      if (event.endDate?.getTime() === endDate.getTime()) return;
+      await tx.calendarEvent.update({ where: { id }, data: { endDate } });
+      await this.audit(tx, householdId, 'calendar.series_ended', id, actorId, `até ${formatIso(endDate)}`);
+    });
+  }
+
+  /**
    * Marks, moves or restores ONE occurrence. Idempotent: the same request twice
    * leaves the same state. Marking as paid records no expense.
    */

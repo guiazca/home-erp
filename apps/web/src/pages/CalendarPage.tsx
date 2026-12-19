@@ -2,7 +2,7 @@ import { canWrite } from '../lib/permissions';
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { api, type Me, type Transaction } from '../lib/api';
+import { ApiError, api, type Me, type Transaction } from '../lib/api';
 import {
   SOURCE_LABELS,
   STATUS_LABELS,
@@ -238,6 +238,23 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
       onClose();
     },
   });
+  const [confirmingRemoval, setConfirmingRemoval] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => api.del(`/calendar/events/${event.manual!.eventId}`),
+    onSuccess: () => {
+      refresh();
+      onClose();
+    },
+  });
+  const endSeries = useMutation({
+    mutationFn: () => api.post(`/calendar/events/${event.manual!.eventId}/end-series`),
+    onSuccess: () => {
+      refresh();
+      onClose();
+    },
+  });
+  // The server refuses a removal with a paid occurrence (409): then the series can be ended instead.
+  const refusedBecausePaid = remove.error instanceof ApiError && remove.error.status === 409;
   const money = (v: string | null) => (v && event.currency ? formatMoney(v, event.currency, locale) : 'por saber');
 
   return (
@@ -276,6 +293,23 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
             </div>
           </div>
           )}
+          {writable && (
+            <div className="row">
+              {!confirmingRemoval ? (
+                <Button variant="secondary" onClick={() => setConfirmingRemoval(true)}>Remover evento</Button>
+              ) : (
+                <>
+                  <span>Remover «{event.title}»? Não se pode desfazer.</span>
+                  <Button variant="secondary" onClick={() => remove.mutate()} busy={remove.isPending}>Confirmar remoção</Button>
+                  <Button variant="secondary" onClick={() => setConfirmingRemoval(false)}>Não remover</Button>
+                </>
+              )}
+              {refusedBecausePaid && (
+                <Button variant="secondary" onClick={() => endSeries.mutate()} busy={endSeries.isPending}>Terminar a série</Button>
+              )}
+            </div>
+          )}
+          {writable && <ErrorAlert error={remove.error ?? endSeries.error} />}
           <p className="small muted">Marcar como concluído não regista nenhuma despesa.</p>
         </>
       ) : (
