@@ -8,6 +8,7 @@ name: CI
 #   - always: secret scan (documentation can leak a secret too), release
 #     consistency and release tests (some of them read documentation);
 #   - code changes: lint, typecheck, unit tests, build;
+#   - design-system changes (components, stories, Storybook): also the Storybook static build;
 #   - API, database or dependency changes: also PostgreSQL integration tests.
 # A newer pull request run cancels the previous one of that pull request. Other
 # runs (main, manual) are never cancelled by a newer one: each push to main is
@@ -97,6 +98,11 @@ jobs:
       - name: Build
         if: steps.scope.outputs.code == 'true'
         run: pnpm build
+      # Only when the design system or its Storybook changed (scripts/ci-scope.sh); the build
+      # catches stories and docs that do not compile, which typecheck alone does not run.
+      - name: Storybook build
+        if: steps.scope.outputs.storybook == 'true'
+        run: pnpm --filter @home-erp/web build-storybook
 
       # Started only when needed (a `services:` container would start always).
       # The same script is part of the release verification.

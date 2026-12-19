@@ -30,10 +30,21 @@ function scopeOf(files, baseOverride) {
 }
 
 // The scope is written as one `name=value` pair per key, in this order.
-const KEYS = ['code', 'database', 'api', 'web', 'other', 'all'];
+const KEYS = ['code', 'database', 'api', 'web', 'other', 'storybook', 'all'];
 const scope = (flags) => KEYS.map((key) => `${key}=${flags[key] ? 'true' : 'false'}`).join(' ');
 const NOTHING = {};
-const EVERYTHING = { code: true, database: true, api: true, web: true, other: true, all: true };
+const EVERYTHING = { code: true, database: true, api: true, web: true, other: true, storybook: true, all: true };
+
+test('design-system changes also run the Storybook build', () => {
+  assert.equal(scopeOf(['apps/web/src/ui/index.tsx']), scope({ code: true, web: true, storybook: true }));
+  assert.equal(scopeOf(['apps/web/src/ui/stories/campos/field.stories.tsx']), scope({ code: true, web: true, storybook: true }));
+  assert.equal(scopeOf(['apps/web/.storybook/main.ts']), scope({ code: true, web: true, storybook: true }));
+  assert.equal(scopeOf(['apps/web/src/styles.css']), scope({ code: true, web: true, storybook: true }));
+});
+
+test('application changes outside the design system do not run the Storybook build', () => {
+  assert.equal(scopeOf(['apps/web/src/pages/AccountsPage.tsx']), scope({ code: true, web: true }));
+});
 
 test('documentation only: nothing runs', () => {
   assert.equal(scopeOf(['docs/a.md', 'README.md', 'apps/web/src/ui/README.md', 'docs/x/y.png']), scope(NOTHING));
