@@ -135,6 +135,85 @@ export class LedgerService {
   }
 
   /**
+   * Como `createTransaction`, para várias transações de uma vez, dentro de uma
+   * transação que o chamador já abriu (uma compra em prestações). Cada uma passa
+   * pelas mesmas verificações. Os ownership e as contas abertas são verificados
+   * uma vez para o conjunto, e as escritas são em lote: é isto que mantém o
+   * trabalho dentro do limite de tempo da transação (PRF-003, #156).
+   */
+  async createTransactionsBatch(inputs: CreateTransactionInput[], tx: Prisma.TransactionClient): Promise<string[]> {
+    if (inputs.length === 0) return [];
+    const [first] = inputs as [CreateTransactionInput];
+    for (const input of inputs) {
+      if (input.householdId !== first.householdId || input.kind !== first.kind) {
+        throw new BadRequestException('Um lote de transações tem de ser do mesmo household e do mesmo tipo.');
+      }
+      this.assertBalanced(input.postings);
+    }
+
+    const allPostings = inputs.flatMap((input) => input.postings);
+    await this.assertOwnership(tx, first.householdId, allPostings);
+    await this.assertAccountsOpen(tx, { ...first, postings: allPostings });
+
+    const ids = inputs.map(() => newId());
+    await tx.transaction.createMany({
+      data: inputs.map((input, i) => ({
+        id: ids[i]!,
+        householdId: input.householdId,
+        kind: input.kind,
+        status: input.status ?? 'CLEARED',
+        description: input.description,
+        notes: input.notes,
+        date: input.date,
+        merchantId: input.merchantId,
+        tags: input.tags ?? [],
+        provenance: input.provenance ?? 'MANUAL',
+        cardStatementId: input.cardStatementId,
+        installmentId: input.installmentId,
+        expectedChargeId: input.expectedChargeId,
+        importedRecordId: input.importedRecordId,
+        billId: input.billId,
+        idempotencyKey: input.idempotencyKey,
+        reversalOfId: input.reversalOfId,
+        benefitValidUntil: input.benefitValidUntil,
+      })),
+    });
+
+    await tx.posting.createMany({
+      data: inputs.flatMap((input, i) =>
+        input.postings.map((p) => ({
+          id: newId(),
+          transactionId: ids[i]!,
+          accountId: p.accountId,
+          categoryId: p.categoryId,
+          amount: new Prisma.Decimal(toDecimal(p.amount).toString()),
+          currency: p.currency.toUpperCase(),
+          baseAmount: p.baseAmount !== undefined ? new Prisma.Decimal(toDecimal(p.baseAmount).toString()) : undefined,
+          baseCurrency: p.baseCurrency?.toUpperCase(),
+          exchangeRateId: p.exchangeRateId,
+          memo: p.memo,
+        })),
+      ),
+    });
+
+    // Auditoria na mesma transação, uma por transação, como no caminho unitário.
+    await tx.auditEvent.createMany({
+      data: inputs.map((input, i) => ({
+        id: newId(),
+        householdId: input.householdId,
+        actorType: 'HUMAN',
+        actorId: input.actorId,
+        action: `transaction.created.${input.kind.toLowerCase()}`,
+        entityType: 'Transaction',
+        entityId: ids[i]!,
+        idempotencyKey: input.idempotencyKey,
+      })),
+    });
+
+    return ids;
+  }
+
+  /**
    * A soma das linhas tem de ser zero — por moeda.
    *
    * Uma transferência internacional tem duas moedas, e cada uma fecha contra a
