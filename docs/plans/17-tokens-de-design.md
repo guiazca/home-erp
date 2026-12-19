@@ -134,7 +134,8 @@ Por pedido do proprietário, com [ADR-0039](../decisions/ADR-0039-design-system-
 - **D-T3:** por fazer (exige revisão visual).
 - **D-T4:** por fazer (alteraria o layout).
 - **D-T5:** sem ícones.
-- **D-T6:** feito como seletor CSS `:root[data-theme='dark']`, sem botão de tema.
+- **D-T6:** feito com `color-scheme` e `light-dark()` (ADR-0040), sem botão de tema. A versão anterior, com espelho duplicado, foi removida.
+- **Pendente:** pesos 550 e 650 (D-T3) e breakpoints (D-T4) continuam por normalizar, porque mudam o aspeto e precisam de revisão nas páginas.
 - `--leading-normal`, `--focus-ring-width`, `--focus-ring-offset` e `--overlay-bg` acrescentados.
 
 ## 7. Limitações desta versão

@@ -31,9 +31,9 @@ sem registo.
    cobertos `Button`, `Alert`, `ErrorAlert`, `Loading`, `EmptyState`, `QueryState`,
    `ConfirmDialog`, `TextField`, `SelectField`, `MoneyField`, `DecimalInput`, `FormCard` e
    `StatCard`. `DataTable` e `NavMenu` ficam de fora (D-S7).
-3. **Tema forçado.** O seletor `:root[data-theme='dark']` espelha o tema escuro automático.
-   Um teste em `ui/contrast.test.ts` falha se os dois divergirem. Não há botão de tema na
-   aplicação (D-T6).
+3. **Tema forçado.** Feito com `color-scheme` e `light-dark()`, sem bloco duplicado.
+   Ver [ADR-0040](ADR-0040-tokens-de-tema-com-light-dark.md), que substitui o espelho manual
+   descrito anteriormente.
 4. **Acessibilidade.** `eslint-plugin-jsx-a11y` 6.10.2 na raiz, com um conjunto reduzido
    de regras (texto alternativo, ARIA válido, `lang`, títulos de iframe e `tabindex`
    positivo). Ligação «Saltar para o conteúdo» no `App`, com `id="conteudo"` no `<main>`.
