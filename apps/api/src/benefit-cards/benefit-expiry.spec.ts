@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { summarizeValidity } from './benefit-expiry';
+import { remainingByValidity, summarizeValidity } from './benefit-expiry';
 
 const TODAY = '2026-12-19';
 
@@ -83,5 +83,52 @@ describe('summarizeValidity', () => {
   it('rejects a negative or fractional alert window', () => {
     expect(() => summarizeValidity([], TODAY, -1)).toThrow();
     expect(() => summarizeValidity([], TODAY, 1.5)).toThrow();
+  });
+});
+
+describe('remainingByValidity', () => {
+  it('consumes the balance expiring soonest first, so alerts see what is really left', () => {
+    const remaining = remainingByValidity(
+      [
+        { amount: '50.00', validUntil: '2027-06-30' },
+        { amount: '30.00', validUntil: '2027-01-10' },
+      ],
+      '40.00',
+    );
+    expect(remaining).toEqual([
+      { amount: '0', validUntil: '2027-01-10' },
+      { amount: '40', validUntil: '2027-06-30' },
+    ]);
+  });
+
+  it('consumes buckets without a validity last, after the dated ones', () => {
+    const remaining = remainingByValidity(
+      [
+        { amount: '20.00', validUntil: null },
+        { amount: '10.00', validUntil: '2027-01-10' },
+      ],
+      '15.00',
+    );
+    expect(remaining).toEqual([
+      { amount: '0', validUntil: '2027-01-10' },
+      { amount: '15', validUntil: null },
+    ]);
+  });
+
+  it('rejects spending that exceeds the loads', () => {
+    expect(() => remainingByValidity([{ amount: '10.00', validUntil: null }], '11.00')).toThrow(/saldo/i);
+  });
+
+  it('feeds summarizeValidity with the true remainder', () => {
+    const remaining = remainingByValidity(
+      [
+        { amount: '50.00', validUntil: '2027-06-30' },
+        { amount: '30.00', validUntil: '2027-01-10' },
+      ],
+      '40.00',
+    );
+    const report = summarizeValidity(remaining, TODAY, 30);
+    expect(report.scheduled).toEqual([{ validUntil: '2027-06-30', amount: '40' }]);
+    expect(report.alert).toBe(false);
   });
 });

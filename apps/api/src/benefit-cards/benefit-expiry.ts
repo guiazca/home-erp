@@ -1,5 +1,5 @@
 import { addDays, formatIso, parseIso } from '../shared/dates';
-import { add, toDecimal, type MoneyInput } from '../shared/money';
+import { add, subtract, toDecimal, type MoneyInput } from '../shared/money';
 
 /**
  * Validade dos saldos de cartões alimentação (issue #287).
@@ -66,6 +66,7 @@ export function summarizeValidity(
 
   for (const bucket of buckets) {
     assertAmount(bucket.amount);
+    if (toDecimal(bucket.amount).isZero()) continue;
     if (bucket.validUntil === null) {
       withoutValidity.push(bucket.amount);
       continue;
@@ -93,4 +94,38 @@ export function summarizeValidity(
     expired: add(...expiredParts).toFixed(),
     alert: expiringSoon.length > 0,
   };
+}
+
+/**
+ * Saldo que resta em cada parcela depois de consumido `consumed`. Consome
+ * primeiro a parcela que expira mais cedo e as sem validade por último, para que
+ * os alertas vejam o que realmente sobra. Devolve as parcelas por ordem de
+ * validade (sem validade no fim).
+ */
+export function remainingByValidity(
+  buckets: ValidityBucket[],
+  consumed: MoneyInput,
+): { amount: string; validUntil: string | null }[] {
+  assertAmount(consumed);
+  for (const bucket of buckets) {
+    assertAmount(bucket.amount);
+    if (bucket.validUntil !== null) assertDay(bucket.validUntil);
+  }
+  const total = add(...buckets.map((b) => b.amount));
+  let toConsume = toDecimal(consumed);
+  if (toConsume.greaterThan(total)) throw new Error('O consumo excede o saldo disponível.');
+
+  const ordered = [...buckets].sort((a, b) => {
+    if (a.validUntil === b.validUntil) return 0;
+    if (a.validUntil === null) return 1;
+    if (b.validUntil === null) return -1;
+    return a.validUntil < b.validUntil ? -1 : 1;
+  });
+
+  return ordered.map((bucket) => {
+    const amount = toDecimal(bucket.amount);
+    const take = amount.lessThan(toConsume) ? amount : toConsume;
+    toConsume = subtract(toConsume, take);
+    return { amount: subtract(amount, take).toFixed(), validUntil: bucket.validUntil };
+  });
 }
