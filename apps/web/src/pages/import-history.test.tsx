@@ -43,7 +43,7 @@ const open = (preview: { status?: number; body: unknown }) => {
 };
 
 describe('import history: where each line went (TRC-008)', () => {
-  it('opens a batch and shows each destination, saying that reasons are not stored', async () => {
+  it('opens a batch and shows each destination, with the stored reason of a line not imported', async () => {
     open({
       body: {
         account: { currency: 'EUR' },
@@ -51,16 +51,20 @@ describe('import history: where each line went (TRC-008)', () => {
           line(2, { imported: true, transaction: { id: 't-1', status: 'CLEARED' } }),
           line(3, { imported: true, transaction: { id: 't-2', status: 'CANCELLED' } }),
           line(4, { imported: false, transaction: null }),
+          line(5, { imported: false, transaction: null, refusal: { kind: 'REFUSED', reason: 'Escolha uma categoria para esta linha.' } }),
+          line(6, { imported: false, transaction: null, refusal: { kind: 'SKIPPED', reason: 'Esta linha já foi importada.' } }),
         ],
       },
     });
     fireEvent.click(await screen.findByRole('button', { name: /Ver linhas/ }));
     const list = await screen.findByRole('list', { name: 'Linhas da importação' });
-    const [first, second, third] = [...list.querySelectorAll('li')].map((li) => li.textContent);
+    const [first, second, third, refused, skipped] = [...list.querySelectorAll('li')].map((li) => li.textContent);
     expect(first).toContain('lançamento t-1 (não anulado)');
     expect(second).toContain('lançamento t-2 (anulado)');
     expect(third).toContain('Não importada');
-    expect(screen.getByText(/não fica guardado/)).toBeTruthy();
+    expect(refused).toContain('Recusada: Escolha uma categoria para esta linha.');
+    expect(skipped).toContain('Ignorada: Esta linha já foi importada.');
+    expect(screen.getByText(/motivo de uma linha não importada fica guardado/)).toBeTruthy();
   });
 
   it('shows a failure as a failure, not as a batch without lines', async () => {

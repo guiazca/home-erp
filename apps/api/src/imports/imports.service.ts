@@ -882,11 +882,17 @@ export class ImportsService {
   /**
    * What became of each line (TRC-008): whether it was imported and the movement
    * it stands for. A link prevails: reconciling moves lines to a new movement.
-   * Why a line was not imported is not stored.
+   * Why a line was not imported: the reason of the last confirmation that refused
+   * or skipped it. Lines confirmed before this was stored have none.
    */
   private async destinations(
     householdId: string,
-    records: Array<{ id: string; isImported: boolean }>,
+    records: Array<{
+      id: string;
+      isImported: boolean;
+      refusal: "REFUSED" | "SKIPPED" | null;
+      refusalReason: string | null;
+    }>,
   ) {
     const ids = records.map((r) => r.id);
     const [own, linked] = await Promise.all([
@@ -915,10 +921,19 @@ export class ImportsService {
         status: l.transaction.status,
       });
     return new Map(
-      records.map((r) => [
-        r.id,
-        { imported: r.isImported, transaction: movements.get(r.id) ?? null },
-      ]),
+      records.map((r) => {
+        const transaction = movements.get(r.id) ?? null;
+        // Only a line that is neither imported nor standing for a movement has a refusal to show.
+        const refused = !r.isImported && !transaction && r.refusal;
+        return [
+          r.id,
+          {
+            imported: r.isImported,
+            transaction,
+            refusal: refused ? { kind: refused, reason: r.refusalReason } : null,
+          },
+        ];
+      }),
     );
   }
 
@@ -1381,6 +1396,21 @@ export class ImportsService {
         errors.push({ recordId: selection.recordId, message: error.message });
       }
     }
+
+    // Why each selection did not book is kept on the line (TRC-008). A line that
+    // booked, or was linked, loses any reason an earlier confirmation stored.
+    const failed = new Map<string, { refusal: "REFUSED" | "SKIPPED"; refusalReason: string }>();
+    for (const e of errors) failed.set(e.recordId, { refusal: "REFUSED", refusalReason: e.message });
+    for (const s of skippedLines) failed.set(s.recordId, { refusal: "SKIPPED", refusalReason: s.reason });
+    const booked = ordered.map((s) => s.recordId).filter((id) => !failed.has(id));
+    // Annotations only: each line's movement is already settled above, so no transaction is needed.
+    if (booked.length > 0)
+      await this.prisma.importedRecord.updateMany({
+        where: { batchId, id: { in: booked } },
+        data: { refusal: null, refusalReason: null },
+      });
+    for (const [id, data] of failed)
+      await this.prisma.importedRecord.updateMany({ where: { batchId, id }, data });
 
     // The counter and the audit of each line were written with it. Here only the
     // batch closes: not with refused lines, which can be corrected and retried,
