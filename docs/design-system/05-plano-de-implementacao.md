@@ -16,6 +16,33 @@ substitui: cada lote mantém a definição do seu documento de origem. Aqui fica
 
 ---
 
+## Execução de 19/12/2026
+
+Pedido do proprietário: fazer tudo, sem migrar páginas. Decisões em
+[ADR-0043](../decisions/ADR-0043-design-system-storybook-e-acessibilidade.md).
+
+| Lote | Estado | Nota |
+| --- | --- | --- |
+| L1 | Feito | Testes diretos de `Alert`, `Loading`, `EmptyState`, `StatCard`, `SelectField`, `DecimalInput` |
+| L2 | Parcial | `showModal` não existe no jsdom; o foco preso fica para o browser |
+| L3a | Feito | Anel de foco e texto sobre `surface-raised` em `contrast.test.ts` |
+| L3b | Não necessário | A fronteira dos campos já cumpre 3:1 desde UI-012 |
+| L4 | Feito | `TextField` e `SelectField` fundem a descrição do chamador |
+| L5, L7, L8, L14–L17 | Não feito | Migração de páginas, excluída por pedido |
+| L6 | Feito | `ConfirmDialog` com `busy` |
+| L9 | Não necessário | Mesma razão de L3b |
+| L10 | Feito | `eslint-plugin-jsx-a11y` com conjunto reduzido |
+| L11 | Feito | Ligação «Saltar para o conteúdo» no `App` |
+| L12 | Feito | Tokens sem uso removidos; valores fixos eliminados em `styles.css` (a página `DocumentInboxPage` e `BudgetPage` mantêm fallbacks, por ficarem fora do âmbito) |
+| L13 | Parcial | T5 (foco e sobreposição) e T6 (tema forçado) feitos; T2 (pesos) e T4 (breakpoints) por fazer |
+| L18 (S0) | Feito | ADR-0043 |
+| L19 (S1) | Feito | `.storybook/`, scripts e `build-storybook` |
+| L20 (S2), L21 (S3) | Feito | Histórias de campos, `Alert`, estados e `ConfirmDialog` |
+| L22 (S4) | Parcial | `StatCard` feito; `DataTable` e `NavMenu` por fazer (D-S7) |
+| L23 (S5) | Não feito | Addon de acessibilidade exige aprovação própria |
+| L24 (S6) | Feito | Seletor de tema no Storybook |
+| L25 (S7) | Não feito | Entrada no CI exige aprovação própria |
+
 ## 1. Princípios de execução
 
 1. **Um lote, um PR.** Lotes de páginas (C4, C5, A8, T7) são **um PR por página**.

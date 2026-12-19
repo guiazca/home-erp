@@ -1,8 +1,10 @@
 # Component Library e Storybook — documentação de trabalho
 
-**Estado (05/12/2026):** só documentação. **Não existe** biblioteca de componentes
-em pacote próprio (`packages/ui`), **não existe** Storybook e **não há dependências
-novas**. Os componentes vivem em `apps/web/src/ui/`, conforme a
+**Estado (19/12/2026):** Storybook local instalado e histórias para a maioria dos
+componentes ([ADR-0043](../decisions/ADR-0043-design-system-storybook-e-acessibilidade.md)).
+**Não existe** pacote próprio (`packages/ui`). Os documentos abaixo são de **05/12/2026 e
+anteriores**: o estado atual está no ADR e no [plano 05](05-plano-de-implementacao.md).
+Antes, o texto dizia que não havia Storybook nem dependências novas. Os componentes vivem em `apps/web/src/ui/`, conforme a
 [proposta de 26/11](../plans/13-design-system-proposta.md) e o
 [README de `ui/`](../../apps/web/src/ui/README.md).
 

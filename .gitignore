@@ -82,3 +82,6 @@ tmp/
 temp/
 .cache/
 /apps/api/data/
+
+# Build estático do Storybook (local, nunca publicado)
+/apps/web/storybook-static/
