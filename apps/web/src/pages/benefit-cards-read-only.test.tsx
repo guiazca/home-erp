@@ -21,6 +21,8 @@ const overview: BenefitOverview = {
       holderPersonId: null, status: 'ACTIVE', notes: null, openingBalance: '0.000000', hasMovements: false,
       balance: '120.000000', expectedTopUp: null,
       month: { topUps: '0.000000', spent: '0.000000', topUpDifference: '0.000000' },
+      validity: { withoutValidity: '0', scheduled: [], expiringSoon: [], expired: '0', alert: false },
+      validityAlertDays: 30,
     },
   ],
   totalsByCurrency: [{ currency: 'EUR', balance: '120.000000' }],

@@ -17,6 +17,18 @@ export interface BenefitCard {
   balance: string;
   expectedTopUp: { amount: string; day: number | null } | null;
   month: { topUps: string; spent: string; topUpDifference: string | null };
+  /** Balance split by the validity the user registered on its loads (issue #287). */
+  validity: BenefitValidity;
+  /** Days before a validity end that asks for attention. */
+  validityAlertDays: number;
+}
+
+export interface BenefitValidity {
+  withoutValidity: string;
+  scheduled: Array<{ validUntil: string; amount: string }>;
+  expiringSoon: Array<{ validUntil: string; amount: string }>;
+  expired: string;
+  alert: boolean;
 }
 
 export interface BenefitOverview {
