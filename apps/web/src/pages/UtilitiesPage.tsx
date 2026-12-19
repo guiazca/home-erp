@@ -6,6 +6,7 @@ import { amountRule, quantityRule, toApiDecimal } from '../lib/amount';
 import type { ContractItem } from '../lib/contracts';
 import { BillPayments } from './ContractsPage';
 import { BillSettlement } from './BillSettlement';
+import { ConsumptionPanel } from './ConsumptionPanel';
 import { DecimalInput, ErrorAlert, QueryState } from '../ui';
 import { canWrite } from '../lib/permissions';
 
@@ -22,6 +23,26 @@ const serviceLabel = (t: string | null) => (t ? (SERVICE_TYPES[t.toLowerCase()] 
 
 /** Faturas por página na lista do fornecedor (DE-12). */
 const BILL_PAGE = 20;
+
+/** Linhas com valor preenchido. Só se convertem ao enviar, como os outros montantes. */
+function billLines(amounts: Record<keyof typeof BILL_LINE_LABELS, string>, currency: string) {
+  const lines = (Object.keys(BILL_LINE_LABELS) as Array<keyof typeof BILL_LINE_LABELS>)
+    .filter((type) => amounts[type].trim() !== '')
+    .map((type) => ({
+      description: BILL_LINE_LABELS[type],
+      lineType: type,
+      amount: toApiDecimal(amounts[type], amountRule(currency, true)),
+    }));
+  return lines.length > 0 ? lines : undefined;
+}
+
+/** Tipos de linha que o formulário de fatura preenche (a API aceita os mesmos). */
+const BILL_LINE_LABELS = {
+  ENERGY: 'Consumo',
+  TAX: 'Impostos',
+  FIXED_FEE: 'Taxa fixa',
+  OTHER: 'Outros encargos',
+} as const;
 interface BillListPage {
   items: BillHistoryItem[];
   nextCursor: string | null;
@@ -208,6 +229,7 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
             setShowBill(false);
             void queryClient.invalidateQueries({ queryKey: ['bill-history', provider.id] });
             void queryClient.invalidateQueries({ queryKey: ['bill-list', provider.id] });
+            void queryClient.invalidateQueries({ queryKey: ['bill-consumption', provider.id] });
           }}
         />
       )}
@@ -321,6 +343,8 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
           {openBill && (
             <BillPayments key={openBill.id} billId={openBill.id} currency={openBill.currency} locale={locale} writable={canWrite(me)} />
           )}
+
+          <ConsumptionPanel providerId={provider.id} locale={locale} />
 
           <h2 style={{ marginTop: 'var(--space-6)' }}>Comparar períodos</h2>
           <div className="card stack">
@@ -469,6 +493,9 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
   const [unit, setUnit] = useState(provider.serviceType === 'water' ? 'm³' : provider.serviceType === 'gas' ? 'm³' : 'kWh');
   const [previousReading, setPrev] = useState('');
   const [currentReading, setCur] = useState('');
+  const [readingKind, setReadingKind] = useState('');
+  // Valores por tipo de linha: sem eles, a separação entre consumo, impostos e taxas não existe.
+  const [lineAmounts, setLineAmounts] = useState({ ENERGY: '', TAX: '', FIXED_FEE: '', OTHER: '' });
 
   const create = useMutation({
     mutationFn: () =>
@@ -486,6 +513,8 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
         consumptionUnit: consumption || previousReading || currentReading ? unit : undefined,
         previousReading: previousReading ? toApiDecimal(previousReading, quantityRule(true)) : undefined,
         currentReading: currentReading ? toApiDecimal(currentReading, quantityRule(true)) : undefined,
+        readingKind: consumption && readingKind ? readingKind : undefined,
+        lines: billLines(lineAmounts, currency),
       }),
     onSuccess: onDone,
   });
@@ -524,6 +553,19 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
           <label htmlFor="b-due">Vencimento</label>
           <input id="b-due" type="date" value={dueDate} onChange={(e) => setDue(e.target.value)} required />
         </div>
+      </div>
+      <div className="form-row">
+        {(Object.keys(BILL_LINE_LABELS) as Array<keyof typeof BILL_LINE_LABELS>).map((type) => (
+          <div className="field" key={type}>
+            <label htmlFor={`b-line-${type}`}>{`${BILL_LINE_LABELS[type]} (${currency}, opcional)`}</label>
+            <DecimalInput
+              id={`b-line-${type}`}
+              value={lineAmounts[type]}
+              onChange={(value) => setLineAmounts((prev) => ({ ...prev, [type]: value }))}
+              rule={amountRule(currency, true)}
+            />
+          </div>
+        ))}
       </div>
       <div className="form-row">
         {ownContracts.length > 0 && (
@@ -568,6 +610,14 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
         <div className="field">
           <label htmlFor="b-unit">Unidade</label>
           <input id="b-unit" value={unit} maxLength={20} onChange={(e) => setUnit(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor="b-reading">Tipo de leitura</label>
+          <select id="b-reading" value={readingKind} onChange={(e) => setReadingKind(e.target.value)}>
+            <option value="">Não indicada</option>
+            <option value="ACTUAL">Real</option>
+            <option value="ESTIMATED">Estimada</option>
+          </select>
         </div>
         <div className="field">
           <label htmlFor="b-prev">Leitura anterior</label>
