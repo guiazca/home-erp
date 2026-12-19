@@ -134,6 +134,8 @@ describe('UI-027: editing without movements', () => {
       id: 'm1', name: 'Refeição Ficticia', currency: 'EUR', country: 'PT', issuerName: null, lastFour: null, holderPersonId: null,
       status: 'ACTIVE', balance: '50.000000', openingBalance: '50.000000', hasMovements: false, expectedTopUp: null,
       month: { topUps: '0.000000', spent: '0.000000', topUpDifference: null },
+      validity: { withoutValidity: '0', scheduled: [], expiringSoon: [], expired: '0', alert: false },
+      validityAlertDays: 30,
     };
     const calls = mockApi({
       'GET /benefit-cards': { body: { cards: [card], totalsByCurrency: [], monthByCategory: [] } },
@@ -178,6 +180,8 @@ describe('a historical sub-cent residue can be reversed from the screen', () => 
       id: 'm1', name: 'Refeição Ficticia', currency: 'EUR', country: 'PT', issuerName: null, lastFour: null, holderPersonId: null,
       status: 'ACTIVE', balance: '40.000000', openingBalance: '50.000000', hasMovements: true, expectedTopUp: null,
       month: { topUps: '0.000000', spent: '0.000000', topUpDifference: null },
+      validity: { withoutValidity: '0', scheduled: [], expiringSoon: [], expired: '0', alert: false },
+      validityAlertDays: 30,
     };
     const purchase = {
       transactionId: 't1', date: '2026-11-01', kind: 'EXPENSE', status: 'CLEARED', description: 'Compra Ficticia', category: 'Despesa',

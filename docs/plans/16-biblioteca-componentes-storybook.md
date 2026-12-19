@@ -1,6 +1,6 @@
 # Biblioteca de componentes e Storybook — plano mestre
 
-**Estado:** Storybook local instalado (19/12/2026, [ADR-0039](../decisions/ADR-0039-design-system-storybook-e-acessibilidade.md)).
+**Estado:** Storybook local instalado (19/12/2026, [ADR-0043](../decisions/ADR-0043-design-system-storybook-e-acessibilidade.md)).
 `packages/ui` **não existe**, por decisão do ADR. A biblioteca vive em `apps/web/src/ui/`
 (extensão E3, 26/11/2026).
 **Última atualização:** 19/12/2026.
@@ -116,10 +116,17 @@ sem publicação externa, e com ADR quando a decisão for tomada.
     que não depende de decisão desta área.
 - **19/12/2026.** Preparação da Component Library e do Storybook, por pedido do proprietário
   («faz tudo, mas não migra os componentes»). Decisão registada em
-  [ADR-0039](../decisions/ADR-0039-design-system-storybook-e-acessibilidade.md). Estado por lote
+  [ADR-0043](../decisions/ADR-0043-design-system-storybook-e-acessibilidade.md). Estado por lote
   em [05](../design-system/05-plano-de-implementacao.md), secção «Execução de 19/12».
   - Feito: Storybook 11 local, 41 histórias, tema forçado, jsx-a11y reduzido, ligação para saltar
     conteúdo, testes diretos de componentes, contraste de foco, `busy` no `ConfirmDialog`, tokens sem
     uso removidos e valores fixos eliminados.
   - Não feito, de propósito: migração de páginas (L5, L7, L8, L14 a L17), addon de acessibilidade (S5),
     entrada no CI (S7), histórias de `DataTable` e `NavMenu`, pesos e breakpoints (D-T3, D-T4) e `packages/ui`.
+- **19/12/2026.** Padrão de filtros e listas ([07](../design-system/07-necessidades-por-modulo.md), secção 5.1),
+  sobre `origin/main` `69304ce`. Medidos três ecrãs com filtros (Calendário, Investimentos,
+  Transações): três marcações, dois modelos de filtragem (servidor e cliente) e nenhum
+  botão de reposição. Recomendação: não criar componente agora; alinhar a marcação (F1) e
+  decidir a reposição (D-F1, D-F2). Sem alterações ao código.
+  - Próxima área: rever o lote F1 quando houver resposta a D-F2; sem resposta, fechar o
+    padrão de pesquisa (campos `type="search"` de Contratos e Ferramentas de cartão).

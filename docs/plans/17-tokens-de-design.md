@@ -128,7 +128,7 @@ verificações.
 
 ## 6a. Decisões tomadas em 19/12/2026
 
-Por pedido do proprietário, com [ADR-0039](../decisions/ADR-0039-design-system-storybook-e-acessibilidade.md):
+Por pedido do proprietário, com [ADR-0043](../decisions/ADR-0043-design-system-storybook-e-acessibilidade.md):
 
 - **D-T1 e D-T2:** `--shadow-sm`, `--shadow-md` e `--font-mono` removidos (sem uso).
 - **D-T3:** por fazer (exige revisão visual).

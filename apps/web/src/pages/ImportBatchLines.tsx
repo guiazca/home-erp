@@ -6,7 +6,12 @@ import { useCursorPaging } from '../lib/use-cursor-paging';
 import { Alert } from '../ui';
 
 type PastLine = PreviewRecord & {
-  destination: { imported: boolean; transaction: { id: string; status: string } | null };
+  destination: {
+    imported: boolean;
+    transaction: { id: string; status: string } | null;
+    /** Why the last confirmation did not import the line; null when none was stored. */
+    refusal?: { kind: 'REFUSED' | 'SKIPPED'; reason: string | null } | null;
+  };
 };
 interface PastBatch {
   account: { currency: string } | null;
@@ -14,8 +19,12 @@ interface PastBatch {
   nextCursor: string | null;
 }
 
-const destinationText = ({ imported, transaction }: PastLine['destination']): string => {
-  if (!imported) return 'Não importada';
+const destinationText = ({ imported, transaction, refusal }: PastLine['destination']): string => {
+  if (!imported) {
+    if (!refusal) return 'Não importada';
+    const label = refusal.kind === 'REFUSED' ? 'Recusada' : 'Ignorada';
+    return refusal.reason ? `${label}: ${refusal.reason}` : label;
+  }
   if (!transaction) return 'Importada; não há lançamento associado a esta linha';
   const state = transaction.status === 'CANCELLED' ? 'anulado' : 'não anulado';
   return `Importada: lançamento ${transaction.id} (${state})`;
@@ -50,7 +59,10 @@ export function ImportBatchLines({ batchId, locale, onClose }: { batchId: string
   return (
     <div className="stack">
       <h3>Destino de cada linha</h3>
-      <p className="small muted">O motivo de uma linha não ter sido importada não fica guardado.</p>
+      <p className="small muted">
+        O motivo de uma linha não importada fica guardado a partir da última confirmação. As linhas de importações
+        anteriores não mostram motivo.
+      </p>
       {restarted && <Alert tone="info">A página pedida já não existe; a mostrar a primeira página.</Alert>}
       {batch.isPending && <p role="status">A carregar as linhas…</p>}
       {batch.isError && (

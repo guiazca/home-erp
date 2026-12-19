@@ -56,7 +56,7 @@ else
   trap cleanup EXIT
   echo "[restore] PostgreSQL temporário ($NAME), sem rede"
   docker run -d --name "$NAME" --label "$LABEL" --network none -e POSTGRES_PASSWORD=restore-test-only -e POSTGRES_DB=restore "$TOOLS_IMAGE" >/dev/null
-  for _ in $(seq 1 30); do docker exec "$NAME" pg_isready -U postgres -d restore >/dev/null 2>&1 && break; sleep 2; done
+  wait_pg_ready "$NAME" || die "PostgreSQL temporário não aceitou ligações TCP a tempo; restauro cancelado."
   echo "[restore] pg_restore"
   docker exec -i "$NAME" pg_restore -U postgres -d restore --no-owner --exit-on-error < "$DIR/db.dump"
   iso_psql() { docker exec "$NAME" psql -U postgres -d restore -At -F' ' "$@"; }

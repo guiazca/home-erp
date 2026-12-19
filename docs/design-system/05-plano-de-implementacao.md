@@ -19,7 +19,7 @@ substitui: cada lote mantém a definição do seu documento de origem. Aqui fica
 ## Execução de 19/12/2026
 
 Pedido do proprietário: fazer tudo, sem migrar páginas. Decisões em
-[ADR-0039](../decisions/ADR-0039-design-system-storybook-e-acessibilidade.md).
+[ADR-0043](../decisions/ADR-0043-design-system-storybook-e-acessibilidade.md).
 
 | Lote | Estado | Nota |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Pedido do proprietário: fazer tudo, sem migrar páginas. Decisões em
 | L11 | Feito | Ligação «Saltar para o conteúdo» no `App` |
 | L12 | Feito | Tokens sem uso removidos; valores fixos eliminados em `styles.css` (a página `DocumentInboxPage` e `BudgetPage` mantêm fallbacks, por ficarem fora do âmbito) |
 | L13 | Parcial | T5 (foco e sobreposição) e T6 (tema forçado) feitos; T2 (pesos) e T4 (breakpoints) por fazer |
-| L18 (S0) | Feito | ADR-0039 |
+| L18 (S0) | Feito | ADR-0043 |
 | L19 (S1) | Feito | `.storybook/`, scripts e `build-storybook` |
 | L20 (S2), L21 (S3) | Feito | Histórias de campos, `Alert`, estados e `ConfirmDialog` |
 | L22 (S4) | Parcial | `StatCard` feito; `DataTable` e `NavMenu` por fazer (D-S7) |

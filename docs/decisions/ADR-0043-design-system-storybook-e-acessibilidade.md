@@ -1,11 +1,11 @@
-# ADR-0039 — Storybook local e regras de acessibilidade em `apps/web`, sem pacote `packages/ui`
+# ADR-0043 — Storybook local e regras de acessibilidade em `apps/web`, sem pacote `packages/ui`
 
 | Campo | Valor |
 | --- | --- |
 | **Estado** | Aceite (19/12/2026), limitado ao âmbito desta entrega |
 | **Data** | 2026-12-19 |
 | **Gate** | — (congelamento funcional levantado pelo proprietário para esta entrega) |
-| **Aprovador** | Proprietário, pedido de 19/12/2026 («faz tudo, mas não migra os componentes»). Interpretado como aceitação das recomendações escritas nos documentos de origem (D-S1, D-S4, D-S5, D-S6 só com script local, D-A1, D-A2 em 2.2 AA, D-A3, D-T6) |
+| **Aprovador** | Proprietário. Pedido de 19/12/2026 («faz tudo, mas não migra os componentes»); a dependência Storybook e a Component Library foram aprovadas explicitamente pelo proprietário a 19/12/2026, depois de lhe ser perguntado |
 | **Estende** | [ADR-0003](ADR-0003-react-vite-frontend.md) (sem reabrir a escolha do design system: MUI continua fora) e [ADR-0007](ADR-0007-pnpm-workspaces-monorepo.md) (sem novo pacote) |
 | **Substitui** | — |
 | **Substituído por** | — |

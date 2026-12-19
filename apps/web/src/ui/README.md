@@ -42,5 +42,5 @@ Catálogo: `pnpm --filter @home-erp/web storybook` (local, porta 6006). Históri
 `stories/`, em pastas com o nome da camada (`primitivos/`, `feedback/`, `campos/`,
 `padroes/`), com títulos `Primitivos/…`, `Feedback/…`, `Campos/…` e `Padrões/…`,
 com dados sintéticos e um seletor de tema. Decisões em
-[ADR-0039](../../../../docs/decisions/ADR-0039-design-system-storybook-e-acessibilidade.md).
-Todos os componentes têm história e página de documentação (`tags: ['autodocs']`). `DataTable` e `NavMenu` entraram depois de revisão da decisão D-S7 (ver ADR-0039, atualização de 19/12/2026).
+[ADR-0043](../../../../docs/decisions/ADR-0043-design-system-storybook-e-acessibilidade.md).
+Todos os componentes têm história e página de documentação (`tags: ['autodocs']`). `DataTable` e `NavMenu` entraram depois de revisão da decisão D-S7 (ver ADR-0043, atualização de 19/12/2026).

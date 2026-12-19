@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, NavMenu, problemMessage } from './ui';
+import { BrandLogo } from './ui/BrandLogo';
 import { FamilyPage } from './pages/FamilyPage';
 import { CalendarPage } from './pages/CalendarPage';
 import { ProfilePage, START_PAGE_LABELS } from './pages/ProfilePage';
@@ -280,7 +281,9 @@ export function App() {
       </a>
       <aside className="sidebar">
         <div>
-          <div className="sidebar__brand">Home ERP</div>
+          <div className="sidebar__brand">
+            <BrandLogo size={20} withWordmark />
+          </div>
           <div className="sidebar__household">{me.household.name}</div>
         </div>
         <NavMenu

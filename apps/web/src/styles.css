@@ -26,24 +26,36 @@
   --slate-900: #0f172a;
   --slate-950: #020617;
 
+  /* Marca HG Outline 06 (ADR-0041). Primitivos: só esta folha os usa. */
+  --brand-navy: #121c30;
+  --brand-ice: #f5f7fa;
+  --brand-teal: #16b8a6;
+  --brand-teal-ink: #087f76;
+  --brand-teal-hover: #066b64;
+  /* Module colours from the identity board (19/12/2026); not yet used by pages. */
+  --brand-blue: #3b82f6;
+  --brand-violet: #a78bfa;
+  --brand-amber: #f59e0b;
+  --brand-coral: #ef476f;
+
   /* Superfícies e texto */
-  --color-bg: light-dark(var(--slate-50), var(--slate-950));
+  --color-bg: light-dark(var(--brand-ice), var(--brand-navy));
   --color-surface: light-dark(#ffffff, var(--slate-900));
   --color-surface-sunken: light-dark(var(--slate-100), #0b1220);
   --color-border: light-dark(var(--slate-200), var(--slate-800));
   --color-border-strong: light-dark(var(--slate-300), var(--slate-700));
   /* Contorno de campos é fronteira de controlo: 3:1 sobre a superfície (WCAG 1.4.11, UI-012). */
-  --color-field-border: var(--slate-500);
-  --color-text: light-dark(var(--slate-900), var(--slate-100));
+  --color-field-border: light-dark(var(--slate-500), var(--slate-400));
+  --color-text: light-dark(var(--brand-navy), var(--brand-ice));
   /* ≥ 4.5:1 também sobre a superfície rebaixada (ver ui/contrast.test.ts). */
   --color-text-muted: light-dark(var(--slate-600), var(--slate-400));
   /* Texto sobre cores de acento: escuro no tema escuro, onde o acento é claro. */
-  --color-text-inverse: light-dark(#ffffff, var(--slate-950));
+  --color-text-inverse: light-dark(#ffffff, var(--brand-navy));
 
   /* Acento e estados */
-  --color-accent: light-dark(#0d6e6e, #2dd4bf);
-  --color-accent-hover: light-dark(#095656, #5eead4);
-  --color-accent-subtle: light-dark(#e6f4f4, #113536);
+  --color-accent: light-dark(var(--brand-teal-ink), var(--brand-teal));
+  --color-accent-hover: light-dark(var(--brand-teal-hover), #5eead4);
+  --color-accent-subtle: light-dark(#eef9f8, #113536);
 
   --color-positive: light-dark(#0f7b46, #4ade80);
   --color-positive-subtle: light-dark(#e7f6ee, #10281a);
@@ -901,4 +913,12 @@ button.link-button:hover:not(:disabled) {
     white-space: normal;
     padding: var(--space-2);
   }
+}
+
+/* Seletor de tema na barra lateral (ADR-0042). */
+.theme-select {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
 }

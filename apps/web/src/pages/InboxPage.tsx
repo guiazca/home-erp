@@ -26,6 +26,7 @@ const KIND_LABELS: Record<string, string> = {
   DISCREPANCY: 'Divergência',
   MISSING_CHARGE: 'Cobrança em falta',
   UNCATEGORIZED: 'Por categorizar',
+  BENEFIT_VALIDITY: 'Saldo alimentação a expirar',
   POSSIBLE_DUPLICATE: 'Possível duplicado',
   PENDING_RECONCILIATION: 'Conciliação pendente',
   CONTRACT_EXPIRING: 'Contrato a expirar',
