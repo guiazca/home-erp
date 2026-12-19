@@ -32,7 +32,13 @@ import {
 } from "./separate-movement";
 import { ImportBatchLines } from "./ImportBatchLines";
 import { LinkedMovementChoice } from "./LinkedMovementChoice";
-import { UNREADABLE_STATEMENT, decodeStatement } from "./decode-statement";
+import {
+  MAX_STATEMENT_BYTES,
+  UNREADABLE_STATEMENT,
+  readStatement,
+  toBase64,
+  type StatementEncoding,
+} from "./decode-statement";
 import { canWrite } from "../lib/permissions";
 import {
   FileLines,
@@ -123,6 +129,8 @@ export function ImportPage({ me }: { me: Me }) {
   const [accountId, setAccountId] = useState("");
   const [filename, setFilename] = useState("");
   const [content, setContent] = useState("");
+  // The original bytes as they were read, sent instead of the text (IMP-021).
+  const [original, setOriginal] = useState<{ base64: string; encoding: StatementEncoding } | null>(null);
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState<ColumnMapping>(DEFAULT_MAPPING);
   const [amountMode, setAmountMode] = useState<"single" | "split">("split");
@@ -215,7 +223,9 @@ export function ImportPage({ me }: { me: Me }) {
   const analyseRequest = () => ({
     accountId,
     filename,
-    content,
+    ...(original
+      ? { contentBase64: original.base64, encoding: original.encoding }
+      : { content }),
     // An optional column left as "Nenhuma" is not sent: the server refuses "".
     mapping: Object.fromEntries(
       Object.entries({
@@ -384,6 +394,7 @@ export function ImportPage({ me }: { me: Me }) {
     setStep("upload");
     setFilename("");
     setContent("");
+    setOriginal(null);
     setHeaders([]);
     setPreview(null);
     setSelected({});
@@ -407,12 +418,13 @@ export function ImportPage({ me }: { me: Me }) {
     const refuse = (message: string): void => {
       setReadError(message);
       setContent("");
+      setOriginal(null);
       setFilename("");
       if (fileInput.current) fileInput.current.value = "";
     };
 
-    if (file.size > 1_000_000) {
-      refuse("Ficheiro demasiado grande. O limite é 1 MB.");
+    if (file.size > MAX_STATEMENT_BYTES) {
+      refuse("Ficheiro demasiado grande. O limite é 750 KB.");
       return;
     }
 
@@ -425,14 +437,17 @@ export function ImportPage({ me }: { me: Me }) {
         refuse("Não foi possível ler o ficheiro como texto.");
         return;
       }
-      const text = decodeStatement(reader.result);
-      if (text === null) {
+      const statement = readStatement(reader.result);
+      if (statement === null) {
         refuse(UNREADABLE_STATEMENT);
         return;
       }
+      const text = statement.text;
+      const kept = { base64: toBase64(reader.result), encoding: statement.encoding };
       const bank = hintBrazilBank(text);
       if (bank) {
         setContent(text);
+        setOriginal(kept);
         setFilename(file.name);
         setHintedBank(bank);
         setMapping(DEFAULT_MAPPING);
@@ -465,6 +480,7 @@ export function ImportPage({ me }: { me: Me }) {
       }
 
       setContent(text);
+      setOriginal(kept);
       setFilename(file.name);
       setHeaders(cols);
       setMapping(
@@ -642,8 +658,9 @@ export function ImportPage({ me }: { me: Me }) {
                 aria-describedby="imp-file-hint"
               />
               <span id="imp-file-hint" className="small muted">
-                Até 1 MB. O ficheiro é lido no seu browser antes de ser enviado.
+                Até 750 KB. O ficheiro é lido no seu browser antes de ser enviado.
               </span>
+
             </div>
           </div>
         </div>
@@ -689,7 +706,12 @@ export function ImportPage({ me }: { me: Me }) {
               conta em BRL; BRL e EUR nunca são somados diretamente.
             </div>
           )}
-          <button type="submit" disabled={analyse.isPending || !accountId}>
+{original?.encoding === "windows-1252" && (
+            <Alert tone="warning">
+              Este ficheiro não é UTF-8: foi lido como Windows-1252. Confirme os acentos das descrições na pré-visualização antes de confirmar.
+            </Alert>
+          )}
+                    <button type="submit" disabled={analyse.isPending || !accountId}>
             {analyse.isPending ? "A analisar…" : "Analisar ficheiro"}
           </button>
         </form>
@@ -911,7 +933,12 @@ export function ImportPage({ me }: { me: Me }) {
             </div>
           </fieldset>
 
-          <button type="submit" disabled={analyse.isPending}>
+{original?.encoding === "windows-1252" && (
+            <Alert tone="warning">
+              Este ficheiro não é UTF-8: foi lido como Windows-1252. Confirme os acentos das descrições na pré-visualização antes de confirmar.
+            </Alert>
+          )}
+                    <button type="submit" disabled={analyse.isPending}>
             {analyse.isPending ? "A analisar…" : "Analisar ficheiro"}
           </button>
         </form>
