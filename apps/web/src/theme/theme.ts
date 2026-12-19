@@ -1,30 +1,35 @@
 /**
- * Resolução de tema (ADR-0042). Sem contexto nem biblioteca: o tema é o atributo
- * data-theme no <html>, e os valores vêm de styles.css e themes.css.
+ * Resolução de tema (ADR-0042). Sem contexto nem biblioteca.
  *
- * Precedência: escolha da pessoa (localStorage) > tema da instalação (HOME_ERP_THEME,
- * injetado no arranque do contentor em /config.js) > automático (segue o sistema).
+ * O tema central vem no bundle (:root de styles.css). Temas extra são ficheiros CSS
+ * montados pela instalação em /themes/<id>.css; a lista chega em /config.js.
+ * Precedência: escolha da pessoa (localStorage) > HOME_ERP_THEME > automático.
  */
-import { NAMED_THEMES } from '../themes/registry';
 
-export type ThemeChoice = 'auto' | 'light' | 'dark' | (typeof NAMED_THEMES)[number]['id'];
-
+/** Modos sempre disponíveis. Não são ids de tema da instalação. */
+export const RESERVED_THEMES = ['auto', 'light', 'dark'] as const;
+const SAFE_ID = /^[a-z][a-z0-9-]*$/;
 const STORAGE_KEY = 'home-erp.theme';
-export const THEME_CHOICES: readonly string[] = ['auto', 'light', 'dark', ...NAMED_THEMES.map((t) => t.id)];
 
-export function isThemeChoice(value: unknown): value is ThemeChoice {
-  return typeof value === 'string' && THEME_CHOICES.includes(value);
+type Config = { theme?: unknown; themes?: unknown };
+const configOf = (win: Window) => (win as Window & { __HOME_ERP_CONFIG__?: Config }).__HOME_ERP_CONFIG__;
+
+/** Ids de temas da instalação válidos (ignora nomes que não são ids seguros). */
+export function installedThemes(win: Window = window): string[] {
+  const list = configOf(win)?.themes;
+  if (!Array.isArray(list)) return [];
+  return list.filter(
+    (id): id is string => typeof id === 'string' && SAFE_ID.test(id) && !(RESERVED_THEMES as readonly string[]).includes(id),
+  );
 }
 
-/** Tema definido pela instalação, se o arranque injetou um valor válido. */
-export function deploymentTheme(win: Window = window): ThemeChoice | undefined {
-  const config = (win as Window & { __HOME_ERP_CONFIG__?: { theme?: unknown } }).__HOME_ERP_CONFIG__;
-  return isThemeChoice(config?.theme) ? config.theme : undefined;
+export function isKnownTheme(value: unknown, themes: readonly string[]): value is string {
+  return typeof value === 'string' && ((RESERVED_THEMES as readonly string[]).includes(value) || themes.includes(value));
 }
 
-export function resolveTheme(stored: unknown, deployment: unknown): ThemeChoice {
-  if (isThemeChoice(stored)) return stored;
-  if (isThemeChoice(deployment)) return deployment;
+export function resolveTheme(stored: unknown, deployment: unknown, themes: readonly string[]): string {
+  if (isKnownTheme(stored, themes)) return stored;
+  if (isKnownTheme(deployment, themes)) return deployment;
   return 'auto';
 }
 
@@ -36,7 +41,7 @@ export function readStoredTheme(win: Window = window): unknown {
   }
 }
 
-export function storeTheme(choice: ThemeChoice, win: Window = window): void {
+export function storeTheme(choice: string, win: Window = window): void {
   try {
     win.localStorage.setItem(STORAGE_KEY, choice);
   } catch {
@@ -44,18 +49,30 @@ export function storeTheme(choice: ThemeChoice, win: Window = window): void {
   }
 }
 
-export function applyTheme(choice: ThemeChoice, doc: Document = document): void {
-  if (choice === 'auto') doc.documentElement.removeAttribute('data-theme');
-  else doc.documentElement.setAttribute('data-theme', choice);
+/** Escolha efetiva, sem efeitos colaterais. */
+export function currentTheme(win: Window = window): string {
+  return resolveTheme(readStoredTheme(win), configOf(win)?.theme, installedThemes(win));
 }
 
-/** Escolha efetiva, sem efeitos colaterais. */
-export function currentTheme(win: Window = window): ThemeChoice {
-  return resolveTheme(readStoredTheme(win), deploymentTheme(win));
+/** Aplica o tema: atributo no <html> e, para temas da instalação, a sua folha de estilo. */
+export function applyTheme(choice: string, doc: Document = document): void {
+  if (choice === 'auto') doc.documentElement.removeAttribute('data-theme');
+  else doc.documentElement.setAttribute('data-theme', choice);
+
+  doc.querySelectorAll<HTMLLinkElement>('link[data-home-erp-theme]').forEach((link) => {
+    if (link.dataset.homeErpTheme !== choice) link.remove();
+  });
+  const isInstalled = !(RESERVED_THEMES as readonly string[]).includes(choice) && SAFE_ID.test(choice);
+  if (!isInstalled || doc.querySelector(`link[data-home-erp-theme="${choice}"]`)) return;
+  const link = doc.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = `/themes/${choice}.css`;
+  link.dataset.homeErpTheme = choice;
+  doc.head.appendChild(link);
 }
 
 /** Chamado no arranque, antes de React montar. */
-export function applyInitialTheme(win: Window = window): ThemeChoice {
+export function applyInitialTheme(win: Window = window): string {
   const choice = currentTheme(win);
   applyTheme(choice, win.document);
   return choice;

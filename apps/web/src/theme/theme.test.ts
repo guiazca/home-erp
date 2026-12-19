@@ -1,48 +1,51 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from 'vitest';
-import { applyInitialTheme, applyTheme, resolveTheme, storeTheme, deploymentTheme } from './theme';
+import { applyInitialTheme, applyTheme, currentTheme, resolveTheme, installedThemes, storeTheme } from './theme';
+
+const cfg = (c: unknown) => ((window as Window & { __HOME_ERP_CONFIG__?: unknown }).__HOME_ERP_CONFIG__ = c);
+const INSTALLED = ['alto-contraste'];
 
 describe('resolução de tema', () => {
-  it('a escolha da pessoa vence o tema da instalação', () => {
-    expect(resolveTheme('dark', 'alto-contraste')).toBe('dark');
+  it('a escolha da pessoa vence a instalação', () => {
+    expect(resolveTheme('dark', 'alto-contraste', INSTALLED)).toBe('dark');
   });
   it('sem escolha, usa o tema da instalação', () => {
-    expect(resolveTheme(null, 'alto-contraste')).toBe('alto-contraste');
+    expect(resolveTheme(null, 'alto-contraste', INSTALLED)).toBe('alto-contraste');
   });
   it('sem nenhum dos dois, é automático', () => {
-    expect(resolveTheme(null, undefined)).toBe('auto');
+    expect(resolveTheme(null, undefined, INSTALLED)).toBe('auto');
   });
-  it('valores inválidos são ignorados', () => {
-    expect(resolveTheme('qualquer', 'outro')).toBe('auto');
-    expect(resolveTheme(null, 'light-dark')).toBe('auto');
+  it('ids que a instalação não montou são ignorados', () => {
+    expect(resolveTheme('qualquer', 'outro', INSTALLED)).toBe('auto');
   });
 });
 
-describe('aplicação no documento', () => {
+describe('configuração da instalação', () => {
   beforeEach(() => {
     window.localStorage.clear();
-    delete (window as Window & { __HOME_ERP_CONFIG__?: unknown }).__HOME_ERP_CONFIG__;
+    cfg(undefined);
     document.documentElement.removeAttribute('data-theme');
+    document.head.querySelectorAll('link[data-home-erp-theme]').forEach((l) => l.remove());
   });
 
-  it('auto remove o atributo; um tema nomeado define-o', () => {
-    applyTheme('alto-contraste');
+  it('lista só ids seguros e não reservados', () => {
+    cfg({ themes: ['alto-contraste', 'Mau Nome', '../x', 'dark', '1ruim'] });
+    expect(installedThemes()).toEqual(['alto-contraste']);
+  });
+
+  it('um tema da instalação ganha atributo e folha de estilo; auto remove ambos', () => {
+    cfg({ themes: ['alto-contraste'], theme: 'alto-contraste' });
+    expect(applyInitialTheme()).toBe('alto-contraste');
     expect(document.documentElement.getAttribute('data-theme')).toBe('alto-contraste');
+    expect(document.head.querySelector<HTMLLinkElement>('link[data-home-erp-theme]')?.getAttribute('href')).toBe('/themes/alto-contraste.css');
     applyTheme('auto');
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
+    expect(document.head.querySelectorAll('link[data-home-erp-theme]')).toHaveLength(0);
   });
 
-  it('lê o tema da instalação injetado em window.__HOME_ERP_CONFIG__', () => {
-    (window as Window & { __HOME_ERP_CONFIG__?: unknown }).__HOME_ERP_CONFIG__ = { theme: 'dark' };
-    expect(deploymentTheme()).toBe('dark');
-    expect(applyInitialTheme()).toBe('dark');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-  });
-
-  it('a escolha guardada prevalece no arranque', () => {
-    (window as Window & { __HOME_ERP_CONFIG__?: unknown }).__HOME_ERP_CONFIG__ = { theme: 'dark' };
+  it('a escolha guardada prevalece sobre a instalação', () => {
+    cfg({ themes: ['alto-contraste'], theme: 'alto-contraste' });
     storeTheme('light');
-    expect(applyInitialTheme()).toBe('light');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(currentTheme()).toBe('light');
   });
 });

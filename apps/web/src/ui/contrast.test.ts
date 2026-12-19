@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -75,8 +76,20 @@ describe.each([['claro', light], ['escuro', dark]] as const)('contorno dos campo
 });
 
 /** ADR-0042: every named theme must pass the same pairs in both modes. Themes override primitives only. */
-const themesCss = readFileSync(fileURLToPath(new URL('../themes.css', import.meta.url)), 'utf8');
-const THEME_BLOCKS = [...themesCss.matchAll(/:root\[data-theme='([a-z0-9-]+)'\]\s*\{([^}]*)\}/g)];
+// Temas da instalação (ADR-0042): exemplos no repositório e, se existirem, os da instalação.
+const THEME_DIRS = ['../../../../deploy/themes-examples', '../../../../deploy/themes'].map((d) => fileURLToPath(new URL(d, import.meta.url)));
+const THEME_BLOCKS = THEME_DIRS.flatMap((dir) =>
+  existsSync(dir)
+    ? readdirSync(dir)
+        .filter((f) => f.endsWith('.css'))
+        .map((f) => {
+          const id = f.slice(0, -4);
+          const m = new RegExp(`:root\\[data-theme='${id}'\\]\\s*\\{([^}]*)\\}`).exec(readFileSync(join(dir, f), 'utf8'));
+          if (!m) throw new Error(`${f}: tem de definir :root[data-theme='${id}']`);
+          return [id, m[1]!] as const;
+        })
+    : [],
+);
 function splitModes(raw: Record<string, string>) {
   const l: Record<string, string> = {};
   const d: Record<string, string> = {};
@@ -87,7 +100,7 @@ function splitModes(raw: Record<string, string>) {
   }
   return { light: l, dark: d };
 }
-describe.each(THEME_BLOCKS.map((m) => [m[1]!, declarations(m[2]!)] as const))('tema %s', (_id, overrides) => {
+describe.each(THEME_BLOCKS.map(([id, body]) => [id, declarations(body)] as const))('tema %s', (_id, overrides) => {
   const { light: tl, dark: td } = splitModes({ ...rootTokens, ...overrides });
   describe.each([['claro', tl], ['escuro', td]] as const)('modo %s', (_mode, tokens) => {
     it.each(TEXT_PAIRS)('%s sobre %s ≥ 4.5:1', (fg, bg) => {

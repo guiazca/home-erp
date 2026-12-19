@@ -48,3 +48,11 @@ Recusada por agora: exige um seletor na interface e um sítio para guardar a esc
 - Precedência: escolha da pessoa (localStorage) > `HOME_ERP_THEME` > automático.
 - Sem `ThemeProvider` nem contexto: `apps/web/src/theme/theme.ts` resolve e aplica o tema antes de React montar.
 - Não verificado com Docker a correr neste ambiente: a verificação foi do script de arranque e dos testes unitários.
+
+## Revisão de 19/12/2026: temas extra são da instalação, não do bundle
+
+- O tema central fica no bundle (`:root` de `styles.css`). Temas extra **não** são compilados: são ficheiros `<id>.css` montados pela instalação em `/srv/home-erp-themes` (`HOME_ERP_THEMES_DIR`, por omissão `deploy/themes`, só leitura).
+- A lista de temas montados chega à aplicação em `/config.js`. O seletor mostra os modos do sistema e esses temas. A aplicação carrega `/themes/<id>.css` quando o tema é escolhido.
+- Adicionar um tema não exige nova compilação nem mudar código: copiar o ficheiro, definir `HOME_ERP_THEME` se for o padrão, e reiniciar o contentor.
+- O contrato não mudou: o tema só sobrepõe primitivos, e o teste de contraste (`src/ui/contrast.test.ts`) lê `deploy/themes-examples/` e `deploy/themes/`. **Antes de montar um tema novo, correr esse teste com o ficheiro no lugar** (`pnpm --filter @home-erp/web test contrast`). Um tema da instalação que falhe o contraste não é validado pelo build de produção.
+- `alto-contraste` deixa de estar no bundle e passa a exemplo em `deploy/themes-examples/`.

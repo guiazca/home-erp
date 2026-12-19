@@ -1,0 +1,17 @@
+/*
+ * Exemplo de tema de instalação (ADR-0042).
+ * Para usar: copiar para o diretório de temas da instalação (HOME_ERP_THEMES_DIR,
+ * por omissão deploy/themes) e definir HOME_ERP_THEME=alto-contraste.
+ * Um tema sobrepõe APENAS primitivos (--brand-*, --slate-*). O nome do ficheiro
+ * é o id do tema. Antes de usar, correr: pnpm --filter @home-erp/web test contrast
+ */
+
+/* Alto contraste: exemplo de tema, não é decisão de marca. */
+:root[data-theme='alto-contraste'] {
+  --brand-navy: #000000;
+  --brand-ice: #ffffff;
+  --brand-teal: #5ef0e0;
+  --brand-teal-ink: #005f58;
+  --brand-teal-hover: #004a45;
+  --slate-600: #334155;
+}

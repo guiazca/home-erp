@@ -1,32 +1,27 @@
 import { useState } from 'react';
-import { NAMED_THEMES } from '../themes/registry';
-import { applyTheme, currentTheme, storeTheme, type ThemeChoice } from './theme';
+import { applyTheme, currentTheme, installedThemes, storeTheme, RESERVED_THEMES } from './theme';
 
-const OPTIONS: Array<{ value: ThemeChoice; label: string }> = [
-  { value: 'auto', label: 'Automático' },
-  { value: 'light', label: 'Claro' },
-  { value: 'dark', label: 'Escuro' },
-  ...NAMED_THEMES.map((t) => ({ value: t.id, label: t.label })),
-];
+const LABELS: Record<string, string> = { auto: 'Automático', light: 'Claro', dark: 'Escuro' };
 
-/** Seletor de tema da pessoa. Lê e grava diretamente; não há contexto. */
+/** Seletor de tema da pessoa: modos do sistema e os temas que a instalação montou. */
 export function ThemeSelect() {
-  const [theme, setTheme] = useState<ThemeChoice>(() => currentTheme());
+  const [theme, setTheme] = useState<string>(() => currentTheme());
+  const options = [...RESERVED_THEMES, ...installedThemes()];
   return (
     <label className="theme-select">
       <span>Tema</span>
       <select
         value={theme}
         onChange={(event) => {
-          const next = event.target.value as ThemeChoice;
+          const next = event.target.value;
           storeTheme(next);
           applyTheme(next);
           setTheme(next);
         }}
       >
-        {OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
+        {options.map((id) => (
+          <option key={id} value={id}>
+            {LABELS[id] ?? id}
           </option>
         ))}
       </select>
