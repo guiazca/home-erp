@@ -31,4 +31,5 @@ A direção visual está aprovada, não os vetores finais. A prancha original ai
 - O ficheiro vetorial original não foi encontrado. Foi criada uma reconstrução em `apps/web/public/brand/hg-symbol.svg` a partir da prancha PNG.
 - A moldura usa `currentColor` (funciona em tema claro e escuro); o G usa o teal `#16B8A6`.
 - Limitações conhecidas: o encontro H/G tem uma costura de 0,5 px no traço do H; o brilho (glow) da prancha não foi reproduzido; não foi comparado píxel a píxel com a prancha.
-- Ainda por fazer: favicon, ícones PWA e `BrandLogo` (ficam à espera de confirmação visual); substituir pela versão vetorial original se for encontrada.
+- Feito (provisório): favicon (`apps/web/public/favicon.svg`, ligado no `index.html`), ícones PWA 192 e 512 (`apps/web/public/brand/`), componente `BrandLogo` (`apps/web/src/ui/BrandLogo.tsx`, com testes). O `BrandLogo` não está ligado a nenhuma página nem à barra lateral.
+- Por fazer: manifest PWA (não existe no projeto); substituir o símbolo pela versão vetorial original se for encontrada.
