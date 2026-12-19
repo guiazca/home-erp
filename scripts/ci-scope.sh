@@ -1,19 +1,33 @@
 #!/usr/bin/env bash
-# Prints what the changes since <base> need, one `name=true|false` per line:
-#   code      a check that needs the code (install, lint, build) runs
-#   database  the PostgreSQL integration tests run (API, migrations, shared gates)
-#   api       typecheck and unit tests of apps/api run
-#   web       typecheck and unit tests of apps/web run
-#   other     typecheck and unit tests of the other packages run
-#   all       everything runs (a shared file changed, or the scope is unknown)
+# Decides which CI jobs a change needs, one `name=true|false` per line:
+#   fe         front-end checks run (apps/web: lint, typecheck, unit tests, build)
+#   storybook  the Storybook static build runs (components, stories, Storybook config)
+#   be         back-end checks run (apps/api: lint, typecheck, unit tests; other packages)
+#   database   the PostgreSQL integration tests run (apps/api, or everything)
+#   all        everything runs (a shared file changed, or the scope is unknown)
 #   scripts/ci-scope.sh <base commit>
 # Anything unknown runs everything: a first push, a manual run, a base that is
 # no longer in the history, a diff that fails or one that lists nothing.
 set -euo pipefail
 base="${1:-}"
 
+fe=false
+storybook=false
+be=false
+database=false
+all=false
+
+emit() {
+  printf 'fe=%s\nstorybook=%s\nbe=%s\ndatabase=%s\nall=%s\n' "$fe" "$storybook" "$be" "$database" "$all"
+}
+
 everything() {
-  printf 'code=true\ndatabase=true\napi=true\nweb=true\nother=true\nall=true\n'
+  fe=true
+  storybook=true
+  be=true
+  database=true
+  all=true
+  emit
   exit 0
 }
 
@@ -33,38 +47,90 @@ fi
 # base is ahead of HEAD and the diff from their merge base is empty.
 [[ -n "$changed" ]] || everything
 
-code=false
-database=false
-api=false
-web=false
-other=false
-all=false
+# Lists the workspace importers of a lockfile revision: `.`, `apps/api`, ...
+importers_of() {
+  git show "$1:pnpm-lock.yaml" 2>/dev/null | awk '
+    /^importers:/ {on=1; next}
+    on && /^[^ ]/ {on=0}
+    on && /^  [^ ].*:$/ {sub(/^  /, ""); sub(/:$/, ""); print}'
+}
+
+# The text of one importer block in a lockfile revision.
+importer_block() {
+  git show "$1:pnpm-lock.yaml" 2>/dev/null | awk -v key="  $2:" '
+    $0 == key {on=1; next}
+    on && /^  [^ ]/ {on=0}
+    on && /^[^ ]/ {on=0}
+    on {print}'
+}
+
+# A lockfile change needs a job only where its importer changed. A transitive
+# package used by the back end without an importer change is not seen here. The owner
+# accepted that residual risk on 19/12/2026, in exchange for not running the back end on
+# every front-end dependency change.
+lock_changed() {
+  if ! git cat-file -e "${base}:pnpm-lock.yaml" 2>/dev/null || ! git cat-file -e "HEAD:pnpm-lock.yaml" 2>/dev/null; then
+    everything
+  fi
+  local names name
+  names="$( { importers_of "$base"; importers_of HEAD; } | sort -u)"
+  while IFS= read -r name; do
+    [[ -n "$name" ]] || continue
+    if [[ "$(importer_block "$base" "$name")" != "$(importer_block HEAD "$name")" ]]; then
+      case "$name" in
+        apps/api) be=true; database=true ;;
+        apps/web) fe=true; storybook=true ;;
+        *) all=true ;;  # the root or a shared package: its consumers are not known here
+      esac
+    fi
+  done <<< "$names"
+}
+
 while IFS= read -r file; do
   case "$file" in
     # Documentation only. A README next to code does not change behaviour either.
     docs/* | *.md) ;;
-    # Shared inputs of every package: the install, the workspace and the CI itself.
-    package.json | pnpm-lock.yaml | pnpm-workspace.yaml | tsconfig*.json | .github/workflows/* | scripts/ci-scope.sh | scripts/ci-run.sh | scripts/ci-integration.sh | scripts/secret-scan.sh | eslint.config.* | .nvmrc)
+    # The CI itself, the workspace, the shared packages and the root manifest: everything runs.
+    .github/workflows/* | scripts/ci-*.sh | scripts/secret-scan.sh | package.json | pnpm-workspace.yaml | tsconfig*.json | .nvmrc | packages/*)
       all=true
       ;;
-    # A shared package (ADR-0036 and later): its consumers are not known here, so everything runs.
-    packages/*)
-      all=true
+    # The lockfile is judged importer by importer.
+    pnpm-lock.yaml)
+      lock_changed
+      ;;
+    # Lint rules apply to the front end and the back end.
+    eslint.config.*)
+      fe=true
+      be=true
       ;;
     # The API, and what its integration tests depend on.
     apps/api/*)
-      code=true
-      api=true
+      be=true
       database=true
       ;;
-    apps/web/*)
-      code=true
-      web=true
+    # Other back-end apps: their unit tests run in the back-end job, without the database.
+    apps/mcp-server/* | apps/backup-agent/*)
+      be=true
       ;;
-    # Any other code (other packages, deploy files, scripts): checked as the other packages.
+    # Design system: components, stories, Storybook configuration and the styles they render.
+    apps/web/src/ui/* | apps/web/src/styles.css)
+      fe=true
+      storybook=true
+      ;;
+    apps/web/.storybook/*)
+      storybook=true
+      ;;
+    # The front-end manifest changes the build and the Storybook dependencies.
+    apps/web/package.json)
+      fe=true
+      storybook=true
+      ;;
+    apps/web/*)
+      fe=true
+      ;;
+    # Anything else (deploy files, scripts, other apps): not known, so everything runs.
     *)
-      code=true
-      other=true
+      all=true
       ;;
   esac
 done <<< "$changed"
@@ -73,4 +139,4 @@ if [[ "$all" == true ]]; then
   everything
 fi
 
-printf 'code=%s\ndatabase=%s\napi=%s\nweb=%s\nother=%s\nall=%s\n' "$code" "$database" "$api" "$web" "$other" "$all"
+emit

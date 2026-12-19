@@ -20,7 +20,8 @@ function job(file, name) {
   return all.slice(from, to < 0 ? undefined : to).join('\n');
 }
 
-const CALL = /^\s*(- )?run: bash scripts\/ci-integration\.sh$/m;
+// The same script, optionally with the shard of the matrix (ci.yml runs four shards in parallel).
+const CALL = /^\s*(- )?run: bash scripts\/ci-integration\.sh( "\$\{\{ matrix\.shard \}\}")?$/m;
 
 test('the release verification runs the integration gate, unconditionally and without ignoring failures', () => {
   const verify = job('.github/workflows/release.yml', 'verify');

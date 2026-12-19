@@ -9,11 +9,17 @@ import { ROOT } from './packages.mjs';
 
 const SCRIPT = join(ROOT, 'scripts/ci-scope.sh');
 
-function scopeOf(files, baseOverride) {
+// Writes `files` in a second commit on top of `baseFiles`, then asks the scope about that diff.
+function scopeOf(files, baseOverride, baseFiles = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ci-scope-'));
   const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd: dir, encoding: 'utf8' });
   try {
     git('init', '-q');
+    for (const [file, content] of Object.entries(baseFiles)) {
+      mkdirSync(join(dir, dirname(file)), { recursive: true });
+      writeFileSync(join(dir, file), content);
+    }
+    git('add', '-A');
     git('commit', '-q', '--allow-empty', '-m', 'base');
     const base = git('rev-parse', 'HEAD').trim();
     for (const file of files) {
@@ -30,43 +36,104 @@ function scopeOf(files, baseOverride) {
 }
 
 // The scope is written as one `name=value` pair per key, in this order.
-const KEYS = ['code', 'database', 'api', 'web', 'other', 'all'];
+const KEYS = ['fe', 'storybook', 'be', 'database', 'all'];
 const scope = (flags) => KEYS.map((key) => `${key}=${flags[key] ? 'true' : 'false'}`).join(' ');
 const NOTHING = {};
-const EVERYTHING = { code: true, database: true, api: true, web: true, other: true, all: true };
+const EVERYTHING = { fe: true, storybook: true, be: true, database: true, all: true };
 
 test('documentation only: nothing runs', () => {
   assert.equal(scopeOf(['docs/a.md', 'README.md', 'apps/web/src/ui/README.md', 'docs/x/y.png']), scope(NOTHING));
 });
 
-test('web changes run only the web checks, without a database', () => {
-  assert.equal(scopeOf(['apps/web/src/App.tsx', 'docs/a.md']), scope({ code: true, web: true }));
+test('a front-end change runs only the front-end job, without the back end or the database', () => {
+  assert.equal(scopeOf(['apps/web/src/App.tsx', 'docs/a.md']), scope({ fe: true }));
 });
 
-test('API changes run the API checks and the integration tests', () => {
+test('a design-system change runs the front end and the Storybook build, not the back end', () => {
+  assert.equal(scopeOf(['apps/web/src/ui/Button.tsx']), scope({ fe: true, storybook: true }));
+  assert.equal(scopeOf(['apps/web/src/styles.css']), scope({ fe: true, storybook: true }));
+});
+
+test('a Storybook configuration change runs only the Storybook build', () => {
+  assert.equal(scopeOf(['apps/web/.storybook/main.ts']), scope({ storybook: true }));
+});
+
+test('an API change runs the back end and the integration tests', () => {
   for (const file of ['apps/api/src/a.ts', 'apps/api/prisma/migrations/1/migration.sql']) {
-    assert.equal(scopeOf(['docs/a.md', file]), scope({ code: true, database: true, api: true }), file);
+    assert.equal(scopeOf(['docs/a.md', file]), scope({ be: true, database: true }), file);
   }
+});
+
+test('the other back-end apps run the back-end job, without the database', () => {
+  assert.equal(scopeOf(['apps/mcp-server/src/tools.ts']), scope({ be: true }));
+  assert.equal(scopeOf(['apps/backup-agent/src/main.ts']), scope({ be: true }));
 });
 
 test('a shared package runs everything, since its consumers are not known here', () => {
   assert.equal(scopeOf(['packages/i18n/src/index.ts']), scope(EVERYTHING));
 });
 
-test('other code runs only the other packages', () => {
-  assert.equal(scopeOf(['apps/mcp-server/src/tools.ts']), scope({ code: true, other: true }));
-  assert.equal(scopeOf(['deploy/nginx.conf']), scope({ code: true, other: true }));
+test('an unknown path runs everything', () => {
+  assert.equal(scopeOf(['deploy/nginx.conf']), scope(EVERYTHING));
 });
 
 test('a web and an API change run both, with the database', () => {
-  assert.equal(scopeOf(['apps/web/src/App.tsx', 'apps/api/src/a.ts']), scope({ code: true, database: true, api: true, web: true }));
+  assert.equal(scopeOf(['apps/web/src/App.tsx', 'apps/api/src/a.ts']), scope({ fe: true, be: true, database: true }));
 });
 
 test('a shared file runs everything: the install, the workspace and the CI itself', () => {
-  for (const file of ['pnpm-lock.yaml', 'package.json', '.github/workflows/ci.yml', 'scripts/ci-run.sh', 'scripts/ci-integration.sh', 'tsconfig.base.json']) {
+  for (const file of ['package.json', '.github/workflows/ci.yml', 'scripts/ci-run.sh', 'scripts/ci-integration.sh', 'tsconfig.base.json']) {
     assert.equal(scopeOf(['docs/a.md', file]), scope(EVERYTHING), file);
   }
 });
+
+// A lockfile change needs only the jobs of the importers it changes.
+const LOCK = (web, api) => [
+  "lockfileVersion: '9.0'",
+  '',
+  'importers:',
+  '',
+  '  .:',
+  '    dependencies: {}',
+  '',
+  '  apps/api:',
+  '    dependencies:',
+  `      left-pad: ${api}`,
+  '',
+  '  apps/web:',
+  '    dependencies:',
+  `      react: ${web}`,
+  '',
+  'packages:',
+  '',
+].join('\n');
+
+test('a lockfile change in the web importer runs the front end and Storybook, not the back end', () => {
+  assert.equal(lockScope(LOCK('18.0.0', '1.0.0'), LOCK('18.1.0', '1.0.0')), scope({ fe: true, storybook: true }));
+});
+
+test('a lockfile change in the API importer runs the back end and the integration tests', () => {
+  assert.equal(lockScope(LOCK('18.0.0', '1.0.0'), LOCK('18.0.0', '1.1.0')), scope({ be: true, database: true }));
+});
+
+// Base and change are both real lockfiles, so the importers can be compared.
+function lockScope(oldLock, newLock) {
+  const dir = mkdtempSync(join(tmpdir(), 'ci-scope-lock-'));
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], { cwd: dir, encoding: 'utf8' });
+  try {
+    git('init', '-q');
+    writeFileSync(join(dir, 'pnpm-lock.yaml'), oldLock);
+    git('add', '-A');
+    git('commit', '-q', '-m', 'base');
+    const base = git('rev-parse', 'HEAD').trim();
+    writeFileSync(join(dir, 'pnpm-lock.yaml'), newLock);
+    git('add', '-A');
+    git('commit', '-q', '-m', 'change');
+    return execFileSync('bash', [SCRIPT, base], { cwd: dir, encoding: 'utf8' }).trim().split('\n').join(' ');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 // TST-010: a diff that fails says nothing about what changed.
 test('a git diff that fails runs everything', () => {
@@ -77,7 +144,7 @@ test('a git diff that fails runs everything', () => {
 
 // git quotes such a path by default, and the quoted form matches no pattern.
 test('a non-ASCII file name is classified like any other', () => {
-  assert.equal(scopeOf(['apps/api/src/ação.ts']), scope({ code: true, database: true, api: true }));
+  assert.equal(scopeOf(['apps/api/src/ação.ts']), scope({ be: true, database: true }));
   assert.equal(scopeOf(['docs/decisão.md']), scope(NOTHING));
 });
 
