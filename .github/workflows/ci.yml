@@ -3,13 +3,18 @@ name: CI
 # Checks for pull requests and for main. Separate from the release workflow:
 # it publishes nothing and needs no repository secret.
 #
-# Actions minutes (private repository) are billed per job, rounded up, so this
-# is ONE job that does only what the change needs:
-#   - always: secret scan (documentation can leak a secret too), release
-#     consistency and release tests (some of them read documentation);
-#   - code changes: lint, typecheck, unit tests, build;
-#   - design-system changes (components, stories, Storybook): also the Storybook static build;
-#   - API, database or dependency changes: also PostgreSQL integration tests.
+# Each area runs only what its change needs (scripts/ci-scope.sh):
+#   - scope: always, a secret scan (documentation can leak a secret too), the
+#     release consistency and release tests (some of them read documentation),
+#     and the decision of what this change needs;
+#   - front end (apps/web): lint, typecheck, unit tests and build;
+#   - Storybook (apps/web design system): the static build;
+#   - back end (apps/api and the other back-end packages): lint, typecheck,
+#     unit tests and build;
+#   - integration (apps/api, or everything): the PostgreSQL integration tests,
+#     split in shards that run in parallel, each on its own database.
+# Verify is the single check that branch protection requires: it passes only
+# when every job the change needed passed.
 # A newer pull request run cancels the previous one of that pull request. Other
 # runs (main, manual) are never cancelled by a newer one: each push to main is
 # checked only for what it changed, so a cancelled run is code nobody verified.
@@ -31,10 +36,15 @@ permissions:
   contents: read
 
 jobs:
-  verify:
-    name: Verify
+  scope:
+    name: Scope
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    outputs:
+      fe: ${{ steps.scope.outputs.fe }}
+      storybook: ${{ steps.scope.outputs.storybook }}
+      be: ${{ steps.scope.outputs.be }}
+      database: ${{ steps.scope.outputs.database }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -62,50 +72,156 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: bash scripts/ci-scope.sh "$BASE" >> "$GITHUB_OUTPUT"
 
-      - if: steps.scope.outputs.code == 'true'
-        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
-      - if: steps.scope.outputs.code == 'true'
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+  fe:
+    name: Front end
+    needs: scope
+    if: needs.scope.outputs.fe == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: pnpm
-
       - name: Install
-        if: steps.scope.outputs.code == 'true'
         run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: bash scripts/ci-run.sh lint fe
+      - name: Typecheck
+        run: bash scripts/ci-run.sh typecheck fe
+      - name: Unit tests
+        run: bash scripts/ci-run.sh test fe
+      - name: Build
+        run: pnpm --filter @home-erp/web build
 
+  storybook:
+    name: Storybook
+    needs: scope
+    if: needs.scope.outputs.storybook == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      # The build catches stories and docs that do not compile, which typecheck alone does not run.
+      # pnpm exits 0 when no package has the script, so the script is checked first: a job
+      # that builds nothing must not pass.
+      - name: Storybook build
+        run: |
+          node -e "const s = require('./apps/web/package.json').scripts ?? {}; if (!s['build-storybook']) { console.error('apps/web sem script build-storybook: nada foi construído.'); process.exit(1); }"
+          pnpm --filter @home-erp/web build-storybook
+
+  be:
+    name: Back end
+    needs: scope
+    if: needs.scope.outputs.be == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
       # The pre* hooks of lint, typecheck and test regenerate the Prisma client.
       - name: Lint
-        if: steps.scope.outputs.code == 'true'
-        run: pnpm db:generate && pnpm lint
-      # Only the packages the change touches (scripts/ci-run.sh); everything when a shared file changed.
+        run: bash scripts/ci-run.sh lint be
       - name: Typecheck
-        if: steps.scope.outputs.code == 'true'
-        env:
-          SCOPE_ALL: ${{ steps.scope.outputs.all }}
-          SCOPE_API: ${{ steps.scope.outputs.api }}
-          SCOPE_WEB: ${{ steps.scope.outputs.web }}
-          SCOPE_OTHER: ${{ steps.scope.outputs.other }}
-        run: bash scripts/ci-run.sh typecheck
+        run: bash scripts/ci-run.sh typecheck be
       - name: Unit tests
-        if: steps.scope.outputs.code == 'true'
-        env:
-          SCOPE_ALL: ${{ steps.scope.outputs.all }}
-          SCOPE_API: ${{ steps.scope.outputs.api }}
-          SCOPE_WEB: ${{ steps.scope.outputs.web }}
-          SCOPE_OTHER: ${{ steps.scope.outputs.other }}
-        run: bash scripts/ci-run.sh test
+        run: bash scripts/ci-run.sh test be
       - name: Build
-        if: steps.scope.outputs.code == 'true'
-        run: pnpm build
-      # Only when the design system or its Storybook changed (scripts/ci-scope.sh); the build
-      # catches stories and docs that do not compile, which typecheck alone does not run.
-      - name: Storybook build
-        if: steps.scope.outputs.storybook == 'true'
-        run: pnpm --filter @home-erp/web build-storybook
+        run: bash scripts/ci-run.sh build be
 
+  # Four shards run in parallel, each with its own PostgreSQL and its own share of the
+  # files (vitest --shard). Shards share no database, so the files of one shard cannot
+  # interfere with another's; the files of one shard still run in series.
+  integration:
+    name: Integration ${{ matrix.shard }}
+    needs: scope
+    if: needs.scope.outputs.database == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/4', '2/4', '3/4', '4/4']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5.0.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Prisma client
+        run: pnpm db:generate
       # Started only when needed (a `services:` container would start always).
       # The same script is part of the release verification.
       - name: Integration tests on PostgreSQL
-        if: steps.scope.outputs.database == 'true'
-        run: bash scripts/ci-integration.sh
+        run: bash scripts/ci-integration.sh "${{ matrix.shard }}"
+
+  # The one check branch protection requires. It passes when every job the change
+  # needed passed, and it fails when any of them failed or was cancelled. A job that
+  # was not needed is skipped, and that is fine.
+  verify:
+    name: Verify
+    needs: [scope, fe, storybook, be, integration]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every needed job passed
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          FE: ${{ needs.fe.result }}
+          FE_NEEDED: ${{ needs.scope.outputs.fe }}
+          STORYBOOK: ${{ needs.storybook.result }}
+          STORYBOOK_NEEDED: ${{ needs.scope.outputs.storybook }}
+          BE: ${{ needs.be.result }}
+          BE_NEEDED: ${{ needs.scope.outputs.be }}
+          INTEGRATION: ${{ needs.integration.result }}
+          INTEGRATION_NEEDED: ${{ needs.scope.outputs.database }}
+        run: |
+          status=0
+          if [[ "$SCOPE" != success ]]; then
+            echo "Scope: $SCOPE"
+            status=1
+          fi
+          check() {
+            local name="$1" result="$2" needed="$3"
+            if [[ "$needed" == true && "$result" != success ]]; then
+              echo "$name is needed by this change but finished with: $result"
+              status=1
+            elif [[ "$result" == failure || "$result" == cancelled ]]; then
+              echo "$name finished with: $result"
+              status=1
+            else
+              echo "$name: needed=$needed, result=$result"
+            fi
+          }
+          check "Front end" "$FE" "$FE_NEEDED"
+          check "Storybook" "$STORYBOOK" "$STORYBOOK_NEEDED"
+          check "Back end" "$BE" "$BE_NEEDED"
+          check "Integration" "$INTEGRATION" "$INTEGRATION_NEEDED"
+          exit "$status"
