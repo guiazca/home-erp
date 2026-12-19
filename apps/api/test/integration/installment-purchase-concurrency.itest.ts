@@ -4,7 +4,6 @@
  * P2028 (transaction past Prisma's limit). Synthetic data only; disposable `_it` base.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { appendFileSync } from 'node:fs';
 import { connect, makeHousehold } from './helpers';
 
 const { prisma, cards, transactions } = connect();
@@ -36,8 +35,7 @@ describe('simultaneous installment purchases on one card (PRF-003)', () => {
       });
       return Math.round(performance.now() - t0);
     };
-    const times = await Promise.all([1, 2, 3, 4, 5, 6].map(one));
-    appendFileSync('/private/tmp/claude-501/s/263891586751/scratchpad/conc-after.log', `CONC ms ${JSON.stringify(times)}\n`);
+    await Promise.all([1, 2, 3, 4, 5, 6].map(one));
 
     const plans = await prisma.installmentPlan.findMany({ where: { householdId: H.householdId }, include: { installments: true } });
     expect(plans).toHaveLength(6);
