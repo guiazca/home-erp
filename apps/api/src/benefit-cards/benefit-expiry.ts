@@ -1,5 +1,5 @@
 import { addDays, formatIso, parseIso } from '../shared/dates';
-import { add, subtract, toDecimal, type MoneyInput } from '../shared/money';
+import { add, moneyText, subtract, toDecimal, type MoneyInput } from '../shared/money';
 
 /**
  * Validade dos saldos de cartões alimentação (issue #287).
@@ -37,6 +37,25 @@ export interface ValiditySummary {
 }
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Título e descrição do alerta «Precisa de atenção» para um saldo que expira.
+ * Texto para o utilizador: data em dia/mês/ano e montante com vírgula decimal.
+ */
+export function expiringBalanceCopy(input: {
+  cardName: string;
+  amount: MoneyInput;
+  currency: string;
+  validUntil: string;
+}): { title: string; description: string } {
+  assertDay(input.validUntil);
+  const [year, month, day] = input.validUntil.split('-');
+  const date = `${day}/${month}/${year}`;
+  return {
+    title: `Saldo alimentação a expirar em ${date}: ${input.cardName}`,
+    description: `Saldo de ${moneyText(input.amount, input.currency)} com validade até ${date}. Confirme se vai ser usado.`,
+  };
+}
 
 function assertDay(value: string): void {
   if (!ISO_DAY.test(value)) throw new Error(`Data inválida: ${value}`);
