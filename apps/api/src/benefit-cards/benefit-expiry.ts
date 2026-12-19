@@ -129,3 +129,28 @@ export function remainingByValidity(
     return { amount: subtract(amount, take).toFixed(), validUntil: bucket.validUntil };
   });
 }
+
+/**
+ * Validade do saldo atual de um cartão. `loads` são os carregamentos com a
+ * validade registada (ou null). O saldo que não vem de carregamentos conta como
+ * sem validade; o consumo é o que falta ao saldo face aos carregamentos.
+ */
+export function validityOfBalance(
+  loads: ValidityBucket[],
+  balance: MoneyInput,
+  todayIso: string,
+  alertDays: number,
+): ValiditySummary {
+  const loadTotal = add(...loads.map((b) => b.amount));
+  const current = toDecimal(balance);
+  const buckets: ValidityBucket[] = [...loads];
+  let consumed = toDecimal(0);
+  if (current.greaterThanOrEqualTo(loadTotal)) {
+    buckets.push({ amount: current.minus(loadTotal), validUntil: null });
+  } else {
+    // Saldo negativo não se mostra como validade: o consumo fica limitado aos carregamentos.
+    const missing = loadTotal.minus(current);
+    consumed = missing.greaterThan(loadTotal) ? loadTotal : missing;
+  }
+  return summarizeValidity(remainingByValidity(buckets, consumed), todayIso, alertDays);
+}

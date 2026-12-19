@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { remainingByValidity, summarizeValidity } from './benefit-expiry';
+import { remainingByValidity, summarizeValidity, validityOfBalance } from './benefit-expiry';
 
 const TODAY = '2026-12-19';
 
@@ -130,5 +130,41 @@ describe('remainingByValidity', () => {
     const report = summarizeValidity(remaining, TODAY, 30);
     expect(report.scheduled).toEqual([{ validUntil: '2027-06-30', amount: '40' }]);
     expect(report.alert).toBe(false);
+  });
+});
+
+describe('validityOfBalance', () => {
+  it('splits the card balance by the loads that still exist', () => {
+    // Carregou 50 até 30/06 e 30 até 10/01; gastou 40. Sobra 40 no lote de 30/06.
+    const report = validityOfBalance(
+      [
+        { amount: '50.00', validUntil: '2027-06-30' },
+        { amount: '30.00', validUntil: '2027-01-10' },
+      ],
+      '40.00',
+      TODAY,
+      30,
+    );
+    expect(report.scheduled).toEqual([{ validUntil: '2027-06-30', amount: '40' }]);
+    expect(report.alert).toBe(false);
+  });
+
+  it('keeps a balance with no registered validity apart from dated loads', () => {
+    const report = validityOfBalance([{ amount: '100.00', validUntil: null }], '100.00', TODAY, 30);
+    expect(report.withoutValidity).toBe('100');
+    expect(report.scheduled).toEqual([]);
+  });
+
+  it('counts value that is not a load (opening balance, adjustment) as having no validity', () => {
+    // Saldo 25 com um carregamento de 10 datado: 15 vêm de outro lado, sem validade.
+    const report = validityOfBalance([{ amount: '10.00', validUntil: '2027-01-10' }], '25.00', TODAY, 30);
+    expect(report.scheduled).toEqual([{ validUntil: '2027-01-10', amount: '10' }]);
+    expect(report.withoutValidity).toBe('15');
+  });
+
+  it('never fails on a negative balance; nothing is shown as expiring', () => {
+    const report = validityOfBalance([{ amount: '10.00', validUntil: '2027-01-10' }], '-5.00', TODAY, 30);
+    expect(report.scheduled).toEqual([]);
+    expect(report.expired).toBe('0');
   });
 });

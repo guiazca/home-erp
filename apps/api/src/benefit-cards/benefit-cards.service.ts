@@ -8,6 +8,10 @@ import { newId } from '../shared/id';
 import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 import { add, negate, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
+import { validityOfBalance, type ValidityBucket, type ValiditySummary } from './benefit-expiry';
+
+/** Days before a benefit balance's validity ends when the card asks for attention (issue #287). */
+export const VALIDITY_ALERT_DAYS = 30;
 
 /**
  * Meal/food benefit cards (ADR-0017).
@@ -43,6 +47,8 @@ export interface MovementInput {
   date: Date;
   description?: string;
   idempotencyKey?: string;
+  /** Top-ups only: last civil day the loaded value is valid (issue #287). */
+  validUntil?: Date;
 }
 
 /** What a repeated request must share with the movement already written. */
@@ -54,6 +60,8 @@ interface ReplayShape {
   reversalOfId?: string;
   /** Only compared when the request sent one. */
   description?: string;
+  /** Top-ups: the stored validity must match, including "none" (null). */
+  validUntil?: string | null;
 }
 
 export interface PurchaseInput extends MovementInput {
@@ -214,6 +222,25 @@ export class BenefitCardsService {
       }),
     ]);
 
+    const loadLines = await this.prisma.posting.findMany({
+      where: {
+        accountId: { in: ids },
+        transaction: { householdId, kind: 'BENEFIT_LOAD', status: { not: 'CANCELLED' } },
+      },
+      select: { accountId: true, amount: true, transaction: { select: { benefitValidUntil: true } } },
+    });
+    const todayIso = formatIso(await this.today(householdId));
+    const validity = new Map<string, ValiditySummary>();
+    for (const card of balances) {
+      const loads: ValidityBucket[] = loadLines
+        .filter((l) => l.accountId === card.id)
+        .map((l) => ({
+          amount: l.amount.toString(),
+          validUntil: l.transaction.benefitValidUntil ? formatIso(l.transaction.benefitValidUntil) : null,
+        }));
+      validity.set(card.id, validityOfBalance(loads, card.balance, todayIso, VALIDITY_ALERT_DAYS));
+    }
+
     const settings = new Map(rows.map((r) => [r.id, settingsOf(r.extraIdentifiers)]));
     const activity = new Map<string, { topUps: string; spent: string }>();
     const categories = new Map<string, { categoryId: string; name: string; currency: string; amount: string }>();
@@ -262,6 +289,8 @@ export class BenefitCardsService {
           openingBalance: card.openingBalance,
           hasMovements: card.hasMovements,
           balance: card.balance,
+          /** Balance split by registered validity; alert when something expires soon. */
+          validity: validity.get(card.id)!,
           expectedTopUp: s.expectedTopUpAmount
             ? { amount: s.expectedTopUpAmount, day: s.expectedTopUpDay ?? null }
             : null,
@@ -563,6 +592,7 @@ export class BenefitCardsService {
       date: input.date,
       accountLines: [[id, input.amount]],
       description: input.description?.trim() || undefined,
+      validUntil: input.validUntil ? formatIso(input.validUntil) : null,
     };
     return this.writeOnce(householdId, input.idempotencyKey, same, async (tx, key) => {
       // After the replay check: a key recorded before D8 must still find its movement.
@@ -575,6 +605,7 @@ export class BenefitCardsService {
         date: input.date,
         idempotencyKey: key,
         actorId,
+        benefitValidUntil: input.validUntil,
         postings: [
           { accountId: id, amount: toMoneyString(input.amount), currency: card.currency },
           { categoryId, amount: negate(input.amount).toString(), currency: card.currency },
@@ -709,6 +740,8 @@ export class BenefitCardsService {
         found.reversalOfId === (shape.reversalOfId ?? null) &&
         (shape.description === undefined || found.description === shape.description) &&
         (shape.categoryId === undefined || found.postings.some((p) => p.categoryId === shape.categoryId)) &&
+        (shape.validUntil === undefined ||
+          (found.benefitValidUntil ? formatIso(found.benefitValidUntil) : null) === shape.validUntil) &&
         lines(shape.accountLines) ===
           lines(found.postings.filter((p) => p.accountId).map((p) => [p.accountId!, p.amount.toString()]));
       if (!same) {

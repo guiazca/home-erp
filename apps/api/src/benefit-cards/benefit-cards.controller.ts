@@ -60,6 +60,8 @@ export class TopUpDto {
   @IsCivilDate() date!: string;
   @IsOptional() @IsString() @Length(1, 200) description?: string;
   @IsOptional() @Matches(KEY) idempotencyKey?: string;
+  /** Último dia válido do carregamento, se o emissor o indicar (issue #287). */
+  @IsOptional() @IsCivilDate() validUntil?: string;
 }
 
 export class OtherPaymentDto {
@@ -143,7 +145,8 @@ export class BenefitCardsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TopUpDto,
   ) {
-    return this.cards.topUp(householdId, id, { ...dto, date: new Date(dto.date) }, auth.userId);
+    const validUntil = dto.validUntil ? new Date(dto.validUntil) : undefined;
+    return this.cards.topUp(householdId, id, { ...dto, date: new Date(dto.date), validUntil }, auth.userId);
   }
 
   @Post(':id/purchases')
@@ -164,7 +167,14 @@ export class BenefitCardsController {
     @Param('purchaseId', ParseUUIDPipe) purchaseId: string,
     @Body() dto: TopUpDto,
   ) {
-    const result = await this.cards.reverse(householdId, id, purchaseId, { ...dto, date: new Date(dto.date) }, auth.userId);
+    // Validity belongs to top-ups only: a reversal never carries it.
+    const result = await this.cards.reverse(
+      householdId,
+      id,
+      purchaseId,
+      { ...dto, date: new Date(dto.date), validUntil: undefined },
+      auth.userId,
+    );
     // A reversal can leave a paid bill waiting for an explanation (C7-C).
     await this.audit.reauditAfterRefundChange(householdId, [purchaseId]).catch((error: unknown) => {
       this.logger.error(`re-audit after reversal failed: ${error instanceof Error ? error.message : 'unknown'}`);
