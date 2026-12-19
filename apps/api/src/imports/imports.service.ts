@@ -178,11 +178,6 @@ type FileRule = ReturnType<typeof fileDuplicateRule>;
 const UNLINKABLE =
   "Não é possível ligar a linha a esse movimento: não corresponde a esta conta e valor, foi anulado ou já tem uma linha deste extrato.";
 
-/** Refuses a line whose occurrence the account already holds, and says what to do. */
-/**
- * PostgreSQL cannot store a NUL and rewrites a lone surrogate, so neither may
- * reach it: refuse the request and say where, instead of failing with a 500.
- */
 export type StatementEncoding = "utf-8" | "windows-1252";
 
 const UTF16_REFUSED =
@@ -223,6 +218,11 @@ function statementBytes(input: {
   return { bytes, content, encoding: input.encoding };
 }
 
+/** Refuses a line whose occurrence the account already holds, and says what to do. */
+/**
+ * PostgreSQL cannot store a NUL and rewrites a lone surrogate, so neither may
+ * reach it: refuse the request and say where, instead of failing with a 500.
+ */
 function assertStorableText(input: {
   filename: string;
   content: string;

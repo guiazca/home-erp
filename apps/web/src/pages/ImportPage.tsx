@@ -660,7 +660,6 @@ export function ImportPage({ me }: { me: Me }) {
               <span id="imp-file-hint" className="small muted">
                 Até 750 KB. O ficheiro é lido no seu browser antes de ser enviado.
               </span>
-
             </div>
           </div>
         </div>
@@ -706,12 +705,12 @@ export function ImportPage({ me }: { me: Me }) {
               conta em BRL; BRL e EUR nunca são somados diretamente.
             </div>
           )}
-{original?.encoding === "windows-1252" && (
+          {original?.encoding === "windows-1252" && (
             <Alert tone="warning">
               Este ficheiro não é UTF-8: foi lido como Windows-1252. Confirme os acentos das descrições na pré-visualização antes de confirmar.
             </Alert>
           )}
-                    <button type="submit" disabled={analyse.isPending || !accountId}>
+          <button type="submit" disabled={analyse.isPending || !accountId}>
             {analyse.isPending ? "A analisar…" : "Analisar ficheiro"}
           </button>
         </form>
@@ -933,12 +932,12 @@ export function ImportPage({ me }: { me: Me }) {
             </div>
           </fieldset>
 
-{original?.encoding === "windows-1252" && (
+          {original?.encoding === "windows-1252" && (
             <Alert tone="warning">
               Este ficheiro não é UTF-8: foi lido como Windows-1252. Confirme os acentos das descrições na pré-visualização antes de confirmar.
             </Alert>
           )}
-                    <button type="submit" disabled={analyse.isPending}>
+          <button type="submit" disabled={analyse.isPending}>
             {analyse.isPending ? "A analisar…" : "Analisar ficheiro"}
           </button>
         </form>
