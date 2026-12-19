@@ -173,6 +173,12 @@ enum ReviewAnswer {
   OTHER
 }
 
+/// Leitura de contador que a fatura traz. Nulo quando não se sabe: nunca se assume.
+enum ReadingKind {
+  ACTUAL
+  ESTIMATED
+}
+
 enum ReviewItemStatus {
   OPEN
   SNOOZED
@@ -1044,6 +1050,8 @@ model Bill {
   currentReading  Decimal? @db.Decimal(20, 6)
   consumption     Decimal? @db.Decimal(20, 6)
   consumptionUnit String?
+  /// Leituras reais ou estimadas pelo fornecedor (issue #285). Nulo = desconhecido.
+  readingKind     ReadingKind?
 
   isPaid Boolean @default(false)
 

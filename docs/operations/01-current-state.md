@@ -1,6 +1,6 @@
 # Estado Atual
 
-**Última atualização:** 14 de dezembro de 2026
+**Última atualização:** 19 de dezembro de 2026
 **Estado:** a última release estável é a `v1.0.0` (14/12/2026, commit `65d2a8e`), marcada como Latest no GitHub, com as imagens `api`, `web` e `backup-agent` publicadas (digests no [contrato de releases](14-contrato-releases.md#ciclo-stable-100-14122026)). A `v0.3.0` (24/11/2026) é a release anterior. A instalação em produção ainda não foi atualizada para a 1.0.0: esta publicação não tocou em nenhum ambiente real.
 
 **Fase:** 1.0.0 publicada. O [congelamento funcional](../plans/14-congelamento-funcional-1.0.0.md) foi levantado a 14/12/2026. O trabalho organiza-se por módulos, segundo o [roadmap](../plans/00-roadmap.md); não há Gates de desenvolvimento.
@@ -45,6 +45,9 @@ pnpm setup && pnpm dev
 | Decomposição de variação | Separa efeito de consumo de efeito de tarifa |
 | Divergências | Determinísticas, com evidência e regra versionada |
 | Financial Inbox | Fila unificada com resolver, adiar e ignorar |
+| Motivo de uma divergência (#286) | Em cada alerta de divergência, a pessoa escolhe um motivo (alteração contratual, consumo maior, cobrança indevida, acerto de período, despesa excecional, não sei, outro com texto). `PATCH /inbox/:id/answer`; a resposta fica em `AuditEvent` e não altera débitos, faturas, contratos nem valores. «Não sei» mantém o alerta aberto. Formulário na inbox. Sem reabertura de um alerta fechado sem facto novo |
+| Anexos de contratos e faturas (#284) | API: `POST /contracts/:id/attachments` e `POST /bills/:id/attachments` (corpo binário, PDF, PNG ou JPEG, até 10 MB); o tipo guardado é o que o conteúdo prova; SHA-256 e tamanho; chave física gerada pelo servidor. Descarga com `attachment`, `nosniff` e verificação do hash. Sem ecrã e sem atualização ou eliminação de anexos |
+| Histórico de consumo normalizado (#285) | API: `GET /bills/consumption/:providerId` com consumo por dia, totais por ano e unidade, e comparações entre faturas seguidas da mesma unidade. Leituras reais, estimadas ou desconhecidas (`readingKind`, campo novo nas faturas). Só conclui uma variação com duas leituras reais. Separa consumo, impostos e taxas nas linhas de `bills/history`. Sem ecrã nem gráficos |
 | Paginação por cursor (DE-12, integrada na `main` a 4 a 7/12/2026) | Transações e seletor de débito ([#159](https://github.com/guiazca/home-erp/pull/159), 04/12): lista paginada, pesquisa e escolha limpa ao sair da lista. Importações ([#177](https://github.com/guiazca/home-erp/pull/177)): histórico (`GET /imports`) e linhas de um lote (`GET /imports/:id/preview`), limite 1–200. Cartões ([#174](https://github.com/guiazca/home-erp/pull/174)): movimentos sem fatura e seletor de compras para reembolso; lista de faturas de um fornecedor (a janela de 36 mantém-se só para comparação e escala das barras). Contratos ([#175](https://github.com/guiazca/home-erp/pull/175)): histórico de auditoria, faturas do seletor «Com fatura» e convites, com «Mostrar mais»; a varredura de alertas processa faturas em lotes por cursor (`SWEEP_BATCH_SIZE` = 100 por consulta, sem limite global de faturas). Transferências ([#176](https://github.com/guiazca/home-erp/pull/176)): análise parcial visível, ver linha de transferências acima. Recorrências e inbox ([#178](https://github.com/guiazca/home-erp/pull/178)): cobranças descartadas paginadas por regra (`GET /recurring/:id/dismissed-charges`, com `dismissedCount`); fila da inbox (`GET /inbox`) com «Carregar mais»; seletor de movimentos do calendário com «Mais movimentos». Limites mantidos: `CATCH_UP_LIMIT` = 520 (recuperação de uma paragem longa, dez anos de regra semanal); `ANALYSIS_LIMIT` = 2 000 por consulta na análise de transferências; `take: 500` nos candidatos a reembolso, com lista de 50 e `truncated`; `MAX_PHYSICAL_LINES` = 20 000 e limite de 1 MB no processamento de importações; `take: 3` das próximas cobranças por regra e `slice(0, 10)` no dashboard e vencimentos (resumos) |
 | Dashboard | Saldos bancários, benefícios e fluxo do mês **por moeda** (nunca somadas); compromissos de 30 dias vindos do calendário; tarifas de transferência como despesa; cartões |
 | Relatórios multimoeda | `GET /reports/monthly` devolve totais por moeda original (EUR e BRL separados), valores por converter e, quando há taxa manual válida, resumo convertido com as taxas usadas; `GET /reports/balances` tem saldos por moeda; filtro por pessoa (`holderPersonId`) no mensal e nos saldos; taxas manuais em `/exchange-rates` e ecrã `/cambio` ([política](05-politica-cambio-relatorios.md)); relatório anual (`/reports/annual`, ecrã `/relatorio-anual`) também por moeda e com as mesmas taxas; nomes das pessoas em `/people`; ecrãs de relatório, importação, transações e regras verificados no browser; câmbio e conciliação com candidatos reais não |
@@ -130,12 +133,11 @@ Variação de julho para agosto: +23,50 (+24,53%)
 - Autorização por titular: quem entra vê toda a casa
 - Importação OFX, XLSX, CAMT ou MT940 — só CSV
 - Conciliação geral de movimentos importados contra lançamentos existentes (a importação só sugere ligação)
-- Anexos e documentos de contratos e faturas (os originais dos QR não são guardados)
+- Anexos de QR fiscais: os originais dos QR não são guardados (os anexos de contratos e faturas existem na API, sem ecrã)
 - Operações e posições de investimento
 - Sugestão de movimentos candidatos para uma fatura (a ligação é manual)
 - Juntar a um household um utilizador que já tem conta (o convite só cria utilizadores novos)
-- Alertas com pergunta ao utilizador e explicação registada
-- Histórico de consumo normalizado e gráficos
+- Gráficos de consumo e ecrã do histórico normalizado (a API existe; ver tabela acima)
 - Outbox worker a correr — a tabela existe, o consumidor não
 - Testes de browser, smokes e imagens Docker a correr em CI (são manuais; o [CI](../../.github/workflows/ci.yml) corre secret scan, lint, typecheck, testes unitários e de release, build e integração PostgreSQL)
 

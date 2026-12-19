@@ -7,6 +7,10 @@ import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { formatIso } from '../shared/dates';
 import { add, subtract, toDecimal, toFixedNoNegativeZero, toMoneyString } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
+import { compareDaily, normalizeBill, yearTotals, type DailyComparison, type NormalizedBill, type ReadingKind, type SeriesBill } from './consumption-series';
+
+/** Faturas lidas para o histórico de consumo de um fornecedor. Mais do que isto mostra-se como truncado. */
+export const CONSUMPTION_BILL_LIMIT = 500;
 
 /**
  * Faturas de consumo.
@@ -48,8 +52,24 @@ type HistoryBill = Parameters<typeof settlementSummary>[0] & {
   currency: string;
   consumption: Prisma.Decimal | null;
   consumptionUnit: string | null;
-  lines: unknown[];
+  readingKind: ReadingKind | null;
+  lines: Array<{ lineType: string; amount: Prisma.Decimal }>;
 };
+
+/** A bill as the consumption normalisation reads it, with money as strings. */
+function toSeriesBill(bill: Pick<HistoryBill, 'id' | 'periodStart' | 'periodEnd' | 'totalAmount' | 'currency' | 'consumption' | 'consumptionUnit' | 'readingKind' | 'lines'>): SeriesBill {
+  return {
+    id: bill.id,
+    periodStart: bill.periodStart,
+    periodEnd: bill.periodEnd,
+    totalAmount: bill.totalAmount.toString(),
+    currency: bill.currency,
+    consumption: bill.consumption ? bill.consumption.toString() : null,
+    consumptionUnit: bill.consumptionUnit,
+    readingKind: bill.readingKind,
+    lines: bill.lines.map((l) => ({ lineType: l.lineType, amount: l.amount.toString() })),
+  };
+}
 
 /** Uma linha do histórico de faturas, igual na janela de comparação e na lista. */
 function presentHistoryRow(bill: HistoryBill) {
@@ -67,7 +87,22 @@ function presentHistoryRow(bill: HistoryBill) {
     /** Preço médio por unidade — total dividido pelo consumo. */
     averageUnitPrice: unitPrice ? unitPrice.toFixed(6) : null,
     lineCount: bill.lines.length,
+    ...consumptionFields(bill),
     ...settlementSummary(bill),
+  };
+}
+
+/** Campos normalizados por dia e a separação entre consumo, impostos e taxas (#285). */
+function consumptionFields(bill: HistoryBill) {
+  const n = normalizeBill(toSeriesBill(bill));
+  return {
+    periodDays: n.periodDays,
+    dailyConsumption: n.dailyConsumption,
+    dailyAmount: n.dailyAmount,
+    readingKind: n.readingKind,
+    taxAmount: n.taxAmount,
+    consumptionCharge: n.consumptionCharge,
+    unitPriceNet: n.unitPriceNet,
   };
 }
 
@@ -121,6 +156,7 @@ export class BillsService {
       currentReading?: string;
       consumption?: string;
       consumptionUnit?: string;
+      readingKind?: ReadingKind;
       lines?: Array<{
         description: string;
         lineType?: string;
@@ -201,6 +237,8 @@ export class BillsService {
           currentReading: input.currentReading ? new Prisma.Decimal(input.currentReading) : null,
           consumption: consumption ? new Prisma.Decimal(consumption) : null,
           consumptionUnit: input.consumptionUnit,
+          // Sem indicação, a leitura é desconhecida: nunca se assume que é real.
+          readingKind: input.readingKind ?? null,
           lines: input.lines
             ? {
                 create: input.lines.map((line, index) => ({
@@ -274,6 +312,36 @@ export class BillsService {
     });
     const page = toCursorPage(rows, size);
     return { items: page.items.map(presentHistoryRow), nextCursor: page.nextCursor };
+  }
+
+  /**
+   * Histórico de consumo de um fornecedor, normalizado por dia (#285): cada fatura,
+   * totais por ano e unidade, e a comparação entre faturas seguidas da mesma unidade.
+   * Faturas de crédito ficam fora: não são consumo. Uma leitura estimada ou desconhecida
+   * não conclui uma variação.
+   */
+  async consumptionSeries(householdId: string, providerId: string) {
+    const rows = await this.prisma.bill.findMany({
+      where: { householdId, providerId, totalAmount: { gte: 0 } },
+      include: { lines: true },
+      orderBy: [{ periodEnd: 'asc' }, { id: 'asc' }],
+      take: CONSUMPTION_BILL_LIMIT + 1,
+    });
+    const truncated = rows.length > CONSUMPTION_BILL_LIMIT;
+    const bills: NormalizedBill[] = (truncated ? rows.slice(0, CONSUMPTION_BILL_LIMIT) : rows).map((b) =>
+      normalizeBill(toSeriesBill(b)),
+    );
+
+    // Só faturas seguidas da mesma unidade se comparam: m³ não se compara com kWh.
+    const previousByUnit = new Map<string, NormalizedBill>();
+    const comparisons: DailyComparison[] = [];
+    for (const bill of bills) {
+      if (bill.unit === null) continue;
+      const previous = previousByUnit.get(bill.unit);
+      if (previous) comparisons.push(compareDaily(previous, bill));
+      previousByUnit.set(bill.unit, bill);
+    }
+    return { truncated, bills, years: yearTotals(bills), comparisons };
   }
 
   /**
