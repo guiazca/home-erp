@@ -192,6 +192,19 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           instance,
           correlationId,
         };
+      // PRF-003 (#156): the transaction ran past its limit and was rolled back. The
+      // detail never says it succeeded, and never tells the screen to repeat it blindly.
+      case 'P2028':
+        return {
+          type: 'https://home-erp.local/problems/transaction-timeout',
+          title: 'Operação demasiado demorada',
+          status: 503,
+          detail:
+            'A operação não foi concluída, porque demorou demasiado tempo. Confirme na lista antes de a repetir, para não a duplicar.',
+          instance,
+          correlationId,
+          code: 'TRANSACTION_TIMEOUT',
+        };
       default:
         return {
           type: 'https://home-erp.local/problems/internal-server-error',
