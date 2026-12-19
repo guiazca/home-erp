@@ -1,0 +1,27 @@
+{
+  "status": "applied-to-semantic-tokens",
+  "decision": "docs/decisions/ADR-0041-identidade-visual-hg-outline.md",
+  "concept": "HG Outline 06",
+  "primitives": {
+    "navy": "#121C30",
+    "ice": "#F5F7FA",
+    "teal": "#16B8A6",
+    "tealInk": "#087F76",
+    "tealHover": "#066B64",
+    "slate": "#64748B"
+  },
+  "usage": {
+    "lightBackground": "ice",
+    "lightText": "navy",
+    "lightAccentText": "tealInk (4.88:1 on white)",
+    "darkBackground": "navy",
+    "darkText": "ice",
+    "darkAccent": "teal (6.84:1 with navy text)",
+    "slateText": "not used for text: 4.43:1 on ice and 3.57:1 on navy; the existing muted tokens stay"
+  },
+  "typography": {
+    "family": "Inter",
+    "fallback": "system-ui, sans-serif",
+    "status": "reference only; licence to be checked before embedding"
+  }
+}
