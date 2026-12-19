@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 | --- | --- |
-| **Estado** | Proposto |
+| **Estado** | Aceite (19/12/2026) |
 | **Data** | 2026-12-13 |
 | **Gate** | 10 (abertura parcial, só o servidor MCP, só leitura) |
-| **Aprovador** | Proprietário: desenho autorizado a 13/12/2026 (issue [#65](https://github.com/guiazca/home-erp/issues/65)). **Aceitação deste ADR: pendente** |
+| **Aprovador** | Proprietário: desenho autorizado a 13/12/2026 (issue [#65](https://github.com/guiazca/home-erp/issues/65)). Aceitação pelo proprietário a 19/12/2026. O ponto MCP-2 foi alterado pelo ADR-0038. |
 | **Substitui** | — |
 | **Substituído por** | — |
 
