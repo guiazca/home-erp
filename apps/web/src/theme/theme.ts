@@ -77,3 +77,47 @@ export function applyInitialTheme(win: Window = window): string {
   applyTheme(choice, win.document);
   return choice;
 }
+
+/** Primitivos declarados no :root do tema central (o que um tema completo tem de definir). */
+export function centralPrimitives(doc: Document = document): Set<string> {
+  const names = new Set<string>();
+  for (const sheet of Array.from(doc.styleSheets)) {
+    let rules: CSSRuleList;
+    try {
+      rules = sheet.cssRules;
+    } catch {
+      continue;
+    }
+    for (const rule of Array.from(rules)) {
+      if (!(rule instanceof CSSStyleRule) || rule.selectorText !== ':root') continue;
+      for (const prop of Array.from(rule.style)) if (/^--(brand|slate)-/.test(prop)) names.add(prop);
+    }
+  }
+  return names;
+}
+
+/** Primitivos que a folha do tema `id` não define. Espera a folha carregar. */
+export function themeGaps(id: string, doc: Document = document): Promise<string[]> {
+  const central = centralPrimitives(doc);
+  const link = doc.querySelector<HTMLLinkElement>(`link[data-home-erp-theme="${id}"]`);
+  const done = (): string[] => {
+    const declared = new Set<string>();
+    for (const sheet of Array.from(doc.styleSheets)) {
+      if (sheet.ownerNode !== link) continue;
+      for (const rule of Array.from(sheet.cssRules)) {
+        if (!(rule instanceof CSSStyleRule) || rule.selectorText !== `:root[data-theme='${id}']`) continue;
+        for (const prop of Array.from(rule.style)) declared.add(prop);
+      }
+    }
+    return [...central].filter((name) => !declared.has(name)).sort();
+  };
+  if (!link || (RESERVED_THEMES as readonly string[]).includes(id)) return Promise.resolve([]);
+  return new Promise((resolve) => {
+    const finish = () => resolve(done());
+    if (link.sheet) finish();
+    else {
+      link.addEventListener('load', finish, { once: true });
+      link.addEventListener('error', () => resolve([...central].sort()), { once: true });
+    }
+  });
+}

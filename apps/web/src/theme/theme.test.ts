@@ -49,3 +49,14 @@ describe('configuração da instalação', () => {
     expect(currentTheme()).toBe('light');
   });
 });
+
+describe('completude em runtime', () => {
+  it('lê os primitivos do tema central e aponta os que um tema não define', async () => {
+    const style = document.createElement('style');
+    style.textContent = ":root { --brand-navy: #000; --brand-ice: #fff; --slate-50: #f8fafc; } ";
+    document.head.appendChild(style);
+    const { centralPrimitives } = await import('./theme');
+    expect([...centralPrimitives()].sort()).toEqual(['--brand-ice', '--brand-navy', '--slate-50']);
+    style.remove();
+  });
+});

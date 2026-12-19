@@ -45,7 +45,7 @@
   --color-border: light-dark(var(--slate-200), var(--slate-800));
   --color-border-strong: light-dark(var(--slate-300), var(--slate-700));
   /* Contorno de campos é fronteira de controlo: 3:1 sobre a superfície (WCAG 1.4.11, UI-012). */
-  --color-field-border: var(--slate-500);
+  --color-field-border: light-dark(var(--slate-500), var(--slate-400));
   --color-text: light-dark(var(--brand-navy), var(--brand-ice));
   /* ≥ 4.5:1 também sobre a superfície rebaixada (ver ui/contrast.test.ts). */
   --color-text-muted: light-dark(var(--slate-600), var(--slate-400));

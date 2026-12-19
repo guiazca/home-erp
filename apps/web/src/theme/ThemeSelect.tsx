@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { applyTheme, currentTheme, installedThemes, storeTheme, RESERVED_THEMES } from './theme';
+import { useEffect, useState } from 'react';
+import { applyTheme, currentTheme, installedThemes, storeTheme, RESERVED_THEMES, themeGaps } from './theme';
 
 const LABELS: Record<string, string> = { auto: 'Automático', light: 'Claro', dark: 'Escuro' };
 
@@ -7,6 +7,14 @@ const LABELS: Record<string, string> = { auto: 'Automático', light: 'Claro', da
 export function ThemeSelect() {
   const [theme, setTheme] = useState<string>(() => currentTheme());
   const options = [...RESERVED_THEMES, ...installedThemes()];
+  const [gaps, setGaps] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void themeGaps(theme).then((missing) => alive && setGaps(missing));
+    return () => {
+      alive = false;
+    };
+  }, [theme]);
   return (
     <label className="theme-select">
       <span>Tema</span>
@@ -25,6 +33,11 @@ export function ThemeSelect() {
           </option>
         ))}
       </select>
+      {gaps.length > 0 ? (
+        <small role="status" className="theme-select__warning">
+          Tema incompleto: faltam {gaps.length} primitivos ({gaps.join(', ')}). Os valores em falta vêm do tema central.
+        </small>
+      ) : null}
     </label>
   );
 }
