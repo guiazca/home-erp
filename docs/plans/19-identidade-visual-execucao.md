@@ -25,3 +25,10 @@ Preservar o contorno HG original, sem efeitos luminosos no uso normal. Gradiente
 ## Estado
 
 A direção visual está aprovada, não os vetores finais. A prancha original ainda precisa de ser anexada ao repositório. Este PR é documental, não altera UI, dependências, dados, releases ou infraestrutura.
+
+## Símbolo HG — versão provisória (19/12/2026)
+
+- O ficheiro vetorial original não foi encontrado. Foi criada uma reconstrução em `apps/web/public/brand/hg-symbol.svg` a partir da prancha PNG.
+- A moldura usa `currentColor` (funciona em tema claro e escuro); o G usa o teal `#16B8A6`.
+- Limitações conhecidas: o encontro H/G tem uma costura de 0,5 px no traço do H; o brilho (glow) da prancha não foi reproduzido; não foi comparado píxel a píxel com a prancha.
+- Ainda por fazer: favicon, ícones PWA e `BrandLogo` (ficam à espera de confirmação visual); substituir pela versão vetorial original se for encontrada.
