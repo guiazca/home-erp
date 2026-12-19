@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { summarizeValidity } from './benefit-expiry';
+
+const TODAY = '2026-12-19';
+
+describe('summarizeValidity', () => {
+  it('keeps balances without a registered validity apart and unchanged', () => {
+    const report = summarizeValidity([{ amount: '100.00', validUntil: null }], TODAY, 30);
+    expect(report.withoutValidity).toBe('100');
+    expect(report.scheduled).toEqual([]);
+    expect(report.expired).toBe('0');
+    expect(report.alert).toBe(false);
+  });
+
+  it('shows the amount that expires and when, grouped by date', () => {
+    const report = summarizeValidity(
+      [
+        { amount: '40.50', validUntil: '2027-03-01' },
+        { amount: '10.00', validUntil: '2027-03-01' },
+        { amount: '25.00', validUntil: '2027-06-30' },
+      ],
+      TODAY,
+      30,
+    );
+    expect(report.scheduled).toEqual([
+      { validUntil: '2027-03-01', amount: '50.5' },
+      { validUntil: '2027-06-30', amount: '25' },
+    ]);
+  });
+
+  it('alerts when a balance expires within the configured window', () => {
+    // Hoje 19/12; janela de 30 dias chega a 18/01.
+    const report = summarizeValidity([{ amount: '30.00', validUntil: '2027-01-18' }], TODAY, 30);
+    expect(report.alert).toBe(true);
+    expect(report.expiringSoon).toEqual([{ validUntil: '2027-01-18', amount: '30' }]);
+  });
+
+  it('does not alert one day beyond the window', () => {
+    const report = summarizeValidity([{ amount: '30.00', validUntil: '2027-01-19' }], TODAY, 30);
+    expect(report.alert).toBe(false);
+    expect(report.expiringSoon).toEqual([]);
+    expect(report.scheduled).toEqual([{ validUntil: '2027-01-19', amount: '30' }]);
+  });
+
+  it('treats the expiry day itself as still valid, and the day after as expired', () => {
+    const onDay = summarizeValidity([{ amount: '5.00', validUntil: TODAY }], TODAY, 0);
+    expect(onDay.expired).toBe('0');
+    expect(onDay.alert).toBe(true);
+
+    const dayAfter = summarizeValidity([{ amount: '5.00', validUntil: '2026-12-18' }], TODAY, 0);
+    expect(dayAfter.expired).toBe('5');
+    expect(dayAfter.scheduled).toEqual([]);
+    expect(dayAfter.alert).toBe(false);
+  });
+
+  it('does not depend on the time zone: dates are civil dates compared as text', () => {
+    const report = summarizeValidity([{ amount: '1.00', validUntil: '2026-12-31' }], '2026-12-31', 0);
+    expect(report.expired).toBe('0');
+    expect(report.alert).toBe(true);
+  });
+
+  it('uses exact decimal arithmetic for sums (no floating point drift)', () => {
+    const report = summarizeValidity(
+      [
+        { amount: '0.10', validUntil: null },
+        { amount: '0.20', validUntil: null },
+      ],
+      TODAY,
+      30,
+    );
+    expect(report.withoutValidity).toBe('0.3');
+  });
+
+  it('rejects a malformed date', () => {
+    expect(() => summarizeValidity([{ amount: '1', validUntil: '19/12/2026' }], TODAY, 30)).toThrow(/data/i);
+  });
+
+  it('rejects a negative or non-numeric amount', () => {
+    expect(() => summarizeValidity([{ amount: '-1', validUntil: null }], TODAY, 30)).toThrow(/valor/i);
+    expect(() => summarizeValidity([{ amount: 'abc', validUntil: null }], TODAY, 30)).toThrow();
+  });
+
+  it('rejects a negative or fractional alert window', () => {
+    expect(() => summarizeValidity([], TODAY, -1)).toThrow();
+    expect(() => summarizeValidity([], TODAY, 1.5)).toThrow();
+  });
+});

@@ -1,0 +1,96 @@
+import { addDays, formatIso, parseIso } from '../shared/dates';
+import { add, toDecimal, type MoneyInput } from '../shared/money';
+
+/**
+ * Validade dos saldos de cartões alimentação (issue #287).
+ *
+ * Função pura: não lê a base de dados nem o relógio. O utilizador regista a
+ * validade; nunca se infere de regras do emissor. Datas são dias civis
+ * (YYYY-MM-DD) comparados como texto, sem fuso horário.
+ *
+ * Um dia de validade conta como válido nesse dia; expira no dia seguinte.
+ */
+
+/** Parcela de saldo que ainda existe e tem, ou não, uma validade registada. */
+export interface ValidityBucket {
+  amount: MoneyInput;
+  /** Último dia válido (civil), ou null quando não há validade registada. */
+  validUntil: string | null;
+}
+
+export interface ScheduledValidity {
+  validUntil: string;
+  amount: string;
+}
+
+export interface ValiditySummary {
+  /** Saldo sem validade registada. Não muda o comportamento atual. */
+  withoutValidity: string;
+  /** Saldo com validade futura, agrupado por dia, em ordem crescente. */
+  scheduled: ScheduledValidity[];
+  /** Subconjunto de `scheduled` que expira dentro da janela de alerta. */
+  expiringSoon: ScheduledValidity[];
+  /** Saldo cuja validade já passou. */
+  expired: string;
+  /** Há algum saldo a expirar dentro da janela (para «Precisa de atenção»). */
+  alert: boolean;
+}
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+function assertDay(value: string): void {
+  if (!ISO_DAY.test(value)) throw new Error(`Data inválida: ${value}`);
+  // Rejeita datas inexistentes como 2026-02-30 (parseIso lança para formatos inválidos).
+  if (formatIso(parseIso(value)) !== value) throw new Error(`Data inválida: ${value}`);
+}
+
+function assertAmount(value: MoneyInput): void {
+  const d = toDecimal(value);
+  if (d.isNegative()) throw new Error(`Valor inválido: ${d.toString()} não pode ser negativo`);
+}
+
+export function summarizeValidity(
+  buckets: ValidityBucket[],
+  todayIso: string,
+  alertDays: number,
+): ValiditySummary {
+  assertDay(todayIso);
+  if (!Number.isInteger(alertDays) || alertDays < 0) {
+    throw new Error('A janela de alerta tem de ser um número inteiro de dias, igual ou superior a zero.');
+  }
+
+  const windowEnd = formatIso(addDays(parseIso(todayIso), alertDays));
+  const withoutValidity: MoneyInput[] = [];
+  const expiredParts: MoneyInput[] = [];
+  const byDay = new Map<string, MoneyInput[]>();
+
+  for (const bucket of buckets) {
+    assertAmount(bucket.amount);
+    if (bucket.validUntil === null) {
+      withoutValidity.push(bucket.amount);
+      continue;
+    }
+    assertDay(bucket.validUntil);
+    if (bucket.validUntil < todayIso) {
+      expiredParts.push(bucket.amount);
+      continue;
+    }
+    const parts = byDay.get(bucket.validUntil) ?? [];
+    parts.push(bucket.amount);
+    byDay.set(bucket.validUntil, parts);
+  }
+
+  const scheduled: ScheduledValidity[] = [...byDay.keys()].sort().map((validUntil) => ({
+    validUntil,
+    amount: add(...byDay.get(validUntil)!).toFixed(),
+  }));
+  const expiringSoon = scheduled.filter((s) => s.validUntil <= windowEnd);
+
+  return {
+    withoutValidity: add(...withoutValidity).toFixed(),
+    scheduled,
+    expiringSoon,
+    expired: add(...expiredParts).toFixed(),
+    alert: expiringSoon.length > 0,
+  };
+}
