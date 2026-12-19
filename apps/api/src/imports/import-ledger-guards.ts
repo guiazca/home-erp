@@ -1,7 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { newId } from "../shared/id";
-import type { fileDuplicateRule } from "./duplicate-rule";
-import { holdsLineOf } from "./imported-lines";
+import type { fileDuplicateRule, StandingCopy } from "./duplicate-rule";
+import { holdsLineOf, standingLines } from "./imported-lines";
+import { ruleContent } from "./import-reading";
 
 export type FileRule = ReturnType<typeof fileDuplicateRule>;
 
@@ -21,7 +22,6 @@ export const RECORDED_MOVEMENT = "Possível duplicado de movimento registado:";
 
 export const RECORDED_SINCE_PREVIEW = `${RECORDED_MOVEMENT} depois desta pré-visualização foi registado nesta conta um movimento com este valor em datas próximas. Se é o mesmo, não importe a linha; se é outro movimento, assinale-o.`;
 export const RECORDED_BEFORE_PREVIEW = `${RECORDED_MOVEMENT} nesta conta há um movimento com este valor em datas próximas. Se é o mesmo, não importe a linha; se é outro movimento, assinale-o.`;
-
 
 export async function countLine(
   tx: Prisma.TransactionClient,
@@ -144,4 +144,41 @@ export async function auditDeclaration(
       reason: `importedRecord=${recordId}`,
     },
   });
+}
+
+/**
+ * Imported lines of the account that still stand for a movement and could be
+ * one of these: same date and value, or same bank identifier. Cancelled
+ * movements do not count.
+ */
+export async function standingCopies(
+  client: Prisma.TransactionClient,
+  householdId: string,
+  accountId: string,
+  batchId: string,
+  accountCurrency: string,
+  lines: Array<{ parsedDate: Date | null; externalId: string | null }>,
+): Promise<StandingCopy[]> {
+  const dates = [
+    ...new Set(
+      lines.flatMap((l) => (l.parsedDate ? [l.parsedDate.getTime()] : [])),
+    ),
+  ].map((t) => new Date(t));
+  const ids = [
+    ...new Set(lines.flatMap((l) => (l.externalId ? [l.externalId] : []))),
+  ];
+  const rows = await client.importedRecord.findMany({
+    where: {
+      batch: { householdId, accountId },
+      AND: [
+        standingLines,
+        { OR: [{ parsedDate: { in: dates } }, { externalId: { in: ids } }] },
+      ],
+    },
+    orderBy: [{ batchId: "asc" }, { lineNumber: "asc" }],
+  });
+  return rows.map((r) => ({
+    ...ruleContent(r, accountCurrency),
+    sameBatch: r.batchId === batchId,
+  }));
 }
