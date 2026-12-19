@@ -34,7 +34,8 @@ function build(closingDay = 20, dueDay = 28) {
   };
   const prisma = { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) } as unknown as PrismaService;
   const cards = new CardsService(prisma);
-  vi.spyOn(cards, 'recalculateStatement').mockResolvedValue();
+  // One recalculation per plan (PRF-003): the purchase no longer recalculates per installment.
+  vi.spyOn(cards, 'recalculateCard').mockResolvedValue();
   vi.spyOn(cards, 'lockCard').mockResolvedValue();
   const ledger = {
     createTransaction: vi.fn((input: { date: Date; cardStatementId: string; postings: Array<{ amount: string }> }) => {

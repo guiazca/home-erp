@@ -978,9 +978,12 @@ export class TransactionsService {
           },
           tx,
         );
-
-        await this.cards.recalculateStatement(statementId, tx);
       }
+
+      // PRF-003 (#156): one recalculation for the whole plan. Recalculating after each
+      // installment rescanned and rewrote every statement of the card each time, so
+      // the work grew with the number of installments inside the transaction.
+      await this.cards.recalculateCard(input.cardId, tx);
 
       await tx.auditEvent.create({
         data: {
