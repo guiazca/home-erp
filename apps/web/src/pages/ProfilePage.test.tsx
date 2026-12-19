@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { ProfilePage } from './ProfilePage';
-import { ME, mockApi, renderWithClient } from '../test-utils';
+import { ME, mockApi, renderWithDataRouter } from '../test-utils';
 import type { Me } from '../lib/api';
 
 afterEach(() => {
@@ -28,7 +28,7 @@ function fieldByLabel(label: string) {
 describe('ProfilePage', () => {
   it('mostra o email de entrada e as preferências vazias com a referência do agregado', async () => {
     mockApi(profileRoutes());
-    renderWithClient(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} />);
 
     expect(await screen.findByText('teste@exemplo.local')).toBeTruthy();
     expect(fieldByLabel('Nome de apresentação').value).toBe('Teste');
@@ -47,7 +47,7 @@ describe('ProfilePage', () => {
         },
       },
     });
-    renderWithClient(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} />);
 
     await screen.findByLabelText('País');
     expect(fieldByLabel('País').value).toBe('BR');
@@ -59,7 +59,7 @@ describe('ProfilePage', () => {
 
   it('grava campos vazios como null, para que a API os limpe em vez de guardar texto vazio', async () => {
     const calls = mockApi({ ...profileRoutes(), 'PATCH /profile': { body: profile } });
-    renderWithClient(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} />);
 
     await screen.findByLabelText('País');
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -75,7 +75,7 @@ describe('ProfilePage', () => {
 
   it('envia a página inicial escolhida e o país e a moeda escritos', async () => {
     const calls = mockApi({ ...profileRoutes(), 'PATCH /profile': { body: profile } });
-    renderWithClient(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} />);
 
     await screen.findByLabelText('País');
     fireEvent.change(fieldByLabel('País'), { target: { value: 'PT' } });
@@ -91,7 +91,7 @@ describe('ProfilePage', () => {
 
   it('a página inicial Dashboard aparece uma só vez, como opção vazia', async () => {
     mockApi(profileRoutes());
-    renderWithClient(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} />);
 
     await screen.findByLabelText('País');
     expect(screen.getAllByRole('option', { name: 'Dashboard' })).toHaveLength(1);
@@ -101,7 +101,7 @@ describe('ProfilePage', () => {
   it('com acesso só de leitura, o nome fica bloqueado e explicado', async () => {
     mockApi(profileRoutes());
     const readOnly: Me = { ...ME, readOnly: true };
-    renderWithClient(<ProfilePage me={readOnly} />);
+    renderWithDataRouter(<ProfilePage me={readOnly} />);
 
     const name = await screen.findByLabelText<HTMLInputElement>('Nome de apresentação');
     expect(name.disabled).toBe(true);
@@ -110,7 +110,7 @@ describe('ProfilePage', () => {
 
   it('confirma o guardar com sucesso', async () => {
     mockApi({ ...profileRoutes(), 'PATCH /profile': { body: profile } });
-    renderWithClient(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} />);
 
     await screen.findByLabelText('País');
     expect(screen.queryByText('Guardado.')).toBeNull();
@@ -124,7 +124,7 @@ describe('ProfilePage', () => {
       ...profileRoutes(),
       'PATCH /profile': { status: 422, body: { type: 'x', title: 'Erro de validação', status: 422, detail: 'Fuso horário inválido' } },
     });
-    renderWithClient(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} />);
 
     await screen.findByLabelText('País');
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
@@ -135,9 +135,49 @@ describe('ProfilePage', () => {
 
   it('falha ao carregar o perfil mostra um alerta e não mostra o formulário', async () => {
     mockApi({ 'GET /profile': { status: 500, body: { type: 'x', title: 'Erro no servidor', status: 500 } } });
-    renderWithClient(<ProfilePage me={ME} />);
+    renderWithDataRouter(<ProfilePage me={ME} />);
 
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.queryByLabelText('Nome de apresentação')).toBeNull();
+  });
+});
+
+describe('ProfilePage: alterações não guardadas (UI-022)', () => {
+  /** Dispatches beforeunload and tells whether the page asked the browser to confirm. */
+  function wouldAskBeforeClosing() {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  }
+
+  it('pede confirmação ao fechar só enquanto há alterações por guardar', async () => {
+    mockApi({ ...profileRoutes(), 'PATCH /profile': { body: profile } });
+    renderWithDataRouter(<ProfilePage me={ME} />);
+    await screen.findByLabelText('País');
+
+    expect(wouldAskBeforeClosing()).toBe(false);
+
+    fireEvent.change(fieldByLabel('Nome de apresentação'), { target: { value: 'Novo nome' } });
+    expect(wouldAskBeforeClosing()).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await screen.findByText('Guardado.');
+    expect(wouldAskBeforeClosing()).toBe(false);
+  });
+
+  it('mantém o aviso se a gravação for recusada, para não perder o que foi escrito', async () => {
+    mockApi({
+      ...profileRoutes(),
+      'PATCH /profile': { status: 422, body: { title: 'Dados inválidos', status: 422 } },
+    });
+    renderWithDataRouter(<ProfilePage me={ME} />);
+    await screen.findByLabelText('País');
+
+    fireEvent.change(fieldByLabel('Nome de apresentação'), { target: { value: 'Novo nome' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+    await waitFor(() => expect(screen.queryByText('Guardado.')).toBeNull());
+
+    expect(wouldAskBeforeClosing()).toBe(true);
+    expect(fieldByLabel('Nome de apresentação').value).toBe('Novo nome');
   });
 });

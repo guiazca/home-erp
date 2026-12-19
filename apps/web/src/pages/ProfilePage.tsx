@@ -2,7 +2,7 @@ import { ChangePassword } from './ChangePassword';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Me, type Preferences } from '../lib/api';
-import { FormCard, QueryState, SelectField, TextField } from '../ui';
+import { FormCard, QueryState, SelectField, TextField, UnsavedChangesGuard } from '../ui';
 
 interface Profile {
   user: { email: string; displayName: string };
@@ -37,34 +37,40 @@ export function ProfilePage({ me }: { me: Me }) {
 function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
   const queryClient = useQueryClient();
   const p = profile.preferences;
-  const [f, setF] = useState({
+  const initial = {
     displayName: profile.user.displayName,
     country: p.country ?? '',
     language: p.language ?? '',
     currency: p.currency ?? '',
     timezone: p.timezone ?? '',
     startPage: p.startPage ?? '',
-  });
+  };
+  const [f, setF] = useState(initial);
+  // Last values the server accepted: the form is dirty while it differs from them.
+  const [saved, setSaved] = useState(initial);
+  const dirty = JSON.stringify(f) !== JSON.stringify(saved);
   const set = (key: keyof typeof f) => (value: string) => setF({ ...f, [key]: value });
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (values: typeof f) =>
       api.patch('/profile', {
-        displayName: f.displayName,
+        displayName: values.displayName,
         preferences: {
-          country: f.country || null,
-          language: f.language || null,
-          currency: f.currency || null,
-          timezone: f.timezone || null,
-          startPage: f.startPage || null,
+          country: values.country || null,
+          language: values.language || null,
+          currency: values.currency || null,
+          timezone: values.timezone || null,
+          startPage: values.startPage || null,
         },
       }),
-    onSuccess: () => {
+    onSuccess: (_data, values) => {
+      setSaved(values);
       for (const key of ['me', 'profile', 'people', 'members']) void queryClient.invalidateQueries({ queryKey: [key] });
     },
   });
 
   return (
     <>
+      <UnsavedChangesGuard dirty={dirty} />
       <FormCard
         title="Preferências pessoais"
         hint={
@@ -75,7 +81,7 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
         }
         pending={save.isPending}
         error={save.error}
-        onSubmit={() => save.mutate()}
+        onSubmit={() => save.mutate(f)}
       >
         <div className="form-row">
           <TextField label="Nome de apresentação" value={f.displayName} onChange={set('displayName')} required maxLength={100} disabled={me.readOnly} hint={me.readOnly ? 'Com acesso só de leitura, o nome é alterado por quem gere a casa.' : undefined} />
