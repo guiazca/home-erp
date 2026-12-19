@@ -2,14 +2,18 @@
  * Tokens semânticos.
  *
  * Os componentes dependem de tokens com SIGNIFICADO (--color-surface), não de
- * cores físicas (--gray-100). A escala primitiva existe, mas é detalhe interno.
+ * cores físicas (--slate-100). A escala primitiva --slate-* é detalhe interno
+ * desta folha: nenhum componente ou página a usa.
  *
- * O tema escuro redefine apenas os tokens; nenhuma cor tem a sua única
- * definição dentro de um media query.
+ * Cada token tem UMA definição. Os valores que mudam com o tema usam light-dark():
+ * o tema segue color-scheme, que o sistema define e data-theme pode forçar.
+ * Ver ADR-0040. Browsers sem light-dark() (Chrome < 123, Safari < 17.5) veem o tema claro.
  */
 
 :root {
-  /* Escala primitiva — uso interno */
+  color-scheme: light dark;
+
+  /* Escala primitiva — uso interno desta folha */
   --slate-50: #f8fafc;
   --slate-100: #f1f5f9;
   --slate-200: #e2e8f0;
@@ -22,39 +26,42 @@
   --slate-900: #0f172a;
   --slate-950: #020617;
 
-  /* Tokens semânticos — o que os componentes usam */
-  --color-bg: var(--slate-50);
-  --color-surface: #ffffff;
-  --color-surface-raised: #ffffff;
-  --color-surface-sunken: var(--slate-100);
-  --color-border: var(--slate-200);
-  --color-border-strong: var(--slate-300);
-  /* Field outlines are control boundaries: 3:1 against the surface (WCAG 1.4.11, UI-012). */
+  /* Superfícies e texto */
+  --color-bg: light-dark(var(--slate-50), var(--slate-950));
+  --color-surface: light-dark(#ffffff, var(--slate-900));
+  --color-surface-sunken: light-dark(var(--slate-100), #0b1220);
+  --color-border: light-dark(var(--slate-200), var(--slate-800));
+  --color-border-strong: light-dark(var(--slate-300), var(--slate-700));
+  /* Contorno de campos é fronteira de controlo: 3:1 sobre a superfície (WCAG 1.4.11, UI-012). */
   --color-field-border: var(--slate-500);
-  --color-text: var(--slate-900);
-  /* slate-600: ≥ 4.5:1 também sobre a superfície rebaixada (ver ui/contrast.test.ts). */
-  --color-text-muted: var(--slate-600);
-  --color-text-inverse: #ffffff;
+  --color-text: light-dark(var(--slate-900), var(--slate-100));
+  /* ≥ 4.5:1 também sobre a superfície rebaixada (ver ui/contrast.test.ts). */
+  --color-text-muted: light-dark(var(--slate-600), var(--slate-400));
+  /* Texto sobre cores de acento: escuro no tema escuro, onde o acento é claro. */
+  --color-text-inverse: light-dark(#ffffff, var(--slate-950));
 
-  --color-accent: #0d6e6e;
-  --color-accent-hover: #095656;
-  --color-accent-subtle: #e6f4f4;
+  /* Acento e estados */
+  --color-accent: light-dark(#0d6e6e, #2dd4bf);
+  --color-accent-hover: light-dark(#095656, #5eead4);
+  --color-accent-subtle: light-dark(#e6f4f4, #113536);
 
-  --color-positive: #0f7b46;
-  --color-positive-subtle: #e7f6ee;
-  --color-negative: #b3261e;
-  --color-negative-subtle: #fdecea;
-  --color-warning: #9a6700;
-  --color-warning-subtle: #fff8e1;
-  --color-info: #1f5fa9;
-  --color-info-subtle: #e8f1fb;
+  --color-positive: light-dark(#0f7b46, #4ade80);
+  --color-positive-subtle: light-dark(#e7f6ee, #10281a);
+  --color-negative: light-dark(#b3261e, #f87171);
+  --color-negative-subtle: light-dark(#fdecea, #2c1414);
+  --color-warning: light-dark(#9a6700, #fbbf24);
+  --color-warning-subtle: light-dark(#fff8e1, #2a2010);
+  --color-info: light-dark(#1f5fa9, #7dd3fc);
+  --color-info-subtle: light-dark(#e8f1fb, #10222f);
 
+  /* Espaçamento (rem) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-5: 1.5rem;
   --space-6: 2rem;
+  --space-7: 2.5rem;
   --space-8: 3rem;
 
   --radius-sm: 4px;
@@ -71,68 +78,19 @@
   --text-2xl: 1.75rem;
   --leading-normal: 1.5;
 
+  /* Foco e sobreposição */
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
   --overlay-bg: rgb(2 6 23 / 0.55);
 }
 
-/*
- * Tema escuro forçado (data-theme='dark'). Espelha o bloco automático acima;
- * ui/contrast.test.ts verifica que os dois valores não divergem.
- */
-:root[data-theme='dark'] {
-  --color-bg: var(--slate-950);
-  --color-surface: var(--slate-900);
-  --color-surface-raised: var(--slate-800);
-  --color-surface-sunken: #0b1220;
-  --color-border: var(--slate-800);
-  --color-border-strong: var(--slate-700);
-  --color-field-border: var(--slate-500);
-  --color-text: var(--slate-100);
-  --color-text-muted: var(--slate-400);
-  --color-text-inverse: var(--slate-950);
-
-  --color-accent: #2dd4bf;
-  --color-accent-hover: #5eead4;
-  --color-accent-subtle: #113536;
-
-  --color-positive: #4ade80;
-  --color-positive-subtle: #10281a;
-  --color-negative: #f87171;
-  --color-negative-subtle: #2c1414;
-  --color-warning: #fbbf24;
-  --color-warning-subtle: #2a2010;
-  --color-info: #7dd3fc;
-  --color-info-subtle: #10222f;
+/* Forçar o tema: só muda color-scheme; os valores vêm dos light-dark() acima. */
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --color-bg: var(--slate-950);
-    --color-surface: var(--slate-900);
-    --color-surface-raised: var(--slate-800);
-    --color-surface-sunken: #0b1220;
-    --color-border: var(--slate-800);
-    --color-border-strong: var(--slate-700);
-    --color-field-border: var(--slate-500);
-    --color-text: var(--slate-100);
-    --color-text-muted: var(--slate-400);
-    /* O acento escuro é claro: o texto por cima tem de ser escuro. */
-    --color-text-inverse: var(--slate-950);
-
-    --color-accent: #2dd4bf;
-    --color-accent-hover: #5eead4;
-    --color-accent-subtle: #113536;
-
-    --color-positive: #4ade80;
-    --color-positive-subtle: #10281a;
-    --color-negative: #f87171;
-    --color-negative-subtle: #2c1414;
-    --color-warning: #fbbf24;
-    --color-warning-subtle: #2a2010;
-    --color-info: #7dd3fc;
-    --color-info-subtle: #10222f;
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 *,

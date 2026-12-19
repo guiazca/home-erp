@@ -132,7 +132,7 @@ function DocumentRow({
   const ready = target !== '' && categoryId !== '' && currency.trim().length === 3;
 
   return (
-    <li style={{ borderTop: '1px solid var(--border, #ccc)', padding: '1rem 0' }}>
+    <li style={{ borderTop: '1px solid var(--color-border)', padding: '1rem 0' }}>
       <h2 style={{ fontSize: '1rem', margin: '0 0 0.25rem' }}>
         {item.documentType} {item.documentNumber}
       </h2>

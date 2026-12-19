@@ -12,9 +12,17 @@ const blockAfter = (marker: string) => {
   const start = css.indexOf('{', css.indexOf(marker));
   return css.slice(start, css.indexOf('}', start));
 };
-const light = declarations(blockAfter(':root {'));
-const dark = { ...light, ...declarations(blockAfter(":root:not([data-theme='light'])")) };
-const darkForced = { ...light, ...declarations(blockAfter(":root[data-theme='dark'] {")) };
+
+/** Cada token tem uma definição; `light-dark(claro, escuro)` dá o valor de cada tema (ADR-0040). */
+const rootTokens = declarations(blockAfter(':root {'));
+const LIGHT_DARK = /^light-dark\((.+),\s*(.+)\)$/;
+const light: Record<string, string> = {};
+const dark: Record<string, string> = {};
+for (const [name, value] of Object.entries(rootTokens)) {
+  const pair = LIGHT_DARK.exec(value);
+  light[name] = pair ? pair[1]!.trim() : value;
+  dark[name] = pair ? pair[2]!.trim() : value;
+}
 
 function resolve(tokens: Record<string, string>, name: string): string {
   const value = tokens[name];
@@ -43,7 +51,6 @@ const TEXT_PAIRS: Array<[foreground: string, background: string]> = [
   ['positive', 'surface'], ['positive', 'positive-subtle'],
   ['negative', 'surface'], ['negative', 'negative-subtle'],
   ['warning', 'warning-subtle'], ['info', 'info-subtle'],
-  ['text', 'surface-raised'], ['text-muted', 'surface-raised'],
 ];
 
 describe.each([['claro', light], ['escuro', dark]] as const)('contrast, tema %s', (_theme, tokens) => {
@@ -67,10 +74,14 @@ describe.each([['claro', light], ['escuro', dark]] as const)('contorno dos campo
   });
 });
 
-/** The forced dark theme must not drift from the automatic one (plan 17, T6). */
-describe('tema escuro manual', () => {
-  it.each(Object.keys(darkForced))('%s igual ao tema escuro automático', (token) => {
-    expect(darkForced[token]).toBe(dark[token]);
+/** One definition per token: a second block would be able to drift from the first (ADR-0040). */
+describe('tokens', () => {
+  it('não há tema escuro por media query nem bloco duplicado', () => {
+    expect(css).not.toMatch(/prefers-color-scheme/);
+    expect(css).not.toMatch(/:root:not\(\[data-theme='light'\]\)/);
+  });
+  it('--color-surface-raised foi removido (sem uso)', () => {
+    expect(css).not.toMatch(/--color-surface-raised/);
   });
 });
 
