@@ -1,10 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { parseQrFiscal, type QrFiscal } from './qr-fiscal';
+import { TransactionsService } from '../transactions/transactions.service';
 
 export type InboxActor = { userId: string; actor: 'HUMAN' | 'AI' };
 
@@ -21,7 +22,10 @@ export interface InboxSubmission {
  */
 @Injectable()
 export class DocumentInboxService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly transactions: TransactionsService,
+  ) {}
 
   /** Submete o texto de um QR. Um documento repetido devolve o registo existente. */
   async submitQr(householdId: string, actor: InboxActor, raw: string): Promise<InboxSubmission> {
@@ -104,6 +108,83 @@ export class DocumentInboxService {
       })),
       nextCursor: page.nextCursor,
     };
+  }
+
+  /**
+   * Aprovação humana (ADR-0038): cria UMA despesa a partir do documento, com a conta ou o
+   * cartão e a categoria escolhidos pelo utilizador. A chave de idempotência é o id do
+   * documento: repetir a aprovação devolve a mesma despesa.
+   */
+  async approve(
+    householdId: string,
+    actor: InboxActor,
+    id: string,
+    input: { accountId?: string; cardId?: string; categoryId: string; currency: string },
+  ): Promise<{ transactionId: string }> {
+    const item = await this.prisma.documentInboxItem.findFirst({
+      where: { id, householdId, status: 'PENDING' },
+    });
+    if (!item) throw new NotFoundException('Documento não encontrado ou já revisto.');
+
+    const created = await this.transactions.createExpense(
+      householdId,
+      {
+        accountId: input.accountId,
+        cardId: input.cardId,
+        categoryId: input.categoryId,
+        amount: item.grossTotal.toString(),
+        currency: input.currency,
+        date: item.documentDate,
+        description: `Fatura ${item.documentNumber}`,
+        idempotencyKey: `inbox-${id}`,
+      },
+      actor.userId,
+    );
+
+    const moved = await this.prisma.documentInboxItem.updateMany({
+      where: { id, householdId, status: 'PENDING' },
+      data: { status: 'IMPORTED' },
+    });
+    if (moved.count === 0) {
+      // A despesa já existe (criada acima). Não se reverte em silêncio: o conflito é devolvido.
+      throw new ConflictException('O documento mudou de estado durante a importação. Verifique a despesa criada.');
+    }
+
+    // correlationId liga o documento ao movimento criado (sem alterar o esquema).
+    await this.prisma.auditEvent.create({
+      data: {
+        id: newId(),
+        householdId,
+        actorType: actor.actor,
+        actorId: actor.userId,
+        action: 'document_inbox.imported',
+        entityType: 'DocumentInboxItem',
+        entityId: id,
+        correlationId: created.id,
+      },
+    });
+    return { transactionId: created.id };
+  }
+
+  /** Rejeição humana: o documento sai da pilha e não cria nada nas finanças. */
+  async reject(householdId: string, actor: InboxActor, id: string): Promise<{ id: string; status: string }> {
+    const moved = await this.prisma.documentInboxItem.updateMany({
+      where: { id, householdId, status: 'PENDING' },
+      data: { status: 'REJECTED' },
+    });
+    if (moved.count === 0) throw new NotFoundException('Documento não encontrado ou já revisto.');
+    await this.prisma.auditEvent.create({
+      data: {
+        id: newId(),
+        householdId,
+        actorType: actor.actor,
+        actorId: actor.userId,
+        action: 'document_inbox.rejected',
+        entityType: 'DocumentInboxItem',
+        entityId: id,
+      },
+    });
+    return { id, status: 'REJECTED' };
   }
 
   private findByHash(householdId: string, contentHash: string) {
