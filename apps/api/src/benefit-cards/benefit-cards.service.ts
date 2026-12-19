@@ -8,6 +8,10 @@ import { newId } from '../shared/id';
 import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 import { add, negate, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
+import { validityOfBalance, type ValidityBucket, type ValiditySummary } from './benefit-expiry';
+
+/** Days before a benefit balance's validity ends when the card asks for attention (issue #287). */
+export const VALIDITY_ALERT_DAYS = 30;
 
 /**
  * Meal/food benefit cards (ADR-0017).
@@ -25,9 +29,13 @@ interface CardSettings {
   /** Planned monthly top-up: a forecast, never a movement. */
   expectedTopUpAmount?: string;
   expectedTopUpDay?: number;
+  /** Days before a validity end when the balance asks for attention (issue #287). */
+  validityAlertDays?: number;
 }
 
 export interface CardInput {
+  /** Whole days, 0 to 365. null restores the default. */
+  validityAlertDays?: number | null;
   name?: string;
   issuerName?: string | null;
   lastFour?: string | null;
@@ -43,6 +51,8 @@ export interface MovementInput {
   date: Date;
   description?: string;
   idempotencyKey?: string;
+  /** Top-ups only: last civil day the loaded value is valid (issue #287). */
+  validUntil?: Date;
 }
 
 /** What a repeated request must share with the movement already written. */
@@ -54,6 +64,8 @@ interface ReplayShape {
   reversalOfId?: string;
   /** Only compared when the request sent one. */
   description?: string;
+  /** Top-ups: the stored validity must match, including "none" (null). */
+  validUntil?: string | null;
 }
 
 export interface PurchaseInput extends MovementInput {
@@ -141,7 +153,7 @@ const settingsOf = (value: Prisma.JsonValue | null): CardSettings =>
 /** Applies a patch: undefined keeps the value, null or '' removes it. */
 function mergeSettings(current: CardSettings, input: CardInput, currency: string): CardSettings {
   const next: Record<string, unknown> = { ...current };
-  for (const key of ['lastFour', 'expectedTopUpAmount', 'expectedTopUpDay'] as const) {
+  for (const key of ['lastFour', 'expectedTopUpAmount', 'expectedTopUpDay', 'validityAlertDays'] as const) {
     const value = input[key];
     if (value === undefined) continue;
     if (value === null || value === '') delete next[key];
@@ -154,6 +166,10 @@ function mergeSettings(current: CardSettings, input: CardInput, currency: string
     }
     assertCurrencyPrecision(amount, currency, 'expectedTopUpAmount', current.expectedTopUpAmount);
     next.expectedTopUpAmount = toMoneyString(amount);
+  }
+  const window = next.validityAlertDays as number | undefined;
+  if (window !== undefined && (!Number.isInteger(window) || window < 0 || window > 365)) {
+    throw new BadRequestException('A janela de aviso tem de ser um número inteiro de dias, entre 0 e 365.');
   }
   return next;
 }
@@ -214,7 +230,26 @@ export class BenefitCardsService {
       }),
     ]);
 
+    const loadLines = await this.prisma.posting.findMany({
+      where: {
+        accountId: { in: ids },
+        transaction: { householdId, kind: 'BENEFIT_LOAD', status: { not: 'CANCELLED' } },
+      },
+      select: { accountId: true, amount: true, transaction: { select: { benefitValidUntil: true } } },
+    });
     const settings = new Map(rows.map((r) => [r.id, settingsOf(r.extraIdentifiers)]));
+    const todayIso = formatIso(await this.today(householdId));
+    const validity = new Map<string, ValiditySummary>();
+    for (const card of balances) {
+      const loads: ValidityBucket[] = loadLines
+        .filter((l) => l.accountId === card.id)
+        .map((l) => ({
+          amount: l.amount.toString(),
+          validUntil: l.transaction.benefitValidUntil ? formatIso(l.transaction.benefitValidUntil) : null,
+        }));
+      validity.set(card.id, validityOfBalance(loads, card.balance, todayIso, settings.get(card.id)?.validityAlertDays ?? VALIDITY_ALERT_DAYS));
+    }
+
     const activity = new Map<string, { topUps: string; spent: string }>();
     const categories = new Map<string, { categoryId: string; name: string; currency: string; amount: string }>();
     for (const line of lines) {
@@ -262,6 +297,9 @@ export class BenefitCardsService {
           openingBalance: card.openingBalance,
           hasMovements: card.hasMovements,
           balance: card.balance,
+          /** Balance split by registered validity; alert when something expires soon. */
+          validity: validity.get(card.id)!,
+          validityAlertDays: s.validityAlertDays ?? VALIDITY_ALERT_DAYS,
           expectedTopUp: s.expectedTopUpAmount
             ? { amount: s.expectedTopUpAmount, day: s.expectedTopUpDay ?? null }
             : null,
@@ -284,6 +322,20 @@ export class BenefitCardsService {
         (a, b) => a.currency.localeCompare(b.currency) || toDecimal(b.amount).comparedTo(toDecimal(a.amount)),
       ),
     };
+  }
+
+  /** Balances that expire within their card's window: what the attention list reads (issue #287). */
+  async expiringValidity(householdId: string) {
+    const { cards } = await this.overview(householdId);
+    return cards.flatMap((card) =>
+      card.validity.expiringSoon.map((e) => ({
+        cardId: card.id,
+        cardName: card.name,
+        currency: card.currency,
+        validUntil: e.validUntil,
+        amount: e.amount,
+      })),
+    );
   }
 
   /**
@@ -563,6 +615,7 @@ export class BenefitCardsService {
       date: input.date,
       accountLines: [[id, input.amount]],
       description: input.description?.trim() || undefined,
+      validUntil: input.validUntil ? formatIso(input.validUntil) : null,
     };
     return this.writeOnce(householdId, input.idempotencyKey, same, async (tx, key) => {
       // After the replay check: a key recorded before D8 must still find its movement.
@@ -575,6 +628,7 @@ export class BenefitCardsService {
         date: input.date,
         idempotencyKey: key,
         actorId,
+        benefitValidUntil: input.validUntil,
         postings: [
           { accountId: id, amount: toMoneyString(input.amount), currency: card.currency },
           { categoryId, amount: negate(input.amount).toString(), currency: card.currency },
@@ -709,6 +763,8 @@ export class BenefitCardsService {
         found.reversalOfId === (shape.reversalOfId ?? null) &&
         (shape.description === undefined || found.description === shape.description) &&
         (shape.categoryId === undefined || found.postings.some((p) => p.categoryId === shape.categoryId)) &&
+        (shape.validUntil === undefined ||
+          (found.benefitValidUntil ? formatIso(found.benefitValidUntil) : null) === shape.validUntil) &&
         lines(shape.accountLines) ===
           lines(found.postings.filter((p) => p.accountId).map((p) => [p.accountId!, p.amount.toString()]));
       if (!same) {

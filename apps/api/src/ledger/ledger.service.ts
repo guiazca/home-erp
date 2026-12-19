@@ -50,6 +50,8 @@ export interface CreateTransactionInput {
   billId?: string;
   idempotencyKey?: string;
   reversalOfId?: string;
+  /** Last civil day a benefit load is valid (issue #287). Null when not registered. */
+  benefitValidUntil?: Date;
   actorId?: string;
 }
 
@@ -92,6 +94,7 @@ export class LedgerService {
           billId: input.billId,
           idempotencyKey: input.idempotencyKey,
           reversalOfId: input.reversalOfId,
+          benefitValidUntil: input.benefitValidUntil,
           postings: {
             create: input.postings.map((p) => ({
               id: newId(),

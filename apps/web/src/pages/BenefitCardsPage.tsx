@@ -205,6 +205,17 @@ export function BenefitCardsPage({ me }: { me: Me }) {
                     <td className={`num ${isNegative(card.balance) ? 'negative' : ''}`}>
                       <strong>{money(card.balance, card.currency)}</strong>
                       {isNegative(card.balance) && <div className="small">Saldo negativo: verifique os movimentos</div>}
+                      {card.validity.scheduled.map((s) => (
+                        <div
+                          key={s.validUntil}
+                          className={`small ${card.validity.expiringSoon.some((e) => e.validUntil === s.validUntil) ? 'negative' : 'muted'}`}
+                        >
+                          {money(s.amount, card.currency)} válidos até {formatDate(s.validUntil)}
+                        </div>
+                      ))}
+                      {card.validity.expired !== '0' && (
+                        <div className="small negative">Expirado: {money(card.validity.expired, card.currency)}</div>
+                      )}
                     </td>
                     <td className="muted">{holderName(card.holderPersonId)}</td>
                     <td className="num">
@@ -264,6 +275,7 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
   const [storedExpected] = useState(() => (card ? amountFieldText(card.expectedTopUp?.amount, card.currency) : ''));
   const [expected, setExpected] = useState(storedExpected);
   const [expectedDay, setExpectedDay] = useState(card?.expectedTopUp?.day?.toString() ?? '');
+  const [validityDays, setValidityDays] = useState(card ? String(card.validityAlertDays) : '');
   const canEditOpening = !card || !card.hasMovements;
 
   const save = useMutation({
@@ -277,6 +289,8 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
           holderPersonId: holder || null,
           expectedTopUpAmount: expected ? toApiDecimal(expected, amountRule(card.currency), storedExpected) : null,
           expectedTopUpDay: day,
+          // Empty restores the default window (30 days).
+          validityAlertDays: validityDays === '' ? null : Number.parseInt(validityDays, 10),
           // Sent only when changed: what is stored is never rewritten by saving something else.
           ...(canEditOpening && openingBalance !== storedOpening
             ? { openingBalance: toApiDecimal(openingBalance, amountRule(card.currency, true)) }
@@ -294,6 +308,7 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
         openingBalanceDate: todayIso(),
         expectedTopUpAmount: expected ? toApiDecimal(expected, amountRule(currency)) : undefined,
         expectedTopUpDay: day ?? undefined,
+        validityAlertDays: validityDays === '' ? undefined : Number.parseInt(validityDays, 10),
       });
     },
     onSuccess: () => {
@@ -342,6 +357,18 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
       </Field>
       <Field id="bc-day" label="Dia previsto">
         <input id="bc-day" type="number" min={1} max={31} value={expectedDay} onChange={(e) => setExpectedDay(e.target.value)} />
+      </Field>
+      <Field id="bc-validity-days" label="Avisar antes de expirar (dias)">
+        <input
+          id="bc-validity-days"
+          type="number"
+          min={0}
+          max={365}
+          step={1}
+          placeholder="30"
+          value={validityDays}
+          onChange={(e) => setValidityDays(e.target.value)}
+        />
       </Field>
     </Form>
   );
@@ -545,9 +572,15 @@ function TopUpForm({ card, onDone }: { card: BenefitCard; onDone: () => void }) 
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayIso());
   const [description, setDescription] = useState('');
+  const [validUntil, setValidUntil] = useState('');
   const save = useMovement(
     `/benefit-cards/${card.id}/top-ups`,
-    () => ({ amount: toApiDecimal(amount, amountRule(card.currency)), date, description: description.trim() || undefined }),
+    () => ({
+      amount: toApiDecimal(amount, amountRule(card.currency)),
+      date,
+      description: description.trim() || undefined,
+      validUntil: validUntil || undefined,
+    }),
     onDone,
   );
   return (
@@ -568,6 +601,10 @@ function TopUpForm({ card, onDone }: { card: BenefitCard; onDone: () => void }) 
       </Field>
       <Field id="tu-desc" label="Descrição">
         <input id="tu-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} placeholder="Opcional" />
+      </Field>
+      <Field id="tu-valid" label="Válido até (opcional)">
+        <input id="tu-valid" type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
+        <p className="small muted">Indique a data só se o emissor a indicar. Sem data, o saldo não tem validade registada.</p>
       </Field>
     </Form>
   );

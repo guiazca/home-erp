@@ -52,7 +52,7 @@ Ecrã `/beneficios`. API `/api/v1/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
 
 1. Um segundo titular **com login** depende de um convite do administrador.
 2. Sem permissões por titular: todos os membros veem todos os cartões.
-3. Só CSV; sem PDF, integração com emissores, validade/expiração ou alertas.
+3. Só CSV e sem integração com emissores. A validade dos saldos é indicada pelo utilizador em cada carregamento (issue #287, [ADR-0039](../decisions/ADR-0039-validade-saldo-cartoes-alimentacao.md)); não vem do CSV nem do emissor, e o aviso chega só a «Precisa de atenção».
 4. A deduplicação reconhece linhas iguais (data, valor e descrição) ou o
    identificador do banco; se o emissor mudar o texto, a linha parece nova. Um
    movimento já registado **à mão** é apenas assinalado como parecido.

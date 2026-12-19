@@ -20,6 +20,8 @@ const overview: BenefitOverview = {
       holderPersonId: null, status: 'ACTIVE', notes: null, openingBalance: '0.000000', hasMovements: false,
       balance: '120.000000', expectedTopUp: { amount: '180.000000', day: 5 },
       month: { topUps: '0.000000', spent: '0.000000', topUpDifference: '-180.000000' },
+      validity: { withoutValidity: '0', scheduled: [], expiringSoon: [], expired: '0', alert: false },
+      validityAlertDays: 30,
     },
   ],
   totalsByCurrency: [{ currency: 'EUR', balance: '120.000000' }],
@@ -130,5 +132,59 @@ describe('BenefitCardsPage', () => {
 
     expect(await screen.findByText(/não foi possível atualizá-los/)).toBeTruthy();
     expect(screen.getByRole('option', { name: 'Conta Fictícia' })).toBeTruthy();
+  });
+});
+
+describe('BenefitCardsPage validity (issue #287)', () => {
+  const withValidity: BenefitOverview = {
+    ...overview,
+    cards: [
+      {
+        ...overview.cards[0]!,
+        validity: {
+          withoutValidity: '80',
+          scheduled: [{ validUntil: '2027-01-10', amount: '40' }],
+          expiringSoon: [{ validUntil: '2027-01-10', amount: '40' }],
+          expired: '0',
+          alert: true,
+        },
+      },
+    ],
+  };
+
+  it('shows the balance expiring and when, apart from the balance without validity', async () => {
+    mockApi({ ...routes, 'GET /benefit-cards': { body: withValidity } });
+    renderWithClient(<BenefitCardsPage me={ME} />);
+
+    expect(await screen.findByText(/válidos até/)).toBeTruthy();
+  });
+
+  it('shows an expired balance as expired, never as available', async () => {
+    const expired: BenefitOverview = {
+      ...overview,
+      cards: [{ ...overview.cards[0]!, validity: { withoutValidity: '0', scheduled: [], expiringSoon: [], expired: '12', alert: false } }],
+    };
+    mockApi({ ...routes, 'GET /benefit-cards': { body: expired } });
+    renderWithClient(<BenefitCardsPage me={ME} />);
+
+    expect(await screen.findByText(/Expirado:/)).toBeTruthy();
+  });
+
+  it('sends the validity the user typed on a top-up, and omits it when left empty', async () => {
+    const calls = mockApi({
+      ...routes,
+      'GET /benefit-cards': { body: withValidity },
+      'POST /benefit-cards/c1/top-ups': { status: 201, body: { id: 't1' } },
+    });
+    renderWithClient(<BenefitCardsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Refeição A/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Registar carregamento' }));
+    fireEvent.change(screen.getByLabelText('Valor (EUR)'), { target: { value: '40' } });
+    fireEvent.change(screen.getByLabelText('Válido até (opcional)'), { target: { value: '2027-01-10' } });
+    fireEvent.submit(screen.getByLabelText('Valor (EUR)').closest('form')!);
+
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1));
+    expect((calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>).validUntil).toBe('2027-01-10');
   });
 });

@@ -613,6 +613,10 @@ model Transaction {
   /// Purchase this transaction reverses (benefit cards only, ADR-0017).
   reversalOfId String? @db.Uuid
 
+  /// Último dia em que o saldo carregado ainda vale (cartões alimentação, issue #287).
+  /// Só o utilizador a indica; nunca se infere de regras do emissor.
+  benefitValidUntil DateTime? @db.Date
+
   /// Chave de idempotência para importações e mutações repetíveis.
   idempotencyKey String? @unique
 
