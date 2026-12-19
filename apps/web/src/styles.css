@@ -32,6 +32,11 @@
   --brand-teal: #16b8a6;
   --brand-teal-ink: #087f76;
   --brand-teal-hover: #066b64;
+  /* Module colours from the identity board (19/12/2026); not yet used by pages. */
+  --brand-blue: #3b82f6;
+  --brand-violet: #a78bfa;
+  --brand-amber: #f59e0b;
+  --brand-coral: #ef476f;
 
   /* Superfícies e texto */
   --color-bg: light-dark(var(--brand-ice), var(--brand-navy));

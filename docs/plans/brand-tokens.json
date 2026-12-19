@@ -8,7 +8,11 @@
     "teal": "#16B8A6",
     "tealInk": "#087F76",
     "tealHover": "#066B64",
-    "slate": "#64748B"
+    "slate": "#64748B",
+    "blue": "#3B82F6",
+    "violet": "#A78BFA",
+    "amber": "#F59E0B",
+    "coral": "#EF476F"
   },
   "usage": {
     "lightBackground": "ice",
@@ -17,7 +21,8 @@
     "darkBackground": "navy",
     "darkText": "ice",
     "darkAccent": "teal (6.84:1 with navy text)",
-    "slateText": "not used for text: 4.43:1 on ice and 3.57:1 on navy; the existing muted tokens stay"
+    "slateText": "not used for text: 4.43:1 on ice and 3.57:1 on navy; the existing muted tokens stay",
+    "modules": "blue, violet, amber and coral are defined as primitives for module accents; no page uses them yet"
   },
   "typography": {
     "family": "Inter",
