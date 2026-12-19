@@ -79,7 +79,7 @@ describe('AccountsService balances with cross-currency transfers', () => {
       },
     };
     const service = new AccountsService(prisma as unknown as PrismaService);
-    const [bb] = await service.listWithBalances('h1');
+    const [bb] = await service.listWithBalances('h1', { role: 'OWNER', personId: null });
     expect(Number(bb!.balance)).toBe(400);
   });
 });
@@ -206,7 +206,7 @@ describe('AccountsService current versus projected balance (FIN-017)', () => {
       },
       posting: { groupBy },
     };
-    const [account] = await new AccountsService(prisma as unknown as PrismaService).listWithBalances('h');
+    const [account] = await new AccountsService(prisma as unknown as PrismaService).listWithBalances('h', { role: 'OWNER', personId: null });
     expect(account!.balance).toBe('900.000000');
     expect(account!.currentBalance).toBe('400.000000');
   });

@@ -83,7 +83,7 @@ describe('the original bytes of a statement are kept (IMP-021)', () => {
     const file = await fileOf(batch.batchId);
     expect(file.textEncoding).toBe('windows-1252');
     expect(file.sha256).toBe(sha(bytes));
-    const page = await imports.getPreview(H.householdId, batch.batchId);
+    const page = await imports.getPreview(H.householdId, batch.batchId, { role: 'OWNER', personId: null });
     expect(page.records[0]).toMatchObject({ description: 'Café Central', errors: [] });
   });
 

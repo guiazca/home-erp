@@ -70,14 +70,14 @@ describe('reading a preview again (IMP-018)', () => {
   it('reports the same line errors as the first preview', async () => {
     const batch = await upload();
     expect(batch.records.filter((r) => r.errors.length > 0).map((r) => r.lineNumber)).toEqual([3, 4, 5, 6]);
-    const again = await imports.getPreview(H.householdId, batch.batchId);
+    const again = await imports.getPreview(H.householdId, batch.batchId, { role: 'OWNER', personId: null });
     expect(errorsOf(again.records)).toEqual(errorsOf(batch.records));
   });
 
   it('still marks every line that cannot be imported when the original file is unavailable', async () => {
     const batch = await upload();
     blobs.clear();
-    const again = await imports.getPreview(H.householdId, batch.batchId);
+    const again = await imports.getPreview(H.householdId, batch.batchId, { role: 'OWNER', personId: null });
     expect(again.records.filter((r) => r.errors.length > 0).map((r) => r.lineNumber)).toEqual([3, 4, 5, 6]);
   });
 
@@ -93,7 +93,7 @@ describe('reading a preview again (IMP-018)', () => {
     });
     blobs.set(`${H.householdId}/${file.storageKey}`, rejected);
 
-    const again = await imports.getPreview(H.householdId, batch.batchId);
+    const again = await imports.getPreview(H.householdId, batch.batchId, { role: 'OWNER', personId: null });
     expect(again.records.filter((r) => r.errors.length > 0).map((r) => r.lineNumber)).toEqual([3, 4, 5, 6]);
   });
 

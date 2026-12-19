@@ -8,6 +8,7 @@ import { TransactionsService } from '../transactions/transactions.service';
 import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
 import { pickRate } from '../exchange-rates/rate-policy';
 import { negate, toDecimal, toMoneyString } from '../shared/money';
+import { assertTransactionsVisible, hiddenAccountIds, noHiddenPostings, type Viewer } from '../visibility/holder-visibility';
 import { newId } from '../shared/id';
 import { countActiveLinks } from '../refunds/refund-guards';
 import { carryImportedLines } from '../imports/imported-lines';
@@ -47,9 +48,12 @@ export class TransferPairingService {
     householdId: string,
     from: Date,
     to: Date,
+    viewer: Viewer,
   ): Promise<{ items: LoadedItem[]; truncated: boolean; edgeCut: boolean; periodCutAt: Date | null }> {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const base: Prisma.TransactionWhereInput = {
       householdId,
+      AND: [noHiddenPostings(hidden)],
       kind: { in: ['EXPENSE', 'INCOME'] },
       status: { not: 'CANCELLED' },
       // Benefit card movements are never half of a bank transfer.
@@ -129,12 +133,12 @@ export class TransferPairingService {
    * listados são pares reais, mas podem faltar outros, e a ambiguidade pode não
    * estar completa. Nunca se devolve uma lista vazia como se não houvesse pares.
    */
-  async candidates(householdId: string, from?: Date, to?: Date) {
+  async candidates(householdId: string, viewer: Viewer, from?: Date, to?: Date) {
     const end = to ?? (await householdToday(this.prisma, householdId));
     const start = from ?? new Date(end.getTime() - 60 * DAY_MS);
     if (start.getTime() > end.getTime()) throw new BadRequestException('O período acaba antes de começar.');
     const [{ items, truncated, edgeCut, periodCutAt }, rates] = await Promise.all([
-      this.loadItems(householdId, start, end),
+      this.loadItems(householdId, start, end, viewer),
       this.rates.forPeriod(householdId, addDays(start, -EDGE_DAYS), addDays(end, EDGE_DAYS)),
     ]);
     const rateFor = (a: string, b: string, date: Date) => pickRate(rates, a, b, date)?.rate ?? null;
@@ -221,6 +225,11 @@ export class TransferPairingService {
    * originais (com revisão e auditoria; nada é apagado). Tudo numa só transação
    * de base de dados.
    */
+  /** Movimentos de um emparelhamento têm de ser visíveis ao utilizador (ADR-0046). */
+  assertPairVisible(householdId: string, ids: string[], viewer: Viewer): Promise<void> {
+    return assertTransactionsVisible(this.prisma, householdId, ids, viewer);
+  }
+
   async pair(householdId: string, debitId: string, creditId: string, actorId?: string, statementId?: string, allowExcess?: boolean) {
     if (debitId === creditId) throw new BadRequestException('Escolha duas transações diferentes.');
     const rows = await this.prisma.transaction.findMany({

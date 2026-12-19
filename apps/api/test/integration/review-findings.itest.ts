@@ -34,7 +34,7 @@ const bankAccount = async (h: string, currency = 'EUR') =>
   (await accounts.create(h, { name: `Banco ${newId().slice(-6)}`, kind: 'ASSET', type: 'CHECKING', currency, openingBalance: '1000', openingBalanceDate: day('2026-01-01') })).id;
 const benefitCard = async (h: string) =>
   (await benefits.create(h, { name: `Refeição ${newId().slice(-6)}`, currency: 'EUR', openingBalance: '100', openingBalanceDate: day('2026-01-01') })).id;
-const balance = async (h: string, id: string) => (await accounts.listWithBalances(h)).find((a) => a.id === id)!.balance;
+const balance = async (h: string, id: string) => (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).find((a) => a.id === id)!.balance;
 const spend = async (h: { householdId: string; expenseCategoryId: string }, accountId: string, amount: string, date = '2026-11-10') =>
   (await transactions.createExpense(h.householdId, { accountId, categoryId: h.expenseCategoryId, amount, currency: 'EUR', date: day(date), description: 'x' })).id;
 
@@ -179,7 +179,7 @@ describe('6. installments of a paid statement are no longer commitments', () => 
     await transactions.createInstallmentPurchase(H.householdId, { cardId: credit.id, categoryId: H.expenseCategoryId, totalAmount: '300', installmentCount: 3, currency: 'EUR', purchaseDate: day('2026-11-10'), description: 'p' });
     await transactions.payCardStatement(H.householdId, { cardId: credit.id, fromAccountId: bank, amount: '100', date: day('2026-11-14') });
 
-    const { upcoming } = await dashboard.summary(H.householdId, day('2026-11-15'));
+    const { upcoming } = await dashboard.summary(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'));
 
     expect(upcoming.items).toEqual([]);
     expect(upcoming.totalByCurrency).toEqual({});

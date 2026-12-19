@@ -8,6 +8,7 @@ import { newId } from '../shared/id';
 import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 import { add, negate, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
+import { hiddenAccountIds, type Viewer } from '../visibility/holder-visibility';
 import { validityOfBalance, type ValidityBucket, type ValiditySummary } from './benefit-expiry';
 
 /** Days before a benefit balance's validity ends when the card asks for attention (issue #287). */
@@ -194,11 +195,11 @@ export class BenefitCardsService {
     return householdToday(this.prisma, householdId);
   }
 
-  async overview(householdId: string, requested?: Date, holderPersonId?: string) {
+  async overview(householdId: string, viewer: Viewer, requested?: Date, holderPersonId?: string) {
     const reference = requested ?? (await this.today(householdId));
     const from = startOfMonth(reference);
     const to = endOfMonth(reference);
-    const balances = (await this.accounts.listWithBalances(householdId)).filter(
+    const balances = (await this.accounts.listWithBalances(householdId, viewer)).filter(
       (a) => a.type === TYPE && (!holderPersonId || a.holderPersonId === holderPersonId),
     );
     const ids = balances.map((a) => a.id);
@@ -325,8 +326,8 @@ export class BenefitCardsService {
   }
 
   /** Balances that expire within their card's window: what the attention list reads (issue #287). */
-  async expiringValidity(householdId: string) {
-    const { cards } = await this.overview(householdId);
+  async expiringValidity(householdId: string, viewer: Viewer) {
+    const { cards } = await this.overview(householdId, viewer);
     return cards.flatMap((card) =>
       card.validity.expiringSoon.map((e) => ({
         cardId: card.id,
@@ -344,7 +345,7 @@ export class BenefitCardsService {
    * power puts money and benefits side by side and their sum is labelled as
    * such: it is NOT net worth, which excludes benefits (ADR-0017).
    */
-  async report(householdId: string, reference: Date, holderPersonId?: string) {
+  async report(householdId: string, viewer: Viewer, reference: Date, holderPersonId?: string) {
     const from = startOfMonth(reference);
     const to = endOfMonth(reference);
     const accounts = await this.prisma.financialAccount.findMany({
@@ -527,7 +528,8 @@ export class BenefitCardsService {
   }
 
   /** Card history, newest first, with the running balance. Cancelled rows stay visible but do not count. */
-  async movements(householdId: string, id: string) {
+  async movements(householdId: string, id: string, viewer: Viewer) {
+    await this.assertVisibleCard(householdId, id, viewer);
     const card = await this.assertCard(householdId, id);
     const lines = await this.prisma.posting.findMany({
       where: { accountId: id, currency: card.currency, transaction: { householdId } },
@@ -792,6 +794,16 @@ export class BenefitCardsService {
   }
 
   /** A benefit card of THIS household (invariant I1); anything else is "not found". */
+  /** Cartão alimentação visível ao utilizador; oculto = 404 (ADR-0046). */
+  async assertVisibleCard(householdId: string, id: string, viewer: Viewer): Promise<void> {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
+    const card = await this.prisma.financialAccount.findFirst({
+      where: { id, householdId, type: TYPE, ...(hidden.length ? { id: { notIn: hidden } } : {}) },
+      select: { id: true },
+    });
+    if (!card) throw new NotFoundException('Cartão de benefício não encontrado.');
+  }
+
   private async assertCard(householdId: string, id: string) {
     const card = await this.prisma.financialAccount.findFirst({
       where: { id, householdId, type: TYPE },

@@ -96,7 +96,7 @@ describe('recurring charges', () => {
     await prisma.provider.create({ data: { id: providerId, householdId: w.h, name: 'Fornecedor' } });
     const id = newId();
     await prisma.bill.create({ data: { id, householdId: w.h, providerId, periodStart: day('2026-09-01'), periodEnd: day('2026-09-30'), issueDate: day('2026-10-01'), dueDate: day('2026-10-10'), totalAmount: '0', currency: 'EUR' } });
-    const events = (await calendar.events(w.h, { from: day('2026-10-01'), to: day('2026-10-31') }, day('2026-11-26'))).events;
+    const events = (await calendar.events(w.h, { from: day('2026-10-01'), to: day('2026-10-31') }, day('2026-11-26'), { role: 'OWNER', personId: null })).events;
     expect(events.find((e) => e.id === `bill:${id}`)).toMatchObject({ status: 'PAID', outstanding: '0.000000' });
   });
 });

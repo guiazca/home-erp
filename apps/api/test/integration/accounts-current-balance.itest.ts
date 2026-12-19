@@ -48,7 +48,7 @@ async function eurAccount(h: string, openingBalance: string, openingBalanceDate:
 }
 
 async function balanceOf(h: string, accountId: string) {
-  const row = (await accounts.listWithBalances(h)).find((a) => a.id === accountId);
+  const row = (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).find((a) => a.id === accountId);
   if (!row) throw new Error('conta não encontrada na lista');
   return { balance: row.balance, currentBalance: row.currentBalance };
 }
@@ -64,7 +64,7 @@ describe('FIN-017: saldo de hoje e saldo previsto', () => {
 
     freezeAt(TODAY_NOON_SP);
     expect(await balanceOf(h, conta)).toEqual({ currentBalance: '700.000000', balance: '400.000000' });
-    expect((await accounts.totalsByCurrency(h)).EUR).toBe('700.000000');
+    expect((await accounts.totalsByCurrency(h, { role: 'OWNER', personId: null })).EUR).toBe('700.000000');
   });
 
   it('a movement dated tomorrow in the household time zone is still future when UTC has already moved on', async () => {
@@ -112,7 +112,7 @@ describe('FIN-017: saldo de hoje e saldo previsto', () => {
     freezeAt(TODAY_NOON_SP);
     expect(await balanceOf(h, eur)).toEqual({ currentBalance: '1000.000000', balance: '900.000000' });
     expect(await balanceOf(h, usd)).toEqual({ currentBalance: '275.000000', balance: '385.000000' });
-    const totals = await accounts.totalsByCurrency(h);
+    const totals = await accounts.totalsByCurrency(h, { role: 'OWNER', personId: null });
     expect(totals.EUR).toBe('1000.000000');
     expect(totals.USD).toBe('275.000000');
   });

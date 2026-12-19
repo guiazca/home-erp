@@ -54,7 +54,7 @@ async function walk(w: Awaited<ReturnType<typeof cardWorld>>, limit: number | un
   const seen: string[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < 100; page++) {
-    const result = await cards.unassignedMovements(w.h, w.card, { limit, cursor });
+    const result = await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null }, { limit, cursor });
     seen.push(...result.items.map((m) => m.id));
     if (!result.nextCursor) break;
     cursor = result.nextCursor;
@@ -72,10 +72,10 @@ describe('unassigned card movements are paged, not truncated (DE-12)', () => {
   it('defaults to a page of 50 with a next cursor when there are more', async () => {
     const w = await cardWorld('CARD-PAGE-DEFAULT');
     await postUnassigned(w, 60);
-    const first = await cards.unassignedMovements(w.h, w.card);
+    const first = await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null });
     expect(first.items).toHaveLength(50);
     expect(first.nextCursor).not.toBeNull();
-    const second = await cards.unassignedMovements(w.h, w.card, { cursor: first.nextCursor! });
+    const second = await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null }, { cursor: first.nextCursor! });
     expect(second.items).toHaveLength(10);
     expect(second.nextCursor).toBeNull();
   });
@@ -83,7 +83,7 @@ describe('unassigned card movements are paged, not truncated (DE-12)', () => {
   it('caps the requested page size at 200', async () => {
     const w = await cardWorld('CARD-PAGE-CAP');
     await postUnassigned(w, 205);
-    const page = await cards.unassignedMovements(w.h, w.card, { limit: 1000 });
+    const page = await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null }, { limit: 1000 });
     expect(page.items).toHaveLength(200);
     expect(page.nextCursor).not.toBeNull();
   });
@@ -91,11 +91,11 @@ describe('unassigned card movements are paged, not truncated (DE-12)', () => {
   it('keeps reading from the cursor when its own movement is assigned meanwhile', async () => {
     const w = await cardWorld('CARD-PAGE-ASSIGNED');
     const ids = await postUnassigned(w, 12);
-    const first = await cards.unassignedMovements(w.h, w.card, { limit: 5 });
+    const first = await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null }, { limit: 5 });
     const cursor = first.nextCursor!;
     // Assigning the row that holds the cursor must not end the list.
-    await cards.assignMovement(w.h, w.card, cursor);
-    const second = await cards.unassignedMovements(w.h, w.card, { limit: 5, cursor });
+    await cards.assignMovement(w.h, w.card, cursor, { role: 'OWNER', personId: null });
+    const second = await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null }, { limit: 5, cursor });
     const sorted = [...ids].sort();
     expect(second.items.map((m) => m.id)).toEqual(sorted.slice(5, 10));
   });
@@ -103,12 +103,12 @@ describe('unassigned card movements are paged, not truncated (DE-12)', () => {
   it('gives the same amounts and previews on every page size (totals do not depend on the page)', async () => {
     const w = await cardWorld('CARD-PAGE-PREVIEW');
     await postUnassigned(w, 7);
-    const all = await cards.unassignedMovements(w.h, w.card, { limit: 200 });
+    const all = await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null }, { limit: 200 });
     expect(all.items).toHaveLength(7);
     const paged: typeof all.items = [];
     let cursor: string | undefined;
     do {
-      const page = await cards.unassignedMovements(w.h, w.card, { limit: 3, cursor });
+      const page = await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null }, { limit: 3, cursor });
       paged.push(...page.items);
       cursor = page.nextCursor ?? undefined;
     } while (cursor);
@@ -120,23 +120,23 @@ describe('the cursor of unassigned movements is checked before use', () => {
   it('an unknown cursor gives an empty page, not an error or a guess', async () => {
     const w = await cardWorld('CARD-CURSOR-UNKNOWN');
     await postUnassigned(w, 3);
-    expect((await cards.unassignedMovements(w.h, w.card)).items).toHaveLength(3);
-    expect(await cards.unassignedMovements(w.h, w.card, { cursor: newId() })).toEqual({ items: [], nextCursor: null });
+    expect((await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null })).items).toHaveLength(3);
+    expect(await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null }, { cursor: newId() })).toEqual({ items: [], nextCursor: null });
   });
 
   it('a cursor of another household reveals nothing, even when it is a real movement', async () => {
     const mine = await cardWorld('CARD-CURSOR-MINE');
     await postUnassigned(mine, 4);
-    expect((await cards.unassignedMovements(mine.h, mine.card)).items).toHaveLength(4);
+    expect((await cards.unassignedMovements(mine.h, mine.card, { role: 'OWNER', personId: null })).items).toHaveLength(4);
     const theirs = await cardWorld('CARD-CURSOR-OTHER');
     const [foreign] = await postUnassigned(theirs, 4);
-    expect(await cards.unassignedMovements(mine.h, mine.card, { limit: 2, cursor: foreign })).toEqual({ items: [], nextCursor: null });
+    expect(await cards.unassignedMovements(mine.h, mine.card, { role: 'OWNER', personId: null }, { limit: 2, cursor: foreign })).toEqual({ items: [], nextCursor: null });
   });
 
   it('a cursor of another card in the same household reveals nothing', async () => {
     const w = await cardWorld('CARD-CURSOR-SIBLING');
     await postUnassigned(w, 3);
-    expect((await cards.unassignedMovements(w.h, w.card)).items).toHaveLength(3);
+    expect((await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null })).items).toHaveLength(3);
     const otherCard = (await cards.create(w.h, { name: 'Outro', currency: 'EUR', closingDay: 5, dueDay: 15 })).id;
     const otherAccount = (await prisma.card.findUniqueOrThrow({ where: { id: otherCard } })).accountId;
     const sibling = await transactions.createExpense(w.h, {
@@ -148,13 +148,13 @@ describe('the cursor of unassigned movements is checked before use', () => {
       date: day('2026-03-01'),
       description: 'Outro cartão',
     });
-    expect(await cards.unassignedMovements(w.h, w.card, { limit: 2, cursor: sibling.id })).toEqual({ items: [], nextCursor: null });
+    expect(await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null }, { limit: 2, cursor: sibling.id })).toEqual({ items: [], nextCursor: null });
   });
 
   it('another household cannot list this card at all', async () => {
     const w = await cardWorld('CARD-ISOLATION');
     await postUnassigned(w, 2);
     const other = await makeHousehold(prisma, 'CARD-ISOLATION-B');
-    await expect(cards.unassignedMovements(other.householdId, w.card)).rejects.toThrow();
+    await expect(cards.unassignedMovements(other.householdId, w.card, { role: 'OWNER', personId: null })).rejects.toThrow();
   });
 });

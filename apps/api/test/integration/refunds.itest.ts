@@ -90,14 +90,14 @@ async function world(label: string, currency = 'EUR') {
   return { ...H, h, bank, account, spend, receive, link };
 }
 
-const monthly = (h: string, month = NOV, person?: string) => reports.monthly(h, month, person);
+const monthly = (h: string, month = NOV, person?: string) => reports.monthly(h, month, { role: 'OWNER', personId: null }, person);
 const eur = async (h: string, month = NOV) => {
   const c = (await monthly(h, month)).byCurrency.find((x) => x.currency === 'EUR')!;
   return { income: c.income, gross: c.grossExpenses, refunds: c.refunds, net: c.expenses };
 };
 const activeLinks = (h: string) => prisma.refundLink.findMany({ where: { householdId: h, unlinkedAt: null } });
 const activeSum = async (h: string) => (await activeLinks(h)).reduce((s, l) => s + Number(l.amount), 0);
-const balances = async (h: string) => (await accounts.listWithBalances(h)).map((a) => [a.id, a.balance]).sort();
+const balances = async (h: string) => (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).map((a) => [a.id, a.balance]).sort();
 const ok = (results: PromiseSettledResult<unknown>[]) => results.filter((r) => r.status === 'fulfilled').length;
 /** Every refusal in a race must be a business answer, never a crash or deadlock. */
 const expectCleanRefusals = (results: PromiseSettledResult<unknown>[]) => {
@@ -131,8 +131,8 @@ describe('refund links: rules', () => {
     expect(await eur(w.h)).toEqual({ income: '100.000000', gross: '100.000000', refunds: '0.000000', net: '100.000000' });
     await w.link(back, [coat, '100']);
     expect(await eur(w.h)).toEqual({ income: '0.000000', gross: '100.000000', refunds: '100.000000', net: '0.000000' });
-    expect(await refunds.detail(w.h, coat)).toMatchObject({ role: 'EXPENSE', gross: '100.000000', refunded: '100.000000', net: '0.000000' });
-    expect(await refunds.detail(w.h, back)).toMatchObject({ role: 'CREDIT', received: '100.000000', linked: '100.000000', unidentified: '0.000000', linkable: false });
+    expect(await refunds.detail(w.h, coat, { role: 'OWNER', personId: null })).toMatchObject({ role: 'EXPENSE', gross: '100.000000', refunded: '100.000000', net: '0.000000' });
+    expect(await refunds.detail(w.h, back, { role: 'OWNER', personId: null })).toMatchObject({ role: 'CREDIT', received: '100.000000', linked: '100.000000', unidentified: '0.000000', linkable: false });
   });
 
   it('R2 partial and multiple refunds sum to at most the gross; the one that would exceed it is refused', async () => {
@@ -143,9 +143,9 @@ describe('refund links: rules', () => {
     const third = await w.receive('30');
     await expect(w.link(third, [purchase, '24.51'])).rejects.toThrow(/elegível/);
     await w.link(third, [purchase, '24.50']);
-    expect(await refunds.detail(w.h, purchase)).toMatchObject({ refunded: '100.000000', net: '0.000000' });
+    expect(await refunds.detail(w.h, purchase, { role: 'OWNER', personId: null })).toMatchObject({ refunded: '100.000000', net: '0.000000' });
     // What did not fit stays unidentified income (decision 2A).
-    expect(await refunds.detail(w.h, third)).toMatchObject({ unidentified: '5.500000' });
+    expect(await refunds.detail(w.h, third, { role: 'OWNER', personId: null })).toMatchObject({ unidentified: '5.500000' });
     expect((await eur(w.h)).income).toBe('5.500000');
     await expect(w.link(third, [await w.spend('10'), '5.51'])).rejects.toThrow(/falta identificar/);
   });
@@ -227,7 +227,7 @@ describe('refund links: rules', () => {
     const rows = await prisma.refundLink.findMany({ where: { householdId: w.h } });
     expect(rows.map((r) => r.unlinkReason)).toEqual(['Crédito anulado: lançado em duplicado', 'Crédito anulado: lançado em duplicado']);
     expect(await prisma.auditEvent.count({ where: { householdId: w.h, action: 'refund.unlinked' } })).toBe(2);
-    expect(await refunds.detail(w.h, a)).toMatchObject({ refunded: '0.000000', net: '30.000000' });
+    expect(await refunds.detail(w.h, a, { role: 'OWNER', personId: null })).toMatchObject({ refunded: '0.000000', net: '30.000000' });
     await transactions.cancel(w.h, a, 'agora já se pode');
   });
 
@@ -244,14 +244,14 @@ describe('refund links: rules', () => {
     expect([row.unlinkReason, row.unlinkedByUserId, row.unlinkedAt === null]).toEqual(['ligado à compra errada', actor, false]);
     expect(await eur(w.h)).toEqual({ income: '80.000000', gross: '80.000000', refunds: '0.000000', net: '80.000000' });
     await w.link(back, [purchase, '60']);
-    const history = (await refunds.detail(w.h, purchase)).links;
+    const history = (await refunds.detail(w.h, purchase, { role: 'OWNER', personId: null })).links;
     expect(history.map((l) => [l.amount, l.active])).toEqual([['80.000000', false], ['60.000000', true]]);
     // Once everything is undone the list still says there is history to look at.
-    const listed = async () => (await transactions.list(w.h, {})).items.find((t) => t.id === purchase)!;
+    const listed = async () => (await transactions.list(w.h, { role: 'OWNER', personId: null }, {})).items.find((t) => t.id === purchase)!;
     expect(await listed()).toMatchObject({ refundLinked: '60.000000', refundHistory: true });
     await refunds.unlink(w.h, history[1]!.id, 'outro engano');
     expect(await listed()).toMatchObject({ refundLinked: '0.000000', refundHistory: true });
-    expect((await transactions.list(w.h, {})).items.find((t) => t.id === back)).toMatchObject({ refundHistory: true });
+    expect((await transactions.list(w.h, { role: 'OWNER', personId: null }, {})).items.find((t) => t.id === back)).toMatchObject({ refundHistory: true });
   });
 });
 
@@ -260,11 +260,11 @@ describe('refund links: existing behaviour must not change', () => {
     const w = await world('REF-H1');
     const purchase = await w.spend('40', '2026-11-02', { description: 'Sapatos' });
     const back = await w.receive('40', '2026-11-10', { description: 'Devolução Sapatos' });
-    const found = await refunds.candidates(w.h, back);
+    const found = await refunds.candidates(w.h, back, { role: 'OWNER', personId: null });
     expect(found.items[0]).toMatchObject({ transactionId: purchase, eligible: '40.000000' });
     expect(found.items[0]!.reasons).toContain('mesmo valor');
     await monthly(w.h);
-    await dashboard.summary(w.h, NOV);
+    await dashboard.summary(w.h, { role: 'OWNER', personId: null }, NOV);
     expect(await prisma.refundLink.count({ where: { householdId: w.h } })).toBe(0);
     expect((await eur(w.h)).income).toBe('40.000000');
     expect((await prisma.transaction.findUniqueOrThrow({ where: { id: back } })).kind).toBe('INCOME');
@@ -318,10 +318,10 @@ describe('refund links: analysis', () => {
       '2005.000000', '130.000000', '50.000000', '80.000000', '1925.000000',
     ]);
     expect(report.expensesByCategory.find((c) => c.categoryId === clothes)).toMatchObject({ gross: '100.000000', refunds: '50.000000', total: '50.000000' });
-    const summary = await dashboard.summary(w.h, NOV);
+    const summary = await dashboard.summary(w.h, { role: 'OWNER', personId: null }, NOV);
     expect(summary.month).toMatchObject({ income: '2005.000000', grossExpense: '130.000000', refunds: '50.000000', expense: '80.000000' });
     expect(summary.topCategories.find((c) => c.categoryId === clothes)!.amount).toBe('50.000000');
-    const balance = await reports.balances(w.h, NOV);
+    const balance = await reports.balances(w.h, NOV, { role: 'OWNER', personId: null });
     expect(balance.byCurrency.find((c) => c.currency === 'EUR')).toBeDefined();
   });
 
@@ -334,14 +334,14 @@ describe('refund links: analysis', () => {
     const october = await monthly(w.h, OCT);
     expect(october.byCurrency).toEqual(octoberBefore.byCurrency);
     expect(await eur(w.h)).toEqual({ income: '0.000000', gross: '30.000000', refunds: '100.000000', net: '-70.000000' });
-    const year = await reports.annual(w.h, 2026);
+    const year = await reports.annual(w.h, 2026, { role: 'OWNER', personId: null });
     expect(year.months[9]).toMatchObject({ grossExpenses: '100.000000', refunds: '0.000000', expenses: '100.000000' });
     expect(year.months[10]).toMatchObject({ grossExpenses: '30.000000', refunds: '100.000000', expenses: '-70.000000' });
     expect([year.grossExpenses, year.refunds, year.expenses]).toEqual(['130.000000', '100.000000', '30.000000']);
-    const csv = await reports.exportAnnualCsv(w.h, 2026);
+    const csv = await reports.exportAnnualCsv(w.h, 2026, { role: 'OWNER', personId: null });
     expect(csv).toContain('month,2026-11,EUR,0.000000,-70.000000,70.000000,-30.000000,30.000000,100.000000');
     // The detail of the purchase is always right, whatever the month.
-    expect(await refunds.detail(w.h, coat)).toMatchObject({ gross: '100.000000', net: '0.000000' });
+    expect(await refunds.detail(w.h, coat, { role: 'OWNER', personId: null })).toMatchObject({ gross: '100.000000', net: '0.000000' });
   });
 
   it('A2 no double counting: the household net is the same before and after, and per person adds up', async () => {
@@ -372,7 +372,7 @@ describe('refund links: analysis', () => {
     const old = await w.spend('100', '2026-10-05');
     const now = await w.spend('90', '2026-11-05');
     await budgets.setLimit(w.h, { month: NOV, categoryId: w.expenseCategoryId, currency: 'EUR', plannedAmount: '100' });
-    const line = async () => (await budgets.status(w.h, NOV)).byCurrency[0]!;
+    const line = async () => (await budgets.status(w.h, NOV, { role: 'OWNER', personId: null })).byCurrency[0]!;
     expect((await line()).lines[0]).toMatchObject({ grossSpent: '90.000000', refunded: '0.000000', spent: '90.000000', status: 'NEAR' });
     await w.link(await w.receive('40'), [now, '40']);
     expect((await line()).lines[0]).toMatchObject({ grossSpent: '90.000000', refunded: '40.000000', spent: '50.000000', status: 'OK' });
@@ -380,7 +380,7 @@ describe('refund links: analysis', () => {
     // A refund of last month's purchase gives room back this month.
     await w.link(await w.receive('100'), [old, '100']);
     expect((await line()).lines[0]).toMatchObject({ refunded: '140.000000', spent: '-50.000000', available: '150.000000', status: 'OK' });
-    const october = (await budgets.status(w.h, OCT)).byCurrency[0]!;
+    const october = (await budgets.status(w.h, OCT, { role: 'OWNER', personId: null })).byCurrency[0]!;
     expect(october.totals).toMatchObject({ totalSpent: '100.000000', totalRefunded: '0.000000' });
   });
 
@@ -388,8 +388,8 @@ describe('refund links: analysis', () => {
     const w = await world('REF-A3B');
     const old = await w.spend('15', '2026-10-05');
     await w.link(await w.receive('15'), [old, '15']);
-    expect((await budgets.status(w.h, NOV)).byCurrency[0]!.totals).toMatchObject({ unbudgetedSpend: '-15.000000', totalGross: '0.000000', totalRefunded: '15.000000' });
-    expect((await dashboard.summary(w.h, NOV)).topCategories).toEqual([]);
+    expect((await budgets.status(w.h, NOV, { role: 'OWNER', personId: null })).byCurrency[0]!.totals).toMatchObject({ unbudgetedSpend: '-15.000000', totalGross: '0.000000', totalRefunded: '15.000000' });
+    expect((await dashboard.summary(w.h, { role: 'OWNER', personId: null }, NOV)).topCategories).toEqual([]);
   });
 
   it('A4 card: the statement total is what the postings say, linked or not; the category is reduced', async () => {
@@ -439,14 +439,14 @@ describe('refund links: installments and distributions (decision 3A)', () => {
     const parts = await installments(w);
     const back = await w.receive('300', '2026-11-20');
     // Later installments are dated after the credit: what counts is the purchase date.
-    const found = await refunds.candidates(w.h, back);
+    const found = await refunds.candidates(w.h, back, { role: 'OWNER', personId: null });
     expect(found.items.map((i) => i.installment?.sequence)).toEqual([1, 2, 3]);
     await expect(w.link(back, [parts[0]!, '100'], [parts[1]!, '100'], [parts[2]!, '100.01'])).rejects.toBeInstanceOf(BadRequestException);
     expect(await activeLinks(w.h)).toHaveLength(0);
     await w.link(back, ...parts.map((id): [string, string] => [id, '100']));
     expect((await eur(w.h)).refunds).toBe('300.000000');
-    expect((await refunds.detail(w.h, back)).links).toHaveLength(3);
-    for (const id of parts) expect(await refunds.detail(w.h, id)).toMatchObject({ net: '0.000000' });
+    expect((await refunds.detail(w.h, back, { role: 'OWNER', personId: null })).links).toHaveLength(3);
+    for (const id of parts) expect(await refunds.detail(w.h, id, { role: 'OWNER', personId: null })).toMatchObject({ net: '0.000000' });
   });
 
   it('one expense takes several partial refunds, and one refund several expenses', async () => {
@@ -456,7 +456,7 @@ describe('refund links: installments and distributions (decision 3A)', () => {
     await w.link(c1, [x, '70'], [y, '50']);
     await w.link(c2, [x, '30'], [y, '50']);
     expect(await activeSum(w.h)).toBe(200);
-    for (const id of [x, y]) expect(await refunds.detail(w.h, id)).toMatchObject({ refunded: '100.000000', net: '0.000000' });
+    for (const id of [x, y]) expect(await refunds.detail(w.h, id, { role: 'OWNER', personId: null })).toMatchObject({ refunded: '100.000000', net: '0.000000' });
     expect((await eur(w.h)).income).toBe('0.000000');
   });
 });
@@ -467,7 +467,7 @@ describe('refund links: other paths cannot break a link', () => {
     const other = await w.account();
     const purchase = await w.spend('77');
     const back = await w.receive('77', '2026-11-03', { accountId: other });
-    const involved = async () => (await pairing.candidates(w.h, day('2026-11-01'), day('2026-11-30'))).candidates.length;
+    const involved = async () => (await pairing.candidates(w.h, { role: 'OWNER', personId: null }, day('2026-11-01'), day('2026-11-30'))).candidates.length;
     expect(await involved()).toBeGreaterThan(0);
     const target = await w.spend('77', '2026-10-01');
     await w.link(back, [target, '77']);
@@ -487,7 +487,7 @@ describe('refund links: other paths cannot break a link', () => {
     await w.link(await w.receive('50'), [purchase, '50']);
     await expect(benefits.reverse(w.h, card, purchase, { amount: '20.01', date: day('2026-11-07') })).rejects.toThrow(/reembolsos ligados/);
     await benefits.reverse(w.h, card, purchase, { amount: '20', date: day('2026-11-07') });
-    expect(await refunds.detail(w.h, purchase)).toMatchObject({ gross: '100.000000', reversed: '50.000000', refunded: '50.000000', net: '0.000000' });
+    expect(await refunds.detail(w.h, purchase, { role: 'OWNER', personId: null })).toMatchObject({ gross: '100.000000', reversed: '50.000000', refunded: '50.000000', net: '0.000000' });
     expect(await eur(w.h)).toMatchObject({ gross: '100.000000', refunds: '100.000000', net: '0.000000' });
   });
 
@@ -496,7 +496,7 @@ describe('refund links: other paths cannot break a link', () => {
     await w.spend('10', '2026-11-02', { description: 'Desconto 100% algodão' });
     await w.spend('11', '2026-11-02', { description: 'Desconto 1000 algodão' });
     const back = await w.receive('10');
-    const found = await refunds.candidates(w.h, back, '100%');
+    const found = await refunds.candidates(w.h, back, { role: 'OWNER', personId: null }, '100%');
     expect(found.items.map((i) => i.description)).toEqual(['Desconto 100% algodão']);
   });
 });
@@ -592,7 +592,7 @@ describe('refund links: concurrency', () => {
       ]);
       expect(ok(results)).toBe(1);
       expectCleanRefusals(results);
-      expect(await refunds.detail(w.h, purchase)).toMatchObject({ net: '30.000000' });
+      expect(await refunds.detail(w.h, purchase, { role: 'OWNER', personId: null })).toMatchObject({ net: '30.000000' });
     }
   });
 
@@ -633,9 +633,9 @@ describe('refund links: isolation and audit', () => {
     await missing(b.link(bBack, [aPurchase, '10']));
     await missing(b.link(bBack, [bPurchase, '10'], [aPurchase, '10']));
     await missing(refunds.unlink(b.h, linkIds[0]!, 'não é meu'));
-    await missing(refunds.detail(b.h, aPurchase));
-    await missing(refunds.candidates(b.h, aBack));
-    expect((await refunds.candidates(b.h, bBack)).items.map((i) => i.transactionId)).toEqual([bPurchase]);
+    await missing(refunds.detail(b.h, aPurchase, { role: 'OWNER', personId: null }));
+    await missing(refunds.candidates(b.h, aBack, { role: 'OWNER', personId: null }));
+    expect((await refunds.candidates(b.h, bBack, { role: 'OWNER', personId: null })).items.map((i) => i.transactionId)).toEqual([bPurchase]);
     expect(await eur(b.h)).toEqual({ income: '50.000000', gross: '50.000000', refunds: '0.000000', net: '50.000000' });
     expect(await activeLinks(b.h)).toHaveLength(0);
     expect(await activeSum(a.h)).toBe(20);
@@ -717,7 +717,7 @@ describe('money never refunds a later purchase (decision C10)', () => {
     // The third installment is due months later and can still be refunded.
     await w.link(after, [parts[2]!.id, '10']);
     expect(await activeSum(w.h)).toBe(10);
-    const listed = await transactions.list(w.h, { kind: 'EXPENSE' });
+    const listed = await transactions.list(w.h, { role: 'OWNER', personId: null }, { kind: 'EXPENSE' });
     expect(listed.items.find((t) => t.id === parts[2]!.id)!.installment!.purchaseDate).toBe('2026-11-05');
   });
 
@@ -738,7 +738,7 @@ describe('money never refunds a later purchase (decision C10)', () => {
     await w.link(credit, [expense, '10']);
     // As such a link was left before C10 existed.
     await prisma.transaction.update({ where: { id: expense }, data: { date: day('2026-11-20') } });
-    expect((await refunds.detail(w.h, credit)).links.map((l) => [l.active, l.beforePurchase])).toEqual([[true, true]]);
+    expect((await refunds.detail(w.h, credit, { role: 'OWNER', personId: null })).links.map((l) => [l.active, l.beforePurchase])).toEqual([[true, true]]);
     expect(await activeSum(w.h)).toBe(10);
   });
 });
@@ -754,10 +754,10 @@ describe('the purchases offered to a refund are those bought by its date (DE-12,
     await transactions.createInstallmentPurchase(w.h, { cardId: card, categoryId: w.expenseCategoryId, totalAmount: '90', installmentCount: 3, currency: 'EUR', purchaseDate: day('2026-11-05'), description: 'Parcelado' });
     await transactions.createInstallmentPurchase(w.h, { cardId: card, categoryId: w.expenseCategoryId, totalAmount: '90', installmentCount: 3, currency: 'EUR', purchaseDate: day('2026-11-20'), description: 'Parcelado depois' });
 
-    const all = await transactions.list(w.h, { accountId: cardAccount, kind: 'EXPENSE', limit: 50 });
+    const all = await transactions.list(w.h, { role: 'OWNER', personId: null }, { accountId: cardAccount, kind: 'EXPENSE', limit: 50 });
     expect(all.items).toHaveLength(8);
 
-    const offered = await transactions.list(w.h, { accountId: cardAccount, kind: 'EXPENSE', purchasedTo: day('2026-11-10'), limit: 50 });
+    const offered = await transactions.list(w.h, { role: 'OWNER', personId: null }, { accountId: cardAccount, kind: 'EXPENSE', purchasedTo: day('2026-11-10'), limit: 50 });
     const ids = offered.items.map((t) => t.id);
     expect(ids).toContain(before.id);
     expect(ids).not.toContain(after.id);

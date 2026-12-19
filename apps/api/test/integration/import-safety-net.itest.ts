@@ -62,7 +62,7 @@ describe('preview and the bank identifier', () => {
     expect(again.records[0]).toMatchObject({ verdict: 'EXACT', duplicateOfId: first.records[0]!.id });
     expect(again.summary).toMatchObject({ exactDuplicates: 1, importable: 0 });
     // Reading the preview back gives the same verdict.
-    const reread = await imports.getPreview(H.householdId, again.batchId);
+    const reread = await imports.getPreview(H.householdId, again.batchId, { role: 'OWNER', personId: null });
     expect(reread.records[0]).toMatchObject({ verdict: 'EXACT', duplicateOfId: first.records[0]!.id });
   });
 

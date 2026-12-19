@@ -32,7 +32,7 @@ afterAll(async () => {
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const NOW = new Date('2026-11-26T12:00:00Z');
 const read = (h: string, from = '2026-11-01', to = '2027-01-31', extra: Partial<CalendarQuery> = {}, now = NOW) =>
-  calendar.events(h, { from: day(from), to: day(to), ...extra }, now);
+  calendar.events(h, { from: day(from), to: day(to), ...extra }, now, { role: 'OWNER', personId: null });
 const only = async (h: string, source: string, from?: string, to?: string) =>
   (await read(h, from, to)).events.filter((e) => e.source === source);
 

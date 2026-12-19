@@ -127,7 +127,7 @@ Variação de julho para agosto: +23,50 (+24,53%)
 ## O que NÃO existe
 
 - Autenticação de dois fatores (tarefa futura, decidida a 26/11/2026)
-- Autorização por titular: quem entra vê toda a casa
+- Visibilidade por titular em contratos, faturas e eventos manuais do calendário (fora de [ADR-0046](../decisions/ADR-0046-visibilidade-contas-cartoes-por-titular.md))
 - Importação OFX, XLSX, CAMT ou MT940 — só CSV
 - Conciliação geral de movimentos importados contra lançamentos existentes (a importação só sugere ligação)
 - Anexos e documentos de contratos e faturas (os originais dos QR não são guardados)
@@ -149,7 +149,7 @@ Uma rotina na cloud executa uma microtarefa por dia a partir de
 | Item | Detalhe |
 | --- | --- |
 | Cliente da API escrito à mão | O [ADR-0008](../decisions/ADR-0008-generated-api-client.md) exige cliente **gerado** do OpenAPI. O atual é provisório |
-| Sem autorização por titular nem papéis intermédios | Há só acesso total e só leitura; quem entra vê toda a casa |
+| Permissões finas por módulo | Papéis `OWNER`, `MEMBER` e `VIEWER` ([ADR-0035](../decisions/ADR-0035-papeis-do-agregado.md)). Contas e cartões são visíveis só ao titular e ao `OWNER`, e os movimentos que os tocam ficam ocultos a quem não os vê ([ADR-0046](../decisions/ADR-0046-visibilidade-contas-cartoes-por-titular.md)). Contratos, faturas e eventos manuais continuam visíveis a todos os membros |
 | `bills.isPaid` | A coluna existe e nada a escreve; o pagamento deriva dos débitos ligados |
 | Worker do outbox | Eventos podem ser escritos; nada os consome |
 | Pré-visualização de importação sem paginação | `POST /imports` ainda devolve e renderiza todas as linhas do lote. Paginar mexe na seleção e na confirmação atómica (IMP-014, ADR-0029): adiado por decisão do proprietário (08/12/2026). A página de linhas recalcula a análise do lote inteiro a cada página |
@@ -181,7 +181,7 @@ após merge. Ver
 2. Formato de extrato do banco efetivamente usado — determina o primeiro importador
 3. Limiares de alerta por categoria
 4. Tolerância para "conta em falta"
-5. Visibilidade de contas e cartões pessoais dentro do household
+5. Visibilidade por titular para contratos, faturas e eventos manuais (fora de [ADR-0046](../decisions/ADR-0046-visibilidade-contas-cartoes-por-titular.md))
 6. Momento da autenticação de dois fatores (a recuperação de conta está decidida)
 7. Autorização para usar dados reais
 8. Incrementos 2–5 de investimentos ([ADR-0015](../decisions/ADR-0015-investments-brazil-ledger-integration.md))

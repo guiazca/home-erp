@@ -115,7 +115,7 @@ describe('the balance report', () => {
     const cancelled = await spend('30.00');
     await transactions.cancel(w.householdId, cancelled.id, 'test cancellation');
 
-    const report = await reports.balances(w.householdId, day('2026-03-15'));
+    const report = await reports.balances(w.householdId, day('2026-03-15'), { role: 'OWNER', personId: null });
     // Oracle: 100 opening minus the 5 that stands.
     expect(JSON.stringify(report)).toContain('95.000000');
     expect(JSON.stringify(report)).not.toContain('65.000000');

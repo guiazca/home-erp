@@ -37,7 +37,7 @@ async function world() {
 describe('the transaction list shows what was sent (FIN-001)', () => {
   it('amount and currency are the capital sent, never the fee or a counterpart leg', async () => {
     const w = await world();
-    const { items } = await transactions.list(w.h, {});
+    const { items } = await transactions.list(w.h, { role: 'OWNER', personId: null }, {});
     const got = Object.fromEntries(items.map((t) => [t.description, [t.amount, t.currency, t.category, t.accounts.map((a) => [a.id, a.amount])]]));
     const eur = [[w.from, '-500.000000'], [w.to, '500.000000']];
     const fx = [[w.from, '-100.000000'], [w.brl, '620.000000']];
@@ -52,14 +52,14 @@ describe('the transaction list shows what was sent (FIN-001)', () => {
   it('another household lists none of it, not even by account id', async () => {
     const w = await world();
     const other = await makeHousehold(prisma, 'FIN003-B');
-    expect((await transactions.list(other.householdId, { accountId: w.from })).items).toEqual([]);
+    expect((await transactions.list(other.householdId, { role: 'OWNER', personId: null }, { accountId: w.from })).items).toEqual([]);
   });
 });
 
 describe('the simple export between accounts with the same name (FIN-003)', () => {
   it('keeps destination, destination amount and currency, with the fee apart', async () => {
     const w = await world();
-    const { rows } = await reports.exportTransactionsJson(w.h, FROM, TO, { mode: 'simple' });
+    const { rows } = await reports.exportTransactionsJson(w.h, FROM, TO, { mode: 'simple' }, { role: 'OWNER', personId: null });
     const got = Object.fromEntries(
       rows.map((r) => {
         const s = r as Record<string, string>;
@@ -79,7 +79,7 @@ describe('the simple export between accounts with the same name (FIN-003)', () =
   it('another household exports only the header, not even by account id', async () => {
     const w = await world();
     const other = await makeHousehold(prisma, 'FIN003-B');
-    const csv = await reports.exportTransactionsCsv(other.householdId, FROM, TO, { mode: 'simple', accountId: w.from });
+    const csv = await reports.exportTransactionsCsv(other.householdId, FROM, TO, { mode: 'simple', accountId: w.from }, { role: 'OWNER', personId: null });
     expect(csv.split('\r\n').filter(Boolean)).toHaveLength(1);
   });
 });

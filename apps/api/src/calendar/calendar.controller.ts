@@ -75,8 +75,8 @@ export class CalendarController {
 
   @ApiReadOnlyAllowed()
   @Get()
-  events(@HouseholdId() householdId: string, @Query() q: CalendarQueryDto) {
-    return this.calendar.events(householdId, { ...q, from: parseIso(q.from), to: parseIso(q.to) });
+  events(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() q: CalendarQueryDto) {
+    return this.calendar.events(householdId, { ...q, from: parseIso(q.from), to: parseIso(q.to) }, new Date(), auth);
   }
 
   @Get('events/:id')

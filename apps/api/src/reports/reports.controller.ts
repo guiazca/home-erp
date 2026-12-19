@@ -12,7 +12,8 @@ import {
 } from 'class-validator';
 import { ReportsService } from './reports.service';
 import { endOfMonth, startOfMonth } from '../shared/dates';
-import { HouseholdId } from '../auth/session.guard';
+import { Auth, HouseholdId } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
 import { IsCivilDate, IsCivilMonthOrDate } from '../shared/validation';
 
 export class MonthlyReportQuery {
@@ -74,40 +75,40 @@ export class ReportsController {
   constructor(private readonly reports: ReportsService) {}
 
   @Get('monthly')
-  async monthly(@HouseholdId() householdId: string, @Query() query: MonthlyReportQuery) {
-    return this.reports.monthly(householdId, await this.monthOf(householdId, query.month), query.holderPersonId);
+  async monthly(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: MonthlyReportQuery) {
+    return this.reports.monthly(householdId, await this.monthOf(householdId, query.month), auth, query.holderPersonId);
   }
 
   @Get('balances')
-  async balances(@HouseholdId() householdId: string, @Query() query: MonthlyReportQuery) {
-    return this.reports.balances(householdId, await this.monthOf(householdId, query.month), query.holderPersonId);
+  async balances(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: MonthlyReportQuery) {
+    return this.reports.balances(householdId, await this.monthOf(householdId, query.month), auth, query.holderPersonId);
   }
 
   @Get('annual')
-  async annual(@HouseholdId() householdId: string, @Query() query: AnnualReportQuery) {
-    return this.reports.annual(householdId, await this.yearOf(householdId, query.year));
+  async annual(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: AnnualReportQuery) {
+    return this.reports.annual(householdId, await this.yearOf(householdId, query.year), auth);
   }
 
   @Get('export/transactions')
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="transactions.csv"')
-  async exportTransactions(@HouseholdId() householdId: string, @Query() query: ExportQuery) {
+  async exportTransactions(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: ExportQuery) {
     const { from, to, options } = parseExportQuery(query, await this.reports.today(householdId));
-    return this.reports.exportTransactionsCsv(householdId, from, to, options);
+    return this.reports.exportTransactionsCsv(householdId, from, to, options, auth);
   }
 
   @Get('export/transactions.json')
   @Header('Content-Disposition', 'attachment; filename="transactions.json"')
-  async exportTransactionsJson(@HouseholdId() householdId: string, @Query() query: ExportQuery) {
+  async exportTransactionsJson(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: ExportQuery) {
     const { from, to, options } = parseExportQuery(query, await this.reports.today(householdId));
-    return this.reports.exportTransactionsJson(householdId, from, to, options);
+    return this.reports.exportTransactionsJson(householdId, from, to, options, auth);
   }
 
   @Get('export/annual')
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="annual-report.csv"')
-  async exportAnnual(@HouseholdId() householdId: string, @Query() query: AnnualReportQuery) {
-    return this.reports.exportAnnualCsv(householdId, await this.yearOf(householdId, query.year));
+  async exportAnnual(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: AnnualReportQuery) {
+    return this.reports.exportAnnualCsv(householdId, await this.yearOf(householdId, query.year), auth);
   }
 
   /** Only reads the household when the request leaves the date out. */

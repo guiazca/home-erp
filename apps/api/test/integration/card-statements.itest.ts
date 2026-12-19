@@ -48,10 +48,10 @@ async function world(label: string) {
   /** [closing, total, paid, credit applied, outstanding, credit carried on, status], oldest first. */
   const chain = async () =>
     // Read on a fixed day, before any due date: the status follows the calendar.
-    (await cards.listStatements(h, card, day('2026-11-20')))
+    (await cards.listStatements(h, card, { role: 'OWNER', personId: null }, day('2026-11-20')))
       .reverse()
       .map((s) => [s.closingDate, two(s.totalAmount), two(s.paidAmount), two(s.creditApplied), two(s.outstanding), two(s.creditCarriedForward), s.status]);
-  const debt = async () => (await accounts.listWithBalances(h)).find((a) => a.id === cardAccount)!.balance;
+  const debt = async () => (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).find((a) => a.id === cardAccount)!.balance;
   return { ...H, h, bank, card, cardAccount, buy, credit, pay, statement, chain, debt };
 }
 
@@ -249,7 +249,7 @@ describe('the order of recording never changes the result (decision C2-A)', () =
         ['2026-12-20', '60.00', '0.00', '25.00', '35.00', '0.00', 'PARTIALLY_PAID'],
       ]);
       expect(await w.debt()).toBe('-35.000000');
-      const next = (await cards.listStatements(w.h, w.card))[0]!;
+      const next = (await cards.listStatements(w.h, w.card, { role: 'OWNER', personId: null }))[0]!;
       await expect(w.pay('35.01', next.id)).rejects.toThrow(/excede/);
       await w.pay('35', next.id);
       expect((await w.chain())[1]).toEqual(['2026-12-20', '60.00', '35.00', '25.00', '0.00', '0.00', 'PAID']);
@@ -387,7 +387,7 @@ describe('older movements without a statement (decision C3-B)', () => {
   it('lists them with the figures before and after, changing nothing', async () => {
     const w = await legacy('C3-LIST');
     const before = await w.chain();
-    const list = (await cards.unassignedMovements(w.h, w.card)).items;
+    const list = (await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null })).items;
     expect(list.map((m) => [m.id, m.kind, two(m.amount), m.preview.statementClosingDate])).toEqual([
       [w.orphanBuy.id, 'EXPENSE', '20.00', '2026-10-20'],
       [w.refund.id, 'INCOME', '130.00', '2026-11-20'],
@@ -401,15 +401,15 @@ describe('older movements without a statement (decision C3-B)', () => {
 
   it('assigns one at a time, exactly as previewed, with revision and audit', async () => {
     const w = await legacy('C3-ASSIGN');
-    const preview = (await cards.unassignedMovements(w.h, w.card)).items[1]!.preview;
-    const result = await cards.assignMovement(w.h, w.card, w.refund.id);
+    const preview = (await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null })).items[1]!.preview;
+    const result = await cards.assignMovement(w.h, w.card, w.refund.id, { role: 'OWNER', personId: null });
     expect(result.changes).toEqual(preview.changes);
     const chain = await w.chain();
     for (const change of preview.changes) {
       const row = chain.find((r) => r[0] === change.closingDate)!;
       expect([row[1], row[4], row[5]]).toEqual([two(change.after.total), two(change.after.outstanding), two(change.after.creditCarriedForward)]);
     }
-    expect((await cards.unassignedMovements(w.h, w.card)).items.map((m) => m.id)).toEqual([w.orphanBuy.id]);
+    expect((await cards.unassignedMovements(w.h, w.card, { role: 'OWNER', personId: null })).items.map((m) => m.id)).toEqual([w.orphanBuy.id]);
     const audit = await prisma.auditEvent.findFirstOrThrow({ where: { householdId: w.h, action: 'transaction.statement_assigned' } });
     expect(audit.reason).toContain('fatura 2026-11-20');
     expect(await prisma.transactionRevision.count({ where: { transactionId: w.refund.id } })).toBe(1);
@@ -417,12 +417,12 @@ describe('older movements without a statement (decision C3-B)', () => {
 
   it('two simultaneous confirmations assign once; other households and cards are not found', async () => {
     const w = await legacy('C3-RACE');
-    const results = await Promise.allSettled([1, 2].map(() => cards.assignMovement(w.h, w.card, w.refund.id)));
+    const results = await Promise.allSettled([1, 2].map(() => cards.assignMovement(w.h, w.card, w.refund.id, { role: 'OWNER', personId: null })));
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     const other = await world('C3-ISO');
-    await expect(cards.assignMovement(other.h, w.card, w.orphanBuy.id)).rejects.toBeInstanceOf(NotFoundException);
-    await expect(cards.unassignedMovements(other.h, w.card)).rejects.toBeInstanceOf(NotFoundException);
-    await expect(cards.assignMovement(other.h, other.card, w.orphanBuy.id)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(cards.assignMovement(other.h, w.card, w.orphanBuy.id, { role: 'OWNER', personId: null })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(cards.unassignedMovements(other.h, w.card, { role: 'OWNER', personId: null })).rejects.toBeInstanceOf(NotFoundException);
+    await expect(cards.assignMovement(other.h, other.card, w.orphanBuy.id, { role: 'OWNER', personId: null })).rejects.toBeInstanceOf(NotFoundException);
   });
 });
 
@@ -517,7 +517,7 @@ describe('reconciling a bank debit with money arriving on a card (decision C6-A)
 
   it('offers the statements that still owe once the credit is replaced, oldest suggested', async () => {
     const w = await pairWorld('C6-LIST');
-    const { candidates } = await pairing.candidates(w.h, ...window);
+    const { candidates } = await pairing.candidates(w.h, { role: 'OWNER', personId: null }, ...window);
     const found = candidates.find((c) => c.credit.transactionId === w.creditTx.id)!;
     expect(found.cardPayment!.suggestedStatementId).toBe(w.nov.cardStatementId);
     expect(found.cardPayment!.statements.map((s) => two(s.outstanding))).toEqual(['100.00']);
@@ -549,7 +549,7 @@ describe('reconciling a bank debit with money arriving on a card (decision C6-A)
     await expect(pairing.pair(w.h, w.debit.id, w.creditTx.id, undefined, foreign.cardStatementId)).rejects.toBeInstanceOf(NotFoundException);
     const incoming = await transactions.createIncome(w.h, { accountId: w.bank, categoryId: w.incomeCategoryId, amount: '100', currency: 'EUR', date: day('2026-11-04'), description: 'Entrada' });
     await expect(pairing.pair(w.h, w.nov.id, incoming.id)).rejects.toThrow(/sai de um cartão/);
-    const { candidates } = await pairing.candidates(w.h, ...window);
+    const { candidates } = await pairing.candidates(w.h, { role: 'OWNER', personId: null }, ...window);
     expect(candidates.some((c) => c.debit.transactionId === w.nov.id)).toBe(false);
   });
 });
@@ -570,7 +570,7 @@ describe('an ignored positive line (decision C4-A)', () => {
 
 describe('a transfer never settles a card: it goes through a payment (decision C9)', () => {
   const books = async (w: Awaited<ReturnType<typeof world>>) => {
-    const balances = await accounts.listWithBalances(w.h);
+    const balances = await accounts.listWithBalances(w.h, { role: 'OWNER', personId: null });
     const categories = await prisma.posting.findMany({
       where: { categoryId: { not: null }, transaction: { householdId: w.h, status: { not: 'CANCELLED' } } },
     });
@@ -688,7 +688,7 @@ describe('a transfer never settles a card: it goes through a payment (decision C
     await w.credit('10');
     const reports = new ReportsService(prisma, new ExchangeRatesService(prisma));
     const figures = async () => {
-      const month = await reports.monthly(w.h, day('2026-11-15'));
+      const month = await reports.monthly(w.h, day('2026-11-15'), { role: 'OWNER', personId: null });
       return JSON.stringify([month.income, month.expenses, month.grossExpenses, month.refunds, month.net, month.byCurrency, month.expensesByCategory]);
     };
     const before = await figures();
@@ -704,7 +704,7 @@ describe('card payments in imports and reconciliation (decision C9)', () => {
   const mapping = { date: 'Data', description: 'Descricao', amount: 'Montante', dateFormat: 'DMY' as const, decimalSeparator: ',' as const };
   const upload = (w: Awaited<ReturnType<typeof world>>, accountId: string, ...lines: string[]) =>
     imports.createBatch(w.h, { accountId, filename: 'x.csv', content: ['Data;Descricao;Montante', ...lines].join('\n'), mapping });
-  const bankBalance = async (w: Awaited<ReturnType<typeof world>>) => two((await accounts.listWithBalances(w.h)).find((a) => a.id === w.bank)!.balance);
+  const bankBalance = async (w: Awaited<ReturnType<typeof world>>) => two((await accounts.listWithBalances(w.h, { role: 'OWNER', personId: null })).find((a) => a.id === w.bank)!.balance);
 
   it('an imported payment above the debt, or in advance, needs the confirmation', async () => {
     const w = await world('C9-IMPORT');
@@ -846,7 +846,7 @@ describe('audit of 26/11: money core', () => {
   it('a long installment plan never hides the statements due now', async () => {
     const w = await world('AUD-LONG');
     await transactions.createInstallmentPurchase(w.h, { cardId: w.card, categoryId: w.expenseCategoryId, totalAmount: '3600', installmentCount: 36, currency: 'EUR', purchaseDate: day('2026-11-04'), description: 'Longo' });
-    const listed = await cards.listStatements(w.h, w.card);
+    const listed = await cards.listStatements(w.h, w.card, { role: 'OWNER', personId: null });
     expect([listed.length, listed.at(-1)!.closingDate]).toEqual([36, '2026-11-20']);
   });
 

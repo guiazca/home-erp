@@ -76,7 +76,7 @@ describe('the reason of a line not imported is stored and shown (TRC-008)', () =
     expect(await W.line(b)).toMatchObject({ refusal: 'REFUSED', isImported: false });
 
     // The history, read back later, shows b's reason and a movement for a.
-    const page = await imports.getPreview(W.householdId, W.batchId);
+    const page = await imports.getPreview(W.householdId, W.batchId, { role: 'OWNER', personId: null });
     const byId = new Map(page.records.map((r) => [r.id, r.destination]));
     expect(byId.get(b)).toMatchObject({
       imported: false,
@@ -117,6 +117,6 @@ describe('the reason of a line not imported is stored and shown (TRC-008)', () =
   it('never shows a batch of another household', async () => {
     const W = await world();
     const other = await makeHousehold(prisma, 'REFUSAL-OTHER');
-    await expect(imports.getPreview(other.householdId, W.batchId)).rejects.toThrow();
+    await expect(imports.getPreview(other.householdId, W.batchId, { role: 'OWNER', personId: null })).rejects.toThrow();
   });
 });

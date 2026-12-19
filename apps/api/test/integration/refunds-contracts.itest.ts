@@ -48,7 +48,7 @@ async function world(label: string) {
   };
   const openAlerts = () => prisma.reviewItem.count({ where: { householdId: h, status: 'OPEN', kind: 'DISCREPANCY' } });
   const billEvent = async (id: string) =>
-    (await calendar.events(h, { from: day('2026-11-01'), to: day('2026-11-30') }, NOW)).events.find((e) => e.id === `bill:${id}`)!;
+    (await calendar.events(h, { from: day('2026-11-01'), to: day('2026-11-30') }, NOW, { role: 'OWNER', personId: null })).events.find((e) => e.id === `bill:${id}`)!;
   return { ...H, h, contractId, bill, debit, giveBack, openAlerts, billEvent };
 }
 

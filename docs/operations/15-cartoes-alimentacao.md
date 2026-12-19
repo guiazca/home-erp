@@ -37,7 +37,7 @@ Ecrã `/beneficios`. API `/api/v1/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
 | 3 | Compra de €65 (€40 + €25) conta €65 uma vez | Integração, smoke HTTP e browser |
 | 4 | Estorno de €15 corrige saldo e despesa, com histórico | Integração, smoke HTTP e browser |
 | 5 | Repetição não duplica | Registo manual (chave de idempotência) e importação CSV (mesmo ficheiro, exportações sobrepostas e confirmações simultâneas), em integração e HTTP |
-| 6 | Titulares e households sem fuga de dados | Isolamento entre households testado (404). **Sem permissões por titular**, por decisão: a visibilidade familiar mantém-se |
+| 6 | Titulares e households sem fuga de dados | Isolamento entre households testado (404). Visibilidade por titular aplicada ([ADR-0046](../decisions/ADR-0046-visibilidade-contas-cartoes-por-titular.md)): um membro sem a titularidade não vê o cartão de outra pessoa, nem os movimentos, faturas e totais que dependem dele. Testes negativos em `test/integration/holder-visibility.itest.ts` |
 
 ## Evidência de 26/11/2026
 
@@ -51,7 +51,7 @@ Ecrã `/beneficios`. API `/api/v1/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
 ## Lacunas
 
 1. Um segundo titular **com login** depende de um convite do administrador.
-2. Sem permissões por titular: todos os membros veem todos os cartões.
+2. Visibilidade por titular aplicada ([ADR-0046](../decisions/ADR-0046-visibilidade-contas-cartoes-por-titular.md)). Os avisos de validade na caixa de entrada usam só os cartões partilhados.
 3. Só CSV e sem integração com emissores. A validade dos saldos é indicada pelo utilizador em cada carregamento (issue #287, [ADR-0039](../decisions/ADR-0039-validade-saldo-cartoes-alimentacao.md)); não vem do CSV nem do emissor, e o aviso chega só a «Precisa de atenção».
 4. A deduplicação reconhece linhas iguais (data, valor e descrição) ou o
    identificador do banco; se o emissor mudar o texto, a linha parece nova. Um

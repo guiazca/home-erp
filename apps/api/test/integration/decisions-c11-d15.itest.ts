@@ -60,22 +60,22 @@ describe('a transfer fee is spending, once, everywhere (D15)', () => {
     await transactions.createTransfer(w.h, { fromAccountId: w.from, toAccountId: w.to, amount: '300', currency: 'EUR', feeAmount: '2.50', feeCategoryId: w.expenseCategoryId, date: day('2026-11-10'), description: 'Com tarifa' });
     await transactions.createTransfer(w.h, { fromAccountId: w.to, toAccountId: w.from, amount: '5', currency: 'EUR', date: day('2026-11-11'), description: 'Sem tarifa' });
 
-    const month = await reports.monthly(w.h, NOV);
+    const month = await reports.monthly(w.h, NOV, { role: 'OWNER', personId: null });
     expect([month.income, month.expenses, month.grossExpenses]).toEqual(['0.000000', '22.500000', '22.500000']);
     expect(month.expensesByCategory.map((c) => c.total)).toEqual(['22.500000']);
-    const annual = await reports.annual(w.h, 2026);
+    const annual = await reports.annual(w.h, 2026, { role: 'OWNER', personId: null });
     expect(annual.months.find((m) => m.month === 11)!.expenses).toBe('22.500000');
-    const home = await dashboard.summary(w.h, NOV);
+    const home = await dashboard.summary(w.h, { role: 'OWNER', personId: null }, NOV);
     expect([home.month.expense, home.topCategories[0]!.amount]).toEqual(['22.500000', '22.500000']);
-    const status = await budgets.status(w.h, NOV);
+    const status = await budgets.status(w.h, NOV, { role: 'OWNER', personId: null });
     expect(status.byCurrency[0]!.lines[0]!.spent).toBe('22.500000');
 
     // The fee belongs to who paid it, never also to who received the transfer.
-    expect((await reports.monthly(w.h, NOV, w.ana)).expenses).toBe('22.500000');
-    expect((await reports.monthly(w.h, NOV, w.rui)).expenses).toBe('0.000000');
+    expect((await reports.monthly(w.h, NOV, { role: 'OWNER', personId: null }, w.ana)).expenses).toBe('22.500000');
+    expect((await reports.monthly(w.h, NOV, { role: 'OWNER', personId: null }, w.rui)).expenses).toBe('0.000000');
 
-    const csv = (await reports.exportTransactionsCsv(w.h, day('2026-11-01'), day('2026-11-30'), { mode: 'simple' })).split('\r\n');
-    expect((await reports.exportAnnualCsv(w.h, 2026))).toContain('month,2026-11,EUR,0.000000,22.500000');
+    const csv = (await reports.exportTransactionsCsv(w.h, day('2026-11-01'), day('2026-11-30'), { mode: 'simple' }, { role: 'OWNER', personId: null })).split('\r\n');
+    expect((await reports.exportAnnualCsv(w.h, 2026, { role: 'OWNER', personId: null }))).toContain('month,2026-11,EUR,0.000000,22.500000');
     expect(csv[0]).toMatch(/fee_amount,fee_category$/);
     expect(csv.find((line) => line.includes('Com tarifa'))).toMatch(/,,-300,EUR,[^,]+,300,EUR,2\.5,/);
     expect(csv.find((line) => line.includes('Sem tarifa'))).toMatch(/,,$/);
@@ -85,8 +85,8 @@ describe('a transfer fee is spending, once, everywhere (D15)', () => {
     const w = await world('D15-FX');
     const brl = await w.account(w.rui, 'BRL');
     await transactions.createTransfer(w.h, { fromAccountId: w.from, toAccountId: brl, amount: '100', currency: 'EUR', receivedAmount: '600', receivedCurrency: 'BRL', feeAmount: '4', feeCategoryId: w.expenseCategoryId, date: day('2026-11-10'), description: 'Câmbio' });
-    const month = await reports.monthly(w.h, NOV);
+    const month = await reports.monthly(w.h, NOV, { role: 'OWNER', personId: null });
     expect(month.byCurrency.map((c) => [c.currency, c.expenses])).toEqual([['EUR', '4.000000']]);
-    expect((await reports.monthly(w.h, NOV, w.rui)).byCurrency).toEqual([]);
+    expect((await reports.monthly(w.h, NOV, { role: 'OWNER', personId: null }, w.rui)).byCurrency).toEqual([]);
   });
 });

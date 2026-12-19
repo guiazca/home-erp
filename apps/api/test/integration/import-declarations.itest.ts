@@ -365,7 +365,7 @@ describe('what became of each line of a past import (TRC-008)', () => {
     });
     await transactions.cancel(W.householdId, own.id, 'sintetico');
 
-    const read = await imports.getPreview(W.householdId, bank.batchId);
+    const read = await imports.getPreview(W.householdId, bank.batchId, { role: 'OWNER', personId: null });
 
     expect(read.records.map((r) => r.destination)).toEqual([
       { imported: true, transaction: { id: own.id, status: 'CANCELLED' }, refusal: null },
@@ -373,6 +373,6 @@ describe('what became of each line of a past import (TRC-008)', () => {
       { imported: false, transaction: null, refusal: null },
     ]);
     const stranger = await makeHousehold(prisma, 'DECL-HISTORY-OTHER');
-    await expect(imports.getPreview(stranger.householdId, bank.batchId)).rejects.toThrow('Importação não encontrada.');
+    await expect(imports.getPreview(stranger.householdId, bank.batchId, { role: 'OWNER', personId: null })).rejects.toThrow('Importação não encontrada.');
   });
 });

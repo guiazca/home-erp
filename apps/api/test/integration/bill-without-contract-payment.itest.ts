@@ -54,7 +54,7 @@ describe('FIN-018: fatura de serviço sem contrato paga por um débito ligado', 
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(TODAY_NOON_SP));
     const eventOf = async () => {
-      const { events } = await calendar.events(h, { from: day('2026-12-01'), to: day('2026-12-31') }, new Date());
+      const { events } = await calendar.events(h, { from: day('2026-12-01'), to: day('2026-12-31') }, new Date(), { role: 'OWNER', personId: null });
       return events.find((e) => e.id === `bill:${billId}`);
     };
 

@@ -148,8 +148,8 @@ export class TransactionsController {
 
   @ApiReadOnlyAllowed()
   @Get()
-  list(@HouseholdId() householdId: string, @Query() query: ListTransactionsQuery) {
-    return this.transactions.list(householdId, {
+  list(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: ListTransactionsQuery) {
+    return this.transactions.list(householdId, auth, {
       from: query.from ? new Date(query.from) : undefined,
       to: query.to ? new Date(query.to) : undefined,
       purchasedTo: query.purchasedTo ? new Date(query.purchasedTo) : undefined,
@@ -165,36 +165,40 @@ export class TransactionsController {
   }
 
   @Patch(':id/category')
-  recategorize(
+  async recategorize(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: RecategorizeDto,
   ) {
+    await this.transactions.assertVisible(householdId, id, auth);
     return this.transactions.recategorize(householdId, id, dto.categoryId, auth.userId);
   }
 
   @Patch(':id/responsible')
-  setResponsible(
+  async setResponsible(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SetResponsibleDto,
   ) {
+    await this.transactions.assertVisible(householdId, id, auth);
     return this.transactions.setResponsible(householdId, id, dto.personId, auth.userId);
   }
 
   @Get(':id/rule-proposal')
-  ruleProposal(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+  async ruleProposal(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    await this.transactions.assertVisible(householdId, id, auth);
     return this.transactions.proposeRule(householdId, id);
   }
 
   @Post('expense')
-  createExpense(
+  async createExpense(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Body() dto: CreateExpenseDto,
   ) {
+    await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
     return this.transactions.createExpense(
       householdId,
       { ...dto, date: new Date(dto.date) },
@@ -203,11 +207,12 @@ export class TransactionsController {
   }
 
   @Post('income')
-  createIncome(
+  async createIncome(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Body() dto: CreateIncomeDto,
   ) {
+    await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
     return this.transactions.createIncome(
       householdId,
       { ...dto, date: new Date(dto.date) },
@@ -216,11 +221,12 @@ export class TransactionsController {
   }
 
   @Post('transfer')
-  createTransfer(
+  async createTransfer(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Body() dto: CreateTransferDto,
   ) {
+    await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
     return this.transactions.createTransfer(
       householdId,
       { ...dto, date: new Date(dto.date) },
@@ -229,11 +235,12 @@ export class TransactionsController {
   }
 
   @Post('card-payment')
-  payCard(
+  async payCard(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Body() dto: PayCardDto,
   ) {
+    await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
     return this.transactions.payCardStatement(
       householdId,
       { ...dto, date: new Date(dto.date) },
@@ -243,8 +250,8 @@ export class TransactionsController {
 
   /** Bank expenses that may already hold a statement payment's debit (shown before paying). */
   @Get('card-payment-candidates')
-  cardPaymentCandidates(@HouseholdId() householdId: string, @Query() query: CardPaymentCandidatesQuery) {
-    return this.transactions.cardPaymentCandidates(householdId, {
+  cardPaymentCandidates(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: CardPaymentCandidatesQuery) {
+    return this.transactions.cardPaymentCandidates(householdId, auth, {
       fromAccountId: query.fromAccountId,
       amount: query.amount,
       date: new Date(query.date),
@@ -253,6 +260,7 @@ export class TransactionsController {
 
   @Post('card-refund')
   async cardRefund(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CardRefundDto) {
+    await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
     const result = await this.transactions.recordCardRefund(householdId, { ...dto, date: new Date(dto.date) }, auth.userId);
     if (dto.purchaseTransactionId) {
       await this.audit.reauditAfterRefundChange(householdId, [dto.purchaseTransactionId]).catch((error: unknown) => {
@@ -263,11 +271,12 @@ export class TransactionsController {
   }
 
   @Post('installment-purchase')
-  createInstallment(
+  async createInstallment(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Body() dto: CreateInstallmentDto,
   ) {
+    await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
     return this.transactions.createInstallmentPurchase(
       householdId,
       {
@@ -285,6 +294,7 @@ export class TransactionsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CancelDto,
   ) {
+    await this.transactions.assertVisible(householdId, id, auth);
     const cancelled = await this.transactions.cancel(householdId, id, dto.reason, auth.userId);
     // Cancelling money received undoes its refund links: alerts follow.
     await this.audit.reauditAfterRefundChange(householdId, [id]).catch((error: unknown) => {

@@ -7,6 +7,7 @@ import { civilDate, endOfMonth, startOfMonth } from '../shared/dates';
 import { buildBalanceSummary, countTransferCandidates } from './balances';
 import { applyRefundLinks } from '../refunds/refund-effects';
 import { loadRefundEffects } from '../refunds/refund-reads';
+import { hiddenAccountIds, noHiddenPostings, visibleAccountsWhere, type Viewer } from '../visibility/holder-visibility';
 import { buildAnnualReport } from './annual-report';
 import { buildAnnualCsv, buildSimpleTransactionsCsv, buildTransactionsCsv, toSimpleRow } from './export-csv';
 import { buildConsolidatedReport, restrictToOwner, type ReportTransaction } from './consolidated-report';
@@ -32,10 +33,12 @@ export class ReportsService {
     return householdToday(this.prisma, householdId);
   }
 
-  private async loadTransactions(householdId: string, from: Date, to: Date): Promise<ReportTransaction[]> {
+  private async loadTransactions(householdId: string, from: Date, to: Date, viewer: Viewer): Promise<ReportTransaction[]> {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const rows = await this.prisma.transaction.findMany({
       where: {
         householdId,
+        AND: [noHiddenPostings(hidden)],
         // Transfers come for their fees only; one without a fee has no category line.
         OR: [{ kind: { in: ['EXPENSE', 'INCOME'] } }, { kind: 'TRANSFER', postings: { some: { categoryId: { not: null } } } }],
         status: { not: 'CANCELLED' },
@@ -75,7 +78,7 @@ export class ReportsService {
       })),
     }));
     // Linked refunds count in the month of the credit, before any person view or conversion.
-    return applyRefundLinks(movements, await loadRefundEffects(this.prisma, householdId, from, to));
+    return applyRefundLinks(movements, await loadRefundEffects(this.prisma, householdId, from, to, hidden));
   }
 
   /**
@@ -83,18 +86,19 @@ export class ReportsService {
    * household. `ledger` (default) writes one row per posting (accounting view);
    * `simple` writes one row per transaction. Filters mirror the transaction list.
    */
-  async exportTransactionsCsv(householdId: string, from: Date, to: Date, options: ExportOptions = {}): Promise<string> {
-    const { simple, ledger } = await this.loadExportRows(householdId, from, to, options);
+  async exportTransactionsCsv(householdId: string, from: Date, to: Date, options: ExportOptions, viewer: Viewer): Promise<string> {
+    const { simple, ledger } = await this.loadExportRows(householdId, from, to, options, viewer);
     return options.mode === 'simple' ? buildSimpleTransactionsCsv(simple) : buildTransactionsCsv(ledger);
   }
 
   /** JSON twin of the CSV export: same filters, same rows, amounts as exact strings. */
-  async exportTransactionsJson(householdId: string, from: Date, to: Date, options: ExportOptions = {}) {
-    const { simple, ledger } = await this.loadExportRows(householdId, from, to, options);
+  async exportTransactionsJson(householdId: string, from: Date, to: Date, options: ExportOptions, viewer: Viewer) {
+    const { simple, ledger } = await this.loadExportRows(householdId, from, to, options, viewer);
     return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10), mode: options.mode ?? 'ledger', rows: options.mode === 'simple' ? simple : ledger };
   }
 
-  private async loadExportRows(householdId: string, from: Date, to: Date, options: ExportOptions) {
+  private async loadExportRows(householdId: string, from: Date, to: Date, options: ExportOptions, viewer: Viewer) {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const postingFilter =
       options.accountId || options.categoryId || options.holderPersonId
         ? {
@@ -112,6 +116,7 @@ export class ReportsService {
         householdId,
         status: { not: 'CANCELLED' },
         date: { gte: from, lte: to },
+        AND: [noHiddenPostings(hidden)],
         ...(options.kind ? { kind: options.kind as 'EXPENSE' } : {}),
         ...(options.search ? { description: { contains: options.search, mode: 'insensitive' as const } } : {}),
         ...postingFilter,
@@ -149,12 +154,12 @@ export class ReportsService {
     };
   }
 
-  async monthly(householdId: string, month: Date, holderPersonId?: string) {
+  async monthly(householdId: string, month: Date, viewer: Viewer, holderPersonId?: string) {
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
       select: { baseCurrency: true },
     });
-    const all = await this.loadTransactions(householdId, startOfMonth(month), endOfMonth(month));
+    const all = await this.loadTransactions(householdId, startOfMonth(month), endOfMonth(month), viewer);
     // Person view: transactions paid from accounts owned by that membership.
     const transactions = holderPersonId ? restrictToOwner(all, holderPersonId) : all;
     // Optional EUR consolidation: only where a valid manual rate exists.
@@ -168,19 +173,19 @@ export class ReportsService {
   }
 
   /** CSV of the yearly consolidated report; same figures and policy as `annual`. */
-  async exportAnnualCsv(householdId: string, year: number): Promise<string> {
-    return buildAnnualCsv(await this.annual(householdId, year));
+  async exportAnnualCsv(householdId: string, year: number, viewer: Viewer): Promise<string> {
+    return buildAnnualCsv(await this.annual(householdId, year, viewer));
   }
 
   /** Yearly report plus the previous year for comparison (one query over both years). */
-  async annual(householdId: string, year: number) {
+  async annual(householdId: string, year: number, viewer: Viewer) {
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
       select: { baseCurrency: true },
     });
     const from = civilDate(year - 1, 1, 1);
     const to = civilDate(year, 12, 31);
-    const loaded = await this.loadTransactions(householdId, from, to);
+    const loaded = await this.loadTransactions(householdId, from, to, viewer);
     // Same policy as the monthly report: convert only where a valid manual rate exists.
     const rates = await this.rates.forPeriod(householdId, from, to);
     const converted = applyReportingRates(loaded, rates, household.baseCurrency);
@@ -192,7 +197,8 @@ export class ReportsService {
   }
 
   /** Balances per account and net worth up to the end of the month, plus unpaired transfer candidates. */
-  async balances(householdId: string, month: Date, holderPersonId?: string) {
+  async balances(householdId: string, month: Date, viewer: Viewer, holderPersonId?: string) {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
       select: { baseCurrency: true },
@@ -201,7 +207,7 @@ export class ReportsService {
       where: {
         accountId: { not: null },
         ...(holderPersonId ? { account: { holderPersonId } } : {}),
-        transaction: { householdId, status: { not: 'CANCELLED' }, date: { lte: endOfMonth(month) } },
+        transaction: { householdId, status: { not: 'CANCELLED' }, date: { lte: endOfMonth(month) }, AND: [noHiddenPostings(hidden)] },
       },
       select: {
         id: true,
@@ -216,7 +222,7 @@ export class ReportsService {
     // Same definition as the account list: opening balance + movements. An account
     // opened after the reported month only counts if it already had movements.
     const accounts = await this.prisma.financialAccount.findMany({
-      where: { householdId, ...(holderPersonId ? { holderPersonId } : {}) },
+      where: { householdId, ...(holderPersonId ? { holderPersonId } : {}), ...visibleAccountsWhere(viewer) },
       select: { id: true, name: true, type: true, currency: true, openingBalance: true, openingBalanceDate: true },
     });
     const moved = new Set(rows.map((p) => p.accountId));

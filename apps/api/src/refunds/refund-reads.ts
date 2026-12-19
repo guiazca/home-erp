@@ -1,13 +1,16 @@
 import type { Prisma } from '@prisma/client';
 import { add, toDecimal, toMoneyString } from '../shared/money';
+import { noHiddenPostings } from '../visibility/holder-visibility';
 import type { RefundEffect } from './refund-effects';
 
 /** Links that count in a period: active, with the credit active and dated in it. */
-const countedIn = (householdId: string, from: Date, to: Date): Prisma.RefundLinkWhereInput => ({
+const countedIn = (householdId: string, from: Date, to: Date, hidden: readonly string[]): Prisma.RefundLinkWhereInput => ({
   householdId,
   unlinkedAt: null,
   credit: { householdId, kind: 'INCOME', status: { not: 'CANCELLED' }, date: { gte: from, lte: to } },
   expense: { householdId, status: { not: 'CANCELLED' } },
+  // A link with either side on a hidden account is left out for this viewer (ADR-0046).
+  AND: hidden.length === 0 ? [] : [{ credit: noHiddenPostings(hidden) }, { expense: noHiddenPostings(hidden) }],
 });
 
 /** Everything the consolidated reports need to apply the links of a period. */
@@ -16,9 +19,10 @@ export async function loadRefundEffects(
   householdId: string,
   from: Date,
   to: Date,
+  hidden: readonly string[],
 ): Promise<RefundEffect[]> {
   const rows = await db.refundLink.findMany({
-    where: countedIn(householdId, from, to),
+    where: countedIn(householdId, from, to, hidden),
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: {
       creditTransactionId: true,
@@ -70,9 +74,10 @@ export async function refundsByCategory(
   householdId: string,
   from: Date,
   to: Date,
+  hidden: readonly string[],
 ): Promise<CategoryRefund[]> {
   const rows = await db.refundLink.findMany({
-    where: countedIn(householdId, from, to),
+    where: countedIn(householdId, from, to, hidden),
     select: {
       amount: true,
       currency: true,

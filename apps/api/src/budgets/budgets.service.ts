@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
+import { hiddenAccountIds, noHiddenPostings, type Viewer } from '../visibility/holder-visibility';
 import { Decimal } from 'decimal.js';
 import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 import { refundsByCategory } from '../refunds/refund-reads';
@@ -267,9 +268,10 @@ export class BudgetsService {
    * Estado do orçamento de um mês, uma entrada por moeda.
    * Mês sem orçamento mas com despesas devolve só o gasto (por moeda).
    */
-  async status(householdId: string, month: Date) {
+  async status(householdId: string, month: Date, viewer: Viewer) {
     const periodStart = startOfMonth(month);
     const periodEnd = endOfMonth(month);
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
 
     const budget = await this.prisma.budget.findUnique({
       where: { householdId_periodStart: { householdId, periodStart } },
@@ -283,6 +285,7 @@ export class BudgetsService {
       category: { type: 'EXPENSE', householdId },
       transaction: {
         householdId,
+        AND: [noHiddenPostings(hidden)],
         // A transfer's only category line is its fee, which is spending (D15).
         kind: { in: ['EXPENSE', 'TRANSFER'] },
         status: { notIn: ['CANCELLED', 'PLANNED'] },
@@ -298,8 +301,8 @@ export class BudgetsService {
         where: { ...spentLines, amount: { lt: 0 } },
         _sum: { amount: true },
       }),
-      refundsByCategory(this.prisma, householdId, periodStart, periodEnd),
-      committedCharges(this.prisma, householdId, { from: periodStart, to: periodEnd, today }),
+      refundsByCategory(this.prisma, householdId, periodStart, periodEnd, hidden),
+      committedCharges(this.prisma, householdId, { from: periodStart, to: periodEnd, today }, hidden),
     ]);
 
     const key = (categoryId: string, currency: string) => `${currency}|${categoryId}`;

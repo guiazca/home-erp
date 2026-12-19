@@ -50,7 +50,7 @@ async function walk(householdId: string, limit: number) {
   const seen: string[] = [];
   let cursor: string | undefined;
   for (let page = 0; page <= TOTAL; page++) {
-    const result = await transactions.list(householdId, { limit, cursor });
+    const result = await transactions.list(householdId, { role: 'OWNER', personId: null }, { limit, cursor });
     seen.push(...result.items.map((t) => t.id));
     if (!result.nextCursor) break;
     cursor = result.nextCursor;
@@ -68,14 +68,14 @@ describe('the cursor of the transaction list with tied rows (FIN-005)', () => {
   it('another household gets none of these rows, even with their cursor', async () => {
     const { ids } = await tiedMovements();
     const other = await makeHousehold(prisma, 'FIN005-B');
-    expect((await transactions.list(other.householdId, { limit: 5, cursor: ids[5] })).items).toEqual([]);
+    expect((await transactions.list(other.householdId, { role: 'OWNER', personId: null }, { limit: 5, cursor: ids[5] })).items).toEqual([]);
   });
 });
 
 describe('the cursor row leaves the filter between two pages (FIN-005)', () => {
   const ordered = (ids: string[]) => [...ids].sort().reverse();
   const page = async (householdId: string, filters: { limit: number; cursor?: string; categoryId?: string }) => {
-    const result = await transactions.list(householdId, filters);
+    const result = await transactions.list(householdId, { role: 'OWNER', personId: null }, filters);
     return { ids: result.items.map((t) => t.id), nextCursor: result.nextCursor };
   };
 
@@ -124,8 +124,8 @@ describe('a cursor from another household reveals nothing (FIN-005)', () => {
       await prisma.transaction.update({ where: { id }, data: { date: new Date(`2026-03-${i < 6 ? '09' : '11'}T00:00:00.000Z`) } });
     }
 
-    const unknown = await transactions.list(mine.h, { limit: 5, cursor: newId() });
-    const foreign = await transactions.list(mine.h, { limit: 5, cursor: theirs.ids[5] });
+    const unknown = await transactions.list(mine.h, { role: 'OWNER', personId: null }, { limit: 5, cursor: newId() });
+    const foreign = await transactions.list(mine.h, { role: 'OWNER', personId: null }, { limit: 5, cursor: theirs.ids[5] });
     expect(foreign).toEqual({ items: [], nextCursor: null });
     expect(foreign).toEqual(unknown);
   });
@@ -135,9 +135,9 @@ describe('the cursor limits the rows read from the database (PRF-007)', () => {
   it('sends a LIMIT with the second page', async () => {
     const { h } = await tiedMovements();
     const service = new TransactionsService(logged as never, ledger, cards, refunds);
-    const first = await service.list(h, { limit: 2 });
+    const first = await service.list(h, { role: 'OWNER', personId: null }, { limit: 2 });
     queries.length = 0;
-    await service.list(h, { limit: 2, cursor: first.nextCursor! });
+    await service.list(h, { role: 'OWNER', personId: null }, { limit: 2, cursor: first.nextCursor! });
     const listQuery = queries.find((q) => /FROM "public"\."transactions"/.test(q) && /ORDER BY/.test(q));
     expect(listQuery).toMatch(/\bLIMIT\b/);
   });
@@ -145,10 +145,10 @@ describe('the cursor limits the rows read from the database (PRF-007)', () => {
   it('sends a LIMIT with the page after a cancelled cursor', async () => {
     const { h } = await tiedMovements();
     const service = new TransactionsService(logged as never, ledger, cards, refunds);
-    const first = await service.list(h, { limit: 2 });
+    const first = await service.list(h, { role: 'OWNER', personId: null }, { limit: 2 });
     await transactions.cancel(h, first.nextCursor!, 'cancelled between pages');
     queries.length = 0;
-    await service.list(h, { limit: 2, cursor: first.nextCursor! });
+    await service.list(h, { role: 'OWNER', personId: null }, { limit: 2, cursor: first.nextCursor! });
     const listQuery = queries.find((q) => /FROM "public"\."transactions"/.test(q) && /ORDER BY/.test(q));
     expect(listQuery).toMatch(/\bLIMIT\b/);  });
 });

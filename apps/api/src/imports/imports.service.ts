@@ -1,3 +1,4 @@
+import { assertAccountIdsVisible, hiddenAccountIds, visibleByAccountField, type Viewer } from '../visibility/holder-visibility';
 import { CardsService } from "../cards/cards.service";
 import { TransactionsService } from "../transactions/transactions.service";
 import { suggestCardLine, type CardLineKind } from "./card-lines";
@@ -847,13 +848,30 @@ export class ImportsService {
     });
   }
 
+  /** Lote visível se a conta a que pertence for visível (ADR-0046). */
+  async assertBatchVisible(householdId: string, batchId: string, viewer: Viewer): Promise<void> {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
+    const batch = await this.prisma.importBatch.findFirst({
+      where: { id: batchId, householdId, ...visibleByAccountField(hidden) },
+      select: { id: true },
+    });
+    if (!batch) throw new NotFoundException('Importação não encontrada.');
+  }
+
+  /** Conta de destino de uma importação tem de ser visível. */
+  assertAccountVisible(householdId: string, accountId: string, viewer: Viewer): Promise<void> {
+    return assertAccountIdsVisible(this.prisma, householdId, [accountId], viewer);
+  }
+
   async getPreview(
     householdId: string,
     batchId: string,
+    viewer: Viewer,
     filters: { limit?: number; cursor?: string } = {},
   ) {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const batch = await this.prisma.importBatch.findFirst({
-      where: { id: batchId, householdId },
+      where: { id: batchId, householdId, ...visibleByAccountField(hidden) },
       include: {
         account: { select: { id: true, name: true, currency: true } },
       },
@@ -2077,20 +2095,21 @@ export class ImportsService {
     });
   }
 
-  async list(householdId: string, filters: { limit?: number; cursor?: string } = {}) {
+  async list(householdId: string, viewer: Viewer, filters: { limit?: number; cursor?: string } = {}) {
     const limit = pageSize(filters.limit);
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     // The cursor only marks a position. It must be a batch of this household: the
     // position of any other batch would show where it sorts among the caller's.
     if (filters.cursor) {
       const owned = await this.prisma.importBatch.findFirst({
-        where: { id: filters.cursor, householdId },
+        where: { id: filters.cursor, householdId, ...visibleByAccountField(hidden) },
         select: { id: true },
       });
       if (!owned) return { items: [], nextCursor: null };
     }
 
     const batches = await this.prisma.importBatch.findMany({
-      where: { householdId },
+      where: { householdId, ...visibleByAccountField(hidden) },
       include: { account: { select: { name: true } } },
       // `id` makes the order total: tied creation instants neither repeat nor skip.
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],

@@ -52,7 +52,7 @@ describe('RefundsService.candidates truncation', () => {
     );
     const { service, findMany } = serviceWith(rows);
 
-    const result = await service.candidates('hh-1', 'credit-1');
+    const result = await service.candidates('hh-1', 'credit-1', { role: 'OWNER', personId: null });
 
     expect(findMany.mock.calls[0]![0].take).toBe(500);
     expect(result.items).toHaveLength(2);
@@ -63,7 +63,7 @@ describe('RefundsService.candidates truncation', () => {
     const rows = Array.from({ length: 3 }, (_, i) => expense(i));
     const { service } = serviceWith(rows);
 
-    const result = await service.candidates('hh-1', 'credit-1');
+    const result = await service.candidates('hh-1', 'credit-1', { role: 'OWNER', personId: null });
 
     expect(result.truncated).toBe(false);
     expect(result.items).toHaveLength(3);

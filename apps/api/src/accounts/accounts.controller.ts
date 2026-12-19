@@ -63,19 +63,19 @@ export class AccountsController {
 
   @ApiReadOnlyAllowed()
   @Get()
-  list(@HouseholdId() householdId: string) {
-    return this.accounts.listWithBalances(householdId);
+  list(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext) {
+    return this.accounts.listWithBalances(householdId, auth);
   }
 
   @ApiReadOnlyAllowed()
   @Get('totals')
-  totals(@HouseholdId() householdId: string) {
-    return this.accounts.totalsByCurrency(householdId);
+  totals(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext) {
+    return this.accounts.totalsByCurrency(householdId, auth);
   }
 
   @Get(':id')
-  findOne(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.accounts.findOne(householdId, id);
+  findOne(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.accounts.findVisible(householdId, id, auth);
   }
 
   @Post()
@@ -87,12 +87,13 @@ export class AccountsController {
   }
 
   @Patch(':id')
-  update(
+  async update(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateAccountDto,
   ) {
+    await this.accounts.assertVisible(householdId, id, auth);
     return this.accounts.update(householdId, id, {
       name: dto.name,
       notes: dto.notes,
@@ -106,12 +107,14 @@ export class AccountsController {
   }
 
   @Post(':id/archive')
-  archive(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+  async archive(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    await this.accounts.assertVisible(householdId, id, auth);
     return this.accounts.archive(householdId, id, auth.userId);
   }
 
   @Post(':id/reactivate')
-  reactivate(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+  async reactivate(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    await this.accounts.assertVisible(householdId, id, auth);
     return this.accounts.reactivate(householdId, id, auth.userId);
   }
 }

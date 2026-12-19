@@ -37,7 +37,7 @@ describe('ReportsService.exportTransactionsCsv', () => {
     ]);
     const prisma = { transaction: { findMany } };
     const service = new ReportsService(prisma as unknown as PrismaService, {} as never);
-    const csv = await service.exportTransactionsCsv('hh-1', new Date('2026-11-01'), new Date('2026-11-30'));
+    const csv = await service.exportTransactionsCsv('hh-1', new Date('2026-11-01'), new Date('2026-11-30'), {}, { role: 'OWNER', personId: null });
     expect(findMany.mock.calls[0]![0].where.householdId).toBe('hh-1');
     expect(csv.split('\r\n').length).toBe(4); // header + 2 rows + trailing
     expect(csv).toContain('Checking,,-40.000000,EUR');
@@ -76,8 +76,8 @@ describe('ReportsService.exportAnnualCsv', () => {
   it('delegates to the household-scoped annual report', async () => {
     const svc = new ReportsService({} as PrismaService, {} as never);
     const spy = vi.spyOn(svc, 'annual').mockResolvedValue({ ...({} as object), year: 2026, baseCurrency: 'EUR', months: [], expensesByCategory: [] } as never);
-    const csv = await svc.exportAnnualCsv('h1', 2026);
-    expect(spy).toHaveBeenCalledWith('h1', 2026);
+    const csv = await svc.exportAnnualCsv('h1', 2026, { role: 'OWNER', personId: null });
+    expect(spy).toHaveBeenCalledWith('h1', 2026, { role: 'OWNER', personId: null });
     expect(csv).toBe('section,period,currency,income,expenses,net,cumulative_net,gross_expenses,refunds\r\n');
   });
 });
@@ -115,7 +115,7 @@ describe('ReportsService.exportTransactionsCsv filters', () => {
   it('household scope is always present; filters and simple mode are applied', async () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const svc = new ReportsService({ transaction: { findMany } } as unknown as PrismaService, {} as never);
-    await svc.exportTransactionsCsv('hh-9', new Date('2026-01-01'), new Date('2026-01-31'), { mode: 'simple', accountId: 'a1', kind: 'EXPENSE', search: 'luz' });
+    await svc.exportTransactionsCsv('hh-9', new Date('2026-01-01'), new Date('2026-01-31'), { mode: 'simple', accountId: 'a1', kind: 'EXPENSE', search: 'luz' }, { role: 'OWNER', personId: null });
     const where = (findMany.mock.calls[0]![0] as { where: Record<string, unknown> }).where;
     expect(where.householdId).toBe('hh-9');
     expect(where.kind).toBe('EXPENSE');
