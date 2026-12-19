@@ -59,6 +59,19 @@ import {
   assertReversible,
   ensureTopUpCategory,
 } from "../benefit-cards/benefit-cards.service";
+import {
+  RECORDED_BEFORE_PREVIEW,
+  RECORDED_MOVEMENT,
+  RECORDED_SINCE_PREVIEW,
+  around,
+  auditDeclaration,
+  countLine,
+  lockAccountRow,
+  lockImportQueues,
+  lockMovement,
+  type FileRule,
+} from "./import-ledger-guards";
+import { cardPaymentsFrom, importCardPayment } from "./import-card-payments";
 
 /**
  * Importação de extratos.
@@ -127,12 +140,6 @@ export interface PreviewLinkCandidate extends LinkCandidate {
   movement: { date: string; description: string; amount: string; currency: string };
 }
 
-/** How far apart two records of one payment can be dated. */
-const around = (date: Date) => ({
-  gte: new Date(date.getTime() - 5 * 86_400_000),
-  lte: new Date(date.getTime() + 5 * 86_400_000),
-});
-
 /**
  * Quotes never tell two lines apart: the reader used until R2.6 deleted the ones
  * inside an unquoted field, so what is already stored may not have them. They
@@ -162,18 +169,6 @@ const ruleContent = (
 
 const MAX_PHYSICAL_LINES = 20_000;
 
-/**
- * How a refusal opens says which declaration answers it; the web reads these
- * words. An imported line: `separateMovement`. A recorded payment or expense:
- * `notRecordedMovement`. Neither one overrides the other's checks.
- */
-const IMPORTED_LINE = "Possível duplicado de linha importada:";
-const RECORDED_MOVEMENT = "Possível duplicado de movimento registado:";
-
-const RECORDED_SINCE_PREVIEW = `${RECORDED_MOVEMENT} depois desta pré-visualização foi registado nesta conta um movimento com este valor em datas próximas. Se é o mesmo, não importe a linha; se é outro movimento, assinale-o.`;
-const RECORDED_BEFORE_PREVIEW = `${RECORDED_MOVEMENT} nesta conta há um movimento com este valor em datas próximas. Se é o mesmo, não importe a linha; se é outro movimento, assinale-o.`;
-
-type FileRule = ReturnType<typeof fileDuplicateRule>;
 
 const UNLINKABLE =
   "Não é possível ligar a linha a esse movimento: não corresponde a esta conta e valor, foi anulado ou já tem uma linha deste extrato.";
@@ -732,7 +727,7 @@ export class ImportsService {
 
       let cardCredit: PreviewRecord["cardCredit"] = null;
       if (card && record.parsedAmount?.greaterThan(0) && record.parsedDate) {
-        const recorded = await this.cardPaymentsFrom(
+        const recorded = await cardPaymentsFrom(
           this.prisma,
           householdId,
           accountId,
@@ -753,7 +748,7 @@ export class ImportsService {
       ) {
         wanted(
           bankSide,
-          await this.cardPaymentsFrom(
+          await cardPaymentsFrom(
             this.prisma,
             householdId,
             accountId,
@@ -1176,7 +1171,8 @@ export class ImportsService {
         }
         if (isCardCredit && selection.cardLine === "PAYMENT") {
           done(
-            await this.importCardPayment(
+            await importCardPayment(
+              { prisma: this.prisma, cards: this.cards, transactions: this.transactions },
               householdId,
               batchId,
               batch.accountId,
@@ -1185,6 +1181,16 @@ export class ImportsService {
               selection,
               target.currency,
               batch.createdAt,
+              (tx) =>
+                this.acceptsLine(
+                  tx,
+                  householdId,
+                  batch.accountId!,
+                  batchId,
+                  target.currency,
+                  fileRule,
+                  record,
+                ),
               actorId,
             ),
           );
@@ -1220,14 +1226,14 @@ export class ImportsService {
           // Lock order of every confirmation, skipping what a line does not need:
           // 1 import queue, 2 movement row, 3 benefit category, 4 card, 5 account row.
           // It follows the order of manual writes, so neither side can deadlock.
-          await this.lockImportQueues(tx, batch.accountId!);
+          await lockImportQueues(tx, batch.accountId!);
 
           const reversalOfId =
             benefitCredit === "REVERSAL"
               ? selection.reversalOfTransactionId!
               : undefined;
           if (reversalOfId)
-            await this.lockMovement(tx, householdId, reversalOfId);
+            await lockMovement(tx, householdId, reversalOfId);
           const topUpCategoryId =
             benefitCredit === "TOP_UP"
               ? await ensureTopUpCategory(tx, householdId)
@@ -1241,7 +1247,7 @@ export class ImportsService {
           }
           // Manual entry takes none of the locks above: this row makes it wait, or
           // makes this line wait and then see it. Taken before any duplicate is read.
-          await this.lockAccountRow(tx, householdId, batch.accountId!);
+          await lockAccountRow(tx, householdId, batch.accountId!);
 
           const repeats = !(await this.acceptsLine(
             tx,
@@ -1281,7 +1287,7 @@ export class ImportsService {
 
           // Money that paid a card must not leave the bank a second time as an expense.
           if (isExpense && target.type !== "CREDIT_CARD" && !isBenefit) {
-            const paid = await this.cardPaymentsFrom(
+            const paid = await cardPaymentsFrom(
               tx,
               householdId,
               batch.accountId!,
@@ -1322,7 +1328,7 @@ export class ImportsService {
             overridden = true;
           }
           // A refusal further down rolls this back with the rest.
-          await this.auditDeclaration(
+          await auditDeclaration(
             tx,
             householdId,
             batchId,
@@ -1434,7 +1440,7 @@ export class ImportsService {
               confirmedBy: actorId,
             },
           });
-          await this.countLine(tx, householdId, batchId, record.id, actorId);
+          await countLine(tx, householdId, batchId, record.id, actorId);
           return true;
         });
 
@@ -1501,271 +1507,6 @@ export class ImportsService {
    * Counts and audits one booked line in its own transaction, so an interrupted
    * confirmation never leaves movements the batch and the audit do not know.
    */
-  private async countLine(
-    tx: Prisma.TransactionClient,
-    householdId: string,
-    batchId: string,
-    recordId: string,
-    actorId?: string,
-  ): Promise<void> {
-    await tx.importBatch.update({
-      where: { id: batchId },
-      data: { importedRecords: { increment: 1 } },
-    });
-    await tx.auditEvent.create({
-      data: {
-        id: newId(),
-        householdId,
-        actorType: "HUMAN",
-        actorId,
-        action: "import.line_confirmed",
-        entityType: "ImportBatch",
-        entityId: batchId,
-        reason: `importedRecord=${recordId}`,
-      },
-    });
-  }
-
-  /**
-   * Card payments of this amount on an account (the bank's or the card's side)
-   * around this date, that no line of this account's statements stands for yet:
-   * the line can be linked to one of them (D16).
-   */
-  private async cardPaymentsFrom(
-    client: Prisma.TransactionClient,
-    householdId: string,
-    accountId: string,
-    amount: Prisma.Decimal,
-    date: Date,
-  ) {
-    const rows = await client.posting.findMany({
-      where: {
-        accountId,
-        amount,
-        transaction: {
-          householdId,
-          kind: "CARD_PAYMENT",
-          status: { not: "CANCELLED" },
-          date: around(date),
-          NOT: holdsLineOf(accountId),
-        },
-      },
-      select: { transactionId: true, transaction: { select: { date: true } } },
-    });
-    return rows.map((p) => ({
-      transactionId: p.transactionId,
-      date: p.transaction.date,
-    }));
-  }
-
-  /**
-   * A card line the person identified as the payment of a statement. It creates
-   * the payment from the bank account and statement they chose, with the same
-   * limit as any payment. Never income, never an expense.
-   */
-  private async importCardPayment(
-    householdId: string,
-    batchId: string,
-    accountId: string,
-    fileRule: FileRule,
-    record: {
-      id: string;
-      parsedAmount: Prisma.Decimal | null;
-      parsedDate: Date | null;
-      parsedCurrency: string | null;
-      externalId: string | null;
-      parsedDescription: string | null;
-    },
-    selection: {
-      paymentFromAccountId?: string;
-      statementId?: string;
-      separateMovement?: boolean;
-      notRecordedMovement?: boolean;
-      allowExcess?: boolean;
-    },
-    currency: string,
-    previewedAt: Date,
-    actorId?: string,
-  ): Promise<boolean> {
-    if (
-      !selection.paymentFromAccountId ||
-      (!selection.statementId && !selection.allowExcess)
-    ) {
-      throw new BadRequestException(
-        "Escolha a conta de onde saiu o pagamento e a fatura paga.",
-      );
-    }
-    if (
-      record.parsedCurrency &&
-      record.parsedCurrency.toUpperCase() !== currency.toUpperCase()
-    ) {
-      throw new BadRequestException("A moeda da linha não é a do cartão.");
-    }
-    const card = await this.prisma.card.findFirst({
-      where: { householdId, accountId },
-      select: { id: true },
-    });
-    if (!card)
-      throw new BadRequestException(
-        "Esta conta de cartão não tem um cartão com faturas.",
-      );
-
-    // Lower case, as stored: another spelling of the same id would queue elsewhere.
-    const fromAccountId = selection.paymentFromAccountId.toLowerCase();
-    return this.prisma.$transaction(async (tx) => {
-      // Both statements of this money wait here: the card's and the bank's.
-      await this.lockImportQueues(tx, accountId, fromAccountId);
-      const claim = await tx.importedRecord.updateMany({
-        where: { id: record.id, isImported: false },
-        data: { isImported: true },
-      });
-      if (claim.count !== 1) return false;
-      // Under the card lock and the source account: a payment or an expense
-      // recorded meanwhile is seen here.
-      await this.cards.lockCard(card.id, tx);
-      await this.lockAccountRow(tx, householdId, fromAccountId);
-      // The same rule as any other line, before any money moves.
-      const repeats = !(await this.acceptsLine(
-        tx,
-        householdId,
-        accountId,
-        batchId,
-        currency,
-        fileRule,
-        record,
-      ));
-      if (repeats && !selection.separateMovement) {
-        throw new BadRequestException(
-          `${IMPORTED_LINE} esta linha do extrato já foi importada. Se é outro pagamento, assinale-o como movimento separado.`,
-        );
-      }
-      const existing = await this.cardPaymentsFrom(
-        tx,
-        householdId,
-        accountId,
-        record.parsedAmount!,
-        record.parsedDate!,
-      );
-      if (existing.length > 0 && !selection.notRecordedMovement) {
-        throw new BadRequestException(
-          `${RECORDED_MOVEMENT} já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.`,
-        );
-      }
-      const since = await this.recordedSince(
-        tx,
-        householdId,
-        accountId,
-        record.parsedAmount!,
-        record.parsedDate!,
-        previewedAt,
-      );
-      if (since && !selection.notRecordedMovement)
-        throw new BadRequestException(RECORDED_SINCE_PREVIEW);
-      // The same money may already be in the ledger as an expense of the bank
-      // account (its statement imported first): paying again would take it twice.
-      const asExpense = await tx.posting.count({
-        where: {
-          accountId: fromAccountId,
-          amount: record.parsedAmount!.negated(),
-          transaction: {
-            householdId,
-            kind: "EXPENSE",
-            status: { not: "CANCELLED" },
-            date: around(record.parsedDate!),
-          },
-        },
-      });
-      if (asExpense > 0 && !selection.notRecordedMovement) {
-        throw new BadRequestException(
-          `${RECORDED_MOVEMENT} já existe uma despesa com este valor, em datas próximas, na conta de origem. Se é este pagamento, anule essa despesa em Transações e confirme de novo; se é outro movimento, assinale-o.`,
-        );
-      }
-      const overridden =
-        repeats || existing.length > 0 || since || asExpense > 0;
-      await this.auditDeclaration(
-        tx,
-        householdId,
-        batchId,
-        record.id,
-        overridden,
-        selection,
-        actorId,
-      );
-      const payment = await this.transactions.payCardStatementInTx(
-        tx,
-        householdId,
-        {
-          cardId: card.id,
-          fromAccountId,
-          amount: record.parsedAmount!.toString(),
-          date: record.parsedDate!,
-          statementId: selection.statementId,
-          allowExcess: selection.allowExcess,
-        },
-        actorId,
-        {
-          provenance: "NORMALIZED",
-          importedRecordId: record.id,
-          idempotencyKey: `import:${record.id}`,
-          // What the person saw in the preview is what gets recorded (TRC-021).
-          ...(record.parsedDescription
-            ? { description: record.parsedDescription }
-            : {}),
-        },
-      );
-      await tx.reconciliationMatch.create({
-        data: {
-          id: newId(),
-          transactionId: payment.id,
-          score: 100,
-          state: "MATCHED",
-          scoreDetail: {
-            source: "import",
-            importedRecordId: record.id,
-            reason: "Pagamento de fatura confirmado na importação.",
-          },
-          isConfirmed: true,
-          confirmedAt: new Date(),
-          confirmedBy: actorId,
-        },
-      });
-      await this.countLine(tx, householdId, batchId, record.id, actorId);
-      return true;
-    });
-  }
-
-  /**
-   * An equal movement of the account, within three days, recorded after the file
-   * was previewed and standing for none of its statement lines. What this
-   * confirmation books holds a line, so it never counts.
-   */
-  private async recordedSince(
-    tx: Prisma.TransactionClient,
-    householdId: string,
-    accountId: string,
-    amount: Prisma.Decimal,
-    date: Date,
-    since: Date,
-  ): Promise<boolean> {
-    const found = await tx.posting.count({
-      where: {
-        accountId,
-        amount,
-        transaction: {
-          householdId,
-          status: { not: "CANCELLED" },
-          date: {
-            gte: new Date(date.getTime() - 3 * 86_400_000),
-            lte: new Date(date.getTime() + 3 * 86_400_000),
-          },
-          createdAt: { gt: since },
-          NOT: holdsLineOf(accountId),
-        },
-      },
-    });
-    return found > 0;
-  }
-
   /**
    * A movement of this account with the same amount within ±3 days that is not
    * yet the line of an import: «SINCE_PREVIEW» when one was booked after the
@@ -1799,37 +1540,6 @@ export class ImportsService {
     return rows.some((r) => r.transaction.createdAt > since)
       ? "SINCE_PREVIEW"
       : "BEFORE_PREVIEW";
-  }
-
-  /** Step 1: one queue per account for what imports write, always taken sorted by id. */
-  private async lockImportQueues(
-    tx: Prisma.TransactionClient,
-    ...accountIds: string[]
-  ): Promise<void> {
-    for (const accountId of [...new Set(accountIds)].sort()) {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`import:${accountId}`}))`;
-    }
-  }
-
-  /** Step 2: the row cancelling a movement takes. */
-  private async lockMovement(
-    tx: Prisma.TransactionClient,
-    householdId: string,
-    transactionId: string,
-  ): Promise<void> {
-    await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${transactionId}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
-  }
-
-  /**
-   * Step 5, one account only: conflicts with the FOR SHARE the ledger takes for
-   * every new movement, and not with the key locks of foreign keys.
-   */
-  private async lockAccountRow(
-    tx: Prisma.TransactionClient,
-    householdId: string,
-    accountId: string,
-  ): Promise<void> {
-    await tx.$queryRaw`SELECT id FROM financial_accounts WHERE id = ${accountId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
   }
 
   /**
@@ -1889,41 +1599,6 @@ export class ImportsService {
       [record],
     );
     return fileRule(copies)(record.id).accepted;
-  }
-
-  /**
-   * One event for a booked line: that a check was overridden, or else that the
-   * person declared another movement although no check needed it.
-   */
-  private async auditDeclaration(
-    tx: Prisma.TransactionClient,
-    householdId: string,
-    batchId: string,
-    recordId: string,
-    overridden: boolean,
-    declarations: { separateMovement?: boolean; notRecordedMovement?: boolean },
-    actorId?: string,
-  ): Promise<void> {
-    if (
-      !overridden &&
-      !declarations.separateMovement &&
-      !declarations.notRecordedMovement
-    )
-      return;
-    await tx.auditEvent.create({
-      data: {
-        id: newId(),
-        householdId,
-        actorType: "HUMAN",
-        actorId,
-        action: overridden
-          ? "import.duplicate_overridden"
-          : "import.duplicate_declared",
-        entityType: "ImportBatch",
-        entityId: batchId,
-        reason: `importedRecord=${recordId}`,
-      },
-    });
   }
 
   /**
@@ -2005,9 +1680,9 @@ export class ImportsService {
     // never claim one movement, nor one line be used twice.
     return this.prisma.$transaction(async (tx) => {
       // A link creates no posting: steps 1 and 2 only.
-      await this.lockImportQueues(tx, accountId);
-      await this.lockMovement(tx, householdId, transactionId);
-      await this.lockAccountRow(tx, householdId, accountId);
+      await lockImportQueues(tx, accountId);
+      await lockMovement(tx, householdId, transactionId);
+      await lockAccountRow(tx, householdId, accountId);
       // The same rule as the creation of a line: a copy of a line already imported is not
       // linked again, whichever movement it is aimed at. Checked before anything is written.
       const repeats = !(await this.acceptsLine(
@@ -2072,7 +1747,7 @@ export class ImportsService {
           confirmedBy: actorId,
         },
       });
-      await this.countLine(tx, householdId, batchId, record.id, actorId);
+      await countLine(tx, householdId, batchId, record.id, actorId);
       return true;
     });
   }
