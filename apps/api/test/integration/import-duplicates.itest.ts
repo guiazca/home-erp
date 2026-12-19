@@ -368,7 +368,12 @@ describe('a line discarded as a duplicate (D1)', () => {
       isImported: false,
     });
     const read = await imports.getPreview(W.householdId, second.batchId);
-    expect(read.records[0]!.destination).toEqual({ imported: false, transaction: null });
+    // The discarded copy keeps the reason it was skipped for (TRC-008).
+    expect(read.records[0]!.destination).toEqual({
+      imported: false,
+      transaction: null,
+      refusal: { kind: 'SKIPPED', reason: 'Esta linha já foi importada, por este pedido ou por outro desta importação.' },
+    });
     // A new load of the same extract still shows the line as a copy, and can declare it.
     const again = await load(W.householdId, W.bank, csv(COFFEE));
     expect(again.records[0]!.verdict).toBe('EXACT');

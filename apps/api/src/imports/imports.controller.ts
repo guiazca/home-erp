@@ -5,6 +5,7 @@ import {
   IsEnum,
   IsInt,
   IsOptional,
+  IsIn,
   IsString,
   IsUUID,
   Length,
@@ -41,8 +42,15 @@ export class ImportPageQuery {
 export class CreateImportDto {
   @IsUUID() accountId!: string;
   @IsString() @Length(1, 255) filename!: string;
-  /** Conteúdo do ficheiro. Limitado a 1 MB pelo limite global de payload. */
-  @IsString() @Length(1, 1_000_000) content!: string;
+  /** Texto do ficheiro, para clientes sem os bytes. Limitado a 1 MB pelo limite global de payload. */
+  @IsOptional() @IsString() @Length(1, 1_000_000) content?: string;
+  /**
+   * Bytes originais em base64 (IMP-021), preferidos ao texto. Como o base64 cresce
+   * cerca de um terço, cabem no limite global de 1 MB ficheiros de até ~750 KB.
+   */
+  @IsOptional() @IsString() @Length(1, 1_000_000) contentBase64?: string;
+  /** Codificação com que o cliente leu os bytes; o servidor confirma o texto contra eles. */
+  @IsOptional() @IsIn(['utf-8', 'windows-1252']) encoding?: 'utf-8' | 'windows-1252';
 
   @ValidateNested()
   @Type(() => ColumnMappingDto)

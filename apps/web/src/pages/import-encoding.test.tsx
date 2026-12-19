@@ -99,11 +99,19 @@ describe('statement import: file encoding', () => {
     return calls;
   };
 
-  it('still sends the accents of a Windows-1252 file intact', async () => {
+  it('sends the original bytes of a Windows-1252 file, marked as Windows-1252 (IMP-021)', async () => {
     const calls = await open();
     pick(windows1252(TEXT));
     await screen.findByRole('button', { name: 'Analisar ficheiro' });
-    expect(await analyse(calls, 'Analisar ficheiro')).toBe(TEXT);
+    expect(screen.getByText(/foi lido como Windows-1252/)).toBeTruthy();
+    fireEvent.submit(screen.getByRole('button', { name: 'Analisar ficheiro' }).closest('form')!);
+    await waitFor(() => expect(posts(calls).length).toBe(1));
+    const body = posts(calls)[0]!.body as { contentBase64: string; encoding: string; content?: string };
+    expect(body.encoding).toBe('windows-1252');
+    expect(body.content).toBeUndefined();
+    const sent = Uint8Array.from(atob(body.contentBase64), (c) => c.charCodeAt(0));
+    expect(sent).toEqual(windows1252(TEXT));
+    expect(new TextDecoder('windows-1252').decode(sent)).toBe(TEXT);
   });
 
   it.each(UNREADABLE)('refuses %s with a reason and sends nothing', async (_name, bytes) => {

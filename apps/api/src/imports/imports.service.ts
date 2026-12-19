@@ -178,6 +178,46 @@ type FileRule = ReturnType<typeof fileDuplicateRule>;
 const UNLINKABLE =
   "Não é possível ligar a linha a esse movimento: não corresponde a esta conta e valor, foi anulado ou já tem uma linha deste extrato.";
 
+export type StatementEncoding = "utf-8" | "windows-1252";
+
+const UTF16_REFUSED =
+  "O ficheiro parece estar em UTF-16. Grave-o como texto UTF-8 (ou Windows-1252) e carregue-o de novo.";
+
+/**
+ * The original bytes of a statement and the text read from them (IMP-021). A client
+ * that sends bytes says how it read them, and the text must be exactly what those
+ * bytes decode to. Without bytes, the text is stored as UTF-8, as before.
+ */
+function statementBytes(input: {
+  content?: string;
+  contentBase64?: string;
+  encoding?: StatementEncoding;
+}): { bytes: Buffer; content: string; encoding: StatementEncoding | null } {
+  if (input.contentBase64 === undefined) {
+    if (input.content === undefined)
+      throw new BadRequestException("Envie o conteúdo do ficheiro.");
+    return { bytes: Buffer.from(input.content, "utf8"), content: input.content, encoding: null };
+  }
+  if (!input.encoding)
+    throw new BadRequestException("Indique a codificação em que o ficheiro foi lido.");
+  const bytes = Buffer.from(input.contentBase64, "base64");
+  const first = bytes[0];
+  const second = bytes[1];
+  if ((first === 0xff && second === 0xfe) || (first === 0xfe && second === 0xff))
+    throw new BadRequestException(UTF16_REFUSED);
+  let content: string;
+  try {
+    content = new TextDecoder(input.encoding, { fatal: input.encoding === "utf-8" }).decode(bytes);
+  } catch {
+    throw new BadRequestException(
+      "O ficheiro não é UTF-8 válido. Grave-o como UTF-8 e carregue-o de novo.",
+    );
+  }
+  if (input.content !== undefined && input.content !== content)
+    throw new BadRequestException("O texto enviado não corresponde ao ficheiro original.");
+  return { bytes, content, encoding: input.encoding };
+}
+
 /** Refuses a line whose occurrence the account already holds, and says what to do. */
 /**
  * PostgreSQL cannot store a NUL and rewrites a lone surrogate, so neither may
@@ -289,10 +329,12 @@ export class ImportsService {
    */
   async createBatch(
     householdId: string,
-    input: {
+    raw: {
       accountId: string;
       filename: string;
-      content: string;
+      content?: string;
+      contentBase64?: string;
+      encoding?: StatementEncoding;
       mapping: ColumnMapping;
       adapter?: string;
     },
@@ -309,6 +351,9 @@ export class ImportsService {
     /** Lines that are not records, with the reason. Only returned here: not persisted. */
     skippedLines: SkippedLine[];
   }> {
+    // The bytes are the original file (IMP-021); the text is what they decode to.
+    const statement = statementBytes(raw);
+    const input = { ...raw, content: statement.content };
     const account = await this.prisma.financialAccount.findFirst({
       where: { id: input.accountId, householdId },
       select: { id: true, currency: true, status: true, type: true },
@@ -391,7 +436,7 @@ export class ImportsService {
     );
 
     // Hash do ficheiro: reimportar o mesmo ficheiro é detetável de imediato.
-    const fileHash = createHash("sha256").update(input.content).digest("hex");
+    const fileHash = createHash("sha256").update(statement.bytes).digest("hex");
 
     // Same file already imported into this account? Warn, never block: the
     // per-record fingerprints still protect against duplicate transactions.
@@ -409,7 +454,7 @@ export class ImportsService {
 
     // Preserve the original file (ADR-0010). The physical key is generated
     // here, never derived from the uploaded name (invariant I10).
-    const original = Buffer.from(input.content, "utf8");
+    const original = statement.bytes;
     const fileId = newId();
     const storageKey = newId();
     await this.storage.put(householdId, storageKey, original);
@@ -425,6 +470,7 @@ export class ImportsService {
             mimeDeclared: "text/csv",
             sizeBytes: original.length,
             sha256: fileHash,
+            textEncoding: statement.encoding,
           },
         });
         await tx.importBatch.create({
@@ -882,11 +928,17 @@ export class ImportsService {
   /**
    * What became of each line (TRC-008): whether it was imported and the movement
    * it stands for. A link prevails: reconciling moves lines to a new movement.
-   * Why a line was not imported is not stored.
+   * Why a line was not imported: the reason of the last confirmation that refused
+   * or skipped it. Lines confirmed before this was stored have none.
    */
   private async destinations(
     householdId: string,
-    records: Array<{ id: string; isImported: boolean }>,
+    records: Array<{
+      id: string;
+      isImported: boolean;
+      refusal: "REFUSED" | "SKIPPED" | null;
+      refusalReason: string | null;
+    }>,
   ) {
     const ids = records.map((r) => r.id);
     const [own, linked] = await Promise.all([
@@ -915,10 +967,19 @@ export class ImportsService {
         status: l.transaction.status,
       });
     return new Map(
-      records.map((r) => [
-        r.id,
-        { imported: r.isImported, transaction: movements.get(r.id) ?? null },
-      ]),
+      records.map((r) => {
+        const transaction = movements.get(r.id) ?? null;
+        // Only a line that is neither imported nor standing for a movement has a refusal to show.
+        const refused = !r.isImported && !transaction && r.refusal;
+        return [
+          r.id,
+          {
+            imported: r.isImported,
+            transaction,
+            refusal: refused ? { kind: refused, reason: r.refusalReason } : null,
+          },
+        ];
+      }),
     );
   }
 
@@ -940,19 +1001,21 @@ export class ImportsService {
     if (!batch.fileId) return none;
     const file = await this.prisma.fileObject.findFirst({
       where: { id: batch.fileId, householdId },
-      select: { storageKey: true, sha256: true },
+      select: { storageKey: true, sha256: true, textEncoding: true },
     });
     if (!file) return none;
     let content: string;
     try {
-      content = (await this.storage.get(householdId, file.storageKey)).toString(
-        "utf8",
-      );
+      const bytes = await this.storage.get(householdId, file.storageKey);
+      if (createHash("sha256").update(bytes).digest("hex") !== file.sha256)
+        return none;
+      // Files stored before the encoding was kept are UTF-8 text.
+      content = file.textEncoding
+        ? new TextDecoder(file.textEncoding).decode(bytes)
+        : bytes.toString("utf8");
     } catch {
       return none;
     }
-    if (createHash("sha256").update(content).digest("hex") !== file.sha256)
-      return none;
 
     // An old file the current reader rejects must not fail the preview either.
     try {
@@ -1382,14 +1445,33 @@ export class ImportsService {
       }
     }
 
+    // Why each selection did not book is kept on the line (TRC-008). A line that
+    // booked, or was linked, loses any reason an earlier confirmation stored.
+    const failed = new Map<string, { refusal: "REFUSED" | "SKIPPED"; refusalReason: string }>();
+    for (const e of errors) failed.set(e.recordId, { refusal: "REFUSED", refusalReason: e.message });
+    for (const s of skippedLines) failed.set(s.recordId, { refusal: "SKIPPED", refusalReason: s.reason });
+    const booked = ordered.map((s) => s.recordId).filter((id) => !failed.has(id));
+    // Annotations only: each line's movement is already settled above, so no transaction is needed.
+    if (booked.length > 0)
+      await this.prisma.importedRecord.updateMany({
+        where: { batchId, id: { in: booked } },
+        data: { refusal: null, refusalReason: null },
+      });
+    for (const [id, data] of failed)
+      await this.prisma.importedRecord.updateMany({ where: { batchId, id }, data });
+
     // The counter and the audit of each line were written with it. Here only the
-    // batch closes: not with refused lines, which can be corrected and retried,
-    // and not when nothing was chosen.
+    // batch closes: not while any line is still refused (from this confirmation or
+    // an earlier one), since it can be corrected and retried, and not when nothing
+    // was chosen.
     if (selections.length > 0) {
+      const stillRefused = await this.prisma.importedRecord.count({
+        where: { batchId, refusal: "REFUSED", isImported: false },
+      });
       await this.prisma.importBatch.update({
         where: { id: batchId },
         data:
-          errors.length > 0
+          stillRefused > 0
             ? { status: "PREVIEWED" }
             : { status: "CONFIRMED", confirmedAt: new Date() },
       });

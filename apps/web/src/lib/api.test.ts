@@ -33,6 +33,21 @@ describe('API client error handling (CON-018, UI-003)', () => {
       // Should not throw SyntaxError from JSON.parse, but ApiError
     });
 
+    it('keeps the original failure as the cause, and logs it, so a flaky test can say why (#179)', async () => {
+      const original = new TypeError('Failed to fetch');
+      fetchMock.mockRejectedValueOnce(original);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      const { api, NetworkError } = await import('./api');
+      const error = await api.get('/test').catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(NetworkError);
+      expect((error as Error).message).toBe('Ligação perdida. Verifique a sua rede e tente novamente.');
+      expect((error as Error).cause).toBe(original);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('TypeError: Failed to fetch'));
+      warn.mockRestore();
+    });
+
     it('handles network timeout as NetworkError', async () => {
       fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
 

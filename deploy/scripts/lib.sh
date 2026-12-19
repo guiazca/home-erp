@@ -32,6 +32,19 @@ sha256_of() {
 
 size_of() { wc -c < "$1" | tr -d ' '; }
 
+# wait_pg_ready <container>: the final PostgreSQL server listens on TCP. During
+# initialisation a temporary server answers only on its Unix socket, so a check
+# over the socket can pass before the real server exists (CON-017). Fails when
+# the server never answers over TCP, instead of starting the restore anyway.
+wait_pg_ready() {
+  local name="$1" _
+  for _ in $(seq 1 30); do
+    docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d restore >/dev/null 2>&1 && return 0
+    sleep 2
+  done
+  return 1
+}
+
 # Uma só operação destrutiva/volumosa de cada vez, mesmo entre processos (BKP-015).
 # Lock is exclusive and survives script exit due to file descriptor persistence.
 lock_operation() {

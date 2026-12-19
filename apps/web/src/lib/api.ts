@@ -28,8 +28,8 @@ export class ApiError extends Error {
 }
 
 export class NetworkError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
     this.name = 'NetworkError';
   }
 }
@@ -93,7 +93,10 @@ async function request<T>(method: string, path: string, body?: unknown, idempote
     // Network error (fetch failed, timeout, etc.)
     if (e instanceof ApiError) throw e;
     if (e instanceof TypeError) {
-      throw new NetworkError('Ligação perdida. Verifique a sua rede e tente novamente.');
+      // The screen shows the same message whatever failed; the cause is kept for
+      // the error object and for the console (#179), so a flaky failure can be explained.
+      console.warn(`[api] pedido sem resposta: ${String(e)}`);
+      throw new NetworkError('Ligação perdida. Verifique a sua rede e tente novamente.', { cause: e });
     }
     throw e;
   }
