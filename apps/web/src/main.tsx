@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 import { App } from './App';
 import './styles.css';
+import { applyInitialTheme } from './theme/theme';
 
 /**
  * Dados do servidor vivem no TanStack Query. Não existe store global que
@@ -24,6 +25,8 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+applyInitialTheme();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Elemento #root não encontrado.');

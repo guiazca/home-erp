@@ -40,3 +40,11 @@ Recusada por agora: exige um seletor na interface e um sítio para guardar a esc
 ### Negativas
 - Um tema que altere primitivos afeta todos os tokens que os usam; isso só é controlável pelo teste de contraste, que cobre os pares de texto e de contorno, não todos os usos.
 - Não há seletor de tema na aplicação. Só o Storybook o usa.
+
+## Tema da instalação (Docker)
+
+- A variável `HOME_ERP_THEME` (em `deploy/compose.prod.yaml`, por omissão `auto`) define o tema da instalação. Não é variável de build: o bundle é o mesmo para todas as instalações.
+- No arranque, `deploy/web-entrypoint.d/10-home-erp-config.sh` escreve `/tmp/home-erp/config.js`, servido pelo nginx em `/config.js`. Só aceita letras minúsculas e hífen; a lista de temas válidos é a de `apps/web/src/themes/registry.ts`.
+- Precedência: escolha da pessoa (localStorage) > `HOME_ERP_THEME` > automático.
+- Sem `ThemeProvider` nem contexto: `apps/web/src/theme/theme.ts` resolve e aplica o tema antes de React montar.
+- Não verificado com Docker a correr neste ambiente: a verificação foi do script de arranque e dos testes unitários.

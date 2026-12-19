@@ -901,3 +901,11 @@ button.link-button:hover:not(:disabled) {
     padding: var(--space-2);
   }
 }
+
+/* Seletor de tema na barra lateral (ADR-0042). */
+.theme-select {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+}
