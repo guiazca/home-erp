@@ -324,12 +324,6 @@ export class BenefitCardsService {
     };
   }
 
-  /**
-   * Monthly benefit report: what each card had, received, spent and kept, by
-   * category, plus the spending power of the household at month end. Spending
-   * power puts money and benefits side by side and their sum is labelled as
-   * such: it is NOT net worth, which excludes benefits (ADR-0017).
-   */
   /** Balances that expire within their card's window: what the attention list reads (issue #287). */
   async expiringValidity(householdId: string) {
     const { cards } = await this.overview(householdId);
@@ -344,6 +338,12 @@ export class BenefitCardsService {
     );
   }
 
+  /**
+   * Monthly benefit report: what each card had, received, spent and kept, by
+   * category, plus the spending power of the household at month end. Spending
+   * power puts money and benefits side by side and their sum is labelled as
+   * such: it is NOT net worth, which excludes benefits (ADR-0017).
+   */
   async report(householdId: string, reference: Date, holderPersonId?: string) {
     const from = startOfMonth(reference);
     const to = endOfMonth(reference);

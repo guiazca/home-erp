@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 | --- | --- |
-| **Estado** | **Proposta.** Implementada na branch `feat/rot-issue-287-validade-saldos-cartoes`; à espera de aprovação do proprietário |
+| **Estado** | Aceite (19/12/2026) |
 | **Data** | 2026-12-19 |
 | **Issue** | [#287](https://github.com/guiazca/home-erp/issues/287), saído do [#24](https://github.com/guiazca/home-erp/issues/24) |
-| **Aprovador** | Proprietário (pendente) |
+| **Aprovador** | Proprietário (aprovado a 19/12/2026) |
 | **Substitui** | — |
 | **Substituído por** | — |
 
