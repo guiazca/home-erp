@@ -11,10 +11,12 @@ import {
   EmptyState,
   ErrorAlert,
   FormCard,
+  Input,
   Loading,
   MoneyField,
   NavMenu,
   QueryState,
+  Select,
   SelectField,
   StatCard,
   TextField,
@@ -95,6 +97,46 @@ describe('componentes sem teste direto', () => {
   });
 });
 
+describe('primitivas de campo (Input, Select)', () => {
+  it('Input: sem rótulo, anuncia valor inválido e entrega a referência ao pai', () => {
+    const ref = { current: null as HTMLInputElement | null };
+    const onChange = vi.fn();
+    render(<Input aria-label="Código" ref={ref} value="x" invalid onChange={onChange} />);
+    const input = screen.getByLabelText('Código');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(ref.current).toBe(input);
+    fireEvent.change(input, { target: { value: 'y' } });
+    expect(onChange).toHaveBeenCalledWith('y');
+  });
+
+  it('Input sem invalid não anuncia erro', () => {
+    render(<Input aria-label="Código" value="ok" onChange={() => {}} />);
+    expect(screen.getByLabelText('Código').hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  it('Select: sem rótulo, devolve o valor escolhido e anuncia inválido', () => {
+    const onChange = vi.fn();
+    render(
+      <Select aria-label="Tipo" value="a" invalid onChange={onChange}>
+        <option value="a">A</option>
+        <option value="b">B</option>
+      </Select>,
+    );
+    const select = screen.getByLabelText('Tipo');
+    expect(select.getAttribute('aria-invalid')).toBe('true');
+    fireEvent.change(select, { target: { value: 'b' } });
+    expect(onChange).toHaveBeenCalledWith('b');
+  });
+
+  it('MoneyField funde a descrição do chamador com a ajuda e a nota do montante (não as substitui)', () => {
+    render(<MoneyField label="Valor" currency="EUR" value="x" hint="Sem IVA" onChange={() => {}} aria-describedby="externa" />);
+    const ids = screen.getByLabelText('Valor').getAttribute('aria-describedby')!.split(' ');
+    expect(ids).toHaveLength(3);
+    expect(ids).toContain('externa');
+    expect(ids.map((id) => document.getElementById(id)?.textContent)).toContain('Sem IVA');
+  });
+});
+
 describe('ConfirmDialog em envio', () => {
   it('busy desativa a confirmação e não aceita submissão nem Escape', () => {
     const onConfirm = vi.fn();
@@ -164,6 +206,12 @@ describe('ui components', () => {
     expect(screen.getByText('ok')).toBeTruthy();
     rerender(<ErrorAlert error={null} />);
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('QueryState shows a failed read as an error even without an error value (#134)', () => {
+    render(<QueryState query={{ data: undefined, isError: true, error: null }}>{() => <p>dados</p>}</QueryState>);
+    expect(screen.getByRole('alert').textContent).toBe('Não foi possível carregar os dados.');
+    expect(screen.queryByText('dados')).toBeNull();
   });
 
   it('QueryState keeps cached data visible but warns when the refresh failed (#135)', () => {

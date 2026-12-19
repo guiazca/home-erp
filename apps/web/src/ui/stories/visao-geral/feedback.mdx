@@ -1,0 +1,12 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Visão geral/Feedback" />
+
+# Feedback
+
+Estados de carregamento, vazio e erro.
+
+- Toda a leitura de API passa por `QueryState`: mostra o carregamento, o erro e os dados.
+- Um erro nunca aparece como lista vazia (#134).
+- Dados antigos com falha na atualização mostram-se com `StaleDataAlert` (#135).
+- `ErrorAlert` mostra o erro de um pedido; `null` quer dizer «sem erro».

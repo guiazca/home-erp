@@ -1,0 +1,72 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { TextField } from '../fields/TextField';
+import { Button } from '../primitives/Button';
+
+/**
+ * Modal confirmation on the native <dialog>: focus is trapped and Escape
+ * cancels. With `reasonLabel` the user must write why before confirming.
+ */
+export function ConfirmDialog({
+  title,
+  children,
+  confirmLabel,
+  danger,
+  busy,
+  reasonLabel,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  children?: ReactNode;
+  confirmLabel: string;
+  danger?: boolean;
+  /** The confirmation is being sent: the button is disabled and Escape does not cancel it. */
+  busy?: boolean;
+  reasonLabel?: string;
+  onConfirm: (reason: string) => void;
+  onCancel: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const [reason, setReason] = useState('');
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog || dialog.open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open', '');
+    return () => opener?.focus?.();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="dialog"
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) onCancel();
+      }}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!busy) onConfirm(reason.trim());
+        }}
+      >
+        <h2 id={titleId}>{title}</h2>
+        {children}
+        {reasonLabel && <TextField label={reasonLabel} value={reason} onChange={setReason} required minLength={3} maxLength={500} />}
+        <div className="row">
+          <Button type="submit" variant={danger ? 'danger' : 'primary'} busy={busy} busyLabel="A confirmar…">
+            {confirmLabel}
+          </Button>
+          <Button variant="secondary" onClick={onCancel}>
+            Voltar
+          </Button>
+        </div>
+      </form>
+    </dialog>
+  );
+}

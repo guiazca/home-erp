@@ -3,7 +3,22 @@ import type { StorybookConfig } from '@storybook/react-vite';
 // Storybook local (ADR-0039): só build e servidor locais, sem alojamento nem telemetria.
 const config: StorybookConfig = {
   framework: '@storybook/react-vite',
-  stories: ['../src/ui/stories/**/*.stories.@(ts|tsx)'],
+  stories: ['../src/ui/stories/**/*.stories.@(ts|tsx)', '../src/ui/stories/**/*.mdx'],
+  // Páginas de documentação (tags autodocs): descrição, props e exemplos por componente.
+  addons: ['@storybook/addon-docs'],
+  // Ordem dos grupos: visão geral primeiro, depois as camadas do DS. Dentro de cada grupo, ordem alfabética.
+  storySorts: [
+    {
+      method: 'alphabetical',
+      order: [
+        'Visão geral',
+        'Primitivos',
+        'Campos',
+        'Feedback',
+        'Padrões',
+      ],
+    },
+  ],
   core: {
     disableTelemetry: true,
   },
