@@ -43,9 +43,9 @@ caminhos locais (`file://`) e decidir se entra como ADR.
   sem duplicar.
 - **Contratos inativos** não geram eventos.
 
-**Decisão a confirmar pelo proprietário:** a referência «fim da fidelização, senão
-fim do contrato» é a escolha por omissão desta fase. Se a renovação automática
-depender de outra data, a fase F1 não a inventa.
+**Decisão tomada:** a referência é «fim da fidelização, senão fim do contrato», com
+a referência escrita no detalhe do evento. Se a renovação automática depender de
+outra data, a fase F1 não a inventa.
 
 ## 4. Fora do âmbito desta fase
 
@@ -64,5 +64,12 @@ depender de outra data, a fase F1 não a inventa.
   destino decide o acesso. Caminhos locais e `file://` não são aceites: os browsers
   bloqueiam-nos ou não os abrem de forma fiável. Sem ADR: é um campo aditivo, sem
   nova fronteira de módulo nem mudança de autenticação.
-- **Por fazer:** alertas antes do prazo (issue #28, C5), que dependem de decisão
-  sobre o Gate 6.
+- **Alertas antes do prazo (issue #28, C5):** feitos na branch `feat/g3-calendario-alertas`
+  (PR #329), em forma de leitura na Inbox.
+
+## 6. Decisões fechadas (19/12/2026)
+
+- **Referência do pré-aviso:** fim da fidelização, senão fim do contrato (secção 3).
+- **Rota de alertas fora da credencial só-leitura (ADR-0034):** fica fora. Acrescentá-la é uma decisão de segurança, a tomar pelo proprietário.
+- **Antecedência dos alertas de prazo:** 7 dias por omissão, parametrizável até 60 dias (issue #28, C5).
+- **Ordem de integração:** primeiro o PR #319 (contratos e calendário), depois o #329 (alertas). Nenhum merge foi feito.
