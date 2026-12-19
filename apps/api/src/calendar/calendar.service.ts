@@ -11,6 +11,7 @@ import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { todayIn } from '../shared/today';
 import { occurrences, type Repeat } from './occurrences';
 import {
+  noticeDeadline,
   paymentStatus,
   totalsByCurrency,
   withTerminalStatusFlags,
@@ -323,8 +324,19 @@ export class CalendarService {
       where: { householdId, isActive: true },
       include: { provider: { select: { name: true } } },
     });
-    return contracts.flatMap((c) =>
-      (
+    return contracts.flatMap((c): CalendarEvent[] => {
+      const base = {
+        source: 'CONTRACT' as const,
+        status: 'INFO' as const,
+        direction: 'NONE' as const,
+        amount: null,
+        outstanding: null,
+        currency: c.currency,
+        countsInTotal: false,
+        personId: c.responsiblePersonId ?? c.holderPersonId,
+        link: '/contratos',
+      };
+      const dated = (
         [
           ['end', c.endDate, 'Fim do contrato'],
           ['lockin', c.lockInUntil, 'Fim da fidelização'],
@@ -333,21 +345,29 @@ export class CalendarService {
       )
         .filter(([, date]) => date !== null && date >= from && date <= to)
         .map(([kind, date, label]): CalendarEvent => ({
+          ...base,
           id: `contract:${c.id}:${kind}`,
-          source: 'CONTRACT',
           date: formatIso(date!),
           title: `${label} — ${c.name}`,
           detail: c.provider.name,
-          status: 'INFO',
-          direction: 'NONE',
-          amount: null,
-          outstanding: null,
-          currency: c.currency,
-          countsInTotal: false,
-          personId: c.responsiblePersonId ?? c.holderPersonId,
-          link: '/contratos',
-        })),
-    );
+        }));
+      // Notice: derived from the lock-in end or, failing that, the contract end.
+      // The detail names the reference date so it is never taken for another one.
+      const notice = noticeDeadline(c);
+      const noticeEvents: CalendarEvent[] =
+        notice && notice.date >= from && notice.date <= to
+          ? [{
+              ...base,
+              id: `contract:${c.id}:notice`,
+              date: formatIso(notice.date),
+              title: `Prazo de pré-aviso — ${c.name}`,
+              detail: `${c.provider.name} · ${c.noticePeriodDays} dias antes ${
+                notice.basis === 'LOCK_IN' ? 'do fim da fidelização' : 'do fim do contrato'
+              }`,
+            }]
+          : [];
+      return [...dated, ...noticeEvents];
+    });
   }
 
   /** Planned benefit card top-ups, only where the user said which day and how much. */

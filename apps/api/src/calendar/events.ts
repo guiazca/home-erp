@@ -1,3 +1,4 @@
+import { addDays } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 
 export const SOURCES = [
@@ -85,4 +86,25 @@ export function totalsByCurrency(events: CalendarEvent[]): Array<{ currency: str
   return [...totals.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([currency, t]) => ({ currency, toPay: toMoneyString(t.toPay), withoutAmount: t.withoutAmount }));
+}
+
+/**
+ * Last day to give notice of a contract. The reference date is the end of the
+ * lock-in when there is one, otherwise the contract end; the basis says which, so
+ * the line never presents one as the other. Without a notice period or a
+ * reference date there is no deadline: nothing is invented.
+ */
+export function noticeDeadline(input: {
+  lockInUntil: Date | null;
+  endDate: Date | null;
+  noticePeriodDays: number | null;
+}): { date: Date; basis: 'LOCK_IN' | 'END'; reference: Date } | null {
+  if (input.noticePeriodDays === null) return null;
+  if (input.lockInUntil) {
+    return { reference: input.lockInUntil, basis: 'LOCK_IN', date: addDays(input.lockInUntil, -input.noticePeriodDays) };
+  }
+  if (input.endDate) {
+    return { reference: input.endDate, basis: 'END', date: addDays(input.endDate, -input.noticePeriodDays) };
+  }
+  return null;
 }

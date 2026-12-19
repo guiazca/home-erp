@@ -28,6 +28,9 @@ export interface ContractItem {
   frequency: string;
   startDate: string;
   endDate: string | null;
+  lockInUntil: string | null;
+  noticePeriodDays: number | null;
+  autoRenew: boolean;
   promoEndsOn: string | null;
   isActive: boolean;
   billCount: number;

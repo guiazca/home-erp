@@ -13,7 +13,7 @@ const provider = { id: 'p1', name: 'Telecom Ficticia', serviceType: null, countr
 const contract = {
   id: 'c1', name: 'Internet', provider: { id: 'p1', name: 'Telecom Ficticia', serviceType: null }, category: null,
   priceType: 'FIXED', customerRef: '****9876', contractedAmount: '39.900000', discountAmount: null, toleranceAmount: '0.000000',
-  expectedToday: '39.900000', currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-01-01', endDate: null, promoEndsOn: null,
+  expectedToday: '39.900000', currency: 'EUR', frequency: 'MONTHLY', startDate: '2026-01-01', endDate: null, lockInUntil: null, noticePeriodDays: null, autoRenew: false, promoEndsOn: null,
   isActive: true, billCount: 0,
 };
 const routes = {
@@ -80,5 +80,18 @@ describe('ContractsPage', () => {
     const body = calls.find((c) => c.method === 'PATCH')!.body as Record<string, unknown>;
     expect(body).toMatchObject({ priceEffectiveFrom: '2026-02-01' });
     expect(body).not.toHaveProperty('confirmPastPrice');
+  });
+
+  it('sends the lock-in end, notice period and auto-renewal, and clears the notice when emptied', async () => {
+    const calls = mockApi({ ...routes, 'PATCH /contracts/c1': { status: 204 } });
+    renderWithClient(<ContractsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Fim da fidelização'), { target: { value: '2027-03-31' } });
+    fireEvent.change(screen.getByLabelText('Pré-aviso (dias)'), { target: { value: '30' } });
+    fireEvent.click(screen.getByLabelText('Renovação automática'));
+    fireEvent.submit(screen.getByLabelText('Nome do contrato').closest('form')!);
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toMatchObject({ lockInUntil: '2027-03-31', noticePeriodDays: 30, autoRenew: true });
   });
 });

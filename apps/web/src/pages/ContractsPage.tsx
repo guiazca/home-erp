@@ -272,6 +272,9 @@ function ContractForm({
     frequency: contract?.frequency ?? 'MONTHLY',
     startDate: contract?.startDate ?? todayIso(),
     endDate: contract?.endDate ?? '',
+    lockInUntil: contract?.lockInUntil ?? '',
+    noticePeriodDays: contract?.noticePeriodDays == null ? '' : String(contract.noticePeriodDays),
+    autoRenew: contract?.autoRenew ?? false,
     discountAmount: stored.discountAmount,
     promoEndsOn: contract?.promoEndsOn ?? '',
     toleranceAmount: stored.toleranceAmount,
@@ -306,6 +309,10 @@ function ContractForm({
         frequency: f.frequency,
         startDate: f.startDate,
         endDate: f.endDate || empty,
+        lockInUntil: f.lockInUntil || empty,
+        // Notice period in days: empty clears it on edit. Range checked by the API.
+        noticePeriodDays: f.noticePeriodDays === '' ? empty : Number(f.noticePeriodDays),
+        autoRenew: f.autoRenew,
         // The API only returns a masked reference: send it only when typed again.
         customerRef: f.customerRef || undefined,
       };
@@ -415,6 +422,19 @@ function ContractForm({
         <div className="field">
           <label htmlFor="ct-end">Fim</label>
           <input id="ct-end" type="date" value={f.endDate} onChange={set('endDate')} />
+        </div>
+        <div className="field">
+          <label htmlFor="ct-lockin">Fim da fidelização</label>
+          <input id="ct-lockin" type="date" value={f.lockInUntil} onChange={set('lockInUntil')} />
+        </div>
+        <div className="field">
+          <label htmlFor="ct-notice">Pré-aviso (dias)</label>
+          <input id="ct-notice" type="number" inputMode="numeric" min={0} max={730} step={1} value={f.noticePeriodDays} onChange={set('noticePeriodDays')} placeholder="Opcional" />
+        </div>
+        <div className="field">
+          <label htmlFor="ct-autorenew">
+            <input id="ct-autorenew" type="checkbox" checked={f.autoRenew} onChange={(e) => setF({ ...f, autoRenew: e.target.checked })} /> Renovação automática
+          </label>
         </div>
         <div className="field">
           <label htmlFor="ct-ref">Referência de cliente</label>

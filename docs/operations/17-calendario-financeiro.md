@@ -22,7 +22,7 @@ API `GET /calendar?from&to` (máximo 400 dias), `POST /calendar/events`
 | Parcela | detalhe; **não soma** se está numa fatura | titular do cartão |
 | Fatura de serviço | pago só por débitos ligados; `bills.isPaid` não é usado | responsável, senão titular do contrato |
 | Recorrência | datas futuras calculadas sem gravar, só em períodos que ainda não têm cobrança; cada fatura de um contrato substitui **uma** cobrança prevista, a mais próxima (± tolerância, mínimo 10 dias), com a mesma escolha em qualquer intervalo consultado, no orçamento e nos avisos. Só fica paga quando é **ligada** ao movimento que a pagou, o que se faz no detalhe do evento | responsável, senão titular da conta |
-| Contrato | fim, fim de fidelização e fim de desconto (informativos) | responsável, senão titular |
+| Contrato | fim, fim de fidelização e fim de desconto (informativos); prazo de pré-aviso, contado a partir do fim da fidelização ou, sem ela, do fim do contrato (informativo, só com dias de pré-aviso definidos) | responsável, senão titular |
 | Carregamento de benefício | só com dia **e** valor definidos pelo utilizador; «recebido» só com carregamento confirmado | titular do cartão |
 | Manual | previsto, ou confirmado se o valor não for estimativa | a indicada |
 
@@ -79,6 +79,14 @@ o 9 não se aplica: não há interruptor de módulo), 23 verificações HTTP.
   pela pessoa da recorrência.
 - O estado vencido de recorrências usa a data nominal; a tolerância só afeta o
   aviso «cobrança em falta» da Inbox.
+
+## Alterações de 19/12/2026
+
+- Contratos: o formulário permite indicar fim da fidelização, prazo de pré-aviso
+  (dias) e renovação automática, já aceites pela API. O prazo de pré-aviso aparece
+  no calendário como evento informativo, com a data de referência indicada no
+  detalhe ([plano 20](../plans/20-fidelizacao-e-prazos-de-contratos.md), fase F1–F2).
+  Ainda não há atalhos de duração nem ligação ao documento do contrato.
 
 ## Alterações de 26/11/2026
 

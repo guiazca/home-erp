@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { occurrences } from './occurrences';
-import { paymentStatus, totalsByCurrency, withTerminalStatusFlags, type CalendarEvent } from './events';
+import { noticeDeadline, paymentStatus, totalsByCurrency, withTerminalStatusFlags, type CalendarEvent } from './events';
 import { formatIso, parseIso } from '../shared/dates';
 
 const d = parseIso;
@@ -109,5 +109,29 @@ describe('terminal statuses (ADR-0033)', () => {
       event({ status: 'OVERDUE', amount: null, outstanding: null }),
     ];
     expect(totalsByCurrency(list.map(withTerminalStatusFlags))).toEqual(totalsByCurrency(list));
+  });
+});
+
+describe('noticeDeadline', () => {
+  it('counts the notice back from the lock-in end, and names that reference', () => {
+    expect(noticeDeadline({ lockInUntil: d('2027-03-31'), endDate: d('2028-01-01'), noticePeriodDays: 30 })).toEqual({
+      reference: d('2027-03-31'), basis: 'LOCK_IN', date: d('2027-03-01'),
+    });
+  });
+
+  it('falls back to the contract end when there is no lock-in', () => {
+    expect(noticeDeadline({ lockInUntil: null, endDate: d('2027-12-31'), noticePeriodDays: 60 })).toEqual({
+      reference: d('2027-12-31'), basis: 'END', date: d('2027-11-01'),
+    });
+  });
+
+  it('invents nothing: no notice period, or no reference date, means no deadline', () => {
+    expect(noticeDeadline({ lockInUntil: d('2027-03-31'), endDate: null, noticePeriodDays: null })).toBeNull();
+    expect(noticeDeadline({ lockInUntil: null, endDate: null, noticePeriodDays: 30 })).toBeNull();
+  });
+
+  it('crosses the year and handles a zero-day notice', () => {
+    expect(noticeDeadline({ lockInUntil: d('2027-01-10'), endDate: null, noticePeriodDays: 15 })?.date).toEqual(d('2026-12-26'));
+    expect(noticeDeadline({ lockInUntil: null, endDate: d('2028-02-29'), noticePeriodDays: 0 })?.date).toEqual(d('2028-02-29'));
   });
 });

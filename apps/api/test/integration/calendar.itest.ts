@@ -331,3 +331,46 @@ describe('remove a manual event, with audit (#281)', () => {
   });
 });
 
+
+describe('contract notice deadline (issue #276)', () => {
+  it('derives the notice from the lock-in end, names it, moves with edits and disappears when the notice is removed', async () => {
+    const N = await setup('CAL-NOTICE');
+    const id = (await contracts.create(N.householdId, {
+      providerId: N.providerId, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', lockInUntil: '2027-03-31', noticePeriodDays: 30,
+    })).id;
+    const notices = async () => (await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31')).filter((e) => e.id === `contract:${id}:notice`);
+
+    const [first] = await notices();
+    expect(first).toMatchObject({ date: '2027-03-01', status: 'INFO', countsInTotal: false, outstanding: null });
+    expect(first?.detail).toContain('30 dias antes do fim da fidelização');
+
+    await contracts.update(N.householdId, id, { providerId: N.providerId, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', lockInUntil: '2027-04-30', noticePeriodDays: 30 });
+    expect((await notices()).map((e) => e.date)).toEqual(['2027-03-31']);
+
+    await contracts.update(N.householdId, id, { providerId: N.providerId, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', lockInUntil: '2027-04-30', noticePeriodDays: null });
+    expect(await notices()).toEqual([]);
+    expect((await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31')).some((e) => e.id === `contract:${id}:lockin`)).toBe(true);
+  });
+
+  it('falls back to the contract end without a lock-in, and invents nothing without a notice period', async () => {
+    const N = await setup('CAL-NOTICE-2');
+    const withEnd = (await contracts.create(N.householdId, {
+      providerId: N.providerId, name: 'Seguro', currency: 'EUR', startDate: '2026-01-01', endDate: '2027-06-30', noticePeriodDays: 60,
+    })).id;
+    await contracts.create(N.householdId, { providerId: N.providerId, name: 'Sem prazo', currency: 'EUR', startDate: '2026-01-01', endDate: '2027-06-30' });
+
+    const events = (await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31'));
+    const notice = events.filter((e) => e.id.endsWith(':notice'));
+    expect(notice.map((e) => [e.id, e.date])).toEqual([[`contract:${withEnd}:notice`, '2027-05-01']]);
+    expect(notice[0]?.detail).toContain('o fim do contrato');
+  });
+
+  it('a deactivated contract stops showing its notice', async () => {
+    const N = await setup('CAL-NOTICE-3');
+    const id = (await contracts.create(N.householdId, {
+      providerId: N.providerId, name: 'Ginásio', currency: 'EUR', startDate: '2026-01-01', endDate: '2027-06-30', noticePeriodDays: 30,
+    })).id;
+    await contracts.update(N.householdId, id, { providerId: N.providerId, name: 'Ginásio', currency: 'EUR', startDate: '2026-01-01', endDate: '2027-06-30', noticePeriodDays: 30, isActive: false });
+    expect((await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31')).filter((e) => e.id.endsWith(':notice'))).toEqual([]);
+  });
+});
