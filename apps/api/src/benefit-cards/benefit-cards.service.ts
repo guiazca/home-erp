@@ -193,12 +193,12 @@ export class BenefitCardsService {
     private readonly accounts: AccountsService,
   ) {}
 
-  /** Cards with balances, month activity and per-currency totals. */
   /** The household's civil date, for the defaults of the requests. */
   today(householdId: string): Promise<Date> {
     return householdToday(this.prisma, householdId);
   }
 
+  /** Cards with balances, month activity and per-currency totals. */
   async overview(householdId: string, viewer: Viewer, requested?: Date, holderPersonId?: string) {
     const reference = requested ?? (await this.today(householdId));
     const from = startOfMonth(reference);
@@ -868,7 +868,6 @@ export class BenefitCardsService {
     }
   }
 
-  /** A benefit card of THIS household (invariant I1); anything else is "not found". */
   /** Cartão alimentação visível ao utilizador; oculto = 404 (ADR-0046). */
   async assertVisibleCard(householdId: string, id: string, viewer: Viewer): Promise<void> {
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
@@ -879,6 +878,7 @@ export class BenefitCardsService {
     if (!card) throw new NotFoundException('Cartão de benefício não encontrado.');
   }
 
+  /** A benefit card of THIS household (invariant I1); anything else is "not found". */
   private async assertCard(householdId: string, id: string) {
     const card = await this.prisma.financialAccount.findFirst({
       where: { id, householdId, type: TYPE },
