@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError, type BillHistoryItem, type BillVariance, type Me, type Provider } from '../lib/api';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountRule, quantityRule, toApiDecimal } from '../lib/amount';
@@ -7,42 +8,39 @@ import type { ContractItem } from '../lib/contracts';
 import { BillPayments } from './ContractsPage';
 import { BillSettlement } from './BillSettlement';
 import { ConsumptionPanel } from './ConsumptionPanel';
-import { DecimalInput, ErrorAlert, QueryState, UnsavedChangesGuard, useIsDirty } from '../ui';
+import { Alert, Button, DecimalInput, ErrorAlert, QueryState, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { canWrite } from '../lib/permissions';
 
-const SERVICE_TYPES: Record<string, string> = {
-  electricity: 'Eletricidade',
-  water: 'Água',
-  gas: 'Gás',
-  telecom: 'Telecomunicações',
-  insurance: 'Seguros',
-  school: 'Escola',
-  other: 'Outro',
-};
-const serviceLabel = (t: string | null) => (t ? (SERVICE_TYPES[t.toLowerCase()] ?? t) : '—');
+/** Tipos de serviço que a API aceita. Os rótulos vêm do catálogo `utilities`. */
+const SERVICE_TYPE_KEYS = ['electricity', 'water', 'gas', 'telecom', 'insurance', 'school', 'other'] as const;
 
 /** Faturas por página na lista do fornecedor (DE-12). */
 const BILL_PAGE = 20;
 
+/**
+ * Descrição guardada em cada linha de fatura. Dados, não texto de interface:
+ * não se traduzem sem uma decisão sobre os dados já gravados.
+ */
+const BILL_LINE_DESCRIPTIONS = {
+  ENERGY: 'Consumo',
+  TAX: 'Impostos',
+  FIXED_FEE: 'Taxa fixa',
+  OTHER: 'Outros encargos',
+} as const;
+type BillLineType = keyof typeof BILL_LINE_DESCRIPTIONS;
+
 /** Linhas com valor preenchido. Só se convertem ao enviar, como os outros montantes. */
-function billLines(amounts: Record<keyof typeof BILL_LINE_LABELS, string>, currency: string) {
-  const lines = (Object.keys(BILL_LINE_LABELS) as Array<keyof typeof BILL_LINE_LABELS>)
+function billLines(amounts: Record<BillLineType, string>, currency: string) {
+  const lines = (Object.keys(BILL_LINE_DESCRIPTIONS) as BillLineType[])
     .filter((type) => amounts[type].trim() !== '')
     .map((type) => ({
-      description: BILL_LINE_LABELS[type],
+      description: BILL_LINE_DESCRIPTIONS[type],
       lineType: type,
       amount: toApiDecimal(amounts[type], amountRule(currency, true)),
     }));
   return lines.length > 0 ? lines : undefined;
 }
 
-/** Tipos de linha que o formulário de fatura preenche (a API aceita os mesmos). */
-const BILL_LINE_LABELS = {
-  ENERGY: 'Consumo',
-  TAX: 'Impostos',
-  FIXED_FEE: 'Taxa fixa',
-  OTHER: 'Outros encargos',
-} as const;
 interface BillListPage {
   items: BillHistoryItem[];
   nextCursor: string | null;
@@ -54,6 +52,7 @@ interface BillListPage {
  * impostos) é calculada pela API; aqui só se mostra o resultado.
  */
 export function UtilitiesPage({ me }: { me: Me }) {
+  const { t } = useTranslation('utilities');
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const [providerId, setProviderId] = useState('');
@@ -76,14 +75,15 @@ export function UtilitiesPage({ me }: { me: Me }) {
   return (
     <>
       <div className="page-header">
-        <h1>Contas de serviços</h1>
+        <h1>{t('title')}</h1>
         {canWrite(me) && (
-          <button onClick={() => setShowProvider(!showProvider)}>{showProvider ? 'Cancelar' : 'Novo fornecedor'}</button>
+          <Button variant={showProvider ? 'secondary' : 'primary'} onClick={() => setShowProvider(!showProvider)}>
+            {showProvider ? t('cancel') : t('newProvider')}
+          </Button>
         )}
       </div>
       <p className="muted small" style={{ marginTop: 0 }}>
-        Registe as faturas de eletricidade, água, gás, internet… com o consumo. O histórico mostra o preço médio por unidade e a
-        comparação separa quanto da variação veio do consumo e quanto do preço, quando as faturas têm linhas detalhadas.
+        {t('intro')}
       </p>
 
       {canWrite(me) && showProvider && (
@@ -98,19 +98,19 @@ export function UtilitiesPage({ me }: { me: Me }) {
 
       {list.length === 0 ? (
         <div className="card empty">
-          <p>Ainda não há fornecedores.</p>
-          <p className="small">Crie o primeiro (ex.: o fornecedor de eletricidade) para registar as suas faturas.</p>
+          <p>{t('empty.title')}</p>
+          <p className="small">{t('empty.hint')}</p>
         </div>
       ) : (
         <>
           <div className="card row" style={{ marginBottom: 'var(--space-4)' }}>
             <label htmlFor="provider" className="small">
-              Fornecedor
+              {t('provider.label')}
             </label>
             <select id="provider" value={providerId} onChange={(e) => setProviderId(e.target.value)}>
               {list.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} — {serviceLabel(p.serviceType)}
+                  {t('provider.option', { name: p.name, service: serviceLabel(p.serviceType, t) })}
                 </option>
               ))}
             </select>
@@ -122,7 +122,15 @@ export function UtilitiesPage({ me }: { me: Me }) {
   );
 }
 
+/** Rótulo do tipo de serviço; um tipo desconhecido mostra-se como veio da API. */
+function serviceLabel(type: string | null, t: (key: string) => string): string {
+  if (!type) return '—';
+  const key = type.toLowerCase();
+  return (SERVICE_TYPE_KEYS as readonly string[]).includes(key) ? t(`serviceTypes.${key}`) : type;
+}
+
 function ProviderForm({ onDone }: { onDone: (id: string) => void }) {
+  const { t } = useTranslation('utilities');
   const [name, setName] = useState('');
   const [serviceType, setServiceType] = useState('electricity');
   const [country, setCountry] = useState('PT');
@@ -135,51 +143,48 @@ function ProviderForm({ onDone }: { onDone: (id: string) => void }) {
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
-    <form
-      className="card stack"
-      style={{ marginBottom: 'var(--space-4)' }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!create.isPending) create.mutate();
-      }}
-    >
-      <h2 style={{ margin: 0 }}>Novo fornecedor</h2>
-      {error && (
-        <div className="alert alert--error" role="alert">
-          {error.detail ?? error.title}
+      <form
+        className="card stack"
+        style={{ marginBottom: 'var(--space-4)' }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!create.isPending) create.mutate();
+        }}
+      >
+        <h2 style={{ margin: 0 }}>{t('providerForm.title')}</h2>
+        {error && <Alert>{error.detail ?? error.title}</Alert>}
+        <div className="form-row">
+          <div className="field">
+            <label htmlFor="pv-name">{t('providerForm.name')}</label>
+            <input id="pv-name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="pv-type">{t('providerForm.serviceType')}</label>
+            <select id="pv-type" value={serviceType} onChange={(e) => setServiceType(e.target.value)}>
+              {SERVICE_TYPE_KEYS.map((k) => (
+                <option key={k} value={k}>
+                  {t(`serviceTypes.${k}`)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label htmlFor="pv-country">{t('providerForm.country')}</label>
+            <input id="pv-country" value={country} maxLength={2} onChange={(e) => setCountry(e.target.value.toUpperCase())} />
+          </div>
         </div>
-      )}
-      <div className="form-row">
-        <div className="field">
-          <label htmlFor="pv-name">Nome</label>
-          <input id="pv-name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} required />
+        <div className="row">
+          <Button type="submit" busy={create.isPending} busyLabel={t('providerForm.creating')}>
+            {t('providerForm.create')}
+          </Button>
         </div>
-        <div className="field">
-          <label htmlFor="pv-type">Tipo de serviço</label>
-          <select id="pv-type" value={serviceType} onChange={(e) => setServiceType(e.target.value)}>
-            {Object.entries(SERVICE_TYPES).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="pv-country">País</label>
-          <input id="pv-country" value={country} maxLength={2} onChange={(e) => setCountry(e.target.value.toUpperCase())} />
-        </div>
-      </div>
-      <div className="row">
-        <button type="submit" disabled={create.isPending}>
-          {create.isPending ? 'A criar…' : 'Criar fornecedor'}
-        </button>
-      </div>
-    </form>
+      </form>
     </>
   );
 }
 
 function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; locale: string }) {
+  const { t } = useTranslation('utilities');
   const queryClient = useQueryClient();
   const [showBill, setShowBill] = useState(false);
   const [compareId, setCompareId] = useState('');
@@ -221,7 +226,9 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
       <div className="spread" style={{ marginBottom: 'var(--space-3)' }}>
         <h2 style={{ margin: 0 }}>{provider.name}</h2>
         {canWrite(me) && (
-          <button onClick={() => setShowBill(!showBill)}>{showBill ? 'Cancelar' : 'Registar fatura'}</button>
+          <Button variant={showBill ? 'secondary' : 'primary'} onClick={() => setShowBill(!showBill)}>
+            {showBill ? t('cancel') : t('bills.register')}
+          </Button>
         )}
       </div>
 
@@ -242,101 +249,109 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
         <QueryState query={history}>{() => null}</QueryState>
       ) : bills.length === 0 ? (
         <div className="card empty">
-          <p>Ainda não há faturas deste fornecedor.</p>
+          <p>{t('bills.empty')}</p>
         </div>
       ) : (
         <>
           {list.isPending ? (
-            <p className="small muted" role="status">A carregar faturas…</p>
+            <p className="small muted" role="status">
+              {t('bills.loading')}
+            </p>
           ) : list.isError && !list.data ? (
-            <div className="alert alert--error" role="alert">
-              Não foi possível carregar as faturas.{' '}
-              <button className="secondary small" onClick={() => void list.refetch()}>
-                Tentar novamente
-              </button>
-            </div>
+            <Alert>
+              {t('bills.loadError')}{' '}
+              <Button variant="secondary" className="small" onClick={() => void list.refetch()}>
+                {t('bills.retry')}
+              </Button>
+            </Alert>
           ) : (
             <>
-          <div className="card table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Período</th>
-                  <th className="num">Total</th>
-                  <th className="num">Consumo</th>
-                  <th className="num">Preço médio / unid.</th>
-                  <th aria-label="Custo relativo" style={{ width: '20%' }} />
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((b) => (
-                  <tr key={b.id}>
-                    <td>
-                      {formatDate(b.periodStart, locale)} → {formatDate(b.periodEnd, locale)}
-                    </td>
-                    <td className="num">
-                      {formatMoney(b.totalAmount, b.currency, locale)}
-                      {b.totalAmount.startsWith('-') && (
-                        <div>
-                          <span className="badge badge--info">Crédito do fornecedor · informativo</span>
-                        </div>
-                      )}
-                      {b.hasSettlement && (
-                        <div>
-                          <button
-                            className="secondary"
-                            aria-expanded={settlementId === b.id}
-                            onClick={() => setSettlementId(settlementId === b.id ? '' : b.id)}
-                            aria-label={`${Number(b.pendingSettlement) > 0 ? 'Regularização pendente' : 'Valores devolvidos'} na fatura de ${formatDate(b.periodStart, locale)}`}
-                          >
-                            {Number(b.pendingSettlement) > 0 ? 'Regularização pendente' : 'Valores devolvidos'}
-                          </button>
-                        </div>
-                      )}
-                      <div>
-                        <button
-                          className="secondary"
-                          aria-expanded={openBill?.id === b.id}
-                          onClick={() => setOpenBill(openBill?.id === b.id ? null : { id: b.id, currency: b.currency })}
-                          aria-label={`Pagamentos da fatura de ${formatDate(b.periodStart, locale)}`}
-                        >
-                          Pagamentos
-                        </button>
-                      </div>
-                    </td>
-                    <td className="num">{b.consumption ? `${Number(b.consumption)} ${b.consumptionUnit ?? ''}` : '—'}</td>
-                    <td className="num">{b.averageUnitPrice ? formatMoney(b.averageUnitPrice, b.currency, locale) : '—'}</td>
-                    <td aria-hidden="true">
-                      <div style={{ background: 'var(--color-surface-sunken)', borderRadius: 4, height: 8 }}>
-                        <div
-                          style={{
-                            width: `${maxTotal > 0 ? (Number(b.totalAmount) / maxTotal) * 100 : 0}%`,
-                            background: 'var(--color-accent)',
-                            borderRadius: 4,
-                            height: 8,
-                          }}
-                        />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {list.isFetchNextPageError ? (
-            <div className="alert alert--error" role="alert">
-              Não foi possível carregar mais faturas. As linhas acima continuam válidas.{' '}
-              <button className="secondary small" onClick={() => void list.fetchNextPage()}>
-                Tentar novamente
-              </button>
-            </div>
-          ) : (
-            list.hasNextPage && (
-              <button className="secondary" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-                {list.isFetchingNextPage ? 'A carregar…' : 'Mostrar mais'}
-              </button>
-            )
-          )}
+              <div className="card table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{t('bills.period')}</th>
+                      <th className="num">{t('bills.total')}</th>
+                      <th className="num">{t('bills.consumption')}</th>
+                      <th className="num">{t('bills.averagePrice')}</th>
+                      <th aria-label={t('bills.relativeCost')} style={{ width: '20%' }} />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((b) => (
+                      <tr key={b.id}>
+                        <td>
+                          {formatDate(b.periodStart, locale)} → {formatDate(b.periodEnd, locale)}
+                        </td>
+                        <td className="num">
+                          {formatMoney(b.totalAmount, b.currency, locale)}
+                          {b.totalAmount.startsWith('-') && (
+                            <div>
+                              <span className="badge badge--info">{t('bills.creditBadge')}</span>
+                            </div>
+                          )}
+                          {b.hasSettlement && (
+                            <div>
+                              <Button
+                                variant="secondary"
+                                aria-expanded={settlementId === b.id}
+                                onClick={() => setSettlementId(settlementId === b.id ? '' : b.id)}
+                                aria-label={t('bills.settlementLabel', {
+                                  status:
+                                    Number(b.pendingSettlement) > 0 ? t('bills.pendingSettlement') : t('bills.returnedAmounts'),
+                                  date: formatDate(b.periodStart, locale),
+                                })}
+                              >
+                                {Number(b.pendingSettlement) > 0 ? t('bills.pendingSettlement') : t('bills.returnedAmounts')}
+                              </Button>
+                            </div>
+                          )}
+                          <div>
+                            <Button
+                              variant="secondary"
+                              aria-expanded={openBill?.id === b.id}
+                              onClick={() => setOpenBill(openBill?.id === b.id ? null : { id: b.id, currency: b.currency })}
+                              aria-label={t('bills.paymentsLabel', { date: formatDate(b.periodStart, locale) })}
+                            >
+                              {t('bills.payments')}
+                            </Button>
+                          </div>
+                        </td>
+                        <td className="num">{b.consumption ? `${Number(b.consumption)} ${b.consumptionUnit ?? ''}` : '—'}</td>
+                        <td className="num">
+                          {b.averageUnitPrice ? formatMoney(b.averageUnitPrice, b.currency, locale) : '—'}
+                        </td>
+                        <td aria-hidden="true">
+                          <div style={{ background: 'var(--color-surface-sunken)', borderRadius: 4, height: 8 }}>
+                            <div
+                              style={{
+                                width: `${maxTotal > 0 ? (Number(b.totalAmount) / maxTotal) * 100 : 0}%`,
+                                background: 'var(--color-accent)',
+                                borderRadius: 4,
+                                height: 8,
+                              }}
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {list.isFetchNextPageError ? (
+                <Alert>
+                  {t('bills.moreError')}{' '}
+                  <Button variant="secondary" className="small" onClick={() => void list.fetchNextPage()}>
+                    {t('bills.retry')}
+                  </Button>
+                </Alert>
+              ) : (
+                list.hasNextPage && (
+                  <Button variant="secondary" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+                    {list.isFetchingNextPage ? t('bills.loadingMore') : t('bills.showMore')}
+                  </Button>
+                )
+              )}
             </>
           )}
 
@@ -345,18 +360,24 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
             <BillSettlement key={settlementId} billId={settlementId} locale={locale} writable={canWrite(me)} />
           )}
           {openBill && (
-            <BillPayments key={openBill.id} billId={openBill.id} currency={openBill.currency} locale={locale} writable={canWrite(me)} />
+            <BillPayments
+              key={openBill.id}
+              billId={openBill.id}
+              currency={openBill.currency}
+              locale={locale}
+              writable={canWrite(me)}
+            />
           )}
 
           <ConsumptionPanel providerId={provider.id} locale={locale} />
 
-          <h2 style={{ marginTop: 'var(--space-6)' }}>Comparar períodos</h2>
+          <h2 style={{ marginTop: 'var(--space-6)' }}>{t('compare.title')}</h2>
           <div className="card stack">
             <div className="form-row">
               <div className="field">
-                <label htmlFor="cmp-a">Fatura</label>
+                <label htmlFor="cmp-a">{t('compare.bill')}</label>
                 <select id="cmp-a" value={compareId} onChange={(e) => setCompareId(e.target.value)}>
-                  <option value="">Escolher…</option>
+                  <option value="">{t('compare.choose')}</option>
                   {newestFirst.map((b) => (
                     <option key={b.id} value={b.id}>
                       {formatDate(b.periodStart, locale)} → {formatDate(b.periodEnd, locale)}
@@ -365,9 +386,9 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="cmp-b">Comparar com</label>
+                <label htmlFor="cmp-b">{t('compare.compareWith')}</label>
                 <select id="cmp-b" value={againstId} onChange={(e) => setAgainstId(e.target.value)}>
-                  <option value="">Fatura anterior</option>
+                  <option value="">{t('compare.previousBill')}</option>
                   {newestFirst
                     .filter((b) => b.id !== compareId)
                     .map((b) => (
@@ -379,9 +400,11 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
               </div>
             </div>
             {variance.isError && (
-              <div className="alert alert--error" role="alert">
-                {variance.error instanceof ApiError ? (variance.error.problem.detail ?? variance.error.problem.title) : 'Erro.'}
-              </div>
+              <Alert>
+                {variance.error instanceof ApiError
+                  ? (variance.error.problem.detail ?? variance.error.problem.title)
+                  : t('compare.genericError')}
+              </Alert>
             )}
             {variance.data && <VarianceView v={variance.data} locale={locale} />}
           </div>
@@ -392,14 +415,15 @@ function ProviderPanel({ provider, me, locale }: { provider: Provider; me: Me; l
 }
 
 function VarianceView({ v, locale }: { v: BillVariance; locale: string }) {
+  const { t } = useTranslation('utilities');
   const cur = v.current?.currency ?? 'EUR';
   const unit = v.current?.consumptionUnit ?? '';
   const sign = (n: string) => (n.startsWith('-') ? 'negative' : n === '0' || /^0(\.0+)?$/.test(n) ? '' : 'positive');
   const rows: [string, string | null, boolean][] = [
-    ['Por consumo (a preço constante)', v.consumptionEffect, true],
-    ['Por preço unitário (a consumo constante)', v.priceEffect, true],
-    ['Por impostos e taxas', v.taxEffect, true],
-    ['Não atribuído', v.unexplained, true],
+    [t('compare.consumptionEffect'), v.consumptionEffect, true],
+    [t('compare.priceEffect'), v.priceEffect, true],
+    [t('compare.taxEffect'), v.taxEffect, true],
+    [t('compare.unexplained'), v.unexplained, true],
   ];
   return (
     <div className="stack">
@@ -410,14 +434,14 @@ function VarianceView({ v, locale }: { v: BillVariance; locale: string }) {
             <thead>
               <tr>
                 <th />
-                <th>Anterior / referência</th>
-                <th>Atual</th>
-                <th className="num">Diferença</th>
+                <th>{t('compare.reference')}</th>
+                <th>{t('compare.current')}</th>
+                <th className="num">{t('compare.difference')}</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td>Período</td>
+                <td>{t('compare.period')}</td>
                 <td>
                   {formatDate(v.previous.periodStart, locale)} → {formatDate(v.previous.periodEnd, locale)}
                 </td>
@@ -427,7 +451,7 @@ function VarianceView({ v, locale }: { v: BillVariance; locale: string }) {
                 <td />
               </tr>
               <tr>
-                <td>Custo</td>
+                <td>{t('compare.cost')}</td>
                 <td>{formatMoney(v.previous.totalAmount, cur, locale)}</td>
                 <td>{formatMoney(v.current.totalAmount, cur, locale)}</td>
                 <td className={`num ${sign(v.totalDelta)}`}>
@@ -435,7 +459,7 @@ function VarianceView({ v, locale }: { v: BillVariance; locale: string }) {
                 </td>
               </tr>
               <tr>
-                <td>Consumo</td>
+                <td>{t('compare.consumption')}</td>
                 <td>{v.previous.consumption ? `${Number(v.previous.consumption)} ${unit}` : '—'}</td>
                 <td>{v.current.consumption ? `${Number(v.current.consumption)} ${unit}` : '—'}</td>
                 <td className={`num ${v.consumptionDelta ? sign(v.consumptionDelta) : ''}`}>
@@ -449,14 +473,14 @@ function VarianceView({ v, locale }: { v: BillVariance; locale: string }) {
       )}
       {v.previous && rows.every(([, val]) => val === null) && (
         <p className="small muted" style={{ margin: 0 }}>
-          Sem decomposição
+          {t('compare.noDecomposition')}
         </p>
       )}
       {rows.some(([, val]) => val !== null) && (
         <div className="table-wrap">
           <table>
             <caption className="small muted" style={{ textAlign: 'left' }}>
-              De onde veio a diferença de custo
+              {t('compare.differenceCaption')}
             </caption>
             <tbody>
               {rows
@@ -483,6 +507,7 @@ function VarianceView({ v, locale }: { v: BillVariance; locale: string }) {
 }
 
 function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; defaultCurrency: string; onDone: () => void }) {
+  const { t } = useTranslation('utilities');
   const [periodStart, setStart] = useState('');
   const [periodEnd, setEnd] = useState('');
   const [issueDate, setIssue] = useState(todayIso());
@@ -499,7 +524,7 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
   const [currentReading, setCur] = useState('');
   const [readingKind, setReadingKind] = useState('');
   // Valores por tipo de linha: sem eles, a separação entre consumo, impostos e taxas não existe.
-  const [lineAmounts, setLineAmounts] = useState({ ENERGY: '', TAX: '', FIXED_FEE: '', OTHER: '' });
+  const [lineAmounts, setLineAmounts] = useState<Record<BillLineType, string>>({ ENERGY: '', TAX: '', FIXED_FEE: '', OTHER: '' });
 
   const create = useMutation({
     mutationFn: () =>
@@ -528,122 +553,120 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
-    <form
-      className="card stack"
-      style={{ marginBottom: 'var(--space-4)' }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!create.isPending) create.mutate();
-      }}
-    >
-      <h2 style={{ margin: 0 }}>Registar fatura — {provider.name}</h2>
-      <ErrorAlert error={contracts.error} />
-      {error && (
-        <div className="alert alert--error" role="alert">
-          {error.detail ?? error.title}
-        </div>
-      )}
-      <div className="form-row">
-        <div className="field">
-          <label htmlFor="b-start">Início do período</label>
-          <input id="b-start" type="date" value={periodStart} onChange={(e) => setStart(e.target.value)} required />
-        </div>
-        <div className="field">
-          <label htmlFor="b-end">Fim do período</label>
-          <input id="b-end" type="date" value={periodEnd} onChange={(e) => setEnd(e.target.value)} required />
-        </div>
-        <div className="field">
-          <label htmlFor="b-issue">Data de emissão</label>
-          <input id="b-issue" type="date" value={issueDate} onChange={(e) => setIssue(e.target.value)} required />
-        </div>
-        <div className="field">
-          <label htmlFor="b-due">Vencimento</label>
-          <input id="b-due" type="date" value={dueDate} onChange={(e) => setDue(e.target.value)} required />
-        </div>
-      </div>
-      <div className="form-row">
-        {(Object.keys(BILL_LINE_LABELS) as Array<keyof typeof BILL_LINE_LABELS>).map((type) => (
-          <div className="field" key={type}>
-            <label htmlFor={`b-line-${type}`}>{`${BILL_LINE_LABELS[type]} (${currency}, opcional)`}</label>
-            <DecimalInput
-              id={`b-line-${type}`}
-              value={lineAmounts[type]}
-              onChange={(value) => setLineAmounts((prev) => ({ ...prev, [type]: value }))}
-              rule={amountRule(currency, true)}
-            />
-          </div>
-        ))}
-      </div>
-      <div className="form-row">
-        {ownContracts.length > 0 && (
+      <form
+        className="card stack"
+        style={{ marginBottom: 'var(--space-4)' }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!create.isPending) create.mutate();
+        }}
+      >
+        <h2 style={{ margin: 0 }}>{t('billForm.title', { provider: provider.name })}</h2>
+        <ErrorAlert error={contracts.error} />
+        {error && <Alert>{error.detail ?? error.title}</Alert>}
+        <div className="form-row">
           <div className="field">
-            <label htmlFor="b-contract">Contrato (opcional)</label>
-            <select
-              id="b-contract"
-              value={contractId}
-              onChange={(e) => {
-                setContractId(e.target.value);
-                const chosen = ownContracts.find((c) => c.id === e.target.value);
-                if (chosen) setCurrency(chosen.currency);
-              }}
-            >
-              <option value="">Sem contrato</option>
-              {ownContracts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.currency})
-                </option>
-              ))}
+            <label htmlFor="b-start">{t('billForm.periodStart')}</label>
+            <input id="b-start" type="date" value={periodStart} onChange={(e) => setStart(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="b-end">{t('billForm.periodEnd')}</label>
+            <input id="b-end" type="date" value={periodEnd} onChange={(e) => setEnd(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="b-issue">{t('billForm.issueDate')}</label>
+            <input id="b-issue" type="date" value={issueDate} onChange={(e) => setIssue(e.target.value)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="b-due">{t('billForm.dueDate')}</label>
+            <input id="b-due" type="date" value={dueDate} onChange={(e) => setDue(e.target.value)} required />
+          </div>
+        </div>
+        <div className="form-row">
+          {(Object.keys(BILL_LINE_DESCRIPTIONS) as BillLineType[]).map((type) => (
+            <div className="field" key={type}>
+              <label htmlFor={`b-line-${type}`}>
+                {t('billForm.lineLabel', { label: t(`lineTypes.${type}`), currency })}
+              </label>
+              <DecimalInput
+                id={`b-line-${type}`}
+                value={lineAmounts[type]}
+                onChange={(value) => setLineAmounts((prev) => ({ ...prev, [type]: value }))}
+                rule={amountRule(currency, true)}
+              />
+            </div>
+          ))}
+        </div>
+        <div className="form-row">
+          {ownContracts.length > 0 && (
+            <div className="field">
+              <label htmlFor="b-contract">{t('billForm.contract')}</label>
+              <select
+                id="b-contract"
+                value={contractId}
+                onChange={(e) => {
+                  setContractId(e.target.value);
+                  const chosen = ownContracts.find((c) => c.id === e.target.value);
+                  if (chosen) setCurrency(chosen.currency);
+                }}
+              >
+                <option value="">{t('billForm.noContract')}</option>
+                {ownContracts.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} ({c.currency})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="field">
+            <label htmlFor="b-total">{t('billForm.total')}</label>
+            <DecimalInput id="b-total" value={totalAmount} onChange={setTotal} rule={amountRule(currency, true)} required />
+          </div>
+          <div className="field">
+            <label htmlFor="b-cur">{t('billForm.currency')}</label>
+            <input id="b-cur" value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} required />
+          </div>
+          <div className="field">
+            <label htmlFor="b-num">{t('billForm.billNumber')}</label>
+            <input id="b-num" value={billNumber} maxLength={60} onChange={(e) => setNumber(e.target.value)} />
+          </div>
+        </div>
+        <div className="form-row">
+          <div className="field">
+            <label htmlFor="b-cons">{t('billForm.consumption')}</label>
+            <DecimalInput id="b-cons" value={consumption} onChange={setConsumption} rule={quantityRule(true)} />
+          </div>
+          <div className="field">
+            <label htmlFor="b-unit">{t('billForm.unit')}</label>
+            <input id="b-unit" value={unit} maxLength={20} onChange={(e) => setUnit(e.target.value)} />
+          </div>
+          <div className="field">
+            <label htmlFor="b-reading">{t('billForm.readingKind')}</label>
+            <select id="b-reading" value={readingKind} onChange={(e) => setReadingKind(e.target.value)}>
+              <option value="">{t('billForm.notIndicated')}</option>
+              <option value="ACTUAL">{t('billForm.actual')}</option>
+              <option value="ESTIMATED">{t('billForm.estimated')}</option>
             </select>
           </div>
-        )}
-        <div className="field">
-          <label htmlFor="b-total">Total</label>
-          <DecimalInput id="b-total" value={totalAmount} onChange={setTotal} rule={amountRule(currency, true)} required />
+          <div className="field">
+            <label htmlFor="b-prev">{t('billForm.previousReading')}</label>
+            <DecimalInput id="b-prev" value={previousReading} onChange={setPrev} rule={quantityRule(true)} />
+          </div>
+          <div className="field">
+            <label htmlFor="b-curr">{t('billForm.currentReading')}</label>
+            <DecimalInput id="b-curr" value={currentReading} onChange={setCur} rule={quantityRule(true)} />
+          </div>
         </div>
-        <div className="field">
-          <label htmlFor="b-cur">Moeda</label>
-          <input id="b-cur" value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value.toUpperCase())} required />
+        <p className="small muted" style={{ margin: 0 }}>
+          {t('billForm.note')}
+        </p>
+        <div className="row">
+          <Button type="submit" busy={create.isPending} busyLabel={t('billForm.submitting')}>
+            {t('billForm.submit')}
+          </Button>
         </div>
-        <div className="field">
-          <label htmlFor="b-num">N.º da fatura (opcional)</label>
-          <input id="b-num" value={billNumber} maxLength={60} onChange={(e) => setNumber(e.target.value)} />
-        </div>
-      </div>
-      <div className="form-row">
-        <div className="field">
-          <label htmlFor="b-cons">Consumo (opcional)</label>
-          <DecimalInput id="b-cons" value={consumption} onChange={setConsumption} rule={quantityRule(true)} />
-        </div>
-        <div className="field">
-          <label htmlFor="b-unit">Unidade</label>
-          <input id="b-unit" value={unit} maxLength={20} onChange={(e) => setUnit(e.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor="b-reading">Tipo de leitura</label>
-          <select id="b-reading" value={readingKind} onChange={(e) => setReadingKind(e.target.value)}>
-            <option value="">Não indicada</option>
-            <option value="ACTUAL">Real</option>
-            <option value="ESTIMATED">Estimada</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="b-prev">Leitura anterior</label>
-          <DecimalInput id="b-prev" value={previousReading} onChange={setPrev} rule={quantityRule(true)} />
-        </div>
-        <div className="field">
-          <label htmlFor="b-curr">Leitura atual</label>
-          <DecimalInput id="b-curr" value={currentReading} onChange={setCur} rule={quantityRule(true)} />
-        </div>
-      </div>
-      <p className="small muted" style={{ margin: 0 }}>
-        Sem consumo, só é possível comparar valores totais; com consumo, a comparação separa o efeito do consumo do efeito do preço.
-      </p>
-      <div className="row">
-        <button type="submit" disabled={create.isPending}>
-          {create.isPending ? 'A registar…' : 'Registar fatura'}
-        </button>
-      </div>
-    </form>
+      </form>
     </>
   );
 }
