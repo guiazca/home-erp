@@ -63,3 +63,42 @@ test('uma falha ao carregar o relatório é dita, não mostra um ecrã vazio', a
   await expect(page.getByRole('alert')).toHaveText('Não foi possível carregar o relatório.');
   await expect(page.getByText('Sem movimentos neste mês.', { exact: true })).toHaveCount(0);
 });
+
+test('com uma despesa registada, o relatório mostra as categorias e o total', async ({ page }) => {
+  await login(page);
+
+  // Seed one account and one expense through the API the pages use; the session cookie is shared.
+  const account = await page.request.post('/api/v1/accounts', {
+    data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+  });
+  expect(account.ok()).toBeTruthy();
+  const accountId = (await account.json()).id as string;
+
+  const categories = await page.request.get('/api/v1/categories/flat');
+  const expense = (await categories.json()).find(
+    (c: { type: string; parentId: string | null }) => c.type === 'EXPENSE' && c.parentId,
+  );
+  expect(expense).toBeTruthy();
+
+  const created = await page.request.post('/api/v1/transactions/expense', {
+    data: {
+      accountId,
+      categoryId: expense.id,
+      amount: '12.50',
+      currency: 'EUR',
+      date: new Date().toISOString().slice(0, 10),
+      description: 'Despesa sintética',
+      idempotencyKey: `relatorio-${Date.now()}`,
+    },
+  });
+  expect(created.ok()).toBeTruthy();
+
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/reports/monthly') && r.ok()),
+    page.goto('/relatorio'),
+  ]);
+  await expect(page.getByRole('heading', { level: 1, name: 'Relatório mensal' })).toBeVisible();
+  await expect(page.getByText('Sem movimentos neste mês.', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 2, name: 'Totais por moeda' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: /Despesas por categoria/ })).toBeVisible();
+});
