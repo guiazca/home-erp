@@ -1,9 +1,10 @@
 import { canWrite } from '../lib/permissions';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Me, type PairSide, type TransferCandidates } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
-import { ErrorAlert, Loading, SelectField } from '../ui';
+import { Badge, Button, Checkbox, ErrorAlert, Alert, Loading, SelectField } from '../ui';
 
 /**
  * Emparelhar transferências entre contas. O sistema só propõe; nada é ligado
@@ -12,11 +13,16 @@ import { ErrorAlert, Loading, SelectField } from '../ui';
  * despesa nem como receita.
  */
 export function TransferPairingPage({ me }: { me: Me }) {
+  const { t } = useTranslation('transfers');
   const locale = me.household.locale;
   // Confirming a pair writes on the server (ADR-0020): read-only members only see the candidates.
   const writable = canWrite(me);
   const queryClient = useQueryClient();
-  const { data, isError, error: loadError } = useQuery<TransferCandidates>({
+  const {
+    data,
+    isError,
+    error: loadError,
+  } = useQuery<TransferCandidates>({
     queryKey: ['transfer-candidates'],
     queryFn: () => api.get<TransferCandidates>('/transfers/candidates'),
   });
@@ -37,11 +43,21 @@ export function TransferPairingPage({ me }: { me: Me }) {
       }),
     onSuccess: () => {
       setError(null);
-      for (const key of ['transfer-candidates', 'transactions', 'accounts', 'dashboard', 'report-monthly', 'report-balances', 'cards', 'statements', 'calendar']) {
+      for (const key of [
+        'transfer-candidates',
+        'transactions',
+        'accounts',
+        'dashboard',
+        'report-monthly',
+        'report-balances',
+        'cards',
+        'statements',
+        'calendar',
+      ]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
     },
-    onError: (e) => setError(e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : 'Erro ao emparelhar.'),
+    onError: (e) => setError(e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : t('pairError')),
   });
 
   const side = (s: PairSide) => (
@@ -57,32 +73,21 @@ export function TransferPairingPage({ me }: { me: Me }) {
   return (
     <>
       <div className="page-header">
-        <h1>Emparelhar transferências</h1>
+        <h1>{t('title')}</h1>
       </div>
-      <p className="muted small" style={{ marginTop: 0 }}>
-        Um débito numa conta e um crédito noutra que parecem a mesma transferência. Confirme só os que forem mesmo
-        transferências suas: deixam de contar como despesa e receita.
-      </p>
+      <p className="muted small flush">{t('intro')}</p>
       {data && (
-        <p className="small muted" style={{ marginTop: 0 }}>
-          Período analisado: {formatDate(data.period.from, locale)} a {formatDate(data.period.to, locale)}
+        <p className="small muted flush">
+          {t('period', { from: formatDate(data.period.from, locale), to: formatDate(data.period.to, locale) })}
         </p>
       )}
-      {error && (
-        <div className="alert alert--error" role="alert">
-          {error}
-        </div>
-      )}
+      {error && <Alert>{error}</Alert>}
       <ErrorAlert error={loadError} />
       {data?.truncated && (
         <div className="alert alert--warning" role="alert">
           <p>
-            <strong>Análise incompleta.</strong> Este período, ou as datas logo antes e depois dele, tem mais de {data.limit}{' '}
-            movimentos, e nem todos foram analisados.{' '}
-            {data.candidates.length > 0
-              ? 'Os pares listados são reais, mas podem faltar outros.'
-              : 'Nenhum par foi encontrado nos movimentos analisados, mas isso não prova que não há transferências.'}{' '}
-            Escolha um período mais curto para analisar tudo.
+            <strong>{t('truncated.title')}</strong> {t('truncated.body', { limit: data.limit })}{' '}
+            {data.candidates.length > 0 ? t('truncated.withPairs') : t('truncated.withoutPairs')} {t('truncated.narrow')}
           </p>
         </div>
       )}
@@ -91,13 +96,8 @@ export function TransferPairingPage({ me }: { me: Me }) {
       ) : data.candidates.length === 0 ? (
         !data.truncated && (
           <div className="card empty">
-            <p>Não há transferências por emparelhar neste período.</p>
-            {data.boundaryPairs ? (
-              <p className="small muted">
-                {data.boundaryPairs} par(es) liga(m) este período a movimentos de fora dele: não aparecem aqui. Alargue o período
-                para os ver.
-              </p>
-            ) : null}
+            <p>{t('empty')}</p>
+            {data.boundaryPairs ? <p className="small muted">{t('boundary', { pairs: data.boundaryPairs })}</p> : null}
             <p className="small muted">{data.crossCurrencyNote}</p>
           </div>
         )
@@ -107,55 +107,51 @@ export function TransferPairingPage({ me }: { me: Me }) {
             <div className="card" key={`${c.debit.transactionId}-${c.credit.transactionId}`}>
               <div className="spread">
                 <div>
-                  {c.crossCurrency && <span className="badge badge--info">Câmbio · taxa efetiva {c.impliedRate?.replace(/0+$/, '')}</span>}{' '}
-                  {c.ambiguous && <span className="badge badge--warning">Ambíguo: há mais do que um par possível</span>}
+                  {c.crossCurrency && <Badge tone="info">{t('crossCurrency', { rate: c.impliedRate?.replace(/0+$/, '') })}</Badge>}{' '}
+                  {c.ambiguous && <Badge tone="warning">{t('ambiguous')}</Badge>}
                 </div>
               </div>
-              <div className="grid grid--stats" style={{ marginTop: 'var(--space-3)' }}>
+              <div className="grid grid--stats pairing-stats">
                 <div>
-                  <div className="stat__label">Saiu de</div>
+                  <div className="stat__label">{t('from')}</div>
                   {side(c.debit)}
                 </div>
                 <div>
-                  <div className="stat__label">Entrou em</div>
+                  <div className="stat__label">{t('to')}</div>
                   {side(c.credit)}
                 </div>
               </div>
-              {writable && (c.cardPayment ? (
-                <CardPaymentConfirm
-                  option={c.cardPayment}
-                  locale={locale}
-                  currency={c.credit.currency}
-                  selected={statementChoice[c.credit.transactionId] ?? c.cardPayment.suggestedStatementId ?? ''}
-                  onSelect={(id) => setStatementChoice({ ...statementChoice, [c.credit.transactionId]: id })}
-                  pending={pair.isPending}
-                  onConfirm={(statementId, allowExcess) =>
-                    pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId, statementId, allowExcess })
-                  }
-                />
-              ) : (
-                <div style={{ marginTop: 'var(--space-3)' }}>
-                  {confirming === pairKey(c) ? (
-                    <PairingConfirm
-                      pending={pair.isPending}
-                      onCancel={() => setConfirming(null)}
-                      onConfirm={() => pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId })}
-                    />
-                  ) : (
-                    <button disabled={pair.isPending} onClick={() => setConfirming(pairKey(c))}>
-                      Confirmar: é uma transferência
-                    </button>
-                  )}
-                </div>
-              ))}
+              {writable &&
+                (c.cardPayment ? (
+                  <CardPaymentConfirm
+                    option={c.cardPayment}
+                    locale={locale}
+                    currency={c.credit.currency}
+                    selected={statementChoice[c.credit.transactionId] ?? c.cardPayment.suggestedStatementId ?? ''}
+                    onSelect={(id) => setStatementChoice({ ...statementChoice, [c.credit.transactionId]: id })}
+                    pending={pair.isPending}
+                    onConfirm={(statementId, allowExcess) =>
+                      pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId, statementId, allowExcess })
+                    }
+                  />
+                ) : (
+                  <div className="pairing-action">
+                    {confirming === pairKey(c) ? (
+                      <PairingConfirm
+                        pending={pair.isPending}
+                        onCancel={() => setConfirming(null)}
+                        onConfirm={() => pair.mutate({ debit: c.debit.transactionId, credit: c.credit.transactionId })}
+                      />
+                    ) : (
+                      <Button disabled={pair.isPending} onClick={() => setConfirming(pairKey(c))}>
+                        {t('confirmTransfer')}
+                      </Button>
+                    )}
+                  </div>
+                ))}
             </div>
           ))}
-          {data.boundaryPairs ? (
-            <p className="small muted">
-              {data.boundaryPairs} par(es) liga(m) este período a movimentos de fora dele: não aparecem aqui. Alargue o período
-              para os ver.
-            </p>
-          ) : null}
+          {data.boundaryPairs ? <p className="small muted">{t('boundary', { pairs: data.boundaryPairs })}</p> : null}
           <p className="small muted">{data.crossCurrencyNote}</p>
         </div>
       )}
@@ -170,23 +166,18 @@ const pairKey = (c: TransferCandidates['candidates'][number]) => `${c.debit.tran
  * originals; the application cannot undo it, so the person is told how the movements come back.
  */
 function PairingConfirm({ pending, onConfirm, onCancel }: { pending: boolean; onConfirm: () => void; onCancel: () => void }) {
+  const { t } = useTranslation('transfers');
   return (
     <div className="alert alert--warning" role="alert">
-      <p>
-        Ao emparelhar, as duas transações originais ficam canceladas e deixam de aparecer na lista, na pesquisa e na exportação.
-        Fica uma única transferência, que não conta como despesa nem como receita.
-      </p>
-      <p>
-        Não há desemparelhamento na aplicação: para recuperar os movimentos, tem de os registar de novo à mão ou voltar a
-        importar os ficheiros, o que cria movimentos novos.
-      </p>
+      <p>{t('pairingWarning')}</p>
+      <p>{t('noUndo')}</p>
       <div className="row">
-        <button disabled={pending} onClick={onConfirm}>
-          Emparelhar
-        </button>
-        <button className="secondary" disabled={pending} onClick={onCancel}>
-          Cancelar
-        </button>
+        <Button disabled={pending} onClick={onConfirm}>
+          {t('pair')}
+        </Button>
+        <Button variant="secondary" disabled={pending} onClick={onCancel}>
+          {t('cancel')}
+        </Button>
       </div>
     </div>
   );
@@ -210,29 +201,27 @@ function CardPaymentConfirm({
   pending: boolean;
   onConfirm: (statementId: string | undefined, allowExcess: boolean | undefined) => void;
 }) {
+  const { t } = useTranslation('transfers');
   const [allowExcess, setAllowExcess] = useState(false);
   const [asking, setAsking] = useState(false);
   const owes = option.statements.length > 0;
   return (
-    <div style={{ marginTop: 'var(--space-3)' }}>
+    <div className="pairing-action">
       {owes ? (
-        <SelectField label={`Fatura paga (${option.cardName})`} value={selected} onChange={onSelect}>
+        <SelectField label={t('cardPayment.select', { card: option.cardName })} value={selected} onChange={onSelect}>
           {option.statements.map((s) => (
             <option key={s.id} value={s.id}>
-              Fecho {formatDate(s.closingDate, locale)} · em aberto {formatMoney(s.outstanding, currency, locale)}
+              {t('cardPayment.closing', {
+                closing: formatDate(s.closingDate, locale),
+                outstanding: formatMoney(s.outstanding, currency, locale),
+              })}
             </option>
           ))}
         </SelectField>
       ) : (
-        <p className="small muted">
-          O cartão {option.cardName} não tem faturas em dívida. Se este dinheiro é um pagamento antecipado, confirme-o
-          abaixo; se é uma devolução, deixe os dois movimentos como estão.
-        </p>
+        <p className="small muted">{t('cardPayment.noStatements', { card: option.cardName })}</p>
       )}
-      <label className="row small">
-        <input type="checkbox" style={{ width: 'auto' }} checked={allowExcess} onChange={(e) => setAllowExcess(e.target.checked)} />
-        Aceito que o que a fatura não pedir fique como saldo a favor
-      </label>
+      <Checkbox label={t('cardPayment.allowExcess')} checked={allowExcess} onChange={setAllowExcess} />
       {asking ? (
         <PairingConfirm
           pending={pending}
@@ -240,9 +229,9 @@ function CardPaymentConfirm({
           onConfirm={() => onConfirm(owes ? selected : undefined, allowExcess || undefined)}
         />
       ) : (
-        <button disabled={pending || (owes ? !selected : !allowExcess)} onClick={() => setAsking(true)}>
-          Confirmar: é o pagamento da fatura
-        </button>
+        <Button disabled={pending || (owes ? !selected : !allowExcess)} onClick={() => setAsking(true)}>
+          {t('cardPayment.confirm')}
+        </Button>
       )}
     </div>
   );

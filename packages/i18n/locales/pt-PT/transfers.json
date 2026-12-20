@@ -1,0 +1,31 @@
+{
+  "title": "Emparelhar transferências",
+  "intro": "Um débito numa conta e um crédito noutra que parecem a mesma transferência. Confirme só os que forem mesmo transferências suas: deixam de contar como despesa e receita.",
+  "period": "Período analisado: {{from}} a {{to}}",
+  "pairError": "Erro ao emparelhar.",
+  "truncated": {
+    "title": "Análise incompleta.",
+    "body": "Este período, ou as datas logo antes e depois dele, tem mais de {{limit}} movimentos, e nem todos foram analisados.",
+    "withPairs": "Os pares listados são reais, mas podem faltar outros.",
+    "withoutPairs": "Nenhum par foi encontrado nos movimentos analisados, mas isso não prova que não há transferências.",
+    "narrow": "Escolha um período mais curto para analisar tudo."
+  },
+  "empty": "Não há transferências por emparelhar neste período.",
+  "boundary": "{{pairs}} par(es) liga(m) este período a movimentos de fora dele: não aparecem aqui. Alargue o período para os ver.",
+  "crossCurrency": "Câmbio · taxa efetiva {{rate}}",
+  "ambiguous": "Ambíguo: há mais do que um par possível",
+  "from": "Saiu de",
+  "to": "Entrou em",
+  "confirmTransfer": "Confirmar: é uma transferência",
+  "pair": "Emparelhar",
+  "cancel": "Cancelar",
+  "pairingWarning": "Ao emparelhar, as duas transações originais ficam canceladas e deixam de aparecer na lista, na pesquisa e na exportação. Fica uma única transferência, que não conta como despesa nem como receita.",
+  "noUndo": "Não há desemparelhamento na aplicação: para recuperar os movimentos, tem de os registar de novo à mão ou voltar a importar os ficheiros, o que cria movimentos novos.",
+  "cardPayment": {
+    "select": "Fatura paga ({{card}})",
+    "closing": "Fecho {{closing}} · em aberto {{outstanding}}",
+    "noStatements": "O cartão {{card}} não tem faturas em dívida. Se este dinheiro é um pagamento antecipado, confirme-o abaixo; se é uma devolução, deixe os dois movimentos como estão.",
+    "allowExcess": "Aceito que o que a fatura não pedir fique como saldo a favor",
+    "confirm": "Confirmar: é o pagamento da fatura"
+  }
+}
