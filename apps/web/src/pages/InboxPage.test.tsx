@@ -41,3 +41,32 @@ describe('percentagem da diferença com decimal português (UI-020)', () => {
     expect(screen.queryByText(/12\.5%/)).toBeNull();
   });
 });
+
+describe('prazos a cumprir (C5, issue #28)', () => {
+  it('shows overdue and due-soon money with its days, and an empty inbox still shows them', async () => {
+    mockApi({
+      'GET /inbox': { body: { items: [], nextCursor: null } },
+      'GET /calendar/alerts': {
+        body: {
+          days: 7,
+          items: [
+            { id: 'a', title: 'Fatura de internet', date: '2026-11-20', outstanding: '30.000000', currency: 'EUR', daysLeft: -6, link: '/contratos' },
+            { id: 'b', title: 'Seguro', date: '2026-11-28', outstanding: null, currency: null, daysLeft: 2, link: '/contratos' },
+          ],
+        },
+      },
+    });
+    renderWithClient(<InboxPage me={ME} />);
+    expect(await screen.findByRole('heading', { name: 'Prazos a cumprir' })).toBeTruthy();
+    expect(screen.getByText('Em atraso há 6 dias')).toBeTruthy();
+    expect(screen.getByText('Vence em 2 dias')).toBeTruthy();
+    expect(screen.getByText(/valor por confirmar/)).toBeTruthy();
+    expect(screen.getByText('Nada precisa da sua atenção.')).toBeTruthy();
+  });
+
+  it('says when the deadlines could not be loaded instead of hiding them', async () => {
+    mockApi({ 'GET /inbox': { body: { items: [], nextCursor: null } } });
+    renderWithClient(<InboxPage me={ME} />);
+    expect(await screen.findByText('Não foi possível carregar os prazos a cumprir.')).toBeTruthy();
+  });
+});

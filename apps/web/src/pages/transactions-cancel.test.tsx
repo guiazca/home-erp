@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { TransactionsPage } from './TransactionsPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
 
@@ -25,9 +24,7 @@ describe('cancelling from the transactions screen', () => {
       'DELETE /transactions/t1': { body: {} },
     });
     renderWithClient(
-      <MemoryRouter>
-        <TransactionsPage me={ME} />
-      </MemoryRouter>,
+      <TransactionsPage me={ME} />,
     );
     fireEvent.click(await screen.findByRole('button', { name: /^Anular Café fictício/ }));
     const dialog = screen.getByRole('dialog');

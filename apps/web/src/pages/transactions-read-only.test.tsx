@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { TransactionsPage } from './TransactionsPage';
 import { ME, mockApi, renderWithClient, type FetchCall } from '../test-utils';
 
@@ -29,9 +28,7 @@ const open = (me: typeof ME) => {
     'GET /transactions?limit=100': { body: { items: [EXPENSE, INCOME], nextCursor: null } },
   });
   renderWithClient(
-    <MemoryRouter>
-      <TransactionsPage me={me} />
-    </MemoryRouter>,
+    <TransactionsPage me={me} />,
   );
   return calls;
 };

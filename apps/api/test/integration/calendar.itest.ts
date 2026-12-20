@@ -331,3 +331,76 @@ describe('remove a manual event, with audit (#281)', () => {
   });
 });
 
+
+describe('contract notice deadline (issue #276)', () => {
+  it('derives the notice from the lock-in end, names it, moves with edits and disappears when the notice is removed', async () => {
+    const N = await setup('CAL-NOTICE');
+    const id = (await contracts.create(N.householdId, {
+      providerId: N.providerId, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', lockInUntil: '2027-03-31', noticePeriodDays: 30,
+    })).id;
+    const notices = async () => (await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31')).filter((e) => e.id === `contract:${id}:notice`);
+
+    const [first] = await notices();
+    expect(first).toMatchObject({ date: '2027-03-01', status: 'INFO', countsInTotal: false, outstanding: null });
+    expect(first?.detail).toContain('30 dias antes do fim da fidelização');
+
+    await contracts.update(N.householdId, id, { providerId: N.providerId, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', lockInUntil: '2027-04-30', noticePeriodDays: 30 });
+    expect((await notices()).map((e) => e.date)).toEqual(['2027-03-31']);
+
+    await contracts.update(N.householdId, id, { providerId: N.providerId, name: 'Internet', currency: 'EUR', startDate: '2026-01-01', lockInUntil: '2027-04-30', noticePeriodDays: null });
+    expect(await notices()).toEqual([]);
+    expect((await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31')).some((e) => e.id === `contract:${id}:lockin`)).toBe(true);
+  });
+
+  it('falls back to the contract end without a lock-in, and invents nothing without a notice period', async () => {
+    const N = await setup('CAL-NOTICE-2');
+    const withEnd = (await contracts.create(N.householdId, {
+      providerId: N.providerId, name: 'Seguro', currency: 'EUR', startDate: '2026-01-01', endDate: '2027-06-30', noticePeriodDays: 60,
+    })).id;
+    await contracts.create(N.householdId, { providerId: N.providerId, name: 'Sem prazo', currency: 'EUR', startDate: '2026-01-01', endDate: '2027-06-30' });
+
+    const events = (await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31'));
+    const notice = events.filter((e) => e.id.endsWith(':notice'));
+    expect(notice.map((e) => [e.id, e.date])).toEqual([[`contract:${withEnd}:notice`, '2027-05-01']]);
+    expect(notice[0]?.detail).toContain('o fim do contrato');
+  });
+
+  it('a deactivated contract stops showing its notice', async () => {
+    const N = await setup('CAL-NOTICE-3');
+    const id = (await contracts.create(N.householdId, {
+      providerId: N.providerId, name: 'Ginásio', currency: 'EUR', startDate: '2026-01-01', endDate: '2027-06-30', noticePeriodDays: 30,
+    })).id;
+    await contracts.update(N.householdId, id, { providerId: N.providerId, name: 'Ginásio', currency: 'EUR', startDate: '2026-01-01', endDate: '2027-06-30', noticePeriodDays: 30, isActive: false });
+    expect((await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31')).filter((e) => e.id.endsWith(':notice'))).toEqual([]);
+  });
+});
+
+describe('deadline alerts (issue #28, C5)', () => {
+  it('lists unpaid bills overdue or due within the look-ahead, and reads only', async () => {
+    const S = await setup('CAL-ALERT');
+    await S.bill('30', '2026-11-20');
+    await S.bill('41', '2026-11-28');
+    await S.bill('50', '2026-12-20');
+
+    const before = await snapshot(S.householdId);
+    const { items, today } = await calendar.deadlineAlerts(S.householdId, 7, { role: 'OWNER', personId: null }, NOW);
+    expect(today).toBe('2026-11-26');
+    expect(items.map((i) => [i.source, i.daysLeft, i.outstanding])).toEqual([
+      ['BILL', -6, '30.000000'],
+      ['BILL', 2, '41.000000'],
+    ]);
+    expect(items[0]).toMatchObject({ status: 'OVERDUE' });
+    expect(await snapshot(S.householdId)).toEqual(before);
+
+    expect((await calendar.deadlineAlerts(S.householdId, 0, { role: 'OWNER', personId: null }, NOW)).items.map((i) => i.daysLeft)).toEqual([-6]);
+    expect((await calendar.deadlineAlerts(S.householdId, 7, { role: 'OWNER', personId: null }, NOW)).items.length).toBe(2);
+  });
+
+  it('never alerts a household about another household', async () => {
+    const A = await setup('CAL-ALERT-A');
+    const B = await setup('CAL-ALERT-B');
+    await A.bill('10', '2026-11-27');
+    expect((await calendar.deadlineAlerts(B.householdId, 7, { role: 'OWNER', personId: null }, NOW)).items).toEqual([]);
+    expect((await calendar.deadlineAlerts(A.householdId, 7, { role: 'OWNER', personId: null }, NOW)).items).toHaveLength(1);
+  });
+});

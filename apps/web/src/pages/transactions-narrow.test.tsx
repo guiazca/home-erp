@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { TransactionsPage } from './TransactionsPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
 
@@ -26,9 +25,7 @@ describe('the transaction list on narrow screens (UI-010)', () => {
       'GET /transactions?limit=100': { body: { items: [row], nextCursor: null } },
     });
     renderWithClient(
-      <MemoryRouter>
-        <TransactionsPage me={ME} />
-      </MemoryRouter>,
+      <TransactionsPage me={ME} />,
     );
     const table = (await screen.findByText('Café fictício')).closest('table')!;
     expect(table.classList.contains('table--reflow')).toBe(true);

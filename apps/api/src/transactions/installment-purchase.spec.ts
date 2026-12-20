@@ -17,30 +17,32 @@ function build(closingDay = 20, dueDay = 28) {
   const tx = {
     card: { findFirst: vi.fn(() => Promise.resolve({ accountId: 'cacc', closingDay, dueDay, currency: 'EUR' })) },
     category: { findFirst: vi.fn(() => Promise.resolve({ type: 'EXPENSE' })) },
-    cardStatement: {
-      findUniqueOrThrow: vi.fn(({ where }: { where: { cardId_closingDate: { closingDate: Date } } }) => {
-        const found = statements.get(formatIso(where.cardId_closingDate.closingDate));
-        return found ? Promise.resolve(found) : Promise.reject(new Error('not found'));
-      }),
-    },
-    // INSERT ... ON CONFLICT DO NOTHING: valores na ordem (id, cardId, início, fim, fecho, vencimento, moeda).
-    $executeRaw: vi.fn((_sql: unknown, id: string, _card: string, _start: Date, _end: Date, closing: Date) => {
-      if (!statements.has(formatIso(closing))) statements.set(formatIso(closing), { id });
-      return Promise.resolve(1);
-    }),
     installmentPlan: { create: vi.fn(() => Promise.resolve({})) },
-    installment: { create: vi.fn(() => Promise.resolve({})) },
+    installment: { createMany: vi.fn(() => Promise.resolve({ count: 0 })) },
     auditEvent: { create: vi.fn(() => Promise.resolve({})) },
   };
   const prisma = { $transaction: (fn: (t: typeof tx) => unknown) => fn(tx) } as unknown as PrismaService;
   const cards = new CardsService(prisma);
-  vi.spyOn(cards, 'recalculateStatement').mockResolvedValue();
+  // One recalculation per plan (PRF-003): the purchase no longer recalculates per installment.
+  vi.spyOn(cards, 'recalculateCard').mockResolvedValue();
   vi.spyOn(cards, 'lockCard').mockResolvedValue();
+  // Batched statement resolution (PRF-003): one statement per closing date, created on demand.
+  vi.spyOn(cards, 'resolveStatementsForCycles').mockImplementation((_cardId, cycles) =>
+    Promise.resolve(
+      cycles.map((c) => {
+        const key = formatIso(c.closingDate);
+        if (!statements.has(key)) statements.set(key, { id: `st-${key}` });
+        return statements.get(key)!.id;
+      }),
+    ),
+  );
   const ledger = {
-    createTransaction: vi.fn((input: { date: Date; cardStatementId: string; postings: Array<{ amount: string }> }) => {
-      const closing = [...statements.entries()].find(([, v]) => v.id === input.cardStatementId)![0];
-      created.push({ date: input.date, statementClosing: closing, amount: input.postings[1]!.amount });
-      return Promise.resolve('t');
+    createTransactionsBatch: vi.fn((inputs: Array<{ date: Date; cardStatementId: string; postings: Array<{ amount: string }> }>) => {
+      for (const input of inputs) {
+        const closing = [...statements.entries()].find(([, v]) => v.id === input.cardStatementId)![0];
+        created.push({ date: input.date, statementClosing: closing, amount: input.postings[1]!.amount });
+      }
+      return Promise.resolve(inputs.map((_, i) => `t${i}`));
     }),
   } as unknown as LedgerService;
   const service = new TransactionsService(prisma, ledger, cards, {} as RefundsService);

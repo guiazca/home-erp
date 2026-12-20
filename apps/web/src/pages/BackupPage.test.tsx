@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BackupPage } from './BackupPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
@@ -24,9 +23,7 @@ const open = (sets: unknown[], jobs: unknown[] = [], extra: Parameters<typeof mo
     'GET /backup/jobs': { body: jobs },
   });
   renderWithClient(
-    <MemoryRouter>
-      <BackupPage me={ME} />
-    </MemoryRouter>,
+    <BackupPage me={ME} />,
   );
   return calls;
 };
@@ -161,9 +158,7 @@ describe('the backup list after a job ends (UI-033)', () => {
       'GET /backup/jobs': () => ({ body: [] }),
     });
     renderWithClient(
-      <MemoryRouter>
-        <BackupPage me={ME} />
-      </MemoryRouter>,
+      <BackupPage me={ME} />,
     );
     await screen.findByText('Em curso', {}, { timeout: 3000 });
     running = false;

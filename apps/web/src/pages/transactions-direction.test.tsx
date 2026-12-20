@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { TransactionsPage } from './TransactionsPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
 
@@ -40,9 +39,7 @@ describe('account arrow in the transactions list', () => {
       },
     });
     renderWithClient(
-      <MemoryRouter>
-        <TransactionsPage me={ME} />
-      </MemoryRouter>,
+      <TransactionsPage me={ME} />,
     );
     expect(await screen.findByText('Banco fictício → Visa fictício')).toBeTruthy();
     expect(screen.queryByText('Visa fictício → Banco fictício')).toBeNull();

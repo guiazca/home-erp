@@ -5,7 +5,7 @@ import { formatDate, formatMoney } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 import { hasValue, type RefundCandidate, type RefundCandidates, type RefundDetail, type RefundLinkRow } from '../lib/refunds';
 import { canWrite } from '../lib/permissions';
-import { Button, ConfirmDialog, DataTable, ErrorAlert, Loading, MoneyField, QueryState, StatCard, TextField } from '../ui';
+import { Button, ConfirmDialog, DataTable, ErrorAlert, Loading, MoneyField, QueryState, StatCard, TextField, UnsavedChangesGuard, useIsDirty } from '../ui';
 
 /** Queries whose figures change when a link is made or undone. */
 const AFFECTED = ['refunds', 'refund-candidates', 'transactions', 'dashboard', 'report-monthly', 'report-annual', 'budget'];
@@ -227,7 +227,10 @@ function Distribution({
   const rows = [...kept, ...listed];
   const planOf = (item: RefundCandidate) => rows.filter((r) => r.installment?.planId === item.installment?.planId);
 
+  const dirty = useIsDirty([typed, search, JSON.stringify(amounts), note, JSON.stringify(chosen)]);
   return (
+    <>
+      <UnsavedChangesGuard dirty={dirty} />
     <form
       className="stack"
       aria-label="Identificar como reembolso"
@@ -306,5 +309,6 @@ function Distribution({
         </Button>
       </div>
     </form>
+    </>
   );
 }

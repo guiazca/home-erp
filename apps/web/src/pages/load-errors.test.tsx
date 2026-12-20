@@ -2,7 +2,6 @@
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { BackupPage } from './BackupPage';
 import { BudgetPage } from './BudgetPage';
 import { ContractsPage } from './ContractsPage';
@@ -26,7 +25,7 @@ afterEach(() => {
 const FAILED = { status: 500, body: { title: 'Erro', status: 500, detail: 'Falha fictícia do servidor.' } };
 const empty = { body: [] };
 
-const render = (page: ReactElement) => renderWithClient(<MemoryRouter>{page}</MemoryRouter>);
+const render = (page: ReactElement) => renderWithClient(page);
 
 const expectFailure = async () => {
   await waitFor(() => expect(screen.getAllByRole('alert').map((a) => a.textContent).join(' ')).toContain('Falha fictícia do servidor.'));

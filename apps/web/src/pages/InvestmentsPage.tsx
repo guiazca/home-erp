@@ -1,4 +1,4 @@
-import { ConfirmDialog, ErrorAlert, QueryState, StaleDataAlert } from '../ui';
+import { ConfirmDialog, ErrorAlert, QueryState, StaleDataAlert, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -198,7 +198,10 @@ function PortfolioForm({
   });
   const problem = problemOf(save.error);
 
+  const dirty = useIsDirty([name, institutionId, holder]);
   return (
+    <>
+      <UnsavedChangesGuard dirty={dirty} />
     <form
       className="card"
       style={{ marginBottom: 'var(--space-4)' }}
@@ -224,6 +227,7 @@ function PortfolioForm({
       <button type="submit" disabled={save.isPending || !name.trim()}>{save.isPending ? 'A guardar…' : 'Guardar'}</button>
       {onCancel && <>{' '}<button type="button" className="secondary" onClick={onCancel}>Cancelar</button></>}
     </form>
+    </>
   );
 }
 
@@ -394,7 +398,10 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
   });
   const problem = problemOf(save.error);
 
+  const dirty = useIsDirty([assetClass, code, name, issuer, maturityDate, indexer, rateNote]);
   return (
+    <>
+      <UnsavedChangesGuard dirty={dirty} />
     <form className="card" style={{ marginBottom: 'var(--space-4)' }} onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <h3 style={{ marginTop: 0 }}>{asset ? 'Editar ativo' : 'Novo ativo'}</h3>
       {problem && <div className="alert alert--error" role="alert">{problem.detail ?? problem.title}</div>}
@@ -449,5 +456,6 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
       <button type="submit" disabled={save.isPending || !name.trim()}>{save.isPending ? 'A guardar…' : 'Guardar'}</button>
       {onCancel && <>{' '}<button type="button" className="secondary" onClick={onCancel}>Cancelar</button></>}
     </form>
+    </>
   );
 }

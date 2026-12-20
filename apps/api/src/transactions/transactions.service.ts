@@ -69,6 +69,9 @@ export class TransactionsService {
       notes?: string;
       tags?: string[];
       idempotencyKey?: string;
+      /** Card purchases in another currency (issue #2). `amount` stays the billed amount. */
+      originalAmount?: string;
+      originalCurrency?: string;
     },
     actorId?: string,
   ): Promise<{ id: string; cardStatementId?: string }> {
@@ -79,6 +82,11 @@ export class TransactionsService {
       throw new BadRequestException('Indique apenas uma conta ou um cartão, não ambos.');
     }
     assertCurrencyPrecision(input.amount, input.currency, 'amount');
+
+    const original = this.originalOf(input);
+    if (original && !input.cardId) {
+      throw new BadRequestException('A moeda original só se indica em compras com cartão.');
+    }
 
     // Check for idempotent replay BEFORE the main transaction
     // We'll need the postings to validate, so we compute them first
@@ -95,7 +103,15 @@ export class TransactionsService {
       [expectedPayingAccountId!, negate(input.amount).toString()],
     ];
     const replay = () =>
-      this.findIdempotentTransaction(householdId, input.idempotencyKey, 'EXPENSE', input.date, expectedAccountLines, input.categoryId);
+      this.findIdempotentTransaction(
+        householdId,
+        input.idempotencyKey,
+        'EXPENSE',
+        input.date,
+        expectedAccountLines,
+        input.categoryId,
+        original,
+      );
     if (input.idempotencyKey) {
       const existing = await replay();
       if (existing) return existing;
@@ -146,6 +162,8 @@ export class TransactionsService {
           cardStatementId,
           actorId,
           idempotencyKey: namespacedKey,
+          originalAmount: original?.amount,
+          originalCurrency: original?.currency,
           postings: [
             {
               accountId: payingAccountId,
@@ -930,59 +948,51 @@ export class TransactionsService {
         },
       });
 
-      for (const [index, amount] of amounts.entries()) {
-        const cycle = cycles[index]!;
-        const dueDate = cycle.dueDate;
-        const installmentId = newId();
-        const statementId = await this.cards.resolveStatementForCycle(
-          input.cardId,
-          cycle,
-          card.currency,
-          tx,
-        );
+      // Lote (PRF-003, #156): uma consulta para as faturas, uma para as prestações e
+      // uma para os movimentos e a auditoria, em vez de seis a sete por prestação.
+      const statementIds = await this.cards.resolveStatementsForCycles(input.cardId, cycles, card.currency, tx);
+      const installmentIds = amounts.map(() => newId());
+      await tx.installment.createMany({
+        data: amounts.map((amount, index) => ({
+          id: installmentIds[index]!,
+          planId,
+          sequence: index + 1,
+          amount: new Prisma.Decimal(amount.toString()),
+          currency: input.currency.toUpperCase(),
+          dueDate: cycles[index]!.dueDate,
+          status: 'BILLED' as const,
+          cardStatementId: statementIds[index]!,
+        })),
+      });
 
-        await tx.installment.create({
-          data: {
-            id: installmentId,
-            planId,
-            sequence: index + 1,
-            amount: new Prisma.Decimal(amount.toString()),
-            currency: input.currency.toUpperCase(),
-            dueDate,
-            status: 'BILLED',
-            cardStatementId: statementId,
-          },
-        });
+      // Cada parcela é um evento no livro, ligado à sua origem única.
+      await this.ledger.createTransactionsBatch(
+        amounts.map((amount, index) => ({
+          householdId,
+          kind: 'EXPENSE' as const,
+          description: `${input.description} (${index + 1}/${input.installmentCount})`,
+          date: cycles[index]!.dueDate,
+          merchantId,
+          cardStatementId: statementIds[index]!,
+          installmentId: installmentIds[index]!,
+          actorId,
+          postings: [
+            {
+              accountId: card.accountId,
+              amount: negate(amount.toString()).toString(),
+              currency: input.currency,
+            },
+            {
+              categoryId: input.categoryId,
+              amount: amount.toString(),
+              currency: input.currency,
+            },
+          ],
+        })),
+        tx,
+      );
 
-        // Cada parcela é um evento no livro, ligado à sua origem única.
-        await this.ledger.createTransaction(
-          {
-            householdId,
-            kind: 'EXPENSE',
-            description: `${input.description} (${index + 1}/${input.installmentCount})`,
-            date: dueDate,
-            merchantId,
-            cardStatementId: statementId,
-            installmentId,
-            actorId,
-            postings: [
-              {
-                accountId: card.accountId,
-                amount: negate(amount.toString()).toString(),
-                currency: input.currency,
-              },
-              {
-                categoryId: input.categoryId,
-                amount: amount.toString(),
-                currency: input.currency,
-              },
-            ],
-          },
-          tx,
-        );
-
-        await this.cards.recalculateStatement(statementId, tx);
-      }
+      await this.cards.recalculateCard(input.cardId, tx);
 
       await tx.auditEvent.create({
         data: {
@@ -1566,6 +1576,26 @@ export class TransactionsService {
   }
 
   /**
+   * Validates the optional original amount of a card purchase (issue #2). Returns
+   * it normalised, or null when the purchase is not in another currency.
+   */
+  private originalOf(input: { amount: string; currency: string; originalAmount?: string; originalCurrency?: string }) {
+    if (input.originalAmount === undefined && input.originalCurrency === undefined) return null;
+    if (!input.originalAmount || !input.originalCurrency) {
+      throw new BadRequestException('Indique o valor e a moeda originais, ou nenhum dos dois.');
+    }
+    const currency = input.originalCurrency.toUpperCase();
+    if (currency === input.currency.toUpperCase()) {
+      throw new BadRequestException('A moeda original tem de ser diferente da moeda do cartão.');
+    }
+    assertCurrencyPrecision(input.originalAmount, currency, 'originalAmount');
+    if (!toDecimal(input.originalAmount).greaterThan(0)) {
+      throw new BadRequestException('O valor original tem de ser positivo.');
+    }
+    return { amount: toMoneyString(input.originalAmount), currency };
+  }
+
+  /**
    * Replays a transaction if the same idempotency key was used before.
    * Returns null if no previous transaction with this key exists.
    * Throws ConflictException if the key exists but with different data.
@@ -1577,6 +1607,8 @@ export class TransactionsService {
     expectedDate: Date,
     expectedAccountLines: Array<[accountId: string, amount: string]>,
     expectedCategoryId?: string,
+    /** Null when the purchase has no original currency: a stored one would then differ. */
+    expectedOriginal: { amount: string; currency: string } | null = null,
   ): Promise<{ id: string; cardStatementId?: string } | null> {
     if (!idempotencyKey) return null;
 
@@ -1596,12 +1628,25 @@ export class TransactionsService {
       .filter((p) => p.accountId)
       .map((p) => [p.accountId!, p.amount.toString()] as [string, string]);
 
+    // A row without an original currency has no original amount, whether the column is null or absent.
+    const stored =
+      found.originalCurrency && found.originalAmount
+        ? { amount: found.originalAmount.toString(), currency: found.originalCurrency }
+        : null;
+    const originalSame =
+      expectedOriginal === null
+        ? stored === null
+        : stored !== null &&
+          stored.currency === expectedOriginal.currency &&
+          new Prisma.Decimal(stored.amount).equals(toDecimal(expectedOriginal.amount).toString());
+
     const same =
       found.kind === expectedKind &&
       found.status !== 'CANCELLED' &&
       found.date.getTime() === expectedDate.getTime() &&
       (expectedCategoryId === undefined || found.postings.some((p) => p.categoryId === expectedCategoryId)) &&
-      lines(expectedAccountLines) === lines(actualAccountLines);
+      lines(expectedAccountLines) === lines(actualAccountLines) &&
+      originalSame;
 
     if (!same) {
       throw new ConflictException(

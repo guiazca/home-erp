@@ -2,7 +2,6 @@
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { AnnualReportPage } from './AnnualReportPage';
 import { CalendarPage, MatchCharge } from './CalendarPage';
 import { ImportPage } from './ImportPage';
@@ -25,7 +24,7 @@ const FAILED = { status: 500, body: { title: 'Erro', status: 500, detail: 'Falha
 const empty = { body: [] };
 const emptyPage = { body: { items: [], nextCursor: null } };
 
-const render = (page: ReactElement) => renderWithClient(<MemoryRouter>{page}</MemoryRouter>);
+const render = (page: ReactElement) => renderWithClient(page);
 const alertsText = () => screen.getAllByRole('alert').map((a) => a.textContent).join(' ');
 
 const MONTHLY = {

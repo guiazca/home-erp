@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me, type ReportingRate } from '../lib/api';
 import { dec, formatDate, formatRate, todayIso } from '../lib/format';
-import { ErrorAlert } from '../ui';
+import { ErrorAlert, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { canWrite } from '../lib/permissions';
 
 /**
@@ -43,6 +43,7 @@ export function RatesPage({ me }: { me: Me }) {
   });
   const error = create.error instanceof ApiError ? create.error.problem : null;
 
+  const dirty = useIsDirty([fromCurrency, toCurrency, rate, referenceDate, source]);
   return (
     <>
       <div className="page-header">
@@ -58,6 +59,8 @@ export function RatesPage({ me }: { me: Me }) {
         </div>
       )}
       {writable && (
+      <>
+        <UnsavedChangesGuard dirty={dirty} />
       <form
         className="card"
         onSubmit={(e) => {
@@ -91,6 +94,7 @@ export function RatesPage({ me }: { me: Me }) {
           {create.isPending ? 'A registar…' : 'Registar taxa'}
         </button>
       </form>
+      </>
       )}
 
       {isLoading ? (

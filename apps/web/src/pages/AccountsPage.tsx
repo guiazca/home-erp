@@ -1,4 +1,4 @@
-import { ConfirmDialog, DecimalInput, ErrorAlert } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert, UnsavedChangesGuard } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type Me } from '../lib/api';
@@ -47,6 +47,7 @@ export function AccountsPage({ me }: { me: Me }) {
   const [institutionName, setInstitutionName] = useState('');
   const [openingBalance, setOpeningBalance] = useState('0');
   const [holderPersonId, setHolder] = useState('');
+  const createDirty = name !== '' || institutionName !== '' || openingBalance !== '0' || holderPersonId !== '';
 
   const create = useMutation({
     mutationFn: () =>
@@ -91,6 +92,8 @@ export function AccountsPage({ me }: { me: Me }) {
       </div>
 
       {showForm && canWrite(me) && (
+        <>
+        <UnsavedChangesGuard dirty={createDirty} />
         <form
           className="card"
           style={{ marginBottom: 'var(--space-5)' }}
@@ -174,6 +177,7 @@ export function AccountsPage({ me }: { me: Me }) {
             {create.isPending ? 'A criar…' : 'Criar conta'}
           </button>
         </form>
+        </>
       )}
 
       {accountsQuery.isError ? (
@@ -335,6 +339,12 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
   const [openingBalance, setOpeningBalance] = useState(storedBalance);
   const [holderPersonId, setHolder] = useState(account.holderPersonId ?? '');
   const canEditBalance = account.hasMovements === false;
+  const editorDirty =
+    name !== account.name ||
+    notes !== (account.notes ?? '') ||
+    institutionName !== (account.institutionName ?? '') ||
+    openingBalance !== storedBalance ||
+    holderPersonId !== (account.holderPersonId ?? '');
 
   const save = useMutation({
     mutationFn: () =>
@@ -360,6 +370,8 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
   const isConflict = save.error instanceof ApiError && save.error.status === 409;
 
   return (
+    <>
+      <UnsavedChangesGuard dirty={editorDirty} />
     <form
       className="card"
       style={{ marginBottom: 'var(--space-5)' }}
@@ -436,6 +448,7 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
         Cancelar
       </button>
     </form>
+    </>
   );
 }
 
