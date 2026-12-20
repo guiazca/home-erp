@@ -151,7 +151,7 @@ export class LedgerService {
     const [first] = inputs as [CreateTransactionInput];
     for (const input of inputs) {
       if (input.householdId !== first.householdId || input.kind !== first.kind) {
-        throw new BadRequestException('Um lote de transações tem de ser do mesmo household e do mesmo tipo.');
+        throw new BadRequestException({ message: 'Um lote de transações tem de ser do mesmo household e do mesmo tipo.', messageCode: 'LEDGER_BATCH_MIXED' });
       }
       this.assertBalanced(input.postings);
     }
@@ -241,7 +241,7 @@ export class LedgerService {
         );
       }
       if (toDecimal(posting.amount).isZero()) {
-        throw new BadRequestException('Uma linha não pode ter montante zero.');
+        throw new BadRequestException({ message: 'Uma linha não pode ter montante zero.', messageCode: 'LEDGER_LINE_ZERO_AMOUNT' });
       }
 
       const currency = posting.currency.toUpperCase();
@@ -308,10 +308,10 @@ export class LedgerService {
 
     if (input.kind === 'BENEFIT_LOAD') {
       if (benefitLines.length === 0 || benefitLines.length !== accountLines.length) {
-        throw new BadRequestException('Um carregamento de benefício só se lança num cartão de benefício.');
+        throw new BadRequestException({ message: 'Um carregamento de benefício só se lança num cartão de benefício.', messageCode: 'LEDGER_TOP_UP_NOT_BENEFIT_CARD' });
       }
       if (benefitLines.some((p) => toDecimal(p.amount).isNegative())) {
-        throw new BadRequestException('Um carregamento só aumenta o saldo do cartão.');
+        throw new BadRequestException({ message: 'Um carregamento só aumenta o saldo do cartão.', messageCode: 'LEDGER_TOP_UP_DIRECTION' });
       }
       return;
     }
@@ -321,7 +321,7 @@ export class LedgerService {
     if (input.kind === 'TRANSFER') {
       // A self-funded top-up is a transfer in one currency (ADR-0017 §6).
       if (new Set(input.postings.map((p) => p.currency.toUpperCase())).size > 1) {
-        throw new BadRequestException('Um cartão de benefício só se carrega a partir de uma conta na mesma moeda.');
+        throw new BadRequestException({ message: 'Um cartão de benefício só se carrega a partir de uma conta na mesma moeda.', messageCode: 'LEDGER_TOP_UP_CURRENCY' });
       }
       // Self-funded top-up only: money goes in, never out.
       if (benefitLines.some((p) => toDecimal(p.amount).isNegative())) {
@@ -358,7 +358,7 @@ export class LedgerService {
         where: { id: { in: accountIds }, householdId },
       });
       if (count !== accountIds.length) {
-        throw new NotFoundException('Conta não encontrada.');
+        throw new NotFoundException({ message: 'Conta não encontrada.', messageCode: 'LEDGER_ACCOUNT_NOT_FOUND' });
       }
     }
 
@@ -367,7 +367,7 @@ export class LedgerService {
         where: { id: { in: categoryIds }, householdId },
       });
       if (count !== categoryIds.length) {
-        throw new NotFoundException('Categoria não encontrada.');
+        throw new NotFoundException({ message: 'Categoria não encontrada.', messageCode: 'LEDGER_CATEGORY_NOT_FOUND' });
       }
     }
   }
@@ -378,7 +378,7 @@ export class LedgerService {
       where: { id: accountId, householdId },
       select: { openingBalance: true, currency: true },
     });
-    if (!account) throw new NotFoundException('Conta não encontrada.');
+    if (!account) throw new NotFoundException({ message: 'Conta não encontrada.', messageCode: 'LEDGER_ACCOUNT_NOT_FOUND' });
 
     // Only postings in the account's own currency (see AccountsService).
     const sum = await this.prisma.posting.aggregate({
