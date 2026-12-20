@@ -1,0 +1,10 @@
+{
+  "ASSET_NOT_FOUND": "Ativo não encontrado.",
+  "INVESTMENT_NAME_EMPTY": "O nome não pode estar vazio.",
+  "ASSET_CHANGED_CONCURRENTLY": "O ativo foi alterado entretanto. Atualize e tente de novo.",
+  "ASSET_CODE_TAKEN": "Já existe um ativo desta classe com esse código.",
+  "PORTFOLIO_NOT_FOUND": "Carteira não encontrada.",
+  "PORTFOLIO_CHANGED_CONCURRENTLY": "A carteira foi alterada entretanto. Atualize e tente de novo.",
+  "INVESTMENT_INSTITUTION_NOT_FOUND": "Instituição não encontrada.",
+  "PORTFOLIO_NAME_TAKEN": "Já existe uma carteira com esse nome."
+}

@@ -41,13 +41,13 @@ export class AssetsService {
 
   async findOne(householdId: string, id: string) {
     const asset = await this.prisma.investmentAsset.findFirst({ where: { id, householdId } });
-    if (!asset) throw new NotFoundException('Ativo não encontrado.');
+    if (!asset) throw new NotFoundException({ message: 'Ativo não encontrado.', messageCode: 'ASSET_NOT_FOUND' });
     return asset;
   }
 
   async create(householdId: string, input: CreateAssetInput, actorId?: string) {
     const name = input.name.trim();
-    if (!name) throw new BadRequestException('O nome não pode estar vazio.');
+    if (!name) throw new BadRequestException({ message: 'O nome não pode estar vazio.', messageCode: 'INVESTMENT_NAME_EMPTY' });
     const errors = validateAssetFields(input);
     if (errors.length > 0) throw new BadRequestException(errors.join(' '));
 
@@ -98,7 +98,7 @@ export class AssetsService {
     const data: Prisma.InvestmentAssetUncheckedUpdateInput = {};
     if (input.name !== undefined) {
       const name = input.name.trim();
-      if (!name) throw new BadRequestException('O nome não pode estar vazio.');
+      if (!name) throw new BadRequestException({ message: 'O nome não pode estar vazio.', messageCode: 'INVESTMENT_NAME_EMPTY' });
       data.name = name;
     }
     if (input.issuer !== undefined) data.issuer = input.issuer?.trim() || null;
@@ -110,7 +110,7 @@ export class AssetsService {
 
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.investmentAsset.updateMany({ where: { id, householdId }, data });
-      if (count !== 1) throw new NotFoundException('Ativo não encontrado.');
+      if (count !== 1) throw new NotFoundException({ message: 'Ativo não encontrado.', messageCode: 'ASSET_NOT_FOUND' });
       await this.audit(tx, householdId, 'investment.asset.updated', id, changed, actorId);
     });
     return this.findOne(householdId, id);
@@ -138,7 +138,7 @@ export class AssetsService {
     }
     return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.investmentAsset.updateMany({ where: { id, householdId, status: from }, data: { status: to } });
-      if (count !== 1) throw new ConflictException('O ativo foi alterado entretanto. Atualize e tente de novo.');
+      if (count !== 1) throw new ConflictException({ message: 'O ativo foi alterado entretanto. Atualize e tente de novo.', messageCode: 'ASSET_CHANGED_CONCURRENTLY' });
       await this.audit(tx, householdId, action, id, ['status'], actorId);
       return { id, status: to };
     });
@@ -146,7 +146,7 @@ export class AssetsService {
 
   private translate(e: unknown): unknown {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-      return new ConflictException('Já existe um ativo desta classe com esse código.');
+      return new ConflictException({ message: 'Já existe um ativo desta classe com esse código.', messageCode: 'ASSET_CODE_TAKEN' });
     }
     return e;
   }
