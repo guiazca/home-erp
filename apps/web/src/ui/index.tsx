@@ -119,9 +119,17 @@ export function StatCard({ label, value, hint, tone }: { label: string; value: R
 
 // --- Fields -------------------------------------------------------------------
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string, describedBy?: string) => ReactNode }) {
+/**
+ * Ids for one field: the input's id and, when there is a hint, the id of the hint text.
+ * For inputs that `Field` does not wrap, so the hint is linked the same way.
+ */
+export function useFieldIds(hint?: string): { id: string; hintId?: string } {
   const id = useId();
-  const hintId = hint ? `${id}-hint` : undefined;
+  return { id, hintId: hint ? `${id}-hint` : undefined };
+}
+
+export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string, describedBy?: string) => ReactNode }) {
+  const { id, hintId } = useFieldIds(hint);
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
@@ -262,8 +270,7 @@ export function Checkbox({
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
-  const id = useId();
-  const hintId = hint ? `${id}-hint` : undefined;
+  const { id, hintId } = useFieldIds(hint);
   return (
     <div className="checkbox">
       <input
@@ -294,6 +301,7 @@ export function FormCard({
   error,
   onSubmit,
   onCancel,
+  actions,
   children,
 }: {
   title: string;
@@ -303,6 +311,8 @@ export function FormCard({
   error?: unknown;
   onSubmit: () => void;
   onCancel?: () => void;
+  /** Extra actions after the submit and cancel buttons, for example a secondary action of the form. */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   const titleId = useId();
@@ -328,6 +338,7 @@ export function FormCard({
             Cancelar
           </Button>
         )}
+        {actions}
       </div>
     </form>
   );

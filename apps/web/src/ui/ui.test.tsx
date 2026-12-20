@@ -22,6 +22,7 @@ import {
   StatCard,
   TextField,
   problemMessage,
+  useFieldIds,
 } from '.';
 import { ApiError } from '../lib/api';
 import { amountRule } from '../lib/amount';
@@ -156,6 +157,41 @@ describe('ui components', () => {
     rerender(<FormCard title="Criar" onSubmit={onSubmit} pending><span /></FormCard>);
     fireEvent.submit(screen.getByRole('form', { name: 'Criar' }));
     expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it('FormCard shows extra actions after the submit and cancel buttons', () => {
+    const onArchive = vi.fn();
+    render(
+      <FormCard title="Editar" onSubmit={() => {}} onCancel={() => {}} actions={<button type="button" onClick={onArchive}>Arquivar</button>}>
+        <span />
+      </FormCard>,
+    );
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Guardar', 'Cancelar', 'Arquivar']);
+    fireEvent.click(screen.getByRole('button', { name: 'Arquivar' }));
+    expect(onArchive).toHaveBeenCalledOnce();
+  });
+
+  it('useFieldIds links a raw input to its hint, with ids that differ between fields', () => {
+    function RawField({ hint }: { hint: string }) {
+      const { id, hintId } = useFieldIds(hint);
+      return (
+        <>
+          <label htmlFor={id}>Quantia</label>
+          <input id={id} aria-describedby={hintId} />
+          <span id={hintId}>{hint}</span>
+        </>
+      );
+    }
+    render(
+      <>
+        <RawField hint="Em euros" />
+        <RawField hint="Em dólares" />
+      </>,
+    );
+    const fields = screen.getAllByLabelText('Quantia');
+    const firstDescribedBy = fields[0]!.getAttribute('aria-describedby')!;
+    expect(firstDescribedBy).not.toBe(fields[1]!.getAttribute('aria-describedby'));
+    expect(document.getElementById(firstDescribedBy)?.textContent).toBe('Em euros');
   });
 
   it('QueryState and ErrorAlert cover loading, error and data', () => {

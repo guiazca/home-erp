@@ -29,3 +29,7 @@ export const ComErro: Story = {
     ),
   },
 };
+// Ação extra de exemplo, depois de Guardar e Cancelar.
+export const ComAcoes: Story = {
+  args: { actions: <button type="button" className="secondary">Arquivar conta</button> },
+};
