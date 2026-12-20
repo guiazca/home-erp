@@ -1,6 +1,8 @@
 import type { Dispatch, SetStateAction } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { BackupSchedule, BackupStatus, Me } from '../lib/api';
-import { formatBytes, formatDateTime, problem, WEEKDAYS } from './backup-display';
+import { Alert, Button } from '../ui';
+import { formatBytes, formatDateTime, problem, WEEKDAY_KEYS } from './backup-display';
 
 type Dest = BackupStatus['destinations'][number] | undefined;
 
@@ -42,6 +44,7 @@ export function BackupScheduleForm({
   setDirty,
   save,
 }: ScheduleFormProps) {
+  const { t } = useTranslation('backup');
   return (
     <form
       className="card stack"
@@ -52,37 +55,35 @@ export function BackupScheduleForm({
       }}
       onChange={() => setDirty(true)}
     >
-      <h2 style={{ margin: 0 }}>Destino, agendamento e retenção</h2>
+      <h2 style={{ margin: 0 }}>{t('schedule.title')}</h2>
       <div className="form-row">
         <div className="field">
-          <label htmlFor="bk-dest">Destino no servidor</label>
+          <label htmlFor="bk-dest">{t('schedule.destination')}</label>
           <select id="bk-dest" value={destId} onChange={(e) => setDestId(e.target.value)}>
             {st.destinations.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.id}
-                {d.ok ? '' : ' (indisponível)'}
+                {d.ok ? '' : t('schedule.destinationUnavailable')}
               </option>
             ))}
           </select>
-          <span className="small muted">
-            Só os destinos autorizados na instalação (BACKUP_DESTINATIONS). Não se escrevem caminhos aqui.
-          </span>
+          <span className="small muted">{t('schedule.destinationHint')}</span>
         </div>
         <div className="field">
-          <label htmlFor="bk-kind">Backups automáticos</label>
+          <label htmlFor="bk-kind">{t('schedule.automatic')}</label>
           <select id="bk-kind" value={kind} onChange={(e) => setKind(e.target.value as BackupSchedule['kind'])}>
-            <option value="off">Desligados</option>
-            <option value="daily">Diários</option>
-            <option value="weekly">Semanais</option>
+            <option value="off">{t('schedule.off')}</option>
+            <option value="daily">{t('schedule.daily')}</option>
+            <option value="weekly">{t('schedule.weekly')}</option>
           </select>
         </div>
         {kind === 'weekly' && (
           <div className="field">
-            <label htmlFor="bk-weekday">Dia da semana</label>
+            <label htmlFor="bk-weekday">{t('schedule.weekday')}</label>
             <select id="bk-weekday" value={weekday} onChange={(e) => setWeekday(Number(e.target.value))}>
-              {WEEKDAYS.map((d, i) => (
-                <option key={d} value={i}>
-                  {d}
+              {WEEKDAY_KEYS.map((key, i) => (
+                <option key={key} value={i}>
+                  {t(`weekdays.${key}`)}
                 </option>
               ))}
             </select>
@@ -90,12 +91,12 @@ export function BackupScheduleForm({
         )}
         {kind !== 'off' && (
           <div className="field">
-            <label htmlFor="bk-time">Hora ({st.timezone})</label>
+            <label htmlFor="bk-time">{t('schedule.time', { timezone: st.timezone })}</label>
             <input id="bk-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} required />
           </div>
         )}
         <div className="field">
-          <label htmlFor="bk-keep">Retenção (backups a manter)</label>
+          <label htmlFor="bk-keep">{t('schedule.keep')}</label>
           <input id="bk-keep" type="number" min={1} max={365} value={keepLast} onChange={(e) => setKeepLast(e.target.value)} required />
         </div>
       </div>
@@ -103,28 +104,28 @@ export function BackupScheduleForm({
         <p className="small muted" style={{ margin: 0 }}>
           {dest.ok ? (
             <>
-              Destino utilizável
-              {dest.freeBytes !== null && ` — ${formatBytes(dest.freeBytes)} livres de ${formatBytes(dest.totalBytes)}`}.
+              {t('schedule.usable')}
+              {dest.freeBytes !== null &&
+                t('schedule.free', { free: formatBytes(dest.freeBytes), total: formatBytes(dest.totalBytes) })}
+              .
             </>
           ) : (
-            <span className="negative">Destino indisponível: {dest.problem}</span>
+            <span className="negative">{t('schedule.unusable', { problem: dest.problem })}</span>
           )}
         </p>
       )}
       <p className="small muted" style={{ margin: 0 }}>
         {st.config.schedule.kind === 'off'
-          ? 'Sem backups automáticos.'
-          : `Próximo backup automático: ${formatDateTime(st.config.nextRun, locale)}. Corre no servidor, sem precisar de nenhum browser aberto.`}{' '}
-        Os backups automáticos e manuais mais antigos que os {st.config.retention.keepLast} mais recentes são apagados depois de
-        cada backup verificado, exceto o mais recente que passou um ensaio de restauro. Os backups de segurança pré-restauro
-        e as pastas incompletas ou com data futura nunca são apagados automaticamente.
+          ? t('schedule.noAutomatic')
+          : t('schedule.nextAutomatic', { date: formatDateTime(st.config.nextRun, locale) })}{' '}
+        {t('schedule.retention', { keep: st.config.retention.keepLast })}
       </p>
-      {problem(save.error) && <div className="alert alert--error" role="alert">{problem(save.error)}</div>}
+      {problem(save.error, t('unexpected')) && <Alert>{problem(save.error, t('unexpected'))}</Alert>}
       <div className="row">
-        <button type="submit" disabled={save.isPending || !dirty}>
-          {save.isPending ? 'A guardar…' : 'Guardar'}
-        </button>
-        {save.isSuccess && !dirty && <span className="small positive">Guardado.</span>}
+        <Button type="submit" disabled={!dirty} busy={save.isPending} busyLabel={t('schedule.saving')}>
+          {t('schedule.save')}
+        </Button>
+        {save.isSuccess && !dirty && <span className="small positive">{t('schedule.saved')}</span>}
       </div>
     </form>
   );

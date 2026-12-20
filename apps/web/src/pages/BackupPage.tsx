@@ -17,7 +17,7 @@ import { BackupJobsHistory } from './BackupJobsHistory';
 import { BackupRestoreForm } from './BackupRestoreForm';
 import { BackupScheduleForm } from './BackupScheduleForm';
 import { BackupSetsTable } from './BackupSetsTable';
-import { acksShownFor, formatDateTime, JOB_KIND, JOB_STATUS, pad, problem } from './backup-display';
+import { acksShownFor, formatDateTime, JOB_STATUS_BADGE, pad, problem } from './backup-display';
 
 export { acksShownFor } from './backup-display';
 
@@ -179,7 +179,7 @@ export function BackupPage({ me }: { me: Me }) {
       <>
         <PageHeader />
         <div className="card empty">
-          <p>{forbidden ? t('forbidden') : (problem(status.error) ?? t('unreachable'))}</p>
+          <p>{forbidden ? t('forbidden') : (problem(status.error, t('unexpected')) ?? t('unreachable'))}</p>
           {!forbidden && (
             <p className="small">
               {t('containerHint', {
@@ -243,11 +243,11 @@ export function BackupPage({ me }: { me: Me }) {
         </div>
         {running && (
           <p className="small" role="status">
-            <span className={`badge ${JOB_STATUS.running.badge}`}>{t('now.inProgress')}</span> {JOB_KIND[running.kind]}
+            <span className={`badge ${JOB_STATUS_BADGE.running}`}>{t('now.inProgress')}</span> {t(`jobKind.${running.kind}`)}
             {running.phase ? t('now.phase', { phase: running.phase }) : ''}
           </p>
         )}
-        {problem(runNow.error) && <Alert>{problem(runNow.error)}</Alert>}
+        {problem(runNow.error, t('unexpected')) && <Alert>{problem(runNow.error, t('unexpected'))}</Alert>}
       </div>
 
       {/* ---------------- Destino e agendamento ---------------- */}
@@ -282,7 +282,7 @@ export function BackupPage({ me }: { me: Me }) {
         rehearse={rehearse}
         onRestore={toggleRestore}
       />
-      {(problem(verify.error) || problem(rehearse.error)) && <Alert>{problem(verify.error) ?? problem(rehearse.error)}</Alert>}
+      {(problem(verify.error, t('unexpected')) || problem(rehearse.error, t('unexpected'))) && <Alert>{problem(verify.error, t('unexpected')) ?? problem(rehearse.error, t('unexpected'))}</Alert>}
 
       {restoring && writable && (
         <BackupRestoreForm
