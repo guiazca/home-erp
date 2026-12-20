@@ -63,7 +63,9 @@ db_state() {
 }
 
 # Source the actual function from production
-eval "$(sed -n '/^get_unique_stamp()/,/^}/p' "$DEPLOY_DIR/scripts/restore-live.sh")"
+defs="$(sed -n '/^get_unique_stamp()/,/^}/p' "$DEPLOY_DIR/scripts/restore-live.sh")"
+[[ "$defs" == *'get_unique_stamp()'* ]] || { echo "✗ FAILED: get_unique_stamp() not found in restore-live.sh"; exit 1; }
+eval "$defs"
 
 echo "✅ TEST 1: Normal operation (no collisions)"
 _collision_restore_db="none"
@@ -144,7 +146,9 @@ rc=0; output=$(get_unique_stamp 2>&1) || rc=$?
 STAMP7="$output"
 [[ $rc -eq 0 ]] || { echo "   ✗ FAILED: Exit code $rc"; exit 1; }
 [[ "$STAMP7" != "$STAMP1" ]] || { echo "   ✗ FAILED: Expected a collision stamp"; exit 1; }
-eval "$(sed -n '/^pre_restore_where()/p' "$DEPLOY_DIR/scripts/lib.sh")"
+defs="$(sed -n '/^pre_restore_where()/p' "$DEPLOY_DIR/scripts/lib.sh")"
+[[ "$defs" == *'pre_restore_where()'* ]] || { echo "✗ FAILED: pre_restore_where() not found in lib.sh"; exit 1; }
+eval "$defs"
 copy_sql="$(pre_restore_where homeerp_test)"
 copy_re="${copy_sql#*\'}"; copy_re="${copy_re%\'}"
 [[ "homeerp_test_pre_restore_$STAMP1" =~ $copy_re ]] || { echo "   ✗ FAILED: Plain copy name not recognised"; exit 1; }

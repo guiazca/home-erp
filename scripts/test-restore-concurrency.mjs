@@ -161,7 +161,7 @@ try {
     `;
 
     // Run the script - lock should be acquired
-    const r = sh(`bash -c '${testScript}'`);
+    const r = sh(testScript);
     if (r.status === 0 && r.stdout.includes('lock_acquired')) {
       return true;
     }
