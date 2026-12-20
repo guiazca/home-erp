@@ -92,14 +92,14 @@ export function CardsPage({ me }: { me: Me }) {
           >
             {error && <Alert>{error.detail ?? error.title}</Alert>}
             <div className="form-row">
-              <TextField label={t('form.name')} value={name} onChange={(e) => setName(e.target.value)} required />
+              <TextField label={t('form.name')} value={name} onChange={setName} required />
               <TextField
                 label={t('form.closingDay')}
                 type="number"
                 min={1}
                 max={31}
                 value={closingDay}
-                onChange={(e) => setClosingDay(e.target.value)}
+                onChange={setClosingDay}
                 required
               />
               <TextField
@@ -108,13 +108,13 @@ export function CardsPage({ me }: { me: Me }) {
                 min={1}
                 max={31}
                 value={dueDay}
-                onChange={(e) => setDueDay(e.target.value)}
+                onChange={setDueDay}
                 required
               />
               <TextField
                 label={t('form.currency')}
                 value={currency}
-                onChange={(e) => setCurrency(e.target.value.toUpperCase())}
+                onChange={(v) => setCurrency(v.toUpperCase())}
                 maxLength={3}
                 required
                 pattern="[A-Za-z]{3}"
