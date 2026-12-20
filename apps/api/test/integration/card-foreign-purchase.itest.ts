@@ -19,6 +19,8 @@ afterAll(async () => {
 });
 
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
+/** The household's own owner: these calls test the household boundary, not holder visibility. */
+const OWNER = { role: 'OWNER', personId: null };
 
 async function world(label: string) {
   const H = await makeHousehold(prisma, label);
@@ -35,7 +37,7 @@ async function world(label: string) {
   ).id;
   const card = (await cards.create(h, { name: 'Cartão EUR', currency: 'EUR', closingDay: 20, dueDay: 28 })).id;
   const cardAccount = (await prisma.card.findUniqueOrThrow({ where: { id: card } })).accountId;
-  const debt = async () => (await accounts.listWithBalances(h)).find((a) => a.id === cardAccount)!.balance;
+  const debt = async () => (await accounts.listWithBalances(h, OWNER)).find((a) => a.id === cardAccount)!.balance;
   return { ...H, h, bank, card, cardAccount, debt };
 }
 
@@ -71,8 +73,8 @@ describe('issue #2: card purchase in another currency', () => {
       date: day('2026-11-04'),
       description: 'Compra no Brasil',
     });
-    const [statement] = await cards.listStatements(W.h, W.card, day('2026-11-20'));
-    const detail = await cards.statementDetail(W.h, statement!.id, day('2026-11-20'));
+    const [statement] = await cards.listStatements(W.h, W.card, OWNER, day('2026-11-20'));
+    const detail = await cards.statementDetail(W.h, statement!.id, OWNER, day('2026-11-20'));
     const foreign = detail.transactions.find((t) => t.description === 'Compra no Brasil')!;
     expect(foreign.amount).toBe('18.500000');
     expect(foreign.originalAmount).toBe('100.000000');

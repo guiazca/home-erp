@@ -76,7 +76,7 @@ describe('answers to a divergence alert', () => {
     const result = await inbox.answer(S.householdId, S.itemId, 'DONT_KNOW', undefined, newId());
 
     expect(result).toEqual({ id: S.itemId, answer: 'DONT_KNOW', status: 'OPEN' });
-    const open = await inbox.list(S.householdId);
+    const open = await inbox.list(S.householdId, { role: 'OWNER', personId: null });
     expect(open.items.map((i) => i.id)).toContain(S.itemId);
     expect(open.items.find((i) => i.id === S.itemId)).toMatchObject({ status: 'OPEN', answer: 'DONT_KNOW' });
     // A later, real answer still closes it.
@@ -127,8 +127,8 @@ describe('answers to a divergence alert', () => {
     await expect(inbox.answer(intruder.householdId, owner.itemId, 'UNDUE_CHARGE', undefined, newId())).rejects.toBeInstanceOf(NotFoundException);
 
     expect(await prisma.reviewItem.findUniqueOrThrow({ where: { id: owner.itemId } })).toEqual(before);
-    expect((await inbox.list(intruder.householdId)).items).toHaveLength(0);
-    expect((await inbox.list(owner.householdId)).items.map((i) => i.id)).toContain(owner.itemId);
+    expect((await inbox.list(intruder.householdId, { role: 'OWNER', personId: null })).items).toHaveLength(0);
+    expect((await inbox.list(owner.householdId, { role: 'OWNER', personId: null })).items.map((i) => i.id)).toContain(owner.itemId);
   });
 
   it('does not overwrite a concurrent decision: one of two simultaneous answers wins', async () => {
