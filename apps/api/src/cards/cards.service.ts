@@ -110,8 +110,7 @@ export class CardsService {
     });
     const sumByAccount = new Map(sums.map((s) => [s.accountId, s._sum.amount]));
 
-    return Promise.all(
-      cards.map(async (card) => {
+    return cards.map((card) => {
         // Saldo do passivo: negativo significa dívida.
         const balance = add(
           card.account.openingBalance.toString(),
@@ -141,8 +140,7 @@ export class CardsService {
           dueDay: card.dueDay,
           status: card.status,
         };
-      }),
-    );
+    });
   }
 
   async findOne(householdId: string, id: string) {
