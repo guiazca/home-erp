@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, type AnnualReport, type Me } from '../lib/api';
 import { formatDate, formatMoney, formatRate, todayIso } from '../lib/format';
-
-const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+import { Alert, EmptyState, Loading, StatCard, TextField } from '../ui';
 
 /**
  * Relatório anual. Totais por moeda original (sempre completos) e, à parte, o
@@ -11,6 +11,7 @@ const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', '
  * da API; este ecrã só apresenta.
  */
 export function AnnualReportPage({ me }: { me: Me }) {
+  const { t } = useTranslation('annualReport');
   const locale = me.household.locale;
   const [year, setYear] = useState(() => Number(todayIso().slice(0, 4)));
   // Free-text draft so intermediate values ("", "2", "202") can be typed; the report year
@@ -25,88 +26,82 @@ export function AnnualReportPage({ me }: { me: Me }) {
   return (
     <>
       <div className="page-header">
-        <h1>Relatório anual</h1>
+        <h1>{t('title')}</h1>
       </div>
       <div className="card">
-        <div className="field" style={{ maxWidth: '12rem' }}>
-          <label htmlFor="ann-year">Ano</label>
-          <input
-            id="ann-year"
+        <div className="annual-year">
+          <TextField
+            label={t('year')}
             type="number"
             min={2000}
             max={2100}
             value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              const n = Number(e.target.value);
+            onChange={(value) => {
+              setDraft(value);
+              const n = Number(value);
               if (Number.isInteger(n) && n >= 2000 && n <= 2100) setYear(n);
             }}
           />
         </div>
-        <div className="row" style={{ marginTop: 'var(--space-3)' }}>
+        <div className="row annual-actions">
           <a className="button" href={`/api/v1/reports/export/annual?year=${year}`} download>
-            Descarregar CSV do ano
+            {t('downloadCsv')}
           </a>
         </div>
       </div>
 
-      {isLoading && <div className="empty">A carregar…</div>}
-      {isError && (
-        <div className="alert alert--error" role="alert">
-          Não foi possível carregar o relatório.
-        </div>
-      )}
+      {isLoading && <Loading />}
+      {isError && !data && <Alert>{t('loadError')}</Alert>}
 
       {data && (
-        <div className="stack" style={{ marginTop: 'var(--space-4)' }}>
-          {data.byCurrency.length === 0 && <div className="card empty">Sem movimentos neste ano.</div>}
+        <div className="stack annual-results">
+          {data.byCurrency.length === 0 && <EmptyState title={t('empty')} />}
           {data.byCurrency.map((c) => (
             <section className="card" key={c.currency} data-testid={`annual-${c.currency}`}>
               <h2>{c.currency}</h2>
               <div className="grid grid--stats">
-                <div>
-                  <div className="stat__label">Receitas</div>
-                  <div className="stat__value positive">{formatMoney(c.income, c.currency, locale)}</div>
-                  {c.previousYear && (
-                    <div className="stat__hint">Ano anterior: {formatMoney(c.previousYear.income, c.currency, locale)}</div>
-                  )}
-                </div>
-                <div>
-                  <div className="stat__label">Despesas brutas</div>
-                  <div className="stat__value">{formatMoney(c.grossExpenses, c.currency, locale)}</div>
-                </div>
-                <div>
-                  <div className="stat__label">Reembolsos</div>
-                  <div className="stat__value">{formatMoney(c.refunds, c.currency, locale)}</div>
-                </div>
-                <div>
-                  <div className="stat__label">Despesas líquidas</div>
-                  <div className="stat__value negative">{formatMoney(c.expenses, c.currency, locale)}</div>
-                  {c.previousYear && (
-                    <div className="stat__hint">Ano anterior: {formatMoney(c.previousYear.expenses, c.currency, locale)}</div>
-                  )}
-                </div>
-                <div>
-                  <div className="stat__label">Líquido</div>
-                  <div className="stat__value">{formatMoney(c.net, c.currency, locale)}</div>
-                </div>
+                <StatCard
+                  label={t('income')}
+                  value={formatMoney(c.income, c.currency, locale)}
+                  tone="positive"
+                  hint={
+                    c.previousYear &&
+                    t('previousYear', {
+                      value: formatMoney(c.previousYear.income, c.currency, locale),
+                    })
+                  }
+                />
+                <StatCard label={t('grossExpenses')} value={formatMoney(c.grossExpenses, c.currency, locale)} />
+                <StatCard label={t('refunds')} value={formatMoney(c.refunds, c.currency, locale)} />
+                <StatCard
+                  label={t('expenses')}
+                  value={formatMoney(c.expenses, c.currency, locale)}
+                  tone="negative"
+                  hint={
+                    c.previousYear &&
+                    t('previousYear', {
+                      value: formatMoney(c.previousYear.expenses, c.currency, locale),
+                    })
+                  }
+                />
+                <StatCard label={t('net')} value={formatMoney(c.net, c.currency, locale)} />
               </div>
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Mês</th>
-                      <th className="num">Receitas</th>
-                      <th className="num">Despesas brutas</th>
-                      <th className="num">Reembolsos</th>
-                      <th className="num">Despesas líquidas</th>
-                      <th className="num">Líquido</th>
+                      <th>{t('month')}</th>
+                      <th className="num">{t('income')}</th>
+                      <th className="num">{t('grossExpenses')}</th>
+                      <th className="num">{t('refunds')}</th>
+                      <th className="num">{t('expenses')}</th>
+                      <th className="num">{t('net')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {c.months.map((m) => (
                       <tr key={m.month}>
-                        <td>{MONTHS[m.month - 1]}</td>
+                        <td>{t(`months.${m.month}`)}</td>
                         <td className="num">{formatMoney(m.income, c.currency, locale)}</td>
                         <td className="num">{formatMoney(m.grossExpenses, c.currency, locale)}</td>
                         <td className="num">{formatMoney(m.refunds, c.currency, locale)}</td>
@@ -121,49 +116,44 @@ export function AnnualReportPage({ me }: { me: Me }) {
           ))}
 
           <section className="card">
-            <h2>Resumo na moeda base ({data.baseCurrency})</h2>
+            <h2>{t('baseSummary', { currency: data.baseCurrency })}</h2>
             <div className="grid grid--stats">
-              <div>
-                <div className="stat__label">Receitas</div>
-                <div className="stat__value positive">{base(data.income)}</div>
-              </div>
-              <div>
-                <div className="stat__label">Despesas brutas</div>
-                <div className="stat__value">{base(data.grossExpenses)}</div>
-              </div>
-              <div>
-                <div className="stat__label">Reembolsos</div>
-                <div className="stat__value">{base(data.refunds)}</div>
-              </div>
-              <div>
-                <div className="stat__label">Despesas líquidas</div>
-                <div className="stat__value negative">{base(data.expenses)}</div>
-              </div>
-              <div>
-                <div className="stat__label">Líquido</div>
-                <div className="stat__value">{base(data.net)}</div>
-              </div>
+              <StatCard label={t('income')} value={base(data.income)} tone="positive" />
+              <StatCard label={t('grossExpenses')} value={base(data.grossExpenses)} />
+              <StatCard label={t('refunds')} value={base(data.refunds)} />
+              <StatCard label={t('expenses')} value={base(data.expenses)} tone="negative" />
+              <StatCard label={t('net')} value={base(data.net)} />
             </div>
             {data.unconvertedCount > 0 && (
-              <div className="alert alert--warning" role="alert">
-                {data.unconvertedCount} movimento(s) sem taxa de câmbio válida ficaram de fora deste resumo:{' '}
-                {data.unconverted
-                  .map(
-                    (u) =>
-                      `${u.currency} — receitas ${formatMoney(u.income, u.currency, locale)}, despesas ${formatMoney(u.expenses, u.currency, locale)}`,
-                  )
-                  .join('; ')}
-                . Este total não é completo.
-              </div>
+              <Alert tone="warning">
+                {t('unconvertedNotice', {
+                  count: data.unconvertedCount,
+                  items: data.unconverted
+                    .map((u) =>
+                      t('unconvertedItem', {
+                        currency: u.currency,
+                        income: formatMoney(u.income, u.currency, locale),
+                        expenses: formatMoney(u.expenses, u.currency, locale),
+                      }),
+                    )
+                    .join('; '),
+                })}
+              </Alert>
             )}
             {data.ratesUsed.length > 0 && (
               <div className="small muted">
-                <p>Conversões com taxas manuais ({data.conversionPolicy}):</p>
+                <p>{t('conversionsIntro', { policy: data.conversionPolicy })}</p>
                 <ul>
                   {data.ratesUsed.map((r) => (
                     <li key={`${r.fromCurrency}-${r.referenceDate}-${r.rate}`}>
-                      1 {r.fromCurrency} = {formatRate(r.rate)} {r.toCurrency} (de {formatDate(r.referenceDate, locale)}; fonte: {r.source};{' '}
-                      {r.movements} movimento(s))
+                      {t('rateLine', {
+                        from: r.fromCurrency,
+                        rate: formatRate(r.rate),
+                        to: r.toCurrency,
+                        date: formatDate(r.referenceDate, locale),
+                        source: r.source,
+                        movements: r.movements,
+                      })}
                     </li>
                   ))}
                 </ul>

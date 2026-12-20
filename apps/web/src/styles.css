@@ -542,6 +542,19 @@ select {
   margin-top: var(--space-3);
 }
 
+/* Relatório anual: campo do ano com largura fixa e linha de ações abaixo dele. */
+.annual-year {
+  max-width: 12rem;
+}
+
+.annual-actions {
+  margin-top: var(--space-3);
+}
+
+.annual-results {
+  margin-top: var(--space-4);
+}
+
 .spread {
   display: flex;
   justify-content: space-between;
