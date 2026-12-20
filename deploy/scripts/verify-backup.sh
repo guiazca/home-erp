@@ -31,7 +31,7 @@ n="$(dump_tables db.dump)"
 echo "[verify] $n tabelas no dump"
 
 echo "[verify] arquivo de ficheiros legível"
-tar tzf files.tar.gz >/dev/null || die "files.tar.gz corrompido"
+check_archive_members files.tar.gz || die "files.tar.gz corrompido ou com membros não aceites"
 # A damaged set is intact as stored, which must not read as «this restores».
 damaged="$(damaged_originals .)"
 if [[ -n "$damaged" ]]; then
