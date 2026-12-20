@@ -395,6 +395,7 @@ section('13. Compatibilidade entre backup e sistema de destino');
 
   const meta = fs.readFileSync(path.join(dirOf(fresh), 'INFO.txt'), 'utf8');
   check('backup novo traz metadados (meta=2, versão, esquema)', true, /meta=2/.test(meta) && /app_version=\S+/.test(meta) && meta.includes(`schema_latest=${latestMig}`));
+  check('backup novo traz o INFO.txt coberto pelo manifesto (RV-04)', true, fs.readFileSync(path.join(dirOf(fresh), 'SHA256SUMS'), 'utf8').includes('INFO.txt'));
   check('backup novo inclui migrations.txt coberto pelo manifesto', true, fs.existsSync(path.join(dirOf(fresh), 'migrations.txt')) && fs.readFileSync(path.join(dirOf(fresh), 'SHA256SUMS'), 'utf8').includes('migrations.txt'));
   check('a lista do backup tem o último esquema', latestMig, fs.readFileSync(path.join(dirOf(fresh), 'migrations.txt'), 'utf8').trim().split('\n').pop());
   check('listagem: backup novo não é «antigo»', false, (await listBackups()).find((b) => b.name === fresh)?.legacy);
@@ -422,7 +423,7 @@ section('13. Compatibilidade entre backup e sistema de destino');
   check('backup antigo COM reconhecimento explícito: restaurado', 'succeeded', j.status);
 
   // b) metadados que discordam do dump
-  const tampered = clone(stamp(2), (d) => { const f = path.join(d, 'migrations.txt'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').trim().split('\n').slice(0, -1).join('\n') + '\n'); writeSums(d, ['db.dump', 'files.tar.gz', 'counts.txt', 'migrations.txt']); });
+  const tampered = clone(stamp(2), (d) => { const f = path.join(d, 'migrations.txt'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').trim().split('\n').slice(0, -1).join('\n') + '\n'); writeSums(d, ['db.dump', 'files.tar.gz', 'counts.txt', 'migrations.txt', 'INFO.txt']); });
   check('metadados adulterados (manifesto recalculado): verificação passa mas…', 'succeeded', (await waitJob((await A.post(`/backup/backups/${tampered}/verify`, {})).json.id)).status);
   j = await attempt(tampered, ['legacy', 'newer-version']);
   check('… o restauro é recusado por inconsistência (mesmo com reconhecimentos)', true, j.status === 'failed' && /adulterado/.test(j.error));

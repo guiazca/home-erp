@@ -75,10 +75,11 @@ function buildSet() {
   // An empty files archive, written by the same GNU tar the product uses.
   fs.writeFileSync(path.join(set, 'files.tar.gz'),
     execFileSync('docker', ['exec', PG, 'bash', '-c', 'mkdir -p /tmp/empty && tar czf - -C /tmp/empty .']));
-  const sums = ['db.dump', 'files.tar.gz', 'counts.txt', 'migrations.txt']
+  // INFO.txt first: the manifest has to cover it (meta=2 sets, RV-04).
+  fs.writeFileSync(path.join(set, 'INFO.txt'), 'created_utc=20260101T000000Z app_version=0.4.0 kind=regular meta=2\n');
+  const sums = ['db.dump', 'files.tar.gz', 'counts.txt', 'migrations.txt', 'INFO.txt']
     .map((f) => `${createHash('sha256').update(fs.readFileSync(path.join(set, f))).digest('hex')}  ${f}`);
   fs.writeFileSync(path.join(set, 'SHA256SUMS'), `${sums.join('\n')}\n`);
-  fs.writeFileSync(path.join(set, 'INFO.txt'), 'created_utc=20260101T000000Z app_version=0.4.0 kind=regular meta=2\n');
   docker('rm', '-f', '-v', PG);
 }
 
