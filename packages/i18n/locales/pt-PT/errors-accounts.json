@@ -1,0 +1,10 @@
+{
+  "ACCOUNT_NOT_FOUND": "Conta não encontrada.",
+  "ACCOUNT_INSTITUTION_NOT_FOUND": "Instituição não encontrada.",
+  "ACCOUNT_CREDIT_CARD_CREATE_ON_CARDS_PAGE": "Um cartão de crédito cria-se na página de cartões.",
+  "ACCOUNT_CARD_EDIT_ON_CARDS_PAGE": "A conta de um cartão edita-se na página de cartões.",
+  "ACCOUNT_NAME_EMPTY": "O nome não pode estar vazio.",
+  "ACCOUNT_OPENING_BALANCE_LOCKED": "O saldo inicial só se altera enquanto a conta não tem movimentos.",
+  "ACCOUNT_CARD_ARCHIVE_ON_CARD": "A conta de um cartão arquiva-se através do cartão.",
+  "ACCOUNT_CHANGED_CONCURRENTLY": "A conta foi alterada entretanto. Atualize e tente de novo."
+}
