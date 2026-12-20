@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { remainingByValidity, summarizeValidity, validityOfBalance } from './benefit-expiry';
+import { expiringBalanceCopy, remainingByValidity, summarizeValidity, validityOfBalance } from './benefit-expiry';
 
 const TODAY = '2026-12-19';
 
@@ -166,5 +166,19 @@ describe('validityOfBalance', () => {
     const report = validityOfBalance([{ amount: '10.00', validUntil: '2027-01-10' }], '-5.00', TODAY, 30);
     expect(report.scheduled).toEqual([]);
     expect(report.expired).toBe('0');
+  });
+});
+
+describe('texto do alerta de saldo a expirar', () => {
+  it('escreve data e montante como o resto da aplicação (dia/mês/ano, vírgula decimal)', () => {
+    const copy = expiringBalanceCopy({
+      cardName: 'QA Refeicao',
+      amount: '20.000000',
+      currency: 'EUR',
+      validUntil: '2026-12-28',
+    });
+
+    expect(copy.title).toBe('Saldo alimentação a expirar em 28/12/2026: QA Refeicao');
+    expect(copy.description).toBe('Saldo de 20,00 EUR com validade até 28/12/2026. Confirme se vai ser usado.');
   });
 });

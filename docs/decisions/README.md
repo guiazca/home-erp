@@ -59,6 +59,8 @@ um ADR é obrigatório.
 | [0036](ADR-0036-textos-e-codigos-de-erro.md) | Internacionalização dos textos do utilizador e códigos de erro (i18next, catálogo pt-PT, códigos de erro estáveis) | Proposto (18/12/2026) | — |
 | [0037](ADR-0037-submissao-qr-pilha-de-documentos.md) | Submissão de QR fiscal por credencial de API, para uma pilha de documentos por rever (exceção ao ADR-0034, só esta rota) | Aceite (18/12/2026) | Gate 10 e documentos (#231) |
 | [0038](ADR-0038-escrita-mcp-por-permissao.md) | Escrita pelo MCP aceite em princípio, uma ferramenta de cada vez, com permissão própria e só para áreas de revisão humana (resolve MCP-2 do ADR-0034) | Aceite (19/12/2026) | Gate 10 (fase 2) |
+| [0044](ADR-0044-gestao-de-estado-no-frontend.md) | Gestão de estado no frontend: manter TanStack Query e estado local, sem Redux Toolkit por agora; proteção de alterações não guardadas com `useBlocker` após migração para router de dados (#155) | Aceite (19/12/2026); migração do router feita | Fora de Gate (arquitetura do frontend) |
+| [0045](ADR-0045-ferramenta-e2e.md) | Ferramenta de testes E2E: Playwright escolhido; a dependência entra só após prova de conceito e nova aprovação | Aceite (19/12/2026) | Fora de Gate (ferramenta de teste) |
 
 ## Template
 

@@ -7,5 +7,5 @@
     // Nada é emitido aqui, portanto a raiz pode abranger o pacote inteiro.
     "rootDir": "."
   },
-  "include": ["src/**/*", "prisma/**/*", "test/**/*"]
+  "include": ["src/**/*", "prisma/**/*", "test/**/*", "prisma.config.ts"]
 }
