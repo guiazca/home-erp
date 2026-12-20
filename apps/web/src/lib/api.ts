@@ -72,9 +72,12 @@ function parseBody(text: string): unknown {
   }
 }
 
-/** The problem an error answer describes, or a minimal one built from the HTTP status. */
+/**
+ * The problem an error answer describes, or a minimal one built from the HTTP status
+ * when the answer has no JSON object to describe (empty, HTML, or `null`).
+ */
 function problemOf(status: number, data: unknown): ProblemDetails {
-  if (typeof data === 'object' && data !== null && 'title' in data) return data as ProblemDetails;
+  if (typeof data === 'object' && data !== null) return data as ProblemDetails;
   return {
     type: 'https://example.com/errors/network',
     title: STATUS_TITLES[status] || `HTTP ${status}`,
@@ -110,7 +113,7 @@ async function request<T>(method: string, path: string, body?: unknown, idempote
   if (!response.ok) {
     const problem = problemOf(response.status, data);
     // Restauro em curso: a aplicação mostra o ecrã de manutenção (ver App.tsx).
-    if (response.status === 503 && problem.type.endsWith('/maintenance')) {
+    if (response.status === 503 && typeof problem.type === 'string' && problem.type.endsWith('/maintenance')) {
       window.dispatchEvent(new Event('home-erp:maintenance'));
     }
     throw new ApiError(problem, response.status);

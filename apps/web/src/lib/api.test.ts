@@ -47,6 +47,20 @@ describe('API client error handling (CON-018, UI-003)', () => {
       expect(signalled).toHaveBeenCalledOnce();
     });
 
+    it('a 503 object without a type does not break the maintenance check', async () => {
+      fetchMock.mockResolvedValueOnce(new Response('{}', { status: 503 }));
+      const { api, ApiError: Api } = await import('./api');
+      const maintenance = vi.fn();
+      window.addEventListener('home-erp:maintenance', maintenance);
+
+      const error = await api.get('/test').catch((e: unknown) => e);
+
+      window.removeEventListener('home-erp:maintenance', maintenance);
+      expect(error).toBeInstanceOf(Api);
+      expect((error as ApiError).status).toBe(503);
+      expect(maintenance).not.toHaveBeenCalled();
+    });
+
     it('turns a JSON body that is not a problem (null) into a status-based problem', async () => {
       fetchMock.mockResolvedValueOnce(new Response('null', { status: 502 }));
       const { api, ApiError: Api } = await import('./api');
