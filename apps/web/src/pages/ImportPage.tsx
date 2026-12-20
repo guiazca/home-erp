@@ -558,13 +558,17 @@ export function ImportPage({ me }: { me: Me }) {
   );
   // Every failure is shown, including a lost connection (not an ApiError), never silently.
   // A lost confirmation may still have been recorded: say so before the person repeats it.
+  // A proxy timeout (408/502/504) is the same case: the server may still be working on it (PRF-004).
+  const confirmOutcomeUnknown =
+    !(confirm.error instanceof ApiError) ||
+    [408, 502, 504].includes(confirm.error.status);
   const error = analyse.error
     ? problemMessage(analyse.error)
     : confirm.error
       ? problemMessage(confirm.error) +
-        (confirm.error instanceof ApiError
-          ? ''
-          : ' A importação pode já ter sido gravada: confirme no histórico antes de repetir.')
+        (confirmOutcomeUnknown
+          ? ' A importação pode já ter sido gravada: confirme no histórico antes de repetir.'
+          : '')
       : null;
 
   // Work in progress: any step after the file is read, until the import is recorded.

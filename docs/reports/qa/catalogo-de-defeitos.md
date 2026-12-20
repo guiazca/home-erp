@@ -9,8 +9,8 @@ Gerado por [`gen_catalogue.py`](evidence/coord/harness/gen_catalogue.py): as con
 | **Defeitos de produto confirmados** | 6 | 22 | 58 | 40 | 126 |
 |   integrados na `main`, **sem release** | 6 | 22 | 44 | 36 | 108 |
 |   corrigidos em branch, por integrar | 0 | 0 | 0 | 0 | 0 |
-|   **não implementados** (aberto) | 0 | 0 | 8 | 1 | 9 |
-|   parciais (a PR declara que falta parte) | 0 | 0 | 5 | 2 | 7 |
+|   **não implementados** (aberto) | 0 | 0 | 7 | 1 | 8 |
+|   parciais (a PR declara que falta parte) | 0 | 0 | 6 | 2 | 8 |
 |   pendentes (fundidos; revisão, validação ou decisão por fazer) | 0 | 0 | 1 | 0 | 1 |
 |   limitação aceite (decisão registada) | 0 | 0 | 0 | 1 | 1 |
 | Suspeitas de produto por revisão de código | 0 | 0 | 1 | 1 | 2 |
@@ -164,6 +164,7 @@ Só identificadores com trabalho. Os restantes estão **abertos**. Estados: aber
 | UI-014 | parcial | [#160](https://github.com/guiazca/home-erp/pull/160) | Testes de componente, fundidos em `242ac6d`: `aria-describedby` e `aria-invalid` no início de sessão; falham na `main` antes da correção | revisão |
 | UI-023 | integrado | [#160](https://github.com/guiazca/home-erp/pull/160) | Teste de componente, fundido em `242ac6d`: aviso para `#convite=` com formato inválido; falha na `main` antes da correção | revisão |
 | PRF-001 | integrado | [#159](https://github.com/guiazca/home-erp/pull/159) | Paginação por cursor na lista de movimentos (`TransactionsPage.tsx`), reposta ao mudar pesquisa ou tipo; página seguinte vazia não diz «Sem transações». `pagination-regression.test.tsx`: 4 testes PRF-001, incluindo 100 prestações futuras à frente do gasto, falham com a página da `main` anterior à correção e passam após a correção. Ordem estável e isolamento por household da API já cobertos em `list-cursor.itest.ts`; integrado a 04/12/2026 em `28689f6` | Reauditoria, release |
+| PRF-003 | parcial | [#321](https://github.com/guiazca/home-erp/pull/321) | Seis compras de 120 prestações em simultâneo no mesmo cartão passam (antes, três respondiam `P2028`); recálculo único e escritas em lote; `P2028` responde 503 com `TRANSACTION_TIMEOUT`; testes de rollback e de concorrência | Merge pelo proprietário; revisão independente; importações em paralelo não reproduziram `P2028` (medidas, sem falha); o limite de 120 prestações mantém-se por decisão do proprietário |
 
 <a id="achados-posteriores"></a>
 
@@ -294,7 +295,7 @@ Defeitos encontrados **durante** a remediação. **Não entram nas contagens** d
 | UI-027 | Interface | Conta ou cartão alimentação sem movimentos não grava edições | — | R | C2 | Integrado na `main`, sem release. |
 | PRF-001 | Interface | Transações mostra só 100 linhas, sem paginação; prestações futuras escondem o que já se gastou | FIN-010, UI-007 | D R | C1 | Integrado na `main`, sem release. Avaliações P1–P2. P2: a revisão cruzada confirmou a pesquisa e o CSV como contorno (1 avaliação P1, 3 P2). P1 se rever o mês neste ecrã for função essencial |
 | PRF-002 | Desempenho | Relatório de benefícios dá sempre 500 acima de ~33 mil movimentos | — | U | C2 | Integrado na `main`, sem release. |
-| PRF-003 | Desempenho | Transações de 5 s expiram com um 500 genérico | CON-011, IMP-013 | D | C2 | — |
+| PRF-003 | Desempenho | Transações de 5 s expiram com um 500 genérico | CON-011, IMP-013 | D | C2 | Parcialmente corrigido. |
 | PRF-004 | Desempenho | Importação grande passa os 60 s do proxy e o ecrã não diz nada | — | R | C2 | — |
 
 ## P3 (40 confirmados e 1 suspeita(s))
@@ -378,16 +379,16 @@ Separa três coisas: **implementação** (o código existe e está completo?), *
 | UI-016 | P2 | não implementada | não | não | adiado | Contraste dos arquivados (adiado por decisão do proprietário em 02/12/2026; issue #129) |
 | UI-022 | P3 | não implementada | não | não | desenvolvimento | Formulários perdem-se sem aviso; bloqueado na PR #78 |
 | UI-024 | P2 | não implementada | não | não | adiado | Estados do calendário só diferem na cor do contorno (adiado por decisão do proprietário em 02/12/2026; issue #129) |
-| PRF-003 | P2 | não implementada | não | não | desenvolvimento | Transações de 5 s expiram com 500; #87 mediu 4 respostas 500 em importações paralelas |
+| PRF-003 | P2 | parcial | na PR #321, não integrada | Testes de integração de concorrência, rollback e recálculo na PR | revisão | Limitação aceite: seis compras de 120 prestações passam; timeout não alterado; falta merge pelo proprietário e reauditoria |
 | PRF-004 | P2 | não implementada | não | não | desenvolvimento | Importação grande passa os 60 s do proxy sem mensagem |
 
 ### Necessidades
 
 | Necessidade | Quantidade | Defeitos |
 | --- | --- | --- |
-| desenvolvimento | 7 | IMP-021, TRC-021, UI-004, UI-009, UI-022, PRF-003, PRF-004 |
+| desenvolvimento | 6 | IMP-021, TRC-021, UI-004, UI-009, UI-022, PRF-004 |
 | decisão | 2 | TRC-008, DOM-008 |
-| revisão | 3 | IMP-020, UI-010, UI-014 |
+| revisão | 4 | IMP-020, UI-010, UI-014, PRF-003 |
 | validação | 0 |  |
 | adiado | 6 | CON-016, UI-011, UI-012, UI-013, UI-016, UI-024 |
 

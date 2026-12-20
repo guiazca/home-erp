@@ -188,3 +188,23 @@ describe('BenefitCardsPage validity (issue #287)', () => {
     expect((calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>).validUntil).toBe('2027-01-10');
   });
 });
+
+describe('criar cartão com carregamento previsto a zero', () => {
+  it('omite o carregamento previsto em vez de enviar 0, que o servidor recusa', async () => {
+    const calls = mockApi({
+      ...routes,
+      'POST /benefit-cards': { status: 201, body: { id: 'c2' } },
+    });
+    renderWithClient(<BenefitCardsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Novo cartão' }));
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Refeição B' } });
+    fireEvent.change(screen.getByLabelText(/Saldo inicial/), { target: { value: '0' } });
+    fireEvent.change(screen.getByLabelText(/Carregamento mensal previsto/), { target: { value: '0' } });
+    fireEvent.submit(screen.getByLabelText('Nome').closest('form')!);
+
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1));
+    const body = calls.find((c) => c.method === 'POST')!.body as Record<string, unknown>;
+    expect('expectedTopUpAmount' in body).toBe(false);
+  });
+});

@@ -1,9 +1,9 @@
 import { canWrite } from '../lib/permissions';
 import { addIsoDays } from '../lib/calendar';
 import { useState } from 'react';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { api, type InboxItem, type Me } from '../lib/api';
-import { formatMoney, todayIso } from '../lib/format';
+import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { QueryState } from '../ui';
 
 /**
@@ -32,6 +32,54 @@ const KIND_LABELS: Record<string, string> = {
   CONTRACT_EXPIRING: 'Contrato a expirar',
   NEW_SUBSCRIPTION: 'Nova subscrição',
 };
+
+interface DeadlineAlertItem {
+  id: string;
+  title: string;
+  date: string;
+  outstanding: string | null;
+  currency: string | null;
+  daysLeft: number;
+  link: string;
+}
+
+function deadlineText(daysLeft: number): string {
+  if (daysLeft < 0) return `Em atraso há ${-daysLeft} ${-daysLeft === 1 ? 'dia' : 'dias'}`;
+  if (daysLeft === 0) return 'Vence hoje';
+  return `Vence em ${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'}`;
+}
+
+/**
+ * Money still to pay that is overdue or due soon (C5, issue #28). Read-only:
+ * the server computes it on each request, so there is nothing to dismiss or repeat.
+ */
+function DeadlineAlerts({ locale }: { locale: string }) {
+  const alerts = useQuery({
+    queryKey: ['calendar-alerts'],
+    queryFn: () => api.get<{ days: number; items: DeadlineAlertItem[] }>('/calendar/alerts'),
+  });
+  if (alerts.isError) return <p className="small muted">Não foi possível carregar os prazos a cumprir.</p>;
+  if (!alerts.data || alerts.data.items.length === 0) return null;
+  return (
+    <section className="card" aria-labelledby="deadlines-title">
+      <h2 id="deadlines-title">Prazos a cumprir</h2>
+      <p className="small muted">Pagamentos por fazer, em atraso ou com vencimento nos próximos {alerts.data.days} dias.</p>
+      <ul className="list-plain">
+        {alerts.data.items.map((a) => (
+          <li key={a.id}>
+            <strong>{a.title}</strong>{' '}
+            <span className={a.daysLeft < 0 ? 'badge badge--negative' : 'badge badge--warning'}>{deadlineText(a.daysLeft)}</span>
+            <div className="small muted">
+              {formatDate(a.date, locale)} ·{' '}
+              {a.outstanding && a.currency ? formatMoney(a.outstanding, a.currency, locale) : 'valor por confirmar'} ·{' '}
+              <a href={a.link}>Abrir origem</a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export function InboxPage({ me }: { me: Me }) {
   const locale = me.household.locale;
@@ -94,6 +142,8 @@ export function InboxPage({ me }: { me: Me }) {
           </button>
         )}
       </div>
+
+      <DeadlineAlerts locale={locale} />
 
       {items.length === 0 ? (
         <div className="card empty">

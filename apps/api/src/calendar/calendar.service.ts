@@ -11,6 +11,8 @@ import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { todayIn } from '../shared/today';
 import { occurrences, type Repeat } from './occurrences';
 import {
+  deadlineAlerts,
+  noticeDeadline,
   paymentStatus,
   totalsByCurrency,
   withTerminalStatusFlags,
@@ -21,6 +23,8 @@ import {
 import { assertCurrencyPrecision } from '../shared/money-input';
 
 export const MAX_RANGE_DAYS = 400;
+/** Overdue lines older than this leave the deadline alerts; they stay in the calendar. */
+const ALERT_LOOKBACK_DAYS = 90;
 
 export interface CalendarQuery {
   from: Date;
@@ -98,6 +102,23 @@ export class CalendarService {
       events,
       totalsByCurrency: totalsByCurrency(events),
     };
+  }
+
+  /**
+   * Money still to pay that is overdue or due within `days` days (C5, issue #28).
+   * Computed on every read from the same events as the calendar: nothing is
+   * stored, so an alert cannot repeat, and a paid line stops alerting at once.
+   */
+  async deadlineAlerts(householdId: string, days: number, now: Date = new Date()) {
+    const household = await this.prisma.household.findUniqueOrThrow({
+      where: { id: householdId },
+      select: { timezone: true },
+    });
+    const today = todayIn(household.timezone, now);
+    const from = addDays(today, -ALERT_LOOKBACK_DAYS);
+    const to = addDays(today, days);
+    const { events } = await this.events(householdId, { from, to }, now);
+    return { today: formatIso(today), days, items: deadlineAlerts(events, formatIso(today), days) };
   }
 
   private async cardStatements({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
@@ -323,8 +344,19 @@ export class CalendarService {
       where: { householdId, isActive: true },
       include: { provider: { select: { name: true } } },
     });
-    return contracts.flatMap((c) =>
-      (
+    return contracts.flatMap((c): CalendarEvent[] => {
+      const base = {
+        source: 'CONTRACT' as const,
+        status: 'INFO' as const,
+        direction: 'NONE' as const,
+        amount: null,
+        outstanding: null,
+        currency: c.currency,
+        countsInTotal: false,
+        personId: c.responsiblePersonId ?? c.holderPersonId,
+        link: '/contratos',
+      };
+      const dated = (
         [
           ['end', c.endDate, 'Fim do contrato'],
           ['lockin', c.lockInUntil, 'Fim da fidelização'],
@@ -333,21 +365,29 @@ export class CalendarService {
       )
         .filter(([, date]) => date !== null && date >= from && date <= to)
         .map(([kind, date, label]): CalendarEvent => ({
+          ...base,
           id: `contract:${c.id}:${kind}`,
-          source: 'CONTRACT',
           date: formatIso(date!),
           title: `${label} — ${c.name}`,
           detail: c.provider.name,
-          status: 'INFO',
-          direction: 'NONE',
-          amount: null,
-          outstanding: null,
-          currency: c.currency,
-          countsInTotal: false,
-          personId: c.responsiblePersonId ?? c.holderPersonId,
-          link: '/contratos',
-        })),
-    );
+        }));
+      // Notice: derived from the lock-in end or, failing that, the contract end.
+      // The detail names the reference date so it is never taken for another one.
+      const notice = noticeDeadline(c);
+      const noticeEvents: CalendarEvent[] =
+        notice && notice.date >= from && notice.date <= to
+          ? [{
+              ...base,
+              id: `contract:${c.id}:notice`,
+              date: formatIso(notice.date),
+              title: `Prazo de pré-aviso — ${c.name}`,
+              detail: `${c.provider.name} · ${c.noticePeriodDays} dias antes ${
+                notice.basis === 'LOCK_IN' ? 'do fim da fidelização' : 'do fim do contrato'
+              }`,
+            }]
+          : [];
+      return [...dated, ...noticeEvents];
+    });
   }
 
   /** Planned benefit card top-ups, only where the user said which day and how much. */
