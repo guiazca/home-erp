@@ -425,3 +425,72 @@ describe('card registry, forecast and atomicity', () => {
     expect(await balanceOf(H.householdId, id)).toBe('10.000000');
   });
 });
+
+describe('issue #288: top-up matches with bank movements (read-only)', () => {
+  it('returns no suggestion for an employer-funded load with no bank movement', async () => {
+    const H = await makeHousehold(prisma, 'BEN-MATCH-0');
+    const id = await card(H.householdId);
+    await benefits.topUp(H.householdId, id, { amount: '180', date: day('2026-12-10') });
+
+    const result = await benefits.topUpMatches(H.householdId, id);
+    expect(result.matches).toHaveLength(1);
+    expect(result.matches[0]!.suggestions).toEqual([]);
+  });
+
+  it('flags a self-funded transfer that already loaded the card, without writing anything', async () => {
+    const H = await makeHousehold(prisma, 'BEN-MATCH-1');
+    const id = await card(H.householdId);
+    const bankId = await bank(H.householdId);
+    await transactions.createTransfer(H.householdId, {
+      fromAccountId: bankId,
+      toAccountId: id,
+      amount: '180',
+      currency: 'EUR',
+      date: day('2026-12-10'),
+      description: 'Carregamento próprio',
+    });
+    const { id: topUpId } = await benefits.topUp(H.householdId, id, { amount: '180', date: day('2026-12-11') });
+
+    const before = await prisma.transaction.count({ where: { householdId: H.householdId } });
+    const result = await benefits.topUpMatches(H.householdId, id);
+    const after = await prisma.transaction.count({ where: { householdId: H.householdId } });
+
+    expect(after).toBe(before);
+    expect(result.matches[0]!.topUpId).toBe(topUpId);
+    expect(result.matches[0]!.suggestions).toEqual([
+      expect.objectContaining({ kind: 'SAME_LOAD_AS_TRANSFER', daysApart: 1 }),
+    ]);
+  });
+
+  it('ignores outflows with a different amount or outside the window', async () => {
+    const H = await makeHousehold(prisma, 'BEN-MATCH-2');
+    const id = await card(H.householdId);
+    const bankId = await bank(H.householdId);
+    await transactions.createTransfer(H.householdId, {
+      fromAccountId: bankId, toAccountId: id, amount: '170', currency: 'EUR', date: day('2026-12-10'), description: 'Outro valor',
+    });
+    await transactions.createTransfer(H.householdId, {
+      fromAccountId: bankId, toAccountId: id, amount: '180', currency: 'EUR', date: day('2026-11-01'), description: 'Fora da janela',
+    });
+    await benefits.topUp(H.householdId, id, { amount: '180', date: day('2026-12-10') });
+
+    const result = await benefits.topUpMatches(H.householdId, id);
+    expect(result.matches[0]!.suggestions).toEqual([]);
+  });
+
+  it('never lists another household movement, and refuses another household card', async () => {
+    const A = await makeHousehold(prisma, 'BEN-MATCH-3A');
+    const B = await makeHousehold(prisma, 'BEN-MATCH-3B');
+    const idA = await card(A.householdId);
+    const bankB = await bank(B.householdId);
+    const cardB = await card(B.householdId);
+    await transactions.createTransfer(B.householdId, {
+      fromAccountId: bankB, toAccountId: cardB, amount: '180', currency: 'EUR', date: day('2026-12-10'), description: 'Outra família',
+    });
+    await benefits.topUp(A.householdId, idA, { amount: '180', date: day('2026-12-10') });
+
+    const result = await benefits.topUpMatches(A.householdId, idA);
+    expect(result.matches[0]!.suggestions).toEqual([]);
+    await expect(benefits.topUpMatches(A.householdId, cardB)).rejects.toBeInstanceOf(NotFoundException);
+  });
+});

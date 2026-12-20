@@ -41,6 +41,9 @@ export default tseslint.config(
       // chegou a remover uma asserção que o compilador real exige.
       'apps/api/prisma/seed.ts',
       'apps/api/prisma/migrations/**',
+      // Configuração do Prisma: fora do tsconfig do projeto; verificada por `pnpm typecheck`
+      // com tsconfig.typecheck.json.
+      'apps/api/prisma.config.ts',
     ],
   },
 
