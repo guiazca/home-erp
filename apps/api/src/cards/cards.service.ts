@@ -732,6 +732,9 @@ export class CardsService {
           merchant: t.merchant?.name ?? null,
           category: categoryPosting?.category?.name ?? null,
           amount: toMoneyString((categoryPosting?.amount ?? new Prisma.Decimal(0)).toString()),
+          /** Original amount in another currency, when the purchase had one (issue #2). */
+          originalAmount: t.originalAmount ? toMoneyString(t.originalAmount.toString()) : null,
+          originalCurrency: t.originalCurrency ?? null,
           installment: t.installment
             ? {
                 sequence: t.installment.sequence,
