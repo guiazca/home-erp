@@ -1,0 +1,13 @@
+{
+  "CARD_NOT_FOUND": "Cartão não encontrado.",
+  "CARD_PAYMENT_ACCOUNT_NOT_FOUND": "Conta de pagamento não encontrada.",
+  "CARD_PAYMENT_ACCOUNT_NOT_ASSET": "A conta de pagamento tem de ser uma conta de ativo.",
+  "CARD_PAYMENT_ACCOUNT_ARCHIVED": "A conta de pagamento está arquivada.",
+  "CARD_INSTITUTION_NOT_FOUND": "Instituição não encontrada.",
+  "CARD_NAME_EMPTY": "O nome não pode estar vazio.",
+  "CARD_CHANGED_CONCURRENTLY": "O cartão foi alterado entretanto. Atualize e tente de novo.",
+  "CARD_MOVEMENT_NOT_FOUND": "Movimento não encontrado neste cartão.",
+  "CARD_MOVEMENT_NOT_STATEMENT_ELIGIBLE": "Só compras e devoluções ativas se associam a uma fatura.",
+  "CARD_MOVEMENT_ALREADY_ON_STATEMENT": "Este movimento já está numa fatura.",
+  "CARD_STATEMENT_NOT_FOUND": "Fatura não encontrada."
+}
