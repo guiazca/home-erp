@@ -418,6 +418,43 @@ export class CardsService {
     return card ? this.resolveStatement(card.id, date, client) : undefined;
   }
 
+  /**
+   * Resolves (creating the missing ones) the statements of several cycles in two
+   * queries, for a purchase in installments (PRF-003, #156). The card lock must
+   * already be held by the caller's transaction. Returns ids in the order of `cycles`.
+   */
+  async resolveStatementsForCycles(
+    cardId: string,
+    cycles: StatementCycle[],
+    currency: string,
+    client: Prisma.TransactionClient,
+  ): Promise<string[]> {
+    const byClosing = new Map<number, StatementCycle>();
+    for (const cycle of cycles) byClosing.set(cycle.closingDate.getTime(), cycle);
+    const unique = [...byClosing.values()];
+
+    const rows = unique.map(
+      (c) => Prisma.sql`(${newId()}::uuid, ${cardId}::uuid, ${c.periodStart}::date, ${c.periodEnd}::date,
+        ${c.closingDate}::date, ${c.dueDate}::date, ${currency}, 'OPEN', now())`,
+    );
+    await client.$executeRaw`
+      INSERT INTO card_statements
+        (id, "cardId", "periodStart", "periodEnd", "closingDate", "dueDate", currency, status, "updatedAt")
+      VALUES ${Prisma.join(rows)}
+      ON CONFLICT ("cardId", "closingDate") DO NOTHING`;
+
+    const statements = await client.cardStatement.findMany({
+      where: { cardId, closingDate: { in: unique.map((c) => c.closingDate) } },
+      select: { id: true, closingDate: true },
+    });
+    const idByClosing = new Map(statements.map((s) => [s.closingDate.getTime(), s.id]));
+    return cycles.map((cycle) => {
+      const id = idByClosing.get(cycle.closingDate.getTime());
+      if (!id) throw new Error(`Fatura em falta para o fecho ${cycle.closingDate.toISOString()}.`);
+      return id;
+    });
+  }
+
   /** Encontra — ou cria — a fatura de um ciclo já calculado. Idempotente. */
   async resolveStatementForCycle(
     cardId: string,

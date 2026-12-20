@@ -946,59 +946,51 @@ export class TransactionsService {
         },
       });
 
-      for (const [index, amount] of amounts.entries()) {
-        const cycle = cycles[index]!;
-        const dueDate = cycle.dueDate;
-        const installmentId = newId();
-        const statementId = await this.cards.resolveStatementForCycle(
-          input.cardId,
-          cycle,
-          card.currency,
-          tx,
-        );
+      // Lote (PRF-003, #156): uma consulta para as faturas, uma para as prestações e
+      // uma para os movimentos e a auditoria, em vez de seis a sete por prestação.
+      const statementIds = await this.cards.resolveStatementsForCycles(input.cardId, cycles, card.currency, tx);
+      const installmentIds = amounts.map(() => newId());
+      await tx.installment.createMany({
+        data: amounts.map((amount, index) => ({
+          id: installmentIds[index]!,
+          planId,
+          sequence: index + 1,
+          amount: new Prisma.Decimal(amount.toString()),
+          currency: input.currency.toUpperCase(),
+          dueDate: cycles[index]!.dueDate,
+          status: 'BILLED' as const,
+          cardStatementId: statementIds[index]!,
+        })),
+      });
 
-        await tx.installment.create({
-          data: {
-            id: installmentId,
-            planId,
-            sequence: index + 1,
-            amount: new Prisma.Decimal(amount.toString()),
-            currency: input.currency.toUpperCase(),
-            dueDate,
-            status: 'BILLED',
-            cardStatementId: statementId,
-          },
-        });
+      // Cada parcela é um evento no livro, ligado à sua origem única.
+      await this.ledger.createTransactionsBatch(
+        amounts.map((amount, index) => ({
+          householdId,
+          kind: 'EXPENSE' as const,
+          description: `${input.description} (${index + 1}/${input.installmentCount})`,
+          date: cycles[index]!.dueDate,
+          merchantId,
+          cardStatementId: statementIds[index]!,
+          installmentId: installmentIds[index]!,
+          actorId,
+          postings: [
+            {
+              accountId: card.accountId,
+              amount: negate(amount.toString()).toString(),
+              currency: input.currency,
+            },
+            {
+              categoryId: input.categoryId,
+              amount: amount.toString(),
+              currency: input.currency,
+            },
+          ],
+        })),
+        tx,
+      );
 
-        // Cada parcela é um evento no livro, ligado à sua origem única.
-        await this.ledger.createTransaction(
-          {
-            householdId,
-            kind: 'EXPENSE',
-            description: `${input.description} (${index + 1}/${input.installmentCount})`,
-            date: dueDate,
-            merchantId,
-            cardStatementId: statementId,
-            installmentId,
-            actorId,
-            postings: [
-              {
-                accountId: card.accountId,
-                amount: negate(amount.toString()).toString(),
-                currency: input.currency,
-              },
-              {
-                categoryId: input.categoryId,
-                amount: amount.toString(),
-                currency: input.currency,
-              },
-            ],
-          },
-          tx,
-        );
-
-        await this.cards.recalculateStatement(statementId, tx);
-      }
+      await this.cards.recalculateCard(input.cardId, tx);
 
       await tx.auditEvent.create({
         data: {

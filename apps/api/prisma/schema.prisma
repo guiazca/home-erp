@@ -994,6 +994,9 @@ model Contract {
 
   isActive Boolean @default(true)
   notes    String?
+  /// Link (http/https) to the contract document kept elsewhere (issue #276).
+  /// The file is never copied into the Home ERP; the target authorises the reader.
+  documentUrl String? @db.VarChar(2048)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)

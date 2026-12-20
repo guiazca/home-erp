@@ -5,8 +5,13 @@ import { ACTIVE_ADJUSTMENTS, activePayments, billStanding, type Adjustment, type
 import { newId } from '../shared/id';
 import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { formatIso } from '../shared/dates';
-import { add, subtract, toDecimal, toFixedNoNegativeZero, toMoneyString } from '../shared/money';
+import { add, moneyText, subtract, toDecimal, toFixedNoNegativeZero, toMoneyString, type MoneyInput } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
+
+/** Percentagem para texto em pt-PT: uma casa decimal, com vírgula. Só para mensagens. */
+function percentText(value: MoneyInput): string {
+  return toDecimal(value).toFixed(1).replace('.', ',');
+}
 
 /**
  * Faturas de consumo.
@@ -490,15 +495,15 @@ export class BillsService {
 
     const direction = delta.greaterThan(0) ? 'subiu' : 'desceu';
     const parts = [
-      `A fatura de ${input.providerName} ${direction} ${toMoneyString(delta.abs().toString())} ` +
-        `${input.currency} (${percent.abs().toFixed(1)}%) face à anterior.`,
+      `A fatura de ${input.providerName} ${direction} ${moneyText(delta.abs(), input.currency)} ` +
+        `(${percentText(percent.abs())}%) face à anterior.`,
     ];
 
     if (input.consumptionEffect !== null && input.priceEffect !== null) {
       const base = toDecimal(input.previousTotal);
       const pp = (value: string): string =>
         base.greaterThan(0)
-          ? `${toDecimal(value).dividedBy(base).times(100).toFixed(1)} pontos`
+          ? `${percentText(toDecimal(value).dividedBy(base).times(100))} pontos`
           : '—';
 
       const consumption = toDecimal(input.consumptionEffect);

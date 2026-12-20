@@ -73,6 +73,24 @@ describe('statement import: communication failures are shown, never as success',
     expect(screen.queryByText(/Importadas:/)).toBeNull();
   });
 
+  it('a proxy timeout (504 as HTML) on confirmation is shown as uncertain, not as a definitive failure (PRF-004)', async () => {
+    routes();
+    await upload();
+    await screen.findByLabelText('Importar linha 2');
+    // The proxy gives up after its own limit; the API may still be recording the lines.
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      String(url).endsWith('/confirm')
+        ? Promise.resolve(new Response('<html><body>504 Gateway Time-out</body></html>', { status: 504, headers: { 'content-type': 'text/html' } }))
+        : answer(url, init),
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^Importar \d+ lan/ }));
+    const alert = await screen.findByRole('alert');
+    // It may have been recorded: the person must check before repeating.
+    expect(alert.textContent).toMatch(/pode já ter sido gravada/);
+    expect(screen.queryByText(/Importadas:/)).toBeNull();
+  });
+
   it('when the server recorded the import and the answer was lost, repeating does not import again', async () => {
     const calls = routes();
     await upload();
