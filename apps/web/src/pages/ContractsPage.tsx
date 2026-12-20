@@ -1,24 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Category, type Me, type Transaction } from '../lib/api';
-import {
-  AUDIT_STATUS,
-  FREQUENCY_LABELS,
-  editable,
-  endsWithin,
-  type AuditResult,
-  type ContractBill,
-  type ContractItem,
-  type ProviderFull,
-  isWebLink,
-  lockInEndFromDuration,
-} from '../lib/contracts';
+import { AUDIT_STATUS, FREQUENCY_LABELS, editable, endsWithin, type AuditResult, type ContractBill, type ContractItem, type ProviderFull, isWebLink, lockInEndFromDuration } from '../lib/contracts';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, readDecimal, toApiDecimal } from '../lib/amount';
-import { PersonSelect } from '../lib/people';
-import { DecimalInput, ErrorAlert, MoneyField, UnsavedChangesGuard, useIsDirty } from '../ui';
+import { ErrorAlert, MoneyField, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { BillSettlement } from './BillSettlement';
 import { canWrite } from '../lib/permissions';
+import { ContractPartiesAndPrice } from './ContractPartiesAndPrice';
+import { ContractPriceChange } from './ContractPriceChange';
+import { ContractTermsFields } from './ContractTermsFields';
+import type { ContractDraft, LockPreset } from './contract-draft';
 
 /**
  * Contratos e fornecedores, com a conferência contrato × fatura × banco.
@@ -253,7 +245,6 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
   );
 }
 
-type LockPreset = 'NONE' | '6' | '12' | '24' | 'CUSTOM';
 
 function lockPresetOf(contract: ContractItem | null): LockPreset {
   if (!contract?.lockInUntil) return 'NONE';
@@ -287,7 +278,7 @@ function ContractForm({
     discountAmount: contract ? amountFieldText(contract.discountAmount, contract.currency) : '',
     toleranceAmount: contract ? amountFieldText(contract.toleranceAmount, contract.currency) : '0',
   }));
-  const [f, setF] = useState({
+  const [f, setF] = useState<ContractDraft>({
     providerId: contract?.provider.id ?? providers.find((p) => p.isActive)?.id ?? '',
     name: contract?.name ?? '',
     categoryId: contract?.category?.id ?? '',
@@ -378,174 +369,34 @@ function ContractForm({
       <ErrorAlert error={save.error} />
       <ErrorAlert error={categories.error} />
       <div className="form-row">
-        <div className="field">
-          <label htmlFor="ct-provider">Fornecedor</label>
-          <select id="ct-provider" value={f.providerId} onChange={set('providerId')} required>
-            {providers
-              .filter((p) => p.isActive || p.id === f.providerId)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="ct-name">Nome do contrato</label>
-          <input id="ct-name" value={f.name} onChange={set('name')} required maxLength={120} />
-        </div>
-        <div className="field">
-          <label htmlFor="ct-category">Categoria</label>
-          <select id="ct-category" value={f.categoryId} onChange={set('categoryId')}>
-            <option value="">Sem categoria</option>
-            {(categories.data ?? [])
-              .filter((c) => c.type === 'EXPENSE' && c.parentId)
-              .map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.path}
-                </option>
-              ))}
-          </select>
-        </div>
-        <PersonSelect label="Titular do contrato" value={f.holderPersonId} onChange={(v) => setF({ ...f, holderPersonId: v })} emptyLabel="Não indicado" />
-        <PersonSelect label="Responsável pela despesa" value={f.responsiblePersonId} onChange={(v) => setF({ ...f, responsiblePersonId: v })} emptyLabel="Despesa partilhada" />
-        <div className="field">
-          <label htmlFor="ct-pricetype">Natureza</label>
-          <select id="ct-pricetype" value={f.priceType} onChange={set('priceType')}>
-            <option value="FIXED">Valor fixo</option>
-            <option value="VARIABLE">Valor variável</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="ct-currency">Moeda</label>
-          <input id="ct-currency" value={f.currency} onChange={set('currency')} required pattern="[A-Za-z]{3}" maxLength={3} />
-        </div>
-        <div className="field">
-          <label htmlFor="ct-frequency">Periodicidade</label>
-          <select id="ct-frequency" value={f.frequency} onChange={set('frequency')}>
-            {Object.entries(FREQUENCY_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        {fixed && (
-          <>
-            <div className="field">
-              <label htmlFor="ct-amount">Valor por período, sem desconto</label>
-              <DecimalInput id="ct-amount" value={f.contractedAmount} onChange={(v) => setF({ ...f, contractedAmount: v })} rule={amountRule(f.currency)} prefilled={stored.contractedAmount} />
-            </div>
-            <div className="field">
-              <label htmlFor="ct-discount">Desconto por período</label>
-              <DecimalInput id="ct-discount" value={f.discountAmount} onChange={(v) => setF({ ...f, discountAmount: v })} rule={amountRule(f.currency)} prefilled={stored.discountAmount} placeholder="Opcional" />
-            </div>
-            <div className="field">
-              <label htmlFor="ct-promo">Desconto válido até</label>
-              <input id="ct-promo" type="date" value={f.promoEndsOn} onChange={set('promoEndsOn')} />
-            </div>
-          </>
-        )}
-        <div className="field">
-          <label htmlFor="ct-tolerance">Diferença tolerada (sem alerta)</label>
-          <DecimalInput id="ct-tolerance" value={f.toleranceAmount} onChange={(v) => setF({ ...f, toleranceAmount: v })} rule={amountRule(f.currency)} prefilled={stored.toleranceAmount} />
-        </div>
-        <div className="field">
-          <label htmlFor="ct-start">Início</label>
-          <input id="ct-start" type="date" value={f.startDate} onChange={set('startDate')} required />
-        </div>
-        <div className="field">
-          <label htmlFor="ct-end">Fim</label>
-          <input id="ct-end" type="date" value={f.endDate} onChange={set('endDate')} />
-        </div>
-        <div className="field">
-          <label htmlFor="ct-lock-preset">Fidelização</label>
-          <select
-            id="ct-lock-preset"
-            value={lockPreset}
-            onChange={(e) => {
-              const next = e.target.value as LockPreset;
-              // Switching to a typed date keeps the date the fixed duration gave.
-              if (next === 'CUSTOM') setF({ ...f, lockInUntil });
-              setLockPreset(next);
-            }}
-          >
-            <option value="NONE">Sem fidelização</option>
-            <option value="6">6 meses</option>
-            <option value="12">12 meses</option>
-            <option value="24">24 meses</option>
-            <option value="CUSTOM">Data personalizada</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="ct-lockin">Fim da fidelização</label>
-          <input
-            id="ct-lockin"
-            type="date"
-            value={lockInUntil}
-            onChange={(e) => {
-              setLockPreset('CUSTOM');
-              setF({ ...f, lockInUntil: e.target.value });
-            }}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="ct-notice">Pré-aviso (dias)</label>
-          <input id="ct-notice" type="number" inputMode="numeric" min={0} max={730} step={1} value={f.noticePeriodDays} onChange={set('noticePeriodDays')} placeholder="Opcional" />
-        </div>
-        <div className="field">
-          <label htmlFor="ct-autorenew">
-            <input id="ct-autorenew" type="checkbox" checked={f.autoRenew} onChange={(e) => setF({ ...f, autoRenew: e.target.checked })} /> Renovação automática
-          </label>
-        </div>
-        <div className="field">
-          <label htmlFor="ct-doc">Ligação ao documento</label>
-          <input id="ct-doc" type="url" value={f.documentUrl} onChange={set('documentUrl')} maxLength={2048} placeholder="https://… Opcional" />
-          <p className="small muted">
-            Link web para o documento onde está guardado (Paperless-ngx, NAS, etc.). O ficheiro não é copiado. Caminhos locais não abrem no browser.
-          </p>
-        </div>
-        <div className="field">
-          <label htmlFor="ct-ref">Referência de cliente</label>
-          <input id="ct-ref" value={f.customerRef} onChange={set('customerRef')} maxLength={80} placeholder={contract?.customerRef ?? 'Opcional'} />
-        </div>
-        {contract && (
-          <div className="field">
-            <label htmlFor="ct-active">Estado</label>
-            <select id="ct-active" value={f.isActive ? '1' : '0'} onChange={(e) => setF({ ...f, isActive: e.target.value === '1' })}>
-              <option value="1">Ativo</option>
-              <option value="0">Terminado</option>
-            </select>
-          </div>
-        )}
+        <ContractPartiesAndPrice
+          f={f}
+          set={set}
+          setF={setF}
+          providers={providers}
+          categories={categories}
+          fixed={fixed}
+          stored={stored}
+        />
+        <ContractTermsFields
+          f={f}
+          set={set}
+          setF={setF}
+          stored={stored}
+          contract={contract}
+          lockPreset={lockPreset}
+          setLockPreset={setLockPreset}
+          lockInUntil={lockInUntil}
+        />
       </div>
       {priceChanged && (
-        <div className="stack">
-          <div className="field">
-            <label htmlFor="ct-price-from">Novo preço válido a partir de</label>
-            <input
-              id="ct-price-from"
-              type="date"
-              value={priceFrom}
-              onChange={(e) => {
-                setPriceFrom(e.target.value);
-                // The confirmation was given for the previous date.
-                setConfirmPast(false);
-              }}
-              required
-            />
-            <span className="small muted">
-              As faturas de períodos anteriores continuam a ser comparadas com o preço que tinham.
-              {lastPrice ? ` Último preço desde ${lastPrice}: usar essa data corrige-o.` : ''}
-            </span>
-          </div>
-          {priceFrom < todayIso() && (
-            <label className="row small">
-              <input type="checkbox" style={{ width: 'auto' }} checked={confirmPast} onChange={(e) => setConfirmPast(e.target.checked)} />
-              Confirmo que este preço muda as comparações de períodos passados desde essa data
-            </label>
-          )}
-        </div>
+        <ContractPriceChange
+          priceFrom={priceFrom}
+          setPriceFrom={setPriceFrom}
+          confirmPast={confirmPast}
+          setConfirmPast={setConfirmPast}
+          lastPrice={lastPrice}
+        />
       )}
       <div className="row">
         <button type="submit" disabled={save.isPending}>
