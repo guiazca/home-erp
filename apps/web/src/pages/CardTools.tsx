@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type CardSummary, type Category, type Transaction, type UnassignedMovement } from '../lib/api';
-import { Alert, Button, ConfirmDialog, ErrorAlert, FormCard, MoneyField, SelectField, StaleDataAlert, TextField } from '../ui';
+import { Alert, Button, ConfirmDialog, ErrorAlert, FormCard, MoneyField, SelectField, StaleDataAlert, TextField, useIsDirty } from '../ui';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountRule, toApiDecimal } from '../lib/amount';
 import { useCursorPaging } from '../lib/use-cursor-paging';
@@ -84,6 +84,8 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
     },
   });
 
+  const dirty = useIsDirty([amount, date, categoryId, description, purchaseId, search]);
+
   if (done) {
     return (
       <div className="card" style={{ marginTop: 'var(--space-3)' }}>
@@ -101,7 +103,7 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
   }
 
   return (
-    <FormCard
+    <FormCard dirty={dirty}
       title="Registar devolução"
       hint="Entra na fatura do ciclo da data. O que a fatura não usar fica como saldo a favor e passa para as seguintes."
       submitLabel="Registar devolução"

@@ -1,4 +1,4 @@
-import { ConfirmDialog, DecimalInput, ErrorAlert } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type CardSummary, type Me, type Statement } from '../lib/api';
@@ -61,6 +61,7 @@ export function CardsPage({ me }: { me: Me }) {
 
   const error = create.error instanceof ApiError ? create.error.problem : null;
 
+  const dirty = useIsDirty([name, closingDay, dueDay, creditLimit, currency, paymentAccountId, holderPersonId]);
   if (isLoading) return <div className="empty">A carregar…</div>;
 
   return (
@@ -75,6 +76,8 @@ export function CardsPage({ me }: { me: Me }) {
       </div>
 
       {showForm && (
+        <>
+          <UnsavedChangesGuard dirty={dirty} />
         <form
           className="card"
           style={{ marginBottom: 'var(--space-5)' }}
@@ -161,6 +164,7 @@ export function CardsPage({ me }: { me: Me }) {
             {create.isPending ? 'A criar…' : 'Criar cartão'}
           </button>
         </form>
+        </>
       )}
 
       {accountsQuery.isError && (
@@ -428,6 +432,7 @@ function CardActions({ card, accounts, writable }: { card: CardSummary; accounts
   const err = save.error ?? toggle.error;
   const problem = err instanceof ApiError ? err.problem : null;
 
+  const dirty = useIsDirty([name, limit, holder, paymentAccountId]);
   if (!writable) return null;
 
   return (
@@ -446,6 +451,8 @@ function CardActions({ card, accounts, writable }: { card: CardSummary; accounts
       </button>
 
       {editing && (
+        <>
+          <UnsavedChangesGuard dirty={dirty} />
         <form
           style={{ marginTop: 'var(--space-3)' }}
           onSubmit={(e) => {
@@ -495,6 +502,7 @@ function CardActions({ card, accounts, writable }: { card: CardSummary; accounts
             {save.isPending ? 'A guardar…' : 'Guardar'}
           </button>
         </form>
+        </>
       )}
     </div>
   );

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { CardsPage } from './CardsPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
 import type { Account, CardSummary, Me } from '../lib/api';
@@ -52,9 +51,7 @@ const open = (me: Me) => {
     'GET /cards/c1/unassigned-movements': { body: unassigned },
   });
   renderWithClient(
-    <MemoryRouter>
-      <CardsPage me={me} />
-    </MemoryRouter>,
+    <CardsPage me={me} />,
   );
 };
 

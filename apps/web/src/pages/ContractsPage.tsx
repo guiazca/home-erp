@@ -16,7 +16,7 @@ import {
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, readDecimal, toApiDecimal } from '../lib/amount';
 import { PersonSelect } from '../lib/people';
-import { DecimalInput, ErrorAlert, MoneyField } from '../ui';
+import { DecimalInput, ErrorAlert, MoneyField, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { BillSettlement } from './BillSettlement';
 import { canWrite } from '../lib/permissions';
 
@@ -176,11 +176,14 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
     onSuccess: refresh,
   });
 
+  const dirty = useIsDirty([name, notes]);
   return (
     <section className="card" style={{ marginBottom: 'var(--space-4)' }}>
       <h2>Fornecedores</h2>
       <ErrorAlert error={save.error ?? toggle.error} />
       {writable && (
+      <>
+        <UnsavedChangesGuard dirty={dirty} />
       <form
         className="form-row"
         onSubmit={(e) => {
@@ -209,6 +212,7 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
           </div>
         </div>
       </form>
+      </>
       )}
       {providers.length > 0 && (
         <div className="table-wrap">
@@ -358,7 +362,10 @@ function ContractForm({
     },
   });
 
+  const dirty = useIsDirty([JSON.stringify(f), priceFrom, confirmPast]);
   return (
+    <>
+      <UnsavedChangesGuard dirty={dirty} />
     <form
       className="card"
       style={{ marginBottom: 'var(--space-4)' }}
@@ -551,6 +558,7 @@ function ContractForm({
       {contract && Boolean(contract.priceHistory?.length) && <PriceHistory contract={contract} />}
       {contract && <History contractId={contract.id} />}
     </form>
+    </>
   );
 }
 

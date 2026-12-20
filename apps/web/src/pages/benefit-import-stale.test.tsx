@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BenefitImport } from './BenefitImport';
-import { ME, mockApi } from '../test-utils';
+import { ME, mockApi, withDataRouter } from '../test-utils';
 import type { BenefitCard } from '../lib/benefits';
 
 afterEach(() => {
@@ -37,11 +37,11 @@ describe('cached categories in the benefit import (#135)', () => {
       'POST /imports': { body: preview },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
+    render(withDataRouter(
       <QueryClientProvider client={client}>
         <BenefitImport me={ME} card={card} movements={[]} onClose={() => {}} />
       </QueryClientProvider>,
-    );
+    ));
 
     fireEvent.change(document.querySelector<HTMLInputElement>('#bi-file')!, {
       target: { files: [new File([csv], 'extrato.csv', { type: 'text/csv' })] },

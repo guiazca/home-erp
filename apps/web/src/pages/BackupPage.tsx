@@ -11,7 +11,7 @@ import {
   type BackupStatus,
   type Me,
 } from '../lib/api';
-import { ErrorAlert, QueryState } from '../ui';
+import { ErrorAlert, QueryState, UnsavedChangesGuard } from '../ui';
 import { canWrite } from '../lib/permissions';
 
 const JOB_KIND: Record<BackupJob['kind'], string> = {
@@ -205,6 +205,10 @@ export function BackupPage({ me }: { me: Me }) {
 
   const problem = (e: unknown) => (e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : e ? 'Erro inesperado.' : null);
 
+  // Unsaved: the schedule that is being edited, or a restore that is being confirmed.
+  const restoreDirty = confirm !== '' || password !== '' || ackLegacy || ackNewer || ackUnverified;
+  const pageDirty = dirty || restoreDirty;
+
   if (status.isLoading) return <div className="empty">A carregar…</div>;
 
   if (status.isError) {
@@ -238,6 +242,7 @@ export function BackupPage({ me }: { me: Me }) {
 
   return (
     <>
+      <UnsavedChangesGuard dirty={pageDirty} />
       <PageHeader />
 
       {st.maintenance && (

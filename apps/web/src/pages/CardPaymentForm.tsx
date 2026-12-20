@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Account, type CardSummary, type Statement } from '../lib/api';
-import { FormCard, MoneyField, SelectField, StaleDataAlert, TextField } from '../ui';
+import { FormCard, MoneyField, SelectField, StaleDataAlert, TextField, useIsDirty } from '../ui';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
 
@@ -112,8 +112,9 @@ export function CardPaymentForm({
   const bankAlert = bankChoice === null && apiAmount !== null && (bankConflict || (candidates.data ?? []).length > 0);
   const formError = bankConflict && bankAlert ? undefined : (pay.error ?? statements.error);
 
+  const dirty = useIsDirty([fromAccountId, statementChoice, typed, allowExcess, date, bankChoice]);
   return (
-    <FormCard
+    <FormCard dirty={dirty}
       title={`Pagar o cartão ${card.name}`}
       hint="O pagamento abate a dívida e a fatura. Não é uma nova despesa: a despesa aconteceu na compra."
       submitLabel="Confirmar pagamento"

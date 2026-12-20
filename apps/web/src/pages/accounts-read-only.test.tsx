@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { AccountsPage } from './AccountsPage';
 import { ME, mockApi, renderWithClient, type FetchCall } from '../test-utils';
 
@@ -22,9 +21,7 @@ const open = (me: typeof ME) => {
     'GET /people': { body: [] },
   });
   renderWithClient(
-    <MemoryRouter>
-      <AccountsPage me={me} />
-    </MemoryRouter>,
+    <AccountsPage me={me} />,
   );
   return calls;
 };

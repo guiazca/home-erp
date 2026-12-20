@@ -3,7 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tansta
 import { api, type InstanceInfo, type Me } from '../lib/api';
 import { canWrite } from '../lib/permissions';
 import { PersonSelect, usePeople, type Person } from '../lib/people';
-import { Button, DataTable, ErrorAlert, FormCard, QueryState, SelectField, TextField } from '../ui';
+import { Button, DataTable, ErrorAlert, FormCard, QueryState, SelectField, TextField, useIsDirty } from '../ui';
 import { AccessSection, ROLE_LABELS } from './AccessSection';
 
 interface Invite {
@@ -129,8 +129,9 @@ function PersonForm({ person, onDone, onCancel }: { person: Person | null; onDon
         : api.post('/people', { displayName, relationship: relationship || undefined }),
     onSuccess: onDone,
   });
+  const dirty = useIsDirty([displayName, relationship]);
   return (
-    <FormCard title={person ? 'Editar pessoa' : 'Nova pessoa'} pending={save.isPending} error={save.error} onSubmit={() => save.mutate()} onCancel={onCancel}>
+    <FormCard dirty={dirty} title={person ? 'Editar pessoa' : 'Nova pessoa'} pending={save.isPending} error={save.error} onSubmit={() => save.mutate()} onCancel={onCancel}>
       <div className="form-row">
         <TextField
           label="Nome"
@@ -179,6 +180,7 @@ function Invites({ writable }: { writable: boolean }) {
   const revoke = useMutation({ mutationFn: (id: string) => api.post(`/invites/${id}/revoke`), onSuccess: refresh });
   const withLogin = new Set((people.data ?? []).filter((p) => p.hasLogin).map((p) => p.id));
 
+  const dirty = useIsDirty([personId, email, role]);
   return (
     <section style={{ marginTop: 'var(--space-6)' }} aria-labelledby="invites-title">
       <h2 id="invites-title">Convites</h2>
@@ -187,7 +189,7 @@ function Invites({ writable }: { writable: boolean }) {
         dados deste agregado. Entregue o link só à pessoa certa.
       </p>
       {writable && (
-      <FormCard title="Novo convite" submitLabel="Criar convite" pending={create.isPending} error={create.error} onSubmit={() => create.mutate()}>
+      <FormCard dirty={dirty} title="Novo convite" submitLabel="Criar convite" pending={create.isPending} error={create.error} onSubmit={() => create.mutate()}>
         <div className="form-row">
           <PersonSelect label="Para a pessoa (opcional)" value={personId} onChange={setPersonId} emptyLabel="Uma pessoa nova" hint={withLogin.has(personId) ? 'Essa pessoa já tem acesso.' : undefined} />
           <TextField label="Só este email (opcional)" type="email" value={email} onChange={setEmail} />

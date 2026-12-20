@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { vi } from 'vitest';
 import type { Me } from './lib/api';
 
@@ -46,8 +47,28 @@ export function mockApi(routes: Record<string, Answer | ((call: FetchCall) => An
   return calls;
 }
 
-/** Renderiza com um QueryClient novo e sem repetições (falhas aparecem logo). */
+/**
+ * Renderiza com um QueryClient novo, sem repetições (falhas aparecem logo) e dentro de um
+ * router de dados (createMemoryRouter). Os formulários usam useBlocker (ADR-0044), que só
+ * funciona com router de dados. Não aninhar outro router dentro de `ui`.
+ */
 export function renderWithClient(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  const router = createMemoryRouter([{ path: '*', element: ui }]);
+  return render(
+    <QueryClientProvider client={client}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+}
+
+/** Mesmo que renderWithClient; mantido para os testes que já o usam. */
+export const renderWithDataRouter = renderWithClient;
+
+/**
+ * Embrulha um elemento num router de dados, para `render` e `rerender` diretos (sem
+ * QueryClient). Cada chamada cria um router novo, por isso um rerender remonta a árvore.
+ */
+export function withDataRouter(ui: ReactElement) {
+  return <RouterProvider router={createMemoryRouter([{ path: '*', element: ui }])} />;
 }

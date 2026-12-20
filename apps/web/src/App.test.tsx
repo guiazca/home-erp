@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { App } from './App';
 import { api, type Account } from './lib/api';
 import { ME, mockApi } from './test-utils';
@@ -52,11 +52,11 @@ function signedIn(extra: Record<string, Reply | (() => Reply)> = {}) {
 function openApp(path = '/contas') {
   // Cached data stays fresh, as in the application: nothing is dropped by refetching.
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 }, mutations: { retry: false } } });
+  // A data router, as in main.tsx: the forms' unsaved-changes guard needs it (ADR-0044).
+  const router = createMemoryRouter([{ path: '*', element: <App /> }], { initialEntries: [path] });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
 }

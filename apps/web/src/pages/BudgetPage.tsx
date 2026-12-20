@@ -1,4 +1,4 @@
-import { ConfirmDialog, DecimalInput, ErrorAlert, QueryState } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert, QueryState, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { canWrite } from '../lib/permissions';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -265,6 +265,7 @@ function LineCard({
   });
   const problem = (save.error ?? remove.error) instanceof ApiError ? ((save.error ?? remove.error) as ApiError).problem : null;
 
+  const dirty = useIsDirty([value]);
   return (
     <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 'var(--space-3)' }}>
       <div className="spread" style={{ flexWrap: 'wrap', gap: 'var(--space-2)' }}>
@@ -294,6 +295,8 @@ function LineCard({
       )}
 
       {editing ? (
+        <>
+          <UnsavedChangesGuard dirty={dirty} />
         <form
           style={{ marginTop: 'var(--space-2)' }}
           onSubmit={(e) => {
@@ -319,6 +322,7 @@ function LineCard({
             Cancelar
           </button>
         </form>
+        </>
       ) : (
         <div style={{ marginTop: 'var(--space-2)' }}>
           {writable && (
@@ -379,7 +383,10 @@ function LimitForm({
   });
   const error = save.error instanceof ApiError ? save.error.problem : null;
 
+  const dirty = useIsDirty([categoryId, currency, amount]);
   return (
+    <>
+      <UnsavedChangesGuard dirty={dirty} />
     <form
       className="card"
       style={{ marginBottom: 'var(--space-5)' }}
@@ -433,5 +440,6 @@ function LimitForm({
         {save.isPending ? 'A guardar…' : 'Guardar limite'}
       </button>
     </form>
+    </>
   );
 }

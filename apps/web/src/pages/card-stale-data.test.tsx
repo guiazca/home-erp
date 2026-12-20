@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { CardRefundForm } from './CardTools';
 import { CardPaymentForm } from './CardPaymentForm';
-import { mockApi } from '../test-utils';
+import { mockApi, withDataRouter } from '../test-utils';
 import type { Account, CardSummary, Category, Transaction } from '../lib/api';
 import { todayIso } from '../lib/format';
 
@@ -36,11 +36,11 @@ describe('cached card purchases in the refund form (#135)', () => {
         fail ? { status: 500, body: { title: 'Erro interno', status: 500 } } : { body: { items: [purchase], nextCursor: null } },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
+    render(withDataRouter(
       <QueryClientProvider client={client}>
         <CardRefundForm card={card} locale="pt-PT" onClose={() => {}} />
       </QueryClientProvider>,
-    );
+    ));
 
     expect(await screen.findByRole('option', { name: /Compra Fictícia/ })).toBeTruthy();
     expect(screen.queryByText(/não foi possível atualizá-los/)).toBeNull();
@@ -63,11 +63,11 @@ describe('cached card purchases in the refund form (#135)', () => {
           : { body: [{ id: 'e1', date: '2026-12-10', description: 'Despesa Fictícia' }] },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
+    render(withDataRouter(
       <QueryClientProvider client={client}>
         <CardPaymentForm card={card} accounts={[bank]} locale="pt-PT" initialFromAccountId="bank1" onDone={() => {}} />
       </QueryClientProvider>,
-    );
+    ));
     fireEvent.change(screen.getByLabelText(/Valor \(EUR\)/), { target: { value: '25,00' } });
 
     expect(await screen.findByText(/Despesa Fictícia/)).toBeTruthy();
@@ -88,11 +88,11 @@ describe('cached card purchases in the refund form (#135)', () => {
       [`GET ${purchasesPath}`]: { body: { items: [], nextCursor: null } },
     });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
+    render(withDataRouter(
       <QueryClientProvider client={client}>
         <CardRefundForm card={card} locale="pt-PT" onClose={() => {}} />
       </QueryClientProvider>,
-    );
+    ));
 
     expect(await screen.findByRole('option', { name: 'Reembolsos' })).toBeTruthy();
     expect(screen.queryByText(/não foi possível atualizá-los/)).toBeNull();

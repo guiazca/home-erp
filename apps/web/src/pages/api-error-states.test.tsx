@@ -2,7 +2,6 @@
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { AccountsPage } from './AccountsPage';
 import { CardsPage } from './CardsPage';
 import { RatesPage } from './RatesPage';
@@ -17,7 +16,7 @@ const FAILED = { status: 500, body: { title: 'Erro', status: 500, detail: 'Falha
 const WITHOUT_TEXT = { status: 500, body: {} };
 const empty = { body: [] };
 
-const render = (page: ReactElement) => renderWithClient(<MemoryRouter>{page}</MemoryRouter>);
+const render = (page: ReactElement) => renderWithClient(page);
 
 const alertsText = () => screen.getAllByRole('alert').map((a) => a.textContent).join(' ');
 
