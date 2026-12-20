@@ -1,0 +1,70 @@
+{
+  "title": "Precisa de atenção",
+  "intro": "O que o sistema encontrou e ainda não foi resolvido.",
+  "check": "Verificar agora",
+  "checking": "A verificar…",
+  "severity": {
+    "HIGH": "Atenção",
+    "MEDIUM": "A rever",
+    "LOW": "Informativo",
+    "INFO": "Nota"
+  },
+  "kind": {
+    "DISCREPANCY": "Divergência",
+    "MISSING_CHARGE": "Cobrança em falta",
+    "UNCATEGORIZED": "Por categorizar",
+    "BENEFIT_VALIDITY": "Saldo alimentação a expirar",
+    "POSSIBLE_DUPLICATE": "Possível duplicado",
+    "PENDING_RECONCILIATION": "Conciliação pendente",
+    "CONTRACT_EXPIRING": "Contrato a expirar",
+    "NEW_SUBSCRIPTION": "Nova subscrição"
+  },
+  "answer": {
+    "CONTRACT_CHANGE": "Alteração contratual",
+    "HIGHER_CONSUMPTION": "Consumo maior",
+    "UNDUE_CHARGE": "Cobrança indevida",
+    "PERIOD_SETTLEMENT": "Acerto de período",
+    "EXCEPTIONAL_EXPENSE": "Despesa excecional",
+    "DONT_KNOW": "Não sei",
+    "OTHER": "Outro motivo"
+  },
+  "answerForm": {
+    "reason": "Qual é o motivo?",
+    "choose": "Escolha um motivo",
+    "note": "Explicação (opcional; obrigatória para «Outro motivo»)",
+    "save": "Guardar motivo",
+    "saving": "A guardar…",
+    "saved": "Motivo guardado: {{reason}}",
+    "saveError": "Não foi possível guardar o motivo. Tente de novo."
+  },
+  "deadlines": {
+    "title": "Prazos a cumprir",
+    "intro": "Pagamentos por fazer, em atraso ou com vencimento nos próximos {{days}} dias.",
+    "loadError": "Não foi possível carregar os prazos a cumprir.",
+    "overdue_one": "Em atraso há {{count}} dia",
+    "overdue_other": "Em atraso há {{count}} dias",
+    "today": "Vence hoje",
+    "dueIn_one": "Vence em {{count}} dia",
+    "dueIn_other": "Vence em {{count}} dias",
+    "noAmount": "valor por confirmar",
+    "openSource": "Abrir origem"
+  },
+  "impact": "impacto {{amount}}",
+  "evidence": {
+    "show": "Ver evidência",
+    "hide": "Esconder evidência",
+    "expected": "Esperado",
+    "actual": "Real",
+    "delta": "Diferença",
+    "detectedBy": "Detetado por",
+    "rule": "Regra determinística e versionada. O resultado é reproduzível — não vem de um modelo."
+  },
+  "resolved": "Resolvido",
+  "snooze": "Adiar 7 dias",
+  "ignore": "Ignorar",
+  "empty": {
+    "title": "Nada precisa da sua atenção.",
+    "hint": "Quando o sistema encontrar uma divergência, uma cobrança em falta ou algo por categorizar, aparece aqui — sempre com a evidência que sustenta a conclusão."
+  },
+  "loadMore": "Carregar mais"
+}

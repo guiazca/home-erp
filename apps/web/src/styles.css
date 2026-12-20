@@ -497,6 +497,40 @@ select {
   flex-wrap: wrap;
 }
 
+/* Atenção: cartão de cada item, evidência e formulário de motivo. */
+.inbox-card-main {
+  min-width: 0;
+}
+
+.inbox-badges {
+  margin-bottom: var(--space-1);
+}
+
+.inbox-desc {
+  margin: var(--space-1) 0 0;
+}
+
+.inbox-evidence {
+  margin-top: var(--space-3);
+}
+
+.inbox-expand {
+  padding: 2px 8px;
+}
+
+.inbox-evidence-card {
+  margin-top: var(--space-3);
+  background: var(--color-surface-sunken);
+}
+
+.inbox-actions {
+  margin-top: var(--space-4);
+}
+
+.inbox-answer {
+  margin-top: var(--space-4);
+}
+
 .spread {
   display: flex;
   justify-content: space-between;

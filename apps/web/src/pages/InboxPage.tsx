@@ -2,9 +2,10 @@ import { canWrite } from '../lib/permissions';
 import { addIsoDays } from '../lib/calendar';
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError, type InboxItem, type Me } from '../lib/api';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
-import { QueryState } from '../ui';
+import { Alert, Badge, Button, EmptyState, QueryState, SelectField, TextField } from '../ui';
 
 /**
  * Financial Inbox.
@@ -15,96 +16,68 @@ import { QueryState } from '../ui';
  * O estado nunca é comunicado só por cor: cada severidade tem texto e forma.
  */
 
-const SEVERITY: Record<string, { label: string; className: string }> = {
-  HIGH: { label: 'Atenção', className: 'badge--negative' },
-  MEDIUM: { label: 'A rever', className: 'badge--warning' },
-  LOW: { label: 'Informativo', className: 'badge--info' },
-  INFO: { label: 'Nota', className: 'badge--neutral' },
-};
-
-const KIND_LABELS: Record<string, string> = {
-  DISCREPANCY: 'Divergência',
-  MISSING_CHARGE: 'Cobrança em falta',
-  UNCATEGORIZED: 'Por categorizar',
-  BENEFIT_VALIDITY: 'Saldo alimentação a expirar',
-  POSSIBLE_DUPLICATE: 'Possível duplicado',
-  PENDING_RECONCILIATION: 'Conciliação pendente',
-  CONTRACT_EXPIRING: 'Contrato a expirar',
-  NEW_SUBSCRIPTION: 'Nova subscrição',
+const SEVERITY_TONE: Record<string, 'negative' | 'warning' | 'info' | 'neutral'> = {
+  HIGH: 'negative',
+  MEDIUM: 'warning',
+  LOW: 'info',
+  INFO: 'neutral',
 };
 
 /** Motivos que o utilizador pode escolher para uma divergência (issue #286). */
-const ANSWER_LABELS: Record<string, string> = {
-  CONTRACT_CHANGE: 'Alteração contratual',
-  HIGHER_CONSUMPTION: 'Consumo maior',
-  UNDUE_CHARGE: 'Cobrança indevida',
-  PERIOD_SETTLEMENT: 'Acerto de período',
-  EXCEPTIONAL_EXPENSE: 'Despesa excecional',
-  DONT_KNOW: 'Não sei',
-  OTHER: 'Outro motivo',
-};
+const ANSWER_KEYS = [
+  'CONTRACT_CHANGE',
+  'HIGHER_CONSUMPTION',
+  'UNDUE_CHARGE',
+  'PERIOD_SETTLEMENT',
+  'EXCEPTIONAL_EXPENSE',
+  'DONT_KNOW',
+  'OTHER',
+] as const;
 
 /**
  * Pergunta ao utilizador o motivo de uma divergência. Guarda a resposta com trilha
  * de auditoria; não altera o débito, a fatura nem o contrato.
  */
 function AnswerForm({ item, onSaved }: { item: InboxItem; onSaved: () => void }) {
+  const { t } = useTranslation('inbox');
   const [answer, setAnswer] = useState(item.answer ?? '');
   const [note, setNote] = useState('');
   const save = useMutation({
     mutationFn: () => api.patch(`/inbox/${item.id}/answer`, { answer, note: note.trim() || undefined }),
     onSuccess: onSaved,
   });
-  const error = save.error
-    ? save.error instanceof ApiError
-      ? save.error.message
-      : 'Não foi possível guardar o motivo. Tente de novo.'
-    : null;
+  const error = save.error ? (save.error instanceof ApiError ? save.error.message : t('answerForm.saveError')) : null;
 
   return (
     <form
-      className="stack"
-      style={{ marginTop: 'var(--space-4)' }}
+      className="stack inbox-answer"
       onSubmit={(event) => {
         event.preventDefault();
         if (answer) save.mutate();
       }}
     >
-      <label className="small">
-        Qual é o motivo?
-        <select value={answer} onChange={(event) => setAnswer(event.target.value)} required>
-          <option value="" disabled>
-            Escolha um motivo
+      <SelectField label={t('answerForm.reason')} value={answer} onChange={setAnswer} required>
+        <option value="" disabled>
+          {t('answerForm.choose')}
+        </option>
+        {ANSWER_KEYS.map((value) => (
+          <option key={value} value={value}>
+            {t(`answer.${value}`)}
           </option>
-          {Object.entries(ANSWER_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="small">
-        Explicação (opcional; obrigatória para «Outro motivo»)
-        <input
-          type="text"
-          maxLength={500}
-          value={note}
-          onChange={(event) => setNote(event.target.value)}
-        />
-      </label>
+        ))}
+      </SelectField>
+      <TextField label={t('answerForm.note')} maxLength={500} value={note} onChange={setNote} />
       <div className="row">
-        <button type="submit" disabled={!answer || save.isPending}>
-          {save.isPending ? 'A guardar…' : 'Guardar motivo'}
-        </button>
+        <Button type="submit" disabled={!answer} busy={save.isPending} busyLabel={t('answerForm.saving')}>
+          {t('answerForm.save')}
+        </Button>
         {item.answer && (
-          <span className="small muted">Motivo guardado: {ANSWER_LABELS[item.answer] ?? item.answer}</span>
+          <span className="small muted">
+            {t('answerForm.saved', { reason: t(`answer.${item.answer}`, { defaultValue: item.answer }) })}
+          </span>
         )}
       </div>
-      {error && (
-        <p role="alert" className="small">
-          {error}
-        </p>
-      )}
+      {error && <Alert>{error}</Alert>}
     </form>
   );
 }
@@ -119,10 +92,11 @@ interface DeadlineAlertItem {
   link: string;
 }
 
-function deadlineText(daysLeft: number): string {
-  if (daysLeft < 0) return `Em atraso há ${-daysLeft} ${-daysLeft === 1 ? 'dia' : 'dias'}`;
-  if (daysLeft === 0) return 'Vence hoje';
-  return `Vence em ${daysLeft} ${daysLeft === 1 ? 'dia' : 'dias'}`;
+function DeadlineText({ daysLeft }: { daysLeft: number }) {
+  const { t } = useTranslation('inbox');
+  if (daysLeft < 0) return <>{t('deadlines.overdue', { count: -daysLeft })}</>;
+  if (daysLeft === 0) return <>{t('deadlines.today')}</>;
+  return <>{t('deadlines.dueIn', { count: daysLeft })}</>;
 }
 
 /**
@@ -130,25 +104,28 @@ function deadlineText(daysLeft: number): string {
  * the server computes it on each request, so there is nothing to dismiss or repeat.
  */
 function DeadlineAlerts({ locale }: { locale: string }) {
+  const { t } = useTranslation('inbox');
   const alerts = useQuery({
     queryKey: ['calendar-alerts'],
     queryFn: () => api.get<{ days: number; items: DeadlineAlertItem[] }>('/calendar/alerts'),
   });
-  if (alerts.isError) return <p className="small muted">Não foi possível carregar os prazos a cumprir.</p>;
+  if (alerts.isError) return <p className="small muted">{t('deadlines.loadError')}</p>;
   if (!alerts.data || alerts.data.items.length === 0) return null;
   return (
     <section className="card" aria-labelledby="deadlines-title">
-      <h2 id="deadlines-title">Prazos a cumprir</h2>
-      <p className="small muted">Pagamentos por fazer, em atraso ou com vencimento nos próximos {alerts.data.days} dias.</p>
+      <h2 id="deadlines-title">{t('deadlines.title')}</h2>
+      <p className="small muted">{t('deadlines.intro', { days: alerts.data.days })}</p>
       <ul className="list-plain">
         {alerts.data.items.map((a) => (
           <li key={a.id}>
             <strong>{a.title}</strong>{' '}
-            <span className={a.daysLeft < 0 ? 'badge badge--negative' : 'badge badge--warning'}>{deadlineText(a.daysLeft)}</span>
+            <Badge tone={a.daysLeft < 0 ? 'negative' : 'warning'}>
+              <DeadlineText daysLeft={a.daysLeft} />
+            </Badge>
             <div className="small muted">
               {formatDate(a.date, locale)} ·{' '}
-              {a.outstanding && a.currency ? formatMoney(a.outstanding, a.currency, locale) : 'valor por confirmar'} ·{' '}
-              <a href={a.link}>Abrir origem</a>
+              {a.outstanding && a.currency ? formatMoney(a.outstanding, a.currency, locale) : t('deadlines.noAmount')} ·{' '}
+              <a href={a.link}>{t('deadlines.openSource')}</a>
             </div>
           </li>
         ))}
@@ -158,6 +135,7 @@ function DeadlineAlerts({ locale }: { locale: string }) {
 }
 
 export function InboxPage({ me }: { me: Me }) {
+  const { t } = useTranslation('inbox');
   const locale = me.household.locale;
   // Resolving or running checks writes on the server (ADR-0020): read-only members only read.
   const writable = canWrite(me);
@@ -184,8 +162,7 @@ export function InboxPage({ me }: { me: Me }) {
   });
 
   const resolve = useMutation({
-    mutationFn: ({ id, action }: { id: string; action: 'RESOLVED' | 'DISMISSED' }) =>
-      api.patch(`/inbox/${id}/resolve`, { action }),
+    mutationFn: ({ id, action }: { id: string; action: 'RESOLVED' | 'DISMISSED' }) => api.patch(`/inbox/${id}/resolve`, { action }),
     onSuccess: invalidate,
   });
 
@@ -203,128 +180,96 @@ export function InboxPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <div>
-          <h1>Precisa de atenção</h1>
-          <p className="muted small" style={{ margin: 0 }}>
-            O que o sistema encontrou e ainda não foi resolvido.
-          </p>
+          <h1>{t('title')}</h1>
+          <p className="muted small flush">{t('intro')}</p>
         </div>
         {writable && (
-          <button
-            className="secondary"
-            onClick={() => runChecks.mutate()}
-            disabled={runChecks.isPending}
-          >
-            {runChecks.isPending ? 'A verificar…' : 'Verificar agora'}
-          </button>
+          <Button variant="secondary" busy={runChecks.isPending} busyLabel={t('checking')} onClick={() => runChecks.mutate()}>
+            {t('check')}
+          </Button>
         )}
       </div>
 
       <DeadlineAlerts locale={locale} />
 
       {items.length === 0 ? (
-        <div className="card empty">
-          <p>Nada precisa da sua atenção.</p>
-          <p className="small">
-            Quando o sistema encontrar uma divergência, uma cobrança em falta ou algo por
-            categorizar, aparece aqui — sempre com a evidência que sustenta a conclusão.
-          </p>
-        </div>
+        <EmptyState title={t('empty.title')}>{t('empty.hint')}</EmptyState>
       ) : (
         <div className="stack">
           {items.map((item) => {
-            const severity = SEVERITY[item.severity] ?? SEVERITY.INFO!;
+            const severityKey = item.severity in SEVERITY_TONE ? item.severity : 'INFO';
+            const severityTone = SEVERITY_TONE[severityKey] ?? 'neutral';
             const isOpen = expanded === item.id;
 
             return (
               <article className="card" key={item.id}>
                 <div className="spread">
-                  <div style={{ minWidth: 0 }}>
-                    <div className="row" style={{ marginBottom: 'var(--space-1)' }}>
-                      <span className={`badge ${severity.className}`}>{severity.label}</span>
-                      <span className="badge badge--neutral">
-                        {KIND_LABELS[item.kind] ?? item.kind}
-                      </span>
+                  <div className="inbox-card-main">
+                    <div className="row inbox-badges">
+                      <Badge tone={severityTone}>{t(`severity.${severityKey}`)}</Badge>
+                      <Badge>{t(`kind.${item.kind}`, { defaultValue: item.kind })}</Badge>
                       {item.financialImpact && item.currency && (
                         <span className="small muted">
-                          impacto {formatMoney(item.financialImpact, item.currency, locale)}
+                          {t('impact', { amount: formatMoney(item.financialImpact, item.currency, locale) })}
                         </span>
                       )}
                     </div>
-                    <h2 style={{ margin: 0 }}>{item.title}</h2>
-                    {item.description && (
-                      <p className="small muted" style={{ margin: 'var(--space-1) 0 0' }}>
-                        {item.description}
-                      </p>
-                    )}
+                    <h2 className="flush">{item.title}</h2>
+                    {item.description && <p className="small muted inbox-desc">{item.description}</p>}
                   </div>
                 </div>
 
                 {item.evidence && (
-                  <div style={{ marginTop: 'var(--space-3)' }}>
-                    <button
-                      className="secondary"
-                      style={{ padding: '2px 8px' }}
+                  <div className="inbox-evidence">
+                    <Button
+                      variant="secondary"
+                      className="inbox-expand"
                       onClick={() => setExpanded(isOpen ? null : item.id)}
                       aria-expanded={isOpen}
                     >
-                      {isOpen ? 'Esconder evidência' : 'Ver evidência'}
-                    </button>
+                      {isOpen ? t('evidence.hide') : t('evidence.show')}
+                    </Button>
 
                     {isOpen && (
-                      <div
-                        className="card"
-                        style={{
-                          marginTop: 'var(--space-3)',
-                          background: 'var(--color-surface-sunken)',
-                        }}
-                      >
-                        <p style={{ marginTop: 0 }}>{item.evidence.explanation}</p>
+                      <div className="card inbox-evidence-card">
+                        <p className="flush">{item.evidence.explanation}</p>
 
                         <div className="table-wrap">
                           <table>
                             <tbody>
                               {item.evidence.expectedAmount && item.currency && (
                                 <tr>
-                                  <td className="muted">Esperado</td>
-                                  <td className="num">
-                                    {formatMoney(item.evidence.expectedAmount, item.currency, locale)}
-                                  </td>
+                                  <td className="muted">{t('evidence.expected')}</td>
+                                  <td className="num">{formatMoney(item.evidence.expectedAmount, item.currency, locale)}</td>
                                 </tr>
                               )}
                               {item.evidence.actualAmount && item.currency && (
                                 <tr>
-                                  <td className="muted">Real</td>
-                                  <td className="num">
-                                    {formatMoney(item.evidence.actualAmount, item.currency, locale)}
-                                  </td>
+                                  <td className="muted">{t('evidence.actual')}</td>
+                                  <td className="num">{formatMoney(item.evidence.actualAmount, item.currency, locale)}</td>
                                 </tr>
                               )}
                               {item.evidence.deltaAmount && item.currency && (
                                 <tr>
-                                  <td className="muted">Diferença</td>
+                                  <td className="muted">{t('evidence.delta')}</td>
                                   <td className="num">
                                     {formatMoney(item.evidence.deltaAmount, item.currency, locale)}
-                                    {item.evidence.deltaPercent &&
-                                      ` (${Number(item.evidence.deltaPercent).toFixed(1).replace('.', ',')}%)`}
+                                    {item.evidence.deltaPercent && ` (${Number(item.evidence.deltaPercent).toFixed(1).replace('.', ',')}%)`}
                                   </td>
                                 </tr>
                               )}
                               <tr>
-                                <td className="muted">Detetado por</td>
+                                <td className="muted">{t('evidence.detectedBy')}</td>
                                 <td className="num small">
                                   {item.evidence.detectedByRule ?? '—'}
-                                  {item.evidence.ruleVersion !== null &&
-                                    ` v${item.evidence.ruleVersion}`}
+                                  {item.evidence.ruleVersion !== null && ` v${item.evidence.ruleVersion}`}
                                 </td>
                               </tr>
                             </tbody>
                           </table>
                         </div>
 
-                        <p className="small muted" style={{ marginBottom: 0 }}>
-                          Regra determinística e versionada. O resultado é reproduzível — não
-                          vem de um modelo.
-                        </p>
+                        <p className="small muted flush">{t('evidence.rule')}</p>
                       </div>
                     )}
                   </div>
@@ -335,36 +280,29 @@ export function InboxPage({ me }: { me: Me }) {
                 )}
 
                 {writable && (
-                <div className="row" style={{ marginTop: 'var(--space-4)' }}>
-                  <button
-                    onClick={() => resolve.mutate({ id: item.id, action: 'RESOLVED' })}
-                    disabled={resolve.isPending}
-                  >
-                    Resolvido
-                  </button>
-                  <button
-                    className="secondary"
-                    onClick={() => snooze.mutate(item.id)}
-                    disabled={snooze.isPending}
-                  >
-                    Adiar 7 dias
-                  </button>
-                  <button
-                    className="secondary"
-                    onClick={() => resolve.mutate({ id: item.id, action: 'DISMISSED' })}
-                    disabled={resolve.isPending}
-                  >
-                    Ignorar
-                  </button>
-                </div>
+                  <div className="row inbox-actions">
+                    <Button onClick={() => resolve.mutate({ id: item.id, action: 'RESOLVED' })} disabled={resolve.isPending}>
+                      {t('resolved')}
+                    </Button>
+                    <Button variant="secondary" onClick={() => snooze.mutate(item.id)} disabled={snooze.isPending}>
+                      {t('snooze')}
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      onClick={() => resolve.mutate({ id: item.id, action: 'DISMISSED' })}
+                      disabled={resolve.isPending}
+                    >
+                      {t('ignore')}
+                    </Button>
+                  </div>
                 )}
               </article>
             );
           })}
           {inbox.hasNextPage && (
-            <button type="button" className="secondary" disabled={inbox.isFetchingNextPage} onClick={() => void inbox.fetchNextPage()}>
-              Carregar mais
-            </button>
+            <Button variant="secondary" disabled={inbox.isFetchingNextPage} onClick={() => void inbox.fetchNextPage()}>
+              {t('loadMore')}
+            </Button>
           )}
         </div>
       )}
