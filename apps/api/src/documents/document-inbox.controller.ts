@@ -44,9 +44,9 @@ export class DocumentInboxController {
     @Param('id') id: string,
     @Body() dto: ApproveDocumentDto,
   ) {
-    if (!UUID_RE.test(id)) throw new NotFoundException('Documento não encontrado ou já revisto.');
+    if (!UUID_RE.test(id)) throw new NotFoundException({ message: 'Documento não encontrado ou já revisto.', messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
     if (!!dto.accountId === !!dto.cardId) {
-      throw new BadRequestException('Indique uma conta ou um cartão, não ambos.');
+      throw new BadRequestException({ message: 'Indique uma conta ou um cartão, não ambos.', messageCode: 'DOCUMENT_ACCOUNT_AND_CARD_EXCLUSIVE' });
     }
     return this.inbox.approve(householdId, { userId: auth.userId, actor: 'HUMAN' }, id, dto);
   }
@@ -54,7 +54,7 @@ export class DocumentInboxController {
   /** Rejeição humana: sai da pilha, sem efeito nas finanças. */
   @Post(':id/reject')
   reject(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id') id: string) {
-    if (!UUID_RE.test(id)) throw new NotFoundException('Documento não encontrado ou já revisto.');
+    if (!UUID_RE.test(id)) throw new NotFoundException({ message: 'Documento não encontrado ou já revisto.', messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
     return this.inbox.reject(householdId, { userId: auth.userId, actor: 'HUMAN' }, id);
   }
 
@@ -62,7 +62,7 @@ export class DocumentInboxController {
   @Post('qr')
   @ApiSubmitInboxAllowed()
   submitQr(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: SubmitQrDto) {
-    if (typeof dto.raw !== 'string') throw new BadRequestException('O texto do QR é obrigatório.');
+    if (typeof dto.raw !== 'string') throw new BadRequestException({ message: 'O texto do QR é obrigatório.', messageCode: 'DOCUMENT_QR_TEXT_REQUIRED' });
     return this.inbox.submitQr(householdId, {
       userId: auth.userId,
       actor: auth.apiReadOnly ? 'AI' : 'HUMAN',
