@@ -374,3 +374,33 @@ describe('contract notice deadline (issue #276)', () => {
     expect((await only(N.householdId, 'CONTRACT', '2026-11-01', '2027-07-31')).filter((e) => e.id.endsWith(':notice'))).toEqual([]);
   });
 });
+
+describe('deadline alerts (issue #28, C5)', () => {
+  it('lists unpaid bills overdue or due within the look-ahead, and reads only', async () => {
+    const S = await setup('CAL-ALERT');
+    await S.bill('30', '2026-11-20');
+    await S.bill('41', '2026-11-28');
+    await S.bill('50', '2026-12-20');
+
+    const before = await snapshot(S.householdId);
+    const { items, today } = await calendar.deadlineAlerts(S.householdId, 7, NOW);
+    expect(today).toBe('2026-11-26');
+    expect(items.map((i) => [i.source, i.daysLeft, i.outstanding])).toEqual([
+      ['BILL', -6, '30.000000'],
+      ['BILL', 2, '41.000000'],
+    ]);
+    expect(items[0]).toMatchObject({ status: 'OVERDUE' });
+    expect(await snapshot(S.householdId)).toEqual(before);
+
+    expect((await calendar.deadlineAlerts(S.householdId, 0, NOW)).items.map((i) => i.daysLeft)).toEqual([-6]);
+    expect((await calendar.deadlineAlerts(S.householdId, 7, NOW)).items.length).toBe(2);
+  });
+
+  it('never alerts a household about another household', async () => {
+    const A = await setup('CAL-ALERT-A');
+    const B = await setup('CAL-ALERT-B');
+    await A.bill('10', '2026-11-27');
+    expect((await calendar.deadlineAlerts(B.householdId, 7, NOW)).items).toEqual([]);
+    expect((await calendar.deadlineAlerts(A.householdId, 7, NOW)).items).toHaveLength(1);
+  });
+});

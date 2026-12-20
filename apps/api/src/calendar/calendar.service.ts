@@ -11,6 +11,7 @@ import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { todayIn } from '../shared/today';
 import { occurrences, type Repeat } from './occurrences';
 import {
+  deadlineAlerts,
   noticeDeadline,
   paymentStatus,
   totalsByCurrency,
@@ -22,6 +23,8 @@ import {
 import { assertCurrencyPrecision } from '../shared/money-input';
 
 export const MAX_RANGE_DAYS = 400;
+/** Overdue lines older than this leave the deadline alerts; they stay in the calendar. */
+const ALERT_LOOKBACK_DAYS = 90;
 
 export interface CalendarQuery {
   from: Date;
@@ -99,6 +102,23 @@ export class CalendarService {
       events,
       totalsByCurrency: totalsByCurrency(events),
     };
+  }
+
+  /**
+   * Money still to pay that is overdue or due within `days` days (C5, issue #28).
+   * Computed on every read from the same events as the calendar: nothing is
+   * stored, so an alert cannot repeat, and a paid line stops alerting at once.
+   */
+  async deadlineAlerts(householdId: string, days: number, now: Date = new Date()) {
+    const household = await this.prisma.household.findUniqueOrThrow({
+      where: { id: householdId },
+      select: { timezone: true },
+    });
+    const today = todayIn(household.timezone, now);
+    const from = addDays(today, -ALERT_LOOKBACK_DAYS);
+    const to = addDays(today, days);
+    const { events } = await this.events(householdId, { from, to }, now);
+    return { today: formatIso(today), days, items: deadlineAlerts(events, formatIso(today), days) };
   }
 
   private async cardStatements({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
