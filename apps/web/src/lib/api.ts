@@ -231,6 +231,8 @@ export interface Transaction {
   accounts: Array<{ id: string; name: string; kind: string; amount: string }>;
   amount: string;
   currency: string;
+  /** Cross-currency transfer: the amount the destination received, in its currency. */
+  received?: { amount: string; currency: string } | null;
   reversalOfId?: string | null;
   /** Active refund links: received for this expense, or the identified part of this credit. */
   refundLinked: string;
@@ -332,6 +334,11 @@ export interface DashboardSummary {
     name: string;
     currency: string;
     creditLimit: string | null;
+    /** Everything the card still owes across its statements. */
+    owed: string;
+    /** The part of `owed` already past its due date. */
+    overdue: string;
+    overdueCount: number;
     currentStatement: {
       id: string;
       closingDate: string;

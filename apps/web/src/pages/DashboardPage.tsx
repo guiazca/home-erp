@@ -232,9 +232,19 @@ export function DashboardPage({ me }: { me: Me }) {
                               Saldo a favor usado: {formatMoney(card.currentStatement.creditApplied, card.currency, locale)}
                             </div>
                           )}
-                          {card.currentStatement
-                            ? formatMoney(card.currentStatement.outstanding, card.currency, locale)
-                            : '—'}
+                          {Number(card.owed) > 0 ? (
+                            <>
+                              {formatMoney(card.owed, card.currency, locale)}
+                              {Number(card.overdue) > 0 && (
+                                <div className="small negative">
+                                  Vencido: {formatMoney(card.overdue, card.currency, locale)} ({card.overdueCount}{' '}
+                                  {card.overdueCount === 1 ? 'fatura' : 'faturas'})
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            formatMoney('0', card.currency, locale)
+                          )}
                         </td>
                         <td>
                           {card.currentStatement && (

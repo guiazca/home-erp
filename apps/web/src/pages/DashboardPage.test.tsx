@@ -56,6 +56,9 @@ describe('DashboardPage', () => {
       name: `Card ${status}`,
       currency: 'EUR',
       creditLimit: null,
+      owed: '50.00',
+      overdue: status === 'OVERDUE' ? '50.00' : '0.00',
+      overdueCount: status === 'OVERDUE' ? 1 : 0,
       currentStatement: {
         id: `s-${status}`,
         closingDate: '2026-11-25',

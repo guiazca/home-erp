@@ -1205,6 +1205,14 @@ export class TransactionsService {
       })),
       amount: toMoneyString(signedAmount.abs().toString()),
       currency: shown?.currency ?? accountPostings[0]?.currency ?? 'EUR',
+      /** A cross-currency transfer: what the destination account received, in its own currency. */
+      received:
+        legs?.received && legs.received.currency !== (shown?.currency ?? legs.sent?.currency)
+          ? {
+              amount: toMoneyString(new Prisma.Decimal(legs.received.amount.toString()).abs().toString()),
+              currency: legs.received.currency,
+            }
+          : null,
       /** Active refund links: money received for this expense, or the part of this credit already identified. */
       refundLinked: toMoneyString(add(...[...t.refundsReceived, ...t.refundsGiven].map((l) => l.amount.toString()))),
       /** True when there are links to look at, including undone ones. */

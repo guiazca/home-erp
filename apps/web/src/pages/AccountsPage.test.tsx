@@ -31,7 +31,7 @@ describe('AccountsPage', () => {
 
     const active = (await screen.findByText('Conta Ficticia')).closest('tr')!;
     expect(within(active).getByRole('button', { name: 'Arquivar' })).toBeTruthy();
-    expect(active.textContent).toContain('1234,50');
+    expect(active.textContent).toMatch(/1\s?234,50/);
 
     const archived = screen.getByText('Conta Antiga').closest('tr')!;
     expect(within(archived).getByText('Arquivada')).toBeTruthy();
@@ -44,8 +44,8 @@ describe('AccountsPage', () => {
     renderWithClient(<AccountsPage me={ME} />);
 
     const differs = (await screen.findByText('Conta Ficticia')).closest('tr')!;
-    expect(differs.textContent).toContain('1000,00');
-    expect(differs.textContent).toContain('previsto 1234,50');
+    expect(differs.textContent).toMatch(/1\s?000,00/);
+    expect(differs.textContent).toMatch(/previsto 1\s?234,50/);
     const same = screen.getByText('Conta Igual').closest('tr')!;
     expect(same.textContent).not.toContain('previsto');
   });

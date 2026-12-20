@@ -1,5 +1,5 @@
 import { householdToday } from '../shared/household-today';
-import { statementOutstanding, statementStatus } from '../cards/statement-math';
+import { cardDebt, statementOutstanding, statementStatus } from '../cards/statement-math';
 import { Controller, Get, Injectable, Query } from '@nestjs/common';
 import { IsOptional } from 'class-validator';
 import { Prisma } from '@prisma/client';
@@ -181,11 +181,16 @@ export class DashboardService {
     return cards.map((card) => {
       // The oldest one still asking for money; otherwise the oldest not settled.
       const statement = card.statements.find((s) => statementOutstanding(s).greaterThan(0)) ?? card.statements[0];
+      // Every statement still owed, not only the one shown: overdue ones must add up.
+      const debt = cardDebt(card.statements, today);
       return {
         id: card.id,
         name: card.name,
         currency: card.currency,
         creditLimit: card.creditLimit ? toMoneyString(card.creditLimit.toString()) : null,
+        owed: toMoneyString(debt.owed.toString()),
+        overdue: toMoneyString(debt.overdue.toString()),
+        overdueCount: debt.overdueCount,
         currentStatement: statement
           ? {
               id: statement.id,

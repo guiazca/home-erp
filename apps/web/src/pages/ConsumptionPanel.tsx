@@ -16,7 +16,7 @@ const readingLabel = (kind: string | null) => READING[kind ?? ''] ?? 'Desconheci
 
 /** Quantidade com separador decimal do locale, sem arredondar para além de 3 casas. */
 function quantity(value: string, locale: string): string {
-  return Number(value).toLocaleString(locale, { maximumFractionDigits: 3 });
+  return Number(value).toLocaleString(locale, { maximumFractionDigits: 3, useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
 }
 
 function percent(value: string, locale: string): string {

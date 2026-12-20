@@ -12,12 +12,15 @@ import { minorUnits } from './amount';
 
 export function formatMoney(amount: string, currency: string, locale = 'pt-PT'): string {
   const digits = minorUnits(currency);
+  // `useGrouping: 'always'`: pt-PT alone leaves 4-digit numbers ungrouped ("9030,51 €"),
+  // which read differently from "11 900,00 €" on the same screen.
   const formatter = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency,
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  });
+    useGrouping: 'always',
+  } as unknown as Intl.NumberFormatOptions);
   // A string is formatted as the exact decimal it spells (ECMA-402 2023); the
   // ES2022 typings still only declare numbers.
   return (formatter.format as unknown as (value: string) => string)(amount);

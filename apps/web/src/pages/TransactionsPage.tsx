@@ -356,6 +356,11 @@ export function TransactionsPage({ me }: { me: Me }) {
                     >
                       {t.kind === 'INCOME' || t.reversalOfId ? '+' : t.kind === 'EXPENSE' ? '−' : ''}
                       {formatMoney(t.amount, t.currency, locale)}
+                      {t.received && (
+                        <div className="small muted">
+                          → recebido {formatMoney(t.received.amount, t.received.currency, locale)}
+                        </div>
+                      )}
                     </td>
                     <td>
                       {canWrite(me) && (

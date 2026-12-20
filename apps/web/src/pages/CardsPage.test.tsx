@@ -76,7 +76,7 @@ describe('lista de cartões', () => {
     renderPage();
 
     const visa = (await screen.findByRole('heading', { name: /Visa Fictícia/ })).closest('section') as HTMLElement;
-    expect(within(visa).getByText('Dívida atual')).toBeTruthy();
+    expect(within(visa).getByText('Dívida total')).toBeTruthy();
     expect(within(visa).getByText('Saldo a favor')).toBeTruthy();
     expect(within(visa).getByText('Disponível')).toBeTruthy();
     expect(within(visa).getByText(/1\D?680,00/)).toBeTruthy();

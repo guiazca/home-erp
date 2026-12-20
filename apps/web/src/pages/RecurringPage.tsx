@@ -378,9 +378,16 @@ function RuleForm({
             rule={amountRule(currency)}
             prefilled={storedAmount}
           />
-          <label className="small row" style={{ gap: 'var(--space-2)' }}>
-            <input type="checkbox" checked={variable} onChange={(e) => setVariable(e.target.checked)} /> Valor variável (ex.: eletricidade)
-          </label>
+          <div className="row small" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>
+            <input
+              id="rc-variable"
+              type="checkbox"
+              checked={variable}
+              onChange={(e) => setVariable(e.target.checked)}
+              style={{ width: 'auto', margin: 0 }}
+            />
+            <label htmlFor="rc-variable">Valor variável (ex.: eletricidade)</label>
+          </div>
         </div>
         <div className="field">
           <label htmlFor="rc-cat">Categoria</label>

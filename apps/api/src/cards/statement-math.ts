@@ -97,3 +97,26 @@ export function outstandingAfterChange<T extends { id: string; totalAmount: Pris
   );
   return statements.map((s, i) => ({ ...s, outstandingAfter: credit[i]!.outstanding }));
 }
+
+/**
+ * What a card owes across all its statements, and how much of it is overdue on
+ * `today`. The dashboard shows both: a card with several overdue statements must
+ * not look like it owes only the oldest one.
+ */
+export function cardDebt(
+  statements: Array<StoredAmounts & { closingDate: Date; dueDate: Date }>,
+  today: Date,
+): { owed: Prisma.Decimal; overdue: Prisma.Decimal; overdueCount: number } {
+  let owed = ZERO;
+  let overdue = ZERO;
+  let overdueCount = 0;
+  for (const s of statements) {
+    const outstanding = statementOutstanding(s);
+    owed = owed.plus(outstanding);
+    if (statementStatus(s, today) === 'OVERDUE') {
+      overdue = overdue.plus(outstanding);
+      overdueCount += 1;
+    }
+  }
+  return { owed, overdue, overdueCount };
+}

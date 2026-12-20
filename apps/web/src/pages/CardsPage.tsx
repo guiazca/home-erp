@@ -243,10 +243,11 @@ export function CardsPage({ me }: { me: Me }) {
 
               <div className="grid grid--stats" style={{ marginTop: 'var(--space-4)' }}>
                 <div>
-                  <div className="stat__label">Dívida atual</div>
+                  <div className="stat__label">Dívida total</div>
                   <div className="stat__value negative">
                     {formatMoney(card.currentDebt, card.currency, locale)}
                   </div>
+                  <div className="small muted">Todas as faturas por pagar, incluindo as que ainda não fecharam.</div>
                 </div>
                 {Number(card.creditBalance) > 0 && (
                   <div>

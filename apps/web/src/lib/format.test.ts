@@ -6,8 +6,15 @@ const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
 
 describe('formatMoney', () => {
   it('formats EUR and BRL with two decimals in the requested locale', () => {
-    expect(plain(formatMoney('1234.5', 'EUR'))).toBe('1234,50 €');
+    expect(plain(formatMoney('1234.5', 'EUR'))).toBe('1 234,50 €');
     expect(plain(formatMoney('1234.5', 'BRL', 'pt-BR'))).toBe('R$ 1.234,50');
+  });
+
+  it('groups thousands the same way for every amount, four digits included', () => {
+    // pt-PT by default leaves 4-digit numbers ungrouped ("9030,51 €"); the app must not.
+    expect(plain(formatMoney('9030.51', 'EUR'))).toBe('9 030,51 €');
+    expect(plain(formatMoney('11900', 'EUR'))).toBe('11 900,00 €');
+    expect(plain(formatMoney('1000.00', 'BRL'))).toBe('1 000,00 R$');
   });
 
   it('keeps the sign for negative amounts', () => {
