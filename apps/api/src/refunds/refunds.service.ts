@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { revokeStaleAdjustments } from '../contracts/bill-settlement';
 import { newId } from '../shared/id';
 import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
+import { assertTransactionsVisible, hiddenAccountIds, noHiddenPostings, type Viewer } from '../visibility/holder-visibility';
 import { formatIso } from '../shared/dates';
 import {
   AMOUNTS_SELECT,
@@ -144,6 +145,20 @@ export class RefundsService {
   }
 
   /** Undoes one link. The row stays, with who, when and why. */
+  /** Movimentos de uma ligação de reembolso têm de ser visíveis (ADR-0046). */
+  assertVisibleIn(householdId: string, ids: string[], viewer: Viewer): Promise<void> {
+    return assertTransactionsVisible(this.prisma, householdId, ids, viewer);
+  }
+
+  async assertLinkVisible(householdId: string, linkId: string, viewer: Viewer): Promise<void> {
+    const link = await this.prisma.refundLink.findFirst({
+      where: { id: linkId, householdId },
+      select: { creditTransactionId: true, expenseTransactionId: true },
+    });
+    if (!link) return;
+    await assertTransactionsVisible(this.prisma, householdId, [link.creditTransactionId, link.expenseTransactionId], viewer);
+  }
+
   async unlink(householdId: string, linkId: string, reason: string, actorId?: string) {
     const why = reason.trim();
     if (!why) throw new BadRequestException('Indique o motivo.');
@@ -164,7 +179,8 @@ export class RefundsService {
   }
 
   /** Gross, refunded and net of an expense (or the split of a credit), with history. */
-  async detail(householdId: string, transactionId: string) {
+  async detail(householdId: string, transactionId: string, viewer: Viewer) {
+    await assertTransactionsVisible(this.prisma, householdId, [transactionId], viewer);
     const row = await this.prisma.transaction.findFirst({
       where: { id: transactionId, householdId },
       select: AMOUNTS_SELECT,
@@ -230,7 +246,9 @@ export class RefundsService {
    * Expenses a credit might refund, best guesses first. Read only: it is asked
    * for by a button and links nothing.
    */
-  async candidates(householdId: string, creditId: string, search?: string) {
+  async candidates(householdId: string, creditId: string, viewer: Viewer, search?: string) {
+    await assertTransactionsVisible(this.prisma, householdId, [creditId], viewer);
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const credit = await this.prisma.transaction.findFirst({
       where: { id: creditId, householdId },
       select: { ...AMOUNTS_SELECT, merchantId: true },
@@ -244,6 +262,7 @@ export class RefundsService {
       where: {
         householdId,
         kind: 'EXPENSE',
+        AND: [noHiddenPostings(hidden)],
         status: { notIn: ['CANCELLED', 'PLANNED'] },
         reversalOfId: null,
         postings: { some: { categoryId: { not: null }, currency: money.currency } },

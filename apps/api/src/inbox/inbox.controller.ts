@@ -9,6 +9,7 @@ import { ContractAuditService } from '../contracts/contract-audit.service';
 import { BenefitCardsService } from '../benefit-cards/benefit-cards.service';
 import { expiringBalanceCopy } from '../benefit-cards/benefit-expiry';
 import { Auth, HouseholdId } from '../auth/session.guard';
+import { hiddenAccountIds, seesEveryHolder, SHARED_ONLY_VIEW, type Viewer } from '../visibility/holder-visibility';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { formatIso } from '../shared/dates';
 import { UUID_RE, newId } from '../shared/id';
@@ -33,9 +34,39 @@ export class InboxService {
     private readonly benefits?: BenefitCardsService,
   ) {}
 
+  /** Pendência visível ao utilizador; oculta = 404 (ADR-0046). */
+  async assertItemVisible(householdId: string, id: string, viewer: Viewer): Promise<void> {
+    const vis = await this.visibilityWhere(householdId, viewer);
+    const item = await this.prisma.reviewItem.findFirst({ where: { id, householdId, AND: [vis] }, select: { id: true } });
+    if (!item) throw new NotFoundException('Pendência não encontrada.');
+  }
+
+  /**
+   * Pendências cujo assunto é uma conta ou um movimento oculto para o utilizador ficam de fora
+   * (ADR-0046). Pendências sem assunto e de obrigações do agregado continuam visíveis.
+   */
+  private async visibilityWhere(householdId: string, viewer: Viewer): Promise<Prisma.ReviewItemWhereInput> {
+    if (seesEveryHolder(viewer)) return {};
+    const hiddenAccounts = await hiddenAccountIds(this.prisma, householdId, viewer);
+    const hiddenTx = hiddenAccounts.length
+      ? (await this.prisma.posting.findMany({
+          where: { accountId: { in: hiddenAccounts }, transaction: { householdId } },
+          select: { transactionId: true },
+          distinct: ['transactionId'],
+        })).map((p) => p.transactionId)
+      : [];
+    return {
+      AND: [
+        { OR: [{ subjectId: null }, { subjectType: { notIn: ['FinancialAccount'] } }, { subjectId: { notIn: hiddenAccounts } }] },
+        { OR: [{ subjectId: null }, { subjectType: { notIn: ['Transaction'] } }, { subjectId: { notIn: hiddenTx } }] },
+      ],
+    };
+  }
+
   /** Uma página da fila, pela ordem de prioridade. O cursor tem de ser uma pendência deste household. */
   async list(
     householdId: string,
+    viewer: Viewer,
     status: 'OPEN' | 'RESOLVED' | 'ALL' = 'OPEN',
     filters: { cursor?: string; limit?: number } = {},
   ) {
@@ -63,12 +94,13 @@ export class InboxService {
       if (!owned) return { items: [], nextCursor: null };
     }
 
+    const vis = await this.visibilityWhere(householdId, viewer);
     const rows = await this.prisma.reviewItem.findMany({
       // The cursor row may have left the filter since the previous page (resolved,
       // snoozed). It stays in the query so that `skip: 1` drops it, not the next row.
       where: filters.cursor
-        ? { householdId, OR: [{ AND: [statusFilter] }, { id: filters.cursor }] }
-        : { householdId, ...statusFilter },
+        ? { householdId, AND: [vis], OR: [{ AND: [statusFilter] }, { id: filters.cursor }] }
+        : { householdId, AND: [vis], ...statusFilter },
       include: { discrepancy: true },
       // `id` makes the order total: without it the cursor skips and repeats tied rows.
       orderBy: [{ severity: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }],
@@ -113,17 +145,19 @@ export class InboxService {
     return { items, nextCursor: hasMore ? page[page.length - 1]!.id : null };
   }
 
-  async counts(householdId: string) {
+  async counts(householdId: string, viewer: Viewer) {
     const today = await householdToday(this.prisma, householdId);
+    const vis = await this.visibilityWhere(householdId, viewer);
     const [open, high] = await Promise.all([
       this.prisma.reviewItem.count({
         where: {
           householdId,
+          AND: [vis],
           OR: [{ status: 'OPEN' }, { status: 'SNOOZED', snoozedUntil: { lte: today } }],
         },
       }),
       this.prisma.reviewItem.count({
-        where: { householdId, status: 'OPEN', severity: 'HIGH' },
+        where: { householdId, status: 'OPEN', severity: 'HIGH', AND: [vis] },
       }),
     ]);
     return { open, high };
@@ -251,7 +285,7 @@ export class InboxService {
    */
   private async flagBenefitValidity(householdId: string): Promise<number> {
     let created = 0;
-    for (const expiring of await this.benefits!.expiringValidity(householdId)) {
+    for (const expiring of await this.benefits!.expiringValidity(householdId, SHARED_ONLY_VIEW)) {
       const copy = expiringBalanceCopy({
         cardName: expiring.cardName,
         amount: expiring.amount,
@@ -390,6 +424,7 @@ export class InboxController {
   @Get()
   list(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Query('status') status?: 'OPEN' | 'RESOLVED' | 'ALL',
     @Query('cursor') cursor?: string,
     @Query('limit') limit?: string,
@@ -399,15 +434,15 @@ export class InboxController {
     // A malformed cursor yields an empty page (same as a cursor from another household).
     if (cursor && !UUID_RE.test(String(cursor))) return { items: [], nextCursor: null };
     const parsedLimit = Number(limit);
-    return this.inbox.list(householdId, status ?? 'OPEN', {
+    return this.inbox.list(householdId, auth, status ?? 'OPEN', {
       cursor: cursor || undefined,
       limit: Number.isInteger(parsedLimit) && parsedLimit >= 1 ? parsedLimit : undefined,
     });
   }
 
   @Get('counts')
-  counts(@HouseholdId() householdId: string) {
-    return this.inbox.counts(householdId);
+  counts(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext) {
+    return this.inbox.counts(householdId, auth);
   }
 
   @Post('run-checks')
@@ -416,12 +451,13 @@ export class InboxController {
   }
 
   @Patch(':id/resolve')
-  resolve(
+  async resolve(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ResolveDto,
   ) {
+    await this.inbox.assertItemVisible(householdId, id, auth);
     return this.inbox.resolve(householdId, id, dto.action, dto.resolution, auth.userId);
   }
 
@@ -436,11 +472,13 @@ export class InboxController {
   }
 
   @Patch(':id/snooze')
-  snooze(
+  async snooze(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SnoozeDto,
   ) {
+    await this.inbox.assertItemVisible(householdId, id, auth);
     return this.inbox.snooze(householdId, id, new Date(dto.until));
   }
 }

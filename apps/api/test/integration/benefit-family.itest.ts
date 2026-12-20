@@ -28,7 +28,7 @@ const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const NOV = day('2026-11-15');
 const card = async (h: string, opening = '0', holderPersonId?: string) =>
   (await benefits.create(h, { name: `Cartão ${Math.random().toString(36).slice(2, 8)}`, currency: 'EUR', openingBalance: opening, openingBalanceDate: day('2026-01-01'), holderPersonId })).id;
-const balance = async (h: string, id: string) => (await accounts.listWithBalances(h)).find((a) => a.id === id)!.balance;
+const balance = async (h: string, id: string) => (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).find((a) => a.id === id)!.balance;
 
 const STATEMENT = ['date;description;amount', '2026-11-03;Carregamento ficticio;180.00', '2026-11-05;Supermercado ficticio;-42.50', '2026-11-06;Cafe ficticio;-2.50', '2026-11-06;Cafe ficticio;-2.50'].join('\n');
 const upload = (h: string, accountId: string, content = STATEMENT) =>
@@ -51,7 +51,7 @@ describe('manual statement import into a benefit card', () => {
     expect(result).toEqual({ imported: 4, skipped: 0, errors: [], skippedLines: [] }); // two identical coffees are two coffees
     expect(await balance(H.householdId, id)).toBe('132.500000');
     expect(await originals()).toEqual(before);
-    const month = await reports.monthly(H.householdId, NOV);
+    const month = await reports.monthly(H.householdId, NOV, { role: 'OWNER', personId: null });
     expect([month.income, month.expenses]).toEqual(['0.000000', '47.500000']);
     expect(await prisma.fileObject.count({ where: { householdId: H.householdId } })).toBe(1);
   });
@@ -163,7 +163,7 @@ describe('monthly benefit report', () => {
     await transactions.createTransfer(H.householdId, { fromAccountId: bank, toAccountId: a2, amount: '10', currency: 'EUR', date: day('2026-11-02'), description: 'próprio' });
     await buy(b1, '5', '2026-12-01'); // next month: not in November
 
-    const family = await benefits.report(H.householdId, NOV);
+    const family = await benefits.report(H.householdId, { role: 'OWNER', personId: null }, NOV);
     const mine = family.cards.find((c) => c.id === a1)!;
     expect(mine).toMatchObject({ openingBalance: '70.000000', topUps: '180.000000', otherIn: '0.000000', purchases: '65.000000', reversals: '15.000000', closingBalance: '200.000000' });
     for (const c of family.cards) {
@@ -172,12 +172,12 @@ describe('monthly benefit report', () => {
     expect(family.topUps.map((t) => t.amount)).toEqual(['180.000000']);
     expect(family.byCategory).toEqual([expect.objectContaining({ amount: '50.000000' })]);
     expect(family.spendingPower).toEqual([{ currency: 'EUR', money: '990.000000', benefits: '280.000000', total: '1270.000000' }]);
-    expect((await reports.balances(H.householdId, NOV)).netWorth).toBe('990.000000');
+    expect((await reports.balances(H.householdId, NOV, { role: 'OWNER', personId: null })).netWorth).toBe('990.000000');
 
-    const onlyB = await benefits.report(H.householdId, NOV, b);
+    const onlyB = await benefits.report(H.householdId, { role: 'OWNER', personId: null }, NOV, b);
     expect(onlyB.cards.map((c) => c.id)).toEqual([b1]);
     expect(onlyB.spendingPower).toEqual([{ currency: 'EUR', money: '0.000000', benefits: '50.000000', total: '50.000000' }]);
-    expect((await benefits.overview(H.householdId, NOV, a)).cards.map((c) => c.id).sort()).toEqual([a1, a2].sort());
+    expect((await benefits.overview(H.householdId, { role: 'OWNER', personId: null }, NOV, a)).cards.map((c) => c.id).sort()).toEqual([a1, a2].sort());
   });
 });
 

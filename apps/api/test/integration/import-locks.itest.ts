@@ -324,8 +324,8 @@ describe('linking checks the currency (TRC-019)', () => {
       mapping: { ...MAPPING, currency: 'moeda' } as never,
     });
 
-    const brlPreview = await imports.getPreview(W.householdId, brl.batchId);
-    const eurPreview = await imports.getPreview(W.householdId, eur.batchId);
+    const brlPreview = await imports.getPreview(W.householdId, brl.batchId, { role: 'OWNER', personId: null });
+    const eurPreview = await imports.getPreview(W.householdId, eur.batchId, { role: 'OWNER', personId: null });
 
     // The same amount in another currency is no candidate; the same currency still is.
     expect(brlPreview.records[0]!.linkCandidate).toBeNull();

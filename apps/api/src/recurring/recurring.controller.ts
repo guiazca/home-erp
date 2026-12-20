@@ -75,13 +75,14 @@ export class RecurringController {
 
   @ApiReadOnlyAllowed()
   @Get()
-  list(@HouseholdId() householdId: string) {
-    return this.recurring.list(householdId);
+  list(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext) {
+    return this.recurring.list(householdId, auth);
   }
 
   @Get(':id/dismissed-charges')
   listDismissed(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Query('cursor') cursor?: string,
     @Query('limit') limit?: string,
@@ -90,50 +91,57 @@ export class RecurringController {
     // falls back to the default. The service caps limit at 200.
     if (cursor && !UUID_RE.test(String(cursor))) return { items: [], nextCursor: null };
     const parsedLimit = Number(limit);
-    return this.recurring.listDismissed(householdId, id, {
+    return this.recurring.listDismissed(householdId, id, auth, {
       cursor: cursor || undefined,
       limit: Number.isInteger(parsedLimit) && parsedLimit >= 1 ? parsedLimit : undefined,
     });
   }
 
   @Post()
-  create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateRecurringDto) {
+  async create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateRecurringDto) {
+    await this.recurring.assertAccountsVisible(householdId, dto.accountId, auth);
     return this.recurring.create(householdId, { ...dto, startDate: new Date(dto.startDate) }, auth.userId);
   }
 
   @Patch(':id')
-  update(
+  async update(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateRecurringDto,
   ) {
+    await this.recurring.assertRuleVisible(householdId, id, auth);
+    if (dto.accountId) await this.recurring.assertAccountsVisible(householdId, dto.accountId, auth);
     return this.recurring.update(householdId, id, dto, auth.userId);
   }
 
   @Post(':id/generate')
-  generate(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+  async generate(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    await this.recurring.assertRuleVisible(householdId, id, auth);
     return this.recurring
       .generateCharges(householdId, id, 6)
       .then((created) => ({ created }));
   }
 
   @Post('charges/:chargeId/match')
-  match(
+  async match(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Param('chargeId', ParseUUIDPipe) chargeId: string,
     @Body() dto: MatchChargeDto,
   ) {
+    await this.recurring.assertChargeVisible(householdId, chargeId, auth);
     return this.recurring.matchCharge(householdId, chargeId, dto.transactionId);
   }
 
   @Post('charges/:chargeId/dismiss')
-  dismiss(
+  async dismiss(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('chargeId', ParseUUIDPipe) chargeId: string,
     @Body() dto: DismissChargeDto,
   ) {
+    await this.recurring.assertChargeVisible(householdId, chargeId, auth);
     return this.recurring.dismissCharge(householdId, chargeId, dto.reason, auth.userId);
   }
 }

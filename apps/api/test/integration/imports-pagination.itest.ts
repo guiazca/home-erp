@@ -37,7 +37,7 @@ async function walkBatches(householdId: string, limit?: number) {
   const seen: string[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < 500; page++) {
-    const result = await imports.list(householdId, { limit, cursor });
+    const result = await imports.list(householdId, { role: 'OWNER', personId: null }, { limit, cursor });
     seen.push(...result.items.map((b) => b.id));
     if (!result.nextCursor) break;
     cursor = result.nextCursor;
@@ -62,23 +62,23 @@ describe('the import history pages with a cursor (DE-12)', () => {
   it('uses a page of 50 when no limit is given, and never more than 200', async () => {
     const H = await makeHousehold(prisma, 'DE12-SIZE');
     await batchesOf(H.householdId, 260);
-    const byDefault = await imports.list(H.householdId, {});
+    const byDefault = await imports.list(H.householdId, { role: 'OWNER', personId: null }, {});
     expect(byDefault.items).toHaveLength(50);
     expect(byDefault.nextCursor).not.toBeNull();
-    const asked = await imports.list(H.householdId, { limit: 500 });
+    const asked = await imports.list(H.householdId, { role: 'OWNER', personId: null }, { limit: 500 });
     expect(asked.items).toHaveLength(200);
   });
 
   it('gives no next page after the last batch', async () => {
     const H = await makeHousehold(prisma, 'DE12-END');
     await batchesOf(H.householdId, 2);
-    expect(await imports.list(H.householdId, { limit: 2 })).toMatchObject({ nextCursor: null });
+    expect(await imports.list(H.householdId, { role: 'OWNER', personId: null }, { limit: 2 })).toMatchObject({ nextCursor: null });
   });
 
   it('answers an unknown cursor with an empty page', async () => {
     const H = await makeHousehold(prisma, 'DE12-UNKNOWN');
     await batchesOf(H.householdId, 5);
-    expect(await imports.list(H.householdId, { limit: 2, cursor: newId() })).toEqual({ items: [], nextCursor: null });
+    expect(await imports.list(H.householdId, { role: 'OWNER', personId: null }, { limit: 2, cursor: newId() })).toEqual({ items: [], nextCursor: null });
   });
 
   it('a cursor of another household reveals nothing, even with its rows around it', async () => {
@@ -87,8 +87,8 @@ describe('the import history pages with a cursor (DE-12)', () => {
     await batchesOf(mine.householdId, 10);
     const foreignIds = await batchesOf(theirs.householdId, 10);
 
-    const foreign = await imports.list(mine.householdId, { limit: 5, cursor: foreignIds[5] });
-    const unknown = await imports.list(mine.householdId, { limit: 5, cursor: newId() });
+    const foreign = await imports.list(mine.householdId, { role: 'OWNER', personId: null }, { limit: 5, cursor: foreignIds[5] });
+    const unknown = await imports.list(mine.householdId, { role: 'OWNER', personId: null }, { limit: 5, cursor: newId() });
     expect(foreign).toEqual({ items: [], nextCursor: null });
     expect(foreign).toEqual(unknown);
   });
@@ -130,7 +130,7 @@ async function walkLines(householdId: string, batchId: string, limit?: number) {
   const seen: number[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < 500; page++) {
-    const result = await imports.getPreview(householdId, batchId, { limit, cursor });
+    const result = await imports.getPreview(householdId, batchId, { role: 'OWNER', personId: null }, { limit, cursor });
     seen.push(...result.records.map((r) => r.lineNumber));
     if (!result.nextCursor) break;
     cursor = result.nextCursor;
@@ -144,7 +144,7 @@ describe('the lines of an import batch page with a cursor (DE-12)', () => {
     const batchId = await batchWithLines(H.householdId, 250);
     const expected = Array.from({ length: 250 }, (_, i) => i + 2);
     // A page holds `limit` lines and says whether another one follows.
-    const first = await imports.getPreview(H.householdId, batchId, { limit });
+    const first = await imports.getPreview(H.householdId, batchId, { role: 'OWNER', personId: null }, { limit });
     expect(first.records).toHaveLength(limit);
     expect(first.nextCursor).not.toBeNull();
     expect(await walkLines(H.householdId, batchId, limit)).toEqual(expected);
@@ -153,8 +153,8 @@ describe('the lines of an import batch page with a cursor (DE-12)', () => {
   it('keeps the batch header on every page', async () => {
     const H = await makeHousehold(prisma, 'DE12-HEADER');
     const batchId = await batchWithLines(H.householdId, 120);
-    const first = await imports.getPreview(H.householdId, batchId, { limit: 50 });
-    const second = await imports.getPreview(H.householdId, batchId, { limit: 50, cursor: first.nextCursor! });
+    const first = await imports.getPreview(H.householdId, batchId, { role: 'OWNER', personId: null }, { limit: 50 });
+    const second = await imports.getPreview(H.householdId, batchId, { role: 'OWNER', personId: null }, { limit: 50, cursor: first.nextCursor! });
     expect(first.records).toHaveLength(50);
     expect(second.batchId).toBe(batchId);
     expect(second.account?.currency).toBe('EUR');
@@ -167,21 +167,21 @@ describe('the lines of an import batch page with a cursor (DE-12)', () => {
     const batchId = await batchWithLines(mine.householdId, 60);
     const otherBatch = await batchWithLines(mine.householdId, 60);
     const foreignBatch = await batchWithLines(theirs.householdId, 60);
-    const foreignPage = await imports.getPreview(theirs.householdId, foreignBatch, { limit: 10 });
+    const foreignPage = await imports.getPreview(theirs.householdId, foreignBatch, { role: 'OWNER', personId: null }, { limit: 10 });
 
-    const otherBatchCursor = (await imports.getPreview(mine.householdId, otherBatch, { limit: 10 })).nextCursor!;
-    const crossBatch = await imports.getPreview(mine.householdId, batchId, { limit: 10, cursor: otherBatchCursor });
+    const otherBatchCursor = (await imports.getPreview(mine.householdId, otherBatch, { role: 'OWNER', personId: null }, { limit: 10 })).nextCursor!;
+    const crossBatch = await imports.getPreview(mine.householdId, batchId, { role: 'OWNER', personId: null }, { limit: 10, cursor: otherBatchCursor });
     expect(crossBatch.records).toEqual([]);
     expect(crossBatch.nextCursor).toBeNull();
 
-    const crossHousehold = await imports.getPreview(mine.householdId, batchId, { limit: 10, cursor: foreignPage.nextCursor! });
+    const crossHousehold = await imports.getPreview(mine.householdId, batchId, { role: 'OWNER', personId: null }, { limit: 10, cursor: foreignPage.nextCursor! });
     expect(crossHousehold.records).toEqual([]);
   });
 
   it('an unknown line cursor gives an empty page, not an error', async () => {
     const H = await makeHousehold(prisma, 'DE12-LINES-UNKNOWN');
     const batchId = await batchWithLines(H.householdId, 10);
-    const page = await imports.getPreview(H.householdId, batchId, { limit: 5, cursor: newId() });
+    const page = await imports.getPreview(H.householdId, batchId, { role: 'OWNER', personId: null }, { limit: 5, cursor: newId() });
     expect(page.records).toEqual([]);
     expect(page.nextCursor).toBeNull();
   });

@@ -68,12 +68,12 @@ const bank = async (h: string, holderPersonId?: string, currency = 'EUR') =>
   ).id;
 
 const balanceOf = async (h: string, id: string) =>
-  (await accounts.listWithBalances(h)).find((a) => a.id === id)!.balance;
+  (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).find((a) => a.id === id)!.balance;
 
 const buy = (h: string, cardId: string, categoryId: string, amount: string, extra: Record<string, unknown> = {}) =>
   benefits.purchase(h, cardId, { amount, categoryId, date: day('2026-11-10'), description: 'Compra', ...extra });
 
-const monthly = (h: string, owner?: string) => reports.monthly(h, NOV, owner);
+const monthly = (h: string, owner?: string) => reports.monthly(h, NOV, { role: 'OWNER', personId: null }, owner);
 
 describe('issue #24 acceptance cases', () => {
   it('1. two holders: benefits total 370, apart from bank balances and net worth', async () => {
@@ -84,14 +84,14 @@ describe('issue #24 acceptance cases', () => {
     await card(H.householdId, '250', { holderPersonId: b });
     await bank(H.householdId);
 
-    const overview = await benefits.overview(H.householdId, NOV);
-    const summary = await dashboard.summary(H.householdId, NOV);
-    const balances = await reports.balances(H.householdId, NOV);
+    const overview = await benefits.overview(H.householdId, { role: 'OWNER', personId: null }, NOV);
+    const summary = await dashboard.summary(H.householdId, { role: 'OWNER', personId: null }, NOV);
+    const balances = await reports.balances(H.householdId, NOV, { role: 'OWNER', personId: null });
 
     expect(overview.totalsByCurrency).toEqual([{ currency: 'EUR', balance: '370.000000' }]);
     expect(summary.balancesByCurrency).toEqual({ EUR: '1000.000000' });
     expect(summary.benefitsByCurrency).toEqual({ EUR: '370.000000' });
-    expect(await accounts.totalsByCurrency(H.householdId)).toEqual({ EUR: '1000.000000' });
+    expect(await accounts.totalsByCurrency(H.householdId, { role: 'OWNER', personId: null })).toEqual({ EUR: '1000.000000' });
     expect(balances.netWorth).toBe('1000.000000');
     expect(balances.byCurrency).toEqual([{ currency: 'EUR', balance: '1000.000000' }]);
     expect(balances.benefits.byCurrency).toEqual([{ currency: 'EUR', balance: '370.000000' }]);
@@ -109,9 +109,9 @@ describe('issue #24 acceptance cases', () => {
     const report = await monthly(H.householdId);
     expect(report.income).toBe('0.000000');
     expect(report.byCurrency).toEqual([]);
-    const summary = await dashboard.summary(H.householdId, NOV);
+    const summary = await dashboard.summary(H.householdId, { role: 'OWNER', personId: null }, NOV);
     expect(summary.month).toMatchObject({ income: '0.000000', expense: '0.000000', byCurrency: [] });
-    expect((await reports.annual(H.householdId, 2026)).months.every((m) => m.income === '0.000000')).toBe(true);
+    expect((await reports.annual(H.householdId, 2026, { role: 'OWNER', personId: null })).months.every((m) => m.income === '0.000000')).toBe(true);
   });
 
   it('3. a mixed purchase of 65 (40 card + 25 bank) counts 65 once', async () => {
@@ -128,11 +128,11 @@ describe('issue #24 acceptance cases', () => {
     expect(report.expensesByCategory).toEqual([
       expect.objectContaining({ categoryId: H.expenseCategoryId, total: '65.000000' }),
     ]);
-    expect((await dashboard.summary(H.householdId, NOV)).month.expense).toBe('65.000000');
+    expect((await dashboard.summary(H.householdId, { role: 'OWNER', personId: null }, NOV)).month.expense).toBe('65.000000');
     await budgets.setLimit(H.householdId, { month: NOV, categoryId: H.expenseCategoryId, currency: 'EUR', plannedAmount: '200' });
-    const status = await budgets.status(H.householdId, NOV);
+    const status = await budgets.status(H.householdId, NOV, { role: 'OWNER', personId: null });
     expect(status.byCurrency.find((c) => c.currency === 'EUR')!.totals.spent).toBe('65.000000');
-    const [movement] = (await benefits.movements(H.householdId, id)).movements;
+    const [movement] = (await benefits.movements(H.householdId, id, { role: 'OWNER', personId: null })).movements;
     expect(movement).toMatchObject({ amount: '-40.000000', otherPayments: [{ amount: '25.000000' }] });
   });
 
@@ -168,7 +168,7 @@ describe('issue #24 acceptance cases', () => {
     expect(report.expenses).toBe('50.000000');
     expect(report.refunds).toBe('15.000000');
     expect(report.income).toBe('0.000000');
-    const history = (await benefits.movements(H.householdId, id)).movements;
+    const history = (await benefits.movements(H.householdId, id, { role: 'OWNER', personId: null })).movements;
     expect(history.map((m) => [m.transactionId, m.amount, m.balanceAfter, m.reversalOfId])).toEqual([
       [reversal.id, '15.000000', '50.000000', purchase.id],
       [purchase.id, '-65.000000', '35.000000', null],
@@ -204,7 +204,7 @@ describe('issue #24 acceptance cases', () => {
     const when = day('2026-11-10');
 
     const attempts = [
-      () => benefits.movements(B.householdId, cardA),
+      () => benefits.movements(B.householdId, cardA, { role: 'OWNER', personId: null }),
       () => benefits.update(B.householdId, cardA, { name: 'x' }),
       () => benefits.archive(B.householdId, cardA),
       () => benefits.topUp(B.householdId, cardA, { amount: '1', date: when }),
@@ -217,7 +217,7 @@ describe('issue #24 acceptance cases', () => {
     ];
     for (const attempt of attempts) await expect(attempt()).rejects.toBeInstanceOf(NotFoundException);
 
-    expect((await benefits.overview(B.householdId, NOV)).cards.map((c) => c.id)).toEqual([cardB]);
+    expect((await benefits.overview(B.householdId, { role: 'OWNER', personId: null }, NOV)).cards.map((c) => c.id)).toEqual([cardB]);
     expect(await balanceOf(A.householdId, cardA)).toBe('90.000000');
     expect(await balanceOf(A.householdId, bankA)).toBe('1000.000000');
   });
@@ -272,10 +272,10 @@ describe('what may move a benefit card (enforced by the ledger)', () => {
     await buy(H.householdId, id, H.expenseCategoryId, '20');
     await transactions.createIncome(H.householdId, { accountId: bankId, categoryId: H.incomeCategoryId, amount: '20', currency: 'EUR', date: day('2026-11-10'), description: 'x' });
 
-    const found = await pairing.candidates(H.householdId, day('2026-11-01'), day('2026-11-30'));
+    const found = await pairing.candidates(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-01'), day('2026-11-30'));
 
     expect(found.candidates).toHaveLength(0);
-    expect((await reports.balances(H.householdId, NOV)).transferCandidateCount).toBe(0);
+    expect((await reports.balances(H.householdId, NOV, { role: 'OWNER', personId: null })).transferCandidateCount).toBe(0);
   });
 });
 
@@ -328,7 +328,7 @@ describe('reversals', () => {
     await transactions.cancel(S.householdId, reversal.id, 'engano');
     await transactions.cancel(S.householdId, S.purchase.id, 'engano');
     expect(await balanceOf(S.householdId, S.id)).toBe('100.000000');
-    const history = (await benefits.movements(S.householdId, S.id)).movements;
+    const history = (await benefits.movements(S.householdId, S.id, { role: 'OWNER', personId: null })).movements;
     expect(history).toHaveLength(2); // nothing is deleted
     expect(history.every((m) => m.status === 'CANCELLED' && m.balanceAfter === null)).toBe(true);
   });
@@ -362,7 +362,7 @@ describe('card registry, forecast and atomicity', () => {
     const id = await card(H.householdId, '10', { issuerName: 'Emissor Fictício', lastFour: '1234', country: 'PT', expectedTopUpAmount: '180', expectedTopUpDay: 5 });
 
     await benefits.update(H.householdId, id, { name: 'Refeição nova', lastFour: null });
-    let [view] = (await benefits.overview(H.householdId, NOV)).cards;
+    let [view] = (await benefits.overview(H.householdId, { role: 'OWNER', personId: null }, NOV)).cards;
     expect(view).toMatchObject({
       name: 'Refeição nova', issuerName: 'Emissor Fictício', lastFour: null, country: 'PT',
       expectedTopUp: { amount: '180.000000', day: 5 },
@@ -370,7 +370,7 @@ describe('card registry, forecast and atomicity', () => {
     });
 
     await benefits.topUp(H.householdId, id, { amount: '170', date: day('2026-11-05') });
-    [view] = (await benefits.overview(H.householdId, NOV)).cards;
+    [view] = (await benefits.overview(H.householdId, { role: 'OWNER', personId: null }, NOV)).cards;
     expect(view!.month).toMatchObject({ topUps: '170.000000', topUpDifference: '-10.000000' });
     await expect(benefits.update(H.householdId, id, { openingBalance: '999' })).rejects.toBeInstanceOf(BadRequestException);
 

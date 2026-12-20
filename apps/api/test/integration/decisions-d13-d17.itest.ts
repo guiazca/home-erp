@@ -114,12 +114,12 @@ describe('a negative bill is a credit, never income (D17)', () => {
   it('is information in the calendar and the audit, counts nowhere and takes no payment', async () => {
     const w = await world('D17-CREDIT');
     const credit = await w.bill('-15', '2026-10-31', undefined, '2026-11-20');
-    const events = (await calendar.events(w.h, { from: day('2026-11-01'), to: day('2026-11-30') }, day('2026-11-10')));
+    const events = (await calendar.events(w.h, { from: day('2026-11-01'), to: day('2026-11-30') }, day('2026-11-10'), { role: 'OWNER', personId: null }));
     expect(events.events.find((e) => e.id === `bill:${credit}`)).toMatchObject({ status: 'INFO', direction: 'NONE', amount: '-15.000000', outstanding: null, countsInTotal: false });
     expect(events.totalsByCurrency).toEqual([]);
-    const home = await dashboard.summary(w.h, day('2026-11-10'));
+    const home = await dashboard.summary(w.h, { role: 'OWNER', personId: null }, day('2026-11-10'));
     expect([home.upcoming.items, home.upcoming.totalByCurrency, home.month.income]).toEqual([[], {}, '0.000000']);
-    expect((await reports.monthly(w.h, day('2026-11-15'))).income).toBe('0.000000');
+    expect((await reports.monthly(w.h, day('2026-11-15'), { role: 'OWNER', personId: null })).income).toBe('0.000000');
     expect(await audit.auditBill(w.h, credit, true)).toMatchObject({ status: 'NOT_COMPARABLE', findings: [] });
     const spend = await transactions.createExpense(w.h, { accountId: w.bank, categoryId: w.expenseCategoryId, amount: '15', currency: 'EUR', date: day('2026-11-05'), description: 'x' });
     await expect(audit.linkPayment(w.h, credit, spend.id)).rejects.toThrow(/crédito do fornecedor/);
@@ -150,10 +150,10 @@ describe('a charge that will not arrive can be discarded (D17)', () => {
     await recurring.generateCharges(w.h, w.rule.id);
     await recurring.detectMissingCharges(w.h, later);
     expect(await prisma.expectedCharge.count({ where: { ruleId: w.rule.id, dueDate: w.first.dueDate } })).toBe(1);
-    const events = (await calendar.events(w.h, { from: w.first.dueDate, to: w.first.dueDate }, later)).events;
+    const events = (await calendar.events(w.h, { from: w.first.dueDate, to: w.first.dueDate }, later, { role: 'OWNER', personId: null })).events;
     expect(events.find((e) => e.source === 'RECURRING')).toMatchObject({ status: 'CANCELLED', detail: 'Descartada: contrato cancelado' });
-    expect((await dashboard.summary(w.h, w.first.dueDate)).upcoming.items.filter((i) => i.dueDate === iso(w.first.dueDate))).toEqual([]);
-    expect((await recurring.listDismissed(w.h, w.rule.id)).items).toEqual([{ id: w.first.id, dueDate: iso(w.first.dueDate), reason: 'contrato cancelado' }]);
+    expect((await dashboard.summary(w.h, { role: 'OWNER', personId: null }, w.first.dueDate)).upcoming.items.filter((i) => i.dueDate === iso(w.first.dueDate))).toEqual([]);
+    expect((await recurring.listDismissed(w.h, w.rule.id, { role: 'OWNER', personId: null })).items).toEqual([{ id: w.first.id, dueDate: iso(w.first.dueDate), reason: 'contrato cancelado' }]);
     const spend = await transactions.createExpense(w.h, { accountId: w.bank, categoryId: w.expenseCategoryId, amount: '30', currency: 'EUR', date: w.first.dueDate, description: 'x' });
     await expect(recurring.matchCharge(w.h, w.first.id, spend.id)).rejects.toBeInstanceOf(ConflictException);
   });
@@ -180,8 +180,8 @@ describe('the dashboard lists what the calendar lists (D14)', () => {
     await w.bill('25', iso(plus(charge.dueDate, -3)), undefined, iso(plus(charge.dueDate, 2)));
     await calendar.createManual(w.h, { title: 'Imposto fictício', startDate: plus(charge.dueDate, 3), amount: '12', currency: 'EUR' } as never);
     const from = plus(charge.dueDate, -6);
-    const home = await dashboard.summary(w.h, from);
-    const events = await calendar.events(w.h, { from, to: plus(from, 30) }, from);
+    const home = await dashboard.summary(w.h, { role: 'OWNER', personId: null }, from);
+    const events = await calendar.events(w.h, { from, to: plus(from, 30) }, from, { role: 'OWNER', personId: null });
     const due = events.events.filter((e) => e.direction === 'OUT' && !['PAID', 'CANCELLED', 'INFO'].includes(e.status));
     expect(home.upcoming.items.map((i) => [i.kind, i.dueDate, i.amount])).toEqual(due.map((e) => [e.source, e.date, e.outstanding]));
     expect(home.upcoming.items.map((i) => i.kind)).toEqual(expect.arrayContaining(['BILL', 'MANUAL']));

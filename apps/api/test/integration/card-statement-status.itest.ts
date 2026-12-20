@@ -32,7 +32,7 @@ describe('card statement status follows time (DOM-014)', () => {
     const paid = await transactions.payCardStatement(h, { cardId: card, fromAccountId: bank, amount: '10', date: day('2027-03-02'), statementId: current });
 
     const statuses = async (on: string) =>
-      (await cards.listStatements(h, card, noon(on))).reverse().map((s) => [s.closingDate, s.status]);
+      (await cards.listStatements(h, card, { role: 'OWNER', personId: null }, noon(on))).reverse().map((s) => [s.closingDate, s.status]);
     // January fell due on 05/02; March is still running.
     expect(await statuses('2027-03-02')).toEqual([['2027-01-20', 'OVERDUE'], ['2027-03-20', 'PARTIALLY_PAID']]);
 
@@ -43,7 +43,7 @@ describe('card statement status follows time (DOM-014)', () => {
     expect((await statuses('2027-03-21'))[1]![1]).toBe('CLOSED');
     expect((await statuses('2027-04-05'))[1]![1]).toBe('CLOSED');
     expect((await statuses('2027-04-06'))[1]![1]).toBe('OVERDUE');
-    expect((await cards.statementDetail(h, current, noon('2027-04-06'))).status).toBe('OVERDUE');
+    expect((await cards.statementDetail(h, current, { role: 'OWNER', personId: null }, noon('2027-04-06'))).status).toBe('OVERDUE');
 
     // Reads never rewrite what is stored.
     const rows = () => prisma.cardStatement.findMany({ where: { cardId: card }, orderBy: { closingDate: 'asc' } });
@@ -53,7 +53,7 @@ describe('card statement status follows time (DOM-014)', () => {
 
     // Another household reads nothing of it.
     const other = (await makeHousehold(prisma, 'DOM-014-B')).householdId;
-    await expect(cards.listStatements(other, card, noon('2027-04-06'))).rejects.toThrow(/não encontrado/);
-    await expect(cards.statementDetail(other, current, noon('2027-04-06'))).rejects.toThrow(/não encontrada/);
+    await expect(cards.listStatements(other, card, { role: 'OWNER', personId: null }, noon('2027-04-06'))).rejects.toThrow(/não encontrado/);
+    await expect(cards.statementDetail(other, current, { role: 'OWNER', personId: null }, noon('2027-04-06'))).rejects.toThrow(/não encontrada/);
   });
 });

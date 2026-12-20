@@ -39,8 +39,8 @@ export class CardsController {
 
   @ApiReadOnlyAllowed()
   @Get()
-  list(@HouseholdId() householdId: string) {
-    return this.cards.list(householdId);
+  list(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext) {
+    return this.cards.list(householdId, auth);
   }
 
   @Post()
@@ -49,38 +49,42 @@ export class CardsController {
   }
 
   @Patch(':id')
-  update(
+  async update(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateCardDto,
   ) {
+    await this.cards.assertCardVisible(householdId, id, auth);
     return this.cards.update(householdId, id, dto, auth.userId);
   }
 
   @Post(':id/archive')
-  archive(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+  async archive(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    await this.cards.assertCardVisible(householdId, id, auth);
     return this.cards.archive(householdId, id, auth.userId);
   }
 
   @Post(':id/reactivate')
-  reactivate(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+  async reactivate(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    await this.cards.assertCardVisible(householdId, id, auth);
     return this.cards.reactivate(householdId, id, auth.userId);
   }
 
   @ApiReadOnlyAllowed()
   @Get(':id/statements')
-  statements(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.cards.listStatements(householdId, id);
+  statements(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.cards.listStatements(householdId, id, auth);
   }
 
   @Get(':id/unassigned-movements')
   unassigned(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: ListUnassignedQuery,
   ) {
-    return this.cards.unassignedMovements(householdId, id, { limit: query.limit, cursor: query.cursor });
+    return this.cards.unassignedMovements(householdId, id, auth, { limit: query.limit, cursor: query.cursor });
   }
 
   @Post(':id/unassigned-movements/:transactionId/assign')
@@ -90,14 +94,15 @@ export class CardsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Param('transactionId', ParseUUIDPipe) transactionId: string,
   ) {
-    return this.cards.assignMovement(householdId, id, transactionId, auth.userId);
+    return this.cards.assignMovement(householdId, id, transactionId, auth, auth.userId);
   }
 
   @Get('statements/:statementId')
   statementDetail(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Param('statementId', ParseUUIDPipe) statementId: string,
   ) {
-    return this.cards.statementDetail(householdId, statementId);
+    return this.cards.statementDetail(householdId, statementId, auth);
   }
 }

@@ -42,6 +42,8 @@ export interface AuthenticatedContext {
   householdId: string;
   role: string;
   sessionId: string;
+  /** Pessoa ligada ao membro (ADR-0046). Usada para ver contas de que é titular. */
+  personId?: string | null;
   /** Credencial de API só de leitura (ADR-0034). Ausente nas sessões do browser. */
   apiReadOnly?: boolean;
   /** Credencial de leitura que também pode submeter à pilha de documentos (ADR-0037). */
@@ -381,6 +383,7 @@ export class AuthService {
       userId: session.userId,
       householdId: membership.householdId,
       role: membership.role,
+      personId: membership.personId ?? null,
       sessionId: session.id,
       ...(session.apiReadOnly ? { apiReadOnly: true } : {}),
       ...(session.apiReadOnly && session.apiSubmitInbox ? { apiSubmitInbox: true } : {}),

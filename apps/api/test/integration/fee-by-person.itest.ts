@@ -30,7 +30,7 @@ async function world() {
 
 /** Every share, by holder: a right total can hide two wrong parts. */
 const shares = async (householdId: string, holderPersonId?: string) =>
-  Object.fromEntries((await reports.monthly(householdId, NOV, holderPersonId)).expensesByPerson.map((p) => [p.personId, p.total]));
+  Object.fromEntries((await reports.monthly(householdId, NOV, { role: 'OWNER', personId: null }, holderPersonId)).expensesByPerson.map((p) => [p.personId, p.total]));
 
 describe('expenses by person with a transfer fee (FIN-002)', () => {
   it('each holder gets exactly what they paid, never a negative part', async () => {

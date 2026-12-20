@@ -60,7 +60,7 @@ describe('accounts: edit, archive, reactivate (PostgreSQL)', () => {
     const before = await sum(acc.id);
 
     await expect(accounts.archive(A.householdId, acc.id)).resolves.toEqual({ id: acc.id, status: 'ARCHIVED' });
-    const listed = (await accounts.listWithBalances(A.householdId)).find((x) => x.id === acc.id)!;
+    const listed = (await accounts.listWithBalances(A.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === acc.id)!;
     expect(listed.status).toBe('ARCHIVED');
     expect(listed.balance).toBe('90.000000');
     expect(await sum(acc.id)).toBe(before);
@@ -69,7 +69,7 @@ describe('accounts: edit, archive, reactivate (PostgreSQL)', () => {
     await expect(accounts.archive(A.householdId, acc.id)).rejects.toBeInstanceOf(BadRequestException);
     await accounts.reactivate(A.householdId, acc.id);
     await expense(A, acc.id, '5.00');
-    expect((await accounts.listWithBalances(A.householdId)).find((x) => x.id === acc.id)!.balance).toBe('85.000000');
+    expect((await accounts.listWithBalances(A.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === acc.id)!.balance).toBe('85.000000');
     expect((await audit(acc.id)).map((e) => e.action)).toEqual(
       expect.arrayContaining(['account.created', 'account.archived', 'account.reactivated']),
     );
@@ -132,7 +132,7 @@ describe('cards: edit, archive, reactivate, pay (PostgreSQL)', () => {
     expect([c!.closingDay, c!.dueDay, c!.currency]).toEqual([25, 8, 'EUR']);
     await expect(cards.update(A.householdId, card.id, { name: '  ' })).rejects.toBeInstanceOf(BadRequestException);
     // alterar o limite não mexe na dívida nem nas faturas
-    const listed = (await cards.list(A.householdId)).find((x) => x.id === card.id)!;
+    const listed = (await cards.list(A.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === card.id)!;
     expect(listed.currentDebt).toBe('80.000000');
     expect(listed.availableLimit).toBe('820.000000');
   });
@@ -144,7 +144,7 @@ describe('cards: edit, archive, reactivate, pay (PostgreSQL)', () => {
     const c = await prisma.card.findUnique({ where: { id: card.id }, include: { account: true } });
     expect([c!.status, c!.account.status]).toEqual(['ARCHIVED', 'ARCHIVED']);
     expect(await prisma.cardStatement.findMany({ where: { cardId: card.id } })).toEqual(stmtBefore);
-    expect((await cards.list(A.householdId)).find((x) => x.id === card.id)!.currentDebt).toBe('80.000000');
+    expect((await cards.list(A.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === card.id)!.currentDebt).toBe('80.000000');
 
     await cards.reactivate(A.householdId, card.id);
     const c2 = await prisma.card.findUnique({ where: { id: card.id }, include: { account: true } });
@@ -189,7 +189,7 @@ describe('cards: edit, archive, reactivate, pay (PostgreSQL)', () => {
     await transactions.payCardStatement(A.householdId, { cardId: card.id, fromAccountId: pay.id, amount: '80.00', date: today, statementId: stmt.id });
     const after = await prisma.cardStatement.findUniqueOrThrow({ where: { id: stmt.id } });
     expect(after.status).toBe('PAID');
-    expect((await cards.list(A.householdId)).find((x) => x.id === card.id)!.currentDebt).toBe('0.000000');
+    expect((await cards.list(A.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === card.id)!.currentDebt).toBe('0.000000');
   });
 
   it('refuses to pay an archived card from an archived account', async () => {
@@ -207,7 +207,7 @@ describe('cards: edit, archive, reactivate, pay (PostgreSQL)', () => {
     await expect(cards.update(B.householdId, card.id, { name: 'hack' })).rejects.toBeInstanceOf(NotFoundException);
     await expect(cards.archive(B.householdId, card.id)).rejects.toBeInstanceOf(NotFoundException);
     await expect(cards.reactivate(B.householdId, card.id)).rejects.toBeInstanceOf(NotFoundException);
-    await expect(cards.listStatements(B.householdId, card.id)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(cards.listStatements(B.householdId, card.id, { role: 'OWNER', personId: null })).rejects.toBeInstanceOf(NotFoundException);
     expect((await prisma.card.findUniqueOrThrow({ where: { id: card.id } })).status).toBe('ACTIVE');
     // conta de pagamento de outro household
     const foreign = await newAccount(B.householdId);
@@ -294,8 +294,8 @@ describe('card concurrency and history preservation at volume', () => {
       postings: await prisma.posting.findMany({ where: { OR: [{ accountId: acc.id }, { accountId: card.accountId }] }, orderBy: { id: 'asc' }, select: { id: true, amount: true, currency: true, transactionId: true } }),
       statements: await prisma.cardStatement.findMany({ where: { cardId: card.id }, orderBy: { id: 'asc' } }),
       cardRow: await prisma.card.findUniqueOrThrow({ where: { id: card.id }, select: { closingDay: true, dueDay: true, currency: true, creditLimit: true } }),
-      balances: (await accounts.listWithBalances(A.householdId)).filter((x) => x.id === acc.id || x.id === card.accountId).map((x) => [x.id, x.balance]),
-      debt: (await cards.list(A.householdId)).find((c) => c.id === card.id)!.currentDebt,
+      balances: (await accounts.listWithBalances(A.householdId, { role: 'OWNER', personId: null })).filter((x) => x.id === acc.id || x.id === card.accountId).map((x) => [x.id, x.balance]),
+      debt: (await cards.list(A.householdId, { role: 'OWNER', personId: null })).find((c) => c.id === card.id)!.currentDebt,
     });
     const before = await snapshot();
     expect(before.postings).toHaveLength(300);

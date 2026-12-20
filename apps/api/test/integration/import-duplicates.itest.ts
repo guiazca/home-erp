@@ -367,7 +367,7 @@ describe('a line discarded as a duplicate (D1)', () => {
     expect(await prisma.importedRecord.findUniqueOrThrow({ where: { id: second.records[0]!.id } })).toMatchObject({
       isImported: false,
     });
-    const read = await imports.getPreview(W.householdId, second.batchId);
+    const read = await imports.getPreview(W.householdId, second.batchId, { role: 'OWNER', personId: null });
     // The discarded copy keeps the reason it was skipped for (TRC-008).
     expect(read.records[0]!.destination).toEqual({
       imported: false,

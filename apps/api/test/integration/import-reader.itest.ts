@@ -86,7 +86,7 @@ describe('strict statement reader (PostgreSQL)', () => {
     );
 
     // Reading the preview again never makes a refused line importable.
-    const again = await imports.getPreview(H.householdId, batch.batchId);
+    const again = await imports.getPreview(H.householdId, batch.batchId, { role: 'OWNER', personId: null });
     const refused = new Set(batch.records.filter((r) => r.errors.length > 0).map((r) => r.id));
     expect(refused.size).toBe(5);
     for (const record of again.records.filter((r) => refused.has(r.id))) {

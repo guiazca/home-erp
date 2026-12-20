@@ -65,6 +65,7 @@ export class RefundsController {
 
   @Post('refunds/links')
   async link(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: LinkRefundDto) {
+    await this.refunds.assertVisibleIn(householdId, [dto.creditTransactionId, ...dto.allocations.map((a) => a.expenseTransactionId)], auth);
     const result = await this.refunds.link(householdId, dto, auth.userId);
     await this.reaudit(householdId, dto.allocations.map((a) => a.expenseTransactionId));
     return result;
@@ -77,18 +78,19 @@ export class RefundsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UnlinkRefundDto,
   ) {
+    await this.refunds.assertLinkVisible(householdId, id, auth);
     const result = await this.refunds.unlink(householdId, id, dto.reason, auth.userId);
     await this.reaudit(householdId, [result.creditTransactionId]);
     return result;
   }
 
   @Get('refunds/candidates')
-  candidates(@HouseholdId() householdId: string, @Query() query: CandidatesQuery) {
-    return this.refunds.candidates(householdId, query.creditId, query.search);
+  candidates(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: CandidatesQuery) {
+    return this.refunds.candidates(householdId, query.creditId, auth, query.search);
   }
 
   @Get('transactions/:id/refunds')
-  detail(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.refunds.detail(householdId, id);
+  detail(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.refunds.detail(householdId, id, auth);
   }
 }

@@ -24,12 +24,13 @@ export class TransfersController {
   constructor(private readonly pairing: TransferPairingService) {}
 
   @Get('candidates')
-  candidates(@HouseholdId() householdId: string, @Query() q: CandidatesQuery) {
-    return this.pairing.candidates(householdId, q.from ? new Date(q.from) : undefined, q.to ? new Date(q.to) : undefined);
+  candidates(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() q: CandidatesQuery) {
+    return this.pairing.candidates(householdId, auth, q.from ? new Date(q.from) : undefined, q.to ? new Date(q.to) : undefined);
   }
 
   @Post('pair')
-  pair(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: PairDto) {
+  async pair(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: PairDto) {
+    await this.pairing.assertPairVisible(householdId, [dto.debitTransactionId, dto.creditTransactionId], auth);
     return this.pairing.pair(householdId, dto.debitTransactionId, dto.creditTransactionId, auth.userId, dto.statementId, dto.allowExcess);
   }
 }

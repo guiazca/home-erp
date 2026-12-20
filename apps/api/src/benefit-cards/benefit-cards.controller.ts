@@ -98,14 +98,14 @@ export class BenefitCardsController {
   ) {}
 
   @Get()
-  overview(@HouseholdId() householdId: string, @Query() query: OverviewQuery) {
-    return this.cards.overview(householdId, query.month ? new Date(query.month) : undefined, query.holderPersonId);
+  overview(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: OverviewQuery) {
+    return this.cards.overview(householdId, auth, query.month ? new Date(query.month) : undefined, query.holderPersonId);
   }
 
   @Get('report')
-  async report(@HouseholdId() householdId: string, @Query() query: OverviewQuery) {
+  async report(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: OverviewQuery) {
     const month = query.month ? new Date(query.month) : await this.cards.today(householdId);
-    return this.cards.report(householdId, month, query.holderPersonId);
+    return this.cards.report(householdId, auth, month, query.holderPersonId);
   }
 
   @Post()
@@ -117,28 +117,31 @@ export class BenefitCardsController {
   }
 
   @Patch(':id')
-  update(
+  async update(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateBenefitCardDto,
   ) {
+    await this.cards.assertVisibleCard(householdId, id, auth);
     return this.cards.update(householdId, id, dto, auth.userId);
   }
 
   @Post(':id/archive')
-  archive(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+  async archive(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    await this.cards.assertVisibleCard(householdId, id, auth);
     return this.cards.archive(householdId, id, auth.userId);
   }
 
   @Post(':id/reactivate')
-  reactivate(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+  async reactivate(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    await this.cards.assertVisibleCard(householdId, id, auth);
     return this.cards.reactivate(householdId, id, auth.userId);
   }
 
   @Get(':id/movements')
-  movements(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.cards.movements(householdId, id);
+  movements(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.cards.movements(householdId, id, auth);
   }
 
   /** Read-only suggestions linking top-ups to bank movements (issue #288). Never writes. */
@@ -148,23 +151,25 @@ export class BenefitCardsController {
   }
 
   @Post(':id/top-ups')
-  topUp(
+  async topUp(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TopUpDto,
   ) {
+    await this.cards.assertVisibleCard(householdId, id, auth);
     const validUntil = dto.validUntil ? new Date(dto.validUntil) : undefined;
     return this.cards.topUp(householdId, id, { ...dto, date: new Date(dto.date), validUntil }, auth.userId);
   }
 
   @Post(':id/purchases')
-  purchase(
+  async purchase(
     @HouseholdId() householdId: string,
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PurchaseDto,
   ) {
+    await this.cards.assertVisibleCard(householdId, id, auth);
     return this.cards.purchase(householdId, id, { ...dto, date: new Date(dto.date) }, auth.userId);
   }
 
@@ -176,6 +181,7 @@ export class BenefitCardsController {
     @Param('purchaseId', ParseUUIDPipe) purchaseId: string,
     @Body() dto: TopUpDto,
   ) {
+    await this.cards.assertVisibleCard(householdId, id, auth);
     // Validity belongs to top-ups only: a reversal never carries it.
     const result = await this.cards.reverse(
       householdId,

@@ -56,12 +56,12 @@ async function world(label: string) {
     return t;
   };
   const line = async () => {
-    const status = await budgets.status(h, day('2026-11-01'));
+    const status = await budgets.status(h, day('2026-11-01'), { role: 'OWNER', personId: null });
     const l = status.byCurrency[0]!.lines[0]!;
     return { spent: Number(l.spent).toFixed(2), committed: Number(l.committed).toFixed(2), available: Number(l.availableAfterCommitted).toFixed(2) };
   };
   const events = async (from: string, to: string) =>
-    (await calendar.events(h, { from: day(from), to: day(to) }, new Date())).events
+    (await calendar.events(h, { from: day(from), to: day(to) }, new Date(), { role: 'OWNER', personId: null })).events
       .filter((e) => e.source === 'RECURRING' || e.source === 'BILL')
       .map((e) => `${e.source} ${e.date} ${e.status}`);
   const openMissing = () => prisma.reviewItem.findMany({ where: { householdId: h, kind: 'MISSING_CHARGE', status: 'OPEN' } });

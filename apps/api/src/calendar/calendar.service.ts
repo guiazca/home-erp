@@ -9,6 +9,7 @@ import { chargeKey, loadSchedules } from '../recurring/bill-substitution';
 import { addDays, civilDate, formatIso, resolveDayInMonth, toCivil } from '../shared/dates';
 import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { todayIn } from '../shared/today';
+import { hiddenAccountIds, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
 import { occurrences, type Repeat } from './occurrences';
 import {
   deadlineAlerts,
@@ -60,7 +61,7 @@ const money = (value: { toString(): string }) => toMoneyString(value.toString())
 export class CalendarService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async events(householdId: string, query: CalendarQuery, now: Date = new Date()) {
+  async events(householdId: string, query: CalendarQuery, now: Date, viewer: Viewer) {
     const { from, to } = query;
     if (to < from) throw new BadRequestException('O intervalo do calendário está invertido.');
     if (to.getTime() - from.getTime() > MAX_RANGE_DAYS * 86_400_000) {
@@ -72,7 +73,9 @@ export class CalendarService {
     });
     // "Today" is the household's civil date, not the server's UTC date.
     const today = todayIn(household.timezone, now);
-    const window = { householdId, from, to, today };
+    // Obligations tied to a hidden account or card are left out for this viewer (ADR-0046).
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
+    const window = { householdId, from, to, today, hidden };
 
     const all = (
       await Promise.all([
@@ -109,7 +112,7 @@ export class CalendarService {
    * Computed on every read from the same events as the calendar: nothing is
    * stored, so an alert cannot repeat, and a paid line stops alerting at once.
    */
-  async deadlineAlerts(householdId: string, days: number, now: Date = new Date()) {
+  async deadlineAlerts(householdId: string, days: number, viewer: Viewer, now: Date = new Date()) {
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
       select: { timezone: true },
@@ -117,14 +120,15 @@ export class CalendarService {
     const today = todayIn(household.timezone, now);
     const from = addDays(today, -ALERT_LOOKBACK_DAYS);
     const to = addDays(today, days);
-    const { events } = await this.events(householdId, { from, to }, now);
+    // The viewer decides which holders' money is listed: an alert never shows a hidden account (ADR-0046).
+    const { events } = await this.events(householdId, { from, to }, now, viewer);
     return { today: formatIso(today), days, items: deadlineAlerts(events, formatIso(today), days) };
   }
 
-  private async cardStatements({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
+  private async cardStatements({ householdId, from, to, today, hidden }: Window): Promise<CalendarEvent[]> {
     const statements = await this.prisma.cardStatement.findMany({
       where: {
-        card: { householdId },
+        card: { householdId, ...visibleCardsWhere(hidden) },
         OR: [{ dueDate: { gte: from, lte: to } }, { closingDate: { gte: from, lte: to } }],
       },
       include: { card: { select: { name: true, account: { select: { holderPersonId: true } } } } },
@@ -185,9 +189,9 @@ export class CalendarService {
     });
   }
 
-  private async installments({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
+  private async installments({ householdId, from, to, today, hidden }: Window): Promise<CalendarEvent[]> {
     const rows = await this.prisma.installment.findMany({
-      where: { plan: { householdId, isCancelled: false }, status: { not: 'CANCELLED' }, dueDate: { gte: from, lte: to } },
+      where: { plan: { householdId, isCancelled: false, ...(hidden.length ? { OR: [{ cardId: null }, { card: visibleCardsWhere(hidden) }] } : {}) }, status: { not: 'CANCELLED' }, dueDate: { gte: from, lte: to } },
       include: {
         plan: { select: { description: true, installmentCount: true, card: { select: { account: { select: { holderPersonId: true } } } } } },
         cardStatement: { select: { totalAmount: true, paidAmount: true, creditApplied: true } },
@@ -287,8 +291,9 @@ export class CalendarService {
     });
   }
 
-  private async recurring({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
-    const { schedules, replacedBy } = await loadSchedules(this.prisma, householdId, { from, to, today });
+  private async recurring({ householdId, from, to, today, hidden }: Window): Promise<CalendarEvent[]> {
+    const { schedules: allSchedules, replacedBy } = await loadSchedules(this.prisma, householdId, { from, to, today });
+    const schedules = allSchedules.filter((s) => !s.rule.accountId || !hidden.includes(s.rule.accountId));
     const [first, last] = [formatIso(from), formatIso(to)];
 
     return schedules.flatMap(({ rule, charges, dates }) => {
@@ -391,9 +396,9 @@ export class CalendarService {
   }
 
   /** Planned benefit card top-ups, only where the user said which day and how much. */
-  private async benefitTopUps({ householdId, from, to, today }: Window): Promise<CalendarEvent[]> {
+  private async benefitTopUps({ householdId, from, to, today, hidden }: Window): Promise<CalendarEvent[]> {
     const cards = await this.prisma.financialAccount.findMany({
-      where: { householdId, type: 'MEAL_BENEFIT', status: 'ACTIVE' },
+      where: { householdId, type: 'MEAL_BENEFIT', status: 'ACTIVE', ...(hidden.length ? { id: { notIn: hidden } } : {}) },
       select: { id: true, name: true, currency: true, holderPersonId: true, extraIdentifiers: true, createdAt: true },
     });
     const planned = cards.flatMap((card) => {
@@ -751,6 +756,8 @@ export class CalendarService {
 
 interface Window {
   householdId: string;
+  /** Accounts the viewer cannot see (ADR-0046). */
+  hidden: string[];
   from: Date;
   to: Date;
   today: Date;

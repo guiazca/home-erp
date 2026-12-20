@@ -2,6 +2,7 @@ import { householdToday } from '../shared/household-today';
 import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma, type Frequency, type RecurringRule } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertAccountIdsVisible, hiddenAccountIds, type Viewer } from '../visibility/holder-visibility';
 import { newId } from '../shared/id';
 import { assertPerson } from '../people/assert-person';
 import { likeLiteral } from '../shared/like';
@@ -33,9 +34,35 @@ export class RecurringService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(householdId: string) {
+  /** Recorrência visível ao utilizador; oculta = 404 (ADR-0046). */
+  async assertRuleVisible(householdId: string, ruleId: string, viewer: Viewer): Promise<void> {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
+    const rule = await this.prisma.recurringRule.findFirst({
+      where: { id: ruleId, householdId, ...visibleRulesWhere(hidden) },
+      select: { id: true },
+    });
+    if (!rule) throw new NotFoundException('Recorrência não encontrada.');
+  }
+
+  /** Cobrança visível se a recorrência a que pertence for visível. */
+  async assertChargeVisible(householdId: string, chargeId: string, viewer: Viewer): Promise<void> {
+    const charge = await this.prisma.expectedCharge.findFirst({
+      where: { id: chargeId, rule: { householdId } },
+      select: { ruleId: true },
+    });
+    if (!charge) throw new NotFoundException('Cobrança não encontrada.');
+    await this.assertRuleVisible(householdId, charge.ruleId, viewer);
+  }
+
+  /** Conta usada numa recorrência tem de ser visível. */
+  assertAccountsVisible(householdId: string, accountId: string | null | undefined, viewer: Viewer): Promise<void> {
+    return assertAccountIdsVisible(this.prisma, householdId, [accountId], viewer);
+  }
+
+  async list(householdId: string, viewer: Viewer) {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const rules = await this.prisma.recurringRule.findMany({
-      where: { householdId },
+      where: { householdId, ...visibleRulesWhere(hidden) },
       include: {
         category: { select: { name: true } },
         account: { select: { name: true } },
@@ -84,9 +111,13 @@ export class RecurringService {
    * Cobranças descartadas de uma regra, mais recentes primeiro, por páginas.
    * O cursor tem de ser uma cobrança desta regra: qualquer outro não revela posição.
    */
-  async listDismissed(householdId: string, ruleId: string, filters: { cursor?: string; limit?: number } = {}) {
-    const rule = await this.prisma.recurringRule.findFirst({ where: { id: ruleId, householdId }, select: { id: true } });
-    if (!rule) throw new NotFoundException('Recorrência não encontrada.');
+  async listDismissed(
+    householdId: string,
+    ruleId: string,
+    viewer: Viewer,
+    filters: { cursor?: string; limit?: number } = {},
+  ) {
+    await this.assertRuleVisible(householdId, ruleId, viewer);
 
     const limit = Math.min(filters.limit ?? 20, 200);
 
@@ -757,4 +788,10 @@ export class RecurringService {
 
     return { matched: true, variancePercent };
   }
+}
+
+/** Recorrências de contas ocultas ficam de fora para este utilizador (ADR-0046). */
+export function visibleRulesWhere(hidden: readonly string[]): Prisma.RecurringRuleWhereInput {
+  if (hidden.length === 0) return {};
+  return { OR: [{ accountId: null }, { accountId: { notIn: [...hidden] } }] };
 }

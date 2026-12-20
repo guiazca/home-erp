@@ -93,7 +93,7 @@ describe('ReportsService household isolation', () => {
       transaction: { findMany },
       refundLink: { findMany: vi.fn(() => []) },
     };
-    await new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never).monthly('hh-1', new Date('2026-11-10'));
+    await new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never).monthly('hh-1', new Date('2026-11-10'), { role: 'OWNER', personId: null });
     const args = findMany.mock.calls[0] as unknown as [{ where: { householdId: string } }];
     expect(args[0].where.householdId).toBe('hh-1');
     const links = prisma.refundLink.findMany.mock.calls[0] as unknown as [{ where: { householdId: string; credit: { householdId: string }; expense: { householdId: string } } }];
@@ -174,8 +174,8 @@ describe('ReportsService person filter', () => {
       transaction: { findMany: vi.fn(() => Promise.resolve([row('m1', '10'), row('m2', '30')])) },
     };
     const service = new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never);
-    const all = await service.monthly('h', new Date('2026-11-15'));
-    const m1 = await service.monthly('h', new Date('2026-11-15'), 'm1');
+    const all = await service.monthly('h', new Date('2026-11-15'), { role: 'OWNER', personId: null });
+    const m1 = await service.monthly('h', new Date('2026-11-15'), { role: 'OWNER', personId: null }, 'm1');
     expect(Number(all.expenses)).toBe(40);
     expect(Number(m1.expenses)).toBe(10);
     expect(prisma.transaction.findMany.mock.calls[0]).toBeDefined();
@@ -213,14 +213,14 @@ describe('ReportsService with reporting rates', () => {
           ]),
       } as never,
     );
-    const r = await withRate.monthly('h', new Date('2026-11-15'));
+    const r = await withRate.monthly('h', new Date('2026-11-15'), { role: 'OWNER', personId: null });
     expect(Number(r.expenses)).toBe(16);
     expect(r.unconvertedCount).toBe(0);
     expect(Number(r.byCurrency[0]!.expenses)).toBe(100);
     expect(r.ratesUsed[0]).toMatchObject({ rate: '0.16', source: 'test' });
 
     const without = new ReportsService(prisma as unknown as PrismaService, { forPeriod: () => Promise.resolve([]) } as never);
-    const n = await without.monthly('h', new Date('2026-11-15'));
+    const n = await without.monthly('h', new Date('2026-11-15'), { role: 'OWNER', personId: null });
     expect(Number(n.expenses)).toBe(0);
     expect(n.unconvertedCount).toBe(1);
     expect(n.ratesUsed).toEqual([]);
@@ -241,7 +241,7 @@ describe('ReportsService JSON export', () => {
   it('scopes by household and keeps amounts as exact strings', async () => {
     const findMany = vi.fn(() => rows);
     const service = new ReportsService({ transaction: { findMany } } as unknown as PrismaService, {} as never);
-    const out = await service.exportTransactionsJson('hh-9', new Date('2026-11-01'), new Date('2026-11-30'));
+    const out = await service.exportTransactionsJson('hh-9', new Date('2026-11-01'), new Date('2026-11-30'), {}, { role: 'OWNER', personId: null });
     const args = findMany.mock.calls[0] as unknown as [{ where: { householdId: string } }];
     expect(args[0].where.householdId).toBe('hh-9');
     expect(out.mode).toBe('ledger');
@@ -252,7 +252,7 @@ describe('ReportsService JSON export', () => {
 
   it('returns one row per transaction in simple mode', async () => {
     const service = new ReportsService({ transaction: { findMany: vi.fn(() => rows) } } as unknown as PrismaService, {} as never);
-    const out = await service.exportTransactionsJson('hh-9', new Date('2026-11-01'), new Date('2026-11-30'), { mode: 'simple' });
+    const out = await service.exportTransactionsJson('hh-9', new Date('2026-11-01'), new Date('2026-11-30'), { mode: 'simple' }, { role: 'OWNER', personId: null });
     expect(out.mode).toBe('simple');
     expect(out.rows).toHaveLength(1);
     expect(out.rows[0]).toMatchObject({ amount: '-12.340000', to_account: '' });

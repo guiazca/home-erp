@@ -83,13 +83,13 @@ export class CalendarController {
 
   @ApiReadOnlyAllowed()
   @Get()
-  events(@HouseholdId() householdId: string, @Query() q: CalendarQueryDto) {
-    return this.calendar.events(householdId, { ...q, from: parseIso(q.from), to: parseIso(q.to) });
+  events(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() q: CalendarQueryDto) {
+    return this.calendar.events(householdId, { ...q, from: parseIso(q.from), to: parseIso(q.to) }, new Date(), auth);
   }
 
   @Get('alerts')
-  alerts(@HouseholdId() householdId: string, @Query() q: CalendarAlertsQueryDto) {
-    return this.calendar.deadlineAlerts(householdId, q.days ?? DEFAULT_ALERT_DAYS);
+  alerts(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() q: CalendarAlertsQueryDto) {
+    return this.calendar.deadlineAlerts(householdId, q.days ?? DEFAULT_ALERT_DAYS, auth);
   }
 
   @Get('events/:id')

@@ -21,6 +21,7 @@ import { duplicateRule,  type FileLine } from "./duplicate-rule";
 import { cardPaymentsFrom } from "./import-card-payments";
 import { ruleContent, readStatement, storedLineErrors, } from "./import-reading";
 import { standingCopies } from "./import-ledger-guards";
+import { hiddenAccountIds, visibleByAccountField, type Viewer } from "../visibility/holder-visibility";
 
 /** What the preview reads: the database and the stored file. */
 export interface PreviewPorts {
@@ -338,10 +339,13 @@ export async function getPreview(
   ports: PreviewPorts,
   householdId: string,
   batchId: string,
+  viewer: Viewer,
   filters: { limit?: number; cursor?: string } = {},
 ) {
+  // A batch of a hidden account is not found, as if it did not exist (ADR-0046).
+  const hidden = await hiddenAccountIds(ports.prisma, householdId, viewer);
   const batch = await ports.prisma.importBatch.findFirst({
-    where: { id: batchId, householdId },
+    where: { id: batchId, householdId, ...visibleByAccountField(hidden) },
     include: {
       account: { select: { id: true, name: true, currency: true } },
     },

@@ -41,7 +41,7 @@ describe('dashboard month flows', () => {
     await transactions.createExpense(H.householdId, { ...base, accountId: brl.id, amount: '300.00', currency: 'BRL', description: 'BRL' });
     await transactions.createIncome(H.householdId, { accountId: brl.id, categoryId: H.incomeCategoryId, amount: '1000.00', currency: 'BRL', date: day('2026-11-11'), description: 'Receita BRL' });
 
-    const { month } = await dashboard.summary(H.householdId, day('2026-11-15'));
+    const { month } = await dashboard.summary(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'));
 
     expect(month.expense).toBe('40.000000');
     expect(month.income).toBe('0.000000');
@@ -66,7 +66,7 @@ describe('dashboard upcoming commitments', () => {
       description: 'Compra parcelada',
     });
 
-    const { upcoming } = await dashboard.summary(H.householdId, day('2026-11-15'));
+    const { upcoming } = await dashboard.summary(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'));
 
     expect(upcoming.totalByCurrency).toEqual({ EUR: '100.000000' });
     // The installment stays visible, flagged as part of the statement.
@@ -83,8 +83,8 @@ describe('balances report', () => {
     const brl = await account(H.householdId, 'BRL', '500');
     await transactions.createExpense(H.householdId, { accountId: eur.id, categoryId: H.expenseCategoryId, amount: '100.00', currency: 'EUR', date: day('2026-11-10'), description: 'x' });
 
-    const report = await reports.balances(H.householdId, day('2026-11-15'));
-    const listed = await accounts.listWithBalances(H.householdId);
+    const report = await reports.balances(H.householdId, day('2026-11-15'), { role: 'OWNER', personId: null });
+    const listed = await accounts.listWithBalances(H.householdId, { role: 'OWNER', personId: null });
 
     const balanceOf = (id: string) => report.accounts.find((a) => a.accountId === id)?.balance;
     for (const a of [eur, idle, brl]) {
@@ -99,7 +99,7 @@ describe('balances report', () => {
     const H = await makeHousehold(prisma, 'REP-LATER');
     await accounts.create(H.householdId, { name: 'Nova', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '999', openingBalanceDate: day('2026-11-01') });
 
-    const report = await reports.balances(H.householdId, day('2026-09-15'));
+    const report = await reports.balances(H.householdId, day('2026-09-15'), { role: 'OWNER', personId: null });
 
     expect(report.accounts).toHaveLength(0);
     expect(report.netWorth).toBe('0.000000');
@@ -111,7 +111,7 @@ describe('balances report', () => {
     await account(A.householdId, 'EUR', '100');
     await account(B.householdId, 'EUR', '777');
 
-    const report = await reports.balances(A.householdId, day('2026-11-15'));
+    const report = await reports.balances(A.householdId, day('2026-11-15'), { role: 'OWNER', personId: null });
 
     expect(report.netWorth).toBe('100.000000');
   });

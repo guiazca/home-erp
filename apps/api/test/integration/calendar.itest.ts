@@ -32,7 +32,7 @@ afterAll(async () => {
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const NOW = new Date('2026-11-26T12:00:00Z');
 const read = (h: string, from = '2026-11-01', to = '2027-01-31', extra: Partial<CalendarQuery> = {}, now = NOW) =>
-  calendar.events(h, { from: day(from), to: day(to), ...extra }, now);
+  calendar.events(h, { from: day(from), to: day(to), ...extra }, now, { role: 'OWNER', personId: null });
 const only = async (h: string, source: string, from?: string, to?: string) =>
   (await read(h, from, to)).events.filter((e) => e.source === source);
 
@@ -383,7 +383,7 @@ describe('deadline alerts (issue #28, C5)', () => {
     await S.bill('50', '2026-12-20');
 
     const before = await snapshot(S.householdId);
-    const { items, today } = await calendar.deadlineAlerts(S.householdId, 7, NOW);
+    const { items, today } = await calendar.deadlineAlerts(S.householdId, 7, { role: 'OWNER', personId: null }, NOW);
     expect(today).toBe('2026-11-26');
     expect(items.map((i) => [i.source, i.daysLeft, i.outstanding])).toEqual([
       ['BILL', -6, '30.000000'],
@@ -392,15 +392,15 @@ describe('deadline alerts (issue #28, C5)', () => {
     expect(items[0]).toMatchObject({ status: 'OVERDUE' });
     expect(await snapshot(S.householdId)).toEqual(before);
 
-    expect((await calendar.deadlineAlerts(S.householdId, 0, NOW)).items.map((i) => i.daysLeft)).toEqual([-6]);
-    expect((await calendar.deadlineAlerts(S.householdId, 7, NOW)).items.length).toBe(2);
+    expect((await calendar.deadlineAlerts(S.householdId, 0, { role: 'OWNER', personId: null }, NOW)).items.map((i) => i.daysLeft)).toEqual([-6]);
+    expect((await calendar.deadlineAlerts(S.householdId, 7, { role: 'OWNER', personId: null }, NOW)).items.length).toBe(2);
   });
 
   it('never alerts a household about another household', async () => {
     const A = await setup('CAL-ALERT-A');
     const B = await setup('CAL-ALERT-B');
     await A.bill('10', '2026-11-27');
-    expect((await calendar.deadlineAlerts(B.householdId, 7, NOW)).items).toEqual([]);
-    expect((await calendar.deadlineAlerts(A.householdId, 7, NOW)).items).toHaveLength(1);
+    expect((await calendar.deadlineAlerts(B.householdId, 7, { role: 'OWNER', personId: null }, NOW)).items).toEqual([]);
+    expect((await calendar.deadlineAlerts(A.householdId, 7, { role: 'OWNER', personId: null }, NOW)).items).toHaveLength(1);
   });
 });

@@ -58,7 +58,7 @@ describe('benefit report with a large ledger (PRF-002)', () => {
     const otherBank = (await accounts.create(B.householdId, { name: 'Outro', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '5', openingBalanceDate: day('2026-01-01') })).id;
     await seed(B.householdId, otherBank, B.expenseCategoryId, 10, '2026-11-10');
 
-    const report = await benefits.report(h, day('2026-11-15'));
+    const report = await benefits.report(h, { role: 'OWNER', personId: null }, day('2026-11-15'));
     expect(report.cards).toMatchObject([
       { id: card, openingBalance: '90.000000', purchases: '7.500000', topUps: '0.000000', closingBalance: '82.500000' },
     ]);
@@ -66,7 +66,7 @@ describe('benefit report with a large ledger (PRF-002)', () => {
     expect(report.spendingPower).toEqual([
       { currency: 'EUR', money: '66000.120000', benefits: '82.500000', total: '66082.620000' },
     ]);
-    expect((await benefits.report(B.householdId, day('2026-11-15'))).spendingPower).toEqual([
+    expect((await benefits.report(B.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'))).spendingPower).toEqual([
       { currency: 'EUR', money: '-5.000000', benefits: '0.000000', total: '-5.000000' },
     ]);
   }, 120_000);

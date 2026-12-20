@@ -43,7 +43,7 @@ afterAll(async () => {
 });
 
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
-const balance = async (h: string, id: string) => (await accounts.listWithBalances(h)).find((a) => a.id === id)!.balance;
+const balance = async (h: string, id: string) => (await accounts.listWithBalances(h, { role: 'OWNER', personId: null })).find((a) => a.id === id)!.balance;
 const benefitCard = async (h: string, opening = '100') =>
   (await benefits.create(h, { name: `C ${newId().slice(-6)}`, currency: 'EUR', openingBalance: opening, openingBalanceDate: day('2026-01-01') })).id;
 const upload = (h: string, accountId: string, lines: string[], extra: Record<string, string> = {}) =>
@@ -152,7 +152,7 @@ describe('invitations', () => {
 });
 
 describe('calendar', () => {
-  const read = (h: string, from: string, to: string) => calendar.events(h, { from: day(from), to: day(to) }, new Date('2026-11-26T12:00:00Z'));
+  const read = (h: string, from: string, to: string) => calendar.events(h, { from: day(from), to: day(to) }, new Date('2026-11-26T12:00:00Z'), { role: 'OWNER', personId: null });
 
   it('6. an event moved to a month before its start is found there', async () => {
     const H = await makeHousehold(prisma, 'R2-MOVE');
@@ -166,7 +166,7 @@ describe('calendar', () => {
     const H = await makeHousehold(prisma, 'R2-MATCH');
     const bank = (await accounts.create(H.householdId, { name: 'B', kind: 'ASSET', type: 'CHECKING', currency: 'EUR', openingBalance: '1000' })).id;
     const rule = await recurring.create(H.householdId, { name: 'Renda', currency: 'EUR', frequency: 'MONTHLY', startDate: new Date(Date.UTC(2099, 0, 5)), expectedAmount: '500' });
-    const event = (await calendar.events(H.householdId, { from: day('2099-01-01'), to: day('2099-01-31') })).events[0]!;
+    const event = (await calendar.events(H.householdId, { from: day('2099-01-01'), to: day('2099-01-31') }, new Date(), { role: 'OWNER', personId: null })).events[0]!;
     expect(event.expectedChargeId).toBeTruthy();
     const pay = async (currency: string, accountId: string) =>
       (await transactions.createExpense(H.householdId, { accountId, categoryId: H.expenseCategoryId, amount: '500', currency, date: day('2099-01-05'), description: 'renda' })).id;
@@ -177,7 +177,7 @@ describe('calendar', () => {
     await recurring.matchCharge(H.householdId, event.expectedChargeId!, paid);
     await expect(recurring.matchCharge(H.householdId, event.expectedChargeId!, await pay('EUR', bank))).rejects.toThrow();
 
-    expect((await calendar.events(H.householdId, { from: day('2099-01-01'), to: day('2099-01-31') })).events[0]).toMatchObject({ status: 'PAID' });
+    expect((await calendar.events(H.householdId, { from: day('2099-01-01'), to: day('2099-01-31') }, new Date(), { role: 'OWNER', personId: null })).events[0]).toMatchObject({ status: 'PAID' });
     expect(rule.id).toBeTruthy();
   });
 

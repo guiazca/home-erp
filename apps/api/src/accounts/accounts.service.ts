@@ -1,4 +1,5 @@
 import { householdToday } from '../shared/household-today';
+import { visibleAccountsWhere, type Viewer } from '../visibility/holder-visibility';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, type AccountKind, type AccountType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -42,9 +43,9 @@ export class AccountsService {
    * O saldo NUNCA é um campo materializado que se possa dessincronizar: é
    * sempre derivado do saldo inicial mais a soma das postings.
    */
-  async listWithBalances(householdId: string): Promise<AccountBalance[]> {
+  async listWithBalances(householdId: string, viewer: Viewer): Promise<AccountBalance[]> {
     const accounts = await this.prisma.financialAccount.findMany({
-      where: { householdId, status: { not: 'CLOSED' } },
+      where: { householdId, status: { not: 'CLOSED' }, ...visibleAccountsWhere(viewer) },
       include: { institution: { select: { name: true } } },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
     });
@@ -117,8 +118,8 @@ export class AccountsService {
    * NUNCA soma moedas diferentes sem conversão explícita. Devolve um total por
    * moeda e deixa a consolidação para quem tiver taxas.
    */
-  async totalsByCurrency(householdId: string): Promise<Record<string, string>> {
-    const balances = await this.listWithBalances(householdId);
+  async totalsByCurrency(householdId: string, viewer: Viewer): Promise<Record<string, string>> {
+    const balances = await this.listWithBalances(householdId, viewer);
     const totals: Record<string, string> = {};
     for (const account of balances) {
       // Restricted benefit value is never part of the money totals (ADR-0017).
@@ -127,6 +128,21 @@ export class AccountsService {
       totals[account.currency] = toMoneyString(add(current, account.currentBalance));
     }
     return totals;
+  }
+
+  /** Conta visível ao utilizador. Oculta = 404, sem revelar que existe (ADR-0046). */
+  async findVisible(householdId: string, id: string, viewer: Viewer) {
+    const account = await this.prisma.financialAccount.findFirst({
+      where: { id, householdId, ...visibleAccountsWhere(viewer) },
+      include: { institution: true },
+    });
+    if (!account) throw new NotFoundException('Conta não encontrada.');
+    return account;
+  }
+
+  /** Verificação antes de escrever: a mesma regra de leitura. */
+  async assertVisible(householdId: string, id: string, viewer: Viewer): Promise<void> {
+    await this.findVisible(householdId, id, viewer);
   }
 
   async findOne(householdId: string, id: string) {

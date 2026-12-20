@@ -72,7 +72,7 @@ describe('invitations', () => {
     expect(me.role).toBe('MEMBER');
     expect((await prisma.financialAccount.findUniqueOrThrow({ where: { id: account.id } })).holderPersonId).toBe(child);
     // Visibility policy unchanged: the new member sees the whole household.
-    expect((await accounts.listWithBalances(joined.householdId)).some((a) => a.id === account.id)).toBe(true);
+    expect((await accounts.listWithBalances(joined.householdId, { role: 'OWNER', personId: null })).some((a) => a.id === account.id)).toBe(true);
     // No second household was created for them.
     expect(await prisma.householdMembership.count({ where: { userId: joined.userId } })).toBe(1);
   });
@@ -158,11 +158,11 @@ describe('people, holders and responsibility', () => {
 
     const [contract] = await contracts.list(S.householdId);
     expect(contract).toMatchObject({ holderPersonId: S.a, responsiblePersonId: S.a });
-    const report = await reports.monthly(S.householdId, new Date('2026-11-15'));
+    const report = await reports.monthly(S.householdId, new Date('2026-11-15'), { role: 'OWNER', personId: null });
     expect(report.byCurrency).toEqual([expect.objectContaining({ currency: 'BRL', expenses: '200.000000' })]);
-    expect((await transactions.list(S.householdId, { responsiblePersonId: S.a })).items).toHaveLength(1);
-    expect((await transactions.list(S.householdId, { holderPersonId: S.b })).items).toHaveLength(1);
-    expect((await transactions.list(S.householdId, { holderPersonId: S.a })).items).toHaveLength(0);
+    expect((await transactions.list(S.householdId, { role: 'OWNER', personId: null }, { responsiblePersonId: S.a })).items).toHaveLength(1);
+    expect((await transactions.list(S.householdId, { role: 'OWNER', personId: null }, { holderPersonId: S.b })).items).toHaveLength(1);
+    expect((await transactions.list(S.householdId, { role: 'OWNER', personId: null }, { holderPersonId: S.a })).items).toHaveLength(0);
     expect(await prisma.posting.findMany({ where: { transactionId: tx.id }, orderBy: { id: 'asc' } })).toEqual(before);
   });
 
@@ -175,8 +175,8 @@ describe('people, holders and responsibility', () => {
 
     await people.update(S.householdId, S.b, { displayName: 'Pessoa B renomeada' }, newId());
 
-    expect((await accounts.listWithBalances(S.householdId)).find((x) => x.id === account.id)!.holderPersonId).toBe(S.b);
-    expect((await cards.list(S.householdId))[0]!.holderPersonId).toBe(S.b);
+    expect((await accounts.listWithBalances(S.householdId, { role: 'OWNER', personId: null })).find((x) => x.id === account.id)!.holderPersonId).toBe(S.b);
+    expect((await cards.list(S.householdId, { role: 'OWNER', personId: null }))[0]!.holderPersonId).toBe(S.b);
     const reasons = (await prisma.auditEvent.findMany({ where: { householdId: S.householdId, reason: { startsWith: 'holderPersonId' } } })).map((e) => e.reason);
     expect(reasons).toEqual([`holderPersonId: ${S.a} → ${S.b}`, `holderPersonId: ${S.a} → ${S.b}`]);
   });

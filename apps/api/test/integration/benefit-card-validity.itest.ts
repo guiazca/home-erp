@@ -41,7 +41,7 @@ describe('benefit balance validity (issue #287)', () => {
     const H = await makeHousehold(prisma, 'VAL-1');
     const c = await card(H.householdId);
     await benefits.topUp(H.householdId, c, { amount: '100.00', date: day('2026-11-01') });
-    const view = (await benefits.overview(H.householdId, day('2026-11-15'))).cards[0]!;
+    const view = (await benefits.overview(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'))).cards[0]!;
     expect(view.validity).toEqual({ withoutValidity: '100', scheduled: [], expiringSoon: [], expired: '0', alert: false });
   });
 
@@ -50,7 +50,7 @@ describe('benefit balance validity (issue #287)', () => {
     const c = await card(H.householdId);
     await benefits.topUp(H.householdId, c, { amount: '50.00', date: day('2026-11-01'), validUntil: day('2099-06-30') });
     await benefits.topUp(H.householdId, c, { amount: '20.00', date: day('2026-11-02') });
-    const view = (await benefits.overview(H.householdId, day('2026-11-15'))).cards[0]!;
+    const view = (await benefits.overview(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'))).cards[0]!;
     expect(view.validity.scheduled).toEqual([{ validUntil: '2099-06-30', amount: '50' }]);
     expect(view.validity.withoutValidity).toBe('20');
     expect(view.balance).toBe('70.000000');
@@ -67,7 +67,7 @@ describe('benefit balance validity (issue #287)', () => {
       date: day('2026-11-10'),
       description: 'Compra',
     });
-    const view = (await benefits.overview(H.householdId, day('2026-11-15'))).cards[0]!;
+    const view = (await benefits.overview(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'))).cards[0]!;
     expect(view.validity.scheduled).toEqual([{ validUntil: '2099-06-30', amount: '40' }]);
   });
 
@@ -75,7 +75,7 @@ describe('benefit balance validity (issue #287)', () => {
     const H = await makeHousehold(prisma, 'VAL-4');
     const c = await card(H.householdId);
     await benefits.topUp(H.householdId, c, { amount: '12.00', date: day('2026-01-02'), validUntil: day('2000-01-01') });
-    const view = (await benefits.overview(H.householdId, day('2026-11-15'))).cards[0]!;
+    const view = (await benefits.overview(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'))).cards[0]!;
     expect(view.validity.expired).toBe('12');
     expect(view.validity.scheduled).toEqual([]);
   });
@@ -95,7 +95,7 @@ describe('benefit balance validity (issue #287)', () => {
     const B = await makeHousehold(prisma, 'VAL-6B');
     const cA = await card(A.householdId);
     await benefits.topUp(A.householdId, cA, { amount: '99.00', date: day('2026-11-01'), validUntil: day('2099-01-01') });
-    const viewsB = (await benefits.overview(B.householdId, day('2026-11-15'))).cards;
+    const viewsB = (await benefits.overview(B.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'))).cards;
     expect(viewsB.find((v) => v.id === cA)).toBeUndefined();
     expect(viewsB).toEqual([]);
   });
@@ -108,7 +108,7 @@ describe('benefit balance validity (issue #287)', () => {
     await benefits.topUp(H.householdId, short, { amount: '10.00', date: day('2026-11-01'), validUntil: dayOf(inDays(3)) });
     await benefits.topUp(H.householdId, shortIn3, { amount: '10.00', date: day('2026-11-01'), validUntil: dayOf(inDays(10)) });
     await benefits.topUp(H.householdId, byDefault, { amount: '10.00', date: day('2026-11-01'), validUntil: dayOf(inDays(10)) });
-    const views = (await benefits.overview(H.householdId, day('2026-11-15'))).cards;
+    const views = (await benefits.overview(H.householdId, { role: 'OWNER', personId: null }, day('2026-11-15'))).cards;
     expect(views.find((v) => v.id === short)!.validity.alert).toBe(true);
     expect(views.find((v) => v.id === shortIn3)!.validity.alert).toBe(false);
     expect(views.find((v) => v.id === byDefault)!.validity.alert).toBe(true);
@@ -125,7 +125,7 @@ describe('benefit balance validity (issue #287)', () => {
     const c = await card(H.householdId);
     await benefits.topUp(H.householdId, c, { amount: '10.00', date: day('2026-11-01'), validUntil: dayOf(inDays(3)) });
     await benefits.topUp(H.householdId, c, { amount: '10.00', date: day('2026-11-02'), validUntil: dayOf(inDays(200)) });
-    const expiring = await benefits.expiringValidity(H.householdId);
+    const expiring = await benefits.expiringValidity(H.householdId, { role: 'OWNER', personId: null });
     expect(expiring).toEqual([expect.objectContaining({ cardId: c, validUntil: inDays(3), amount: '10' })]);
   });
 

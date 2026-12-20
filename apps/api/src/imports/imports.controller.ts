@@ -98,8 +98,8 @@ export class ImportsController {
   ) {}
 
   @Get()
-  list(@HouseholdId() householdId: string, @Query() query: ImportPageQuery) {
-    return this.imports.list(householdId, query);
+  list(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: ImportPageQuery) {
+    return this.imports.list(householdId, auth, query);
   }
 
   /**
@@ -107,17 +107,19 @@ export class ImportsController {
    * NÃO cria transações — isso só acontece na confirmação.
    */
   @Post()
-  create(@HouseholdId() householdId: string, @Body() dto: CreateImportDto) {
+  async create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateImportDto) {
+    await this.imports.assertAccountVisible(householdId, dto.accountId, auth);
     return this.imports.createBatch(householdId, dto);
   }
 
   @Get(':id/preview')
-  preview(
+  async preview(
     @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Query() query: ImportPageQuery,
   ) {
-    return this.imports.getPreview(householdId, id, query);
+    return this.imports.getPreview(householdId, id, auth, query);
   }
 
   @Post(':id/confirm')
@@ -127,6 +129,7 @@ export class ImportsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ConfirmImportDto,
   ) {
+    await this.imports.assertBatchVisible(householdId, id, auth);
     const result = await this.imports.confirm(householdId, id, dto.selections, auth.userId);
     // Imported benefit reversals change debits that may have paid a bill (C7-C).
     const reversed = dto.selections.flatMap((s) => (s.reversalOfTransactionId ? [s.reversalOfTransactionId] : []));

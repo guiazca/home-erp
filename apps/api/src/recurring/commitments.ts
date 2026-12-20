@@ -22,8 +22,11 @@ export async function committedCharges(
   db: Prisma.TransactionClient,
   householdId: string,
   period: { from: Date; to: Date; today: Date },
+  hidden: readonly string[],
 ): Promise<Commitment[]> {
-  const { schedules, replacedBy } = await loadSchedules(db, householdId, period);
+  const { schedules: allSchedules, replacedBy } = await loadSchedules(db, householdId, period);
+  // Obligations paid from an account the viewer cannot see are left out (ADR-0046).
+  const schedules = allSchedules.filter((s) => !s.rule.accountId || !hidden.includes(s.rule.accountId));
   const due = schedules.flatMap(({ rule, charges }) =>
     [...charges].flatMap(([date, charge]) => {
       const { categoryId } = rule;

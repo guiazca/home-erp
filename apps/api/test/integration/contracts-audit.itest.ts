@@ -64,7 +64,7 @@ describe('mandatory scenario: contracted 39.90, debited 49.90', () => {
 
     expect(preview).toMatchObject({ contracted: '39.900000', debited: '49.900000', status: 'DIVERGENT' });
     expect(recorded.alerts).toEqual({ created: 1, reopened: 0, closed: 0 });
-    const [item] = (await inbox.list(S.householdId)).items;
+    const [item] = (await inbox.list(S.householdId, { role: 'OWNER', personId: null })).items;
     expect(item!.evidence).toMatchObject({ detectedByRule: 'contract-three-level-audit', expectedAmount: '39.9', actualAmount: '49.9', deltaAmount: '10' });
     expect(item!.evidence!.explanation).toContain('diferença de 10.00 EUR');
     expect(item!.evidence!.detail).toMatchObject({ contractId: S.contractId, transactionId: tx });
@@ -232,7 +232,7 @@ describe('contract terms and providers', () => {
     const base = { name: 'Internet', frequency: 'MONTHLY' as const, startDate: day('2026-01-01'), expectedAmount: '39.90', contractId: S.contractId };
     await expect(recurring.create(S.householdId, { ...base, currency: 'BRL' })).rejects.toBeInstanceOf(BadRequestException);
     await recurring.create(S.householdId, { ...base, currency: 'EUR' });
-    expect((await recurring.list(S.householdId))[0]!.contractId).toBe(S.contractId);
+    expect((await recurring.list(S.householdId, { role: 'OWNER', personId: null }))[0]!.contractId).toBe(S.contractId);
   });
 });
 

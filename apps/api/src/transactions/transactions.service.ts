@@ -15,6 +15,7 @@ import { releaseLinksForCancellation } from '../refunds/refund-guards';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
 import { formatIso, installmentCycles } from '../shared/dates';
 import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits, toDecimal, moneyText } from '../shared/money';
+import { hiddenAccountIds, noHiddenPostings, type Viewer } from '../visibility/holder-visibility';
 import { assertCurrencyPrecision } from '../shared/money-input';
 import { transferLegs } from '../shared/transfer-legs';
 
@@ -829,7 +830,8 @@ export class TransactionsService {
   }
 
   /** What the payment form shows before it is sent: the same candidates the write checks. */
-  async cardPaymentCandidates(householdId: string, input: { fromAccountId: string; amount: string; date: Date }) {
+  async cardPaymentCandidates(householdId: string, viewer: Viewer, input: { fromAccountId: string; amount: string; date: Date }) {
+    await this.assertAccountsVisible(householdId, [input.fromAccountId], viewer);
     const rows = await this.bankExpensesFor(this.prisma, householdId, input.fromAccountId, input.amount, input.date);
     return rows.map(({ transaction: t }) => ({
       id: t.id,
@@ -1012,8 +1014,43 @@ export class TransactionsService {
   // Consultas
   // -------------------------------------------------------------------------
 
+  /**
+   * Movimento que toca numa conta oculta é 404, como se não existisse (ADR-0046).
+   */
+  async assertVisible(householdId: string, transactionId: string, viewer: Viewer): Promise<void> {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
+    if (hidden.length === 0) return;
+    const touched = await this.prisma.posting.count({
+      where: { transactionId, transaction: { householdId }, accountId: { in: hidden } },
+    });
+    if (touched > 0) throw new NotFoundException('Movimento não encontrado.');
+  }
+
+  /** Escrita que usa contas: cada uma tem de ser visível ao utilizador. */
+  /** Contas usadas numa escrita (conta, cartão, origem, destino): todas visíveis (ADR-0046). */
+  async assertPaymentSourcesVisible(
+    householdId: string,
+    src: { accountId?: string; cardId?: string; fromAccountId?: string; toAccountId?: string },
+    viewer: Viewer,
+  ): Promise<void> {
+    const ids = [src.accountId, src.fromAccountId, src.toAccountId];
+    if (src.cardId) {
+      const card = await this.prisma.card.findFirst({ where: { id: src.cardId, householdId }, select: { accountId: true } });
+      if (card) ids.push(card.accountId);
+    }
+    await this.assertAccountsVisible(householdId, ids, viewer);
+  }
+
+  async assertAccountsVisible(householdId: string, accountIds: Array<string | undefined>, viewer: Viewer): Promise<void> {
+    const ids = accountIds.filter((id): id is string => Boolean(id));
+    if (ids.length === 0) return;
+    const hidden = new Set(await hiddenAccountIds(this.prisma, householdId, viewer));
+    if (ids.some((id) => hidden.has(id))) throw new NotFoundException('Conta não encontrada.');
+  }
+
   async list(
     householdId: string,
+    viewer: Viewer,
     filters: {
       from?: Date;
       to?: Date;
@@ -1030,10 +1067,13 @@ export class TransactionsService {
     },
   ) {
     const limit = Math.min(filters.limit ?? 50, 200);
+    // Movements that touch an account the viewer cannot see are not listed at all (ADR-0046).
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
 
     const where: Prisma.TransactionWhereInput = {
       householdId,
       status: { not: 'CANCELLED' },
+      AND: [noHiddenPostings(hidden)],
       ...(filters.responsiblePersonId ? { responsiblePersonId: filters.responsiblePersonId } : {}),
       ...(filters.from || filters.to
         ? { date: { ...(filters.from ? { gte: filters.from } : {}), ...(filters.to ? { lte: filters.to } : {}) } }

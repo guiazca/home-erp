@@ -57,7 +57,7 @@ async function world(label: string) {
   };
   /** Calendar events of one rule in a window, as the screen and the dashboard see them. */
   const events = async (ruleId: string, from: string, to: string) =>
-    (await calendar.events(h, { from: day(from), to: day(to) }, new Date())).events
+    (await calendar.events(h, { from: day(from), to: day(to) }, new Date(), { role: 'OWNER', personId: null })).events
       .filter((e) => e.id.startsWith(`recurring:${ruleId}:`))
       .map((e) => `${e.date} ${e.status}`);
   return { ...H, h, bank, input, rule, charges, dates, chargeAt, pay, events };

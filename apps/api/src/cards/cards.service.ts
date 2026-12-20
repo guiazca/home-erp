@@ -8,6 +8,7 @@ import { assertPerson } from '../people/assert-person';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { formatIso, resolveStatementCycle, type StatementCycle } from '../shared/dates';
 import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
+import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
 
 /** What putting one movement on the statement of its date would change, statement by statement. */
 function previewAssignment(
@@ -76,9 +77,20 @@ function presentStatement(s: CardStatement, today: Date) {
 export class CardsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(householdId: string) {
+  /** Cartão visível ao utilizador; oculto = 404 (ADR-0046). */
+  async assertCardVisible(householdId: string, cardId: string, viewer: Viewer): Promise<void> {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
+    const card = await this.prisma.card.findFirst({
+      where: { id: cardId, householdId, ...visibleCardsWhere(hidden) },
+      select: { id: true },
+    });
+    if (!card) throw new NotFoundException('Cartão não encontrado.');
+  }
+
+  async list(householdId: string, viewer: Viewer) {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const cards = await this.prisma.card.findMany({
-      where: { householdId, status: { not: 'CLOSED' } },
+      where: { householdId, status: { not: 'CLOSED' }, ...visibleCardsWhere(hidden) },
       include: {
         institution: { select: { name: true } },
         account: { select: { id: true, openingBalance: true, holderPersonId: true } },
@@ -573,7 +585,8 @@ export class CardsService {
    * with what assigning it alone would change. Read only: nothing is assigned
    * until a person confirms that movement.
    */
-  async unassignedMovements(householdId: string, cardId: string, options: { limit?: number; cursor?: string } = {}) {
+  async unassignedMovements(householdId: string, cardId: string, viewer: Viewer, options: { limit?: number; cursor?: string } = {}) {
+    await this.assertCardVisible(householdId, cardId, viewer);
     const card = await this.findOne(householdId, cardId);
     const limit = pageSize(options.limit);
     const where: Prisma.TransactionWhereInput = {
@@ -626,7 +639,8 @@ export class CardsService {
     };
   }
 
-  async assignMovement(householdId: string, cardId: string, transactionId: string, actorId?: string) {
+  async assignMovement(householdId: string, cardId: string, transactionId: string, viewer: Viewer, actorId?: string) {
+    await this.assertCardVisible(householdId, cardId, viewer);
     const card = await this.findOne(householdId, cardId);
     return this.prisma.$transaction(async (tx) => {
       // Same row lock as cancelling: a movement cannot be assigned while it is cancelled.
@@ -686,8 +700,8 @@ export class CardsService {
   }
 
   /** Faturas de um cartão, da mais recente para a mais antiga. */
-  async listStatements(householdId: string, cardId: string, now?: Date) {
-    await this.findOne(householdId, cardId);
+  async listStatements(householdId: string, cardId: string, viewer: Viewer, now?: Date) {
+    await this.assertCardVisible(householdId, cardId, viewer);
     const today = await householdToday(this.prisma, householdId, now);
 
     // All of them: a long installment plan creates years of future statements, and
@@ -701,13 +715,14 @@ export class CardsService {
   }
 
   /** Detalhe de uma fatura, com as suas transações. */
-  async statementDetail(householdId: string, statementId: string, now?: Date) {
+  async statementDetail(householdId: string, statementId: string, viewer: Viewer, now?: Date) {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const statement = await this.prisma.cardStatement.findFirst({
-      where: { id: statementId, card: { householdId } },
+      where: { id: statementId, card: { householdId, ...visibleCardsWhere(hidden) } },
       include: {
         card: { select: { id: true, name: true, currency: true } },
         transactions: {
-          where: { status: { not: 'CANCELLED' } },
+          where: { status: { not: 'CANCELLED' }, AND: [noHiddenPostings(hidden)] },
           include: {
             postings: { include: { category: { select: { name: true } } } },
             merchant: { select: { name: true } },

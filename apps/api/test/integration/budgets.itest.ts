@@ -27,7 +27,7 @@ const newAcc = (h = A, currency = 'EUR') =>
   accounts.create(h.householdId, { name: 'Conta', kind: 'ASSET', type: 'CHECKING', currency, openingBalance: '10000.00' });
 const spend = (h: typeof A, accountId: string, amount: string, date: Date, currency = 'EUR') =>
   transactions.createExpense(h.householdId, { accountId, amount, currency, date, description: 'Despesa', categoryId: h.expenseCategoryId });
-const status = (m: Date, h = A) => budgets.status(h.householdId, m);
+const status = (m: Date, h = A) => budgets.status(h.householdId, m, { role: 'OWNER', personId: null });
 const forCurrency = async (m: Date, currency = 'EUR', h = A) =>
   (await status(m, h)).byCurrency.find((c) => c.currency === currency)!;
 const line = async (m: Date, currency = 'EUR', h = A) => (await forCurrency(m, currency, h)).lines[0]!;

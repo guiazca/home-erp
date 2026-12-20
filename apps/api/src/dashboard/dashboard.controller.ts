@@ -8,6 +8,9 @@ import { AccountsService } from '../accounts/accounts.service';
 import { CalendarService } from '../calendar/calendar.service';
 import { totalsByCurrency } from '../calendar/events';
 import { HouseholdId } from '../auth/session.guard';
+import { Auth } from '../auth/session.guard';
+import type { AuthenticatedContext } from '../auth/auth.service';
+import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { addDays, endOfMonth, formatIso, startOfMonth } from '../shared/dates';
 import { refundsByCategory, totalPerCurrency } from '../refunds/refund-reads';
@@ -29,7 +32,7 @@ export class DashboardService {
     private readonly calendar: CalendarService,
   ) {}
 
-  async summary(householdId: string, reference?: Date) {
+  async summary(householdId: string, viewer: Viewer, reference?: Date) {
     const now = reference ?? (await householdToday(this.prisma, householdId));
     const monthStart = startOfMonth(now);
     const monthEnd = endOfMonth(now);
@@ -40,11 +43,11 @@ export class DashboardService {
     });
 
     const [balances, monthFlows, upcoming, cards, topCategories] = await Promise.all([
-      this.accounts.listWithBalances(householdId),
-      this.monthFlows(householdId, household.baseCurrency, monthStart, monthEnd),
-      this.upcomingCommitments(householdId, now),
-      this.cardSummary(householdId),
-      this.topCategories(householdId, monthStart, monthEnd),
+      this.accounts.listWithBalances(householdId, viewer),
+      this.monthFlows(householdId, household.baseCurrency, monthStart, monthEnd, viewer),
+      this.upcomingCommitments(householdId, now, viewer),
+      this.cardSummary(householdId, viewer),
+      this.topCategories(householdId, monthStart, monthEnd, viewer),
     ]);
 
     // Saldos agregados por moeda. NUNCA somados entre moedas sem conversão.
@@ -78,12 +81,14 @@ export class DashboardService {
    * `expense` e `net` referem-se apenas aos movimentos na moeda base — não são
    * uma consolidação. A conversão, com taxas explícitas, vive nos relatórios.
    */
-  private async monthFlows(householdId: string, baseCurrency: string, from: Date, to: Date) {
+  private async monthFlows(householdId: string, baseCurrency: string, from: Date, to: Date, viewer: Viewer) {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     const rows = await this.prisma.posting.findMany({
       where: {
         categoryId: { not: null },
         transaction: {
           householdId,
+          ...noHiddenPostings(hidden),
           status: { not: 'CANCELLED' },
           // A benefit top-up is neither free income nor expense.
           kind: { not: 'BENEFIT_LOAD' },
@@ -107,7 +112,7 @@ export class DashboardService {
     }
 
     // The linked part of a credit is not income: it reduces the expense (ADR-0019).
-    for (const [currency, linked] of totalPerCurrency(await refundsByCategory(this.prisma, householdId, from, to))) {
+    for (const [currency, linked] of totalPerCurrency(await refundsByCategory(this.prisma, householdId, from, to, hidden))) {
       const total = totals.get(currency) ?? { income: '0', expense: '0', refunds: '0' };
       total.income = toMoneyString(subtract(total.income, linked));
       total.expense = toMoneyString(subtract(total.expense, linked));
@@ -138,8 +143,8 @@ export class DashboardService {
    * both screens, so a settled bill, a discarded charge or an installment inside
    * a statement is treated the same way in each.
    */
-  private async upcomingCommitments(householdId: string, now: Date) {
-    const calendar = await this.calendar.events(householdId, { from: now, to: addDays(now, UPCOMING_DAYS) }, now);
+  private async upcomingCommitments(householdId: string, now: Date, viewer: Viewer) {
+    const calendar = await this.calendar.events(householdId, { from: now, to: addDays(now, UPCOMING_DAYS) }, now, viewer);
     const due = calendar.events.filter((e) => e.direction === 'OUT' && !['PAID', 'CANCELLED', 'INFO'].includes(e.status));
     const totals = totalsByCurrency(due);
 
@@ -159,11 +164,12 @@ export class DashboardService {
     };
   }
 
-  private async cardSummary(householdId: string) {
+  private async cardSummary(householdId: string, viewer: Viewer) {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     // The real day, whatever month the summary is about.
     const today = await householdToday(this.prisma, householdId);
     const cards = await this.prisma.card.findMany({
-      where: { householdId, status: 'ACTIVE' },
+      where: { householdId, status: 'ACTIVE', ...visibleCardsWhere(hidden) },
       include: {
         statements: {
           where: { status: { in: ['OPEN', 'CLOSED', 'PARTIALLY_PAID'] } },
@@ -195,14 +201,15 @@ export class DashboardService {
     });
   }
 
-  private async topCategories(householdId: string, from: Date, to: Date) {
+  private async topCategories(householdId: string, from: Date, to: Date, viewer: Viewer) {
+    const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
     // Per currency: BRL and EUR are never added together.
     const rows = await this.prisma.posting.groupBy({
       by: ['categoryId', 'currency'],
       where: {
         categoryId: { not: null },
         category: { type: 'EXPENSE' },
-        transaction: { householdId, status: { not: 'CANCELLED' }, date: { gte: from, lte: to } },
+        transaction: { householdId, status: { not: 'CANCELLED' }, date: { gte: from, lte: to }, ...noHiddenPostings(hidden) },
       },
       _sum: { amount: true },
     });
@@ -214,7 +221,7 @@ export class DashboardService {
         { categoryId: r.categoryId!, currency: r.currency, amount: toMoneyString((r._sum.amount ?? new Prisma.Decimal(0)).toString()) },
       ]),
     );
-    for (const r of await refundsByCategory(this.prisma, householdId, from, to)) {
+    for (const r of await refundsByCategory(this.prisma, householdId, from, to, hidden)) {
       const k = `${r.currency}|${r.categoryId}`;
       net.set(k, { categoryId: r.categoryId, currency: r.currency, amount: toMoneyString(subtract(net.get(k)?.amount ?? '0', r.amount)) });
     }
@@ -253,7 +260,7 @@ export class DashboardController {
   constructor(private readonly dashboard: DashboardService) {}
 
   @Get('summary')
-  summary(@HouseholdId() householdId: string, @Query() query: SummaryQuery) {
-    return this.dashboard.summary(householdId, query.month ? new Date(query.month) : undefined);
+  summary(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: SummaryQuery) {
+    return this.dashboard.summary(householdId, auth, query.month ? new Date(query.month) : undefined);
   }
 }

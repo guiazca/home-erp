@@ -23,6 +23,7 @@ import { newId } from '../../src/shared/id';
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const rates = new ExchangeRatesService(prisma);
 const dashboard = new DashboardService(prisma, accounts, new CalendarService(prisma));
+const owner = (householdId: string) => ({ userId: 'user-owner', householdId, role: 'OWNER', sessionId: 'session-owner', personId: null });
 const reports = new ReportsController(new ReportsService(prisma, rates));
 const budgets = new BudgetsController(new BudgetsService(prisma));
 const recurring = new RecurringService(prisma);
@@ -73,34 +74,34 @@ describe('month and year by default', () => {
     const w = await world('TZ-MONTH');
     await w.spend('10', '2026-11-30');
     at(SP_EVENING);
-    expect((await dashboard.summary(w.h)).period).toEqual({ from: '2026-11-01', to: '2026-11-30' });
-    expect((await dashboard.summary(w.h)).month.expense).toBe('10.000000');
-    expect((await reports.monthly(w.h, {})).expenses).toBe('10.000000');
-    expect((await reports.balances(w.h, {})).accounts.length).toBeGreaterThan(0);
-    expect((await budgets.status(w.h, {})).period.from).toBe('2026-11-01');
-    expect((await benefits.report(w.h, {})).period.from).toBe('2026-11-01');
-    const exported = await reports.exportTransactionsJson(w.h, {});
+    expect((await dashboard.summary(w.h, owner(w.h))).period).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    expect((await dashboard.summary(w.h, owner(w.h))).month.expense).toBe('10.000000');
+    expect((await reports.monthly(w.h, owner(w.h), {})).expenses).toBe('10.000000');
+    expect((await reports.balances(w.h, owner(w.h), {})).accounts.length).toBeGreaterThan(0);
+    expect((await budgets.status(w.h, owner(w.h), {})).period.from).toBe('2026-11-01');
+    expect((await benefits.report(w.h, owner(w.h), {})).period.from).toBe('2026-11-01');
+    const exported = await reports.exportTransactionsJson(w.h, owner(w.h), {});
     expect([exported.from, exported.to]).toEqual(['2026-11-01', '2026-11-30']);
   });
 
   it('east of UTC the new month starts earlier', async () => {
     const w = await world('TZ-EAST', 'Pacific/Auckland');
     at(AUCKLAND_NIGHT);
-    expect((await dashboard.summary(w.h)).period.from).toBe('2026-12-01');
-    expect((await budgets.status(w.h, {})).period.from).toBe('2026-12-01');
+    expect((await dashboard.summary(w.h, owner(w.h))).period.from).toBe('2026-12-01');
+    expect((await budgets.status(w.h, owner(w.h), {})).period.from).toBe('2026-12-01');
   });
 
   it('the annual report keeps the old year until midnight at home', async () => {
     const w = await world('TZ-YEAR');
     at('2027-01-01T01:30:00Z');
-    expect((await reports.annual(w.h, {})).year).toBe(2026);
-    expect(await reports.exportAnnual(w.h, {})).toContain('month,2026-01');
+    expect((await reports.annual(w.h, owner(w.h), {})).year).toBe(2026);
+    expect(await reports.exportAnnual(w.h, owner(w.h), {})).toContain('month,2026-01');
   });
 
   it('an explicit month is respected as given', async () => {
     const w = await world('TZ-EXPLICIT');
     at(SP_EVENING);
-    expect((await budgets.status(w.h, { month: '2026-12-15' })).period.from).toBe('2026-12-01');
+    expect((await budgets.status(w.h, owner(w.h), { month: '2026-12-15' })).period.from).toBe('2026-12-01');
   });
 });
 
@@ -110,7 +111,7 @@ describe('what is due today is still today', () => {
     const id = await w.rule({ dayOfMonth: 30 });
     await prisma.expectedCharge.create({ data: { id: newId(), ruleId: id, dueDate: day('2026-11-30'), expectedAmount: '100', currency: 'EUR', status: 'EXPECTED' } });
     at(SP_EVENING);
-    expect((await dashboard.summary(w.h)).upcoming.items.map((i) => i.dueDate)).toContain('2026-11-30');
+    expect((await dashboard.summary(w.h, owner(w.h))).upcoming.items.map((i) => i.dueDate)).toContain('2026-11-30');
   });
 
   it('recurring charges include today, in the household’s calendar', async () => {
@@ -136,10 +137,10 @@ describe('what is due today is still today', () => {
     const w = await world('TZ-SNOOZE');
     await prisma.reviewItem.create({ data: { id: newId(), householdId: w.h, kind: 'DISCREPANCY', severity: 'LOW', title: 'Alerta ficticio', description: 'x', status: 'SNOOZED', snoozedUntil: day('2026-12-01') } });
     at(SP_EVENING);
-    expect((await inbox.list(w.h)).items).toHaveLength(0);
-    expect((await inbox.counts(w.h)).open).toBe(0);
+    expect((await inbox.list(w.h, owner(w.h))).items).toHaveLength(0);
+    expect((await inbox.counts(w.h, owner(w.h))).open).toBe(0);
     at('2026-12-01T12:00:00Z');
-    expect((await inbox.list(w.h)).items).toHaveLength(1);
+    expect((await inbox.list(w.h, owner(w.h))).items).toHaveLength(1);
   });
 
   it('a discount that ends today still applies today', async () => {
@@ -170,6 +171,6 @@ describe('dates the server fills in', () => {
     await w.spend('75', '2026-12-01');
     await transactions.createIncome(w.h, { accountId: other, categoryId: w.incomeCategoryId, amount: '75', currency: 'EUR', date: day('2026-12-01'), description: 'Entrada' });
     at(AUCKLAND_NIGHT);
-    expect((await pairing.candidates(w.h)).candidates).toHaveLength(1);
+    expect((await pairing.candidates(w.h, owner(w.h))).candidates).toHaveLength(1);
   });
 });
