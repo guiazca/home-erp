@@ -1,0 +1,9 @@
+{
+  "LEDGER_BATCH_MIXED": "Um lote de transações tem de ser do mesmo household e do mesmo tipo.",
+  "LEDGER_LINE_ZERO_AMOUNT": "Uma linha não pode ter montante zero.",
+  "LEDGER_TOP_UP_NOT_BENEFIT_CARD": "Um carregamento de benefício só se lança num cartão de benefício.",
+  "LEDGER_TOP_UP_DIRECTION": "Um carregamento só aumenta o saldo do cartão.",
+  "LEDGER_TOP_UP_CURRENCY": "Um cartão de benefício só se carrega a partir de uma conta na mesma moeda.",
+  "LEDGER_ACCOUNT_NOT_FOUND": "Conta não encontrada.",
+  "LEDGER_CATEGORY_NOT_FOUND": "Categoria não encontrada."
+}
