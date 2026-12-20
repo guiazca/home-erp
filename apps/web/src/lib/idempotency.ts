@@ -17,7 +17,6 @@ export function translateError(error: { status?: number; detail?: string; title?
   if (!error) return 'Erro desconhecido';
 
   const detail = error.detail?.toLowerCase() || '';
-  const errorTitle = error.title?.toLowerCase() || '';
 
   // Specific error patterns
   if (error.status === 409) return 'Esta chave já foi usada com dados diferentes. Revise o formulário.';
@@ -34,7 +33,7 @@ export function translateError(error: { status?: number; detail?: string; title?
 
   // Default to detail or title
   if (error.detail) return error.detail;
-  if (errorTitle) return errorTitle;
+  if (error.title) return error.title;
 
   return 'Erro ao guardar. Tente novamente.';
 }
