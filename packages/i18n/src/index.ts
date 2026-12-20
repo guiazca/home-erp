@@ -33,6 +33,7 @@ import errorsBackup from '../locales/pt-PT/errors-backup.json';
 import errorsAccounts from '../locales/pt-PT/errors-accounts.json';
 import errorsBenefitCards from '../locales/pt-PT/errors-benefit-cards.json';
 import errorsBills from '../locales/pt-PT/errors-bills.json';
+import errorsHealth from '../locales/pt-PT/errors-health.json';
 import errorsAttachments from '../locales/pt-PT/errors-attachments.json';
 import errorsAuth from '../locales/pt-PT/errors-auth.json';
 import errorsBudgets from '../locales/pt-PT/errors-budgets.json';
@@ -82,6 +83,6 @@ export const resources = {
     backup,
     benefits,
     contracts,
-    errors: { ...errors, ...errorsBudgets, ...errorsCategorias, ...errorsProviders, ...errorsVisibility, ...errorsExchangeRates, ...errorsSystem, ...errorsInstance, ...errorsReports, ...errorsInbox, ...errorsLedger, ...errorsAttachments, ...errorsAuth, ...errorsBackup, ...errorsAccounts, ...errorsBenefitCards, ...errorsBills, ...errorsCards, ...errorsContracts, ...errorsDocuments, ...errorsInvestments, ...errorsPeople, ...errorsRecurring, ...errorsTransactions, ...errorsCalendar },
+    errors: { ...errors, ...errorsBudgets, ...errorsCategorias, ...errorsProviders, ...errorsVisibility, ...errorsExchangeRates, ...errorsSystem, ...errorsInstance, ...errorsReports, ...errorsInbox, ...errorsLedger, ...errorsAttachments, ...errorsAuth, ...errorsBackup, ...errorsAccounts, ...errorsBenefitCards, ...errorsBills, ...errorsCards, ...errorsContracts, ...errorsDocuments, ...errorsInvestments, ...errorsPeople, ...errorsRecurring, ...errorsTransactions, ...errorsCalendar, ...errorsHealth },
   },
 } as const;
