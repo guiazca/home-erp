@@ -462,7 +462,7 @@ export class RecurringService {
     return this.prisma.$transaction(async (tx) => {
       // Conditional: a payment matched at the same moment wins or loses whole.
       const { count } = await tx.expectedCharge.updateMany({
-        where: { id: chargeId, status: { in: ['EXPECTED', 'MISSING'] } },
+        where: { id: chargeId, rule: { householdId }, status: { in: ['EXPECTED', 'MISSING'] } },
         data: { status: 'DISMISSED', dismissedAt: new Date(), dismissedById: actorId, dismissReason: why },
       });
       if (count !== 1) throw new ConflictException('Esta cobrança já foi liquidada ou descartada.');
@@ -708,7 +708,7 @@ export class RecurringService {
 
       // Conditional: two matches of the same charge cannot both succeed.
       const { count } = await tx.expectedCharge.updateMany({
-        where: { id: chargeId, status: { in: ['EXPECTED', 'MISSING'] } },
+        where: { id: chargeId, rule: { householdId }, status: { in: ['EXPECTED', 'MISSING'] } },
         data: { status: 'MATCHED' },
       });
       if (count !== 1) throw new ConflictException('Esta cobrança já foi liquidada ou descartada.');
