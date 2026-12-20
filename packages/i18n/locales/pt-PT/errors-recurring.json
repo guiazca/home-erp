@@ -1,0 +1,18 @@
+{
+  "RECURRING_NOT_FOUND": "Recorrência não encontrada.",
+  "RECURRING_CHARGE_NOT_FOUND": "Cobrança não encontrada.",
+  "RECURRING_CATEGORY_NOT_FOUND": "Categoria não encontrada.",
+  "RECURRING_ACCOUNT_NOT_FOUND": "Conta não encontrada.",
+  "RECURRING_NAME_REQUIRED": "Indique um nome.",
+  "RECURRING_CONTRACT_NOT_FOUND": "Contrato não encontrado.",
+  "RECURRING_CONTRACT_CHANGED_CONCURRENTLY": "O contrato foi alterado entretanto. Atualize e tente de novo.",
+  "RECURRING_DUPLICATE_ACTIVE": "Já existe uma recorrência ativa com o mesmo nome, frequência, moeda e conta.",
+  "RECURRING_REASON_REQUIRED": "Indique o motivo.",
+  "RECURRING_EXPECTED_CHARGE_NOT_FOUND": "Cobrança esperada não encontrada.",
+  "RECURRING_CHARGE_ALREADY_SETTLED": "Esta cobrança já foi liquidada ou descartada.",
+  "RECURRING_TRANSACTION_NOT_FOUND": "Transação não encontrada.",
+  "RECURRING_SETTLE_ONLY_ACTIVE_EXPENSE_INCOME": "Só uma despesa ou receita ativa pode liquidar uma cobrança.",
+  "RECURRING_TRANSACTION_ALREADY_LINKED": "Esta transação já está ligada a outra cobrança.",
+  "RECURRING_CURRENCY_MISMATCH": "A recorrência tem de usar a moeda do contrato ({{currency}}).",
+  "RECURRING_TRANSACTION_CURRENCY": "A transação tem de ser em {{currency}}."
+}
