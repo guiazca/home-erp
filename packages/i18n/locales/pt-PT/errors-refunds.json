@@ -1,0 +1,11 @@
+{
+  "REFUND_EXPENSE_HAS_LINKS": "Esta despesa tem reembolsos ligados. Desfaça primeiro as ligações.",
+  "REFUND_DUPLICATE_EXPENSE": "A mesma despesa aparece mais do que uma vez.",
+  "REFUND_SELF_REFERENCE": "Um movimento não se reembolsa a si próprio.",
+  "REFUND_AMOUNT_NOT_POSITIVE": "Cada valor associado tem de ser maior do que zero.",
+  "REFUND_REASON_REQUIRED": "Indique o motivo.",
+  "REFUND_LINK_NOT_FOUND": "Ligação não encontrada.",
+  "REFUND_LINK_ALREADY_UNDONE": "Esta ligação já foi desfeita.",
+  "REFUND_TRANSACTION_NOT_FOUND": "Transação não encontrada.",
+  "REFUND_ONLY_EXPENSE_INCOME": "Só despesas e receitas têm reembolsos."
+}
