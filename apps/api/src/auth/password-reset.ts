@@ -1,11 +1,12 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { newId } from '../shared/id';
+import { sha256Hex } from '../shared/hash';
 
 /** A recovery link lasts one hour. */
 export const RESET_TTL_MS = 60 * 60_000;
 
-export const hashResetToken = (token: string): string => createHash('sha256').update(token).digest('hex');
+export const hashResetToken = (token: string): string => sha256Hex(token);
 
 /**
  * Serializes every change to one user's recovery links and sessions (issue, use,
