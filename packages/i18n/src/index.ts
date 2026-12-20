@@ -4,6 +4,7 @@ import rules from '../locales/pt-PT/rules.json';
 import rates from '../locales/pt-PT/rates.json';
 import profile from '../locales/pt-PT/profile.json';
 import documents from '../locales/pt-PT/documents.json';
+import resetPassword from '../locales/pt-PT/reset-password.json';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
@@ -21,5 +22,6 @@ export const resources = {
     rates,
     profile,
     documents,
+    resetPassword,
   },
 } as const;
