@@ -22,6 +22,7 @@ import recurring from '../locales/pt-PT/recurring.json';
 import accounts from '../locales/pt-PT/accounts.json';
 import errors from '../locales/pt-PT/errors.json';
 import errorsCards from '../locales/pt-PT/errors-cards.json';
+import errorsContracts from '../locales/pt-PT/errors-contracts.json';
 import errorsBackup from '../locales/pt-PT/errors-backup.json';
 import errorsAccounts from '../locales/pt-PT/errors-accounts.json';
 import errorsBenefitCards from '../locales/pt-PT/errors-benefit-cards.json';
@@ -75,6 +76,6 @@ export const resources = {
     backup,
     benefits,
     contracts,
-    errors: { ...errors, ...errorsBudgets, ...errorsCategorias, ...errorsProviders, ...errorsVisibility, ...errorsExchangeRates, ...errorsSystem, ...errorsInstance, ...errorsReports, ...errorsInbox, ...errorsLedger, ...errorsAttachments, ...errorsAuth, ...errorsBackup, ...errorsAccounts, ...errorsBenefitCards, ...errorsBills, ...errorsCards },
+    errors: { ...errors, ...errorsBudgets, ...errorsCategorias, ...errorsProviders, ...errorsVisibility, ...errorsExchangeRates, ...errorsSystem, ...errorsInstance, ...errorsReports, ...errorsInbox, ...errorsLedger, ...errorsAttachments, ...errorsAuth, ...errorsBackup, ...errorsAccounts, ...errorsBenefitCards, ...errorsBills, ...errorsCards, ...errorsContracts },
   },
 } as const;

@@ -67,7 +67,7 @@ export function maskCustomerRef(ref: string | null): string | null {
 /** The end of a contract cannot precede its start. Dates are ISO yyyy-mm-dd strings. */
 export function assertDateOrder(startDate: string, endDate?: string | null): void {
   if (endDate && endDate < startDate) {
-    throw new BadRequestException('A data de fim não pode ser anterior à data de início.');
+    throw new BadRequestException({ message: 'A data de fim não pode ser anterior à data de início.', messageCode: 'CONTRACT_END_BEFORE_START' });
   }
 }
 
@@ -75,10 +75,10 @@ export function assertDateOrder(startDate: string, endDate?: string | null): voi
 export function assertDiscount(contracted: string | null, discount: string | null): void {
   if (discount === null) return;
   if (!toDecimal(discount).greaterThan(0)) {
-    throw new BadRequestException('O desconto tem de ser maior do que zero.');
+    throw new BadRequestException({ message: 'O desconto tem de ser maior do que zero.', messageCode: 'CONTRACT_DISCOUNT_NOT_POSITIVE' });
   }
   if (contracted === null || toDecimal(discount).greaterThan(contracted)) {
-    throw new BadRequestException('O desconto exige um valor contratado igual ou superior a ele.');
+    throw new BadRequestException({ message: 'O desconto exige um valor contratado igual ou superior a ele.', messageCode: 'CONTRACT_DISCOUNT_NEEDS_AMOUNT' });
   }
 }
 
@@ -231,7 +231,7 @@ export class ContractsService {
 
   async update(householdId: string, id: string, input: ContractInput, actorId?: string) {
     const existing = await this.prisma.contract.findFirst({ where: { id, householdId } });
-    if (!existing) throw new NotFoundException('Contrato não encontrado.');
+    if (!existing) throw new NotFoundException({ message: 'Contrato não encontrado.', messageCode: 'CONTRACT_NOT_FOUND' });
     if (input.providerId && input.providerId !== existing.providerId) {
       await this.assertProvider(householdId, input.providerId);
     }
@@ -414,10 +414,10 @@ export class ContractsService {
     const from = input.priceEffectiveFrom ?? (today > start ? today : start);
     const previous = latest ? formatIso(latest.effectiveFrom) : null;
     if (from < start && from !== previous) {
-      throw new BadRequestException(`O preço não pode aplicar-se antes do início do contrato (${start}).`);
+      throw new BadRequestException({ message: `O preço não pode aplicar-se antes do início do contrato (${start}).`, messageCode: 'CONTRACT_PRICE_BEFORE_START', messageParams: { start } });
     }
     if (previous && from < previous) {
-      throw new BadRequestException(`Já há um preço válido desde ${previous}: uma alteração não pode começar antes dele.`);
+      throw new BadRequestException({ message: `Já há um preço válido desde ${previous}: uma alteração não pode começar antes dele.`, messageCode: 'CONTRACT_PRICE_OVERLAP', messageParams: { previous } });
     }
     if (from < today && !input.confirmPastPrice) {
       throw new BadRequestException(
@@ -436,7 +436,7 @@ export class ContractsService {
   /** Audit trail of one contract, newest first, one page at a time (DE-12). */
   async history(householdId: string, id: string, filters: { limit?: number; cursor?: string } = {}) {
     const found = await this.prisma.contract.findFirst({ where: { id, householdId }, select: { id: true } });
-    if (!found) throw new NotFoundException('Contrato não encontrado.');
+    if (!found) throw new NotFoundException({ message: 'Contrato não encontrado.', messageCode: 'CONTRACT_NOT_FOUND' });
     const limit = pageSize(filters.limit);
     const where = { householdId, entityType: 'Contract', entityId: id };
     // The cursor only marks a position: it must be an event of this contract and household.
@@ -462,9 +462,9 @@ export class ContractsService {
       where: { id: providerId, householdId },
       select: { isActive: true },
     });
-    if (!found) throw new NotFoundException('Fornecedor não encontrado.');
+    if (!found) throw new NotFoundException({ message: 'Fornecedor não encontrado.', messageCode: 'CONTRACT_PROVIDER_NOT_FOUND' });
     if (found.isActive === false) {
-      throw new BadRequestException('O fornecedor está arquivado. Reative-o para criar novos contratos.');
+      throw new BadRequestException({ message: 'O fornecedor está arquivado. Reative-o para criar novos contratos.', messageCode: 'CONTRACT_PROVIDER_ARCHIVED' });
     }
   }
 
@@ -473,9 +473,9 @@ export class ContractsService {
       where: { id: categoryId, householdId },
       select: { type: true },
     });
-    if (!found) throw new NotFoundException('Categoria não encontrada.');
+    if (!found) throw new NotFoundException({ message: 'Categoria não encontrada.', messageCode: 'CONTRACT_CATEGORY_NOT_FOUND' });
     if (found.type !== 'EXPENSE') {
-      throw new BadRequestException('Um contrato só pode ter uma categoria de despesa.');
+      throw new BadRequestException({ message: 'Um contrato só pode ter uma categoria de despesa.', messageCode: 'CONTRACT_ONE_EXPENSE_CATEGORY' });
     }
   }
 }

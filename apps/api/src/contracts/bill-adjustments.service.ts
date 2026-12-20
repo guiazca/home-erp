@@ -13,7 +13,7 @@ export class BillAdjustmentsService {
   async detail(householdId: string, billId: string) {
     return this.prisma.$transaction(async (tx) => {
       const found = await lockBillStanding(tx, householdId, billId);
-      if (!found) throw new NotFoundException('Fatura não encontrada.');
+      if (!found) throw new NotFoundException({ message: 'Fatura não encontrada.', messageCode: 'CONTRACT_BILL_NOT_FOUND' });
       const history = await tx.billAdjustment.findMany({
         where: { householdId, billId },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
@@ -44,9 +44,9 @@ export class BillAdjustmentsService {
   ) {
     return this.prisma.$transaction(async (tx) => {
       const found = await lockBillStanding(tx, householdId, billId);
-      if (!found) throw new NotFoundException('Fatura não encontrada.');
+      if (!found) throw new NotFoundException({ message: 'Fatura não encontrada.', messageCode: 'CONTRACT_BILL_NOT_FOUND' });
       const amount = toDecimal(input.amount);
-      if (!amount.greaterThan(0)) throw new BadRequestException('O valor tem de ser maior do que zero.');
+      if (!amount.greaterThan(0)) throw new BadRequestException({ message: 'O valor tem de ser maior do que zero.', messageCode: 'CONTRACT_AMOUNT_NOT_POSITIVE' });
       assertCurrencyPrecision(input.amount, found.bill.currency, 'amount', found.standing.pending);
       if (amount.greaterThan(found.standing.pending)) {
         throw new BadRequestException(
@@ -70,13 +70,13 @@ export class BillAdjustmentsService {
 
   async revoke(householdId: string, billId: string, adjustmentId: string, reason: string, actorId?: string) {
     const why = reason.trim();
-    if (!why) throw new BadRequestException('Indique o motivo.');
+    if (!why) throw new BadRequestException({ message: 'Indique o motivo.', messageCode: 'CONTRACT_REASON_REQUIRED' });
     return this.prisma.$transaction(async (tx) => {
       const found = await lockBillStanding(tx, householdId, billId);
-      if (!found) throw new NotFoundException('Fatura não encontrada.');
+      if (!found) throw new NotFoundException({ message: 'Fatura não encontrada.', messageCode: 'CONTRACT_BILL_NOT_FOUND' });
       const adjustment = await tx.billAdjustment.findFirst({ where: { id: adjustmentId, householdId, billId } });
-      if (!adjustment) throw new NotFoundException('Decisão não encontrada.');
-      if (adjustment.revokedAt) throw new BadRequestException('Esta decisão já foi anulada.');
+      if (!adjustment) throw new NotFoundException({ message: 'Decisão não encontrada.', messageCode: 'CONTRACT_DECISION_NOT_FOUND' });
+      if (adjustment.revokedAt) throw new BadRequestException({ message: 'Esta decisão já foi anulada.', messageCode: 'CONTRACT_DECISION_ALREADY_REVOKED' });
       await tx.billAdjustment.update({
         where: { id: adjustmentId },
         data: { revokedAt: new Date(), revokedById: actorId, revokeReason: why },
