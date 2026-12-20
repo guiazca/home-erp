@@ -43,7 +43,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const problem = this.toProblem(exception, request, correlationId);
 
     if (problem.status >= 500) {
-      // Detalhe completo apenas no servidor.
+      // Detalhe completo apenas no servidor, sem o texto dos erros do Prisma.
       this.logger.error(
         JSON.stringify({
           msg: 'unhandled_error',
@@ -51,8 +51,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           // Without the query: it can hold what someone searched for.
           path: request.url.split('?')[0],
           method: request.method,
-          error: exception instanceof Error ? exception.message : String(exception),
-          stack: exception instanceof Error ? exception.stack : undefined,
+          ...loggableError(exception),
         }),
       );
     } else {
@@ -217,6 +216,32 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         };
     }
   }
+}
+
+/**
+ * Prisma errors quote the query, values included, in their message, and their
+ * stack repeats it. The server log keeps only the class and, when there is one,
+ * the Prisma code: enough to diagnose, nothing a user typed (I6).
+ */
+function loggableError(exception: unknown): { error: string; code?: string; stack?: string } {
+  if (isPrismaError(exception)) {
+    const code = (exception as { code?: unknown }).code;
+    return { error: exception.name, ...(typeof code === 'string' ? { code } : {}) };
+  }
+  return {
+    error: exception instanceof Error ? exception.message : String(exception),
+    stack: exception instanceof Error ? exception.stack : undefined,
+  };
+}
+
+function isPrismaError(exception: unknown): exception is Error {
+  return (
+    exception instanceof Prisma.PrismaClientKnownRequestError ||
+    exception instanceof Prisma.PrismaClientUnknownRequestError ||
+    exception instanceof Prisma.PrismaClientValidationError ||
+    exception instanceof Prisma.PrismaClientInitializationError ||
+    exception instanceof Prisma.PrismaClientRustPanicError
+  );
 }
 
 /** PostgreSQL 22003; Prisma reports it as P2020 or as an unknown request error. */
