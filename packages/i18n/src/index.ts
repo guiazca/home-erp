@@ -7,6 +7,7 @@ import inbox from '../locales/pt-PT/inbox.json';
 import calendar from '../locales/pt-PT/calendar.json';
 import utilities from '../locales/pt-PT/utilities.json';
 import backup from '../locales/pt-PT/backup.json';
+import benefits from '../locales/pt-PT/benefits.json';
 import documents from '../locales/pt-PT/documents.json';
 import login from '../locales/pt-PT/login.json';
 import resetPassword from '../locales/pt-PT/reset-password.json';
@@ -53,5 +54,6 @@ export const resources = {
     calendar,
     utilities,
     backup,
+    benefits,
   },
 } as const;
