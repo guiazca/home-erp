@@ -1,0 +1,99 @@
+{
+  "title": "Contratos",
+  "loading": "A carregar…",
+  "saving": "A guardar…",
+  "cancel": "Cancelar",
+  "save": "Guardar",
+  "providersButton": "Fornecedores",
+  "newContract": "Novo contrato",
+  "empty": {
+    "title": "Ainda não há contratos.",
+    "noProvider": "Crie primeiro um fornecedor.",
+    "hint": "Crie um contrato para conferir o que lhe cobram."
+  },
+  "columns": {
+    "contract": "Contrato",
+    "expectedToday": "Esperado hoje",
+    "frequency": "Periodicidade",
+    "term": "Vigência",
+    "noEnd": "sem fim"
+  },
+  "row": {
+    "terminated": "Terminado",
+    "checkBills": "Conferir cobranças",
+    "edit": "Editar",
+    "openContract": "Abrir contrato",
+    "variable": "Variável",
+    "discount": "desconto {{amount}}",
+    "discountUntil": " até {{date}}",
+    "discountEnding": "Desconto a terminar"
+  },
+  "providers": {
+    "title": "Fornecedores",
+    "nameEdit": "Nome (a editar)",
+    "nameNew": "Nome do novo fornecedor",
+    "notes": "Notas",
+    "create": "Criar fornecedor",
+    "archived": "Arquivado",
+    "counts": "{{contracts}} contrato(s) · {{bills}} fatura(s)",
+    "archive": "Arquivar",
+    "reactivate": "Reativar"
+  },
+  "form": {
+    "editTitle": "Editar contrato",
+    "createTitle": "Novo contrato",
+    "create": "Criar contrato"
+  },
+  "priceHistory": {
+    "summary": "Preços por data de início ({{count}})",
+    "since": "Desde {{date}}:",
+    "variable": "valor variável",
+    "noValue": "sem valor",
+    "discount": ", desconto {{amount}}",
+    "discountUntil": " até {{date}}",
+    "tolerance": ", tolerância {{amount}}",
+    "superseded": " · substituído por uma correção"
+  },
+  "history": {
+    "summary": "Histórico de alterações ({{count}})",
+    "more": "Mostrar mais alterações"
+  },
+  "debit": {
+    "search": "Pesquisar débitos",
+    "searchPlaceholder": "Pesquisar por descrição…",
+    "choose": "Escolher débito…",
+    "loading": "A carregar débitos…",
+    "noneOnPage": "Nenhum débito em {{currency}} nesta página.",
+    "noneMatches": "Nenhum débito em {{currency}} corresponde à pesquisa.",
+    "none": "Sem débitos em {{currency}}.",
+    "firstPage": "← Primeira página",
+    "nextPage": "Próxima página →"
+  },
+  "checks": {
+    "title": "Conferir cobranças — {{name}}",
+    "aria": "Cobranças de {{name}}",
+    "withBill": "Com fatura",
+    "noBills": "Sem faturas neste contrato",
+    "chooseBill": "Escolher fatura…",
+    "moreBills": "Mostrar mais faturas",
+    "debitWithoutBill": "Débito sem fatura",
+    "hint": "As faturas registam-se em «Contas de serviços», escolhendo este contrato."
+  },
+  "audit": {
+    "comparing": "A comparar…",
+    "contracted": "Contratado",
+    "billed": "Faturado",
+    "debited": "Debitado",
+    "unlink": "Desligar",
+    "debitOf": " de um débito de {{amount}}",
+    "linkDebit": "Ligar um débito a esta fatura",
+    "share": "Valor para esta fatura",
+    "sharePlaceholder": "Todo o restante",
+    "shareHint": "Preencha só se este débito pagar várias faturas.",
+    "linkButton": "Ligar débito",
+    "update": "Atualizar «Precisa de atenção»",
+    "alertsNew": "{{count}} alerta(s) novo(s) ou reaberto(s).",
+    "alertsClosed": "{{count}} alerta(s) fechado(s).",
+    "noChanges": "Sem alterações: nada é repetido."
+  }
+}

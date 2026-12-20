@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, type Category, type Me, type Transaction } from '../lib/api';
 import {
   AUDIT_STATUS,
@@ -14,7 +15,7 @@ import {
 } from '../lib/contracts';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, readDecimal, toApiDecimal } from '../lib/amount';
-import { ErrorAlert, MoneyField, UnsavedChangesGuard, useIsDirty } from '../ui';
+import { Alert, Button, ErrorAlert, MoneyField, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { BillSettlement } from './BillSettlement';
 import { canWrite } from '../lib/permissions';
 import { ContractPartiesAndPrice } from './ContractPartiesAndPrice';
@@ -37,6 +38,7 @@ function useRefresh() {
 }
 
 export function ContractsPage({ me }: { me: Me }) {
+  const { t } = useTranslation('contracts');
   const locale = me.household.locale;
   const writable = canWrite(me);
   const [editing, setEditing] = useState<ContractItem | 'new' | null>(null);
@@ -45,7 +47,7 @@ export function ContractsPage({ me }: { me: Me }) {
   const contracts = useQuery<ContractItem[]>({ queryKey: ['contracts'], queryFn: () => api.get<ContractItem[]>('/contracts') });
   const providers = useQuery<ProviderFull[]>({ queryKey: ['providers'], queryFn: () => api.get<ProviderFull[]>('/providers') });
 
-  if (contracts.isLoading || providers.isLoading) return <div className="empty">A carregar…</div>;
+  if (contracts.isLoading || providers.isLoading) return <div className="empty">{t('loading')}</div>;
   if (contracts.isError || providers.isError) return <ErrorAlert error={contracts.error ?? providers.error} />;
 
   const list = contracts.data ?? [];
@@ -56,15 +58,15 @@ export function ContractsPage({ me }: { me: Me }) {
   return (
     <>
       <div className="page-header">
-        <h1>Contratos</h1>
+        <h1>{t('title')}</h1>
         <div className="row">
-          <button className="secondary" aria-expanded={showProviders} onClick={() => setShowProviders(!showProviders)}>
-            Fornecedores
-          </button>
+          <Button variant="secondary" aria-expanded={showProviders} onClick={() => setShowProviders(!showProviders)}>
+            {t('providersButton')}
+          </Button>
           {writable && (
-            <button disabled={!suppliers.some((p) => p.isActive)} onClick={() => setEditing(editing === 'new' ? null : 'new')}>
-              Novo contrato
-            </button>
+            <Button disabled={!suppliers.some((p) => p.isActive)} onClick={() => setEditing(editing === 'new' ? null : 'new')}>
+              {t('newContract')}
+            </Button>
           )}
         </div>
       </div>
@@ -85,60 +87,60 @@ export function ContractsPage({ me }: { me: Me }) {
 
       {list.length === 0 ? (
         <div className="card empty">
-          <p>Ainda não há contratos.</p>
-          <p className="small">{suppliers.length === 0 ? 'Crie primeiro um fornecedor.' : 'Crie um contrato para conferir o que lhe cobram.'}</p>
+          <p>{t('empty.title')}</p>
+          <p className="small">{suppliers.length === 0 ? t('empty.noProvider') : t('empty.hint')}</p>
         </div>
       ) : (
         <div className="card table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Contrato</th>
-                <th className="num">Esperado hoje</th>
-                <th>Periodicidade</th>
-                <th>Vigência</th>
+                <th>{t('columns.contract')}</th>
+                <th className="num">{t('columns.expectedToday')}</th>
+                <th>{t('columns.frequency')}</th>
+                <th>{t('columns.term')}</th>
               </tr>
             </thead>
             <tbody>
               {list.map((c) => (
                 <tr key={c.id} className={c.isActive ? undefined : 'row--archived'}>
                   <td>
-                    <strong>{c.name}</strong> {!c.isActive && <span className="badge badge--warning">Terminado</span>}
+                    <strong>{c.name}</strong> {!c.isActive && <span className="badge badge--warning">{t('row.terminated')}</span>}
                     <div className="small muted">
                       {c.provider.name}
                       {c.category ? ` · ${c.category.name}` : ''}
                     </div>
                     <div className="row" style={{ marginTop: 'var(--space-1)' }}>
-                      <button className="secondary" aria-pressed={c.id === selectedId} onClick={() => setSelectedId(c.id === selectedId ? null : c.id)}>
-                        Conferir cobranças
-                      </button>
+                      <Button variant="secondary" aria-pressed={c.id === selectedId} onClick={() => setSelectedId(c.id === selectedId ? null : c.id)}>
+                        {t('row.checkBills')}
+                      </Button>
                       {writable && (
-                        <button className="secondary" onClick={() => setEditing(c)}>
-                          Editar
-                        </button>
+                        <Button variant="secondary" onClick={() => setEditing(c)}>
+                          {t('row.edit')}
+                        </Button>
                       )}
                       {isWebLink(c.documentUrl) && (
                         <a className="button secondary" href={c.documentUrl} target="_blank" rel="noopener noreferrer">
-                          Abrir contrato
+                          {t('row.openContract')}
                         </a>
                       )}
                     </div>
                   </td>
                   <td className="num">
-                    {c.priceType === 'VARIABLE' ? 'Variável' : c.expectedToday ? formatMoney(c.expectedToday, c.currency, locale) : '—'}
+                    {c.priceType === 'VARIABLE' ? t('row.variable') : c.expectedToday ? formatMoney(c.expectedToday, c.currency, locale) : '—'}
                     {c.discountAmount && (
                       <div className="small muted">
-                        desconto {formatMoney(c.discountAmount, c.currency, locale)}
-                        {c.promoEndsOn ? ` até ${formatDate(c.promoEndsOn, locale)}` : ''}
+                        {t('row.discount', { amount: formatMoney(c.discountAmount, c.currency, locale) })}
+                        {c.promoEndsOn ? t('row.discountUntil', { date: formatDate(c.promoEndsOn, locale) }) : ''}
                       </div>
                     )}
                     {c.isActive && c.discountAmount && c.promoEndsOn && endsWithin(c.promoEndsOn, today, 60) && (
-                      <span className="badge badge--warning">Desconto a terminar</span>
+                      <span className="badge badge--warning">{t('row.discountEnding')}</span>
                     )}
                   </td>
                   <td className="muted">{FREQUENCY_LABELS[c.frequency] ?? c.frequency}</td>
                   <td className="muted">
-                    {formatDate(c.startDate, locale)} → {c.endDate ? formatDate(c.endDate, locale) : 'sem fim'}
+                    {formatDate(c.startDate, locale)} → {c.endDate ? formatDate(c.endDate, locale) : t('columns.noEnd')}
                   </td>
                 </tr>
               ))}
@@ -153,6 +155,7 @@ export function ContractsPage({ me }: { me: Me }) {
 }
 
 function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]; writable: boolean; onSaved: () => void }) {
+  const { t } = useTranslation('contracts');
   const refresh = useRefresh();
   const [editing, setEditing] = useState<ProviderFull | null>(null);
   const [name, setName] = useState('');
@@ -181,40 +184,40 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
   const dirty = useIsDirty([name, notes]);
   return (
     <section className="card" style={{ marginBottom: 'var(--space-4)' }}>
-      <h2>Fornecedores</h2>
+      <h2>{t('providers.title')}</h2>
       <ErrorAlert error={save.error ?? toggle.error} />
       {writable && (
-      <>
-        <UnsavedChangesGuard dirty={dirty} />
-      <form
-        className="form-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          save.mutate();
-        }}
-      >
-        <div className="field">
-          <label htmlFor="sup-name">{editing ? 'Nome (a editar)' : 'Nome do novo fornecedor'}</label>
-          <input id="sup-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
-        </div>
-        <div className="field">
-          <label htmlFor="sup-notes">Notas</label>
-          <input id="sup-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
-        </div>
-        <div className="field" style={{ justifyContent: 'flex-end' }}>
-          <div className="row">
-            <button type="submit" disabled={save.isPending}>
-              {editing ? 'Guardar' : 'Criar fornecedor'}
-            </button>
-            {editing && (
-              <button type="button" className="secondary" onClick={reset}>
-                Cancelar
-              </button>
-            )}
-          </div>
-        </div>
-      </form>
-      </>
+        <>
+          <UnsavedChangesGuard dirty={dirty} />
+          <form
+            className="form-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save.mutate();
+            }}
+          >
+            <div className="field">
+              <label htmlFor="sup-name">{editing ? t('providers.nameEdit') : t('providers.nameNew')}</label>
+              <input id="sup-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
+            </div>
+            <div className="field">
+              <label htmlFor="sup-notes">{t('providers.notes')}</label>
+              <input id="sup-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
+            </div>
+            <div className="field" style={{ justifyContent: 'flex-end' }}>
+              <div className="row">
+                <Button type="submit" busy={save.isPending} busyLabel={t('saving')}>
+                  {editing ? t('save') : t('providers.create')}
+                </Button>
+                {editing && (
+                  <Button type="button" variant="secondary" onClick={reset}>
+                    {t('cancel')}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </form>
+        </>
       )}
       {providers.length > 0 && (
         <div className="table-wrap">
@@ -223,25 +226,26 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
               {providers.map((p) => (
                 <tr key={p.id} className={p.isActive ? undefined : 'row--archived'}>
                   <td>
-                    {p.name} {!p.isActive && <span className="badge badge--warning">Arquivado</span>}
+                    {p.name} {!p.isActive && <span className="badge badge--warning">{t('providers.archived')}</span>}
                     <div className="small muted">
-                      {p.contractCount} contrato(s) · {p.billCount} fatura(s){p.notes ? ` · ${p.notes}` : ''}
+                      {t('providers.counts', { contracts: p.contractCount, bills: p.billCount })}
+                      {p.notes ? ` · ${p.notes}` : ''}
                     </div>
                     {writable && (
                       <div className="row" style={{ marginTop: 'var(--space-1)' }}>
-                        <button
-                          className="secondary"
+                        <Button
+                          variant="secondary"
                           onClick={() => {
                             setEditing(p);
                             setName(p.name);
                             setNotes(p.notes ?? '');
                           }}
                         >
-                          Editar
-                        </button>
-                        <button className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>
-                          {p.isActive ? 'Arquivar' : 'Reativar'}
-                        </button>
+                          {t('row.edit')}
+                        </Button>
+                        <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(p)}>
+                          {p.isActive ? t('providers.archive') : t('providers.reactivate')}
+                        </Button>
                       </div>
                     )}
                   </td>
@@ -254,7 +258,6 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
     </section>
   );
 }
-
 
 function lockPresetOf(contract: ContractItem | null): LockPreset {
   if (!contract?.lockInUntil) return 'NONE';
@@ -288,6 +291,7 @@ function ContractForm({
   providers: ProviderFull[];
   onDone: () => void;
 }) {
+  const { t } = useTranslation('contracts');
   const refresh = useRefresh();
   const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
   const [stored] = useState(() => ({
@@ -374,74 +378,79 @@ function ContractForm({
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
-    <form
-      className="card"
-      style={{ marginBottom: 'var(--space-4)' }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        save.mutate();
-      }}
-    >
-      <h2>{contract ? 'Editar contrato' : 'Novo contrato'}</h2>
-      <ErrorAlert error={save.error} />
-      <ErrorAlert error={categories.error} />
-      <div className="form-row">
-        <ContractPartiesAndPrice
-          f={f}
-          set={set}
-          setF={setF}
-          providers={providers}
-          categories={categories}
-          fixed={fixed}
-          stored={stored}
-        />
-        <ContractTermsFields
-          f={f}
-          set={set}
-          setF={setF}
-          stored={stored}
-          contract={contract}
-          lockPreset={lockPreset}
-          setLockPreset={setLockPreset}
-          lockInUntil={lockInShown}
-        />
-      </div>
-      {priceChanged && (
-        <ContractPriceChange
-          priceFrom={priceFrom}
-          setPriceFrom={setPriceFrom}
-          confirmPast={confirmPast}
-          setConfirmPast={setConfirmPast}
-          lastPrice={lastPrice}
-        />
-      )}
-      <div className="row">
-        <button type="submit" disabled={save.isPending}>
-          {save.isPending ? 'A guardar…' : contract ? 'Guardar' : 'Criar contrato'}
-        </button>
-        <button type="button" className="secondary" onClick={onDone}>
-          Cancelar
-        </button>
-      </div>
-      {contract && Boolean(contract.priceHistory?.length) && <PriceHistory contract={contract} />}
-      {contract && <History contractId={contract.id} />}
-    </form>
+      <form
+        className="card"
+        style={{ marginBottom: 'var(--space-4)' }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate();
+        }}
+      >
+        <h2>{contract ? t('form.editTitle') : t('form.createTitle')}</h2>
+        <ErrorAlert error={save.error} />
+        <ErrorAlert error={categories.error} />
+        <div className="form-row">
+          <ContractPartiesAndPrice
+            f={f}
+            set={set}
+            setF={setF}
+            providers={providers}
+            categories={categories}
+            fixed={fixed}
+            stored={stored}
+          />
+          <ContractTermsFields
+            f={f}
+            set={set}
+            setF={setF}
+            stored={stored}
+            contract={contract}
+            lockPreset={lockPreset}
+            setLockPreset={setLockPreset}
+            lockInUntil={lockInShown}
+          />
+        </div>
+        {priceChanged && (
+          <ContractPriceChange
+            priceFrom={priceFrom}
+            setPriceFrom={setPriceFrom}
+            confirmPast={confirmPast}
+            setConfirmPast={setConfirmPast}
+            lastPrice={lastPrice}
+          />
+        )}
+        <div className="row">
+          <Button type="submit" busy={save.isPending} busyLabel={t('saving')}>
+            {contract ? t('save') : t('form.create')}
+          </Button>
+          <Button type="button" variant="secondary" onClick={onDone}>
+            {t('cancel')}
+          </Button>
+        </div>
+        {contract && Boolean(contract.priceHistory?.length) && <PriceHistory contract={contract} />}
+        {contract && <History contractId={contract.id} />}
+      </form>
     </>
   );
 }
 
 function PriceHistory({ contract }: { contract: ContractItem }) {
+  const { t } = useTranslation('contracts');
   return (
     <details style={{ marginTop: 'var(--space-3)' }}>
-      <summary>Preços por data de início ({contract.priceHistory!.length})</summary>
+      <summary>{t('priceHistory.summary', { count: contract.priceHistory!.length })}</summary>
       <ul className="small muted">
         {contract.priceHistory!.map((v, index) => (
           <li key={index}>
-            Desde {v.effectiveFrom}:{' '}
-            {v.priceType === 'VARIABLE' ? 'valor variável' : `${v.contractedAmount ? editable(v.contractedAmount) : 'sem valor'} ${contract.currency}`}
-            {v.discountAmount ? `, desconto ${editable(v.discountAmount)}${v.discountEndsOn ? ` até ${v.discountEndsOn}` : ''}` : ''}
-            {`, tolerância ${editable(v.toleranceAmount)}`}
-            {v.superseded ? ' · substituído por uma correção' : ''}
+            {t('priceHistory.since', { date: v.effectiveFrom })}{' '}
+            {v.priceType === 'VARIABLE'
+              ? t('priceHistory.variable')
+              : `${v.contractedAmount ? editable(v.contractedAmount) : t('priceHistory.noValue')} ${contract.currency}`}
+            {v.discountAmount
+              ? `${t('priceHistory.discount', { amount: editable(v.discountAmount) })}${v.discountEndsOn ? t('priceHistory.discountUntil', { date: v.discountEndsOn }) : ''}`
+              : ''}
+            {t('priceHistory.tolerance', { amount: editable(v.toleranceAmount) })}
+            {v.superseded ? t('priceHistory.superseded') : ''}
           </li>
         ))}
       </ul>
@@ -457,6 +466,7 @@ interface HistoryEvent {
 
 /** Audit trail of the contract, page by page (DE-12): «Mostrar mais» reads the next page. */
 function History({ contractId }: { contractId: string }) {
+  const { t } = useTranslation('contracts');
   const history = useInfiniteQuery({
     queryKey: ['contract-history', contractId],
     initialPageParam: null as string | null,
@@ -472,7 +482,7 @@ function History({ contractId }: { contractId: string }) {
   if (changes.length === 0 && !history.hasNextPage) return <ErrorAlert error={history.error} />;
   return (
     <details style={{ marginTop: 'var(--space-3)' }}>
-      <summary>Histórico de alterações ({changes.length})</summary>
+      <summary>{t('history.summary', { count: changes.length })}</summary>
       <ul className="small muted">
         {changes.map((h) => (
           <li key={h.occurredAt}>
@@ -481,9 +491,9 @@ function History({ contractId }: { contractId: string }) {
         ))}
       </ul>
       {history.hasNextPage && (
-        <button type="button" className="secondary small" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
-          Mostrar mais alterações
-        </button>
+        <Button variant="secondary" className="small" disabled={history.isFetchingNextPage} onClick={() => void history.fetchNextPage()}>
+          {t('history.more')}
+        </Button>
       )}
       <ErrorAlert error={history.error} />
     </details>
@@ -539,10 +549,11 @@ function DebitSelect({ id, label, value, onChange, options, locale, paging }: {
   locale: string;
   paging: DebitPaging;
 }) {
+  const { t } = useTranslation('contracts');
   const { currency, search, setSearch, cursor, setCursor, nextCursor, loading } = paging;
   // A choice that left the list (other page, other search, linked meanwhile) is
   // dropped: the screen must never send a debit the person no longer sees.
-  const visible = options.some((t) => t.id === value);
+  const visible = options.some((tx) => tx.id === value);
   useEffect(() => {
     if (value && !visible) onChange('');
   }, [value, visible, onChange]);
@@ -556,8 +567,8 @@ function DebitSelect({ id, label, value, onChange, options, locale, paging }: {
       <label htmlFor={id}>{label}</label>
       <input
         type="search"
-        aria-label="Pesquisar débitos"
-        placeholder="Pesquisar por descrição…"
+        aria-label={t('debit.search')}
+        placeholder={t('debit.searchPlaceholder')}
         value={search}
         onChange={(e) => {
           setSearch(e.target.value);
@@ -566,37 +577,39 @@ function DebitSelect({ id, label, value, onChange, options, locale, paging }: {
         style={{ marginBottom: 'var(--space-2)' }}
       />
       <select id={id} value={visible ? value : ''} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Escolher débito…</option>
-        {options.map((t) => (
-          <option key={t.id} value={t.id}>
-            {formatDate(t.date, locale)} · {t.description} · {formatMoney(t.amount, t.currency, locale)}
+        <option value="">{t('debit.choose')}</option>
+        {options.map((tx) => (
+          <option key={tx.id} value={tx.id}>
+            {formatDate(tx.date, locale)} · {tx.description} · {formatMoney(tx.amount, tx.currency, locale)}
           </option>
         ))}
       </select>
       {loading ? (
-        <p className="small muted" role="status">A carregar débitos…</p>
+        <p className="small muted" role="status">
+          {t('debit.loading')}
+        </p>
       ) : (
         options.length === 0 && (
           <p className="small muted" role="status">
             {cursor || nextCursor
-              ? `Nenhum débito em ${currency} nesta página.`
+              ? t('debit.noneOnPage', { currency })
               : search
-                ? `Nenhum débito em ${currency} corresponde à pesquisa.`
-                : `Sem débitos em ${currency}.`}
+                ? t('debit.noneMatches', { currency })
+                : t('debit.none', { currency })}
           </p>
         )
       )}
       {(cursor || nextCursor) && (
         <div className="form-row" style={{ marginTop: 'var(--space-2)', gap: 'var(--space-1)' }}>
           {cursor && (
-            <button type="button" className="secondary small" onClick={() => go(null)}>
-              ← Primeira página
-            </button>
+            <Button variant="secondary" className="small" onClick={() => go(null)}>
+              {t('debit.firstPage')}
+            </Button>
           )}
           {nextCursor && (
-            <button type="button" className="secondary small" onClick={() => go(nextCursor)}>
-              Próxima página →
-            </button>
+            <Button variant="secondary" className="small" onClick={() => go(nextCursor)}>
+              {t('debit.nextPage')}
+            </Button>
           )}
         </div>
       )}
@@ -605,6 +618,7 @@ function DebitSelect({ id, label, value, onChange, options, locale, paging }: {
 }
 
 function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
+  const { t } = useTranslation('contracts');
   const locale = me.household.locale;
   const [billId, setBillId] = useState('');
   const [debitId, setDebitId] = useState('');
@@ -622,12 +636,12 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
   const billList = bills.data?.pages.flatMap((p) => p.items);
 
   return (
-    <section className="card" style={{ marginTop: 'var(--space-4)' }} aria-label={`Cobranças de ${contract.name}`}>
-      <h2>Conferir cobranças — {contract.name}</h2>
+    <section className="card" style={{ marginTop: 'var(--space-4)' }} aria-label={t('checks.aria', { name: contract.name })}>
+      <h2>{t('checks.title', { name: contract.name })}</h2>
       <ErrorAlert error={bills.error ?? debitsError} />
       <div className="form-row">
         <div className="field">
-          <label htmlFor="ck-bill">Com fatura</label>
+          <label htmlFor="ck-bill">{t('checks.withBill')}</label>
           <select
             id="ck-bill"
             value={billId}
@@ -636,7 +650,7 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
               setDebitId('');
             }}
           >
-            <option value="">{billList?.length === 0 ? 'Sem faturas neste contrato' : 'Escolher fatura…'}</option>
+            <option value="">{billList?.length === 0 ? t('checks.noBills') : t('checks.chooseBill')}</option>
             {(billList ?? []).map((b) => (
               <option key={b.id} value={b.id}>
                 {formatDate(b.periodEnd, locale)} · {formatMoney(b.totalAmount, b.currency, locale)}
@@ -644,23 +658,52 @@ function Checks({ me, contract }: { me: Me; contract: ContractItem }) {
             ))}
           </select>
           {bills.hasNextPage && (
-            <button type="button" className="secondary small" style={{ marginTop: 'var(--space-2)' }} disabled={bills.isFetchingNextPage} onClick={() => void bills.fetchNextPage()}>
-              Mostrar mais faturas
-            </button>
+            <Button
+              variant="secondary"
+              className="small"
+              style={{ marginTop: 'var(--space-2)' }}
+              disabled={bills.isFetchingNextPage}
+              onClick={() => void bills.fetchNextPage()}
+            >
+              {t('checks.moreBills')}
+            </Button>
           )}
         </div>
         {!billId && (
-          <DebitSelect id="ck-debit" label="Débito sem fatura" value={debitId} onChange={setDebitId} options={options} locale={locale} paging={paging} />
+          <DebitSelect
+            id="ck-debit"
+            label={t('checks.debitWithoutBill')}
+            value={debitId}
+            onChange={setDebitId}
+            options={options}
+            locale={locale}
+            paging={paging}
+          />
         )}
       </div>
       <p className="small muted" style={{ marginTop: 0 }}>
-        As faturas registam-se em «Contas de serviços», escolhendo este contrato.
+        {t('checks.hint')}
       </p>
       {billId && (
-        <AuditPanel key={billId} path={`/bills/${billId}/audit`} locale={locale} billId={billId} options={options} paging={paging} writable={canWrite(me)} />
+        <AuditPanel
+          key={billId}
+          path={`/bills/${billId}/audit`}
+          locale={locale}
+          billId={billId}
+          options={options}
+          paging={paging}
+          writable={canWrite(me)}
+        />
       )}
       {!billId && debitId && (
-        <AuditPanel key={debitId} path={`/contracts/${contract.id}/debits/${debitId}/audit`} locale={locale} options={options} paging={paging} writable={canWrite(me)} />
+        <AuditPanel
+          key={debitId}
+          path={`/contracts/${contract.id}/debits/${debitId}/audit`}
+          locale={locale}
+          options={options}
+          paging={paging}
+          writable={canWrite(me)}
+        />
       )}
     </section>
   );
@@ -685,6 +728,7 @@ function AuditPanel({ path, locale, billId, options, paging, writable }: {
   paging: DebitPaging;
   writable: boolean;
 }) {
+  const { t } = useTranslation('contracts');
   const refresh = useRefresh();
   const [toLink, setToLink] = useState('');
   const [share, setShare] = useState('');
@@ -709,31 +753,31 @@ function AuditPanel({ path, locale, billId, options, paging, writable }: {
     },
   });
 
-  if (audit.isLoading) return <p className="empty small">A comparar…</p>;
+  if (audit.isLoading) return <p className="empty small">{t('audit.comparing')}</p>;
   if (!audit.data) return <ErrorAlert error={audit.error} />;
   const r = audit.data;
   const status = AUDIT_STATUS[r.status];
   const money = (v: string | null) => (v === null ? '—' : formatMoney(v, r.currency, locale));
   const shareReadable = share === '' || readDecimal(share, amountRule(r.currency)).ok;
   const linked = new Set(r.payments.map((p) => p.transactionId));
-  const linkable = options.filter((t) => !linked.has(t.id));
+  const linkable = options.filter((tx) => !linked.has(tx.id));
   // Only what the selector shows can be linked, even before its reset lands.
-  const chosen = linkable.some((t) => t.id === toLink) ? toLink : '';
+  const chosen = linkable.some((tx) => tx.id === toLink) ? toLink : '';
 
   return (
     <div className="stack">
       <ErrorAlert error={record.error ?? link.error ?? unlink.error} />
       <div className="grid grid--stats">
         <div>
-          <div className="stat__label">Contratado</div>
+          <div className="stat__label">{t('audit.contracted')}</div>
           <div className="stat__value">{money(r.contracted)}</div>
         </div>
         <div>
-          <div className="stat__label">Faturado</div>
+          <div className="stat__label">{t('audit.billed')}</div>
           <div className="stat__value">{money(r.billed)}</div>
         </div>
         <div>
-          <div className="stat__label">Debitado</div>
+          <div className="stat__label">{t('audit.debited')}</div>
           <div className="stat__value">{money(r.debited)}</div>
         </div>
       </div>
@@ -744,10 +788,10 @@ function AuditPanel({ path, locale, billId, options, paging, writable }: {
         // With a bill, the settlement panel below asks the question itself.
         .filter((finding) => !(billId && finding.type === 'SETTLEMENT_PENDING'))
         .map((finding) => (
-        <div className="alert alert--warning" key={finding.type}>
-          <strong>{finding.title}.</strong> {finding.explanation}
-        </div>
-      ))}
+          <Alert tone="warning" key={finding.type}>
+            <strong>{finding.title}.</strong> {finding.explanation}
+          </Alert>
+        ))}
       {billId && <BillSettlement billId={billId} locale={locale} writable={writable} />}
       {r.notes.map((note) => (
         <p className="small muted" style={{ margin: 0 }} key={note}>
@@ -761,30 +805,39 @@ function AuditPanel({ path, locale, billId, options, paging, writable }: {
             <div className="spread" key={p.transactionId}>
               <span className="small">
                 {formatDate(p.date, locale)} · {p.description} · {money(p.amount)}
-                {p.debitTotal && p.debitTotal !== p.amount ? ` de um débito de ${money(p.debitTotal)}` : ''} · {p.accounts.join(' + ')}
+                {p.debitTotal && p.debitTotal !== p.amount ? t('audit.debitOf', { amount: money(p.debitTotal) }) : ''} ·{' '}
+                {p.accounts.join(' + ')}
               </span>
               {writable && (
-                <button className="secondary" disabled={unlink.isPending} onClick={() => unlink.mutate(p.transactionId)}>
-                  Desligar
-                </button>
+                <Button variant="secondary" disabled={unlink.isPending} onClick={() => unlink.mutate(p.transactionId)}>
+                  {t('audit.unlink')}
+                </Button>
               )}
             </div>
           ))}
           {writable && (
             <div className="form-row">
-              <DebitSelect id="ck-link" label="Ligar um débito a esta fatura" value={toLink} onChange={setToLink} options={linkable} locale={locale} paging={paging} />
+              <DebitSelect
+                id="ck-link"
+                label={t('audit.linkDebit')}
+                value={toLink}
+                onChange={setToLink}
+                options={linkable}
+                locale={locale}
+                paging={paging}
+              />
               <MoneyField
                 currency={r.currency}
-                label="Valor para esta fatura"
+                label={t('audit.share')}
                 value={share}
                 onChange={setShare}
-                placeholder="Todo o restante"
-                hint="Preencha só se este débito pagar várias faturas."
+                placeholder={t('audit.sharePlaceholder')}
+                hint={t('audit.shareHint')}
               />
               <div className="field" style={{ justifyContent: 'flex-end' }}>
-                <button className="secondary" disabled={!chosen || !shareReadable || link.isPending} onClick={() => link.mutate(chosen)}>
-                  Ligar débito
-                </button>
+                <Button variant="secondary" disabled={!chosen || !shareReadable || link.isPending} onClick={() => link.mutate(chosen)}>
+                  {t('audit.linkButton')}
+                </Button>
               </div>
             </div>
           )}
@@ -794,17 +847,17 @@ function AuditPanel({ path, locale, billId, options, paging, writable }: {
       <div className="row">
         {/* Também fecha alertas que deixaram de se verificar, por isso fica sempre disponível. */}
         {writable && (
-          <button disabled={record.isPending} onClick={() => record.mutate()}>
-            Atualizar «Precisa de atenção»
-          </button>
+          <Button disabled={record.isPending} onClick={() => record.mutate()}>
+            {t('audit.update')}
+          </Button>
         )}
         {record.data?.alerts && (
           <span className="small muted" role="status">
             {record.data.alerts.created + record.data.alerts.reopened > 0
-              ? `${record.data.alerts.created + record.data.alerts.reopened} alerta(s) novo(s) ou reaberto(s).`
+              ? t('audit.alertsNew', { count: record.data.alerts.created + record.data.alerts.reopened })
               : record.data.alerts.closed > 0
-                ? `${record.data.alerts.closed} alerta(s) fechado(s).`
-                : 'Sem alterações: nada é repetido.'}
+                ? t('audit.alertsClosed', { count: record.data.alerts.closed })
+                : t('audit.noChanges')}
           </span>
         )}
       </div>
