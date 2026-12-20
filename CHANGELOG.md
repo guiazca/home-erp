@@ -8,6 +8,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+### Alterado
+
+- **Fidelização de contrato por duração** (`POST /contracts`, `PATCH /contracts/:id`): aceita `lockInMonths` (1 a 120), contado a partir da data de início, e a API calcula o fim. `lockInUntil` continua a funcionar como antes; enviar os dois é recusado. `GET /contracts` devolve `lockInMonths` (o número de meses que o fim guardado fecha, ou `null`). O ecrã deixa de calcular o prazo.
+
 ### Adicionado
 
 - **Motivo de uma divergência de contrato** (#286): `PATCH /inbox/:id/answer` guarda o motivo escolhido para um alerta de divergência (alteração contratual, consumo maior, cobrança indevida, acerto de período, despesa excecional, não sei, outro com texto). A resposta fica em auditoria e não altera débitos, faturas, contratos nem valores. «Não sei» mantém o alerta aberto. A inbox mostra o formulário.

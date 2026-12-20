@@ -9,6 +9,7 @@ import { toDecimal, toMoneyString } from '../shared/money';
 import { assertPerson } from '../people/assert-person';
 import { AUDIT_RULE, expectedPrice } from './three-level-audit';
 import { toTerms } from './contract-terms';
+import { lockInMonthsOf, resolveLockInUntil } from './lock-in';
 import { ContractAuditService } from './contract-audit.service';
 
 export interface ContractInput {
@@ -27,6 +28,8 @@ export interface ContractInput {
   startDate?: string;
   endDate?: string | null;
   lockInUntil?: string | null;
+  /** Duration from the start date (see lock-in.ts); with lockInUntil it is refused. */
+  lockInMonths?: number | null;
   promoEndsOn?: string | null;
   autoRenew?: boolean;
   noticePeriodDays?: number | null;
@@ -158,6 +161,7 @@ export class ContractsService {
       startDate: formatIso(c.startDate),
       endDate: c.endDate ? formatIso(c.endDate) : null,
       lockInUntil: c.lockInUntil ? formatIso(c.lockInUntil) : null,
+      lockInMonths: c.lockInUntil ? lockInMonthsOf(formatIso(c.startDate), formatIso(c.lockInUntil)) : null,
       promoEndsOn: c.promoEndsOn ? formatIso(c.promoEndsOn) : null,
       autoRenew: c.autoRenew,
       noticePeriodDays: c.noticePeriodDays,
@@ -170,6 +174,7 @@ export class ContractsService {
   async create(householdId: string, input: ContractInput & { providerId: string; name: string; startDate: string; currency: string }, actorId?: string) {
     assertDateOrder(input.startDate, input.endDate);
     assertDiscount(input.contractedAmount || null, input.discountAmount || null);
+    const lockInUntil = resolveLockInUntil(input, input.startDate);
     await this.assertProvider(householdId, input.providerId);
     if (input.categoryId) await this.assertCategory(householdId, input.categoryId);
     for (const personId of [input.holderPersonId, input.responsiblePersonId]) {
@@ -195,7 +200,7 @@ export class ContractsService {
           ...(input.frequency ? { frequency: input.frequency as never } : {}),
           startDate: parseIso(input.startDate),
           endDate: input.endDate ? parseIso(input.endDate) : null,
-          lockInUntil: input.lockInUntil ? parseIso(input.lockInUntil) : null,
+          lockInUntil: lockInUntil ? parseIso(lockInUntil) : null,
           promoEndsOn: input.promoEndsOn ? parseIso(input.promoEndsOn) : null,
           autoRenew: input.autoRenew ?? false,
           noticePeriodDays: input.noticePeriodDays ?? null,
@@ -233,6 +238,7 @@ export class ContractsService {
       const personId = input[field];
       if (personId) await assertPerson(this.prisma, householdId, personId, existing[field]);
     }
+    const lockInUntil = resolveLockInUntil(input, input.startDate ?? formatIso(existing.startDate));
     const movesBase =
       (input.providerId !== undefined && input.providerId !== existing.providerId) ||
       (input.currency !== undefined && input.currency.toUpperCase() !== existing.currency);
@@ -255,7 +261,7 @@ export class ContractsService {
     if (input.currency !== undefined) data.currency = input.currency.toUpperCase();
     if (input.frequency !== undefined) data.frequency = input.frequency;
     for (const field of DATE_FIELDS) {
-      const value = input[field];
+      const value = field === 'lockInUntil' ? lockInUntil : input[field];
       if (value !== undefined) data[field] = value ? parseIso(value) : null;
     }
     if (input.autoRenew !== undefined) data.autoRenew = input.autoRenew;
