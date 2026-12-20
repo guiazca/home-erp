@@ -959,3 +959,27 @@ button.link-button:hover:not(:disabled) {
 .section-gap {
   margin-top: var(--space-6);
 }
+
+/* Caixa de documentos por rever: uma linha por documento, com a escolha e as ações. */
+.inbox-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.inbox-item {
+  border-top: 1px solid var(--color-border);
+  padding: var(--space-4) 0;
+}
+
+.inbox-item h2 {
+  font-size: 1rem;
+  margin: 0 0 var(--space-1);
+}
+
+.inbox-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}

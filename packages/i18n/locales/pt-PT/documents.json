@@ -1,0 +1,19 @@
+{
+  "title": "Documentos por rever",
+  "intro": "Faturas recebidas por QR ou por uma IA ligada ao Home ERP. Nada entra nas finanças sem a sua aprovação.",
+  "loading": "A carregar…",
+  "empty": "Nenhum documento por rever.",
+  "loadMore": "Carregar mais",
+  "item": {
+    "meta": "{{date}} · NIF do emissor {{nif}} · {{total}}",
+    "accountOrCard": "Conta ou cartão",
+    "account": "Conta: {{name}}",
+    "card": "Cartão: {{name}}",
+    "category": "Categoria",
+    "currency": "Moeda",
+    "choose": "Escolher…",
+    "approve": "Importar como despesa",
+    "reject": "Rejeitar",
+    "saving": "A guardar…"
+  }
+}

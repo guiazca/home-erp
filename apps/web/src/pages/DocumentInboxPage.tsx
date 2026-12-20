@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, type Account, type Category, type CardSummary, type Me } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { canWrite } from '../lib/permissions';
@@ -28,6 +29,7 @@ interface InboxPage {
 }
 
 export function DocumentInboxPage({ me }: { me: Me }) {
+  const { t } = useTranslation('documents');
   const pages = useInfiniteQuery({
     queryKey: ['document-inbox'],
     initialPageParam: null as string | null,
@@ -47,15 +49,12 @@ export function DocumentInboxPage({ me }: { me: Me }) {
 
   return (
     <section>
-      <h1>Documentos por rever</h1>
-      <p>
-        Faturas recebidas por QR ou por uma IA ligada ao Home ERP. Nada entra nas finanças sem a sua
-        aprovação.
-      </p>
+      <h1>{t('title')}</h1>
+      <p className="muted small flush">{t('intro')}</p>
       {pages.isError && <ErrorAlert error={pages.error} />}
-      {pages.isPending && <Loading />}
-      {pages.isSuccess && items.length === 0 && <EmptyState title="Nenhum documento por rever." />}
-      <ul style={{ listStyle: 'none', padding: 0 }}>
+      {pages.isPending && <Loading label={t('loading')} />}
+      {pages.isSuccess && items.length === 0 && <EmptyState title={t('empty')} />}
+      <ul className="inbox-list">
         {items.map((item) => (
           <DocumentRow
             key={item.id}
@@ -69,8 +68,8 @@ export function DocumentInboxPage({ me }: { me: Me }) {
         ))}
       </ul>
       {pages.hasNextPage && (
-        <Button variant="secondary" onClick={() => void pages.fetchNextPage()} busy={pages.isFetchingNextPage} busyLabel="A carregar…">
-          Carregar mais
+        <Button variant="secondary" onClick={() => void pages.fetchNextPage()} busy={pages.isFetchingNextPage} busyLabel={t('loading')}>
+          {t('loadMore')}
         </Button>
       )}
     </section>
@@ -92,6 +91,7 @@ function DocumentRow({
   categories: Category[];
   locale: string;
 }) {
+  const { t } = useTranslation('documents');
   const queryClient = useQueryClient();
   const [target, setTarget] = useState(''); // "account:<id>" ou "card:<id>"
   const [categoryId, setCategoryId] = useState('');
@@ -132,13 +132,16 @@ function DocumentRow({
   const ready = target !== '' && categoryId !== '' && currency.trim().length === 3;
 
   return (
-    <li style={{ borderTop: '1px solid var(--color-border)', padding: '1rem 0' }}>
-      <h2 style={{ fontSize: '1rem', margin: '0 0 0.25rem' }}>
+    <li className="inbox-item">
+      <h2>
         {item.documentType} {item.documentNumber}
       </h2>
-      <p style={{ margin: '0 0 0.5rem' }}>
-        {formatDate(item.documentDate, locale)} · NIF do emissor {item.issuerNif} ·{' '}
-        {formatMoney(item.grossTotal, 'EUR', locale)}
+      <p className="flush">
+        {t('item.meta', {
+          date: formatDate(item.documentDate, locale),
+          nif: item.issuerNif,
+          total: formatMoney(item.grossTotal, 'EUR', locale),
+        })}
       </p>
       {item.warnings.length > 0 && (
         <ul>
@@ -149,34 +152,34 @@ function DocumentRow({
       )}
       {error !== null && <ErrorAlert error={error} />}
       {writable && (
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'end' }}>
-          <SelectField label="Conta ou cartão" value={target} onChange={setTarget}>
-            <option value="">Escolher…</option>
+        <div className="inbox-item__actions">
+          <SelectField label={t('item.accountOrCard')} value={target} onChange={setTarget}>
+            <option value="">{t('item.choose')}</option>
             {accounts.map((a) => (
               <option key={a.id} value={`account:${a.id}`}>
-                Conta: {a.name}
+                {t('item.account', { name: a.name })}
               </option>
             ))}
             {cards.map((c) => (
               <option key={c.id} value={`card:${c.id}`}>
-                Cartão: {c.name}
+                {t('item.card', { name: c.name })}
               </option>
             ))}
           </SelectField>
-          <SelectField label="Categoria" value={categoryId} onChange={setCategoryId}>
-            <option value="">Escolher…</option>
+          <SelectField label={t('item.category')} value={categoryId} onChange={setCategoryId}>
+            <option value="">{t('item.choose')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
           </SelectField>
-          <TextField label="Moeda" value={currency} onChange={(v) => setCurrency(v.toUpperCase())} maxLength={3} />
-          <Button onClick={() => approve.mutate()} disabled={!ready || busy} busy={approve.isPending}>
-            Importar como despesa
+          <TextField label={t('item.currency')} value={currency} onChange={(v) => setCurrency(v.toUpperCase())} maxLength={3} />
+          <Button onClick={() => approve.mutate()} disabled={!ready || busy} busy={approve.isPending} busyLabel={t('item.saving')}>
+            {t('item.approve')}
           </Button>
-          <Button variant="secondary" onClick={() => reject.mutate()} disabled={busy} busy={reject.isPending}>
-            Rejeitar
+          <Button variant="secondary" onClick={() => reject.mutate()} disabled={busy} busy={reject.isPending} busyLabel={t('item.saving')}>
+            {t('item.reject')}
           </Button>
         </div>
       )}
