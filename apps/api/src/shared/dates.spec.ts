@@ -102,6 +102,28 @@ describe('dates', () => {
       expect(formatIso(c.closingDate)).toBe('2027-01-25');
       expect(formatIso(c.dueDate)).toBe('2027-02-08');
     });
+
+    it('vencimento a 31 em fevereiro resolve para o último dia do mês (sem transbordar)', () => {
+      const c = resolveStatementCycle(parseIso('2026-02-10'), 15, 31);
+      expect(formatIso(c.closingDate)).toBe('2026-02-15');
+      expect(formatIso(c.dueDate)).toBe('2026-02-28');
+    });
+
+    it('vencimento a 31 num mês de 30 dias resolve para o dia 30', () => {
+      const c = resolveStatementCycle(parseIso('2026-04-10'), 15, 31);
+      expect(formatIso(c.dueDate)).toBe('2026-04-30');
+    });
+
+    it('vencimento a 29 em fevereiro de ano comum resolve para 28', () => {
+      const c = resolveStatementCycle(parseIso('2027-01-20'), 10, 29);
+      expect(formatIso(c.closingDate)).toBe('2027-02-10');
+      expect(formatIso(c.dueDate)).toBe('2027-02-28');
+    });
+
+    it('vencimento a 29 em fevereiro de ano bissexto mantém o dia 29', () => {
+      const c = resolveStatementCycle(parseIso('2028-01-20'), 10, 29);
+      expect(formatIso(c.dueDate)).toBe('2028-02-29');
+    });
   });
 
   describe('installmentDueDates', () => {
