@@ -92,7 +92,7 @@ export function AccountsPage({ me }: { me: Me }) {
             <TextField
               label={t('form.name')}
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={setName}
               required
               placeholder={t('form.namePlaceholder')}
             />
@@ -106,14 +106,14 @@ export function AccountsPage({ me }: { me: Me }) {
             <TextField
               label={t('form.institution')}
               value={institutionName}
-              onChange={(e) => setInstitutionName(e.target.value)}
+              onChange={setInstitutionName}
               maxLength={100}
               placeholder={t('form.institutionPlaceholder')}
             />
             <TextField
               label={t('form.currency')}
               value={currency}
-              onChange={(e) => setCurrency(e.target.value.toUpperCase())}
+              onChange={(v) => setCurrency(v.toUpperCase())}
               maxLength={3}
               required
               pattern="[A-Za-z]{3}"
@@ -121,7 +121,7 @@ export function AccountsPage({ me }: { me: Me }) {
             <TextField
               label={t('form.country')}
               value={country}
-              onChange={(e) => setCountry(e.target.value.toUpperCase())}
+              onChange={(v) => setCountry(v.toUpperCase())}
               maxLength={2}
               placeholder="PT"
             />
@@ -362,15 +362,15 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
         <TextField
           label={t('editor.name')}
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={setName}
           required
           maxLength={100}
         />
-        <TextField label={t('editor.notes')} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
+        <TextField label={t('editor.notes')} value={notes} onChange={setNotes} maxLength={1000} />
         <TextField
           label={t('editor.institution')}
           value={institutionName}
-          onChange={(e) => setInstitutionName(e.target.value)}
+          onChange={setInstitutionName}
           maxLength={100}
         />
         <PersonSelect label={t('editor.holder')} value={holderPersonId} onChange={setHolder} />
