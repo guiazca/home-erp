@@ -1,0 +1,13 @@
+{
+  "CALENDAR_DATE_INVALID": "Data inválida.",
+  "CALENDAR_RANGE_INVERTED": "O intervalo do calendário está invertido.",
+  "CALENDAR_EVENT_NOT_FOUND": "Evento não encontrado.",
+  "CALENDAR_FORM_REUSED": "Este formulário já criou um evento com outros dados.",
+  "CALENDAR_SERIES_STARTS_AFTER_TODAY": "A série começa depois de hoje: não há ocorrências a terminar.",
+  "CALENDAR_NO_OCCURRENCE_ON_DATE": "Este evento não tem ocorrência nessa data.",
+  "CALENDAR_TITLE_REQUIRED": "Indique um título.",
+  "CALENDAR_END_BEFORE_START": "A data de fim não pode ser anterior ao início.",
+  "CALENDAR_AMOUNT_NOT_POSITIVE": "O valor tem de ser maior do que zero.",
+  "CALENDAR_AMOUNT_CURRENCY_REQUIRED": "Um valor precisa de moeda.",
+  "CALENDAR_RANGE_TOO_LONG": "O calendário mostra no máximo {{days}} dias de cada vez."
+}
