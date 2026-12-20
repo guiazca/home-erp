@@ -1,4 +1,4 @@
-import { ApiError, type BackupJob, type BackupJobStatus, type BackupSet } from '../lib/api';
+import { ApiError, type BackupJobStatus, type BackupSet } from '../lib/api';
 
 /** Classe de cor de cada estado de operação; o texto vem de `backup:jobStatus.*`. */
 export const JOB_STATUS_BADGE: Record<BackupJobStatus, string> = {
