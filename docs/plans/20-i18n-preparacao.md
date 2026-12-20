@@ -145,6 +145,14 @@ Pontos a resolver antes do primeiro ecrã:
   em produção. Só se intercetam pedidos com Playwright para estados de erro difíceis de
   reproduzir (falha de rede, resposta sem JSON, 500). O helper atual (PR #358) só cobre
   componentes no Storybook.
+- **Dois níveis de teste Playwright (proposta do proprietário).**
+  - *Por tela:* um ficheiro por ecrã, com os percursos e estados desse ecrã. Corre
+    com o trabalho da tela e cria os seus próprios dados.
+  - *End-to-end:* poucos percursos que atravessam ecrãs (por exemplo: registo, conta,
+    transação, relatório). Corre antes das releases ou quando o proprietário decidir.
+  - Existe já `scripts/e2e/` com testes de browser sobre uma base vazia, com um driver
+    próprio (`browser.mjs`), não Playwright. Decidir antes da primeira tela se o
+    conteúdo migra para Playwright ou se convive com ele, para não haver dois drivers.
 - **Validação em browser.** O ADR-0036 diz que a validação integrada em browser ocorre
   depois dos merges, e a memória do proprietário adia a verificação em browser para o
   fim. Confirmar se os testes Playwright de cada tela entram já no seu PR ou só no fim
