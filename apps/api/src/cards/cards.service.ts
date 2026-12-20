@@ -418,7 +418,6 @@ export class CardsService {
     return card ? this.resolveStatement(card.id, date, client) : undefined;
   }
 
-  /** Encontra — ou cria — a fatura de um ciclo já calculado. Idempotente. */
   /**
    * Resolves (creating the missing ones) the statements of several cycles in two
    * queries, for a purchase in installments (PRF-003, #156). The card lock must
@@ -456,6 +455,7 @@ export class CardsService {
     });
   }
 
+  /** Encontra — ou cria — a fatura de um ciclo já calculado. Idempotente. */
   async resolveStatementForCycle(
     cardId: string,
     cycle: StatementCycle,
