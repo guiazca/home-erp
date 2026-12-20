@@ -125,7 +125,7 @@ describe('AccountsPage', () => {
 
     fireEvent.click(within(row).getByRole('button', { name: 'Editar' }));
     fireEvent.change(await screen.findByLabelText('Saldo inicial', { selector: '#ae-balance' }), { target: { value: '25,50' } });
-    fireEvent.change(screen.getByLabelText('Instituição', { selector: '#ae-institution' }), { target: { value: 'Outro Banco' } });
+    fireEvent.change(screen.getByLabelText('Instituição'), { target: { value: 'Outro Banco' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.path === '/accounts/a1')).toBe(true));
     const sent = calls.find((c) => c.method === 'PATCH')!;

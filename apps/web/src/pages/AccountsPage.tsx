@@ -1,6 +1,7 @@
-import { ConfirmDialog, DecimalInput, ErrorAlert, UnsavedChangesGuard } from '../ui';
+import { Alert, Button, ConfirmDialog, DecimalInput, ErrorAlert, SelectField, TextField, UnsavedChangesGuard } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Account, type Me } from '../lib/api';
 import { formatMoney, isNegative, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
@@ -8,27 +9,10 @@ import { StatusBadge } from '../lib/StatusBadge';
 import { PersonSelect, personName, usePeople } from '../lib/people';
 import { canWrite } from '../lib/permissions';
 
-const TYPE_LABELS: Record<string, string> = {
-  CHECKING: 'Conta corrente',
-  SAVINGS: 'Poupança',
-  CASH: 'Dinheiro',
-  DIGITAL: 'Conta digital',
-  WALLET: 'Carteira',
-  CREDIT_CARD: 'Cartão de crédito',
-  LOAN: 'Empréstimo',
-  MORTGAGE: 'Crédito habitação',
-  OTHER: 'Outro',
-};
-
-const ACCOUNT_TYPES = [
-  { value: 'CHECKING', label: 'Conta corrente', kind: 'ASSET' },
-  { value: 'SAVINGS', label: 'Poupança', kind: 'ASSET' },
-  { value: 'CASH', label: 'Dinheiro', kind: 'ASSET' },
-  { value: 'DIGITAL', label: 'Conta digital', kind: 'ASSET' },
-  { value: 'WALLET', label: 'Carteira', kind: 'ASSET' },
-] as const;
+const ACCOUNT_TYPES = ['CHECKING', 'SAVINGS', 'CASH', 'DIGITAL', 'WALLET'] as const;
 
 export function AccountsPage({ me }: { me: Me }) {
+  const { t } = useTranslation('accounts');
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
@@ -74,7 +58,7 @@ export function AccountsPage({ me }: { me: Me }) {
 
   const error = create.error instanceof ApiError ? create.error.problem : null;
 
-  if (isLoading) return <div className="empty">A carregar…</div>;
+  if (isLoading) return <div className="empty">{t('loading')}</div>;
 
   // Cartões alimentação não são contas bancárias: têm a sua própria página.
   const assets = accounts?.filter((a) => a.kind === 'ASSET' && a.type !== 'MEAL_BENEFIT') ?? [];
@@ -83,11 +67,11 @@ export function AccountsPage({ me }: { me: Me }) {
   return (
     <>
       <div className="page-header">
-        <h1>Contas</h1>
+        <h1>{t('title')}</h1>
         {canWrite(me) && (
-          <button onClick={() => setShowForm(!showForm)}>
-            {showForm ? 'Cancelar' : 'Nova conta'}
-          </button>
+          <Button variant={showForm ? 'secondary' : 'primary'} onClick={() => setShowForm(!showForm)}>
+            {showForm ? t('cancel') : t('newAccount')}
+          </Button>
         )}
       </div>
 
@@ -102,67 +86,48 @@ export function AccountsPage({ me }: { me: Me }) {
             create.mutate();
           }}
         >
-          {error && (
-            <div className="alert alert--error" role="alert">
-              {error.detail ?? error.title}
-            </div>
-          )}
+          {error && <Alert>{error.detail ?? error.title}</Alert>}
 
           <div className="form-row">
+            <TextField
+              label={t('form.name')}
+              value={name}
+              onChange={setName}
+              required
+              placeholder={t('form.namePlaceholder')}
+            />
+            <SelectField label={t('form.type')} value={type} onChange={setType}>
+              {ACCOUNT_TYPES.map((value) => (
+                <option key={value} value={value}>
+                  {t(`types.${value}`)}
+                </option>
+              ))}
+            </SelectField>
+            <TextField
+              label={t('form.institution')}
+              value={institutionName}
+              onChange={setInstitutionName}
+              maxLength={100}
+              placeholder={t('form.institutionPlaceholder')}
+            />
+            <TextField
+              label={t('form.currency')}
+              value={currency}
+              onChange={(v) => setCurrency(v.toUpperCase())}
+              maxLength={3}
+              required
+              pattern="[A-Za-z]{3}"
+            />
+            <TextField
+              label={t('form.country')}
+              value={country}
+              onChange={(v) => setCountry(v.toUpperCase())}
+              maxLength={2}
+              placeholder="PT"
+            />
+            <PersonSelect label={t('form.holder')} value={holderPersonId} onChange={setHolder} />
             <div className="field">
-              <label htmlFor="acc-name">Nome</label>
-              <input
-                id="acc-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                placeholder="Conta Corrente"
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="acc-type">Tipo</label>
-              <select id="acc-type" value={type} onChange={(e) => setType(e.target.value)}>
-                {ACCOUNT_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="acc-institution">Instituição</label>
-              <input
-                id="acc-institution"
-                value={institutionName}
-                onChange={(e) => setInstitutionName(e.target.value)}
-                maxLength={100}
-                placeholder="Millennium BCP"
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="acc-currency">Moeda</label>
-              <input
-                id="acc-currency"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value.toUpperCase())}
-                maxLength={3}
-                required
-                pattern="[A-Za-z]{3}"
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="acc-country">País</label>
-              <input
-                id="acc-country"
-                value={country}
-                onChange={(e) => setCountry(e.target.value.toUpperCase())}
-                maxLength={2}
-                placeholder="PT"
-              />
-            </div>
-            <PersonSelect label="Titular" value={holderPersonId} onChange={setHolder} />
-            <div className="field">
-              <label htmlFor="acc-balance">Saldo inicial</label>
+              <label htmlFor="acc-balance">{t('form.openingBalance')}</label>
               <DecimalInput
                 id="acc-balance"
                 value={openingBalance}
@@ -173,9 +138,9 @@ export function AccountsPage({ me }: { me: Me }) {
             </div>
           </div>
 
-          <button type="submit" disabled={create.isPending}>
-            {create.isPending ? 'A criar…' : 'Criar conta'}
-          </button>
+          <Button type="submit" busy={create.isPending} busyLabel={t('form.creating')}>
+            {t('form.create')}
+          </Button>
         </form>
         </>
       )}
@@ -186,24 +151,24 @@ export function AccountsPage({ me }: { me: Me }) {
         </div>
       ) : assets.length === 0 && liabilities.length === 0 ? (
         <div className="card empty">
-          <p>Ainda não há contas.</p>
-          <p className="small">Crie a primeira para começar a registar movimentos.</p>
+          <p>{t('empty.title')}</p>
+          <p className="small">{t('empty.hint')}</p>
         </div>
       ) : (
         <div className="stack">
           <section className="card">
-            <h2>Ativos</h2>
+            <h2>{t('assets.title')}</h2>
             {editing && <AccountEditor key={editing.id} account={editing} onClose={() => setEditing(null)} />}
             <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Conta</th>
-                    <th>Tipo / titular</th>
-                    <th>Instituição</th>
-                    <th>País</th>
-                    <th>Moeda</th>
-                    <th className="num">Saldo</th>
+                    <th>{t('assets.account')}</th>
+                    <th>{t('assets.typeHolder')}</th>
+                    <th>{t('assets.institution')}</th>
+                    <th>{t('assets.country')}</th>
+                    <th>{t('assets.currency')}</th>
+                    <th className="num">{t('assets.balance')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -217,17 +182,17 @@ export function AccountsPage({ me }: { me: Me }) {
 
           {liabilities.length > 0 && (
             <section className="card">
-              <h2>Passivos</h2>
+              <h2>{t('liabilities.title')}</h2>
               <p className="small muted" style={{ marginTop: 0 }}>
-                Saldo negativo significa dívida.
+                {t('liabilities.note')}
               </p>
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Conta</th>
-                      <th>Moeda</th>
-                      <th className="num">Saldo</th>
+                      <th>{t('liabilities.account')}</th>
+                      <th>{t('liabilities.currency')}</th>
+                      <th className="num">{t('liabilities.balance')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -264,6 +229,7 @@ function AccountRow({
   onEdit: (a: Account) => void;
   writable: boolean;
 }) {
+  const { t } = useTranslation('accounts');
   const queryClient = useQueryClient();
   const archived = account.status !== 'ACTIVE';
   const people = usePeople();
@@ -280,15 +246,15 @@ function AccountRow({
   const onToggle = () => setAsking(true);
   const confirmation = asking && (
     <ConfirmDialog
-      title={archived ? `Reativar a conta "${account.name}"?` : `Arquivar a conta "${account.name}"?`}
-      confirmLabel={archived ? 'Reativar' : 'Arquivar'}
+      title={archived ? t('row.reactivateTitle', { name: account.name }) : t('row.archiveTitle', { name: account.name })}
+      confirmLabel={archived ? t('row.reactivate') : t('row.archive')}
       onCancel={() => setAsking(false)}
       onConfirm={() => {
         setAsking(false);
         toggle.mutate();
       }}
     >
-      <p>{archived ? 'Volta a aceitar movimentos.' : 'Deixa de aceitar novos movimentos. O saldo e o histórico mantêm-se e podem ser consultados; pode reativá-la quando quiser.'}</p>
+      <p>{archived ? t('row.reactivateBody') : t('row.archiveBody')}</p>
     </ConfirmDialog>
   );
 
@@ -301,26 +267,26 @@ function AccountRow({
         {/* Ações junto ao nome: ficam visíveis em ecrãs estreitos, onde a tabela faz scroll. */}
         {writable && (
           <div style={{ marginTop: 'var(--space-2)', whiteSpace: 'nowrap' }}>
-            <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onEdit(account)}>
-              Editar
-            </button>{' '}
-            <button className="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
-              {archived ? 'Reativar' : 'Arquivar'}
-            </button>
+            <Button variant="secondary" style={{ padding: '2px 8px' }} onClick={() => onEdit(account)}>
+              {t('row.edit')}
+            </Button>{' '}
+            <Button variant="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
+              {archived ? t('row.reactivate') : t('row.archive')}
+            </Button>
           </div>
         )}
         {confirmation}
         {problem && (
-          <div className="alert alert--error" role="alert" style={{ marginTop: 'var(--space-2)' }}>
-            {problem.detail ?? problem.title}
+          <div style={{ marginTop: 'var(--space-2)' }}>
+            <Alert>{problem.detail ?? problem.title}</Alert>
           </div>
         )}
       </td>
       <td className="muted">
-        {TYPE_LABELS[account.type] ?? account.type}
+        {t(`types.${account.type}`, { defaultValue: account.type })}
         <div className="small">{personName(people.data, account.holderPersonId ?? null)}</div>
       </td>
-      <td className="muted">{account.institutionName ?? '—'}</td>
+      <td className="muted">{account.institutionName ?? t('row.noInstitution')}</td>
       <td className="muted">{account.country ?? '—'}</td>
       <td className="muted">{account.currency}</td>
       <td className={`num ${isNegative(account.currentBalance ?? account.balance) ? 'negative' : ''}`}>
@@ -331,6 +297,7 @@ function AccountRow({
 }
 
 function AccountEditor({ account, onClose }: { account: Account; onClose: () => void }) {
+  const { t } = useTranslation('accounts');
   const queryClient = useQueryClient();
   const [name, setName] = useState(account.name);
   const [notes, setNotes] = useState(account.notes ?? '');
@@ -380,50 +347,36 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
         save.mutate();
       }}
     >
-      <h2 style={{ marginTop: 0 }}>Editar conta</h2>
+      <h2 style={{ marginTop: 0 }}>{t('editor.title')}</h2>
       {isConflict && (
-        <div className="alert alert--error" role="alert">
-          <strong>Dados desatualizados:</strong> {problem?.detail ?? 'Esta conta foi alterada noutro lugar.'}
+        <Alert>
+          <strong>{t('editor.conflictTitle')}</strong> {problem?.detail ?? t('editor.conflictDefault')}
           <br />
-          <button
-            type="button"
-            className="secondary"
-            style={{ marginTop: 'var(--space-2)' }}
-            onClick={() => {
-              onClose();
-            }}
-          >
-            Fechar e recarregar
-          </button>
-        </div>
+          <Button variant="secondary" style={{ marginTop: 'var(--space-2)' }} onClick={onClose}>
+            {t('editor.conflictClose')}
+          </Button>
+        </Alert>
       )}
-      {problem && !isConflict && (
-        <div className="alert alert--error" role="alert">
-          {problem.detail ?? problem.title}
-        </div>
-      )}
+      {problem && !isConflict && <Alert>{problem.detail ?? problem.title}</Alert>}
       <div className="form-row">
-        <div className="field">
-          <label htmlFor="ae-name">Nome</label>
-          <input id="ae-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
-        </div>
-        <div className="field">
-          <label htmlFor="ae-notes">Notas</label>
-          <input id="ae-notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} />
-        </div>
-        <div className="field">
-          <label htmlFor="ae-institution">Instituição</label>
-          <input
-            id="ae-institution"
-            value={institutionName}
-            onChange={(e) => setInstitutionName(e.target.value)}
-            maxLength={100}
-          />
-        </div>
-        <PersonSelect label="Titular" value={holderPersonId} onChange={setHolder} />
+        <TextField
+          label={t('editor.name')}
+          value={name}
+          onChange={setName}
+          required
+          maxLength={100}
+        />
+        <TextField label={t('editor.notes')} value={notes} onChange={setNotes} maxLength={1000} />
+        <TextField
+          label={t('editor.institution')}
+          value={institutionName}
+          onChange={setInstitutionName}
+          maxLength={100}
+        />
+        <PersonSelect label={t('editor.holder')} value={holderPersonId} onChange={setHolder} />
         {canEditBalance && (
           <div className="field">
-            <label htmlFor="ae-balance">Saldo inicial</label>
+            <label htmlFor="ae-balance">{t('editor.openingBalance')}</label>
             <DecimalInput
               id="ae-balance"
               value={openingBalance}
@@ -435,18 +388,13 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
           </div>
         )}
       </div>
-      <p className="small muted">
-        A moeda e o tipo não se alteram.{' '}
-        {canEditBalance
-          ? 'O saldo inicial pode ser alterado enquanto a conta não tem movimentos.'
-          : 'O saldo inicial já não se altera: a conta tem movimentos e reescreveria o histórico.'}
-      </p>
-      <button type="submit" disabled={save.isPending || !name.trim()}>
-        {save.isPending ? 'A guardar…' : 'Guardar'}
-      </button>{' '}
-      <button type="button" className="secondary" onClick={onClose}>
-        Cancelar
-      </button>
+      <p className="small muted">{canEditBalance ? t('editor.hintEditable') : t('editor.hintLocked')}</p>
+      <Button type="submit" busy={save.isPending} busyLabel={t('editor.saving')} disabled={!name.trim()}>
+        {t('editor.save')}
+      </Button>{' '}
+      <Button variant="secondary" onClick={onClose}>
+        {t('cancel')}
+      </Button>
     </form>
     </>
   );
@@ -454,12 +402,13 @@ function AccountEditor({ account, onClose }: { account: Account; onClose: () => 
 
 /** Today's balance; the projected one is shown only when movements dated after today make them differ. */
 function BalanceCell({ account, locale }: { account: Account; locale: string }) {
+  const { t } = useTranslation('accounts');
   const current = account.currentBalance ?? account.balance;
   return (
     <>
       {formatMoney(current, account.currency, locale)}
       {current !== account.balance && (
-        <div className="small muted">previsto {formatMoney(account.balance, account.currency, locale)}</div>
+        <div className="small muted">{t('row.forecast', { balance: formatMoney(account.balance, account.currency, locale) })}</div>
       )}
     </>
   );
