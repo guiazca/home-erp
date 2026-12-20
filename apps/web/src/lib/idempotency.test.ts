@@ -61,10 +61,9 @@ describe('translateError', () => {
     );
   });
 
-  // DEFEITO CONHECIDO (não corrigido nesta PR): translateError põe o título em minúsculas
-  // antes de o devolver, por isso o ecrã mostra «pedido inválido». Quando for corrigido,
-  // este teste passa a falhar: trocar `it.fails` por `it`.
-  it.fails('sem detalhe devolve o título tal como a API o enviou', () => {
+  // Regression: translateError lowercased the title to compare it and then returned the
+  // lowercased copy, so the screen showed «pedido inválido».
+  it('sem detalhe devolve o título tal como a API o enviou', () => {
     expect(translateError({ status: 400, title: 'Pedido inválido' })).toBe('Pedido inválido');
   });
 
