@@ -1,0 +1,102 @@
+{
+  "title": "Contas de serviços",
+  "newProvider": "Novo fornecedor",
+  "cancel": "Cancelar",
+  "intro": "Registe as faturas de eletricidade, água, gás, internet… com o consumo. O histórico mostra o preço médio por unidade e a comparação separa quanto da variação veio do consumo e quanto do preço, quando as faturas têm linhas detalhadas.",
+  "serviceTypes": {
+    "electricity": "Eletricidade",
+    "water": "Água",
+    "gas": "Gás",
+    "telecom": "Telecomunicações",
+    "insurance": "Seguros",
+    "school": "Escola",
+    "other": "Outro"
+  },
+  "empty": {
+    "title": "Ainda não há fornecedores.",
+    "hint": "Crie o primeiro (ex.: o fornecedor de eletricidade) para registar as suas faturas."
+  },
+  "provider": {
+    "label": "Fornecedor",
+    "option": "{{name}} — {{service}}"
+  },
+  "providerForm": {
+    "title": "Novo fornecedor",
+    "name": "Nome",
+    "serviceType": "Tipo de serviço",
+    "country": "País",
+    "create": "Criar fornecedor",
+    "creating": "A criar…"
+  },
+  "bills": {
+    "register": "Registar fatura",
+    "empty": "Ainda não há faturas deste fornecedor.",
+    "loading": "A carregar faturas…",
+    "loadError": "Não foi possível carregar as faturas.",
+    "retry": "Tentar novamente",
+    "period": "Período",
+    "total": "Total",
+    "consumption": "Consumo",
+    "averagePrice": "Preço médio / unid.",
+    "relativeCost": "Custo relativo",
+    "creditBadge": "Crédito do fornecedor · informativo",
+    "pendingSettlement": "Regularização pendente",
+    "returnedAmounts": "Valores devolvidos",
+    "settlementLabel": "{{status}} na fatura de {{date}}",
+    "payments": "Pagamentos",
+    "paymentsLabel": "Pagamentos da fatura de {{date}}",
+    "moreError": "Não foi possível carregar mais faturas. As linhas acima continuam válidas.",
+    "showMore": "Mostrar mais",
+    "loadingMore": "A carregar…"
+  },
+  "compare": {
+    "title": "Comparar períodos",
+    "bill": "Fatura",
+    "compareWith": "Comparar com",
+    "previousBill": "Fatura anterior",
+    "choose": "Escolher…",
+    "genericError": "Erro.",
+    "reference": "Anterior / referência",
+    "current": "Atual",
+    "difference": "Diferença",
+    "period": "Período",
+    "cost": "Custo",
+    "consumption": "Consumo",
+    "noDecomposition": "Sem decomposição",
+    "differenceCaption": "De onde veio a diferença de custo",
+    "consumptionEffect": "Por consumo (a preço constante)",
+    "priceEffect": "Por preço unitário (a consumo constante)",
+    "taxEffect": "Por impostos e taxas",
+    "unexplained": "Não atribuído"
+  },
+  "billForm": {
+    "title": "Registar fatura — {{provider}}",
+    "periodStart": "Início do período",
+    "periodEnd": "Fim do período",
+    "issueDate": "Data de emissão",
+    "dueDate": "Vencimento",
+    "lineLabel": "{{label}} ({{currency}}, opcional)",
+    "contract": "Contrato (opcional)",
+    "noContract": "Sem contrato",
+    "total": "Total",
+    "currency": "Moeda",
+    "billNumber": "N.º da fatura (opcional)",
+    "consumption": "Consumo (opcional)",
+    "unit": "Unidade",
+    "readingKind": "Tipo de leitura",
+    "notIndicated": "Não indicada",
+    "actual": "Real",
+    "estimated": "Estimada",
+    "previousReading": "Leitura anterior",
+    "currentReading": "Leitura atual",
+    "note": "Sem consumo, só é possível comparar valores totais; com consumo, a comparação separa o efeito do consumo do efeito do preço.",
+    "submit": "Registar fatura",
+    "submitting": "A registar…"
+  },
+  "lineTypes": {
+    "ENERGY": "Consumo",
+    "TAX": "Impostos",
+    "FIXED_FEE": "Taxa fixa",
+    "OTHER": "Outros encargos"
+  }
+}
