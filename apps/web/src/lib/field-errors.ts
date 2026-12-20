@@ -1,4 +1,5 @@
 import { ApiError } from './api';
+import { translatedFieldMessages } from './problem-text';
 
 /**
  * Messages of a validation problem, keyed by the field they belong to (#153).
@@ -7,9 +8,8 @@ import { ApiError } from './api';
  */
 export function fieldErrorsOf(error: unknown): Record<string, string> {
   if (!(error instanceof ApiError)) return {};
-  const errors = error.problem.errors ?? {};
   return Object.fromEntries(
-    Object.entries(errors)
+    Object.entries(translatedFieldMessages(error.problem))
       .map(([field, messages]) => [field, messages.join(' ')] as const)
       .filter(([, message]) => message.length > 0),
   );
