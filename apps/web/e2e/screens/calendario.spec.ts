@@ -71,3 +71,19 @@ test('uma falha ao carregar o calendário é dita, não mostra um ecrã vazio', 
   await expect(page.getByText('Falha fictícia do servidor.', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Nada por resolver.', { exact: true })).toHaveCount(0);
 });
+
+test('o calendário muda de mês e abre o detalhe do evento', async ({ page }) => {
+  await login(page);
+  await page.goto('/calendario');
+  const monthTitle = page.locator('#month-title');
+  const current = await monthTitle.textContent();
+
+  await page.getByRole('button', { name: 'Mês seguinte', exact: true }).click();
+  await expect(monthTitle).not.toHaveText(current ?? '');
+  await page.getByRole('button', { name: 'Mês anterior', exact: true }).click();
+  await expect(monthTitle).toHaveText(current ?? '');
+
+  // The event written by the first case is on today, which is the month shown at load.
+  await page.getByRole('button', { name: new RegExp(EVENT) }).first().click();
+  await expect(page.getByRole('region', { name: `Detalhe: ${EVENT}` })).toBeVisible();
+});
