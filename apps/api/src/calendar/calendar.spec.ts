@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { occurrences } from './occurrences';
-import { paymentStatus, totalsByCurrency, withTerminalStatusFlags, type CalendarEvent } from './events';
+import { deadlineAlerts, noticeDeadline, paymentStatus, totalsByCurrency, withTerminalStatusFlags, type CalendarEvent } from './events';
 import { formatIso, parseIso } from '../shared/dates';
 
 const d = parseIso;
@@ -109,5 +109,63 @@ describe('terminal statuses (ADR-0033)', () => {
       event({ status: 'OVERDUE', amount: null, outstanding: null }),
     ];
     expect(totalsByCurrency(list.map(withTerminalStatusFlags))).toEqual(totalsByCurrency(list));
+  });
+});
+
+describe('noticeDeadline', () => {
+  it('counts the notice back from the lock-in end, and names that reference', () => {
+    expect(noticeDeadline({ lockInUntil: d('2027-03-31'), endDate: d('2028-01-01'), noticePeriodDays: 30 })).toEqual({
+      reference: d('2027-03-31'), basis: 'LOCK_IN', date: d('2027-03-01'),
+    });
+  });
+
+  it('falls back to the contract end when there is no lock-in', () => {
+    expect(noticeDeadline({ lockInUntil: null, endDate: d('2027-12-31'), noticePeriodDays: 60 })).toEqual({
+      reference: d('2027-12-31'), basis: 'END', date: d('2027-11-01'),
+    });
+  });
+
+  it('invents nothing: no notice period, or no reference date, means no deadline', () => {
+    expect(noticeDeadline({ lockInUntil: d('2027-03-31'), endDate: null, noticePeriodDays: null })).toBeNull();
+    expect(noticeDeadline({ lockInUntil: null, endDate: null, noticePeriodDays: 30 })).toBeNull();
+  });
+
+  it('crosses the year and handles a zero-day notice', () => {
+    expect(noticeDeadline({ lockInUntil: d('2027-01-10'), endDate: null, noticePeriodDays: 15 })?.date).toEqual(d('2026-12-26'));
+    expect(noticeDeadline({ lockInUntil: null, endDate: d('2028-02-29'), noticePeriodDays: 0 })?.date).toEqual(d('2028-02-29'));
+  });
+});
+
+describe('deadlineAlerts', () => {
+  const base = (extra: Partial<CalendarEvent>): CalendarEvent => ({
+    id: 'x', source: 'BILL', date: '2026-11-28', title: 't', detail: null, status: 'CONFIRMED', direction: 'OUT',
+    amount: '10', outstanding: '10', currency: 'EUR', countsInTotal: true, personId: null, link: '/', ...extra,
+  });
+
+  it('alerts overdue and due-soon money, with days left, and nothing else', () => {
+    const alerts = deadlineAlerts([
+      base({ id: 'overdue', date: '2026-11-20', status: 'OVERDUE' }),
+      base({ id: 'soon', date: '2026-11-28' }),
+      base({ id: 'far', date: '2026-12-20' }),
+      base({ id: 'paid', date: '2026-11-27', status: 'PAID', countsInTotal: false, outstanding: '0' }),
+      base({ id: 'info', date: '2026-11-27', direction: 'NONE', status: 'INFO', countsInTotal: false, outstanding: null }),
+      base({ id: 'income', date: '2026-11-27', direction: 'IN' }),
+      base({ id: 'benefit', date: '2026-11-27', paidWithBenefit: true }),
+      base({ id: 'partial', date: '2026-11-30', status: 'PARTIALLY_PAID', outstanding: '4' }),
+      base({ id: 'inside-card', date: '2026-11-27', countsInTotal: false }),
+    ], '2026-11-26', 7);
+    expect(alerts.map((a) => [a.id, a.daysLeft])).toEqual([['overdue', -6], ['soon', 2], ['partial', 4]]);
+    expect(alerts[0]).toMatchObject({ status: 'OVERDUE', outstanding: '10', currency: 'EUR' });
+  });
+
+  it('keeps money with no known figure visible: a deadline is still a deadline', () => {
+    const [alert] = deadlineAlerts([base({ id: 'no-amount', amount: null, outstanding: null, currency: null, date: '2026-11-27' })], '2026-11-26', 7);
+    expect(alert).toMatchObject({ id: 'no-amount', outstanding: null, currency: null, daysLeft: 1 });
+  });
+
+  it('respects the look-ahead and counts days across month and year ends', () => {
+    expect(deadlineAlerts([base({ date: '2027-01-02' })], '2026-12-31', 2)).toHaveLength(1);
+    expect(deadlineAlerts([base({ date: '2027-01-03' })], '2026-12-31', 2)).toHaveLength(0);
+    expect(deadlineAlerts([base({ date: '2027-01-02' })], '2026-12-31', 2)[0]?.daysLeft).toBe(2);
   });
 });

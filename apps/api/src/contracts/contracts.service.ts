@@ -32,6 +32,7 @@ export interface ContractInput {
   noticePeriodDays?: number | null;
   isActive?: boolean;
   notes?: string | null;
+  documentUrl?: string | null;
   /** From when changed price terms apply (D13); default today. */
   priceEffectiveFrom?: string;
   /** Accepts that a past date re-compares periods already seen. */
@@ -162,6 +163,7 @@ export class ContractsService {
       noticePeriodDays: c.noticePeriodDays,
       isActive: c.isActive,
       notes: c.notes,
+      documentUrl: c.documentUrl,
     }));
   }
 
@@ -198,6 +200,7 @@ export class ContractsService {
           autoRenew: input.autoRenew ?? false,
           noticePeriodDays: input.noticePeriodDays ?? null,
           notes: input.notes?.trim() || null,
+          documentUrl: input.documentUrl?.trim() || null,
         },
       });
       await tx.contractPriceVersion.create({
@@ -259,6 +262,7 @@ export class ContractsService {
     if (input.noticePeriodDays !== undefined) data.noticePeriodDays = input.noticePeriodDays;
     if (input.isActive !== undefined) data.isActive = input.isActive;
     if (input.notes !== undefined) data.notes = input.notes?.trim() || null;
+    if (input.documentUrl !== undefined) data.documentUrl = input.documentUrl?.trim() || null;
 
     const priceFrom = await this.prisma.$transaction(async (tx) => {
       if (movesBase) {
