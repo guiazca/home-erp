@@ -1,6 +1,7 @@
 import { canWrite } from '../lib/permissions';
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ApiError, api, type Me, type Transaction } from '../lib/api';
 import {
@@ -25,12 +26,13 @@ import { DiscardCharge } from './DiscardCharge';
  * Calendário financeiro. A API calcula os eventos, os estados e os totais a
  * partir das origens; este ecrã apresenta-os e só edita eventos manuais.
  */
-const WEEKDAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 const UPCOMING_DAYS = 60;
 /** As far back as one request allows (400 days): nothing overdue drops out after two months. */
 const OVERDUE_DAYS = 400 - UPCOMING_DAYS;
 
 export function CalendarPage({ me }: { me: Me }) {
+  const { t } = useTranslation('calendar');
   const locale = me.household.locale;
   const [month, setMonth] = useState(todayIso().slice(0, 7));
   const [filters, setFilters] = useState({ personId: '', source: '', status: '', currency: '' });
@@ -79,48 +81,86 @@ export function CalendarPage({ me }: { me: Me }) {
   return (
     <>
       <div className="page-header">
-        <h1>Calendário</h1>
+        <h1>{t('title')}</h1>
         {canWrite(me) && (
-          <Button onClick={() => { setSelected(null); setEditing(editing === 'new' ? null : 'new'); }} aria-expanded={editing === 'new'}>
-            Novo evento
+          <Button
+            onClick={() => {
+              setSelected(null);
+              setEditing(editing === 'new' ? null : 'new');
+            }}
+            aria-expanded={editing === 'new'}
+          >
+            {t('newEvent')}
           </Button>
         )}
       </div>
-      <p className="muted small">
-        Vencimentos calculados a partir dos seus registos, mais os eventos que escrever. O calendário não cria despesas nem faz
-        pagamentos, e não inventa datas fiscais nem valores. Fuso: {monthView.data?.timezone ?? me.household.timezone}.
-      </p>
+      <p className="muted small">{t('intro', { timezone: monthView.data?.timezone ?? me.household.timezone })}</p>
 
-      {editing && <EventForm key={editing} me={me} eventId={editing === 'new' ? null : editing} onDone={() => { setEditing(null); setSelected(null); }} />}
+      {editing && (
+        <EventForm
+          key={editing}
+          me={me}
+          eventId={editing === 'new' ? null : editing}
+          onDone={() => {
+            setEditing(null);
+            setSelected(null);
+          }}
+        />
+      )}
 
-      <div className="card form-row" role="group" aria-label="Filtros">
-        <PersonSelect label="Pessoa" value={filters.personId} onChange={set('personId')} emptyLabel="Todas" />
-        <SelectField label="Tipo" value={filters.source} onChange={set('source')}>
-          <option value="">Todos</option>
-          {Object.entries(SOURCE_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      <div className="card form-row" role="group" aria-label={t('filters.label')}>
+        <PersonSelect label={t('filters.person')} value={filters.personId} onChange={set('personId')} emptyLabel={t('filters.allPeople')} />
+        <SelectField label={t('filters.type')} value={filters.source} onChange={set('source')}>
+          <option value="">{t('filters.all')}</option>
+          {Object.entries(SOURCE_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </SelectField>
-        <SelectField label="Estado" value={filters.status} onChange={set('status')}>
-          <option value="">Todos</option>
-          {Object.entries(STATUS_LABELS).map(([value, s]) => <option key={value} value={value}>{s.label}</option>)}
+        <SelectField label={t('filters.status')} value={filters.status} onChange={set('status')}>
+          <option value="">{t('filters.all')}</option>
+          {Object.entries(STATUS_LABELS).map(([value, s]) => (
+            <option key={value} value={value}>
+              {s.label}
+            </option>
+          ))}
         </SelectField>
-        <TextField label="Moeda" value={filters.currency} onChange={(v) => (v.length === 0 || v.length === 3) ? set('currency')(v.toUpperCase()) : setFilters({ ...filters, currency: v })} maxLength={3} placeholder="Todas" />
+        <TextField
+          label={t('filters.currency')}
+          value={filters.currency}
+          onChange={(v) =>
+            v.length === 0 || v.length === 3 ? set('currency')(v.toUpperCase()) : setFilters({ ...filters, currency: v })
+          }
+          maxLength={3}
+          placeholder={t('filters.allCurrencies')}
+        />
       </div>
 
       {selected && (
         <EventDetail
           me={me}
           event={selected}
-          holder={personName(people.data, selected.personId, 'Agregado')}
+          holder={personName(people.data, selected.personId, t('event.household'))}
           onClose={() => setSelected(null)}
-          onEdit={(id) => { setSelected(null); setEditing(id); }}
+          onEdit={(id) => {
+            setSelected(null);
+            setEditing(id);
+          }}
         />
       )}
 
       <section aria-labelledby="month-title">
         <div className="spread calendar__bar">
-          <Button variant="secondary" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Mês anterior">‹</Button>
-          <h2 id="month-title" aria-live="polite">{monthName}</h2>
-          <Button variant="secondary" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Mês seguinte">›</Button>
+          <Button variant="secondary" onClick={() => setMonth(shiftMonth(month, -1))} aria-label={t('month.previous')}>
+            ‹
+          </Button>
+          <h2 id="month-title" aria-live="polite">
+            {monthName}
+          </h2>
+          <Button variant="secondary" onClick={() => setMonth(shiftMonth(month, 1))} aria-label={t('month.next')}>
+            ›
+          </Button>
         </div>
         <ErrorAlert error={monthView.error} />
         {!monthView.data ? (
@@ -129,32 +169,46 @@ export function CalendarPage({ me }: { me: Me }) {
           <>
             {monthView.data.totalsByCurrency.length > 0 && (
               <div className="grid grid--stats">
-                {monthView.data.totalsByCurrency.map((t) => (
+                {monthView.data.totalsByCurrency.map((total) => (
                   <StatCard
-                    key={t.currency}
-                    label={`Por pagar no mês ${t.currency}`}
-                    value={money(t.toPay, t.currency)}
-                    hint={t.withoutAmount > 0 ? `Mais ${t.withoutAmount} sem valor conhecido` : 'Sem contar duas vezes o que está numa fatura'}
+                    key={total.currency}
+                    label={t('totals.label', { currency: total.currency })}
+                    value={money(total.toPay, total.currency)}
+                    hint={
+                      total.withoutAmount > 0
+                        ? t('totals.hintWithout', { count: total.withoutAmount })
+                        : t('totals.hint')
+                    }
                   />
                 ))}
               </div>
             )}
             <div className="card calendar">
               <table className="calendar__grid">
-                <caption className="visually-hidden">Eventos de {monthName}</caption>
+                <caption className="visually-hidden">{t('month.caption', { month: monthName })}</caption>
                 <thead>
-                  <tr>{WEEKDAYS.map((d) => <th key={d} scope="col">{d}</th>)}</tr>
+                  <tr>
+                    {WEEKDAY_KEYS.map((d) => (
+                      <th key={d} scope="col">
+                        {t(`weekdays.${d}`)}
+                      </th>
+                    ))}
+                  </tr>
                 </thead>
                 <tbody>
                   {monthGrid(month).map((week, i) => (
                     <tr key={i}>
                       {week.map((date, j) => (
-                        <td key={date ?? `pad-${i}-${j}`} className={date === today ? 'calendar__today' : undefined} data-empty={!date || !byDay.has(date) ? '' : undefined}>
+                        <td
+                          key={date ?? `pad-${i}-${j}`}
+                          className={date === today ? 'calendar__today' : undefined}
+                          data-empty={!date || !byDay.has(date) ? '' : undefined}
+                        >
                           {date && (
                             <>
                               <div className="calendar__day">
                                 <time dateTime={date}>{Number(date.slice(8))}</time>
-                                {date === today && <span className="visually-hidden"> (hoje)</span>}
+                                {date === today && <span className="visually-hidden"> {t('month.today')}</span>}
                               </div>
                               <ul>
                                 {(byDay.get(date) ?? []).map((e) => (
@@ -163,7 +217,11 @@ export function CalendarPage({ me }: { me: Me }) {
                                       type="button"
                                       className={`calendar__event calendar__event--${e.status.toLowerCase()}`}
                                       onClick={() => openEvent(e)}
-                                      aria-label={`${e.title}, ${formatDate(e.date, locale)}, ${statusLabel(e)}`}
+                                      aria-label={t('event.aria', {
+                                        title: e.title,
+                                        date: formatDate(e.date, locale),
+                                        status: statusLabel(e),
+                                      })}
                                     >
                                       {e.title}
                                       <span className="calendar__event-status">{statusLabel(e)}</span>
@@ -185,32 +243,47 @@ export function CalendarPage({ me }: { me: Me }) {
       </section>
 
       <section className="card" aria-labelledby="upcoming-title" style={{ marginTop: 'var(--space-4)' }}>
-        <h2 id="upcoming-title">Por resolver: atrasados (até {OVERDUE_DAYS} dias) e próximos {UPCOMING_DAYS} dias</h2>
+        <h2 id="upcoming-title">{t('upcoming.title', { overdue: OVERDUE_DAYS, upcoming: UPCOMING_DAYS })}</h2>
         <ErrorAlert error={upcoming.error} />
         {!upcoming.data ? (
           !upcoming.isError && <Loading />
         ) : pending.length === 0 ? (
-          <p className="empty small">Nada por resolver.</p>
+          <p className="empty small">{t('upcoming.empty')}</p>
         ) : (
           <DataTable
-            caption="Vencimentos por resolver"
+            caption={t('upcoming.caption')}
             rows={pending}
             rowKey={(e) => e.id}
             columns={[
               {
-                header: 'Compromisso',
+                header: t('upcoming.commitment'),
                 cell: (e) => (
                   <>
-                    <button type="button" className="link-button" onClick={() => openEvent(e)}>{e.title}</button>
-                    <div className="small muted">{formatDate(e.date, locale)} · {SOURCE_LABELS[e.source]}{e.countsInTotal || e.direction !== 'OUT' ? '' : e.paidWithBenefit ? ' · cartão alimentação, fora do total' : ' · já contado noutra fatura'}</div>
+                    <button type="button" className="link-button" onClick={() => openEvent(e)}>
+                      {e.title}
+                    </button>
+                    <div className="small muted">
+                      {formatDate(e.date, locale)} · {SOURCE_LABELS[e.source]}
+                      {e.countsInTotal || e.direction !== 'OUT'
+                        ? ''
+                        : e.paidWithBenefit
+                          ? ` · ${t('upcoming.benefitCard')}`
+                          : ` · ${t('upcoming.countedElsewhere')}`}
+                    </div>
                   </>
                 ),
               },
-              { header: 'Estado', cell: (e) => <span className={`badge ${STATUS_LABELS[e.status]?.badge ?? ''}`}>{statusLabel(e)}</span> },
               {
-                header: 'Valor',
+                header: t('upcoming.status'),
+                cell: (e) => <span className={`badge ${STATUS_LABELS[e.status]?.badge ?? ''}`}>{statusLabel(e)}</span>,
+              },
+              {
+                header: t('upcoming.amount'),
                 numeric: true,
-                cell: (e) => (e.outstanding && e.currency ? `${e.direction === 'IN' ? '+' : ''}${money(e.outstanding, e.currency)}` : 'por saber'),
+                cell: (e) =>
+                  e.outstanding && e.currency
+                    ? `${e.direction === 'IN' ? '+' : ''}${money(e.outstanding, e.currency)}`
+                    : t('upcoming.unknown'),
               },
             ]}
           />
@@ -225,7 +298,20 @@ function useRefresh() {
   return () => void queryClient.invalidateQueries({ queryKey: ['calendar'] });
 }
 
-function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: CalendarEvent; holder: string; onClose: () => void; onEdit: (id: string) => void }) {
+function EventDetail({
+  me,
+  event,
+  holder,
+  onClose,
+  onEdit,
+}: {
+  me: Me;
+  event: CalendarEvent;
+  holder: string;
+  onClose: () => void;
+  onEdit: (id: string) => void;
+}) {
+  const { t } = useTranslation('calendar');
   const writable = canWrite(me);
   const locale = me.household.locale;
   const refresh = useRefresh();
@@ -255,13 +341,15 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
   });
   // The server refuses a removal with a paid occurrence (409): then the series can be ended instead.
   const refusedBecausePaid = remove.error instanceof ApiError && remove.error.status === 409;
-  const money = (v: string | null) => (v && event.currency ? formatMoney(v, event.currency, locale) : 'por saber');
+  const money = (v: string | null) => (v && event.currency ? formatMoney(v, event.currency, locale) : t('event.unknown'));
 
   return (
-    <section className="card form-card" aria-label={`Detalhe: ${event.title}`}>
+    <section className="card form-card" aria-label={t('event.detailLabel', { title: event.title })}>
       <div className="spread">
         <h2>{event.title}</h2>
-        <Button variant="secondary" onClick={onClose}>Fechar</Button>
+        <Button variant="secondary" onClick={onClose}>
+          {t('event.close')}
+        </Button>
       </div>
       <p>
         <span className={`badge ${STATUS_LABELS[event.status]?.badge ?? ''}`}>{statusLabel(event)}</span>{' '}
@@ -269,8 +357,10 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
       </p>
       {event.direction !== 'NONE' && (
         <p>
-          Valor: {money(event.amount)}
-          {event.outstanding && event.outstanding !== event.amount ? ` · em falta: ${money(event.outstanding)}` : ''}
+          {t('event.amount', { amount: money(event.amount) })}
+          {event.outstanding && event.outstanding !== event.amount
+            ? t('event.outstanding', { amount: money(event.outstanding) })
+            : ''}
         </p>
       )}
       {event.detail && <p className="small muted">{event.detail}</p>}
@@ -278,39 +368,67 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
       {event.manual ? (
         <>
           {writable && (
-          <div className="row">
-            {event.status !== 'PAID' && <Button onClick={() => occurrence.mutate({ status: 'PAID' })} busy={occurrence.isPending}>Marcar como concluído</Button>}
-            {(event.status === 'PAID' || event.status === 'CANCELLED') && <Button variant="secondary" onClick={() => occurrence.mutate({ status: null })}>Reabrir</Button>}
-            {event.status !== 'CANCELLED' && <Button variant="secondary" onClick={() => occurrence.mutate({ status: 'CANCELLED' })}>Cancelar esta data</Button>}
-            <Button variant="secondary" onClick={() => onEdit(event.manual!.eventId)}>{event.manual.recurring ? 'Editar a série' : 'Editar'}</Button>
-          </div>
+            <div className="row">
+              {event.status !== 'PAID' && (
+                <Button onClick={() => occurrence.mutate({ status: 'PAID' })} busy={occurrence.isPending}>
+                  {t('event.markDone')}
+                </Button>
+              )}
+              {(event.status === 'PAID' || event.status === 'CANCELLED') && (
+                <Button variant="secondary" onClick={() => occurrence.mutate({ status: null })}>
+                  {t('event.reopen')}
+                </Button>
+              )}
+              {event.status !== 'CANCELLED' && (
+                <Button variant="secondary" onClick={() => occurrence.mutate({ status: 'CANCELLED' })}>
+                  {t('event.cancelDate')}
+                </Button>
+              )}
+              <Button variant="secondary" onClick={() => onEdit(event.manual!.eventId)}>
+                {event.manual.recurring ? t('event.editSeries') : t('event.edit')}
+              </Button>
+            </div>
           )}
           {writable && (
-          <div className="form-row">
-            <TextField label="Mudar só esta data para" type="date" value={newDate} onChange={setNewDate} />
-            <div className="field" style={{ justifyContent: 'flex-end' }}>
-              <Button variant="secondary" disabled={!newDate || newDate === event.date} onClick={() => occurrence.mutate({ movedTo: newDate })}>Mover</Button>
+            <div className="form-row">
+              <TextField label={t('event.moveLabel')} type="date" value={newDate} onChange={setNewDate} />
+              <div className="field" style={{ justifyContent: 'flex-end' }}>
+                <Button
+                  variant="secondary"
+                  disabled={!newDate || newDate === event.date}
+                  onClick={() => occurrence.mutate({ movedTo: newDate })}
+                >
+                  {t('event.move')}
+                </Button>
+              </div>
             </div>
-          </div>
           )}
           {writable && (
             <div className="row">
               {!confirmingRemoval ? (
-                <Button variant="secondary" onClick={() => setConfirmingRemoval(true)}>Remover evento</Button>
+                <Button variant="secondary" onClick={() => setConfirmingRemoval(true)}>
+                  {t('event.remove')}
+                </Button>
               ) : (
                 <>
-                  <span>Remover «{event.title}»? Não se pode desfazer.</span>
-                  <Button variant="secondary" onClick={() => remove.mutate()} busy={remove.isPending}>Confirmar remoção</Button>
-                  <Button variant="secondary" onClick={() => setConfirmingRemoval(false)}>Não remover</Button>
+                  <span>{t('event.removeConfirm', { title: event.title })}</span>
+                  <Button variant="secondary" onClick={() => remove.mutate()} busy={remove.isPending}>
+                    {t('event.confirmRemove')}
+                  </Button>
+                  <Button variant="secondary" onClick={() => setConfirmingRemoval(false)}>
+                    {t('event.keep')}
+                  </Button>
                 </>
               )}
               {refusedBecausePaid && (
-                <Button variant="secondary" onClick={() => endSeries.mutate()} busy={endSeries.isPending}>Terminar a série</Button>
+                <Button variant="secondary" onClick={() => endSeries.mutate()} busy={endSeries.isPending}>
+                  {t('event.endSeries')}
+                </Button>
               )}
             </div>
           )}
           {writable && <ErrorAlert error={remove.error ?? endSeries.error} />}
-          <p className="small muted">Marcar como concluído não regista nenhuma despesa.</p>
+          <p className="small muted">{t('event.noExpense')}</p>
         </>
       ) : (
         <>
@@ -319,13 +437,17 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
               {writable && (
                 <>
                   <MatchCharge me={me} event={event} onDone={onClose} />
-                  <p className="small muted">Se esta cobrança não vai chegar, descarte-a:</p>
-                  <DiscardCharge chargeId={event.expectedChargeId} label={`${event.title} de ${formatDate(event.date, locale)}`} onDone={onClose} />
+                  <p className="small muted">{t('event.discardHint')}</p>
+                  <DiscardCharge
+                    chargeId={event.expectedChargeId}
+                    label={`${event.title} de ${formatDate(event.date, locale)}`}
+                    onDone={onClose}
+                  />
                 </>
               )}
             </>
           )}
-          <Link to={event.link}>Ir para a origem</Link>
+          <Link to={event.link}>{t('event.goToSource')}</Link>
         </>
       )}
     </section>
@@ -334,6 +456,7 @@ function EventDetail({ me, event, holder, onClose, onEdit }: { me: Me; event: Ca
 
 /** Says which recorded movement paid an expected charge. It creates nothing. */
 export function MatchCharge({ me, event, onDone }: { me: Me; event: CalendarEvent; onDone: () => void }) {
+  const { t } = useTranslation('calendar');
   const locale = me.household.locale;
   const refresh = useRefresh();
   const [transactionId, setTransaction] = useState('');
@@ -355,28 +478,28 @@ export function MatchCharge({ me, event, onDone }: { me: Me; event: CalendarEven
     },
   });
   const options = (recent.data?.pages.flatMap((page) => page.items) ?? []).filter(
-    (t) => t.currency === event.currency && (t.kind === 'EXPENSE' || t.kind === 'INCOME') && !t.reversalOfId,
+    (tx) => tx.currency === event.currency && (tx.kind === 'EXPENSE' || tx.kind === 'INCOME') && !tx.reversalOfId,
   );
   return (
     <div className="form-row">
-      <SelectField label="Já foi pago? Escolha o movimento" value={transactionId} onChange={setTransaction}>
-        <option value="">Escolher…</option>
-        {options.map((t) => (
-          <option key={t.id} value={t.id}>
-            {formatDate(t.date, locale)} · {t.description} · {formatMoney(t.amount, t.currency, locale)}
+      <SelectField label={t('match.label')} value={transactionId} onChange={setTransaction}>
+        <option value="">{t('match.choose')}</option>
+        {options.map((tx) => (
+          <option key={tx.id} value={tx.id}>
+            {formatDate(tx.date, locale)} · {tx.description} · {formatMoney(tx.amount, tx.currency, locale)}
           </option>
         ))}
       </SelectField>
       <div className="field" style={{ justifyContent: 'flex-end' }}>
         <Button variant="secondary" disabled={!transactionId} busy={match.isPending} onClick={() => match.mutate()}>
-          Ligar ao pagamento
+          {t('match.link')}
         </Button>
       </div>
       <ErrorAlert error={match.error} />
       {recent.hasNextPage && (
         <div className="field" style={{ justifyContent: 'flex-end' }}>
           <Button variant="secondary" busy={recent.isFetchingNextPage} onClick={() => void recent.fetchNextPage()}>
-            Mais movimentos
+            {t('match.more')}
           </Button>
         </div>
       )}
@@ -411,6 +534,7 @@ export function EventForm({ me, eventId, onDone }: { me: Me; eventId: string | n
 }
 
 function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string | null; event: ManualEvent | null; onDone: () => void }) {
+  const { t } = useTranslation('calendar');
   const refresh = useRefresh();
   const [idempotencyKey] = useState(newIdempotencyKey);
   const [storedAmount] = useState(() => (event ? amountFieldText(event.amount, event.currency ?? me.household.baseCurrency) : ''));
@@ -456,49 +580,57 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
 
   const dirty = useIsDirty([JSON.stringify(f)]);
   return (
-    <FormCard dirty={dirty}
-      title={eventId ? 'Editar evento' : 'Novo evento'}
-      hint="Escreva as datas que conhece (por exemplo o prazo do IRS ou do IRPF). Nada é preenchido automaticamente."
+    <FormCard
+      dirty={dirty}
+      title={eventId ? t('form.editTitle') : t('form.newTitle')}
+      hint={t('form.hint')}
       pending={save.isPending}
       error={save.error}
       onSubmit={() => save.mutate(false)}
       onCancel={onDone}
     >
       <div className="form-row">
-        <TextField label="Título" value={f.title} onChange={set('title')} required maxLength={140} />
-        <SelectField label="Categoria" value={f.kind} onChange={set('kind')}>
-          <option value="TAX">Obrigação fiscal</option>
-          <option value="INSURANCE">Seguro</option>
-          <option value="OTHER">Outro</option>
+        <TextField label={t('form.title')} value={f.title} onChange={set('title')} required maxLength={140} />
+        <SelectField label={t('form.category')} value={f.kind} onChange={set('kind')}>
+          <option value="TAX">{t('form.kindTax')}</option>
+          <option value="INSURANCE">{t('form.kindInsurance')}</option>
+          <option value="OTHER">{t('form.kindOther')}</option>
         </SelectField>
-        <TextField label="Data (ou primeira data)" type="date" value={f.startDate} onChange={set('startDate')} required />
-        <SelectField label="Repetição" value={f.frequency} onChange={set('frequency')}>
-          <option value="">Só uma vez</option>
-          <option value="WEEKLY">Semanal</option>
-          <option value="MONTHLY">Mensal</option>
-          <option value="QUARTERLY">Trimestral</option>
-          <option value="SEMIANNUAL">Semestral</option>
-          <option value="ANNUAL">Anual</option>
+        <TextField label={t('form.startDate')} type="date" value={f.startDate} onChange={set('startDate')} required />
+        <SelectField label={t('form.repeat')} value={f.frequency} onChange={set('frequency')}>
+          <option value="">{t('form.onceOnly')}</option>
+          <option value="WEEKLY">{t('form.weekly')}</option>
+          <option value="MONTHLY">{t('form.monthly')}</option>
+          <option value="QUARTERLY">{t('form.quarterly')}</option>
+          <option value="SEMIANNUAL">{t('form.semiannual')}</option>
+          <option value="ANNUAL">{t('form.annual')}</option>
         </SelectField>
-        {f.frequency && <TextField label="Até (opcional)" type="date" value={f.endDate} onChange={set('endDate')} />}
+        {f.frequency && <TextField label={t('form.until')} type="date" value={f.endDate} onChange={set('endDate')} />}
       </div>
       <div className="form-row">
-        <MoneyField label="Valor (opcional)" currency={f.currency} prefilled={storedAmount} value={f.amount} onChange={set('amount')} placeholder="Desconhecido" />
-        <TextField label="Moeda" value={f.currency} onChange={set('currency')} maxLength={3} pattern="[A-Za-z]{3}" />
-        <SelectField label="O valor é" value={f.amountIsEstimate ? '1' : '0'} onChange={(v) => setF({ ...f, amountIsEstimate: v === '1' })}>
-          <option value="1">Uma estimativa</option>
-          <option value="0">Confirmado</option>
+        <MoneyField
+          label={t('form.amount')}
+          currency={f.currency}
+          prefilled={storedAmount}
+          value={f.amount}
+          onChange={set('amount')}
+          placeholder={t('form.unknownAmount')}
+        />
+        <TextField label={t('form.currency')} value={f.currency} onChange={set('currency')} maxLength={3} pattern="[A-Za-z]{3}" />
+        <SelectField label={t('form.amountIs')} value={f.amountIsEstimate ? '1' : '0'} onChange={(v) => setF({ ...f, amountIsEstimate: v === '1' })}>
+          <option value="1">{t('form.estimate')}</option>
+          <option value="0">{t('form.confirmed')}</option>
         </SelectField>
-        <PersonSelect label="De quem" value={f.personId} onChange={set('personId')} emptyLabel="Do agregado" />
+        <PersonSelect label={t('form.who')} value={f.personId} onChange={set('personId')} emptyLabel={t('form.householdShared')} />
       </div>
-      <TextField label="Notas (opcional)" value={f.description} onChange={set('description')} maxLength={1000} />
+      <TextField label={t('form.notes')} value={f.description} onChange={set('description')} maxLength={1000} />
       {eventId && (
         <p>
           {/* Not a form submit: the amount has to be checked here too. */}
           <Button variant="secondary" disabled={!amountReadable || save.isPending} onClick={() => save.mutate(true)}>
-            Terminar a série
+            {t('form.endSeries')}
           </Button>{' '}
-          <span className="small muted">Mantém as datas já marcadas; deixa de mostrar as outras.</span>
+          <span className="small muted">{t('form.endSeriesNote')}</span>
         </p>
       )}
     </FormCard>
