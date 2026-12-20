@@ -27,6 +27,15 @@ interface ProblemDetails {
   errors?: Record<string, string[]>;
   /** Machine-readable reason for a refusal the screens treat specially (e.g. CARD_PAYMENT_BANK_EXPENSE). */
   code?: string;
+  /**
+   * Stable key of the catalog `errors` (packages/i18n): the client translates it
+   * instead of showing `detail`. `detail` stays for old clients (ADR-0036, ponto 3).
+   */
+  messageCode?: string;
+  /** Parallel to `errors`: the catalog code of each message, or null for a custom one. */
+  fieldCodes?: Record<string, (string | null)[]>;
+  /** Values for the placeholders of the catalog text of `messageCode`. Never sensitive data. */
+  messageParams?: Record<string, string | number>;
 }
 
 @Catch()
@@ -85,21 +94,36 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       let detail: string | undefined;
       let errors: Record<string, string[]> | undefined;
       let code: string | undefined;
+      let messageCode: string | undefined;
+      let messageParams: Record<string, string | number> | undefined;
+      let fieldCodes: Record<string, (string | null)[]> | undefined;
 
       if (typeof body === 'string') {
         detail = body;
       } else if (typeof body === 'object' && body !== null) {
-        const b = body as { message?: unknown; error?: unknown; code?: unknown };
+        const b = body as {
+          message?: unknown;
+          error?: unknown;
+          code?: unknown;
+          messageCode?: unknown;
+          messageParams?: unknown;
+        };
         if (Array.isArray(b.message)) {
           // Saída do ValidationPipe: a fábrica de exceções já indica o campo de cada mensagem.
           const fields = (body as { fields?: unknown }).fields;
           errors = isFieldMap(fields) ? fields : groupValidationMessages(b.message as string[]);
+          const codes = (body as { fieldCodes?: unknown }).fieldCodes;
+          if (isFieldCodeMap(codes)) fieldCodes = codes;
           detail = 'Um ou mais campos são inválidos.';
+          messageCode = 'VALIDATION_FAILED';
         } else if (typeof b.message === 'string') {
           detail = b.message;
         }
         // Only the explicit, machine-readable codes the code base throws on purpose.
         if (typeof b.code === 'string') code = b.code;
+        // A domain refusal names its catalog text (`messageCode`) and the values it needs.
+        if (typeof b.messageCode === 'string') messageCode = b.messageCode;
+        if (isParams(b.messageParams)) messageParams = b.messageParams;
       }
 
       return {
@@ -111,6 +135,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         correlationId,
         errors,
         ...(code ? { code } : {}),
+        ...(messageCode ? { messageCode } : {}),
+        ...(messageParams ? { messageParams } : {}),
+        ...(fieldCodes ? { fieldCodes } : {}),
       };
     }
 
@@ -124,6 +151,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         detail: 'O valor, ou um total que dele resulta, excede o máximo que o sistema guarda.',
         instance,
         correlationId,
+        messageCode: 'NUMERIC_OVERFLOW',
       };
     }
 
@@ -142,6 +170,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         detail: parserStatus === 413 ? 'O pedido é demasiado grande.' : 'Pedido inválido.',
         instance,
         correlationId,
+        messageCode: parserStatus === 413 ? 'PAYLOAD_TOO_LARGE' : 'BAD_REQUEST',
       };
     }
 
@@ -157,6 +186,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           : String(exception),
       instance,
       correlationId,
+      messageCode: 'INTERNAL_ERROR',
     };
   }
 
@@ -174,6 +204,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           detail: 'Já existe um registo com estes valores.',
           instance,
           correlationId,
+          messageCode: 'PRISMA_UNIQUE_CONFLICT',
         };
       case 'P2025':
         return {
@@ -183,6 +214,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           detail: 'O registo pedido não existe.',
           instance,
           correlationId,
+          messageCode: 'PRISMA_NOT_FOUND',
         };
       case 'P2003':
         return {
@@ -192,6 +224,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           detail: 'A operação viola uma referência existente.',
           instance,
           correlationId,
+          messageCode: 'PRISMA_REFERENCE_CONFLICT',
         };
       // PRF-003 (#156): the transaction ran past its limit and was rolled back. The
       // detail never says it succeeded, and never tells the screen to repeat it blindly.
@@ -205,6 +238,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           instance,
           correlationId,
           code: 'TRANSACTION_TIMEOUT',
+          messageCode: 'TRANSACTION_TIMEOUT',
         };
       default:
         return {
@@ -214,6 +248,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           detail: this.isProduction ? 'Ocorreu um erro inesperado.' : `Prisma ${error.code}`,
           instance,
           correlationId,
+          messageCode: 'INTERNAL_ERROR',
         };
     }
   }
@@ -230,6 +265,22 @@ function isNumericOverflow(exception: unknown): boolean {
 
 function isFieldMap(value: unknown): value is Record<string, string[]> {
   return typeof value === 'object' && value !== null && Object.values(value).every((m) => Array.isArray(m));
+}
+
+function isParams(value: unknown): value is Record<string, string | number> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Object.values(value).every((v) => typeof v === 'string' || typeof v === 'number')
+  );
+}
+
+function isFieldCodeMap(value: unknown): value is Record<string, (string | null)[]> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Object.values(value).every((codes) => Array.isArray(codes) && codes.every((c) => typeof c === 'string' || c === null))
+  );
 }
 
 function groupValidationMessages(messages: string[]): Record<string, string[]> {

@@ -66,3 +66,21 @@ describe('default class-validator messages reach the user in pt-PT (ADR-0036)', 
     expect(JSON.stringify(problem.errors)).not.toMatch(/must|should|property/);
   });
 });
+
+describe('validation problems carry catalog codes (ADR-0036, ponto 3)', () => {
+  it('gives a default message its constraint code and a custom message none', () => {
+    const exception = validationExceptionFactory([
+      error('name', { isString: 'name must be a string' }),
+      error('newPassword', { length: 'a nova palavra-passe tem de ter entre 12 e 200 caracteres' }),
+    ]);
+    expect(render(exception)).toMatchObject({
+      fieldCodes: { name: ['VALIDATION_IS_STRING'], newPassword: [null] },
+    });
+  });
+
+  it('uses the generic invalid code for a constraint it does not know', () => {
+    const exception = validationExceptionFactory([error('amount', { someUnknownRule: 'amount must be something odd' })]);
+    expect(render(exception).fieldCodes).toEqual({ amount: ['VALIDATION_INVALID'] });
+  });
+});
+

@@ -15,6 +15,12 @@ export interface ProblemDetails {
   correlationId?: string;
   /** Machine-readable reason for the refusals the screens treat specially (e.g. CARD_PAYMENT_BANK_EXPENSE). */
   code?: string;
+  /** Stable key of the catalog `errors` (packages/i18n): translate it rather than show `detail`. */
+  messageCode?: string;
+  /** Values for the placeholders of the catalog text of `messageCode`. */
+  messageParams?: Record<string, string | number>;
+  /** Parallel to `errors`: the catalog code of each message, or null for a custom one. */
+  fieldCodes?: Record<string, (string | null)[]>;
 }
 
 export class ApiError extends Error {
@@ -83,6 +89,7 @@ function problemOf(status: number, data: unknown): ProblemDetails {
     title: STATUS_TITLES[status] || `HTTP ${status}`,
     status,
     detail: 'A rede ou o servidor pode estar indisponível. Tente novamente.',
+    messageCode: 'NETWORK_UNAVAILABLE',
   };
 }
 
