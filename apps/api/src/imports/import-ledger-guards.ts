@@ -182,3 +182,40 @@ export async function standingCopies(
     sameBatch: r.batchId === batchId,
   }));
 }
+
+/**
+ * A movement of this account with the same amount within ±3 days that is not
+ * yet the line of an import: «SINCE_PREVIEW» when one was booked after the
+ * preview, «BEFORE_PREVIEW» when it was already there. Null when there is none.
+ */
+export async function recordedNear(
+  tx: Prisma.TransactionClient,
+  householdId: string,
+  accountId: string,
+  amount: Prisma.Decimal,
+  date: Date,
+  since: Date,
+): Promise<"SINCE_PREVIEW" | "BEFORE_PREVIEW" | null> {
+  const rows = await tx.posting.findMany({
+    where: {
+      accountId,
+      amount,
+      transaction: {
+        householdId,
+        status: { not: "CANCELLED" },
+        date: {
+          gte: new Date(date.getTime() - 3 * 86_400_000),
+          lte: new Date(date.getTime() + 3 * 86_400_000),
+        },
+        NOT: holdsLineOf(accountId),
+      },
+    },
+    select: { transaction: { select: { createdAt: true } } },
+  });
+  if (rows.length === 0) return null;
+  return rows.some((r) => r.transaction.createdAt > since)
+    ? "SINCE_PREVIEW"
+    : "BEFORE_PREVIEW";
+}
+
+/** The preview's rule, read again under the account lock. */

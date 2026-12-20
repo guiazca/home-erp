@@ -1,7 +1,6 @@
 import { CardsService } from "../cards/cards.service";
 import { TransactionsService } from "../transactions/transactions.service";
 import {  type CardLineKind } from "./card-lines";
-import { holdsLineOf, } from "./imported-lines";
 import {
   BadRequestException,
   HttpException,
@@ -54,15 +53,17 @@ import {
   RECORDED_BEFORE_PREVIEW,
   RECORDED_MOVEMENT,
   RECORDED_SINCE_PREVIEW,
-  around,
+
   auditDeclaration,
   countLine,
   lockAccountRow,
   lockImportQueues,
   lockMovement,
+  recordedNear,
   standingCopies,
   type FileRule,
 } from "./import-ledger-guards";
+import { linkRecord } from "./import-linking";
 import { cardPaymentsFrom, importCardPayment } from "./import-card-payments";
 import {
   buildPreview,
@@ -74,7 +75,6 @@ import {
 import {
   EMPTY_DESCRIPTION,
   MAX_PHYSICAL_LINES,
-  UNLINKABLE,
   UNREAD_LINE,
   assertStorableText,
   readStatement,
@@ -687,7 +687,7 @@ export class ImportsService {
           // preview flags as «Talvez duplicado»). Same declaration either way.
           const near =
             currency.toUpperCase() === target.currency.toUpperCase()
-              ? await this.recordedNear(
+              ? await recordedNear(
                   tx,
                   householdId,
                   batch.accountId!,
@@ -886,42 +886,6 @@ export class ImportsService {
    * Counts and audits one booked line in its own transaction, so an interrupted
    * confirmation never leaves movements the batch and the audit do not know.
    */
-  /**
-   * A movement of this account with the same amount within ±3 days that is not
-   * yet the line of an import: «SINCE_PREVIEW» when one was booked after the
-   * preview, «BEFORE_PREVIEW» when it was already there. Null when there is none.
-   */
-  private async recordedNear(
-    tx: Prisma.TransactionClient,
-    householdId: string,
-    accountId: string,
-    amount: Prisma.Decimal,
-    date: Date,
-    since: Date,
-  ): Promise<"SINCE_PREVIEW" | "BEFORE_PREVIEW" | null> {
-    const rows = await tx.posting.findMany({
-      where: {
-        accountId,
-        amount,
-        transaction: {
-          householdId,
-          status: { not: "CANCELLED" },
-          date: {
-            gte: new Date(date.getTime() - 3 * 86_400_000),
-            lte: new Date(date.getTime() + 3 * 86_400_000),
-          },
-          NOT: holdsLineOf(accountId),
-        },
-      },
-      select: { transaction: { select: { createdAt: true } } },
-    });
-    if (rows.length === 0) return null;
-    return rows.some((r) => r.transaction.createdAt > since)
-      ? "SINCE_PREVIEW"
-      : "BEFORE_PREVIEW";
-  }
-
-  /** The preview's rule, read again under the account lock. */
   private async acceptsLine(
     tx: Prisma.TransactionClient,
     householdId: string,
@@ -944,14 +908,10 @@ export class ImportsService {
   }
 
   /**
-   * Links an imported record to an EXISTING ledger transaction instead of
-   * creating a new one. The transaction's values are never changed: only the
-   * link and a confirmed reconciliation match are written. Refuses (nothing
-   * written) when the target is not an equivalent movement of this household and
-   * account still without a line of this account; returns false when the line
-   * itself was already imported.
+   * Links an imported record to an existing ledger movement; the rules live in
+   * import-linking.ts. The duplicate check runs again under the locks there.
    */
-  private async linkRecord(
+  private linkRecord(
     householdId: string,
     accountId: string,
     accountCurrency: string,
@@ -967,131 +927,29 @@ export class ImportsService {
     fileRule: FileRule,
     actorId?: string,
   ): Promise<boolean> {
-    const posting = await this.prisma.posting.findFirst({
-      where: {
-        accountId,
-        amount: record.parsedAmount as never,
-        transactionId,
-        // One line of each account per movement.
-        transaction: {
-          householdId,
-          status: { not: "CANCELLED" },
-          NOT: holdsLineOf(accountId),
-        },
-      },
-      select: {
-        id: true,
-        currency: true,
-        transaction: { select: { date: true } },
-      },
-    });
-    if (!posting) {
-      // The same line confirmed at the same moment: it is the one holding the movement.
-      if (
-        (await this.prisma.importedRecord.count({
-          where: { id: record.id, isImported: true },
-        })) > 0
-      )
-        return false;
-      throw new BadRequestException(UNLINKABLE);
-    }
-    // The same value far away in time is not evidence of the same payment.
-    const window = around(record.parsedDate!);
-    if (
-      posting.transaction.date < window.gte ||
-      posting.transaction.date > window.lte
-    ) {
-      throw new BadRequestException(
-        "Não é possível ligar a linha a esse movimento: as datas estão a mais de 5 dias uma da outra.",
-      );
-    }
-    // The same number in another currency is not the same money.
-    const lineCurrency = (
-      record.parsedCurrency ?? accountCurrency
-    ).toUpperCase();
-    if (
-      lineCurrency !== accountCurrency.toUpperCase() ||
-      posting.currency.toUpperCase() !== lineCurrency
-    ) {
-      throw new BadRequestException(
-        `Não é possível ligar com moedas diferentes: a linha está em ${lineCurrency}, a conta em ${accountCurrency} e o movimento em ${posting.currency}.`,
-      );
-    }
-
-    // Checked again inside, under the import queue and the row lock cancelling takes: two lines can
-    // never claim one movement, nor one line be used twice.
-    return this.prisma.$transaction(async (tx) => {
-      // A link creates no posting: steps 1 and 2 only.
-      await lockImportQueues(tx, accountId);
-      await lockMovement(tx, householdId, transactionId);
-      await lockAccountRow(tx, householdId, accountId);
-      // The same rule as the creation of a line: a copy of a line already imported is not
-      // linked again, whichever movement it is aimed at. Checked before anything is written.
-      const repeats = !(await this.acceptsLine(
-        tx,
+    return linkRecord(
+      { prisma: this.prisma },
+      {
         householdId,
         accountId,
-        batchId,
         accountCurrency,
-        fileRule,
+        batchId,
         record,
-      ));
-      if (repeats) return false;
-      const claim = await tx.importedRecord.updateMany({
-        where: { id: record.id, isImported: false },
-        data: { isImported: true },
-      });
-      if (claim.count !== 1) return false;
-      const movement = await tx.transaction.findFirst({
-        where: {
-          id: transactionId,
+        transactionId,
+        actorId,
+      },
+      fileRule,
+      (tx) =>
+        this.acceptsLine(
+          tx,
           householdId,
-          status: { not: "CANCELLED" },
-          postings: {
-            some: { accountId, amount: record.parsedAmount as never },
-          },
-          date: window,
-          NOT: holdsLineOf(accountId),
-        },
-        select: { importedRecordId: true },
-      });
-      // Thrown, so the claim is undone.
-      if (!movement) throw new BadRequestException(UNLINKABLE);
-      if (movement.importedRecordId === null) {
-        await tx.transaction.update({
-          where: { id: transactionId },
-          data: { importedRecordId: record.id },
-        });
-      } else {
-        // The other side already holds the movement: this line joins it (D16).
-        await tx.importedRecordLink.create({
-          data: {
-            id: newId(),
-            householdId,
-            importedRecordId: record.id,
-            transactionId,
-          },
-        });
-      }
-      await tx.reconciliationMatch.create({
-        data: {
-          id: newId(),
-          transactionId,
-          score: 100,
-          state: "MATCHED",
-          scoreDetail: {
-            source: "import-link",
-            importedRecordId: record.id,
-            reason: "Ligado manualmente a um lançamento existente.",
-          },
-          isConfirmed: true,
-          confirmedAt: new Date(),
-          confirmedBy: actorId,
-        },
-      });
-      await countLine(tx, householdId, batchId, record.id, actorId);
-      return true;
-    });
+          accountId,
+          batchId,
+          accountCurrency,
+          fileRule,
+          record,
+        ),
+    );
   }
 
   async list(householdId: string, filters: { limit?: number; cursor?: string } = {}) {
