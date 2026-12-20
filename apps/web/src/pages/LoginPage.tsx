@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Trans, useTranslation } from 'react-i18next';
 import { api, ApiError, type Me } from '../lib/api';
+import { Alert, Button } from '../ui';
 
 /** `/#convite=<token>`: the fragment never reaches a server or its logs. */
 const inviteFromUrl = () => /^#convite=([A-Za-z0-9_-]{20,100})$/.exec(window.location.hash)?.[1] ?? null;
@@ -12,6 +14,7 @@ interface InvitePreview {
 }
 
 export function LoginPage() {
+  const { t } = useTranslation('login');
   const queryClient = useQueryClient();
   const [inviteToken] = useState(inviteFromUrl);
   // UI-023: a `#convite=` with an invalid format is ignored, but the user is told so.
@@ -61,29 +64,29 @@ export function LoginPage() {
   return (
     <div className="auth">
       <div className="auth__box">
-        <h1 style={{ marginBottom: 'var(--space-1)' }}>Home ERP</h1>
-        <p className="muted small" style={{ marginTop: 0, marginBottom: 'var(--space-5)' }}>
-          {mode === 'login' ? 'Entrar na sua casa' : inviteToken ? 'Aceitar o convite' : 'Criar a sua casa'}
+        <h1 className="auth__title">{t('brand')}</h1>
+        <p className="muted small auth__subtitle">
+          {mode === 'login' ? t('subtitle.login') : inviteToken ? t('subtitle.invite') : t('subtitle.register')}
         </p>
 
         {inviteToken && mode === 'register' && invite.data && (
-          <div className="alert alert--info" role="status">
-            Convite para <strong>{invite.data.householdName}</strong>
-            {invite.data.personName ? `, como ${invite.data.personName}` : ''}.
-            {invite.data.email ? ` Use o email ${invite.data.email}.` : ''}
-          </div>
+          <Alert tone="info">
+            <Trans
+              ns="login"
+              i18nKey={invite.data.personName ? 'invite.summaryWithPerson' : 'invite.summary'}
+              values={{ householdName: invite.data.householdName, personName: invite.data.personName }}
+              components={{ strong: <strong /> }}
+            />
+            {invite.data.email ? ` ${t('invite.useEmail', { email: invite.data.email })}` : ''}
+          </Alert>
         )}
         {inviteToken && mode === 'register' && invite.isError && (
-          <div className="alert alert--error" role="alert">
-            {invite.error instanceof ApiError ? (invite.error.problem.detail ?? invite.error.problem.title) : 'Não foi possível verificar o convite.'}
-          </div>
+          <Alert>
+            {invite.error instanceof ApiError ? (invite.error.problem.detail ?? invite.error.problem.title) : t('invite.checkError')}
+          </Alert>
         )}
 
-        {inviteMalformed && (
-          <div className="alert alert--warning" role="status">
-            O convite não é válido. Peça um novo link ao administrador da casa, ou entre com a sua conta.
-          </div>
-        )}
+        {inviteMalformed && <Alert tone="warning">{t('invite.malformed')}</Alert>}
 
         {error && (
           <div id="login-error" className="alert alert--error" role="alert">
@@ -101,7 +104,7 @@ export function LoginPage() {
           {mode === 'register' && (
             <>
               <div className="field">
-                <label htmlFor="displayName">O seu nome</label>
+                <label htmlFor="displayName">{t('fields.name')}</label>
                 <input
                   id="displayName"
                   value={displayName}
@@ -111,19 +114,19 @@ export function LoginPage() {
                 />
               </div>
               <div className="field" hidden={Boolean(inviteToken)}>
-                <label htmlFor="householdName">Nome da casa (opcional)</label>
+                <label htmlFor="householdName">{t('fields.householdName')}</label>
                 <input
                   id="householdName"
                   value={householdName}
                   onChange={(e) => setHouseholdName(e.target.value)}
-                  placeholder="Casa Silva"
+                  placeholder={t('fields.householdPlaceholder')}
                 />
               </div>
             </>
           )}
 
           <div className="field">
-            <label htmlFor="email">Email</label>
+            <label htmlFor="email">{t('fields.email')}</label>
             <input
               id="email"
               type="email"
@@ -137,7 +140,7 @@ export function LoginPage() {
           </div>
 
           <div className="field">
-            <label htmlFor="password">Palavra-passe</label>
+            <label htmlFor="password">{t('fields.password')}</label>
             <input
               id="password"
               type="password"
@@ -151,36 +154,31 @@ export function LoginPage() {
             />
             {mode === 'register' && (
               <span id="password-hint" className="small muted">
-                Mínimo de 12 caracteres.
+                {t('passwordHint')}
               </span>
             )}
           </div>
 
-          <button type="submit" disabled={mutation.isPending} style={{ width: '100%' }}>
-            {mutation.isPending ? 'A processar…' : mode === 'login' ? 'Entrar' : 'Criar conta'}
-          </button>
+          <Button type="submit" className="auth__submit" busy={mutation.isPending} busyLabel={t('submit.pending')}>
+            {mode === 'login' ? t('submit.login') : t('submit.register')}
+          </Button>
         </form>
 
-        {!registrationOpen && !inviteToken && (
-          <p className="small muted" style={{ textAlign: 'center', marginTop: 'var(--space-4)' }}>
-            O registo de novos utilizadores está fechado. Peça ao administrador da instância.
-          </p>
-        )}
+        {!registrationOpen && !inviteToken && <p className="small muted auth__center">{t('registrationClosed')}</p>}
         {(registrationOpen || mode === 'register') && (
-        <p className="small muted" style={{ textAlign: 'center', marginTop: 'var(--space-4)' }}>
-          {mode === 'login' ? 'Ainda não tem conta? ' : 'Já tem conta? '}
-          <button
-            type="button"
-            className="secondary"
-            style={{ padding: '2px 8px' }}
-            onClick={() => {
-              setMode(mode === 'login' ? 'register' : 'login');
-              mutation.reset();
-            }}
-          >
-            {mode === 'login' ? 'Criar' : 'Entrar'}
-          </button>
-        </p>
+          <p className="small muted auth__center">
+            {mode === 'login' ? t('switch.toRegister') : t('switch.toLogin')}{' '}
+            <Button
+              variant="secondary"
+              className="auth__switch-action"
+              onClick={() => {
+                setMode(mode === 'login' ? 'register' : 'login');
+                mutation.reset();
+              }}
+            >
+              {mode === 'login' ? t('switch.toRegisterAction') : t('switch.toLoginAction')}
+            </Button>
+          </p>
         )}
       </div>
     </div>
