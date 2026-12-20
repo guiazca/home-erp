@@ -16,6 +16,7 @@ import budget from '../locales/pt-PT/budget.json';
 import recurring from '../locales/pt-PT/recurring.json';
 import accounts from '../locales/pt-PT/accounts.json';
 import investments from '../locales/pt-PT/investments.json';
+import cards from '../locales/pt-PT/cards.json';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
@@ -45,5 +46,6 @@ export const resources = {
     recurring,
     accounts,
     investments,
+    cards,
   },
 } as const;

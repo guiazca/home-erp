@@ -1,0 +1,38 @@
+{
+  "title": "Cartões",
+  "loading": "A carregar…",
+  "newCard": "Novo cartão",
+  "cancel": "Cancelar",
+  "form": {
+    "name": "Nome",
+    "closingDay": "Dia de fecho",
+    "dueDay": "Dia de vencimento",
+    "currency": "Moeda",
+    "limit": "Limite",
+    "limitPlaceholder": "Opcional",
+    "holder": "Titular",
+    "paymentAccount": "Conta de pagamento",
+    "noPaymentAccount": "Nenhuma",
+    "create": "Criar cartão",
+    "creating": "A criar…"
+  },
+  "empty": {
+    "title": "Ainda não há cartões.",
+    "hint": "Crie um para registar compras e acompanhar faturas."
+  },
+  "card": {
+    "closingInfo": "Fecha dia {{closingDay}} · vence dia {{dueDay}} · {{currency}}",
+    "hideStatements": "Fechar faturas",
+    "showStatements": "Ver faturas",
+    "pay": "Pagar cartão",
+    "refund": "Registar devolução"
+  },
+  "stats": {
+    "totalDebt": "Dívida total",
+    "totalDebtHint": "Todas as faturas por pagar, incluindo as que ainda não fecharam.",
+    "creditBalance": "Saldo a favor",
+    "creditBalanceHint": "É usado nas faturas seguintes",
+    "limit": "Limite",
+    "available": "Disponível"
+  }
+}
