@@ -136,7 +136,7 @@ export class TransferPairingService {
   async candidates(householdId: string, viewer: Viewer, from?: Date, to?: Date) {
     const end = to ?? (await householdToday(this.prisma, householdId));
     const start = from ?? new Date(end.getTime() - 60 * DAY_MS);
-    if (start.getTime() > end.getTime()) throw new BadRequestException('O período acaba antes de começar.');
+    if (start.getTime() > end.getTime()) throw new BadRequestException({ message: 'O período acaba antes de começar.', messageCode: 'TRANSFER_PERIOD_INVERTED' });
     const [{ items, truncated, edgeCut, periodCutAt }, rates] = await Promise.all([
       this.loadItems(householdId, start, end, viewer),
       this.rates.forPeriod(householdId, addDays(start, -EDGE_DAYS), addDays(end, EDGE_DAYS)),
@@ -231,33 +231,33 @@ export class TransferPairingService {
   }
 
   async pair(householdId: string, debitId: string, creditId: string, actorId?: string, statementId?: string, allowExcess?: boolean) {
-    if (debitId === creditId) throw new BadRequestException('Escolha duas transações diferentes.');
+    if (debitId === creditId) throw new BadRequestException({ message: 'Escolha duas transações diferentes.', messageCode: 'TRANSFER_SAME_TRANSACTION' });
     const rows = await this.prisma.transaction.findMany({
       where: { id: { in: [debitId, creditId] }, householdId },
       include: { postings: true, reversals: { where: { status: { not: 'CANCELLED' } }, select: { id: true } } },
     });
     const debit = rows.find((r) => r.id === debitId);
     const credit = rows.find((r) => r.id === creditId);
-    if (!debit || !credit) throw new NotFoundException('Transação não encontrada.');
+    if (!debit || !credit) throw new NotFoundException({ message: 'Transação não encontrada.', messageCode: 'TRANSFER_TRANSACTION_NOT_FOUND' });
 
     const toItem = async (t: (typeof rows)[number]): Promise<PairItem & { isCardAccount: boolean }> => {
       if (t.status === 'CANCELLED' || (t.kind !== 'EXPENSE' && t.kind !== 'INCOME')) {
-        throw new BadRequestException('Só despesas e receitas ativas podem ser emparelhadas.');
+        throw new BadRequestException({ message: 'Só despesas e receitas ativas podem ser emparelhadas.', messageCode: 'TRANSFER_ONLY_ACTIVE_EXPENSE_INCOME' });
       }
       // A refund and a refunded purchase belong together: pairing would cancel one side of the link.
       if (t.reversalOfId || (t.reversals?.length ?? 0) > 0) {
-        throw new BadRequestException('Estornos e compras estornadas não podem ser emparelhados.');
+        throw new BadRequestException({ message: 'Estornos e compras estornadas não podem ser emparelhados.', messageCode: 'TRANSFER_REFUND_NOT_PAIRABLE' });
       }
       const accountPostings = t.postings.filter((p) => p.accountId !== null);
-      if (accountPostings.length !== 1) throw new BadRequestException('Transação com lançamentos inesperados.');
+      if (accountPostings.length !== 1) throw new BadRequestException({ message: 'Transação com lançamentos inesperados.', messageCode: 'TRANSFER_UNEXPECTED_POSTINGS' });
       const p = accountPostings[0]!;
       const account = await this.prisma.financialAccount.findFirst({
         where: { id: p.accountId!, householdId },
         select: { id: true, name: true, type: true },
       });
-      if (!account) throw new NotFoundException('Conta não encontrada.');
+      if (!account) throw new NotFoundException({ message: 'Conta não encontrada.', messageCode: 'TRANSFER_ACCOUNT_NOT_FOUND' });
       if (account.type === 'MEAL_BENEFIT') {
-        throw new BadRequestException('Movimentos de um cartão de benefício não podem ser emparelhados.');
+        throw new BadRequestException({ message: 'Movimentos de um cartão de benefício não podem ser emparelhados.', messageCode: 'TRANSFER_BENEFIT_CARD_NOT_PAIRABLE' });
       }
       return {
         transactionId: t.id,
@@ -289,17 +289,17 @@ export class TransferPairingService {
     }
 
     if (d.isCardAccount) {
-      throw new BadRequestException('Dinheiro que sai de um cartão não pode ser emparelhado como transferência.');
+      throw new BadRequestException({ message: 'Dinheiro que sai de um cartão não pode ser emparelhado como transferência.', messageCode: 'TRANSFER_CARD_OUTFLOW_NOT_PAIRABLE' });
     }
     const card = c.isCardAccount
       ? await this.prisma.card.findFirst({ where: { householdId, accountId: c.accountId }, select: { id: true } })
       : null;
     if (c.isCardAccount) {
-      if (!card) throw new BadRequestException('Esta conta de cartão não tem um cartão com faturas.');
-      if (cross) throw new BadRequestException('O pagamento de um cartão tem de ser na moeda do cartão.');
-      if (!statementId && !allowExcess) throw new BadRequestException('Escolha a fatura que este pagamento liquida.');
+      if (!card) throw new BadRequestException({ message: 'Esta conta de cartão não tem um cartão com faturas.', messageCode: 'TRANSFER_CARD_ACCOUNT_WITHOUT_STATEMENTS' });
+      if (cross) throw new BadRequestException({ message: 'O pagamento de um cartão tem de ser na moeda do cartão.', messageCode: 'TRANSFER_CARD_PAYMENT_CURRENCY' });
+      if (!statementId && !allowExcess) throw new BadRequestException({ message: 'Escolha a fatura que este pagamento liquida.', messageCode: 'TRANSFER_CARD_PAYMENT_STATEMENT_REQUIRED' });
     } else if (statementId || allowExcess) {
-      throw new BadRequestException('Só o emparelhamento com um cartão tem fatura.');
+      throw new BadRequestException({ message: 'Só o emparelhamento com um cartão tem fatura.', messageCode: 'TRANSFER_STATEMENT_ONLY_CARD' });
     }
 
     const amount = negate(d.amount).toString();
@@ -318,10 +318,10 @@ export class TransferPairingService {
           reversals: { none: { status: { not: 'CANCELLED' } } },
         },
       });
-      if (stillFree !== 2) throw new ConflictException('As transações foram alteradas entretanto. Atualize e tente de novo.');
+      if (stillFree !== 2) throw new ConflictException({ message: 'As transações foram alteradas entretanto. Atualize e tente de novo.', messageCode: 'TRANSFER_CHANGED_CONCURRENTLY' });
       // Pairing cancels both originals, which would silently undo a refund link.
       if ((await countActiveLinks(tx, householdId, [debitId, creditId])) > 0) {
-        throw new BadRequestException('Uma destas transações está ligada a um reembolso. Desfaça primeiro a ligação.');
+        throw new BadRequestException({ message: 'Uma destas transações está ligada a um reembolso. Desfaça primeiro a ligação.', messageCode: 'TRANSFER_REFUND_LINKED' });
       }
       // The originals go first: a card credit being replaced no longer lowers
       // its statement when the payment checks what is owed.

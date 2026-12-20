@@ -1,0 +1,17 @@
+{
+  "TRANSFER_PERIOD_INVERTED": "O período acaba antes de começar.",
+  "TRANSFER_SAME_TRANSACTION": "Escolha duas transações diferentes.",
+  "TRANSFER_TRANSACTION_NOT_FOUND": "Transação não encontrada.",
+  "TRANSFER_ONLY_ACTIVE_EXPENSE_INCOME": "Só despesas e receitas ativas podem ser emparelhadas.",
+  "TRANSFER_REFUND_NOT_PAIRABLE": "Estornos e compras estornadas não podem ser emparelhados.",
+  "TRANSFER_UNEXPECTED_POSTINGS": "Transação com lançamentos inesperados.",
+  "TRANSFER_ACCOUNT_NOT_FOUND": "Conta não encontrada.",
+  "TRANSFER_BENEFIT_CARD_NOT_PAIRABLE": "Movimentos de um cartão de benefício não podem ser emparelhados.",
+  "TRANSFER_CARD_OUTFLOW_NOT_PAIRABLE": "Dinheiro que sai de um cartão não pode ser emparelhado como transferência.",
+  "TRANSFER_CARD_ACCOUNT_WITHOUT_STATEMENTS": "Esta conta de cartão não tem um cartão com faturas.",
+  "TRANSFER_CARD_PAYMENT_CURRENCY": "O pagamento de um cartão tem de ser na moeda do cartão.",
+  "TRANSFER_CARD_PAYMENT_STATEMENT_REQUIRED": "Escolha a fatura que este pagamento liquida.",
+  "TRANSFER_STATEMENT_ONLY_CARD": "Só o emparelhamento com um cartão tem fatura.",
+  "TRANSFER_CHANGED_CONCURRENTLY": "As transações foram alteradas entretanto. Atualize e tente de novo.",
+  "TRANSFER_REFUND_LINKED": "Uma destas transações está ligada a um reembolso. Desfaça primeiro a ligação."
+}
