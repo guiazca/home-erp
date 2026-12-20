@@ -1,0 +1,7 @@
+{
+  "CATEGORIZATION_RULE_NOT_FOUND": "Regra não encontrada.",
+  "CATEGORIZATION_PATTERN_TOO_SHORT": "O padrão tem de ter pelo menos 3 caracteres úteis.",
+  "CATEGORY_NOT_FOUND": "Categoria não encontrada.",
+  "CATEGORY_PARENT_NOT_FOUND": "Categoria-mãe não encontrada.",
+  "CATEGORIZATION_MATCH_TYPE_INVALID": "Tipo de correspondência inválido. Use: {{types}}."
+}
