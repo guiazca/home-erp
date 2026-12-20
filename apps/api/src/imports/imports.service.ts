@@ -413,7 +413,7 @@ export class ImportsService {
       where: { id: batchId, householdId, ...visibleByAccountField(hidden) },
       select: { id: true },
     });
-    if (!batch) throw new NotFoundException('Importação não encontrada.');
+    if (!batch) throw new NotFoundException({ message: 'Importação não encontrada.', messageCode: 'IMPORT_NOT_FOUND' });
   }
 
   /** Conta de destino de uma importação tem de ser visível. */
