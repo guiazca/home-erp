@@ -82,7 +82,7 @@ export class InvitesService {
     await this.assertAdmin(actor.userId);
     const days = input.expiresInDays ?? DEFAULT_INVITE_DAYS;
     if (!Number.isInteger(days) || days < 1 || days > MAX_INVITE_DAYS) {
-      throw new BadRequestException(`A validade é de 1 a ${MAX_INVITE_DAYS} dias.`);
+      throw new BadRequestException({ message: `A validade é de 1 a ${MAX_INVITE_DAYS} dias.`, messageCode: 'AUTH_INVITE_VALIDITY_RANGE', messageParams: { days: MAX_INVITE_DAYS } });
     }
     if (input.personId) {
       await assertPerson(this.prisma, actor.householdId, input.personId);
@@ -124,7 +124,7 @@ export class InvitesService {
         where: { id, householdId: actor.householdId, acceptedAt: null, revokedAt: null },
         data: { revokedAt: new Date() },
       });
-      if (count !== 1) throw new NotFoundException('Convite pendente não encontrado.');
+      if (count !== 1) throw new NotFoundException({ message: 'Convite pendente não encontrado.', messageCode: 'AUTH_INVITE_NOT_FOUND' });
       await this.audit(tx, actor.householdId, 'invite.revoked', id, actor.userId);
     });
     return { id };
@@ -181,7 +181,7 @@ export class InvitesService {
 
   private async assertAdmin(userId: string) {
     if (!(await this.instance.isAdmin(userId))) {
-      throw new ForbiddenException('Apenas o administrador da instância pode gerir convites.');
+      throw new ForbiddenException({ message: 'Apenas o administrador da instância pode gerir convites.', messageCode: 'AUTH_INVITES_ADMIN_ONLY' });
     }
   }
 
