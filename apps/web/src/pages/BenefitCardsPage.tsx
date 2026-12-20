@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, type Account, type Category, type Me } from '../lib/api';
 import { PersonSelect, personName, usePeople } from '../lib/people';
 import {
@@ -14,7 +15,7 @@ import { KIND_LABELS, formatDate, formatMoney, isNegative, todayIso } from '../l
 import { StatusBadge } from '../lib/StatusBadge';
 import { BenefitImport } from './BenefitImport';
 import { BenefitReport } from './BenefitReport';
-import { ConfirmDialog, DecimalInput, ErrorAlert, StaleDataAlert, UnsavedChangesGuard, useIsDirty } from '../ui';
+import { Button, ConfirmDialog, DecimalInput, ErrorAlert, StaleDataAlert, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { canWrite } from '../lib/permissions';
 
 /**
@@ -58,34 +59,35 @@ function Form({
   dirty?: boolean;
   children: ReactNode;
 }) {
+  const { t } = useTranslation('benefits');
   return (
     <>
-    <UnsavedChangesGuard dirty={dirty} />
-    <form
-      className="card"
-      style={{ marginBottom: 'var(--space-4)' }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit();
-      }}
-    >
-      <h2>{title}</h2>
-      {hint && (
-        <p className="small muted" style={{ marginTop: 0 }}>
-          {hint}
-        </p>
-      )}
-      <ErrorAlert error={error} />
-      <div className="form-row">{children}</div>
-      <div className="row">
-        <button type="submit" disabled={pending}>
-          {pending ? 'A guardar…' : submit}
-        </button>
-        <button type="button" className="secondary" onClick={onCancel}>
-          Cancelar
-        </button>
-      </div>
-    </form>
+      <UnsavedChangesGuard dirty={dirty} />
+      <form
+        className="card"
+        style={{ marginBottom: 'var(--space-4)' }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit();
+        }}
+      >
+        <h2>{title}</h2>
+        {hint && (
+          <p className="small muted" style={{ marginTop: 0 }}>
+            {hint}
+          </p>
+        )}
+        <ErrorAlert error={error} />
+        <div className="form-row">{children}</div>
+        <div className="row">
+          <Button type="submit" busy={pending} busyLabel={t('saving')}>
+            {submit}
+          </Button>
+          <Button variant="secondary" onClick={onCancel}>
+            {t('cancel')}
+          </Button>
+        </div>
+      </form>
     </>
   );
 }
@@ -122,6 +124,7 @@ function MoneyInput({
 }
 
 export function BenefitCardsPage({ me }: { me: Me }) {
+  const { t } = useTranslation('benefits');
   const locale = me.household.locale;
   const writable = canWrite(me);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -141,39 +144,47 @@ export function BenefitCardsPage({ me }: { me: Me }) {
   const holderName = (id: string | null) => personName(people.data, id);
   const money = (value: string, currency: string) => formatMoney(value, currency, locale);
 
-  if (overview.isLoading) return <div className="empty">A carregar…</div>;
+  if (overview.isLoading) return <div className="empty">{t('loading')}</div>;
   if (overview.isError) return <ErrorAlert error={overview.error} />;
 
   return (
     <>
       <div className="page-header">
-        <h1>Cartões alimentação</h1>
+        <h1>{t('title')}</h1>
         {writable && (
-          <button onClick={() => setCreating(!creating)} aria-expanded={creating}>
-            Novo cartão
-          </button>
+          <Button variant={creating ? 'secondary' : 'primary'} onClick={() => setCreating(!creating)} aria-expanded={creating}>
+            {t('newCard')}
+          </Button>
         )}
       </div>
 
       <div className="form-row">
-        <PersonSelect label="Ver cartões de" value={personId} onChange={(v) => { setPersonId(v); setSelectedId(null); }} emptyLabel="Toda a família" />
+        <PersonSelect
+          label={t('list.viewCardsOf')}
+          value={personId}
+          onChange={(v) => {
+            setPersonId(v);
+            setSelectedId(null);
+          }}
+          emptyLabel={t('list.allFamily')}
+        />
       </div>
 
       {writable && creating && <CardForm me={me} onDone={() => setCreating(false)} />}
 
       {cards.length === 0 ? (
         <div className="card empty">
-          <p>{personId ? 'Esta pessoa não tem cartões.' : 'Ainda não há cartões alimentação.'}</p>
-          <p className="small">Crie um para registar carregamentos e compras.</p>
+          <p>{personId ? t('list.emptyPerson') : t('list.empty')}</p>
+          <p className="small">{t('list.emptyHint')}</p>
         </div>
       ) : (
         <div className="stack">
           <section className="grid grid--stats">
-            {overview.data!.totalsByCurrency.map((t) => (
-              <div className="card" key={t.currency}>
-                <div className="stat__label">Total em benefícios {t.currency}</div>
-                <div className="stat__value">{money(t.balance, t.currency)}</div>
-                <div className="stat__hint">Separado do dinheiro no banco</div>
+            {overview.data!.totalsByCurrency.map((total) => (
+              <div className="card" key={total.currency}>
+                <div className="stat__label">{t('list.totalLabel', { currency: total.currency })}</div>
+                <div className="stat__value">{money(total.balance, total.currency)}</div>
+                <div className="stat__hint">{t('list.totalHint')}</div>
               </div>
             ))}
           </section>
@@ -182,20 +193,20 @@ export function BenefitCardsPage({ me }: { me: Me }) {
             <table>
               <thead>
                 <tr>
-                  <th>Cartão</th>
+                  <th>{t('list.card')}</th>
                   {/* O saldo vem logo a seguir ao nome: visível sem scroll no telemóvel. */}
-                  <th className="num">Saldo</th>
-                  <th>Titular</th>
-                  <th className="num">Carregado no mês</th>
-                  <th className="num">Gasto no mês</th>
+                  <th className="num">{t('list.balance')}</th>
+                  <th>{t('list.holder')}</th>
+                  <th className="num">{t('list.toppedUpMonth')}</th>
+                  <th className="num">{t('list.spentMonth')}</th>
                 </tr>
               </thead>
               <tbody>
                 {cards.map((card) => (
                   <tr key={card.id} className={card.status !== 'ACTIVE' ? 'row--archived' : undefined}>
                     <td>
-                      <button
-                        className="secondary"
+                      <Button
+                        variant="secondary"
                         aria-pressed={card.id === selectedId}
                         onClick={() => {
                           setSelectedId(card.id === selectedId ? null : card.id);
@@ -204,23 +215,23 @@ export function BenefitCardsPage({ me }: { me: Me }) {
                       >
                         {card.name}
                         {card.lastFour ? ` •••• ${card.lastFour}` : ''}
-                      </button>{' '}
+                      </Button>{' '}
                       <StatusBadge status={card.status} masculine />
                       {card.issuerName && <div className="small muted">{card.issuerName}</div>}
                     </td>
                     <td className={`num ${isNegative(card.balance) ? 'negative' : ''}`}>
                       <strong>{money(card.balance, card.currency)}</strong>
-                      {isNegative(card.balance) && <div className="small">Saldo negativo: verifique os movimentos</div>}
+                      {isNegative(card.balance) && <div className="small">{t('list.negativeBalance')}</div>}
                       {card.validity.scheduled.map((s) => (
                         <div
                           key={s.validUntil}
                           className={`small ${card.validity.expiringSoon.some((e) => e.validUntil === s.validUntil) ? 'negative' : 'muted'}`}
                         >
-                          {money(s.amount, card.currency)} válidos até {formatDate(s.validUntil)}
+                          {t('list.validUntil', { amount: money(s.amount, card.currency), date: formatDate(s.validUntil) })}
                         </div>
                       ))}
                       {card.validity.expired !== '0' && (
-                        <div className="small negative">Expirado: {money(card.validity.expired, card.currency)}</div>
+                        <div className="small negative">{t('list.expired', { amount: money(card.validity.expired, card.currency) })}</div>
                       )}
                     </td>
                     <td className="muted">{holderName(card.holderPersonId)}</td>
@@ -228,8 +239,8 @@ export function BenefitCardsPage({ me }: { me: Me }) {
                       {money(card.month.topUps, card.currency)}
                       {card.expectedTopUp && (
                         <div className="small muted">
-                          previsto {money(card.expectedTopUp.amount, card.currency)}
-                          {card.expectedTopUp.day ? ` (dia ${card.expectedTopUp.day})` : ''}
+                          {t('list.expected', { amount: money(card.expectedTopUp.amount, card.currency) })}
+                          {card.expectedTopUp.day ? t('list.expectedDay', { day: card.expectedTopUp.day }) : ''}
                         </div>
                       )}
                     </td>
@@ -248,7 +259,7 @@ export function BenefitCardsPage({ me }: { me: Me }) {
 
           {overview.data!.monthByCategory.length > 0 && (
             <section className="card table-wrap">
-              <h2>Pago com benefícios este mês, por categoria</h2>
+              <h2>{t('list.byCategory')}</h2>
               <table>
                 <tbody>
                   {overview.data!.monthByCategory.map((c) => (
@@ -283,6 +294,7 @@ function positiveOrNull(
 
 /** Create (no `card`) or edit a card. Currency never changes after creation. */
 function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: () => void }) {
+  const { t } = useTranslation('benefits');
   const refresh = useRefresh();
   const [name, setName] = useState(card?.name ?? '');
   const [issuerName, setIssuer] = useState(card?.issuerName ?? '');
@@ -339,47 +351,70 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
 
   const dirty = useIsDirty([name, issuerName, lastFour, holder, currency, country, openingBalance, expected, expectedDay, validityDays]);
   return (
-    <Form dirty={dirty}
-      title={card ? 'Editar cartão' : 'Novo cartão alimentação'}
-      hint="Nunca introduza o número completo, o PIN ou palavras-passe do cartão."
-      submit={card ? 'Guardar' : 'Criar cartão'}
+    <Form
+      dirty={dirty}
+      title={card ? t('cardForm.editTitle') : t('cardForm.createTitle')}
+      hint={t('cardForm.hint')}
+      submit={card ? t('cardForm.save') : t('cardForm.create')}
       pending={save.isPending}
       error={save.error}
       onSubmit={() => save.mutate()}
       onCancel={onDone}
     >
-      <Field id="bc-name" label="Nome">
+      <Field id="bc-name" label={t('cardForm.name')}>
         <input id="bc-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} />
       </Field>
-      <Field id="bc-issuer" label="Emissor">
+      <Field id="bc-issuer" label={t('cardForm.issuer')}>
         <input id="bc-issuer" value={issuerName} onChange={(e) => setIssuer(e.target.value)} maxLength={100} />
       </Field>
-      <Field id="bc-last4" label="Últimos 4 dígitos">
-        <input id="bc-last4" value={lastFour} onChange={(e) => setLastFour(e.target.value)} inputMode="numeric" pattern="\d{4}" maxLength={4} placeholder="Opcional" />
+      <Field id="bc-last4" label={t('cardForm.lastFour')}>
+        <input
+          id="bc-last4"
+          value={lastFour}
+          onChange={(e) => setLastFour(e.target.value)}
+          inputMode="numeric"
+          pattern="\d{4}"
+          maxLength={4}
+          placeholder={t('cardForm.optional')}
+        />
       </Field>
-      <PersonSelect label="Titular" value={holder} onChange={setHolder} />
+      <PersonSelect label={t('cardForm.holder')} value={holder} onChange={setHolder} />
       {!card && (
         <>
-          <Field id="bc-currency" label="Moeda">
+          <Field id="bc-currency" label={t('cardForm.currency')}>
             <input id="bc-currency" value={currency} onChange={(e) => setCurrency(e.target.value)} required pattern="[A-Za-z]{3}" maxLength={3} />
           </Field>
-          <Field id="bc-country" label="País">
+          <Field id="bc-country" label={t('cardForm.country')}>
             <input id="bc-country" value={country} onChange={(e) => setCountry(e.target.value)} pattern="[A-Za-z]{2}" maxLength={2} />
           </Field>
         </>
       )}
       {canEditOpening && (
-        <Field id="bc-opening" label="Saldo inicial">
-          <MoneyInput id="bc-opening" value={openingBalance} onChange={setOpening} currency={card?.currency ?? currency} signed={Boolean(card)} prefilled={card ? storedOpening : undefined} />
+        <Field id="bc-opening" label={t('cardForm.opening')}>
+          <MoneyInput
+            id="bc-opening"
+            value={openingBalance}
+            onChange={setOpening}
+            currency={card?.currency ?? currency}
+            signed={Boolean(card)}
+            prefilled={card ? storedOpening : undefined}
+          />
         </Field>
       )}
-      <Field id="bc-expected" label="Carregamento mensal previsto">
-        <MoneyInput id="bc-expected" value={expected} onChange={setExpected} currency={card?.currency ?? currency} prefilled={card ? storedExpected : undefined} required={false} />
+      <Field id="bc-expected" label={t('cardForm.expected')}>
+        <MoneyInput
+          id="bc-expected"
+          value={expected}
+          onChange={setExpected}
+          currency={card?.currency ?? currency}
+          prefilled={card ? storedExpected : undefined}
+          required={false}
+        />
       </Field>
-      <Field id="bc-day" label="Dia previsto">
+      <Field id="bc-day" label={t('cardForm.expectedDay')}>
         <input id="bc-day" type="number" min={1} max={31} value={expectedDay} onChange={(e) => setExpectedDay(e.target.value)} />
       </Field>
-      <Field id="bc-validity-days" label="Avisar antes de expirar (dias)">
+      <Field id="bc-validity-days" label={t('cardForm.validityDays')}>
         <input
           id="bc-validity-days"
           type="number"
@@ -408,6 +443,7 @@ function CardDetail({
   setAction: (a: Action) => void;
   writable: boolean;
 }) {
+  const { t } = useTranslation('benefits');
   const locale = me.household.locale;
   const refresh = useRefresh();
   const active = card.status === 'ACTIVE';
@@ -429,55 +465,51 @@ function CardDetail({
   const close = () => setAction(null);
 
   return (
-    <section className="card" aria-label={`Detalhe de ${card.name}`}>
+    <section className="card" aria-label={t('detail.aria', { name: card.name })}>
       <div className="spread" style={{ flexWrap: 'wrap' }}>
         <h2 style={{ margin: 0 }}>{card.name}</h2>
         {writable && (
           <div className="row">
             {active && (
               <>
-                <button onClick={() => setAction({ type: 'purchase' })}>Registar compra</button>
-                <button className="secondary" onClick={() => setAction({ type: 'topUp' })}>
-                  Registar carregamento
-                </button>
-                <button className="secondary" onClick={() => setAction({ type: 'import' })}>
-                  Importar extrato
-                </button>
+                <Button onClick={() => setAction({ type: 'purchase' })}>{t('detail.purchase')}</Button>
+                <Button variant="secondary" onClick={() => setAction({ type: 'topUp' })}>
+                  {t('detail.topUp')}
+                </Button>
+                <Button variant="secondary" onClick={() => setAction({ type: 'import' })}>
+                  {t('detail.import')}
+                </Button>
               </>
             )}
-            <button className="secondary" onClick={() => setAction({ type: 'edit' })}>
-              Editar
-            </button>
-            <button
-              className="secondary"
-              disabled={toggle.isPending}
-              onClick={() => setConfirming({ type: 'toggle' })}
-            >
-              {active ? 'Arquivar' : 'Reativar'}
-            </button>
+            <Button variant="secondary" onClick={() => setAction({ type: 'edit' })}>
+              {t('detail.edit')}
+            </Button>
+            <Button variant="secondary" disabled={toggle.isPending} onClick={() => setConfirming({ type: 'toggle' })}>
+              {active ? t('detail.archive') : t('detail.reactivate')}
+            </Button>
           </div>
         )}
       </div>
       <ErrorAlert error={toggle.error ?? cancel.error} />
       {confirming?.type === 'toggle' && (
         <ConfirmDialog
-          title={active ? `Arquivar «${card.name}»?` : `Reativar «${card.name}»?`}
-          confirmLabel={active ? 'Arquivar' : 'Reativar'}
+          title={active ? t('detail.archiveTitle', { name: card.name }) : t('detail.reactivateTitle', { name: card.name })}
+          confirmLabel={active ? t('detail.archive') : t('detail.reactivate')}
           onCancel={() => setConfirming(null)}
           onConfirm={() => {
             setConfirming(null);
             toggle.mutate();
           }}
         >
-          <p>{active ? 'Deixa de aceitar movimentos; o saldo e o histórico mantêm-se.' : 'Volta a aceitar movimentos.'}</p>
+          <p>{active ? t('detail.archiveBody') : t('detail.reactivateBody')}</p>
         </ConfirmDialog>
       )}
       {confirming?.type === 'cancel' && (
         <ConfirmDialog
-          title="Anular este movimento?"
-          confirmLabel="Anular movimento"
+          title={t('detail.cancelTitle')}
+          confirmLabel={t('detail.cancelConfirm')}
           danger
-          reasonLabel="Motivo"
+          reasonLabel={t('detail.reason')}
           onCancel={() => setConfirming(null)}
           onConfirm={(reason) => {
             const id = confirming.movement.transactionId;
@@ -485,9 +517,7 @@ function CardDetail({
             cancel.mutate({ id, reason });
           }}
         >
-          <p>
-            «{confirming.movement.description}». Use para um registo feito por engano; fica no histórico como anulado.
-          </p>
+          <p>{t('detail.cancelBody', { description: confirming.movement.description })}</p>
         </ConfirmDialog>
       )}
 
@@ -502,18 +532,18 @@ function CardDetail({
       </div>
 
       {history.isLoading ? (
-        <p className="empty small">A carregar…</p>
+        <p className="empty small">{t('detail.loading')}</p>
       ) : history.isError ? (
         <ErrorAlert error={history.error} />
       ) : history.data!.movements.length === 0 ? (
-        <p className="empty small">Sem movimentos. Saldo inicial: {formatMoney(card.openingBalance, card.currency, locale)}</p>
+        <p className="empty small">{t('detail.noMovements', { balance: formatMoney(card.openingBalance, card.currency, locale) })}</p>
       ) : (
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Movimento</th>
-                <th className="num">Valor / saldo</th>
+                <th>{t('detail.movement')}</th>
+                <th className="num">{t('detail.amountBalance')}</th>
               </tr>
             </thead>
             <tbody>
@@ -524,10 +554,8 @@ function CardDetail({
                   <tr key={m.transactionId} className={cancelled ? 'row--archived' : undefined}>
                     <td>
                       {m.description}{' '}
-                      <span className="badge badge--neutral">
-                        {m.reversalOfId ? 'Estorno' : (KIND_LABELS[m.kind] ?? m.kind)}
-                      </span>{' '}
-                      {cancelled && <span className="badge badge--warning">Anulado</span>}
+                      <span className="badge badge--neutral">{m.reversalOfId ? t('detail.reversal') : (KIND_LABELS[m.kind] ?? m.kind)}</span>{' '}
+                      {cancelled && <span className="badge badge--warning">{t('detail.cancelled')}</span>}
                       <div className="small muted">
                         {formatDate(m.date, locale)}
                         {m.kind === 'EXPENSE' && m.category ? ` · ${m.category}` : null}
@@ -536,24 +564,20 @@ function CardDetail({
                       {!cancelled && active && writable && (
                         <div className="row" style={{ marginTop: 'var(--space-1)' }}>
                           {reversible && (
-                            <button className="secondary" onClick={() => setAction({ type: 'reverse', movement: m })}>
-                              Estornar
-                            </button>
+                            <Button variant="secondary" onClick={() => setAction({ type: 'reverse', movement: m })}>
+                              {t('detail.reverse')}
+                            </Button>
                           )}
-                          <button
-                            className="secondary"
-                            disabled={cancel.isPending}
-                            onClick={() => setConfirming({ type: 'cancel', movement: m })}
-                          >
-                            Anular
-                          </button>
+                          <Button variant="secondary" disabled={cancel.isPending} onClick={() => setConfirming({ type: 'cancel', movement: m })}>
+                            {t('detail.cancel')}
+                          </Button>
                         </div>
                       )}
                     </td>
                     <td className={`num ${isNegative(m.amount) ? 'negative' : 'positive'}`}>
                       {formatMoney(m.amount, card.currency, locale)}
                       {m.balanceAfter && (
-                        <div className="small muted">saldo {formatMoney(m.balanceAfter, card.currency, locale)}</div>
+                        <div className="small muted">{t('detail.balanceAfter', { balance: formatMoney(m.balanceAfter, card.currency, locale) })}</div>
                       )}
                     </td>
                   </tr>
@@ -563,9 +587,9 @@ function CardDetail({
           </table>
           {history.data!.movements.length > shown && (
             <div className="row" style={{ justifyContent: 'center', padding: 'var(--space-3)' }}>
-              <button className="secondary" onClick={() => setShown(shown + MOVEMENTS_STEP)}>
-                Mostrar mais
-              </button>
+              <Button variant="secondary" onClick={() => setShown(shown + MOVEMENTS_STEP)}>
+                {t('detail.showMore')}
+              </Button>
             </div>
           )}
         </div>
@@ -590,6 +614,7 @@ function useMovement(path: string, body: () => object, onDone: () => void) {
 }
 
 function TopUpForm({ card, onDone }: { card: BenefitCard; onDone: () => void }) {
+  const { t } = useTranslation('benefits');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayIso());
   const [description, setDescription] = useState('');
@@ -606,33 +631,41 @@ function TopUpForm({ card, onDone }: { card: BenefitCard; onDone: () => void }) 
   );
   const dirty = useIsDirty([amount, date, description, validUntil]);
   return (
-    <Form dirty={dirty}
-      title="Carregamento confirmado"
-      hint="Aumenta o saldo do cartão. Não conta como receita. Para não contar duas vezes, registe o salário pelo valor depositado no banco, sem o subsídio carregado aqui. Se carregou o cartão com dinheiro seu, use uma transferência em «Transações»."
-      submit="Registar carregamento"
+    <Form
+      dirty={dirty}
+      title={t('topUp.title')}
+      hint={t('topUp.hint')}
+      submit={t('topUp.submit')}
       pending={save.isPending}
       error={save.error}
       onSubmit={() => save.mutate()}
       onCancel={onDone}
     >
-      <Field id="tu-amount" label={`Valor (${card.currency})`}>
+      <Field id="tu-amount" label={t('topUp.amount', { currency: card.currency })}>
         <MoneyInput id="tu-amount" value={amount} onChange={setAmount} currency={card.currency} />
       </Field>
-      <Field id="tu-date" label="Data">
+      <Field id="tu-date" label={t('topUp.date')}>
         <input id="tu-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
       </Field>
-      <Field id="tu-desc" label="Descrição">
-        <input id="tu-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={200} placeholder="Opcional" />
+      <Field id="tu-desc" label={t('topUp.description')}>
+        <input
+          id="tu-desc"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          maxLength={200}
+          placeholder={t('topUp.optional')}
+        />
       </Field>
-      <Field id="tu-valid" label="Válido até (opcional)">
+      <Field id="tu-valid" label={t('topUp.validUntil')}>
         <input id="tu-valid" type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
-        <p className="small muted">Indique a data só se o emissor a indicar. Sem data, o saldo não tem validade registada.</p>
+        <p className="small muted">{t('topUp.validUntilHint')}</p>
       </Field>
     </Form>
   );
 }
 
 function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void }) {
+  const { t } = useTranslation('benefits');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(todayIso());
   const [description, setDescription] = useState('');
@@ -682,23 +715,24 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
   };
 
   return (
-    <Form dirty={dirty}
-      title="Compra"
-      hint="Indique o total da compra. A despesa conta uma única vez, mesmo com dois meios de pagamento."
-      submit="Registar compra"
+    <Form
+      dirty={dirty}
+      title={t('purchase.title')}
+      hint={t('purchase.hint')}
+      submit={t('purchase.submit')}
       pending={save.isPending}
       error={save.error}
       onSubmit={submit}
       onCancel={onDone}
     >
-      <Field id="pu-amount" label={`Total da compra (${card.currency})`}>
+      <Field id="pu-amount" label={t('purchase.total', { currency: card.currency })}>
         <MoneyInput id="pu-amount" value={amount} onChange={setAmount} currency={card.currency} />
       </Field>
-      <Field id="pu-desc" label="Descrição">
+      <Field id="pu-desc" label={t('purchase.description')}>
         <input id="pu-desc" value={description} onChange={(e) => setDescription(e.target.value)} required maxLength={200} />
       </Field>
       {categories.data && categories.isError && <StaleDataAlert />}
-      <Field id="pu-cat" label="Categoria">
+      <Field id="pu-cat" label={t('purchase.category')}>
         <select
           id="pu-cat"
           value={categoryId}
@@ -708,30 +742,34 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
           }}
           aria-invalid={categoryMissing || undefined}
         >
-          <option value="">Escolher…</option>
+          <option value="">{t('purchase.choose')}</option>
           {expenseCategories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.path}
             </option>
           ))}
         </select>
-        {categoryMissing && <p className="small negative" role="alert">Escolha uma categoria para registar a compra.</p>}
+        {categoryMissing && (
+          <p className="small negative" role="alert">
+            {t('purchase.categoryMissing')}
+          </p>
+        )}
       </Field>
-      <Field id="pu-date" label="Data">
+      <Field id="pu-date" label={t('purchase.date')}>
         <input id="pu-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
       </Field>
-      <Field id="pu-mixed" label="Pagamento misto">
+      <Field id="pu-mixed" label={t('purchase.mixed')}>
         <label className="row">
           <input id="pu-mixed" type="checkbox" style={{ width: 'auto' }} checked={mixed} onChange={(e) => setMixed(e.target.checked)} />
-          Parte paga por outro meio
+          {t('purchase.mixedLabel')}
         </label>
       </Field>
       {mixed && (
         <>
           {accounts.data && accounts.isError && <StaleDataAlert />}
-          <Field id="pu-other-acc" label="Outro meio">
+          <Field id="pu-other-acc" label={t('purchase.otherAccount')}>
             <select id="pu-other-acc" value={otherAccountId} onChange={(e) => setOtherAccount(e.target.value)} required>
-              <option value="">Escolher…</option>
+              <option value="">{t('purchase.choose')}</option>
               {otherAccounts.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}
@@ -739,15 +777,15 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
               ))}
             </select>
           </Field>
-          <Field id="pu-other-amount" label="Valor pago por esse meio">
+          <Field id="pu-other-amount" label={t('purchase.otherAmount')}>
             <MoneyInput id="pu-other-amount" value={otherAmount} onChange={setOtherAmount} currency={card.currency} />
           </Field>
         </>
       )}
       {confirmOverdraw && (
         <ConfirmDialog
-          title="Esta compra deixa o saldo negativo"
-          confirmLabel="Registar mesmo assim"
+          title={t('purchase.overdrawTitle')}
+          confirmLabel={t('purchase.overdrawConfirm')}
           danger
           onCancel={() => setConfirmOverdraw(false)}
           onConfirm={() => {
@@ -756,9 +794,10 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
           }}
         >
           <p>
-            O saldo deste cartão é {formatMoney(card.balance, card.currency)}. Depois desta compra fica a{' '}
-            {formatMoney(overdrawnBalance(card, amount, mixed ? otherAmount : ''), card.currency)}. Confirme só se
-            o saldo que tem em mão for mesmo esse.
+            {t('purchase.overdrawBody', {
+              balance: formatMoney(card.balance, card.currency),
+              after: formatMoney(overdrawnBalance(card, amount, mixed ? otherAmount : ''), card.currency),
+            })}
           </p>
         </ConfirmDialog>
       )}
@@ -806,6 +845,7 @@ function overdrawnBalance(card: BenefitCard, amount: string, otherAmount: string
 }
 
 function ReversalForm({ card, purchase, onDone }: { card: BenefitCard; purchase: BenefitMovement; onDone: () => void }) {
+  const { t } = useTranslation('benefits');
   const [amount, setAmount] = useState('');
   // Written as the field takes it. Typed exactly, a historical sub-cent residue
   // can be reversed to the last unit, as the API allows.
@@ -818,19 +858,20 @@ function ReversalForm({ card, purchase, onDone }: { card: BenefitCard; purchase:
   );
   const dirty = useIsDirty([amount, date]);
   return (
-    <Form dirty={dirty}
-      title={`Estorno de «${purchase.description}»`}
-      hint={`Devolve saldo ao cartão e abate a despesa na mesma categoria, na data do estorno. Máximo: ${remaining} ${card.currency}.`}
-      submit="Registar estorno"
+    <Form
+      dirty={dirty}
+      title={t('reversal.title', { description: purchase.description })}
+      hint={t('reversal.hint', { max: remaining, currency: card.currency })}
+      submit={t('reversal.submit')}
       pending={save.isPending}
       error={save.error}
       onSubmit={() => save.mutate()}
       onCancel={onDone}
     >
-      <Field id="rv-amount" label={`Valor (${card.currency})`}>
+      <Field id="rv-amount" label={t('reversal.amount', { currency: card.currency })}>
         <MoneyInput id="rv-amount" value={amount} onChange={setAmount} currency={card.currency} prefilled={remaining} />
       </Field>
-      <Field id="rv-date" label="Data">
+      <Field id="rv-date" label={t('reversal.date')}>
         <input id="rv-date" type="date" value={date} min={purchase.date} onChange={(e) => setDate(e.target.value)} required />
       </Field>
     </Form>
