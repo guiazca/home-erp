@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { App } from './App';
 import './styles.css';
+import { applyInitialTheme } from './theme/theme';
 
 /**
  * Dados do servidor vivem no TanStack Query. Não existe store global que
@@ -29,6 +30,8 @@ const queryClient = new QueryClient({
  * Router de dados (e não BrowserRouter) para o `useBlocker` proteger alterações
  * não guardadas (ADR-0044). As rotas continuam definidas em App.tsx.
  */
+applyInitialTheme();
+
 const router = createBrowserRouter([{ path: '*', element: <App /> }]);
 
 const root = document.getElementById('root');
