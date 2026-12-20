@@ -38,6 +38,14 @@ describe('runner: execução de scripts', () => {
     expect(lines).toEqual(['parcial']);
   });
 
+  it('a última linha sem quebra de linha final também chega ao registo', async () => {
+    // Regressão: o feed só entregava linhas terminadas em \n, e a última perdia-se em silêncio.
+    const dir = scriptsDir({ 'backup.sh': 'echo antes\nprintf "ERRO final sem quebra"' });
+    const lines: string[] = [];
+    await makeRunner(dir)('backup.sh', [], env(), (l) => lines.push(l), 5_000);
+    expect(lines).toEqual(['antes', 'ERRO final sem quebra']);
+  });
+
   it('a saída de erro também chega ao registo, e um RESULT malformado não parte o resto', async () => {
     const dir = scriptsDir({ 'backup.sh': 'echo aviso >&2\necho "RESULT name=x semigual bytes=5"' });
     const lines: string[] = [];
