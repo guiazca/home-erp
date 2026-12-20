@@ -1,0 +1,8 @@
+{
+  "INBOX_PENDING_NOT_FOUND": "Pendência não encontrada.",
+  "INBOX_ITEM_NOT_FOUND": "Item não encontrado.",
+  "INBOX_REASON_REQUIRED": "Indique o motivo em texto livre.",
+  "INBOX_REASON_NOT_ALLOWED": "Só um alerta de divergência pede o motivo.",
+  "INBOX_ALERT_CLOSED": "Este alerta já está fechado.",
+  "INBOX_ALERT_CHANGED": "Este alerta foi alterado entretanto. Atualize e tente de novo."
+}
