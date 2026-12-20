@@ -1,8 +1,15 @@
+import { useState, type ComponentProps } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { SelectField } from '../../index';
 
 // Dados sintéticos: categorias de exemplo.
 const noop = () => {};
+
+// Estado sintético: a escolha muda, como num formulário real.
+function SeletorControlado(args: ComponentProps<typeof SelectField>) {
+  const [value, setValue] = useState(args.value);
+  return <SelectField {...args} value={value} onChange={setValue} />;
+}
 
 const meta = {
   title: 'Campos/SelectField',
@@ -12,11 +19,13 @@ const meta = {
     value: 'alimentacao',
     onChange: noop,
     hint: 'Categoria de exemplo',
+    'data-testid': 'campo-categoria',
     children: [
       <option key="a" value="alimentacao">Alimentação exemplo</option>,
       <option key="b" value="transporte">Transporte exemplo</option>,
     ],
   },
+  render: (args) => <SeletorControlado {...args} />,
   tags: ['autodocs'],
   parameters: {
     docs: {

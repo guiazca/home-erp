@@ -1,13 +1,21 @@
+import { useState, type ComponentProps } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { DateField } from '../../index';
 
 // Datas sintéticas: dia de exemplo, nunca datas reais.
 const noop = () => {};
 
+// Estado sintético: a data muda ao escrever, como num formulário real.
+function DataControlada(args: ComponentProps<typeof DateField>) {
+  const [value, setValue] = useState(args.value);
+  return <DateField {...args} value={value} onChange={setValue} />;
+}
+
 const meta = {
   title: 'Campos/DateField',
   component: DateField,
-  args: { label: 'Data de vencimento', value: '2026-01-15', onChange: noop },
+  args: { label: 'Data de vencimento', value: '2026-01-15', onChange: noop, 'data-testid': 'campo-data' },
+  render: (args) => <DataControlada {...args} />,
   tags: ['autodocs'],
   parameters: {
     docs: {

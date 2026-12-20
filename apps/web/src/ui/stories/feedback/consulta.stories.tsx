@@ -9,6 +9,12 @@ const meta = {
     query: { data: undefined, isError: false, error: null },
     children: (value: string) => <p>{value}</p>,
   },
+  // QueryState renders no element of its own: the story wraps it in one, for the test id.
+  render: (args) => (
+    <div data-testid="consulta-estado">
+      <QueryState {...args} />
+    </div>
+  ),
   tags: ['autodocs'],
   parameters: {
     docs: {

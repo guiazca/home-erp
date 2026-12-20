@@ -11,7 +11,7 @@ function CaixaControlada(args: ComponentProps<typeof Checkbox>) {
 const meta = {
   title: 'Campos/Checkbox',
   component: Checkbox,
-  args: { label: 'Mostrar contas arquivadas', checked: false, onChange: () => {} },
+  args: { label: 'Mostrar contas arquivadas', checked: false, onChange: () => {}, 'data-testid': 'caixa-arquivadas' },
   tags: ['autodocs'],
   parameters: {
     docs: {

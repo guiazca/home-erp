@@ -1,3 +1,4 @@
+import { useState, type ComponentProps } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { DecimalInput } from '../../index';
 import { amountRule } from '../../../lib/amount';
@@ -5,10 +6,17 @@ import { amountRule } from '../../../lib/amount';
 // Dados sintéticos: valores de exemplo.
 const noop = () => {};
 
+// Estado sintético: o texto muda ao escrever, como num formulário real.
+function DecimalControlado(args: ComponentProps<typeof DecimalInput>) {
+  const [value, setValue] = useState(args.value);
+  return <DecimalInput {...args} value={value} onChange={setValue} />;
+}
+
 const meta = {
   title: 'Campos/DecimalInput',
   component: DecimalInput,
-  args: { 'aria-label': 'Quantidade de exemplo', value: '2,5', onChange: noop, rule: amountRule('EUR') },
+  args: { 'aria-label': 'Quantidade de exemplo', value: '2,5', onChange: noop, rule: amountRule('EUR'), 'data-testid': 'campo-decimal' },
+  render: (args) => <DecimalControlado {...args} />,
   tags: ['autodocs'],
   parameters: {
     docs: {

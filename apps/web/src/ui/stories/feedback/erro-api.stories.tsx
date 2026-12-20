@@ -6,7 +6,7 @@ import { ErrorAlert } from '../../index';
 const meta = {
   title: 'Feedback/ErrorAlert',
   component: ErrorAlert,
-  args: { error: null },
+  args: { error: null, 'data-testid': 'erro-estado' },
   tags: ['autodocs'],
   parameters: {
     docs: {
