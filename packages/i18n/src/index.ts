@@ -24,6 +24,7 @@ import errors from '../locales/pt-PT/errors.json';
 import errorsBudgets from '../locales/pt-PT/errors-budgets.json';
 import errorsCategorias from '../locales/pt-PT/errors-categorias.json';
 import errorsProviders from '../locales/pt-PT/errors-providers.json';
+import errorsVisibility from '../locales/pt-PT/errors-visibility.json';
 import investments from '../locales/pt-PT/investments.json';
 import cards from '../locales/pt-PT/cards.json';
 
@@ -61,6 +62,6 @@ export const resources = {
     backup,
     benefits,
     contracts,
-    errors: { ...errors, ...errorsBudgets, ...errorsCategorias, ...errorsProviders },
+    errors: { ...errors, ...errorsBudgets, ...errorsCategorias, ...errorsProviders, ...errorsVisibility },
   },
 } as const;
