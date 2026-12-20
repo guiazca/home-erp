@@ -555,11 +555,6 @@ select {
   margin-top: var(--space-4);
 }
 
-/* Dashboard: cabeçalho da secção «Próximos 30 dias». */
-.dashboard-upcoming-head {
-  margin-bottom: var(--space-3);
-}
-
 .spread {
   display: flex;
   justify-content: space-between;
@@ -1071,4 +1066,13 @@ button.link-button:hover:not(:disabled) {
   flex-wrap: wrap;
   align-items: end;
   gap: var(--space-2);
+}
+
+/* Relatório mensal: resultados abaixo do filtro e bloco de cada moeda. */
+.report-results {
+  margin-top: var(--space-4);
+}
+
+.report-currency {
+  margin-bottom: var(--space-4);
 }
