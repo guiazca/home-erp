@@ -14,6 +14,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 - **Anexos de contratos e faturas** (#284): `POST /contracts/:id/attachments` e `POST /bills/:id/attachments` aceitam PDF, PNG ou JPEG até 10 MB, em corpo binário com `X-File-Name`. O tipo guardado é o que o conteúdo prova; cada ficheiro tem SHA-256 e tamanho. `GET /attachments` lista metadados e `GET /attachments/:id/download` devolve o ficheiro como transferência, depois de confirmar o hash.
 - **Histórico de consumo normalizado** (#285): `GET /bills/consumption/:providerId` dá o consumo por dia, totais por ano e unidade, e a comparação entre faturas seguidas da mesma unidade. Cada fatura tem `readingKind` (`ACTUAL`, `ESTIMATED` ou desconhecido). Só se conclui uma variação com duas leituras reais. O formulário de fatura pede o tipo de leitura e os valores de consumo, impostos, taxa fixa e outros encargos, e a página de contas de serviços mostra o consumo por dia. As linhas de `GET /bills/history/:providerId` ganham `periodDays`, `dailyConsumption`, `dailyAmount`, `readingKind`, `taxAmount`, `consumptionCharge` e `unitPriceNet`.
 
+### Corrigido
+
+- **Erros de API sem corpo** (ecrã web): uma resposta de erro sem corpo (estado 4xx/5xx) aparecia como «Ligação perdida» em vez do estado HTTP, e o título de um problema sem detalhe aparecia em minúsculas («pedido inválido»).
+
 ## [1.1.0] — 2026-12-19
 
 ### Alterado
