@@ -133,6 +133,13 @@ services:
     # Pico: 24 MiB e 18 processos. O nginx abre um processo por CPU do anfitrião.
     mem_limit: 256m
     pids_limit: 256
+    environment:
+      # Tema da instalação: auto, light, dark ou o id de um tema montado (ADR-0042).
+      # A escolha de cada pessoa prevalece.
+      HOME_ERP_THEME: ${HOME_ERP_THEME:-auto}
+    volumes:
+      # Temas extra: um ficheiro <id>.css por tema (ver deploy/themes-examples). Só leitura.
+      - ${HOME_ERP_THEMES_DIR:-./themes}:/srv/home-erp-themes:ro
     ports:
       # Loopback por omissão. Para a LAN, definir WEB_BIND com o IP do servidor
       # (nunca 0.0.0.0 num servidor com interface pública).
