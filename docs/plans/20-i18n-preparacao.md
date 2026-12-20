@@ -151,8 +151,9 @@ Pontos a resolver antes do primeiro ecrã:
   - *End-to-end:* poucos percursos que atravessam ecrãs (por exemplo: registo, conta,
     transação, relatório). Corre antes das releases ou quando o proprietário decidir.
   - Existe já `scripts/e2e/` com testes de browser sobre uma base vazia, com um driver
-    próprio (`browser.mjs`), não Playwright. Decidir antes da primeira tela se o
-    conteúdo migra para Playwright ou se convive com ele, para não haver dois drivers.
+    próprio (`browser.mjs`), não Playwright. Decidido pelo proprietário: o conteúdo migra
+    para Playwright e `scripts/e2e/` é eliminado depois de o Playwright estar pronto,
+    não antes.
 - **Validação em browser.** O ADR-0036 diz que a validação integrada em browser ocorre
   depois dos merges, e a memória do proprietário adia a verificação em browser para o
   fim. Confirmar se os testes Playwright de cada tela entram já no seu PR ou só no fim
