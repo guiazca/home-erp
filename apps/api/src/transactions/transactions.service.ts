@@ -1544,11 +1544,6 @@ export class TransactionsService {
   }
 
   /**
-   * Replays a transaction if the same idempotency key was used before.
-   * Returns null if no previous transaction with this key exists.
-   * Throws ConflictException if the key exists but with different data.
-   */
-  /**
    * Validates the optional original amount of a card purchase (issue #2). Returns
    * it normalised, or null when the purchase is not in another currency.
    */
@@ -1568,6 +1563,11 @@ export class TransactionsService {
     return { amount: toMoneyString(input.originalAmount), currency };
   }
 
+  /**
+   * Replays a transaction if the same idempotency key was used before.
+   * Returns null if no previous transaction with this key exists.
+   * Throws ConflictException if the key exists but with different data.
+   */
   private async findIdempotentTransaction(
     householdId: string,
     idempotencyKey: string | undefined,

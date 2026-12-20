@@ -1,4 +1,4 @@
-# ADR-0044 — Compra no cartão em moeda estrangeira: valor faturado no ledger, valor original informativo
+# ADR-0047 — Compra no cartão em moeda estrangeira: valor faturado no ledger, valor original informativo
 
 | Campo | Valor |
 | --- | --- |
