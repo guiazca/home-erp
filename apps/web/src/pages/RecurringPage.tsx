@@ -6,7 +6,7 @@ import { amountFieldText, amountRule, toApiDecimal, toFieldText } from '../lib/a
 import type { ContractItem } from '../lib/contracts';
 import { canWrite } from '../lib/permissions';
 import { PersonSelect } from '../lib/people';
-import { DecimalInput, ErrorAlert, QueryState, SelectField } from '../ui';
+import { DecimalInput, ErrorAlert, QueryState, SelectField, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
 
 const FREQUENCY_LABELS: Record<RecurringFrequency, string> = {
@@ -319,7 +319,10 @@ function RuleForm({
   });
   const error = save.error instanceof ApiError ? save.error.problem : null;
 
+  const dirty = useIsDirty([name, variable, amount, frequency, day, startDate, categoryId, accountId, contractId, responsiblePersonId, tolerance, variance]);
   return (
+    <>
+      <UnsavedChangesGuard dirty={dirty} />
     <form
       className="card stack"
       style={{ marginBottom: 'var(--space-4)' }}
@@ -442,5 +445,6 @@ function RuleForm({
         </button>
       </div>
     </form>
+    </>
   );
 }

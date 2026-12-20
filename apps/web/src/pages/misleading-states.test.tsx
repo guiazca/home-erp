@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { TransactionsPage } from './TransactionsPage';
 import { CardPaymentForm } from './CardPaymentForm';
 import type { CardSummary } from '../lib/api';
@@ -24,9 +23,7 @@ const openTransactions = () => {
     'GET /transactions?kind=INCOME&limit=100': empty,
   });
   renderWithClient(
-    <MemoryRouter>
-      <TransactionsPage me={ME} />
-    </MemoryRouter>,
+    <TransactionsPage me={ME} />,
   );
 };
 

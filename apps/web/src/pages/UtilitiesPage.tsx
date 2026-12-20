@@ -7,7 +7,7 @@ import type { ContractItem } from '../lib/contracts';
 import { BillPayments } from './ContractsPage';
 import { BillSettlement } from './BillSettlement';
 import { ConsumptionPanel } from './ConsumptionPanel';
-import { DecimalInput, ErrorAlert, QueryState } from '../ui';
+import { DecimalInput, ErrorAlert, QueryState, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { canWrite } from '../lib/permissions';
 
 const SERVICE_TYPES: Record<string, string> = {
@@ -131,7 +131,10 @@ function ProviderForm({ onDone }: { onDone: (id: string) => void }) {
     onSuccess: (p) => onDone(p.id),
   });
   const error = create.error instanceof ApiError ? create.error.problem : null;
+  const dirty = useIsDirty([name, serviceType, country]);
   return (
+    <>
+      <UnsavedChangesGuard dirty={dirty} />
     <form
       className="card stack"
       style={{ marginBottom: 'var(--space-4)' }}
@@ -172,6 +175,7 @@ function ProviderForm({ onDone }: { onDone: (id: string) => void }) {
         </button>
       </div>
     </form>
+    </>
   );
 }
 
@@ -520,7 +524,10 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
   });
   const error = create.error instanceof ApiError ? create.error.problem : null;
 
+  const dirty = useIsDirty([periodStart, periodEnd, issueDate, dueDate, totalAmount, currency, billNumber, contractId, consumption, unit, previousReading, currentReading]);
   return (
+    <>
+      <UnsavedChangesGuard dirty={dirty} />
     <form
       className="card stack"
       style={{ marginBottom: 'var(--space-4)' }}
@@ -637,5 +644,6 @@ function BillForm({ provider, defaultCurrency, onDone }: { provider: Provider; d
         </button>
       </div>
     </form>
+    </>
   );
 }

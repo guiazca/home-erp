@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { ErrorAlert } from '../feedback/messages';
 import { Button } from '../primitives/Button';
+import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 
 export function FormCard({
   title,
@@ -10,6 +11,7 @@ export function FormCard({
   error,
   onSubmit,
   onCancel,
+  dirty = false,
   children,
 }: {
   title: string;
@@ -20,9 +22,13 @@ export function FormCard({
   onSubmit: () => void;
   onCancel?: () => void;
   children: ReactNode;
+  /** Unsaved input: asks before the user leaves the page (UI-022). */
+  dirty?: boolean;
 }) {
   const titleId = useId();
   return (
+    <>
+    <UnsavedChangesGuard dirty={dirty} />
     <form
       className="card form-card"
       aria-labelledby={titleId}
@@ -46,5 +52,6 @@ export function FormCard({
         )}
       </div>
     </form>
+    </>
   );
 }

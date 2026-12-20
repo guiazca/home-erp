@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BackupPage } from './BackupPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
@@ -24,9 +23,7 @@ function open(me: typeof ME) {
     'GET /backup/jobs': { body: [] },
   });
   renderWithClient(
-    <MemoryRouter>
-      <BackupPage me={me} />
-    </MemoryRouter>,
+    <BackupPage me={me} />,
   );
 }
 

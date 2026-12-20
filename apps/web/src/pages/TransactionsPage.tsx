@@ -18,7 +18,7 @@ import { generateIdempotencyKey, translateError } from '../lib/idempotency';
 import { RefundPanel } from './RefundPanel';
 import { CardPaymentForm } from './CardPaymentForm';
 import { canWrite } from '../lib/permissions';
-import { ConfirmDialog, DecimalInput, ErrorAlert, QueryState } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert, QueryState, UnsavedChangesGuard } from '../ui';
 
 type FormMode = 'expense' | 'income' | 'transfer' | 'installment';
 
@@ -441,6 +441,7 @@ function FormShell({
   pending,
   error,
   status,
+  dirty = false,
 }: {
   title: string;
   hint?: string;
@@ -449,8 +450,12 @@ function FormShell({
   pending: boolean;
   error: { title: string; detail?: string; status?: number } | null;
   status?: 'idle' | 'pending' | 'error' | 'uncertain';
+  /** Unsaved input: asks before the user leaves the page (UI-022). */
+  dirty?: boolean;
 }) {
   return (
+    <>
+    <UnsavedChangesGuard dirty={dirty} />
     <form
       className="card"
       style={{ marginBottom: 'var(--space-5)' }}
@@ -480,6 +485,7 @@ function FormShell({
         {pending ? 'A guardar…' : status === 'uncertain' ? 'Resultado incerto' : 'Guardar'}
       </button>
     </form>
+    </>
   );
 }
 
@@ -537,9 +543,11 @@ function ExpenseForm({
     },
   });
 
+  const dirty = amount !== '' || description !== '' || categoryId !== '' || source !== '' || merchantName !== '';
   return (
     <FormShell
       title="Nova despesa"
+      dirty={dirty}
       onSubmit={() => {
         setErrorStatus('pending');
         mutation.mutate();
@@ -665,9 +673,11 @@ function IncomeForm({
     },
   });
 
+  const dirty = amount !== '' || description !== '' || categoryId !== '' || accountId !== '';
   return (
     <FormShell
       title="Nova receita"
+      dirty={dirty}
       onSubmit={() => {
         setErrorStatus('pending');
         mutation.mutate();
@@ -804,9 +814,12 @@ function TransferForm({
     );
   }
 
+  const dirty =
+    fromAccountId !== '' || toAccountId !== '' || amount !== '' || receivedAmount !== '' || description !== 'Transferência';
   return (
     <FormShell
       title="Transferência entre contas"
+      dirty={dirty}
       hint="Uma transferência entre contas próprias não é receita nem despesa."
       onSubmit={() => {
         setErrorStatus('pending');
@@ -929,9 +942,11 @@ function InstallmentForm({
 
   const preview = installmentPreview(totalAmount, installmentCount, cardCurrency ?? defaultCurrency);
 
+  const dirty = cardId !== '' || categoryId !== '' || totalAmount !== '' || description !== '' || firstStatementMonth !== '';
   return (
     <FormShell
       title="Compra parcelada"
+      dirty={dirty}
       hint="Registada uma vez. A 1.ª parcela entra na fatura do ciclo da compra (conforme o fecho do cartão); as seguintes, uma por mês."
       onSubmit={() => mutation.mutate()}
       pending={mutation.isPending}

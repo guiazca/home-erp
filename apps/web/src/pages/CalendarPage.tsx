@@ -18,7 +18,7 @@ import { newIdempotencyKey } from '../lib/benefits';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, readField, toApiDecimal } from '../lib/amount';
 import { PersonSelect, personName, usePeople } from '../lib/people';
-import { Button, DataTable, ErrorAlert, FormCard, Loading, MoneyField, SelectField, StatCard, TextField } from '../ui';
+import { Button, DataTable, ErrorAlert, FormCard, Loading, MoneyField, SelectField, StatCard, TextField, useIsDirty } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
 
 /**
@@ -454,8 +454,9 @@ function EventFields({ me, eventId, event, onDone }: { me: Me; eventId: string |
     },
   });
 
+  const dirty = useIsDirty([JSON.stringify(f)]);
   return (
-    <FormCard
+    <FormCard dirty={dirty}
       title={eventId ? 'Editar evento' : 'Novo evento'}
       hint="Escreva as datas que conhece (por exemplo o prazo do IRS ou do IRPF). Nada é preenchido automaticamente."
       pending={save.isPending}

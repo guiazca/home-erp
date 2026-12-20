@@ -6,7 +6,6 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { TransactionsPage } from './TransactionsPage';
 import { ContractsPage } from './ContractsPage';
 import { ME, mockApi, renderWithClient, type FetchCall } from '../test-utils';
@@ -46,9 +45,7 @@ describe('PRF-001: transaction list beyond the first 100 rows', () => {
 
   const renderList = () =>
     renderWithClient(
-      <MemoryRouter>
-        <TransactionsPage me={ME} />
-      </MemoryRouter>,
+      <TransactionsPage me={ME} />,
     );
 
   it('reaches what was spent behind 100 future instalments, then returns to the first page', async () => {

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { TransactionsPage } from './TransactionsPage';
 import { ME, mockApi, renderWithClient } from '../test-utils';
 import { todayIso } from '../lib/format';
@@ -47,9 +46,7 @@ function baseRoutes(items: Transaction[], nextCursor: string | null = null) {
 
 function renderPage() {
   return renderWithClient(
-    <MemoryRouter>
-      <TransactionsPage me={ME} />
-    </MemoryRouter>,
+    <TransactionsPage me={ME} />,
   );
 }
 

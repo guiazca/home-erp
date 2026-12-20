@@ -14,7 +14,7 @@ import { KIND_LABELS, formatDate, formatMoney, isNegative, todayIso } from '../l
 import { StatusBadge } from '../lib/StatusBadge';
 import { BenefitImport } from './BenefitImport';
 import { BenefitReport } from './BenefitReport';
-import { ConfirmDialog, DecimalInput, ErrorAlert, StaleDataAlert } from '../ui';
+import { ConfirmDialog, DecimalInput, ErrorAlert, StaleDataAlert, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { canWrite } from '../lib/permissions';
 
 /**
@@ -44,6 +44,7 @@ function Form({
   error,
   onSubmit,
   onCancel,
+  dirty = false,
   children,
 }: {
   title: string;
@@ -53,9 +54,13 @@ function Form({
   error: unknown;
   onSubmit: () => void;
   onCancel: () => void;
+  /** Unsaved input: asks before the user leaves the page (UI-022). */
+  dirty?: boolean;
   children: ReactNode;
 }) {
   return (
+    <>
+    <UnsavedChangesGuard dirty={dirty} />
     <form
       className="card"
       style={{ marginBottom: 'var(--space-4)' }}
@@ -81,6 +86,7 @@ function Form({
         </button>
       </div>
     </form>
+    </>
   );
 }
 
@@ -331,8 +337,9 @@ function CardForm({ me, card, onDone }: { me: Me; card?: BenefitCard; onDone: ()
     },
   });
 
+  const dirty = useIsDirty([name, issuerName, lastFour, holder, currency, country, openingBalance, expected, expectedDay, validityDays]);
   return (
-    <Form
+    <Form dirty={dirty}
       title={card ? 'Editar cartão' : 'Novo cartão alimentação'}
       hint="Nunca introduza o número completo, o PIN ou palavras-passe do cartão."
       submit={card ? 'Guardar' : 'Criar cartão'}
@@ -597,8 +604,9 @@ function TopUpForm({ card, onDone }: { card: BenefitCard; onDone: () => void }) 
     }),
     onDone,
   );
+  const dirty = useIsDirty([amount, date, description, validUntil]);
   return (
-    <Form
+    <Form dirty={dirty}
       title="Carregamento confirmado"
       hint="Aumenta o saldo do cartão. Não conta como receita. Para não contar duas vezes, registe o salário pelo valor depositado no banco, sem o subsídio carregado aqui. Se carregou o cartão com dinheiro seu, use uma transferência em «Transações»."
       submit="Registar carregamento"
@@ -652,8 +660,9 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
     onDone,
   );
 
+  const dirty = useIsDirty([amount, date, description, categoryId, mixed, otherAccountId, otherAmount]);
   return (
-    <Form
+    <Form dirty={dirty}
       title="Compra"
       hint="Indique o total da compra. A despesa conta uma única vez, mesmo com dois meios de pagamento."
       submit="Registar compra"
@@ -721,8 +730,9 @@ function ReversalForm({ card, purchase, onDone }: { card: BenefitCard; purchase:
     () => ({ amount: toApiDecimal(amount, amountRule(card.currency), remaining), date }),
     onDone,
   );
+  const dirty = useIsDirty([amount, date]);
   return (
-    <Form
+    <Form dirty={dirty}
       title={`Estorno de «${purchase.description}»`}
       hint={`Devolve saldo ao cartão e abate a despesa na mesma categoria, na data do estorno. Máximo: ${remaining} ${card.currency}.`}
       submit="Registar estorno"
