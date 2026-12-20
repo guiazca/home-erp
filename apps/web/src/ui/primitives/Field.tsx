@@ -1,16 +1,36 @@
 import { useId, type ReactNode } from 'react';
 
-/** Label, hint and the id that links them to the control rendered by `children`. */
-export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string, describedBy?: string) => ReactNode }) {
+/**
+ * Label, hint and the id that links them to the control rendered by `children`.
+ * A validation `error` is shown under the control and linked to it, and `invalid`
+ * tells the control to set aria-invalid, so a screen reader reads the field and its message together (#153).
+ */
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  children: (id: string, describedBy: string | undefined, invalid: boolean | undefined) => ReactNode;
+}) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      {children(id, hintId)}
+      {children(id, joinIds(hintId, errorId), error ? true : undefined)}
       {hint && (
         <span id={hintId} className="small muted">
           {hint}
+        </span>
+      )}
+      {error && (
+        <span id={errorId} className="small field-error">
+          {error}
         </span>
       )}
     </div>

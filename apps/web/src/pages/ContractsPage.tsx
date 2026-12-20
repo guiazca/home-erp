@@ -11,7 +11,6 @@ import {
   type ContractItem,
   type ProviderFull,
   isWebLink,
-  lockInEndFromDuration,
 } from '../lib/contracts';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, readDecimal, toApiDecimal } from '../lib/amount';
@@ -257,16 +256,23 @@ type LockPreset = 'NONE' | '6' | '12' | '24' | 'CUSTOM';
 
 function lockPresetOf(contract: ContractItem | null): LockPreset {
   if (!contract?.lockInUntil) return 'NONE';
-  for (const months of [6, 12, 24] as const) {
-    if (lockInEndFromDuration(contract.startDate, months) === contract.lockInUntil) return String(months) as LockPreset;
-  }
-  return 'CUSTOM';
+  const months = contract.lockInMonths;
+  return months === 6 || months === 12 || months === 24 ? (String(months) as LockPreset) : 'CUSTOM';
 }
 
-function lockInUntilFor(preset: LockPreset, startDate: string, typed: string): string {
-  if (preset === 'NONE') return '';
+/** The date the field shows. A fixed duration shows the end the API stored, while it is unchanged. */
+function lockInShownFor(preset: LockPreset, contract: ContractItem | null, typed: string, startDate: string): string {
   if (preset === 'CUSTOM') return typed;
-  return /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? lockInEndFromDuration(startDate, Number(preset)) : '';
+  if (preset === 'NONE' || !contract?.lockInUntil || lockPresetOf(contract) !== preset) return '';
+  // The stored end belongs to the stored start date: once the start changes, the API counts a new end on save.
+  return startDate === contract.startDate ? contract.lockInUntil : '';
+}
+
+/** What the request says about the lock-in. A fixed duration is sent as months: the API counts the end. */
+function lockInFieldsFor(preset: LockPreset, typed: string, empty: null | undefined) {
+  if (preset === 'NONE') return { lockInUntil: empty };
+  if (preset === 'CUSTOM') return { lockInUntil: typed || empty };
+  return { lockInMonths: Number(preset) };
 }
 
 function ContractForm({
@@ -312,7 +318,7 @@ function ContractForm({
   const set = (key: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [key]: e.target.value });
   // Lock-in: a fixed duration follows the start date; «custom» keeps a typed date.
   const [lockPreset, setLockPreset] = useState<LockPreset>(() => lockPresetOf(contract));
-  const lockInUntil = lockInUntilFor(lockPreset, f.startDate, f.lockInUntil);
+  const lockInShown = lockInShownFor(lockPreset, contract, f.lockInUntil, f.startDate);
   const fixed = f.priceType === 'FIXED';
   // A change of price starts on a date (D13): earlier periods keep their price.
   const [initialPrice] = useState(() => [f.priceType, f.contractedAmount, f.discountAmount, f.promoEndsOn, f.toleranceAmount].join('|'));
@@ -340,7 +346,7 @@ function ContractForm({
         frequency: f.frequency,
         startDate: f.startDate,
         endDate: f.endDate || empty,
-        lockInUntil: lockInUntil || empty,
+        ...lockInFieldsFor(lockPreset, f.lockInUntil, empty),
         // Notice period in days: empty clears it on edit. Range checked by the API.
         noticePeriodDays: f.noticePeriodDays === '' ? empty : Number(f.noticePeriodDays),
         autoRenew: f.autoRenew,
@@ -466,7 +472,7 @@ function ContractForm({
             onChange={(e) => {
               const next = e.target.value as LockPreset;
               // Switching to a typed date keeps the date the fixed duration gave.
-              if (next === 'CUSTOM') setF({ ...f, lockInUntil });
+              if (next === 'CUSTOM') setF({ ...f, lockInUntil: lockInShown });
               setLockPreset(next);
             }}
           >
@@ -482,12 +488,16 @@ function ContractForm({
           <input
             id="ct-lockin"
             type="date"
-            value={lockInUntil}
+            value={lockInShown}
+            disabled={lockPreset !== 'CUSTOM'}
             onChange={(e) => {
               setLockPreset('CUSTOM');
               setF({ ...f, lockInUntil: e.target.value });
             }}
           />
+          {lockPreset !== 'CUSTOM' && lockPreset !== 'NONE' && lockInShown === '' && (
+            <span className="small muted">Calculada a partir da data de início ao guardar.</span>
+          )}
         </div>
         <div className="field">
           <label htmlFor="ct-notice">Pré-aviso (dias)</label>

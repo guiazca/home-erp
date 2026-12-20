@@ -10,7 +10,7 @@ const PROVIDER = '00000000-0000-4000-8000-0000000000d1';
 function build() {
   const stored = { startDate: new Date('2026-01-01'), priceType: 'FIXED', contractedAmount: null, discountAmount: null, promoEndsOn: null, toleranceAmount: 0 };
   const tx = {
-    contract: { create: vi.fn((_a: { data: Record<string, unknown> }) => Promise.resolve(stored)), update: vi.fn((_a: unknown) => Promise.resolve(stored)), findFirstOrThrow: vi.fn(() => Promise.resolve(stored)) },
+    contract: { create: vi.fn((_a: { data: Record<string, unknown> }) => Promise.resolve(stored)), update: vi.fn((_a: { data: Record<string, unknown> }) => Promise.resolve(stored)), findFirstOrThrow: vi.fn(() => Promise.resolve(stored)) },
     contractPriceVersion: { create: vi.fn() },
     $queryRaw: vi.fn(() => Promise.resolve([])),
     auditEvent: { create: vi.fn() },
@@ -79,6 +79,24 @@ describe('ContractsService', () => {
     await expect(service.update(H_B, 'c1', { isActive: false })).rejects.toBeInstanceOf(NotFoundException);
     expect(contractFind.mock.calls[0]![0].where.householdId).toBe(H_B);
     expect(tx.contract.update).not.toHaveBeenCalled();
+  });
+
+  it('counts a lock-in duration from the start date and stores the computed end', async () => {
+    const { service, tx } = build();
+    await service.create(H_A, { ...base, lockInMonths: 12 });
+    expect(tx.contract.create.mock.calls[0]![0].data.lockInUntil).toEqual(new Date(Date.UTC(2026, 11, 31)));
+  });
+
+  it('refuses a lock-in given both as a duration and as a date', async () => {
+    const { service, tx } = build();
+    await expect(service.create(H_A, { ...base, lockInMonths: 12, lockInUntil: '2026-12-31' })).rejects.toBeInstanceOf(BadRequestException);
+    expect(tx.contract.create).not.toHaveBeenCalled();
+  });
+
+  it('clears the stored lock-in on update when the duration is null', async () => {
+    const { service, tx } = build();
+    await service.update(H_A, 'c1', { lockInMonths: null });
+    expect(tx.contract.update.mock.calls[0]![0].data.lockInUntil).toBeNull();
   });
 
   it('validates the new end date against the stored start date on update', async () => {

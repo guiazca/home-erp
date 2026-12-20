@@ -8,11 +8,21 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+### Alterado
+
+- **Fidelização de contrato por duração** (`POST /contracts`, `PATCH /contracts/:id`): aceita `lockInMonths` (1 a 120), contado a partir da data de início, e a API calcula o fim. `lockInUntil` continua a funcionar como antes; enviar os dois é recusado. `GET /contracts` devolve `lockInMonths` (o número de meses que o fim guardado fecha, ou `null`). O ecrã deixa de calcular o prazo.
+- **Taxa de câmbio com vírgula decimal** (ecrã de taxas): «1.234,5» passa a ser lido como 1234.5. Sem vírgula, o ponto continua a ser a vírgula decimal («1.165» é 1.165). Um valor que não se lê fica por enviar, com o motivo no campo.
+
 ### Adicionado
 
 - **Motivo de uma divergência de contrato** (#286): `PATCH /inbox/:id/answer` guarda o motivo escolhido para um alerta de divergência (alteração contratual, consumo maior, cobrança indevida, acerto de período, despesa excecional, não sei, outro com texto). A resposta fica em auditoria e não altera débitos, faturas, contratos nem valores. «Não sei» mantém o alerta aberto. A inbox mostra o formulário.
 - **Anexos de contratos e faturas** (#284): `POST /contracts/:id/attachments` e `POST /bills/:id/attachments` aceitam PDF, PNG ou JPEG até 10 MB, em corpo binário com `X-File-Name`. O tipo guardado é o que o conteúdo prova; cada ficheiro tem SHA-256 e tamanho. `GET /attachments` lista metadados e `GET /attachments/:id/download` devolve o ficheiro como transferência, depois de confirmar o hash.
 - **Histórico de consumo normalizado** (#285): `GET /bills/consumption/:providerId` dá o consumo por dia, totais por ano e unidade, e a comparação entre faturas seguidas da mesma unidade. Cada fatura tem `readingKind` (`ACTUAL`, `ESTIMATED` ou desconhecido). Só se conclui uma variação com duas leituras reais. O formulário de fatura pede o tipo de leitura e os valores de consumo, impostos, taxa fixa e outros encargos, e a página de contas de serviços mostra o consumo por dia. As linhas de `GET /bills/history/:providerId` ganham `periodDays`, `dailyConsumption`, `dailyAmount`, `readingKind`, `taxAmount`, `consumptionCharge` e `unitPriceNet`.
+
+### Corrigido
+
+- **Erros de API sem corpo** (ecrã web): uma resposta de erro sem corpo (estado 4xx/5xx) aparecia como «Ligação perdida» em vez do estado HTTP, e o título de um problema sem detalhe aparecia em minúsculas («pedido inválido»).
+- **Restauro com administrador posterior ao backup** (BKP-009, #306): a reconciliação de acessos falhava (chave estrangeira em `instance_settings.adminUserId`) quando o administrador atual não existia na base restaurada, por exemplo uma conta criada depois do backup. O restauro recusava-se antes de alterar qualquer dado. Agora usa o administrador do backup, como indica a [secção de acessos depois de um restauro](docs/operations/09-backup-e-restauracao.md). Coberto por `scripts/test-restore-reconcile-admin.sh`.
 
 ## [1.1.0] — 2026-12-19
 

@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
+import { loggableError } from '../prisma/loggable-error';
 import { InstanceService } from '../instance/instance.service';
 
 export const BACKUP_NAME_RE = /^home-erp(-prerestore)?-\d{8}T\d{6}Z$/;
@@ -84,7 +85,8 @@ export class BackupService {
         data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'Backup', entityId: entityId ?? householdId },
       });
     } catch (e) {
-      this.logger.warn(`audit_failed ${action}: ${e instanceof Error ? e.message : String(e)}`);
+      const { error, code } = loggableError(e);
+      this.logger.warn(`audit_failed ${action}: ${code ? `${error} ${code}` : error}`);
     }
   }
 }

@@ -143,4 +143,65 @@ describe('transaction idempotency (CON-008)', () => {
     expect(ledgerCreateTransaction).toHaveBeenCalledOnce();
   });
 
+  it('replays a transfer with a fee under the same key', async () => {
+    // The stored transfer also holds the fee lines, so the replay must count them.
+    const existingTransfer = {
+      id: 'existing-transfer-id',
+      kind: 'TRANSFER' as const,
+      status: 'ACTIVE',
+      date: new Date('2026-11-30'),
+      postings: [
+        { accountId: 'from-account', amount: new Prisma.Decimal('-100.00') },
+        { accountId: 'to-account', amount: new Prisma.Decimal('100.00') },
+        { accountId: 'from-account', amount: new Prisma.Decimal('-2.00') },
+        { categoryId: 'fee-category', amount: new Prisma.Decimal('2.00') },
+      ],
+    };
+    const { service, ledgerCreateTransaction } = buildService(existingTransfer);
+    const result = await service.createTransfer('household-id', {
+      fromAccountId: 'from-account',
+      toAccountId: 'to-account',
+      amount: '100.00',
+      currency: 'EUR',
+      feeAmount: '2.00',
+      feeCategoryId: 'fee-category',
+      date: new Date('2026-11-30'),
+      description: 'Test transfer with fee',
+      idempotencyKey: 'transfer-fee-key-123',
+    });
+    expect(result.id).toBe('existing-transfer-id');
+    expect(ledgerCreateTransaction).not.toHaveBeenCalled();
+  });
+
+  it('replays a cross-currency transfer under the same key', async () => {
+    // Each currency closes against its counterpart leg: four account lines are stored.
+    const existingTransfer = {
+      id: 'existing-fx-transfer-id',
+      kind: 'TRANSFER' as const,
+      status: 'ACTIVE',
+      date: new Date('2026-11-30'),
+      postings: [
+        { accountId: 'from-account', amount: new Prisma.Decimal('-100.00') },
+        { accountId: 'to-account', amount: new Prisma.Decimal('110.00') },
+        { accountId: 'to-account', amount: new Prisma.Decimal('100.00') },
+        { accountId: 'from-account', amount: new Prisma.Decimal('-110.00') },
+      ],
+    };
+    const { service, ledgerCreateTransaction } = buildService(existingTransfer);
+    const result = await service.createTransfer('household-id', {
+      fromAccountId: 'from-account',
+      toAccountId: 'to-account',
+      amount: '100.00',
+      currency: 'EUR',
+      receivedAmount: '110.00',
+      receivedCurrency: 'USD',
+      exchangeRate: '1.10',
+      date: new Date('2026-11-30'),
+      description: 'Test FX transfer',
+      idempotencyKey: 'transfer-fx-key-123',
+    });
+    expect(result.id).toBe('existing-fx-transfer-id');
+    expect(ledgerCreateTransaction).not.toHaveBeenCalled();
+  });
+
 });
