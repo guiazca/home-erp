@@ -2,11 +2,12 @@ import { Input } from '../primitives/Input';
 import { Field, joinIds } from '../primitives/Field';
 import type { ComponentProps } from 'react';
 
-type InputProps = Omit<ComponentProps<typeof Input>, 'id'> & {
+export type InputProps = Omit<ComponentProps<typeof Input>, 'id'> & {
   label: string;
   hint?: string;
   /** Validation message of this field, from the server (#153). */
   error?: string;
+  'data-testid'?: string;
 };
 
 export function TextField({ label, hint, error, invalid, ...rest }: InputProps) {

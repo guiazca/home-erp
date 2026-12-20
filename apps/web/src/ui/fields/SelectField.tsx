@@ -15,6 +15,7 @@ export function SelectField({
   value: string;
   onChange: (value: string) => void;
   children: ReactNode;
+  'data-testid'?: string;
 }) {
   return (
     <Field label={label} hint={hint}>

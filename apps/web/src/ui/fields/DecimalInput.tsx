@@ -9,6 +9,7 @@ type DecimalInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' 
   rule: DecimalRule;
   /** What the field was filled with from a stored value; see `readField`. */
   prefilled?: string;
+  'data-testid'?: string;
 };
 
 /**
