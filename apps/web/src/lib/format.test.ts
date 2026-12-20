@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dec, formatDate, formatMoney, formatRate, isNegative, formatPercent } from './format';
+import { formatDate, formatMoney, formatRate, isNegative, formatPercent } from './format';
 
 // O Intl usa espaços não separáveis; normalizam-se para comparar texto legível.
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
@@ -32,18 +32,12 @@ describe('formatDate', () => {
   });
 });
 
-describe('isNegative and dec', () => {
+describe('isNegative', () => {
   it('detects a leading minus, ignoring whitespace', () => {
     expect(isNegative('-5.00')).toBe(true);
     expect(isNegative('  -5.00')).toBe(true);
     expect(isNegative('5.00')).toBe(false);
     expect(isNegative('0')).toBe(false);
-  });
-
-  it('turns a decimal comma into a point and trims', () => {
-    expect(dec(' 12,50 ')).toBe('12.50');
-    expect(dec('12.50')).toBe('12.50');
-    expect(dec('')).toBe('');
   });
 });
 
