@@ -27,9 +27,10 @@ DECLARE
 BEGIN
   -- The administrator stays able to get in and review. Priority (BKP-009):
   -- 1. Current admin if they exist in the restored database (were in backup)
-  -- 2. Current admin even if not in restored database (more recent than backup)
-  -- 3. Backup's admin as fallback
-  -- 4. First user in restored database if admin is completely unknown
+  -- 2. Backup's admin, if still present in the restored database
+  -- 3. First user in restored database if admin is completely unknown
+  -- A current admin created AFTER the backup is not in the restored database and
+  -- cannot be the administrator: instance_settings.adminUserId references users.
 
   -- Read current admin from the state being replaced
   SELECT c.user_id INTO current_admin_id FROM cur_admin c LIMIT 1;
@@ -39,12 +40,7 @@ BEGIN
     SELECT id INTO admin_id FROM users WHERE id = current_admin_id;
   END IF;
 
-  -- If current admin doesn't exist in restored database, still use them (they're more recent)
-  IF admin_id IS NULL AND current_admin_id IS NOT NULL THEN
-    admin_id := current_admin_id;
-  END IF;
-
-  -- Fallback to backup's admin only if current admin is completely unknown
+  -- Fallback to backup's admin when the current one is not in the backup
   IF admin_id IS NULL AND has_settings THEN
     SELECT "adminUserId" INTO backup_admin_id FROM instance_settings WHERE id = 1;
     IF backup_admin_id IS NOT NULL AND EXISTS (SELECT 1 FROM users WHERE id = backup_admin_id) THEN

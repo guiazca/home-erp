@@ -18,6 +18,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 - **Anexos de contratos e faturas** (#284): `POST /contracts/:id/attachments` e `POST /bills/:id/attachments` aceitam PDF, PNG ou JPEG até 10 MB, em corpo binário com `X-File-Name`. O tipo guardado é o que o conteúdo prova; cada ficheiro tem SHA-256 e tamanho. `GET /attachments` lista metadados e `GET /attachments/:id/download` devolve o ficheiro como transferência, depois de confirmar o hash.
 - **Histórico de consumo normalizado** (#285): `GET /bills/consumption/:providerId` dá o consumo por dia, totais por ano e unidade, e a comparação entre faturas seguidas da mesma unidade. Cada fatura tem `readingKind` (`ACTUAL`, `ESTIMATED` ou desconhecido). Só se conclui uma variação com duas leituras reais. O formulário de fatura pede o tipo de leitura e os valores de consumo, impostos, taxa fixa e outros encargos, e a página de contas de serviços mostra o consumo por dia. As linhas de `GET /bills/history/:providerId` ganham `periodDays`, `dailyConsumption`, `dailyAmount`, `readingKind`, `taxAmount`, `consumptionCharge` e `unitPriceNet`.
 
+### Corrigido
+
+- **Restauro com administrador posterior ao backup** (BKP-009, #306): a reconciliação de acessos falhava (chave estrangeira em `instance_settings.adminUserId`) quando o administrador atual não existia na base restaurada, por exemplo uma conta criada depois do backup. O restauro recusava-se antes de alterar qualquer dado. Agora usa o administrador do backup, como indica a [secção de acessos depois de um restauro](docs/operations/09-backup-e-restauracao.md). Coberto por `scripts/test-restore-reconcile-admin.sh`.
+
 ## [1.1.0] — 2026-12-19
 
 ### Alterado
