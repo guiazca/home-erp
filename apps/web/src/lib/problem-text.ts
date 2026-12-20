@@ -6,9 +6,12 @@ import type { ProblemDetails } from './api';
  * `null` quando não há código ou o catálogo não o conhece. Quem chama mostra então o
  * texto que a API enviou, que é o caso das mensagens personalizadas de um DTO.
  */
-export function catalogText(code: string | null | undefined): string | null {
+export function catalogText(
+  code: string | null | undefined,
+  params?: Record<string, string | number>,
+): string | null {
   if (!code || !i18next.exists(code, { ns: 'errors' })) return null;
-  return i18next.t(code, { ns: 'errors' });
+  return i18next.t(code, { ns: 'errors', ...params });
 }
 
 /**
