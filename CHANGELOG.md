@@ -22,6 +22,13 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Corrigido
 
+- **Montantes com o mesmo agrupamento em todo o lado**: pt-PT deixava os números de quatro dígitos sem separador («9030,51 €» ao lado de «11 900,00 €»). O formatador passa a agrupar sempre (`1 234,50 €`, `9 030,51 €`).
+- **Dashboard mostra toda a dívida do cartão**: a coluna «Em aberto» soma todas as faturas por pagar, com a parte vencida e o número de faturas. Antes mostrava só a mais antiga, e um cartão com três faturas vencidas parecia dever uma.
+- **Cartões: «Dívida atual» passa a «Dívida total»**, com a indicação de que inclui as faturas que ainda não fecharam (o saldo de Contas só conta as fechadas).
+- **Transferência entre moedas** mostra o valor recebido na lista de transações («→ recebido 2 750,00 R$»), não só o enviado.
+- **Compra em cartão alimentação**: a categoria em falta é assinalada no próprio formulário (antes só aparecia um aviso nativo do browser). Uma compra acima do saldo do cartão pede confirmação antes de gravar; a regra do servidor não muda (ADR-0017).
+- **Recorrência com valor variável**: a caixa de seleção tem o próprio rótulo e fica alinhada com o campo.
+- **Importação**: o resumo diz «Duplicados ou possíveis», porque conta também os possíveis duplicados que aguardam decisão.
 - **Erros de API sem corpo** (ecrã web): uma resposta de erro sem corpo (estado 4xx/5xx) aparecia como «Ligação perdida» em vez do estado HTTP, e o título de um problema sem detalhe aparecia em minúsculas («pedido inválido»).
 - **Restauro com administrador posterior ao backup** (BKP-009, #306): a reconciliação de acessos falhava (chave estrangeira em `instance_settings.adminUserId`) quando o administrador atual não existia na base restaurada, por exemplo uma conta criada depois do backup. O restauro recusava-se antes de alterar qualquer dado. Agora usa o administrador do backup, como indica a [secção de acessos depois de um restauro](docs/operations/09-backup-e-restauracao.md). Coberto por `scripts/test-restore-reconcile-admin.sh`.
 
