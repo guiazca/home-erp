@@ -1,0 +1,5 @@
+{
+  "REPORT_PERIOD_INCOMPLETE": "Indique from e to em conjunto.",
+  "REPORT_PERIOD_INVERTED": "A data inicial é posterior à final.",
+  "REPORT_PERIOD_TOO_LONG": "O período máximo é de 5 anos."
+}
