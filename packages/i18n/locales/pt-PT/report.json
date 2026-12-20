@@ -1,0 +1,56 @@
+{
+  "title": "Relatório mensal",
+  "month": "Mês",
+  "person": "Pessoa",
+  "allPeople": "Todos (consolidado)",
+  "sharedAccount": "Conta partilhada",
+  "peopleError": "Não foi possível carregar as pessoas.",
+  "loadError": "Não foi possível carregar o relatório.",
+  "noMovements": "Sem movimentos neste mês.",
+  "totals": {
+    "title": "Totais por moeda",
+    "intro": "Cada moeda é apresentada separadamente; nunca se somam euros e reais.",
+    "income": "Receitas",
+    "grossExpenses": "Despesas brutas",
+    "refunds": "Reembolsos",
+    "refundsHint": "No mês em que o dinheiro chegou",
+    "expenses": "Despesas líquidas",
+    "net": "Líquido",
+    "categoryCaption": "Despesas por categoria em {{currency}}"
+  },
+  "balances": {
+    "title": "Saldos por moeda (até ao fim do mês)"
+  },
+  "benefits": {
+    "title": "Cartões alimentação (não incluídos nos saldos acima)"
+  },
+  "base": {
+    "summary": "Resumo na moeda base ({{currency}})",
+    "income": "Receitas",
+    "grossExpenses": "Despesas brutas",
+    "refunds": "Reembolsos",
+    "expenses": "Despesas líquidas",
+    "net": "Líquido"
+  },
+  "unconverted": "{{count}} movimento(s) sem valor na moeda base ficaram de fora destes totais (sem taxa de câmbio): {{items}}. Este total não é completo.",
+  "unconvertedItem": "{{currency}} — receitas {{income}}, despesas {{expenses}}",
+  "conversionsIntro": "Conversões com taxas manuais ({{policy}}):",
+  "rateLine": "1 {{from}} = {{rate}} {{to}} (de {{date}}; fonte: {{source}}; {{movements}} movimento(s))",
+  "categoryBase": {
+    "title": "Despesas por categoria ({{currency}})",
+    "empty": "Sem despesas convertidas neste mês.",
+    "caption": "Despesas por categoria na moeda base"
+  },
+  "byPerson": {
+    "title": "Por pessoa (titular da conta)",
+    "empty": "Sem despesas neste mês."
+  },
+  "dailyFlow": {
+    "title": "Fluxo diário",
+    "empty": "Sem movimentos convertidos neste mês.",
+    "day": "Dia",
+    "income": "Receitas",
+    "expenses": "Despesas",
+    "cumulative": "Líquido acumulado"
+  }
+}

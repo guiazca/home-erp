@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, type BalanceReport, type Me, type MonthlyReport } from '../lib/api';
 import { CategoryTable } from './CategoryTable';
 import { personName, usePeople } from '../lib/people';
-import { Alert, ErrorAlert, problemMessage } from '../ui';
+import { Alert, ErrorAlert, Loading, SelectField, TextField, problemMessage } from '../ui';
 import { currentMonth, formatDate, formatMoney, formatRate } from '../lib/format';
 
 /**
@@ -13,6 +14,7 @@ import { currentMonth, formatDate, formatMoney, formatRate } from '../lib/format
  */
 
 export function ReportPage({ me }: { me: Me }) {
+  const { t } = useTranslation('report');
   const locale = me.household.locale;
   const [month, setMonth] = useState(currentMonth());
   const [person, setPerson] = useState('');
@@ -30,10 +32,9 @@ export function ReportPage({ me }: { me: Me }) {
   });
   const balances = useQuery<BalanceReport>({
     queryKey: ['report-balances', month, person],
-    queryFn: () =>
-      api.get<BalanceReport>(`/reports/balances?month=${month}-15${person ? `&holderPersonId=${person}` : ''}`),
+    queryFn: () => api.get<BalanceReport>(`/reports/balances?month=${month}-15${person ? `&holderPersonId=${person}` : ''}`),
   });
-  const nameOf = (personId: string | null) => personName(people.data, personId, 'Conta partilhada');
+  const nameOf = (personId: string | null) => personName(people.data, personId, t('sharedAccount'));
   const report = person ? filtered.data : everyone.data;
   const isLoading = person ? filtered.isLoading : everyone.isLoading;
   const isError = person ? filtered.isError : everyone.isError;
@@ -46,86 +47,71 @@ export function ReportPage({ me }: { me: Me }) {
   return (
     <>
       <div className="page-header">
-        <h1>Relatório mensal</h1>
+        <h1>{t('title')}</h1>
       </div>
 
       <div className="card">
         <div className="form-row">
-          <div className="field">
-            <label htmlFor="rep-month">Mês</label>
-            <input
-              id="rep-month"
-              type="month"
-              value={month}
-              onChange={(e) => e.target.value && setMonth(e.target.value)}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="rep-person">Pessoa</label>
-            <select id="rep-person" value={person} onChange={(e) => setPerson(e.target.value)}>
-              <option value="">Todos (consolidado)</option>
+          <TextField label={t('month')} type="month" value={month} onChange={(value) => value && setMonth(value)} />
+          <div>
+            <SelectField label={t('person')} value={person} onChange={setPerson}>
+              <option value="">{t('allPeople')}</option>
               {owners.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.displayName}
                 </option>
               ))}
-            </select>
-            {people.isError && <Alert>{`Não foi possível carregar as pessoas. ${problemMessage(people.error) ?? ''}`.trim()}</Alert>}
+            </SelectField>
+            {people.isError && <Alert>{`${t('peopleError')} ${problemMessage(people.error) ?? ''}`.trim()}</Alert>}
           </div>
         </div>
       </div>
 
-      {isLoading && <div className="empty">A carregar…</div>}
-      {isError && (
-        <div className="alert alert--error" role="alert">
-          Não foi possível carregar o relatório.
-        </div>
-      )}
+      {isLoading && <Loading />}
+      {isError && <Alert>{t('loadError')}</Alert>}
 
       {balances.isError && (
-        <div className="card" style={{ marginTop: 'var(--space-4)' }}>
+        <div className="card report-results">
           <ErrorAlert error={balances.error} />
         </div>
       )}
 
       {report && (
-        <div className="stack" style={{ marginTop: 'var(--space-4)' }}>
+        <div className="stack report-results">
           <section className="card">
-            <h2>Totais por moeda</h2>
-            <p className="muted small" style={{ marginTop: 0 }}>
-              Cada moeda é apresentada separadamente; nunca se somam euros e reais.
-            </p>
+            <h2>{t('totals.title')}</h2>
+            <p className="muted small flush">{t('totals.intro')}</p>
             {report.byCurrency.length === 0 ? (
-              <div className="empty">Sem movimentos neste mês.</div>
+              <div className="empty">{t('noMovements')}</div>
             ) : (
               report.byCurrency.map((c) => (
-                <div key={c.currency} data-testid={`currency-${c.currency}`} style={{ marginBottom: 'var(--space-4)' }}>
+                <div key={c.currency} data-testid={`currency-${c.currency}`} className="report-currency">
                   <h3>{c.currency}</h3>
                   <div className="grid grid--stats">
                     <div>
-                      <div className="stat__label">Receitas</div>
+                      <div className="stat__label">{t('totals.income')}</div>
                       <div className="stat__value positive">{formatMoney(c.income, c.currency, locale)}</div>
                     </div>
                     <div>
-                      <div className="stat__label">Despesas brutas</div>
+                      <div className="stat__label">{t('totals.grossExpenses')}</div>
                       <div className="stat__value">{formatMoney(c.grossExpenses, c.currency, locale)}</div>
                     </div>
                     <div>
-                      <div className="stat__label">Reembolsos</div>
+                      <div className="stat__label">{t('totals.refunds')}</div>
                       <div className="stat__value">{formatMoney(c.refunds, c.currency, locale)}</div>
-                      <div className="stat__hint">No mês em que o dinheiro chegou</div>
+                      <div className="stat__hint">{t('totals.refundsHint')}</div>
                     </div>
                     <div>
-                      <div className="stat__label">Despesas líquidas</div>
+                      <div className="stat__label">{t('totals.expenses')}</div>
                       <div className="stat__value negative">{formatMoney(c.expenses, c.currency, locale)}</div>
                     </div>
                     <div>
-                      <div className="stat__label">Líquido</div>
+                      <div className="stat__label">{t('totals.net')}</div>
                       <div className="stat__value">{formatMoney(c.net, c.currency, locale)}</div>
                     </div>
                   </div>
                   <CategoryTable
-                    caption={`Despesas por categoria em ${c.currency}`}
+                    caption={t('totals.categoryCaption', { currency: c.currency })}
                     rows={c.expensesByCategory}
                     money={(v: string) => formatMoney(v, c.currency, locale)}
                   />
@@ -136,7 +122,7 @@ export function ReportPage({ me }: { me: Me }) {
 
           {balances.data && balances.data.byCurrency.length > 0 && (
             <section className="card">
-              <h2>Saldos por moeda (até ao fim do mês)</h2>
+              <h2>{t('balances.title')}</h2>
               <div className="grid grid--stats">
                 {balances.data.byCurrency.map((b) => (
                   <div key={b.currency}>
@@ -150,7 +136,7 @@ export function ReportPage({ me }: { me: Me }) {
 
           {(balances.data?.benefits?.byCurrency.length ?? 0) > 0 && (
             <section className="card">
-              <h2>Cartões alimentação (não incluídos nos saldos acima)</h2>
+              <h2>{t('benefits.title')}</h2>
               <div className="grid grid--stats">
                 {balances.data!.benefits!.byCurrency.map((b) => (
                   <div key={b.currency}>
@@ -163,50 +149,59 @@ export function ReportPage({ me }: { me: Me }) {
           )}
 
           <section className="card">
-            <h2>Resumo na moeda base ({report.baseCurrency})</h2>
+            <h2>{t('base.summary', { currency: report.baseCurrency })}</h2>
             <div className="grid grid--stats">
               <div>
-                <div className="stat__label">Receitas</div>
+                <div className="stat__label">{t('base.income')}</div>
                 <div className="stat__value positive">{money(report.income)}</div>
               </div>
               <div>
-                <div className="stat__label">Despesas brutas</div>
+                <div className="stat__label">{t('base.grossExpenses')}</div>
                 <div className="stat__value">{money(report.grossExpenses)}</div>
               </div>
               <div>
-                <div className="stat__label">Reembolsos</div>
+                <div className="stat__label">{t('base.refunds')}</div>
                 <div className="stat__value">{money(report.refunds)}</div>
               </div>
               <div>
-                <div className="stat__label">Despesas líquidas</div>
+                <div className="stat__label">{t('base.expenses')}</div>
                 <div className="stat__value negative">{money(report.expenses)}</div>
               </div>
               <div>
-                <div className="stat__label">Líquido</div>
+                <div className="stat__label">{t('base.net')}</div>
                 <div className="stat__value">{money(report.net)}</div>
               </div>
             </div>
             {report.unconvertedCount > 0 && (
               <div className="alert alert--warning" role="alert">
-                {report.unconvertedCount} movimento(s) sem valor na moeda base ficaram de fora destes totais (sem taxa
-                de câmbio):{' '}
-                {report.unconverted
-                  .map(
-                    (u) =>
-                      `${u.currency} — receitas ${formatMoney(u.income, u.currency, locale)}, despesas ${formatMoney(u.expenses, u.currency, locale)}`,
-                  )
-                  .join('; ')}
-                . Este total não é completo.
+                {t('unconverted', {
+                  count: report.unconvertedCount,
+                  items: report.unconverted
+                    .map((u) =>
+                      t('unconvertedItem', {
+                        currency: u.currency,
+                        income: formatMoney(u.income, u.currency, locale),
+                        expenses: formatMoney(u.expenses, u.currency, locale),
+                      }),
+                    )
+                    .join('; '),
+                })}
               </div>
             )}
             {report.ratesUsed.length > 0 && (
               <div className="small muted">
-                <p>Conversões com taxas manuais ({report.conversionPolicy}):</p>
+                <p>{t('conversionsIntro', { policy: report.conversionPolicy })}</p>
                 <ul>
                   {report.ratesUsed.map((r) => (
                     <li key={`${r.fromCurrency}-${r.referenceDate}-${r.rate}`}>
-                      1 {r.fromCurrency} = {formatRate(r.rate)} {r.toCurrency} (de {formatDate(r.referenceDate, locale)}; fonte: {r.source};{' '}
-                      {r.movements} movimento(s))
+                      {t('rateLine', {
+                        from: r.fromCurrency,
+                        rate: formatRate(r.rate),
+                        to: r.toCurrency,
+                        date: formatDate(r.referenceDate, locale),
+                        source: r.source,
+                        movements: r.movements,
+                      })}
                     </li>
                   ))}
                 </ul>
@@ -215,18 +210,18 @@ export function ReportPage({ me }: { me: Me }) {
           </section>
 
           <section className="card">
-            <h2>Despesas por categoria ({report.baseCurrency})</h2>
+            <h2>{t('categoryBase.title', { currency: report.baseCurrency })}</h2>
             {report.expensesByCategory.length === 0 ? (
-              <div className="empty">Sem despesas convertidas neste mês.</div>
+              <div className="empty">{t('categoryBase.empty')}</div>
             ) : (
-              <CategoryTable caption="Despesas por categoria na moeda base" rows={report.expensesByCategory} money={money} />
+              <CategoryTable caption={t('categoryBase.caption')} rows={report.expensesByCategory} money={money} />
             )}
           </section>
 
           <section className="card">
-            <h2>Por pessoa (titular da conta)</h2>
+            <h2>{t('byPerson.title')}</h2>
             {report.expensesByPerson.length === 0 ? (
-              <div className="empty">Sem despesas neste mês.</div>
+              <div className="empty">{t('byPerson.empty')}</div>
             ) : (
               <div className="table-wrap">
                 <table>
@@ -244,18 +239,18 @@ export function ReportPage({ me }: { me: Me }) {
           </section>
 
           <section className="card">
-            <h2>Fluxo diário</h2>
+            <h2>{t('dailyFlow.title')}</h2>
             {report.dailyFlow.length === 0 ? (
-              <div className="empty">Sem movimentos convertidos neste mês.</div>
+              <div className="empty">{t('dailyFlow.empty')}</div>
             ) : (
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Dia</th>
-                      <th className="num">Receitas</th>
-                      <th className="num">Despesas</th>
-                      <th className="num">Líquido acumulado</th>
+                      <th>{t('dailyFlow.day')}</th>
+                      <th className="num">{t('dailyFlow.income')}</th>
+                      <th className="num">{t('dailyFlow.expenses')}</th>
+                      <th className="num">{t('dailyFlow.cumulative')}</th>
                     </tr>
                   </thead>
                   <tbody>
