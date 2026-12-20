@@ -161,6 +161,24 @@ enum Severity {
   HIGH
 }
 
+/// Resposta do utilizador a um alerta de divergência. Não altera nenhum valor
+/// contabilizado: fica como registo do motivo, auditado.
+enum ReviewAnswer {
+  CONTRACT_CHANGE
+  HIGHER_CONSUMPTION
+  UNDUE_CHARGE
+  PERIOD_SETTLEMENT
+  EXCEPTIONAL_EXPENSE
+  DONT_KNOW
+  OTHER
+}
+
+/// Leitura de contador que a fatura traz. Nulo quando não se sabe: nunca se assume.
+enum ReadingKind {
+  ACTUAL
+  ESTIMATED
+}
+
 enum ReviewItemStatus {
   OPEN
   SNOOZED
@@ -1040,6 +1058,8 @@ model Bill {
   currentReading  Decimal? @db.Decimal(20, 6)
   consumption     Decimal? @db.Decimal(20, 6)
   consumptionUnit String?
+  /// Leituras reais ou estimadas pelo fornecedor (issue #285). Nulo = desconhecido.
+  readingKind     ReadingKind?
 
   isPaid Boolean @default(false)
 
@@ -1403,6 +1423,9 @@ model ReviewItem {
   resolvedAt   DateTime?        @db.Timestamptz(6)
   resolvedBy   String?          @db.Uuid
   resolution   String?
+  /// Motivo escolhido pelo utilizador para um alerta de divergência.
+  answer       ReviewAnswer?
+  answeredAt   DateTime?        @db.Timestamptz(6)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
