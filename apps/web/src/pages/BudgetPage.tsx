@@ -1,7 +1,19 @@
-import { ConfirmDialog, DecimalInput, ErrorAlert, QueryState, UnsavedChangesGuard, useIsDirty } from '../ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  ConfirmDialog,
+  ErrorAlert,
+  MoneyField,
+  QueryState,
+  SelectField,
+  UnsavedChangesGuard,
+  useIsDirty,
+} from '../ui';
 import { canWrite } from '../lib/permissions';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import {
   api,
   ApiError,
@@ -24,10 +36,16 @@ import { hasValue } from '../lib/refunds';
  * financeiras aqui). O estado nunca é comunicado só por cor: há rótulo e barra.
  */
 
-const LEVEL: Record<BudgetLevel, { label: string; badge: string; color: string }> = {
-  OK: { label: 'Dentro do limite', badge: 'badge--positive', color: 'var(--color-positive)' },
-  NEAR: { label: 'Perto do limite (80%)', badge: 'badge--warning', color: 'var(--color-warning)' },
-  OVER: { label: 'Limite atingido', badge: 'badge--negative', color: 'var(--color-negative)' },
+const LEVEL_TONE: Record<BudgetLevel, 'positive' | 'warning' | 'negative'> = {
+  OK: 'positive',
+  NEAR: 'warning',
+  OVER: 'negative',
+};
+
+const LEVEL_COLOR: Record<BudgetLevel, string> = {
+  OK: 'var(--color-positive)',
+  NEAR: 'var(--color-warning)',
+  OVER: 'var(--color-negative)',
 };
 
 function shiftMonth(month: string, delta: number): string {
@@ -43,6 +61,7 @@ function monthLabel(month: string, locale: string): string {
 }
 
 export function BudgetPage({ me }: { me: Me }) {
+  const { t } = useTranslation('budget');
   const writable = canWrite(me);
   const locale = me.household.locale;
   const queryClient = useQueryClient();
@@ -71,35 +90,31 @@ export function BudgetPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <div>
-          <h1>Orçamentos</h1>
-          <p className="muted small" style={{ margin: 0 }}>
-            Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto.
-          </p>
+          <h1>{t('title')}</h1>
+          <p className="muted small flush">{t('intro')}</p>
         </div>
-        {writable && <button onClick={() => setAdding(!adding)}>{adding ? 'Cancelar' : 'Novo limite'}</button>}
+        {writable && <Button onClick={() => setAdding(!adding)}>{adding ? t('common:cancel') : t('newLimit')}</Button>}
       </div>
 
-      <div className="row" style={{ marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
-        <button className="secondary" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Mês anterior">
+      <div className="row budget-nav">
+        <Button variant="secondary" onClick={() => setMonth(shiftMonth(month, -1))} aria-label={t('previousMonth')}>
           ‹
-        </button>
-        <strong style={{ minWidth: 150, textAlign: 'center' }}>
-          {monthLabel(month, locale)}
-        </strong>
-        <button className="secondary" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="Mês seguinte">
+        </Button>
+        <strong className="budget-month-label">{monthLabel(month, locale)}</strong>
+        <Button variant="secondary" onClick={() => setMonth(shiftMonth(month, 1))} aria-label={t('nextMonth')}>
           ›
-        </button>
+        </Button>
         <input
           type="month"
           value={month}
           onChange={(e) => e.target.value && setMonth(e.target.value)}
-          aria-label="Escolher mês"
-          style={{ width: 'auto' }}
+          aria-label={t('chooseMonth')}
+          className="budget-month-input"
         />
         {month !== currentMonth() && (
-          <button className="secondary" onClick={() => setMonth(currentMonth())}>
-            Mês atual
-          </button>
+          <Button variant="secondary" onClick={() => setMonth(currentMonth())}>
+            {t('currentMonth')}
+          </Button>
         )}
       </div>
 
@@ -122,8 +137,8 @@ export function BudgetPage({ me }: { me: Me }) {
         <QueryState query={budget}>{() => null}</QueryState>
       ) : status.byCurrency.length === 0 ? (
         <div className="card empty">
-          <p>Sem limites nem despesas neste mês.</p>
-          <p className="small">Use «Novo limite» para definir quanto quer gastar por categoria.</p>
+          <p>{t('empty.title')}</p>
+          <p className="small">{t('empty.hint')}</p>
         </div>
       ) : (
         <div className="stack">
@@ -139,14 +154,10 @@ export function BudgetPage({ me }: { me: Me }) {
 function Bar({ percent, level, label }: { percent: string; level: BudgetLevel; label: string }) {
   const width = Math.max(0, Math.min(Number(percent), 100));
   return (
-    <div
-      role="img"
-      aria-label={label}
-      style={{ height: 8, borderRadius: 4, background: 'var(--color-surface-sunken)', overflow: 'hidden', position: 'relative' }}
-    >
-      <div style={{ width: `${width}%`, height: '100%', background: LEVEL[level].color }} />
+    <div role="img" aria-label={label} className="budget-bar">
+      <div className="budget-bar-fill" style={{ width: `${width}%`, background: LEVEL_COLOR[level] }} />
       {/* marca dos 80% */}
-      <div style={{ position: 'absolute', left: '80%', top: 0, bottom: 0, width: 1, background: 'var(--color-border)' }} />
+      <div className="budget-bar-mark" />
     </div>
   );
 }
@@ -164,53 +175,58 @@ function CurrencySection({
   writable: boolean;
   onChanged: () => void;
 }) {
-  const t = data.totals;
+  const { t } = useTranslation('budget');
+  const totals = data.totals;
   const hasLimits = data.lines.length > 0;
   const fmt = (v: string) => formatMoney(v, data.currency, locale);
 
   return (
     <section className="card">
-      <h2 style={{ marginTop: 0 }}>{data.currency}</h2>
+      <h2 className="flush">{data.currency}</h2>
 
       <div className="grid grid--stats">
         <div>
-          <div className="stat__label">Orçamentado</div>
-          <div className="stat__value">{fmt(t.planned)}</div>
+          <div className="stat__label">{t('currency.planned')}</div>
+          <div className="stat__value">{fmt(totals.planned)}</div>
         </div>
         <div>
-          <div className="stat__label">Gasto</div>
-          <div className="stat__value">{fmt(hasLimits ? t.spent : t.totalSpent)}</div>
+          <div className="stat__label">{t('currency.spent')}</div>
+          <div className="stat__value">{fmt(hasLimits ? totals.spent : totals.totalSpent)}</div>
         </div>
         <div>
-          <div className="stat__label">Disponível</div>
-          <div className={`stat__value ${Number(t.available) < 0 ? 'negative' : 'positive'}`}>{fmt(t.available)}</div>
+          <div className="stat__label">{t('currency.available')}</div>
+          <div className={`stat__value ${Number(totals.available) < 0 ? 'negative' : 'positive'}`}>{fmt(totals.available)}</div>
         </div>
       </div>
 
       {hasLimits && (
-        <div style={{ marginTop: 'var(--space-3)' }}>
-          <div className="row" style={{ gap: 'var(--space-2)', marginBottom: 4 }}>
-            <span className={`badge ${LEVEL[t.status].badge}`}>{LEVEL[t.status].label}</span>
-            <span className="small muted">{formatPercent(t.usedPercent, locale)} do total orçamentado</span>
+        <div className="budget-total-usage">
+          <div className="row budget-badge-row">
+            <Badge tone={LEVEL_TONE[totals.status]}>{t(`level.${totals.status}`)}</Badge>
+            <span className="small muted">{t('currency.usedOfPlanned', { percent: formatPercent(totals.usedPercent, locale) })}</span>
           </div>
-          <Bar percent={t.usedPercent} level={t.status} label={`${formatPercent(t.usedPercent, locale)} do total usado`} />
+          <Bar
+            percent={totals.usedPercent}
+            level={totals.status}
+            label={t('currency.barTotal', { percent: formatPercent(totals.usedPercent, locale) })}
+          />
         </div>
       )}
 
-      {hasValue(t.totalRefunded) && (
-        <p className="small" style={{ marginBottom: 0 }}>
-          No mês: gasto bruto {fmt(t.totalGross)} · reembolsos {fmt(t.totalRefunded)} · gasto líquido {fmt(t.totalSpent)}
+      {hasValue(totals.totalRefunded) && (
+        <p className="small flush">
+          {t('currency.breakdown', { gross: fmt(totals.totalGross), refunds: fmt(totals.totalRefunded), net: fmt(totals.totalSpent) })}
         </p>
       )}
 
-      {Number(t.unbudgetedSpend) !== 0 && (
-        <p className="small" style={{ marginBottom: 0 }}>
-          Gasto em categorias sem limite: <strong className="negative">{fmt(t.unbudgetedSpend)}</strong>
-          {hasLimits && <> · total do mês: {fmt(t.totalSpent)}</>}
+      {Number(totals.unbudgetedSpend) !== 0 && (
+        <p className="small flush">
+          {t('currency.unbudgeted')} <strong className="negative">{fmt(totals.unbudgetedSpend)}</strong>
+          {hasLimits && <> · {t('currency.totalOfMonth', { total: fmt(totals.totalSpent) })}</>}
         </p>
       )}
 
-      <div className="stack" style={{ marginTop: 'var(--space-4)' }}>
+      <div className="stack budget-lines">
         {data.lines.map((line) => (
           <LineCard
             key={line.categoryId}
@@ -242,108 +258,102 @@ function LineCard({
   writable: boolean;
   onChanged: () => void;
 }) {
+  const { t } = useTranslation('budget');
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
   const [storedLimit] = useState(() => amountFieldText(line.planned, currency));
   const [value, setValue] = useState(storedLimit);
   const fmt = (v: string) => formatMoney(v, currency, locale);
-  const level = LEVEL[line.status];
   const over = Number(line.available) < 0;
 
   const save = useMutation({
     mutationFn: () =>
-      api.put('/budgets/limits', { month: `${month}-15`, categoryId: line.categoryId, currency, plannedAmount: toApiDecimal(value, amountRule(currency), storedLimit) }),
+      api.put('/budgets/limits', {
+        month: `${month}-15`,
+        categoryId: line.categoryId,
+        currency,
+        plannedAmount: toApiDecimal(value, amountRule(currency), storedLimit),
+      }),
     onSuccess: () => {
       setEditing(false);
       onChanged();
     },
   });
   const remove = useMutation({
-    mutationFn: () =>
-      api.del(`/budgets/limits?month=${month}-15&categoryId=${line.categoryId}&currency=${currency}`),
+    mutationFn: () => api.del(`/budgets/limits?month=${month}-15&categoryId=${line.categoryId}&currency=${currency}`),
     onSuccess: onChanged,
   });
   const problem = (save.error ?? remove.error) instanceof ApiError ? ((save.error ?? remove.error) as ApiError).problem : null;
 
   const dirty = useIsDirty([value]);
   return (
-    <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 'var(--space-3)' }}>
-      <div className="spread" style={{ flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+    <div className="budget-line">
+      <div className="spread budget-line-head">
         <strong>{line.categoryName}</strong>
-        <span className={`badge ${level.badge}`}>{over ? 'Excedido' : level.label}</span>
+        <Badge tone={over ? 'negative' : LEVEL_TONE[line.status]}>{over ? t('exceeded') : t(`level.${line.status}`)}</Badge>
       </div>
 
-      <div className="small" style={{ margin: '4px 0' }}>
-        {fmt(line.spent)} de {fmt(line.planned)} · <span className={over ? 'negative' : 'muted'}>disponível {fmt(line.available)}</span> · {formatPercent(line.usedPercent, locale)}
+      <div className="small budget-line-summary">
+        {t('line.spentOfPlanned', { spent: fmt(line.spent), planned: fmt(line.planned) })} ·{' '}
+        <span className={over ? 'negative' : 'muted'}>{t('line.available', { amount: fmt(line.available) })}</span> ·{' '}
+        {formatPercent(line.usedPercent, locale)}
       </div>
-      <Bar percent={line.usedPercent} level={line.status} label={`${formatPercent(line.usedPercent, locale)} usado`} />
+      <Bar
+        percent={line.usedPercent}
+        level={line.status}
+        label={t('line.barLabel', { percent: formatPercent(line.usedPercent, locale) })}
+      />
       {hasValue(line.refunded) && (
-        <div className="small muted" style={{ marginTop: 4 }}>
-          Gasto bruto {fmt(line.grossSpent)} · reembolsos {fmt(line.refunded)} · conta o líquido
-        </div>
+        <div className="small muted budget-note">{t('line.gross', { gross: fmt(line.grossSpent), refunded: fmt(line.refunded) })}</div>
       )}
-      {Number(line.committed) > 0 && (
-        <div className="small muted" style={{ marginTop: 4 }}>
-          Ainda esperado este mês: {fmt(line.committed)} (não conta para os alertas)
-        </div>
-      )}
+      {Number(line.committed) > 0 && <div className="small muted budget-note">{t('line.committed', { amount: fmt(line.committed) })}</div>}
 
-      {problem && (
-        <div className="alert alert--error" role="alert" style={{ marginTop: 'var(--space-2)' }}>
-          {problem.detail ?? problem.title}
-        </div>
-      )}
+      {problem && <Alert>{problem.detail ?? problem.title}</Alert>}
 
       {editing ? (
         <>
           <UnsavedChangesGuard dirty={dirty} />
-        <form
-          style={{ marginTop: 'var(--space-2)' }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            save.mutate();
-          }}
-        >
-          <div className="field" style={{ maxWidth: 200 }}>
-            <label htmlFor={`lim-${line.categoryId}-${currency}`}>Novo limite ({currency})</label>
-            <DecimalInput
-              id={`lim-${line.categoryId}-${currency}`}
-              value={value}
-              onChange={setValue}
-              rule={amountRule(currency)}
-              prefilled={storedLimit}
-              required
-            />
-          </div>
-          <button type="submit" disabled={save.isPending}>
-            {save.isPending ? 'A guardar…' : 'Guardar'}
-          </button>{' '}
-          <button type="button" className="secondary" onClick={() => setEditing(false)}>
-            Cancelar
-          </button>
-        </form>
+          <form
+            className="budget-edit"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save.mutate();
+            }}
+          >
+            <div className="budget-limit-field">
+              <MoneyField
+                label={t('line.newLimitLabel', { currency })}
+                currency={currency}
+                value={value}
+                onChange={setValue}
+                prefilled={storedLimit}
+                required
+              />
+            </div>
+            <Button type="submit" busy={save.isPending} busyLabel={t('common:saving')}>
+              {t('line.save')}
+            </Button>{' '}
+            <Button type="button" variant="secondary" onClick={() => setEditing(false)}>
+              {t('common:cancel')}
+            </Button>
+          </form>
         </>
       ) : (
-        <div style={{ marginTop: 'var(--space-2)' }}>
+        <div className="budget-actions">
           {writable && (
             <>
-              <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => setEditing(true)}>
-                Editar limite
-              </button>{' '}
-              <button
-                className="secondary"
-                style={{ padding: '2px 8px' }}
-                disabled={remove.isPending}
-                onClick={() => setAsking(true)}
-              >
-                Eliminar limite
-              </button>
+              <Button variant="secondary" className="budget-small-button" onClick={() => setEditing(true)}>
+                {t('line.edit')}
+              </Button>{' '}
+              <Button variant="secondary" className="budget-small-button" disabled={remove.isPending} onClick={() => setAsking(true)}>
+                {t('line.remove')}
+              </Button>
             </>
           )}
           {asking && (
             <ConfirmDialog
-              title={`Eliminar o limite de "${line.categoryName}" (${currency})?`}
-              confirmLabel="Eliminar"
+              title={t('removeDialog.title', { category: line.categoryName, currency })}
+              confirmLabel={t('removeDialog.confirm')}
               danger
               onCancel={() => setAsking(false)}
               onConfirm={() => {
@@ -351,7 +361,7 @@ function LineCard({
                 remove.mutate();
               }}
             >
-              <p>As despesas registadas não são alteradas; apenas deixa de haver limite para esta categoria neste mês.</p>
+              <p>{t('removeDialog.body')}</p>
             </ConfirmDialog>
           )}
         </div>
@@ -373,12 +383,19 @@ function LimitForm({
   defaultCurrency: string;
   onDone: () => void;
 }) {
+  const { t } = useTranslation('budget');
   const [categoryId, setCategoryId] = useState('');
   const [currency, setCurrency] = useState(defaultCurrency);
   const [amount, setAmount] = useState('');
 
   const save = useMutation({
-    mutationFn: () => api.put('/budgets/limits', { month: `${month}-15`, categoryId, currency, plannedAmount: toApiDecimal(amount, amountRule(currency)) }),
+    mutationFn: () =>
+      api.put('/budgets/limits', {
+        month: `${month}-15`,
+        categoryId,
+        currency,
+        plannedAmount: toApiDecimal(amount, amountRule(currency)),
+      }),
     onSuccess: onDone,
   });
   const error = save.error instanceof ApiError ? save.error.problem : null;
@@ -387,59 +404,36 @@ function LimitForm({
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
-    <form
-      className="card"
-      style={{ marginBottom: 'var(--space-5)' }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        save.mutate();
-      }}
-    >
-      <h2 style={{ marginTop: 0 }}>Novo limite mensal</h2>
-      {error && (
-        <div className="alert alert--error" role="alert">
-          {error.detail ?? error.title}
-        </div>
-      )}
-      <div className="form-row">
-        <div className="field">
-          <label htmlFor="bl-cat">Categoria de despesa</label>
-          <select id="bl-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
-            <option value="">Escolher…</option>
+      <form
+        className="card budget-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate();
+        }}
+      >
+        <h2 className="flush">{t('form.title')}</h2>
+        {error && <Alert>{error.detail ?? error.title}</Alert>}
+        <div className="form-row">
+          <SelectField label={t('form.category')} value={categoryId} onChange={setCategoryId} required>
+            <option value="">{t('form.chooseCategory')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.path}
               </option>
             ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="bl-cur">Moeda</label>
-          <select id="bl-cur" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+          </SelectField>
+          <SelectField label={t('form.currency')} value={currency} onChange={setCurrency}>
             {[...new Set([...currencies, 'EUR', 'BRL'])].map((c) => (
               <option key={c}>{c}</option>
             ))}
-          </select>
+          </SelectField>
+          <MoneyField label={t('form.amount')} currency={currency} value={amount} onChange={setAmount} required />
         </div>
-        <div className="field">
-          <label htmlFor="bl-amt">Limite</label>
-          <DecimalInput
-            id="bl-amt"
-            value={amount}
-            onChange={setAmount}
-            rule={amountRule(currency)}
-            placeholder="0,00"
-            required
-          />
-        </div>
-      </div>
-      <p className="small muted">
-        Se a categoria já tiver limite neste mês e moeda, o valor é atualizado. Cada moeda tem o seu limite: nunca se somam.
-      </p>
-      <button type="submit" disabled={save.isPending || !categoryId}>
-        {save.isPending ? 'A guardar…' : 'Guardar limite'}
-      </button>
-    </form>
+        <p className="small muted">{t('form.hint')}</p>
+        <Button type="submit" busy={save.isPending} busyLabel={t('common:saving')} disabled={!categoryId}>
+          {t('form.submit')}
+        </Button>
+      </form>
     </>
   );
 }

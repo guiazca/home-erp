@@ -1,0 +1,54 @@
+{
+  "title": "Orçamentos",
+  "intro": "Limite mensal de despesas por categoria e moeda. Conta o que foi efetivamente gasto.",
+  "newLimit": "Novo limite",
+  "previousMonth": "Mês anterior",
+  "nextMonth": "Mês seguinte",
+  "chooseMonth": "Escolher mês",
+  "currentMonth": "Mês atual",
+  "level": {
+    "OK": "Dentro do limite",
+    "NEAR": "Perto do limite (80%)",
+    "OVER": "Limite atingido"
+  },
+  "exceeded": "Excedido",
+  "empty": {
+    "title": "Sem limites nem despesas neste mês.",
+    "hint": "Use «Novo limite» para definir quanto quer gastar por categoria."
+  },
+  "currency": {
+    "planned": "Orçamentado",
+    "spent": "Gasto",
+    "available": "Disponível",
+    "usedOfPlanned": "{{percent}} do total orçamentado",
+    "barTotal": "{{percent}} do total usado",
+    "breakdown": "No mês: gasto bruto {{gross}} · reembolsos {{refunds}} · gasto líquido {{net}}",
+    "unbudgeted": "Gasto em categorias sem limite:",
+    "totalOfMonth": "total do mês: {{total}}"
+  },
+  "line": {
+    "spentOfPlanned": "{{spent}} de {{planned}}",
+    "available": "disponível {{amount}}",
+    "barLabel": "{{percent}} usado",
+    "gross": "Gasto bruto {{gross}} · reembolsos {{refunded}} · conta o líquido",
+    "committed": "Ainda esperado este mês: {{amount}} (não conta para os alertas)",
+    "edit": "Editar limite",
+    "remove": "Eliminar limite",
+    "newLimitLabel": "Novo limite ({{currency}})",
+    "save": "Guardar"
+  },
+  "removeDialog": {
+    "title": "Eliminar o limite de \"{{category}}\" ({{currency}})?",
+    "confirm": "Eliminar",
+    "body": "As despesas registadas não são alteradas; apenas deixa de haver limite para esta categoria neste mês."
+  },
+  "form": {
+    "title": "Novo limite mensal",
+    "category": "Categoria de despesa",
+    "chooseCategory": "Escolher…",
+    "currency": "Moeda",
+    "amount": "Limite",
+    "hint": "Se a categoria já tiver limite neste mês e moeda, o valor é atualizado. Cada moeda tem o seu limite: nunca se somam.",
+    "submit": "Guardar limite"
+  }
+}

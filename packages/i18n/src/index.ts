@@ -12,6 +12,7 @@ import transfers from '../locales/pt-PT/transfers.json';
 import annualReport from '../locales/pt-PT/annual-report.json';
 import dashboard from '../locales/pt-PT/dashboard.json';
 import report from '../locales/pt-PT/report.json';
+import budget from '../locales/pt-PT/budget.json';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
@@ -37,5 +38,6 @@ export const resources = {
     annualReport,
     dashboard,
     report,
+    budget,
   },
 } as const;
