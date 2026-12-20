@@ -232,7 +232,7 @@ describe('import screen: preview step', () => {
 
     expect(stat('Linhas lidas')).toBe('2');
     expect(stat('Novas')).toBe('0');
-    expect(stat('Duplicados')).toBe('2');
+    expect(stat('Duplicados ou possíveis')).toBe('2');
     expect(stat('Com erro')).toBe('0');
   });
 

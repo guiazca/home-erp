@@ -35,7 +35,7 @@ export function ImportPreviewSummary({ preview }: { preview: ImportPreview & Fil
           </div>
         </div>
         <div>
-          <div className="stat__label">Duplicados</div>
+          <div className="stat__label">Duplicados ou possíveis</div>
           <div className="stat__value">
             {preview.summary.exactDuplicates +
               preview.summary.probableDuplicates}
