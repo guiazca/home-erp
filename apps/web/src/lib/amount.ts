@@ -143,3 +143,20 @@ export function toApiDecimal(text: string, rule: DecimalRule, prefilled?: string
   if (!reading.ok) throw new UnreadableAmountError(reading.error);
   return reading.value;
 }
+
+/**
+ * Compares two decimal strings exactly (-1, 0 or 1), without `number`: a money
+ * amount never loses a cent to a float comparison.
+ */
+export function compareDecimal(a: string, b: string): -1 | 0 | 1 {
+  const scaled = (text: string): bigint => {
+    const t = text.trim();
+    const negative = t.startsWith('-');
+    const [whole = '0', fraction = ''] = t.replace(/^[-+]/, '').split('.');
+    const value = BigInt((whole || '0') + (fraction + '0'.repeat(12)).slice(0, 12));
+    return negative ? -value : value;
+  };
+  const x = scaled(a);
+  const y = scaled(b);
+  return x === y ? 0 : x > y ? 1 : -1;
+}

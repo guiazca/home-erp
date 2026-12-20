@@ -9,7 +9,7 @@ import {
   type BenefitMovement,
   type BenefitOverview,
 } from '../lib/benefits';
-import { amountFieldText, amountRule, toApiDecimal } from '../lib/amount';
+import { amountFieldText, amountRule, compareDecimal, toApiDecimal } from '../lib/amount';
 import { KIND_LABELS, formatDate, formatMoney, isNegative, todayIso } from '../lib/format';
 import { StatusBadge } from '../lib/StatusBadge';
 import { BenefitImport } from './BenefitImport';
@@ -661,6 +661,26 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
   );
 
   const dirty = useIsDirty([amount, date, description, categoryId, mixed, otherAccountId, otherAmount]);
+
+  // Checked here, not by the browser: a `required` select blocks the submit with
+  // a tooltip only, and the user never sees why nothing was saved.
+  const [categoryMissing, setCategoryMissing] = useState(false);
+  const [confirmOverdraw, setConfirmOverdraw] = useState(false);
+  const submit = () => {
+    if (!categoryId) {
+      setCategoryMissing(true);
+      return;
+    }
+    setCategoryMissing(false);
+    // The card's balance is restricted value: a purchase above it is accepted by the
+    // server (ADR-0017), but the person must say so first.
+    if (wouldOverdraw(card, amount, mixed ? otherAmount : '')) {
+      setConfirmOverdraw(true);
+      return;
+    }
+    save.mutate();
+  };
+
   return (
     <Form dirty={dirty}
       title="Compra"
@@ -668,7 +688,7 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
       submit="Registar compra"
       pending={save.isPending}
       error={save.error}
-      onSubmit={() => save.mutate()}
+      onSubmit={submit}
       onCancel={onDone}
     >
       <Field id="pu-amount" label={`Total da compra (${card.currency})`}>
@@ -679,7 +699,15 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
       </Field>
       {categories.data && categories.isError && <StaleDataAlert />}
       <Field id="pu-cat" label="Categoria">
-        <select id="pu-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
+        <select
+          id="pu-cat"
+          value={categoryId}
+          onChange={(e) => {
+            setCategoryId(e.target.value);
+            setCategoryMissing(false);
+          }}
+          aria-invalid={categoryMissing || undefined}
+        >
           <option value="">Escolher…</option>
           {expenseCategories.map((c) => (
             <option key={c.id} value={c.id}>
@@ -687,6 +715,7 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
             </option>
           ))}
         </select>
+        {categoryMissing && <p className="small negative" role="alert">Escolha uma categoria para registar a compra.</p>}
       </Field>
       <Field id="pu-date" label="Data">
         <input id="pu-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
@@ -715,8 +744,65 @@ function PurchaseForm({ card, onDone }: { card: BenefitCard; onDone: () => void 
           </Field>
         </>
       )}
+      {confirmOverdraw && (
+        <ConfirmDialog
+          title="Esta compra deixa o saldo negativo"
+          confirmLabel="Registar mesmo assim"
+          danger
+          onCancel={() => setConfirmOverdraw(false)}
+          onConfirm={() => {
+            setConfirmOverdraw(false);
+            save.mutate();
+          }}
+        >
+          <p>
+            O saldo deste cartão é {formatMoney(card.balance, card.currency)}. Depois desta compra fica a{' '}
+            {formatMoney(overdrawnBalance(card, amount, mixed ? otherAmount : ''), card.currency)}. Confirme só se
+            o saldo que tem em mão for mesmo esse.
+          </p>
+        </ConfirmDialog>
+      )}
     </Form>
   );
+}
+
+/** The card's share of a purchase: the total, minus what another means of payment covers. */
+function cardShare(amount: string, otherAmount: string, currency: string): string | null {
+  try {
+    const total = toApiDecimal(amount, amountRule(currency));
+    const other = otherAmount.trim() ? toApiDecimal(otherAmount, amountRule(currency)) : '0';
+    if (compareDecimal(other, total) > 0) return '0';
+    return subtractDecimal(total, other);
+  } catch {
+    return null;
+  }
+}
+
+/** Exact subtraction on decimal strings (no `number`), two to twelve places. */
+function subtractDecimal(a: string, b: string): string {
+  const scale = 12;
+  const scaled = (t: string) => {
+    const neg = t.startsWith('-');
+    const [w = '0', f = ''] = t.replace(/^-/, '').split('.');
+    const v = BigInt((w || '0') + (f + '0'.repeat(scale)).slice(0, scale));
+    return neg ? -v : v;
+  };
+  const diff = scaled(a) - scaled(b);
+  const abs = diff < 0n ? -diff : diff;
+  const digits = abs.toString().padStart(scale + 1, '0');
+  const text = `${digits.slice(0, -scale)}.${digits.slice(-scale)}`.replace(/\.?0+$/, '');
+  return diff < 0n ? `-${text}` : text || '0';
+}
+
+/** True when the card's share of the purchase is more than its balance. */
+function wouldOverdraw(card: BenefitCard, amount: string, otherAmount: string): boolean {
+  const share = cardShare(amount, otherAmount, card.currency);
+  return share !== null && compareDecimal(share, card.balance) > 0;
+}
+
+function overdrawnBalance(card: BenefitCard, amount: string, otherAmount: string): string {
+  const share = cardShare(amount, otherAmount, card.currency) ?? '0';
+  return subtractDecimal(card.balance, share);
 }
 
 function ReversalForm({ card, purchase, onDone }: { card: BenefitCard; purchase: BenefitMovement; onDone: () => void }) {

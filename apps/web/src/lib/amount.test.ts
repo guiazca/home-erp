@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatMoney } from './format';
-import { amountFieldText, amountRule, installmentPreview, minorUnits, quantityRule, readDecimal, readField, sameDecimal, toApiDecimal, toFieldText } from './amount';
+import { amountFieldText, compareDecimal, amountRule, installmentPreview, minorUnits, quantityRule, readDecimal, readField, sameDecimal, toApiDecimal, toFieldText } from './amount';
 
 const read = (text: string, currency = 'EUR', signed = false) => {
   const r = readDecimal(text, amountRule(currency, signed));
@@ -154,5 +154,15 @@ describe('the installment preview', () => {
 describe('what is sent', () => {
   it('throws instead of sending something it cannot read', () => {
     expect(() => toApiDecimal('1,234', amountRule('EUR'))).toThrow(/2 casas/);
+  });
+});
+
+describe('compareDecimal', () => {
+  it('compares decimal strings exactly, without Number', () => {
+    expect(compareDecimal('1000.00', '254.50')).toBe(1);
+    expect(compareDecimal('254.50', '254.50')).toBe(0);
+    expect(compareDecimal('254.49', '254.50')).toBe(-1);
+    expect(compareDecimal('-0.01', '0')).toBe(-1);
+    expect(compareDecimal('12345678901234567.89', '12345678901234567.8')).toBe(1);
   });
 });
