@@ -141,7 +141,7 @@ export class CalendarController {
     @Param('date') date: string,
     @Body() dto: OccurrenceDto,
   ) {
-    if (!isCivilDate(date)) throw new BadRequestException('Data inválida.');
+    if (!isCivilDate(date)) throw new BadRequestException({ message: 'Data inválida.', messageCode: 'CALENDAR_DATE_INVALID' });
     return this.calendar.setOccurrence(
       householdId,
       id,

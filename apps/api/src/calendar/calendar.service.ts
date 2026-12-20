@@ -63,9 +63,9 @@ export class CalendarService {
 
   async events(householdId: string, query: CalendarQuery, now: Date, viewer: Viewer) {
     const { from, to } = query;
-    if (to < from) throw new BadRequestException('O intervalo do calendário está invertido.');
+    if (to < from) throw new BadRequestException({ message: 'O intervalo do calendário está invertido.', messageCode: 'CALENDAR_RANGE_INVERTED' });
     if (to.getTime() - from.getTime() > MAX_RANGE_DAYS * 86_400_000) {
-      throw new BadRequestException(`O calendário mostra no máximo ${MAX_RANGE_DAYS} dias de cada vez.`);
+      throw new BadRequestException({ message: `O calendário mostra no máximo ${MAX_RANGE_DAYS} dias de cada vez.`, messageCode: 'CALENDAR_RANGE_TOO_LONG', messageParams: { days: MAX_RANGE_DAYS } });
     }
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
@@ -527,7 +527,7 @@ export class CalendarService {
 
   async getManual(householdId: string, id: string) {
     const e = await this.prisma.calendarEvent.findFirst({ where: { id, householdId } });
-    if (!e) throw new NotFoundException('Evento não encontrado.');
+    if (!e) throw new NotFoundException({ message: 'Evento não encontrado.', messageCode: 'CALENDAR_EVENT_NOT_FOUND' });
     return {
       id: e.id,
       title: e.title,
@@ -559,7 +559,7 @@ export class CalendarService {
       });
       if (!found) return null;
       if (found.title !== input.title.trim() || found.startDate.getTime() !== input.startDate.getTime()) {
-        throw new ConflictException('Este formulário já criou um evento com outros dados.');
+        throw new ConflictException({ message: 'Este formulário já criou um evento com outros dados.', messageCode: 'CALENDAR_FORM_REUSED' });
       }
       return { id: found.id, replayed: true };
     };
@@ -602,7 +602,7 @@ export class CalendarService {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const current = await tx.calendarEvent.findFirst({ where: { id, householdId }, include: { overrides: true } });
-      if (!current) throw new NotFoundException('Evento não encontrado.');
+      if (!current) throw new NotFoundException({ message: 'Evento não encontrado.', messageCode: 'CALENDAR_EVENT_NOT_FOUND' });
 
       const startDate = input.startDate ?? current.startDate;
       const frequency = input.frequency === undefined ? current.frequency : input.frequency;
@@ -663,7 +663,7 @@ export class CalendarService {
         where: { id, householdId },
         include: { overrides: { select: { status: true } } },
       });
-      if (!event) throw new NotFoundException('Evento não encontrado.');
+      if (!event) throw new NotFoundException({ message: 'Evento não encontrado.', messageCode: 'CALENDAR_EVENT_NOT_FOUND' });
       if (event.overrides.some((o) => o.status === 'PAID')) {
         throw new ConflictException(
           'Este evento tem ocorrências pagas e não pode ser removido. Pode terminar a série.',
@@ -686,10 +686,10 @@ export class CalendarService {
         where: { id, householdId },
         include: { household: { select: { timezone: true } } },
       });
-      if (!event) throw new NotFoundException('Evento não encontrado.');
+      if (!event) throw new NotFoundException({ message: 'Evento não encontrado.', messageCode: 'CALENDAR_EVENT_NOT_FOUND' });
       const today = todayIn(event.household.timezone, now);
       if (event.startDate > today) {
-        throw new BadRequestException('A série começa depois de hoje: não há ocorrências a terminar.');
+        throw new BadRequestException({ message: 'A série começa depois de hoje: não há ocorrências a terminar.', messageCode: 'CALENDAR_SERIES_STARTS_AFTER_TODAY' });
       }
       // Never extends a series that already ends earlier.
       const endDate = event.endDate && event.endDate < today ? event.endDate : today;
@@ -713,7 +713,7 @@ export class CalendarService {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM calendar_events WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
       const event = await tx.calendarEvent.findFirst({ where: { id, householdId } });
-      if (!event) throw new NotFoundException('Evento não encontrado.');
+      if (!event) throw new NotFoundException({ message: 'Evento não encontrado.', messageCode: 'CALENDAR_EVENT_NOT_FOUND' });
       const exists = occurrences({
         start: event.startDate,
         repeat: event.frequency as Repeat | null,
@@ -721,7 +721,7 @@ export class CalendarService {
         from: nominalDate,
         to: nominalDate,
       }).length === 1;
-      if (!exists) throw new NotFoundException('Este evento não tem ocorrência nessa data.');
+      if (!exists) throw new NotFoundException({ message: 'Este evento não tem ocorrência nessa data.', messageCode: 'CALENDAR_NO_OCCURRENCE_ON_DATE' });
 
       const previous = await tx.calendarEventOverride.findUnique({
         where: { eventId_nominalDate: { eventId: id, nominalDate } },
@@ -770,10 +770,10 @@ function assertManual(
   amount: string | null,
   currency: string | null,
 ) {
-  if (!title.trim()) throw new BadRequestException('Indique um título.');
-  if (end && end < start) throw new BadRequestException('A data de fim não pode ser anterior ao início.');
+  if (!title.trim()) throw new BadRequestException({ message: 'Indique um título.', messageCode: 'CALENDAR_TITLE_REQUIRED' });
+  if (end && end < start) throw new BadRequestException({ message: 'A data de fim não pode ser anterior ao início.', messageCode: 'CALENDAR_END_BEFORE_START' });
   if (amount !== null) {
-    if (!toDecimal(amount).greaterThan(0)) throw new BadRequestException('O valor tem de ser maior do que zero.');
-    if (!currency) throw new BadRequestException('Um valor precisa de moeda.');
+    if (!toDecimal(amount).greaterThan(0)) throw new BadRequestException({ message: 'O valor tem de ser maior do que zero.', messageCode: 'CALENDAR_AMOUNT_NOT_POSITIVE' });
+    if (!currency) throw new BadRequestException({ message: 'Um valor precisa de moeda.', messageCode: 'CALENDAR_AMOUNT_CURRENCY_REQUIRED' });
   }
 }
