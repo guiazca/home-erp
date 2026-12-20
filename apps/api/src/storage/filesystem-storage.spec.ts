@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -79,5 +79,23 @@ describe("FilesystemStorage", () => {
 
   it("lists nothing for a household without files", async () => {
     expect(await storage.list(randomUUID())).toEqual([]);
+  });
+
+  it("lists only keys the system generated, never a file it did not write", async () => {
+    // Finder or another tool can leave files in the folder (e.g. .DS_Store on macOS).
+    // The collector deletes what the listing returns, so a stray file must not be listed.
+    const key = randomUUID();
+    await storage.put(household, key, Buffer.from("x"));
+    await writeFile(join(dir, household, ".DS_Store"), "stray");
+    expect((await storage.list(household)).map((b) => b.key)).toEqual([key]);
+  });
+
+  it("still lists the other blobs when one disappears during the listing", async () => {
+    // A dangling link is listed by readdir but cannot be stat'ed: the same failure as a
+    // file removed between the two calls. One such file must not abort the whole listing.
+    const key = randomUUID();
+    await storage.put(household, key, Buffer.from("x"));
+    await symlink(join(dir, "does-not-exist"), join(dir, household, randomUUID()));
+    expect((await storage.list(household)).map((b) => b.key)).toEqual([key]);
   });
 });
