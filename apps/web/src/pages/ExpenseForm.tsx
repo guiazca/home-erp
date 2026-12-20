@@ -1,0 +1,147 @@
+import { useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { api, ApiError, NetworkError, type Account, type CardSummary, type Category } from '../lib/api';
+import { todayIso } from '../lib/format';
+import { amountRule, toApiDecimal } from '../lib/amount';
+import { generateIdempotencyKey } from '../lib/idempotency';
+import { DecimalInput } from '../ui';
+import { FormShell } from './FormShell';
+
+export function ExpenseForm({
+  accounts,
+  cards,
+  categories,
+  defaultCurrency,
+  onDone,
+}: {
+  accounts: Account[];
+  cards: CardSummary[];
+  categories: Category[];
+  defaultCurrency: string;
+  onDone: () => void;
+}) {
+  const [amount, setAmount] = useState('');
+  const [description, setDescription] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [source, setSource] = useState('');
+  const [date, setDate] = useState(todayIso());
+  const [merchantName, setMerchantName] = useState('');
+  const [idempotencyKey] = useState(() => generateIdempotencyKey());
+  const [errorStatus, setErrorStatus] = useState<'idle' | 'pending' | 'error' | 'uncertain'>('idle');
+
+  // A moeda é a da conta ou do cartão escolhido (nunca a moeda base por omissão).
+  const sourceCurrency = source.startsWith('card:')
+    ? cards.find((c) => c.id === source.slice(5))?.currency
+    : accounts.find((a) => a.id === source)?.currency;
+
+  const mutation = useMutation({
+    mutationFn: () => {
+      const isCard = source.startsWith('card:');
+      return api.post('/transactions/expense', {
+        ...(isCard ? { cardId: source.slice(5) } : { accountId: source }),
+        categoryId,
+        amount: toApiDecimal(amount, amountRule(sourceCurrency ?? defaultCurrency)),
+        currency: sourceCurrency ?? defaultCurrency,
+        date,
+        description,
+        merchantName: merchantName || undefined,
+        idempotencyKey,
+      });
+    },
+    onSuccess: () => {
+      setErrorStatus('idle');
+      onDone();
+    },
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        setErrorStatus('uncertain');
+      } else {
+        setErrorStatus('error');
+      }
+    },
+  });
+
+  const dirty = amount !== '' || description !== '' || categoryId !== '' || source !== '' || merchantName !== '';
+  return (
+    <FormShell
+      title="Nova despesa"
+      dirty={dirty}
+      onSubmit={() => {
+        setErrorStatus('pending');
+        mutation.mutate();
+      }}
+      pending={mutation.isPending}
+      error={
+        mutation.error instanceof ApiError
+          ? { ...mutation.error.problem, status: mutation.error.status }
+          : mutation.error instanceof NetworkError
+            ? { title: 'Erro de rede', detail: mutation.error.message, status: 0 }
+            : null
+      }
+      status={errorStatus}
+    >
+      <div className="form-row">
+        <div className="field">
+          <label htmlFor="e-amount">Valor{sourceCurrency ? ` (${sourceCurrency})` : ''}</label>
+          <DecimalInput
+            id="e-amount"
+            value={amount}
+            onChange={setAmount}
+            rule={amountRule(sourceCurrency ?? defaultCurrency)}
+            placeholder="0,00"
+            required
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="e-desc">Descrição</label>
+          <input
+            id="e-desc"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            required
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="e-cat">Categoria</label>
+          <select id="e-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
+            <option value="">Escolher…</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.path}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="e-source">Pago com</label>
+          <select id="e-source" value={source} onChange={(e) => setSource(e.target.value)} required>
+            <option value="">Escolher…</option>
+            {accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+            {cards.map((c) => (
+              <option key={c.id} value={`card:${c.id}`}>
+                {c.name} (cartão)
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="e-date">Data</label>
+          <input id="e-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        </div>
+        <div className="field">
+          <label htmlFor="e-merchant">Estabelecimento</label>
+          <input
+            id="e-merchant"
+            value={merchantName}
+            onChange={(e) => setMerchantName(e.target.value)}
+            placeholder="Opcional"
+          />
+        </div>
+      </div>
+    </FormShell>
+  );
+}
