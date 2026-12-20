@@ -1,8 +1,8 @@
 # Necessidades de componentes por módulo
 
-**Estado (19/12/2026):** planeamento. **Nada implementado.** Nenhum ficheiro de código,
+**Estado (20/12/2026):** planeamento. **Nada implementado.** Nenhum ficheiro de código,
 dependência ou configuração foi alterado.
-**Base medida:** `origin/main` `69304ce` (secção 5.1, 19/12); as secções 3 e 4 foram medidas
+**Base medida:** `origin/main` `69304ce` (secção 5.1, 19/12); `8e83769` (secção 5.2, 20/12); as secções 3 e 4 foram medidas
 em 18/12 sobre `55b58f9`. Os números foram obtidos por pesquisa no código; não há execução de
 testes (são só documentação).
 
@@ -124,8 +124,7 @@ lista existem em três ecrãs de módulos com listas de dados:
 | Investimentos (`InvestmentsPage.tsx`) | Classe de ativo | `div.field` com `label htmlFor` e `select` nativos (`as-filter`) | Cliente: `filter` sobre a lista já carregada | Não aplicável |
 | Transações (`TransactionsPage.tsx`) | Pesquisa (texto), Tipo | `div.form-row` com `label htmlFor`, `input` e `select` nativos (`search`, `kind`) | Servidor: `search` e `kind` no pedido e na exportação | Sim: cada alteração repõe o cursor (`setCursor(null)`) |
 
-Fora deste grupo há dois campos `type="search"` (Contratos, `ContractsPage.tsx:600`;
-Ferramentas de cartão, `CardTools.tsx:130`), não analisados em detalhe.
+Os campos de pesquisa de texto fora deste grupo estão medidos na secção 5.2.
 
 **Medições:**
 
@@ -173,6 +172,46 @@ Passos, do menor para o maior:
 - **D-F1. Botão «limpar filtros».** Sim ou não, e em que ecrãs. É comportamento de produto.
 - **D-F2. Alinhar a marcação (F1).** Aceitar um lote de refactor visual, sem mudança de
   comportamento, em Investimentos e Transações.
+
+---
+
+## 5.2 Campos de pesquisa de texto (medido em 20/12/2026)
+
+Medido em `origin/main` `8e83769`. Os ficheiros dos três ecrãs não mudaram desde `69304ce`
+(`git diff` vazio), pelo que a medição da secção 5.1 continua válida. Há quatro campos de
+pesquisa de texto em três ecrãs; todos pesquisam no servidor.
+
+| Ecrã | Campo | Tipo | Nome acessível | Ao escrever | Teste encontrado |
+| --- | --- | --- | --- | --- | --- |
+| Contratos (`ContractsPage.tsx:600`), seletor de débito | Pesquisa por descrição | `type="search"` | `aria-label` «Pesquisar débitos»; o `label` visível liga ao `select` | Repõe o cursor e limpa o débito escolhido (`go(null)`) | Nenhum com este rótulo; `pagination-regression.test.tsx` menciona débitos (não lido em detalhe) |
+| Ferramentas de cartão (`CardTools.tsx:130`) | Pesquisa por descrição | `type="search"` | `aria-label` «Pesquisar compras»; sem rótulo visível | A chave de `useCursorPaging` inclui a pesquisa, pelo que o cursor recomeça; a compra escolhida é descartada se sair da lista | `cards.test.tsx`, bloco «the purchase choice is paged and searched» (linhas 280 a 340) |
+| Transações (`TransactionsPage.tsx:217`) | Pesquisar | `input` sem `type` (texto) | `label htmlFor="search"` visível | Repõe o cursor (`setCursor(null)`); o mesmo valor vai para a exportação | `pagination-regression.test.tsx` (linhas 79 a 94, `getByLabelText('Pesquisar')`) |
+
+**Observações:**
+
+1. **Dois modelos de nome acessível.** Contratos e Ferramentas usam só `aria-label`, sem
+   rótulo visível; Transações tem rótulo visível. A regra do [02](02-padroes-de-componente.md)
+   para rótulos visíveis não foi reavaliada nesta execução e deve ser confirmada antes de se
+   escolher o modelo comum.
+2. **Dois tipos para a mesma função.** `type="search"` (Contratos e Ferramentas) contra texto
+   (Transações). O tipo `search` dá o papel `searchbox`; o botão nativo de limpar depende do
+   browser. Não se verificou o comportamento em browser.
+3. **Sem atraso (debounce).** Nos três handlers lidos, cada alteração do texto muda a chave
+   da query e dispara um pedido ao servidor, sem atraso nem cancelamento explícito. O volume
+   real de pedidos não foi medido.
+4. **Sem componente de pesquisa em `ui/`.** Não há nenhum `search` em `apps/web/src/ui`. Pela
+   regra dos dois usos, um componente seria admissível em número, mas o contrato de rótulo
+   ainda não está decidido (observação 1).
+
+**Decisão proposta: não criar componente agora.** Proposta de um lote de marcação comum (P1),
+depois de D-F2: rótulo visível e `type="search"` nos três campos, sem mudança de comportamento.
+A pesquisa com atraso fica para uma decisão própria.
+
+**Decisão para o proprietário:**
+
+- **D-F3. Atraso na pesquisa de texto.** Aceitar um atraso antes do pedido (por exemplo, 300 ms)
+  e um teste que conte os pedidos. Recomendação: decidir depois de medir o volume em
+  Transações. Muda o comportamento da lista, por isso não é só marcação.
 
 ---
 
@@ -244,6 +283,8 @@ roadmap e não é duplicada aqui.
   estado real do módulo além do roadmap.
 - O padrão de filtros (secção 5.1) mede marcação e modelo de dados pelo código. Não se
   viu a barra em ecrã estreito nem com leitor de ecrã; a execução da aplicação não foi feita.
+- Os campos de pesquisa (secção 5.2) são medidos pelo código e pelos testes lidos; não se
+  executaram testes nem se viu o comportamento em browser.
 
 ---
 
@@ -256,14 +297,17 @@ ficheiros, `StatusBadge` e gráficos, candidatos e decisões D-M1 a D-M4.
 não criar componente; alinhar a marcação primeiro (F1) e decidir a reposição (D-F1).
 O único candidato da secção 5 que estava por medir passa a estar medido.
 
+**Execução de 20/12/2026:** padrão de pesquisa de texto (secção 5.2). Decisão proposta:
+não criar componente; marcação comum no lote P1, depois de D-F2, e decisão D-F3 sobre o atraso.
+
 **Próxima execução, por ordem:**
 
 1. Ao ler a resposta do proprietário a D-M2, confirmar o contrato de `DateField` no
    [02](02-padroes-de-componente.md) (secção 2 «Contratos de props») e propor o lote.
 2. Se houver resposta a D-F1 ou D-F2, detalhar o lote F1 (lista de ecrãs, testes de
    regressão dos filtros e a marcação-alvo) ou o desenho da reposição.
-3. Se não houver resposta a nada, medir os dois campos `type="search"` de Contratos e
-   Ferramentas de cartão, para fechar a análise do padrão de pesquisa (secção 5.1).
+3. Feito em 20/12 (secção 5.2). Sem resposta a D-F2, D-F3 ou D-M2, não há análise nova com
+   valor imediato; confirmar primeiro essas respostas.
 4. Só depois, se o módulo de Treino ou Investimentos entrar em desenho, rever D-M1.
 
 **Não repetir:** a medição de componentes (01), os contratos (02), o contraste e os
