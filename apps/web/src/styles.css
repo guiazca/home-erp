@@ -536,6 +536,12 @@ select {
   margin-top: var(--space-6);
 }
 
+/* Conciliação: espaço entre os lados do par e entre o par e a ação. */
+.pairing-stats,
+.pairing-action {
+  margin-top: var(--space-3);
+}
+
 .spread {
   display: flex;
   justify-content: space-between;
