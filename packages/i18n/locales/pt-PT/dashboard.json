@@ -1,0 +1,47 @@
+{
+  "title": "Dashboard",
+  "noAccounts": "Ainda não há contas.",
+  "noAccountsHint": "Comece por criar uma conta em “Contas”.",
+  "balanceTotal": "Saldo total{{suffix}}",
+  "assetAccounts": "Contas de ativo",
+  "benefitCards": "Cartões alimentação {{currency}}",
+  "notInBalance": "Não incluído no saldo",
+  "incomeMonth": "Receitas do mês{{suffix}}",
+  "expenseMonth": "Despesas do mês{{suffix}}",
+  "grossAndRefunds": "Brutas {{gross}} · reembolsos {{refunds}}",
+  "transfersNotCounted": "Transferências não contam",
+  "resultMonth": "Resultado do mês{{suffix}}",
+  "upcoming": {
+    "title": "Próximos 30 dias",
+    "withoutAmount": "{{count}} sem valor conhecido, fora do total.",
+    "empty": "Nada comprometido nos próximos 30 dias.",
+    "date": "Vencimento",
+    "commitment": "Compromisso",
+    "amount": "Valor",
+    "installmentInStatement": "Parcela · já na fatura",
+    "moreHint": "Mais {{count}} compromisso(s) não mostrados, mas incluídos no total. Veja o <calendar>calendário</calendar>."
+  },
+  "kind": {
+    "CARD_STATEMENT": "Fatura de cartão",
+    "INSTALLMENT": "Parcela",
+    "BILL": "Fatura de serviço",
+    "RECURRING": "Recorrente",
+    "MANUAL": "Evento"
+  },
+  "topCategories": {
+    "title": "Maiores categorias do mês",
+    "empty": "Sem despesas este mês."
+  },
+  "cards": {
+    "title": "Cartões",
+    "card": "Cartão",
+    "closing": "Fecho",
+    "due": "Vencimento",
+    "statement": "Fatura",
+    "outstanding": "Em aberto",
+    "status": "Estado",
+    "creditApplied": "Saldo a favor usado: {{amount}}",
+    "overdue_one": "Vencido: {{amount}} ({{count}} fatura)",
+    "overdue_other": "Vencido: {{amount}} ({{count}} faturas)"
+  }
+}

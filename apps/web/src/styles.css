@@ -555,6 +555,11 @@ select {
   margin-top: var(--space-4);
 }
 
+/* Dashboard: cabeçalho da secção «Próximos 30 dias». */
+.dashboard-upcoming-head {
+  margin-bottom: var(--space-3);
+}
+
 .spread {
   display: flex;
   justify-content: space-between;
