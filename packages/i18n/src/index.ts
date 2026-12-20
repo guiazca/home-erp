@@ -7,6 +7,7 @@ import inbox from '../locales/pt-PT/inbox.json';
 import documents from '../locales/pt-PT/documents.json';
 import login from '../locales/pt-PT/login.json';
 import resetPassword from '../locales/pt-PT/reset-password.json';
+import family from '../locales/pt-PT/family.json';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
@@ -27,5 +28,6 @@ export const resources = {
     login,
     resetPassword,
     inbox,
+    family,
   },
 } as const;
