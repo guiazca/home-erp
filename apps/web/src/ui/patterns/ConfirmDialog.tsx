@@ -7,6 +7,7 @@ import { Button } from '../primitives/Button';
  * cancels. With `reasonLabel` the user must write why before confirming.
  */
 export function ConfirmDialog({
+  'data-testid': testId,
   title,
   children,
   confirmLabel,
@@ -25,6 +26,7 @@ export function ConfirmDialog({
   reasonLabel?: string;
   onConfirm: (reason: string) => void;
   onCancel: () => void;
+  'data-testid'?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -43,6 +45,7 @@ export function ConfirmDialog({
     <dialog
       ref={ref}
       className="dialog"
+      data-testid={testId}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();

@@ -8,6 +8,7 @@ export { DataTable, type Column } from './DataTable';
 export { Button } from './primitives/Button';
 export { Alert } from './primitives/Alert';
 export { Input, Select } from './primitives/Input';
+export { Badge } from './primitives/Badge';
 
 export { Loading } from './feedback/Loading';
 export { EmptyState } from './feedback/EmptyState';
@@ -17,6 +18,8 @@ export { QueryState } from './feedback/QueryState';
 export { Field } from './primitives/Field';
 export { TextField } from './fields/TextField';
 export { SelectField } from './fields/SelectField';
+export { DateField } from './fields/DateField';
+export { Checkbox } from './fields/Checkbox';
 export { DecimalInput, MoneyField } from './fields/DecimalInput';
 
 export { StatCard } from './patterns/StatCard';
