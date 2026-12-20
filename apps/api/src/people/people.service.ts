@@ -58,15 +58,15 @@ export class PeopleService {
       where: { id, householdId },
       include: { membership: { select: { userId: true } } },
     });
-    if (!person) throw new NotFoundException('Pessoa não encontrada.');
+    if (!person) throw new NotFoundException({ message: 'Pessoa não encontrada.', messageCode: 'PERSON_NOT_FOUND' });
 
     const ownedByOther = person.membership !== null && person.membership.userId !== actorId;
     // The display name of someone with a login belongs to that user's profile.
     if (ownedByOther && input.displayName !== undefined && input.displayName.trim() !== person.displayName) {
-      throw new BadRequestException('Quem tem acesso próprio altera o seu nome no seu perfil.');
+      throw new BadRequestException({ message: 'Quem tem acesso próprio altera o seu nome no seu perfil.', messageCode: 'PERSON_NAME_CHANGE_ON_PROFILE' });
     }
     if (person.membership !== null && input.isActive === false) {
-      throw new BadRequestException('Uma pessoa com acesso à aplicação não pode ser arquivada.');
+      throw new BadRequestException({ message: 'Uma pessoa com acesso à aplicação não pode ser arquivada.', messageCode: 'PERSON_WITH_ACCESS_NOT_ARCHIVABLE' });
     }
 
     const data = {
@@ -94,7 +94,7 @@ export class PeopleService {
 
   private async assertNameFree(householdId: string, raw: string, exceptId?: string): Promise<string> {
     const name = raw.trim();
-    if (!name) throw new BadRequestException('O nome não pode estar vazio.');
+    if (!name) throw new BadRequestException({ message: 'O nome não pode estar vazio.', messageCode: 'PERSON_NAME_EMPTY' });
     const taken = await this.prisma.person.findFirst({
       where: {
         householdId,
@@ -104,7 +104,7 @@ export class PeopleService {
       },
       select: { id: true },
     });
-    if (taken) throw new ConflictException('Já existe uma pessoa com este nome. Use um nome que as distinga.');
+    if (taken) throw new ConflictException({ message: 'Já existe uma pessoa com este nome. Use um nome que as distinga.', messageCode: 'PERSON_NAME_TAKEN' });
     return name;
   }
 
