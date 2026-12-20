@@ -9,6 +9,7 @@ export function FormCard({
   submitLabel = 'Guardar',
   pending,
   error,
+  inlineFields,
   onSubmit,
   onCancel,
   dirty = false,
@@ -19,6 +20,8 @@ export function FormCard({
   submitLabel?: string;
   pending?: boolean;
   error?: unknown;
+  /** Fields that show their own validation message next to the control, so the alert leaves them out (#153). */
+  inlineFields?: string[];
   onSubmit: () => void;
   onCancel?: () => void;
   children: ReactNode;
@@ -39,7 +42,7 @@ export function FormCard({
     >
       <h2 id={titleId}>{title}</h2>
       {hint && <p className="small muted form-card__hint">{hint}</p>}
-      <ErrorAlert error={error} />
+      <ErrorAlert error={error} inlineFields={inlineFields} />
       {children}
       <div className="row">
         <Button type="submit" busy={pending}>
