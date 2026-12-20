@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * CON-018: Network error handling (504, timeouts, non-JSON responses)
  * UI-003: Error messages in Portuguese
@@ -15,6 +16,47 @@ describe('API client error handling (CON-018, UI-003)', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe('error responses with an empty body', () => {
+    // Regression: `new ApiError(null, status)` threw a TypeError inside the request's own
+    // catch, so the screen got «Ligação perdida» and the HTTP status was lost.
+    it('keeps the HTTP status of a 500 with no body as an ApiError', async () => {
+      fetchMock.mockResolvedValueOnce(new Response('', { status: 500 }));
+      const { api, ApiError: Api, NetworkError } = await import('./api');
+
+      const error = await api.get('/test').catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(Api);
+      expect(error).not.toBeInstanceOf(NetworkError);
+      expect((error as ApiError).status).toBe(500);
+      expect((error as ApiError).problem.title).toBe('Erro no servidor');
+    });
+
+    it('keeps a 401 with no body as an ApiError and still signals the expired session', async () => {
+      fetchMock.mockResolvedValueOnce(new Response('', { status: 401 }));
+      const { api, ApiError: Api } = await import('./api');
+      const signalled = vi.fn();
+      window.addEventListener('home-erp:unauthorized', signalled);
+
+      const error = await api.get('/test').catch((e: unknown) => e);
+
+      window.removeEventListener('home-erp:unauthorized', signalled);
+      expect(error).toBeInstanceOf(Api);
+      expect((error as ApiError).status).toBe(401);
+      expect(signalled).toHaveBeenCalledOnce();
+    });
+
+    it('turns a JSON body that is not a problem (null) into a status-based problem', async () => {
+      fetchMock.mockResolvedValueOnce(new Response('null', { status: 502 }));
+      const { api, ApiError: Api } = await import('./api');
+
+      const error = await api.get('/test').catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(Api);
+      expect((error as ApiError).status).toBe(502);
+      expect((error as ApiError).problem.title).toBe('Gateway inválido');
+    });
   });
 
   describe('network errors', () => {
