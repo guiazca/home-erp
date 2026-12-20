@@ -62,3 +62,17 @@ test('uma falha ao carregar o resumo é dita, não mostra um ecrã vazio', async
   await expect(page.getByRole('alert')).toContainText('Falha fictícia do servidor.');
   await expect(page.getByText('Ainda não há contas.', { exact: true })).toHaveCount(0);
 });
+
+test('com uma conta, o dashboard deixa de pedir para criar conta', async ({ page }) => {
+  await login(page);
+  // Create a current account through the API the page itself uses; the session cookie is shared.
+  const created = await page.request.post('/api/v1/accounts', {
+    data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+  });
+  expect(created.ok()).toBeTruthy();
+
+  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/dashboard/summary') && r.ok()), page.goto('/')]);
+  await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByText('Ainda não há contas.', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 2, name: 'Próximos 30 dias' })).toBeVisible();
+});
