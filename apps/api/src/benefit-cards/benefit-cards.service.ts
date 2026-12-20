@@ -152,10 +152,13 @@ export async function assertReversible(
 const settingsOf = (value: Prisma.JsonValue | null): CardSettings =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value) : {};
 
+/** Keys of the card settings kept in `extraIdentifiers`; a patch naming any of them rewrites them. */
+const SETTING_KEYS = ['lastFour', 'expectedTopUpAmount', 'expectedTopUpDay', 'validityAlertDays'] as const;
+
 /** Applies a patch: undefined keeps the value, null or '' removes it. */
 function mergeSettings(current: CardSettings, input: CardInput, currency: string): CardSettings {
   const next: Record<string, unknown> = { ...current };
-  for (const key of ['lastFour', 'expectedTopUpAmount', 'expectedTopUpDay', 'validityAlertDays'] as const) {
+  for (const key of SETTING_KEYS) {
     const value = input[key];
     if (value === undefined) continue;
     if (value === null || value === '') delete next[key];
@@ -502,9 +505,7 @@ export class BenefitCardsService {
 
   async update(householdId: string, id: string, input: CardInput, actorId?: string) {
     const card = await this.assertCard(householdId, id);
-    const touchesSettings = [input.lastFour, input.expectedTopUpAmount, input.expectedTopUpDay].some(
-      (v) => v !== undefined,
-    );
+    const touchesSettings = SETTING_KEYS.some((key) => input[key] !== undefined);
     await this.accounts.update(householdId, id, {
       name: input.name,
       notes: input.notes,
