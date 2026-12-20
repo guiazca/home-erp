@@ -48,6 +48,8 @@ export class CreateBillDto {
   @IsOptional() @Matches(QUANTITY) currentReading?: string;
   @IsOptional() @Matches(QUANTITY) consumption?: string;
   @IsOptional() @IsString() @Length(1, 20) consumptionUnit?: string;
+  /** Leitura real ou estimada pelo fornecedor. Sem indicação fica desconhecida. */
+  @IsOptional() @IsIn(['ACTUAL', 'ESTIMATED']) readingKind?: 'ACTUAL' | 'ESTIMATED';
 
   @IsOptional()
   @IsArray()
@@ -158,6 +160,15 @@ export class BillsController {
     @Query() query: BillListQuery,
   ) {
     return this.bills.historyPage(householdId, providerId, query.cursor, query.limit);
+  }
+
+  /** Histórico de consumo normalizado por dia, com totais por ano e comparações (#285). */
+  @Get('consumption/:providerId')
+  consumption(
+    @HouseholdId() householdId: string,
+    @Param('providerId', ParseUUIDPipe) providerId: string,
+  ) {
+    return this.bills.consumptionSeries(householdId, providerId);
   }
 
   /** Decomposição da variação: quanto foi consumo, quanto foi tarifa. */

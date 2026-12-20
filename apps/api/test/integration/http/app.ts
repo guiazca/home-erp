@@ -10,6 +10,7 @@ import { sameOriginGuard } from "../../../src/http/same-origin.middleware";
 import { rejectNulBytes } from "../../../src/http/nul-byte.middleware";
 import { PrismaService } from "../../../src/prisma/prisma.service";
 import { connect } from "../helpers";
+import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from "../../../src/attachments/attachment-types";
 
 /**
  * Arranca a aplicação completa (AppModule) com a mesma configuração de `src/main.ts`:
@@ -45,6 +46,7 @@ export async function startApp(): Promise<TestApp> {
 
   app.useBodyParser("json", { limit: "1mb" });
   app.useBodyParser("urlencoded", { limit: "1mb", extended: true });
+  app.useBodyParser("raw", { type: [...ALLOWED_ATTACHMENT_TYPES], limit: MAX_ATTACHMENT_BYTES });
   app.setGlobalPrefix("api/v1", { exclude: ["health/live", "health/ready"] });
   app.disable("x-powered-by");
   app.use(cookieParser());
