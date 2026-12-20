@@ -37,14 +37,14 @@ export class AttachmentsService {
 
   async attach(householdId: string, target: AttachmentTarget, upload: AttachmentUpload, actorId?: string) {
     const { bytes } = upload;
-    if (bytes.length === 0) throw new BadRequestException('O ficheiro está vazio.');
+    if (bytes.length === 0) throw new BadRequestException({ message: 'O ficheiro está vazio.', messageCode: 'ATTACHMENT_EMPTY' });
     if (bytes.length > MAX_ATTACHMENT_BYTES) {
-      throw new PayloadTooLargeException(`O ficheiro tem no máximo ${MAX_ATTACHMENT_BYTES / (1024 * 1024)} MB.`);
+      throw new PayloadTooLargeException({ message: `O ficheiro tem no máximo ${MAX_ATTACHMENT_BYTES / (1024 * 1024)} MB.`, messageCode: 'ATTACHMENT_TOO_LARGE', messageParams: { megabytes: MAX_ATTACHMENT_BYTES / (1024 * 1024) } });
     }
     const detected = detectAttachmentType(bytes);
-    if (!detected) throw new BadRequestException('O ficheiro não é um PDF, PNG ou JPEG.');
+    if (!detected) throw new BadRequestException({ message: 'O ficheiro não é um PDF, PNG ou JPEG.', messageCode: 'ATTACHMENT_TYPE_NOT_ALLOWED' });
     if (upload.declaredType !== detected) {
-      throw new BadRequestException('O conteúdo do ficheiro não corresponde ao tipo indicado.');
+      throw new BadRequestException({ message: 'O conteúdo do ficheiro não corresponde ao tipo indicado.', messageCode: 'ATTACHMENT_CONTENT_TYPE_MISMATCH' });
     }
 
     const parentId = await this.parentId(householdId, target);
@@ -148,16 +148,16 @@ export class AttachmentsService {
       where: { id: attachmentId, file: { householdId } },
       include: { file: true },
     });
-    if (!row) throw new NotFoundException('Anexo não encontrado.');
+    if (!row) throw new NotFoundException({ message: 'Anexo não encontrado.', messageCode: 'ATTACHMENT_NOT_FOUND' });
 
     let bytes: Buffer;
     try {
       bytes = await this.storage.get(householdId, row.file.storageKey);
     } catch {
-      throw new InternalServerErrorException('Ficheiro em falta no armazenamento.');
+      throw new InternalServerErrorException({ message: 'Ficheiro em falta no armazenamento.', messageCode: 'ATTACHMENT_FILE_MISSING' });
     }
     if (createHash('sha256').update(bytes).digest('hex') !== row.file.sha256) {
-      throw new InternalServerErrorException('O ficheiro não confere com o registo de integridade.');
+      throw new InternalServerErrorException({ message: 'O ficheiro não confere com o registo de integridade.', messageCode: 'ATTACHMENT_INTEGRITY_MISMATCH' });
     }
     return {
       bytes,
@@ -170,11 +170,11 @@ export class AttachmentsService {
   private async parentId(householdId: string, target: AttachmentTarget): Promise<string> {
     if ('contractId' in target) {
       const contract = await this.prisma.contract.findFirst({ where: { id: target.contractId, householdId }, select: { id: true } });
-      if (!contract) throw new NotFoundException('Contrato não encontrado.');
+      if (!contract) throw new NotFoundException({ message: 'Contrato não encontrado.', messageCode: 'ATTACHMENT_CONTRACT_NOT_FOUND' });
       return contract.id;
     }
     const bill = await this.prisma.bill.findFirst({ where: { id: target.billId, householdId }, select: { id: true } });
-    if (!bill) throw new NotFoundException('Fatura não encontrada.');
+    if (!bill) throw new NotFoundException({ message: 'Fatura não encontrada.', messageCode: 'ATTACHMENT_BILL_NOT_FOUND' });
     return bill.id;
   }
 }
