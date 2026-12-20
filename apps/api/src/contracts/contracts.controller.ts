@@ -19,6 +19,7 @@ import {
 type UrlOptions = NonNullable<Parameters<typeof IsUrl>[0]>;
 const DOCUMENT_URL: UrlOptions = { protocols: ['http', 'https'], require_protocol: true, require_tld: false, disallow_auth: true };
 import { ContractsService } from './contracts.service';
+import { MAX_LOCK_IN_MONTHS } from './lock-in';
 import { ContractAuditService } from './contract-audit.service';
 import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
@@ -43,6 +44,8 @@ export class CreateContractDto {
   @IsCivilDate() startDate!: string;
   @IsOptional() @IsCivilDate() endDate?: string;
   @IsOptional() @IsCivilDate() lockInUntil?: string;
+  /** Duration counted from the start date; the server computes the end. Not with lockInUntil. */
+  @IsOptional() @IsInt() @Min(1) @Max(MAX_LOCK_IN_MONTHS) lockInMonths?: number;
   @IsOptional() @IsCivilDate() promoEndsOn?: string;
   @IsOptional() @IsBoolean() autoRenew?: boolean;
   @IsOptional() @IsInt() @Min(0) @Max(730) noticePeriodDays?: number;
@@ -68,6 +71,7 @@ export class UpdateContractDto {
   @IsOptionalNotNull() @IsCivilDate() startDate?: string;
   @IsOptional() @IsCivilDate() endDate?: string | null;
   @IsOptional() @IsCivilDate() lockInUntil?: string | null;
+  @IsOptional() @IsInt() @Min(1) @Max(MAX_LOCK_IN_MONTHS) lockInMonths?: number | null;
   @IsOptional() @IsCivilDate() promoEndsOn?: string | null;
   @IsOptionalNotNull() @IsBoolean() autoRenew?: boolean;
   @IsOptional() @IsInt() @Min(0) @Max(730) noticePeriodDays?: number | null;
