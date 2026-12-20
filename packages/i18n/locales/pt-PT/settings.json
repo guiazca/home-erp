@@ -1,0 +1,22 @@
+{
+  "users": {
+    "breadcrumb": {
+      "root": "Configurações",
+      "page": "Utilizadores"
+    },
+    "loading": "A carregar…",
+    "loadError": "Não foi possível carregar as definições.",
+    "registration": {
+      "title": "Registo de novos utilizadores",
+      "status": "Estado:",
+      "open": "Aberto",
+      "closed": "Fechado",
+      "close": "Fechar o registo",
+      "reopen": "Abrir o registo",
+      "openDescription": "Qualquer pessoa que alcance esta aplicação (por exemplo, na rede local) pode criar uma conta e o seu próprio agregado. Recomendado: feche o registo depois de criar as contas da família.",
+      "closedDescription": "Ninguém consegue criar uma conta nova pela API nem pelo ecrã de entrada. Os utilizadores existentes continuam a entrar normalmente.",
+      "notInstanceAdmin": "Só o administrador da instância (o primeiro utilizador) pode alterar isto."
+    },
+    "instanceNote": "O administrador da instância é distinto do papel de proprietário de um agregado: gere o que afeta toda a instalação (backups, registo e convites). Para acrescentar alguém à sua casa sem reabrir o registo a todos, crie um convite em «Família»."
+  }
+}
