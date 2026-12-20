@@ -84,7 +84,7 @@ export class CardsService {
       where: { id: cardId, householdId, ...visibleCardsWhere(hidden) },
       select: { id: true },
     });
-    if (!card) throw new NotFoundException('Cartão não encontrado.');
+    if (!card) throw new NotFoundException({ message: 'Cartão não encontrado.', messageCode: 'CARD_NOT_FOUND' });
   }
 
   async list(householdId: string, viewer: Viewer) {
@@ -148,7 +148,7 @@ export class CardsService {
       where: { id, householdId },
       include: { account: true, paymentAccount: true, institution: true },
     });
-    if (!card) throw new NotFoundException('Cartão não encontrado.');
+    if (!card) throw new NotFoundException({ message: 'Cartão não encontrado.', messageCode: 'CARD_NOT_FOUND' });
     return card;
   }
 
@@ -182,17 +182,17 @@ export class CardsService {
         where: { id: input.paymentAccountId, householdId, type: { not: 'MEAL_BENEFIT' } },
         select: { status: true, kind: true },
       });
-      if (!pay) throw new NotFoundException('Conta de pagamento não encontrada.');
+      if (!pay) throw new NotFoundException({ message: 'Conta de pagamento não encontrada.', messageCode: 'CARD_PAYMENT_ACCOUNT_NOT_FOUND' });
       // The same rules as update(): a bank or cash account, and not archived.
-      if (pay.kind !== 'ASSET') throw new BadRequestException('A conta de pagamento tem de ser uma conta de ativo.');
-      if (pay.status !== 'ACTIVE') throw new BadRequestException('A conta de pagamento está arquivada.');
+      if (pay.kind !== 'ASSET') throw new BadRequestException({ message: 'A conta de pagamento tem de ser uma conta de ativo.', messageCode: 'CARD_PAYMENT_ACCOUNT_NOT_ASSET' });
+      if (pay.status !== 'ACTIVE') throw new BadRequestException({ message: 'A conta de pagamento está arquivada.', messageCode: 'CARD_PAYMENT_ACCOUNT_ARCHIVED' });
     }
     if (input.institutionId) {
       const inst = await this.prisma.institution.findFirst({
         where: { id: input.institutionId, householdId },
         select: { id: true },
       });
-      if (!inst) throw new NotFoundException('Instituição não encontrada.');
+      if (!inst) throw new NotFoundException({ message: 'Instituição não encontrada.', messageCode: 'CARD_INSTITUTION_NOT_FOUND' });
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -275,13 +275,13 @@ export class CardsService {
         where: { id: input.paymentAccountId, householdId, type: { not: 'MEAL_BENEFIT' } },
         select: { status: true, currency: true, kind: true },
       });
-      if (!pay) throw new NotFoundException('Conta de pagamento não encontrada.');
-      if (pay.kind !== 'ASSET') throw new BadRequestException('A conta de pagamento tem de ser uma conta de ativo.');
-      if (pay.status !== 'ACTIVE') throw new BadRequestException('A conta de pagamento está arquivada.');
+      if (!pay) throw new NotFoundException({ message: 'Conta de pagamento não encontrada.', messageCode: 'CARD_PAYMENT_ACCOUNT_NOT_FOUND' });
+      if (pay.kind !== 'ASSET') throw new BadRequestException({ message: 'A conta de pagamento tem de ser uma conta de ativo.', messageCode: 'CARD_PAYMENT_ACCOUNT_NOT_ASSET' });
+      if (pay.status !== 'ACTIVE') throw new BadRequestException({ message: 'A conta de pagamento está arquivada.', messageCode: 'CARD_PAYMENT_ACCOUNT_ARCHIVED' });
     }
 
     const name = input.name?.trim();
-    if (input.name !== undefined && !name) throw new BadRequestException('O nome não pode estar vazio.');
+    if (input.name !== undefined && !name) throw new BadRequestException({ message: 'O nome não pode estar vazio.', messageCode: 'CARD_NAME_EMPTY' });
     const data = {
       name,
       lastFour: input.lastFour,
@@ -355,7 +355,7 @@ export class CardsService {
         where: { id, householdId, status: from },
         data: { status: to },
       });
-      if (count !== 1) throw new ConflictException('O cartão foi alterado entretanto. Atualize e tente de novo.');
+      if (count !== 1) throw new ConflictException({ message: 'O cartão foi alterado entretanto. Atualize e tente de novo.', messageCode: 'CARD_CHANGED_CONCURRENTLY' });
       await tx.financialAccount.update({ where: { id: card.accountId }, data: { status: to } });
       await tx.auditEvent.create({
         data: {
@@ -659,11 +659,11 @@ export class CardsService {
         where: { id: transactionId, householdId, postings: { some: { accountId: card.accountId } } },
         include: { postings: true },
       });
-      if (!movement) throw new NotFoundException('Movimento não encontrado neste cartão.');
+      if (!movement) throw new NotFoundException({ message: 'Movimento não encontrado neste cartão.', messageCode: 'CARD_MOVEMENT_NOT_FOUND' });
       if (movement.status === 'CANCELLED' || (movement.kind !== 'EXPENSE' && movement.kind !== 'INCOME')) {
-        throw new BadRequestException('Só compras e devoluções ativas se associam a uma fatura.');
+        throw new BadRequestException({ message: 'Só compras e devoluções ativas se associam a uma fatura.', messageCode: 'CARD_MOVEMENT_NOT_STATEMENT_ELIGIBLE' });
       }
-      if (movement.cardStatementId) throw new ConflictException('Este movimento já está numa fatura.');
+      if (movement.cardStatementId) throw new ConflictException({ message: 'Este movimento já está numa fatura.', messageCode: 'CARD_MOVEMENT_ALREADY_ON_STATEMENT' });
 
       await this.lockCard(cardId, tx);
       const before = await tx.cardStatement.findMany({ where: { cardId }, orderBy: { closingDate: 'asc' } });
@@ -742,7 +742,7 @@ export class CardsService {
         },
       },
     });
-    if (!statement) throw new NotFoundException('Fatura não encontrada.');
+    if (!statement) throw new NotFoundException({ message: 'Fatura não encontrada.', messageCode: 'CARD_STATEMENT_NOT_FOUND' });
 
     return {
       ...presentStatement(statement, await householdToday(this.prisma, householdId, now)),
