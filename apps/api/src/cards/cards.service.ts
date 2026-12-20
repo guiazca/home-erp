@@ -180,9 +180,12 @@ export class CardsService {
     if (input.paymentAccountId) {
       const pay = await this.prisma.financialAccount.findFirst({
         where: { id: input.paymentAccountId, householdId, type: { not: 'MEAL_BENEFIT' } },
-        select: { id: true },
+        select: { status: true, kind: true },
       });
       if (!pay) throw new NotFoundException('Conta de pagamento não encontrada.');
+      // The same rules as update(): a bank or cash account, and not archived.
+      if (pay.kind !== 'ASSET') throw new BadRequestException('A conta de pagamento tem de ser uma conta de ativo.');
+      if (pay.status !== 'ACTIVE') throw new BadRequestException('A conta de pagamento está arquivada.');
     }
     if (input.institutionId) {
       const inst = await this.prisma.institution.findFirst({
