@@ -1,0 +1,54 @@
+{
+  "title": "O meu perfil",
+  "form": {
+    "title": "Preferências pessoais",
+    "hint": "Entrou como <strong>{{email}}</strong>. Estas escolhas são só suas: não alteram a moeda base do agregado ({{baseCurrency}}), o fuso do agregado nem a moeda de nenhum registo.",
+    "saved": "Guardado."
+  },
+  "displayName": {
+    "label": "Nome de apresentação",
+    "readOnlyHint": "Com acesso só de leitura, o nome é alterado por quem gere a casa."
+  },
+  "language": {
+    "label": "Formato de números e datas",
+    "hint": "A aplicação está apenas em português.",
+    "household": "O do agregado ({{locale}})",
+    "ptPT": "Português (Portugal)",
+    "ptBR": "Português (Brasil)",
+    "enGB": "Inglês (Reino Unido)"
+  },
+  "country": {
+    "label": "País"
+  },
+  "currency": {
+    "label": "Moeda preferida",
+    "hint": "Sugerida ao criar contas e cartões."
+  },
+  "timezone": {
+    "label": "Fuso horário",
+    "hint": "O calendário usa o fuso do agregado."
+  },
+  "startPage": {
+    "label": "Página inicial",
+    "dashboard": "Dashboard",
+    "attention": "Precisa de atenção",
+    "calendar": "Calendário",
+    "transactions": "Transações",
+    "accounts": "Contas",
+    "benefitCards": "Cartões alimentação",
+    "budget": "Orçamento",
+    "monthlyReport": "Relatório mensal",
+    "contracts": "Contratos"
+  },
+  "password": {
+    "title": "Mudar a palavra-passe",
+    "hint": "As outras sessões abertas terminam; esta continua.",
+    "submit": "Mudar palavra-passe",
+    "mismatch": "As duas palavras-passe novas não são iguais.",
+    "current": "Palavra-passe atual",
+    "new": "Nova palavra-passe",
+    "newHint": "Mínimo de 12 caracteres.",
+    "repeat": "Repetir a nova",
+    "changed": "Palavra-passe alterada. Outras sessões terminadas: {{sessions}}."
+  }
+}

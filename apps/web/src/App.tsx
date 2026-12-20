@@ -8,7 +8,7 @@ import { ThemeSelect } from './theme/ThemeSelect';
 import { BrandLogo } from './ui/BrandLogo';
 import { FamilyPage } from './pages/FamilyPage';
 import { CalendarPage } from './pages/CalendarPage';
-import { ProfilePage, START_PAGE_LABELS } from './pages/ProfilePage';
+import { ProfilePage, START_PAGE_KEYS } from './pages/ProfilePage';
 import { api, ApiError, type InboxCounts, type InstanceInfo, type MaintenanceInfo, type Me } from './lib/api';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -214,7 +214,7 @@ export function App() {
     if (!me || startApplied.current) return;
     startApplied.current = true;
     const start = me.preferences?.startPage;
-    if (location.pathname === '/' && start && start !== '/' && start in START_PAGE_LABELS) {
+    if (location.pathname === '/' && start && start !== '/' && start in START_PAGE_KEYS) {
       void navigate(start, { replace: true });
     }
   }, [me, location.pathname, navigate]);
