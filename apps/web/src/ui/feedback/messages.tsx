@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18next from '../../i18n';
 import { ApiError, type ProblemDetails } from '../../lib/api';
 import { Alert } from '../primitives/Alert';
 
@@ -13,15 +15,16 @@ export function problemMessage(error: unknown, { inlineFields = [] }: { inlineFi
     const fields = Object.entries(problem.errors ?? {})
       .filter(([field]) => !inlineFields.includes(field))
       .flatMap(([, messages]) => messages);
-    const detail = problem.detail || problem.title || `Erro do servidor (HTTP ${error.status}).`;
+    const detail = problem.detail || problem.title || i18next.t('serverError', { ns: 'common', status: error.status });
     return fields.length ? `${detail} ${fields.join(' · ')}` : detail;
   }
-  return 'Não foi possível contactar o servidor.';
+  return i18next.t('noConnection', { ns: 'common' });
 }
 
 /** Shown above cached data when its refresh failed: the data may be out of date (#135). */
 export function StaleDataAlert() {
-  return <Alert tone="warning">Estes dados podem estar desatualizados: não foi possível atualizá-los.</Alert>;
+  const { t } = useTranslation('common');
+  return <Alert tone="warning">{t('staleData')}</Alert>;
 }
 
 /** Renders nothing when there is no error; `null` means "no error", not "unknown failure". */

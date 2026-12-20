@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useBlocker } from 'react-router-dom';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -14,6 +15,7 @@ import { ConfirmDialog } from './ConfirmDialog';
  * so they are not blocked.
  */
 export function UnsavedChangesGuard({ dirty }: { dirty: boolean }) {
+  const { t } = useTranslation('common');
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       dirty &&
@@ -33,13 +35,13 @@ export function UnsavedChangesGuard({ dirty }: { dirty: boolean }) {
 
   return (
     <ConfirmDialog
-      title="Sair sem guardar?"
-      confirmLabel="Descartar alterações"
+      title={t('unsavedTitle')}
+      confirmLabel={t('unsavedConfirm')}
       danger
       onConfirm={() => blocker.proceed()}
       onCancel={() => blocker.reset()}
     >
-      <p>Há alterações que ainda não foram guardadas. Se sair agora, perdem-se.</p>
+      <p>{t('unsavedBody')}</p>
     </ConfirmDialog>
   );
 }

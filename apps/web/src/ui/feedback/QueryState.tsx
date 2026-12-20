@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert } from '../primitives/Alert';
 import { Loading } from './Loading';
 import { StaleDataAlert, problemMessage } from './messages';
@@ -11,6 +12,7 @@ export function QueryState<T>({
   query: { data: T | undefined; isError: boolean; error: unknown };
   children: (data: T) => ReactNode;
 }) {
+  const { t } = useTranslation('common');
   // Cached data stays on screen, but a failed refresh must not pass for current data (#135).
   if (query.data !== undefined)
     return (
@@ -21,6 +23,6 @@ export function QueryState<T>({
     );
   // A failed read is always shown as an error, even when no error value came with it: an empty
   // result must never pass for "nothing here" (#134).
-  if (query.isError) return <Alert>{problemMessage(query.error) ?? 'Não foi possível carregar os dados.'}</Alert>;
+  if (query.isError) return <Alert>{problemMessage(query.error) ?? t('loadFailed')}</Alert>;
   return <Loading />;
 }
