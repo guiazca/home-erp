@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TextField } from '../fields/TextField';
 import { Button } from '../primitives/Button';
 
@@ -29,6 +30,7 @@ export function ConfirmDialog({
   'data-testid'?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const { t } = useTranslation('common');
   const titleId = useId();
   const [reason, setReason] = useState('');
 
@@ -62,7 +64,7 @@ export function ConfirmDialog({
         {children}
         {reasonLabel && <TextField label={reasonLabel} value={reason} onChange={setReason} required minLength={3} maxLength={500} />}
         <div className="row">
-          <Button type="submit" variant={danger ? 'danger' : 'primary'} busy={busy} busyLabel="A confirmar…">
+          <Button type="submit" variant={danger ? 'danger' : 'primary'} busy={busy} busyLabel={t('confirming')}>
             {confirmLabel}
           </Button>
           <Button variant="secondary" onClick={onCancel}>

@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ErrorAlert } from '../feedback/messages';
 import { Button } from '../primitives/Button';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
@@ -6,7 +7,7 @@ import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 export function FormCard({
   title,
   hint,
-  submitLabel = 'Guardar',
+  submitLabel,
   pending,
   error,
   inlineFields,
@@ -33,6 +34,7 @@ export function FormCard({
   actions?: ReactNode;
   'data-testid'?: string;
 }) {
+  const { t } = useTranslation('common');
   const titleId = useId();
   return (
     <>
@@ -52,11 +54,11 @@ export function FormCard({
       {children}
       <div className="row">
         <Button type="submit" busy={pending}>
-          {submitLabel}
+          {submitLabel ?? t('save')}
         </Button>
         {onCancel && (
           <Button variant="secondary" onClick={onCancel}>
-            Cancelar
+            {t('cancel')}
           </Button>
         )}
         {actions}

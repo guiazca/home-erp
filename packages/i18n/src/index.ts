@@ -1,4 +1,5 @@
 import settings from '../locales/pt-PT/settings.json';
+import common from '../locales/pt-PT/common.json';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
@@ -11,5 +12,6 @@ export const DEFAULT_NS = 'settings';
 export const resources = {
   'pt-PT': {
     settings,
+    common,
   },
 } as const;

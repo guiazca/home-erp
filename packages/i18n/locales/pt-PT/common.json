@@ -1,0 +1,17 @@
+{
+  "save": "Guardar",
+  "cancel": "Cancelar",
+  "saving": "A guardar…",
+  "confirming": "A confirmar…",
+  "loading": "A carregar…",
+  "menu": "Menu",
+  "mainNav": "Principal",
+  "brand": "Home ERP",
+  "noConnection": "Não foi possível contactar o servidor.",
+  "serverError": "Erro do servidor (HTTP {{status}}).",
+  "staleData": "Estes dados podem estar desatualizados: não foi possível atualizá-los.",
+  "loadFailed": "Não foi possível carregar os dados.",
+  "unsavedTitle": "Sair sem guardar?",
+  "unsavedConfirm": "Descartar alterações",
+  "unsavedBody": "Há alterações que ainda não foram guardadas. Se sair agora, perdem-se."
+}

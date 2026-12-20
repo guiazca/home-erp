@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes } from 'react';
+import { useTranslation } from 'react-i18next';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'secondary' | 'danger';
@@ -8,11 +9,12 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   'data-testid'?: string;
 };
 
-export function Button({ variant = 'primary', busy, busyLabel = 'A guardar…', className, children, disabled, type = 'button', ...rest }: ButtonProps) {
+export function Button({ variant = 'primary', busy, busyLabel, className, children, disabled, type = 'button', ...rest }: ButtonProps) {
+  const { t } = useTranslation('common');
   const classes = [variant === 'primary' ? '' : variant, className ?? ''].join(' ').trim() || undefined;
   return (
     <button {...rest} type={type} className={classes} disabled={disabled || busy} aria-busy={busy || undefined}>
-      {busy ? busyLabel : children}
+      {busy ? (busyLabel ?? t('saving')) : children}
     </button>
   );
 }
