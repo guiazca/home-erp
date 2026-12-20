@@ -4,8 +4,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import {
   Alert,
+  Badge,
   Button,
+  Checkbox,
   ConfirmDialog,
+  DateField,
   DataTable,
   DecimalInput,
   EmptyState,
@@ -206,5 +209,42 @@ describe('ui components', () => {
     fireEvent.keyDown(screen.getByRole('navigation', { name: 'Principal' }), { key: 'Escape' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(screen.getByRole('list', { name: 'Dia a dia' })).toBeTruthy();
+  });
+});
+
+describe('campos de data, caixas e etiquetas', () => {
+  it('DateField: é um campo de data com nome acessível; o valor é o dia ISO escrito', () => {
+    const onChange = vi.fn();
+    render(<DateField label="Vencimento" value="2026-01-15" onChange={onChange} />);
+    const input = screen.getByLabelText<HTMLInputElement>('Vencimento');
+    expect(input.type).toBe('date');
+    expect(input.value).toBe('2026-01-15');
+    fireEvent.change(input, { target: { value: '2026-02-01' } });
+    expect(onChange).toHaveBeenCalledWith('2026-02-01');
+  });
+
+  it('Checkbox: a etiqueta é o nome acessível, a ajuda é descrição, e o valor é booleano', () => {
+    const onChange = vi.fn();
+    render(<Checkbox label="Mostrar arquivadas" hint="Inclui as antigas" checked={false} onChange={onChange} />);
+    const box = screen.getByLabelText<HTMLInputElement>('Mostrar arquivadas');
+    expect(box.type).toBe('checkbox');
+    expect(box.checked).toBe(false);
+    expect(document.getElementById(box.getAttribute('aria-describedby')!)?.textContent).toBe('Inclui as antigas');
+    fireEvent.click(box);
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it('Checkbox: a descrição do chamador soma-se à ajuda, sem a substituir', () => {
+    render(<Checkbox label="Aceito" hint="Ajuda" checked onChange={() => {}} aria-describedby="externa" />);
+    const ids = screen.getByLabelText('Aceito').getAttribute('aria-describedby')!.split(' ');
+    expect(ids).toContain('externa');
+    expect(ids).toHaveLength(2);
+  });
+
+  it('Badge: mostra o texto com o tom escolhido e neutro por omissão', () => {
+    const { rerender } = render(<Badge>Pago</Badge>);
+    expect(screen.getByText('Pago').className).toBe('badge badge--neutral');
+    rerender(<Badge tone="negative">Em atraso</Badge>);
+    expect(screen.getByText('Em atraso').className).toBe('badge badge--negative');
   });
 });

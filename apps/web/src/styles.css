@@ -437,6 +437,25 @@ select {
   color: var(--color-negative);
 }
 
+/* Caixa de seleção: a etiqueta fica ao lado; o campo não ocupa a largura toda. */
+.checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.checkbox input {
+  width: auto;
+  min-height: 0;
+  margin: 0.2rem 0 0;
+}
+
+.checkbox label {
+  font-size: var(--text-sm);
+  color: var(--color-text);
+}
+
 .form-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));

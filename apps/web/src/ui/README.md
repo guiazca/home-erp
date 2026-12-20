@@ -13,11 +13,13 @@ cores. Regras:
 | --- | --- |
 | `Button` | `primary` (omissão), `secondary`, `danger`; estado `busy` |
 | `TextField`, `SelectField`, `DecimalInput` | campos com ajuda; descrição do chamador somada à ajuda, nunca substituída |
+| `DateField`, `Checkbox` | data nativa (valor ISO); caixa de seleção com etiqueta ao lado |
 | `Field`, `TextField`, `SelectField`, `MoneyField` | rótulo ligado ao campo, ajuda e um único padrão de montante |
 | `FormCard` | formulário com título, ajuda, erro, guardar e cancelar |
 | `Alert`, `ErrorAlert`, `problemMessage` | mensagens anunciadas por leitores de ecrã |
 | `Loading`, `EmptyState`, `QueryState` | carregamento, vazio e erro iguais em todo o lado |
 | `StatCard` | um número com rótulo |
+| `Badge` | estado curto (pago, em atraso) com tom; o texto diz o estado |
 | `DataTable` | tabela que em telemóvel passa a lista, sem esconder colunas |
 | `ConfirmDialog` | confirmação em `<dialog>` nativo, no lugar de `window.confirm`; `busy` desativa a confirmação |
 | `NavMenu` | navegação agrupada, com botão de menu em ecrãs estreitos |

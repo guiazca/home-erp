@@ -102,6 +102,11 @@ export function QueryState<T>({
   return <Loading />;
 }
 
+/** A short status word (paid, overdue, archived) with its tone; the text carries the meaning, not the colour. */
+export function Badge({ tone = 'neutral', children }: { tone?: 'neutral' | 'positive' | 'negative' | 'warning' | 'info'; children: ReactNode }) {
+  return <span className={`badge badge--${tone}`}>{children}</span>;
+}
+
 export function StatCard({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'positive' | 'negative' }) {
   return (
     <div className="card">
@@ -236,6 +241,48 @@ export function SelectField({
         </select>
       )}
     </Field>
+  );
+}
+
+/** A date in the native picker; the value is the ISO day (YYYY-MM-DD), or '' when empty or incomplete. */
+export function DateField(props: Omit<InputProps, 'type'>) {
+  return <TextField {...props} type="date" />;
+}
+
+/** A yes/no choice with its label beside the box. The label is the text the user reads. */
+export function Checkbox({
+  label,
+  hint,
+  checked,
+  onChange,
+  ...rest
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'type' | 'checked' | 'id'> & {
+  label: ReactNode;
+  hint?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
+  return (
+    <div className="checkbox">
+      <input
+        {...rest}
+        id={id}
+        type="checkbox"
+        checked={checked}
+        aria-describedby={joinIds(rest['aria-describedby'], hintId)}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <div>
+        <label htmlFor={id}>{label}</label>
+        {hint && (
+          <span id={hintId} className="small muted">
+            {hint}
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 
