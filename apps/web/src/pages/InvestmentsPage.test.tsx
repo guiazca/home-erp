@@ -53,7 +53,7 @@ function renderPage() {
 
 /** O seletor de classe do formulário (não o filtro da lista, que também se chama «Classe»). */
 function assetClassField() {
-  return document.querySelector<HTMLSelectElement>('#as-class')!;
+  return screen.getByTestId<HTMLSelectElement>('asset-class-field');
 }
 
 describe('carteiras', () => {

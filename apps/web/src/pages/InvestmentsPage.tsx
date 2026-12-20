@@ -257,7 +257,7 @@ function PortfolioForm({
           <TextField
             label={t('portfolios.form.name')}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={setName}
             required
             maxLength={80}
             placeholder={t('portfolios.form.namePlaceholder')}
@@ -533,6 +533,7 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
             value={assetClass}
             onChange={(v) => setAssetClass(v as InvestmentAssetClass)}
             disabled={Boolean(asset)}
+            data-testid="asset-class-field"
           >
             {ASSET_CLASSES.map((c) => (
               <option key={c} value={c}>
@@ -543,7 +544,7 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
           <TextField
             label={requiresCode(assetClass) ? t('assets.form.codeTicker') : t('assets.form.codeOptional')}
             value={code}
-            onChange={(e) => setCode(e.target.value)}
+            onChange={setCode}
             required={requiresCode(assetClass)}
             disabled={Boolean(asset)}
             maxLength={40}
@@ -552,7 +553,7 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
           <TextField
             label={t('assets.form.name')}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={setName}
             required
             maxLength={120}
           />
@@ -562,26 +563,26 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
             <TextField
               label={t('assets.form.issuer')}
               value={issuer}
-              onChange={(e) => setIssuer(e.target.value)}
+              onChange={setIssuer}
               maxLength={120}
             />
             <TextField
               label={t('assets.form.maturity')}
               type="date"
               value={maturityDate}
-              onChange={(e) => setMaturityDate(e.target.value)}
+              onChange={setMaturityDate}
             />
             <TextField
               label={t('assets.form.indexer')}
               value={indexer}
-              onChange={(e) => setIndexer(e.target.value)}
+              onChange={setIndexer}
               maxLength={60}
               placeholder={t('assets.form.indexerPlaceholder')}
             />
             <TextField
               label={t('assets.form.rateNote')}
               value={rateNote}
-              onChange={(e) => setRateNote(e.target.value)}
+              onChange={setRateNote}
               maxLength={200}
               placeholder={t('assets.form.rateNotePlaceholder')}
             />
