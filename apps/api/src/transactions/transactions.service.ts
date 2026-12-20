@@ -1039,7 +1039,6 @@ export class TransactionsService {
     if (touched > 0) throw new NotFoundException('Movimento não encontrado.');
   }
 
-  /** Escrita que usa contas: cada uma tem de ser visível ao utilizador. */
   /** Contas usadas numa escrita (conta, cartão, origem, destino): todas visíveis (ADR-0046). */
   async assertPaymentSourcesVisible(
     householdId: string,
