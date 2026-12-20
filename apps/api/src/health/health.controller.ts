@@ -21,7 +21,7 @@ export class HealthController {
   async ready(): Promise<{ status: string; database: string }> {
     const dbHealthy = await this.prisma.isHealthy();
     if (!dbHealthy) {
-      throw new ServiceUnavailableException('Base de dados indisponível.');
+      throw new ServiceUnavailableException({ message: 'Base de dados indisponível.', messageCode: 'HEALTH_DATABASE_UNAVAILABLE' });
     }
     return { status: 'ok', database: 'ok' };
   }
