@@ -1,0 +1,35 @@
+{
+  "brand": "Home ERP",
+  "subtitle": {
+    "login": "Entrar na sua casa",
+    "register": "Criar a sua casa",
+    "invite": "Aceitar o convite"
+  },
+  "invite": {
+    "summary": "Convite para <strong>{{householdName}}</strong>.",
+    "summaryWithPerson": "Convite para <strong>{{householdName}}</strong>, como {{personName}}.",
+    "useEmail": "Use o email {{email}}.",
+    "checkError": "Não foi possível verificar o convite.",
+    "malformed": "O convite não é válido. Peça um novo link ao administrador da casa, ou entre com a sua conta."
+  },
+  "fields": {
+    "name": "O seu nome",
+    "householdName": "Nome da casa (opcional)",
+    "householdPlaceholder": "Casa Silva",
+    "email": "Email",
+    "passwordLabel": "Palavra-passe"
+  },
+  "passwordHint": "Mínimo de 12 caracteres.",
+  "submit": {
+    "login": "Entrar",
+    "register": "Criar conta",
+    "pending": "A processar…"
+  },
+  "switch": {
+    "toRegister": "Ainda não tem conta?",
+    "toLogin": "Já tem conta?",
+    "toRegisterAction": "Criar",
+    "toLoginAction": "Entrar"
+  },
+  "registrationClosed": "O registo de novos utilizadores está fechado. Peça ao administrador da instância."
+}
