@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RecurringService } from '../recurring/recurring.service';
 import { ContractAuditService } from '../contracts/contract-audit.service';
 import { BenefitCardsService } from '../benefit-cards/benefit-cards.service';
+import { expiringBalanceCopy } from '../benefit-cards/benefit-expiry';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { formatIso } from '../shared/dates';
@@ -251,13 +252,20 @@ export class InboxService {
   private async flagBenefitValidity(householdId: string): Promise<number> {
     let created = 0;
     for (const expiring of await this.benefits!.expiringValidity(householdId)) {
-      const title = `Saldo alimentação a expirar em ${expiring.validUntil}: ${expiring.cardName}`;
+      const copy = expiringBalanceCopy({
+        cardName: expiring.cardName,
+        amount: expiring.amount,
+        currency: expiring.currency,
+        validUntil: expiring.validUntil,
+      });
+      // Alertas criados antes deste texto têm a data em formato ISO no título: também contam como existentes.
+      const legacyTitle = `Saldo alimentação a expirar em ${expiring.validUntil}: ${expiring.cardName}`;
       const existing = await this.prisma.reviewItem.findFirst({
         where: {
           householdId,
           kind: 'BENEFIT_VALIDITY',
           subjectId: expiring.cardId,
-          title,
+          title: { in: [copy.title, legacyTitle] },
           status: { in: ['OPEN', 'SNOOZED'] },
         },
         select: { id: true },
@@ -270,8 +278,8 @@ export class InboxService {
           householdId,
           kind: 'BENEFIT_VALIDITY',
           severity: 'MEDIUM',
-          title,
-          description: `Saldo de ${expiring.amount} ${expiring.currency} com validade até ${expiring.validUntil}. Confirme se vai ser usado.`,
+          title: copy.title,
+          description: copy.description,
           financialImpact: expiring.amount,
           currency: expiring.currency,
           subjectType: 'FinancialAccount',

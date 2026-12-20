@@ -1,3 +1,4 @@
+import { addDays, formatIso, parseIso } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 
 export const SOURCES = [
@@ -85,4 +86,65 @@ export function totalsByCurrency(events: CalendarEvent[]): Array<{ currency: str
   return [...totals.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([currency, t]) => ({ currency, toPay: toMoneyString(t.toPay), withoutAmount: t.withoutAmount }));
+}
+
+/**
+ * Last day to give notice of a contract. The reference date is the end of the
+ * lock-in when there is one, otherwise the contract end; the basis says which, so
+ * the line never presents one as the other. Without a notice period or a
+ * reference date there is no deadline: nothing is invented.
+ */
+export function noticeDeadline(input: {
+  lockInUntil: Date | null;
+  endDate: Date | null;
+  noticePeriodDays: number | null;
+}): { date: Date; basis: 'LOCK_IN' | 'END'; reference: Date } | null {
+  if (input.noticePeriodDays === null) return null;
+  if (input.lockInUntil) {
+    return { reference: input.lockInUntil, basis: 'LOCK_IN', date: addDays(input.lockInUntil, -input.noticePeriodDays) };
+  }
+  if (input.endDate) {
+    return { reference: input.endDate, basis: 'END', date: addDays(input.endDate, -input.noticePeriodDays) };
+  }
+  return null;
+}
+
+/** Default look-ahead for deadline alerts, in days. A product choice, not a legal deadline. */
+export const DEFAULT_ALERT_DAYS = 7;
+
+export interface DeadlineAlert {
+  id: string;
+  source: Source;
+  date: string;
+  title: string;
+  status: Status;
+  outstanding: string | null;
+  currency: string | null;
+  /** Negative when overdue: days from today to the due date. */
+  daysLeft: number;
+  link: string;
+}
+
+/**
+ * Money still to pay that is overdue or due within `days` days. Only what is
+ * really unpaid: paid, cancelled, informative and benefit-paid lines never alert.
+ * Read-only: nothing is stored, so an alert cannot repeat or go stale.
+ */
+export function deadlineAlerts(events: CalendarEvent[], today: string, days: number): DeadlineAlert[] {
+  const todayDate = parseIso(today);
+  const horizon = formatIso(addDays(todayDate, days));
+  return events
+    .filter((e) => e.direction === 'OUT' && e.countsInTotal && !e.paidWithBenefit)
+    .filter((e) => (e.status === 'OVERDUE' || e.status === 'CONFIRMED' || e.status === 'FORECAST' || e.status === 'PARTIALLY_PAID') && e.date <= horizon)
+    .map((e) => ({
+      id: e.id,
+      source: e.source,
+      date: e.date,
+      title: e.title,
+      status: e.status,
+      outstanding: e.outstanding,
+      currency: e.currency,
+      daysLeft: Math.trunc((parseIso(e.date).getTime() - todayDate.getTime()) / 86_400_000),
+      link: e.link,
+    }));
 }

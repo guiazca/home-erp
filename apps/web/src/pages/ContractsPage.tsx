@@ -10,6 +10,8 @@ import {
   type ContractBill,
   type ContractItem,
   type ProviderFull,
+  isWebLink,
+  lockInEndFromDuration,
 } from '../lib/contracts';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, readDecimal, toApiDecimal } from '../lib/amount';
@@ -112,6 +114,11 @@ export function ContractsPage({ me }: { me: Me }) {
                         <button className="secondary" onClick={() => setEditing(c)}>
                           Editar
                         </button>
+                      )}
+                      {isWebLink(c.documentUrl) && (
+                        <a className="button secondary" href={c.documentUrl} target="_blank" rel="noopener noreferrer">
+                          Abrir contrato
+                        </a>
                       )}
                     </div>
                   </td>
@@ -242,6 +249,22 @@ function Providers({ providers, writable, onSaved }: { providers: ProviderFull[]
   );
 }
 
+type LockPreset = 'NONE' | '6' | '12' | '24' | 'CUSTOM';
+
+function lockPresetOf(contract: ContractItem | null): LockPreset {
+  if (!contract?.lockInUntil) return 'NONE';
+  for (const months of [6, 12, 24] as const) {
+    if (lockInEndFromDuration(contract.startDate, months) === contract.lockInUntil) return String(months) as LockPreset;
+  }
+  return 'CUSTOM';
+}
+
+function lockInUntilFor(preset: LockPreset, startDate: string, typed: string): string {
+  if (preset === 'NONE') return '';
+  if (preset === 'CUSTOM') return typed;
+  return /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? lockInEndFromDuration(startDate, Number(preset)) : '';
+}
+
 function ContractForm({
   me,
   contract,
@@ -272,6 +295,10 @@ function ContractForm({
     frequency: contract?.frequency ?? 'MONTHLY',
     startDate: contract?.startDate ?? todayIso(),
     endDate: contract?.endDate ?? '',
+    lockInUntil: contract?.lockInUntil ?? '',
+    noticePeriodDays: contract?.noticePeriodDays == null ? '' : String(contract.noticePeriodDays),
+    autoRenew: contract?.autoRenew ?? false,
+    documentUrl: contract?.documentUrl ?? '',
     discountAmount: stored.discountAmount,
     promoEndsOn: contract?.promoEndsOn ?? '',
     toleranceAmount: stored.toleranceAmount,
@@ -279,6 +306,9 @@ function ContractForm({
     isActive: contract?.isActive ?? true,
   });
   const set = (key: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [key]: e.target.value });
+  // Lock-in: a fixed duration follows the start date; «custom» keeps a typed date.
+  const [lockPreset, setLockPreset] = useState<LockPreset>(() => lockPresetOf(contract));
+  const lockInUntil = lockInUntilFor(lockPreset, f.startDate, f.lockInUntil);
   const fixed = f.priceType === 'FIXED';
   // A change of price starts on a date (D13): earlier periods keep their price.
   const [initialPrice] = useState(() => [f.priceType, f.contractedAmount, f.discountAmount, f.promoEndsOn, f.toleranceAmount].join('|'));
@@ -306,6 +336,11 @@ function ContractForm({
         frequency: f.frequency,
         startDate: f.startDate,
         endDate: f.endDate || empty,
+        lockInUntil: lockInUntil || empty,
+        // Notice period in days: empty clears it on edit. Range checked by the API.
+        noticePeriodDays: f.noticePeriodDays === '' ? empty : Number(f.noticePeriodDays),
+        autoRenew: f.autoRenew,
+        documentUrl: f.documentUrl.trim() || empty,
         // The API only returns a masked reference: send it only when typed again.
         customerRef: f.customerRef || undefined,
       };
@@ -415,6 +450,53 @@ function ContractForm({
         <div className="field">
           <label htmlFor="ct-end">Fim</label>
           <input id="ct-end" type="date" value={f.endDate} onChange={set('endDate')} />
+        </div>
+        <div className="field">
+          <label htmlFor="ct-lock-preset">Fidelização</label>
+          <select
+            id="ct-lock-preset"
+            value={lockPreset}
+            onChange={(e) => {
+              const next = e.target.value as LockPreset;
+              // Switching to a typed date keeps the date the fixed duration gave.
+              if (next === 'CUSTOM') setF({ ...f, lockInUntil });
+              setLockPreset(next);
+            }}
+          >
+            <option value="NONE">Sem fidelização</option>
+            <option value="6">6 meses</option>
+            <option value="12">12 meses</option>
+            <option value="24">24 meses</option>
+            <option value="CUSTOM">Data personalizada</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="ct-lockin">Fim da fidelização</label>
+          <input
+            id="ct-lockin"
+            type="date"
+            value={lockInUntil}
+            onChange={(e) => {
+              setLockPreset('CUSTOM');
+              setF({ ...f, lockInUntil: e.target.value });
+            }}
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="ct-notice">Pré-aviso (dias)</label>
+          <input id="ct-notice" type="number" inputMode="numeric" min={0} max={730} step={1} value={f.noticePeriodDays} onChange={set('noticePeriodDays')} placeholder="Opcional" />
+        </div>
+        <div className="field">
+          <label htmlFor="ct-autorenew">
+            <input id="ct-autorenew" type="checkbox" checked={f.autoRenew} onChange={(e) => setF({ ...f, autoRenew: e.target.checked })} /> Renovação automática
+          </label>
+        </div>
+        <div className="field">
+          <label htmlFor="ct-doc">Ligação ao documento</label>
+          <input id="ct-doc" type="url" value={f.documentUrl} onChange={set('documentUrl')} maxLength={2048} placeholder="https://… Opcional" />
+          <p className="small muted">
+            Link web para o documento onde está guardado (Paperless-ngx, NAS, etc.). O ficheiro não é copiado. Caminhos locais não abrem no browser.
+          </p>
         </div>
         <div className="field">
           <label htmlFor="ct-ref">Referência de cliente</label>

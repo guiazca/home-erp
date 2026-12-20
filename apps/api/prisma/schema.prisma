@@ -635,6 +635,11 @@ model Transaction {
   /// Só o utilizador a indica; nunca se infere de regras do emissor.
   benefitValidUntil DateTime? @db.Date
 
+  /// Valor e moeda ORIGINAIS de uma compra com cartão em moeda estrangeira (issue #2).
+  /// Informativos: o lançamento usa sempre o valor faturado, na moeda do cartão.
+  originalAmount   Decimal? @db.Decimal(20, 6)
+  originalCurrency String?  @db.Char(3)
+
   /// Chave de idempotência para importações e mutações repetíveis.
   idempotencyKey String? @unique
 
@@ -1007,6 +1012,9 @@ model Contract {
 
   isActive Boolean @default(true)
   notes    String?
+  /// Link (http/https) to the contract document kept elsewhere (issue #276).
+  /// The file is never copied into the Home ERP; the target authorises the reader.
+  documentUrl String? @db.VarChar(2048)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
