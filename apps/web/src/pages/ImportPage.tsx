@@ -14,6 +14,11 @@ import {
 } from "../lib/api";
 import { useCursorPaging } from "../lib/use-cursor-paging";
 import { ImportCategoryForm, NEW_CATEGORY } from "./ImportCategoryForm";
+import { ImportDetectedStep, ImportUploadStep } from "./ImportFileSteps";
+import { ImportHistory } from "./ImportHistory";
+import { ImportMappingForm } from "./ImportMappingForm";
+import { ImportPreviewSummary } from "./ImportPreviewSummary";
+import { guessColumn, hintBrazilBank } from "./import-detection";
 import { formatDate, formatMoney, isNegative } from "../lib/format";
 import { Alert, problemMessage, UnsavedChangesGuard } from "../ui";
 import {
@@ -30,7 +35,6 @@ import {
   sameLineKey,
   separateMovementFlag,
 } from "./separate-movement";
-import { ImportBatchLines } from "./ImportBatchLines";
 import { LinkedMovementChoice } from "./LinkedMovementChoice";
 import {
   MAX_STATEMENT_BYTES,
@@ -41,7 +45,6 @@ import {
 } from "./decode-statement";
 import { canWrite } from "../lib/permissions";
 import {
-  FileLines,
   LineList,
   NO_SUGGESTION,
   notImportedLines,
@@ -72,34 +75,6 @@ type ImportOutcome = {
 };
 
 type Selection = { recordId: string } & Record<string, unknown>;
-
-/** Contas que recebem extratos: de dinheiro e de cartão de crédito. */
-const isImportTarget = (a: Account): boolean =>
-  (a.kind === "ASSET" && a.type !== "MEAL_BENEFIT") || a.type === "CREDIT_CARD";
-
-/**
- * Pista de apresentação sobre o layout dos extratos brasileiros, só para saltar
- * o passo de mapeamento. Quem decide, e valida, é o servidor (`detectedBank`).
- */
-function hintBrazilBank(text: string): string | null {
-  for (const line of text.split(/\r?\n/).slice(0, 40)) {
-    if (
-      /^"?Data"?[,;]/i.test(line) &&
-      /Detalhes/i.test(line) &&
-      /Valor/i.test(line)
-    ) {
-      return "Banco do Brasil";
-    }
-    if (
-      /^"?Data"?;/i.test(line) &&
-      /Hist.{0,3}rico/i.test(line) &&
-      /Cr.{0,3}dito/i.test(line)
-    ) {
-      return "Bradesco";
-    }
-  }
-  return null;
-}
 
 /** Each file starts from this: nothing chosen for one file applies to the next. */
 const DEFAULT_MAPPING: ColumnMapping = {
@@ -268,6 +243,11 @@ export function ImportPage({ me }: { me: Me }) {
       setStep("preview");
     },
   });
+
+  /** Sends the analysis of what is on screen, for whichever step is showing. */
+  const submitAnalysis = (): void => {
+    analyse.mutate({ startedIn: attempt.current, request: analyseRequest() });
+  };
 
   // Cards, to import their statements: positive lines need the card's statements.
   const cardsQuery = useQuery<CardSummary[]>({
@@ -497,18 +477,18 @@ export function ImportPage({ me }: { me: Me }) {
             }
           : {
               ...DEFAULT_MAPPING,
-              date: guess(cols, ["data", "date", "dt"]) ?? "",
+              date: guessColumn(cols, ["data", "date", "dt"]) ?? "",
               description:
-                guess(cols, ["desc", "histor", "movimento", "memo"]) ?? "",
-              debit: guess(cols, [
+                guessColumn(cols, ["desc", "histor", "movimento", "memo"]) ?? "",
+              debit: guessColumn(cols, [
                 "debit",
                 "débito",
                 "debito",
                 "saida",
                 "saída",
               ]),
-              credit: guess(cols, ["credit", "crédito", "credito", "entrada"]),
-              amount: guess(cols, ["valor", "amount", "montante", "importe"]),
+              credit: guessColumn(cols, ["credit", "crédito", "credito", "entrada"]),
+              amount: guessColumn(cols, ["valor", "amount", "montante", "importe"]),
             },
       );
       setAmountMode(headerIdx >= 0 ? "single" : "split");
@@ -630,325 +610,45 @@ export function ImportPage({ me }: { me: Me }) {
         </div>
       )}
       {step === "upload" && writable && (
-        <div className="card">
-          <h2 ref={stepHeading} tabIndex={-1}>
-            1. Escolher conta e ficheiro
-          </h2>
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="imp-account">Conta</label>
-              <select
-                id="imp-account"
-                value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
-                required
-              >
-                <option value="">Escolher…</option>
-                {accounts?.filter(isImportTarget).map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} ({a.currency})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="imp-file">Ficheiro CSV</label>
-              <input
-                id="imp-file"
-                type="file"
-                accept=".csv,text/csv,text/plain"
-                ref={fileInput}
-                disabled={!accountId}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) readFile(file);
-                }}
-                aria-describedby="imp-file-hint"
-              />
-              <span id="imp-file-hint" className="small muted">
-                Até 750 KB. O ficheiro é lido no seu browser antes de ser enviado.
-              </span>
-            </div>
-          </div>
-        </div>
+        <ImportUploadStep
+          headingRef={stepHeading}
+          accountId={accountId}
+          onAccountChange={setAccountId}
+          accounts={accounts}
+          fileInput={fileInput}
+          onFile={readFile}
+        />
       )}
 
       {/* --- Passo 2 (extratos reconhecidos): confirmar banco e conta --- */}
       {step === "detected" && hintedBank && writable && (
-        <form
-          className="card"
-          onSubmit={(e) => {
-            e.preventDefault();
-            analyse.mutate({
-              startedIn: attempt.current,
-              request: analyseRequest(),
-            });
-          }}
-        >
-          <h2 ref={stepHeading} tabIndex={-1}>
-            2. Extrato reconhecido: {hintedBank}
-          </h2>
-          <p className="small muted" style={{ marginTop: 0 }}>
-            <strong>{filename}</strong> · as colunas, datas e valores em reais
-            são lidos automaticamente; não precisa de mapear nada.
-          </p>
-          <div className="field">
-            <label htmlFor="det-account">Conta de destino</label>
-            <select
-              id="det-account"
-              value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
-              required
-            >
-              {accounts?.filter(isImportTarget).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name} ({a.currency})
-                </option>
-              ))}
-            </select>
-          </div>
-          {accounts?.find((a) => a.id === accountId)?.currency !== "BRL" && (
-            <div className="alert alert--warning" role="alert">
-              Este extrato está em BRL e a conta escolhida não. Escolha uma
-              conta em BRL; BRL e EUR nunca são somados diretamente.
-            </div>
-          )}
-          {original?.encoding === "windows-1252" && (
-            <Alert tone="warning">
-              Este ficheiro não é UTF-8: foi lido como Windows-1252. Confirme os acentos das descrições na pré-visualização antes de confirmar.
-            </Alert>
-          )}
-          <button type="submit" disabled={analyse.isPending || !accountId}>
-            {analyse.isPending ? "A analisar…" : "Analisar ficheiro"}
-          </button>
-        </form>
+        <ImportDetectedStep
+          headingRef={stepHeading}
+          bank={hintedBank}
+          filename={filename}
+          accountId={accountId}
+          onAccountChange={setAccountId}
+          accounts={accounts}
+          encoding={original?.encoding}
+          pending={analyse.isPending}
+          onSubmit={submitAnalysis}
+        />
       )}
 
       {/* --- Passo 2: mapeamento --- */}
       {step === "mapping" && writable && (
-        <form
-          className="card"
-          onSubmit={(e) => {
-            e.preventDefault();
-            analyse.mutate({
-              startedIn: attempt.current,
-              request: analyseRequest(),
-            });
-          }}
-        >
-          <h2 ref={stepHeading} tabIndex={-1}>
-            2. Indicar o que é cada coluna
-          </h2>
-          <p className="small muted" style={{ marginTop: 0 }}>
-            <strong>{filename}</strong> · {headers.length} colunas detetadas
-          </p>
-
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="map-date">Data</label>
-              <select
-                id="map-date"
-                value={mapping.date}
-                onChange={(e) =>
-                  setMapping({ ...mapping, date: e.target.value })
-                }
-                required
-              >
-                <option value="">Escolher…</option>
-                {headers.map((h) => (
-                  <option key={h} value={h}>
-                    {h}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <label htmlFor="map-dateformat">Formato da data</label>
-              <select
-                id="map-dateformat"
-                value={mapping.dateFormat}
-                onChange={(e) =>
-                  setMapping({
-                    ...mapping,
-                    dateFormat: e.target.value as ColumnMapping["dateFormat"],
-                  })
-                }
-                aria-describedby="map-dateformat-hint"
-              >
-                <option value="DMY">Dia/Mês/Ano — 15/08/2026</option>
-                <option value="MDY">Mês/Dia/Ano — 08/15/2026</option>
-                <option value="ISO">Ano-Mês-Dia — 2026-08-15</option>
-              </select>
-              <span id="map-dateformat-hint" className="small muted">
-                Tem de ser indicado: 03/04 é 3 de abril ou 4 de março consoante
-                o formato.
-              </span>
-            </div>
-
-            <div className="field">
-              <label htmlFor="map-desc">Descrição</label>
-              <select
-                id="map-desc"
-                value={mapping.description}
-                onChange={(e) =>
-                  setMapping({ ...mapping, description: e.target.value })
-                }
-                required
-              >
-                <option value="">Escolher…</option>
-                {headers.map((h) => (
-                  <option key={h} value={h}>
-                    {h}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="field">
-              <label htmlFor="map-decimal">Separador decimal</label>
-              <select
-                id="map-decimal"
-                value={mapping.decimalSeparator}
-                onChange={(e) =>
-                  setMapping({
-                    ...mapping,
-                    decimalSeparator: e.target
-                      .value as ColumnMapping["decimalSeparator"],
-                  })
-                }
-              >
-                <option value=",">Vírgula — 1.234,56</option>
-                <option value=".">Ponto — 1,234.56</option>
-              </select>
-            </div>
-          </div>
-
-          <fieldset
-            style={{
-              border: "1px solid var(--color-border)",
-              borderRadius: "var(--radius-sm)",
-              padding: "var(--space-3)",
-              marginBottom: "var(--space-3)",
-            }}
-          >
-            <legend className="small muted">Como vêm os valores</legend>
-            <div className="row" style={{ marginBottom: "var(--space-3)" }}>
-              <label className="row small" style={{ gap: "var(--space-1)" }}>
-                <input
-                  type="radio"
-                  name="amountMode"
-                  checked={amountMode === "split"}
-                  onChange={() => setAmountMode("split")}
-                  style={{ width: "auto" }}
-                />
-                Colunas separadas de débito e crédito
-              </label>
-              <label className="row small" style={{ gap: "var(--space-1)" }}>
-                <input
-                  type="radio"
-                  name="amountMode"
-                  checked={amountMode === "single"}
-                  onChange={() => setAmountMode("single")}
-                  style={{ width: "auto" }}
-                />
-                Uma coluna com sinal
-              </label>
-            </div>
-
-            <div className="form-row">
-              {amountMode === "single" ? (
-                <div className="field">
-                  <label htmlFor="map-amount">Valor</label>
-                  <select
-                    id="map-amount"
-                    value={mapping.amount ?? ""}
-                    onChange={(e) =>
-                      setMapping({ ...mapping, amount: e.target.value })
-                    }
-                    required
-                  >
-                    <option value="">Escolher…</option>
-                    {headers.map((h) => (
-                      <option key={h} value={h}>
-                        {h}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                <>
-                  <div className="field">
-                    <label htmlFor="map-debit">Débito (saídas)</label>
-                    <select
-                      id="map-debit"
-                      value={mapping.debit ?? ""}
-                      onChange={(e) =>
-                        setMapping({ ...mapping, debit: e.target.value })
-                      }
-                    >
-                      <option value="">Nenhuma</option>
-                      {headers.map((h) => (
-                        <option key={h} value={h}>
-                          {h}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="field">
-                    <label htmlFor="map-credit">Crédito (entradas)</label>
-                    <select
-                      id="map-credit"
-                      value={mapping.credit ?? ""}
-                      onChange={(e) =>
-                        setMapping({ ...mapping, credit: e.target.value })
-                      }
-                    >
-                      <option value="">Nenhuma</option>
-                      {headers.map((h) => (
-                        <option key={h} value={h}>
-                          {h}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </>
-              )}
-              <div className="field">
-                <label htmlFor="map-extid">
-                  Identificador do banco (opcional)
-                </label>
-                <select
-                  id="map-extid"
-                  value={mapping.externalId ?? ""}
-                  onChange={(e) =>
-                    setMapping({ ...mapping, externalId: e.target.value })
-                  }
-                  aria-describedby="map-extid-hint"
-                >
-                  <option value="">Nenhuma</option>
-                  {headers.map((h) => (
-                    <option key={h} value={h}>
-                      {h}
-                    </option>
-                  ))}
-                </select>
-                <span id="map-extid-hint" className="small muted">
-                  Se existir, é o sinal mais forte contra duplicados.
-                </span>
-              </div>
-            </div>
-          </fieldset>
-
-          {original?.encoding === "windows-1252" && (
-            <Alert tone="warning">
-              Este ficheiro não é UTF-8: foi lido como Windows-1252. Confirme os acentos das descrições na pré-visualização antes de confirmar.
-            </Alert>
-          )}
-          <button type="submit" disabled={analyse.isPending}>
-            {analyse.isPending ? "A analisar…" : "Analisar ficheiro"}
-          </button>
-        </form>
+        <ImportMappingForm
+          headingRef={stepHeading}
+          filename={filename}
+          headers={headers}
+          mapping={mapping}
+          onMappingChange={setMapping}
+          amountMode={amountMode}
+          onAmountModeChange={setAmountMode}
+          encoding={original?.encoding}
+          pending={analyse.isPending}
+          onSubmit={submitAnalysis}
+        />
       )}
 
       {/* --- Passo 3: pré-visualização --- */}
@@ -958,49 +658,7 @@ export function ImportPage({ me }: { me: Me }) {
             <h2 ref={stepHeading} tabIndex={-1}>
               3. Rever antes de gravar
             </h2>
-            {preview.detectedBank && (
-              <p className="small muted" style={{ marginTop: 0 }}>
-                Banco reconhecido: <strong>{preview.detectedBank.label}</strong>
-                . Linhas de saldo, totais e rodapés não são movimentos e ficam
-                de fora.
-              </p>
-            )}
-            {preview.warnings.length > 0 && (
-              <div className="alert alert--warning" role="alert">
-                {preview.warnings.map((w) => (
-                  <p key={w}>{w}</p>
-                ))}
-              </div>
-            )}
-            <FileLines
-              physicalLines={preview.physicalLines}
-              skippedLines={preview.skippedLines}
-            />
-            <div className="grid grid--stats">
-              <div>
-                <div className="stat__label">Linhas lidas</div>
-                <div className="stat__value">{preview.summary.total}</div>
-              </div>
-              <div>
-                <div className="stat__label">Novas</div>
-                <div className="stat__value positive">
-                  {preview.summary.importable}
-                </div>
-              </div>
-              <div>
-                <div className="stat__label">Duplicados</div>
-                <div className="stat__value">
-                  {preview.summary.exactDuplicates +
-                    preview.summary.probableDuplicates}
-                </div>
-              </div>
-              <div>
-                <div className="stat__label">Com erro</div>
-                <div className="stat__value negative">
-                  {preview.summary.withErrors}
-                </div>
-              </div>
-            </div>
+            <ImportPreviewSummary preview={preview} />
           </section>
 
           <section className="card">
@@ -1338,99 +996,17 @@ export function ImportPage({ me }: { me: Me }) {
         <Alert tone="info">A página pedida já não existe; a mostrar a primeira página.</Alert>
       )}
       {step === "upload" && ((historyCursor !== null && !historyGone) || (batches && batches.length > 0)) && (
-        <section className="card" style={{ marginTop: "var(--space-5)" }}>
-          <h2>Importações anteriores</h2>
-          {batchesQuery.isFetching && <p role="status" className="small muted">A carregar as importações anteriores…</p>}
-          {batches && batches.length > 0 && (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Data</th>
-                  <th>Conta</th>
-                  <th className="num">Linhas</th>
-                  <th className="num">Duplicados</th>
-                  <th className="num">Importadas</th>
-                  <th>Estado</th>
-                  <th>Destino</th>
-                </tr>
-              </thead>
-              <tbody>
-                {batches.map((batch) => (
-                  <tr key={batch.id}>
-                    <td className="muted">
-                      {formatDate(batch.createdAt.slice(0, 10), locale)}
-                    </td>
-                    <td>{batch.account ?? "—"}</td>
-                    <td className="num">{batch.totalRecords}</td>
-                    <td className="num">{batch.duplicateRecords}</td>
-                    <td className="num">{batch.importedRecords}</td>
-                    <td>
-                      <span
-                        className={`badge ${
-                          batch.status === "CONFIRMED"
-                            ? "badge--positive"
-                            : "badge--neutral"
-                        }`}
-                      >
-                        {batch.status === "CONFIRMED"
-                          ? "Confirmada"
-                          : "Por confirmar"}
-                      </span>
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        className="secondary"
-                        aria-label={`Ver linhas da importação de ${formatDate(batch.createdAt.slice(0, 10), locale)}, ${batch.account ?? "sem conta"}`}
-                        onClick={() => setOpenBatch(batch.id)}
-                      >
-                        Ver linhas
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          )}
-          {(historyCursor || batchesQuery.data?.nextCursor) && (
-            <div
-              className="form-row"
-              style={{ marginTop: "var(--space-3)", justifyContent: "flex-end", gap: "var(--space-2)" }}
-            >
-              {historyCursor && (
-                <button type="button" className="secondary" onClick={() => moveHistory(null)}>
-                  ← Primeira página
-                </button>
-              )}
-              {batchesQuery.data?.nextCursor && (
-                <button
-                  type="button"
-                  onClick={() => moveHistory(batchesQuery.data?.nextCursor ?? null)}
-                >
-                  Próxima página →
-                </button>
-              )}
-            </div>
-          )}
-          {openBatch && (
-            <ImportBatchLines
-              batchId={openBatch}
-              locale={locale}
-              onClose={() => setOpenBatch(null)}
-            />
-          )}
-        </section>
+        <ImportHistory
+          batches={batches}
+          loading={batchesQuery.isFetching}
+          cursor={historyCursor}
+          nextCursor={batchesQuery.data?.nextCursor ?? null}
+          openBatch={openBatch}
+          onOpenBatch={setOpenBatch}
+          onMove={moveHistory}
+          locale={locale}
+        />
       )}
     </>
   );
-}
-
-/** Adivinha a coluna pelo nome. É só uma sugestão — o utilizador confirma. */
-function guess(headers: string[], needles: string[]): string | undefined {
-  return headers.find((header) => {
-    const normalized = header.toLowerCase();
-    return needles.some((needle) => normalized.includes(needle));
-  });
 }
