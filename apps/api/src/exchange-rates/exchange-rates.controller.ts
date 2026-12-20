@@ -40,10 +40,10 @@ export class ExchangeRatesController {
   @Post()
   create(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Body() dto: CreateRateDto) {
     if (dto.fromCurrency === dto.toCurrency) {
-      throw new BadRequestException('As moedas de origem e destino têm de ser diferentes.');
+      throw new BadRequestException({ message: 'As moedas de origem e destino têm de ser diferentes.', messageCode: 'EXCHANGE_RATE_SAME_CURRENCY' });
     }
     if (/^0+(\.0+)?$/.test(dto.rate)) {
-      throw new BadRequestException('A taxa tem de ser positiva.');
+      throw new BadRequestException({ message: 'A taxa tem de ser positiva.', messageCode: 'EXCHANGE_RATE_NOT_POSITIVE' });
     }
     return this.rates.create(householdId, { ...dto, referenceDate: new Date(dto.referenceDate) }, auth.userId);
   }
