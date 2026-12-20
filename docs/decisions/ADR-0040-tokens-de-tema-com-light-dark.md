@@ -6,7 +6,7 @@
 | **Data** | 2026-12-19 |
 | **Gate** | — |
 | **Aprovador** | Proprietário, pedido de 19/12/2026 («começar bem» a organização dos tokens). Altera a forma de implementar D-T6 de [17](../plans/17-tokens-de-design.md) |
-| **Estende** | — (o seletor de tema, que deixa de ser um espelho duplicado, entra com o Storybook, ainda não integrado) |
+| **Estende** | [ADR-0043](ADR-0043-design-system-storybook-e-acessibilidade.md) (o seletor de tema deixa de ser um espelho duplicado; resolução de tema em [ADR-0042](ADR-0042-temas-nomeados-sobre-a-camada-primitiva.md)) |
 | **Substitui** | — |
 | **Substituído por** | — |
 
