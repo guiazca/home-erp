@@ -141,6 +141,12 @@ export class BenefitCardsController {
     return this.cards.movements(householdId, id);
   }
 
+  /** Read-only suggestions linking top-ups to bank movements (issue #288). Never writes. */
+  @Get(':id/top-up-matches')
+  topUpMatches(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
+    return this.cards.topUpMatches(householdId, id);
+  }
+
   @Post(':id/top-ups')
   topUp(
     @HouseholdId() householdId: string,
