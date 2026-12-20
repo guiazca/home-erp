@@ -261,10 +261,11 @@ function lockPresetOf(contract: ContractItem | null): LockPreset {
 }
 
 /** The date the field shows. A fixed duration shows the end the API stored, while it is unchanged. */
-function lockInShownFor(preset: LockPreset, contract: ContractItem | null, typed: string): string {
+function lockInShownFor(preset: LockPreset, contract: ContractItem | null, typed: string, startDate: string): string {
   if (preset === 'CUSTOM') return typed;
   if (preset === 'NONE' || !contract?.lockInUntil || lockPresetOf(contract) !== preset) return '';
-  return contract.lockInUntil;
+  // The stored end belongs to the stored start date: once the start changes, the API counts a new end on save.
+  return startDate === contract.startDate ? contract.lockInUntil : '';
 }
 
 /** What the request says about the lock-in. A fixed duration is sent as months: the API counts the end. */
@@ -317,7 +318,7 @@ function ContractForm({
   const set = (key: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [key]: e.target.value });
   // Lock-in: a fixed duration follows the start date; «custom» keeps a typed date.
   const [lockPreset, setLockPreset] = useState<LockPreset>(() => lockPresetOf(contract));
-  const lockInShown = lockInShownFor(lockPreset, contract, f.lockInUntil);
+  const lockInShown = lockInShownFor(lockPreset, contract, f.lockInUntil, f.startDate);
   const fixed = f.priceType === 'FIXED';
   // A change of price starts on a date (D13): earlier periods keep their price.
   const [initialPrice] = useState(() => [f.priceType, f.contractedAmount, f.discountAmount, f.promoEndsOn, f.toleranceAmount].join('|'));

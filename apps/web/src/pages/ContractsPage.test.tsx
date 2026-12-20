@@ -119,6 +119,16 @@ describe('ContractsPage', () => {
     expect(screen.getByLabelText<HTMLInputElement>('Fim da fidelização').value).toBe('2026-12-31');
   });
 
+  it('does not show the stored end of a fixed duration once the start date changes', async () => {
+    mockApi({ ...routes, 'GET /contracts': { body: [{ ...contract, startDate: '2026-01-01', lockInUntil: '2026-12-31', lockInMonths: 12 }] } });
+    renderWithClient(<ContractsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '2026-03-01' } });
+    expect(screen.getByLabelText<HTMLInputElement>('Fim da fidelização').value).toBe('');
+    expect(screen.getByText('Calculada a partir da data de início ao guardar.')).toBeTruthy();
+  });
+
   it('offers Abrir contrato only for web links', async () => {
     mockApi({ ...routes, 'GET /contracts': { body: [{ ...contract, documentUrl: 'https://paperless.example.test/documents/7' }] } });
     renderWithClient(<ContractsPage me={ME} />);
