@@ -8,6 +8,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+### Alterado
+
+- **Taxa de câmbio com vírgula decimal** (ecrã de taxas): «1.234,5» passa a ser lido como 1234.5. Sem vírgula, o ponto continua a ser a vírgula decimal («1.165» é 1.165). Um valor que não se lê fica por enviar, com o motivo no campo.
+
 ### Adicionado
 
 - **Motivo de uma divergência de contrato** (#286): `PATCH /inbox/:id/answer` guarda o motivo escolhido para um alerta de divergência (alteração contratual, consumo maior, cobrança indevida, acerto de período, despesa excecional, não sei, outro com texto). A resposta fica em auditoria e não altera débitos, faturas, contratos nem valores. «Não sei» mantém o alerta aberto. A inbox mostra o formulário.
