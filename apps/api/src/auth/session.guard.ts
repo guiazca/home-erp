@@ -69,21 +69,21 @@ export class SessionGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest<RequestWithAuth>();
     const credential = extractCredential(request);
-    if (!credential) throw new UnauthorizedException('Sessão necessária.');
+    if (!credential) throw new UnauthorizedException({ message: 'Sessão necessária.', messageCode: 'AUTH_SESSION_REQUIRED' });
 
     const auth = await this.authService.validateSession(credential.token);
-    if (!auth) throw new UnauthorizedException('Sessão inválida ou expirada.');
+    if (!auth) throw new UnauthorizedException({ message: 'Sessão inválida ou expirada.', messageCode: 'AUTH_SESSION_EXPIRED' });
 
     // A read-only API credential (ADR-0034) never travels as a cookie and never writes.
     // Fail-closed: a credential decides by its own rules and never falls through to the role check.
     if (auth.apiReadOnly) {
-      if (credential.source !== 'bearer') throw new UnauthorizedException('Sessão inválida ou expirada.');
+      if (credential.source !== 'bearer') throw new UnauthorizedException({ message: 'Sessão inválida ou expirada.', messageCode: 'AUTH_SESSION_EXPIRED' });
       if (SAFE_METHODS.has(request.method)) {
         const allowed = this.reflector.getAllAndOverride<boolean>(API_READONLY_ALLOWED_KEY, [
           context.getHandler(),
           context.getClass(),
         ]);
-        if (!allowed) throw new ForbiddenException('Esta credencial não tem acesso a esta rota.');
+        if (!allowed) throw new ForbiddenException({ message: 'Esta credencial não tem acesso a esta rota.', messageCode: 'AUTH_CREDENTIAL_ROUTE_DENIED' });
       } else {
         // Only the inbox submission, and only for a credential issued with it by a role that may write.
         const submitAllowed = this.reflector.getAllAndOverride<boolean>(API_SUBMIT_INBOX_ALLOWED_KEY, [
@@ -91,7 +91,7 @@ export class SessionGuard implements CanActivate {
           context.getClass(),
         ]);
         if (!auth.apiSubmitInbox || !submitAllowed || !canWrite(auth.role)) {
-          throw new ForbiddenException('Esta credencial só permite leitura.');
+          throw new ForbiddenException({ message: 'Esta credencial só permite leitura.', messageCode: 'AUTH_CREDENTIAL_READ_ONLY' });
         }
       }
       request.auth = auth;
@@ -107,7 +107,7 @@ export class SessionGuard implements CanActivate {
         context.getHandler(),
         context.getClass(),
       ]);
-      if (!allowed) throw new ForbiddenException('O seu acesso é só de leitura.');
+      if (!allowed) throw new ForbiddenException({ message: 'O seu acesso é só de leitura.', messageCode: 'AUTH_ACCESS_READ_ONLY' });
     }
     return true;
   }
@@ -139,7 +139,7 @@ export const Auth = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): AuthenticatedContext => {
     const request = ctx.switchToHttp().getRequest<RequestWithAuth>();
     if (!request.auth) {
-      throw new UnauthorizedException('Sessão necessária.');
+      throw new UnauthorizedException({ message: 'Sessão necessária.', messageCode: 'AUTH_SESSION_REQUIRED' });
     }
     return request.auth;
   },
@@ -152,7 +152,7 @@ export const Auth = createParamDecorator(
 export const HouseholdId = createParamDecorator((_data: unknown, ctx: ExecutionContext): string => {
   const request = ctx.switchToHttp().getRequest<RequestWithAuth>();
   if (!request.auth) {
-    throw new UnauthorizedException('Sessão necessária.');
+    throw new UnauthorizedException({ message: 'Sessão necessária.', messageCode: 'AUTH_SESSION_REQUIRED' });
   }
   return request.auth.householdId;
 });
