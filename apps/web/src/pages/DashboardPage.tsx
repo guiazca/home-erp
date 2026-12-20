@@ -1,18 +1,16 @@
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { Trans, useTranslation } from 'react-i18next';
 import { api, type DashboardSummary, type Me } from '../lib/api';
-import { STATEMENT_STATUS_LABELS, formatDateShort,formatMoney, isNegative } from '../lib/format';
+import { STATEMENT_STATUS_LABELS, formatDateShort, formatMoney, isNegative } from '../lib/format';
 import { hasValue } from '../lib/refunds';
-import { QueryState } from '../ui';
+import { Badge, QueryState } from '../ui';
 
-/** The same commitments the calendar lists (D14). */
-const UPCOMING_LABELS: Record<string, string> = {
-  CARD_STATEMENT: 'Fatura de cartão',
-  INSTALLMENT: 'Parcela',
-  BILL: 'Fatura de serviço',
-  RECURRING: 'Recorrente',
-  MANUAL: 'Evento',
+const STATEMENT_TONE: Record<string, 'positive' | 'warning' | 'negative' | 'neutral'> = {
+  PAID: 'positive',
+  PARTIALLY_PAID: 'warning',
+  OVERDUE: 'negative',
 };
 
 /**
@@ -20,6 +18,7 @@ const UPCOMING_LABELS: Record<string, string> = {
  * Se não responder a nenhuma, não entra. Ver secção 20 do estudo financeiro.
  */
 export function DashboardPage({ me }: { me: Me }) {
+  const { t } = useTranslation('dashboard');
   const locale = me.household.locale;
   const summary = useQuery<DashboardSummary>({
     queryKey: ['dashboard'],
@@ -31,14 +30,12 @@ export function DashboardPage({ me }: { me: Me }) {
 
   const currencies = Object.keys(data.balancesByCurrency);
   const hasData = data.accounts.length > 0;
-  const months = data.month.byCurrency.length
-    ? data.month.byCurrency
-    : [{ ...data.month, currency: data.baseCurrency }];
+  const months = data.month.byCurrency.length ? data.month.byCurrency : [{ ...data.month, currency: data.baseCurrency }];
 
   return (
     <>
       <div className="page-header">
-        <h1>Dashboard</h1>
+        <h1>{t('title')}</h1>
         <span className="muted small">
           {formatDateShort(data.period.from, locale)} — {formatDateShort(data.period.to, locale)}
         </span>
@@ -46,8 +43,8 @@ export function DashboardPage({ me }: { me: Me }) {
 
       {!hasData && (
         <div className="card empty">
-          <p>Ainda não há contas.</p>
-          <p className="small">Comece por criar uma conta em “Contas”.</p>
+          <p>{t('noAccounts')}</p>
+          <p className="small">{t('noAccountsHint')}</p>
         </div>
       )}
 
@@ -57,21 +54,19 @@ export function DashboardPage({ me }: { me: Me }) {
           <section className="grid grid--stats">
             {currencies.map((currency) => (
               <div className="card" key={currency}>
-                <div className="stat__label">Saldo total {currencies.length > 1 ? currency : ''}</div>
-                <div className="stat__value">
-                  {formatMoney(data.balancesByCurrency[currency]!, currency, locale)}
-                </div>
-                <div className="stat__hint">Contas de ativo</div>
+                <div className="stat__label">{t('balanceTotal', { suffix: currencies.length > 1 ? ` ${currency}` : '' })}</div>
+                <div className="stat__value">{formatMoney(data.balancesByCurrency[currency]!, currency, locale)}</div>
+                <div className="stat__hint">{t('assetAccounts')}</div>
               </div>
             ))}
 
             {/* Benefícios: valor de uso condicionado, à parte do dinheiro. */}
             {Object.entries(data.benefitsByCurrency ?? {}).map(([currency, total]) => (
               <div className="card" key={`benefit-${currency}`}>
-                <div className="stat__label">Cartões alimentação {currency}</div>
+                <div className="stat__label">{t('benefitCards', { currency })}</div>
                 <div className="stat__value">{formatMoney(total, currency, locale)}</div>
                 <div className="stat__hint">
-                  <Link to="/beneficios">Não incluído no saldo</Link>
+                  <Link to="/beneficios">{t('notInBalance')}</Link>
                 </div>
               </div>
             ))}
@@ -82,26 +77,25 @@ export function DashboardPage({ me }: { me: Me }) {
               return (
                 <Fragment key={month.currency}>
                   <div className="card">
-                    <div className="stat__label">Receitas do mês{suffix}</div>
-                    <div className="stat__value positive">
-                      {formatMoney(month.income, month.currency, locale)}
-                    </div>
+                    <div className="stat__label">{t('incomeMonth', { suffix })}</div>
+                    <div className="stat__value positive">{formatMoney(month.income, month.currency, locale)}</div>
                   </div>
 
                   <div className="card">
-                    <div className="stat__label">Despesas do mês{suffix}</div>
-                    <div className="stat__value negative">
-                      {formatMoney(month.expense, month.currency, locale)}
-                    </div>
+                    <div className="stat__label">{t('expenseMonth', { suffix })}</div>
+                    <div className="stat__value negative">{formatMoney(month.expense, month.currency, locale)}</div>
                     <div className="stat__hint">
                       {hasValue(month.refunds)
-                        ? `Brutas ${formatMoney(month.grossExpense, month.currency, locale)} · reembolsos ${formatMoney(month.refunds, month.currency, locale)}`
-                        : 'Transferências não contam'}
+                        ? t('grossAndRefunds', {
+                            gross: formatMoney(month.grossExpense, month.currency, locale),
+                            refunds: formatMoney(month.refunds, month.currency, locale),
+                          })
+                        : t('transfersNotCounted')}
                     </div>
                   </div>
 
                   <div className="card">
-                    <div className="stat__label">Resultado do mês{suffix}</div>
+                    <div className="stat__label">{t('resultMonth', { suffix })}</div>
                     <div className={`stat__value ${isNegative(month.net) ? 'negative' : 'positive'}`}>
                       {formatMoney(month.net, month.currency, locale)}
                     </div>
@@ -114,28 +108,28 @@ export function DashboardPage({ me }: { me: Me }) {
           <div className="grid grid--two">
             {/* Quanto está comprometido? */}
             <section className="card">
-              <div className="spread" style={{ marginBottom: 'var(--space-3)' }}>
-                <h2 style={{ margin: 0 }}>Próximos 30 dias</h2>
+              <div className="spread dashboard-upcoming-head">
+                <h2 className="flush">{t('upcoming.title')}</h2>
                 {Object.entries(data.upcoming.totalByCurrency).map(([currency, total]) => (
-                  <span key={currency} className="badge badge--warning">
+                  <Badge key={currency} tone="warning">
                     {formatMoney(total, currency, locale)}
-                  </span>
+                  </Badge>
                 ))}
               </div>
 
               {Boolean(data.upcoming.withoutAmount) && (
-                <p className="small muted">{data.upcoming.withoutAmount} sem valor conhecido, fora do total.</p>
+                <p className="small muted">{t('upcoming.withoutAmount', { count: data.upcoming.withoutAmount })}</p>
               )}
               {data.upcoming.items.length === 0 ? (
-                <p className="empty small">Nada comprometido nos próximos 30 dias.</p>
+                <p className="empty small">{t('upcoming.empty')}</p>
               ) : (
                 <div className="table-wrap">
                   <table>
                     <thead>
                       <tr>
-                        <th>Vencimento</th>
-                        <th>Compromisso</th>
-                        <th className="num">Valor</th>
+                        <th>{t('upcoming.date')}</th>
+                        <th>{t('upcoming.commitment')}</th>
+                        <th className="num">{t('upcoming.amount')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -144,23 +138,25 @@ export function DashboardPage({ me }: { me: Me }) {
                           <td className="muted">{formatDateShort(item.dueDate, locale)}</td>
                           <td>
                             {item.label}{' '}
-                            <span className="badge badge--neutral">
+                            <Badge>
                               {item.kind === 'INSTALLMENT' && item.includedInStatement
-                                ? 'Parcela · já na fatura'
-                                : (UPCOMING_LABELS[item.kind] ?? item.kind)}
-                            </span>
+                                ? t('upcoming.installmentInStatement')
+                                : t(`kind.${item.kind}`, { defaultValue: item.kind })}
+                            </Badge>
                           </td>
-                          <td className="num">
-                            {item.amount && item.currency ? formatMoney(item.amount, item.currency, locale) : '—'}
-                          </td>
+                          <td className="num">{item.amount && item.currency ? formatMoney(item.amount, item.currency, locale) : '—'}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                   {data.upcoming.items.length > 10 && (
                     <p className="small muted">
-                      Mais {data.upcoming.items.length - 10} compromisso(s) não mostrados, mas incluídos no total. Veja o{' '}
-                      <Link to="/calendario">calendário</Link>.
+                      <Trans
+                        i18nKey="upcoming.moreHint"
+                        ns="dashboard"
+                        values={{ count: data.upcoming.items.length - 10 }}
+                        components={{ calendar: <Link to="/calendario" /> }}
+                      />
                     </p>
                   )}
                 </div>
@@ -169,9 +165,9 @@ export function DashboardPage({ me }: { me: Me }) {
 
             {/* Onde gastámos? */}
             <section className="card">
-              <h2>Maiores categorias do mês</h2>
+              <h2>{t('topCategories.title')}</h2>
               {data.topCategories.length === 0 ? (
-                <p className="empty small">Sem despesas este mês.</p>
+                <p className="empty small">{t('topCategories.empty')}</p>
               ) : (
                 <div className="table-wrap">
                   <table>
@@ -179,9 +175,7 @@ export function DashboardPage({ me }: { me: Me }) {
                       {data.topCategories.map((category) => (
                         <tr key={`${category.categoryId}-${category.currency}`}>
                           <td>{category.name}</td>
-                          <td className="num">
-                            {formatMoney(category.amount, category.currency, locale)}
-                          </td>
+                          <td className="num">{formatMoney(category.amount, category.currency, locale)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -194,17 +188,17 @@ export function DashboardPage({ me }: { me: Me }) {
           {/* Quanto devemos nos cartões? */}
           {data.cards.length > 0 && (
             <section className="card">
-              <h2>Cartões</h2>
+              <h2>{t('cards.title')}</h2>
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Cartão</th>
-                      <th>Fecho</th>
-                      <th>Vencimento</th>
-                      <th className="num">Fatura</th>
-                      <th className="num">Em aberto</th>
-                      <th>Estado</th>
+                      <th>{t('cards.card')}</th>
+                      <th>{t('cards.closing')}</th>
+                      <th>{t('cards.due')}</th>
+                      <th className="num">{t('cards.statement')}</th>
+                      <th className="num">{t('cards.outstanding')}</th>
+                      <th>{t('cards.status')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -212,24 +206,18 @@ export function DashboardPage({ me }: { me: Me }) {
                       <tr key={card.id}>
                         <td>{card.name}</td>
                         <td className="muted">
-                          {card.currentStatement
-                            ? formatDateShort(card.currentStatement.closingDate, locale)
-                            : '—'}
+                          {card.currentStatement ? formatDateShort(card.currentStatement.closingDate, locale) : '—'}
                         </td>
-                        <td className="muted">
-                          {card.currentStatement
-                            ? formatDateShort(card.currentStatement.dueDate, locale)
-                            : '—'}
-                        </td>
+                        <td className="muted">{card.currentStatement ? formatDateShort(card.currentStatement.dueDate, locale) : '—'}</td>
                         <td className="num">
-                          {card.currentStatement
-                            ? formatMoney(card.currentStatement.total, card.currency, locale)
-                            : '—'}
+                          {card.currentStatement ? formatMoney(card.currentStatement.total, card.currency, locale) : '—'}
                         </td>
                         <td className="num">
                           {card.currentStatement && Number(card.currentStatement.creditApplied) > 0 && (
                             <div className="small muted">
-                              Saldo a favor usado: {formatMoney(card.currentStatement.creditApplied, card.currency, locale)}
+                              {t('cards.creditApplied', {
+                                amount: formatMoney(card.currentStatement.creditApplied, card.currency, locale),
+                              })}
                             </div>
                           )}
                           {Number(card.owed) > 0 ? (
@@ -237,8 +225,10 @@ export function DashboardPage({ me }: { me: Me }) {
                               {formatMoney(card.owed, card.currency, locale)}
                               {Number(card.overdue) > 0 && (
                                 <div className="small negative">
-                                  Vencido: {formatMoney(card.overdue, card.currency, locale)} ({card.overdueCount}{' '}
-                                  {card.overdueCount === 1 ? 'fatura' : 'faturas'})
+                                  {t('cards.overdue', {
+                                    amount: formatMoney(card.overdue, card.currency, locale),
+                                    count: card.overdueCount,
+                                  })}
                                 </div>
                               )}
                             </>
@@ -248,20 +238,9 @@ export function DashboardPage({ me }: { me: Me }) {
                         </td>
                         <td>
                           {card.currentStatement && (
-                            <span
-                              className={`badge ${
-                                card.currentStatement.status === 'PAID'
-                                  ? 'badge--positive'
-                                  : card.currentStatement.status === 'PARTIALLY_PAID'
-                                    ? 'badge--warning'
-                                    : card.currentStatement.status === 'OVERDUE'
-                                      ? 'badge--negative'
-                                      : 'badge--neutral'
-                              }`}
-                            >
-                              {STATEMENT_STATUS_LABELS[card.currentStatement.status] ??
-                                card.currentStatement.status}
-                            </span>
+                            <Badge tone={STATEMENT_TONE[card.currentStatement.status] ?? 'neutral'}>
+                              {STATEMENT_STATUS_LABELS[card.currentStatement.status] ?? card.currentStatement.status}
+                            </Badge>
                           )}
                         </td>
                       </tr>
