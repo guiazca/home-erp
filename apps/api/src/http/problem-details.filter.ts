@@ -91,8 +91,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       } else if (typeof body === 'object' && body !== null) {
         const b = body as { message?: unknown; error?: unknown; code?: unknown };
         if (Array.isArray(b.message)) {
-          // Saída do ValidationPipe.
-          errors = groupValidationMessages(b.message as string[]);
+          // Saída do ValidationPipe: a fábrica de exceções já indica o campo de cada mensagem.
+          const fields = (body as { fields?: unknown }).fields;
+          errors = isFieldMap(fields) ? fields : groupValidationMessages(b.message as string[]);
           detail = 'Um ou mais campos são inválidos.';
         } else if (typeof b.message === 'string') {
           detail = b.message;
@@ -212,6 +213,10 @@ function isNumericOverflow(exception: unknown): boolean {
     exception instanceof Prisma.PrismaClientUnknownRequestError &&
     /code: "22003"[^}]*numeric field overflow/.test(exception.message)
   );
+}
+
+function isFieldMap(value: unknown): value is Record<string, string[]> {
+  return typeof value === 'object' && value !== null && Object.values(value).every((m) => Array.isArray(m));
 }
 
 function groupValidationMessages(messages: string[]): Record<string, string[]> {
