@@ -55,7 +55,7 @@ export class BackupController {
   ) {}
 
   private name(name: string): string {
-    if (!BACKUP_NAME_RE.test(name)) throw new BadRequestException('Nome de backup inválido.');
+    if (!BACKUP_NAME_RE.test(name)) throw new BadRequestException({ message: 'Nome de backup inválido.', messageCode: 'BACKUP_NAME_INVALID' });
     return name;
   }
 
@@ -76,7 +76,7 @@ export class BackupController {
   @Get('backups')
   async list(@Auth() ctx: AuthenticatedContext, @Query('destination') destination?: string) {
     await this.backup.assertAdmin(ctx);
-    if (destination !== undefined && !DEST.test(destination)) throw new BadRequestException('Destino inválido.');
+    if (destination !== undefined && !DEST.test(destination)) throw new BadRequestException({ message: 'Destino inválido.', messageCode: 'BACKUP_DESTINATION_INVALID' });
     return this.backup.call('GET', `/v1/backups${destination ? `?destination=${destination}` : ''}`);
   }
 
@@ -114,7 +114,7 @@ export class BackupController {
     await this.backup.assertAdmin(ctx);
     this.name(name);
     if (!(await this.auth.confirmPassword(ctx.userId, dto.password, req.ip))) {
-      throw new ForbiddenException('Palavra-passe incorreta.');
+      throw new ForbiddenException({ message: 'Palavra-passe incorreta.', messageCode: 'BACKUP_PASSWORD_WRONG' });
     }
     // Registo ANTES: o restauro substitui a base de dados, e com ela este registo.
     await this.backup.audit(ctx.householdId, ctx.userId, 'backup.restore_requested', ctx.householdId);
@@ -130,7 +130,7 @@ export class BackupController {
   @Get('jobs/:id')
   async job(@Auth() ctx: AuthenticatedContext, @Param('id') id: string) {
     await this.backup.assertAdmin(ctx);
-    if (!/^[0-9a-f-]{36}$/.test(id)) throw new BadRequestException('Identificador inválido.');
+    if (!/^[0-9a-f-]{36}$/.test(id)) throw new BadRequestException({ message: 'Identificador inválido.', messageCode: 'BACKUP_ID_INVALID' });
     return this.backup.call('GET', `/v1/jobs/${id}`);
   }
 }
