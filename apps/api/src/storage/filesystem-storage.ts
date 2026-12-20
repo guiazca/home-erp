@@ -74,7 +74,18 @@ export class FilesystemStorage implements StoragePort {
     }
     const blobs: StoredBlobInfo[] = [];
     for (const key of names) {
-      const info = await stat(join(directory, key));
+      // Only server-generated names are blobs. The collector deletes what this lists,
+      // so a file someone else left in the folder must not be listed.
+      if (!UUID.test(key)) continue;
+      let info;
+      try {
+        info = await stat(join(directory, key));
+      } catch (error) {
+        // Removed between readdir and stat, or a dangling link: not a blob any more.
+        // One such entry must not abort the listing of the rest.
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+        throw error;
+      }
       if (info.isFile()) blobs.push({ key, modifiedAt: info.mtime });
     }
     return blobs;
