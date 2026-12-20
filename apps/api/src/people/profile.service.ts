@@ -77,16 +77,16 @@ export class ProfileService {
   ) {
     const displayName = input.displayName?.trim();
     if (input.displayName !== undefined && !displayName) {
-      throw new BadRequestException('O nome não pode estar vazio.');
+      throw new BadRequestException({ message: 'O nome não pode estar vazio.', messageCode: 'PERSON_NAME_EMPTY' });
     }
     // A read-only user manages their own preferences and password, but the name
     // is part of the household's records.
     if (displayName && !(await this.mayRename(userId, householdId, displayName))) {
-      throw new ForbiddenException('O seu acesso é só de leitura: o nome é alterado por quem gere a casa.');
+      throw new ForbiddenException({ message: 'O seu acesso é só de leitura: o nome é alterado por quem gere a casa.', messageCode: 'PERSON_NAME_READ_ONLY' });
     }
     const p = input.preferences ?? {};
     if (p.timezone && !isTimeZone(p.timezone)) {
-      throw new BadRequestException('Fuso horário desconhecido (use, por exemplo, Europe/Lisbon).');
+      throw new BadRequestException({ message: 'Fuso horário desconhecido (use, por exemplo, Europe/Lisbon).', messageCode: 'PERSON_TIMEZONE_UNKNOWN' });
     }
     const data = {
       country: p.country === undefined ? undefined : p.country?.toUpperCase() || null,

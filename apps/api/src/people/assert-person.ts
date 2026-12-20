@@ -16,8 +16,8 @@ export async function assertPerson(
     where: { id: personId, householdId },
     select: { isActive: true },
   });
-  if (!person) throw new NotFoundException('Pessoa não encontrada.');
+  if (!person) throw new NotFoundException({ message: 'Pessoa não encontrada.', messageCode: 'PERSON_NOT_FOUND' });
   if (!person.isActive && personId !== currentPersonId) {
-    throw new BadRequestException('A pessoa está arquivada. Reative-a para a associar a novos registos.');
+    throw new BadRequestException({ message: 'A pessoa está arquivada. Reative-a para a associar a novos registos.', messageCode: 'PERSON_ARCHIVED' });
   }
 }
