@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ArgumentsHost } from '@nestjs/common';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ProblemDetailsFilter } from './problem-details.filter';
 import { validationExceptionFactory } from './validation-errors';
@@ -54,5 +54,17 @@ describe('problems carry a catalog code next to the text (ADR-0036, ponto 3)', (
     const problem = render(new BadRequestException('Mensagem específica do serviço.'));
     expect(problem).toMatchObject({ detail: 'Mensagem específica do serviço.' });
     expect(problem).not.toHaveProperty('messageCode');
+  });
+
+  it('passes a domain refusal its messageCode and the values for its catalog text', () => {
+    const problem = render(
+      new ConflictException({ message: 'Já existe uma conta chamada Caixa.', messageCode: 'ACCOUNT_NAME_TAKEN', messageParams: { name: 'Caixa' } }),
+    );
+    expect(problem).toMatchObject({
+      status: 409,
+      detail: 'Já existe uma conta chamada Caixa.',
+      messageCode: 'ACCOUNT_NAME_TAKEN',
+      messageParams: { name: 'Caixa' },
+    });
   });
 });

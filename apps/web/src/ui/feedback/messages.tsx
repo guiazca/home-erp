@@ -17,7 +17,7 @@ export function problemMessage(error: unknown, { inlineFields = [] }: { inlineFi
       .filter(([field]) => !inlineFields.includes(field))
       .flatMap(([, messages]) => messages);
     const detail =
-      catalogText(problem.messageCode) ??
+      catalogText(problem.messageCode, problem.messageParams) ??
       (problem.detail || problem.title || i18next.t('serverError', { ns: 'common', status: error.status }));
     return fields.length ? `${detail} ${fields.join(' · ')}` : detail;
   }

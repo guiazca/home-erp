@@ -34,6 +34,8 @@ interface ProblemDetails {
   messageCode?: string;
   /** Parallel to `errors`: the catalog code of each message, or null for a custom one. */
   fieldCodes?: Record<string, (string | null)[]>;
+  /** Values for the placeholders of the catalog text of `messageCode`. Never sensitive data. */
+  messageParams?: Record<string, string | number>;
 }
 
 @Catch()
@@ -93,12 +95,19 @@ export class ProblemDetailsFilter implements ExceptionFilter {
       let errors: Record<string, string[]> | undefined;
       let code: string | undefined;
       let messageCode: string | undefined;
+      let messageParams: Record<string, string | number> | undefined;
       let fieldCodes: Record<string, (string | null)[]> | undefined;
 
       if (typeof body === 'string') {
         detail = body;
       } else if (typeof body === 'object' && body !== null) {
-        const b = body as { message?: unknown; error?: unknown; code?: unknown };
+        const b = body as {
+          message?: unknown;
+          error?: unknown;
+          code?: unknown;
+          messageCode?: unknown;
+          messageParams?: unknown;
+        };
         if (Array.isArray(b.message)) {
           // Saída do ValidationPipe: a fábrica de exceções já indica o campo de cada mensagem.
           const fields = (body as { fields?: unknown }).fields;
@@ -112,6 +121,9 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         }
         // Only the explicit, machine-readable codes the code base throws on purpose.
         if (typeof b.code === 'string') code = b.code;
+        // A domain refusal names its catalog text (`messageCode`) and the values it needs.
+        if (typeof b.messageCode === 'string') messageCode = b.messageCode;
+        if (isParams(b.messageParams)) messageParams = b.messageParams;
       }
 
       return {
@@ -124,6 +136,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         errors,
         ...(code ? { code } : {}),
         ...(messageCode ? { messageCode } : {}),
+        ...(messageParams ? { messageParams } : {}),
         ...(fieldCodes ? { fieldCodes } : {}),
       };
     }
@@ -252,6 +265,14 @@ function isNumericOverflow(exception: unknown): boolean {
 
 function isFieldMap(value: unknown): value is Record<string, string[]> {
   return typeof value === 'object' && value !== null && Object.values(value).every((m) => Array.isArray(m));
+}
+
+function isParams(value: unknown): value is Record<string, string | number> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Object.values(value).every((v) => typeof v === 'string' || typeof v === 'number')
+  );
 }
 
 function isFieldCodeMap(value: unknown): value is Record<string, (string | null)[]> {
