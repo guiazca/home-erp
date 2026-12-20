@@ -25,6 +25,17 @@ describe('Store: configuração e operações', () => {
     expect(new Store(dir, defaults).config).toMatchObject({ destinationId: 'usb', retention: { keepLast: 14 } });
   });
 
+  it('um ficheiro de estado ilegível é guardado de lado antes de se recomeçar: nunca é apagado em silêncio', () => {
+    // Regressão: o construtor escrevia por cima com as predefinições e perdia o histórico e o agendamento.
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, 'state.json'), '{ "config": isto-nao-e-json');
+    const s = new Store(dir, defaults);
+    expect(s.config).toEqual(defaults);
+    const kept = fs.readdirSync(dir).filter((f) => f.startsWith('state.json.corrupt-'));
+    expect(kept).toHaveLength(1);
+    expect(fs.readFileSync(path.join(dir, kept[0]!), 'utf8')).toBe('{ "config": isto-nao-e-json');
+  });
+
   it('um ficheiro de estado sem a lista de operações arranca com o histórico vazio', () => {
     const dir = tmp();
     fs.writeFileSync(path.join(dir, 'state.json'), JSON.stringify({ config: { destinationId: 'usb' } }));

@@ -50,12 +50,25 @@ export class Store {
     this.file = path.join(dir, 'state.json');
     this.logDir = path.join(dir, 'logs');
     this.data = { config: defaults, jobs: [] };
+    let raw: string;
     try {
-      const parsed = JSON.parse(fs.readFileSync(this.file, 'utf8')) as Partial<StateFile>;
-      this.data = { config: { ...defaults, ...parsed.config }, jobs: parsed.jobs ?? [] };
-    } catch {
+      raw = fs.readFileSync(this.file, 'utf8');
+    } catch (e) {
+      // Only a missing file is a first start; any other read failure must not be papered over by a write.
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
       this.persist();
+      return;
     }
+    let parsed: Partial<StateFile>;
+    try {
+      parsed = JSON.parse(raw) as Partial<StateFile>;
+    } catch {
+      // Unreadable state (history, schedule, last slot): kept aside, never overwritten.
+      fs.renameSync(this.file, path.join(dir, `state.json.corrupt-${Date.now()}`));
+      this.persist();
+      return;
+    }
+    this.data = { config: { ...defaults, ...parsed.config }, jobs: parsed.jobs ?? [] };
   }
 
   private persist(): void {
