@@ -166,6 +166,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@home-erp/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
       '@tanstack/react-query':
         specifier: ^5.108.9
         version: 5.108.9(@types/react@19.3.4)(react@19.3.1)
@@ -230,6 +233,8 @@ importers:
       vitest:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@22.20.8)(@vitest/coverage-v8@4.1.12)(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@6.4.6(@types/node@22.20.8)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.16))
+
+  packages/i18n: {}
 
 packages:
 

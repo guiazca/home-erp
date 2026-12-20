@@ -1,0 +1,15 @@
+import settings from '../locales/pt-PT/settings.json';
+
+/**
+ * The application's user-facing texts. Keys are stable English identifiers;
+ * values are European Portuguese (ADR-0036). A new language adds a folder under
+ * `locales/` and an entry here; no consumer of a key changes.
+ */
+export const DEFAULT_LOCALE = 'pt-PT';
+export const DEFAULT_NS = 'settings';
+
+export const resources = {
+  'pt-PT': {
+    settings,
+  },
+} as const;

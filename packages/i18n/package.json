@@ -1,0 +1,11 @@
+{
+  "name": "@home-erp/i18n",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Catálogo de textos do utilizador (pt-PT). Chaves em inglês, valores em português europeu.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

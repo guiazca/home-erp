@@ -943,4 +943,8 @@ button.link-button:hover:not(:disabled) {
 .checkbox label {
   font-size: var(--text-sm);
   color: var(--color-text);
+
+/* Zera a margem de elementos de texto dentro de um cartão (tokens de espaçamento vêm do bloco da página). */
+.flush {
+  margin: 0;
 }

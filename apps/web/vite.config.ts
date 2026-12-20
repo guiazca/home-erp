@@ -18,6 +18,7 @@ export default defineConfig({
   },
   build: { outDir: 'dist', sourcemap: true },
   test: {
+    setupFiles: ['src/test-setup.ts'],
     coverage: {
       provider: 'v8',
       // Todo o código de produção entra, incluindo ficheiros sem testes (all: true).
