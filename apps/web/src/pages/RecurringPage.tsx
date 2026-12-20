@@ -8,6 +8,7 @@ import type { ContractItem } from '../lib/contracts';
 import { PersonSelect } from '../lib/people';
 import { Alert, Badge, Button, DecimalInput, ErrorAlert, QueryState, SelectField, TextField } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
+import { canWrite } from '../lib/permissions';
 
 const FREQUENCIES: RecurringFrequency[] = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'];
 
@@ -24,6 +25,7 @@ const CHARGE_STATUS: Record<string, { key: 'expected' | 'missing' | 'matched' | 
  * limita-se a pedir a criação, a edição e a pausa.
  */
 export function RecurringPage({ me }: { me: Me }) {
+  const writable = canWrite(me);
   const { t } = useTranslation('recurring');
   const locale = me.household.locale;
   const queryClient = useQueryClient();
@@ -68,9 +70,11 @@ export function RecurringPage({ me }: { me: Me }) {
     <>
       <div className="page-header">
         <h1>{t('title')}</h1>
-        <Button variant={editing ? 'secondary' : 'primary'} onClick={() => setEditing(editing ? null : 'new')}>
-          {editing ? t('cancel') : t('newRule')}
-        </Button>
+        {writable && (
+          <Button variant={editing ? 'secondary' : 'primary'} onClick={() => setEditing(editing ? null : 'new')}>
+            {editing ? t('cancel') : t('newRule')}
+          </Button>
+        )}
       </div>
       <p className="muted small" style={{ marginTop: 0 }}>
         {t('intro')}
@@ -79,7 +83,7 @@ export function RecurringPage({ me }: { me: Me }) {
       <ErrorAlert error={accountsError ?? categoriesError} />
       {toggleError && <Alert>{toggleError.detail ?? toggleError.title}</Alert>}
 
-      {editing && (
+      {editing && writable && (
         <RuleForm
           key={editing === 'new' ? 'new' : editing.id}
           rule={editing === 'new' ? null : editing}
@@ -120,13 +124,15 @@ export function RecurringPage({ me }: { me: Me }) {
                   </td>
                   <td>
                     {CHARGE_STATUS[charge.status] ? (
-                      <Badge tone={CHARGE_STATUS[charge.status].tone}>{t(`charge.${CHARGE_STATUS[charge.status].key}`)}</Badge>
+                      <Badge tone={CHARGE_STATUS[charge.status]?.tone}>{t(`charge.${CHARGE_STATUS[charge.status]?.key}`)}</Badge>
                     ) : (
                       <Badge>{charge.status}</Badge>
                     )}
                   </td>
                   <td>
-                    <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />
+                    {canWrite(me) && (
+                      <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />
+                    )}
                   </td>
                 </tr>
               ))}
@@ -181,14 +187,16 @@ export function RecurringPage({ me }: { me: Me }) {
                       <Badge tone={r.isActive ? 'positive' : 'neutral'}>{r.isActive ? t('all.active') : t('all.paused')}</Badge>
                     </td>
                     <td>
-                      <div className="row">
-                        <Button variant="secondary" onClick={() => setEditing(r)}>
-                          {t('all.edit')}
-                        </Button>
-                        <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(r)}>
-                          {r.isActive ? t('all.pause') : t('all.resume')}
-                        </Button>
-                      </div>
+                      {writable && (
+                        <div className="row">
+                          <Button variant="secondary" onClick={() => setEditing(r)}>
+                            {t('all.edit')}
+                          </Button>
+                          <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(r)}>
+                            {r.isActive ? t('all.pause') : t('all.resume')}
+                          </Button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 );
@@ -336,7 +344,7 @@ function RuleForm({
           label={t('form.name')}
           value={name}
           maxLength={120}
-          onChange={(e) => setName(e.target.value)}
+          onChange={setName}
           required
         />
         <SelectField label={t('form.frequency')} value={frequency} onChange={(v) => setFrequency(v as RecurringFrequency)}>
@@ -353,7 +361,7 @@ function RuleForm({
             min={1}
             max={31}
             value={day}
-            onChange={(e) => setDay(e.target.value)}
+            onChange={setDay}
             required
           />
         )}
@@ -362,7 +370,7 @@ function RuleForm({
             label={t('form.startDate')}
             type="date"
             value={startDate}
-            onChange={(e) => setStart(e.target.value)}
+            onChange={setStart}
             required
           />
         )}
@@ -430,7 +438,7 @@ function RuleForm({
           min={0}
           max={60}
           value={tolerance}
-          onChange={(e) => setTolerance(e.target.value)}
+          onChange={setTolerance}
           required
         />
         <div className="field">
