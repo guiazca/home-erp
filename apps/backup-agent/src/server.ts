@@ -3,9 +3,12 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { AgentConfig } from './config';
 import { listBackups, planRetention, isBackupName } from './backups';
 import { checkDestination } from './destinations';
-import { BusyError, InvalidRequestError, type JobManager } from './jobs';
+import type { JobManager } from "./jobs";
+import { BusyError, InvalidRequestError } from "./errors";
 import { nextRun, validateSchedule } from './schedule';
 import type { Store } from './state';
+
+const MAX_BODY_BYTES = 4096;
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const strList = (v: unknown): string[] => (Array.isArray(v) ? v.map((x) => str(x)) : []);
@@ -131,22 +134,28 @@ export function createServer(cfg: AgentConfig, store: Store, jobs: JobManager): 
     }
     const chunks: Buffer[] = [];
     let size = 0;
+    // Over the limit the body is still read to the end (so the answer can be sent on an open
+    // connection), but nothing more is kept.
     req.on('data', (c: Buffer) => {
       size += c.length;
-      if (size > 4096) req.destroy();
-      else chunks.push(c);
+      if (size <= MAX_BODY_BYTES) chunks.push(c);
     });
     req.on('end', () => {
+      if (size > MAX_BODY_BYTES) {
+        send({ status: 413, body: { error: 'too_large', message: 'Pedido demasiado grande.' } });
+        return;
+      }
       try {
         const raw = Buffer.concat(chunks).toString('utf8');
         const parsed: unknown = raw ? JSON.parse(raw) : {};
         if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new InvalidRequestError('Corpo inválido.');
         send(handle(req.method ?? 'GET', url, parsed as Record<string, unknown>));
       } catch (e) {
+        // Only errors the service raised on purpose say something to the client; anything else is generic.
         if (e instanceof BusyError) send({ status: 409, body: { error: 'busy', message: e.message } });
-        else if (e instanceof InvalidRequestError || e instanceof SyntaxError || (e instanceof Error && /inválid|Agendamento|Hora|Minuto|Dia da/.test(e.message))) {
-          send({ status: 400, body: { error: 'invalid', message: e instanceof SyntaxError ? 'JSON inválido.' : e.message } });
-        } else send({ status: 500, body: { error: 'internal' } });
+        else if (e instanceof InvalidRequestError) send({ status: 400, body: { error: 'invalid', message: e.message } });
+        else if (e instanceof SyntaxError) send({ status: 400, body: { error: 'invalid', message: 'JSON inválido.' } });
+        else send({ status: 500, body: { error: 'internal' } });
       }
     });
   });

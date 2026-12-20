@@ -8,12 +8,9 @@ import { SERVICE_ACKS } from './compat';
 import { scriptEnv, type Runner, type ScriptName } from './runner';
 import type { Job, JobKind, Store } from './state';
 
-export class BusyError extends Error {
-  constructor() {
-    super('Já existe uma operação de backup ou restauro em curso.');
-  }
-}
-export class InvalidRequestError extends Error {}
+import { BusyError, InvalidRequestError } from './errors';
+
+export { BusyError, InvalidRequestError };
 
 export interface Maintenance {
   since: string;
