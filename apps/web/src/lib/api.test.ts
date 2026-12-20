@@ -151,25 +151,3 @@ describe('API client error handling (CON-018, UI-003)', () => {
   });
 });
 
-describe('idempotency key handling', () => {
-  it('generates unique idempotency keys', () => {
-    // Key should be: 8-80 chars, alphanumeric + hyphen/underscore
-    const key1 = generateIdempotencyKey();
-    const key2 = generateIdempotencyKey();
-
-    expect(key1).toMatch(/^[A-Za-z0-9_-]{8,80}$/);
-    expect(key2).toMatch(/^[A-Za-z0-9_-]{8,80}$/);
-    expect(key1).not.toBe(key2);
-  });
-
-  it('key persists across form state changes', () => {
-    // Should be stored in component state, not regenerated
-    const key = generateIdempotencyKey();
-    expect(key).toBe(key); // Same reference
-  });
-});
-
-// Test helper: generates idempotency key matching backend pattern
-function generateIdempotencyKey(): string {
-  return 'key-' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-}
