@@ -1,6 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { type BackupSet } from '../lib/api';
-import { QueryState } from '../ui';
+import { Button, QueryState } from '../ui';
 import { formatBytes, formatDateTime } from './backup-display';
 
 type SetsTableProps = {
@@ -15,25 +16,26 @@ type SetsTableProps = {
 
 /** The backups kept at the destination, with their state and the actions on each. */
 export function BackupSetsTable({ sets, locale, writable, busy, verify, rehearse, onRestore }: SetsTableProps) {
+  const { t } = useTranslation('backup');
   return (
     <>
-      <h2 style={{ marginTop: 'var(--space-6)' }}>Backups no destino</h2>
+      <h2 style={{ marginTop: 'var(--space-6)' }}>{t('sets.title')}</h2>
       {!sets.data ? (
         <QueryState query={sets}>{() => null}</QueryState>
       ) : sets.data.length === 0 ? (
         <div className="card empty">
-          <p>Ainda não há backups neste destino.</p>
+          <p>{t('sets.empty')}</p>
         </div>
       ) : (
         <div className="card table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Data</th>
-                <th>Tipo</th>
-                <th className="num">Tamanho</th>
-                <th>Verificação</th>
-                <th>Ações</th>
+                <th>{t('sets.date')}</th>
+                <th>{t('sets.type')}</th>
+                <th className="num">{t('sets.size')}</th>
+                <th>{t('sets.verification')}</th>
+                <th>{t('sets.actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -45,50 +47,58 @@ export function BackupSetsTable({ sets, locale, writable, busy, verify, rehearse
                   </td>
                   <td>
                     {b.kind === 'prerestore' ? (
-                      <span className="badge badge--info">Segurança pré-restauro</span>
+                      <span className="badge badge--info">{t('sets.prerestore')}</span>
                     ) : (
-                      <span className="badge badge--neutral">Backup</span>
+                      <span className="badge badge--neutral">{t('sets.backup')}</span>
                     )}
-                    {b.legacy && <div className="small muted">Antigo: sem metadados de compatibilidade</div>}
-                    {b.retentionCandidate && <div className="small muted">Será apagado pela retenção</div>}
+                    {b.legacy && <div className="small muted">{t('sets.legacy')}</div>}
+                    {b.retentionCandidate && <div className="small muted">{t('sets.retentionCandidate')}</div>}
                   </td>
                   <td className="num">{formatBytes(b.sizeBytes)}</td>
                   <td>
                     {b.originalsDamaged > 0 ? (
                       <>
-                        <span className="badge badge--negative">Incompleto: não restaurável</span>
+                        <span className="badge badge--negative">{t('sets.incompleteNotRestorable')}</span>
                         <div className="small muted">
-                          {b.originalsDamaged === 1 ? '1 ficheiro original em falta ou alterado' : `${b.originalsDamaged} ficheiros originais em falta ou alterados`} quando foi feito. Guarda o que existia, mas não pode ser restaurado.
+                          {b.originalsDamaged === 1
+                            ? t('sets.damagedOne')
+                            : t('sets.damagedMany', { count: b.originalsDamaged })}
+                          {t('sets.damagedSuffix')}
                         </div>
                       </>
                     ) : !b.complete ? (
-                      <span className="badge badge--negative">Incompleto</span>
+                      <span className="badge badge--negative">{t('sets.incomplete')}</span>
                     ) : b.lastVerify ? (
                       <span className={`badge ${b.lastVerify.ok ? 'badge--positive' : 'badge--negative'}`}>
-                        {b.lastVerify.ok ? 'Íntegro' : 'Corrompido'}
+                        {b.lastVerify.ok ? t('sets.intact') : t('sets.corrupted')}
                       </span>
                     ) : (
-                      <span className="muted small">Por verificar</span>
+                      <span className="muted small">{t('sets.unverified')}</span>
                     )}
                   </td>
                   <td>
                     <div className="row">
                       {writable && (
-                      <>
-                      <button className="secondary" disabled={busy} onClick={() => verify.mutate(b.name)}>
-                        Verificar
-                      </button>
-                      <button className="secondary" disabled={busy} onClick={() => rehearse.mutate(b.name)} title="Restaura para uma base temporária e confere os dados, sem tocar na produção">
-                        Ensaiar restauro
-                      </button>
-                      <button
-                        className="secondary"
-                        disabled={busy || !b.complete || b.originalsDamaged > 0}
-                        onClick={() => onRestore(b.name)}
-                      >
-                        Restaurar…
-                      </button>
-                      </>
+                        <>
+                          <Button variant="secondary" disabled={busy} onClick={() => verify.mutate(b.name)}>
+                            {t('sets.verify')}
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            disabled={busy}
+                            onClick={() => rehearse.mutate(b.name)}
+                            title={t('sets.rehearseTitle')}
+                          >
+                            {t('sets.rehearse')}
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            disabled={busy || !b.complete || b.originalsDamaged > 0}
+                            onClick={() => onRestore(b.name)}
+                          >
+                            {t('sets.restore')}
+                          </Button>
+                        </>
                       )}
                     </div>
                   </td>

@@ -1,5 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { BackupSet, BackupStatus } from '../lib/api';
+import { Alert, Button } from '../ui';
 import { acksShownFor, problem } from './backup-display';
 
 type AcksShown = ReturnType<typeof acksShownFor>;
@@ -24,6 +26,9 @@ type RestoreFormProps = {
   setRestoring: Dispatch<SetStateAction<string | null>>;
 };
 
+/** Protocol token the API checks in the typed confirmation: data, not UI text, so it is not translated. */
+const CONFIRM_PHRASE = 'RESTAURAR';
+
 /** The restore confirmation: typed confirmation, password and the acknowledgements shown for this backup. */
 export function BackupRestoreForm({
   restoring,
@@ -44,6 +49,8 @@ export function BackupRestoreForm({
   busy,
   setRestoring,
 }: RestoreFormProps) {
+  const { t } = useTranslation('backup');
+  const expected = `${CONFIRM_PHRASE} ${restoring}`;
   return (
     <form
       className="card stack"
@@ -54,71 +61,88 @@ export function BackupRestoreForm({
       }}
     >
       <h2 style={{ margin: 0 }} className="negative">
-        Restaurar {restoring}
+        {t('restore.title', { name: restoring })}
       </h2>
       <p style={{ margin: 0 }}>
-        Isto <strong>substitui a base de dados e os ficheiros atuais</strong> pelo conteúdo deste backup. Tudo o que foi
-        registado depois dele deixa de estar visível.
+        {t('restore.warningLead')}
+        <strong>{t('restore.warningStrong')}</strong>
+        {t('restore.warningRest')}
       </p>
       <ol className="small" style={{ margin: 0, paddingLeft: 'var(--space-5)' }}>
-        <li>O backup é verificado e restaurado primeiro num ambiente isolado.</li>
-        <li>É criado um backup de segurança do estado atual (guardado, nunca apagado automaticamente).</li>
-        <li>A aplicação fica em manutenção (todos os pedidos recusados) durante o restauro, que demora alguns minutos.</li>
-        <li>A base e os ficheiros são trocados; se a verificação final falhar, o estado anterior é reposto.</li>
+        <li>{t('restore.step1')}</li>
+        <li>{t('restore.step2')}</li>
+        <li>{t('restore.step3')}</li>
+        <li>{t('restore.step4')}</li>
       </ol>
       <p className="small" style={{ margin: 0 }}>
-        <strong>Acessos:</strong> mantêm-se as palavras-passe atuais, os acessos retirados continuam retirados, quem
-        está em só leitura continua assim e o registo público fica fechado. O que não puder ser confirmado fica
-        bloqueado até o rever em Família → Acessos. Todas as sessões terminam: terá de entrar de novo.
+        <strong>{t('restore.accessLabel')}</strong>
+        {t('restore.accessBody')}
       </p>
       <p className="small muted" style={{ margin: 0 }}>
-        Antes de restaurar, o ensaio isolado compara as migrations do backup com as da base atual. Um backup de esquema mais
-        recente, divergente ou inconsistente é sempre recusado; um de esquema mais antigo só se restaura pelo procedimento de
-        recuperação no anfitrião (<code>recover.sh --allow-older-schema</code>), porque o restauro não altera o esquema.
+        {t('restore.migrationsBefore')}
+        <code>{t('restore.migrationsCommand')}</code>
+        {t('restore.migrationsAfter')}
       </p>
       {shownAcks.unverified && (
         <div className="alert alert--warning" role="alert">
           <p className="small" style={{ margin: 0 }}>
-            <strong>Não foi possível determinar a compatibilidade das versões.</strong> O backup foi criado pela versão «{restoringSet?.appVersion ?? 'não registada'}» e a instalada é «{st.appVersion}»; não são versões SemVer comparáveis. O esquema e as restantes verificações continuam a ser aplicados.
+            <strong>{t('restore.unverifiedTitle')}</strong>{' '}
+            {t('restore.unverifiedBody', {
+              backupVersion: restoringSet?.appVersion ?? t('restore.noVersion'),
+              installed: st.appVersion,
+            })}
           </p>
           <label className="small row" style={{ gap: 'var(--space-2)' }}>
             <input type="checkbox" checked={ackUnverified} onChange={(e) => setAckUnverified(e.target.checked)} />
-            Reconheço que a compatibilidade destas versões não pode ser confirmada e quero restaurar mesmo assim.
+            {t('restore.unverifiedAck')}
           </label>
         </div>
       )}
       {shownAcks.legacy && (
         <label className="small row" style={{ gap: 'var(--space-2)' }}>
           <input type="checkbox" checked={ackLegacy} onChange={(e) => setAckLegacy(e.target.checked)} />
-          Este backup é anterior à 0.2.0 (sem metadados de compatibilidade). Reconheço que a compatibilidade só é apurada pelo conteúdo do dump.
+          {t('restore.legacyAck')}
         </label>
       )}
       {shownAcks.newer && (
         <label className="small row" style={{ gap: 'var(--space-2)' }}>
           <input type="checkbox" checked={ackNewer} onChange={(e) => setAckNewer(e.target.checked)} />
-          Foi criado pela versão {restoringSet?.appVersion} (instalada: {st.appVersion}). Se for mais recente, reconheço o risco; o esquema continua a ser verificado.
+          {t('restore.newerAck', { backupVersion: restoringSet?.appVersion, installed: st.appVersion })}
         </label>
       )}
       <div className="form-row">
         <div className="field">
           <label htmlFor="rs-confirm">
-            Escreva <code>RESTAURAR {restoring}</code>
+            {t('restore.typeLabel')} <code>{expected}</code>
           </label>
           <input id="rs-confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" required />
         </div>
         <div className="field">
-          <label htmlFor="rs-pass">A sua palavra-passe</label>
-          <input id="rs-pass" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <label htmlFor="rs-pass">{t('restore.passwordLabel')}</label>
+          <input
+            id="rs-pass"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
         </div>
       </div>
-      {problem(restore.error) && <div className="alert alert--error" role="alert">{problem(restore.error)}</div>}
+      {problem(restore.error, t('unexpected')) && <Alert>{problem(restore.error, t('unexpected'))}</Alert>}
       <div className="row">
-        <button type="submit" style={{ background: 'var(--color-negative)' }} disabled={confirm !== `RESTAURAR ${restoring}` || !password || (shownAcks.unverified && !ackUnverified) || restore.isPending || busy}>
-          {restore.isPending ? 'A iniciar…' : 'Restaurar este backup'}
-        </button>
-        <button type="button" className="secondary" onClick={() => setRestoring(null)}>
-          Cancelar
-        </button>
+        <Button
+          type="submit"
+          style={{ background: 'var(--color-negative)' }}
+          disabled={confirm !== expected || !password || (shownAcks.unverified && !ackUnverified) || busy}
+          busy={restore.isPending}
+          busyLabel={t('restore.submitting')}
+        >
+          {t('restore.submit')}
+        </Button>
+        <Button variant="secondary" onClick={() => setRestoring(null)}>
+          {t('restore.cancel')}
+        </Button>
       </div>
     </form>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   api,
@@ -10,13 +11,13 @@ import {
   type BackupStatus,
   type Me,
 } from '../lib/api';
-import { UnsavedChangesGuard } from '../ui';
+import { Alert, Button, UnsavedChangesGuard } from '../ui';
 import { canWrite } from '../lib/permissions';
 import { BackupJobsHistory } from './BackupJobsHistory';
 import { BackupRestoreForm } from './BackupRestoreForm';
 import { BackupScheduleForm } from './BackupScheduleForm';
 import { BackupSetsTable } from './BackupSetsTable';
-import { acksShownFor, formatDateTime, JOB_KIND, JOB_STATUS, pad, problem } from './backup-display';
+import { acksShownFor, formatDateTime, JOB_STATUS_BADGE, pad, problem } from './backup-display';
 
 export { acksShownFor } from './backup-display';
 
@@ -28,6 +29,7 @@ export { acksShownFor } from './backup-display';
  * pela API; aqui só se apresenta o resultado.
  */
 export function BackupPage({ me }: { me: Me }) {
+  const { t } = useTranslation('backup');
   const locale = me.household.locale;
   // Backup, verification and restore write on the server (ADR-0020). The server also requires the OWNER role
   // and the instance administrator (ADR-0035); here only the write access is shown.
@@ -156,7 +158,6 @@ export function BackupPage({ me }: { me: Me }) {
     refetchInterval: (q) => (q.state.data?.status === 'running' ? 1500 : false),
   });
 
-
   // Unsaved: the schedule that is being edited, or a restore that is being confirmed.
   const restoreDirty = confirm !== '' || password !== '' || ackLegacy || ackNewer || ackUnverified;
   const pageDirty = dirty || restoreDirty;
@@ -170,7 +171,7 @@ export function BackupPage({ me }: { me: Me }) {
   };
   const toggleJob = (id: string) => setOpenJob(openJob === id ? null : id);
 
-  if (status.isLoading) return <div className="empty">A carregar…</div>;
+  if (status.isLoading) return <div className="empty">{t('loading')}</div>;
 
   if (status.isError) {
     const forbidden = status.error instanceof ApiError && status.error.status === 403;
@@ -178,14 +179,13 @@ export function BackupPage({ me }: { me: Me }) {
       <>
         <PageHeader />
         <div className="card empty">
-          <p>
-            {forbidden
-              ? 'Apenas o administrador da instância (o primeiro utilizador registado) pode gerir os backups.'
-              : (problem(status.error) ?? 'Não foi possível contactar o serviço de backup.')}
-          </p>
+          <p>{forbidden ? t('forbidden') : (problem(status.error, t('unexpected')) ?? t('unreachable'))}</p>
           {!forbidden && (
             <p className="small">
-              Verifique se o contentor <strong>backup-agent</strong> está em execução (docs/operations/09-backup-e-restauracao.md).
+              {t('containerHint', {
+                container: 'backup-agent',
+                doc: 'docs/operations/09-backup-e-restauracao.md',
+              })}
             </p>
           )}
         </div>
@@ -207,47 +207,47 @@ export function BackupPage({ me }: { me: Me }) {
       <PageHeader />
 
       {st.maintenance && (
-        <div className="alert alert--error" role="alert">
-          <strong>Sistema em manutenção — escritas bloqueadas ({st.maintenance.phase}).</strong>
+        <Alert>
+          <strong>{t('maintenance.title', { phase: st.maintenance.phase })}</strong>
           {needsAttention ? (
             <p style={{ margin: 'var(--space-2) 0' }}>
-              {needsAttention.error} Siga o procedimento «Recuperação sem a API» em docs/operations/09-backup-e-restauracao.md
-              (<code>deploy/scripts/recover.sh</code>): só um restauro que termine com sucesso retira o bloqueio.
+              {needsAttention.error}{' '}
+              {t('maintenance.recoveryStart', { doc: 'docs/operations/09-backup-e-restauracao.md' })}{' '}
+              (<code>deploy/scripts/recover.sh</code>){t('maintenance.recoveryEnd')}
             </p>
           ) : (
-            <span> A operação está em curso.</span>
+            <span>{t('maintenance.inProgress')}</span>
           )}
-        </div>
+        </Alert>
       )}
 
       <div className="alert alert--warning" role="note">
-        <strong>Um backup no mesmo servidor não chega.</strong> Se o disco falhar, perde a base de dados e os backups ao mesmo
-        tempo. Copie regularmente a pasta de destino para outro disco ou outra máquina.
-        {lastGood && <span> Último backup concluído: {formatDateTime(lastGood.finishedAt, locale)}.</span>}
+        <strong>{t('warning.title')}</strong> {t('warning.body')}
+        {lastGood && <span>{t('warning.lastGood', { date: formatDateTime(lastGood.finishedAt, locale) })}</span>}
       </div>
 
       {/* ---------------- Backup agora ---------------- */}
       <div className="card stack">
         <div className="spread">
           <div>
-            <h2 style={{ margin: 0 }}>Backup agora</h2>
+            <h2 style={{ margin: 0 }}>{t('now.title')}</h2>
             <p className="muted small" style={{ margin: 0 }}>
-              Base de dados + ficheiros importados, com verificação de integridade. A aplicação continua a funcionar.
+              {t('now.description')}
             </p>
           </div>
           {writable && (
-            <button disabled={busy || !dest?.ok} onClick={() => runNow.mutate()}>
-              {busy ? 'A executar…' : 'Fazer backup agora'}
-            </button>
+            <Button disabled={busy || !dest?.ok} busy={busy} busyLabel={t('now.running')} onClick={() => runNow.mutate()}>
+              {t('now.action')}
+            </Button>
           )}
         </div>
         {running && (
           <p className="small" role="status">
-            <span className={`badge ${JOB_STATUS.running.badge}`}>Em curso</span> {JOB_KIND[running.kind]}
-            {running.phase ? ` — ${running.phase}` : ''}
+            <span className={`badge ${JOB_STATUS_BADGE.running}`}>{t('now.inProgress')}</span> {t(`jobKind.${running.kind}`)}
+            {running.phase ? t('now.phase', { phase: running.phase }) : ''}
           </p>
         )}
-        {problem(runNow.error) && <div className="alert alert--error" role="alert">{problem(runNow.error)}</div>}
+        {problem(runNow.error, t('unexpected')) && <Alert>{problem(runNow.error, t('unexpected'))}</Alert>}
       </div>
 
       {/* ---------------- Destino e agendamento ---------------- */}
@@ -282,9 +282,7 @@ export function BackupPage({ me }: { me: Me }) {
         rehearse={rehearse}
         onRestore={toggleRestore}
       />
-      {(problem(verify.error) || problem(rehearse.error)) && (
-        <div className="alert alert--error" role="alert">{problem(verify.error) ?? problem(rehearse.error)}</div>
-      )}
+      {(problem(verify.error, t('unexpected')) || problem(rehearse.error, t('unexpected'))) && <Alert>{problem(verify.error, t('unexpected')) ?? problem(rehearse.error, t('unexpected'))}</Alert>}
 
       {restoring && writable && (
         <BackupRestoreForm
@@ -322,16 +320,17 @@ export function BackupPage({ me }: { me: Me }) {
 }
 
 function PageHeader() {
+  const { t } = useTranslation('backup');
   return (
     <>
-    <div className="page-header">
-      <h1>
-        Configurações <span className="muted">›</span> Backup e restauração
-      </h1>
-    </div>
-    <p className="small muted" style={{ marginTop: 0 }}>
-      <Link to="/configuracoes/utilizadores">Utilizadores e registo →</Link>
-    </p>
+      <div className="page-header">
+        <h1>
+          {t('breadcrumbRoot')} <span className="muted">›</span> {t('title')}
+        </h1>
+      </div>
+      <p className="small muted" style={{ marginTop: 0 }}>
+        <Link to="/configuracoes/utilizadores">{t('usersLink')}</Link>
+      </p>
     </>
   );
 }

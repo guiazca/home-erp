@@ -1,22 +1,17 @@
-import { ApiError, type BackupJob, type BackupJobStatus, type BackupSet } from '../lib/api';
+import { ApiError, type BackupJobStatus, type BackupSet } from '../lib/api';
 
-export const JOB_KIND: Record<BackupJob['kind'], string> = {
-  backup: 'Backup',
-  verify: 'Verificação',
-  rehearse: 'Ensaio de restauro',
-  restore: 'Restauro',
+/** Classe de cor de cada estado de operação; o texto vem de `backup:jobStatus.*`. */
+export const JOB_STATUS_BADGE: Record<BackupJobStatus, string> = {
+  running: 'badge--info',
+  succeeded: 'badge--positive',
+  failed: 'badge--negative',
+  interrupted: 'badge--warning',
+  skipped: 'badge--neutral',
+  needs_attention: 'badge--negative',
 };
 
-export const JOB_STATUS: Record<BackupJobStatus, { label: string; badge: string }> = {
-  running: { label: 'Em curso', badge: 'badge--info' },
-  succeeded: { label: 'Concluído', badge: 'badge--positive' },
-  failed: { label: 'Falhou', badge: 'badge--negative' },
-  interrupted: { label: 'Interrompido', badge: 'badge--warning' },
-  skipped: { label: 'Ignorado', badge: 'badge--neutral' },
-  needs_attention: { label: 'Requer atenção', badge: 'badge--negative' },
-};
-
-export const WEEKDAYS = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
+/** Chaves de `backup:weekdays.*`, pela ordem de `Date.getDay()`. */
+export const WEEKDAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 
 export function formatBytes(n: number | null): string {
   if (n === null || n === undefined) return '—';
@@ -53,5 +48,9 @@ export function acksShownFor(set: Pick<BackupSet, 'legacy' | 'appVersion'> | und
   return { legacy: false, newer: comparable && set.appVersion !== installed, unverified: !comparable };
 }
 
-/** The message shown for a failed request: the problem's detail, else its title. */
-export const problem = (e: unknown) => (e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : e ? 'Erro inesperado.' : null);
+/**
+ * The message shown for a failed request: the problem's detail, else its title.
+ * `unexpected` is the catalog text for an error that is not an API problem.
+ */
+export const problem = (e: unknown, unexpected: string) =>
+  e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : e ? unexpected : null;

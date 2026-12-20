@@ -1,8 +1,9 @@
 import { Fragment } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import type { BackupJob } from '../lib/api';
-import { ErrorAlert, QueryState } from '../ui';
-import { formatBytes, formatDateTime, JOB_KIND, JOB_STATUS } from './backup-display';
+import { Button, ErrorAlert, QueryState } from '../ui';
+import { formatBytes, formatDateTime, JOB_STATUS_BADGE } from './backup-display';
 
 type JobsHistoryProps = {
   jobs: UseQueryResult<BackupJob[], Error>;
@@ -15,24 +16,25 @@ type JobsHistoryProps = {
 
 /** The operations already done, and the log of the one opened. */
 export function BackupJobsHistory({ jobs, jobDetail, locale, damagedSets, openJob, onToggleJob }: JobsHistoryProps) {
+  const { t } = useTranslation('backup');
   return (
     <>
-      <h2 style={{ marginTop: 'var(--space-6)' }}>Histórico de operações</h2>
+      <h2 style={{ marginTop: 'var(--space-6)' }}>{t('jobs.title')}</h2>
       {!jobs.data ? (
         <QueryState query={jobs}>{() => null}</QueryState>
       ) : jobs.data.length === 0 ? (
         <div className="card empty">
-          <p>Ainda não há operações registadas.</p>
+          <p>{t('jobs.empty')}</p>
         </div>
       ) : (
         <div className="card table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Início</th>
-                <th>Operação</th>
-                <th>Resultado</th>
-                <th className="num">Tamanho</th>
+                <th>{t('jobs.start')}</th>
+                <th>{t('jobs.operation')}</th>
+                <th>{t('jobs.result')}</th>
+                <th className="num">{t('jobs.size')}</th>
                 <th />
               </tr>
             </thead>
@@ -42,20 +44,22 @@ export function BackupJobsHistory({ jobs, jobDetail, locale, damagedSets, openJo
                   <tr>
                     <td>{formatDateTime(j.startedAt, locale)}</td>
                     <td>
-                      {JOB_KIND[j.kind]}
-                      {j.trigger === 'schedule' && <span className="small muted"> (agendado)</span>}
+                      {t(`jobKind.${j.kind}`)}
+                      {j.trigger === 'schedule' && <span className="small muted">{t('jobs.scheduled')}</span>}
                       {j.backupName && <div className="small muted">{j.backupName}</div>}
-                      {j.backupName && damagedSets.has(j.backupName) && <span className="badge badge--negative">Conjunto incompleto: não restaurável</span>}
+                      {j.backupName && damagedSets.has(j.backupName) && (
+                        <span className="badge badge--negative">{t('jobs.incompleteSet')}</span>
+                      )}
                     </td>
                     <td>
-                      <span className={`badge ${JOB_STATUS[j.status].badge}`}>{JOB_STATUS[j.status].label}</span>
+                      <span className={`badge ${JOB_STATUS_BADGE[j.status]}`}>{t(`jobStatus.${j.status}`)}</span>
                       {j.error && <div className="small negative">{j.error}</div>}
                     </td>
                     <td className="num">{formatBytes(j.sizeBytes)}</td>
                     <td>
-                      <button className="secondary" onClick={() => onToggleJob(j.id)}>
-                        {openJob === j.id ? 'Fechar registo' : 'Ver registo'}
-                      </button>
+                      <Button variant="secondary" onClick={() => onToggleJob(j.id)}>
+                        {openJob === j.id ? t('jobs.closeLog') : t('jobs.viewLog')}
+                      </Button>
                     </td>
                   </tr>
                   {openJob === j.id && (
@@ -63,8 +67,11 @@ export function BackupJobsHistory({ jobs, jobDetail, locale, damagedSets, openJo
                       <td colSpan={5}>
                         <ErrorAlert error={jobDetail.error} />
                         {(jobDetail.data || !jobDetail.isError) && (
-                          <pre className="small" style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 320, overflow: 'auto' }}>
-                            {jobDetail.data?.log || (jobDetail.isLoading ? 'A carregar…' : 'Sem registo.')}
+                          <pre
+                            className="small"
+                            style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 320, overflow: 'auto' }}
+                          >
+                            {jobDetail.data?.log || (jobDetail.isLoading ? t('jobs.loadingLog') : t('jobs.noLog'))}
                           </pre>
                         )}
                       </td>
