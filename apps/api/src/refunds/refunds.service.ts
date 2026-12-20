@@ -144,7 +144,6 @@ export class RefundsService {
     };
   }
 
-  /** Undoes one link. The row stays, with who, when and why. */
   /** Movimentos de uma ligação de reembolso têm de ser visíveis (ADR-0046). */
   assertVisibleIn(householdId: string, ids: string[], viewer: Viewer): Promise<void> {
     return assertTransactionsVisible(this.prisma, householdId, ids, viewer);
@@ -159,6 +158,7 @@ export class RefundsService {
     await assertTransactionsVisible(this.prisma, householdId, [link.creditTransactionId, link.expenseTransactionId], viewer);
   }
 
+  /** Undoes one link. The row stays, with who, when and why. */
   async unlink(householdId: string, linkId: string, reason: string, actorId?: string) {
     const why = reason.trim();
     if (!why) throw new BadRequestException('Indique o motivo.');

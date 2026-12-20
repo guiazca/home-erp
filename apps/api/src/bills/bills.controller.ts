@@ -95,13 +95,9 @@ export class BillsController {
       dueDate: new Date(dto.dueDate),
     }, auth.userId);
     // A new bill under a contract is a new fact: compare it right away.
-    if (bill.contractId) {
-      // The bill is saved: a failed comparison must not make the client save it
-      // again. "Verificar agora" repeats it.
-      await this.contractAudit.auditBill(householdId, bill.id, true).catch((error: unknown) => {
-        this.logger.error(JSON.stringify({ msg: 'bill_audit_failed', billId: bill.id, error: (error as Error).name }));
-      });
-    }
+    // The bill is saved: a failed comparison must not make the client save it
+    // again. "Verificar agora" repeats it.
+    if (bill.contractId) await this.reaudit(householdId, bill.id);
     return bill;
   }
 
