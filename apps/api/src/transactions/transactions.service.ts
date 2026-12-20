@@ -7,6 +7,7 @@ import { RefundsService } from '../refunds/refunds.service';
 import { expenseAmounts, AMOUNTS_SELECT } from '../refunds/refund-amounts';
 import { statementOutstanding } from '../cards/statement-math';
 import { newId } from '../shared/id';
+import { idempotentWrite } from '../shared/idempotent-write';
 import { assertPerson } from '../people/assert-person';
 import { closeDebitAlerts } from '../contracts/debit-alerts';
 import { releaseCharge } from '../recurring/charge-alerts';
@@ -307,12 +308,9 @@ export class TransactionsService {
       };
     };
 
-    const previous = await replay();
-    if (previous) return previous;
-    assertCurrencyPrecision(input.amount, card.currency, 'amount');
-
-    try {
-      return await this.prisma.$transaction(async (tx) => {
+    return idempotentWrite(replay, async () => {
+      assertCurrencyPrecision(input.amount, card.currency, 'amount');
+      return this.prisma.$transaction(async (tx) => {
         await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
         let linkAmount: Prisma.Decimal | undefined;
         if (input.purchaseTransactionId) {
@@ -365,12 +363,7 @@ export class TransactionsService {
           replayed: false,
         };
       });
-    } catch (error) {
-      // A concurrent request with the same key won the race.
-      const winner = await replay();
-      if (winner) return winner;
-      throw error;
-    }
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -657,18 +650,11 @@ export class TransactionsService {
       }
       return { id: found.id };
     };
-    const previous = await replay();
-    if (previous) return previous;
-    try {
-      return await this.prisma.$transaction((tx) =>
+    return idempotentWrite(replay, () =>
+      this.prisma.$transaction((tx) =>
         this.payCardStatementInTx(tx, householdId, input, actorId, { idempotencyKey: key, typed: true }),
-      );
-    } catch (error) {
-      // A concurrent request with the same key won the race.
-      const winner = await replay();
-      if (winner) return winner;
-      throw error;
-    }
+      ),
+    );
   }
 
   /**

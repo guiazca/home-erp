@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService, type CreateTransactionInput } from '../ledger/ledger.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { newId } from '../shared/id';
+import { idempotentWrite } from '../shared/idempotent-write';
 import { addDays, endOfMonth, formatIso, parseIso, startOfMonth } from '../shared/dates';
 import { matchTopUps, TOP_UP_MATCH_WINDOW_DAYS } from './benefit-top-up-matching';
 import { add, negate, toDecimal, toMoneyString, moneyText } from '../shared/money';
@@ -853,20 +854,12 @@ export class BenefitCardsService {
       return { id: found.id, replayed: true };
     };
 
-    const previous = await replay();
-    if (previous) return previous;
-
-    try {
+    return idempotentWrite(replay, async () => {
       const id = await this.prisma.$transaction(async (tx) =>
         this.ledger.createTransaction(await build(tx, key), tx),
       );
       return { id, replayed: false };
-    } catch (error) {
-      // A concurrent request with the same key won the race.
-      const winner = await replay();
-      if (winner) return winner;
-      throw error;
-    }
+    });
   }
 
   /** Cartão alimentação visível ao utilizador; oculto = 404 (ADR-0046). */
