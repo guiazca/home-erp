@@ -112,3 +112,48 @@ test('uma falha ao enviar o ficheiro é dita na mesma página', async ({ page })
   await expect(page.getByRole('alert').filter({ hasText: 'Falha fictícia do servidor.' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2, name: '1. Escolher conta e ficheiro' })).toBeVisible();
 });
+
+async function uploadSyntheticCsv(page: Page) {
+  await page.goto('/importar');
+  await page.getByLabel('Conta', { exact: true }).selectOption({ label: 'Conta corrente sintética (EUR)' });
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/imports') && r.request().method() === 'POST' && r.ok()).catch(() => null),
+    page.getByLabel('Ficheiro CSV').setInputFiles({
+      name: 'extrato-sintetico.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from(SYNTHETIC_CSV, 'utf8'),
+    }),
+  ]);
+}
+
+test('um CSV sem layout reconhecido pede o mapeamento das colunas', async ({ page }) => {
+  await login(page);
+  await page.request.post('/api/v1/accounts', {
+    data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+  });
+  await uploadSyntheticCsv(page);
+
+  await expect(page.getByRole('heading', { level: 2, name: '2. Indicar o que é cada coluna' })).toBeVisible();
+  await expect(page.getByText('extrato-sintetico.csv', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Data', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Descrição', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Analisar ficheiro', exact: true })).toBeVisible();
+});
+
+test('o mapeamento leva à pré-visualização e Recomeçar volta ao primeiro passo', async ({ page }) => {
+  await login(page);
+  await page.request.post('/api/v1/accounts', {
+    data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+  });
+  await uploadSyntheticCsv(page);
+  await expect(page.getByRole('heading', { level: 2, name: '2. Indicar o que é cada coluna' })).toBeVisible();
+
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/imports') && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('button', { name: 'Analisar ficheiro', exact: true }).click(),
+  ]);
+  await expect(page.getByRole('heading', { level: 2, name: '3. Rever antes de gravar' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Recomeçar', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2, name: '1. Escolher conta e ficheiro' })).toBeVisible();
+});
