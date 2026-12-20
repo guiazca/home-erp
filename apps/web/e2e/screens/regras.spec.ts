@@ -53,7 +53,7 @@ test('o utilizador cria, desativa e apaga uma regra', async ({ page }) => {
     page.waitForResponse((r) => r.url().endsWith('/api/v1/categorization/rules') && r.request().method() === 'POST' && r.ok()),
     page.getByRole('button', { name: 'Criar regra', exact: true }).click(),
   ]);
-  await expect(page.getByRole('cell', { name: /Mercado sintético/ })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'contém «Mercado sintético»', exact: true })).toBeVisible();
   await expect(page.getByText('Ativa', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Desativar', exact: true }).click();
