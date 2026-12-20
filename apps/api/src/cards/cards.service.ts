@@ -99,20 +99,23 @@ export class CardsService {
       orderBy: { name: 'asc' },
     });
 
+    // One query for every card's movements, not one per card.
+    const sums = await this.prisma.posting.groupBy({
+      by: ['accountId'],
+      where: {
+        accountId: { in: cards.map((card) => card.accountId) },
+        transaction: { householdId, status: { not: 'CANCELLED' } },
+      },
+      _sum: { amount: true },
+    });
+    const sumByAccount = new Map(sums.map((s) => [s.accountId, s._sum.amount]));
+
     return Promise.all(
       cards.map(async (card) => {
-        const sum = await this.prisma.posting.aggregate({
-          where: {
-            accountId: card.accountId,
-            transaction: { status: { not: 'CANCELLED' } },
-          },
-          _sum: { amount: true },
-        });
-
         // Saldo do passivo: negativo significa dívida.
         const balance = add(
           card.account.openingBalance.toString(),
-          (sum._sum.amount ?? new Prisma.Decimal(0)).toString(),
+          (sumByAccount.get(card.accountId) ?? new Prisma.Decimal(0)).toString(),
         );
         const owed = balance.isNegative() ? balance.negated() : toDecimal('0');
 
@@ -431,6 +434,27 @@ export class CardsService {
   }
 
   /**
+   * Inserts the statements of these cycles as OPEN. A statement that already
+   * exists for the same card and closing date is left as it is.
+   */
+  private async insertOpenStatements(
+    cardId: string,
+    cycles: StatementCycle[],
+    currency: string,
+    client: Prisma.TransactionClient,
+  ): Promise<void> {
+    const rows = cycles.map(
+      (c) => Prisma.sql`(${newId()}::uuid, ${cardId}::uuid, ${c.periodStart}::date, ${c.periodEnd}::date,
+        ${c.closingDate}::date, ${c.dueDate}::date, ${currency}, 'OPEN', now())`,
+    );
+    await client.$executeRaw`
+      INSERT INTO card_statements
+        (id, "cardId", "periodStart", "periodEnd", "closingDate", "dueDate", currency, status, "updatedAt")
+      VALUES ${Prisma.join(rows)}
+      ON CONFLICT ("cardId", "closingDate") DO NOTHING`;
+  }
+
+  /**
    * Resolves (creating the missing ones) the statements of several cycles in two
    * queries, for a purchase in installments (PRF-003, #156). The card lock must
    * already be held by the caller's transaction. Returns ids in the order of `cycles`.
@@ -445,15 +469,7 @@ export class CardsService {
     for (const cycle of cycles) byClosing.set(cycle.closingDate.getTime(), cycle);
     const unique = [...byClosing.values()];
 
-    const rows = unique.map(
-      (c) => Prisma.sql`(${newId()}::uuid, ${cardId}::uuid, ${c.periodStart}::date, ${c.periodEnd}::date,
-        ${c.closingDate}::date, ${c.dueDate}::date, ${currency}, 'OPEN', now())`,
-    );
-    await client.$executeRaw`
-      INSERT INTO card_statements
-        (id, "cardId", "periodStart", "periodEnd", "closingDate", "dueDate", currency, status, "updatedAt")
-      VALUES ${Prisma.join(rows)}
-      ON CONFLICT ("cardId", "closingDate") DO NOTHING`;
+    await this.insertOpenStatements(cardId, unique, currency, client);
 
     const statements = await client.cardStatement.findMany({
       where: { cardId, closingDate: { in: unique.map((c) => c.closingDate) } },
@@ -482,14 +498,7 @@ export class CardsService {
     // INSERT ... ON CONFLICT DO NOTHING: duas compras simultâneas no primeiro dia
     // de um ciclo não podem falhar com violação de unicidade. A segunda espera
     // pelo commit da primeira e lê a fatura que esta criou.
-    const newStatementId = newId();
-    await db.$executeRaw`
-      INSERT INTO card_statements
-        (id, "cardId", "periodStart", "periodEnd", "closingDate", "dueDate", currency, status, "updatedAt")
-      VALUES
-        (${newStatementId}::uuid, ${cardId}::uuid, ${cycle.periodStart}::date, ${cycle.periodEnd}::date,
-         ${cycle.closingDate}::date, ${cycle.dueDate}::date, ${currency}, 'OPEN', now())
-      ON CONFLICT ("cardId", "closingDate") DO NOTHING`;
+    await this.insertOpenStatements(cardId, [cycle], currency, db);
 
     const statement = await db.cardStatement.findUniqueOrThrow({
       where: { cardId_closingDate: { cardId, closingDate: cycle.closingDate } },
