@@ -79,8 +79,9 @@ import { CorrelationMiddleware } from './http/correlation.middleware';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(CorrelationMiddleware).forRoutes('*');
+    // Padrão com nome: a sintaxe `*` antiga já não é suportada pelo path-to-regexp.
+    consumer.apply(CorrelationMiddleware).forRoutes('{*path}');
     // Durante um restauro, tudo (exceto saúde e estado) responde 503.
-    consumer.apply(MaintenanceMiddleware).forRoutes('*');
+    consumer.apply(MaintenanceMiddleware).forRoutes('{*path}');
   }
 }
