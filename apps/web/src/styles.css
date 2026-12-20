@@ -949,3 +949,8 @@ button.link-button:hover:not(:disabled) {
 .flush {
   margin: 0;
 }
+
+/* Separa um cartão ou uma tabela do formulário acima (espaçamento menor). */
+.section-gap-sm {
+  margin-top: var(--space-4);
+}
