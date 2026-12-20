@@ -1,9 +1,13 @@
+import { Type } from 'class-transformer';
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, BadRequestException } from '@nestjs/common';
 import {
   IsBoolean,
   IsEnum,
   IsIn,
+  IsInt,
   IsOptional,
+  Max,
+  Min,
   IsString,
   IsUUID,
   Length,
@@ -11,7 +15,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { CalendarService, type ManualEventInput } from './calendar.service';
-import { SOURCES, STATUSES, type Source, type Status } from './events';
+import { DEFAULT_ALERT_DAYS, SOURCES, STATUSES, type Source, type Status } from './events';
 import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull, isCivilDate } from '../shared/validation';
@@ -29,6 +33,10 @@ export class CalendarQueryDto {
   @IsOptional() @IsIn(SOURCES) source?: Source;
   @IsOptional() @IsIn(STATUSES) status?: Status;
   @IsOptional() @IsCurrencyCode() currency?: string;
+}
+
+export class CalendarAlertsQueryDto {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) @Max(60) days?: number;
 }
 
 export class CreateEventDto {
@@ -77,6 +85,11 @@ export class CalendarController {
   @Get()
   events(@HouseholdId() householdId: string, @Query() q: CalendarQueryDto) {
     return this.calendar.events(householdId, { ...q, from: parseIso(q.from), to: parseIso(q.to) });
+  }
+
+  @Get('alerts')
+  alerts(@HouseholdId() householdId: string, @Query() q: CalendarAlertsQueryDto) {
+    return this.calendar.deadlineAlerts(householdId, q.days ?? DEFAULT_ALERT_DAYS);
   }
 
   @Get('events/:id')
