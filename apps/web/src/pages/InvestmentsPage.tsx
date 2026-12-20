@@ -1,6 +1,7 @@
-import { ConfirmDialog, ErrorAlert, QueryState, StaleDataAlert, UnsavedChangesGuard, useIsDirty } from '../ui';
+import { Alert, Button, ConfirmDialog, ErrorAlert, QueryState, SelectField, StaleDataAlert, TextField, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import {
   api,
   ApiError,
@@ -11,7 +12,7 @@ import {
   type Me,
 } from '../lib/api';
 import { formatDate } from '../lib/format';
-import { ASSET_CLASS_LABELS, ASSET_CLASSES, hasFixedIncomeFields, requiresCode } from '../lib/investments';
+import { ASSET_CLASSES, hasFixedIncomeFields, requiresCode } from '../lib/investments';
 import { StatusBadge } from '../lib/StatusBadge';
 import { PersonSelect } from '../lib/people';
 import { canWrite } from '../lib/permissions';
@@ -21,14 +22,14 @@ import { canWrite } from '../lib/permissions';
  * Só cadastro: não há operações, posições, valores nem cotações.
  */
 export function InvestmentsPage({ me }: { me: Me }) {
+  const { t } = useTranslation('investments');
   return (
     <>
       <div className="page-header">
-        <h1>Investimentos</h1>
+        <h1>{t('title')}</h1>
       </div>
       <p className="small muted" style={{ marginTop: 0 }}>
-        Cadastro de carteiras e ativos. Ainda não regista operações, posições nem valores — não há cotações
-        nem rentabilidade.
+        {t('intro')}
       </p>
       <div className="stack">
         <PortfoliosSection writable={canWrite(me)} />
@@ -41,6 +42,7 @@ export function InvestmentsPage({ me }: { me: Me }) {
 const problemOf = (e: unknown) => (e instanceof ApiError ? e.problem : null);
 
 function PortfoliosSection({ writable }: { writable: boolean }) {
+  const { t } = useTranslation('investments');
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<InvestmentPortfolio | null>(null);
@@ -62,30 +64,55 @@ function PortfoliosSection({ writable }: { writable: boolean }) {
   return (
     <section className="card" aria-labelledby="portfolios-title">
       <div className="page-header" style={{ marginBottom: 'var(--space-3)' }}>
-        <h2 id="portfolios-title" style={{ margin: 0 }}>Carteiras</h2>
+        <h2 id="portfolios-title" style={{ margin: 0 }}>
+          {t('portfolios.title')}
+        </h2>
         {writable && (
-          <button onClick={() => { setEditing(null); setShowForm(!showForm); }}>{showForm ? 'Cancelar' : 'Nova carteira'}</button>
+          <Button
+            variant={showForm ? 'secondary' : 'primary'}
+            onClick={() => {
+              setEditing(null);
+              setShowForm(!showForm);
+            }}
+          >
+            {showForm ? t('cancel') : t('portfolios.newPortfolio')}
+          </Button>
         )}
       </div>
 
       <ErrorAlert error={institutionsError} />
 
       {writable && showForm && !editing && (
-        <PortfolioForm institutions={institutions ?? []} onDone={() => { setShowForm(false); void queryClient.invalidateQueries({ queryKey: ['investments', 'portfolios'] }); }} />
+        <PortfolioForm
+          institutions={institutions ?? []}
+          onDone={() => {
+            setShowForm(false);
+            void queryClient.invalidateQueries({ queryKey: ['investments', 'portfolios'] });
+          }}
+        />
       )}
       {writable && editing && (
         <PortfolioForm
           key={editing.id}
           portfolio={editing}
           institutions={institutions ?? []}
-          onDone={() => { setEditing(null); void queryClient.invalidateQueries({ queryKey: ['investments', 'portfolios'] }); }}
+          onDone={() => {
+            setEditing(null);
+            void queryClient.invalidateQueries({ queryKey: ['investments', 'portfolios'] });
+          }}
           onCancel={() => setEditing(null)}
         />
       )}
 
       {hasArchived && (
         <label className="small" style={{ display: 'flex', alignItems: 'center', marginBottom: 'var(--space-2)' }}>
-          <input type="checkbox" style={{ width: 'auto', marginRight: 'var(--space-2)' }} checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Mostrar arquivadas
+          <input
+            type="checkbox"
+            style={{ width: 'auto', marginRight: 'var(--space-2)' }}
+            checked={showArchived}
+            onChange={(e) => setShowArchived(e.target.checked)}
+          />{' '}
+          {t('portfolios.showArchived')}
         </label>
       )}
 
@@ -94,17 +121,23 @@ function PortfoliosSection({ writable }: { writable: boolean }) {
         <QueryState query={portfolioList}>{() => null}</QueryState>
       ) : visible.length === 0 ? (
         <div className="empty">
-          <p>Ainda não há carteiras.</p>
-          <p className="small">Crie uma carteira para cada corretora ou banco onde investe.</p>
+          <p>{t('portfolios.emptyTitle')}</p>
+          <p className="small">{t('portfolios.emptyHint')}</p>
         </div>
       ) : (
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>Carteira</th><th>Instituição</th><th>Moeda</th></tr>
+              <tr>
+                <th>{t('portfolios.columns.portfolio')}</th>
+                <th>{t('portfolios.columns.institution')}</th>
+                <th>{t('portfolios.columns.currency')}</th>
+              </tr>
             </thead>
             <tbody>
-              {visible.map((p) => <PortfolioRow key={p.id} portfolio={p} onEdit={setEditing} writable={writable} />)}
+              {visible.map((p) => (
+                <PortfolioRow key={p.id} portfolio={p} onEdit={setEditing} writable={writable} />
+              ))}
             </tbody>
           </table>
         </div>
@@ -122,6 +155,7 @@ function PortfolioRow({
   onEdit: (p: InvestmentPortfolio) => void;
   writable: boolean;
 }) {
+  const { t } = useTranslation('investments');
   const queryClient = useQueryClient();
   const archived = portfolio.status !== 'ACTIVE';
   const toggle = useMutation({
@@ -132,15 +166,15 @@ function PortfolioRow({
   const onToggle = () => setAsking(true);
   const confirmation = asking && (
     <ConfirmDialog
-      title={`${archived ? 'Reativar' : 'Arquivar'} a carteira "${portfolio.name}"?`}
-      confirmLabel={archived ? 'Reativar' : 'Arquivar'}
+      title={archived ? t('portfolios.reactivateTitle', { name: portfolio.name }) : t('portfolios.archiveTitle', { name: portfolio.name })}
+      confirmLabel={archived ? t('portfolios.reactivate') : t('portfolios.archive')}
       onCancel={() => setAsking(false)}
       onConfirm={() => {
         setAsking(false);
         toggle.mutate();
       }}
     >
-      {!archived && <p>O histórico mantém-se e pode reativá-la quando quiser.</p>}
+      {!archived && <p>{t('portfolios.archiveBody')}</p>}
     </ConfirmDialog>
   );
   const problem = problemOf(toggle.error);
@@ -151,14 +185,20 @@ function PortfolioRow({
         {portfolio.name} <StatusBadge status={portfolio.status} />
         {writable && (
           <div style={{ marginTop: 'var(--space-2)', whiteSpace: 'nowrap' }}>
-            <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onEdit(portfolio)}>Editar</button>{' '}
-            <button className="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
-              {archived ? 'Reativar' : 'Arquivar'}
-            </button>
+            <Button variant="secondary" style={{ padding: '2px 8px' }} onClick={() => onEdit(portfolio)}>
+              {t('portfolios.edit')}
+            </Button>{' '}
+            <Button variant="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
+              {archived ? t('portfolios.reactivate') : t('portfolios.archive')}
+            </Button>
           </div>
         )}
         {confirmation}
-        {problem && <div className="alert alert--error" role="alert" style={{ marginTop: 'var(--space-2)' }}>{problem.detail ?? problem.title}</div>}
+        {problem && (
+          <div style={{ marginTop: 'var(--space-2)' }}>
+            <Alert>{problem.detail ?? problem.title}</Alert>
+          </div>
+        )}
       </td>
       <td className="muted">{portfolio.institution?.name ?? '—'}</td>
       <td className="muted">{portfolio.currency}</td>
@@ -177,6 +217,7 @@ function PortfolioForm({
   onDone: () => void;
   onCancel?: () => void;
 }) {
+  const { t } = useTranslation('investments');
   const [name, setName] = useState(portfolio?.name ?? '');
   const [institutionId, setInstitutionId] = useState(portfolio?.institution?.id ?? '');
   const [holder, setHolder] = useState(portfolio?.holderPersonId ?? '');
@@ -202,36 +243,54 @@ function PortfolioForm({
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
-    <form
-      className="card"
-      style={{ marginBottom: 'var(--space-4)' }}
-      onSubmit={(e) => { e.preventDefault(); save.mutate(); }}
-    >
-      <h3 style={{ marginTop: 0 }}>{portfolio ? 'Editar carteira' : 'Nova carteira'}</h3>
-      {problem && <div className="alert alert--error" role="alert">{problem.detail ?? problem.title}</div>}
-      <div className="form-row">
-        <div className="field">
-          <label htmlFor="pf-name">Nome</label>
-          <input id="pf-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} placeholder="Carteira principal" />
+      <form
+        className="card"
+        style={{ marginBottom: 'var(--space-4)' }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate();
+        }}
+      >
+        <h3 style={{ marginTop: 0 }}>{portfolio ? t('portfolios.form.editTitle') : t('portfolios.form.createTitle')}</h3>
+        {problem && <Alert>{problem.detail ?? problem.title}</Alert>}
+        <div className="form-row">
+          <TextField
+            label={t('portfolios.form.name')}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            maxLength={80}
+            placeholder={t('portfolios.form.namePlaceholder')}
+          />
+          <SelectField label={t('portfolios.form.institution')} value={institutionId} onChange={setInstitutionId}>
+            <option value="">{t('portfolios.form.noInstitution')}</option>
+            {institutions.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.name}
+              </option>
+            ))}
+          </SelectField>
+          <PersonSelect label={t('portfolios.form.holder')} value={holder} onChange={setHolder} />
         </div>
-        <div className="field">
-          <label htmlFor="pf-inst">Instituição (opcional)</label>
-          <select id="pf-inst" value={institutionId} onChange={(e) => setInstitutionId(e.target.value)}>
-            <option value="">Sem instituição</option>
-            {institutions.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-          </select>
-        </div>
-        <PersonSelect label="Titular" value={holder} onChange={setHolder} />
-      </div>
-      <p className="small muted">A moeda é BRL e não se altera. Todos os membros do household veem as carteiras.</p>
-      <button type="submit" disabled={save.isPending || !name.trim()}>{save.isPending ? 'A guardar…' : 'Guardar'}</button>
-      {onCancel && <>{' '}<button type="button" className="secondary" onClick={onCancel}>Cancelar</button></>}
-    </form>
+        <p className="small muted">{t('portfolios.form.note')}</p>
+        <Button type="submit" disabled={!name.trim()} busy={save.isPending} busyLabel={t('saving')}>
+          {t('save')}
+        </Button>
+        {onCancel && (
+          <>
+            {' '}
+            <Button variant="secondary" onClick={onCancel}>
+              {t('cancel')}
+            </Button>
+          </>
+        )}
+      </form>
     </>
   );
 }
 
 function AssetsSection({ locale, writable }: { locale: string; writable: boolean }) {
+  const { t } = useTranslation('investments');
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<InvestmentAsset | null>(null);
@@ -245,33 +304,69 @@ function AssetsSection({ locale, writable }: { locale: string; writable: boolean
   const assets = assetList.data;
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['investments', 'assets'] });
 
-  const visible = (assets ?? []).filter((a) => (showArchived || a.status === 'ACTIVE') && (!classFilter || a.assetClass === classFilter));
+  const visible = (assets ?? []).filter(
+    (a) => (showArchived || a.status === 'ACTIVE') && (!classFilter || a.assetClass === classFilter),
+  );
   const hasArchived = (assets ?? []).some((a) => a.status === 'ARCHIVED');
 
   return (
     <section className="card" aria-labelledby="assets-title">
       <div className="page-header" style={{ marginBottom: 'var(--space-3)' }}>
-        <h2 id="assets-title" style={{ margin: 0 }}>Ativos</h2>
+        <h2 id="assets-title" style={{ margin: 0 }}>
+          {t('assets.title')}
+        </h2>
         {writable && (
-          <button onClick={() => { setEditing(null); setShowForm(!showForm); }}>{showForm ? 'Cancelar' : 'Novo ativo'}</button>
+          <Button
+            variant={showForm ? 'secondary' : 'primary'}
+            onClick={() => {
+              setEditing(null);
+              setShowForm(!showForm);
+            }}
+          >
+            {showForm ? t('cancel') : t('assets.newAsset')}
+          </Button>
         )}
       </div>
 
-      {writable && showForm && !editing && <AssetForm onDone={() => { setShowForm(false); refresh(); }} />}
-      {writable && editing && <AssetForm key={editing.id} asset={editing} onDone={() => { setEditing(null); refresh(); }} onCancel={() => setEditing(null)} />}
+      {writable && showForm && !editing && (
+        <AssetForm
+          onDone={() => {
+            setShowForm(false);
+            refresh();
+          }}
+        />
+      )}
+      {writable && editing && (
+        <AssetForm
+          key={editing.id}
+          asset={editing}
+          onDone={() => {
+            setEditing(null);
+            refresh();
+          }}
+          onCancel={() => setEditing(null)}
+        />
+      )}
 
       <div className="form-row">
-        <div className="field">
-          <label htmlFor="as-filter">Classe</label>
-          <select id="as-filter" value={classFilter} onChange={(e) => setClassFilter(e.target.value as '' | InvestmentAssetClass)}>
-            <option value="">Todas</option>
-            {ASSET_CLASSES.map((c) => <option key={c} value={c}>{ASSET_CLASS_LABELS[c]}</option>)}
-          </select>
-        </div>
+        <SelectField label={t('assets.classFilter')} value={classFilter} onChange={(v) => setClassFilter(v as '' | InvestmentAssetClass)}>
+          <option value="">{t('assets.allClasses')}</option>
+          {ASSET_CLASSES.map((c) => (
+            <option key={c} value={c}>
+              {t(`classes.${c}`)}
+            </option>
+          ))}
+        </SelectField>
       </div>
       {hasArchived && (
         <label className="small" style={{ display: 'flex', alignItems: 'center', marginBottom: 'var(--space-2)' }}>
-          <input type="checkbox" style={{ width: 'auto', marginRight: 'var(--space-2)' }} checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Mostrar arquivados
+          <input
+            type="checkbox"
+            style={{ width: 'auto', marginRight: 'var(--space-2)' }}
+            checked={showArchived}
+            onChange={(e) => setShowArchived(e.target.checked)}
+          />{' '}
+          {t('assets.showArchived')}
         </label>
       )}
 
@@ -280,17 +375,24 @@ function AssetsSection({ locale, writable }: { locale: string; writable: boolean
         <QueryState query={assetList}>{() => null}</QueryState>
       ) : visible.length === 0 ? (
         <div className="empty">
-          <p>Ainda não há ativos.</p>
-          <p className="small">Cadastre ações, FIIs, ETFs, Tesouro Direto, CDB, LCI/LCA ou fundos.</p>
+          <p>{t('assets.emptyTitle')}</p>
+          <p className="small">{t('assets.emptyHint')}</p>
         </div>
       ) : (
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>Ativo</th><th>Classe</th><th>Código</th><th>Vencimento</th></tr>
+              <tr>
+                <th>{t('assets.columns.asset')}</th>
+                <th>{t('assets.columns.class')}</th>
+                <th>{t('assets.columns.code')}</th>
+                <th>{t('assets.columns.maturity')}</th>
+              </tr>
             </thead>
             <tbody>
-              {visible.map((a) => <AssetRow key={a.id} asset={a} locale={locale} onEdit={setEditing} writable={writable} />)}
+              {visible.map((a) => (
+                <AssetRow key={a.id} asset={a} locale={locale} onEdit={setEditing} writable={writable} />
+              ))}
             </tbody>
           </table>
         </div>
@@ -310,6 +412,7 @@ function AssetRow({
   onEdit: (a: InvestmentAsset) => void;
   writable: boolean;
 }) {
+  const { t } = useTranslation('investments');
   const queryClient = useQueryClient();
   const archived = asset.status !== 'ACTIVE';
   const toggle = useMutation({
@@ -320,15 +423,15 @@ function AssetRow({
   const onToggle = () => setAsking(true);
   const confirmation = asking && (
     <ConfirmDialog
-      title={`${archived ? 'Reativar' : 'Arquivar'} o ativo "${asset.name}"?`}
-      confirmLabel={archived ? 'Reativar' : 'Arquivar'}
+      title={archived ? t('assets.reactivateTitle', { name: asset.name }) : t('assets.archiveTitle', { name: asset.name })}
+      confirmLabel={archived ? t('assets.reactivate') : t('assets.archive')}
       onCancel={() => setAsking(false)}
       onConfirm={() => {
         setAsking(false);
         toggle.mutate();
       }}
     >
-      {!archived && <p>O histórico mantém-se e pode reativá-lo quando quiser.</p>}
+      {!archived && <p>{t('assets.archiveBody')}</p>}
     </ConfirmDialog>
   );
   const problem = problemOf(toggle.error);
@@ -342,16 +445,22 @@ function AssetRow({
         )}
         {writable && (
           <div style={{ marginTop: 'var(--space-2)', whiteSpace: 'nowrap' }}>
-            <button className="secondary" style={{ padding: '2px 8px' }} onClick={() => onEdit(asset)}>Editar</button>{' '}
-            <button className="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
-              {archived ? 'Reativar' : 'Arquivar'}
-            </button>
+            <Button variant="secondary" style={{ padding: '2px 8px' }} onClick={() => onEdit(asset)}>
+              {t('assets.edit')}
+            </Button>{' '}
+            <Button variant="secondary" style={{ padding: '2px 8px' }} onClick={onToggle} disabled={toggle.isPending}>
+              {archived ? t('assets.reactivate') : t('assets.archive')}
+            </Button>
           </div>
         )}
         {confirmation}
-        {problem && <div className="alert alert--error" role="alert" style={{ marginTop: 'var(--space-2)' }}>{problem.detail ?? problem.title}</div>}
+        {problem && (
+          <div style={{ marginTop: 'var(--space-2)' }}>
+            <Alert>{problem.detail ?? problem.title}</Alert>
+          </div>
+        )}
       </td>
-      <td className="muted">{ASSET_CLASS_LABELS[asset.assetClass]}</td>
+      <td className="muted">{t(`classes.${asset.assetClass}`)}</td>
       <td className="muted">{asset.code ?? '—'}</td>
       <td className="muted">{asset.maturityDate ? formatDate(asset.maturityDate.slice(0, 10), locale) : '—'}</td>
     </tr>
@@ -359,6 +468,7 @@ function AssetRow({
 }
 
 function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDone: () => void; onCancel?: () => void }) {
+  const { t } = useTranslation('investments');
   const [assetClass, setAssetClass] = useState<InvestmentAssetClass>(asset?.assetClass ?? 'ACAO');
   const [code, setCode] = useState(asset?.code ?? '');
   const [name, setName] = useState(asset?.name ?? '');
@@ -376,7 +486,12 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
         return api.patch(`/investments/assets/${asset.id}`, {
           name: name.trim(),
           ...(fixedIncome
-            ? { issuer: issuer.trim() || null, maturityDate: maturityDate || null, indexer: indexer.trim() || null, rateNote: rateNote.trim() || null }
+            ? {
+                issuer: issuer.trim() || null,
+                maturityDate: maturityDate || null,
+                indexer: indexer.trim() || null,
+                rateNote: rateNote.trim() || null,
+              }
             : {}),
         });
       }
@@ -402,60 +517,89 @@ function AssetForm({ asset, onDone, onCancel }: { asset?: InvestmentAsset; onDon
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
-    <form className="card" style={{ marginBottom: 'var(--space-4)' }} onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      <h3 style={{ marginTop: 0 }}>{asset ? 'Editar ativo' : 'Novo ativo'}</h3>
-      {problem && <div className="alert alert--error" role="alert">{problem.detail ?? problem.title}</div>}
-      <div className="form-row">
-        <div className="field">
-          <label htmlFor="as-class">Classe</label>
-          <select id="as-class" value={assetClass} onChange={(e) => setAssetClass(e.target.value as InvestmentAssetClass)} disabled={Boolean(asset)}>
-            {ASSET_CLASSES.map((c) => <option key={c} value={c}>{ASSET_CLASS_LABELS[c]}</option>)}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="as-code">Código{requiresCode(assetClass) ? ' (ticker)' : ' (opcional)'}</label>
-          <input
-            id="as-code"
+      <form
+        className="card"
+        style={{ marginBottom: 'var(--space-4)' }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          save.mutate();
+        }}
+      >
+        <h3 style={{ marginTop: 0 }}>{asset ? t('assets.form.editTitle') : t('assets.form.createTitle')}</h3>
+        {problem && <Alert>{problem.detail ?? problem.title}</Alert>}
+        <div className="form-row">
+          <SelectField
+            label={t('assets.form.class')}
+            value={assetClass}
+            onChange={(v) => setAssetClass(v as InvestmentAssetClass)}
+            disabled={Boolean(asset)}
+          >
+            {ASSET_CLASSES.map((c) => (
+              <option key={c} value={c}>
+                {t(`classes.${c}`)}
+              </option>
+            ))}
+          </SelectField>
+          <TextField
+            label={requiresCode(assetClass) ? t('assets.form.codeTicker') : t('assets.form.codeOptional')}
             value={code}
             onChange={(e) => setCode(e.target.value)}
             required={requiresCode(assetClass)}
             disabled={Boolean(asset)}
             maxLength={40}
-            placeholder={requiresCode(assetClass) ? 'PETR4' : ''}
+            placeholder={requiresCode(assetClass) ? t('assets.form.codePlaceholder') : ''}
+          />
+          <TextField
+            label={t('assets.form.name')}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            maxLength={120}
           />
         </div>
-        <div className="field">
-          <label htmlFor="as-name">Nome</label>
-          <input id="as-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
-        </div>
-      </div>
-      {fixedIncome && (
-        <div className="form-row">
-          <div className="field">
-            <label htmlFor="as-issuer">Emissor</label>
-            <input id="as-issuer" value={issuer} onChange={(e) => setIssuer(e.target.value)} maxLength={120} />
+        {fixedIncome && (
+          <div className="form-row">
+            <TextField
+              label={t('assets.form.issuer')}
+              value={issuer}
+              onChange={(e) => setIssuer(e.target.value)}
+              maxLength={120}
+            />
+            <TextField
+              label={t('assets.form.maturity')}
+              type="date"
+              value={maturityDate}
+              onChange={(e) => setMaturityDate(e.target.value)}
+            />
+            <TextField
+              label={t('assets.form.indexer')}
+              value={indexer}
+              onChange={(e) => setIndexer(e.target.value)}
+              maxLength={60}
+              placeholder={t('assets.form.indexerPlaceholder')}
+            />
+            <TextField
+              label={t('assets.form.rateNote')}
+              value={rateNote}
+              onChange={(e) => setRateNote(e.target.value)}
+              maxLength={200}
+              placeholder={t('assets.form.rateNotePlaceholder')}
+            />
           </div>
-          <div className="field">
-            <label htmlFor="as-maturity">Vencimento</label>
-            <input id="as-maturity" type="date" value={maturityDate} onChange={(e) => setMaturityDate(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="as-indexer">Indexador (texto)</label>
-            <input id="as-indexer" value={indexer} onChange={(e) => setIndexer(e.target.value)} maxLength={60} placeholder="CDI, IPCA…" />
-          </div>
-          <div className="field">
-            <label htmlFor="as-rate">Nota sobre a taxa (texto)</label>
-            <input id="as-rate" value={rateNote} onChange={(e) => setRateNote(e.target.value)} maxLength={200} placeholder="102% do CDI" />
-          </div>
-        </div>
-      )}
-      <p className="small muted">
-        A classe, o código e a moeda (BRL) não se alteram depois de criado. O indexador e a taxa são só descrição:
-        nada é calculado.
-      </p>
-      <button type="submit" disabled={save.isPending || !name.trim()}>{save.isPending ? 'A guardar…' : 'Guardar'}</button>
-      {onCancel && <>{' '}<button type="button" className="secondary" onClick={onCancel}>Cancelar</button></>}
-    </form>
+        )}
+        <p className="small muted">{t('assets.form.note')}</p>
+        <Button type="submit" disabled={!name.trim()} busy={save.isPending} busyLabel={t('saving')}>
+          {t('save')}
+        </Button>
+        {onCancel && (
+          <>
+            {' '}
+            <Button variant="secondary" onClick={onCancel}>
+              {t('cancel')}
+            </Button>
+          </>
+        )}
+      </form>
     </>
   );
 }

@@ -1,0 +1,84 @@
+{
+  "title": "Investimentos",
+  "intro": "Cadastro de carteiras e ativos. Ainda não regista operações, posições nem valores — não há cotações nem rentabilidade.",
+  "cancel": "Cancelar",
+  "save": "Guardar",
+  "saving": "A guardar…",
+  "classes": {
+    "TESOURO_DIRETO": "Tesouro Direto",
+    "CDB": "CDB",
+    "LCI": "LCI",
+    "LCA": "LCA",
+    "ACAO": "Ação",
+    "FII": "FII",
+    "ETF": "ETF",
+    "FUNDO": "Fundo",
+    "OUTRO": "Outro"
+  },
+  "portfolios": {
+    "title": "Carteiras",
+    "newPortfolio": "Nova carteira",
+    "showArchived": "Mostrar arquivadas",
+    "emptyTitle": "Ainda não há carteiras.",
+    "emptyHint": "Crie uma carteira para cada corretora ou banco onde investe.",
+    "columns": {
+      "portfolio": "Carteira",
+      "institution": "Instituição",
+      "currency": "Moeda"
+    },
+    "edit": "Editar",
+    "archive": "Arquivar",
+    "reactivate": "Reativar",
+    "archiveTitle": "Arquivar a carteira \"{{name}}\"?",
+    "reactivateTitle": "Reativar a carteira \"{{name}}\"?",
+    "archiveBody": "O histórico mantém-se e pode reativá-la quando quiser.",
+    "form": {
+      "createTitle": "Nova carteira",
+      "editTitle": "Editar carteira",
+      "name": "Nome",
+      "namePlaceholder": "Carteira principal",
+      "institution": "Instituição (opcional)",
+      "noInstitution": "Sem instituição",
+      "holder": "Titular",
+      "note": "A moeda é BRL e não se altera. Todos os membros do household veem as carteiras."
+    }
+  },
+  "assets": {
+    "title": "Ativos",
+    "newAsset": "Novo ativo",
+    "classFilter": "Classe",
+    "allClasses": "Todas",
+    "showArchived": "Mostrar arquivados",
+    "emptyTitle": "Ainda não há ativos.",
+    "emptyHint": "Cadastre ações, FIIs, ETFs, Tesouro Direto, CDB, LCI/LCA ou fundos.",
+    "columns": {
+      "asset": "Ativo",
+      "class": "Classe",
+      "code": "Código",
+      "maturity": "Vencimento"
+    },
+    "edit": "Editar",
+    "archive": "Arquivar",
+    "reactivate": "Reativar",
+    "archiveTitle": "Arquivar o ativo \"{{name}}\"?",
+    "reactivateTitle": "Reativar o ativo \"{{name}}\"?",
+    "archiveBody": "O histórico mantém-se e pode reativá-lo quando quiser.",
+    "form": {
+      "createTitle": "Novo ativo",
+      "editTitle": "Editar ativo",
+      "class": "Classe",
+      "code": "Código",
+      "codeTicker": "Código (ticker)",
+      "codeOptional": "Código (opcional)",
+      "codePlaceholder": "PETR4",
+      "name": "Nome",
+      "issuer": "Emissor",
+      "maturity": "Vencimento",
+      "indexer": "Indexador (texto)",
+      "indexerPlaceholder": "CDI, IPCA…",
+      "rateNote": "Nota sobre a taxa (texto)",
+      "rateNotePlaceholder": "102% do CDI",
+      "note": "A classe, o código e a moeda (BRL) não se alteram depois de criado. O indexador e a taxa são só descrição: nada é calculado."
+    }
+  }
+}
