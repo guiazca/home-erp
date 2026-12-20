@@ -531,6 +531,11 @@ select {
   margin-top: var(--space-4);
 }
 
+/* Família: secção de convites abaixo da tabela de pessoas. */
+.family-invites {
+  margin-top: var(--space-6);
+}
+
 .spread {
   display: flex;
   justify-content: space-between;
