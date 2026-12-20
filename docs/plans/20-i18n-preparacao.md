@@ -136,10 +136,12 @@ concluídas. Ordem das telas: a definir pelo proprietário.
 
 Pontos a resolver antes do primeiro ecrã:
 
-- **Ambiente dos testes Playwright.** Os testes de tela precisam da aplicação com API e
-  base de dados de desenvolvimento. O helper atual (PR #358) só cobre componentes no
-  Storybook. Convém definir como se arranca esse ambiente e com que dados (só
-  sintéticos de desenvolvimento, nunca produção).
+- **Ambiente dos testes Playwright (decidido pelo proprietário).** Os testes de tela
+  usam a API e a base de desenvolvimento reais, sem mocks: `db:reset` e `db:seed`
+  antes de cada bateria, com dados sintéticos. Só se intercetam pedidos com Playwright
+  para estados de erro difíceis de reproduzir (falha de rede, resposta sem JSON, 500).
+  Antes do primeiro ecrã, confirmar que o seed é sintético e que o alvo é a base de
+  desenvolvimento do Mac. O helper atual (PR #358) só cobre componentes no Storybook.
 - **Validação em browser.** O ADR-0036 diz que a validação integrada em browser ocorre
   depois dos merges, e a memória do proprietário adia a verificação em browser para o
   fim. Confirmar se os testes Playwright de cada tela entram já no seu PR ou só no fim
