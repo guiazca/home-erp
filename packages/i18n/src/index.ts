@@ -54,5 +54,6 @@ export const resources = {
     calendar,
     utilities,
     backup,
+    benefits,
   },
 } as const;
