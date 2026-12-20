@@ -1,6 +1,7 @@
-import { DecimalInput, ErrorAlert, UnsavedChangesGuard, useIsDirty } from '../ui';
+import { Alert, Button, DecimalInput, ErrorAlert, SelectField, TextField, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Account, type CardSummary, type Me } from '../lib/api';
 import { StatusBadge } from '../lib/StatusBadge';
 import { PersonSelect } from '../lib/people';
@@ -13,6 +14,7 @@ import { StatementList } from './StatementList';
 import { CardActions } from './CardActions';
 
 export function CardsPage({ me }: { me: Me }) {
+  const { t } = useTranslation('cards');
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
@@ -64,94 +66,72 @@ export function CardsPage({ me }: { me: Me }) {
   const error = create.error instanceof ApiError ? create.error.problem : null;
 
   const dirty = useIsDirty([name, closingDay, dueDay, creditLimit, currency, paymentAccountId, holderPersonId]);
-  if (isLoading) return <div className="empty">A carregar…</div>;
+  if (isLoading) return <div className="empty">{t('loading')}</div>;
 
   return (
     <>
       <div className="page-header">
-        <h1>Cartões</h1>
+        <h1>{t('title')}</h1>
         {canWrite(me) && (
-          <button onClick={() => setShowForm(!showForm)}>
-            {showForm ? 'Cancelar' : 'Novo cartão'}
-          </button>
+          <Button variant={showForm ? 'secondary' : 'primary'} onClick={() => setShowForm(!showForm)}>
+            {showForm ? t('cancel') : t('newCard')}
+          </Button>
         )}
       </div>
 
       {showForm && (
         <>
           <UnsavedChangesGuard dirty={dirty} />
-        <form
-          className="card"
-          style={{ marginBottom: 'var(--space-5)' }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            create.mutate();
-          }}
-        >
-          {error && (
-            <div className="alert alert--error" role="alert">
-              {error.detail ?? error.title}
-            </div>
-          )}
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="c-name">Nome</label>
-              <input id="c-name" value={name} onChange={(e) => setName(e.target.value)} required />
-            </div>
-            <div className="field">
-              <label htmlFor="c-closing">Dia de fecho</label>
-              <input
-                id="c-closing"
+          <form
+            className="card"
+            style={{ marginBottom: 'var(--space-5)' }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              create.mutate();
+            }}
+          >
+            {error && <Alert>{error.detail ?? error.title}</Alert>}
+            <div className="form-row">
+              <TextField label={t('form.name')} value={name} onChange={setName} required />
+              <TextField
+                label={t('form.closingDay')}
                 type="number"
                 min={1}
                 max={31}
                 value={closingDay}
-                onChange={(e) => setClosingDay(e.target.value)}
+                onChange={setClosingDay}
                 required
               />
-            </div>
-            <div className="field">
-              <label htmlFor="c-due">Dia de vencimento</label>
-              <input
-                id="c-due"
+              <TextField
+                label={t('form.dueDay')}
                 type="number"
                 min={1}
                 max={31}
                 value={dueDay}
-                onChange={(e) => setDueDay(e.target.value)}
+                onChange={setDueDay}
                 required
               />
-            </div>
-            <div className="field">
-              <label htmlFor="c-currency">Moeda</label>
-              <input
-                id="c-currency"
+              <TextField
+                label={t('form.currency')}
                 value={currency}
-                onChange={(e) => setCurrency(e.target.value.toUpperCase())}
+                onChange={(v) => setCurrency(v.toUpperCase())}
                 maxLength={3}
                 required
                 pattern="[A-Za-z]{3}"
               />
-            </div>
-            <div className="field">
-              <label htmlFor="c-limit">Limite</label>
-              <DecimalInput
-                id="c-limit"
-                value={creditLimit}
-                onChange={setCreditLimit}
-                rule={amountRule(currency)}
-                placeholder="Opcional"
-              />
-            </div>
-            <PersonSelect label="Titular" value={holderPersonId} onChange={setHolder} />
-            <div className="field">
-              <label htmlFor="c-payacc">Conta de pagamento</label>
-              <select
-                id="c-payacc"
-                value={paymentAccountId}
-                onChange={(e) => setPaymentAccountId(e.target.value)}
-              >
-                <option value="">Nenhuma</option>
+              <div className="field">
+                <label htmlFor="c-limit">{t('form.limit')}</label>
+                <DecimalInput
+                  id="c-limit"
+                  value={creditLimit}
+                  onChange={setCreditLimit}
+                  rule={amountRule(currency)}
+                  placeholder={t('form.limitPlaceholder')}
+                />
+              </div>
+              <PersonSelect label={t('form.holder')} value={holderPersonId} onChange={setHolder} />
+              <SelectField label={t('form.paymentAccount')} value={paymentAccountId} onChange={setPaymentAccountId}>
+                <option value="">{t('form.noPaymentAccount')}</option>
                 {accounts
                   ?.filter((a) => a.kind === 'ASSET' && a.type !== 'MEAL_BENEFIT')
                   .map((a) => (
@@ -159,13 +139,12 @@ export function CardsPage({ me }: { me: Me }) {
                       {a.name}
                     </option>
                   ))}
-              </select>
+              </SelectField>
             </div>
-          </div>
-          <button type="submit" disabled={create.isPending}>
-            {create.isPending ? 'A criar…' : 'Criar cartão'}
-          </button>
-        </form>
+            <Button type="submit" busy={create.isPending} busyLabel={t('form.creating')}>
+              {t('form.create')}
+            </Button>
+          </form>
         </>
       )}
 
@@ -180,8 +159,8 @@ export function CardsPage({ me }: { me: Me }) {
         </div>
       ) : !cards || cards.length === 0 ? (
         <div className="card empty">
-          <p>Ainda não há cartões.</p>
-          <p className="small">Crie um para registar compras e acompanhar faturas.</p>
+          <p>{t('empty.title')}</p>
+          <p className="small">{t('empty.hint')}</p>
         </div>
       ) : (
         <div className="stack">
@@ -193,38 +172,38 @@ export function CardsPage({ me }: { me: Me }) {
                     {card.name} <StatusBadge status={card.status} masculine />
                   </h2>
                   <span className="small muted">
-                    Fecha dia {card.closingDay} · vence dia {card.dueDay} · {card.currency}
+                    {t('card.closingInfo', { closingDay: card.closingDay, dueDay: card.dueDay, currency: card.currency })}
                   </span>
                 </div>
-                <button
-                  className="secondary"
+                <Button
+                  variant="secondary"
                   onClick={() => setOpenCardId(openCardId === card.id ? null : card.id)}
                   aria-expanded={openCardId === card.id}
                 >
-                  {openCardId === card.id ? 'Fechar faturas' : 'Ver faturas'}
-                </button>
+                  {openCardId === card.id ? t('card.hideStatements') : t('card.showStatements')}
+                </Button>
               </div>
 
               <CardActions card={card} accounts={accounts ?? []} writable={canWrite(me)} />
               {canWrite(me) && (
-                <button
-                  className="secondary"
+                <Button
+                  variant="secondary"
                   style={{ marginTop: 'var(--space-2)', marginRight: 'var(--space-2)' }}
                   onClick={() => setPaying(paying?.cardId === card.id ? null : { cardId: card.id })}
                   aria-expanded={paying?.cardId === card.id}
                 >
-                  Pagar cartão
-                </button>
+                  {t('card.pay')}
+                </Button>
               )}
               {card.status === 'ACTIVE' && canWrite(me) && (
-                <button
-                  className="secondary"
+                <Button
+                  variant="secondary"
                   style={{ marginTop: 'var(--space-2)' }}
                   onClick={() => setRefundCardId(refundCardId === card.id ? null : card.id)}
                   aria-expanded={refundCardId === card.id}
                 >
-                  Registar devolução
-                </button>
+                  {t('card.refund')}
+                </Button>
               )}
               {paying?.cardId === card.id && (
                 <CardPaymentForm
@@ -243,29 +222,25 @@ export function CardsPage({ me }: { me: Me }) {
 
               <div className="grid grid--stats" style={{ marginTop: 'var(--space-4)' }}>
                 <div>
-                  <div className="stat__label">Dívida total</div>
-                  <div className="stat__value negative">
-                    {formatMoney(card.currentDebt, card.currency, locale)}
-                  </div>
-                  <div className="small muted">Todas as faturas por pagar, incluindo as que ainda não fecharam.</div>
+                  <div className="stat__label">{t('stats.totalDebt')}</div>
+                  <div className="stat__value negative">{formatMoney(card.currentDebt, card.currency, locale)}</div>
+                  <div className="small muted">{t('stats.totalDebtHint')}</div>
                 </div>
                 {Number(card.creditBalance) > 0 && (
                   <div>
-                    <div className="stat__label">Saldo a favor</div>
+                    <div className="stat__label">{t('stats.creditBalance')}</div>
                     <div className="stat__value positive">{formatMoney(card.creditBalance, card.currency, locale)}</div>
-                    <div className="stat__hint">É usado nas faturas seguintes</div>
+                    <div className="stat__hint">{t('stats.creditBalanceHint')}</div>
                   </div>
                 )}
                 {card.creditLimit && (
                   <>
                     <div>
-                      <div className="stat__label">Limite</div>
-                      <div className="stat__value">
-                        {formatMoney(card.creditLimit, card.currency, locale)}
-                      </div>
+                      <div className="stat__label">{t('stats.limit')}</div>
+                      <div className="stat__value">{formatMoney(card.creditLimit, card.currency, locale)}</div>
                     </div>
                     <div>
-                      <div className="stat__label">Disponível</div>
+                      <div className="stat__label">{t('stats.available')}</div>
                       <div className="stat__value positive">
                         {formatMoney(card.availableLimit ?? '0', card.currency, locale)}
                       </div>
@@ -292,4 +267,3 @@ export function CardsPage({ me }: { me: Me }) {
     </>
   );
 }
-
