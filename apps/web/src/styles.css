@@ -1076,3 +1076,88 @@ button.link-button:hover:not(:disabled) {
 .report-currency {
   margin-bottom: var(--space-4);
 }
+
+/* Orçamentos: navegação do mês, barras de progresso, linhas e formulários. */
+.budget-nav {
+  margin-bottom: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.budget-month-label {
+  min-width: 150px;
+  text-align: center;
+}
+
+.budget-month-input {
+  width: auto;
+}
+
+.budget-total-usage {
+  margin-top: var(--space-3);
+}
+
+.budget-badge-row {
+  gap: var(--space-2);
+  margin-bottom: 4px;
+}
+
+.budget-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-surface-sunken);
+  overflow: hidden;
+  position: relative;
+}
+
+.budget-bar-fill {
+  height: 100%;
+}
+
+.budget-bar-mark {
+  position: absolute;
+  left: 80%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--color-border);
+}
+
+.budget-lines {
+  margin-top: var(--space-4);
+}
+
+.budget-line {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+
+.budget-line-head {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.budget-line-summary {
+  margin: 4px 0;
+}
+
+.budget-note {
+  margin-top: 4px;
+}
+
+.budget-edit,
+.budget-actions {
+  margin-top: var(--space-2);
+}
+
+.budget-limit-field {
+  max-width: 200px;
+}
+
+.budget-small-button {
+  padding: 2px 8px;
+}
+
+.budget-form {
+  margin-bottom: var(--space-5);
+}
+
