@@ -69,8 +69,12 @@ export function makeRunner(scriptsDir: string): Runner {
             line
               .slice(7)
               .split(' ')
-              .map((kv) => kv.split('=') as [string, string])
-              .filter((kv) => kv.length === 2),
+              // Only the first «=» separates key and value: a value may contain «=».
+              .map((kv): [string, string] | null => {
+                const eq = kv.indexOf('=');
+                return eq > 0 ? [kv.slice(0, eq), kv.slice(eq + 1)] : null;
+              })
+              .filter((kv): kv is [string, string] => kv !== null),
           );
         } else if (line.trim()) onLine(line);
       };
