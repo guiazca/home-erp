@@ -56,11 +56,15 @@ export function ContractTermsFields({ f, set, setF, stored, contract, lockPreset
           id="ct-lockin"
           type="date"
           value={lockInUntil}
+          disabled={lockPreset !== 'CUSTOM'}
           onChange={(e) => {
             setLockPreset('CUSTOM');
             setF({ ...f, lockInUntil: e.target.value });
           }}
         />
+        {lockPreset !== 'CUSTOM' && lockPreset !== 'NONE' && lockInUntil === '' && (
+          <span className="small muted">Calculada a partir da data de início ao guardar.</span>
+        )}
       </div>
       <div className="field">
         <label htmlFor="ct-notice">Pré-aviso (dias)</label>

@@ -127,15 +127,17 @@ describe('contract form: editing a contract', () => {
     expect(bodyOf(calls, 'PATCH')).toMatchObject({ isActive: false });
   });
 
-  it('keeps the lock-in typed date when the preset is switched to a personalised date', async () => {
+  it('a fixed duration is counted on save, and a typed date after switching to personalised is sent', async () => {
+    // Changed by the lock-in fix: the screen no longer counts a fixed duration; the API does on save.
     const calls = mockApi({ ...routes, 'PATCH /contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
 
     fireEvent.change(screen.getByLabelText('Fidelização'), { target: { value: '6' } });
-    expect(screen.getByLabelText<HTMLInputElement>('Fim da fidelização').value).toBe('2026-06-30');
+    expect(screen.getByLabelText<HTMLInputElement>('Fim da fidelização').value).toBe('');
+    expect(screen.getByText('Calculada a partir da data de início ao guardar.')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Fidelização'), { target: { value: 'CUSTOM' } });
-    expect(screen.getByLabelText<HTMLInputElement>('Fim da fidelização').value).toBe('2026-06-30');
+    fireEvent.change(screen.getByLabelText('Fim da fidelização'), { target: { value: '2026-06-30' } });
 
     fireEvent.submit(screen.getByLabelText('Nome do contrato').closest('form')!);
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
