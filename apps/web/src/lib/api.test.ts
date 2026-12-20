@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * CON-018: Network error handling (504, timeouts, non-JSON responses)
  * UI-003: Error messages in Portuguese
@@ -15,6 +16,61 @@ describe('API client error handling (CON-018, UI-003)', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe('error responses with an empty body', () => {
+    // Regression: `new ApiError(null, status)` threw a TypeError inside the request's own
+    // catch, so the screen got «Ligação perdida» and the HTTP status was lost.
+    it('keeps the HTTP status of a 500 with no body as an ApiError', async () => {
+      fetchMock.mockResolvedValueOnce(new Response('', { status: 500 }));
+      const { api, ApiError: Api, NetworkError } = await import('./api');
+
+      const error = await api.get('/test').catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(Api);
+      expect(error).not.toBeInstanceOf(NetworkError);
+      expect((error as ApiError).status).toBe(500);
+      expect((error as ApiError).problem.title).toBe('Erro no servidor');
+    });
+
+    it('keeps a 401 with no body as an ApiError and still signals the expired session', async () => {
+      fetchMock.mockResolvedValueOnce(new Response('', { status: 401 }));
+      const { api, ApiError: Api } = await import('./api');
+      const signalled = vi.fn();
+      window.addEventListener('home-erp:unauthorized', signalled);
+
+      const error = await api.get('/test').catch((e: unknown) => e);
+
+      window.removeEventListener('home-erp:unauthorized', signalled);
+      expect(error).toBeInstanceOf(Api);
+      expect((error as ApiError).status).toBe(401);
+      expect(signalled).toHaveBeenCalledOnce();
+    });
+
+    it('a 503 object without a type does not break the maintenance check', async () => {
+      fetchMock.mockResolvedValueOnce(new Response('{}', { status: 503 }));
+      const { api, ApiError: Api } = await import('./api');
+      const maintenance = vi.fn();
+      window.addEventListener('home-erp:maintenance', maintenance);
+
+      const error = await api.get('/test').catch((e: unknown) => e);
+
+      window.removeEventListener('home-erp:maintenance', maintenance);
+      expect(error).toBeInstanceOf(Api);
+      expect((error as ApiError).status).toBe(503);
+      expect(maintenance).not.toHaveBeenCalled();
+    });
+
+    it('turns a JSON body that is not a problem (null) into a status-based problem', async () => {
+      fetchMock.mockResolvedValueOnce(new Response('null', { status: 502 }));
+      const { api, ApiError: Api } = await import('./api');
+
+      const error = await api.get('/test').catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(Api);
+      expect((error as ApiError).status).toBe(502);
+      expect((error as ApiError).problem.title).toBe('Gateway inválido');
+    });
   });
 
   describe('network errors', () => {
@@ -109,25 +165,3 @@ describe('API client error handling (CON-018, UI-003)', () => {
   });
 });
 
-describe('idempotency key handling', () => {
-  it('generates unique idempotency keys', () => {
-    // Key should be: 8-80 chars, alphanumeric + hyphen/underscore
-    const key1 = generateIdempotencyKey();
-    const key2 = generateIdempotencyKey();
-
-    expect(key1).toMatch(/^[A-Za-z0-9_-]{8,80}$/);
-    expect(key2).toMatch(/^[A-Za-z0-9_-]{8,80}$/);
-    expect(key1).not.toBe(key2);
-  });
-
-  it('key persists across form state changes', () => {
-    // Should be stored in component state, not regenerated
-    const key = generateIdempotencyKey();
-    expect(key).toBe(key); // Same reference
-  });
-});
-
-// Test helper: generates idempotency key matching backend pattern
-function generateIdempotencyKey(): string {
-  return 'key-' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-}

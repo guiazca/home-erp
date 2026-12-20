@@ -8,6 +8,10 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ## [Não lançado]
 
+### Alterado
+
+- **Taxa de câmbio com vírgula decimal** (ecrã de taxas): «1.234,5» passa a ser lido como 1234.5. Sem vírgula, o ponto continua a ser a vírgula decimal («1.165» é 1.165). Um valor que não se lê fica por enviar, com o motivo no campo.
+
 ### Adicionado
 
 - **Motivo de uma divergência de contrato** (#286): `PATCH /inbox/:id/answer` guarda o motivo escolhido para um alerta de divergência (alteração contratual, consumo maior, cobrança indevida, acerto de período, despesa excecional, não sei, outro com texto). A resposta fica em auditoria e não altera débitos, faturas, contratos nem valores. «Não sei» mantém o alerta aberto. A inbox mostra o formulário.
@@ -16,6 +20,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Corrigido
 
+- **Erros de API sem corpo** (ecrã web): uma resposta de erro sem corpo (estado 4xx/5xx) aparecia como «Ligação perdida» em vez do estado HTTP, e o título de um problema sem detalhe aparecia em minúsculas («pedido inválido»).
 - **Restauro com administrador posterior ao backup** (BKP-009, #306): a reconciliação de acessos falhava (chave estrangeira em `instance_settings.adminUserId`) quando o administrador atual não existia na base restaurada, por exemplo uma conta criada depois do backup. O restauro recusava-se antes de alterar qualquer dado. Agora usa o administrador do backup, como indica a [secção de acessos depois de um restauro](docs/operations/09-backup-e-restauracao.md). Coberto por `scripts/test-restore-reconcile-admin.sh`.
 
 ## [1.1.0] — 2026-12-19
