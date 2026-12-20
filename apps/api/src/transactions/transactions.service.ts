@@ -434,12 +434,12 @@ export class TransactionsService {
       throw new BadRequestException('A taxa de câmbio tem de ser maior do que zero.');
     }
 
-    // Check for idempotent replay BEFORE the main transaction
-    const receivedAmt = isCrossCurrency ? input.receivedAmount! : input.amount;
-    const expectedAccountLines: Array<[string, string]> = [
-      [input.fromAccountId, negate(input.amount).toString()],
-      [input.toAccountId, receivedAmt],
-    ];
+    // Check for idempotent replay BEFORE the main transaction. The expected lines come
+    // from the same builder as the write: a stored transfer with a fee or a second
+    // currency holds more account lines than the request states.
+    const expectedAccountLines = this.transferPostings(input, isCrossCurrency)
+      .filter((p) => p.accountId)
+      .map((p) => [p.accountId!, p.amount] as [string, string]);
     const replay = () =>
       this.findIdempotentTransaction(householdId, input.idempotencyKey, 'TRANSFER', input.date, expectedAccountLines);
     if (input.idempotencyKey) {
@@ -531,6 +531,35 @@ export class TransactionsService {
       exchangeRateId = rate.id;
     }
 
+    const postings = this.transferPostings(input, isCrossCurrency, exchangeRateId);
+
+    const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
+
+    const id = await this.ledger.createTransaction(
+      {
+        householdId,
+        kind: 'TRANSFER',
+        description: input.description,
+        date: input.date,
+        notes: input.notes,
+        actorId,
+        idempotencyKey: namespacedKey,
+        postings,
+      },
+      tx,
+    );
+    return { id };
+  }
+
+  /**
+   * Linhas de livro de uma transferência. A escrita e o replay da chave de
+   * idempotência usam esta função: se divergirem, um pedido repetido dá 409.
+   */
+  private transferPostings(
+    input: Parameters<TransactionsService['createTransfer']>[1],
+    isCrossCurrency: boolean,
+    exchangeRateId?: string,
+  ): PostingInput[] {
     const postings: PostingInput[] = [
       {
         accountId: input.fromAccountId,
@@ -571,23 +600,7 @@ export class TransactionsService {
         { categoryId: input.feeCategoryId, amount: input.feeAmount, currency: input.currency },
       );
     }
-
-    const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
-
-    const id = await this.ledger.createTransaction(
-      {
-        householdId,
-        kind: 'TRANSFER',
-        description: input.description,
-        date: input.date,
-        notes: input.notes,
-        actorId,
-        idempotencyKey: namespacedKey,
-        postings,
-      },
-      tx,
-    );
-    return { id };
+    return postings;
   }
 
   // -------------------------------------------------------------------------
