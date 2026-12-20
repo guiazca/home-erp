@@ -1,13 +1,21 @@
+import { useState, type ComponentProps } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { TextField } from '../../index';
 
 // Dados sintéticos: nomes e contas de exemplo, nunca dados reais.
 const noop = () => {};
 
+// Estado sintético: o texto muda ao escrever, como num formulário real.
+function CampoControlado(args: ComponentProps<typeof TextField>) {
+  const [value, setValue] = useState(args.value);
+  return <TextField {...args} value={value} onChange={setValue} />;
+}
+
 const meta = {
   title: 'Campos/TextField',
   component: TextField,
-  args: { label: 'Nome da conta', value: 'Conta exemplo', onChange: noop },
+  args: { label: 'Nome da conta', value: 'Conta exemplo', onChange: noop, 'data-testid': 'campo-nome' },
+  render: (args) => <CampoControlado {...args} />,
   tags: ['autodocs'],
   parameters: {
     docs: {

@@ -4,7 +4,7 @@ import { EmptyState } from '../../index';
 const meta = {
   title: 'Feedback/EmptyState',
   component: EmptyState,
-  args: { title: 'Sem movimentos de exemplo' },
+  args: { title: 'Sem movimentos de exemplo', 'data-testid': 'vazio-estado' },
   tags: ['autodocs'],
   parameters: {
     docs: {

@@ -1,3 +1,4 @@
+import { useState, type ComponentProps } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { MoneyField } from '../../index';
 
@@ -5,10 +6,17 @@ import { MoneyField } from '../../index';
 // Dados sintéticos: montantes de exemplo.
 const noop = () => {};
 
+// Estado sintético: o montante muda ao escrever, como num formulário real.
+function MontanteControlado(args: ComponentProps<typeof MoneyField>) {
+  const [value, setValue] = useState(args.value);
+  return <MoneyField {...args} value={value} onChange={setValue} />;
+}
+
 const meta = {
   title: 'Campos/MoneyField',
   component: MoneyField,
-  args: { label: 'Montante de exemplo', currency: 'EUR', value: '', onChange: noop, hint: 'Em euros' },
+  args: { label: 'Montante de exemplo', currency: 'EUR', value: '', onChange: noop, hint: 'Em euros', 'data-testid': 'campo-montante' },
+  render: (args) => <MontanteControlado {...args} />,
   tags: ['autodocs'],
   parameters: {
     docs: {

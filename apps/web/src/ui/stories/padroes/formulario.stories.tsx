@@ -1,9 +1,17 @@
+import { useState } from 'react';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { ApiError } from '../../../lib/api';
 import { FormCard, TextField } from '../../index';
 
 // Dados sintéticos: título e campo de exemplo.
 const noop = () => {};
+
+// Estado sintético: o nome muda ao escrever, como num formulário real.
+function NomeControlado() {
+  const [value, setValue] = useState('Conta exemplo');
+  return <TextField label="Nome" value={value} onChange={setValue} />;
+}
 
 const meta = {
   title: 'Padrões/FormCard',
@@ -12,8 +20,11 @@ const meta = {
     title: 'Nova conta de exemplo',
     onSubmit: noop,
     onCancel: noop,
-    children: <TextField label="Nome" value="Conta exemplo" onChange={noop} />,
+    'data-testid': 'formulario',
+    children: <NomeControlado />,
   },
+  // FormCard uses the unsaved-changes guard, which needs a data router.
+  decorators: [(Story) => <RouterProvider router={createMemoryRouter([{ path: '*', element: <Story /> }])} />],
   tags: ['autodocs'],
   parameters: {
     docs: {
