@@ -61,7 +61,7 @@ export class ProvidersService {
     await this.prisma.$transaction(async (tx) => {
       await this.lockNames(tx, householdId);
       const existing = await tx.provider.findFirst({ where: { id, householdId } });
-      if (!existing) throw new NotFoundException('Fornecedor não encontrado.');
+      if (!existing) throw new NotFoundException({ message: 'Fornecedor não encontrado.', messageCode: 'PROVIDER_NOT_FOUND' });
       const data = {
         name: input.name === undefined ? undefined : await this.assertNameFree(tx, householdId, input.name, id),
         serviceType: input.serviceType === undefined ? undefined : input.serviceType || null,
@@ -98,12 +98,12 @@ export class ProvidersService {
 
   private async assertNameFree(tx: Prisma.TransactionClient, householdId: string, raw: string, exceptId?: string): Promise<string> {
     const name = raw.trim();
-    if (!name) throw new BadRequestException('O nome não pode estar vazio.');
+    if (!name) throw new BadRequestException({ message: 'O nome não pode estar vazio.', messageCode: 'PROVIDER_NAME_EMPTY' });
     const taken = await tx.provider.findFirst({
       where: { householdId, name: { equals: likeLiteral(name), mode: 'insensitive' }, ...(exceptId ? { id: { not: exceptId } } : {}) },
       select: { id: true },
     });
-    if (taken) throw new ConflictException('Já existe um fornecedor com este nome.');
+    if (taken) throw new ConflictException({ message: 'Já existe um fornecedor com este nome.', messageCode: 'PROVIDER_NAME_TAKEN' });
     return name;
   }
 }
