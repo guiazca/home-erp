@@ -1,9 +1,29 @@
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Me, type ReportingRate } from '../lib/api';
-import { dec, formatDate, formatRate, todayIso } from '../lib/format';
+import { formatDate, formatRate, todayIso } from '../lib/format';
+import { readDecimal, type DecimalReading } from '../lib/amount';
 import { ErrorAlert, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { canWrite } from '../lib/permissions';
+
+/** The API keeps a rate with up to 12 decimal places (rate-policy and the controller). */
+const RATE_RULE = { maxDecimals: 12 };
+
+/**
+ * A rate as the API takes it. A comma marks the decimals, as in the rest of the app, and
+ * then dots only group thousands («1.234,5»). Without a comma the dot is the decimal point,
+ * as it has always been («0.165», «1.165» is 1.165): reading it as thousands would
+ * silently change the rate.
+ */
+export function readRate(text: string): DecimalReading {
+  const trimmed = text.trim();
+  if (trimmed.includes(',')) {
+    const reading = readDecimal(trimmed, RATE_RULE);
+    return reading.ok ? reading : { ok: false, error: reading.error };
+  }
+  if (/^\d+(\.\d+)?$/.test(trimmed)) return { ok: true, value: trimmed, grouped: false };
+  return { ok: false, error: 'Não é possível ler esta taxa. Exemplos: 0.165 ou 0,165.' };
+}
 
 /**
  * Taxas de câmbio manuais, usadas SÓ para converter valores nos relatórios.
@@ -32,8 +52,16 @@ export function RatesPage({ me }: { me: Me }) {
   const [referenceDate, setDate] = useState(todayIso());
   const [source, setSource] = useState('');
 
+  const rateReading = rate.trim() === '' ? null : readRate(rate);
   const create = useMutation({
-    mutationFn: () => api.post('/exchange-rates', { fromCurrency, toCurrency, rate: dec(rate), referenceDate, source }),
+    mutationFn: () =>
+      api.post('/exchange-rates', {
+        fromCurrency,
+        toCurrency,
+        rate: rateReading?.ok ? rateReading.value : rate,
+        referenceDate,
+        source,
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['exchange-rates'] });
       void queryClient.invalidateQueries({ queryKey: ['report-monthly'] });
@@ -79,7 +107,8 @@ export function RatesPage({ me }: { me: Me }) {
           </div>
           <div className="field">
             <label htmlFor="rate-value">Taxa (1 {fromCurrency} = ? {toCurrency})</label>
-            <input id="rate-value" value={rate} inputMode="decimal" placeholder="0.1650" onChange={(e) => setRate(e.target.value)} required />
+            <input id="rate-value" value={rate} inputMode="decimal" placeholder="0.1650" onChange={(e) => setRate(e.target.value)} required aria-invalid={rateReading !== null && !rateReading.ok} />
+            {rateReading && !rateReading.ok && <span className="small negative">{rateReading.error}</span>}
           </div>
           <div className="field">
             <label htmlFor="rate-date">Data de referência</label>
@@ -90,7 +119,7 @@ export function RatesPage({ me }: { me: Me }) {
             <input id="rate-source" value={source} placeholder="Onde consultou a taxa" onChange={(e) => setSource(e.target.value)} required minLength={3} />
           </div>
         </div>
-        <button type="submit" disabled={create.isPending}>
+        <button type="submit" disabled={create.isPending || (rateReading !== null && !rateReading.ok)}>
           {create.isPending ? 'A registar…' : 'Registar taxa'}
         </button>
       </form>
