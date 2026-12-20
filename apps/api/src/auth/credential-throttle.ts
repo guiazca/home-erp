@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import { HttpException, HttpStatus, Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { newId } from '../shared/id';
+import { sha256Hex } from '../shared/hash';
 import { FAILURE_STORE, NO_PERSISTENCE, type FailureStore } from './failure-store';
 import { LoginThrottle } from './login-throttle';
 
@@ -16,8 +16,6 @@ export interface Attempt {
   /** Nothing was learnt about the credential (an unrelated error): uncounts the attempt. */
   cancelled(): Promise<void>;
 }
-
-const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 
 /**
  * The one gate for everything that checks a secret: login, password
@@ -57,8 +55,8 @@ export class CredentialThrottle implements OnModuleInit {
   }
 
   async begin(ipAddress: string | undefined, accountKey: string, now = Date.now()): Promise<Attempt> {
-    const address = hash(ipAddress ?? 'unknown');
-    const key = hash(`${ipAddress ?? 'unknown'}|${accountKey}`);
+    const address = sha256Hex(ipAddress ?? 'unknown');
+    const key = sha256Hex(`${ipAddress ?? 'unknown'}|${accountKey}`);
     const wait = Math.max(this.accounts.blockedFor(key, now), this.addresses.blockedFor(address, now));
     if (wait > 0) {
       throw new HttpException(

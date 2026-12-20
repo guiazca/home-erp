@@ -6,17 +6,17 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import * as argon2 from 'argon2';
+import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { InstanceService } from '../instance/instance.service';
 import type { Prisma } from '@prisma/client';
 import { InvitesService } from './invites.service';
 import { newId } from '../shared/id';
+import { sha256Hex } from '../shared/hash';
 import { loadConfig } from '../config/env';
 import { DEFAULT_CATEGORIES } from './default-categories';
 import { CredentialThrottle } from './credential-throttle';
-import { ARGON2_OPTIONS, CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, verifyPassword } from './passwords';
+import { CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, hashPassword, verifyPassword } from './passwords';
 
 /**
  * Autenticação interna com sessões. ADR-0009.
@@ -101,7 +101,7 @@ export class AuthService {
     const refused = input.inviteToken ? null : await this.refusal(this.prisma);
     if (refused) throw new ForbiddenException(refused);
 
-    const passwordHash = await argon2.hash(input.password, ARGON2_OPTIONS);
+    const passwordHash = await hashPassword(input.password);
     const userId = newId();
     let householdId = newId();
 
@@ -269,12 +269,7 @@ export class AuthService {
       user?.passwordHash ??
       '$argon2id$v=19$m=19456,t=2,p=1$c29tZXNhbHRzb21lc2FsdA$0000000000000000000000000000000000000000000';
 
-    let valid = false;
-    try {
-      valid = await argon2.verify(hashToVerify, password);
-    } catch {
-      valid = false;
-    }
+    const valid = await verifyPassword(hashToVerify, password);
 
     if (!user || !valid || !user.isActive) {
       // Mensagem única. Nunca "email não existe" ou "password errada".
@@ -289,7 +284,7 @@ export class AuthService {
 
     // Rehash transparente se os parâmetros mudaram.
     const rehashed =
-      user.hashVersion !== CURRENT_HASH_VERSION ? await argon2.hash(password, ARGON2_OPTIONS) : null;
+      user.hashVersion !== CURRENT_HASH_VERSION ? await hashPassword(password) : null;
 
     const { token, tokenHash } = generateSessionToken();
     const sessionId = newId();
@@ -431,13 +426,5 @@ export function generateSessionToken(): { token: string; tokenHash: string } {
 }
 
 export function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
-}
-
-/** Comparação em tempo constante, para usos futuros de CSRF. */
-export function safeEquals(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
+  return sha256Hex(token);
 }
