@@ -12,7 +12,7 @@ const ACCOUNT = {
   name: 'Conta de entrada',
   household: 'Agregado sintético de entrada',
   email: 'entrada.teste@example.com',
-  password: 'palavra-passe-de-teste-456',
+  password: 'palavra-passe-de-teste-123',
 };
 
 test.beforeAll(() => {

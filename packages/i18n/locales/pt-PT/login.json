@@ -17,7 +17,7 @@
     "householdName": "Nome da casa (opcional)",
     "householdPlaceholder": "Casa Silva",
     "email": "Email",
-    "password": "Palavra-passe"
+    "passwordLabel": "Palavra-passe"
   },
   "passwordHint": "Mínimo de 12 caracteres.",
   "submit": {

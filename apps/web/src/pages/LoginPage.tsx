@@ -140,7 +140,7 @@ export function LoginPage() {
           </div>
 
           <div className="field">
-            <label htmlFor="password">{t('fields.password')}</label>
+            <label htmlFor="password">{t('fields.passwordLabel')}</label>
             <input
               id="password"
               type="password"
