@@ -120,21 +120,30 @@ códigos estáveis com campo e parâmetros. Isto altera o contrato da API, por i
 aprovação explícita (AGENTS.md) e compatibilidade com a forma atual de `errors` por
 campo (ADR-0036, ponto 3).
 
-**Fase 3. Ecrãs, um a um.** Cada PR corresponde a um ecrã e inclui o que foi pedido:
-componentes com Storybook (#5 e ADR-0039), textos migrados para o catálogo, o novo
-visual (ADR-0040 a ADR-0042 e plano 19) e testes de integração desse ecrã.
+**Fase 3. Ecrãs, um a um.** Cada tela passa por estas etapas, por esta ordem, antes
+de se passar à seguinte:
 
-Duas tensões a resolver antes da Fase 3:
+1. **Textos para o i18n.** Os textos visíveis da tela são extraídos para o catálogo
+   pt-PT (ADR-0036), com chaves estáveis, e a tela passa a lê-los pelo i18next. Sem
+   alteração visual nesta etapa.
+2. **Visual com os componentes do Storybook.** A tela passa a usar os componentes da
+   biblioteca (#5, ADR-0039) e o novo visual (ADR-0040 a ADR-0042 e plano 19).
+3. **Testes Playwright da tela.** Percursos da tela a correr contra a aplicação, com
+   dados sintéticos de desenvolvimento. Só depois da etapa 2 estar concluída.
 
-- **Visual e textos no mesmo PR.** Misturar as duas coisas torna a revisão difícil e
-  dificulta isolar uma regressão. Alternativa: um PR por ecrã, com textos primeiro e
-  visual depois, ou o inverso, decidido por ecrã.
-- **Testes de integração por ecrã.** O helper atual (PR #358) só cobre componentes no
-  Storybook. Os testes de ecrã precisam da aplicação com API e base de dados de
-  desenvolvimento. O ADR-0036 diz que a validação integrada em browser ocorre depois
-  dos merges, e a memória do proprietário adia a verificação em browser para o fim.
-  Convém definir quando correm estes testes e com que dados (só dados sintéticos de
-  desenvolvimento, nunca produção).
+Cada tela fecha-se com o seu PR (ou PRs pequenos), só depois de as três etapas estarem
+concluídas. Ordem das telas: a definir pelo proprietário.
+
+Pontos a resolver antes do primeiro ecrã:
+
+- **Ambiente dos testes Playwright.** Os testes de tela precisam da aplicação com API e
+  base de dados de desenvolvimento. O helper atual (PR #358) só cobre componentes no
+  Storybook. Convém definir como se arranca esse ambiente e com que dados (só
+  sintéticos de desenvolvimento, nunca produção).
+- **Validação em browser.** O ADR-0036 diz que a validação integrada em browser ocorre
+  depois dos merges, e a memória do proprietário adia a verificação em browser para o
+  fim. Confirmar se os testes Playwright de cada tela entram já no seu PR ou só no fim
+  do épico.
 
 ## 6. Dependências e estado dos ADR visuais
 
@@ -151,8 +160,8 @@ Duas tensões a resolver antes da Fase 3:
 2. Ordem dos ecrãs: começar por qual? Sugestão: uma página pequena e de baixo risco
    (por exemplo `/perfil` ou `/configuracoes/utilizadores`) para validar o processo
    antes das páginas com muitos textos, como `/importar`.
-3. Um PR por ecrã com textos e visual juntos, ou separados?
-4. Os testes de integração por ecrã correm em cada PR ou só no fim do épico?
+3. Cada tela é um PR só com as três etapas, ou um PR por etapa?
+4. Os testes Playwright de cada tela entram já no PR da tela, ou só no fim do épico?
 5. Os ADR 0040 a 0042 estão aceites? Atualizo o índice se sim.
 
 ## 8. Fora do âmbito deste passo
