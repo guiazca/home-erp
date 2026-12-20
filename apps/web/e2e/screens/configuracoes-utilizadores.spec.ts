@@ -5,7 +5,7 @@ import { resetDevelopmentDatabase } from './reset-database';
 // Starts from an empty development database. The first user is created through
 // the app's own registration and becomes the instance administrator. Synthetic data only.
 
-test.use({ baseURL: process.env.APP_URL ?? 'http://127.0.0.1:5173' });
+test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
 test.describe.configure({ mode: 'serial' });
 
 const ACCOUNT = {
@@ -22,17 +22,23 @@ test.beforeAll(() => {
 test('o administrador fecha e reabre o registo', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Criar a sua casa' })).toBeVisible();
+  await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
   await page.getByLabel('O seu nome').fill(ACCOUNT.name);
   await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
   await page.getByLabel('Email').fill(ACCOUNT.email);
   await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  await page.getByRole('button', { name: 'Criar conta' }).click();
+  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
+    page.getByRole('button', { name: 'Criar conta' }).click(),
+  ]);
 
   await page.goto('/configuracoes/utilizadores');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Configurações › Utilizadores');
+  await expect(page.locator('.page-header h1')).toHaveText('Configurações › Utilizadores');
   await expect(page.getByRole('heading', { name: 'Registo de novos utilizadores' })).toBeVisible();
+  // The schema default keeps registration open (instance_settings.registrationOpen = true).
   await expect(page.getByText('Aberto', { exact: true })).toBeVisible();
+  await expect(page.getByText('Qualquer pessoa que alcance esta aplicação')).toBeVisible();
 
   await page.getByRole('button', { name: 'Fechar o registo' }).click();
   await expect(page.getByText('Fechado', { exact: true })).toBeVisible();
@@ -41,13 +47,17 @@ test('o administrador fecha e reabre o registo', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Abrir o registo' }).click();
   await expect(page.getByText('Aberto', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Fechar o registo' })).toBeVisible();
 });
 
 test('uma falha ao carregar é dita, não mostra um ecrã vazio', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Email').fill(ACCOUNT.email);
   await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
+    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
+  ]);
 
   await page.route('**/api/v1/instance', (route) =>
     route.fulfill({

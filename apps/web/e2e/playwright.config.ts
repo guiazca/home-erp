@@ -12,16 +12,17 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'pnpm dev',
+      // No watch mode: regenerating the Prisma client during a reset would restart it mid-test.
+      command: 'pnpm exec nest start',
       cwd: '../../api',
-      port: 3333,
+      port: Number(process.env.API_PORT ?? 3333),
       reuseExistingServer: true,
       timeout: 120_000,
     },
     {
       command: 'pnpm dev',
       cwd: '..',
-      port: 5173,
+      port: Number(process.env.WEB_PORT ?? 5173),
       reuseExistingServer: true,
       timeout: 120_000,
     },
