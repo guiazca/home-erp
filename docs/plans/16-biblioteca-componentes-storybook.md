@@ -3,7 +3,7 @@
 **Estado:** Storybook local instalado (19/12/2026, [ADR-0043](../decisions/ADR-0043-design-system-storybook-e-acessibilidade.md)).
 `packages/ui` **não existe**, por decisão do ADR. A biblioteca vive em `apps/web/src/ui/`
 (extensão E3, 26/11/2026).
-**Última atualização:** 19/12/2026.
+**Última atualização:** 20/12/2026.
 
 Este documento é o ponto de continuidade das execuções de planeamento. Cada área
 tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
@@ -19,6 +19,7 @@ tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
 | Acessibilidade e testes dos componentes | Diagnóstico feito (10/12/2026); lotes A1 a A8 propostos, nenhum iniciado | [03](../design-system/03-acessibilidade-e-testes.md) | Decisões D-A1 a D-A5 |
 | Integração do Storybook | Instalado (19/12/2026): S0 a S4 e S6; S5 (addon) e S7 (CI) por fazer | [04](../design-system/04-planeamento-storybook.md) | Addon e CI só com aprovação própria |
 | Plano de implementação por lotes | Consolidado (15/12/2026): ordem global em cinco fases, duplicações e dependências | [05](../design-system/05-plano-de-implementacao.md) | Respostas do proprietário por blocos de decisões (secção 2 do 05); lote L1 sem decisão |
+| Necessidades por módulo, filtros e pesquisa | Medido (18 a 20/12/2026): mapa por módulo, padrão de filtros e campos de pesquisa | [07](../design-system/07-necessidades-por-modulo.md) | Decisões D-M1 a D-M4, D-F1 a D-F3; lote F1 só com resposta a D-F2 |
 
 ## 2. Restrições que se aplicam
 
@@ -130,3 +131,11 @@ sem publicação externa, e com ADR quando a decisão for tomada.
   decidir a reposição (D-F1, D-F2). Sem alterações ao código.
   - Próxima área: rever o lote F1 quando houver resposta a D-F2; sem resposta, fechar o
     padrão de pesquisa (campos `type="search"` de Contratos e Ferramentas de cartão).
+- **20/12/2026.** Padrão de pesquisa de texto ([07](../design-system/07-necessidades-por-modulo.md),
+  secção 5.2), sobre `origin/main` `8e83769`. Medidos quatro campos em três ecrãs: dois
+  `type="search"` com `aria-label` (Contratos e Ferramentas de cartão) e um campo de texto com
+  rótulo visível (Transações). Os três pesquisam no servidor e repõem o cursor; nos handlers
+  lidos não há atraso. Recomendação: não criar componente; marcação comum no lote P1, depois de
+  D-F2, e decisão D-F3 sobre o atraso. Sem alterações ao código.
+  - Próxima área: sem resposta a D-F2, D-F3 ou D-M2, não há análise documental nova com valor
+    imediato neste tema; a próxima execução confirma primeiro essas respostas.
