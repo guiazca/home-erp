@@ -16,6 +16,7 @@ import budget from '../locales/pt-PT/budget.json';
 import recurring from '../locales/pt-PT/recurring.json';
 import accounts from '../locales/pt-PT/accounts.json';
 import errors from '../locales/pt-PT/errors.json';
+import errorsVisibility from '../locales/pt-PT/errors-visibility.json';
 import investments from '../locales/pt-PT/investments.json';
 
 /**
@@ -46,6 +47,6 @@ export const resources = {
     recurring,
     accounts,
     investments,
-    errors,
+    errors: { ...errors, ...errorsVisibility },
   },
 } as const;
