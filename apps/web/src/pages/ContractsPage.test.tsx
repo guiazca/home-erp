@@ -95,17 +95,38 @@ describe('ContractsPage', () => {
     expect(calls.find((c) => c.method === 'PATCH')!.body).toMatchObject({ lockInUntil: '2027-03-31', noticePeriodDays: 30, autoRenew: true });
   });
 
-  it('sets the lock-in from a fixed duration and sends the document link', async () => {
+  it('sends a fixed lock-in duration as months, not as a computed date, and the document link', async () => {
     const calls = mockApi({ ...routes, 'PATCH /contracts/c1': { status: 204 } });
     renderWithClient(<ContractsPage me={ME} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     fireEvent.change(screen.getByLabelText('Fidelização'), { target: { value: '12' } });
-    expect(screen.getByLabelText<HTMLInputElement>('Fim da fidelização').value).toBe('2026-12-31');
+    expect(screen.getByLabelText<HTMLInputElement>('Fim da fidelização').disabled).toBe(true);
     fireEvent.change(screen.getByLabelText('Ligação ao documento'), { target: { value: 'https://paperless.example.test/documents/7' } });
     fireEvent.submit(screen.getByLabelText('Nome do contrato').closest('form')!);
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH')).toBe(true));
-    expect(calls.find((c) => c.method === 'PATCH')!.body).toMatchObject({ lockInUntil: '2026-12-31', documentUrl: 'https://paperless.example.test/documents/7' });
+    const body = calls.find((c) => c.method === 'PATCH')!.body as Record<string, unknown>;
+    expect(body).toMatchObject({ lockInMonths: 12, documentUrl: 'https://paperless.example.test/documents/7' });
+    expect(body).not.toHaveProperty('lockInUntil');
+  });
+
+  it('shows the lock-in end the API stored for a fixed duration, and the duration it is', async () => {
+    mockApi({ ...routes, 'GET /contracts': { body: [{ ...contract, lockInUntil: '2026-12-31', lockInMonths: 12 }] } });
+    renderWithClient(<ContractsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    expect(screen.getByLabelText<HTMLSelectElement>('Fidelização').value).toBe('12');
+    expect(screen.getByLabelText<HTMLInputElement>('Fim da fidelização').value).toBe('2026-12-31');
+  });
+
+  it('does not show the stored end of a fixed duration once the start date changes', async () => {
+    mockApi({ ...routes, 'GET /contracts': { body: [{ ...contract, startDate: '2026-01-01', lockInUntil: '2026-12-31', lockInMonths: 12 }] } });
+    renderWithClient(<ContractsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
+    fireEvent.change(screen.getByLabelText('Início'), { target: { value: '2026-03-01' } });
+    expect(screen.getByLabelText<HTMLInputElement>('Fim da fidelização').value).toBe('');
+    expect(screen.getByText('Calculada a partir da data de início ao guardar.')).toBeTruthy();
   });
 
   it('offers Abrir contrato only for web links', async () => {

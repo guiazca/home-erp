@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService, type CreateTransactionInput } from '../ledger/ledger.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { newId } from '../shared/id';
+import { idempotentWrite } from '../shared/idempotent-write';
 import { addDays, endOfMonth, formatIso, parseIso, startOfMonth } from '../shared/dates';
 import { matchTopUps, TOP_UP_MATCH_WINDOW_DAYS } from './benefit-top-up-matching';
 import { add, negate, toDecimal, toMoneyString, moneyText } from '../shared/money';
@@ -152,10 +153,13 @@ export async function assertReversible(
 const settingsOf = (value: Prisma.JsonValue | null): CardSettings =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value) : {};
 
+/** Keys of the card settings kept in `extraIdentifiers`; a patch naming any of them rewrites them. */
+const SETTING_KEYS = ['lastFour', 'expectedTopUpAmount', 'expectedTopUpDay', 'validityAlertDays'] as const;
+
 /** Applies a patch: undefined keeps the value, null or '' removes it. */
 function mergeSettings(current: CardSettings, input: CardInput, currency: string): CardSettings {
   const next: Record<string, unknown> = { ...current };
-  for (const key of ['lastFour', 'expectedTopUpAmount', 'expectedTopUpDay', 'validityAlertDays'] as const) {
+  for (const key of SETTING_KEYS) {
     const value = input[key];
     if (value === undefined) continue;
     if (value === null || value === '') delete next[key];
@@ -190,14 +194,15 @@ export class BenefitCardsService {
     private readonly accounts: AccountsService,
   ) {}
 
-  /** Cards with balances, month activity and per-currency totals. */
   /** The household's civil date, for the defaults of the requests. */
   today(householdId: string): Promise<Date> {
     return householdToday(this.prisma, householdId);
   }
 
+  /** Cards with balances, month activity and per-currency totals. */
   async overview(householdId: string, viewer: Viewer, requested?: Date, holderPersonId?: string) {
-    const reference = requested ?? (await this.today(householdId));
+    const today = await this.today(householdId);
+    const reference = requested ?? today;
     const from = startOfMonth(reference);
     const to = endOfMonth(reference);
     const balances = (await this.accounts.listWithBalances(householdId, viewer)).filter(
@@ -240,7 +245,7 @@ export class BenefitCardsService {
       select: { accountId: true, amount: true, transaction: { select: { benefitValidUntil: true } } },
     });
     const settings = new Map(rows.map((r) => [r.id, settingsOf(r.extraIdentifiers)]));
-    const todayIso = formatIso(await this.today(householdId));
+    const todayIso = formatIso(today);
     const validity = new Map<string, ValiditySummary>();
     for (const card of balances) {
       const loads: ValidityBucket[] = loadLines
@@ -399,10 +404,10 @@ export class BenefitCardsService {
     const cards = [];
 
     for (const account of accounts) {
-      const posted = history.get(`${account.id}|${account.currency}`);
-      const existed = account.openingBalanceDate <= to || posted !== undefined;
+      const postedTotal = history.get(`${account.id}|${account.currency}`);
+      const existed = account.openingBalanceDate <= to || postedTotal !== undefined;
       if (!existed) continue;
-      const closing = toMoneyString(add(account.openingBalance.toString(), posted ?? '0'));
+      const closing = toMoneyString(add(account.openingBalance.toString(), postedTotal ?? '0'));
       const total = power.get(account.currency) ?? { money: '0', benefits: '0' };
       if (account.type !== TYPE) {
         total.money = toMoneyString(add(total.money, closing));
@@ -502,9 +507,7 @@ export class BenefitCardsService {
 
   async update(householdId: string, id: string, input: CardInput, actorId?: string) {
     const card = await this.assertCard(householdId, id);
-    const touchesSettings = [input.lastFour, input.expectedTopUpAmount, input.expectedTopUpDay].some(
-      (v) => v !== undefined,
-    );
+    const touchesSettings = SETTING_KEYS.some((key) => input[key] !== undefined);
     await this.accounts.update(householdId, id, {
       name: input.name,
       notes: input.notes,
@@ -851,23 +854,14 @@ export class BenefitCardsService {
       return { id: found.id, replayed: true };
     };
 
-    const previous = await replay();
-    if (previous) return previous;
-
-    try {
+    return idempotentWrite(replay, async () => {
       const id = await this.prisma.$transaction(async (tx) =>
         this.ledger.createTransaction(await build(tx, key), tx),
       );
       return { id, replayed: false };
-    } catch (error) {
-      // A concurrent request with the same key won the race.
-      const winner = await replay();
-      if (winner) return winner;
-      throw error;
-    }
+    });
   }
 
-  /** A benefit card of THIS household (invariant I1); anything else is "not found". */
   /** Cartão alimentação visível ao utilizador; oculto = 404 (ADR-0046). */
   async assertVisibleCard(householdId: string, id: string, viewer: Viewer): Promise<void> {
     const hidden = await hiddenAccountIds(this.prisma, householdId, viewer);
@@ -878,6 +872,7 @@ export class BenefitCardsService {
     if (!card) throw new NotFoundException('Cartão de benefício não encontrado.');
   }
 
+  /** A benefit card of THIS household (invariant I1); anything else is "not found". */
   private async assertCard(householdId: string, id: string) {
     const card = await this.prisma.financialAccount.findFirst({
       where: { id, householdId, type: TYPE },
