@@ -1,0 +1,33 @@
+{
+  "title": "Relatório anual",
+  "year": "Ano",
+  "downloadCsv": "Descarregar CSV do ano",
+  "loadError": "Não foi possível carregar o relatório.",
+  "empty": "Sem movimentos neste ano.",
+  "income": "Receitas",
+  "grossExpenses": "Despesas brutas",
+  "refunds": "Reembolsos",
+  "expenses": "Despesas líquidas",
+  "net": "Líquido",
+  "previousYear": "Ano anterior: {{value}}",
+  "month": "Mês",
+  "months": {
+    "1": "Jan",
+    "2": "Fev",
+    "3": "Mar",
+    "4": "Abr",
+    "5": "Mai",
+    "6": "Jun",
+    "7": "Jul",
+    "8": "Ago",
+    "9": "Set",
+    "10": "Out",
+    "11": "Nov",
+    "12": "Dez"
+  },
+  "baseSummary": "Resumo na moeda base ({{currency}})",
+  "unconvertedNotice": "{{count}} movimento(s) sem taxa de câmbio válida ficaram de fora deste resumo: {{items}}. Este total não é completo.",
+  "unconvertedItem": "{{currency}} — receitas {{income}}, despesas {{expenses}}",
+  "conversionsIntro": "Conversões com taxas manuais ({{policy}}):",
+  "rateLine": "1 {{from}} = {{rate}} {{to}} (de {{date}}; fonte: {{source}}; {{movements}} movimento(s))"
+}
