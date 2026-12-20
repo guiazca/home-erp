@@ -1,0 +1,37 @@
+{
+  "title": "Regras de categorização",
+  "intro": "Sugerem a categoria quando importa um extrato. Não alteram movimentos já registados.",
+  "match": {
+    "contains": "contém",
+    "startsWith": "começa por",
+    "equals": "é igual a"
+  },
+  "form": {
+    "whenDescription": "Quando a descrição",
+    "text": "Texto",
+    "category": "Categoria",
+    "choose": "Escolher…",
+    "submit": "Criar regra",
+    "submitting": "A criar…"
+  },
+  "empty": {
+    "title": "Ainda não há regras.",
+    "hint": "Corrija a categoria de um movimento em «Transações» e o sistema propõe uma regra."
+  },
+  "table": {
+    "rule": "Regra",
+    "category": "Categoria",
+    "status": "Estado",
+    "active": "Ativa",
+    "inactive": "Desativada",
+    "enable": "Ativar",
+    "disable": "Desativar",
+    "delete": "Apagar",
+    "deleteLabel": "Apagar a regra «{{pattern}}»"
+  },
+  "confirmDelete": {
+    "title": "Apagar a regra «{{pattern}}»?",
+    "confirm": "Apagar regra",
+    "body": "As transações já registadas não são alteradas."
+  }
+}

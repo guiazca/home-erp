@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError, type CategorizationRule, type Category, type Me } from '../lib/api';
-import { ConfirmDialog, ErrorAlert, QueryState, UnsavedChangesGuard, useIsDirty } from '../ui';
+import { Alert, Badge, Button, ConfirmDialog, EmptyState, ErrorAlert, QueryState, SelectField, TextField, UnsavedChangesGuard, useIsDirty } from '../ui';
 import { canWrite } from '../lib/permissions';
 
-const MATCH_LABELS: Record<CategorizationRule['matchType'], string> = {
-  CONTAINS: 'contém',
-  STARTS_WITH: 'começa por',
-  EQUALS: 'é igual a',
+const MATCH_KEYS: Record<CategorizationRule['matchType'], string> = {
+  CONTAINS: 'match.contains',
+  STARTS_WITH: 'match.startsWith',
+  EQUALS: 'match.equals',
 };
 
 /**
@@ -16,6 +17,7 @@ const MATCH_LABELS: Record<CategorizationRule['matchType'], string> = {
  * primeira regra que corresponde.
  */
 export function RulesPage({ me }: { me: Me }) {
+  const { t } = useTranslation('rules');
   const queryClient = useQueryClient();
   const writable = canWrite(me);
   const ruleList = useQuery<CategorizationRule[]>({
@@ -58,77 +60,59 @@ export function RulesPage({ me }: { me: Me }) {
   return (
     <>
       <div className="page-header">
-        <h1>Regras de categorização</h1>
+        <h1>{t('title')}</h1>
       </div>
-      <p className="muted small" style={{ marginTop: 0 }}>
-        Sugerem a categoria quando importa um extrato. Não alteram movimentos já registados.
-      </p>
+      <p className="muted small flush">{t('intro')}</p>
       <ErrorAlert error={categoriesError} />
-      {failure && (
-        <div className="alert alert--error" role="alert">
-          {failure.problem.detail ?? failure.problem.title}
-        </div>
-      )}
+      {failure && <Alert>{failure.problem.detail ?? failure.problem.title}</Alert>}
 
       {writable && (
         <>
           <UnsavedChangesGuard dirty={dirty} />
-        <form
-          className="card"
-          onSubmit={(e) => {
-            e.preventDefault();
-            create.mutate();
-          }}
-      >
-        <div className="form-row">
-          <div className="field">
-            <label htmlFor="rule-type">Quando a descrição</label>
-            <select id="rule-type" value={matchType} onChange={(e) => setMatchType(e.target.value as CategorizationRule['matchType'])}>
-              {Object.entries(MATCH_LABELS).map(([v, l]) => (
-                <option key={v} value={v}>
-                  {l}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="rule-pattern">Texto</label>
-            <input id="rule-pattern" value={pattern} minLength={3} required onChange={(e) => setPattern(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="rule-category">Categoria</label>
-            <select id="rule-category" value={categoryId} required onChange={(e) => setCategoryId(e.target.value)}>
-              <option value="">Escolher…</option>
-              {leaf.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.path}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <button type="submit" disabled={create.isPending}>
-          {create.isPending ? 'A criar…' : 'Criar regra'}
-        </button>
-      </form>
+          <form
+            className="card"
+            onSubmit={(e) => {
+              e.preventDefault();
+              create.mutate();
+            }}
+          >
+            <div className="form-row">
+              <SelectField label={t('form.whenDescription')} value={matchType} onChange={(v) => setMatchType(v as CategorizationRule['matchType'])}>
+                {(Object.keys(MATCH_KEYS) as CategorizationRule['matchType'][]).map((v) => (
+                  <option key={v} value={v}>
+                    {t(MATCH_KEYS[v])}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField label={t('form.text')} value={pattern} minLength={3} required onChange={setPattern} />
+              <SelectField label={t('form.category')} value={categoryId} required onChange={setCategoryId}>
+                <option value="">{t('form.choose')}</option>
+                {leaf.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.path}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+            <Button type="submit" busy={create.isPending} busyLabel={t('form.submitting')}>
+              {t('form.submit')}
+            </Button>
+          </form>
         </>
       )}
 
       {!rules ? (
         <QueryState query={ruleList}>{() => null}</QueryState>
       ) : rules.length === 0 ? (
-        <div className="card empty" style={{ marginTop: 'var(--space-4)' }}>
-          <p>Ainda não há regras.</p>
-          <p className="small">Corrija a categoria de um movimento em «Transações» e o sistema propõe uma regra.</p>
-        </div>
+        <EmptyState title={t('empty.title')}>{t('empty.hint')}</EmptyState>
       ) : (
-        <div className="card table-wrap" style={{ marginTop: 'var(--space-4)' }}>
+        <div className="card table-wrap section-gap-sm">
           <table>
             <thead>
               <tr>
-                <th>Regra</th>
-                <th>Categoria</th>
-                <th>Estado</th>
+                <th>{t('table.rule')}</th>
+                <th>{t('table.category')}</th>
+                <th>{t('table.status')}</th>
                 <th />
               </tr>
             </thead>
@@ -136,23 +120,21 @@ export function RulesPage({ me }: { me: Me }) {
               {rules.map((r) => (
                 <tr key={r.id}>
                   <td>
-                    {MATCH_LABELS[r.matchType]} <strong>«{r.pattern}»</strong>
+                    {t(MATCH_KEYS[r.matchType])} <strong>«{r.pattern}»</strong>
                   </td>
                   <td>{r.category.path}</td>
                   <td>
-                    <span className={`badge ${r.isActive ? 'badge--positive' : 'badge--neutral'}`}>
-                      {r.isActive ? 'Ativa' : 'Desativada'}
-                    </span>
+                    <Badge tone={r.isActive ? 'positive' : 'neutral'}>{r.isActive ? t('table.active') : t('table.inactive')}</Badge>
                   </td>
                   <td className="num">
                     {writable && (
                       <>
-                        <button className="secondary" onClick={() => toggle.mutate(r)}>
-                          {r.isActive ? 'Desativar' : 'Ativar'}
-                        </button>{' '}
-                        <button className="secondary" aria-label={`Apagar a regra «${r.pattern}»`} onClick={() => setDeleting(r)}>
-                          Apagar
-                        </button>
+                        <Button variant="secondary" onClick={() => toggle.mutate(r)}>
+                          {r.isActive ? t('table.disable') : t('table.enable')}
+                        </Button>{' '}
+                        <Button variant="secondary" aria-label={t('table.deleteLabel', { pattern: r.pattern })} onClick={() => setDeleting(r)}>
+                          {t('table.delete')}
+                        </Button>
                       </>
                     )}
                   </td>
@@ -164,8 +146,8 @@ export function RulesPage({ me }: { me: Me }) {
       )}
       {deleting && (
         <ConfirmDialog
-          title={`Apagar a regra «${deleting.pattern}»?`}
-          confirmLabel="Apagar regra"
+          title={t('confirmDelete.title', { pattern: deleting.pattern })}
+          confirmLabel={t('confirmDelete.confirm')}
           danger
           onCancel={() => setDeleting(null)}
           onConfirm={() => {
@@ -174,7 +156,7 @@ export function RulesPage({ me }: { me: Me }) {
             remove.mutate(rule);
           }}
         >
-          <p>As transações já registadas não são alteradas.</p>
+          <p>{t('confirmDelete.body')}</p>
         </ConfirmDialog>
       )}
     </>

@@ -1,5 +1,6 @@
 import settings from '../locales/pt-PT/settings.json';
 import common from '../locales/pt-PT/common.json';
+import rules from '../locales/pt-PT/rules.json';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
@@ -13,5 +14,6 @@ export const resources = {
   'pt-PT': {
     settings,
     common,
+    rules,
   },
 } as const;
