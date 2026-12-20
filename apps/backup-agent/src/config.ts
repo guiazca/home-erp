@@ -51,6 +51,14 @@ export function parseDestinations(raw: string | undefined): Destination[] {
   });
 }
 
+/** A number from the environment, or a clear startup error: a typo must not become NaN. */
+function numberFrom(name: string, raw: string | undefined, fallback: number, min: number): number {
+  if (raw === undefined || raw === "") return fallback;
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < min) throw new Error(`${name} inválido: «${raw}».`);
+  return value;
+}
+
 /** A value that is not a positive number would make the wait endless or empty. */
 function positive(raw: string | undefined, fallback: number): number {
   const value = Number(raw);
@@ -67,7 +75,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AgentConfig {
   };
   return {
     host: env.BACKUP_AGENT_HOST ?? '0.0.0.0',
-    port: Number(env.BACKUP_AGENT_PORT ?? 4444),
+    port: numberFrom("BACKUP_AGENT_PORT", env.BACKUP_AGENT_PORT, 4444, 1),
     token,
     destinations: parseDestinations(env.BACKUP_DESTINATIONS),
     stateDir: env.BACKUP_STATE_DIR ?? '/data/agent',
@@ -83,7 +91,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AgentConfig {
     },
     requireMount: env.BACKUP_REQUIRE_MOUNT !== 'false',
     appVersion: env.HOME_ERP_VERSION ?? 'unknown',
-    maintenanceSettleMs: Number(env.MAINTENANCE_SETTLE_MS ?? 3000),
+    maintenanceSettleMs: numberFrom("MAINTENANCE_SETTLE_MS", env.MAINTENANCE_SETTLE_MS, 3000, 0),
     apiUrl: (env.BACKUP_API_URL || 'http://api:3333').replace(/\/+$/, ''),
     drainTimeoutMs: positive(env.MAINTENANCE_DRAIN_TIMEOUT_MS, 60_000),
   };

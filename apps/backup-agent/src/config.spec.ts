@@ -40,6 +40,9 @@ describe('loadConfig', () => {
   it('carrega com os mínimos', () => {
     expect(loadConfig(base).pg.database).toBe('d');
   });
+  it.each([["BACKUP_AGENT_PORT", "x"], ["MAINTENANCE_SETTLE_MS", "abc"], ["MAINTENANCE_SETTLE_MS", "-5"]])("recusa %s = %j (valor que não é um número válido)", (name, raw) => {
+    expect(() => loadConfig({ ...base, [name]: raw })).toThrow(new RegExp(name));
+  });
   it('recusa token curto ou em falta', () => {
     expect(() => loadConfig({ ...base, BACKUP_AGENT_TOKEN: 'curto' })).toThrow(/TOKEN/);
     expect(() => loadConfig({ ...base, BACKUP_AGENT_TOKEN: undefined })).toThrow(/TOKEN/);
