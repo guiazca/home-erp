@@ -27,6 +27,8 @@ afterAll(async () => {
 });
 
 const day = (s: string) => new Date(`${s}T00:00:00.000Z`);
+/** The household's own owner sees every account, so these calls test the household boundary only. */
+const OWNER = { role: 'OWNER', personId: null };
 const MAPPING = { date: 'date', description: 'description', amount: 'amount' };
 
 /** One household with a checking account, a manual expense and an uploaded statement. */
@@ -67,7 +69,7 @@ describe('a second household cannot reach the imports of the first (isolation)',
     const A = await world('ISO-PREVIEW-A');
     const B = await makeHousehold(prisma, 'ISO-PREVIEW-B');
 
-    await expect(imports.getPreview(B.householdId, A.batchId)).rejects.toThrow('Importação não encontrada.');
+    await expect(imports.getPreview(B.householdId, A.batchId, OWNER)).rejects.toThrow('Importação não encontrada.');
   });
 
   it('confirming another household’s batch is refused and creates nothing in either household', async () => {
@@ -137,13 +139,13 @@ describe('a second household cannot reach the imports of the first (isolation)',
     const A = await world('ISO-LIST-A');
     const B = await makeHousehold(prisma, 'ISO-LIST-B');
 
-    const listedB = await imports.list(B.householdId);
+    const listedB = await imports.list(B.householdId, OWNER);
     expect(listedB.items.map((b) => b.id)).not.toContain(A.batchId);
 
-    const viaCursor = await imports.list(B.householdId, { cursor: A.batchId });
+    const viaCursor = await imports.list(B.householdId, OWNER, { cursor: A.batchId });
     expect(viaCursor).toEqual({ items: [], nextCursor: null });
 
-    const listedA = await imports.list(A.householdId);
+    const listedA = await imports.list(A.householdId, OWNER);
     expect(listedA.items.map((b) => b.id)).toContain(A.batchId);
   });
 });
