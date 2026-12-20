@@ -21,6 +21,7 @@ import { DocumentInboxModule } from './documents/document-inbox.module';
 import { CategorizationModule } from './categorization/categorization.module';
 import { TransfersModule } from './transfers/transfers.module';
 import { ContractsModule } from './contracts/contracts.module';
+import { AttachmentsModule } from './attachments/attachments.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { PeopleModule } from './people/people.module';
 import { RefundsModule } from './refunds/refunds.module';
@@ -54,6 +55,7 @@ import { CorrelationMiddleware } from './http/correlation.middleware';
     BudgetsModule,
     InvestmentsModule,
     ContractsModule,
+    AttachmentsModule,
     BenefitCardsModule,
     ProvidersModule,
     PeopleModule,

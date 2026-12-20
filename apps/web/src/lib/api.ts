@@ -335,6 +335,9 @@ export interface InboxItem {
   financialImpact: string | null;
   currency: string | null;
   status: string;
+  /** Motivo escolhido pelo utilizador para uma divergência (issue #286). */
+  answer: string | null;
+  answeredAt: string | null;
   snoozedUntil: string | null;
   createdAt: string;
   subject: { type: string; id: string | null } | null;
@@ -758,6 +761,52 @@ export interface BillHistoryItem {
   /** Money returned on this bill: still to explain, or already decided. */
   pendingSettlement?: string;
   hasSettlement?: boolean;
+}
+
+/** Histórico de consumo normalizado por dia (issue #285). Valores como strings da API. */
+export interface ConsumptionBill {
+  id: string;
+  periodStart: string;
+  periodEnd: string;
+  periodDays: number;
+  currency: string;
+  unit: string | null;
+  readingKind: 'ACTUAL' | 'ESTIMATED' | null;
+  totalAmount: string;
+  consumption: string | null;
+  dailyConsumption: string | null;
+  dailyAmount: string;
+  taxAmount: string | null;
+  consumptionCharge: string | null;
+  unitPriceNet: string | null;
+}
+
+export interface ConsumptionYear {
+  year: number;
+  unit: string | null;
+  bills: number;
+  coveredDays: number;
+  consumption: string | null;
+  amount: string;
+  actualBills: number;
+  estimatedBills: number;
+  unknownBills: number;
+}
+
+export interface ConsumptionComparison {
+  fromBillId: string;
+  toBillId: string;
+  unit: string | null;
+  dailyChangePercent: string | null;
+  conclusive: boolean;
+  reason: string | null;
+}
+
+export interface ConsumptionSeries {
+  truncated: boolean;
+  bills: ConsumptionBill[];
+  years: ConsumptionYear[];
+  comparisons: ConsumptionComparison[];
 }
 
 export interface BillSettlementDetail {

@@ -1,8 +1,8 @@
 import { householdToday } from '../shared/household-today';
 import { Body, Controller, Get, Injectable, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
-import { IsEnum, IsOptional, IsString, Length } from 'class-validator';
+import { IsEnum, IsIn, IsOptional, IsString, Length } from 'class-validator';
 import type { Prisma } from '@prisma/client';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecurringService } from '../recurring/recurring.service';
 import { ContractAuditService } from '../contracts/contract-audit.service';
@@ -122,6 +122,8 @@ export class InboxService {
         : null,
       currency: item.currency,
       status: item.status,
+      answer: item.answer,
+      answeredAt: item.answeredAt ? item.answeredAt.toISOString() : null,
       snoozedUntil: item.snoozedUntil ? formatIso(item.snoozedUntil) : null,
       createdAt: item.createdAt.toISOString(),
       subject: item.subjectType ? { type: item.subjectType, id: item.subjectId } : null,
@@ -171,14 +173,79 @@ export class InboxService {
     const item = await this.prisma.reviewItem.findFirst({ where: { id, householdId } });
     if (!item) throw new NotFoundException('Item não encontrado.');
 
-    return this.prisma.reviewItem.update({
-      where: { id },
-      data: {
-        status: action,
-        resolvedAt: new Date(),
-        resolvedBy: actorId,
-        resolution,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.reviewItem.update({
+        where: { id },
+        data: {
+          status: action,
+          resolvedAt: new Date(),
+          resolvedBy: actorId,
+          resolution,
+        },
+      });
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: `inbox.${action.toLowerCase()}`,
+          entityType: 'ReviewItem',
+          entityId: id,
+          reason: resolution ?? null,
+        },
+      });
+      return updated;
+    });
+  }
+
+  /**
+   * Guarda o motivo que o utilizador escolheu para uma divergência. Fica auditado e
+   * não toca no débito, na fatura, no contrato nem nos montantes. «Não sei» deixa o
+   * alerta aberto: a investigação continua.
+   */
+  async answer(householdId: string, id: string, answer: ReviewAnswer, note: string | undefined, actorId: string) {
+    const why = note?.trim() || null;
+    if (answer === 'OTHER' && !why) {
+      throw new BadRequestException('Indique o motivo em texto livre.');
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const item = await tx.reviewItem.findFirst({
+        where: { id, householdId },
+        select: { id: true, discrepancyId: true, status: true },
+      });
+      if (!item) throw new NotFoundException('Item não encontrado.');
+      if (!item.discrepancyId) {
+        throw new BadRequestException('Só um alerta de divergência pede o motivo.');
+      }
+      if (item.status !== 'OPEN' && item.status !== 'SNOOZED') {
+        throw new BadRequestException('Este alerta já está fechado.');
+      }
+
+      const keepsOpen = answer === 'DONT_KNOW';
+      const now = new Date();
+      // Conditional on the status read above: a concurrent resolve is not overwritten.
+      const { count } = await tx.reviewItem.updateMany({
+        where: { id, householdId, status: { in: ['OPEN', 'SNOOZED'] } },
+        data: keepsOpen
+          ? { answer, answeredAt: now, resolution: why }
+          : { answer, answeredAt: now, status: 'RESOLVED', resolvedAt: now, resolvedBy: actorId, resolution: why },
+      });
+      if (count === 0) throw new ConflictException('Este alerta foi alterado entretanto. Atualize e tente de novo.');
+
+      await tx.auditEvent.create({
+        data: {
+          id: newId(),
+          householdId,
+          actorType: 'HUMAN',
+          actorId,
+          action: 'inbox.answered',
+          entityType: 'ReviewItem',
+          entityId: id,
+          reason: why ? `${answer}: ${why}` : answer,
+        },
+      });
+      return { id, answer, status: keepsOpen ? item.status : 'RESOLVED' };
     });
   }
 
@@ -333,6 +400,23 @@ export class SnoozeDto {
   @IsCivilDate() until!: string;
 }
 
+/** Motivos que o utilizador pode escolher para uma divergência (issue #286). */
+export const REVIEW_ANSWERS = [
+  'CONTRACT_CHANGE',
+  'HIGHER_CONSUMPTION',
+  'UNDUE_CHARGE',
+  'PERIOD_SETTLEMENT',
+  'EXCEPTIONAL_EXPENSE',
+  'DONT_KNOW',
+  'OTHER',
+] as const;
+export type ReviewAnswer = (typeof REVIEW_ANSWERS)[number];
+
+export class AnswerDto {
+  @IsIn(REVIEW_ANSWERS) answer!: ReviewAnswer;
+  @IsOptional() @IsString() @Length(0, 500) note?: string;
+}
+
 @Controller('inbox')
 export class InboxController {
   constructor(private readonly inbox: InboxService) {}
@@ -375,6 +459,16 @@ export class InboxController {
   ) {
     await this.inbox.assertItemVisible(householdId, id, auth);
     return this.inbox.resolve(householdId, id, dto.action, dto.resolution, auth.userId);
+  }
+
+  @Patch(':id/answer')
+  answer(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: AnswerDto,
+  ) {
+    return this.inbox.answer(householdId, id, dto.answer, dto.note, auth.userId);
   }
 
   @Patch(':id/snooze')
