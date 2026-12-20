@@ -56,5 +56,6 @@ export const resources = {
     utilities,
     backup,
     benefits,
+    contracts,
   },
 } as const;
