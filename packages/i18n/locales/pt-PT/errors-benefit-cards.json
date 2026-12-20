@@ -1,0 +1,16 @@
+{
+  "BENEFIT_PURCHASE_NOT_ON_CARD": "Compra não encontrada neste cartão.",
+  "BENEFIT_PURCHASE_NOT_REFUNDABLE": "Só uma compra ativa pode ser estornada.",
+  "BENEFIT_REFUND_BEFORE_PURCHASE": "O estorno não pode ser anterior à compra.",
+  "BENEFIT_TOP_UP_NOT_POSITIVE": "O carregamento previsto tem de ser maior do que zero.",
+  "BENEFIT_WARNING_WINDOW_RANGE": "A janela de aviso tem de ser um número inteiro de dias, entre 0 e 365.",
+  "BENEFIT_NAME_EMPTY": "O nome não pode estar vazio.",
+  "BENEFIT_OTHER_PAYMENT_TOO_HIGH": "O valor pago por outro meio tem de ser inferior ao total da compra.",
+  "BENEFIT_CATEGORY_NOT_FOUND": "Categoria não encontrada.",
+  "BENEFIT_PURCHASE_ONE_EXPENSE_CATEGORY": "Uma compra só pode ter uma categoria de despesa.",
+  "BENEFIT_ACCOUNT_NOT_FOUND": "Conta não encontrada.",
+  "BENEFIT_OTHER_PAYMENT_KIND": "O outro meio de pagamento tem de ser uma conta bancária ou dinheiro.",
+  "BENEFIT_CARD_NOT_FOUND": "Cartão de benefício não encontrado.",
+  "BENEFIT_AMOUNT_NOT_POSITIVE": "{{label}} tem de ser maior do que zero.",
+  "BENEFIT_PAYMENT_CURRENCY": "As duas partes do pagamento têm de ser em {{currency}}."
+}
