@@ -1,11 +1,12 @@
 import type { AssignableRole } from './access-roles';
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { InstanceService } from '../instance/instance.service';
 import { assertPerson } from '../people/assert-person';
 import { newId } from '../shared/id';
+import { sha256Hex } from '../shared/hash';
 import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { CredentialThrottle, type Attempt } from './credential-throttle';
 
@@ -15,7 +16,7 @@ export const MAX_INVITE_DAYS = 30;
 /** One message for unknown, used, revoked and expired: a token reveals nothing. */
 const INVALID = 'Este convite não é válido. Peça um novo a quem o convidou.';
 
-export const hashInvite = (token: string): string => createHash('sha256').update(token).digest('hex');
+export const hashInvite = (token: string): string => sha256Hex(token);
 
 const usable = (now: Date) => ({ acceptedAt: null, revokedAt: null, expiresAt: { gt: now } });
 
