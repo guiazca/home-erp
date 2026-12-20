@@ -176,16 +176,16 @@ export class BillsService {
     const provider = await this.prisma.provider.findFirst({
       where: { id: input.providerId, householdId },
     });
-    if (!provider) throw new NotFoundException('Fornecedor não encontrado.');
+    if (!provider) throw new NotFoundException({ message: 'Fornecedor não encontrado.', messageCode: 'BILL_PROVIDER_NOT_FOUND' });
     if (provider.isActive === false) {
-      throw new BadRequestException('O fornecedor está arquivado. Reative-o para registar faturas.');
+      throw new BadRequestException({ message: 'O fornecedor está arquivado. Reative-o para registar faturas.', messageCode: 'BILL_PROVIDER_ARCHIVED' });
     }
 
     assertCurrencyPrecision(input.totalAmount, input.currency, 'totalAmount');
     for (const line of input.lines ?? []) assertCurrencyPrecision(line.amount, input.currency, 'lines.amount');
 
     if (input.periodEnd < input.periodStart) {
-      throw new BadRequestException('O fim do período faturado não pode ser anterior ao início.');
+      throw new BadRequestException({ message: 'O fim do período faturado não pode ser anterior ao início.', messageCode: 'BILL_PERIOD_INVERTED' });
     }
 
     // The contract must belong to this household (invariant I1), to this provider
@@ -195,12 +195,12 @@ export class BillsService {
         where: { id: input.contractId, householdId },
         select: { providerId: true, currency: true },
       });
-      if (!contract) throw new NotFoundException('Contrato não encontrado.');
+      if (!contract) throw new NotFoundException({ message: 'Contrato não encontrado.', messageCode: 'BILL_CONTRACT_NOT_FOUND' });
       if (contract.providerId !== input.providerId) {
-        throw new BadRequestException('O contrato pertence a outro fornecedor.');
+        throw new BadRequestException({ message: 'O contrato pertence a outro fornecedor.', messageCode: 'BILL_CONTRACT_OTHER_PROVIDER' });
       }
       if (contract.currency !== input.currency.toUpperCase()) {
-        throw new BadRequestException(`A moeda da fatura tem de ser a do contrato (${contract.currency}).`);
+        throw new BadRequestException({ message: `A moeda da fatura tem de ser a do contrato (${contract.currency}).`, messageCode: 'BILL_CURRENCY_MISMATCH', messageParams: { currency: contract.currency } });
       }
     }
 
@@ -221,7 +221,7 @@ export class BillsService {
           SELECT "providerId", currency::text AS currency FROM contracts
           WHERE id = ${input.contractId}::uuid AND "householdId" = ${householdId}::uuid FOR SHARE`;
         if (!locked || locked.providerId !== input.providerId || locked.currency !== input.currency.toUpperCase()) {
-          throw new BadRequestException('O contrato foi alterado entretanto. Atualize e tente de novo.');
+          throw new BadRequestException({ message: 'O contrato foi alterado entretanto. Atualize e tente de novo.', messageCode: 'BILL_CONTRACT_CHANGED_CONCURRENTLY' });
         }
       }
 
@@ -371,7 +371,7 @@ export class BillsService {
       where: { id: currentBillId, householdId },
       include: { lines: true, provider: { select: { name: true } } },
     });
-    if (!current) throw new NotFoundException('Fatura não encontrada.');
+    if (!current) throw new NotFoundException({ message: 'Fatura não encontrada.', messageCode: 'BILL_NOT_FOUND' });
 
     const previous = previousBillId
       ? await this.prisma.bill.findFirst({
@@ -395,9 +395,9 @@ export class BillsService {
         });
 
     if (previousBillId) {
-      if (!previous) throw new NotFoundException('Fatura anterior não encontrada.');
+      if (!previous) throw new NotFoundException({ message: 'Fatura anterior não encontrada.', messageCode: 'BILL_PREVIOUS_NOT_FOUND' });
       if (previous.providerId !== current.providerId || previous.currency !== current.currency) {
-        throw new BadRequestException('Só se comparam faturas do mesmo fornecedor e na mesma moeda.');
+        throw new BadRequestException({ message: 'Só se comparam faturas do mesmo fornecedor e na mesma moeda.', messageCode: 'BILL_COMPARE_MISMATCH' });
       }
     }
 

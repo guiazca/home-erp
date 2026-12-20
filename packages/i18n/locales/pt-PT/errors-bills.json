@@ -1,0 +1,12 @@
+{
+  "BILL_PROVIDER_NOT_FOUND": "Fornecedor não encontrado.",
+  "BILL_PROVIDER_ARCHIVED": "O fornecedor está arquivado. Reative-o para registar faturas.",
+  "BILL_PERIOD_INVERTED": "O fim do período faturado não pode ser anterior ao início.",
+  "BILL_CONTRACT_NOT_FOUND": "Contrato não encontrado.",
+  "BILL_CONTRACT_OTHER_PROVIDER": "O contrato pertence a outro fornecedor.",
+  "BILL_CONTRACT_CHANGED_CONCURRENTLY": "O contrato foi alterado entretanto. Atualize e tente de novo.",
+  "BILL_NOT_FOUND": "Fatura não encontrada.",
+  "BILL_PREVIOUS_NOT_FOUND": "Fatura anterior não encontrada.",
+  "BILL_COMPARE_MISMATCH": "Só se comparam faturas do mesmo fornecedor e na mesma moeda.",
+  "BILL_CURRENCY_MISMATCH": "A moeda da fatura tem de ser a do contrato ({{currency}})."
+}
