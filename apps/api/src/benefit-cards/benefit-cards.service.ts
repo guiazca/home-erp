@@ -5,7 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { LedgerService, type CreateTransactionInput } from '../ledger/ledger.service';
 import { AccountsService } from '../accounts/accounts.service';
 import { newId } from '../shared/id';
-import { endOfMonth, formatIso, startOfMonth } from '../shared/dates';
+import { addDays, endOfMonth, formatIso, parseIso, startOfMonth } from '../shared/dates';
+import { matchTopUps, TOP_UP_MATCH_WINDOW_DAYS } from './benefit-top-up-matching';
 import { add, negate, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
 import { validityOfBalance, type ValidityBucket, type ValiditySummary } from './benefit-expiry';
@@ -604,6 +605,79 @@ export class BenefitCardsService {
     });
 
     return { cardId: id, currency: card.currency, movements: rows.reverse() };
+  }
+
+  /**
+   * Read-only: for each top-up of this card, the bank movements that could be its
+   * source (issue #288). Candidates are bank-side TRANSFER outflows in the same
+   * currency, from accounts that are not benefit cards, within the match window.
+   * Nothing is linked or written here.
+   */
+  async topUpMatches(householdId: string, id: string) {
+    const card = await this.assertCard(householdId, id);
+
+    const topUpRows = await this.prisma.transaction.findMany({
+      where: {
+        householdId,
+        kind: 'BENEFIT_LOAD',
+        status: { not: 'CANCELLED' },
+        postings: { some: { accountId: id } },
+      },
+      select: {
+        id: true,
+        date: true,
+        postings: { where: { accountId: id }, select: { amount: true } },
+      },
+    });
+    const topUps = topUpRows.map((t) => ({
+      id: t.id,
+      date: formatIso(t.date),
+      amount: t.postings[0]?.amount.toString() ?? '0',
+      currency: card.currency,
+    }));
+    if (topUps.length === 0) return { cardId: id, currency: card.currency, matches: [] };
+
+    const days = topUps.map((t) => parseIso(t.date).getTime());
+    const from = addDays(new Date(Math.min(...days)), -TOP_UP_MATCH_WINDOW_DAYS);
+    const to = addDays(new Date(Math.max(...days)), TOP_UP_MATCH_WINDOW_DAYS);
+
+    const outflowRows = await this.prisma.posting.findMany({
+      where: {
+        amount: { lt: 0 },
+        currency: card.currency,
+        account: { householdId, type: { not: TYPE } },
+        transaction: {
+          householdId,
+          kind: 'TRANSFER',
+          status: { not: 'CANCELLED' },
+          date: { gte: from, lte: to },
+        },
+      },
+      select: {
+        amount: true,
+        transaction: {
+          select: {
+            id: true,
+            date: true,
+            postings: { select: { accountId: true } },
+          },
+        },
+      },
+    });
+
+    const outflows = outflowRows.map((p) => ({
+      transactionId: p.transaction.id,
+      date: formatIso(p.transaction.date),
+      amount: p.amount.abs().toString(),
+      currency: card.currency,
+      alreadyLoadsCard: p.transaction.postings.some((q) => q.accountId === id),
+    }));
+
+    const matches = matchTopUps(topUps, outflows).map((m) => ({
+      topUpId: m.topUpId,
+      suggestions: m.suggestions,
+    }));
+    return { cardId: id, currency: card.currency, matches };
   }
 
   /** Confirmed top-up. Neither free income nor expense. */
