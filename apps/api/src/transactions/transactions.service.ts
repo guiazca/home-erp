@@ -7,6 +7,7 @@ import { RefundsService } from '../refunds/refunds.service';
 import { expenseAmounts, AMOUNTS_SELECT } from '../refunds/refund-amounts';
 import { statementOutstanding } from '../cards/statement-math';
 import { newId } from '../shared/id';
+import { idempotentWrite } from '../shared/idempotent-write';
 import { assertPerson } from '../people/assert-person';
 import { closeDebitAlerts } from '../contracts/debit-alerts';
 import { releaseCharge } from '../recurring/charge-alerts';
@@ -307,12 +308,9 @@ export class TransactionsService {
       };
     };
 
-    const previous = await replay();
-    if (previous) return previous;
-    assertCurrencyPrecision(input.amount, card.currency, 'amount');
-
-    try {
-      return await this.prisma.$transaction(async (tx) => {
+    return idempotentWrite(replay, async () => {
+      assertCurrencyPrecision(input.amount, card.currency, 'amount');
+      return this.prisma.$transaction(async (tx) => {
         await this.assertCategoryType(tx, householdId, input.categoryId, 'INCOME');
         let linkAmount: Prisma.Decimal | undefined;
         if (input.purchaseTransactionId) {
@@ -365,12 +363,7 @@ export class TransactionsService {
           replayed: false,
         };
       });
-    } catch (error) {
-      // A concurrent request with the same key won the race.
-      const winner = await replay();
-      if (winner) return winner;
-      throw error;
-    }
+    });
   }
 
   // -------------------------------------------------------------------------
@@ -434,12 +427,12 @@ export class TransactionsService {
       throw new BadRequestException('A taxa de câmbio tem de ser maior do que zero.');
     }
 
-    // Check for idempotent replay BEFORE the main transaction
-    const receivedAmt = isCrossCurrency ? input.receivedAmount! : input.amount;
-    const expectedAccountLines: Array<[string, string]> = [
-      [input.fromAccountId, negate(input.amount).toString()],
-      [input.toAccountId, receivedAmt],
-    ];
+    // Check for idempotent replay BEFORE the main transaction. The expected lines come
+    // from the same builder as the write: a stored transfer with a fee or a second
+    // currency holds more account lines than the request states.
+    const expectedAccountLines = this.transferPostings(input, isCrossCurrency)
+      .filter((p) => p.accountId)
+      .map((p) => [p.accountId!, p.amount] as [string, string]);
     const replay = () =>
       this.findIdempotentTransaction(householdId, input.idempotencyKey, 'TRANSFER', input.date, expectedAccountLines);
     if (input.idempotencyKey) {
@@ -507,7 +500,7 @@ export class TransactionsService {
       // the same day creates its own (was: unique violation → HTTP 409).
       const fromCurrency = input.currency.toUpperCase();
       const toCurrency = input.receivedCurrency!.toUpperCase();
-      const effective = new Prisma.Decimal(input.exchangeRate);
+      const effective = toDecimal(input.exchangeRate);
       const rate = await tx.exchangeRate.upsert({
         where: {
           fromCurrency_toCurrency_rateDate_source_rate: {
@@ -531,6 +524,35 @@ export class TransactionsService {
       exchangeRateId = rate.id;
     }
 
+    const postings = this.transferPostings(input, isCrossCurrency, exchangeRateId);
+
+    const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
+
+    const id = await this.ledger.createTransaction(
+      {
+        householdId,
+        kind: 'TRANSFER',
+        description: input.description,
+        date: input.date,
+        notes: input.notes,
+        actorId,
+        idempotencyKey: namespacedKey,
+        postings,
+      },
+      tx,
+    );
+    return { id };
+  }
+
+  /**
+   * Linhas de livro de uma transferência. A escrita e o replay da chave de
+   * idempotência usam esta função: se divergirem, um pedido repetido dá 409.
+   */
+  private transferPostings(
+    input: Parameters<TransactionsService['createTransfer']>[1],
+    isCrossCurrency: boolean,
+    exchangeRateId?: string,
+  ): PostingInput[] {
     const postings: PostingInput[] = [
       {
         accountId: input.fromAccountId,
@@ -571,23 +593,7 @@ export class TransactionsService {
         { categoryId: input.feeCategoryId, amount: input.feeAmount, currency: input.currency },
       );
     }
-
-    const namespacedKey = input.idempotencyKey ? `transaction:${householdId}:${input.idempotencyKey}` : undefined;
-
-    const id = await this.ledger.createTransaction(
-      {
-        householdId,
-        kind: 'TRANSFER',
-        description: input.description,
-        date: input.date,
-        notes: input.notes,
-        actorId,
-        idempotencyKey: namespacedKey,
-        postings,
-      },
-      tx,
-    );
-    return { id };
+    return postings;
   }
 
   // -------------------------------------------------------------------------
@@ -644,18 +650,11 @@ export class TransactionsService {
       }
       return { id: found.id };
     };
-    const previous = await replay();
-    if (previous) return previous;
-    try {
-      return await this.prisma.$transaction((tx) =>
+    return idempotentWrite(replay, () =>
+      this.prisma.$transaction((tx) =>
         this.payCardStatementInTx(tx, householdId, input, actorId, { idempotencyKey: key, typed: true }),
-      );
-    } catch (error) {
-      // A concurrent request with the same key won the race.
-      const winner = await replay();
-      if (winner) return winner;
-      throw error;
-    }
+      ),
+    );
   }
 
   /**
@@ -1026,7 +1025,6 @@ export class TransactionsService {
     if (touched > 0) throw new NotFoundException('Movimento não encontrado.');
   }
 
-  /** Escrita que usa contas: cada uma tem de ser visível ao utilizador. */
   /** Contas usadas numa escrita (conta, cartão, origem, destino): todas visíveis (ADR-0046). */
   async assertPaymentSourcesVisible(
     householdId: string,
