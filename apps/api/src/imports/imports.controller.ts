@@ -18,6 +18,7 @@ import { ImportsService } from './imports.service';
 import { ContractAuditService } from '../contracts/contract-audit.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
+import { logFailure } from '../shared/log-failure';
 import { IsOptionalNotNull } from '../shared/validation';
 
 export class ColumnMappingDto {
@@ -134,9 +135,7 @@ export class ImportsController {
     // Imported benefit reversals change debits that may have paid a bill (C7-C).
     const reversed = dto.selections.flatMap((s) => (s.reversalOfTransactionId ? [s.reversalOfTransactionId] : []));
     if (reversed.length > 0) {
-      await this.audit.reauditAfterRefundChange(householdId, reversed).catch((error: unknown) => {
-        this.logger.error(`re-audit after import failed: ${error instanceof Error ? error.message : 'unknown'}`);
-      });
+      await this.audit.reauditAfterRefundChange(householdId, reversed).catch(logFailure(this.logger, 're-audit after import failed'));
     }
     return result;
   }
