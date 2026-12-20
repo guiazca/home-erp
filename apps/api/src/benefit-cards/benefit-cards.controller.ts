@@ -1,3 +1,4 @@
+import { logFailure } from '../shared/log-failure';
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
@@ -191,9 +192,7 @@ export class BenefitCardsController {
       auth.userId,
     );
     // A reversal can leave a paid bill waiting for an explanation (C7-C).
-    await this.audit.reauditAfterRefundChange(householdId, [purchaseId]).catch((error: unknown) => {
-      this.logger.error(`re-audit after reversal failed: ${error instanceof Error ? error.message : 'unknown'}`);
-    });
+    await this.audit.reauditAfterRefundChange(householdId, [purchaseId]).catch(logFailure(this.logger, 're-audit after reversal failed'));
     return result;
   }
 }

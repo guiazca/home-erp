@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query
 import { ContractAuditService } from '../contracts/contract-audit.service';
 import {
   IsBoolean,
-  IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -16,6 +16,7 @@ import {
 import { Type } from 'class-transformer';
 import { TransactionsService } from './transactions.service';
 import { ApiReadOnlyAllowed, Auth, HouseholdId } from '../auth/session.guard';
+import { logFailure } from '../shared/log-failure';
 import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/validation';
 import type { AuthenticatedContext } from '../auth/auth.service';
 
@@ -121,7 +122,7 @@ export class ListTransactionsQuery {
   @IsOptional() @IsUUID() categoryId?: string;
   @IsOptional() @IsUUID() holderPersonId?: string;
   @IsOptional() @IsUUID() responsiblePersonId?: string;
-  @IsOptional() @IsEnum(['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT', 'BENEFIT_LOAD'] as const) kind?: string;
+  @IsOptional() @IsIn(['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT', 'BENEFIT_LOAD']) kind?: string;
   @IsOptional() @IsString() @Length(1, 100) search?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
   @IsOptional() @IsUUID() cursor?: string;
@@ -266,9 +267,7 @@ export class TransactionsController {
     await this.transactions.assertPaymentSourcesVisible(householdId, dto, auth);
     const result = await this.transactions.recordCardRefund(householdId, { ...dto, date: new Date(dto.date) }, auth.userId);
     if (dto.purchaseTransactionId) {
-      await this.audit.reauditAfterRefundChange(householdId, [dto.purchaseTransactionId]).catch((error: unknown) => {
-        this.logger.error(`re-audit after card refund failed: ${error instanceof Error ? error.message : 'unknown'}`);
-      });
+      await this.audit.reauditAfterRefundChange(householdId, [dto.purchaseTransactionId]).catch(logFailure(this.logger, 're-audit after card refund failed'));
     }
     return result;
   }
@@ -300,9 +299,7 @@ export class TransactionsController {
     await this.transactions.assertVisible(householdId, id, auth);
     const cancelled = await this.transactions.cancel(householdId, id, dto.reason, auth.userId);
     // Cancelling money received undoes its refund links: alerts follow.
-    await this.audit.reauditAfterRefundChange(householdId, [id]).catch((error: unknown) => {
-      this.logger.error(`re-audit after cancellation failed: ${error instanceof Error ? error.message : 'unknown'}`);
-    });
+    await this.audit.reauditAfterRefundChange(householdId, [id]).catch(logFailure(this.logger, 're-audit after cancellation failed'));
     return cancelled;
   }
 }
