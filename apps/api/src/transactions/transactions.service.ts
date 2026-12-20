@@ -507,7 +507,7 @@ export class TransactionsService {
       // the same day creates its own (was: unique violation → HTTP 409).
       const fromCurrency = input.currency.toUpperCase();
       const toCurrency = input.receivedCurrency!.toUpperCase();
-      const effective = new Prisma.Decimal(input.exchangeRate);
+      const effective = toDecimal(input.exchangeRate);
       const rate = await tx.exchangeRate.upsert({
         where: {
           fromCurrency_toCurrency_rateDate_source_rate: {

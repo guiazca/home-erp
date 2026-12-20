@@ -200,7 +200,8 @@ export class BenefitCardsService {
 
   /** Cards with balances, month activity and per-currency totals. */
   async overview(householdId: string, viewer: Viewer, requested?: Date, holderPersonId?: string) {
-    const reference = requested ?? (await this.today(householdId));
+    const today = await this.today(householdId);
+    const reference = requested ?? today;
     const from = startOfMonth(reference);
     const to = endOfMonth(reference);
     const balances = (await this.accounts.listWithBalances(householdId, viewer)).filter(
@@ -243,7 +244,7 @@ export class BenefitCardsService {
       select: { accountId: true, amount: true, transaction: { select: { benefitValidUntil: true } } },
     });
     const settings = new Map(rows.map((r) => [r.id, settingsOf(r.extraIdentifiers)]));
-    const todayIso = formatIso(await this.today(householdId));
+    const todayIso = formatIso(today);
     const validity = new Map<string, ValiditySummary>();
     for (const card of balances) {
       const loads: ValidityBucket[] = loadLines
@@ -402,10 +403,10 @@ export class BenefitCardsService {
     const cards = [];
 
     for (const account of accounts) {
-      const posted = history.get(`${account.id}|${account.currency}`);
-      const existed = account.openingBalanceDate <= to || posted !== undefined;
+      const postedTotal = history.get(`${account.id}|${account.currency}`);
+      const existed = account.openingBalanceDate <= to || postedTotal !== undefined;
       if (!existed) continue;
-      const closing = toMoneyString(add(account.openingBalance.toString(), posted ?? '0'));
+      const closing = toMoneyString(add(account.openingBalance.toString(), postedTotal ?? '0'));
       const total = power.get(account.currency) ?? { money: '0', benefits: '0' };
       if (account.type !== TYPE) {
         total.money = toMoneyString(add(total.money, closing));
