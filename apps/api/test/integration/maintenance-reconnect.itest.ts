@@ -1,14 +1,26 @@
+import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '../../src/prisma/prisma.service';
-import { connect } from './helpers';
 
 /**
  * BKP-018: after a restore the API could answer 500 to everything until it was
  * restarted, when a query ran while the connections were being renewed (the health
  * check does, and maintenance lets it through).
+ *
+ * The suite shares one database between files. The "restore" below therefore ends only
+ * the connections of THIS test's client, identified by a unique application_name, and
+ * never those of other files running at the same time.
  */
-const { prisma } = connect();
+const APP_NAME = `reconnect-${randomUUID()}`;
+const own = new URL(process.env.TEST_DATABASE_URL!);
+own.searchParams.set('application_name', APP_NAME);
+// Prisma reads DATABASE_URL while it starts: it points at this file's own client for the
+// whole file, and the previous value comes back in afterAll.
+const realUrl = process.env.DATABASE_URL;
+process.env.DATABASE_URL = own.toString();
+const prisma = new PrismaService();
+
 // A second client, with one connection, plays the restore that terminates the others.
 const single = new URL(process.env.TEST_DATABASE_URL!);
 single.searchParams.set('connection_limit', '1');
@@ -21,7 +33,7 @@ const fillPool = () => Promise.all(Array.from({ length: 64 }, () => prisma.$exec
 
 const terminateOthers = () =>
   restore.$executeRaw`SELECT pg_terminate_backend(pid) FROM pg_stat_activity
-    WHERE datname = current_database() AND pid <> pg_backend_pid() AND backend_type = 'client backend'`;
+    WHERE application_name = ${APP_NAME} AND pid <> pg_backend_pid() AND backend_type = 'client backend'`;
 
 async function failures(count: number): Promise<string[]> {
   const results = await Promise.allSettled(Array.from({ length: count }, () => prisma.$executeRaw`SELECT pg_sleep(0.02)`));
@@ -37,6 +49,7 @@ describe('renewing the connections after a restore', () => {
   afterAll(async () => {
     await restore.$disconnect();
     await prisma.$disconnect();
+    process.env.DATABASE_URL = realUrl;
   });
 
   it('leaves no dead connection behind: the next requests all work', async () => {
