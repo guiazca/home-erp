@@ -4,6 +4,7 @@ import rules from '../locales/pt-PT/rules.json';
 import rates from '../locales/pt-PT/rates.json';
 import profile from '../locales/pt-PT/profile.json';
 import inbox from '../locales/pt-PT/inbox.json';
+import calendar from '../locales/pt-PT/calendar.json';
 import documents from '../locales/pt-PT/documents.json';
 import login from '../locales/pt-PT/login.json';
 import resetPassword from '../locales/pt-PT/reset-password.json';
@@ -47,5 +48,6 @@ export const resources = {
     accounts,
     investments,
     cards,
+    calendar,
   },
 } as const;
