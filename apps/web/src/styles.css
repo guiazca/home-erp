@@ -954,3 +954,8 @@ button.link-button:hover:not(:disabled) {
 .section-gap-sm {
   margin-top: var(--space-4);
 }
+
+/* Separa uma secção do bloco anterior (usado depois de um cartão de página). */
+.section-gap {
+  margin-top: var(--space-6);
+}
