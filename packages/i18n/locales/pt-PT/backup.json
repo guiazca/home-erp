@@ -1,0 +1,28 @@
+{
+  "breadcrumbRoot": "Configurações",
+  "title": "Backup e restauração",
+  "usersLink": "Utilizadores e registo →",
+  "loading": "A carregar…",
+  "forbidden": "Apenas o administrador da instância (o primeiro utilizador registado) pode gerir os backups.",
+  "unreachable": "Não foi possível contactar o serviço de backup.",
+  "containerHint": "Verifique se o contentor {{container}} está em execução ({{doc}}).",
+  "maintenance": {
+    "title": "Sistema em manutenção — escritas bloqueadas ({{phase}}).",
+    "recoveryStart": "Siga o procedimento «Recuperação sem a API» em {{doc}}",
+    "recoveryEnd": ": só um restauro que termine com sucesso retira o bloqueio.",
+    "inProgress": " A operação está em curso."
+  },
+  "warning": {
+    "title": "Um backup no mesmo servidor não chega.",
+    "body": "Se o disco falhar, perde a base de dados e os backups ao mesmo tempo. Copie regularmente a pasta de destino para outro disco ou outra máquina.",
+    "lastGood": " Último backup concluído: {{date}}."
+  },
+  "now": {
+    "title": "Backup agora",
+    "description": "Base de dados + ficheiros importados, com verificação de integridade. A aplicação continua a funcionar.",
+    "running": "A executar…",
+    "action": "Fazer backup agora",
+    "inProgress": "Em curso",
+    "phase": " — {{phase}}"
+  }
+}
