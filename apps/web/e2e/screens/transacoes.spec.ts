@@ -97,3 +97,86 @@ test('uma falha ao carregar a lista é dita, não mostra «sem transações»', 
   await expect(page.getByRole('alert').filter({ hasText: 'Falha fictícia do servidor.' })).toBeVisible();
   await expect(page.getByText('Sem transações.', { exact: true })).toHaveCount(0);
 });
+
+async function login(page: Page) {
+  await page.goto('/');
+  await page.getByLabel('Email').fill(ACCOUNT.email);
+  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/login') && r.ok()),
+    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
+  ]);
+}
+
+// Seeds one account and one expense category id through the API the pages use.
+async function seedAccountAndCategory(page: Page) {
+  const account = await page.request.post('/api/v1/accounts', {
+    data: { name: 'Conta corrente sintética', kind: 'ASSET', type: 'CHECKING', currency: 'EUR' },
+  });
+  expect(account.ok()).toBeTruthy();
+  const accountId = (await account.json()).id as string;
+  const categories = await page.request.get('/api/v1/categories/flat');
+  const expense = (await categories.json()).find(
+    (c: { type: string; parentId: string | null }) => c.type === 'EXPENSE' && c.parentId,
+  );
+  expect(expense).toBeTruthy();
+  return { accountId, categoryId: expense.id as string };
+}
+
+async function seedExpense(page: Page, ids: { accountId: string; categoryId: string }, description: string, key: string) {
+  const created = await page.request.post('/api/v1/transactions/expense', {
+    data: {
+      accountId: ids.accountId,
+      categoryId: ids.categoryId,
+      amount: '12.50',
+      currency: 'EUR',
+      date: new Date().toISOString().slice(0, 10),
+      description,
+      idempotencyKey: key,
+    },
+  });
+  expect(created.ok()).toBeTruthy();
+}
+
+test('o utilizador anula um movimento com motivo', async ({ page }) => {
+  await login(page);
+  const ids = await seedAccountAndCategory(page);
+  await seedExpense(page, ids, 'Despesa sintética a anular', `anular-${Date.now()}`);
+
+  await page.goto('/transacoes');
+  await expect(page.getByText('Despesa sintética a anular', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Anular Despesa sintética a anular/ }).click();
+
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('heading', { name: /Anular «Despesa sintética a anular»/ })).toBeVisible();
+  await expect(dialog.getByText('Deixa de contar nos saldos, faturas e relatórios.')).toBeVisible();
+  await dialog.getByLabel('Motivo (pelo menos 3 caracteres)').fill('Engano sintético');
+
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/transactions/') && r.request().method() === 'DELETE' && r.ok()),
+    dialog.getByRole('button', { name: 'Anular movimento' }).click(),
+  ]);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a lista pagina quando há mais de cem movimentos', async ({ page }) => {
+  await login(page);
+  const ids = await seedAccountAndCategory(page);
+  // The list asks for 100 rows per page; 101 movements produce a second page.
+  for (let i = 0; i < 101; i += 1) {
+    await seedExpense(page, ids, `Movimento sintético ${i}`, `paginar-${Date.now()}-${i}`);
+  }
+
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/transactions?') && r.ok()),
+    page.goto('/transacoes'),
+  ]);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('cursor=') && r.ok()),
+    page.getByRole('button', { name: 'Próxima página →' }).click(),
+  ]);
+  await expect(page.getByRole('button', { name: '← Primeira página' })).toBeVisible();
+
+  await page.getByRole('button', { name: '← Primeira página' }).click();
+  await expect(page.getByRole('button', { name: '← Primeira página' })).toHaveCount(0);
+});
