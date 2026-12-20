@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import i18next from '../../i18n';
 import { ApiError, type ProblemDetails } from '../../lib/api';
+import { catalogText, translatedFieldMessages } from '../../lib/problem-text';
 import { Alert } from '../primitives/Alert';
 
 /**
@@ -12,10 +13,12 @@ export function problemMessage(error: unknown, { inlineFields = [] }: { inlineFi
   if (error instanceof ApiError) {
     // A body without JSON (or without title or detail) must still say that the request failed.
     const problem: Partial<ProblemDetails> = error.problem ?? {};
-    const fields = Object.entries(problem.errors ?? {})
+    const fields = Object.entries(translatedFieldMessages(problem))
       .filter(([field]) => !inlineFields.includes(field))
       .flatMap(([, messages]) => messages);
-    const detail = problem.detail || problem.title || i18next.t('serverError', { ns: 'common', status: error.status });
+    const detail =
+      catalogText(problem.messageCode) ??
+      (problem.detail || problem.title || i18next.t('serverError', { ns: 'common', status: error.status }));
     return fields.length ? `${detail} ${fields.join(' · ')}` : detail;
   }
   return i18next.t('noConnection', { ns: 'common' });

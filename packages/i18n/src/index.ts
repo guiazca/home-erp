@@ -20,6 +20,7 @@ import report from '../locales/pt-PT/report.json';
 import budget from '../locales/pt-PT/budget.json';
 import recurring from '../locales/pt-PT/recurring.json';
 import accounts from '../locales/pt-PT/accounts.json';
+import errors from '../locales/pt-PT/errors.json';
 import investments from '../locales/pt-PT/investments.json';
 import cards from '../locales/pt-PT/cards.json';
 
@@ -57,5 +58,6 @@ export const resources = {
     backup,
     benefits,
     contracts,
+    errors,
   },
 } as const;
