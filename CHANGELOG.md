@@ -10,6 +10,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Alterado
 
+- **Backups `meta=2` passam a cobrir o `INFO.txt`** (RV-04): o manifesto `SHA256SUMS` lista o `INFO.txt`, que traz `originals_damaged`. A verificação recusa um conjunto `meta=2` cujo manifesto não o cubra. **Atenção:** conjuntos criados antes desta versão não passam a verificação e não se restauram. Antes de atualizar uma instalação, fazer um backup novo com a versão atual ([procedimento](docs/operations/09-backup-e-restauracao.md#instalação--atualização-onpromise)).
 - **Fidelização de contrato por duração** (`POST /contracts`, `PATCH /contracts/:id`): aceita `lockInMonths` (1 a 120), contado a partir da data de início, e a API calcula o fim. `lockInUntil` continua a funcionar como antes; enviar os dois é recusado. `GET /contracts` devolve `lockInMonths` (o número de meses que o fim guardado fecha, ou `null`). O ecrã deixa de calcular o prazo.
 - **Taxa de câmbio com vírgula decimal** (ecrã de taxas): «1.234,5» passa a ser lido como 1234.5. Sem vírgula, o ponto continua a ser a vírgula decimal («1.165» é 1.165). Um valor que não se lê fica por enviar, com o motivo no campo.
 

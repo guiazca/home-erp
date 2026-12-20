@@ -141,6 +141,8 @@ Os restos de um restauro cortado a meio — a base `homeerp_restore_<data>` que 
 
 Nada disto foi feito pelo desenvolvimento; é o procedimento a seguir quando o proprietário decidir.
 
+**Antes de atualizar:** fazer um backup novo com a versão instalada. Um conjunto `meta=2` criado antes da alteração que põe o `INFO.txt` no `SHA256SUMS` (RV-04) não passa a verificação (`verify-backup.sh`) e não se restaura; os conjuntos antigos não são aceites com aviso. Verificar o backup novo antes de atualizar.
+
 1. Segredos: `./scripts/add-agent-token.sh` (instalação existente) ou `gen-secrets.sh` (nova). Cria o ficheiro **próprio** do serviço, `.env.backup-agent` (`BACKUP_AGENT_ENV_FILE`), só com `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` e `BACKUP_AGENT_TOKEN`; o `.env` da API recebe o mesmo token. O serviço **nunca** vê `SESSION_SECRET` nem `DATABASE_URL`. Com Infisical: sub-pasta `/home-erp/backup-agent` e o modelo `home-erp-backup-agent.env.tmpl` (ver `deploy/infisical/README.md`).
 2. Criar o diretório de destino e dar-lhe ao uid 1000: `mkdir -p /srv/backups/home-erp && chown 1000:1000 /srv/backups/home-erp` (ou definir `BACKUP_HOST_DIR`). **Idealmente outro disco/máquina montado**; um destino no mesmo disco não protege de uma falha do disco.
 3. Imagens: `backup-agent-<versão>` (publicada pelo workflow Release, ver [06](06-instalacao-producao.md); ou `-f compose.build.yaml`). `HOME_ERP_VERSION=<versão a instalar> docker compose -f compose.prod.yaml up -d`. A variável é obrigatória: sem ela o Compose recusa-se a arrancar (BKP-014).
