@@ -16,6 +16,7 @@ MVP não estabilizar, o projeto permanece em `0.x` e a API é considerada instá
 
 ### Corrigido
 
+- **Erros de API sem corpo** (ecrã web): uma resposta de erro sem corpo (estado 4xx/5xx) aparecia como «Ligação perdida» em vez do estado HTTP, e o título de um problema sem detalhe aparecia em minúsculas («pedido inválido»).
 - **Restauro com administrador posterior ao backup** (BKP-009, #306): a reconciliação de acessos falhava (chave estrangeira em `instance_settings.adminUserId`) quando o administrador atual não existia na base restaurada, por exemplo uma conta criada depois do backup. O restauro recusava-se antes de alterar qualquer dado. Agora usa o administrador do backup, como indica a [secção de acessos depois de um restauro](docs/operations/09-backup-e-restauracao.md). Coberto por `scripts/test-restore-reconcile-admin.sh`.
 
 ## [1.1.0] — 2026-12-19
