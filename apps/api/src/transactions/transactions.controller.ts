@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query
 import { ContractAuditService } from '../contracts/contract-audit.service';
 import {
   IsBoolean,
-  IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -122,7 +122,7 @@ export class ListTransactionsQuery {
   @IsOptional() @IsUUID() categoryId?: string;
   @IsOptional() @IsUUID() holderPersonId?: string;
   @IsOptional() @IsUUID() responsiblePersonId?: string;
-  @IsOptional() @IsEnum(['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT', 'BENEFIT_LOAD'] as const) kind?: string;
+  @IsOptional() @IsIn(['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT', 'BENEFIT_LOAD']) kind?: string;
   @IsOptional() @IsString() @Length(1, 100) search?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(200) limit?: number;
   @IsOptional() @IsUUID() cursor?: string;
