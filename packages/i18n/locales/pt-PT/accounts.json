@@ -1,0 +1,76 @@
+{
+  "title": "Contas",
+  "loading": "A carregar…",
+  "newAccount": "Nova conta",
+  "cancel": "Cancelar",
+  "types": {
+    "CHECKING": "Conta corrente",
+    "SAVINGS": "Poupança",
+    "CASH": "Dinheiro",
+    "DIGITAL": "Conta digital",
+    "WALLET": "Carteira",
+    "CREDIT_CARD": "Cartão de crédito",
+    "LOAN": "Empréstimo",
+    "MORTGAGE": "Crédito habitação",
+    "OTHER": "Outro"
+  },
+  "form": {
+    "name": "Nome",
+    "namePlaceholder": "Conta Corrente",
+    "type": "Tipo",
+    "institution": "Instituição",
+    "institutionPlaceholder": "Millennium BCP",
+    "currency": "Moeda",
+    "country": "País",
+    "holder": "Titular",
+    "openingBalance": "Saldo inicial",
+    "create": "Criar conta",
+    "creating": "A criar…"
+  },
+  "empty": {
+    "title": "Ainda não há contas.",
+    "hint": "Crie a primeira para começar a registar movimentos."
+  },
+  "assets": {
+    "title": "Ativos",
+    "account": "Conta",
+    "typeHolder": "Tipo / titular",
+    "institution": "Instituição",
+    "country": "País",
+    "currency": "Moeda",
+    "balance": "Saldo"
+  },
+  "liabilities": {
+    "title": "Passivos",
+    "note": "Saldo negativo significa dívida.",
+    "account": "Conta",
+    "currency": "Moeda",
+    "balance": "Saldo"
+  },
+  "row": {
+    "edit": "Editar",
+    "archive": "Arquivar",
+    "reactivate": "Reativar",
+    "reactivateTitle": "Reativar a conta \"{{name}}\"?",
+    "archiveTitle": "Arquivar a conta \"{{name}}\"?",
+    "reactivateBody": "Volta a aceitar movimentos.",
+    "archiveBody": "Deixa de aceitar novos movimentos. O saldo e o histórico mantêm-se e podem ser consultados; pode reativá-la quando quiser.",
+    "forecast": "previsto {{balance}}",
+    "noInstitution": "—"
+  },
+  "editor": {
+    "title": "Editar conta",
+    "name": "Nome",
+    "notes": "Notas",
+    "institution": "Instituição",
+    "holder": "Titular",
+    "openingBalance": "Saldo inicial",
+    "conflictTitle": "Dados desatualizados:",
+    "conflictDefault": "Esta conta foi alterada noutro lugar.",
+    "conflictClose": "Fechar e recarregar",
+    "hintEditable": "A moeda e o tipo não se alteram. O saldo inicial pode ser alterado enquanto a conta não tem movimentos.",
+    "hintLocked": "A moeda e o tipo não se alteram. O saldo inicial já não se altera: a conta tem movimentos e reescreveria o histórico.",
+    "save": "Guardar",
+    "saving": "A guardar…"
+  }
+}
