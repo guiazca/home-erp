@@ -1,0 +1,29 @@
+{
+  "title": "Taxas de câmbio (relatórios)",
+  "intro": "Usadas apenas para converter valores nos relatórios, nunca para registar uma operação de câmbio. Uma taxa serve movimentos até 31 dias depois da sua data. Sem taxa, os valores ficam por converter.",
+  "loading": "A carregar…",
+  "form": {
+    "from": "De",
+    "to": "Para",
+    "rate": "Taxa (1 {{from}} = ? {{to}})",
+    "date": "Data de referência",
+    "source": "Fonte",
+    "sourcePlaceholder": "Onde consultou a taxa",
+    "submit": "Registar taxa",
+    "submitting": "A registar…"
+  },
+  "reading": {
+    "invalid": "Não é possível ler esta taxa. Exemplos: 0.165 ou 0,165."
+  },
+  "table": {
+    "date": "Data",
+    "pair": "Par",
+    "rate": "Taxa",
+    "source": "Fonte"
+  },
+  "empty": {
+    "title": "Ainda não há taxas registadas.",
+    "hint": "Sem taxa, os valores em BRL ficam por converter nos relatórios."
+  },
+  "loadMore": "Carregar mais"
+}
