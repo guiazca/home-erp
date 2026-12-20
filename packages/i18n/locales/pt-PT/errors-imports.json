@@ -1,0 +1,13 @@
+{
+  "IMPORT_LINE_CURRENCY_MISMATCH": "A moeda da linha não é a do cartão.",
+  "IMPORT_NOT_FOUND": "Importação não encontrada.",
+  "IMPORT_NO_ACCOUNT": "Importação sem conta associada.",
+  "IMPORT_CONTENT_REQUIRED": "Envie o conteúdo do ficheiro.",
+  "IMPORT_ENCODING_REQUIRED": "Indique a codificação em que o ficheiro foi lido.",
+  "IMPORT_CONTENT_MISMATCH": "O texto enviado não corresponde ao ficheiro original.",
+  "IMPORT_ACCOUNT_NOT_FOUND": "Conta não encontrada.",
+  "IMPORT_NO_DATA_ROWS": "O ficheiro não contém linhas de dados.",
+  "IMPORT_ALREADY_CONFIRMED": "Esta importação já foi confirmada.",
+  "IMPORT_LINE_NOT_FOUND": "Linha não encontrada nesta importação.",
+  "IMPORT_CATEGORY_NOT_FOUND": "Categoria não encontrada."
+}
