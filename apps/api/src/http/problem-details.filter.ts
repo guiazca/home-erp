@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
+import { loggableError } from '../prisma/loggable-error';
 
 /**
  * Erros no formato Problem Details (RFC 9457).
@@ -216,32 +217,6 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         };
     }
   }
-}
-
-/**
- * Prisma errors quote the query, values included, in their message, and their
- * stack repeats it. The server log keeps only the class and, when there is one,
- * the Prisma code: enough to diagnose, nothing a user typed (I6).
- */
-function loggableError(exception: unknown): { error: string; code?: string; stack?: string } {
-  if (isPrismaError(exception)) {
-    const code = (exception as { code?: unknown }).code;
-    return { error: exception.name, ...(typeof code === 'string' ? { code } : {}) };
-  }
-  return {
-    error: exception instanceof Error ? exception.message : String(exception),
-    stack: exception instanceof Error ? exception.stack : undefined,
-  };
-}
-
-function isPrismaError(exception: unknown): exception is Error {
-  return (
-    exception instanceof Prisma.PrismaClientKnownRequestError ||
-    exception instanceof Prisma.PrismaClientUnknownRequestError ||
-    exception instanceof Prisma.PrismaClientValidationError ||
-    exception instanceof Prisma.PrismaClientInitializationError ||
-    exception instanceof Prisma.PrismaClientRustPanicError
-  );
 }
 
 /** PostgreSQL 22003; Prisma reports it as P2020 or as an unknown request error. */
