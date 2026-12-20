@@ -1,0 +1,10 @@
+{
+  "BACKUP_NAME_INVALID": "Nome de backup inválido.",
+  "BACKUP_DESTINATION_INVALID": "Destino inválido.",
+  "BACKUP_PASSWORD_WRONG": "Palavra-passe incorreta.",
+  "BACKUP_ID_INVALID": "Identificador inválido.",
+  "BACKUP_ADMIN_ONLY": "Apenas o administrador da instância gere os backups.",
+  "BACKUP_NOT_CONFIGURED": "O serviço de backup não está configurado neste ambiente.",
+  "BACKUP_SERVICE_UNREACHABLE": "O serviço de backup não está acessível. Verifique o contentor backup-agent.",
+  "BACKUP_SERVICE_BAD_RESPONSE": "Resposta inválida do serviço de backup."
+}
