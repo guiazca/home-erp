@@ -40,7 +40,7 @@ export interface LockInRequest {
  */
 export function resolveLockInUntil(input: LockInRequest, startIso: string): string | null | undefined {
   if (input.lockInMonths !== undefined && input.lockInUntil !== undefined) {
-    throw new BadRequestException('Indique a data ou a duração da fidelização, não as duas.');
+    throw new BadRequestException({ message: 'Indique a data ou a duração da fidelização, não as duas.', messageCode: 'CONTRACT_LOCK_IN_EXCLUSIVE' });
   }
   if (input.lockInMonths === undefined) return input.lockInUntil;
   if (input.lockInMonths === null) return null;
