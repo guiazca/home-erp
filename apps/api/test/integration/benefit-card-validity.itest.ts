@@ -139,4 +139,21 @@ describe('benefit balance validity (issue #287)', () => {
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({ subjectType: 'FinancialAccount', subjectId: c, severity: 'MEDIUM' });
   });
+
+  it('an attention item written with the old ISO date in its title still counts, so the copy change does not duplicate it', async () => {
+    const H = await makeHousehold(prisma, 'VAL-11');
+    const c = await card(H.householdId);
+    const validUntil = inDays(3);
+    await benefits.topUp(H.householdId, c, { amount: '10.00', date: day('2026-11-01'), validUntil: dayOf(validUntil) });
+    expect((await inbox.runChecks(H.householdId)).benefitValidity).toBe(1);
+
+    // Item criado antes do texto novo: título com a data em ISO.
+    const [item] = await prisma.reviewItem.findMany({ where: { householdId: H.householdId, kind: 'BENEFIT_VALIDITY' } });
+    const [y, m, d] = validUntil.split('-');
+    await prisma.reviewItem.update({ where: { id: item!.id }, data: { title: item!.title.replace(`${d}/${m}/${y}`, validUntil) } });
+    expect(item!.title).toContain(`${d}/${m}/${y}`);
+
+    expect((await inbox.runChecks(H.householdId)).benefitValidity).toBe(0);
+    expect(await prisma.reviewItem.count({ where: { householdId: H.householdId, kind: 'BENEFIT_VALIDITY' } })).toBe(1);
+  });
 });
