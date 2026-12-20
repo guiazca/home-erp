@@ -16,6 +16,7 @@ import {
 import { RefundsService } from './refunds.service';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
+import { logFailure } from '../shared/log-failure';
 import { IsOptionalNotNull } from '../shared/validation';
 
 export class AllocationDto {
@@ -58,9 +59,7 @@ export class RefundsController {
 
   /** The link is saved either way; a failed re-audit is logged, never reported as a failed link. */
   private async reaudit(householdId: string, ids: string[]) {
-    await this.audit.reauditAfterRefundChange(householdId, ids).catch((error: unknown) => {
-      this.logger.error(`re-audit after refund change failed: ${error instanceof Error ? error.message : 'unknown'}`);
-    });
+    await this.audit.reauditAfterRefundChange(householdId, ids).catch(logFailure(this.logger, 're-audit after refund change failed'));
   }
 
   @Post('refunds/links')

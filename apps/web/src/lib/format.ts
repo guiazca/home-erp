@@ -109,8 +109,3 @@ export const STATEMENT_STATUS_LABELS: Record<string, string> = {
   OVERDUE: 'Vencida',
 };
 
-/**
- * Valor digitado pelo utilizador → decimal da API. Aceita vírgula ou ponto
- * («12,50» e «12.50»); a API só aceita ponto. Não valida: a API valida.
- */
-export const dec = (value: string): string => value.trim().replace(',', '.');

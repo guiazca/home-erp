@@ -455,6 +455,10 @@ select {
   color: var(--color-negative);
 }
 
+.field-error {
+  color: var(--color-negative);
+}
+
 .alert--info {
   background: var(--color-info-subtle);
   color: var(--color-info);

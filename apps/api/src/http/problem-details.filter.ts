@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
+import { loggableError } from '../prisma/loggable-error';
 
 /**
  * Erros no formato Problem Details (RFC 9457).
@@ -43,7 +44,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
     const problem = this.toProblem(exception, request, correlationId);
 
     if (problem.status >= 500) {
-      // Detalhe completo apenas no servidor.
+      // Detalhe completo apenas no servidor, sem o texto dos erros do Prisma.
       this.logger.error(
         JSON.stringify({
           msg: 'unhandled_error',
@@ -51,8 +52,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
           // Without the query: it can hold what someone searched for.
           path: request.url.split('?')[0],
           method: request.method,
-          error: exception instanceof Error ? exception.message : String(exception),
-          stack: exception instanceof Error ? exception.stack : undefined,
+          ...loggableError(exception),
         }),
       );
     } else {

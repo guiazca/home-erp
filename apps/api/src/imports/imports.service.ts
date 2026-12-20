@@ -7,8 +7,10 @@ import {
   HttpException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from "@nestjs/common";
+import { logFailure } from "../shared/log-failure";
 import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
@@ -120,6 +122,8 @@ const ALREADY_IMPORTED =
 
 @Injectable()
 export class ImportsService {
+  private readonly logger = new Logger(ImportsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly ledger: LedgerService,
@@ -324,8 +328,11 @@ export class ImportsService {
         }
       });
     } catch (error) {
-      // Do not leave an orphan blob when the database write fails.
-      await this.storage.delete(householdId, storageKey);
+      // Do not leave an orphan blob when the database write fails. A failed cleanup
+      // is logged (message only) and must not hide the error that made the write fail.
+      await this.storage
+        .delete(householdId, storageKey)
+        .catch(logFailure(this.logger, "orphan file cleanup failed"));
       throw error;
     }
 

@@ -20,6 +20,8 @@ FROM ${NGINX_IMAGE} AS runtime
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
 COPY deploy/security-headers.conf /etc/nginx/security-headers.conf
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
+# Configuração de arranque (tema da instalação, ADR-0042): corre antes do nginx.
+COPY deploy/web-entrypoint.d/ /docker-entrypoint.d/
 EXPOSE 8080
 HEALTHCHECK --interval=15s --timeout=5s --start-period=10s --retries=5 \
   CMD curl -fsS http://127.0.0.1:8080/healthz || exit 1

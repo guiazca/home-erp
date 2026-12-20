@@ -1,6 +1,7 @@
 import { householdToday } from '../shared/household-today';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import type { Contract, Prisma } from '@prisma/client';
+import type { Contract } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
@@ -99,12 +100,13 @@ const TRACKED = [
   'currency', 'frequency', 'startDate', 'endDate', 'lockInUntil', 'promoEndsOn', 'autoRenew', 'noticePeriodDays', 'isActive',
 ] as const;
 
-function display(value: unknown): string {
+export function display(value: unknown): string {
   if (value === null || value === undefined) return '—';
   if (value instanceof Date) return formatIso(value);
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
-  // What is left is a stored decimal.
-  return toMoneyString((value as { toFixed: () => string }).toFixed());
+  if (Prisma.Decimal.isDecimal(value)) return toMoneyString(value.toString());
+  // Not a value a contract stores: shown as JSON rather than failing the whole change.
+  return JSON.stringify(value);
 }
 
 /** Household contracts (contracted amount = level 1 of the three-level audit). Everything is scoped by householdId. */
