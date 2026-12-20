@@ -56,13 +56,41 @@ export class AttachmentsService {
     await this.storage.put(householdId, storageKey, bytes);
 
     const label = upload.label?.trim() || null;
+    try {
+      await this.saveRecords(householdId, target, parentId, { fileId, attachmentId, storageKey, bytes, detected, sha256, filename: upload.filename, label, actorId });
+    } catch (error) {
+      // The row was not written, so nothing points at this blob: remove it now rather than
+      // leave it for the daily orphan collector. A failed removal is left to that collector.
+      await this.storage.delete(householdId, storageKey).catch(() => undefined);
+      throw error;
+    }
+    return { id: attachmentId, mimeType: detected, sizeBytes: bytes.length, sha256, label, createdAt: new Date().toISOString() };
+  }
+
+  private async saveRecords(
+    householdId: string,
+    target: AttachmentTarget,
+    parentId: string,
+    r: {
+      fileId: string;
+      attachmentId: string;
+      storageKey: string;
+      bytes: Buffer;
+      detected: string;
+      sha256: string;
+      filename: string;
+      label: string | null;
+      actorId?: string;
+    },
+  ): Promise<void> {
+    const { fileId, attachmentId, storageKey, bytes, detected, sha256, label, actorId } = r;
     await this.prisma.$transaction(async (tx) => {
       await tx.fileObject.create({
         data: {
           id: fileId,
           householdId,
           storageKey,
-          originalName: upload.filename,
+          originalName: r.filename,
           mimeDeclared: detected,
           mimeDetected: detected,
           sizeBytes: bytes.length,
@@ -90,7 +118,6 @@ export class AttachmentsService {
         },
       });
     });
-    return { id: attachmentId, mimeType: detected, sizeBytes: bytes.length, sha256, label, createdAt: new Date().toISOString() };
   }
 
   /** Anexos de um contrato ou de uma fatura, só metadados. */
