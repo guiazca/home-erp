@@ -93,3 +93,19 @@ describe('classificação da alerta de variância (#148)', () => {
     expect(alertTypeFor({ increased: false, taxEffect: '0', consumptionEffect: '-5', priceEffect: '-20' })).toBe('AMOUNT_DECREASE');
   });
 });
+
+describe('texto da variância em português (formatação dos números)', () => {
+  it('escreve montantes com vírgula decimal e sem o código decimal do motor', async () => {
+    // 95,80 € com 271 kWh passam a 119,30 € com 289 kWh: subida de 23,50 € (24,5%).
+    const previous = bill(PREV, '95.80', '271', [{ description: 'Energia', lineType: 'ENERGY', amount: '95.80' }]);
+    const current = bill(CUR, '119.30', '289', [{ description: 'Energia', lineType: 'ENERGY', amount: '119.30' }]);
+    const service = build(current, previous);
+
+    const c = await service.compareBills(HH, CUR, PREV);
+
+    expect(c.narrative).toContain('subiu 23,50 EUR (24,5%)');
+    expect(c.narrative).toMatch(/\d+,\d pontos/);
+    expect(c.narrative).not.toMatch(/\d\.\d/);
+    expect(c.narrative).not.toContain('000000');
+  });
+});
