@@ -419,13 +419,13 @@ describe('servidor HTTP', () => {
     expect(ctx.calls).toHaveLength(0);
   });
 
-  it('um corpo maior que 4 KiB é cortado e não altera nada', async () => {
-    const res = fetch(base + '/v1/config', {
+  it('um corpo maior que 4 KiB recebe 413 e não altera nada', async () => {
+    const res = await fetch(base + '/v1/config', {
       method: 'PUT',
       headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ destinationId: 'usb', pad: 'x'.repeat(5000) }),
     });
-    await expect(res).rejects.toThrow();
+    expect(res.status).toBe(413);
     expect(ctx.store.config.destinationId).toBe('default');
   });
 

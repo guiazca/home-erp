@@ -17,7 +17,11 @@ docker exec "$C" pg_isready -U postgres -q || { echo "✗ PostgreSQL did not sta
 
 adm() { docker exec "$C" psql -U postgres -tAX "$@"; }
 # The production functions, not copies of them.
-eval "$(sed -n '/^pre_restore_where()/p;/^copy_order()/p;/^newest_copy()/p' "$LIB")"
+defs="$(sed -n '/^pre_restore_where()/p;/^copy_order()/p;/^newest_copy()/p' "$LIB")"
+for fn in pre_restore_where copy_order newest_copy; do
+  grep -q "^$fn()" <<<"$defs" || { echo "✗ FAILED: $fn() not found in lib.sh (sed extraction is empty)"; exit 1; }
+done
+eval "$defs"
 declare -F copy_order >/dev/null || { echo "✗ FAILED: copy_order() is not defined in lib.sh"; exit 1; }
 
 mk() { adm -c "create database \"homeerp_pre_restore_$1\"" >/dev/null; }

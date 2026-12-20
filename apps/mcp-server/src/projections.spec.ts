@@ -146,9 +146,12 @@ describe('projections: data minimisation', () => {
     expect(out).toEqual({ id: 'c1', name: 'Alimentação', type: 'EXPENSE', parentName: null });
   });
 
-  it('budget status is an aggregate and passes through as an object (verified against the real API in the end-to-end test)', () => {
-    const payload = { month: '2026-12-01', budgets: [{ currency: 'EUR', totals: { planned: '400.00' } }] };
-    expect(projectBudgetStatus(payload)).toEqual(payload);
+  // Shape as budgets.service.ts status() returns it. The earlier version of this test used an invented shape.
+  it('budget status keeps the documented shape and drops anything else', () => {
+    const lines = [{ categoryId: 'c1', categoryName: 'Casa', planned: '400.00', spent: '120.00', grossSpent: '120.00', refunded: '0.00', available: '280.00', committed: '0.00', availableAfterCommitted: '280.00', usedPercent: '30.0', status: 'ok' }];
+    const totals = { planned: '400.00', spent: '120.00', available: '280.00', committed: '0.00', usedPercent: '30.0', status: 'ok', unbudgetedSpend: '0.00', totalSpent: '120.00', totalGross: '120.00', totalRefunded: '0.00' };
+    const payload = { exists: true, period: { from: '2026-12-01', to: '2026-12-31' }, currencies: ['EUR'], byCurrency: [{ currency: 'EUR', lines, totals }] };
+    expect(projectBudgetStatus({ ...payload, householdId: 'h', budgetId: 'b' })).toEqual(payload);
   });
 });
 

@@ -1,3 +1,5 @@
+import { InvalidRequestError } from "./errors";
+
 export interface Schedule {
   kind: 'off' | 'daily' | 'weekly';
   hour: number;
@@ -35,10 +37,10 @@ export function latestDueSlot(schedule: Schedule, after: Date, now: Date): Date 
 
 export function validateSchedule(input: unknown): Schedule {
   const s = input as Partial<Schedule> | null;
-  if (!s || typeof s !== 'object') throw new Error('Agendamento inválido.');
-  if (s.kind !== 'off' && s.kind !== 'daily' && s.kind !== 'weekly') throw new Error('Tipo de agendamento inválido.');
+  if (!s || typeof s !== 'object') throw new InvalidRequestError('Agendamento inválido.');
+  if (s.kind !== 'off' && s.kind !== 'daily' && s.kind !== 'weekly') throw new InvalidRequestError('Tipo de agendamento inválido.');
   const int = (v: unknown, min: number, max: number, label: string): number => {
-    if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max) throw new Error(`${label} inválido.`);
+    if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max) throw new InvalidRequestError(`${label} inválido.`);
     return v;
   };
   return {

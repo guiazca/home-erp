@@ -102,17 +102,62 @@ export function projectContracts(raw: unknown): Obj[] {
   }));
 }
 
+const BUDGET_FIELDS = ['exists', 'period', 'currencies', 'byCurrency'] as const;
+const BUDGET_CURRENCY_FIELDS = ['currency', 'lines', 'totals'] as const;
+const BUDGET_LINE_FIELDS = [
+  'categoryId',
+  'categoryName',
+  'planned',
+  'spent',
+  'grossSpent',
+  'refunded',
+  'available',
+  'committed',
+  'availableAfterCommitted',
+  'usedPercent',
+  'status',
+] as const;
+const BUDGET_TOTAL_FIELDS = [
+  'planned',
+  'spent',
+  'available',
+  'committed',
+  'usedPercent',
+  'status',
+  'unbudgetedSpend',
+  'totalSpent',
+  'totalGross',
+  'totalRefunded',
+] as const;
+
 /**
- * Budget status is an aggregate of the household's own categories, with no person
- * in it, so the API object goes through as it is. Only the shape is checked.
+ * Budget status: the aggregate of the household's own categories. Only the fields
+ * decided here go out; an identifier or a field added to the API later stays out.
  */
 export function projectBudgetStatus(raw: unknown): Obj {
-  return asObject(raw);
+  const status = asObject(raw);
+  const out = pick(status, BUDGET_FIELDS);
+  if (Array.isArray(status.byCurrency)) {
+    out.byCurrency = asArray(status.byCurrency).map((c) => ({
+      ...pick(c, BUDGET_CURRENCY_FIELDS),
+      ...(Array.isArray(c.lines) ? { lines: asArray(c.lines).map((l) => pick(l, BUDGET_LINE_FIELDS)) } : {}),
+      ...(typeof c.totals === 'object' && c.totals !== null ? { totals: pick(c.totals as Obj, BUDGET_TOTAL_FIELDS) } : {}),
+    }));
+  }
+  return out;
 }
 
-/** Totals per currency: an object of amounts, no person in it. */
+/**
+ * Totals per currency: a map from an ISO currency code (three letters) to an amount
+ * written as text. Anything else in the answer is not a total and does not go out.
+ */
 export function projectTotals(raw: unknown): Obj {
-  return asObject(raw);
+  const totals = asObject(raw);
+  const out: Obj = {};
+  for (const [currency, amount] of Object.entries(totals)) {
+    if (/^[A-Z]{3}$/.test(currency) && typeof amount === 'string') out[currency] = amount;
+  }
+  return out;
 }
 
 /** Calendário: eventos do intervalo com a lista mínima de campos (sem pessoa, sem ligações internas). */

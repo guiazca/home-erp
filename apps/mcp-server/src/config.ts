@@ -23,8 +23,21 @@ export function loadConfig(env: NodeJS.ProcessEnv): McpConfig {
     throw new Error('MCP_PORT tem de ser um número entre 1 e 65535.');
   }
 
+  const apiUrl = env.HOME_ERP_API_URL ?? 'http://127.0.0.1:3000/api/v1';
+  // The user's token travels in every request: plain http is allowed only to this machine.
+  let parsed: URL;
+  try {
+    parsed = new URL(apiUrl);
+  } catch {
+    throw new Error('HOME_ERP_API_URL tem de ser um URL absoluto http ou https.');
+  }
+  const loopback = LOOPBACK.has(parsed.hostname.replace(/^\[|\]$/g, ''));
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && loopback)) {
+    throw new Error('HOME_ERP_API_URL em http só é aceite para loopback (127.0.0.1, localhost ou ::1); use https.');
+  }
+
   return {
-    apiUrl: env.HOME_ERP_API_URL ?? 'http://127.0.0.1:3000/api/v1',
+    apiUrl,
     host,
     port,
     allowedOrigins: (env.MCP_ALLOWED_ORIGINS ?? '')

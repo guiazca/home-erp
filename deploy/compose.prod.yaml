@@ -71,7 +71,8 @@ services:
     volumes:
       - files:/data/files
       - agent:/data/agent:ro
-    networks: [backend, frontend]
+    # Fala com o nginx (frontend) e com a base e o serviço de backup (backend). Nada de saída para a Internet.
+    networks: [frontend, backend]
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -144,15 +145,21 @@ services:
       # Loopback por omissão. Para a LAN, definir WEB_BIND com o IP do servidor
       # (nunca 0.0.0.0 num servidor com interface pública).
       - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:8080"
-    networks: [frontend]
+    networks: [edge, frontend]
+    read_only: true
+    tmpfs: [/tmp, /var/cache/nginx]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
 networks:
-  # `internal`: sem saída para a Internet; a base de dados e a API não precisam.
+  # Só o nginx (web) está na rede com saída, porque é ele que recebe o tráfego do anfitrião.
+  edge: {}
+  # `internal`: sem saída para a Internet. O nginx fala com a API por aqui; a API não sai para a Internet.
+  frontend:
+    internal: true
+  # `internal`: a base de dados e o serviço de backup só são alcançáveis pela API.
   backend:
     internal: true
-  frontend: {}
 
 volumes:
   pgdata:

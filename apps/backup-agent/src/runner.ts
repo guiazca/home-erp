@@ -63,27 +63,41 @@ export function makeRunner(scriptsDir: string): Runner {
           /* já terminou */
         }
       }, timeoutMs);
+      const handleLine = (line: string): void => {
+        if (line.startsWith('RESULT ')) {
+          result = Object.fromEntries(
+            line
+              .slice(7)
+              .split(' ')
+              // Only the first «=» separates key and value: a value may contain «=».
+              .map((kv): [string, string] | null => {
+                const eq = kv.indexOf('=');
+                return eq > 0 ? [kv.slice(0, eq), kv.slice(eq + 1)] : null;
+              })
+              .filter((kv): kv is [string, string] => kv !== null),
+          );
+        } else if (line.trim()) onLine(line);
+      };
       const feed = (buf: Buffer, tail: { v: string }): void => {
         tail.v += buf.toString('utf8');
         let nl: number;
         while ((nl = tail.v.indexOf('\n')) >= 0) {
           const line = tail.v.slice(0, nl);
           tail.v = tail.v.slice(nl + 1);
-          if (line.startsWith('RESULT ')) {
-            result = Object.fromEntries(
-              line
-                .slice(7)
-                .split(' ')
-                .map((kv) => kv.split('=') as [string, string])
-                .filter((kv) => kv.length === 2),
-            );
-          } else if (line.trim()) onLine(line);
+          handleLine(line);
         }
       };
       const out = { v: '' };
       const err = { v: '' };
       child.stdout.on('data', (b: Buffer) => feed(b, out));
       child.stderr.on('data', (b: Buffer) => feed(b, err));
+      // The last line may have no line break: it is still output (an error message, typically).
+      const flush = (): void => {
+        for (const tail of [out, err]) {
+          if (tail.v) handleLine(tail.v);
+          tail.v = '';
+        }
+      };
       child.on('error', (e) => {
         clearTimeout(timer);
         onLine(`Falha ao iniciar o script: ${e.message}`);
@@ -91,6 +105,7 @@ export function makeRunner(scriptsDir: string): Runner {
       });
       child.on('close', (code) => {
         clearTimeout(timer);
+        flush();
         // Killed (time limit or signal): its cleanup did not run, so it must never
         // read as 1, «failed before changing anything».
         resolve({ code: code ?? KILLED, result });

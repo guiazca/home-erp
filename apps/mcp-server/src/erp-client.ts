@@ -17,6 +17,13 @@ export class ErpRejectedError extends Error {
   }
 }
 
+/** The API refused the request itself (400 on a read): the message is ours, never the API text. */
+export class ErpBadRequestError extends Error {
+  constructor(reason: string) {
+    super(`Pedido inválido: ${reason}.`);
+  }
+}
+
 export class ErpUnavailableError extends Error {
   constructor(reason: string) {
     super(`A API do Home ERP não respondeu como esperado (${reason}).`);
@@ -67,7 +74,10 @@ export function createErpClient(baseUrl: string, fetchImpl: typeof fetch = fetch
     }
 
     if (response.status === 401 || response.status === 403) throw new ErpAccessError();
-    if (response.status === 400 && method === 'POST') throw new ErpRejectedError();
+    if (response.status === 400) {
+      if (method === "POST") throw new ErpRejectedError();
+      throw new ErpBadRequestError("a API não aceitou os parâmetros");
+    }
     if (!response.ok) throw new ErpUnavailableError(`estado ${response.status}`);
 
     try {

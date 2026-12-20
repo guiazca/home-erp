@@ -287,6 +287,7 @@ rm -f "$WORK"/cur_*.csv
 
 echo "[restore-live] 2/5 preparar e conferir os ficheiros"
 mkdir -p "$STAGE"
+check_archive_members "$DIR/files.tar.gz" || die "arquivo de ficheiros com membros não aceites (links, caminhos absolutos ou ..)"
 tar xzf "$DIR/files.tar.gz" -C "$STAGE"
 # A set made by an earlier version may carry it: moved in, it would replace the
 # mark of this installation, and a rollback would then delete it.

@@ -4,13 +4,29 @@
  * to the review pile (ADR-0037): it never creates a movement or a payment.
  */
 import { z } from 'zod';
-import type { ErpClient, Query } from './erp-client';
+import { ErpBadRequestError, type ErpClient, type Query } from './erp-client';
 import * as view from './projections';
 
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use AAAA-MM-DD.');
 const UUID = z.string().uuid();
 const LIMIT = z.number().int().min(1).max(100);
 const CURSOR = z.string().max(64);
+
+const CALENDAR_MAX_DAYS = 366;
+
+/** Days in an inclusive range of civil dates, or null when a date does not exist. */
+function dayCount(from: string, to: string): number | null {
+  const parse = (v: string): number | null => {
+    const [y, m, d] = v.split('-').map(Number) as [number, number, number];
+    const t = Date.UTC(y, m - 1, d);
+    const back = new Date(t);
+    return back.getUTCFullYear() === y && back.getUTCMonth() === m - 1 && back.getUTCDate() === d ? t : null;
+  };
+  const a = parse(from);
+  const b = parse(to);
+  if (a === null || b === null) return null;
+  return (b - a) / 86_400_000 + 1;
+}
 
 export interface ToolDefinition {
   name: string;
@@ -127,7 +143,17 @@ export const TOOLS: ToolDefinition[] = [
     title: 'Calendário financeiro',
     description: 'Lista os eventos do calendário financeiro entre duas datas (vencimentos, faturas, cobranças previstas, movimentos manuais), com o estado e o valor em aberto. Máximo de 366 dias por pedido.',
     inputSchema: { from: DATE, to: DATE },
-    run: single(() => '/calendar', (args) => ({ from: args.from as string, to: args.to as string }), view.projectCalendar),
+    run: async (erp, token, args) => {
+      const from = args.from as string;
+      const to = args.to as string;
+      // Refused here, before the API: an inverted or too long range is a request error, not a server failure.
+      const days = dayCount(from, to);
+      if (days === null || days < 1 || days > CALENDAR_MAX_DAYS) {
+        throw new ErpBadRequestError(`o intervalo tem de ir de uma data a outra posterior, com no máximo ${CALENDAR_MAX_DAYS} dias`);
+      }
+      return view.projectCalendar(await erp.get('/calendar', token, { from, to }));
+    },
+
   },
   {
     name: 'list_recurring_rules',

@@ -51,11 +51,12 @@ function makeSet(): string {
   fs.writeFileSync(path.join(archive, 'a.txt'), 'a\n');
   const sums = spawnSync('tar', ['czf', path.join(set, 'files.tar.gz'), '-C', archive, '.']);
   if (sums.status !== 0) throw new Error('tar falhou');
-  const manifest = files
+  // INFO.txt is written first and listed: a set with meta=2 has to cover it (RV-04).
+  fs.writeFileSync(path.join(set, 'INFO.txt'), 'created_utc=x meta=2\n');
+  const manifest = [...files, 'INFO.txt']
     .map((f) => `${createHash('sha256').update(fs.readFileSync(path.join(set, f))).digest('hex')}  ${f}\n`)
     .join('');
   fs.writeFileSync(path.join(set, 'SHA256SUMS'), manifest);
-  fs.writeFileSync(path.join(set, 'INFO.txt'), 'created_utc=x meta=2\n');
   fs.writeFileSync(path.join(set, 'REHEARSED'), 'rehearsed_utc=2026-11-01T04:00:00Z\n');
   return set;
 }

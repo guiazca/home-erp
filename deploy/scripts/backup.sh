@@ -87,9 +87,11 @@ if [[ "$BAD_ORIGINALS" != 0 ]]; then
   ORIGINALS_NOTE=" originals_damaged=$BAD_ORIGINALS"
 fi
 
-(cd "$TMP" && for f in db.dump files.tar.gz counts.txt migrations.txt; do echo "$(sha256_of "$f")  $f"; done > SHA256SUMS)
 # meta=2: metadados de compatibilidade presentes (versão da aplicação e esquema).
+# O INFO.txt vem ANTES do manifesto: ele traz originals_damaged, que decide se o conjunto
+# é restaurável, por isso também tem de estar coberto pela soma (RV-04).
 echo "created_utc=$STAMP project=$PROJECT app_version=${HOME_ERP_VERSION:-unknown} kind=${LABEL:-regular} meta=2 schema_count=$(wc -l < "$TMP/migrations.txt" | tr -d ' ') schema_latest=$(tail -1 "$TMP/migrations.txt")$ORIGINALS_NOTE" > "$TMP/INFO.txt"
+(cd "$TMP" && for f in db.dump files.tar.gz counts.txt migrations.txt INFO.txt; do echo "$(sha256_of "$f")  $f"; done > SHA256SUMS)
 
 "$DEPLOY_DIR/scripts/verify-backup.sh" "$TMP"
 

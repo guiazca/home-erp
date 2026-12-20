@@ -32,6 +32,29 @@ sha256_of() {
 
 size_of() { wc -c < "$1" | tr -d ' '; }
 
+# check_archive_members <arquivo.tar.gz>: refuses an archive whose members could write
+# outside the folder they are extracted into (RV-05): links (symbolic or hard), devices,
+# absolute names and «..». Only regular files and folders are accepted. Prints the
+# first refused member and returns 1.
+check_archive_members() {
+  local archive="$1" listing names line name
+  # The listing is read as a whole first: a corrupt archive must fail here, not look empty.
+  listing="$(tar -tvzf "$archive")" || return 1
+  while IFS= read -r line; do
+    case "${line:0:1}" in
+      -|d|'') ;;
+      *) echo "FALHA: membro não aceite no arquivo (tipo «${line:0:1}»): $line" >&2; return 1 ;;
+    esac
+  done <<< "$listing"
+  names="$(tar -tzf "$archive")" || return 1
+  while IFS= read -r name; do
+    case "$name" in
+      /*|../*|*/../*|..) echo "FALHA: caminho não aceite no arquivo: $name" >&2; return 1 ;;
+    esac
+  done <<< "$names"
+  return 0
+}
+
 # wait_pg_ready <container>: the final PostgreSQL server listens on TCP. During
 # initialisation a temporary server answers only on its Unix socket, so a check
 # over the socket can pass before the real server exists (CON-017). Fails when
