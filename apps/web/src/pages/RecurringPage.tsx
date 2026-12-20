@@ -1,29 +1,21 @@
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Account, type Category, type Me, type RecurringFrequency, type RecurringRule } from '../lib/api';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
 import { amountFieldText, amountRule, toApiDecimal, toFieldText } from '../lib/amount';
 import type { ContractItem } from '../lib/contracts';
-import { canWrite } from '../lib/permissions';
 import { PersonSelect } from '../lib/people';
-import { DecimalInput, ErrorAlert, QueryState, SelectField, UnsavedChangesGuard, useIsDirty } from '../ui';
+import { Alert, Badge, Button, DecimalInput, ErrorAlert, QueryState, SelectField, TextField } from '../ui';
 import { DiscardCharge } from './DiscardCharge';
 
-const FREQUENCY_LABELS: Record<RecurringFrequency, string> = {
-  WEEKLY: 'Semanal',
-  BIWEEKLY: 'Quinzenal',
-  MONTHLY: 'Mensal',
-  BIMONTHLY: 'Bimestral',
-  QUARTERLY: 'Trimestral',
-  SEMIANNUAL: 'Semestral',
-  ANNUAL: 'Anual',
-};
+const FREQUENCIES: RecurringFrequency[] = ['WEEKLY', 'BIWEEKLY', 'MONTHLY', 'BIMONTHLY', 'QUARTERLY', 'SEMIANNUAL', 'ANNUAL'];
 
-const CHARGE_STATUS: Record<string, { label: string; badge: string }> = {
-  EXPECTED: { label: 'Esperada', badge: 'badge--info' },
-  MISSING: { label: 'Em falta', badge: 'badge--negative' },
-  MATCHED: { label: 'Encontrada', badge: 'badge--positive' },
-  DISMISSED: { label: 'Descartada', badge: 'badge--neutral' },
+const CHARGE_STATUS: Record<string, { key: 'expected' | 'missing' | 'matched' | 'dismissed'; tone: 'info' | 'negative' | 'positive' | 'neutral' }> = {
+  EXPECTED: { key: 'expected', tone: 'info' },
+  MISSING: { key: 'missing', tone: 'negative' },
+  MATCHED: { key: 'matched', tone: 'positive' },
+  DISMISSED: { key: 'dismissed', tone: 'neutral' },
 };
 
 /**
@@ -32,8 +24,8 @@ const CHARGE_STATUS: Record<string, { label: string; badge: string }> = {
  * limita-se a pedir a criação, a edição e a pausa.
  */
 export function RecurringPage({ me }: { me: Me }) {
+  const { t } = useTranslation('recurring');
   const locale = me.household.locale;
-  const writable = canWrite(me);
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<RecurringRule | 'new' | null>(null);
 
@@ -41,7 +33,11 @@ export function RecurringPage({ me }: { me: Me }) {
     queryKey: ['recurring'],
     queryFn: () => api.get<RecurringRule[]>('/recurring'),
   });
-  const { data: accounts, error: accountsError } = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts'), select: (list) => list.filter((a) => a.status === 'ACTIVE'), });
+  const { data: accounts, error: accountsError } = useQuery<Account[]>({
+    queryKey: ['accounts'],
+    queryFn: () => api.get<Account[]>('/accounts'),
+    select: (list) => list.filter((a) => a.status === 'ACTIVE'),
+  });
   const { data: categories, error: categoriesError } = useQuery<Category[]>({
     queryKey: ['categories-flat'],
     queryFn: () => api.get<Category[]>('/categories/flat'),
@@ -71,24 +67,19 @@ export function RecurringPage({ me }: { me: Me }) {
   return (
     <>
       <div className="page-header">
-        <h1>Recorrências</h1>
-        {writable && (
-          <button onClick={() => setEditing(editing ? null : 'new')}>{editing ? 'Cancelar' : 'Nova recorrência'}</button>
-        )}
+        <h1>{t('title')}</h1>
+        <Button variant={editing ? 'secondary' : 'primary'} onClick={() => setEditing(editing ? null : 'new')}>
+          {editing ? t('cancel') : t('newRule')}
+        </Button>
       </div>
       <p className="muted small" style={{ marginTop: 0 }}>
-        O que costuma ser cobrado todos os meses, anos… O sistema gera as próximas cobranças esperadas e avisa quando uma não
-        chega ou vem com um valor muito diferente. Pausar uma recorrência suspende os avisos sem apagar o histórico.
+        {t('intro')}
       </p>
 
       <ErrorAlert error={accountsError ?? categoriesError} />
-      {toggleError && (
-        <div className="alert alert--error" role="alert">
-          {toggleError.detail ?? toggleError.title}
-        </div>
-      )}
+      {toggleError && <Alert>{toggleError.detail ?? toggleError.title}</Alert>}
 
-      {editing && writable && (
+      {editing && (
         <RuleForm
           key={editing === 'new' ? 'new' : editing.id}
           rule={editing === 'new' ? null : editing}
@@ -102,21 +93,21 @@ export function RecurringPage({ me }: { me: Me }) {
         />
       )}
 
-      <h2>Próximos vencimentos</h2>
+      <h2>{t('upcoming.title')}</h2>
       {upcoming.length === 0 ? (
         <div className="card empty">
-          <p>Sem vencimentos previstos.</p>
+          <p>{t('upcoming.empty')}</p>
         </div>
       ) : (
         <div className="card table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Data</th>
-                <th>Recorrência</th>
-                <th className="num">Valor esperado</th>
-                <th>Estado</th>
-                <th aria-label="Ações" />
+                <th>{t('upcoming.date')}</th>
+                <th>{t('upcoming.rule')}</th>
+                <th className="num">{t('upcoming.expected')}</th>
+                <th>{t('upcoming.status')}</th>
+                <th aria-label={t('upcoming.actions')} />
               </tr>
             </thead>
             <tbody>
@@ -124,43 +115,45 @@ export function RecurringPage({ me }: { me: Me }) {
                 <tr key={charge.id}>
                   <td>{formatDate(charge.dueDate, locale)}</td>
                   <td>{rule.name}</td>
-                  <td className="num">{charge.expectedAmount ? formatMoney(charge.expectedAmount, rule.currency, locale) : 'Variável'}</td>
-                  <td>
-                    <span className={`badge ${CHARGE_STATUS[charge.status]?.badge ?? 'badge--neutral'}`}>
-                      {CHARGE_STATUS[charge.status]?.label ?? charge.status}
-                    </span>
+                  <td className="num">
+                    {charge.expectedAmount ? formatMoney(charge.expectedAmount, rule.currency, locale) : t('upcoming.variable')}
                   </td>
                   <td>
-                    {canWrite(me) && (
-                      <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />
+                    {CHARGE_STATUS[charge.status] ? (
+                      <Badge tone={CHARGE_STATUS[charge.status].tone}>{t(`charge.${CHARGE_STATUS[charge.status].key}`)}</Badge>
+                    ) : (
+                      <Badge>{charge.status}</Badge>
                     )}
+                  </td>
+                  <td>
+                    <DiscardCharge chargeId={charge.id} label={`${rule.name} de ${formatDate(charge.dueDate, locale)}`} />
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
           {allUpcoming.length > upcoming.length && (
-            <p className="small muted">Mostram-se só os {upcoming.length} vencimentos mais próximos.</p>
+            <p className="small muted">{t('upcoming.limited', { count: upcoming.length })}</p>
           )}
         </div>
       )}
 
-      <h2 style={{ marginTop: 'var(--space-6)' }}>Todas as recorrências</h2>
+      <h2 style={{ marginTop: 'var(--space-6)' }}>{t('all.title')}</h2>
       {list.length === 0 ? (
         <div className="card empty">
-          <p>Ainda não há recorrências.</p>
-          <p className="small">Ex.: renda, ginásio, seguros, subscrições, contas de serviços.</p>
+          <p>{t('all.empty')}</p>
+          <p className="small">{t('all.examples')}</p>
         </div>
       ) : (
         <div className="card table-wrap">
           <table>
             <thead>
               <tr>
-                <th>Nome</th>
-                <th>Frequência</th>
-                <th className="num">Valor esperado</th>
-                <th>Próxima</th>
-                <th>Estado</th>
+                <th>{t('all.name')}</th>
+                <th>{t('all.frequency')}</th>
+                <th className="num">{t('all.expected')}</th>
+                <th>{t('all.next')}</th>
+                <th>{t('all.status')}</th>
                 <th />
               </tr>
             </thead>
@@ -171,31 +164,31 @@ export function RecurringPage({ me }: { me: Me }) {
                   <tr key={r.id} style={r.isActive ? undefined : { opacity: 0.65 }}>
                     <td>
                       {r.name}
-                      <div className="small muted">
-                        {[r.category, r.account].filter(Boolean).join(' · ') || '—'}
-                      </div>
+                      <div className="small muted">{[r.category, r.account].filter(Boolean).join(' · ') || '—'}</div>
                       {r.dismissedCount > 0 && <DismissedCharges ruleId={r.id} count={r.dismissedCount} locale={locale} />}
                     </td>
                     <td>
-                      {FREQUENCY_LABELS[r.frequency]}
-                      {r.dayOfMonth && r.frequency !== 'WEEKLY' && r.frequency !== 'BIWEEKLY' ? ` · dia ${r.dayOfMonth}` : ''}
+                      {t(`frequency.${r.frequency}`)}
+                      {r.dayOfMonth && r.frequency !== 'WEEKLY' && r.frequency !== 'BIWEEKLY'
+                        ? ` · ${t('all.dayOfMonth', { day: r.dayOfMonth })}`
+                        : ''}
                     </td>
-                    <td className="num">{r.expectedAmount ? formatMoney(r.expectedAmount, r.currency, locale) : 'Variável'}</td>
+                    <td className="num">
+                      {r.expectedAmount ? formatMoney(r.expectedAmount, r.currency, locale) : t('upcoming.variable')}
+                    </td>
                     <td>{r.isActive && next ? formatDate(next.dueDate, locale) : '—'}</td>
                     <td>
-                      <span className={`badge ${r.isActive ? 'badge--positive' : 'badge--neutral'}`}>{r.isActive ? 'Ativa' : 'Pausada'}</span>
+                      <Badge tone={r.isActive ? 'positive' : 'neutral'}>{r.isActive ? t('all.active') : t('all.paused')}</Badge>
                     </td>
                     <td>
-                      {writable && (
-                        <div className="row">
-                          <button className="secondary" onClick={() => setEditing(r)}>
-                            Editar
-                          </button>
-                          <button className="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(r)}>
-                            {r.isActive ? 'Pausar' : 'Reativar'}
-                          </button>
-                        </div>
-                      )}
+                      <div className="row">
+                        <Button variant="secondary" onClick={() => setEditing(r)}>
+                          {t('all.edit')}
+                        </Button>
+                        <Button variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(r)}>
+                          {r.isActive ? t('all.pause') : t('all.resume')}
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -210,6 +203,7 @@ export function RecurringPage({ me }: { me: Me }) {
 
 /** Descartadas de uma regra, por páginas. Só pede a primeira página quando a secção abre. */
 function DismissedCharges({ ruleId, count, locale }: { ruleId: string; count: number; locale: string }) {
+  const { t } = useTranslation('recurring');
   const [open, setOpen] = useState(false);
   const charges = useInfiniteQuery({
     queryKey: ['recurring', ruleId, 'dismissed-charges'],
@@ -228,7 +222,7 @@ function DismissedCharges({ ruleId, count, locale }: { ruleId: string; count: nu
 
   return (
     <details className="small muted" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>Cobranças descartadas ({count})</summary>
+      <summary>{t('dismissed.summary', { count })}</summary>
       {rows.length > 0 && (
         <ul>
           {rows.map((c) => (
@@ -240,9 +234,14 @@ function DismissedCharges({ ruleId, count, locale }: { ruleId: string; count: nu
       )}
       <ErrorAlert error={charges.error} />
       {charges.hasNextPage && (
-        <button type="button" className="secondary small" disabled={charges.isFetchingNextPage} onClick={() => void charges.fetchNextPage()}>
-          Carregar mais
-        </button>
+        <Button
+          variant="secondary"
+          className="small"
+          disabled={charges.isFetchingNextPage}
+          onClick={() => void charges.fetchNextPage()}
+        >
+          {t('dismissed.loadMore')}
+        </Button>
       )}
     </details>
   );
@@ -264,6 +263,7 @@ function RuleForm({
   categories: Category[];
   onDone: () => void;
 }) {
+  const { t } = useTranslation('recurring');
   const [name, setName] = useState(rule?.name ?? '');
   const [variable, setVariable] = useState(rule ? rule.expectedAmount === null : false);
   const [storedAmount] = useState(() => (rule ? amountFieldText(rule.expectedAmount, rule.currency) : ''));
@@ -319,10 +319,7 @@ function RuleForm({
   });
   const error = save.error instanceof ApiError ? save.error.problem : null;
 
-  const dirty = useIsDirty([name, variable, amount, frequency, day, startDate, categoryId, accountId, contractId, responsiblePersonId, tolerance, variance]);
   return (
-    <>
-      <UnsavedChangesGuard dirty={dirty} />
     <form
       className="card stack"
       style={{ marginBottom: 'var(--space-4)' }}
@@ -331,95 +328,86 @@ function RuleForm({
         if (!save.isPending) save.mutate();
       }}
     >
-      <h2 style={{ margin: 0 }}>{rule ? `Editar «${rule.name}»` : 'Nova recorrência'}</h2>
-      {error && (
-        <div className="alert alert--error" role="alert">
-          {error.detail ?? error.title}
-        </div>
-      )}
+      <h2 style={{ margin: 0 }}>{rule ? t('form.editTitle', { name: rule.name }) : t('form.createTitle')}</h2>
+      {error && <Alert>{error.detail ?? error.title}</Alert>}
       <ErrorAlert error={contracts.error} />
       <div className="form-row">
-        <div className="field">
-          <label htmlFor="rc-name">Nome</label>
-          <input id="rc-name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} required />
-        </div>
-        <div className="field">
-          <label htmlFor="rc-freq">Frequência</label>
-          <select id="rc-freq" value={frequency} onChange={(e) => setFrequency(e.target.value as RecurringFrequency)}>
-            {(Object.keys(FREQUENCY_LABELS) as RecurringFrequency[]).map((f) => (
-              <option key={f} value={f}>
-                {FREQUENCY_LABELS[f]}
-              </option>
-            ))}
-          </select>
-        </div>
+        <TextField
+          label={t('form.name')}
+          value={name}
+          maxLength={120}
+          onChange={(e) => setName(e.target.value)}
+          required
+        />
+        <SelectField label={t('form.frequency')} value={frequency} onChange={(v) => setFrequency(v as RecurringFrequency)}>
+          {FREQUENCIES.map((f) => (
+            <option key={f} value={f}>
+              {t(`frequency.${f}`)}
+            </option>
+          ))}
+        </SelectField>
         {!weekly && (
-          <div className="field">
-            <label htmlFor="rc-day">Dia do mês</label>
-            <input id="rc-day" type="number" min={1} max={31} value={day} onChange={(e) => setDay(e.target.value)} required />
-          </div>
+          <TextField
+            label={t('form.dayOfMonth')}
+            type="number"
+            min={1}
+            max={31}
+            value={day}
+            onChange={(e) => setDay(e.target.value)}
+            required
+          />
         )}
         {!rule && (
-          <div className="field">
-            <label htmlFor="rc-start">Primeira data</label>
-            <input id="rc-start" type="date" value={startDate} onChange={(e) => setStart(e.target.value)} required />
-          </div>
+          <TextField
+            label={t('form.startDate')}
+            type="date"
+            value={startDate}
+            onChange={(e) => setStart(e.target.value)}
+            required
+          />
         )}
       </div>
       <div className="form-row">
         <div className="field">
-          <label htmlFor="rc-amount">Valor esperado ({currency})</label>
+          <label htmlFor="rc-amount">{t('form.expected', { currency })}</label>
           <DecimalInput
             id="rc-amount"
             value={amount}
-            placeholder={variable ? 'Variável' : '0,00'}
+            placeholder={variable ? t('form.variablePlaceholder') : t('form.amountPlaceholder')}
             disabled={variable}
             onChange={setAmount}
             rule={amountRule(currency)}
             prefilled={storedAmount}
           />
-          <div className="row small" style={{ gap: 'var(--space-2)', alignItems: 'center' }}>
-            <input
-              id="rc-variable"
-              type="checkbox"
-              checked={variable}
-              onChange={(e) => setVariable(e.target.checked)}
-              style={{ width: 'auto', margin: 0 }}
-            />
-            <label htmlFor="rc-variable">Valor variável (ex.: eletricidade)</label>
-          </div>
+          <label className="small row" style={{ gap: 'var(--space-2)' }}>
+            <input type="checkbox" checked={variable} onChange={(e) => setVariable(e.target.checked)} /> {t('form.variable')}
+          </label>
         </div>
-        <div className="field">
-          <label htmlFor="rc-cat">Categoria</label>
-          <select id="rc-cat" value={categoryId} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">Sem categoria</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.path}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="rc-acc">Conta</label>
-          <select id="rc-acc" value={accountId} onChange={(e) => setAccount(e.target.value)}>
-            <option value="">Qualquer</option>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name} ({a.currency})
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField label={t('form.category')} value={categoryId} onChange={setCategory}>
+          <option value="">{t('form.noCategory')}</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.path}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField label={t('form.account')} value={accountId} onChange={setAccount}>
+          <option value="">{t('form.anyAccount')}</option>
+          {accounts.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name} ({a.currency})
+            </option>
+          ))}
+        </SelectField>
       </div>
       <div className="form-row">
         <SelectField
-          label="Contrato"
+          label={t('form.contract')}
           value={contractId}
           onChange={setContract}
-          hint={`Só aparecem contratos em ${currency}.`}
+          hint={t('form.contractHint', { currency })}
         >
-          <option value="">Sem contrato</option>
+          <option value="">{t('form.noContract')}</option>
           {(contracts.data ?? [])
             .filter((c) => c.currency === currency && (c.isActive || c.id === contractId))
             .map((c) => (
@@ -428,30 +416,38 @@ function RuleForm({
               </option>
             ))}
         </SelectField>
-        <PersonSelect label="Responsável" value={responsiblePersonId} onChange={setResponsible} emptyLabel="Despesa partilhada" />
+        <PersonSelect
+          label={t('form.responsible')}
+          value={responsiblePersonId}
+          onChange={setResponsible}
+          emptyLabel={t('form.sharedExpense')}
+        />
       </div>
       <div className="form-row">
+        <TextField
+          label={t('form.tolerance')}
+          type="number"
+          min={0}
+          max={60}
+          value={tolerance}
+          onChange={(e) => setTolerance(e.target.value)}
+          required
+        />
         <div className="field">
-          <label htmlFor="rc-tol">Tolerância (dias) antes de avisar que não chegou</label>
-          <input id="rc-tol" type="number" min={0} max={60} value={tolerance} onChange={(e) => setTolerance(e.target.value)} required />
-        </div>
-        <div className="field">
-          <label htmlFor="rc-var">Avisar se o valor variar mais de (%)</label>
+          <label htmlFor="rc-var">{t('form.variance')}</label>
           <DecimalInput id="rc-var" value={variance} onChange={setVariance} rule={PERCENT} prefilled={storedVariance} required />
         </div>
       </div>
       {rule && (
         <p className="small muted" style={{ margin: 0 }}>
-          Mudar a frequência, o dia ou o valor regenera as próximas cobranças esperadas; as já encontradas ou assinaladas como em
-          falta não são alteradas.
+          {t('form.editNote')}
         </p>
       )}
       <div className="row">
-        <button type="submit" disabled={save.isPending}>
-          {save.isPending ? 'A guardar…' : rule ? 'Guardar alterações' : 'Criar recorrência'}
-        </button>
+        <Button type="submit" busy={save.isPending} busyLabel={t('form.submitting')}>
+          {rule ? t('form.submitEdit') : t('form.submitCreate')}
+        </Button>
       </div>
     </form>
-    </>
   );
 }

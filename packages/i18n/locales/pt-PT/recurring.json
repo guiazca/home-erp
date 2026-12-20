@@ -1,0 +1,79 @@
+{
+  "title": "Recorrências",
+  "newRule": "Nova recorrência",
+  "cancel": "Cancelar",
+  "intro": "O que costuma ser cobrado todos os meses, anos… O sistema gera as próximas cobranças esperadas e avisa quando uma não chega ou vem com um valor muito diferente. Pausar uma recorrência suspende os avisos sem apagar o histórico.",
+  "upcoming": {
+    "title": "Próximos vencimentos",
+    "empty": "Sem vencimentos previstos.",
+    "date": "Data",
+    "rule": "Recorrência",
+    "expected": "Valor esperado",
+    "status": "Estado",
+    "actions": "Ações",
+    "variable": "Variável",
+    "limited": "Mostram-se só os {{count}} vencimentos mais próximos."
+  },
+  "charge": {
+    "expected": "Esperada",
+    "missing": "Em falta",
+    "matched": "Encontrada",
+    "dismissed": "Descartada"
+  },
+  "all": {
+    "title": "Todas as recorrências",
+    "empty": "Ainda não há recorrências.",
+    "examples": "Ex.: renda, ginásio, seguros, subscrições, contas de serviços.",
+    "name": "Nome",
+    "frequency": "Frequência",
+    "expected": "Valor esperado",
+    "next": "Próxima",
+    "status": "Estado",
+    "active": "Ativa",
+    "paused": "Pausada",
+    "edit": "Editar",
+    "pause": "Pausar",
+    "resume": "Reativar",
+    "dayOfMonth": "dia {{day}}"
+  },
+  "frequency": {
+    "WEEKLY": "Semanal",
+    "BIWEEKLY": "Quinzenal",
+    "MONTHLY": "Mensal",
+    "BIMONTHLY": "Bimestral",
+    "QUARTERLY": "Trimestral",
+    "SEMIANNUAL": "Semestral",
+    "ANNUAL": "Anual"
+  },
+  "dismissed": {
+    "summary": "Cobranças descartadas ({{count}})",
+    "loadMore": "Carregar mais"
+  },
+  "form": {
+    "editTitle": "Editar «{{name}}»",
+    "createTitle": "Nova recorrência",
+    "name": "Nome",
+    "frequency": "Frequência",
+    "dayOfMonth": "Dia do mês",
+    "startDate": "Primeira data",
+    "expected": "Valor esperado ({{currency}})",
+    "variablePlaceholder": "Variável",
+    "amountPlaceholder": "0,00",
+    "variable": "Valor variável (ex.: eletricidade)",
+    "category": "Categoria",
+    "noCategory": "Sem categoria",
+    "account": "Conta",
+    "anyAccount": "Qualquer",
+    "contract": "Contrato",
+    "noContract": "Sem contrato",
+    "contractHint": "Só aparecem contratos em {{currency}}.",
+    "responsible": "Responsável",
+    "sharedExpense": "Despesa partilhada",
+    "tolerance": "Tolerância (dias) antes de avisar que não chegou",
+    "variance": "Avisar se o valor variar mais de (%)",
+    "editNote": "Mudar a frequência, o dia ou o valor regenera as próximas cobranças esperadas; as já encontradas ou assinaladas como em falta não são alteradas.",
+    "submitCreate": "Criar recorrência",
+    "submitEdit": "Guardar alterações",
+    "submitting": "A guardar…"
+  }
+}
