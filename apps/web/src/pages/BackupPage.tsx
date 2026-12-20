@@ -1,71 +1,24 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   api,
   ApiError,
   type BackupJob,
-  type BackupJobStatus,
   type BackupSchedule,
   type BackupSet,
   type BackupStatus,
   type Me,
 } from '../lib/api';
-import { ErrorAlert, QueryState, UnsavedChangesGuard } from '../ui';
+import { UnsavedChangesGuard } from '../ui';
 import { canWrite } from '../lib/permissions';
+import { BackupJobsHistory } from './BackupJobsHistory';
+import { BackupRestoreForm } from './BackupRestoreForm';
+import { BackupScheduleForm } from './BackupScheduleForm';
+import { BackupSetsTable } from './BackupSetsTable';
+import { acksShownFor, formatDateTime, JOB_KIND, JOB_STATUS, pad, problem } from './backup-display';
 
-const JOB_KIND: Record<BackupJob['kind'], string> = {
-  backup: 'Backup',
-  verify: 'Verificação',
-  rehearse: 'Ensaio de restauro',
-  restore: 'Restauro',
-};
-
-const JOB_STATUS: Record<BackupJobStatus, { label: string; badge: string }> = {
-  running: { label: 'Em curso', badge: 'badge--info' },
-  succeeded: { label: 'Concluído', badge: 'badge--positive' },
-  failed: { label: 'Falhou', badge: 'badge--negative' },
-  interrupted: { label: 'Interrompido', badge: 'badge--warning' },
-  skipped: { label: 'Ignorado', badge: 'badge--neutral' },
-  needs_attention: { label: 'Requer atenção', badge: 'badge--negative' },
-};
-
-const WEEKDAYS = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
-
-function formatBytes(n: number | null): string {
-  if (n === null || n === undefined) return '—';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  let v = n;
-  let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
-    i += 1;
-  }
-  return `${v.toFixed(i === 0 ? 0 : 1).replace('.', ',')} ${units[i]}`;
-}
-
-function formatDateTime(iso: string | null, locale: string): string {
-  if (!iso) return '—';
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
-}
-
-const pad = (n: number) => String(n).padStart(2, '0');
-
-/** Expressão oficial de semver.org (2.0.0), igual à do serviço de backup. */
-const SEMVER_RE =
-  /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*)?$/;
-
-/**
- * Confirmações que o restauro deste backup exige e mostra. Única fonte para o ecrã e para o envio,
- * para que nunca se envie uma confirmação que a caixa não mostra, nem se omita uma que é pedida.
- * Versões que não são SemVer não se comparam: exigem reconhecimento explícito (BKP-017).
- */
-export function acksShownFor(set: Pick<BackupSet, 'legacy' | 'appVersion'> | undefined, installed: string) {
-  if (!set) return { legacy: false, newer: false, unverified: false };
-  if (set.legacy) return { legacy: true, newer: false, unverified: false };
-  const comparable = SEMVER_RE.test(set.appVersion ?? '') && SEMVER_RE.test(installed);
-  return { legacy: false, newer: comparable && set.appVersion !== installed, unverified: !comparable };
-}
+export { acksShownFor } from './backup-display';
 
 /**
  * Configurações → Backup e Restauração.
@@ -203,11 +156,19 @@ export function BackupPage({ me }: { me: Me }) {
     refetchInterval: (q) => (q.state.data?.status === 'running' ? 1500 : false),
   });
 
-  const problem = (e: unknown) => (e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : e ? 'Erro inesperado.' : null);
 
   // Unsaved: the schedule that is being edited, or a restore that is being confirmed.
   const restoreDirty = confirm !== '' || password !== '' || ackLegacy || ackNewer || ackUnverified;
   const pageDirty = dirty || restoreDirty;
+
+  const toggleRestore = (name: string) => {
+    setRestoring(restoring === name ? null : name);
+    setConfirm('');
+    setPassword('');
+    setAckLegacy(false);
+    setAckNewer(false);
+  };
+  const toggleJob = (id: string) => setOpenJob(openJob === id ? null : id);
 
   if (status.isLoading) return <div className="empty">A carregar…</div>;
 
@@ -291,323 +252,71 @@ export function BackupPage({ me }: { me: Me }) {
 
       {/* ---------------- Destino e agendamento ---------------- */}
       {writable && (
-      <form
-        className="card stack"
-        style={{ marginTop: 'var(--space-4)' }}
-        onSubmit={(e) => {
-          e.preventDefault();
-          save.mutate();
-        }}
-        onChange={() => setDirty(true)}
-      >
-        <h2 style={{ margin: 0 }}>Destino, agendamento e retenção</h2>
-        <div className="form-row">
-          <div className="field">
-            <label htmlFor="bk-dest">Destino no servidor</label>
-            <select id="bk-dest" value={destId} onChange={(e) => setDestId(e.target.value)}>
-              {st.destinations.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.id}
-                  {d.ok ? '' : ' (indisponível)'}
-                </option>
-              ))}
-            </select>
-            <span className="small muted">
-              Só os destinos autorizados na instalação (BACKUP_DESTINATIONS). Não se escrevem caminhos aqui.
-            </span>
-          </div>
-          <div className="field">
-            <label htmlFor="bk-kind">Backups automáticos</label>
-            <select id="bk-kind" value={kind} onChange={(e) => setKind(e.target.value as BackupSchedule['kind'])}>
-              <option value="off">Desligados</option>
-              <option value="daily">Diários</option>
-              <option value="weekly">Semanais</option>
-            </select>
-          </div>
-          {kind === 'weekly' && (
-            <div className="field">
-              <label htmlFor="bk-weekday">Dia da semana</label>
-              <select id="bk-weekday" value={weekday} onChange={(e) => setWeekday(Number(e.target.value))}>
-                {WEEKDAYS.map((d, i) => (
-                  <option key={d} value={i}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          {kind !== 'off' && (
-            <div className="field">
-              <label htmlFor="bk-time">Hora ({st.timezone})</label>
-              <input id="bk-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} required />
-            </div>
-          )}
-          <div className="field">
-            <label htmlFor="bk-keep">Retenção (backups a manter)</label>
-            <input id="bk-keep" type="number" min={1} max={365} value={keepLast} onChange={(e) => setKeepLast(e.target.value)} required />
-          </div>
-        </div>
-        {dest && (
-          <p className="small muted" style={{ margin: 0 }}>
-            {dest.ok ? (
-              <>
-                Destino utilizável
-                {dest.freeBytes !== null && ` — ${formatBytes(dest.freeBytes)} livres de ${formatBytes(dest.totalBytes)}`}.
-              </>
-            ) : (
-              <span className="negative">Destino indisponível: {dest.problem}</span>
-            )}
-          </p>
-        )}
-        <p className="small muted" style={{ margin: 0 }}>
-          {st.config.schedule.kind === 'off'
-            ? 'Sem backups automáticos.'
-            : `Próximo backup automático: ${formatDateTime(st.config.nextRun, locale)}. Corre no servidor, sem precisar de nenhum browser aberto.`}{' '}
-          Os backups automáticos e manuais mais antigos que os {st.config.retention.keepLast} mais recentes são apagados depois de
-          cada backup verificado, exceto o mais recente que passou um ensaio de restauro. Os backups de segurança pré-restauro
-          e as pastas incompletas ou com data futura nunca são apagados automaticamente.
-        </p>
-        {problem(save.error) && <div className="alert alert--error" role="alert">{problem(save.error)}</div>}
-        <div className="row">
-          <button type="submit" disabled={save.isPending || !dirty}>
-            {save.isPending ? 'A guardar…' : 'Guardar'}
-          </button>
-          {save.isSuccess && !dirty && <span className="small positive">Guardado.</span>}
-        </div>
-      </form>
+        <BackupScheduleForm
+          st={st}
+          dest={dest}
+          locale={locale}
+          destId={destId}
+          setDestId={setDestId}
+          kind={kind}
+          setKind={setKind}
+          weekday={weekday}
+          setWeekday={setWeekday}
+          time={time}
+          setTime={setTime}
+          keepLast={keepLast}
+          setKeepLast={setKeepLast}
+          dirty={dirty}
+          setDirty={setDirty}
+          save={save}
+        />
       )}
 
       {/* ---------------- Backups existentes ---------------- */}
-      <h2 style={{ marginTop: 'var(--space-6)' }}>Backups no destino</h2>
-      {!sets.data ? (
-        <QueryState query={sets}>{() => null}</QueryState>
-      ) : sets.data.length === 0 ? (
-        <div className="card empty">
-          <p>Ainda não há backups neste destino.</p>
-        </div>
-      ) : (
-        <div className="card table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Data</th>
-                <th>Tipo</th>
-                <th className="num">Tamanho</th>
-                <th>Verificação</th>
-                <th>Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(sets.data ?? []).map((b) => (
-                <tr key={b.name}>
-                  <td>
-                    {formatDateTime(b.createdAt, locale)}
-                    <div className="small muted">{b.name}</div>
-                  </td>
-                  <td>
-                    {b.kind === 'prerestore' ? (
-                      <span className="badge badge--info">Segurança pré-restauro</span>
-                    ) : (
-                      <span className="badge badge--neutral">Backup</span>
-                    )}
-                    {b.legacy && <div className="small muted">Antigo: sem metadados de compatibilidade</div>}
-                    {b.retentionCandidate && <div className="small muted">Será apagado pela retenção</div>}
-                  </td>
-                  <td className="num">{formatBytes(b.sizeBytes)}</td>
-                  <td>
-                    {b.originalsDamaged > 0 ? (
-                      <>
-                        <span className="badge badge--negative">Incompleto: não restaurável</span>
-                        <div className="small muted">
-                          {b.originalsDamaged === 1 ? '1 ficheiro original em falta ou alterado' : `${b.originalsDamaged} ficheiros originais em falta ou alterados`} quando foi feito. Guarda o que existia, mas não pode ser restaurado.
-                        </div>
-                      </>
-                    ) : !b.complete ? (
-                      <span className="badge badge--negative">Incompleto</span>
-                    ) : b.lastVerify ? (
-                      <span className={`badge ${b.lastVerify.ok ? 'badge--positive' : 'badge--negative'}`}>
-                        {b.lastVerify.ok ? 'Íntegro' : 'Corrompido'}
-                      </span>
-                    ) : (
-                      <span className="muted small">Por verificar</span>
-                    )}
-                  </td>
-                  <td>
-                    <div className="row">
-                      {writable && (
-                      <>
-                      <button className="secondary" disabled={busy} onClick={() => verify.mutate(b.name)}>
-                        Verificar
-                      </button>
-                      <button className="secondary" disabled={busy} onClick={() => rehearse.mutate(b.name)} title="Restaura para uma base temporária e confere os dados, sem tocar na produção">
-                        Ensaiar restauro
-                      </button>
-                      <button
-                        className="secondary"
-                        disabled={busy || !b.complete || b.originalsDamaged > 0}
-                        onClick={() => {
-                          setRestoring(restoring === b.name ? null : b.name);
-                          setConfirm('');
-                          setPassword('');
-                          setAckLegacy(false);
-                          setAckNewer(false);
-                        }}
-                      >
-                        Restaurar…
-                      </button>
-                      </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <BackupSetsTable
+        sets={sets}
+        locale={locale}
+        writable={writable}
+        busy={busy}
+        verify={verify}
+        rehearse={rehearse}
+        onRestore={toggleRestore}
+      />
       {(problem(verify.error) || problem(rehearse.error)) && (
         <div className="alert alert--error" role="alert">{problem(verify.error) ?? problem(rehearse.error)}</div>
       )}
 
       {restoring && writable && (
-        <form
-          className="card stack"
-          style={{ marginTop: 'var(--space-4)', borderColor: 'var(--color-negative)' }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            restore.mutate(restoring);
-          }}
-        >
-          <h2 style={{ margin: 0 }} className="negative">
-            Restaurar {restoring}
-          </h2>
-          <p style={{ margin: 0 }}>
-            Isto <strong>substitui a base de dados e os ficheiros atuais</strong> pelo conteúdo deste backup. Tudo o que foi
-            registado depois dele deixa de estar visível.
-          </p>
-          <ol className="small" style={{ margin: 0, paddingLeft: 'var(--space-5)' }}>
-            <li>O backup é verificado e restaurado primeiro num ambiente isolado.</li>
-            <li>É criado um backup de segurança do estado atual (guardado, nunca apagado automaticamente).</li>
-            <li>A aplicação fica em manutenção (todos os pedidos recusados) durante o restauro, que demora alguns minutos.</li>
-            <li>A base e os ficheiros são trocados; se a verificação final falhar, o estado anterior é reposto.</li>
-          </ol>
-          <p className="small" style={{ margin: 0 }}>
-            <strong>Acessos:</strong> mantêm-se as palavras-passe atuais, os acessos retirados continuam retirados, quem
-            está em só leitura continua assim e o registo público fica fechado. O que não puder ser confirmado fica
-            bloqueado até o rever em Família → Acessos. Todas as sessões terminam: terá de entrar de novo.
-          </p>
-          <p className="small muted" style={{ margin: 0 }}>
-            Antes de restaurar, o ensaio isolado compara as migrations do backup com as da base atual. Um backup de esquema mais
-            recente, divergente ou inconsistente é sempre recusado; um de esquema mais antigo só se restaura pelo procedimento de
-            recuperação no anfitrião (<code>recover.sh --allow-older-schema</code>), porque o restauro não altera o esquema.
-          </p>
-          {shownAcks.unverified && (
-            <div className="alert alert--warning" role="alert">
-              <p className="small" style={{ margin: 0 }}>
-                <strong>Não foi possível determinar a compatibilidade das versões.</strong> O backup foi criado pela versão «{restoringSet?.appVersion ?? 'não registada'}» e a instalada é «{st.appVersion}»; não são versões SemVer comparáveis. O esquema e as restantes verificações continuam a ser aplicados.
-              </p>
-              <label className="small row" style={{ gap: 'var(--space-2)' }}>
-                <input type="checkbox" checked={ackUnverified} onChange={(e) => setAckUnverified(e.target.checked)} />
-                Reconheço que a compatibilidade destas versões não pode ser confirmada e quero restaurar mesmo assim.
-              </label>
-            </div>
-          )}
-          {shownAcks.legacy && (
-            <label className="small row" style={{ gap: 'var(--space-2)' }}>
-              <input type="checkbox" checked={ackLegacy} onChange={(e) => setAckLegacy(e.target.checked)} />
-              Este backup é anterior à 0.2.0 (sem metadados de compatibilidade). Reconheço que a compatibilidade só é apurada pelo conteúdo do dump.
-            </label>
-          )}
-          {shownAcks.newer && (
-            <label className="small row" style={{ gap: 'var(--space-2)' }}>
-              <input type="checkbox" checked={ackNewer} onChange={(e) => setAckNewer(e.target.checked)} />
-              Foi criado pela versão {restoringSet?.appVersion} (instalada: {st.appVersion}). Se for mais recente, reconheço o risco; o esquema continua a ser verificado.
-            </label>
-          )}
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="rs-confirm">
-                Escreva <code>RESTAURAR {restoring}</code>
-              </label>
-              <input id="rs-confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" required />
-            </div>
-            <div className="field">
-              <label htmlFor="rs-pass">A sua palavra-passe</label>
-              <input id="rs-pass" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-            </div>
-          </div>
-          {problem(restore.error) && <div className="alert alert--error" role="alert">{problem(restore.error)}</div>}
-          <div className="row">
-            <button type="submit" style={{ background: 'var(--color-negative)' }} disabled={confirm !== `RESTAURAR ${restoring}` || !password || (shownAcks.unverified && !ackUnverified) || restore.isPending || busy}>
-              {restore.isPending ? 'A iniciar…' : 'Restaurar este backup'}
-            </button>
-            <button type="button" className="secondary" onClick={() => setRestoring(null)}>
-              Cancelar
-            </button>
-          </div>
-        </form>
+        <BackupRestoreForm
+          restoring={restoring}
+          restoringSet={restoringSet}
+          st={st}
+          shownAcks={shownAcks}
+          confirm={confirm}
+          setConfirm={setConfirm}
+          password={password}
+          setPassword={setPassword}
+          ackLegacy={ackLegacy}
+          setAckLegacy={setAckLegacy}
+          ackNewer={ackNewer}
+          setAckNewer={setAckNewer}
+          ackUnverified={ackUnverified}
+          setAckUnverified={setAckUnverified}
+          restore={restore}
+          busy={busy}
+          setRestoring={setRestoring}
+        />
       )}
 
       {/* ---------------- Histórico ---------------- */}
-      <h2 style={{ marginTop: 'var(--space-6)' }}>Histórico de operações</h2>
-      {!jobs.data ? (
-        <QueryState query={jobs}>{() => null}</QueryState>
-      ) : jobs.data.length === 0 ? (
-        <div className="card empty">
-          <p>Ainda não há operações registadas.</p>
-        </div>
-      ) : (
-        <div className="card table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Início</th>
-                <th>Operação</th>
-                <th>Resultado</th>
-                <th className="num">Tamanho</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {(jobs.data ?? []).map((j) => (
-                <Fragment key={j.id}>
-                  <tr>
-                    <td>{formatDateTime(j.startedAt, locale)}</td>
-                    <td>
-                      {JOB_KIND[j.kind]}
-                      {j.trigger === 'schedule' && <span className="small muted"> (agendado)</span>}
-                      {j.backupName && <div className="small muted">{j.backupName}</div>}
-                      {j.backupName && damagedSets.has(j.backupName) && <span className="badge badge--negative">Conjunto incompleto: não restaurável</span>}
-                    </td>
-                    <td>
-                      <span className={`badge ${JOB_STATUS[j.status].badge}`}>{JOB_STATUS[j.status].label}</span>
-                      {j.error && <div className="small negative">{j.error}</div>}
-                    </td>
-                    <td className="num">{formatBytes(j.sizeBytes)}</td>
-                    <td>
-                      <button className="secondary" onClick={() => setOpenJob(openJob === j.id ? null : j.id)}>
-                        {openJob === j.id ? 'Fechar registo' : 'Ver registo'}
-                      </button>
-                    </td>
-                  </tr>
-                  {openJob === j.id && (
-                    <tr>
-                      <td colSpan={5}>
-                        <ErrorAlert error={jobDetail.error} />
-                        {(jobDetail.data || !jobDetail.isError) && (
-                          <pre className="small" style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: 320, overflow: 'auto' }}>
-                            {jobDetail.data?.log || (jobDetail.isLoading ? 'A carregar…' : 'Sem registo.')}
-                          </pre>
-                        )}
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <BackupJobsHistory
+        jobs={jobs}
+        jobDetail={jobDetail}
+        locale={locale}
+        damagedSets={damagedSets}
+        openJob={openJob}
+        onToggleJob={toggleJob}
+      />
     </>
   );
 }
