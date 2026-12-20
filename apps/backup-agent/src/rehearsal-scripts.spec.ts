@@ -25,9 +25,10 @@ function makeSet(info = ''): string {
   fs.mkdirSync(set);
   for (const f of FILES) fs.writeFileSync(path.join(set, f), f === 'counts.txt' ? 'users 1\n' : `${f}\n`);
   spawnSync('tar', ['czf', path.join(set, 'files.tar.gz'), '-C', tmp('rehearsal-files-'), '.']);
-  const manifest = FILES.map((f) => `${createHash('sha256').update(fs.readFileSync(path.join(set, f))).digest('hex')}  ${f}\n`).join('');
-  fs.writeFileSync(path.join(set, 'SHA256SUMS'), manifest);
+  // INFO.txt is written first and listed: a set with meta=2 has to cover it (RV-04).
   fs.writeFileSync(path.join(set, 'INFO.txt'), `created_utc=x meta=2 ${info}\n`);
+  const manifest = [...FILES, 'INFO.txt'].map((f) => `${createHash('sha256').update(fs.readFileSync(path.join(set, f))).digest('hex')}  ${f}\n`).join('');
+  fs.writeFileSync(path.join(set, 'SHA256SUMS'), manifest);
   fs.writeFileSync(path.join(set, 'REHEARSED'), 'rehearsed_utc=2026-11-01T04:00:00Z\n');
   return set;
 }
