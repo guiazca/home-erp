@@ -751,7 +751,10 @@ export class RecurringService {
               householdId,
               type: increased ? 'AMOUNT_INCREASE' : 'AMOUNT_DECREASE',
               severity: increased ? 'HIGH' : 'LOW',
-              title: `${charge.rule.name} — valor ${increased ? 'acima' : 'abaixo'} do esperado`,
+              title: textOrCode(
+                increased ? 'RECURRING_DISCREPANCY_VARIANCE_TITLE_ABOVE' : 'RECURRING_DISCREPANCY_VARIANCE_TITLE_BELOW',
+                { name: charge.rule.name },
+              ),
               explanation: textOrCode('RECURRING_DISCREPANCY_VARIANCE_EXPLANATION', {
                 expected: toMoneyString(charge.expectedAmount.toString()),
                 actual: toMoneyString(actual.toString()),

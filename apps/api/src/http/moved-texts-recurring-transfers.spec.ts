@@ -50,6 +50,12 @@ describe('recurring and transfer texts moved to the catalog keep their pt-PT wor
     );
   });
 
+  it('amount variance title, in both directions', () => {
+    const name = 'Água';
+    expect(textOrCode('RECURRING_DISCREPANCY_VARIANCE_TITLE_ABOVE', { name })).toBe(`${name} — valor acima do esperado`);
+    expect(textOrCode('RECURRING_DISCREPANCY_VARIANCE_TITLE_BELOW', { name })).toBe(`${name} — valor abaixo do esperado`);
+  });
+
   it('transfer pairing: partial analysis note and cross-currency note', () => {
     const limit = 500;
     expect(textOrCode('TRANSFER_ANALYSIS_PARTIAL_NOTE', { limit })).toBe(
