@@ -87,9 +87,8 @@ describe("validação de entrada na autenticação", () => {
         displayName: "Teste",
       })
       .expect(400);
-    expect(JSON.stringify(res.body)).toContain(
-      "email tem de ser um endereço válido",
-    );
+    expect(res.body.fieldCodes.email).toEqual(["VALIDATION_EMAIL_NOT_VALID"]);
+    expect(res.body.errors.email).toEqual(["Indique um endereço de email válido."]);
   });
 
   it("rejeita uma palavra-passe curta no registo", async () => {
@@ -102,9 +101,8 @@ describe("validação de entrada na autenticação", () => {
         displayName: "Teste",
       })
       .expect(400);
-    expect(JSON.stringify(res.body)).toContain(
-      "password tem de ter entre 12 e 200 caracteres",
-    );
+    expect(res.body.fieldCodes.password).toEqual(["VALIDATION_PASSWORD_LENGTH"]);
+    expect(res.body.errors.password).toEqual(["A palavra-passe tem de ter entre 12 e 200 caracteres."]);
   });
 
   it("recusa um campo desconhecido em vez de o ignorar em silêncio", async () => {

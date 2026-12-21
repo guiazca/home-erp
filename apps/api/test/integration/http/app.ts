@@ -5,6 +5,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import cookieParser from "cookie-parser";
 import request from "supertest";
 import { AppModule } from "../../../src/app.module";
+import { validationExceptionFactory } from "../../../src/http/validation-errors";
 import { ProblemDetailsFilter } from "../../../src/http/problem-details.filter";
 import { sameOriginGuard } from "../../../src/http/same-origin.middleware";
 import { rejectNulBytes } from "../../../src/http/nul-byte.middleware";
@@ -59,6 +60,8 @@ export async function startApp(): Promise<TestApp> {
       forbidNonWhitelisted: true,
       transform: true,
       transformOptions: { enableImplicitConversion: false },
+      // As in main.ts: the same error shape the API sends in production.
+      exceptionFactory: validationExceptionFactory,
     }),
   );
   app.useGlobalFilters(new ProblemDetailsFilter(false));
