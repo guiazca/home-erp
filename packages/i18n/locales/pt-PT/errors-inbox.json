@@ -4,5 +4,8 @@
   "INBOX_REASON_REQUIRED": "Indique o motivo em texto livre.",
   "INBOX_REASON_NOT_ALLOWED": "Só um alerta de divergência pede o motivo.",
   "INBOX_ALERT_CLOSED": "Este alerta já está fechado.",
-  "INBOX_ALERT_CHANGED": "Este alerta foi alterado entretanto. Atualize e tente de novo."
+  "INBOX_ALERT_CHANGED": "Este alerta foi alterado entretanto. Atualize e tente de novo.",
+  "INBOX_BENEFIT_VALIDITY_LEGACY_TITLE": "Saldo alimentação a expirar em {{validUntil}}: {{cardName}}",
+  "INBOX_UNCATEGORIZED_TITLE": "Por categorizar: {{description}}",
+  "INBOX_UNCATEGORIZED_DESCRIPTION": "Transação de {{date}} sem categoria."
 }
