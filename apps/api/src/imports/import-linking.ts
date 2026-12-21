@@ -36,8 +36,6 @@ export interface LinkInput {
 }
 
 /** Refused by every link that does not fit; the message is the one the person sees. */
-const UNLINKABLE =
-  "Não é possível ligar a linha a esse movimento: não corresponde a esta conta e valor, foi anulado ou já tem uma linha deste extrato.";
 
 /**
  * Links an imported record to an EXISTING ledger transaction instead of
@@ -88,7 +86,7 @@ export async function linkRecord(
       })) > 0
     )
       return false;
-    throw new BadRequestException({ message: UNLINKABLE, messageCode: 'IMPORT_LINK_UNLINKABLE' });
+    throw new BadRequestException({ messageCode: 'IMPORT_LINK_UNLINKABLE' });
   }
   // The same value far away in time is not evidence of the same payment.
   const window = around(record.parsedDate!);
@@ -143,7 +141,7 @@ export async function linkRecord(
       select: { importedRecordId: true },
     });
     // Thrown, so the claim is undone.
-    if (!movement) throw new BadRequestException({ message: UNLINKABLE, messageCode: 'IMPORT_LINK_UNLINKABLE' });
+    if (!movement) throw new BadRequestException({ messageCode: 'IMPORT_LINK_UNLINKABLE' });
     if (movement.importedRecordId === null) {
       await tx.transaction.update({
         where: { id: transactionId },

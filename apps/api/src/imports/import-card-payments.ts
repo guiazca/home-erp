@@ -6,9 +6,6 @@ import { TransactionsService } from "../transactions/transactions.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { holdsLineOf } from "./imported-lines";
 import {
-  IMPORTED_LINE,
-  RECORDED_MOVEMENT,
-  RECORDED_SINCE_PREVIEW,
   around,
   auditDeclaration,
   countLine,
@@ -130,7 +127,7 @@ export async function importCardPayment(
     const repeats = !(await acceptsLine(tx));
     if (repeats && !selection.separateMovement) {
       throw new BadRequestException(
-        { message: `${IMPORTED_LINE} esta linha do extrato já foi importada. Se é outro pagamento, assinale-o como movimento separado.`, messageCode: 'IMPORT_CARD_PAYMENT_LINE_IMPORTED' },
+        { messageCode: 'IMPORT_CARD_PAYMENT_LINE_IMPORTED' },
       );
     }
     const existing = await cardPaymentsFrom(
@@ -142,7 +139,7 @@ export async function importCardPayment(
     );
     if (existing.length > 0 && !selection.notRecordedMovement) {
       throw new BadRequestException(
-        { message: `${RECORDED_MOVEMENT} já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.`, messageCode: 'IMPORT_CARD_PAYMENT_RECORDED' },
+        { messageCode: 'IMPORT_CARD_PAYMENT_RECORDED' },
       );
     }
     const since = await recordedSince(
@@ -154,7 +151,7 @@ export async function importCardPayment(
       previewedAt,
     );
     if (since && !selection.notRecordedMovement)
-      throw new BadRequestException({ message: RECORDED_SINCE_PREVIEW, messageCode: 'IMPORT_CARD_PAYMENT_RECORDED_SINCE_PREVIEW' });
+      throw new BadRequestException({ messageCode: 'IMPORT_CARD_PAYMENT_RECORDED_SINCE_PREVIEW' });
     // The same money may already be in the ledger as an expense of the bank
     // account (its statement imported first): paying again would take it twice.
     const asExpense = await tx.posting.count({
@@ -171,7 +168,7 @@ export async function importCardPayment(
     });
     if (asExpense > 0 && !selection.notRecordedMovement) {
       throw new BadRequestException(
-        { message: `${RECORDED_MOVEMENT} já existe uma despesa com este valor, em datas próximas, na conta de origem. Se é este pagamento, anule essa despesa em Transações e confirme de novo; se é outro movimento, assinale-o.`, messageCode: 'IMPORT_CARD_PAYMENT_EXPENSE_RECORDED' },
+        { messageCode: 'IMPORT_CARD_PAYMENT_EXPENSE_RECORDED' },
       );
     }
     const overridden =
