@@ -1,3 +1,5 @@
+import type { Reason } from './problem-text';
+
 /**
  * Cliente da API.
  *
@@ -413,9 +415,9 @@ export interface PreviewRecord {
   description: string | null;
   externalId: string | null;
   verdict: 'EXACT' | 'PROBABLE' | 'NEW';
-  duplicateReason: string | null;
+  duplicateReason: Reason | null;
   duplicateOfId: string | null;
-  errors: string[];
+  errors: Reason[];
   suggestedCategoryId: string | null;
   suggestedCategoryName: string | null;
   /** A bank line already recorded as a card payment; `linkTo` is the payment it can stand for. */
@@ -429,7 +431,7 @@ export interface PreviewRecord {
   } | null;
   /** Positive lines of a credit card: the person says what each one is. */
   cardCredit?: {
-    suggestion: { kind: 'REFUND' | 'PAYMENT'; reason: string } | null;
+    suggestion: { kind: 'REFUND' | 'PAYMENT'; reason: Reason } | null;
     existingPayment: { transactionId: string; daysApart: number; ambiguous: boolean } | null;
   } | null;
 }
@@ -437,7 +439,7 @@ export interface PreviewRecord {
 export interface ImportPreview {
   batchId: string;
   headers: string[];
-  warnings: string[];
+  warnings: Reason[];
   /** Bank layout recognised by the server (Banco do Brasil, Bradesco), if any. */
   detectedBank?: { code: string; label: string } | null;
   records: PreviewRecord[];

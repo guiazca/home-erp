@@ -1,3 +1,5 @@
+import { reason, type Reason } from './reason';
+
 /**
  * The one duplicate rule, used by the preview and by the confirmation. Pure: the
  * callers read the lines of the file and the active copies on the account.
@@ -27,13 +29,13 @@ export interface StandingCopy extends LineContent {
 
 export interface LineJudgement {
   /** Preview: the account already holds this occurrence, from another import. */
-  duplicate: { of: string; reason: string } | null;
+  duplicate: { of: string; reason: Reason } | null;
   /** Confirmation: the line may be imported without a separate-movement statement. */
   accepted: boolean;
   /** The bank identifier is known on a movement of another value: only a person can tell. */
-  doubt: { of: string; reason: string } | null;
+  doubt: { of: string; reason: Reason } | null;
   /** Set when the bank identifier repeats and was therefore not used. */
-  identifierWarning: string | null;
+  identifierWarning: Reason | null;
 }
 
 /**
@@ -124,7 +126,7 @@ export function fileDuplicateRule(file: FileLine[]) {
       const trusted = line.externalId !== null && !isRepeated(line.externalId) ? line.externalId : null;
       const identifierWarning =
         line.externalId !== null && trusted === null
-          ? `O identificador ${line.externalId} repete-se com conteúdos diferentes: não foi usado para detetar duplicados.`
+          ? reason('IMPORT_REASON_IDENTIFIER_UNTRUSTED', { identifier: line.externalId })
           : null;
 
       // With an identifier of its own, a line can only repeat copies imported without any.
@@ -141,14 +143,14 @@ export function fileDuplicateRule(file: FileLine[]) {
         byId = count(idPositions.get(line.id)!, fileById.get(trusted)!.length, equalMoney);
         const other = known.find((c) => !c.sameBatch);
         if (equalMoney.length === 0 && other) {
-          doubt = { of: other.id, reason: `O identificador ${trusted} já foi importado com outro valor.` };
+          doubt = { of: other.id, reason: reason('IMPORT_REASON_IDENTIFIER_IMPORTED_OTHER_VALUE', { identifier: trusted }) };
         }
       }
 
       const duplicate = byId.duplicateOf
-        ? { of: byId.duplicateOf, reason: `Identificador ${trusted} já importado.` }
+        ? { of: byId.duplicateOf, reason: reason('IMPORT_REASON_IDENTIFIER_IMPORTED', { identifier: trusted! }) }
         : byKey.duplicateOf
-          ? { of: byKey.duplicateOf, reason: 'Movimento idêntico já importado (mesma data, valor e descrição).' }
+          ? { of: byKey.duplicateOf, reason: reason('IMPORT_REASON_IDENTICAL_IMPORTED') }
           : null;
       return { duplicate, accepted: byKey.accepted && byId.accepted, doubt, identifierWarning };
     };

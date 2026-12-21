@@ -11,6 +11,7 @@ import {
   lockMovement,
   type FileRule,
 } from "./import-ledger-guards";
+import { reason } from "./reason";
 
 /** What the link needs from the database. */
 export interface LinkPorts {
@@ -168,7 +169,7 @@ export async function linkRecord(
         scoreDetail: {
           source: "import-link",
           importedRecordId: record.id,
-          reason: "Ligado manualmente a um lançamento existente.",
+          reason: reason("IMPORT_REASON_MANUAL_LINK"),
         },
         isConfirmed: true,
         confirmedAt: new Date(),

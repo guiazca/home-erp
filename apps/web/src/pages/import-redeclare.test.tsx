@@ -102,11 +102,11 @@ describe('a line refused as a possible duplicate can be declared (review F3)', (
   const REFUSED = {
     imported: 0,
     skipped: 1,
-    errors: [{ recordId: 'r2', message: 'Possível duplicado de movimento registado: parece um pagamento de cartão.' }],
+    errors: [{ recordId: 'r2', message: 'Possível duplicado de movimento registado: parece um pagamento de cartão.', reason: { code: 'IMPORT_CARD_PAYMENT_RECORDED' } }],
   };
   const IMPORTED = {
     ...REFUSED,
-    errors: [{ recordId: 'r2', message: 'Possível duplicado de linha importada: o movimento já está na conta.' }],
+    errors: [{ recordId: 'r2', message: 'Possível duplicado de linha importada: o movimento já está na conta.', reason: { code: 'IMPORT_CARD_PAYMENT_LINE_IMPORTED' } }],
   };
 
   it('offers the declaration, unticked, when the file is loaded again', async () => {
@@ -200,7 +200,7 @@ describe('a line refused as a possible duplicate can be declared (review F3)', (
   });
 
   it('offers no declaration after a refusal of another kind', async () => {
-    const calls = open(BANK, {}, { imported: 0, skipped: 1, errors: [{ recordId: 'r2', message: 'Categoria não encontrada.' }] });
+    const calls = open(BANK, {}, { imported: 0, skipped: 1, errors: [{ recordId: 'r2', message: 'Categoria não encontrada.', reason: { code: 'IMPORT_REFUSAL_UNKNOWN' } }] });
     await preview(BANK);
     await send(calls, 1);
     await screen.findByRole('list', { name: 'Linhas não importadas' });

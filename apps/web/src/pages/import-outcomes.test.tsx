@@ -36,22 +36,22 @@ const PREVIEW = {
   warnings: [],
   physicalLines: 9,
   skippedLines: [
-    { lineNumber: 1, outcome: 'HEADER', reason: 'Cabeçalho da tabela.', text: 'data;descricao;valor' },
-    { lineNumber: 8, outcome: 'IGNORED', reason: 'Linha em branco.', text: '' },
-    { lineNumber: 9, outcome: 'REFUSED', reason: 'Aspas abertas e nunca fechadas.', text: '"x' },
+    { lineNumber: 1, outcome: 'HEADER', reason: { code: 'IMPORT_REASON_TABLE_HEADER' }, text: 'data;descricao;valor' },
+    { lineNumber: 8, outcome: 'IGNORED', reason: { code: 'IMPORT_REASON_BLANK_LINE' }, text: '' },
+    { lineNumber: 9, outcome: 'REFUSED', reason: { code: 'IMPORT_REASON_QUOTE_NEVER_CLOSED' }, text: '"x' },
   ],
   records: [
     record(2),
     record(3),
-    record(4, { verdict: 'PROBABLE', duplicateReason: 'Mesmo valor em ±3 dias.' }),
-    record(5, { verdict: 'EXACT', duplicateReason: 'Movimento idêntico já importado.' }),
-    record(6, { date: null, errors: ['Data inválida na coluna "data".'] }),
+    record(4, { verdict: 'PROBABLE', duplicateReason: { code: 'IMPORT_REASON_SAME_AMOUNT_NEARBY' } }),
+    record(5, { verdict: 'EXACT', duplicateReason: { code: 'IMPORT_REASON_IDENTICAL_IMPORTED' } }),
+    record(6, { date: null, errors: [{ code: 'IMPORT_REASON_DATE_INVALID_COLUMN', params: { column: 'data' } }] }),
     record(7, { suggestedCategoryId: null }),
   ],
   summary: { total: 6, exactDuplicates: 1, probableDuplicates: 1, withErrors: 1, importable: 3 },
 };
 
-const RESULT = { imported: 1, skipped: 1, errors: [{ recordId: 'r3', message: 'Recusada pelo servidor.' }], skippedLines: [] };
+const RESULT = { imported: 1, skipped: 1, errors: [{ recordId: 'r3', message: 'Recusada pelo servidor.', reason: { code: 'IMPORT_REFUSAL_UNKNOWN' } }], skippedLines: [] };
 
 const CSV = 'data;descricao;valor\n15/08/2026;Compra;-2,40\n';
 
@@ -101,7 +101,7 @@ describe('statement import: every line has a visible outcome (XIMP-002, IMP-011)
     expect(within(list).getAllByRole('listitem')).toHaveLength(6);
     expect(lineText(list, 3)).toContain('Recusada pelo servidor.');
     expect(lineText(list, 4)).toContain('possível duplicado');
-    expect(lineText(list, 4)).toContain('Mesmo valor em ±3 dias.');
+    expect(lineText(list, 4)).toContain('Existe um movimento do mesmo valor nesta conta em ±3 dias.');
     expect(lineText(list, 5)).toContain('duplicado');
     expect(lineText(list, 6)).toContain('Data inválida');
     expect(lineText(list, 7)).toContain('sem categoria');
@@ -111,8 +111,8 @@ describe('statement import: every line has a visible outcome (XIMP-002, IMP-011)
   });
 
   it('gives the reason the server reports for a line that was already imported', async () => {
-    await openPreview({ imported: 1, skipped: 1, errors: [], skippedLines: [{ recordId: 'r3', reason: 'Já tinha sido importada.' }] });
-    expect(lineText(await confirmTwo(), 3)).toContain('Já tinha sido importada.');
+    await openPreview({ imported: 1, skipped: 1, errors: [], skippedLines: [{ recordId: 'r3', reason: { code: 'IMPORT_REASON_ALREADY_IMPORTED' } }] });
+    expect(lineText(await confirmTwo(), 3)).toContain('Esta linha já foi importada, por este pedido ou por outro desta importação.');
   });
 });
 

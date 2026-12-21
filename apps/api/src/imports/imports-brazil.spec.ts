@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ImportsService } from './imports.service';
+import { reasonText } from './reason';
 
 // Entirely synthetic statement.
 const BB = [
@@ -63,7 +64,7 @@ describe('ImportsService.createBatch with Brazilian statements', () => {
   it('warns when balances do not match the movements', async () => {
     const { service } = build('BRL');
     const result = await service.createBatch('h1', input(BB.replace('"800,50",\n03/10/2026,S A', '"801,50",\n03/10/2026,S A')));
-    expect(result.warnings.join(' ')).toContain('não batem');
+    expect(result.warnings.map(reasonText).join(' ')).toContain('não batem');
   });
 
   it('reports no bank for generic files', async () => {

@@ -53,6 +53,7 @@ import {
   type FileAccounting,
   type NotImported,
 } from "./import-outcome";
+import { reasonText } from "../lib/problem-text";
 
 /**
  * Importação de extratos.
@@ -319,7 +320,7 @@ export function ImportPage({ me }: { me: Me }) {
       }
       const refusedNow = (result.errors ?? []).flatMap((e) => {
         const line = preview!.records.find((r) => r.id === e.recordId);
-        const kind = refusalKind(e.message);
+        const kind = refusalKind(e.reason.code);
         return line && kind
           ? [{ key: sameLineKey(accountId, line), kind, message: e.message }]
           : [];
@@ -748,7 +749,7 @@ export function ImportPage({ me }: { me: Me }) {
                           {record.description ?? "—"}
                           {record.duplicateReason && (
                             <div className="small muted">
-                              {record.duplicateReason}
+                              {reasonText(record.duplicateReason)}
                             </div>
                           )}
                           {record.verdict === "PROBABLE" &&
@@ -809,9 +810,9 @@ export function ImportPage({ me }: { me: Me }) {
                                 }
                               />
                             )}
-                          {record.errors.map((err) => (
-                            <div key={err} className="small negative">
-                              {err}
+                          {record.errors.map((err, i) => (
+                            <div key={i} className="small negative">
+                              {reasonText(err)}
                             </div>
                           ))}
                         </td>

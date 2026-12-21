@@ -11,6 +11,7 @@ import {
   toRows,
   normalizeRows,
 } from './csv-parser';
+import { reasonText } from './reason';
 
 describe('csv-parser', () => {
   describe('parseCsv', () => {
@@ -289,7 +290,7 @@ describe('swallowed movements and hostile headers (REM-004 review)', () => {
     const text = `${header}\n2026-01-01;"Monitor;-10.00\n2026-01-02;B;-500.00\n2026-01-03;C 27";-3.00`;
     const { rows } = toRows(readCsv(text, ';'));
     expect(rows).toHaveLength(1);
-    expect(rows[0]!.refusal).toMatch(/aspas/i);
+    expect(reasonText(rows[0]!.refusal!)).toMatch(/aspas/i);
   });
 
   it.each([
@@ -297,7 +298,7 @@ describe('swallowed movements and hostile headers (REM-004 review)', () => {
     ['a quoted date and nothing else readable', '"2026-01-02";B'],
   ])('refuses a continuation line with %s', (_name, inner) => {
     const text = `a;b;c;d;e\n1;"open\n${inner.replaceAll('"', '""')}\nend";2`;
-    expect(toRows(readCsv(text, ';')).rows[0]!.refusal).toMatch(/aspas/i);
+    expect(reasonText(toRows(readCsv(text, ';')).rows[0]!.refusal!)).toMatch(/aspas/i);
   });
 
   it.each(['second line', 'paid on 2026-01-02', '2026-01-02\nlast line', 'items: 2; total in shop'])(

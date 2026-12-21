@@ -5,6 +5,7 @@ import { Alert, Button, DataTable, ErrorAlert, StaleDataAlert } from '../ui';
 import { SeparateMovementDeclaration, type LineRefusals } from './separate-movement';
 import { FileLines } from './import-outcome';
 import { type PreviewRecord, type Preview, type Choice, NO_DECLARATION } from './benefit-import-model';
+import { reasonText } from '../lib/problem-text';
 
 type BenefitImportConfirmationProps = {
   preview: Preview;
@@ -54,7 +55,7 @@ export function BenefitImportConfirmation({
         uma compra. Linhas já importadas de outro ficheiro não entram, mesmo que as marque.
       </p>
       {categoriesStale && <StaleDataAlert />}
-      {preview.warnings.map((w) => <Alert tone="warning" key={w}>{w}</Alert>)}
+      {preview.warnings.map((w, i) => <Alert tone="warning" key={i}>{reasonText(w)}</Alert>)}
       <FileLines physicalLines={preview.physicalLines} skippedLines={preview.skippedLines} />
       <ErrorAlert error={confirmError} />
       <DataTable
@@ -77,9 +78,9 @@ export function BenefitImportConfirmation({
                   />
                   <span>
                     {r.date ? formatDate(r.date, locale) : '—'} · {r.description}
-                    {r.verdict !== 'NEW' && <span className="badge badge--warning" title={r.duplicateReason ?? ''}>{r.verdict === 'EXACT' ? 'Já importada' : 'Parecida com outra'}</span>}
-                    {r.errors.length > 0 && <span className="badge badge--negative">{r.errors.join(', ')}</span>}
-                    {r.duplicateReason && <span className="small muted"> {r.duplicateReason}</span>}
+                    {r.verdict !== 'NEW' && <span className="badge badge--warning" title={r.duplicateReason ? reasonText(r.duplicateReason) : ''}>{r.verdict === 'EXACT' ? 'Já importada' : 'Parecida com outra'}</span>}
+                    {r.errors.length > 0 && <span className="badge badge--negative">{r.errors.map(reasonText).join(', ')}</span>}
+                    {r.duplicateReason && <span className="small muted"> {reasonText(r.duplicateReason)}</span>}
                   </span>
                 </label>
                 {Object.values(refusalOf(r) ?? {}).map((message) => (

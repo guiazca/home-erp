@@ -17,7 +17,7 @@ const card = { id: 'c1', accountId: 'a1', name: 'Visa Fictício', currency: 'EUR
 const line = (over: Partial<PreviewRecord> = {}): PreviewRecord => ({
   id: 'r1', lineNumber: 2, date: '2026-11-10', amount: '20.000000', currency: 'EUR', description: 'PAGAMENTO', externalId: null,
   verdict: 'NEW', duplicateReason: null, duplicateOfId: null, errors: [], suggestedCategoryId: null, suggestedCategoryName: null,
-  cardCredit: { suggestion: { kind: 'PAYMENT', reason: 'A descrição fala em pagamento.' }, existingPayment: null },
+  cardCredit: { suggestion: { kind: 'PAYMENT', reason: { code: 'IMPORT_REASON_CARD_DESCRIPTION_PAYMENT' } }, existingPayment: null },
   ...over,
 });
 

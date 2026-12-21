@@ -17,6 +17,7 @@ import {
   recordedSince,
   type FileRule,
 } from "./import-ledger-guards";
+import { reason } from "./reason";
 
 /** What the card-payment import needs from the rest of the application. */
 export interface CardPaymentPorts {
@@ -215,7 +216,7 @@ export async function importCardPayment(
         scoreDetail: {
           source: "import",
           importedRecordId: record.id,
-          reason: "Pagamento de fatura confirmado na importação.",
+          reason: reason("IMPORT_REASON_CARD_PAYMENT_CONFIRMED"),
         },
         isConfirmed: true,
         confirmedAt: new Date(),

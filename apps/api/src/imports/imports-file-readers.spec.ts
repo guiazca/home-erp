@@ -40,7 +40,7 @@ Total;;;;;
       if (statement) {
         // Should have a warning about the line after "Total"
         const warningAboutDataAfterTotal = statement.balanceWarnings.find(
-          (warning) => warning.includes('depois') || warning.includes('fim') || warning.includes('Total')
+          (warning) => warning.code === 'IMPORT_WARNING_AFTER_TABLE_MOVEMENTS'
         );
 
         expect(warningAboutDataAfterTotal).toBeDefined();
