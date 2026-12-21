@@ -57,11 +57,11 @@ export function statementBytes(input: {
 }): { bytes: Buffer; content: string; encoding: StatementEncoding | null } {
   if (input.contentBase64 === undefined) {
     if (input.content === undefined)
-      throw new BadRequestException({ message: "Envie o conteúdo do ficheiro.", messageCode: 'IMPORT_CONTENT_REQUIRED' });
+      throw new BadRequestException({ messageCode: 'IMPORT_CONTENT_REQUIRED' });
     return { bytes: Buffer.from(input.content, "utf8"), content: input.content, encoding: null };
   }
   if (!input.encoding)
-    throw new BadRequestException({ message: "Indique a codificação em que o ficheiro foi lido.", messageCode: 'IMPORT_ENCODING_REQUIRED' });
+    throw new BadRequestException({ messageCode: 'IMPORT_ENCODING_REQUIRED' });
   const bytes = Buffer.from(input.contentBase64, "base64");
   const first = bytes[0];
   const second = bytes[1];
@@ -72,11 +72,11 @@ export function statementBytes(input: {
     content = new TextDecoder(input.encoding, { fatal: input.encoding === "utf-8" }).decode(bytes);
   } catch {
     throw new BadRequestException(
-      { message: "O ficheiro não é UTF-8 válido. Grave-o como UTF-8 e carregue-o de novo.", messageCode: 'IMPORT_NOT_UTF8' },
+      { messageCode: 'IMPORT_NOT_UTF8' },
     );
   }
   if (input.content !== undefined && input.content !== content)
-    throw new BadRequestException({ message: "O texto enviado não corresponde ao ficheiro original.", messageCode: 'IMPORT_CONTENT_MISMATCH' });
+    throw new BadRequestException({ messageCode: 'IMPORT_CONTENT_MISMATCH' });
   return { bytes, content, encoding: input.encoding };
 }
 
@@ -100,7 +100,7 @@ export function assertStorableText(input: {
   if (at >= 0) {
     const line = input.content.slice(0, at).split(/\r\n|\r|\n/).length;
     throw new BadRequestException(
-      { message: `O ficheiro tem um carácter nulo ou inválido na linha ${line}. Grave-o como texto UTF-8 (não UTF-16) e carregue-o de novo.`, messageCode: 'IMPORT_NUL_BYTE', messageParams: { line } },
+      { messageCode: 'IMPORT_NUL_BYTE', messageParams: { line } },
     );
   }
   // U+FFFD is the Unicode replacement character, indicating encoding issues.
@@ -110,7 +110,7 @@ export function assertStorableText(input: {
   if (input.content.includes(replacementChar)) {
     const line = input.content.slice(0, input.content.indexOf(replacementChar)).split(/\r\n|\r|\n/).length;
     throw new BadRequestException(
-      { message: `O ficheiro tem caracteres corrompidos (codificação) na linha ${line}. Grave-o como texto UTF-8 (não Windows-1252 nem UTF-16) e carregue-o de novo.`, messageCode: 'IMPORT_ENCODING_CORRUPTED', messageParams: { line } },
+      { messageCode: 'IMPORT_ENCODING_CORRUPTED', messageParams: { line } },
     );
   }
   const fields: unknown[] = [
@@ -122,7 +122,7 @@ export function assertStorableText(input: {
     fields.some((value) => typeof value === "string" && unstorable.test(value))
   ) {
     throw new BadRequestException(
-      { message: "O nome do ficheiro ou o mapeamento têm caracteres nulos ou inválidos.", messageCode: 'IMPORT_NAME_OR_MAPPING_INVALID' },
+      { messageCode: 'IMPORT_NAME_OR_MAPPING_INVALID' },
     );
   }
 }

@@ -82,7 +82,7 @@ export class InvitesService {
     await this.assertAdmin(actor.userId);
     const days = input.expiresInDays ?? DEFAULT_INVITE_DAYS;
     if (!Number.isInteger(days) || days < 1 || days > MAX_INVITE_DAYS) {
-      throw new BadRequestException({ message: `A validade é de 1 a ${MAX_INVITE_DAYS} dias.`, messageCode: 'AUTH_INVITE_VALIDITY_RANGE', messageParams: { days: MAX_INVITE_DAYS } });
+      throw new BadRequestException({ messageCode: 'AUTH_INVITE_VALIDITY_RANGE', messageParams: { days: MAX_INVITE_DAYS } });
     }
     if (input.personId) {
       await assertPerson(this.prisma, actor.householdId, input.personId);

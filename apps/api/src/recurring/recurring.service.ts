@@ -237,7 +237,7 @@ export class RecurringService {
     });
     if (!contract) throw new NotFoundException({ messageCode: 'RECURRING_CONTRACT_NOT_FOUND' });
     if (contract.currency !== currency.toUpperCase()) {
-      throw new BadRequestException({ message: `A recorrência tem de usar a moeda do contrato (${contract.currency}).`, messageCode: 'RECURRING_CURRENCY_MISMATCH', messageParams: { currency: contract.currency } });
+      throw new BadRequestException({ messageCode: 'RECURRING_CURRENCY_MISMATCH', messageParams: { currency: contract.currency } });
     }
   }
 
@@ -717,7 +717,7 @@ export class RecurringService {
       // rolls the status back.
       const charge = await tx.expectedCharge.findUniqueOrThrow({ where: { id: chargeId }, include: { rule: true } });
       if (line.currency !== charge.currency) {
-        throw new BadRequestException({ message: `A transação tem de ser em ${charge.currency}.`, messageCode: 'RECURRING_TRANSACTION_CURRENCY', messageParams: { currency: charge.currency } });
+        throw new BadRequestException({ messageCode: 'RECURRING_TRANSACTION_CURRENCY', messageParams: { currency: charge.currency } });
       }
       const actual = line.amount.abs();
 
