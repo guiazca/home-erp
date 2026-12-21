@@ -1,0 +1,15 @@
+{
+  "PROBLEM_TITLE_BAD_REQUEST": "Pedido inválido",
+  "PROBLEM_TITLE_UNAUTHORIZED": "Não autenticado",
+  "PROBLEM_TITLE_FORBIDDEN": "Sem permissão",
+  "PROBLEM_TITLE_NOT_FOUND": "Não encontrado",
+  "PROBLEM_TITLE_CONFLICT": "Conflito",
+  "PROBLEM_TITLE_UNPROCESSABLE": "Entidade não processável",
+  "PROBLEM_TITLE_TOO_MANY_REQUESTS": "Demasiados pedidos",
+  "PROBLEM_TITLE_ERROR": "Erro",
+  "PROBLEM_TITLE_INTERNAL_ERROR": "Erro interno",
+  "PROBLEM_TITLE_TRANSACTION_TIMEOUT": "Operação demasiado demorada",
+  "JSON_TOO_DEEP": "O pedido tem demasiados níveis de aninhamento.",
+  "NUL_BYTE_REFUSED": "O pedido contém um carácter que não pode ser guardado em texto (nulo ou incompleto).",
+  "SAME_ORIGIN_REFUSED": "Pedido recusado: não vem do endereço do próprio ERP."
+}

@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { textOrCode } from './error-catalog';
 
 /**
  * Nesting deeper than this is refused before validation. The validation pipe and
@@ -24,8 +25,8 @@ export function rejectExcessiveNesting(req: Request, res: Response, next: NextFu
   if (!exceedsJsonDepth(req.body)) return next();
   res.status(400).type('application/problem+json').json({
     type: 'https://home-erp.local/problems/bad-request',
-    title: 'Pedido inválido',
+    title: textOrCode('PROBLEM_TITLE_BAD_REQUEST'),
     status: 400,
-    detail: 'O pedido tem demasiados níveis de aninhamento.',
+    detail: textOrCode('JSON_TOO_DEEP'),
   });
 }
