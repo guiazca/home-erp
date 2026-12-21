@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Trans, useTranslation } from 'react-i18next';
 import { api, ApiError, type Account, type CardSummary, type Category, type Me, type RuleProposal, type Transaction } from '../lib/api';
 import { KIND_LABELS, formatDate, formatMoney, isNegative } from '../lib/format';
 import { RefundPanel } from './RefundPanel';
 import { canWrite } from '../lib/permissions';
-import { ConfirmDialog, ErrorAlert, QueryState } from '../ui';
+import { Alert, Badge, Button, ConfirmDialog, EmptyState, ErrorAlert, QueryState, Select, SelectField, TextField } from '../ui';
 import { RefundCell } from './RefundCell';
 import { ExpenseForm } from './ExpenseForm';
 import { IncomeForm } from './IncomeForm';
@@ -24,6 +25,7 @@ function accountsByFlow(accounts: Transaction['accounts']): Transaction['account
 }
 
 export function TransactionsPage({ me }: { me: Me }) {
+  const { t } = useTranslation('transactions');
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const [mode, setMode] = useState<FormMode | null>(null);
@@ -87,7 +89,7 @@ export function TransactionsPage({ me }: { me: Me }) {
       void queryClient.invalidateQueries({ queryKey: ['transactions'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
-    onError: (e) => setCategoryError(e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : 'Erro ao mudar a categoria.'),
+    onError: (e) => setCategoryError(e instanceof ApiError ? (e.problem.detail ?? e.problem.title) : t('errors.categoryChange')),
   });
 
   const createRule = useMutation({
@@ -122,31 +124,25 @@ export function TransactionsPage({ me }: { me: Me }) {
   return (
     <>
       <div className="page-header">
-        <h1>Transações</h1>
+        <h1>{t('title')}</h1>
         <div className="row">
           {canWrite(me) && (
             <>
-              <button onClick={() => setMode(mode === 'expense' ? null : 'expense')}>Despesa</button>
-              <button className="secondary" onClick={() => setMode(mode === 'income' ? null : 'income')}>
-                Receita
-              </button>
-              <button
-                className="secondary"
-                onClick={() => setMode(mode === 'transfer' ? null : 'transfer')}
-              >
-                Transferência
-              </button>
-              <button
-                className="secondary"
-                onClick={() => setMode(mode === 'installment' ? null : 'installment')}
-              >
-                Parcelado
-              </button>
+              <Button onClick={() => setMode(mode === 'expense' ? null : 'expense')}>{t('actions.expense')}</Button>
+              <Button variant="secondary" onClick={() => setMode(mode === 'income' ? null : 'income')}>
+                {t('actions.income')}
+              </Button>
+              <Button variant="secondary" onClick={() => setMode(mode === 'transfer' ? null : 'transfer')}>
+                {t('actions.transfer')}
+              </Button>
+              <Button variant="secondary" onClick={() => setMode(mode === 'installment' ? null : 'installment')}>
+                {t('actions.installment')}
+              </Button>
             </>
           )}
-          <button className="secondary" aria-expanded={showExport} onClick={() => setShowExport(!showExport)}>
-            Exportar CSV
-          </button>
+          <Button variant="secondary" aria-expanded={showExport} onClick={() => setShowExport(!showExport)}>
+            {t('actions.exportCsv')}
+          </Button>
         </div>
       </div>
 
@@ -185,76 +181,69 @@ export function TransactionsPage({ me }: { me: Me }) {
       <ErrorAlert error={cancel.error} />
       {cancelling && (
         <ConfirmDialog
-          title={`Anular «${cancelling.description}»?`}
-          confirmLabel="Anular movimento"
+          title={t('cancel.title', { description: cancelling.description })}
+          confirmLabel={t('cancel.confirm')}
           danger
-          reasonLabel="Motivo (pelo menos 3 caracteres)"
+          reasonLabel={t('cancel.reasonLabel')}
           onCancel={() => setCancelling(null)}
           onConfirm={(reason) => {
             cancel.mutate({ id: cancelling.id, reason });
             setCancelling(null);
           }}
         >
-          <p>
-            Deixa de contar nos saldos, faturas e relatórios. O registo e o motivo ficam no histórico. Não se pode desfazer:
-            se for engano, registe de novo.
-            {cancelling.installment && ' Anula só esta prestação, não a compra parcelada inteira.'}
-          </p>
+          <p>{cancelling.installment ? t('cancel.bodyInstallment') : t('cancel.body')}</p>
         </ConfirmDialog>
       )}
 
-      <div className="card" style={{ marginBottom: 'var(--space-4)' }}>
-        <div className="form-row">
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="search">Pesquisar</label>
-            <input
-              id="search"
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setCursor(null); }}
-              placeholder="Descrição…"
-            />
-          </div>
-          <div className="field" style={{ margin: 0 }}>
-            <label htmlFor="kind">Tipo</label>
-            <select id="kind" value={kindFilter} onChange={(e) => { setKindFilter(e.target.value); setCursor(null); }}>
-              <option value="">Todos</option>
-              <option value="EXPENSE">Despesa</option>
-              <option value="INCOME">Receita</option>
-              <option value="TRANSFER">Transferência</option>
-              <option value="CARD_PAYMENT">Pagamento de fatura</option>
-              <option value="BENEFIT_LOAD">Carregamento de benefício</option>
-            </select>
-          </div>
+      <div className="card below">
+        <div className="form-row filters-row">
+          <TextField
+            label={t('filters.search')}
+            value={search}
+            onChange={(value) => { setSearch(value); setCursor(null); }}
+            placeholder={t('filters.searchPlaceholder')}
+          />
+          <SelectField
+            label={t('filters.kind')}
+            value={kindFilter}
+            onChange={(value) => { setKindFilter(value); setCursor(null); }}
+          >
+            <option value="">{t('filters.all')}</option>
+            <option value="EXPENSE">{t('filters.expense')}</option>
+            <option value="INCOME">{t('filters.income')}</option>
+            <option value="TRANSFER">{t('filters.transfer')}</option>
+            <option value="CARD_PAYMENT">{t('filters.cardPayment')}</option>
+            <option value="BENEFIT_LOAD">{t('filters.benefitLoad')}</option>
+          </SelectField>
         </div>
       </div>
 
       {refundsOf && <RefundPanel key={refundsOf} me={me} transactionId={refundsOf} onClose={() => setRefundsOf(null)} />}
 
-      {categoryError && (
-        <div className="alert alert--error" role="alert">
-          {categoryError}
-        </div>
-      )}
+      {categoryError && <Alert>{categoryError}</Alert>}
       {proposal && (
-        <div className="card" role="status" style={{ marginBottom: 'var(--space-4)' }}>
-          <h2>Criar regra para o futuro?</h2>
-          <p className="small" style={{ marginTop: 0 }}>
-            Descrições que começam por <strong>«{proposal.pattern}»</strong> passariam a sugerir a categoria{' '}
-            <strong>{categories?.find((c) => c.id === proposal.categoryId)?.path ?? ''}</strong> nas próximas
-            importações. {proposal.truncated ? 'Pelo menos ' : ''}
-            {proposal.similarCount} movimento(s) já registados parecem-se com este e{' '}
-            <strong>não serão alterados</strong>.
+        <div className="card below" role="status">
+          <h2>{t('rule.title')}</h2>
+          <p className="small rule-text">
+            <Trans
+              ns="transactions"
+              i18nKey={proposal.truncated ? 'rule.descriptionTruncated' : 'rule.description'}
+              values={{
+                pattern: proposal.pattern,
+                category: categories?.find((c) => c.id === proposal.categoryId)?.path ?? '',
+                similar: proposal.similarCount,
+              }}
+              components={{ strong: <strong /> }}
+            />
           </p>
-          {proposal.conflictsWith && (
-            <p className="small muted">Atenção: já existe a regra «{proposal.conflictsWith.name}» com outra categoria.</p>
-          )}
+          {proposal.conflictsWith && <p className="small muted">{t('rule.conflict', { name: proposal.conflictsWith.name })}</p>}
           <div className="row">
-            <button onClick={() => createRule.mutate(proposal)} disabled={createRule.isPending}>
-              Criar regra
-            </button>
-            <button className="secondary" onClick={() => setProposal(null)}>
-              Agora não
-            </button>
+            <Button onClick={() => createRule.mutate(proposal)} disabled={createRule.isPending}>
+              {t('rule.create')}
+            </Button>
+            <Button variant="secondary" onClick={() => setProposal(null)}>
+              {t('rule.later')}
+            </Button>
           </div>
         </div>
       )}
@@ -262,119 +251,113 @@ export function TransactionsPage({ me }: { me: Me }) {
       {!data ? (
         <QueryState query={transactionList}>{() => null}</QueryState>
       ) : data.items.length === 0 ? (
-        <div className="card empty">
-          {cursor ? (
-            // A later page can come back empty (rows cancelled meanwhile): never claim there are none.
-            <>
-              <p>Esta página não tem movimentos.</p>
-              <button type="button" className="secondary" onClick={() => setCursor(null)}>
-                ← Primeira página
-              </button>
-            </>
-          ) : search || kindFilter ? (
-            <p>Nenhuma transação corresponde à pesquisa ou ao filtro.</p>
-          ) : (
-            <>
-              <p>Sem transações.</p>
-              <p className="small">Registe a primeira com os botões acima.</p>
-            </>
-          )}
-        </div>
+        // A later page can come back empty (rows cancelled meanwhile): never claim there are none.
+        cursor ? (
+          <EmptyState title={t('empty.page')}>
+            <Button variant="secondary" onClick={() => setCursor(null)}>
+              {t('pagination.first')}
+            </Button>
+          </EmptyState>
+        ) : search || kindFilter ? (
+          <EmptyState title={t('empty.filtered')} />
+        ) : (
+          <EmptyState title={t('empty.none')}>{t('empty.addFirst')}</EmptyState>
+        )
       ) : (
         <div className="card">
           <div className="table-wrap table-wrap--reflow">
             <table className="table--reflow">
               <thead>
                 <tr>
-                  <th>Data</th>
-                  <th>Descrição</th>
-                  <th>Categoria</th>
-                  <th>Conta</th>
-                  <th>Tipo</th>
-                  <th className="num">Valor</th>
-                  <th aria-label="Ações" />
+                  <th>{t('table.date')}</th>
+                  <th>{t('table.description')}</th>
+                  <th>{t('table.category')}</th>
+                  <th>{t('table.account')}</th>
+                  <th>{t('table.kind')}</th>
+                  <th className="num">{t('table.amount')}</th>
+                  <th aria-label={t('table.actions')} />
                 </tr>
               </thead>
               <tbody>
-                {data.items.map((t) => (
-                  <tr key={t.id}>
-                    <td className="muted" data-label="Data">{formatDate(t.date, locale)}</td>
-                    <td className="cell-text" data-label="Descrição">
-                      {t.description}
-                      {t.installment && (
+                {data.items.map((tx) => (
+                  <tr key={tx.id}>
+                    <td className="muted" data-label={t('table.date')}>{formatDate(tx.date, locale)}</td>
+                    <td className="cell-text" data-label={t('table.description')}>
+                      {tx.description}
+                      {tx.installment && (
                         <>
                           {' '}
-                          <span className="badge badge--info">
-                            {t.installment.sequence}/{t.installment.total}
-                          </span>
+                          <Badge tone="info">
+                            {tx.installment.sequence}/{tx.installment.total}
+                          </Badge>
                         </>
                       )}
-                      {t.merchant && <div className="small muted">{t.merchant}</div>}
+                      {tx.merchant && <div className="small muted">{tx.merchant}</div>}
                     </td>
-                    <td data-label="Categoria" className={t.kind === 'EXPENSE' || t.kind === 'INCOME' ? '' : 'muted'}>
-                      {canWrite(me) && ((t.kind === 'EXPENSE' && !t.reversalOfId) || t.kind === 'INCOME') ? (
-                        <select
-                          aria-label={`Categoria de ${t.description}`}
-                          style={{ minWidth: '13rem' }}
-                          value={t.category?.id ?? ''}
+                    <td data-label={t('table.category')} className={tx.kind === 'EXPENSE' || tx.kind === 'INCOME' ? '' : 'muted'}>
+                      {canWrite(me) && ((tx.kind === 'EXPENSE' && !tx.reversalOfId) || tx.kind === 'INCOME') ? (
+                        <Select
+                          aria-label={t('table.categoryFor', { description: tx.description })}
+                          className="select-wide"
+                          value={tx.category?.id ?? ''}
                           disabled={recategorize.isPending}
-                          onChange={(e) => e.target.value && recategorize.mutate({ id: t.id, categoryId: e.target.value })}
+                          onChange={(value) => value && recategorize.mutate({ id: tx.id, categoryId: value })}
                         >
-                          {!t.category && <option value="">Sem categoria</option>}
-                          {(t.kind === 'EXPENSE' ? expenseCategories : incomeCategories).map((c) => (
+                          {!tx.category && <option value="">{t('table.noCategory')}</option>}
+                          {(tx.kind === 'EXPENSE' ? expenseCategories : incomeCategories).map((c) => (
                             <option key={c.id} value={c.id}>
                               {c.path}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       ) : (
-                        (t.category?.name ?? '—')
+                        (tx.category?.name ?? '—')
                       )}
                     </td>
-                    <td className="muted" data-label="Conta">
-                      {accountsByFlow(t.accounts).map((a) => a.name).join(' → ')}
+                    <td className="muted" data-label={t('table.account')}>
+                      {accountsByFlow(tx.accounts).map((a) => a.name).join(' → ')}
                     </td>
-                    <td data-label="Tipo">
-                      <span
-                        className={`badge ${
-                          t.kind === 'INCOME'
-                            ? 'badge--positive'
-                            : t.kind === 'TRANSFER' || t.kind === 'CARD_PAYMENT' || t.kind === 'BENEFIT_LOAD'
-                              ? 'badge--neutral'
-                              : 'badge--negative'
-                        }`}
+                    <td data-label={t('table.kind')}>
+                      <Badge
+                        tone={
+                          tx.kind === 'INCOME'
+                            ? 'positive'
+                            : tx.kind === 'TRANSFER' || tx.kind === 'CARD_PAYMENT' || tx.kind === 'BENEFIT_LOAD'
+                              ? 'neutral'
+                              : 'negative'
+                        }
                       >
-                        {t.reversalOfId ? 'Estorno' : (KIND_LABELS[t.kind] ?? t.kind)}
-                      </span>
-                      <RefundCell t={t} locale={locale} writable={canWrite(me)} onOpen={() => setRefundsOf(t.id)} />
+                        {tx.reversalOfId ? t('table.reversal') : (KIND_LABELS[tx.kind] ?? tx.kind)}
+                      </Badge>
+                      <RefundCell t={tx} locale={locale} writable={canWrite(me)} onOpen={() => setRefundsOf(tx.id)} />
                     </td>
                     <td
-                      data-label="Valor"
+                      data-label={t('table.amount')}
                       className={`num ${
-                        t.kind === 'INCOME' || t.reversalOfId ? 'positive' : t.kind === 'EXPENSE' ? 'negative' : ''
+                        tx.kind === 'INCOME' || tx.reversalOfId ? 'positive' : tx.kind === 'EXPENSE' ? 'negative' : ''
                       }`}
                     >
-                      {t.kind === 'INCOME' || t.reversalOfId ? '+' : t.kind === 'EXPENSE' ? '−' : ''}
-                      {formatMoney(t.amount, t.currency, locale)}
-                      {t.received && (
+                      {tx.kind === 'INCOME' || tx.reversalOfId ? '+' : tx.kind === 'EXPENSE' ? '−' : ''}
+                      {formatMoney(tx.amount, tx.currency, locale)}
+                      {tx.received && (
                         <div className="small muted">
-                          → recebido {formatMoney(t.received.amount, t.received.currency, locale)}
+                          {t('table.received', { amount: formatMoney(tx.received.amount, tx.received.currency, locale) })}
                         </div>
                       )}
                     </td>
                     <td>
                       {canWrite(me) && (
-                        <button
-                          type="button"
-                          className="secondary small"
+                        <Button
+                          variant="secondary"
+                          className="small"
                           onClick={() => {
                             cancel.reset();
-                            setCancelling(t);
+                            setCancelling(tx);
                           }}
-                          aria-label={`Anular ${t.description} de ${formatDate(t.date, locale)}`}
+                          aria-label={t('cancel.rowAria', { description: tx.description, date: formatDate(tx.date, locale) })}
                         >
-                          Anular
-                        </button>
+                          {t('cancel.rowButton')}
+                        </Button>
                       )}
                     </td>
                   </tr>
@@ -383,17 +366,13 @@ export function TransactionsPage({ me }: { me: Me }) {
             </table>
           </div>
           {(cursor || data.nextCursor) && (
-            <div className="form-row" style={{ marginTop: 'var(--space-3)', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
+            <div className="form-row form-row--end">
               {cursor && (
-                <button type="button" className="secondary" onClick={() => setCursor(null)}>
-                  ← Primeira página
-                </button>
+                <Button variant="secondary" onClick={() => setCursor(null)}>
+                  {t('pagination.first')}
+                </Button>
               )}
-              {data.nextCursor && (
-                <button type="button" onClick={() => setCursor(data.nextCursor)}>
-                  Próxima página →
-                </button>
-              )}
+              {data.nextCursor && <Button onClick={() => setCursor(data.nextCursor)}>{t('pagination.next')}</Button>}
             </div>
           )}
         </div>
@@ -401,4 +380,3 @@ export function TransactionsPage({ me }: { me: Me }) {
     </>
   );
 }
-
