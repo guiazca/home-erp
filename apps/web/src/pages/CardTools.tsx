@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, type CardSummary, type Category, type Transaction, type UnassignedMovement } from '../lib/api';
 import { Alert, Button, ConfirmDialog, ErrorAlert, FormCard, MoneyField, SelectField, StaleDataAlert, TextField, useIsDirty } from '../ui';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
@@ -35,6 +36,7 @@ const newKey = () => crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toS
 
 /** «Registar devolução» (decision C5-A): an amount returned to this card, optionally naming the purchase. */
 export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; locale: string; onClose: () => void }) {
+  const { t } = useTranslation('cards');
   const refresh = useCardRefresh(card.id);
   // One key per opened form: sending it twice records the refund once.
   const [idempotencyKey] = useState(newKey);
@@ -62,7 +64,7 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
   });
   const purchaseOptions = purchases.data?.items ?? [];
   // A purchase that left the page, the search or the date is dropped: the form must never send one the person no longer sees.
-  const purchaseVisible = purchaseOptions.some((t) => t.id === purchaseId);
+  const purchaseVisible = purchaseOptions.some((p) => p.id === purchaseId);
   useEffect(() => {
     if (purchaseId && !purchaseVisible) setPurchaseId('');
   }, [purchaseId, purchaseVisible]);
@@ -90,13 +92,13 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
     return (
       <div className="card" style={{ marginTop: 'var(--space-3)' }}>
         <Alert tone="info">
-          Devolução registada.
-          {Number(done.linked) > 0 && ` Associados à compra: ${formatMoney(done.linked, card.currency, locale)}.`}
+          {t('tools.refund.done')}
+          {Number(done.linked) > 0 && t('tools.refund.linked', { amount: formatMoney(done.linked, card.currency, locale) })}
           {Number(done.unidentified) > 0 &&
-            ` Fica como receita por identificar: ${formatMoney(done.unidentified, card.currency, locale)}.`}
+            t('tools.refund.unidentified', { amount: formatMoney(done.unidentified, card.currency, locale) })}
         </Alert>
         <Button variant="secondary" onClick={onClose}>
-          Fechar
+          {t('tools.close')}
         </Button>
       </div>
     );
@@ -104,20 +106,20 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
 
   return (
     <FormCard dirty={dirty}
-      title="Registar devolução"
-      hint="Entra na fatura do ciclo da data. O que a fatura não usar fica como saldo a favor e passa para as seguintes."
-      submitLabel="Registar devolução"
+      title={t('tools.refund.title')}
+      hint={t('tools.refund.hint')}
+      submitLabel={t('tools.refund.submit')}
       pending={save.isPending}
       error={save.error}
       onSubmit={() => save.mutate()}
       onCancel={onClose}
     >
       <div className="form-row">
-        <MoneyField label={`Valor devolvido (${card.currency})`} currency={card.currency} value={amount} onChange={setAmount} required />
-        <TextField label="Data" type="date" value={date} onChange={setDate} required />
+        <MoneyField label={t('tools.refund.amount', { currency: card.currency })} currency={card.currency} value={amount} onChange={setAmount} required />
+        <TextField label={t('tools.refund.date')} type="date" value={date} onChange={setDate} required />
         {categories.data && categories.isError && <StaleDataAlert />}
-        <SelectField label="Categoria de receita" value={categoryId} onChange={setCategoryId} required>
-          <option value="">Escolher…</option>
+        <SelectField label={t('tools.refund.category')} value={categoryId} onChange={setCategoryId} required>
+          <option value="">{t('tools.refund.choose')}</option>
           {(categories.data ?? [])
             .filter((c) => c.parentId && c.type === 'INCOME')
             .map((c) => (
@@ -126,27 +128,27 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
               </option>
             ))}
         </SelectField>
-        <TextField label="Descrição" value={description} onChange={setDescription} required maxLength={200} />
+        <TextField label={t('tools.refund.description')} value={description} onChange={setDescription} required maxLength={200} />
         <div className="field">
           <input
             type="search"
-            aria-label="Pesquisar compras"
-            placeholder="Pesquisar por descrição…"
+            aria-label={t('tools.refund.searchAria')}
+            placeholder={t('tools.refund.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             style={{ marginBottom: 'var(--space-2)' }}
           />
           {purchases.data && purchases.isError && <StaleDataAlert />}
           <SelectField
-            label="Compra devolvida (opcional)"
-            hint="Sem compra, o valor fica como receita por identificar. Se exceder o que a compra ainda aceita, o resto também."
+            label={t('tools.refund.purchase')}
+            hint={t('tools.refund.purchaseHint')}
             value={purchaseVisible ? purchaseId : ''}
             onChange={setPurchaseId}
           >
-            <option value="">Não associar</option>
-            {purchaseOptions.map((t) => (
-              <option key={t.id} value={t.id}>
-                {formatDate(t.date, locale)} · {t.description} · {formatMoney(t.amount, t.currency, locale)}
+            <option value="">{t('tools.refund.noPurchase')}</option>
+            {purchaseOptions.map((p) => (
+              <option key={p.id} value={p.id}>
+                {formatDate(p.date, locale)} · {p.description} · {formatMoney(p.amount, p.currency, locale)}
               </option>
             ))}
           </SelectField>
@@ -154,12 +156,12 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
             <div className="form-row" style={{ marginTop: 'var(--space-2)', gap: 'var(--space-1)' }}>
               {purchasePaging.cursor && (
                 <button type="button" className="secondary small" onClick={() => purchasePaging.reset()}>
-                  ← Primeira página
+                  {t('tools.firstPage')}
                 </button>
               )}
               {purchases.data?.nextCursor && (
                 <button type="button" className="secondary small" onClick={() => purchasePaging.goTo(purchases.data.nextCursor)}>
-                  Próxima página →
+                  {t('tools.nextPage')}
                 </button>
               )}
             </div>
@@ -172,6 +174,7 @@ export function CardRefundForm({ card, locale, onClose }: { card: CardSummary; l
 
 /** Older purchases and refunds no statement includes (decision C3-B): assigned one at a time. */
 export function UnassignedMovements({ card, locale, writable }: { card: CardSummary; locale: string; writable: boolean }) {
+  const { t } = useTranslation('cards');
   const refresh = useCardRefresh(card.id);
   const [asking, setAsking] = useState<UnassignedMovement | null>(null);
   const paging = useCursorPaging(card.id);
@@ -191,12 +194,11 @@ export function UnassignedMovements({ card, locale, writable }: { card: CardSumm
   if (!list.data?.items.length && !paging.cursor) return list.isError ? <ErrorAlert error={list.error} /> : null;
 
   return (
-    <section className="card" style={{ marginTop: 'var(--space-4)' }} aria-label="Movimentos sem fatura">
-      <h3>Movimentos sem fatura</h3>
+    <section className="card" style={{ marginTop: 'var(--space-4)' }} aria-label={t('tools.unassigned.title')}>
+      <h3>{t('tools.unassigned.title')}</h3>
       <p className="small muted">
-        Estão na dívida do cartão, mas em nenhuma fatura.
-        {writable &&
-          ' Confirme um de cada vez. Um valor recebido pode ser o pagamento de uma fatura e não uma devolução: nesse caso não o associe aqui.'}
+        {t('tools.unassigned.intro')}
+        {writable && t('tools.unassigned.confirmOne')}
       </p>
       <ErrorAlert error={assign.error} />
       <ul className="stack">
@@ -206,13 +208,13 @@ export function UnassignedMovements({ card, locale, writable }: { card: CardSumm
               <span>
                 {formatDate(m.date, locale)} · {m.description} ·{' '}
                 <strong>
-                  {m.kind === 'INCOME' ? 'recebido ' : ''}
+                  {m.kind === 'INCOME' ? t('tools.unassigned.received') : ''}
                   {money(m.amount)}
                 </strong>
               </span>
               {writable && (
                 <Button variant="secondary" onClick={() => setAsking(m)} disabled={assign.isPending}>
-                  Rever e associar
+                  {t('tools.unassigned.review')}
                 </Button>
               )}
             </div>
@@ -223,20 +225,20 @@ export function UnassignedMovements({ card, locale, writable }: { card: CardSumm
         <div className="form-row" style={{ marginTop: 'var(--space-2)', gap: 'var(--space-1)' }}>
           {paging.cursor && (
             <button type="button" className="secondary small" onClick={() => paging.reset()}>
-              ← Primeira página
+              {t('tools.firstPage')}
             </button>
           )}
           {list.data?.nextCursor && (
             <button type="button" className="secondary small" onClick={() => paging.goTo(list.data.nextCursor)}>
-              Próxima página →
+              {t('tools.nextPage')}
             </button>
           )}
         </div>
       )}
       {asking && (
         <ConfirmDialog
-          title={`Associar «${asking.description}» à fatura?`}
-          confirmLabel="Associar à fatura"
+          title={t('tools.unassigned.askTitle', { description: asking.description })}
+          confirmLabel={t('tools.unassigned.assign')}
           onCancel={() => setAsking(null)}
           onConfirm={() => {
             assign.mutate(asking.id);
@@ -244,15 +246,21 @@ export function UnassignedMovements({ card, locale, writable }: { card: CardSumm
           }}
         >
           <p>
-            Fatura com fecho a {formatDate(asking.preview.statementClosingDate, locale)}
-            {asking.preview.createsStatement ? ' (será criada)' : ''}.
+            {t('tools.unassigned.closing', { date: formatDate(asking.preview.statementClosingDate, locale) })}
+            {asking.preview.createsStatement ? t('tools.unassigned.willCreate') : ''}.
           </p>
           <ul>
             {asking.preview.changes.map((c) => (
               <li key={c.closingDate}>
-                Fecho {formatDate(c.closingDate, locale)}: total {money(c.before.total)} → {money(c.after.total)}; em aberto{' '}
-                {money(c.before.outstanding)} → {money(c.after.outstanding)}; saldo a favor a transitar{' '}
-                {money(c.before.creditCarriedForward)} → {money(c.after.creditCarriedForward)}
+                {t('tools.unassigned.change', {
+                  date: formatDate(c.closingDate, locale),
+                  totalBefore: money(c.before.total),
+                  totalAfter: money(c.after.total),
+                  outstandingBefore: money(c.before.outstanding),
+                  outstandingAfter: money(c.after.outstanding),
+                  creditBefore: money(c.before.creditCarriedForward),
+                  creditAfter: money(c.after.creditCarriedForward),
+                })}
               </li>
             ))}
           </ul>

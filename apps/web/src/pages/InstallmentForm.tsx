@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError, type CardSummary, type Category } from '../lib/api';
 import { todayIso } from '../lib/format';
 import { amountRule, installmentPreview, toApiDecimal } from '../lib/amount';
@@ -17,6 +18,7 @@ export function InstallmentForm({
   defaultCurrency: string;
   onDone: () => void;
 }) {
+  const { t } = useTranslation('cards');
   const [cardId, setCardId] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [totalAmount, setTotal] = useState('');
@@ -47,21 +49,21 @@ export function InstallmentForm({
   const dirty = cardId !== '' || categoryId !== '' || totalAmount !== '' || description !== '' || firstStatementMonth !== '';
   return (
     <FormShell
-      title="Compra parcelada"
+      title={t('installment.title')}
       dirty={dirty}
-      hint="Registada uma vez. A 1.ª parcela entra na fatura do ciclo da compra (conforme o fecho do cartão); as seguintes, uma por mês."
+      hint={t('installment.hint')}
       onSubmit={() => mutation.mutate()}
       pending={mutation.isPending}
       error={mutation.error instanceof ApiError ? mutation.error.problem : null}
     >
       {cards.length === 0 && (
-        <div className="alert alert--error" role="alert">Crie primeiro um cartão em “Cartões”.</div>
+        <div className="alert alert--error" role="alert">{t('installment.noCards')}</div>
       )}
       <div className="form-row">
         <div className="field">
-          <label htmlFor="p-card">Cartão</label>
+          <label htmlFor="p-card">{t('installment.card')}</label>
           <select id="p-card" value={cardId} onChange={(e) => setCardId(e.target.value)} required>
-            <option value="">Escolher…</option>
+            <option value="">{t('installment.choose')}</option>
             {cards.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -70,7 +72,7 @@ export function InstallmentForm({
           </select>
         </div>
         <div className="field">
-          <label htmlFor="p-total">Valor total</label>
+          <label htmlFor="p-total">{t('installment.total')}</label>
           <DecimalInput
             id="p-total"
             value={totalAmount}
@@ -80,7 +82,7 @@ export function InstallmentForm({
           />
         </div>
         <div className="field">
-          <label htmlFor="p-count">Parcelas</label>
+          <label htmlFor="p-count">{t('installment.count')}</label>
           <input
             id="p-count"
             type="number"
@@ -93,14 +95,14 @@ export function InstallmentForm({
           />
           {preview && (
             <span id="p-preview" className="small muted">
-              ≈ {preview} por parcela
+              {t('installment.perInstallment', { amount: preview })}
             </span>
           )}
         </div>
         <div className="field">
-          <label htmlFor="p-cat">Categoria</label>
+          <label htmlFor="p-cat">{t('installment.category')}</label>
           <select id="p-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
-            <option value="">Escolher…</option>
+            <option value="">{t('installment.choose')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.path}
@@ -109,18 +111,18 @@ export function InstallmentForm({
           </select>
         </div>
         <div className="field">
-          <label htmlFor="p-desc">Descrição</label>
+          <label htmlFor="p-desc">{t('installment.description')}</label>
           <input id="p-desc" value={description} onChange={(e) => setDescription(e.target.value)} required />
         </div>
         <div className="field">
-          <label htmlFor="p-date">Data da compra</label>
+          <label htmlFor="p-date">{t('installment.purchaseDate')}</label>
           <input id="p-date" type="date" value={purchaseDate} onChange={(e) => setDate(e.target.value)} required />
         </div>
         <div className="field">
-          <label htmlFor="p-first">Fatura da 1.ª parcela (opcional)</label>
+          <label htmlFor="p-first">{t('installment.firstStatement')}</label>
           <input id="p-first" type="month" value={firstStatementMonth} onChange={(e) => setFirstMonth(e.target.value)} aria-describedby="p-first-hint" />
           <span id="p-first-hint" className="small muted">
-            Mês em que fecha a fatura. Em branco: a fatura do ciclo da compra, conforme o dia de fecho do cartão.
+            {t('installment.firstStatementHint')}
           </span>
         </div>
       </div>

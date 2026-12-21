@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, type Category, type Me } from '../lib/api';
 import type { BenefitCard, BenefitMovement } from '../lib/benefits';
 import { useIsDirty } from '../ui';
@@ -18,6 +19,7 @@ import { type PreviewRecord, type Preview, type Selection, type Choice, NO_DECLA
 export { headerColumns } from './benefit-import-model';
 
 export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: BenefitCard; movements: BenefitMovement[]; onClose: () => void }) {
+  const { t } = useTranslation('benefits');
   const locale = me.household.locale;
   const queryClient = useQueryClient();
   const [file, setFile] = useState<{ name: string; content: string; columns: string[] } | null>(null);
@@ -49,7 +51,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
     try {
       bytes = await selected.arrayBuffer();
     } catch {
-      if (startedIn === attempt.current) refuse('Não foi possível ler o ficheiro.');
+      if (startedIn === attempt.current) refuse(t('import.readFailed'));
       return;
     }
     if (startedIn !== attempt.current) return;
@@ -162,7 +164,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
         whyNotSent(
           r,
           !r.amount?.startsWith('-')
-            ? 'Não importada: não disse se é um carregamento ou um estorno.'
+            ? t('import.notSentNoKind')
             : r.suggestedCategoryId
               ? undefined
               : NO_SUGGESTION,
