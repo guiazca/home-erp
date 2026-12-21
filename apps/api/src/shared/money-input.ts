@@ -24,6 +24,11 @@ export function assertCurrencyPrecision(
   const places = minorUnits(currency);
   if (amount.decimalPlaces() <= places) return;
   if (exact.some((known) => known !== null && known !== undefined && amount.equals(toDecimal(known)))) return;
-  const limit = places === 0 ? 'não aceita casas decimais' : `aceita no máximo ${places} casas decimais`;
-  throw new BadRequestException(`${field}: ${currency.toUpperCase()} ${limit}. O valor não é arredondado.`);
+  // The text lives in the errors catalog; the code and its values travel to the client (ADR-0036).
+  const params = { field, currency: currency.toUpperCase(), places };
+  throw new BadRequestException(
+    places === 0
+      ? { messageCode: 'MONEY_NO_DECIMALS_ALLOWED', messageParams: params }
+      : { messageCode: 'MONEY_MAX_DECIMALS', messageParams: params },
+  );
 }

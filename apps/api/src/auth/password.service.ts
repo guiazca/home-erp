@@ -29,7 +29,7 @@ export class PasswordService {
     const attempt = await this.throttle.begin(ipAddress, `password|${actor.userId}`);
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: actor.userId } });
     if (!(await verifyPassword(user.passwordHash, input.currentPassword))) {
-      throw new ForbiddenException({ message: 'A palavra-passe atual não está correta.', messageCode: 'AUTH_CURRENT_PASSWORD_WRONG' });
+      throw new ForbiddenException({ messageCode: 'AUTH_CURRENT_PASSWORD_WRONG' });
     }
     await attempt.succeeded();
     const passwordHash = await hashPassword(input.newPassword);
@@ -39,7 +39,7 @@ export class PasswordService {
         where: { id: actor.userId, passwordHash: user.passwordHash },
         data: { passwordHash, hashVersion: CURRENT_HASH_VERSION },
       });
-      if (count !== 1) throw new BadRequestException({ message: 'A palavra-passe foi alterada entretanto. Entre de novo.', messageCode: 'AUTH_PASSWORD_CHANGED_CONCURRENTLY' });
+      if (count !== 1) throw new BadRequestException({ messageCode: 'AUTH_PASSWORD_CHANGED_CONCURRENTLY' });
       const ended = await this.afterNewPassword(tx, actor.userId, actor.sessionId);
       // Rotated after a sensitive change (I3): a copy of the old cookie stops working.
       const { token, tokenHash } = generateSessionToken();
@@ -56,7 +56,7 @@ export class PasswordService {
    */
   async issue(actor: { userId: string; householdId: string }, membershipId: string) {
     if (!(await this.instance.isAdmin(actor.userId))) {
-      throw new ForbiddenException({ message: 'Apenas o administrador da instância pode criar ligações de recuperação.', messageCode: 'AUTH_RECOVERY_ADMIN_ONLY' });
+      throw new ForbiddenException({ messageCode: 'AUTH_RECOVERY_ADMIN_ONLY' });
     }
     return this.prisma.$transaction(async (tx) => {
       // The same row lock that withdrawing access takes (MembersService.revoke), taken first: the
@@ -65,11 +65,11 @@ export class PasswordService {
       const member = await tx.householdMembership.findFirst({
         where: { id: membershipId, householdId: actor.householdId },
       });
-      if (!member) throw new NotFoundException({ message: 'Membro não encontrado.', messageCode: 'AUTH_MEMBER_NOT_FOUND' });
+      if (!member) throw new NotFoundException({ messageCode: 'AUTH_MEMBER_NOT_FOUND' });
       if (member.userId === actor.userId) {
-        throw new BadRequestException({ message: 'Para a sua palavra-passe, use o perfil; se a esqueceu, o comando no servidor.', messageCode: 'AUTH_PASSWORD_USE_PROFILE' });
+        throw new BadRequestException({ messageCode: 'AUTH_PASSWORD_USE_PROFILE' });
       }
-      if (member.revokedAt) throw new BadRequestException({ message: 'O acesso desta pessoa foi retirado.', messageCode: 'AUTH_ACCESS_REVOKED' });
+      if (member.revokedAt) throw new BadRequestException({ messageCode: 'AUTH_ACCESS_REVOKED' });
       if ((await tx.householdMembership.count({ where: { userId: member.userId, householdId: { not: actor.householdId } } })) > 0) {
         throw new BadRequestException(
           'Esta conta também pertence a outro agregado. A recuperação tem de ser feita pelo comando no servidor.',

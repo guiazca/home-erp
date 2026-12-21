@@ -1,5 +1,6 @@
 /** Ending a session (SEC-005, #188) against a real PostgreSQL. Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { refusalText } from './refusal-text';
 import { ServiceUnavailableException } from '@nestjs/common';
 import { connect } from './helpers';
 import { AuthService } from '../../src/auth/auth.service';
@@ -58,7 +59,7 @@ describe('ending a session (SEC-005)', () => {
     }
     expect(failure).toBeInstanceOf(ServiceUnavailableException);
     // Generic: no database detail reaches the client.
-    expect((failure as Error).message).toBe('Não foi possível terminar a sessão. Tente novamente.');
+    expect(refusalText(failure)).toBe('Não foi possível terminar a sessão. Tente novamente.');
     expect(await auth.validateSession(session.token)).not.toBeNull();
   });
 

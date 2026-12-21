@@ -3,6 +3,7 @@
  * (TRC-006) on a real PostgreSQL. Synthetic data only.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 import { ImportsService, type PreviewRecord } from '../../src/imports/imports.service';
 import { newId } from '../../src/shared/id';
@@ -373,6 +374,6 @@ describe('what became of each line of a past import (TRC-008)', () => {
       { imported: false, transaction: null, refusal: null },
     ]);
     const stranger = await makeHousehold(prisma, 'DECL-HISTORY-OTHER');
-    await expect(imports.getPreview(stranger.householdId, bank.batchId, { role: 'OWNER', personId: null })).rejects.toThrow('Importação não encontrada.');
+    await expect(await refusalOf(imports.getPreview(stranger.householdId, bank.batchId, { role: 'OWNER', personId: null }))).toContain('Importação não encontrada.');
   });
 });

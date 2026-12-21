@@ -44,7 +44,7 @@ export class BackupService {
    */
   async assertAdmin(actor: BackupActor): Promise<void> {
     if (!BACKUP_ROLES.has(actor.role) || !(await this.instance.isAdmin(actor.userId))) {
-      throw new ForbiddenException({ message: 'Apenas o administrador da instância gere os backups.', messageCode: 'BACKUP_ADMIN_ONLY' });
+      throw new ForbiddenException({ messageCode: 'BACKUP_ADMIN_ONLY' });
     }
   }
 
@@ -52,7 +52,7 @@ export class BackupService {
     const baseUrl = process.env.BACKUP_AGENT_URL;
     const token = process.env.BACKUP_AGENT_TOKEN;
     if (!baseUrl || !token) {
-      throw new ServiceUnavailableException({ message: 'O serviço de backup não está configurado neste ambiente.', messageCode: 'BACKUP_NOT_CONFIGURED' });
+      throw new ServiceUnavailableException({ messageCode: 'BACKUP_NOT_CONFIGURED' });
     }
     let res: Response;
     try {
@@ -63,14 +63,14 @@ export class BackupService {
         signal: AbortSignal.timeout(15_000),
       });
     } catch {
-      throw new ServiceUnavailableException({ message: 'O serviço de backup não está acessível. Verifique o contentor backup-agent.', messageCode: 'BACKUP_SERVICE_UNREACHABLE' });
+      throw new ServiceUnavailableException({ messageCode: 'BACKUP_SERVICE_UNREACHABLE' });
     }
     const text = await res.text();
     let data: unknown = null;
     try {
       data = text ? JSON.parse(text) : null;
     } catch {
-      throw new BadGatewayException({ message: 'Resposta inválida do serviço de backup.', messageCode: 'BACKUP_SERVICE_BAD_RESPONSE' });
+      throw new BadGatewayException({ messageCode: 'BACKUP_SERVICE_BAD_RESPONSE' });
     }
     if (!res.ok) {
       const msg = (data as { message?: string } | null)?.message ?? 'O serviço de backup recusou o pedido.';

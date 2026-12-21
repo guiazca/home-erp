@@ -5,6 +5,7 @@
  * with decision 3A: one credit may be split over several expenses.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -141,13 +142,13 @@ describe('refund links: rules', () => {
     await w.link(await w.receive('30'), [purchase, '30']);
     await w.link(await w.receive('45.50'), [purchase, '45.50']);
     const third = await w.receive('30');
-    await expect(w.link(third, [purchase, '24.51'])).rejects.toThrow(/elegível/);
+    await expect(await refusalOf(w.link(third, [purchase, '24.51']))).toMatch(/elegível/);
     await w.link(third, [purchase, '24.50']);
     expect(await refunds.detail(w.h, purchase, { role: 'OWNER', personId: null })).toMatchObject({ refunded: '100.000000', net: '0.000000' });
     // What did not fit stays unidentified income (decision 2A).
     expect(await refunds.detail(w.h, third, { role: 'OWNER', personId: null })).toMatchObject({ unidentified: '5.500000' });
     expect((await eur(w.h)).income).toBe('5.500000');
-    await expect(w.link(third, [await w.spend('10'), '5.51'])).rejects.toThrow(/falta identificar/);
+    await expect(await refusalOf(w.link(third, [await w.spend('10'), '5.51']))).toMatch(/falta identificar/);
   });
 
   it('R3 two simultaneous links that together exceed the gross: exactly one succeeds, no 5xx', async () => {
@@ -168,9 +169,9 @@ describe('refund links: rules', () => {
     const back = await w.receive('150');
     await w.link(back, [first, '100']);
     await w.link(back, [second, '40']);
-    await expect(w.link(back, [third, '10.01'])).rejects.toThrow(/falta identificar/);
+    await expect(await refusalOf(w.link(back, [third, '10.01']))).toMatch(/falta identificar/);
     await expect(w.link(back, [second, '5'])).rejects.toBeInstanceOf(ConflictException);
-    await expect(w.link(back, [third, '5'], [third, '5'])).rejects.toThrow(/mais do que uma vez/);
+    await expect(await refusalOf(w.link(back, [third, '5'], [third, '5']))).toMatch(/mais do que uma vez/);
     expect(await activeSum(w.h)).toBe(140);
   });
 
@@ -180,7 +181,7 @@ describe('refund links: rules', () => {
     const inBrl = await w.spend('100', '2026-11-02', { accountId: reais, currency: 'BRL' });
     const inEur = await w.spend('100');
     const back = await w.receive('100');
-    await expect(w.link(back, [inBrl, '100'])).rejects.toThrow(/moedas diferentes/);
+    await expect(await refusalOf(w.link(back, [inBrl, '100']))).toMatch(/moedas diferentes/);
     // One bad line refuses the whole distribution.
     await expect(w.link(back, [inEur, '50'], [inBrl, '50'])).rejects.toBeInstanceOf(BadRequestException);
     expect(await activeLinks(w.h)).toHaveLength(0);
@@ -199,21 +200,21 @@ describe('refund links: rules', () => {
     const back = await w.receive('50');
     const other = await w.account();
     const { id: transfer } = await transactions.createTransfer(w.h, { fromAccountId: w.bank, toAccountId: other, amount: '10', currency: 'EUR', date: day('2026-11-03'), description: 'Entre contas' });
-    await expect(w.link(purchase, [await w.spend('50'), '10'])).rejects.toThrow(/receita/);
-    await expect(w.link(back, [transfer, '10'])).rejects.toThrow(/despesa/);
-    await expect(w.link(back, [await w.receive('10'), '10'])).rejects.toThrow(/despesa/);
-    await expect(w.link(back, [back, '10'])).rejects.toThrow(/si próprio/);
-    await expect(w.link(back, [purchase, '0'])).rejects.toThrow(/maior do que zero/);
+    await expect(await refusalOf(w.link(purchase, [await w.spend('50'), '10']))).toMatch(/receita/);
+    await expect(await refusalOf(w.link(back, [transfer, '10']))).toMatch(/despesa/);
+    await expect(await refusalOf(w.link(back, [await w.receive('10'), '10']))).toMatch(/despesa/);
+    await expect(await refusalOf(w.link(back, [back, '10']))).toMatch(/si próprio/);
+    await expect(await refusalOf(w.link(back, [purchase, '0']))).toMatch(/maior do que zero/);
 
     const gone = await w.spend('20');
     await transactions.cancel(w.h, gone, 'engano');
-    await expect(w.link(back, [gone, '20'])).rejects.toThrow(/não está ativa/);
+    await expect(await refusalOf(w.link(back, [gone, '20']))).toMatch(/não está ativa/);
     const goneCredit = await w.receive('20');
     await transactions.cancel(w.h, goneCredit, 'engano');
-    await expect(w.link(goneCredit, [purchase, '20'])).rejects.toThrow(/não está ativa/);
+    await expect(await refusalOf(w.link(goneCredit, [purchase, '20']))).toMatch(/não está ativa/);
 
     await w.link(back, [purchase, '50']);
-    await expect(transactions.cancel(w.h, purchase, 'engano')).rejects.toThrow(/reembolsos ligados/);
+    await expect(await refusalOf(transactions.cancel(w.h, purchase, 'engano'))).toMatch(/reembolsos ligados/);
     expect((await prisma.transaction.findUniqueOrThrow({ where: { id: purchase } })).status).toBe('CLEARED');
   });
 
@@ -237,9 +238,9 @@ describe('refund links: rules', () => {
     const purchase = await w.spend('80');
     const back = await w.receive('80');
     const { linkIds } = await w.link(back, [purchase, '80']);
-    await expect(refunds.unlink(w.h, linkIds[0]!, '   ', actor)).rejects.toThrow(/motivo/);
+    await expect(await refusalOf(refunds.unlink(w.h, linkIds[0]!, '   ', actor))).toMatch(/motivo/);
     await refunds.unlink(w.h, linkIds[0]!, 'ligado à compra errada', actor);
-    await expect(refunds.unlink(w.h, linkIds[0]!, 'outra vez', actor)).rejects.toThrow(/já foi desfeita/);
+    await expect(await refusalOf(refunds.unlink(w.h, linkIds[0]!, 'outra vez', actor))).toMatch(/já foi desfeita/);
     const row = await prisma.refundLink.findUniqueOrThrow({ where: { id: linkIds[0]! } });
     expect([row.unlinkReason, row.unlinkedByUserId, row.unlinkedAt === null]).toEqual(['ligado à compra errada', actor, false]);
     expect(await eur(w.h)).toEqual({ income: '80.000000', gross: '80.000000', refunds: '0.000000', net: '80.000000' });
@@ -472,7 +473,7 @@ describe('refund links: other paths cannot break a link', () => {
     const target = await w.spend('77', '2026-10-01');
     await w.link(back, [target, '77']);
     expect(await involved()).toBe(0);
-    await expect(pairing.pair(w.h, purchase, back)).rejects.toThrow(/reembolso/);
+    await expect(await refusalOf(pairing.pair(w.h, purchase, back))).toMatch(/reembolso/);
     expect(await activeLinks(w.h)).toHaveLength(1);
     expect((await prisma.transaction.findUniqueOrThrow({ where: { id: back } })).status).toBe('CLEARED');
   });
@@ -482,10 +483,10 @@ describe('refund links: other paths cannot break a link', () => {
     const card = (await benefits.create(w.h, { name: 'Refeição', currency: 'EUR', openingBalance: '500', openingBalanceDate: day('2026-01-01') })).id;
     const purchase = (await benefits.purchase(w.h, card, { amount: '100', categoryId: w.expenseCategoryId, date: day('2026-11-05'), description: 'Mercado' })).id;
     const reversal = (await benefits.reverse(w.h, card, purchase, { amount: '30', date: day('2026-11-06') })).id;
-    await expect(w.link(await w.receive('80'), [purchase, '70.01'])).rejects.toThrow(/elegível/);
-    await expect(w.link(await w.receive('10'), [reversal, '10'])).rejects.toThrow(/estorno/);
+    await expect(await refusalOf(w.link(await w.receive('80'), [purchase, '70.01']))).toMatch(/elegível/);
+    await expect(await refusalOf(w.link(await w.receive('10'), [reversal, '10']))).toMatch(/estorno/);
     await w.link(await w.receive('50'), [purchase, '50']);
-    await expect(benefits.reverse(w.h, card, purchase, { amount: '20.01', date: day('2026-11-07') })).rejects.toThrow(/reembolsos ligados/);
+    await expect(await refusalOf(benefits.reverse(w.h, card, purchase, { amount: '20.01', date: day('2026-11-07') }))).toMatch(/reembolsos ligados/);
     await benefits.reverse(w.h, card, purchase, { amount: '20', date: day('2026-11-07') });
     expect(await refunds.detail(w.h, purchase, { role: 'OWNER', personId: null })).toMatchObject({ gross: '100.000000', reversed: '50.000000', refunded: '50.000000', net: '0.000000' });
     expect(await eur(w.h)).toMatchObject({ gross: '100.000000', refunds: '100.000000', net: '0.000000' });
@@ -614,7 +615,7 @@ describe('refund links: concurrency', () => {
     const back = await w.receive('100');
     await w.link(back, [purchase, '10']);
     const row = { householdId: w.h, creditTransactionId: back, expenseTransactionId: purchase, currency: 'EUR' };
-    await expect(prisma.refundLink.create({ data: { id: newId(), ...row, amount: '10' } })).rejects.toThrow(/Unique constraint/);
+    await expect(await refusalOf(prisma.refundLink.create({ data: { id: newId(), ...row, amount: '10' } }))).toMatch(/Unique constraint/);
     await expect(prisma.refundLink.create({ data: { id: newId(), ...row, expenseTransactionId: back, amount: '10' } })).rejects.toThrow();
     await expect(prisma.refundLink.create({ data: { id: newId(), ...row, amount: '0', unlinkedAt: new Date(), unlinkReason: 'x' } })).rejects.toThrow();
     await expect(prisma.refundLink.updateMany({ where: { householdId: w.h }, data: { unlinkedAt: new Date() } })).rejects.toThrow();
@@ -664,9 +665,9 @@ describe('refund links: isolation and audit', () => {
           return fn(wrapped as never);
         }),
     } as never);
-    await expect(
+    await expect(await refusalOf(
       failing.link(w.h, { creditTransactionId: back, allocations: [{ expenseTransactionId: x, amount: '10' }, { expenseTransactionId: y, amount: '10' }] }, actor),
-    ).rejects.toThrow('falha forçada');
+    )).toContain('falha forçada');
     expect(await prisma.refundLink.count({ where: { householdId: w.h } })).toBe(0);
     expect(await events()).toHaveLength(0);
 
@@ -696,10 +697,10 @@ describe('money never refunds a later purchase (decision C10)', () => {
     const w = await world('C10-DATES');
     const credit = await w.receive('30', '2026-11-10');
     const later = await w.spend('30', '2026-11-11', { description: 'Compra posterior' });
-    await expect(w.link(credit, [later, '10'])).rejects.toThrow(/anterior à compra «Compra posterior» \(2026-11-11\)/);
+    await expect(await refusalOf(w.link(credit, [later, '10']))).toMatch(/anterior à compra «Compra posterior» \(2026-11-11\)/);
     const sameDay = await w.spend('30', '2026-11-10');
     // All or nothing: one invalid expense refuses the whole distribution.
-    await expect(w.link(credit, [sameDay, '10'], [later, '10'])).rejects.toThrow(/anterior à compra/);
+    await expect(await refusalOf(w.link(credit, [sameDay, '10'], [later, '10']))).toMatch(/anterior à compra/);
     expect(await activeLinks(w.h)).toEqual([]);
     expect(await prisma.auditEvent.count({ where: { householdId: w.h, action: 'refund.linked' } })).toBe(0);
     await w.link(credit, [sameDay, '10']);
@@ -712,7 +713,7 @@ describe('money never refunds a later purchase (decision C10)', () => {
     await transactions.createInstallmentPurchase(w.h, { cardId: card, categoryId: w.expenseCategoryId, totalAmount: '90', installmentCount: 3, currency: 'EUR', purchaseDate: day('2026-11-05'), description: 'Parcelado' });
     const parts = await prisma.transaction.findMany({ where: { householdId: w.h, installmentId: { not: null } }, orderBy: { date: 'asc' } });
     const before = await w.receive('30', '2026-11-04');
-    await expect(w.link(before, [parts[0]!.id, '10'])).rejects.toThrow(/2026-11-05/);
+    await expect(await refusalOf(w.link(before, [parts[0]!.id, '10']))).toMatch(/2026-11-05/);
     const after = await w.receive('30', '2026-11-06');
     // The third installment is due months later and can still be refunded.
     await w.link(after, [parts[2]!.id, '10']);
@@ -725,9 +726,9 @@ describe('money never refunds a later purchase (decision C10)', () => {
     const w = await world('C10-CARD');
     const card = (await cards.create(w.h, { name: 'Cartão', currency: 'EUR', closingDay: 20, dueDay: 28 })).id;
     const purchase = await transactions.createExpense(w.h, { cardId: card, categoryId: w.expenseCategoryId, amount: '40', currency: 'EUR', date: day('2026-11-12'), description: 'Compra' });
-    await expect(
+    await expect(await refusalOf(
       transactions.recordCardRefund(w.h, { cardId: card, categoryId: w.incomeCategoryId, amount: '10', date: day('2026-11-11'), description: 'Cedo demais', purchaseTransactionId: purchase.id, idempotencyKey: newId() }),
-    ).rejects.toThrow(/anterior à compra/);
+    )).toMatch(/anterior à compra/);
     expect(await prisma.transaction.count({ where: { householdId: w.h, kind: 'INCOME' } })).toBe(0);
   });
 

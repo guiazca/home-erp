@@ -4,6 +4,7 @@
  * TRC-020) on a real PostgreSQL. Synthetic data only.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 import { ImportsService } from '../../src/imports/imports.service';
 import { newId } from '../../src/shared/id';
@@ -126,7 +127,7 @@ describe('a confirmation cut in the middle (IMP-014)', () => {
       return real(input, tx);
     });
     try {
-      await expect(imports.confirm(W.householdId, W.batch.batchId, W.selections)).rejects.toThrow('injected failure');
+      await expect(await refusalOf(imports.confirm(W.householdId, W.batch.batchId, W.selections))).toContain('injected failure');
     } finally {
       spy.mockRestore();
     }

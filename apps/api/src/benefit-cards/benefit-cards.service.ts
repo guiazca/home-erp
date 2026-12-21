@@ -117,11 +117,11 @@ export async function assertReversible(
     },
   });
   const debit = original?.postings.find((p) => p.accountId === cardId);
-  if (!original || !debit) throw new NotFoundException({ message: 'Compra não encontrada neste cartão.', messageCode: 'BENEFIT_PURCHASE_NOT_ON_CARD' });
+  if (!original || !debit) throw new NotFoundException({ messageCode: 'BENEFIT_PURCHASE_NOT_ON_CARD' });
   if (original.kind !== 'EXPENSE' || original.status === 'CANCELLED' || original.reversalOfId || !debit.amount.isNegative()) {
-    throw new BadRequestException({ message: 'Só uma compra ativa pode ser estornada.', messageCode: 'BENEFIT_PURCHASE_NOT_REFUNDABLE' });
+    throw new BadRequestException({ messageCode: 'BENEFIT_PURCHASE_NOT_REFUNDABLE' });
   }
-  if (date < original.date) throw new BadRequestException({ message: 'O estorno não pode ser anterior à compra.', messageCode: 'BENEFIT_REFUND_BEFORE_PURCHASE' });
+  if (date < original.date) throw new BadRequestException({ messageCode: 'BENEFIT_REFUND_BEFORE_PURCHASE' });
   const alreadyReversed = add(
     ...original.reversals.flatMap((r) => r.postings.filter((p) => p.accountId === cardId).map((p) => p.amount.toString())),
   );
@@ -168,14 +168,14 @@ function mergeSettings(current: CardSettings, input: CardInput, currency: string
   const amount = next.expectedTopUpAmount as string | undefined;
   if (amount !== undefined) {
     if (!toDecimal(amount).greaterThan(0)) {
-      throw new BadRequestException({ message: 'O carregamento previsto tem de ser maior do que zero.', messageCode: 'BENEFIT_TOP_UP_NOT_POSITIVE' });
+      throw new BadRequestException({ messageCode: 'BENEFIT_TOP_UP_NOT_POSITIVE' });
     }
     assertCurrencyPrecision(amount, currency, 'expectedTopUpAmount', current.expectedTopUpAmount);
     next.expectedTopUpAmount = toMoneyString(amount);
   }
   const window = next.validityAlertDays as number | undefined;
   if (window !== undefined && (!Number.isInteger(window) || window < 0 || window > 365)) {
-    throw new BadRequestException({ message: 'A janela de aviso tem de ser um número inteiro de dias, entre 0 e 365.', messageCode: 'BENEFIT_WARNING_WINDOW_RANGE' });
+    throw new BadRequestException({ messageCode: 'BENEFIT_WARNING_WINDOW_RANGE' });
   }
   return next;
 }
@@ -487,7 +487,7 @@ export class BenefitCardsService {
     input: CardInput & { name: string; currency: string; country?: string; openingBalanceDate?: Date },
     actorId?: string,
   ) {
-    if (!input.name.trim()) throw new BadRequestException({ message: 'O nome não pode estar vazio.', messageCode: 'BENEFIT_NAME_EMPTY' });
+    if (!input.name.trim()) throw new BadRequestException({ messageCode: 'BENEFIT_NAME_EMPTY' });
     const settings = mergeSettings({}, input, input.currency);
     const account = await this.accounts.create(householdId, {
       name: input.name.trim(),
@@ -726,7 +726,7 @@ export class BenefitCardsService {
       assertPositive(other.amount, 'O valor pago por outro meio');
       cardAmount = cardAmount.minus(other.amount);
       if (!cardAmount.greaterThan(0)) {
-        throw new BadRequestException({ message: 'O valor pago por outro meio tem de ser inferior ao total da compra.', messageCode: 'BENEFIT_OTHER_PAYMENT_TOO_HIGH' });
+        throw new BadRequestException({ messageCode: 'BENEFIT_OTHER_PAYMENT_TOO_HIGH' });
       }
     }
     const cardDebit = negate(cardAmount.toString()).toString();
@@ -748,18 +748,18 @@ export class BenefitCardsService {
         where: { id: input.categoryId, householdId },
         select: { type: true },
       });
-      if (!category) throw new NotFoundException({ message: 'Categoria não encontrada.', messageCode: 'BENEFIT_CATEGORY_NOT_FOUND' });
+      if (!category) throw new NotFoundException({ messageCode: 'BENEFIT_CATEGORY_NOT_FOUND' });
       if (category.type !== 'EXPENSE') {
-        throw new BadRequestException({ message: 'Uma compra só pode ter uma categoria de despesa.', messageCode: 'BENEFIT_PURCHASE_ONE_EXPENSE_CATEGORY' });
+        throw new BadRequestException({ messageCode: 'BENEFIT_PURCHASE_ONE_EXPENSE_CATEGORY' });
       }
       if (other) {
         const account = await tx.financialAccount.findFirst({
           where: { id: other.accountId, householdId },
           select: { kind: true, type: true, currency: true },
         });
-        if (!account) throw new NotFoundException({ message: 'Conta não encontrada.', messageCode: 'BENEFIT_ACCOUNT_NOT_FOUND' });
+        if (!account) throw new NotFoundException({ messageCode: 'BENEFIT_ACCOUNT_NOT_FOUND' });
         if (account.kind !== 'ASSET' || account.type === TYPE) {
-          throw new BadRequestException({ message: 'O outro meio de pagamento tem de ser uma conta bancária ou dinheiro.', messageCode: 'BENEFIT_OTHER_PAYMENT_KIND' });
+          throw new BadRequestException({ messageCode: 'BENEFIT_OTHER_PAYMENT_KIND' });
         }
         if (account.currency !== card.currency) {
           throw new BadRequestException({ message: `As duas partes do pagamento têm de ser em ${card.currency}.`, messageCode: 'BENEFIT_PAYMENT_CURRENCY', messageParams: { currency: card.currency } });
@@ -869,7 +869,7 @@ export class BenefitCardsService {
       where: { id, householdId, type: TYPE, ...(hidden.length ? { id: { notIn: hidden } } : {}) },
       select: { id: true },
     });
-    if (!card) throw new NotFoundException({ message: 'Cartão de benefício não encontrado.', messageCode: 'BENEFIT_CARD_NOT_FOUND' });
+    if (!card) throw new NotFoundException({ messageCode: 'BENEFIT_CARD_NOT_FOUND' });
   }
 
   /** A benefit card of THIS household (invariant I1); anything else is "not found". */
@@ -878,7 +878,7 @@ export class BenefitCardsService {
       where: { id, householdId, type: TYPE },
       select: { id: true, name: true, currency: true, openingBalance: true, extraIdentifiers: true },
     });
-    if (!card) throw new NotFoundException({ message: 'Cartão de benefício não encontrado.', messageCode: 'BENEFIT_CARD_NOT_FOUND' });
+    if (!card) throw new NotFoundException({ messageCode: 'BENEFIT_CARD_NOT_FOUND' });
     return card;
   }
 }

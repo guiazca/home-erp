@@ -153,3 +153,27 @@ servidor e fallback compatível, conforme os pontos 3 e 4.
   persistentes, ajustar as regras e complementar com testes.
 - Se uma integração precisar de texto localizado além dos códigos, rever a
   apresentação e o fallback sem tornar o texto o identificador do erro.
+
+## Addendum (21/12/2026): texto dos erros só no catálogo (opção B)
+
+Estado implementado nesta branch, não uma decisão nova:
+
+- Um erro de domínio lança só `{ messageCode, messageParams? }`. O texto português
+  não aparece no código da API. Os textos que estavam duplicados (293, todos
+  idênticos ao catálogo) foram removidos.
+- O filtro de problemas (`apps/api/src/http/problem-details.filter.ts`) preenche
+  `detail` a partir do catálogo, com os `{{parâmetros}}` substituídos. Os clientes
+  antigos continuam a receber `detail`.
+- O catálogo chega à API de duas formas, sem nenhum pacote novo como dependência:
+  - Build: `apps/api/scripts/copy-catalog.mjs` funde `packages/i18n/locales/pt-PT/errors*.json`
+    em `dist/catalog/errors.json`. Um código definido duas vezes falha o build.
+  - Imagem: `deploy/Dockerfile.api` copia `packages/i18n/locales` para a fase de build.
+    A imagem de produção continua a levar só `apps/api/dist` e o `node_modules`.
+  - Dev e testes: `error-catalog.ts` lê diretamente `packages/i18n/locales/pt-PT`
+    quando ainda não existe `dist/catalog`. Se nenhum dos dois existir, a API não arranca.
+- Não se importa `@home-erp/i18n` a partir da API. Essa importação falhava em runtime
+  na imagem e no TypeScript, porque o pacote não entra na imagem.
+
+Motivo da escolha: a API precisa do texto para preencher `detail`, mas o catálogo
+não pode viajar com o código nem ser importado como pacote de runtime sem mudar a
+imagem. A fusão no build é a alteração mínima e não adiciona dependências.

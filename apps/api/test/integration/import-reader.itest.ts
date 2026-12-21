@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
+import { refusalOf } from './refusal-text';
 import { ImportsService } from '../../src/imports/imports.service';
 
 // R2.6, the strict statement reader, against a real database. Synthetic data only.
@@ -121,9 +122,9 @@ describe('strict statement reader (PostgreSQL)', () => {
     const acc = await account('BRL');
     const before = await stored();
     const millennium = 'Moeda:;EUR\n\nData lançamento;Data valor;Descrição;Montante;Tipo;Saldo\n02-10-2026;02-10-2026;COMPRA EXEMPLO;-3.29;Débito;996.71';
-    await expect(
+    await expect(await refusalOf(
       upload(acc.id, millennium, { date: 'Data lançamento', description: 'Descrição', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: '.' }),
-    ).rejects.toThrow(/moedas diferentes nunca se somam/);
+    )).toMatch(/moedas diferentes nunca se somam/);
     expect(await stored()).toEqual(before);
 
     const batch = await upload(acc.id, 'date;description;amount;cur\n01/10/2026;A;-1,00;EUR\n01/10/2026;B;€ -2,00;\n01/10/2026;C;R$ -3,00;BRL', {
@@ -151,9 +152,9 @@ describe('strict statement reader (PostgreSQL)', () => {
     const millenniumNoMoeda = 'Data lançamento;Data valor;Descrição;Montante;Tipo;Saldo\n02-10-2026;02-10-2026;COMPRA EXEMPLO;-3.29;Débito;996.71';
 
     // FIX: This should throw an error because Millennium statements without currency metadata are ambiguous
-    await expect(
+    await expect(await refusalOf(
       upload(acc.id, millenniumNoMoeda, { date: 'Data lançamento', description: 'Descrição', amount: 'Montante', dateFormat: 'DMY', decimalSeparator: '.' }),
-    ).rejects.toThrow(/moeda/);
+    )).toMatch(/moeda/);
 
     expect(await stored()).toEqual(before);
   });

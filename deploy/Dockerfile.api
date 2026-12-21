@@ -19,6 +19,8 @@ COPY apps/api/package.json apps/api/package.json
 # Só a API (e não o frontend) entra nesta imagem.
 RUN pnpm install --frozen-lockfile --filter @home-erp/api...
 COPY apps/api apps/api
+# Catálogo de textos de erro (ADR-0036): o build funde-o em dist/catalog.
+COPY packages/i18n/locales packages/i18n/locales
 RUN pnpm --filter @home-erp/api exec prisma generate \
  && pnpm --filter @home-erp/api build
 

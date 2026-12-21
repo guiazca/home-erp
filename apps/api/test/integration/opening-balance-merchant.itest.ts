@@ -1,5 +1,6 @@
 /** CON-014 and CON-005: what is checked is checked in the transaction that writes (R2.2). Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalOf, refusalText } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 
 const { prisma, accounts, cards, transactions, ledger } = connect();
@@ -67,7 +68,7 @@ describe('the opening balance against a first movement (CON-014)', () => {
     let settled = false;
     const change = accounts
       .update(w.h, w.accountId, { openingBalance: '999' })
-      .then(() => 'accepted', (e: Error) => e.message)
+      .then(() => 'accepted', (e: unknown) => refusalText(e))
       .finally(() => (settled = true));
     await someoneWaitsForALock(() => settled);
     release();
@@ -89,7 +90,7 @@ describe('the opening balance against a first movement (CON-014)', () => {
   it('another household cannot change it', async () => {
     const w = await world('CON014-A');
     const other = await world('CON014-B');
-    await expect(accounts.update(other.h, w.accountId, { openingBalance: '999' })).rejects.toThrow(/não encontrada/);
+    await expect(await refusalOf(accounts.update(other.h, w.accountId, { openingBalance: '999' }))).toMatch(/não encontrada/);
     expect(await openingBalance(w.accountId)).toBe('100');
   });
 });

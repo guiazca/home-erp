@@ -11,11 +11,11 @@ import { loadConfig } from '../config/env';
 import { IsCurrencyCode } from '../shared/validation';
 
 export class RegisterDto {
-  @IsEmail({}, { message: 'email tem de ser um endereço válido' })
+  @IsEmail({}, { message: 'VALIDATION_EMAIL_NOT_VALID' })
   email!: string;
 
   @IsString()
-  @Length(12, 200, { message: 'password tem de ter entre 12 e 200 caracteres' })
+  @Length(12, 200, { message: 'VALIDATION_PASSWORD_LENGTH' })
   password!: string;
 
   @IsString()

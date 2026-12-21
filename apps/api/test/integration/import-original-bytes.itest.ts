@@ -4,6 +4,7 @@
  * PostgreSQL and a storage that keeps what it is given. Synthetic data only.
  */
 import { createHash } from 'node:crypto';
+import { refusalOf } from './refusal-text';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { ImportsService } from '../../src/imports/imports.service';
@@ -91,27 +92,27 @@ describe('the original bytes of a statement are kept (IMP-021)', () => {
     const H = await household('BYTES-REFUSED');
     const base = { accountId: H.accountId, filename: 'synthetic.csv', mapping: MAPPING };
     const bytes = Buffer.from('date,description,amount\n2026-11-02,Loja,-5.00\n', 'utf8');
-    await expect(
+    await expect(await refusalOf(
       imports.createBatch(H.householdId, {
         ...base,
         content: 'date,description,amount\n2026-11-02,Outra loja,-5.00\n',
         contentBase64: bytes.toString('base64'),
         encoding: 'utf-8',
       }),
-    ).rejects.toThrow('O texto enviado não corresponde ao ficheiro original.');
-    await expect(
+    )).toContain('O texto enviado não corresponde ao ficheiro original.');
+    await expect(await refusalOf(
       imports.createBatch(H.householdId, {
         ...base,
         contentBase64: Buffer.from('2026-11-02,Café,-5\n', 'latin1').toString('base64'),
         encoding: 'utf-8',
       }),
-    ).rejects.toThrow('não é UTF-8 válido');
-    await expect(
+    )).toContain('não é UTF-8 válido');
+    await expect(await refusalOf(
       imports.createBatch(H.householdId, {
         ...base,
         contentBase64: Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('date', 'utf16le')]).toString('base64'),
         encoding: 'utf-8',
       }),
-    ).rejects.toThrow('UTF-16');
+    )).toContain('UTF-16');
   });
 });

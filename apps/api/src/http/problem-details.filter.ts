@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
+import { errorText } from './error-catalog';
 import { loggableError } from '../prisma/loggable-error';
 
 /**
@@ -125,6 +126,11 @@ export class ProblemDetailsFilter implements ExceptionFilter {
         if (typeof b.messageCode === 'string') messageCode = b.messageCode;
         if (isParams(b.messageParams)) messageParams = b.messageParams;
       }
+
+      // The catalog is the only place the Portuguese text lives (ADR-0036, opção B):
+      // a coded refusal gets its `detail` from there, so no copy sits in the code.
+      const catalogDetail = messageCode ? errorText(messageCode, messageParams) : undefined;
+      if (catalogDetail !== undefined) detail = catalogDetail;
 
       return {
         type: `https://home-erp.local/problems/${slug(HttpStatus[status] ?? 'error')}`,

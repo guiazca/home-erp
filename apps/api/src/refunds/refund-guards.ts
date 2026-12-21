@@ -21,7 +21,7 @@ export async function releaseLinksForCancellation(
     where: { householdId, expenseTransactionId: transactionId, unlinkedAt: null },
   });
   if (asExpense > 0) {
-    throw new BadRequestException({ message: 'Esta despesa tem reembolsos ligados. Desfaça primeiro as ligações.', messageCode: 'REFUND_EXPENSE_HAS_LINKS' });
+    throw new BadRequestException({ messageCode: 'REFUND_EXPENSE_HAS_LINKS' });
   }
   const given = await tx.refundLink.findMany({
     where: { householdId, creditTransactionId: transactionId, unlinkedAt: null },

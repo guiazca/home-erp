@@ -66,14 +66,14 @@ export class RefundsService {
   ) {
     const ids = input.allocations.map((a) => a.expenseTransactionId);
     if (new Set(ids).size !== ids.length) {
-      throw new BadRequestException({ message: 'A mesma despesa aparece mais do que uma vez.', messageCode: 'REFUND_DUPLICATE_EXPENSE' });
+      throw new BadRequestException({ messageCode: 'REFUND_DUPLICATE_EXPENSE' });
     }
     if (ids.includes(input.creditTransactionId)) {
-      throw new BadRequestException({ message: 'Um movimento não se reembolsa a si próprio.', messageCode: 'REFUND_SELF_REFERENCE' });
+      throw new BadRequestException({ messageCode: 'REFUND_SELF_REFERENCE' });
     }
     for (const a of input.allocations) {
       if (!toDecimal(a.amount).greaterThan(0)) {
-        throw new BadRequestException({ message: 'Cada valor associado tem de ser maior do que zero.', messageCode: 'REFUND_AMOUNT_NOT_POSITIVE' });
+        throw new BadRequestException({ messageCode: 'REFUND_AMOUNT_NOT_POSITIVE' });
       }
     }
 
@@ -161,16 +161,16 @@ export class RefundsService {
   /** Undoes one link. The row stays, with who, when and why. */
   async unlink(householdId: string, linkId: string, reason: string, actorId?: string) {
     const why = reason.trim();
-    if (!why) throw new BadRequestException({ message: 'Indique o motivo.', messageCode: 'REFUND_REASON_REQUIRED' });
+    if (!why) throw new BadRequestException({ messageCode: 'REFUND_REASON_REQUIRED' });
     return this.prisma.$transaction(async (tx) => {
       const link = await tx.refundLink.findFirst({ where: { id: linkId, householdId } });
-      if (!link) throw new NotFoundException({ message: 'Ligação não encontrada.', messageCode: 'REFUND_LINK_NOT_FOUND' });
+      if (!link) throw new NotFoundException({ messageCode: 'REFUND_LINK_NOT_FOUND' });
       await this.lock(tx, householdId, [link.creditTransactionId, link.expenseTransactionId]);
       const updated = await tx.refundLink.updateMany({
         where: { id: linkId, householdId, unlinkedAt: null },
         data: { unlinkedAt: new Date(), unlinkedByUserId: actorId, unlinkReason: why },
       });
-      if (updated.count !== 1) throw new BadRequestException({ message: 'Esta ligação já foi desfeita.', messageCode: 'REFUND_LINK_ALREADY_UNDONE' });
+      if (updated.count !== 1) throw new BadRequestException({ messageCode: 'REFUND_LINK_ALREADY_UNDONE' });
       await revokeStaleAdjustments(tx, householdId, { transactionIds: [link.expenseTransactionId] }, actorId);
       await this.audit(tx, householdId, 'refund.unlinked', linkId, actorId,
         `${why} (crédito ${link.creditTransactionId}, despesa ${link.expenseTransactionId}, ${toMoneyString(link.amount.toString())} ${link.currency})`, ['unlinkedAt']);
@@ -185,9 +185,9 @@ export class RefundsService {
       where: { id: transactionId, householdId },
       select: AMOUNTS_SELECT,
     });
-    if (!row) throw new NotFoundException({ message: 'Transação não encontrada.', messageCode: 'REFUND_TRANSACTION_NOT_FOUND' });
+    if (!row) throw new NotFoundException({ messageCode: 'REFUND_TRANSACTION_NOT_FOUND' });
     if (row.kind !== 'EXPENSE' && row.kind !== 'INCOME') {
-      throw new BadRequestException({ message: 'Só despesas e receitas têm reembolsos.', messageCode: 'REFUND_ONLY_EXPENSE_INCOME' });
+      throw new BadRequestException({ messageCode: 'REFUND_ONLY_EXPENSE_INCOME' });
     }
     const isCredit = row.kind === 'INCOME';
     const side = {
@@ -253,7 +253,7 @@ export class RefundsService {
       where: { id: creditId, householdId },
       select: { ...AMOUNTS_SELECT, merchantId: true },
     });
-    if (!credit) throw new NotFoundException({ message: 'Transação não encontrada.', messageCode: 'REFUND_TRANSACTION_NOT_FOUND' });
+    if (!credit) throw new NotFoundException({ messageCode: 'REFUND_TRANSACTION_NOT_FOUND' });
     assertValid(creditProblem(credit));
     const money = creditAmounts(credit);
     const term = search?.trim();
@@ -364,7 +364,7 @@ export class RefundsService {
       await tx.$queryRaw`SELECT id FROM transactions WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR UPDATE`;
     }
     const rows = await tx.transaction.findMany({ where: { id: { in: ordered }, householdId }, select: AMOUNTS_SELECT });
-    if (rows.length !== ordered.length) throw new NotFoundException({ message: 'Transação não encontrada.', messageCode: 'REFUND_TRANSACTION_NOT_FOUND' });
+    if (rows.length !== ordered.length) throw new NotFoundException({ messageCode: 'REFUND_TRANSACTION_NOT_FOUND' });
     return new Map(rows.map((r) => [r.id, r]));
   }
 

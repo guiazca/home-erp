@@ -73,7 +73,7 @@ export class CategorizationService {
 
   async update(householdId: string, id: string, input: RuleInput, actorId?: string) {
     const existing = await this.prisma.categorizationRule.findFirst({ where: { id, householdId } });
-    if (!existing) throw new NotFoundException({ message: 'Regra não encontrada.', messageCode: 'CATEGORIZATION_RULE_NOT_FOUND' });
+    if (!existing) throw new NotFoundException({ messageCode: 'CATEGORIZATION_RULE_NOT_FOUND' });
     if (input.pattern !== undefined || input.matchType !== undefined) {
       this.validate(input.matchType ?? existing.matchType, input.pattern ?? existing.pattern);
     }
@@ -108,7 +108,7 @@ export class CategorizationService {
 
   async remove(householdId: string, id: string, actorId?: string) {
     const existing = await this.prisma.categorizationRule.findFirst({ where: { id, householdId } });
-    if (!existing) throw new NotFoundException({ message: 'Regra não encontrada.', messageCode: 'CATEGORIZATION_RULE_NOT_FOUND' });
+    if (!existing) throw new NotFoundException({ messageCode: 'CATEGORIZATION_RULE_NOT_FOUND' });
     await this.prisma.$transaction(async (tx) => {
       await tx.categorizationRule.delete({ where: { id } });
       await tx.auditEvent.create({
@@ -135,7 +135,7 @@ export class CategorizationService {
       });
     }
     if (normalizeDescription(pattern).length < 3) {
-      throw new BadRequestException({ message: 'O padrão tem de ter pelo menos 3 caracteres úteis.', messageCode: 'CATEGORIZATION_PATTERN_TOO_SHORT' });
+      throw new BadRequestException({ messageCode: 'CATEGORIZATION_PATTERN_TOO_SHORT' });
     }
   }
 
@@ -145,6 +145,6 @@ export class CategorizationService {
       where: { id: categoryId, householdId },
       select: { id: true },
     });
-    if (!found) throw new NotFoundException({ message: 'Categoria não encontrada.', messageCode: 'CATEGORY_NOT_FOUND' });
+    if (!found) throw new NotFoundException({ messageCode: 'CATEGORY_NOT_FOUND' });
   }
 }

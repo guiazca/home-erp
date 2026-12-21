@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 import { BudgetsService } from '../../src/budgets/budgets.service';
 
@@ -168,7 +169,7 @@ describe('what counts as spending', () => {
     expect(await line(m)).toEqual(before);
     expect(before.spent).toBe('50.000000');
     // e a conta arquivada não aceita novas despesas, logo o orçamento não pode crescer por aí
-    await expect(spend(A, acc.id, '1.00', day(m, 4))).rejects.toThrow(/arquivada/);
+    await expect(await refusalOf(spend(A, acc.id, '1.00', day(m, 4)))).toMatch(/arquivada/);
     expect((await line(m)).spent).toBe('50.000000');
   });
 

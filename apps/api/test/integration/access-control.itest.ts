@@ -1,5 +1,6 @@
 /** Access control (ADR-0020) against a real PostgreSQL. Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { BadRequestException, ForbiddenException, HttpException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../src/prisma/prisma.service';
@@ -152,8 +153,8 @@ describe('roles (decision R1-B)', () => {
       await expect(call()).rejects.toBeInstanceOf(ForbiddenException);
     }
     const own = await prisma.householdMembership.findFirstOrThrow({ where: { userId: admin.userId } });
-    await expect(members.setRole(admin, own.id, 'VIEWER')).rejects.toThrow(/administrador da instância/);
-    await expect(members.revoke(admin, own.id)).rejects.toThrow(/administrador da instância/);
+    await expect(await refusalOf(members.setRole(admin, own.id, 'VIEWER'))).toMatch(/administrador da instância/);
+    await expect(await refusalOf(members.revoke(admin, own.id))).toMatch(/administrador da instância/);
 
     const away = await makeHousehold(prisma, 'ACC-AWAY');
     const stranger = newId();
@@ -189,8 +190,8 @@ describe('withdrawing access (decision R2-A)', () => {
     expect([person.hasLogin, person.accessRevoked, person.role]).toEqual([false, true, null]);
     expect((await prisma.financialAccount.findUniqueOrThrow({ where: { id: account } })).holderPersonId).toBe(g.personId);
     expect(await prisma.auditEvent.count({ where: { householdId: admin.householdId, actorId: g.userId, action: 'dummy.did_something' } })).toBe(1);
-    await expect(members.revoke(admin, g.membershipId)).rejects.toThrow(/já foi retirado/);
-    await expect(invites.create(admin, { personId: g.personId })).rejects.toThrow(/restaure-o/);
+    await expect(await refusalOf(members.revoke(admin, g.membershipId))).toMatch(/já foi retirado/);
+    await expect(await refusalOf(invites.create(admin, { personId: g.personId }))).toMatch(/restaure-o/);
   });
 
   it('restoring allows a new login but never revives the old sessions', async () => {
@@ -199,7 +200,7 @@ describe('withdrawing access (decision R2-A)', () => {
     await members.restore(admin, g.membershipId);
     expect(await g.alive()).toBe(false);
     expect((await g.login()).context).toMatchObject({ householdId: admin.householdId, role: 'VIEWER' });
-    await expect(members.restore(admin, g.membershipId)).rejects.toThrow(/já tem acesso/);
+    await expect(await refusalOf(members.restore(admin, g.membershipId))).toMatch(/já tem acesso/);
   });
 
   it('does not touch another household of the same user', async () => {
@@ -240,7 +241,7 @@ describe('changing and recovering passwords (decision R3)', () => {
     const other = await g.login();
     const { passwords } = services();
     const actor = { userId: g.userId, householdId: admin.householdId, sessionId: g.session.context.sessionId };
-    await expect(passwords.change(actor, { currentPassword: 'dummy-errada-errada', newPassword: NEW_PASSWORD })).rejects.toThrow(/atual não está correta/);
+    await expect(await refusalOf(passwords.change(actor, { currentPassword: 'dummy-errada-errada', newPassword: NEW_PASSWORD }))).toMatch(/atual não está correta/);
     await expect(passwords.change(actor, { currentPassword: PASSWORD, newPassword: 'curta' })).rejects.toBeInstanceOf(BadRequestException);
     const changed = await passwords.change(actor, { currentPassword: PASSWORD, newPassword: NEW_PASSWORD });
     expect(changed.otherSessionsEnded).toBe(1);
@@ -361,18 +362,18 @@ describe('changing and recovering passwords (decision R3)', () => {
   it('is refused for oneself, for revoked access and for someone who also belongs elsewhere', async () => {
     const { passwords } = services();
     const own = await prisma.householdMembership.findFirstOrThrow({ where: { userId: admin.userId } });
-    await expect(passwords.issue(admin, own.id)).rejects.toThrow(/perfil/);
+    await expect(await refusalOf(passwords.issue(admin, own.id))).toMatch(/perfil/);
 
     const revoked = await guest();
     const before = await passwords.issue(admin, revoked.membershipId);
     await members.revoke(admin, revoked.membershipId);
     await expect(passwords.reset(before.token, NEW_PASSWORD, '10.3.0.1')).rejects.toBeInstanceOf(NotFoundException);
-    await expect(passwords.issue(admin, revoked.membershipId)).rejects.toThrow(/foi retirado/);
+    await expect(await refusalOf(passwords.issue(admin, revoked.membershipId))).toMatch(/foi retirado/);
 
     const shared = await guest();
     const away = await makeHousehold(prisma, 'ACC-SHARED');
     await prisma.householdMembership.create({ data: { id: newId(), householdId: away.householdId, userId: shared.userId, role: 'OWNER' } });
-    await expect(passwords.issue(admin, shared.membershipId)).rejects.toThrow(/outro agregado/);
+    await expect(await refusalOf(passwords.issue(admin, shared.membershipId))).toMatch(/outro agregado/);
     await expect(services().passwords.issue({ userId: shared.userId, householdId: away.householdId }, shared.membershipId)).rejects.toBeInstanceOf(ForbiddenException);
   });
 

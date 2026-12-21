@@ -38,7 +38,7 @@ export class InboxService {
   async assertItemVisible(householdId: string, id: string, viewer: Viewer): Promise<void> {
     const vis = await this.visibilityWhere(householdId, viewer);
     const item = await this.prisma.reviewItem.findFirst({ where: { id, householdId, AND: [vis] }, select: { id: true } });
-    if (!item) throw new NotFoundException({ message: 'Pendência não encontrada.', messageCode: 'INBOX_PENDING_NOT_FOUND' });
+    if (!item) throw new NotFoundException({ messageCode: 'INBOX_PENDING_NOT_FOUND' });
   }
 
   /**
@@ -171,7 +171,7 @@ export class InboxService {
     actorId: string,
   ) {
     const item = await this.prisma.reviewItem.findFirst({ where: { id, householdId } });
-    if (!item) throw new NotFoundException({ message: 'Item não encontrado.', messageCode: 'INBOX_ITEM_NOT_FOUND' });
+    if (!item) throw new NotFoundException({ messageCode: 'INBOX_ITEM_NOT_FOUND' });
 
     return this.prisma.$transaction(async (tx) => {
       const updated = await tx.reviewItem.update({
@@ -207,19 +207,19 @@ export class InboxService {
   async answer(householdId: string, id: string, answer: ReviewAnswer, note: string | undefined, actorId: string) {
     const why = note?.trim() || null;
     if (answer === 'OTHER' && !why) {
-      throw new BadRequestException({ message: 'Indique o motivo em texto livre.', messageCode: 'INBOX_REASON_REQUIRED' });
+      throw new BadRequestException({ messageCode: 'INBOX_REASON_REQUIRED' });
     }
     return this.prisma.$transaction(async (tx) => {
       const item = await tx.reviewItem.findFirst({
         where: { id, householdId },
         select: { id: true, discrepancyId: true, status: true },
       });
-      if (!item) throw new NotFoundException({ message: 'Item não encontrado.', messageCode: 'INBOX_ITEM_NOT_FOUND' });
+      if (!item) throw new NotFoundException({ messageCode: 'INBOX_ITEM_NOT_FOUND' });
       if (!item.discrepancyId) {
-        throw new BadRequestException({ message: 'Só um alerta de divergência pede o motivo.', messageCode: 'INBOX_REASON_NOT_ALLOWED' });
+        throw new BadRequestException({ messageCode: 'INBOX_REASON_NOT_ALLOWED' });
       }
       if (item.status !== 'OPEN' && item.status !== 'SNOOZED') {
-        throw new BadRequestException({ message: 'Este alerta já está fechado.', messageCode: 'INBOX_ALERT_CLOSED' });
+        throw new BadRequestException({ messageCode: 'INBOX_ALERT_CLOSED' });
       }
 
       const keepsOpen = answer === 'DONT_KNOW';
@@ -231,7 +231,7 @@ export class InboxService {
           ? { answer, answeredAt: now, resolution: why }
           : { answer, answeredAt: now, status: 'RESOLVED', resolvedAt: now, resolvedBy: actorId, resolution: why },
       });
-      if (count === 0) throw new ConflictException({ message: 'Este alerta foi alterado entretanto. Atualize e tente de novo.', messageCode: 'INBOX_ALERT_CHANGED' });
+      if (count === 0) throw new ConflictException({ messageCode: 'INBOX_ALERT_CHANGED' });
 
       await tx.auditEvent.create({
         data: {
@@ -251,7 +251,7 @@ export class InboxService {
 
   async snooze(householdId: string, id: string, until: Date) {
     const item = await this.prisma.reviewItem.findFirst({ where: { id, householdId } });
-    if (!item) throw new NotFoundException({ message: 'Item não encontrado.', messageCode: 'INBOX_ITEM_NOT_FOUND' });
+    if (!item) throw new NotFoundException({ messageCode: 'INBOX_ITEM_NOT_FOUND' });
 
     return this.prisma.reviewItem.update({
       where: { id },

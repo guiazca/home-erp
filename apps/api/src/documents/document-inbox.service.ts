@@ -124,7 +124,7 @@ export class DocumentInboxService {
     const item = await this.prisma.documentInboxItem.findFirst({
       where: { id, householdId, status: 'PENDING' },
     });
-    if (!item) throw new NotFoundException({ message: 'Documento não encontrado ou já revisto.', messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
+    if (!item) throw new NotFoundException({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
 
     const created = await this.transactions.createExpense(
       householdId,
@@ -147,7 +147,7 @@ export class DocumentInboxService {
     });
     if (moved.count === 0) {
       // A despesa já existe (criada acima). Não se reverte em silêncio: o conflito é devolvido.
-      throw new ConflictException({ message: 'O documento mudou de estado durante a importação. Verifique a despesa criada.', messageCode: 'DOCUMENT_STATE_CHANGED_DURING_IMPORT' });
+      throw new ConflictException({ messageCode: 'DOCUMENT_STATE_CHANGED_DURING_IMPORT' });
     }
 
     // correlationId liga o documento ao movimento criado (sem alterar o esquema).
@@ -172,7 +172,7 @@ export class DocumentInboxService {
       where: { id, householdId, status: 'PENDING' },
       data: { status: 'REJECTED' },
     });
-    if (moved.count === 0) throw new NotFoundException({ message: 'Documento não encontrado ou já revisto.', messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
+    if (moved.count === 0) throw new NotFoundException({ messageCode: 'DOCUMENT_NOT_FOUND_OR_REVIEWED' });
     await this.prisma.auditEvent.create({
       data: {
         id: newId(),

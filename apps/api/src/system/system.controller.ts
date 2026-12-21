@@ -23,7 +23,7 @@ export class SystemController {
     if (!expected) throw new NotFoundException();
     const m = /^Bearer (.+)$/.exec(authorization ?? '');
     if (!m || !timingSafeEqual(sha256(m[1]!), sha256(expected))) {
-      throw new UnauthorizedException({ message: 'Token inválido.', messageCode: 'SYSTEM_TOKEN_INVALID' });
+      throw new UnauthorizedException({ messageCode: 'SYSTEM_TOKEN_INVALID' });
     }
     return this.info;
   }
