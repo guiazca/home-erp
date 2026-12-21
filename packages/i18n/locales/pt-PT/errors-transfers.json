@@ -14,5 +14,9 @@
   "TRANSFER_STATEMENT_ONLY_CARD": "Só o emparelhamento com um cartão tem fatura.",
   "TRANSFER_CHANGED_CONCURRENTLY": "As transações foram alteradas entretanto. Atualize e tente de novo.",
   "TRANSFER_REFUND_LINKED": "Uma destas transações está ligada a um reembolso. Desfaça primeiro a ligação.",
-  "TRANSFER_NOT_PAIRABLE_RULES": "Estas transações não cumprem as regras de emparelhamento (contas diferentes, sinais opostos, mesmo montante na mesma moeda, datas próximas)."
+  "TRANSFER_NOT_PAIRABLE_RULES": "Estas transações não cumprem as regras de emparelhamento (contas diferentes, sinais opostos, mesmo montante na mesma moeda, datas próximas).",
+  "TRANSFER_ANALYSIS_PARTIAL_NOTE": "Análise parcial: há mais de {{limit}} movimentos neste período ou nas datas à volta dele, e nem todos foram analisados. Podem faltar pares, e a ambiguidade pode não estar completa.",
+  "TRANSFER_CROSS_CURRENCY_NOTE": "Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par.",
+  "TRANSFER_PAIR_REASON": "Emparelhadas como transferência ({{debitId}} / {{creditId}})",
+  "TRANSFER_DESCRIPTION": "Transferência: {{description}}"
 }

@@ -1,4 +1,5 @@
 import { householdToday } from '../shared/household-today';
+import { textOrCode } from '../http/error-catalog';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -181,13 +182,12 @@ export class TransferPairingService {
       truncated,
       // Set only when the result is partial: says so to the person and to any client.
       analysisNote: truncated
-        ? `Análise parcial: há mais de ${ANALYSIS_LIMIT} movimentos neste período ou nas datas à volta dele, e nem todos foram analisados. Podem faltar pares, e a ambiguidade pode não estar completa.`
+        ? textOrCode('TRANSFER_ANALYSIS_PARTIAL_NOTE', { limit: ANALYSIS_LIMIT })
         : null,
       boundaryPairs,
       candidates,
       // Câmbio só é proposto com taxa de relatório registada (nunca inventada).
-      crossCurrencyNote:
-        'Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par.',
+      crossCurrencyNote: textOrCode('TRANSFER_CROSS_CURRENCY_NOTE'),
     };
   }
 
@@ -301,7 +301,7 @@ export class TransferPairingService {
     }
 
     const amount = negate(d.amount).toString();
-    const reason = `Emparelhadas como transferência (${debitId} / ${creditId})`;
+    const reason = textOrCode('TRANSFER_PAIR_REASON', { debitId, creditId });
     const transferId = await this.prisma.$transaction(async (tx) => {
       // Lock both originals (in id order, so two pairings cannot deadlock) and
       // re-check them: the checks above ran before the transaction.
@@ -351,7 +351,7 @@ export class TransferPairingService {
                 }
               : {}),
             date: d.date,
-            description: `Transferência: ${d.description}`,
+            description: textOrCode('TRANSFER_DESCRIPTION', { description: d.description }),
             notes: reason,
           },
           actorId,
