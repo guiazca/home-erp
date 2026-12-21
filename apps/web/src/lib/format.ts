@@ -1,6 +1,7 @@
 import i18next from '../i18n';
 import { catalogRecord } from './catalog-record';
 import { minorUnits } from './amount';
+import { installationLocale } from './installation';
 
 /**
  * Formatação.
@@ -12,7 +13,7 @@ import { minorUnits } from './amount';
  * perderia cêntimos (ADR-0013). A leitura do que se escreve está em `amount.ts`.
  */
 
-export function formatMoney(amount: string, currency: string, locale = 'pt-PT'): string {
+export function formatMoney(amount: string, currency: string, locale = installationLocale()): string {
   const digits = minorUnits(currency);
   // `useGrouping: 'always'`: pt-PT alone leaves 4-digit numbers ungrouped ("9030,51 €"),
   // which read differently from "11 900,00 €" on the same screen.
@@ -28,7 +29,7 @@ export function formatMoney(amount: string, currency: string, locale = 'pt-PT'):
   return (formatter.format as unknown as (value: string) => string)(amount);
 }
 
-export function formatDate(iso: string, locale = 'pt-PT'): string {
+export function formatDate(iso: string, locale = installationLocale()): string {
   const [year, month, day] = iso.split('-').map(Number);
   if (!year || !month || !day) return iso;
   return new Intl.DateTimeFormat(locale, {
@@ -38,7 +39,7 @@ export function formatDate(iso: string, locale = 'pt-PT'): string {
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
-export function formatDateShort(iso: string, locale = 'pt-PT'): string {
+export function formatDateShort(iso: string, locale = installationLocale()): string {
   const [year, month, day] = iso.split('-').map(Number);
   if (!year || !month || !day) return iso;
   return new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short' }).format(
@@ -47,7 +48,7 @@ export function formatDateShort(iso: string, locale = 'pt-PT'): string {
 }
 
 /** A percentage the API sends as a decimal string («110.00» means 110 %), in the reader's locale. */
-export function formatPercent(percent: string, locale = 'pt-PT'): string {
+export function formatPercent(percent: string, locale = installationLocale()): string {
   const value = Number(percent);
   if (percent.trim() === '' || !Number.isFinite(value)) return percent;
   return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value / 100);

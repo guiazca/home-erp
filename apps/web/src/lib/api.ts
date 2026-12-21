@@ -884,4 +884,7 @@ export interface InstanceInfo {
   registrationOpen: boolean;
   /** Administrador da INSTÂNCIA (distinto dos papéis de household). */
   isInstanceAdmin: boolean;
+  /** Idioma da instalação e os que pode ter (ADR-0048). */
+  language: string;
+  supportedLanguages: readonly string[];
 }

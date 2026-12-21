@@ -6,6 +6,8 @@ import './i18n';
 import { App } from './App';
 import './styles.css';
 import { applyInitialTheme } from './theme/theme';
+import { api } from './lib/api';
+import { applyInstallation, type PublicInstance } from './lib/installation';
 
 /**
  * Dados do servidor vivem no TanStack Query. Não existe store global que
@@ -38,10 +40,26 @@ const router = createBrowserRouter([{ path: '*', element: <App /> }]);
 const root = document.getElementById('root');
 if (!root) throw new Error('Elemento #root não encontrado.');
 
-createRoot(root).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>,
-);
+/**
+ * Lê o idioma da instalação uma vez, antes de desenhar (ADR-0048). Sem resposta, fica o
+ * idioma por omissão, o único com catálogo; o ecrã de entrada volta a pedir o estado.
+ */
+async function loadInstallation(): Promise<void> {
+  try {
+    const pub = await api.get<PublicInstance>('/instance/public');
+    applyInstallation(pub);
+    queryClient.setQueryData(['instance-public'], pub);
+  } catch {
+    // Mantém o idioma por omissão; a falha aparece onde a API for usada.
+  }
+}
+
+void loadInstallation().then(() => {
+  createRoot(root).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+});

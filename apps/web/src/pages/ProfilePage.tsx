@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { api, type Me, type Preferences } from '../lib/api';
+import { supportedLanguages } from '../lib/installation';
 import { FormCard, QueryState, SelectField, TextField, UnsavedChangesGuard } from '../ui';
 
 interface Profile {
@@ -100,10 +101,12 @@ function ProfileForm({ me, profile }: { me: Me; profile: Profile }) {
             hint={me.readOnly ? t('displayName.readOnlyHint') : undefined}
           />
           <SelectField label={t('language.label')} value={f.language} onChange={set('language')} hint={t('language.hint')}>
-            <option value="">{t('language.household', { locale: me.household.locale })}</option>
-            <option value="pt-PT">{t('language.ptPT')}</option>
-            <option value="pt-BR">{t('language.ptBR')}</option>
-            <option value="en-GB">{t('language.enGB')}</option>
+            <option value="">{t('language.installation', { locale: me.household.locale })}</option>
+            {supportedLanguages().map((code) => (
+              <option key={code} value={code}>
+                {t(`languageName.${code}`, { ns: 'common' })}
+              </option>
+            ))}
           </SelectField>
           <TextField label={t('country.label')} value={f.country} onChange={set('country')} maxLength={2} pattern="[A-Za-z]{2}" placeholder="PT" />
         </div>
