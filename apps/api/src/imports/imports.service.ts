@@ -234,7 +234,7 @@ export class ImportsService {
     }
     if (declared && declared !== account.currency.toUpperCase()) {
       throw new BadRequestException(
-        { message: `Extrato em ${declared.slice(0, 20)}, mas a conta está em ${account.currency}. Escolha uma conta na moeda do extrato: moedas diferentes nunca se somam.`, messageCode: 'IMPORT_STATEMENT_DECLARED_CURRENCY_MISMATCH', messageParams: { statementCurrency: declared.slice(0, 20), accountCurrency: account.currency } },
+        { messageCode: 'IMPORT_STATEMENT_DECLARED_CURRENCY_MISMATCH', messageParams: { statementCurrency: declared.slice(0, 20), accountCurrency: account.currency } },
       );
     }
 

@@ -148,7 +148,7 @@ export class ContractAuditService {
         throw new BadRequestException({ messageCode: 'CONTRACT_DEBIT_FULLY_ASSIGNED' });
       }
       if (!toDecimal(value).greaterThan(0) || toDecimal(value).greaterThan(left)) {
-        throw new BadRequestException({ message: `O valor tem de ser positivo e não exceder o que falta atribuir (${moneyText(toDecimal(left), bill.currency)}).`, messageCode: 'CONTRACT_AUDIT_AMOUNT_ABOVE_REMAINING', messageParams: { remaining: moneyText(toDecimal(left), bill.currency) } });
+        throw new BadRequestException({ messageCode: 'CONTRACT_AUDIT_AMOUNT_ABOVE_REMAINING', messageParams: { remaining: moneyText(toDecimal(left), bill.currency) } });
       }
       await tx.billPayment.create({
         data: { id: newId(), householdId, billId, transactionId, amount: value, createdById: actorId },
