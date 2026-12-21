@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ExchangeRatesService } from '../exchange-rates/exchange-rates.service';
 import { applyReportingRates, RATE_MAX_AGE_DAYS } from '../exchange-rates/rate-policy';
+import { textOrCode } from '../http/error-catalog';
 import { civilDate, endOfMonth, startOfMonth } from '../shared/dates';
 import { buildBalanceSummary, countTransferCandidates } from './balances';
 import { applyRefundLinks } from '../refunds/refund-effects';
@@ -168,7 +169,7 @@ export class ReportsService {
     return {
       ...buildConsolidatedReport(converted.transactions, household.baseCurrency),
       ratesUsed: converted.usage,
-      conversionPolicy: `Taxa direta mais recente não posterior ao movimento e com no máximo ${RATE_MAX_AGE_DAYS} dias; sem taxa, o valor fica por converter.`,
+      conversionPolicy: textOrCode('REPORT_CONVERSION_POLICY', { days: RATE_MAX_AGE_DAYS }),
     };
   }
 
@@ -192,7 +193,7 @@ export class ReportsService {
     return {
       ...buildAnnualReport(converted.transactions, year, household.baseCurrency),
       ratesUsed: converted.usage,
-      conversionPolicy: `Taxa direta mais recente não posterior ao movimento e com no máximo ${RATE_MAX_AGE_DAYS} dias; sem taxa, o valor fica por converter.`,
+      conversionPolicy: textOrCode('REPORT_CONVERSION_POLICY', { days: RATE_MAX_AGE_DAYS }),
     };
   }
 
