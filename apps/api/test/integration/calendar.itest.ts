@@ -1,5 +1,6 @@
 /** Financial calendar against real PostgreSQL: acceptance criteria of docs/plans/11. Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
 import { CalendarService, type CalendarQuery } from '../../src/calendar/calendar.service';
@@ -292,7 +293,7 @@ describe('remove a manual event, with audit (#281)', () => {
 
     const attempt = calendar.deleteManual(S.householdId, id);
     await expect(attempt).rejects.toBeInstanceOf(ConflictException);
-    await expect(attempt).rejects.toThrow(/terminar a série/);
+    await expect(await refusalOf(attempt)).toMatch(/terminar a série/);
     expect(await prisma.calendarEvent.count({ where: { id } })).toBe(1);
     expect(await prisma.auditEvent.count({ where: { entityId: id, action: 'calendar.event_deleted' } })).toBe(0);
   });

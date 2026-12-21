@@ -1,5 +1,6 @@
 /** Family use of benefit cards: statement import, monthly report and concurrency. Synthetic data only. */
 import { mkdtempSync } from 'node:fs';
+import { refusalOf } from './refusal-text';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -141,7 +142,7 @@ describe('manual statement import into a benefit card', () => {
     const purchaseA = await benefits.purchase(A.householdId, cardA, { amount: '20', categoryId: A.expenseCategoryId, date: day('2026-11-01'), description: 'Compra' });
     const preview = await upload(B.householdId, cardB, 'date;description;amount\n2026-11-04;x;5.00');
     expect((await imports.confirm(B.householdId, preview.batchId, [{ recordId: preview.records[0]!.id, benefitKind: 'REVERSAL', reversalOfTransactionId: purchaseA.id }])).errors[0]!.message).toContain('não encontrada');
-    await expect(upload(B.householdId, cardA)).rejects.toThrow(/não encontrada/);
+    await expect(await refusalOf(upload(B.householdId, cardA))).toMatch(/não encontrada/);
     expect(await balance(A.householdId, cardA)).toBe('80.000000');
   });
 });

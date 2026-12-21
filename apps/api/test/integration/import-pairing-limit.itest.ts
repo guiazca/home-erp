@@ -5,6 +5,7 @@
  * incomplete analysis instead of presenting it as complete. Synthetic data only.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { BadRequestException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
 import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';

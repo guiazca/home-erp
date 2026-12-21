@@ -4,6 +4,7 @@
  * an independent query. Real PostgreSQL, synthetic data only.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 import { ContractAuditService } from '../../src/contracts/contract-audit.service';
 import { BillAdjustmentsService } from '../../src/contracts/bill-adjustments.service';
@@ -125,7 +126,7 @@ describe('concurrent partial updates of one contract (CON-006)', () => {
   it('another household cannot update the contract', async () => {
     const a = await contract('CON-006-A');
     const b = await contract('CON-006-B');
-    await expect(contracts.update(b.h, a.id, { discountAmount: '1.00' })).rejects.toThrow(/não encontrado/);
+    await expect(await refusalOf(contracts.update(b.h, a.id, { discountAmount: '1.00' }))).toMatch(/não encontrado/);
     expect((await stored(a.id)).discountAmount).toBeNull();
   });
 });

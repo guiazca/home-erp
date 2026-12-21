@@ -1,5 +1,6 @@
 /** Read-only API credentials (ADR-0034) against a real PostgreSQL. Synthetic data only. */
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 import { AuthService } from '../../src/auth/auth.service';
 import { CredentialThrottle } from '../../src/auth/credential-throttle';
@@ -116,11 +117,11 @@ describe('API read-only credential (ADR-0034)', () => {
   it('refuses to issue for an inactive account, for an unknown email, and for a window out of range', async () => {
     const h = await makeHousehold(prisma, 'Refuse');
     const inactive = await makeUser(h.householdId, 'inactive', false);
-    await expect(issueApiToken(prisma, inactive.email, 7)).rejects.toThrow('Não há nenhuma conta ativa');
-    await expect(issueApiToken(prisma, 'nobody-here@example.test', 7)).rejects.toThrow('Não há nenhuma conta ativa');
+    await expect(await refusalOf(issueApiToken(prisma, inactive.email, 7))).toContain('Não há nenhuma conta ativa');
+    await expect(await refusalOf(issueApiToken(prisma, 'nobody-here@example.test', 7))).toContain('Não há nenhuma conta ativa');
     const active = await makeUser(h.householdId, 'window');
     for (const days of [0, MAX_API_TOKEN_DAYS + 1, 1.5]) {
-      await expect(issueApiToken(prisma, active.email, days)).rejects.toThrow('prazo');
+      await expect(await refusalOf(issueApiToken(prisma, active.email, days))).toContain('prazo');
     }
   });
 });

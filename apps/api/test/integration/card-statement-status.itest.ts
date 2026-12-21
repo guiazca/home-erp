@@ -3,6 +3,7 @@
  * Real PostgreSQL, synthetic data only.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 import { newId } from '../../src/shared/id';
 
@@ -53,7 +54,7 @@ describe('card statement status follows time (DOM-014)', () => {
 
     // Another household reads nothing of it.
     const other = (await makeHousehold(prisma, 'DOM-014-B')).householdId;
-    await expect(cards.listStatements(other, card, { role: 'OWNER', personId: null }, noon('2027-04-06'))).rejects.toThrow(/não encontrado/);
-    await expect(cards.statementDetail(other, current, { role: 'OWNER', personId: null }, noon('2027-04-06'))).rejects.toThrow(/não encontrada/);
+    await expect(await refusalOf(cards.listStatements(other, card, { role: 'OWNER', personId: null }, noon('2027-04-06')))).toMatch(/não encontrado/);
+    await expect(await refusalOf(cards.statementDetail(other, current, { role: 'OWNER', personId: null }, noon('2027-04-06')))).toMatch(/não encontrada/);
   });
 });

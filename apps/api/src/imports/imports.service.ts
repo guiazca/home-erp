@@ -67,6 +67,7 @@ import {
   type FileRule,
 } from "./import-ledger-guards";
 import { linkRecord } from "./import-linking";
+import { refusalMessage } from "../http/error-catalog";
 import { cardPaymentsFrom, importCardPayment } from "./import-card-payments";
 import {
   buildPreview,
@@ -851,7 +852,7 @@ export class ImportsService {
         done(claimed);
       } catch (error) {
         if (!(error instanceof HttpException)) throw error;
-        errors.push({ recordId: selection.recordId, message: error.message });
+        errors.push({ recordId: selection.recordId, message: refusalMessage(error) });
       }
     }
 

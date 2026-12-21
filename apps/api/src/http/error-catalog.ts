@@ -37,3 +37,19 @@ export function errorText(code: string, params: Record<string, string | number> 
     Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : placeholder,
   );
 }
+
+/**
+ * The text of a refusal as the person reads it: the catalog text of its messageCode
+ * (with its values) when it has one, otherwise the exception's own message.
+ */
+export function refusalMessage(error: { message: string; getResponse?: () => unknown }): string {
+  const body = error.getResponse?.();
+  if (typeof body === 'object' && body !== null && 'messageCode' in body) {
+    const { messageCode, messageParams } = body as {
+      messageCode: string;
+      messageParams?: Record<string, string | number>;
+    };
+    return errorText(messageCode, messageParams) ?? messageCode;
+  }
+  return error.message;
+}

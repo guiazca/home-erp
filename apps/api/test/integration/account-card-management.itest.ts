@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 import { newId } from '../../src/shared/id';
 
@@ -82,16 +83,16 @@ describe('accounts: edit, archive, reactivate (PostgreSQL)', () => {
     const txCount = () => prisma.transaction.count({ where: { householdId: A.householdId } });
     const n = await txCount();
 
-    await expect(expense(A, acc.id)).rejects.toThrow(/arquivada/);
-    await expect(
+    await expect(await refusalOf(expense(A, acc.id))).toMatch(/arquivada/);
+    await expect(await refusalOf(
       transactions.createIncome(A.householdId, { accountId: acc.id, amount: '5.00', currency: 'EUR', date: today, description: 'x', categoryId: A.incomeCategoryId }),
-    ).rejects.toThrow(/arquivada/);
-    await expect(
+    )).toMatch(/arquivada/);
+    await expect(await refusalOf(
       transactions.createTransfer(A.householdId, { fromAccountId: other.id, toAccountId: acc.id, amount: '5.00', currency: 'EUR', date: today, description: 'x' }),
-    ).rejects.toThrow(/arquivada/);
-    await expect(
+    )).toMatch(/arquivada/);
+    await expect(await refusalOf(
       transactions.createTransfer(A.householdId, { fromAccountId: acc.id, toAccountId: other.id, amount: '5.00', currency: 'EUR', date: today, description: 'x' }),
-    ).rejects.toThrow(/arquivada/);
+    )).toMatch(/arquivada/);
     expect(await txCount()).toBe(n);
   });
 
@@ -176,14 +177,14 @@ describe('cards: edit, archive, reactivate, pay (PostgreSQL)', () => {
     const { card, pay } = await cardWithDebt();
     await cards.archive(A.householdId, card.id);
 
-    await expect(
+    await expect(await refusalOf(
       transactions.createExpense(A.householdId, { cardId: card.id, amount: '5.00', currency: 'EUR', date: today, description: 'x', categoryId: A.expenseCategoryId }),
-    ).rejects.toThrow(/arquivada/);
-    await expect(
+    )).toMatch(/arquivada/);
+    await expect(await refusalOf(
       transactions.createInstallmentPurchase(A.householdId, {
         cardId: card.id, description: 'Parcelado', totalAmount: '30.00', installmentCount: 3, currency: 'EUR', purchaseDate: today, categoryId: A.expenseCategoryId,
       }),
-    ).rejects.toThrow(/arquivada/);
+    )).toMatch(/arquivada/);
 
     const stmt = await prisma.cardStatement.findFirstOrThrow({ where: { cardId: card.id } });
     await transactions.payCardStatement(A.householdId, { cardId: card.id, fromAccountId: pay.id, amount: '80.00', date: today, statementId: stmt.id });
@@ -197,9 +198,9 @@ describe('cards: edit, archive, reactivate, pay (PostgreSQL)', () => {
     await cards.archive(A.householdId, card.id);
     await accounts.archive(A.householdId, pay.id);
     const stmt = await prisma.cardStatement.findFirstOrThrow({ where: { cardId: card.id } });
-    await expect(
+    await expect(await refusalOf(
       transactions.payCardStatement(A.householdId, { cardId: card.id, fromAccountId: pay.id, amount: '10.00', date: today, statementId: stmt.id }),
-    ).rejects.toThrow(/arquivada/);
+    )).toMatch(/arquivada/);
   });
 
   it('isolation: another household cannot edit, archive, reactivate or read statements', async () => {
@@ -245,7 +246,7 @@ describe('concurrency: archive vs. in-flight movement', () => {
   it('a movement started after the archive committed is refused', async () => {
     const acc = await newAccount();
     await accounts.archive(A.householdId, acc.id);
-    await expect(expense(A, acc.id)).rejects.toThrow(/arquivada/);
+    await expect(await refusalOf(expense(A, acc.id))).toMatch(/arquivada/);
   });
 
   it('two simultaneous archives: one wins, the other conflicts, a single audit event', async () => {

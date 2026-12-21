@@ -1,5 +1,6 @@
 /** DE-12, issue #173: cursor paging of contract history, contract bills and invitations. Synthetic data only. */
 import { randomBytes } from 'node:crypto';
+import { refusalOf } from './refusal-text';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { ContractsService } from '../../src/contracts/contracts.service';
@@ -130,7 +131,7 @@ describe('contract history is paged with a cursor (DE-12)', () => {
     const [event] = await contractEvents(C.householdId, C.contractId, 5);
     const other = await makeHousehold(prisma, 'PAG-HIST-ISO-B');
     const foreign = await contractFixture('PAG-HIST-ISO-C');
-    await expect(contracts.history(other.householdId, C.contractId, { limit: 2 })).rejects.toThrow('Contrato não encontrado.');
+    await expect(await refusalOf(contracts.history(other.householdId, C.contractId, { limit: 2 }))).toContain('Contrato não encontrado.');
     await expect(contracts.history(foreign.householdId, foreign.contractId, { limit: 2, cursor: event!.id })).resolves.toEqual({ items: [], nextCursor: null });
   });
 });
@@ -172,7 +173,7 @@ describe('contract bills are paged with a cursor (DE-12)', () => {
     await manyBills(C, 5);
     expect(await audit.billsOfContract(C.householdId, C.contractId, { limit: 2, cursor: newId() })).toEqual({ items: [], nextCursor: null });
     const other = await contractFixture('PAG-BILL-B');
-    await expect(audit.billsOfContract(other.householdId, C.contractId, { limit: 2 })).rejects.toThrow('Contrato não encontrado.');
+    await expect(await refusalOf(audit.billsOfContract(other.householdId, C.contractId, { limit: 2 }))).toContain('Contrato não encontrado.');
   });
 
   it('a bill of another household used as cursor reveals nothing', async () => {
