@@ -95,7 +95,7 @@ function problemOf(status: number, data: unknown): ProblemDetails {
   };
 }
 
-async function request<T>(method: string, path: string, body?: unknown, idempotencyKey?: string): Promise<T> {
+async function request<T>(method: string, path: string, body?: unknown, idempotencyKey?: string, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = body ? { 'Content-Type': 'application/json' } : {};
   if (idempotencyKey) {
     headers['Idempotency-Key'] = idempotencyKey;
@@ -108,6 +108,7 @@ async function request<T>(method: string, path: string, body?: unknown, idempote
       credentials: 'include',
       headers,
       body: body ? JSON.stringify(body) : undefined,
+      signal,
     }),
   );
 
@@ -131,7 +132,7 @@ async function request<T>(method: string, path: string, body?: unknown, idempote
 }
 
 export const api = {
-  get: <T>(path: string) => request<T>('GET', path),
+  get: <T>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, undefined, signal),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, body),
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),

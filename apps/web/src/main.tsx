@@ -7,7 +7,7 @@ import { App } from './App';
 import './styles.css';
 import { applyInitialTheme } from './theme/theme';
 import { api } from './lib/api';
-import { applyInstallation, type PublicInstance } from './lib/installation';
+import { loadInstallation, type PublicInstance } from './lib/installation';
 
 /**
  * Dados do servidor vivem no TanStack Query. Não existe store global que
@@ -41,20 +41,13 @@ const root = document.getElementById('root');
 if (!root) throw new Error('Elemento #root não encontrado.');
 
 /**
- * Lê o idioma da instalação uma vez, antes de desenhar (ADR-0048). Sem resposta, fica o
- * idioma por omissão, o único com catálogo; o ecrã de entrada volta a pedir o estado.
+ * Lê o idioma da instalação uma vez, antes de desenhar (ADR-0048), com tempo limite
+ * (ver loadInstallation). Sem resposta a tempo, desenha com o idioma por omissão; o ecrã
+ * de entrada volta a pedir o estado.
  */
-async function loadInstallation(): Promise<void> {
-  try {
-    const pub = await api.get<PublicInstance>('/instance/public');
-    applyInstallation(pub);
-    queryClient.setQueryData(['instance-public'], pub);
-  } catch {
-    // Mantém o idioma por omissão; a falha aparece onde a API for usada.
-  }
-}
+void loadInstallation((signal) => api.get<PublicInstance>('/instance/public', signal)).then((pub) => {
+  if (pub) queryClient.setQueryData(['instance-public'], pub);
 
-void loadInstallation().then(() => {
   createRoot(root).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>

@@ -18,6 +18,37 @@ let state: { language: string; supportedLanguages: readonly string[] } = {
   supportedLanguages: [DEFAULT_LOCALE],
 };
 
+/** Tempo máximo que o arranque espera pela API antes de desenhar com o idioma por omissão. */
+export const STARTUP_TIMEOUT_MS = 3000;
+
+/**
+ * Lê o idioma da instalação antes do primeiro desenho, com tempo limite. Se a API não
+ * responder a tempo, falhar ou não existir, devolve null e fica o idioma por omissão.
+ * O limite é uma corrida explícita: não depende de o pedido respeitar o cancelamento.
+ */
+export async function loadInstallation(
+  fetchPublic: (signal: AbortSignal) => Promise<PublicInstance>,
+  timeoutMs = STARTUP_TIMEOUT_MS,
+): Promise<PublicInstance | null> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error('installation read timed out'));
+    }, timeoutMs);
+  });
+  try {
+    const pub = await Promise.race([fetchPublic(controller.signal), timeout]);
+    applyInstallation(pub);
+    return pub;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Aplica o idioma da instalação: textos (i18next) e formatação (`format.ts`). */
 export function applyInstallation(pub: Pick<PublicInstance, 'language' | 'supportedLanguages'>): void {
   state = { language: pub.language, supportedLanguages: pub.supportedLanguages };
