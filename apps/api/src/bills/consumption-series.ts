@@ -1,3 +1,4 @@
+import { textOrCode } from '../http/error-catalog';
 import { formatIso } from '../shared/dates';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 
@@ -112,16 +113,16 @@ export function compareDaily(from: NormalizedBill, to: NormalizedBill): DailyCom
   const notConcluded = (reason: string): DailyComparison => ({ ...base, dailyChangePercent: null, conclusive: false, reason });
 
   if (from.unit !== to.unit || from.currency !== to.currency) {
-    return notConcluded('Unidades ou moedas diferentes: não se comparam.');
+    return notConcluded(textOrCode('BILL_SERIES_NOT_COMPARABLE'));
   }
   if (from.dailyConsumption === null || to.dailyConsumption === null) {
-    return notConcluded('Sem consumo registado numa das faturas.');
+    return notConcluded(textOrCode('BILL_SERIES_NO_CONSUMPTION'));
   }
   if (from.readingKind === null || to.readingKind === null) {
-    return notConcluded('Tipo de leitura desconhecido: não é possível concluir.');
+    return notConcluded(textOrCode('BILL_SERIES_UNKNOWN_READING'));
   }
   if (from.readingKind === 'ESTIMATED' || to.readingKind === 'ESTIMATED') {
-    return notConcluded('Leitura estimada: não é possível concluir a variação de consumo.');
+    return notConcluded(textOrCode('BILL_SERIES_ESTIMATED_READING'));
   }
   const change = toDecimal(to.dailyConsumption).minus(from.dailyConsumption).dividedBy(from.dailyConsumption).times(100);
   return { ...base, dailyChangePercent: change.toFixed(2), conclusive: true, reason: null };

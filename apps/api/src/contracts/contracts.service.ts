@@ -7,6 +7,7 @@ import { newId } from '../shared/id';
 import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { formatIso, parseIso } from '../shared/dates';
 import { toDecimal, toMoneyString } from '../shared/money';
+import { textOrCode } from '../http/error-catalog';
 import { assertPerson } from '../people/assert-person';
 import { AUDIT_RULE, expectedPrice } from './three-level-audit';
 import { toTerms } from './contract-terms';
@@ -280,9 +281,7 @@ export class ContractsService {
           (await tx.bill.count({ where: { householdId, contractId: id } })) +
           (await tx.recurringRule.count({ where: { householdId, contractId: id } }));
         if (linked > 0) {
-          throw new BadRequestException(
-            'O fornecedor e a moeda não se alteram num contrato com faturas ou recorrências. Termine-o e crie outro.',
-          );
+          throw new BadRequestException({ messageCode: 'CONTRACT_PROVIDER_CURRENCY_LOCKED' });
         }
       }
       // Locked first: two changes of price cannot both supersede the same version.
@@ -308,7 +307,7 @@ export class ContractsService {
             .map((f) => [f, display((before as Record<string, unknown>)[f]), display(data[f])] as const)
             .filter(([, before, after]) => before !== after)
             .map(([f, before, after]) => `${f}: ${before} → ${after}`)
-            .concat(priceFrom ? [`preço válido desde ${priceFrom}`] : [])
+            .concat(priceFrom ? [textOrCode('CONTRACT_PRICE_VALID_FROM', { date: priceFrom })] : [])
             .join('; ') || undefined,
         },
       });
@@ -420,9 +419,7 @@ export class ContractsService {
       throw new BadRequestException({ messageCode: 'CONTRACT_PRICE_OVERLAP', messageParams: { previous } });
     }
     if (from < today && !input.confirmPastPrice) {
-      throw new BadRequestException(
-        `Um preço válido desde ${from} muda comparações de períodos passados. Confirme que o quer fazer, ou use uma data a partir de hoje.`,
-      );
+      throw new BadRequestException({ messageCode: 'CONTRACT_PRICE_NEEDS_CONFIRMATION', messageParams: { from } });
     }
     if (latest && from === previous) {
       await tx.contractPriceVersion.update({ where: { id: latest.id }, data: { supersededAt: new Date() } });
