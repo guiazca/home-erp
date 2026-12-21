@@ -2,9 +2,13 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma, type InvestmentAssetClass } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
+import { textOrCode } from '../http/error-catalog';
 import { normalizeCode, validateAssetFields } from './asset-rules';
 
 const CURRENCY = 'BRL';
+
+/** Os erros de validação de um ativo vão numa só recusa, com os textos do catálogo. */
+const refusalText = (codes: string[]) => codes.map((code) => textOrCode(code)).join(' ');
 
 export interface CreateAssetInput {
   assetClass: InvestmentAssetClass;
@@ -49,7 +53,7 @@ export class AssetsService {
     const name = input.name.trim();
     if (!name) throw new BadRequestException({ messageCode: 'INVESTMENT_NAME_EMPTY' });
     const errors = validateAssetFields(input);
-    if (errors.length > 0) throw new BadRequestException(errors.join(' '));
+    if (errors.length > 0) throw new BadRequestException(refusalText(errors));
 
     const id = newId();
     try {
@@ -93,7 +97,7 @@ export class AssetsService {
       rateNote: input.rateNote !== undefined ? input.rateNote : existing.rateNote,
     };
     const errors = validateAssetFields(merged);
-    if (errors.length > 0) throw new BadRequestException(errors.join(' '));
+    if (errors.length > 0) throw new BadRequestException(refusalText(errors));
 
     const data: Prisma.InvestmentAssetUncheckedUpdateInput = {};
     if (input.name !== undefined) {
@@ -134,7 +138,9 @@ export class AssetsService {
   ) {
     const asset = await this.findOne(householdId, id);
     if (asset.status !== from) {
-      throw new BadRequestException(to === 'ARCHIVED' ? 'Só um ativo ativo pode ser arquivado.' : 'Só um ativo arquivado pode ser reativado.');
+      throw new BadRequestException({
+        messageCode: to === 'ARCHIVED' ? 'ASSET_ONLY_ACTIVE_ARCHIVABLE' : 'ASSET_ONLY_ARCHIVED_REACTIVABLE',
+      });
     }
     return this.prisma.$transaction(async (tx) => {
       const { count } = await tx.investmentAsset.updateMany({ where: { id, householdId, status: from }, data: { status: to } });

@@ -26,9 +26,15 @@ export interface QrFiscal {
   fields: Record<string, string>;
 }
 
+/** Um erro do QR: código de mensagem do catálogo e os valores do texto. */
+export interface QrError {
+  messageCode: string;
+  messageParams?: Record<string, string | number>;
+}
+
 export type QrParseResult =
   | { ok: true; value: QrFiscal; warnings: string[] }
-  | { ok: false; errors: string[] };
+  | { ok: false; errors: QrError[] };
 
 const MANDATORY = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'N', 'O', 'Q', 'R'] as const;
 const MONEY = /^-?\d+\.\d{2}$/;
@@ -44,40 +50,40 @@ function isRealDate(yyyymmdd: string): boolean {
 
 /** Lê e valida a string de um QR fiscal português. */
 export function parseQrFiscal(raw: string): QrParseResult {
-  const errors: string[] = [];
+  const errors: QrError[] = [];
   const warnings: string[] = [];
   const text = raw.trim();
-  if (text.length === 0) return { ok: false, errors: ['QR vazio.'] };
+  if (text.length === 0) return { ok: false, errors: [{ messageCode: 'DOCUMENT_QR_EMPTY' }] };
 
   const fields: Record<string, string> = {};
   for (const part of text.split('*')) {
     const at = part.indexOf(':');
     if (at <= 0) {
-      errors.push(`Campo mal formado: «${part.slice(0, 20)}».`);
+      errors.push({ messageCode: 'DOCUMENT_QR_FIELD_MALFORMED', messageParams: { excerpt: part.slice(0, 20) } });
       continue;
     }
     const code = part.slice(0, at);
     if (code in fields) {
-      errors.push(`Campo ${code} repetido.`);
+      errors.push({ messageCode: 'DOCUMENT_QR_FIELD_REPEATED', messageParams: { code } });
       continue;
     }
     fields[code] = part.slice(at + 1);
   }
 
   for (const code of MANDATORY) {
-    if (!(code in fields) || fields[code] === '') errors.push(`Falta o campo ${code}.`);
+    if (!(code in fields) || fields[code] === '') errors.push({ messageCode: 'DOCUMENT_QR_FIELD_MISSING', messageParams: { code } });
   }
 
-  const check = (code: string, valid: (v: string) => boolean, message: string) => {
-    if (fields[code] !== undefined && fields[code] !== "" && !valid(fields[code])) errors.push(message);
+  const check = (code: string, valid: (v: string) => boolean, messageCode: string) => {
+    if (fields[code] !== undefined && fields[code] !== "" && !valid(fields[code])) errors.push({ messageCode });
   };
-  check('A', (v) => /^\d{9}$/.test(v), 'NIF do emitente (A) tem de ter 9 dígitos.');
-  check('B', (v) => /^\d{9}$/.test(v), 'NIF do adquirente (B) tem de ter 9 dígitos.');
-  check('F', isRealDate, 'Data do documento (F) tem de ser AAAAMMDD válida.');
-  check('N', (v) => MONEY.test(v), 'Total de impostos (N) tem de ter duas casas decimais.');
-  check('O', (v) => MONEY.test(v), 'Total com impostos (O) tem de ter duas casas decimais.');
-  check('Q', (v) => v.length === 4, 'Quatro caracteres do hash (Q) têm de ser 4.');
-  check('R', (v) => /^\d{1,4}$/.test(v), 'Número do certificado (R) tem de ser numérico.');
+  check('A', (v) => /^\d{9}$/.test(v), 'DOCUMENT_QR_ISSUER_NIF_INVALID');
+  check('B', (v) => /^\d{9}$/.test(v), 'DOCUMENT_QR_CUSTOMER_NIF_INVALID');
+  check('F', isRealDate, 'DOCUMENT_QR_DATE_INVALID');
+  check('N', (v) => MONEY.test(v), 'DOCUMENT_QR_TAX_TOTAL_INVALID');
+  check('O', (v) => MONEY.test(v), 'DOCUMENT_QR_GROSS_TOTAL_INVALID');
+  check('Q', (v) => v.length === 4, 'DOCUMENT_QR_HASH_INVALID');
+  check('R', (v) => /^\d{1,4}$/.test(v), 'DOCUMENT_QR_CERTIFICATE_INVALID');
 
   // Os campos I..K trazem as bases e os impostos por espaço fiscal; sem nenhum, não há decomposição.
   if (!Object.keys(fields).some((c) => /^[IJK]\d$/.test(c))) {

@@ -283,9 +283,7 @@ export class TransferPairingService {
         Math.abs(d.date.getTime() - c.date.getTime()) <= 5 * DAY_MS
       : isPairable(d, c);
     if (!pairable) {
-      throw new BadRequestException(
-        'Estas transações não cumprem as regras de emparelhamento (contas diferentes, sinais opostos, mesmo montante na mesma moeda, datas próximas).',
-      );
+      throw new BadRequestException({ messageCode: 'TRANSFER_NOT_PAIRABLE_RULES' });
     }
 
     if (d.isCardAccount) {

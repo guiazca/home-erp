@@ -107,9 +107,9 @@ export class PortfoliosService {
   ) {
     const portfolio = await this.findOne(householdId, id);
     if (portfolio.status !== from) {
-      throw new BadRequestException(
-        to === 'ARCHIVED' ? 'Só uma carteira ativa pode ser arquivada.' : 'Só uma carteira arquivada pode ser reativada.',
-      );
+      throw new BadRequestException({
+        messageCode: to === 'ARCHIVED' ? 'PORTFOLIO_ONLY_ACTIVE_ARCHIVABLE' : 'PORTFOLIO_ONLY_ARCHIVED_REACTIVABLE',
+      });
     }
     return this.prisma.$transaction(async (tx) => {
       // Condição no WHERE: dois pedidos simultâneos não duplicam a auditoria.

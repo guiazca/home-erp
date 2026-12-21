@@ -20,26 +20,22 @@ export interface AssetFields {
   rateNote?: string | null;
 }
 
-/** Devolve a lista de erros (vazia = válido). */
+/** Devolve os códigos de mensagem dos erros (vazia = válido). Os textos vêm do catálogo. */
 export function validateAssetFields(f: AssetFields): string[] {
   const errors: string[] = [];
   const code = f.code?.trim();
   if (LISTED_CLASSES.includes(f.assetClass)) {
-    if (!code) errors.push('Ações, FIIs e ETFs exigem o código (ticker).');
-    else if (!TICKER.test(code.toUpperCase())) errors.push('O código só admite letras e números (até 12 caracteres), sem espaços.');
+    if (!code) errors.push('ASSET_TICKER_REQUIRED');
+    else if (!TICKER.test(code.toUpperCase())) errors.push('ASSET_TICKER_INVALID');
   } else if (code && code.length > 40) {
-    errors.push('O código tem no máximo 40 caracteres.');
+    errors.push('ASSET_CODE_TOO_LONG');
   }
 
   if (!FIXED_INCOME_CLASSES.includes(f.assetClass)) {
-    for (const [label, value] of [
-      ['emissor', f.issuer],
-      ['vencimento', f.maturityDate],
-      ['indexador', f.indexer],
-      ['nota de taxa', f.rateNote],
-    ] as const) {
-      if (value) errors.push(`O campo ${label} só se aplica a renda fixa e Tesouro Direto.`);
-    }
+    if (f.issuer) errors.push('ASSET_ISSUER_NOT_APPLICABLE');
+    if (f.maturityDate) errors.push('ASSET_MATURITY_NOT_APPLICABLE');
+    if (f.indexer) errors.push('ASSET_INDEXER_NOT_APPLICABLE');
+    if (f.rateNote) errors.push('ASSET_RATE_NOTE_NOT_APPLICABLE');
   }
   return errors;
 }
