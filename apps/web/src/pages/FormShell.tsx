@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next';
 import { translateError } from '../lib/idempotency';
-import { UnsavedChangesGuard } from '../ui';
+import { Button, UnsavedChangesGuard } from '../ui';
 
 export function FormShell({
   title,
@@ -21,37 +22,29 @@ export function FormShell({
   /** Unsaved input: asks before the user leaves the page (UI-022). */
   dirty?: boolean;
 }) {
+  const { t } = useTranslation('forms');
   return (
     <>
     <UnsavedChangesGuard dirty={dirty} />
     <form
-      className="card"
-      style={{ marginBottom: 'var(--space-5)' }}
+      className="card formulario-card"
       onSubmit={(e) => {
         e.preventDefault();
         onSubmit();
       }}
     >
       <h2>{title}</h2>
-      {hint && (
-        <p className="small muted" style={{ marginTop: 0 }}>
-          {hint}
-        </p>
-      )}
+      {hint && <p className="small muted formulario-dica">{hint}</p>}
       {error && (
         <div className="alert alert--error" role="alert">
-          <strong>Erro:</strong> {translateError({ status: error.status, detail: error.detail, title: error.title })}
-          {status === 'uncertain' && (
-            <p className="small" style={{ marginTop: 'var(--space-2)' }}>
-              O resultado é incerto. Revise os dados e tente novamente, ou cancele para descartar.
-            </p>
-          )}
+          <strong>{t('errorPrefix')}</strong> {translateError({ status: error.status, detail: error.detail, title: error.title })}
+          {status === 'uncertain' && <p className="small formulario-incerto">{t('uncertainResult')}</p>}
         </div>
       )}
       {children}
-      <button type="submit" disabled={pending || status === 'uncertain'}>
-        {pending ? 'A guardar…' : status === 'uncertain' ? 'Resultado incerto' : 'Guardar'}
-      </button>
+      <Button type="submit" disabled={status === 'uncertain'} busy={pending}>
+        {status === 'uncertain' ? t('uncertainButton') : t('save', { ns: 'common' })}
+      </Button>
     </form>
     </>
   );
