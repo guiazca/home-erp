@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DEFAULT_LOCALE, textOrCodeIn } from '../http/error-catalog';
 
 /**
  * Identidade da build instalada. Os valores são gravados na imagem pelo
@@ -27,7 +28,7 @@ const DIGEST = /^sha256:[0-9a-f]{64}$/;
 
 export function channelOf(version: string): Channel {
   const m = SEMVER.exec(version);
-  if (!m) throw new Error(`Versão fora do contrato de releases: ${version}`);
+  if (!m) throw new Error(textOrCodeIn(DEFAULT_LOCALE, 'BUILD_VERSION_OUT_OF_CONTRACT', { version }));
   if (!m[4]) return 'stable';
   return m[4].startsWith('beta.') ? 'beta' : 'development';
 }

@@ -1,5 +1,11 @@
 [
   {
+    "file": "apps/api/src/benefit-cards/benefit-cards.service.ts",
+    "line": 27,
+    "text": "Carregamentos de benefícios",
+    "reason": "Nome da categoria de sistema gravado na base de dados e procurado por nome (ADR-0017). Fica fora do catálogo por decisão do dono (21/12/2026)."
+  },
+  {
     "file": "apps/api/src/auth/default-categories.ts",
     "line": 24,
     "text": "Prestação",
