@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslation } from "react-i18next";
 import { api, type Category } from "../lib/api";
 import { ErrorAlert, UnsavedChangesGuard, useIsDirty } from "../ui";
 
@@ -24,6 +25,7 @@ export function ImportCategoryForm({
   onCreated: (category: Category) => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation("imports");
   const queryClient = useQueryClient();
   // Closed form: a category created later is still saved, but is not selected for the line.
   const open = useRef(true);
@@ -62,29 +64,29 @@ export function ImportCategoryForm({
     <>
       <UnsavedChangesGuard dirty={dirty} />
     <form
-      aria-label="Nova categoria"
+      aria-label={t("category.formLabel")}
       onSubmit={(e) => {
         e.preventDefault();
         if (canSubmit && !create.isPending) create.mutate();
       }}
     >
-      <label htmlFor="import-category-parent">Categoria principal</label>
+      <label htmlFor="import-category-parent">{t("category.parent")}</label>
       <select
         id="import-category-parent"
         value={parentId}
         onChange={(e) => setParentId(e.target.value)}
       >
-        <option value="">Escolher…</option>
+        <option value="">{t("choose")}</option>
         {mains.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
           </option>
         ))}
-        <option value={NEW_MAIN}>Nova categoria principal…</option>
+        <option value={NEW_MAIN}>{t("category.newMain")}</option>
       </select>
       {creatingMain && (
         <>
-          <label htmlFor="import-category-main-name">Nome da categoria principal</label>
+          <label htmlFor="import-category-main-name">{t("category.mainName")}</label>
           <input
             id="import-category-main-name"
             value={mainName}
@@ -93,7 +95,7 @@ export function ImportCategoryForm({
           />
         </>
       )}
-      <label htmlFor="import-category-name">Nome da nova categoria</label>
+      <label htmlFor="import-category-name">{t("category.name")}</label>
       <input
         id="import-category-name"
         value={name}
@@ -101,10 +103,10 @@ export function ImportCategoryForm({
         onChange={(e) => setName(e.target.value)}
       />
       <button type="submit" disabled={!canSubmit || create.isPending}>
-        Criar categoria
+        {t("category.create")}
       </button>
       <button type="button" onClick={onCancel} disabled={create.isPending}>
-        Cancelar
+        {t("cancel", { ns: "common" })}
       </button>
       <ErrorAlert error={create.error} />
     </form>

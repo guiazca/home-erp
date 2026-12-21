@@ -64,5 +64,127 @@
     "line": "Linha {{lineNumber}}: {{reason}}",
     "fileSummary": "{{physical}} linhas no ficheiro; {{skipped}} não são registos:",
     "fileLinesLabel": "Linhas do ficheiro que não são registos"
+  },
+  "page": {
+    "title": "Importar extrato",
+    "nothingSaved": "Nada é gravado antes de confirmar.",
+    "restart": "Recomeçar",
+    "readOnly": "Só pode consultar as importações anteriores.",
+    "readFailed": "Não foi possível carregar {{what}}. {{reason}}",
+    "readFailedWhat": {
+      "accounts": "as contas",
+      "categories": "as categorias",
+      "batches": "as importações anteriores",
+      "cards": "os cartões"
+    },
+    "tooLarge": "Ficheiro demasiado grande. O limite é 750 KB.",
+    "readAsText": "Não foi possível ler o ficheiro como texto.",
+    "noColumns": "Não foi possível reconhecer colunas neste ficheiro.",
+    "readFile": "Não foi possível ler o ficheiro.",
+    "mayHaveRecorded": "A importação pode já ter sido gravada: confirme no histórico antes de repetir.",
+    "outcome": "Importadas: {{imported}}. Não importadas: {{notImported}}.",
+    "linesNotImported": "Linhas não importadas",
+    "reuploadHint": "Carregue o ficheiro outra vez para tentar de novo; as linhas já importadas aparecem como duplicadas.",
+    "historyRestarted": "A página pedida já não existe; a mostrar a primeira página.",
+    "reviewTitle": "3. Rever antes de gravar",
+    "importButton": "Importar {{n}} lançamentos",
+    "importing": "A importar…",
+    "selected": "{{selected}} de {{total}} linhas selecionadas.",
+    "undeclared": "Falta a declaração de outro movimento na linha {{lines}}.",
+    "uncategorised": "Falta a categoria na linha {{lines}}.",
+    "incompleteCard": "Há linhas do cartão por completar.",
+    "refusedLine": "A confirmação anterior recusou esta linha:",
+    "notImported": {
+      "unknownKind": "Não importada: não disse o que é esta linha (devolução ou pagamento).",
+      "recordedCardPayment": "Não importada: parece um pagamento de cartão já registado e ficou em «Ignorar».",
+      "linkedMovement": "Não importada: parece um movimento já registado e ficou em «Ignorar»."
+    },
+    "probable": {
+      "warning": "Atenção: «Talvez duplicado». Marcar esta linha exige declarar que é outro movimento, se já existe um movimento registado desta conta com o mesmo valor em ±3 dias; sem essa declaração a confirmação recusa-a.",
+      "noSuggestion": "Nenhum movimento registado é sugerido para esta linha.",
+      "leaveUnmarked": "Se é o mesmo, deixe-a por marcar."
+    }
+  },
+  "verdict": {
+    "new": "Novo",
+    "probable": "Talvez duplicado",
+    "exact": "Duplicado"
+  },
+  "table": {
+    "import": "Importar",
+    "line": "Linha",
+    "date": "Data",
+    "description": "Descrição",
+    "amount": "Valor",
+    "state": "Estado",
+    "category": "Categoria"
+  },
+  "choose": "Escolher…",
+  "none": "Nenhuma",
+  "yes": "Sim",
+  "no": "Não",
+  "analyse": "Analisar ficheiro",
+  "analysing": "A analisar…",
+  "createCategory": "Criar nova categoria…",
+  "ariaImportLine": "Importar linha {{line}}",
+  "ariaCategoryLine": "Categoria da linha {{line}}",
+  "encodingWarning": "Este ficheiro não é UTF-8: foi lido como Windows-1252. Confirme os acentos das descrições na pré-visualização antes de confirmar.",
+  "upload": {
+    "title": "1. Escolher conta e ficheiro",
+    "account": "Conta",
+    "file": "Ficheiro CSV",
+    "fileHint": "Até 750 KB. O ficheiro é lido no seu browser antes de ser enviado."
+  },
+  "detected": {
+    "title": "2. Extrato reconhecido: {{bank}}",
+    "summary": "as colunas, datas e valores em reais são lidos automaticamente; não precisa de mapear nada.",
+    "account": "Conta de destino",
+    "brlMismatch": "Este extrato está em BRL e a conta escolhida não. Escolha uma conta em BRL; BRL e EUR nunca são somados diretamente."
+  },
+  "mapping": {
+    "title": "2. Indicar o que é cada coluna",
+    "detected": "{{n}} colunas detetadas",
+    "date": "Data",
+    "dateFormat": "Formato da data",
+    "dmy": "Dia/Mês/Ano — 15/08/2026",
+    "mdy": "Mês/Dia/Ano — 08/15/2026",
+    "iso": "Ano-Mês-Dia — 2026-08-15",
+    "dateFormatHint": "Tem de ser indicado: 03/04 é 3 de abril ou 4 de março consoante o formato.",
+    "description": "Descrição",
+    "decimal": "Separador decimal",
+    "comma": "Vírgula — 1.234,56",
+    "dot": "Ponto — 1,234.56",
+    "amountModes": "Como vêm os valores",
+    "splitMode": "Colunas separadas de débito e crédito",
+    "singleMode": "Uma coluna com sinal",
+    "amount": "Valor",
+    "debit": "Débito (saídas)",
+    "credit": "Crédito (entradas)",
+    "externalId": "Identificador do banco (opcional)",
+    "externalIdHint": "Se existir, é o sinal mais forte contra duplicados."
+  },
+  "summary": {
+    "bank": "Banco reconhecido:",
+    "bankNote": ". Linhas de saldo, totais e rodapés não são movimentos e ficam de fora.",
+    "linesRead": "Linhas lidas",
+    "new": "Novas",
+    "duplicates": "Duplicados ou possíveis",
+    "withErrors": "Com erro"
+  },
+  "linked": {
+    "possible": "Possível duplicado de um movimento já registado:",
+    "ambiguous": "Há mais de um movimento igual à mesma distância: ligue só se for este.",
+    "ignore": "Ignorar (não importar)",
+    "link": "Ligar a este movimento",
+    "separate": "É outro movimento: importar",
+    "ariaLine": "Movimento registado na linha {{line}}"
+  },
+  "category": {
+    "formLabel": "Nova categoria",
+    "parent": "Categoria principal",
+    "newMain": "Nova categoria principal…",
+    "mainName": "Nome da categoria principal",
+    "name": "Nome da nova categoria",
+    "create": "Criar categoria"
   }
 }
