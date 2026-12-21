@@ -9,6 +9,8 @@
  * Text in, text out. No `number` is involved (ADR-0013).
  */
 
+import i18next from '../i18n';
+
 // ISO 4217. Every currency not listed has two. The API keeps the same table.
 const MINOR_UNITS: Record<string, number> = {
   BIF: 0, CLP: 0, DJF: 0, GNF: 0, ISK: 0, JPY: 0, KMF: 0, KRW: 0, PYG: 0, RWF: 0,
@@ -53,7 +55,7 @@ export function readDecimal(text: string, rule: DecimalRule): DecimalReading {
   let body = text.trim();
   const negative = /^[-−]/.test(body);
   if (negative) {
-    if (!rule.signed) return fail('Escreva um valor sem sinal negativo.');
+    if (!rule.signed) return fail(i18next.t('amount.negativeNotAllowed', { ns: 'labels' }));
     body = body.slice(1);
   }
 
@@ -61,19 +63,28 @@ export function readDecimal(text: string, rule: DecimalRule): DecimalReading {
   // With three or four decimal places, «1.234» could be either reading: ask, do not guess.
   if (dotted && (rule.maxDecimals === 3 || rule.maxDecimals === 4) && /^[^.,]+\.\d{3}$/.test(body)) {
     return fail(
-      `«${body}» é ambíguo em ${rule.unit ?? 'três casas decimais'}: use a vírgula para as decimais, ou escreva o número sem separador de milhares.`,
+      i18next.t('amount.ambiguous', {
+        ns: 'labels',
+        value: body,
+        unit: rule.unit ?? i18next.t('amount.threeDecimals', { ns: 'labels' }),
+      }),
     );
   }
   const match = dotted ?? SPACE_GROUPED.exec(body) ?? PLAIN.exec(body);
-  if (!match) return fail('Não é possível ler este valor. Exemplos: 1234,56 ou 1.234,56.');
+  if (!match) return fail(i18next.t('amount.unreadable', { ns: 'labels' }));
 
   const whole = match[1]!.replace(/[ .\u00a0\u202f]/g, '').replace(/^0+(?=\d)/, '');
   const fraction = match[2] ?? '';
   if (fraction.length > rule.maxDecimals) {
-    const limit = rule.maxDecimals === 0 ? 'não aceita casas decimais' : `aceita no máximo ${rule.maxDecimals} casas decimais`;
-    return fail(`${rule.unit ?? 'Este campo'} ${limit}.`);
+    const limit =
+      rule.maxDecimals === 0
+        ? i18next.t('amount.decimalsNone', { ns: 'labels' })
+        : i18next.t('amount.decimalsMax', { ns: 'labels', max: rule.maxDecimals });
+    return fail(
+      i18next.t('amount.decimals', { ns: 'labels', unit: rule.unit ?? i18next.t('amount.thisField', { ns: 'labels' }), limit }),
+    );
   }
-  if (whole.length > MAX_INTEGER_DIGITS) return fail('O valor é demasiado grande.');
+  if (whole.length > MAX_INTEGER_DIGITS) return fail(i18next.t('amount.tooLarge', { ns: 'labels' }));
 
   const unsigned = fraction ? `${whole}.${fraction}` : whole;
   return {

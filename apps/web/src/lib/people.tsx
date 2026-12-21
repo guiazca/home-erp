@@ -1,3 +1,4 @@
+import i18next from '../i18n';
 import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
 import { Alert, SelectField, problemMessage } from '../ui';
@@ -17,7 +18,7 @@ export interface Person {
 
 export const usePeople = () => useQuery<Person[]>({ queryKey: ['people'], queryFn: () => api.get<Person[]>('/people') });
 
-export function personName(people: Person[] | undefined, id: string | null, none = 'Partilhado'): string {
+export function personName(people: Person[] | undefined, id: string | null, none = i18next.t('people.shared', { ns: 'labels' })): string {
   if (!id) return none;
   return people?.find((p) => p.id === id)?.displayName ?? '…';
 }
@@ -27,7 +28,7 @@ export function PersonSelect({
   label,
   value,
   onChange,
-  emptyLabel = 'Partilhado / sem titular',
+  emptyLabel = i18next.t('people.sharedOrNone', { ns: 'labels' }),
   hint,
 }: {
   label: string;
@@ -49,7 +50,9 @@ export function PersonSelect({
             </option>
           ))}
       </SelectField>
-      {people.isError && <Alert>{`Não foi possível carregar as pessoas. ${problemMessage(people.error) ?? ''}`.trim()}</Alert>}
+      {people.isError && (
+        <Alert>{`${i18next.t('people.loadFailed', { ns: 'labels' })} ${problemMessage(people.error) ?? ''}`.trim()}</Alert>
+      )}
     </>
   );
 }
