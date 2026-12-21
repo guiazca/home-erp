@@ -9,6 +9,11 @@
  * que continua vigente antes de depender dela em produção.
  */
 
+import { errorText } from '../http/error-catalog';
+
+/** Texto do catálogo (ADR-0036): o leitor devolve frases já traduzidas, como antes. */
+const msg = (code: string, params?: Record<string, string | number>): string => errorText(code, params) ?? code;
+
 export interface QrFiscal {
   issuerNif: string;
   customerNif: string;
@@ -47,41 +52,41 @@ export function parseQrFiscal(raw: string): QrParseResult {
   const errors: string[] = [];
   const warnings: string[] = [];
   const text = raw.trim();
-  if (text.length === 0) return { ok: false, errors: ['QR vazio.'] };
+  if (text.length === 0) return { ok: false, errors: [msg('QR_EMPTY')] };
 
   const fields: Record<string, string> = {};
   for (const part of text.split('*')) {
     const at = part.indexOf(':');
     if (at <= 0) {
-      errors.push(`Campo mal formado: «${part.slice(0, 20)}».`);
+      errors.push(msg('QR_FIELD_MALFORMED', { part: part.slice(0, 20) }));
       continue;
     }
     const code = part.slice(0, at);
     if (code in fields) {
-      errors.push(`Campo ${code} repetido.`);
+      errors.push(msg('QR_FIELD_REPEATED', { code }));
       continue;
     }
     fields[code] = part.slice(at + 1);
   }
 
   for (const code of MANDATORY) {
-    if (!(code in fields) || fields[code] === '') errors.push(`Falta o campo ${code}.`);
+    if (!(code in fields) || fields[code] === '') errors.push(msg('QR_FIELD_MISSING', { code }));
   }
 
   const check = (code: string, valid: (v: string) => boolean, message: string) => {
     if (fields[code] !== undefined && fields[code] !== "" && !valid(fields[code])) errors.push(message);
   };
-  check('A', (v) => /^\d{9}$/.test(v), 'NIF do emitente (A) tem de ter 9 dígitos.');
-  check('B', (v) => /^\d{9}$/.test(v), 'NIF do adquirente (B) tem de ter 9 dígitos.');
-  check('F', isRealDate, 'Data do documento (F) tem de ser AAAAMMDD válida.');
-  check('N', (v) => MONEY.test(v), 'Total de impostos (N) tem de ter duas casas decimais.');
-  check('O', (v) => MONEY.test(v), 'Total com impostos (O) tem de ter duas casas decimais.');
-  check('Q', (v) => v.length === 4, 'Quatro caracteres do hash (Q) têm de ser 4.');
-  check('R', (v) => /^\d{1,4}$/.test(v), 'Número do certificado (R) tem de ser numérico.');
+  check('A', (v) => /^\d{9}$/.test(v), msg('QR_ISSUER_NIF'));
+  check('B', (v) => /^\d{9}$/.test(v), msg('QR_CUSTOMER_NIF'));
+  check('F', isRealDate, msg('QR_DOCUMENT_DATE'));
+  check('N', (v) => MONEY.test(v), msg('QR_TAXES_TOTAL'));
+  check('O', (v) => MONEY.test(v), msg('QR_GROSS_TOTAL'));
+  check('Q', (v) => v.length === 4, msg('QR_HASH_LENGTH'));
+  check('R', (v) => /^\d{1,4}$/.test(v), msg('QR_CERTIFICATE_NUMBER'));
 
   // Os campos I..K trazem as bases e os impostos por espaço fiscal; sem nenhum, não há decomposição.
   if (!Object.keys(fields).some((c) => /^[IJK]\d$/.test(c))) {
-    warnings.push('Sem campos de IVA por taxa (I, J ou K): a base e o imposto não podem ser conferidos.');
+    warnings.push(msg('QR_NO_TAX_FIELDS'));
   }
 
   if (errors.length > 0) return { ok: false, errors };

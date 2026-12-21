@@ -6,5 +6,6 @@
   "BACKUP_ADMIN_ONLY": "Apenas o administrador da instância gere os backups.",
   "BACKUP_NOT_CONFIGURED": "O serviço de backup não está configurado neste ambiente.",
   "BACKUP_SERVICE_UNREACHABLE": "O serviço de backup não está acessível. Verifique o contentor backup-agent.",
-  "BACKUP_SERVICE_BAD_RESPONSE": "Resposta inválida do serviço de backup."
+  "BACKUP_SERVICE_BAD_RESPONSE": "Resposta inválida do serviço de backup.",
+  "BACKUP_SERVICE_REFUSED": "O serviço de backup recusou o pedido."
 }

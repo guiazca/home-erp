@@ -2,5 +2,17 @@
   "DOCUMENT_NOT_FOUND_OR_REVIEWED": "Documento não encontrado ou já revisto.",
   "DOCUMENT_ACCOUNT_AND_CARD_EXCLUSIVE": "Indique uma conta ou um cartão, não ambos.",
   "DOCUMENT_QR_TEXT_REQUIRED": "O texto do QR é obrigatório.",
-  "DOCUMENT_STATE_CHANGED_DURING_IMPORT": "O documento mudou de estado durante a importação. Verifique a despesa criada."
+  "DOCUMENT_STATE_CHANGED_DURING_IMPORT": "O documento mudou de estado durante a importação. Verifique a despesa criada.",
+  "QR_EMPTY": "QR vazio.",
+  "QR_FIELD_MALFORMED": "Campo mal formado: «{{part}}».",
+  "QR_FIELD_REPEATED": "Campo {{code}} repetido.",
+  "QR_FIELD_MISSING": "Falta o campo {{code}}.",
+  "QR_ISSUER_NIF": "NIF do emitente (A) tem de ter 9 dígitos.",
+  "QR_CUSTOMER_NIF": "NIF do adquirente (B) tem de ter 9 dígitos.",
+  "QR_DOCUMENT_DATE": "Data do documento (F) tem de ser AAAAMMDD válida.",
+  "QR_TAXES_TOTAL": "Total de impostos (N) tem de ter duas casas decimais.",
+  "QR_GROSS_TOTAL": "Total com impostos (O) tem de ter duas casas decimais.",
+  "QR_HASH_LENGTH": "Quatro caracteres do hash (Q) têm de ser 4.",
+  "QR_CERTIFICATE_NUMBER": "Número do certificado (R) tem de ser numérico.",
+  "QR_NO_TAX_FIELDS": "Sem campos de IVA por taxa (I, J ou K): a base e o imposto não podem ser conferidos."
 }
