@@ -69,7 +69,7 @@ describe('every selection has an outcome (IMP-011)', () => {
     expect(result).toMatchObject({ imported: 1, skipped: 4 });
     expect(result.errors).toHaveLength(3);
     expect(result.errors.every((e) => e.message.length > 0)).toBe(true);
-    expect(result.skippedLines).toEqual([{ recordId: a!.recordId, reason: { code: 'IMPORT_REASON_ALREADY_IMPORTED' } }]);
+    expect(result.skippedLines).toEqual([{ recordId: a!.recordId, reason: expect.objectContaining({ code: 'IMPORT_REASON_ALREADY_IMPORTED' }) }]);
     expect((await W.stored()).status).toBe('PREVIEWED');
   });
 

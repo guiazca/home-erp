@@ -56,3 +56,31 @@ export function reasonOfRefusal(error: HttpException): Reason {
   }
   return reason('IMPORT_REFUSAL_UNKNOWN');
 }
+
+/**
+ * A reason as the API answers it: the code, its values, and the text the catalog
+ * gives them. The text is for consumers that show or log it; the code stays the
+ * contract. Stored reasons never carry the text (it would freeze the language).
+ */
+export type ReasonWithText = Reason & { text: string };
+
+const isPlainObject = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== 'object' || value === null) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+};
+
+/**
+ * Adds `text` to every reason inside a response. A reason is a plain object whose
+ * only keys are `code` and `params`; other objects and values pass through as they are.
+ */
+export function withTexts<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((item) => withTexts(item)) as T;
+  if (!isPlainObject(value)) return value;
+  const keys = Object.keys(value);
+  if (typeof value.code === 'string' && keys.every((k) => k === 'code' || k === 'params')) {
+    const plain = value as unknown as Reason;
+    return { ...plain, text: reasonText(plain) } as T;
+  }
+  return Object.fromEntries(keys.map((k) => [k, withTexts(value[k])])) as T;
+}

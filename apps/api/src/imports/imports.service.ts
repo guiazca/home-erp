@@ -68,7 +68,7 @@ import {
 } from "./import-ledger-guards";
 import { linkRecord } from "./import-linking";
 import { refusalMessage } from "../http/error-catalog";
-import { reason, reasonOfRefusal, reasonText, storeReason, type Reason } from "./reason";
+import { reason, reasonOfRefusal, reasonText, storeReason, withTexts, type Reason } from "./reason";
 import { cardPaymentsFrom, importCardPayment } from "./import-card-payments";
 import {
   buildPreview,
@@ -360,7 +360,7 @@ export class ImportsService {
       },
     });
 
-    return {
+    return withTexts({
       batchId,
       headers,
       detectedBank: brazil
@@ -389,7 +389,7 @@ export class ImportsService {
           (r) => r.verdict === "NEW" && r.errors.length === 0,
         ).length,
       },
-    };
+    });
   }
 
   /** Classifies each stored record for the preview; the logic lives in import-preview.ts. */
@@ -429,12 +429,14 @@ export class ImportsService {
     viewer: Viewer,
     filters: { limit?: number; cursor?: string } = {},
   ) {
-    return getPreview(
-      { prisma: this.prisma, storage: this.storage },
-      householdId,
-      batchId,
-      viewer,
-      filters,
+    return withTexts(
+      await getPreview(
+        { prisma: this.prisma, storage: this.storage },
+        householdId,
+        batchId,
+        viewer,
+        filters,
+      ),
     );
   }
 
@@ -899,12 +901,12 @@ export class ImportsService {
       });
     }
 
-    return {
+    return withTexts({
       imported,
       skipped: errors.length + skippedLines.length,
       errors,
       skippedLines,
-    };
+    });
   }
 
   /**

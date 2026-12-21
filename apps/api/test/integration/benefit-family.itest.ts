@@ -71,7 +71,7 @@ describe('manual statement import into a benefit card', () => {
     expect(result).toMatchObject({ imported: 0, skipped: 4, errors: [] });
     expect(result.skippedLines).toHaveLength(4);
     expect(result.skippedLines.map((l) => l.reason)).toEqual(
-      Array(4).fill({ code: 'IMPORT_REASON_ALREADY_IMPORTED' }),
+      Array(4).fill(expect.objectContaining({ code: 'IMPORT_REASON_ALREADY_IMPORTED' })),
     );
     expect(await balance(H.householdId, id)).toBe('132.500000');
   });
