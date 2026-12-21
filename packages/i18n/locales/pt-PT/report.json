@@ -52,5 +52,24 @@
     "income": "Receitas",
     "expenses": "Despesas",
     "cumulative": "Líquido acumulado"
+  },
+  "categoryTable": {
+    "category": "Categoria",
+    "gross": "Brutas",
+    "refunds": "Reembolsos",
+    "net": "Líquidas"
+  },
+  "exportPanel": {
+    "title": "Exportar CSV",
+    "from": "De",
+    "to": "Até",
+    "format": "Formato",
+    "simple": "Simples — uma linha por transação",
+    "ledger": "Contabilística — uma linha por lançamento",
+    "respectsFilters": "Respeita a pesquisa e o tipo escolhidos abaixo. ",
+    "currency": "Os valores mantêm a moeda de cada movimento.",
+    "transfersSimple": " Transferências aparecem numa só linha, com a conta e o valor de destino em colunas próprias.",
+    "ledgerHint": " Cada transação aparece duas vezes (conta e categoria), como num razão.",
+    "download": "Descarregar CSV"
   }
 }

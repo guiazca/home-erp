@@ -98,5 +98,28 @@
     "TAX": "Impostos",
     "FIXED_FEE": "Taxa fixa",
     "OTHER": "Outros encargos"
+  },
+  "settlement": {
+    "section": "Valores devolvidos nesta fatura",
+    "pendingTitle": "Regularização pendente.",
+    "pendingBody": "Foram devolvidos {{amount}} desta fatura. Até indicar o que aconteceu, a fatura conta como estava e nenhuma dívida nova é assumida.",
+    "amountLabel": "Valor a regularizar ({{currency}})",
+    "amountHint": "Pode regularizar em partes.",
+    "reduced": "O fornecedor reduziu a fatura",
+    "reopened": "O valor volta a estar em dívida",
+    "kindReduction": "Fatura reduzida",
+    "kindReopened": "Volta a estar em dívida",
+    "revokedSuffix": " · Anulada: {{reason}}",
+    "revoke": "Anular",
+    "revokeAria": "Anular a decisão «{{kind}}» de {{amount}}",
+    "confirm": "Confirmar",
+    "reducedTitle": "A fatura foi reduzida?",
+    "reopenedTitle": "O valor volta a estar em dívida?",
+    "reducedBody": "O fornecedor faturou menos {{amount}}. A fatura passa a contar por esse valor a menos e nada fica em dívida. O total emitido não é alterado.",
+    "reopenedBody": "O pagamento de {{amount}} foi devolvido e a fatura continua a pedir esse valor, que pode ficar vencido.",
+    "revokeTitle": "Anular esta decisão?",
+    "revokeConfirm": "Anular decisão",
+    "reason": "Motivo",
+    "revokeBody": "O valor volta a ficar com regularização pendente. A decisão fica no histórico."
   }
 }

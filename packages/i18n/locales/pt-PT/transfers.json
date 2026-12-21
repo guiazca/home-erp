@@ -27,5 +27,21 @@
     "noStatements": "O cartão {{card}} não tem faturas em dívida. Se este dinheiro é um pagamento antecipado, confirme-o abaixo; se é uma devolução, deixe os dois movimentos como estão.",
     "allowExcess": "Aceito que o que a fatura não pedir fique como saldo a favor",
     "confirm": "Confirmar: é o pagamento da fatura"
+  },
+  "form": {
+    "title": "Transferência entre contas",
+    "hint": "Uma transferência entre contas próprias não é receita nem despesa.",
+    "cardPaymentHint": "Enviar dinheiro para um cartão é pagar o cartão: abate a dívida e a fatura. Se a conta de origem estiver noutra moeda, transfira primeiro para uma conta na moeda do cartão.",
+    "networkError": "Erro de rede",
+    "defaultDescription": "Transferência",
+    "from": "De",
+    "to": "Para",
+    "choose": "Escolher…",
+    "cardGroup": "Pagar cartão de crédito",
+    "cardOption": "Cartão {{name}} ({{currency}})",
+    "amountSent": "Valor enviado",
+    "amountReceived": "Valor recebido ({{currency}})",
+    "date": "Data",
+    "description": "Descrição"
   }
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { todayIso } from '../lib/format';
 import type { Dispatch, SetStateAction } from 'react';
 
@@ -11,10 +12,11 @@ type ContractPriceChangeProps = {
 
 /** A new price, from a date; past periods keep their price unless confirmed. */
 export function ContractPriceChange({ priceFrom, setPriceFrom, confirmPast, setConfirmPast, lastPrice }: ContractPriceChangeProps) {
+  const { t } = useTranslation('contracts');
   return (
     <div className="stack">
       <div className="field">
-        <label htmlFor="ct-price-from">Novo preço válido a partir de</label>
+        <label htmlFor="ct-price-from">{t('priceChange.from')}</label>
         <input
           id="ct-price-from"
           type="date"
@@ -27,14 +29,14 @@ export function ContractPriceChange({ priceFrom, setPriceFrom, confirmPast, setC
           required
         />
         <span className="small muted">
-          As faturas de períodos anteriores continuam a ser comparadas com o preço que tinham.
-          {lastPrice ? ` Último preço desde ${lastPrice}: usar essa data corrige-o.` : ''}
+          {t('priceChange.hint')}
+          {lastPrice ? t('priceChange.lastPrice', { date: lastPrice }) : ''}
         </span>
       </div>
       {priceFrom < todayIso() && (
         <label className="row small">
           <input type="checkbox" style={{ width: 'auto' }} checked={confirmPast} onChange={(e) => setConfirmPast(e.target.checked)} />
-          Confirmo que este preço muda as comparações de períodos passados desde essa data
+          {t('priceChange.confirmPast')}
         </label>
       )}
     </div>

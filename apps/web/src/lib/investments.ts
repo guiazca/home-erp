@@ -1,19 +1,25 @@
+import i18next from '../i18n';
+import { catalogRecord } from './catalog-record';
 import type { InvestmentAssetClass } from './api';
 
 /** Rótulos e quais campos cada classe usa. Só apresentação: a API valida tudo. */
-export const ASSET_CLASS_LABELS: Record<InvestmentAssetClass, string> = {
-  TESOURO_DIRETO: 'Tesouro Direto',
-  CDB: 'CDB',
-  LCI: 'LCI',
-  LCA: 'LCA',
-  ACAO: 'Ação',
-  FII: 'FII',
-  ETF: 'ETF',
-  FUNDO: 'Fundo',
-  OUTRO: 'Outro',
-};
+const ASSET_CLASS_KEYS: InvestmentAssetClass[] = [
+  'TESOURO_DIRETO',
+  'CDB',
+  'LCI',
+  'LCA',
+  'ACAO',
+  'FII',
+  'ETF',
+  'FUNDO',
+  'OUTRO',
+];
 
-export const ASSET_CLASSES = Object.keys(ASSET_CLASS_LABELS) as InvestmentAssetClass[];
+export const ASSET_CLASS_LABELS: Record<InvestmentAssetClass, string> = catalogRecord(ASSET_CLASS_KEYS, (assetClass) =>
+  i18next.t(`classes.${assetClass}`, { ns: 'investments' }),
+);
+
+export const ASSET_CLASSES: InvestmentAssetClass[] = [...ASSET_CLASS_KEYS];
 
 const LISTED: InvestmentAssetClass[] = ['ACAO', 'FII', 'ETF'];
 const FIXED_INCOME: InvestmentAssetClass[] = ['TESOURO_DIRETO', 'CDB', 'LCI', 'LCA'];

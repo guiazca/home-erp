@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { applyTheme, currentTheme, installedThemes, storeTheme, RESERVED_THEMES, themeGaps } from './theme';
 
-const LABELS: Record<string, string> = { auto: 'Automático', light: 'Claro', dark: 'Escuro' };
+/** The system modes have their own names; an installed theme shows its id. */
+const MODE_KEYS: Record<string, string> = { auto: 'theme.auto', light: 'theme.light', dark: 'theme.dark' };
 
 /** Seletor de tema da pessoa: modos do sistema e os temas que a instalação montou. */
 export function ThemeSelect() {
+  const { t } = useTranslation('shell');
   const [theme, setTheme] = useState<string>(() => currentTheme());
   const options = [...RESERVED_THEMES, ...installedThemes()];
   const [gaps, setGaps] = useState<string[]>([]);
@@ -17,7 +20,7 @@ export function ThemeSelect() {
   }, [theme]);
   return (
     <label className="theme-select">
-      <span>Tema</span>
+      <span>{t('theme.label')}</span>
       <select
         value={theme}
         onChange={(event) => {
@@ -29,13 +32,13 @@ export function ThemeSelect() {
       >
         {options.map((id) => (
           <option key={id} value={id}>
-            {LABELS[id] ?? id}
+            {MODE_KEYS[id] ? t(MODE_KEYS[id]) : id}
           </option>
         ))}
       </select>
       {gaps.length > 0 ? (
         <small role="status" className="theme-select__warning">
-          Tema incompleto: faltam {gaps.length} primitivos ({gaps.join(', ')}). Os valores em falta vêm do tema central.
+          {t('theme.incomplete', { total: gaps.length, list: gaps.join(', ') })}
         </small>
       ) : null}
     </label>
