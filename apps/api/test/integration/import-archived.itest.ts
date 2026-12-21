@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
+import { refusalOf } from './refusal-text';
 import { ImportsService } from '../../src/imports/imports.service';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
@@ -49,7 +50,7 @@ describe('CSV import vs archived accounts (PostgreSQL)', () => {
     const acc = await newAccount();
     await accounts.archive(H.householdId, acc.id);
     const before = await prisma.importBatch.count({ where: { householdId: H.householdId } });
-    await expect(preview(acc.id)).rejects.toThrow(/arquivada/);
+    await expect(await refusalOf(preview(acc.id))).toMatch(/arquivada/);
     expect(await prisma.importBatch.count({ where: { householdId: H.householdId } })).toBe(before);
   });
 
@@ -57,9 +58,9 @@ describe('CSV import vs archived accounts (PostgreSQL)', () => {
     const acc = await newAccount();
     const batch = await preview(acc.id);
     await accounts.archive(H.householdId, acc.id);
-    await expect(
+    await expect(await refusalOf(
       imports.confirm(H.householdId, batch.batchId, batch.records.map((r) => ({ recordId: r.id, categoryId: H.expenseCategoryId }))),
-    ).rejects.toThrow(/arquivada/);
+    )).toMatch(/arquivada/);
     expect(await postingCount(acc.id)).toBe(0);
     const b = await prisma.importBatch.findUniqueOrThrow({ where: { id: batch.batchId } });
     expect(b.status).not.toBe('CONFIRMED');

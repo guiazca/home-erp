@@ -23,18 +23,18 @@ import { AttachmentsService, type AttachmentTarget, type AttachmentUpload } from
  */
 function toUpload(body: unknown, contentType: string | undefined, encodedName: string | undefined, label?: string): AttachmentUpload {
   if (!Buffer.isBuffer(body)) {
-    throw new UnsupportedMediaTypeException({ message: 'Envie o ficheiro como corpo binário: PDF, PNG ou JPEG.', messageCode: 'ATTACHMENT_BINARY_BODY_REQUIRED' });
+    throw new UnsupportedMediaTypeException({ messageCode: 'ATTACHMENT_BINARY_BODY_REQUIRED' });
   }
   let filename: string;
   try {
     filename = decodeURIComponent(encodedName ?? '').trim();
   } catch {
-    throw new BadRequestException({ message: 'O nome do ficheiro não está bem codificado.', messageCode: 'ATTACHMENT_FILENAME_ENCODING' });
+    throw new BadRequestException({ messageCode: 'ATTACHMENT_FILENAME_ENCODING' });
   }
   if (filename.length < 1 || filename.length > 255) {
-    throw new BadRequestException({ message: 'Indique o nome do ficheiro em X-File-Name (1 a 255 caracteres).', messageCode: 'ATTACHMENT_FILENAME_REQUIRED' });
+    throw new BadRequestException({ messageCode: 'ATTACHMENT_FILENAME_REQUIRED' });
   }
-  if (label !== undefined && label.length > 200) throw new BadRequestException({ message: 'A descrição tem no máximo 200 caracteres.', messageCode: 'ATTACHMENT_LABEL_TOO_LONG' });
+  if (label !== undefined && label.length > 200) throw new BadRequestException({ messageCode: 'ATTACHMENT_LABEL_TOO_LONG' });
   return {
     bytes: body,
     filename,
@@ -103,10 +103,10 @@ export class AttachmentsController {
 
   private target(contractId: string | undefined, billId: string | undefined): AttachmentTarget {
     const ids = [contractId, billId].filter((v) => v !== undefined);
-    if (ids.length !== 1) throw new BadRequestException({ message: 'Indique contractId ou billId, exatamente um.', messageCode: 'ATTACHMENT_OWNER_REQUIRED' });
+    if (ids.length !== 1) throw new BadRequestException({ messageCode: 'ATTACHMENT_OWNER_REQUIRED' });
     const id = ids[0]!;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) {
-      throw new BadRequestException({ message: 'Identificador inválido.', messageCode: 'ATTACHMENT_ID_INVALID' });
+      throw new BadRequestException({ messageCode: 'ATTACHMENT_ID_INVALID' });
     }
     return contractId !== undefined ? { contractId } : { billId: billId! };
   }

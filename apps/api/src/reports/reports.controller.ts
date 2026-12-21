@@ -46,11 +46,11 @@ function parseExportQuery(query: ExportQuery, today: Date) {
   let from: Date;
   let to: Date;
   if (query.from || query.to) {
-    if (!query.from || !query.to) throw new BadRequestException({ message: 'Indique from e to em conjunto.', messageCode: 'REPORT_PERIOD_INCOMPLETE' });
+    if (!query.from || !query.to) throw new BadRequestException({ messageCode: 'REPORT_PERIOD_INCOMPLETE' });
     from = new Date(query.from);
     to = new Date(query.to);
-    if (from > to) throw new BadRequestException({ message: 'A data inicial é posterior à final.', messageCode: 'REPORT_PERIOD_INVERTED' });
-    if (to.getTime() - from.getTime() > 5 * 366 * 86_400_000) throw new BadRequestException({ message: 'O período máximo é de 5 anos.', messageCode: 'REPORT_PERIOD_TOO_LONG' });
+    if (from > to) throw new BadRequestException({ messageCode: 'REPORT_PERIOD_INVERTED' });
+    if (to.getTime() - from.getTime() > 5 * 366 * 86_400_000) throw new BadRequestException({ messageCode: 'REPORT_PERIOD_TOO_LONG' });
   } else {
     const day = query.month ? new Date(query.month) : today;
     from = startOfMonth(day);

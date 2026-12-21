@@ -152,7 +152,7 @@ export class BudgetsService {
   ) {
     const planned = toDecimal(input.plannedAmount);
     if (planned.lessThanOrEqualTo(0)) {
-      throw new BadRequestException({ message: 'O limite tem de ser maior que zero. Para o retirar, elimine-o.', messageCode: 'BUDGET_AMOUNT_NOT_POSITIVE' });
+      throw new BadRequestException({ messageCode: 'BUDGET_AMOUNT_NOT_POSITIVE' });
     }
     const currency = input.currency.toUpperCase();
     await this.assertExpenseCategory(householdId, input.categoryId);
@@ -209,12 +209,12 @@ export class BudgetsService {
         where: { householdId_periodStart: { householdId, periodStart } },
         select: { id: true },
       });
-      if (!budget) throw new NotFoundException({ message: 'Limite não encontrado.', messageCode: 'BUDGET_NOT_FOUND' });
+      if (!budget) throw new NotFoundException({ messageCode: 'BUDGET_NOT_FOUND' });
       await tx.$queryRaw`SELECT id FROM budgets WHERE id = ${budget.id}::uuid FOR UPDATE`;
 
       const where = { budgetId_categoryId_currency: { budgetId: budget.id, categoryId: input.categoryId, currency } };
       const previous = await tx.budgetLine.findUnique({ where });
-      if (!previous) throw new NotFoundException({ message: 'Limite não encontrado.', messageCode: 'BUDGET_NOT_FOUND' });
+      if (!previous) throw new NotFoundException({ messageCode: 'BUDGET_NOT_FOUND' });
 
       await tx.budgetLine.delete({ where });
       await tx.auditEvent.create({
@@ -258,9 +258,9 @@ export class BudgetsService {
       where: { id: categoryId, householdId },
       select: { type: true },
     });
-    if (!category) throw new NotFoundException({ message: 'Categoria não encontrada.', messageCode: 'BUDGET_CATEGORY_NOT_FOUND' });
+    if (!category) throw new NotFoundException({ messageCode: 'BUDGET_CATEGORY_NOT_FOUND' });
     if (category.type !== 'EXPENSE') {
-      throw new BadRequestException({ message: 'Só categorias de despesa podem ter limite mensal.', messageCode: 'BUDGET_CATEGORY_NOT_EXPENSE' });
+      throw new BadRequestException({ messageCode: 'BUDGET_CATEGORY_NOT_EXPENSE' });
     }
   }
 

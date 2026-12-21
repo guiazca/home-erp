@@ -67,6 +67,7 @@ import {
   type FileRule,
 } from "./import-ledger-guards";
 import { linkRecord } from "./import-linking";
+import { refusalMessage } from "../http/error-catalog";
 import { cardPaymentsFrom, importCardPayment } from "./import-card-payments";
 import {
   buildPreview,
@@ -413,7 +414,7 @@ export class ImportsService {
       where: { id: batchId, householdId, ...visibleByAccountField(hidden) },
       select: { id: true },
     });
-    if (!batch) throw new NotFoundException({ message: 'Importação não encontrada.', messageCode: 'IMPORT_NOT_FOUND' });
+    if (!batch) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
   }
 
   /** Conta de destino de uma importação tem de ser visível. */
@@ -851,7 +852,7 @@ export class ImportsService {
         done(claimed);
       } catch (error) {
         if (!(error instanceof HttpException)) throw error;
-        errors.push({ recordId: selection.recordId, message: error.message });
+        errors.push({ recordId: selection.recordId, message: refusalMessage(error) });
       }
     }
 

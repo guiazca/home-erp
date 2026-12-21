@@ -5,6 +5,7 @@
  * Synthetic data only, on a real PostgreSQL.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 import { ImportsService } from '../../src/imports/imports.service';
 import { newId } from '../../src/shared/id';
@@ -69,7 +70,7 @@ describe('a second household cannot reach the imports of the first (isolation)',
     const A = await world('ISO-PREVIEW-A');
     const B = await makeHousehold(prisma, 'ISO-PREVIEW-B');
 
-    await expect(imports.getPreview(B.householdId, A.batchId, OWNER)).rejects.toThrow('Importação não encontrada.');
+    await expect(await refusalOf(imports.getPreview(B.householdId, A.batchId, OWNER))).toContain('Importação não encontrada.');
   });
 
   it('confirming another household’s batch is refused and creates nothing in either household', async () => {
@@ -80,7 +81,7 @@ describe('a second household cannot reach the imports of the first (isolation)',
     const beforeA = await A.movements();
     const beforeB = await bMovements();
 
-    await expect(imports.confirm(B.householdId, A.batchId, [{ recordId, categoryId: B.expenseCategoryId }])).rejects.toThrow(
+    await expect(await refusalOf(imports.confirm(B.householdId, A.batchId, [{ recordId, categoryId: B.expenseCategoryId }]))).toContain(
       'Importação não encontrada.',
     );
 
@@ -109,14 +110,14 @@ describe('a second household cannot reach the imports of the first (isolation)',
     const A = await world('ISO-ACCOUNT-A');
     const B = await makeHousehold(prisma, 'ISO-ACCOUNT-B');
 
-    await expect(
+    await expect(await refusalOf(
       imports.createBatch(B.householdId, {
         accountId: A.bank,
         filename: 'synthetic.csv',
         content: 'date,description,amount\n2026-11-03,Loja sintetica,-7.00\n',
         mapping: MAPPING,
       }),
-    ).rejects.toThrow('Conta não encontrada.');
+    )).toContain('Conta não encontrada.');
   });
 
   it('a line cannot be linked to another household’s manual movement', async () => {

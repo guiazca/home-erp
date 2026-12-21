@@ -129,15 +129,15 @@ export class ContractAuditService {
       // The row lock makes concurrent allocations of one debit queue up.
       await this.lockTransaction(tx, householdId, transactionId);
       const bill = await tx.bill.findFirst({ where: { id: billId, householdId }, select: { currency: true, totalAmount: true } });
-      if (!bill) throw new NotFoundException({ message: 'Fatura não encontrada.', messageCode: 'CONTRACT_BILL_NOT_FOUND' });
+      if (!bill) throw new NotFoundException({ messageCode: 'CONTRACT_BILL_NOT_FOUND' });
       if (bill.totalAmount.isNegative()) {
-        throw new BadRequestException({ message: 'Esta fatura é um crédito do fornecedor: não tem pagamentos.', messageCode: 'CONTRACT_BILL_IS_CREDIT' });
+        throw new BadRequestException({ messageCode: 'CONTRACT_BILL_IS_CREDIT' });
       }
       const debit = await this.debit(tx, householdId, transactionId, bill.currency);
       const existing = debit.billPayments.find((p) => p.billId === billId);
       if (existing) {
         if (amount === undefined || existing.amount.equals(amount)) return { linked: true, changed: false };
-        throw new BadRequestException({ message: 'Este débito já está ligado a esta fatura. Desligue-o para mudar o valor.', messageCode: 'CONTRACT_DEBIT_ALREADY_LINKED' });
+        throw new BadRequestException({ messageCode: 'CONTRACT_DEBIT_ALREADY_LINKED' });
       }
       const left = unallocated(debit, bill.currency);
       if (amount !== undefined) {
@@ -145,7 +145,7 @@ export class ContractAuditService {
       }
       const value = amount ?? left;
       if (!toDecimal(left).greaterThan(0)) {
-        throw new BadRequestException({ message: 'Este débito já está totalmente atribuído a outras faturas.', messageCode: 'CONTRACT_DEBIT_FULLY_ASSIGNED' });
+        throw new BadRequestException({ messageCode: 'CONTRACT_DEBIT_FULLY_ASSIGNED' });
       }
       if (!toDecimal(value).greaterThan(0) || toDecimal(value).greaterThan(left)) {
         throw new BadRequestException({ message: `O valor tem de ser positivo e não exceder o que falta atribuir (${moneyText(toDecimal(left), bill.currency)}).`, messageCode: 'CONTRACT_AUDIT_AMOUNT_ABOVE_REMAINING', messageParams: { remaining: moneyText(toDecimal(left), bill.currency) } });
@@ -165,7 +165,7 @@ export class ContractAuditService {
     return this.prisma.$transaction(async (tx) => {
       await this.lockTransaction(tx, householdId, transactionId);
       const link = await tx.billPayment.findFirst({ where: { householdId, billId, transactionId } });
-      if (!link) throw new NotFoundException({ message: 'Débito não está ligado a esta fatura.', messageCode: 'CONTRACT_DEBIT_NOT_LINKED' });
+      if (!link) throw new NotFoundException({ messageCode: 'CONTRACT_DEBIT_NOT_LINKED' });
       await tx.billPayment.delete({ where: { id: link.id } });
       await revokeStaleAdjustments(tx, householdId, { transactionIds: [transactionId], billIds: [billId] }, actorId);
       // The audit event keeps what was removed.
@@ -229,7 +229,7 @@ export class ContractAuditService {
           adjustments: ACTIVE_ADJUSTMENTS,
         },
       });
-      if (!bill) throw new NotFoundException({ message: 'Fatura não encontrada.', messageCode: 'CONTRACT_BILL_NOT_FOUND' });
+      if (!bill) throw new NotFoundException({ messageCode: 'CONTRACT_BILL_NOT_FOUND' });
       const debits = bill.payments
         .map(({ transaction: t }) => {
           const settlement = settlementOf(t, bill.currency);
@@ -357,7 +357,7 @@ export class ContractAuditService {
       const contract = await this.contract(householdId, contractId, tx);
       const debit = await this.debit(tx, householdId, transactionId, contract.currency);
       if (debit.billPayments.length > 0) {
-        throw new BadRequestException({ message: 'Este débito está ligado a uma fatura: audite a fatura.', messageCode: 'CONTRACT_DEBIT_LINKED_AUDIT_BILL' });
+        throw new BadRequestException({ messageCode: 'CONTRACT_DEBIT_LINKED_AUDIT_BILL' });
       }
       const view = presentDebit(debit, contract.currency);
       const result = auditThreeLevels({
@@ -488,16 +488,16 @@ export class ContractAuditService {
 
   private async contract(householdId: string, id: string, client: Prisma.TransactionClient = this.prisma) {
     const contract = await client.contract.findFirst({ where: { id, householdId }, include: { priceVersions: PRICE_VERSIONS } });
-    if (!contract) throw new NotFoundException({ message: 'Contrato não encontrado.', messageCode: 'CONTRACT_NOT_FOUND' });
+    if (!contract) throw new NotFoundException({ messageCode: 'CONTRACT_NOT_FOUND' });
     return contract;
   }
 
   /** An active expense of this household, charged in `currency`. */
   private async debit(tx: Prisma.TransactionClient, householdId: string, id: string, currency: string) {
     const found = await tx.transaction.findFirst({ where: { id, householdId }, include: DEBIT_INCLUDE });
-    if (!found) throw new NotFoundException({ message: 'Transação não encontrada.', messageCode: 'CONTRACT_TRANSACTION_NOT_FOUND' });
+    if (!found) throw new NotFoundException({ messageCode: 'CONTRACT_TRANSACTION_NOT_FOUND' });
     if (found.kind !== 'EXPENSE' || found.status === 'CANCELLED' || found.reversalOfId) {
-      throw new BadRequestException({ message: 'Só uma despesa ativa pode ser um débito de fatura ou contrato.', messageCode: 'CONTRACT_DEBIT_ONLY_ACTIVE_EXPENSE' });
+      throw new BadRequestException({ messageCode: 'CONTRACT_DEBIT_ONLY_ACTIVE_EXPENSE' });
     }
     if (debitAmount(found, currency) === null) {
       throw new BadRequestException({ message: `O débito tem de ser em ${currency}. Moedas diferentes não se comparam.`, messageCode: 'CONTRACT_AUDIT_DEBIT_CURRENCY', messageParams: { currency } });

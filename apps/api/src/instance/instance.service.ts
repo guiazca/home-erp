@@ -68,7 +68,7 @@ export class InstanceService {
 
   async setRegistration(actor: { userId: string; householdId: string }, open: boolean): Promise<InstanceView> {
     if (!(await this.isAdmin(actor.userId))) {
-      throw new ForbiddenException({ message: 'Apenas o administrador da instância pode alterar o cadastro de utilizadores.', messageCode: 'INSTANCE_ADMIN_ONLY_USERS' });
+      throw new ForbiddenException({ messageCode: 'INSTANCE_ADMIN_ONLY_USERS' });
     }
     await this.prisma.$transaction(async (tx) => {
       await tx.instanceSettings.update({ where: { id: 1 }, data: { registrationOpen: open } });

@@ -6,7 +6,7 @@
   "type": "commonjs",
   "scripts": {
     "dev": "nest start --watch",
-    "build": "nest build",
+    "build": "nest build && node scripts/copy-catalog.mjs",
     "start": "node dist/main.js",
     "prelint": "prisma generate",
     "lint": "eslint src --max-warnings 0",

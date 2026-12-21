@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
+import { refusalOf } from './refusal-text';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PrismaService } from '../../src/prisma/prisma.service';
 
@@ -83,7 +84,7 @@ describe('renewing the connections after a restore', () => {
     process.env.DATABASE_URL = 'postgresql://nobody@127.0.0.1:9/nothing_it?connect_timeout=1';
     const unreachable = new PrismaService();
     try {
-      await expect(unreachable.renewConnections(0, 1_500)).rejects.toThrow(/não recuperaram/);
+      await expect(await refusalOf(unreachable.renewConnections(0, 1_500))).toMatch(/não recuperaram/);
     } finally {
       process.env.DATABASE_URL = real;
       // Giving up leaves connection attempts under way, and disconnecting reports them.

@@ -63,7 +63,7 @@ export class MembersService {
     await this.assertAdmin(actor.userId);
     return this.prisma.$transaction(async (tx) => {
       const member = await this.lockTarget(tx, actor, membershipId);
-      if (member.revokedAt) throw new BadRequestException({ message: 'O acesso desta pessoa já foi retirado.', messageCode: 'AUTH_ACCESS_ALREADY_REVOKED' });
+      if (member.revokedAt) throw new BadRequestException({ messageCode: 'AUTH_ACCESS_ALREADY_REVOKED' });
       await lockResetsOf(tx, member.userId);
       const wasCurrent = (await this.currentMembership(tx, member.userId)) === membershipId;
       await tx.householdMembership.update({
@@ -87,7 +87,7 @@ export class MembersService {
     await this.assertAdmin(actor.userId);
     return this.prisma.$transaction(async (tx) => {
       const member = await this.lockTarget(tx, actor, membershipId);
-      if (!member.revokedAt) throw new BadRequestException({ message: 'Esta pessoa já tem acesso.', messageCode: 'AUTH_ACCESS_ALREADY_GRANTED' });
+      if (!member.revokedAt) throw new BadRequestException({ messageCode: 'AUTH_ACCESS_ALREADY_GRANTED' });
       await tx.householdMembership.update({ where: { id: membershipId }, data: { revokedAt: null, revokedById: null } });
       // If this becomes the household in use, open sessions must not move silently.
       if ((await this.currentMembership(tx, member.userId)) === membershipId) await this.endSessions(tx, member.userId);
@@ -100,9 +100,9 @@ export class MembersService {
   private async lockTarget(tx: Prisma.TransactionClient, actor: Actor, membershipId: string) {
     await tx.$queryRaw`SELECT id FROM household_memberships WHERE id = ${membershipId}::uuid AND "householdId" = ${actor.householdId}::uuid FOR UPDATE`;
     const member = await tx.householdMembership.findFirst({ where: { id: membershipId, householdId: actor.householdId } });
-    if (!member) throw new NotFoundException({ message: 'Membro não encontrado.', messageCode: 'AUTH_MEMBER_NOT_FOUND' });
+    if (!member) throw new NotFoundException({ messageCode: 'AUTH_MEMBER_NOT_FOUND' });
     if (member.userId === actor.userId || (await this.instance.isAdmin(member.userId))) {
-      throw new BadRequestException({ message: 'Não pode alterar o acesso do administrador da instância.', messageCode: 'AUTH_INSTANCE_ADMIN_ACCESS_LOCKED' });
+      throw new BadRequestException({ messageCode: 'AUTH_INSTANCE_ADMIN_ACCESS_LOCKED' });
     }
     return member;
   }
@@ -123,7 +123,7 @@ export class MembersService {
 
   private async assertAdmin(userId: string) {
     if (!(await this.instance.isAdmin(userId))) {
-      throw new ForbiddenException({ message: 'Apenas o administrador da instância pode gerir acessos.', messageCode: 'AUTH_ACCESS_ADMIN_ONLY' });
+      throw new ForbiddenException({ messageCode: 'AUTH_ACCESS_ADMIN_ONLY' });
     }
   }
 

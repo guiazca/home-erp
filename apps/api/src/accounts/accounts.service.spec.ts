@@ -164,9 +164,9 @@ describe('AccountsService opening balance and institution', () => {
 
   it('refuses to change the opening balance once there are movements', async () => {
     const { service, accountUpdate } = make(3, false);
-    await expect(service.update(HOUSEHOLD_A, ACCOUNT, { openingBalance: '250.00' })).rejects.toThrow(
-      /saldo inicial/,
-    );
+    await expect(service.update(HOUSEHOLD_A, ACCOUNT, { openingBalance: '250.00' })).rejects.toMatchObject({
+      response: { messageCode: 'ACCOUNT_OPENING_BALANCE_LOCKED' },
+    });
     expect(accountUpdate).not.toHaveBeenCalled();
   });
 

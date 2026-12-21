@@ -3,6 +3,7 @@
  * against a real PostgreSQL. Synthetic data only.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { NotFoundException } from '@nestjs/common';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -61,7 +62,7 @@ describe('a refund to the card', () => {
     const { cardStatementId } = await w.buy('200');
     expect((await w.credit('50')).cardStatementId).toBe(cardStatementId);
     expect(await w.statement(cardStatementId!)).toEqual({ total: '150.00', paid: '0.00', status: 'OPEN' });
-    await expect(w.pay('150.01', cardStatementId!)).rejects.toThrow(/excede/);
+    await expect(await refusalOf(w.pay('150.01', cardStatementId!))).toMatch(/excede/);
     await w.pay('150', cardStatementId!);
     expect(await w.statement(cardStatementId!)).toEqual({ total: '150.00', paid: '150.00', status: 'PAID' });
     expect(await w.debt()).toBe('0.000000');
@@ -250,7 +251,7 @@ describe('the order of recording never changes the result (decision C2-A)', () =
       ]);
       expect(await w.debt()).toBe('-35.000000');
       const next = (await cards.listStatements(w.h, w.card, { role: 'OWNER', personId: null }))[0]!;
-      await expect(w.pay('35.01', next.id)).rejects.toThrow(/excede/);
+      await expect(await refusalOf(w.pay('35.01', next.id))).toMatch(/excede/);
       await w.pay('35', next.id);
       expect((await w.chain())[1]).toEqual(['2026-12-20', '60.00', '35.00', '25.00', '0.00', '0.00', 'PAID']);
       expect(await w.debt()).toBe('0.000000');
@@ -295,9 +296,9 @@ describe('the order of recording never changes the result (decision C2-A)', () =
     const dec = await w.buy('80', '2026-12-04');
     await transactions.payCardStatement(w.h, { cardId: w.card, fromAccountId: w.bank, amount: '80', date: day('2026-12-30') });
     expect(await w.statement(dec.cardStatementId!)).toEqual({ total: '80.00', paid: '80.00', status: 'PAID' });
-    await expect(
+    await expect(await refusalOf(
       transactions.payCardStatement(w.h, { cardId: w.card, fromAccountId: w.bank, amount: '1', date: day('2026-12-30') }),
-    ).rejects.toThrow(/não tem valor em dívida/);
+    )).toMatch(/não tem valor em dívida/);
   });
 
   it('a card payment is neither income nor an expense', async () => {
@@ -339,7 +340,7 @@ describe('recording a refund from the card (decision C5-A)', () => {
     expect(first).toMatchObject({ linked: '15.000000', unidentified: '0.000000' });
     const second = await transactions.recordCardRefund(w.h, input(w, '30', { purchaseTransactionId: purchase.id }));
     expect(second).toMatchObject({ linked: '25.000000', unidentified: '5.000000' });
-    await expect(transactions.recordCardRefund(w.h, input(w, '1', { purchaseTransactionId: purchase.id }))).rejects.toThrow(/totalmente devolvida/);
+    await expect(await refusalOf(transactions.recordCardRefund(w.h, input(w, '1', { purchaseTransactionId: purchase.id })))).toMatch(/totalmente devolvida/);
     expect(await w.debt()).toBe('5.000000');
   });
 
@@ -350,8 +351,8 @@ describe('recording a refund from the card (decision C5-A)', () => {
     const results = await Promise.all([1, 2, 3].map(() => transactions.recordCardRefund(w.h, request)));
     expect(new Set(results.map((r) => r.id)).size).toBe(1);
     expect(await prisma.transaction.count({ where: { householdId: w.h, kind: 'INCOME' } })).toBe(1);
-    await expect(transactions.recordCardRefund(w.h, { ...request, amount: '11' })).rejects.toThrow(/dados diferentes/);
-    await expect(transactions.recordCardRefund(w.h, { ...request, purchaseTransactionId: undefined })).rejects.toThrow(/dados diferentes/);
+    await expect(await refusalOf(transactions.recordCardRefund(w.h, { ...request, amount: '11' }))).toMatch(/dados diferentes/);
+    await expect(await refusalOf(transactions.recordCardRefund(w.h, { ...request, purchaseTransactionId: undefined }))).toMatch(/dados diferentes/);
   });
 
   it('is all or nothing, and only accepts purchases of this card and household', async () => {
@@ -525,7 +526,7 @@ describe('reconciling a bank debit with money arriving on a card (decision C6-A)
 
   it('creates a statement payment, cancelling both originals', async () => {
     const w = await pairWorld('C6-PAIR');
-    await expect(pairing.pair(w.h, w.debit.id, w.creditTx.id)).rejects.toThrow(/Escolha a fatura/);
+    await expect(await refusalOf(pairing.pair(w.h, w.debit.id, w.creditTx.id))).toMatch(/Escolha a fatura/);
     const { transferId } = await pairing.pair(w.h, w.debit.id, w.creditTx.id, undefined, w.nov.cardStatementId);
     const payment = await prisma.transaction.findUniqueOrThrow({ where: { id: transferId }, include: { postings: true } });
     expect([payment.kind, payment.cardStatementId, payment.postings.filter((p) => p.categoryId).length]).toEqual(['CARD_PAYMENT', w.nov.cardStatementId, 0]);
@@ -537,7 +538,7 @@ describe('reconciling a bank debit with money arriving on a card (decision C6-A)
   it('refuses above the debt and changes nothing', async () => {
     const w = await pairWorld('C6-ABOVE', '120');
     const before = await w.chain();
-    await expect(pairing.pair(w.h, w.debit.id, w.creditTx.id, undefined, w.nov.cardStatementId)).rejects.toThrow(/excede/);
+    await expect(await refusalOf(pairing.pair(w.h, w.debit.id, w.creditTx.id, undefined, w.nov.cardStatementId))).toMatch(/excede/);
     expect(await w.chain()).toEqual(before);
     expect(await prisma.transaction.count({ where: { householdId: w.h, status: 'CANCELLED' } })).toBe(0);
   });
@@ -548,7 +549,7 @@ describe('reconciling a bank debit with money arriving on a card (decision C6-A)
     const foreign = await other.buy('100');
     await expect(pairing.pair(w.h, w.debit.id, w.creditTx.id, undefined, foreign.cardStatementId)).rejects.toBeInstanceOf(NotFoundException);
     const incoming = await transactions.createIncome(w.h, { accountId: w.bank, categoryId: w.incomeCategoryId, amount: '100', currency: 'EUR', date: day('2026-11-04'), description: 'Entrada' });
-    await expect(pairing.pair(w.h, w.nov.id, incoming.id)).rejects.toThrow(/sai de um cartão/);
+    await expect(await refusalOf(pairing.pair(w.h, w.nov.id, incoming.id))).toMatch(/sai de um cartão/);
     const { candidates } = await pairing.candidates(w.h, { role: 'OWNER', personId: null }, ...window);
     expect(candidates.some((c) => c.debit.transactionId === w.nov.id)).toBe(false);
   });
@@ -599,9 +600,9 @@ describe('a transfer never settles a card: it goes through a payment (decision C
       { fromAccountId: w.bank, amount: '10', currency: 'EUR' },
       { fromAccountId: brl, amount: '60', currency: 'BRL', receivedAmount: '10', receivedCurrency: 'EUR' },
     ]) {
-      await expect(
+      await expect(await refusalOf(
         transactions.createTransfer(w.h, { ...input, toAccountId: w.cardAccount, date: day('2026-11-25'), description: 't' }),
-      ).rejects.toThrow(/pagamento do cartão/);
+      )).toMatch(/pagamento do cartão/);
     }
     expect(await books(w)).toEqual(before);
     expect(await prisma.transaction.count({ where: { householdId: w.h, kind: 'TRANSFER' } })).toBe(0);
@@ -622,7 +623,7 @@ describe('a transfer never settles a card: it goes through a payment (decision C
     const w = await world('C9-EXCESS');
     const nov = await w.buy('100');
     await w.buy('80', '2026-12-04');
-    await expect(pay(w, '150')).rejects.toThrow(/confirme que o excedente/);
+    await expect(await refusalOf(pay(w, '150'))).toMatch(/confirme que o excedente/);
     await pay(w, '150', { allowExcess: true });
     expect((await w.chain()).map((r) => r.slice(1, 6))).toEqual([
       ['100.00', '150.00', '0.00', '0.00', '50.00'],
@@ -637,7 +638,7 @@ describe('a transfer never settles a card: it goes through a payment (decision C
     const w = await world('C9-OLDER');
     await w.buy('100');
     const dec = await w.buy('80', '2026-12-04');
-    await expect(pay(w, '90', { statementId: dec.cardStatementId, allowExcess: true })).rejects.toThrow(/fatura anterior/);
+    await expect(await refusalOf(pay(w, '90', { statementId: dec.cardStatementId, allowExcess: true }))).toMatch(/fatura anterior/);
     await pay(w, '80', { statementId: dec.cardStatementId });
     await coherent(w);
   });
@@ -645,7 +646,7 @@ describe('a transfer never settles a card: it goes through a payment (decision C
   it('in advance with nothing owed: placed on the last closed cycle, so later and late-recorded purchases use it', async () => {
     for (const purchaseFirst of [false, true]) {
       const w = await world('C9-ADVANCE');
-      await expect(pay(w, '70')).rejects.toThrow(/antecipado/);
+      await expect(await refusalOf(pay(w, '70'))).toMatch(/antecipado/);
       await pay(w, '70', { allowExcess: true });
       expect((await w.chain())[0]!.slice(0, 6)).toEqual(['2026-11-20', '0.00', '70.00', '0.00', '0.00', '70.00']);
       // One purchase of the cycle already closed, imported late, and one of the open cycle.
@@ -679,7 +680,7 @@ describe('a transfer never settles a card: it goes through a payment (decision C
     const results = await Promise.all([1, 2, 3].map(() => pay(w, '90', input)));
     expect(new Set(results.map((r) => r.id)).size).toBe(1);
     expect(await prisma.transaction.count({ where: { householdId: w.h, kind: 'CARD_PAYMENT' } })).toBe(1);
-    await expect(pay(w, '91', input)).rejects.toThrow(/dados diferentes/);
+    await expect(await refusalOf(pay(w, '91', input))).toMatch(/dados diferentes/);
   });
 
   it('reports are the same before and after paying, in full, in part, in advance or above', async () => {
@@ -829,7 +830,7 @@ describe('card payments in imports and reconciliation (decision C9)', () => {
       credit: (await w.credit(amount, '2026-11-25')).id,
     });
     const first = await sides('60');
-    await expect(pairing.pair(w.h, first.debit, first.credit, undefined, cardStatementId)).rejects.toThrow(/excedente/);
+    await expect(await refusalOf(pairing.pair(w.h, first.debit, first.credit, undefined, cardStatementId))).toMatch(/excedente/);
     await pairing.pair(w.h, first.debit, first.credit, undefined, cardStatementId, true);
     const second = await sides('15');
     await pairing.pair(w.h, second.debit, second.credit, undefined, undefined, true);

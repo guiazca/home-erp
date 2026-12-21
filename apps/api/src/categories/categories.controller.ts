@@ -61,7 +61,7 @@ export class CategoriesService {
       const parent = await this.prisma.category.findFirst({
         where: { id: input.parentId, householdId },
       });
-      if (!parent) throw new NotFoundException({ message: 'Categoria-mãe não encontrada.', messageCode: 'CATEGORY_PARENT_NOT_FOUND' });
+      if (!parent) throw new NotFoundException({ messageCode: 'CATEGORY_PARENT_NOT_FOUND' });
     }
     return this.prisma.$transaction(async (tx) => {
       const category = await tx.category.create({
@@ -84,7 +84,7 @@ export class CategoriesService {
       // NO KEY UPDATE does not hold up movements being filed under the category.
       await tx.$queryRaw`SELECT id FROM categories WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
       const existing = await tx.category.findFirst({ where: { id, householdId } });
-      if (!existing) throw new NotFoundException({ message: 'Categoria não encontrada.', messageCode: 'CATEGORY_NOT_FOUND' });
+      if (!existing) throw new NotFoundException({ messageCode: 'CATEGORY_NOT_FOUND' });
       const updated = await tx.category.update({ where: { id }, data: input });
       const toggled = input.isArchived !== undefined && input.isArchived !== existing.isArchived;
       await this.audit(

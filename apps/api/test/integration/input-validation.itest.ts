@@ -3,6 +3,7 @@
  * PostgreSQL. Synthetic data only.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalText } from './refusal-text';
 import { BadRequestException } from '@nestjs/common';
 import { connect, makeHousehold } from './helpers';
 import { BillsService } from '../../src/bills/bills.service';
@@ -74,7 +75,7 @@ async function refused(householdId: string, attempt: () => Promise<unknown>, mes
     (e: unknown) => e,
   );
   expect(error).toBeInstanceOf(BadRequestException);
-  if (message) expect((error as Error).message).toMatch(message);
+  if (message) expect(refusalText(error)).toMatch(message);
   expect(await counts(householdId)).toEqual(before);
 }
 

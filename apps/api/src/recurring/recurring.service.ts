@@ -41,7 +41,7 @@ export class RecurringService {
       where: { id: ruleId, householdId, ...visibleRulesWhere(hidden) },
       select: { id: true },
     });
-    if (!rule) throw new NotFoundException({ message: 'Recorrência não encontrada.', messageCode: 'RECURRING_NOT_FOUND' });
+    if (!rule) throw new NotFoundException({ messageCode: 'RECURRING_NOT_FOUND' });
   }
 
   /** Cobrança visível se a recorrência a que pertence for visível. */
@@ -50,7 +50,7 @@ export class RecurringService {
       where: { id: chargeId, rule: { householdId } },
       select: { ruleId: true },
     });
-    if (!charge) throw new NotFoundException({ message: 'Cobrança não encontrada.', messageCode: 'RECURRING_CHARGE_NOT_FOUND' });
+    if (!charge) throw new NotFoundException({ messageCode: 'RECURRING_CHARGE_NOT_FOUND' });
     await this.assertRuleVisible(householdId, charge.ruleId, viewer);
   }
 
@@ -171,7 +171,7 @@ export class RecurringService {
       const category = await this.prisma.category.findFirst({
         where: { id: input.categoryId, householdId },
       });
-      if (!category) throw new NotFoundException({ message: 'Categoria não encontrada.', messageCode: 'RECURRING_CATEGORY_NOT_FOUND' });
+      if (!category) throw new NotFoundException({ messageCode: 'RECURRING_CATEGORY_NOT_FOUND' });
     }
 
     if (input.accountId) {
@@ -179,7 +179,7 @@ export class RecurringService {
         where: { id: input.accountId, householdId },
         select: { id: true },
       });
-      if (!account) throw new NotFoundException({ message: 'Conta não encontrada.', messageCode: 'RECURRING_ACCOUNT_NOT_FOUND' });
+      if (!account) throw new NotFoundException({ messageCode: 'RECURRING_ACCOUNT_NOT_FOUND' });
     }
 
     if (input.expectedAmount) assertCurrencyPrecision(input.expectedAmount, input.currency, 'expectedAmount');
@@ -188,7 +188,7 @@ export class RecurringService {
 
     // Stored as it is compared: spaces around it never make a second rule (CON-002).
     const name = input.name.trim();
-    if (!name) throw new BadRequestException({ message: 'Indique um nome.', messageCode: 'RECURRING_NAME_REQUIRED' });
+    if (!name) throw new BadRequestException({ messageCode: 'RECURRING_NAME_REQUIRED' });
 
     const ruleId = newId();
     // One transaction: two identical requests take turns, and a rule never
@@ -235,7 +235,7 @@ export class RecurringService {
       where: { id: contractId, householdId },
       select: { currency: true },
     });
-    if (!contract) throw new NotFoundException({ message: 'Contrato não encontrado.', messageCode: 'RECURRING_CONTRACT_NOT_FOUND' });
+    if (!contract) throw new NotFoundException({ messageCode: 'RECURRING_CONTRACT_NOT_FOUND' });
     if (contract.currency !== currency.toUpperCase()) {
       throw new BadRequestException({ message: `A recorrência tem de usar a moeda do contrato (${contract.currency}).`, messageCode: 'RECURRING_CURRENCY_MISMATCH', messageParams: { currency: contract.currency } });
     }
@@ -247,7 +247,7 @@ export class RecurringService {
       SELECT currency::text AS currency FROM contracts
       WHERE id = ${contractId}::uuid AND "householdId" = ${householdId}::uuid FOR SHARE`;
     if (!locked || locked.currency !== currency.toUpperCase()) {
-      throw new BadRequestException({ message: 'O contrato foi alterado entretanto. Atualize e tente de novo.', messageCode: 'RECURRING_CONTRACT_CHANGED_CONCURRENTLY' });
+      throw new BadRequestException({ messageCode: 'RECURRING_CONTRACT_CHANGED_CONCURRENTLY' });
     }
   }
 
@@ -263,7 +263,7 @@ export class RecurringService {
   private async lockRule(tx: Prisma.TransactionClient, householdId: string, id: string): Promise<RecurringRule> {
     await tx.$queryRaw`SELECT id FROM recurring_rules WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
     const rule = await tx.recurringRule.findFirst({ where: { id, householdId } });
-    if (!rule) throw new NotFoundException({ message: 'Recorrência não encontrada.', messageCode: 'RECURRING_NOT_FOUND' });
+    if (!rule) throw new NotFoundException({ messageCode: 'RECURRING_NOT_FOUND' });
     return rule;
   }
 
@@ -287,7 +287,7 @@ export class RecurringService {
       select: { id: true },
     });
     if (dup) {
-      throw new ConflictException({ message: 'Já existe uma recorrência ativa com o mesmo nome, frequência, moeda e conta.', messageCode: 'RECURRING_DUPLICATE_ACTIVE' });
+      throw new ConflictException({ messageCode: 'RECURRING_DUPLICATE_ACTIVE' });
     }
   }
 
@@ -321,15 +321,15 @@ export class RecurringService {
     actorId?: string,
   ) {
     const rule = await this.prisma.recurringRule.findFirst({ where: { id, householdId } });
-    if (!rule) throw new NotFoundException({ message: 'Recorrência não encontrada.', messageCode: 'RECURRING_NOT_FOUND' });
+    if (!rule) throw new NotFoundException({ messageCode: 'RECURRING_NOT_FOUND' });
 
     if (input.categoryId) {
       const c = await this.prisma.category.findFirst({ where: { id: input.categoryId, householdId }, select: { id: true } });
-      if (!c) throw new NotFoundException({ message: 'Categoria não encontrada.', messageCode: 'RECURRING_CATEGORY_NOT_FOUND' });
+      if (!c) throw new NotFoundException({ messageCode: 'RECURRING_CATEGORY_NOT_FOUND' });
     }
     if (input.accountId) {
       const a = await this.prisma.financialAccount.findFirst({ where: { id: input.accountId, householdId }, select: { id: true } });
-      if (!a) throw new NotFoundException({ message: 'Conta não encontrada.', messageCode: 'RECURRING_ACCOUNT_NOT_FOUND' });
+      if (!a) throw new NotFoundException({ messageCode: 'RECURRING_ACCOUNT_NOT_FOUND' });
     }
 
     if (input.contractId) await this.assertContract(householdId, input.contractId, rule.currency);
@@ -456,16 +456,16 @@ export class RecurringService {
    */
   async dismissCharge(householdId: string, chargeId: string, reason: string, actorId?: string) {
     const why = reason.trim();
-    if (!why) throw new BadRequestException({ message: 'Indique o motivo.', messageCode: 'RECURRING_REASON_REQUIRED' });
+    if (!why) throw new BadRequestException({ messageCode: 'RECURRING_REASON_REQUIRED' });
     const charge = await this.prisma.expectedCharge.findFirst({ where: { id: chargeId, rule: { householdId } }, select: { ruleId: true, dueDate: true } });
-    if (!charge) throw new NotFoundException({ message: 'Cobrança esperada não encontrada.', messageCode: 'RECURRING_EXPECTED_CHARGE_NOT_FOUND' });
+    if (!charge) throw new NotFoundException({ messageCode: 'RECURRING_EXPECTED_CHARGE_NOT_FOUND' });
     return this.prisma.$transaction(async (tx) => {
       // Conditional: a payment matched at the same moment wins or loses whole.
       const { count } = await tx.expectedCharge.updateMany({
         where: { id: chargeId, rule: { householdId }, status: { in: ['EXPECTED', 'MISSING'] } },
         data: { status: 'DISMISSED', dismissedAt: new Date(), dismissedById: actorId, dismissReason: why },
       });
-      if (count !== 1) throw new ConflictException({ message: 'Esta cobrança já foi liquidada ou descartada.', messageCode: 'RECURRING_CHARGE_ALREADY_SETTLED' });
+      if (count !== 1) throw new ConflictException({ messageCode: 'RECURRING_CHARGE_ALREADY_SETTLED' });
       await closeMissingAlert(tx, householdId, chargeId, `Cobrança descartada: ${why}`);
       await tx.auditEvent.create({
         data: {
@@ -692,26 +692,26 @@ export class RecurringService {
         where: { id: chargeId, rule: { householdId } },
         select: { id: true },
       });
-      if (!found) throw new NotFoundException({ message: 'Cobrança esperada não encontrada.', messageCode: 'RECURRING_EXPECTED_CHARGE_NOT_FOUND' });
+      if (!found) throw new NotFoundException({ messageCode: 'RECURRING_EXPECTED_CHARGE_NOT_FOUND' });
 
       const transaction = await tx.transaction.findFirst({
         where: { id: transactionId, householdId },
         include: { postings: { where: { categoryId: { not: null } } } },
       });
-      if (!transaction) throw new NotFoundException({ message: 'Transação não encontrada.', messageCode: 'RECURRING_TRANSACTION_NOT_FOUND' });
+      if (!transaction) throw new NotFoundException({ messageCode: 'RECURRING_TRANSACTION_NOT_FOUND' });
 
       const line = transaction.postings[0];
       if (transaction.status === 'CANCELLED' || (transaction.kind !== 'EXPENSE' && transaction.kind !== 'INCOME') || !line) {
-        throw new BadRequestException({ message: 'Só uma despesa ou receita ativa pode liquidar uma cobrança.', messageCode: 'RECURRING_SETTLE_ONLY_ACTIVE_EXPENSE_INCOME' });
+        throw new BadRequestException({ messageCode: 'RECURRING_SETTLE_ONLY_ACTIVE_EXPENSE_INCOME' });
       }
-      if (transaction.expectedChargeId) throw new BadRequestException({ message: 'Esta transação já está ligada a outra cobrança.', messageCode: 'RECURRING_TRANSACTION_ALREADY_LINKED' });
+      if (transaction.expectedChargeId) throw new BadRequestException({ messageCode: 'RECURRING_TRANSACTION_ALREADY_LINKED' });
 
       // Conditional: two matches of the same charge cannot both succeed.
       const { count } = await tx.expectedCharge.updateMany({
         where: { id: chargeId, rule: { householdId }, status: { in: ['EXPECTED', 'MISSING'] } },
         data: { status: 'MATCHED' },
       });
-      if (count !== 1) throw new ConflictException({ message: 'Esta cobrança já foi liquidada ou descartada.', messageCode: 'RECURRING_CHARGE_ALREADY_SETTLED' });
+      if (count !== 1) throw new ConflictException({ messageCode: 'RECURRING_CHARGE_ALREADY_SETTLED' });
 
       // Read after the write: the row cannot change until commit. A refusal below
       // rolls the status back.

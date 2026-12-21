@@ -3,6 +3,7 @@
  * a real PostgreSQL. Synthetic data only.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 import { RefundsService } from '../../src/refunds/refunds.service';
 import { ContractAuditService } from '../../src/contracts/contract-audit.service';
@@ -200,12 +201,12 @@ describe('bill reduced or owed again (decision C7-C)', () => {
   it('can be split, never above what is pending, and revoked with a reason', async () => {
     const w = await returned('C7-SPLIT');
     const { id } = await adjustments.create(w.h, w.billId, { kind: 'REDUCTION', amount: '5' });
-    await expect(adjustments.create(w.h, w.billId, { kind: 'REOPENED', amount: '15.01' })).rejects.toThrow(/excede/);
+    await expect(await refusalOf(adjustments.create(w.h, w.billId, { kind: 'REOPENED', amount: '15.01' }))).toMatch(/excede/);
     await adjustments.create(w.h, w.billId, { kind: 'REOPENED', amount: '10' });
     expect(state(await adjustments.detail(w.h, w.billId))).toEqual(['50.00', '45.00', '35.00', '10.00', '5.00']);
-    await expect(adjustments.revoke(w.h, w.billId, id, ' ')).rejects.toThrow(/motivo/);
+    await expect(await refusalOf(adjustments.revoke(w.h, w.billId, id, ' '))).toMatch(/motivo/);
     await adjustments.revoke(w.h, w.billId, id, 'engano');
-    await expect(adjustments.revoke(w.h, w.billId, id, 'outra vez')).rejects.toThrow(/já foi anulada/);
+    await expect(await refusalOf(adjustments.revoke(w.h, w.billId, id, 'outra vez'))).toMatch(/já foi anulada/);
     expect(state(await adjustments.detail(w.h, w.billId))).toEqual(['50.00', '50.00', '40.00', '10.00', '10.00']);
     expect(await prisma.billAdjustment.count({ where: { billId: w.billId } })).toBe(2);
     expect(await prisma.auditEvent.count({ where: { householdId: w.h, action: { startsWith: 'bill.adjustment' } } })).toBe(3);
@@ -270,10 +271,10 @@ describe('bill reduced or owed again (decision C7-C)', () => {
   it('another household can neither read nor decide', async () => {
     const w = await returned('C7-ISO');
     const other = await returned('C7-ISO-B');
-    await expect(adjustments.detail(other.h, w.billId)).rejects.toThrow(/não encontrada/);
-    await expect(adjustments.create(other.h, w.billId, { kind: 'REOPENED', amount: '1' })).rejects.toThrow(/não encontrada/);
+    await expect(await refusalOf(adjustments.detail(other.h, w.billId))).toMatch(/não encontrada/);
+    await expect(await refusalOf(adjustments.create(other.h, w.billId, { kind: 'REOPENED', amount: '1' }))).toMatch(/não encontrada/);
     const { id } = await adjustments.create(w.h, w.billId, { kind: 'REOPENED', amount: '1' });
-    await expect(adjustments.revoke(other.h, w.billId, id, 'x')).rejects.toThrow(/não encontrada/);
-    await expect(adjustments.revoke(other.h, other.billId, id, 'x')).rejects.toThrow(/não encontrada/);
+    await expect(await refusalOf(adjustments.revoke(other.h, w.billId, id, 'x'))).toMatch(/não encontrada/);
+    await expect(await refusalOf(adjustments.revoke(other.h, other.billId, id, 'x'))).toMatch(/não encontrada/);
   });
 });

@@ -1,5 +1,6 @@
 /** Decisions D13 (dated contract prices), D14 (one source of commitments) and D17 (credits and discarded charges). Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
@@ -79,11 +80,11 @@ describe('contract prices are dated (D13)', () => {
 
   it('a past date must be confirmed, never goes before the latest version, and a correction keeps what it replaced', async () => {
     const w = await priced('D13-PAST');
-    await expect(contracts.update(w.h, w.contractId, { contractedAmount: '42', priceEffectiveFrom: '2026-09-01' })).rejects.toThrow(/Confirme/);
+    await expect(await refusalOf(contracts.update(w.h, w.contractId, { contractedAmount: '42', priceEffectiveFrom: '2026-09-01' }))).toMatch(/Confirme/);
     expect(await w.versions()).toHaveLength(1);
     await contracts.update(w.h, w.contractId, { contractedAmount: '42', priceEffectiveFrom: '2026-09-01', confirmPastPrice: true });
     expect(await w.billed(w.september)).toEqual(['42.000000', ['CONTRACT_MISMATCH']]);
-    await expect(contracts.update(w.h, w.contractId, { contractedAmount: '43', priceEffectiveFrom: '2026-08-01', confirmPastPrice: true })).rejects.toThrow(/não pode começar antes/);
+    await expect(await refusalOf(contracts.update(w.h, w.contractId, { contractedAmount: '43', priceEffectiveFrom: '2026-08-01', confirmPastPrice: true }))).toMatch(/não pode começar antes/);
     await expect(contracts.update(w.h, w.contractId, { contractedAmount: '43', priceEffectiveFrom: '2025-12-01', confirmPastPrice: true })).rejects.toBeInstanceOf(BadRequestException);
     await contracts.update(w.h, w.contractId, { contractedAmount: '40', priceEffectiveFrom: '2026-09-01', confirmPastPrice: true });
     expect(await w.versions()).toEqual([['2026-01-01', '40.000000', false], ['2026-09-01', '42.000000', true], ['2026-09-01', '40.000000', false]]);
@@ -122,7 +123,7 @@ describe('a negative bill is a credit, never income (D17)', () => {
     expect((await reports.monthly(w.h, day('2026-11-15'), { role: 'OWNER', personId: null })).income).toBe('0.000000');
     expect(await audit.auditBill(w.h, credit, true)).toMatchObject({ status: 'NOT_COMPARABLE', findings: [] });
     const spend = await transactions.createExpense(w.h, { accountId: w.bank, categoryId: w.expenseCategoryId, amount: '15', currency: 'EUR', date: day('2026-11-05'), description: 'x' });
-    await expect(audit.linkPayment(w.h, credit, spend.id)).rejects.toThrow(/crédito do fornecedor/);
+    await expect(await refusalOf(audit.linkPayment(w.h, credit, spend.id))).toMatch(/crédito do fornecedor/);
     expect(await prisma.transaction.count({ where: { householdId: w.h, kind: 'INCOME' } })).toBe(0);
   });
 });
@@ -139,7 +140,7 @@ describe('a charge that will not arrive can be discarded (D17)', () => {
     const w = await ruled('D17-DISMISS');
     const later = plus(w.first.dueDate, 20);
     await recurring.detectMissingCharges(w.h, later);
-    await expect(recurring.dismissCharge(w.h, w.first.id, '  ')).rejects.toThrow(/motivo/);
+    await expect(await refusalOf(recurring.dismissCharge(w.h, w.first.id, '  '))).toMatch(/motivo/);
     const actor = newId();
     await recurring.dismissCharge(w.h, w.first.id, 'contrato cancelado', actor);
     expect(await prisma.expectedCharge.findUniqueOrThrow({ where: { id: w.first.id } })).toMatchObject({ status: 'DISMISSED', dismissReason: 'contrato cancelado', dismissedById: actor });

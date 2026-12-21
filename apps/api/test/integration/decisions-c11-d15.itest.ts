@@ -1,5 +1,6 @@
 /** Decisions C11 (no transfer out of a card) and D15 (transfer fees are spending). Synthetic data only. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 import { ReportsService } from '../../src/reports/reports.service';
 import { ExchangeRatesService } from '../../src/exchange-rates/exchange-rates.service';
@@ -44,9 +45,9 @@ describe('money never leaves a credit card by a transfer (C11)', () => {
     const bare = newId();
     await prisma.financialAccount.create({ data: { id: bare, householdId: w.h, name: 'Cartão antigo', kind: 'LIABILITY', type: 'CREDIT_CARD', currency: 'EUR', openingBalance: 0, openingBalanceDate: day('2026-01-01') } });
     for (const source of [cardAccount, bare]) {
-      await expect(
+      await expect(await refusalOf(
         transactions.createTransfer(w.h, { fromAccountId: source, toAccountId: w.to, amount: '10', currency: 'EUR', date: day('2026-11-10'), description: 'adiantamento' }),
-      ).rejects.toThrow(/partir de um cartão de crédito/);
+      )).toMatch(/partir de um cartão de crédito/);
     }
     expect(await prisma.transaction.count({ where: { householdId: w.h } })).toBe(0);
   });

@@ -2,6 +2,7 @@
  * Benefit card rules (ADR-0017) against a real PostgreSQL. Synthetic data only.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 import { BenefitCardsService } from '../../src/benefit-cards/benefit-cards.service';
 import { DashboardService } from '../../src/dashboard/dashboard.controller';
@@ -50,12 +51,12 @@ describe('a self-funded top-up is a transfer in one currency (DOM-012, ADR-0017 
     const eur = await account(h, 'EUR');
     const card = await mealCard(h, 'BRL');
     const before = await balances(h);
-    await expect(
+    await expect(await refusalOf(
       transactions.createTransfer(h, {
         fromAccountId: eur, toAccountId: card, amount: '5', currency: 'EUR',
         receivedAmount: '30', receivedCurrency: 'BRL', date: day('2026-11-20'), description: 'EUR para BRL',
       }),
-    ).rejects.toThrow(/mesma moeda/);
+    )).toMatch(/mesma moeda/);
     expect(await balances(h)).toEqual(before);
     expect(await prisma.transaction.count({ where: { householdId: h } })).toBe(0);
   });

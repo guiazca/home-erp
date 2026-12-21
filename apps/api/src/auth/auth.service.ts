@@ -89,7 +89,7 @@ export class AuthService {
     const email = input.email.trim().toLowerCase();
 
     if (input.password.length < MIN_PASSWORD_LENGTH) {
-      throw new ConflictException({ message: 'A palavra-passe tem de ter pelo menos 12 caracteres.', messageCode: 'AUTH_PASSWORD_TOO_SHORT_LITERAL' });
+      throw new ConflictException({ messageCode: 'AUTH_PASSWORD_TOO_SHORT_LITERAL' });
     }
 
     // Counted before anything is awaited: with an invitation as a guess at a
@@ -128,7 +128,7 @@ export class AuthService {
       // Numa aplicação familiar o registo é fechado; aqui é seguro ser
       // explícito. O login continua a não revelar existência de conta.
       if (await tx.user.findUnique({ where: { email }, select: { id: true } })) {
-        throw new ConflictException({ message: 'Já existe uma conta com este email.', messageCode: 'AUTH_EMAIL_TAKEN' });
+        throw new ConflictException({ messageCode: 'AUTH_EMAIL_TAKEN' });
       }
 
       await tx.user.create({
@@ -226,7 +226,7 @@ export class AuthService {
     // about which e-mail addresses have accounts.
     const invite = await this.invites.claim(tx, input.inviteToken, email, userId);
     if (await tx.user.findUnique({ where: { email }, select: { id: true } })) {
-      throw new ConflictException({ message: 'Já existe uma conta com este email.', messageCode: 'AUTH_EMAIL_TAKEN' });
+      throw new ConflictException({ messageCode: 'AUTH_EMAIL_TAKEN' });
     }
     await tx.user.create({
       data: { id: userId, email, passwordHash, displayName: input.displayName, hashVersion: CURRENT_HASH_VERSION },
@@ -234,7 +234,7 @@ export class AuthService {
     // Reuse the person without login the invitation points at, with all its history.
     let personId = invite.personId;
     if (personId && (await tx.householdMembership.count({ where: { personId } })) > 0) {
-      throw new ConflictException({ message: 'Essa pessoa já tem acesso à aplicação.', messageCode: 'AUTH_PERSON_ALREADY_HAS_ACCESS' });
+      throw new ConflictException({ messageCode: 'AUTH_PERSON_ALREADY_HAS_ACCESS' });
     }
     if (!personId) {
       personId = newId();
@@ -273,12 +273,12 @@ export class AuthService {
 
     if (!user || !valid || !user.isActive) {
       // Mensagem única. Nunca "email não existe" ou "password errada".
-      throw new UnauthorizedException({ message: 'Credenciais inválidas.', messageCode: 'AUTH_INVALID_CREDENTIALS' });
+      throw new UnauthorizedException({ messageCode: 'AUTH_INVALID_CREDENTIALS' });
     }
 
     const membership = user.memberships[0];
     if (!membership) {
-      throw new UnauthorizedException({ message: 'Credenciais inválidas.', messageCode: 'AUTH_INVALID_CREDENTIALS' });
+      throw new UnauthorizedException({ messageCode: 'AUTH_INVALID_CREDENTIALS' });
     }
     await attempt.succeeded();
 
@@ -299,7 +299,7 @@ export class AuthService {
         select: { passwordHash: true, isActive: true, memberships: ACTIVE_MEMBERSHIP },
       });
       if (!current || !current.isActive || current.passwordHash !== user.passwordHash || current.memberships.length === 0) {
-        throw new UnauthorizedException({ message: 'Credenciais inválidas.', messageCode: 'AUTH_INVALID_CREDENTIALS' });
+        throw new UnauthorizedException({ messageCode: 'AUTH_INVALID_CREDENTIALS' });
       }
       if (rehashed) {
         await tx.user.update({ where: { id: user.id }, data: { passwordHash: rehashed, hashVersion: CURRENT_HASH_VERSION } });
@@ -407,7 +407,7 @@ export class AuthService {
     } catch {
       // Logged without the database error: it can carry query values.
       this.logger.error(JSON.stringify({ msg: 'session_revoke_failed', sessionId }));
-      throw new ServiceUnavailableException({ message: 'Não foi possível terminar a sessão. Tente novamente.', messageCode: 'AUTH_LOGOUT_FAILED' });
+      throw new ServiceUnavailableException({ messageCode: 'AUTH_LOGOUT_FAILED' });
     }
   }
 
