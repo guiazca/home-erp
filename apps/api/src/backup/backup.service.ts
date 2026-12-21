@@ -73,8 +73,7 @@ export class BackupService {
       throw new BadGatewayException({ messageCode: 'BACKUP_SERVICE_BAD_RESPONSE' });
     }
     if (!res.ok) {
-      const msg = (data as { message?: string } | null)?.message ?? 'O serviço de backup recusou o pedido.';
-      throw new HttpException(msg, res.status === 401 ? 502 : res.status);
+      throw new HttpException({ messageCode: 'BACKUP_SERVICE_REFUSED' }, res.status === 401 ? 502 : res.status);
     }
     return data as T;
   }
