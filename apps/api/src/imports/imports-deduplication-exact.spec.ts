@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { duplicateRule, type FileLine, type StandingCopy } from './duplicate-rule';
+import { reasonText } from './reason';
 
 /**
  * TRC-013 (D9): New behavior for exact duplicates
@@ -48,7 +49,7 @@ describe('TRC-013 (D9): Exact duplicate handling', () => {
         const judge = duplicateRule(file, existing);
         const result = judge('a');
 
-        expect(result.duplicate?.reason).toContain('idêntico já importado');
+        expect(reasonText(result.duplicate!.reason)).toContain('idêntico já importado');
       });
 
       it('prevents duplicate when reimporting the same file after navigation', () => {

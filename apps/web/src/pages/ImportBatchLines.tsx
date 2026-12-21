@@ -4,13 +4,14 @@ import { api, type PreviewRecord } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { useCursorPaging } from '../lib/use-cursor-paging';
 import { Alert } from '../ui';
+import { reasonText, type Reason } from '../lib/problem-text';
 
 type PastLine = PreviewRecord & {
   destination: {
     imported: boolean;
     transaction: { id: string; status: string } | null;
     /** Why the last confirmation did not import the line; null when none was stored. */
-    refusal?: { kind: 'REFUSED' | 'SKIPPED'; reason: string | null } | null;
+    refusal?: { kind: 'REFUSED' | 'SKIPPED'; reason: Reason | null } | null;
   };
 };
 interface PastBatch {
@@ -23,7 +24,7 @@ const destinationText = ({ imported, transaction, refusal }: PastLine['destinati
   if (!imported) {
     if (!refusal) return 'Não importada';
     const label = refusal.kind === 'REFUSED' ? 'Recusada' : 'Ignorada';
-    return refusal.reason ? `${label}: ${refusal.reason}` : label;
+    return refusal.reason ? `${label}: ${reasonText(refusal.reason)}` : label;
   }
   if (!transaction) return 'Importada; não há lançamento associado a esta linha';
   const state = transaction.status === 'CANCELLED' ? 'anulado' : 'não anulado';

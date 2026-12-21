@@ -119,7 +119,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
         const next = { ...current };
         for (const e of result.errors ?? []) {
           const line = preview!.records.find((r) => r.id === e.recordId);
-          const kind = refusalKind(e.message);
+          const kind = refusalKind(e.reason.code);
           if (line && kind) {
             const key = sameLineKey(card.id, line);
             next[key] = { ...next[key], [kind]: e.message };
@@ -173,7 +173,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
       <BenefitImportDone
         imported={confirm.data.imported}
         notImported={notImported}
-        canRetry={(confirm.data.errors ?? []).some((e) => refusalKind(e.message))}
+        canRetry={(confirm.data.errors ?? []).some((e) => refusalKind(e.reason.code))}
         onRetry={() => {
           analyse.reset();
           confirm.reset();

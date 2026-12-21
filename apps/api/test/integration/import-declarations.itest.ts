@@ -102,7 +102,7 @@ describe('"not that recorded movement" never overrides an imported line (TRC-006
       expect(results.map((r) => r.imported).sort()).toEqual([0, 1]);
       // TRC-013 (D9): exact duplicates are silently discarded to skippedLines, not errors
       expect(results.flatMap((r) => r.skippedLines)).toHaveLength(1);
-      expect(results.flatMap((r) => r.skippedLines)[0]!.reason).toMatch(/já foi importada/);
+      expect(results.flatMap((r) => r.skippedLines)[0]!.reason).toEqual({ code: 'IMPORT_REASON_ALREADY_IMPORTED' });
       expect(await overrides(W.householdId)).toBe(1);
     }
   });

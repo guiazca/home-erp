@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { ColumnMapping } from './csv-parser';
 import { refusalMessage } from '../http/error-catalog';
 import { ImportsService } from './imports.service';
+import { reasonText, type Reason } from './reason';
 
 /**
  * Corpus of the QA-001 reader cases, driven through createBatch so it covers
@@ -20,7 +21,7 @@ interface Stored {
 interface Skipped {
   lineNumber: number;
   outcome: 'HEADER' | 'IGNORED' | 'REFUSED' | 'CONTINUATION';
-  reason: string;
+  reason: Reason;
   text: string;
 }
 
@@ -40,19 +41,19 @@ async function load(content: string, mapping: Partial<ColumnMapping> = {}, curre
   const service = new ImportsService(prisma as never, {} as never, { put, delete: vi.fn() } as never, {} as never, {} as never);
   // The preview is not under test: every stored record is echoed with its errors.
   vi.spyOn(service as unknown as { buildPreview: (...args: unknown[]) => Promise<unknown> }, 'buildPreview').mockImplementation(((...args: unknown[]) =>
-    Promise.resolve((args[3] as Array<{ lineNumber: number; errors: string[] }>).map((r) => ({ ...r, verdict: 'NEW' })))));
+    Promise.resolve((args[3] as Array<{ lineNumber: number; errors: Reason[] }>).map((r) => ({ ...r, verdict: 'NEW' })))));
   const result = (await service.createBatch('h1', {
     accountId: 'acc1',
     filename: 'x.csv',
     content,
     mapping: { date: 'date', description: 'description', amount: 'amount', decimalSeparator: '.', ...mapping },
   })) as unknown as {
-    records: Array<{ lineNumber: number; errors: string[] }>;
-    warnings: string[];
+    records: Array<{ lineNumber: number; errors: Reason[] }>;
+    warnings: Reason[];
     physicalLines: number;
     skippedLines: Skipped[];
   };
-  const errorsOf = (line: number) => result.records.find((r) => r.lineNumber === line)?.errors ?? [];
+  const errorsOf = (line: number) => (result.records.find((r) => r.lineNumber === line)?.errors ?? []).map(reasonText);
   // What the person gets: a line with errors must never be confirmable.
   const rows = stored.map((s) => ({
     line: s.lineNumber,
@@ -72,7 +73,7 @@ function expectClosed(r: Awaited<ReturnType<typeof load>>, physicalLines: number
   const all = [...r.stored.map((s) => s.lineNumber), ...r.result.skippedLines.map((s) => s.lineNumber)];
   expect(r.result.physicalLines).toBe(physicalLines);
   expect(all.sort((a, b) => a - b)).toEqual(Array.from({ length: physicalLines }, (_, i) => i + 1));
-  expect(r.result.skippedLines.every((s) => s.reason.length > 0)).toBe(true);
+  expect(r.result.skippedLines.every((s) => s.reason.code.length > 0)).toBe(true);
 }
 
 const H = 'date;description;amount';

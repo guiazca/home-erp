@@ -1,4 +1,5 @@
 import { isBlankRecord, type CsvRecord, type ParsedRow } from './csv-parser';
+import { reason, type Reason } from './reason';
 
 /**
  * Every physical line of the file is either a record (imported or refused with
@@ -8,13 +9,13 @@ export type LineOutcome = 'HEADER' | 'IGNORED' | 'REFUSED' | 'CONTINUATION';
 
 export interface LineNote {
   outcome: 'IGNORED' | 'REFUSED';
-  reason: string;
+  reason: Reason;
 }
 
 export interface SkippedLine {
   lineNumber: number;
   outcome: LineOutcome;
-  reason: string;
+  reason: Reason;
   text: string;
 }
 
@@ -34,29 +35,32 @@ export function skippedLines(
     const row = byLine.get(record.lineNumber);
     return record.lines.flatMap((text, offset): SkippedLine[] => {
       const lineNumber = record.lineNumber + offset;
-      const line = (outcome: LineOutcome, reason: string) => [{ lineNumber, outcome, reason, text }];
+      const line = (outcome: LineOutcome, why: Reason) => [{ lineNumber, outcome, reason: why, text }];
       if (row) {
         if (offset === 0) return [];
         return row.refusal
-          ? line('REFUSED', `Faz parte do registo recusado na linha ${record.lineNumber}.`)
-          : line('CONTINUATION', `Continuação do registo da linha ${record.lineNumber} (campo entre aspas).`);
+          ? line('REFUSED', reason('IMPORT_REASON_PART_OF_REFUSED_RECORD', { line: record.lineNumber }))
+          : line('CONTINUATION', reason('IMPORT_REASON_QUOTED_CONTINUATION', { line: record.lineNumber }));
       }
-      if (record.lineNumber === headerLine) return line('HEADER', 'Cabeçalho da tabela.');
+      if (record.lineNumber === headerLine) return line('HEADER', reason('IMPORT_REASON_TABLE_HEADER'));
       const note = notes.get(record.lineNumber);
       if (note) return line(note.outcome, note.reason);
-      if (isBlankRecord(record)) return line('IGNORED', 'Linha em branco.');
-      if (record.lineNumber < headerLine) return line('IGNORED', 'Informação antes do cabeçalho da tabela.');
-      return line('REFUSED', 'Linha não interpretada.');
+      if (isBlankRecord(record)) return line('IGNORED', reason('IMPORT_REASON_BLANK_LINE'));
+      if (record.lineNumber < headerLine) return line('IGNORED', reason('IMPORT_REASON_BEFORE_TABLE_HEADER'));
+      return line('REFUSED', reason('IMPORT_REASON_UNINTERPRETED_LINE'));
     });
   });
 }
 
 /** Portuguese warning naming the refused lines that did not become records. */
-export function refusedLinesWarnings(lines: SkippedLine[]): string[] {
+export function refusedLinesWarnings(lines: SkippedLine[]): Reason[] {
   const refused = lines.filter((l) => l.outcome === 'REFUSED').map((l) => l.lineNumber);
   if (refused.length === 0) return [];
   const shown = refused.slice(0, 20).join(', ');
   return [
-    `${refused.length} linha(s) do ficheiro não foram lidas e não podem ser importadas: ${shown}${refused.length > 20 ? ', …' : ''}. Confirme-as no extrato.`,
+    reason('IMPORT_WARNING_LINES_NOT_READ', {
+      total: refused.length,
+      lines: `${shown}${refused.length > 20 ? ', …' : ''}`,
+    }),
   ];
 }

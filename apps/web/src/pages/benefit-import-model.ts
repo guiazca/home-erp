@@ -1,4 +1,5 @@
 import type { FileAccounting } from './import-outcome';
+import type { Reason } from '../lib/problem-text';
 
 export interface PreviewRecord {
   id: string;
@@ -7,12 +8,12 @@ export interface PreviewRecord {
   amount: string | null;
   description: string | null;
   verdict: 'EXACT' | 'PROBABLE' | 'NEW';
-  duplicateReason: string | null;
-  errors: string[];
+  duplicateReason: Reason | null;
+  errors: Reason[];
   suggestedCategoryId: string | null;
 }
 
-export type Preview = FileAccounting & { batchId: string; records: PreviewRecord[]; warnings: string[] };
+export type Preview = FileAccounting & { batchId: string; records: PreviewRecord[]; warnings: Reason[] };
 export type Selection = { recordId: string } & Record<string, unknown>;
 
 export interface Choice {

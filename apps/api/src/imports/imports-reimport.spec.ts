@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ImportsService } from './imports.service';
+import { reasonText } from './reason';
 import { refusalMessage } from '../http/error-catalog';
 
 const HOUSEHOLD = 'h1';
@@ -53,7 +54,7 @@ describe('ImportsService.createBatch reimport detection', () => {
   it('warns when the same file hash was already imported for the account', async () => {
     const { service } = build(HOUSEHOLD);
     const result = await service.createBatch(HOUSEHOLD, input);
-    expect(result.warnings.join(' ')).toContain('2026-11-10');
+    expect(result.warnings.map(reasonText).join(' ')).toContain('2026-11-10');
   });
 
   it('refuses to import into an archived account', async () => {
