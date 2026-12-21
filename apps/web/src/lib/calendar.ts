@@ -1,3 +1,6 @@
+import i18next from '../i18n';
+import { catalogRecord } from './catalog-record';
+
 /** Contract of /calendar. Dates are civil dates (yyyy-mm-dd); amounts are strings. */
 export interface CalendarEvent {
   id: string;
@@ -27,35 +30,44 @@ export interface CalendarResponse {
   totalsByCurrency: Array<{ currency: string; toPay: string; withoutAmount: number }>;
 }
 
-export const SOURCE_LABELS: Record<string, string> = {
-  CARD_STATEMENT: 'Fatura de cartão',
-  CARD_CLOSING: 'Fecho de cartão',
-  INSTALLMENT: 'Parcela',
-  BILL: 'Fatura de serviço',
-  RECURRING: 'Recorrência',
-  CONTRACT: 'Contrato',
-  BENEFIT_TOPUP: 'Carregamento previsto',
-  MANUAL: 'Evento manual',
+const SOURCE_KEYS = [
+  'CARD_STATEMENT',
+  'CARD_CLOSING',
+  'INSTALLMENT',
+  'BILL',
+  'RECURRING',
+  'CONTRACT',
+  'BENEFIT_TOPUP',
+  'MANUAL',
+] as const;
+
+export const SOURCE_LABELS: Record<string, string> = catalogRecord(SOURCE_KEYS, (source) =>
+  i18next.t(`calendar.source.${source}`, { ns: 'labels' }),
+);
+
+const STATUS_BADGES: Record<string, string> = {
+  FORECAST: 'badge--info',
+  CONFIRMED: 'badge--warning',
+  PARTIALLY_PAID: 'badge--warning',
+  PAID: 'badge--positive',
+  OVERDUE: 'badge--negative',
+  CANCELLED: 'badge--neutral',
+  INFO: 'badge--neutral',
 };
 
-export const STATUS_LABELS: Record<string, { label: string; badge: string }> = {
-  FORECAST: { label: 'Previsto', badge: 'badge--info' },
-  CONFIRMED: { label: 'Confirmado', badge: 'badge--warning' },
-  PARTIALLY_PAID: { label: 'Pago em parte', badge: 'badge--warning' },
-  PAID: { label: 'Pago', badge: 'badge--positive' },
-  OVERDUE: { label: 'Vencido', badge: 'badge--negative' },
-  CANCELLED: { label: 'Cancelado', badge: 'badge--neutral' },
-  INFO: { label: 'Informação', badge: 'badge--neutral' },
-};
+export const STATUS_LABELS: Record<string, { label: string; badge: string }> = catalogRecord(
+  Object.keys(STATUS_BADGES),
+  (status) => ({ label: i18next.t(`calendar.status.${status}`, { ns: 'labels' }), badge: STATUS_BADGES[status]! }),
+);
 
 /** A received top-up is not "paid": the words follow the direction of the money. */
 export function statusLabel(event: Pick<CalendarEvent, 'status' | 'direction' | 'source'>): string {
   if (event.direction === 'IN') {
-    if (event.status === 'PAID') return 'Recebido';
-    if (event.status === 'PARTIALLY_PAID') return 'Recebido em parte';
-    if (event.status === 'OVERDUE') return 'Em atraso';
+    if (event.status === 'PAID' || event.status === 'PARTIALLY_PAID' || event.status === 'OVERDUE') {
+      return i18next.t(`calendar.statusIn.${event.status}`, { ns: 'labels' });
+    }
   }
-  if (event.source === 'MANUAL' && event.status === 'PAID') return 'Concluído';
+  if (event.source === 'MANUAL' && event.status === 'PAID') return i18next.t('calendar.manualDone', { ns: 'labels' });
   return STATUS_LABELS[event.status]?.label ?? event.status;
 }
 

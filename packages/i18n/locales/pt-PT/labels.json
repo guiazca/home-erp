@@ -1,0 +1,117 @@
+{
+  "calendar": {
+    "source": {
+      "CARD_STATEMENT": "Fatura de cartão",
+      "CARD_CLOSING": "Fecho de cartão",
+      "INSTALLMENT": "Parcela",
+      "BILL": "Fatura de serviço",
+      "RECURRING": "Recorrência",
+      "CONTRACT": "Contrato",
+      "BENEFIT_TOPUP": "Carregamento previsto",
+      "MANUAL": "Evento manual"
+    },
+    "status": {
+      "FORECAST": "Previsto",
+      "CONFIRMED": "Confirmado",
+      "PARTIALLY_PAID": "Pago em parte",
+      "PAID": "Pago",
+      "OVERDUE": "Vencido",
+      "CANCELLED": "Cancelado",
+      "INFO": "Informação"
+    },
+    "statusIn": {
+      "PAID": "Recebido",
+      "PARTIALLY_PAID": "Recebido em parte",
+      "OVERDUE": "Em atraso"
+    },
+    "manualDone": "Concluído"
+  },
+  "contracts": {
+    "audit": {
+      "CONFORMANT": "Conforme",
+      "DIVERGENT": "Divergente",
+      "PARTIALLY_PAID": "Pago em parte",
+      "PAYMENT_NOT_FOUND": "Débito não localizado",
+      "NOT_COMPARABLE": "Sem base de comparação",
+      "SETTLEMENT_PENDING": "Regularização pendente"
+    },
+    "frequency": {
+      "WEEKLY": "Semanal",
+      "BIWEEKLY": "Quinzenal",
+      "MONTHLY": "Mensal",
+      "BIMONTHLY": "Bimestral",
+      "QUARTERLY": "Trimestral",
+      "SEMIANNUAL": "Semestral",
+      "ANNUAL": "Anual"
+    }
+  },
+  "movements": {
+    "kind": {
+      "EXPENSE": "Despesa",
+      "INCOME": "Receita",
+      "TRANSFER": "Transferência",
+      "CARD_PAYMENT": "Pagamento de fatura",
+      "ADJUSTMENT": "Acerto",
+      "OPENING_BALANCE": "Saldo inicial",
+      "BENEFIT_LOAD": "Carregamento"
+    },
+    "statement": {
+      "OPEN": "Em aberto",
+      "CLOSED": "Fechada",
+      "PAID": "Paga",
+      "PARTIALLY_PAID": "Parcialmente paga",
+      "OVERDUE": "Vencida"
+    }
+  },
+  "closed": {
+    "archived": {
+      "masculine": "Arquivado",
+      "feminine": "Arquivada"
+    },
+    "ended": {
+      "masculine": "Encerrado",
+      "feminine": "Encerrada"
+    },
+    "hint": "Não aceita novos movimentos; o histórico mantém-se"
+  },
+  "people": {
+    "shared": "Partilhado",
+    "sharedOrNone": "Partilhado / sem titular",
+    "loadFailed": "Não foi possível carregar as pessoas."
+  },
+  "amount": {
+    "negativeNotAllowed": "Escreva um valor sem sinal negativo.",
+    "ambiguous": "«{{value}}» é ambíguo em {{unit}}: use a vírgula para as decimais, ou escreva o número sem separador de milhares.",
+    "threeDecimals": "três casas decimais",
+    "unreadable": "Não é possível ler este valor. Exemplos: 1234,56 ou 1.234,56.",
+    "decimalsNone": "não aceita casas decimais",
+    "decimalsMax": "aceita no máximo {{max}} casas decimais",
+    "decimals": "{{unit}} {{limit}}.",
+    "thisField": "Este campo",
+    "tooLarge": "O valor é demasiado grande."
+  },
+  "saveErrors": {
+    "unknown": "Erro desconhecido",
+    "keyReused": "Esta chave já foi usada com dados diferentes. Revise o formulário.",
+    "timeout": "Tempo limite ultrapassado. Verifique a sua ligação e tente novamente.",
+    "serverUnavailable": "Servidor indisponível. Tente novamente em alguns momentos.",
+    "maintenance": "Serviço em manutenção. Tente novamente em alguns momentos.",
+    "connectionLost": "Ligação perdida. Tente novamente.",
+    "serverError": "Erro no servidor. Tente novamente.",
+    "negative": "O valor não pode ser negativo.",
+    "category": "A categoria escolhida não é válida para este tipo de movimento.",
+    "currency": "A moeda não corresponde à da conta.",
+    "invoice": "Esta fatura tem uma situação que impede o pagamento.",
+    "fallback": "Erro ao guardar. Tente novamente."
+  },
+  "api": {
+    "connectionLost": "Ligação perdida. Verifique a sua rede e tente novamente.",
+    "status": {
+      "504": "Servidor indisponível",
+      "503": "Serviço em manutenção",
+      "502": "Gateway inválido",
+      "500": "Erro no servidor",
+      "408": "Tempo limite ultrapassado"
+    }
+  }
+}

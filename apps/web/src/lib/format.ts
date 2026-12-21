@@ -1,3 +1,5 @@
+import i18next from '../i18n';
+import { catalogRecord } from './catalog-record';
 import { minorUnits } from './amount';
 
 /**
@@ -93,22 +95,15 @@ export function todayIso(now: Date = new Date()): string {
 
 export const currentMonth = (now?: Date): string => todayIso(now).slice(0, 7);
 
-/** Rótulos legíveis para os tipos de transação. */
-export const KIND_LABELS: Record<string, string> = {
-  EXPENSE: 'Despesa',
-  INCOME: 'Receita',
-  TRANSFER: 'Transferência',
-  CARD_PAYMENT: 'Pagamento de fatura',
-  ADJUSTMENT: 'Acerto',
-  OPENING_BALANCE: 'Saldo inicial',
-  BENEFIT_LOAD: 'Carregamento',
-};
+const KIND_KEYS = ['EXPENSE', 'INCOME', 'TRANSFER', 'CARD_PAYMENT', 'ADJUSTMENT', 'OPENING_BALANCE', 'BENEFIT_LOAD'] as const;
+const STATEMENT_STATUS_KEYS = ['OPEN', 'CLOSED', 'PAID', 'PARTIALLY_PAID', 'OVERDUE'] as const;
 
-export const STATEMENT_STATUS_LABELS: Record<string, string> = {
-  OPEN: 'Em aberto',
-  CLOSED: 'Fechada',
-  PAID: 'Paga',
-  PARTIALLY_PAID: 'Parcialmente paga',
-  OVERDUE: 'Vencida',
-};
+/** Rótulos legíveis para os tipos de transação. */
+export const KIND_LABELS: Record<string, string> = catalogRecord(KIND_KEYS, (kind) =>
+  i18next.t(`movements.kind.${kind}`, { ns: 'labels' }),
+);
+
+export const STATEMENT_STATUS_LABELS: Record<string, string> = catalogRecord(STATEMENT_STATUS_KEYS, (status) =>
+  i18next.t(`movements.statement.${status}`, { ns: 'labels' }),
+);
 
