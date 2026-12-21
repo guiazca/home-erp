@@ -229,7 +229,7 @@ export class ImportsService {
     // Millennium statements MUST have explicit currency metadata to prevent silent 1:1 conversions (IMP-015)
     if (table && !declared) {
       throw new BadRequestException(
-        { message: `Extrato Millennium sem identificação de moeda. Verifique se o ficheiro está completo ou indique a moeda manualmente.`, messageCode: 'IMPORT_STATEMENT_CURRENCY_MISSING' },
+        { messageCode: 'IMPORT_STATEMENT_CURRENCY_MISSING' },
       );
     }
     if (declared && declared !== account.currency.toUpperCase()) {
@@ -759,8 +759,8 @@ export class ImportsService {
             if (category.type !== expected) {
               throw new BadRequestException(
                 isExpense
-                  ? { message: "Uma saída precisa de uma categoria de despesa.", messageCode: "IMPORT_CATEGORY_EXPENSE_REQUIRED" }
-                  : { message: "Uma entrada ou devolução precisa de uma categoria de receita.", messageCode: "IMPORT_CATEGORY_INCOME_REQUIRED" },
+                  ? { messageCode: "IMPORT_CATEGORY_EXPENSE_REQUIRED" }
+                  : { messageCode: "IMPORT_CATEGORY_INCOME_REQUIRED" },
               );
             }
           }
