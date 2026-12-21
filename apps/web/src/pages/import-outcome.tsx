@@ -1,4 +1,6 @@
+import i18next from '../i18n';
 import { reasonText, type Reason } from '../lib/problem-text';
+import { useTranslation } from 'react-i18next';
 
 /**
  * What became of each line of an imported file: no line disappears silently.
@@ -40,14 +42,15 @@ export interface NotImported {
 
 /** Why a line was left out of the request. `pending` is what the screen still needed to be told. */
 export function whyNotSent(line: Line, pending?: string): string {
-  if (line.errors.length > 0) return `Linha com erro: ${line.errors.map(reasonText).join(' ')}`;
+  const t = (key: string, options?: object) => i18next.t(`outcome.${key}`, { ns: 'imports', ...options });
+  if (line.errors.length > 0) return t('withError', { reasons: line.errors.map(reasonText).join(' ') });
   const why = line.duplicateReason ? ` ${reasonText(line.duplicateReason)}` : '';
-  if (line.verdict === 'EXACT') return `Não marcada: duplicado.${why}`;
-  if (line.verdict === 'PROBABLE') return `Não marcada: possível duplicado.${why}`;
-  return pending ?? 'Não marcada.';
+  if (line.verdict === 'EXACT') return `${t('exact')}${why}`;
+  if (line.verdict === 'PROBABLE') return `${t('probable')}${why}`;
+  return pending ?? t('unmarked');
 }
 
-export const NO_SUGGESTION = 'Não marcada: sem categoria sugerida; nenhuma categoria é escolhida automaticamente.';
+export const NO_SUGGESTION = i18next.t('outcome.noSuggestion', { ns: 'imports' });
 
 /** Every record that was not booked, plus the refused lines of the file, in file order. */
 export function notImportedLines<T extends Line>(
@@ -57,7 +60,7 @@ export function notImportedLines<T extends Line>(
   leftOut: (line: T) => string,
   fileLines: SkippedFileLine[] = [],
 ): NotImported[] {
-  const refused = new Map((result.errors ?? []).map((e) => [e.recordId, `Recusada: ${e.message}`]));
+  const refused = new Map((result.errors ?? []).map((e) => [e.recordId, i18next.t('outcome.refused', { ns: 'imports', message: e.message })]));
   const already = new Map((result.skippedLines ?? []).map((e) => [e.recordId, reasonText(e.reason)]));
   const fromRecords = records.flatMap((line): NotImported[] => {
     const reason = sentIds.has(line.id) ? (refused.get(line.id) ?? already.get(line.id)) : leftOut(line);
@@ -70,12 +73,11 @@ export function notImportedLines<T extends Line>(
 }
 
 export function LineList({ label, lines }: { label: string; lines: NotImported[] }) {
+  const { t } = useTranslation('imports');
   return (
     <ul aria-label={label}>
       {lines.map((l, i) => (
-        <li key={`${l.lineNumber}-${i}`}>
-          Linha {l.lineNumber}: {l.reason}
-        </li>
+        <li key={`${l.lineNumber}-${i}`}>{t('outcome.line', { lineNumber: l.lineNumber, reason: l.reason })}</li>
       ))}
     </ul>
   );
@@ -83,14 +85,13 @@ export function LineList({ label, lines }: { label: string; lines: NotImported[]
 
 /** The lines of the file that are not records, each with its reason. */
 export function FileLines({ physicalLines, skippedLines }: FileAccounting) {
+  const { t } = useTranslation('imports');
   if (!skippedLines?.length) return null;
   return (
     <div className="small">
-      <p>
-        {physicalLines} linhas no ficheiro; {skippedLines.length} não são registos:
-      </p>
+      <p>{t('outcome.fileSummary', { physical: physicalLines ?? '', skipped: skippedLines.length })}</p>
       <LineList
-        label="Linhas do ficheiro que não são registos"
+        label={t('outcome.fileLinesLabel')}
         lines={skippedLines.map((l) => ({ lineNumber: l.lineNumber, reason: reasonText(l.reason) }))}
       />
     </div>
