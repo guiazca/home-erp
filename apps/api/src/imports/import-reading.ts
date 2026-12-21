@@ -43,9 +43,6 @@ export const MAX_PHYSICAL_LINES = 20_000;
 
 export type StatementEncoding = "utf-8" | "windows-1252";
 
-export const UTF16_REFUSED =
-  "O ficheiro parece estar em UTF-16. Grave-o como texto UTF-8 (ou Windows-1252) e carregue-o de novo.";
-
 /**
  * The original bytes of a statement and the text read from them (IMP-021). A client
  * that sends bytes says how it read them, and the text must be exactly what those
@@ -67,7 +64,7 @@ export function statementBytes(input: {
   const first = bytes[0];
   const second = bytes[1];
   if ((first === 0xff && second === 0xfe) || (first === 0xfe && second === 0xff))
-    throw new BadRequestException({ message: UTF16_REFUSED, messageCode: 'IMPORT_UTF16_REFUSED' });
+    throw new BadRequestException({ messageCode: 'IMPORT_UTF16_REFUSED' });
   let content: string;
   try {
     content = new TextDecoder(input.encoding, { fatal: input.encoding === "utf-8" }).decode(bytes);

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { BadRequestException } from '@nestjs/common';
+import { errorText } from '../http/error-catalog';
 import { isCurrencyCode } from '../shared/validation';
 import { reason, type Reason } from './reason';
 
@@ -256,7 +257,8 @@ export function columnProblem(
   headers: string[],
   mapping: ColumnMapping,
 ): { code: string; messageParams: Record<string, string> } | null {
-  const available = `Colunas disponíveis: ${headers.join(', ')}.`;
+  const available =
+    errorText('IMPORT_COLUMNS_AVAILABLE', { columns: headers.join(', ') }) ?? 'IMPORT_COLUMNS_AVAILABLE';
   const roles = ['date', 'description', 'amount', 'debit', 'credit', 'currency', 'externalId', 'reference'] as const;
   for (const role of roles) {
     const column = mapping[role];
