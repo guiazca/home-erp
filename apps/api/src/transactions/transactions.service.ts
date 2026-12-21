@@ -137,7 +137,7 @@ export class TransactionsService {
         if (!card) throw new NotFoundException({ messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
         if (card.currency.toUpperCase() !== input.currency.toUpperCase()) {
           throw new BadRequestException(
-            `A moeda da compra (${input.currency.toUpperCase()}) tem de ser a do cartão (${card.currency}).`,
+            { messageCode: 'TRANSACTION_PURCHASE_CURRENCY_NOT_CARD_CURRENCY', messageParams: { currency: input.currency.toUpperCase(), cardCurrency: card.currency } },
           );
         }
         payingAccountId = card.accountId;
@@ -295,7 +295,7 @@ export class TransactionsService {
         (found.refundsGiven[0]?.expenseTransactionId ?? undefined) === input.purchaseTransactionId;
       if (!same) {
         throw new ConflictException(
-          'Este formulário já registou uma devolução com dados diferentes. Feche-o, confirme o cartão e registe de novo se for preciso.',
+          { messageCode: 'TRANSACTION_REFUND_FORM_ALREADY_RECORDED' },
         );
       }
       const linked = add(...found.refundsGiven.map((l) => l.amount.toString()));
@@ -410,7 +410,7 @@ export class TransactionsService {
 
     if (isCrossCurrency && !input.receivedAmount) {
       throw new BadRequestException(
-        'Numa transferência entre moedas diferentes é obrigatório indicar o valor recebido.',
+        { messageCode: 'TRANSACTION_TRANSFER_RECEIVED_AMOUNT_REQUIRED' },
       );
     }
     assertCurrencyPrecision(input.amount, input.currency, 'amount');
@@ -420,7 +420,7 @@ export class TransactionsService {
     } else if (input.receivedAmount && !toDecimal(input.receivedAmount).equals(toDecimal(input.amount))) {
       // It would be ignored in silence, and only `amount` would move.
       throw new BadRequestException(
-        'Na mesma moeda, o valor recebido tem de ser igual ao enviado. Uma tarifa indica-se à parte.',
+        { messageCode: 'TRANSACTION_TRANSFER_SAME_CURRENCY_RECEIVED_MISMATCH' },
       );
     }
     if (input.exchangeRate && !toDecimal(input.exchangeRate).greaterThan(0)) {
@@ -478,8 +478,7 @@ export class TransactionsService {
     // A transfer lowers a card debt without paying any statement (C9).
     if (await this.cards.cardOfAccount(tx, householdId, input.toAccountId)) {
       throw new BadRequestException(
-        'O destino é um cartão de crédito: registe um pagamento do cartão, que abate a dívida e a fatura. ' +
-          'Se paga a partir de uma conta noutra moeda, transfira primeiro para uma conta na moeda do cartão.',
+        { messageCode: 'TRANSACTION_TRANSFER_TO_CREDIT_CARD' },
       );
     }
 
@@ -645,7 +644,7 @@ export class TransactionsService {
         found.postings.some((p) => p.accountId === input.fromAccountId && p.amount.negated().equals(input.amount));
       if (!same) {
         throw new ConflictException(
-          'Este formulário já registou um pagamento com dados diferentes. Feche-o, confirme o cartão e registe de novo se for preciso.',
+          { messageCode: 'TRANSACTION_PAYMENT_FORM_ALREADY_RECORDED' },
         );
       }
       return { id: found.id };
@@ -723,7 +722,7 @@ export class TransactionsService {
     if (input.statementId && !target) throw new NotFoundException({ messageCode: 'TRANSACTION_BILL_NOT_FOUND' });
     if (!target && !input.allowExcess) {
       throw new BadRequestException(
-        'Este cartão não tem valor em dívida. Para um pagamento antecipado, confirme que o valor fica como saldo a favor.',
+        { messageCode: 'TRANSACTION_PAYMENT_NOTHING_OUTSTANDING' },
       );
     }
     const outstanding = target ? statementOutstanding(target) : new Prisma.Decimal(0);
@@ -732,14 +731,13 @@ export class TransactionsService {
     if (new Prisma.Decimal(input.amount).greaterThan(outstanding)) {
       if (!input.allowExcess) {
         throw new BadRequestException(
-          `O pagamento (${moneyText(input.amount, card.currency)}) excede o valor em dívida da fatura (${moneyText(outstanding, card.currency)}). ` +
-            'Para pagar a mais, confirme que o excedente fica como saldo a favor.',
+          { messageCode: 'TRANSACTION_PAYMENT_EXCEEDS_OUTSTANDING', messageParams: { amount: moneyText(input.amount, card.currency), outstanding: moneyText(outstanding, card.currency) } },
         );
       }
       // Credit only moves forward: paid on a later statement it would leave an older one owing.
       if (target && oldestOwing && oldestOwing.closingDate < target.closingDate) {
         throw new BadRequestException(
-          'Há uma fatura anterior ainda em dívida e o excedente não a pagaria. Pague primeiro essa fatura.',
+          { messageCode: 'TRANSACTION_PAYMENT_PREVIOUS_BILL_OUTSTANDING' },
         );
       }
     }
@@ -886,7 +884,7 @@ export class TransactionsService {
     const smallest = new Prisma.Decimal(10).pow(-minorUnits(input.currency)).times(input.installmentCount);
     if (new Prisma.Decimal(financedTotal.toString()).lessThan(smallest)) {
       throw new BadRequestException(
-        `Não é possível dividir este valor em ${input.installmentCount} parcelas: algumas ficariam a zero.`,
+        { messageCode: 'TRANSACTION_INSTALMENTS_TOO_MANY', messageParams: { count: input.installmentCount } },
       );
     }
     // The adjustment moves the first statement around the purchase, not before its month.
@@ -903,7 +901,7 @@ export class TransactionsService {
       if (!card) throw new NotFoundException({ messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
       if (card.currency.toUpperCase() !== input.currency.toUpperCase()) {
         throw new BadRequestException(
-          `A moeda da compra (${input.currency.toUpperCase()}) tem de ser a do cartão (${card.currency}).`,
+          { messageCode: 'TRANSACTION_PURCHASE_CURRENCY_NOT_CARD_CURRENCY', messageParams: { currency: input.currency.toUpperCase(), cardCurrency: card.currency } },
         );
       }
       await this.assertCategoryType(tx, householdId, input.categoryId, 'EXPENSE');
@@ -1351,7 +1349,7 @@ export class TransactionsService {
     if (!account) throw new NotFoundException({ messageCode: 'TRANSACTION_ACCOUNT_NOT_FOUND' });
     if (account.currency.toUpperCase() !== currency.toUpperCase()) {
       throw new BadRequestException(
-        `A moeda do movimento (${currency.toUpperCase()}) tem de ser a da conta (${account.currency}).`,
+        { messageCode: 'TRANSACTION_MOVEMENT_CURRENCY_NOT_ACCOUNT_CURRENCY', messageParams: { currency: currency.toUpperCase(), accountCurrency: account.currency } },
       );
     }
   }
@@ -1371,8 +1369,8 @@ export class TransactionsService {
     if (category.type !== type) {
       throw new BadRequestException(
         type === 'EXPENSE'
-          ? 'Uma despesa só pode ter uma categoria de despesa.'
-          : 'Uma receita só pode ter uma categoria de receita.',
+          ? { messageCode: 'TRANSACTION_CATEGORY_EXPENSE_TYPE_MISMATCH' }
+          : { messageCode: 'TRANSACTION_CATEGORY_INCOME_TYPE_MISMATCH' },
       );
     }
   }
@@ -1434,8 +1432,8 @@ export class TransactionsService {
     if (category.type !== transaction.kind) {
       throw new BadRequestException(
         transaction.kind === 'EXPENSE'
-          ? 'Uma despesa só pode ter uma categoria de despesa.'
-          : 'Uma receita só pode ter uma categoria de receita.',
+          ? { messageCode: 'TRANSACTION_CATEGORY_EXPENSE_TYPE_MISMATCH' }
+          : { messageCode: 'TRANSACTION_CATEGORY_INCOME_TYPE_MISMATCH' },
       );
     }
     const changed = await this.prisma.$transaction(async (tx) => {
@@ -1656,7 +1654,7 @@ export class TransactionsService {
 
     if (!same) {
       throw new ConflictException(
-        'Este formulário já registou um movimento com dados diferentes. Feche-o, confirme o histórico e registe de novo se for preciso.',
+        { messageCode: 'TRANSACTION_MOVEMENT_FORM_ALREADY_RECORDED' },
       );
     }
 
