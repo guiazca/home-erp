@@ -747,7 +747,7 @@ export class TransactionsService {
     if (bankExpense) {
       // Cancelled, not deleted: the expense stays in the history with its reason.
       const expense = await tx.transaction.findUniqueOrThrow({ where: { id: bankExpense.id }, include: { postings: true } });
-      await this.cancelInTx(tx, householdId, expense, `Associada ao pagamento da fatura de ${card.name}`, actorId);
+      await this.cancelInTx(tx, householdId, expense, textOrCode('TRANSACTION_CANCEL_CARD_PAYMENT_REASON', { card: card.name }), actorId);
     }
 
     const id = await this.ledger.createTransaction(

@@ -38,10 +38,13 @@ export function isExcludedFile(name) {
 // Acentos do português e palavras funcionais que quase nunca aparecem em código.
 const ACCENT = /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]/;
 const PT_WORDS = /\b(não|para|uma|erro|sem|pelo|pela|também|obrigatório|inválido|guardar|cancelar|carregar|nenhum|nenhuma|está|estão|pode|podem|foram|são)\b/i;
+// Contrações e preposições sem acento (#450, fase 1). Só em minúsculas: «Do not» em inglês
+// não conta. «num» e «numa» saíram: «num» é a classe CSS de alinhamento numérico no código.
+const PT_CONTRACTIONS = /\b(do|da|dos|das|ao|aos|entre|sobre|desde)\b/;
 
 /** Um texto parece português de utilizador. */
 export function looksPortuguese(text) {
-  return ACCENT.test(text) || PT_WORDS.test(text);
+  return ACCENT.test(text) || PT_WORDS.test(text) || PT_CONTRACTIONS.test(text);
 }
 
 function* walk(dir) {

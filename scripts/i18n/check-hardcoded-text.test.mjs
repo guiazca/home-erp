@@ -34,6 +34,25 @@ describe('texto em português', () => {
     assert.equal(looksPortuguese('Save failed'), false);
     assert.equal(looksPortuguese('account-id'), false);
   });
+
+  // Buraco da fase 1 (#450): sem acento e sem palavra da lista, o título de variação
+  // de valor em recurring.service.ts (#463) passou sem achado.
+  test('português sem acento e sem palavra da lista também conta', () => {
+    assert.equal(looksPortuguese('valor acima do esperado'), true);
+    assert.equal(looksPortuguese('valor abaixo do esperado'), true);
+    assert.equal(looksPortuguese('pagamento dos encargos'), true);
+  });
+
+  test('frases inglesas com artigos e preposições não contam', () => {
+    assert.equal(looksPortuguese('Value above the expected amount'), false);
+    assert.equal(looksPortuguese('Save the changes to disk'), false);
+  });
+
+  test('classes CSS de código não contam', () => {
+    assert.equal(looksPortuguese('num'), false);
+    assert.equal(looksPortuguese('num small'), false);
+    assert.equal(looksPortuguese('b-num'), false);
+  });
 });
 
 describe('literais no código', () => {
