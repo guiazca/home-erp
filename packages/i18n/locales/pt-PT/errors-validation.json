@@ -10,5 +10,8 @@
   "VALIDATION_PASSWORD_LENGTH": "A palavra-passe tem de ter entre 12 e 200 caracteres.",
   "MONEY_NO_DECIMALS_ALLOWED": "{{field}}: {{currency}} não aceita casas decimais. O valor não é arredondado.",
   "MONEY_MAX_DECIMALS": "{{field}}: {{currency}} aceita no máximo {{places}} casas decimais. O valor não é arredondado.",
-  "VALIDATION_NEW_PASSWORD_LENGTH": "A nova palavra-passe tem de ter entre 12 e 200 caracteres."
+  "VALIDATION_NEW_PASSWORD_LENGTH": "A nova palavra-passe tem de ter entre 12 e 200 caracteres.",
+  "VALIDATION_CIVIL_DATE": "{{field}} tem de ser uma data que exista, no formato AAAA-MM-DD, sem hora",
+  "VALIDATION_CIVIL_MONTH_OR_DATE": "{{field}} tem de ser um mês (AAAA-MM) ou um dia que exista (AAAA-MM-DD)",
+  "VALIDATION_CURRENCY_CODE": "{{field}} tem de ser um código de moeda ISO 4217 que exista"
 }
