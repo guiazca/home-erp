@@ -1193,3 +1193,25 @@ button.link-button:hover:not(:disabled) {
 .consumo-subtitle {
   margin-top: var(--space-4);
 }
+
+/* Formulários de transação e fatura do cartão: espaçamentos que estavam em estilos inline (ADR-0036 #369). */
+.formulario-card {
+  margin-bottom: var(--space-5);
+}
+
+.formulario-dica {
+  margin-top: 0;
+}
+
+.formulario-incerto {
+  margin-top: var(--space-2);
+}
+
+.cartao-faturas-wrap {
+  margin-top: var(--space-4);
+}
+
+/* Botão «Pagar» da fatura: 2px na vertical e o espaço de 8px na horizontal. */
+.cartao-faturas-pagar {
+  padding: 0.125rem var(--space-2);
+}

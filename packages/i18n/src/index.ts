@@ -61,6 +61,7 @@ import imports from '../locales/pt-PT/imports.json';
 import transactions from '../locales/pt-PT/transactions.json';
 import contractsTerms from '../locales/pt-PT/contracts-terms.json';
 import consumption from '../locales/pt-PT/consumption.json';
+import forms from '../locales/pt-PT/forms.json';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
@@ -96,6 +97,7 @@ export const resources = {
     transactions,
     contractsTerms,
     consumption,
+    forms,
     calendar,
     utilities,
     backup,

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError, NetworkError, type Account, type CardSummary, type Category } from '../lib/api';
 import { todayIso } from '../lib/format';
 import { amountRule, toApiDecimal } from '../lib/amount';
@@ -20,6 +21,7 @@ export function ExpenseForm({
   defaultCurrency: string;
   onDone: () => void;
 }) {
+  const { t } = useTranslation('forms');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -64,7 +66,7 @@ export function ExpenseForm({
   const dirty = amount !== '' || description !== '' || categoryId !== '' || source !== '' || merchantName !== '';
   return (
     <FormShell
-      title="Nova despesa"
+      title={t('expense.title')}
       dirty={dirty}
       onSubmit={() => {
         setErrorStatus('pending');
@@ -75,14 +77,16 @@ export function ExpenseForm({
         mutation.error instanceof ApiError
           ? { ...mutation.error.problem, status: mutation.error.status }
           : mutation.error instanceof NetworkError
-            ? { title: 'Erro de rede', detail: mutation.error.message, status: 0 }
+            ? { title: t('networkError'), detail: mutation.error.message, status: 0 }
             : null
       }
       status={errorStatus}
     >
       <div className="form-row">
         <div className="field">
-          <label htmlFor="e-amount">Valor{sourceCurrency ? ` (${sourceCurrency})` : ''}</label>
+          <label htmlFor="e-amount">
+            {sourceCurrency ? t('expense.amountWithCurrency', { currency: sourceCurrency }) : t('expense.amount')}
+          </label>
           <DecimalInput
             id="e-amount"
             value={amount}
@@ -93,7 +97,7 @@ export function ExpenseForm({
           />
         </div>
         <div className="field">
-          <label htmlFor="e-desc">Descrição</label>
+          <label htmlFor="e-desc">{t('expense.description')}</label>
           <input
             id="e-desc"
             value={description}
@@ -102,9 +106,9 @@ export function ExpenseForm({
           />
         </div>
         <div className="field">
-          <label htmlFor="e-cat">Categoria</label>
+          <label htmlFor="e-cat">{t('expense.category')}</label>
           <select id="e-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
-            <option value="">Escolher…</option>
+            <option value="">{t('chooseOption')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.path}
@@ -113,9 +117,9 @@ export function ExpenseForm({
           </select>
         </div>
         <div className="field">
-          <label htmlFor="e-source">Pago com</label>
+          <label htmlFor="e-source">{t('expense.paidWith')}</label>
           <select id="e-source" value={source} onChange={(e) => setSource(e.target.value)} required>
-            <option value="">Escolher…</option>
+            <option value="">{t('chooseOption')}</option>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
@@ -123,22 +127,22 @@ export function ExpenseForm({
             ))}
             {cards.map((c) => (
               <option key={c.id} value={`card:${c.id}`}>
-                {c.name} (cartão)
+                {t('expense.cardOption', { name: c.name })}
               </option>
             ))}
           </select>
         </div>
         <div className="field">
-          <label htmlFor="e-date">Data</label>
+          <label htmlFor="e-date">{t('expense.date')}</label>
           <input id="e-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </div>
         <div className="field">
-          <label htmlFor="e-merchant">Estabelecimento</label>
+          <label htmlFor="e-merchant">{t('expense.merchant')}</label>
           <input
             id="e-merchant"
             value={merchantName}
             onChange={(e) => setMerchantName(e.target.value)}
-            placeholder="Opcional"
+            placeholder={t('optional')}
           />
         </div>
       </div>

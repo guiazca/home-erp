@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError, NetworkError, type Account, type Category } from '../lib/api';
 import { todayIso } from '../lib/format';
 import { amountRule, toApiDecimal } from '../lib/amount';
@@ -18,6 +19,7 @@ export function IncomeForm({
   defaultCurrency: string;
   onDone: () => void;
 }) {
+  const { t } = useTranslation('forms');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -55,7 +57,7 @@ export function IncomeForm({
   const dirty = amount !== '' || description !== '' || categoryId !== '' || accountId !== '';
   return (
     <FormShell
-      title="Nova receita"
+      title={t('income.title')}
       dirty={dirty}
       onSubmit={() => {
         setErrorStatus('pending');
@@ -66,14 +68,14 @@ export function IncomeForm({
         mutation.error instanceof ApiError
           ? { ...mutation.error.problem, status: mutation.error.status }
           : mutation.error instanceof NetworkError
-            ? { title: 'Erro de rede', detail: mutation.error.message, status: 0 }
+            ? { title: t('networkError'), detail: mutation.error.message, status: 0 }
             : null
       }
       status={errorStatus}
     >
       <div className="form-row">
         <div className="field">
-          <label htmlFor="i-amount">Valor</label>
+          <label htmlFor="i-amount">{t('income.amount')}</label>
           <DecimalInput
             id="i-amount"
             value={amount}
@@ -83,13 +85,13 @@ export function IncomeForm({
           />
         </div>
         <div className="field">
-          <label htmlFor="i-desc">Descrição</label>
+          <label htmlFor="i-desc">{t('income.description')}</label>
           <input id="i-desc" value={description} onChange={(e) => setDescription(e.target.value)} required />
         </div>
         <div className="field">
-          <label htmlFor="i-cat">Categoria</label>
+          <label htmlFor="i-cat">{t('income.category')}</label>
           <select id="i-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
-            <option value="">Escolher…</option>
+            <option value="">{t('chooseOption')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.path}
@@ -98,9 +100,9 @@ export function IncomeForm({
           </select>
         </div>
         <div className="field">
-          <label htmlFor="i-acc">Conta</label>
+          <label htmlFor="i-acc">{t('income.account')}</label>
           <select id="i-acc" value={accountId} onChange={(e) => setAccountId(e.target.value)} required>
-            <option value="">Escolher…</option>
+            <option value="">{t('chooseOption')}</option>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
@@ -109,7 +111,7 @@ export function IncomeForm({
           </select>
         </div>
         <div className="field">
-          <label htmlFor="i-date">Data</label>
+          <label htmlFor="i-date">{t('income.date')}</label>
           <input id="i-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
         </div>
       </div>
