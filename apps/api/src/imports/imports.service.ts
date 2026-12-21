@@ -53,10 +53,6 @@ import {
   ensureTopUpCategory,
 } from "../benefit-cards/benefit-cards.service";
 import {
-  RECORDED_BEFORE_PREVIEW,
-  RECORDED_MOVEMENT,
-  RECORDED_SINCE_PREVIEW,
-
   auditDeclaration,
   countLine,
   lockAccountRow,
@@ -703,7 +699,7 @@ export class ImportsService {
             if (paid.length > 0) {
               if (!selection.notRecordedMovement) {
                 throw new BadRequestException(
-                  { message: `${RECORDED_MOVEMENT} esta saída parece um pagamento de cartão já registado. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.`, messageCode: 'IMPORT_CARD_PAYMENT_EXPENSE_LIKE_PAYMENT' },
+                  { messageCode: 'IMPORT_CARD_PAYMENT_EXPENSE_LIKE_PAYMENT' },
                 );
               }
               overridden = true;
@@ -726,7 +722,7 @@ export class ImportsService {
           if (near) {
             if (!selection.notRecordedMovement) {
               throw new BadRequestException(
-                { message: near === "SINCE_PREVIEW" ? RECORDED_SINCE_PREVIEW : RECORDED_BEFORE_PREVIEW, messageCode: near === "SINCE_PREVIEW" ? "IMPORT_CARD_PAYMENT_RECORDED_SINCE_PREVIEW" : "IMPORT_MOVEMENT_RECORDED_BEFORE_PREVIEW" },
+                { messageCode: near === "SINCE_PREVIEW" ? "IMPORT_CARD_PAYMENT_RECORDED_SINCE_PREVIEW" : "IMPORT_MOVEMENT_RECORDED_BEFORE_PREVIEW" },
               );
             }
             overridden = true;
