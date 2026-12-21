@@ -9,5 +9,15 @@
   "IMPORT_NO_DATA_ROWS": "O ficheiro não contém linhas de dados.",
   "IMPORT_ALREADY_CONFIRMED": "Esta importação já foi confirmada.",
   "IMPORT_LINE_NOT_FOUND": "Linha não encontrada nesta importação.",
-  "IMPORT_CATEGORY_NOT_FOUND": "Categoria não encontrada."
+  "IMPORT_CATEGORY_NOT_FOUND": "Categoria não encontrada.",
+  "IMPORT_LINK_UNLINKABLE": "Não é possível ligar a linha a esse movimento: não corresponde a esta conta e valor, foi anulado ou já tem uma linha deste extrato.",
+  "IMPORT_LINK_DATES_TOO_FAR": "Não é possível ligar a linha a esse movimento: as datas estão a mais de 5 dias uma da outra.",
+  "IMPORT_LINK_CURRENCY_MISMATCH": "Não é possível ligar com moedas diferentes: a linha está em {{lineCurrency}}, a conta em {{accountCurrency}} e o movimento em {{postingCurrency}}.",
+  "IMPORT_CARD_PAYMENT_SOURCE_REQUIRED": "Escolha a conta de onde saiu o pagamento e a fatura paga.",
+  "IMPORT_CARD_LINE_CURRENCY_MISMATCH": "A moeda da linha não é a do cartão.",
+  "IMPORT_CARD_ACCOUNT_WITHOUT_STATEMENTS": "Esta conta de cartão não tem um cartão com faturas.",
+  "IMPORT_CARD_PAYMENT_LINE_IMPORTED": "Possível duplicado de linha importada: esta linha do extrato já foi importada. Se é outro pagamento, assinale-o como movimento separado.",
+  "IMPORT_CARD_PAYMENT_RECORDED": "Possível duplicado de movimento registado: já está registado um pagamento com este valor em datas próximas. Ligue a linha a esse pagamento; se é outro movimento, assinale-o.",
+  "IMPORT_CARD_PAYMENT_RECORDED_SINCE_PREVIEW": "Possível duplicado de movimento registado: depois desta pré-visualização foi registado nesta conta um movimento com este valor em datas próximas. Se é o mesmo, não importe a linha; se é outro movimento, assinale-o.",
+  "IMPORT_CARD_PAYMENT_EXPENSE_RECORDED": "Possível duplicado de movimento registado: já existe uma despesa com este valor, em datas próximas, na conta de origem. Se é este pagamento, anule essa despesa em Transações e confirme de novo; se é outro movimento, assinale-o."
 }
