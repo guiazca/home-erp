@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import { Alert, Button, ConfirmDialog, DataTable, ErrorAlert, QueryState } from '../ui';
 
@@ -13,13 +14,15 @@ export interface Member {
   isMe: boolean;
 }
 
-export const ROLE_LABELS = { MEMBER: 'Acesso total', VIEWER: 'Só leitura' } as const;
+/** Catalog keys (family namespace) of each access level; FamilyPage shows the same labels. */
+export const ROLE_LABEL_KEYS = { MEMBER: 'accessSection.roles.MEMBER', VIEWER: 'accessSection.roles.VIEWER' } as const;
 
 /**
  * Who can get in (instance administrator only; the server enforces it). Changing
  * a level or withdrawing access applies to the person's next request.
  */
 export function AccessSection({ writable }: { writable: boolean }) {
+  const { t } = useTranslation('family');
   const queryClient = useQueryClient();
   const members = useQuery<Member[]>({ queryKey: ['access-members'], queryFn: () => api.get<Member[]>('/members') });
   const [revoking, setRevoking] = useState<Member | null>(null);
@@ -48,82 +51,85 @@ export function AccessSection({ writable }: { writable: boolean }) {
 
   return (
     <section style={{ marginTop: 'var(--space-6)' }} aria-labelledby="access-title">
-      <h2 id="access-title">Acessos</h2>
-      <p className="small muted">
-        «Só leitura» vê os dados do agregado e não os altera. Retirar o acesso termina as sessões; a pessoa e tudo o que
-        registou mantêm-se.
-      </p>
+      <h2 id="access-title">{t('accessSection.title')}</h2>
+      <p className="small muted">{t('accessSection.intro')}</p>
       <ErrorAlert error={setRole.error ?? revoke.error ?? restore.error ?? issue.error} />
       {recovery && (
         <Alert tone="info">
           <p style={{ marginTop: 0 }}>
-            <strong>Copie agora:</strong> a ligação de recuperação de {recovery.name} não volta a ser mostrada. Serve uma
-            vez e expira às {new Date(recovery.expiresAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}.
-            Quem a tiver pode definir a palavra-passe dessa conta.
+            <strong>{t('accessSection.recoveryCopyNow')}</strong>
+            {t('accessSection.recoveryBody', {
+              name: recovery.name,
+              time: new Date(recovery.expiresAt).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' }),
+            })}
           </p>
-          <input aria-label="Ligação de recuperação" readOnly value={recovery.link} onFocus={(e) => e.target.select()} />
+          <input aria-label={t('accessSection.recoveryLinkLabel')} readOnly value={recovery.link} onFocus={(e) => e.target.select()} />
         </Alert>
       )}
       <QueryState query={members}>
         {(list) => (
           <section className="card">
             <DataTable<Member>
-              caption="Pessoas com acesso, atual ou retirado"
+              caption={t('accessSection.caption')}
               rows={list}
               rowKey={(m) => m.membershipId}
               columns={[
                 {
-                  header: 'Pessoa',
+                  header: t('accessSection.person'),
                   cell: (m) => (
                     <>
-                      <strong>{m.displayName}</strong> {m.isMe && <span className="badge badge--info">Eu</span>}
+                      <strong>{m.displayName}</strong> {m.isMe && <span className="badge badge--info">{t('accessSection.me')}</span>}
                       <div className="small muted">{m.email}</div>
                     </>
                   ),
                 },
                 {
-                  header: 'Permissão',
+                  header: t('accessSection.permission'),
                   cell: (m) =>
                     !managed(m) ? (
-                      'Acesso total (administrador)'
+                      t('accessSection.administrator')
                     ) : !writable ? (
-                      ROLE_LABELS[m.readOnly ? 'VIEWER' : 'MEMBER']
+                      t(ROLE_LABEL_KEYS[m.readOnly ? 'VIEWER' : 'MEMBER'])
                     ) : (
                       <select
-                        aria-label={`Permissão de ${m.displayName}`}
+                        aria-label={t('accessSection.permissionOf', { name: m.displayName })}
                         value={m.readOnly ? 'VIEWER' : 'MEMBER'}
                         disabled={setRole.isPending || m.revokedAt !== null}
                         onChange={(e) => setRole.mutate({ id: m.membershipId, role: e.target.value })}
                       >
-                        {Object.entries(ROLE_LABELS).map(([value, label]) => (
+                        {Object.entries(ROLE_LABEL_KEYS).map(([value, key]) => (
                           <option key={value} value={value}>
-                            {label}
+                            {t(key)}
                           </option>
                         ))}
                       </select>
                     ),
                 },
                 {
-                  header: 'Estado',
+                  header: t('accessSection.status'),
                   cell: (m) =>
-                    m.revokedAt ? <span className="badge badge--warning">Acesso retirado</span> : <span className="badge badge--positive">Ativo</span>,
+                    m.revokedAt ? (
+                      <span className="badge badge--warning">{t('accessSection.revokedBadge')}</span>
+                    ) : (
+                      <span className="badge badge--positive">{t('accessSection.active')}</span>
+                    ),
                 },
                 {
-                  header: 'Ações',
+                  header: t('accessSection.actions'),
                   cell: (m) =>
                     !managed(m) || !writable ? (
                       '—'
                     ) : m.revokedAt ? (
-                      <Button variant="secondary" onClick={() => restore.mutate(m.membershipId)} aria-label={`Restaurar o acesso de ${m.displayName}`}>
-                        Restaurar acesso
+                      <Button variant="secondary" onClick={() => restore.mutate(m.membershipId)} aria-label={t('accessSection.restoreOf', { name: m.displayName })}>
+                        {t('accessSection.restore')}
                       </Button>
                     ) : (
                       <div className="row">
-                        <Button variant="secondary" onClick={() => setRecovering(m)} aria-label={`Recuperar a palavra-passe de ${m.displayName}`}>
-                          Recuperar palavra-passe
+                        <Button variant="secondary" onClick={() => setRecovering(m)} aria-label={t('accessSection.recoverOf', { name: m.displayName })}>
+                          {t('accessSection.recover')}
                         </Button>
-                        <Button variant="secondary" onClick={() => setRevoking(m)} aria-label={`Retirar o acesso de ${m.displayName}`}>
-                          Retirar acesso
+                        <Button variant="secondary" onClick={() => setRevoking(m)} aria-label={t('accessSection.revokeOf', { name: m.displayName })}>
+                          {t('accessSection.revoke')}
                         </Button>
                       </div>
                     ),
@@ -135,10 +141,10 @@ export function AccessSection({ writable }: { writable: boolean }) {
       </QueryState>
       {revoking && (
         <ConfirmDialog
-          title={`Retirar o acesso de ${revoking.displayName}?`}
-          confirmLabel="Retirar acesso"
+          title={t('accessSection.revokeTitle', { name: revoking.displayName })}
+          confirmLabel={t('accessSection.revokeConfirm')}
           danger
-          reasonLabel="Motivo"
+          reasonLabel={t('accessSection.reason')}
           onCancel={() => setRevoking(null)}
           onConfirm={(reason) => {
             const id = revoking.membershipId;
@@ -146,13 +152,13 @@ export function AccessSection({ writable }: { writable: boolean }) {
             revoke.mutate({ id, reason });
           }}
         >
-          <p>As sessões terminam já. A pessoa e o histórico mantêm-se, e o acesso pode ser restaurado.</p>
+          <p>{t('accessSection.revokeBody')}</p>
         </ConfirmDialog>
       )}
       {recovering && (
         <ConfirmDialog
-          title={`Criar uma ligação de recuperação para ${recovering.displayName}?`}
-          confirmLabel="Criar ligação"
+          title={t('accessSection.recoverTitle', { name: recovering.displayName })}
+          confirmLabel={t('accessSection.recoverConfirm')}
           onCancel={() => setRecovering(null)}
           onConfirm={() => {
             const member = recovering;
@@ -160,10 +166,7 @@ export function AccessSection({ writable }: { writable: boolean }) {
             issue.mutate(member);
           }}
         >
-          <p>
-            Entregue-a só à própria pessoa. Ao ser usada, define uma palavra-passe nova e termina todas as sessões dela.
-            Fica registado que a criou.
-          </p>
+          <p>{t('accessSection.recoverBody')}</p>
         </ConfirmDialog>
       )}
     </section>

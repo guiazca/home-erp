@@ -95,5 +95,30 @@
     "alertsNew": "{{count}} alerta(s) novo(s) ou reaberto(s).",
     "alertsClosed": "{{count}} alerta(s) fechado(s).",
     "noChanges": "Sem alterações: nada é repetido."
+  },
+  "partiesAndPrice": {
+    "provider": "Fornecedor",
+    "name": "Nome do contrato",
+    "category": "Categoria",
+    "noCategory": "Sem categoria",
+    "holder": "Titular do contrato",
+    "responsible": "Responsável pela despesa",
+    "notIndicated": "Não indicado",
+    "sharedExpense": "Despesa partilhada",
+    "priceType": "Natureza",
+    "fixed": "Valor fixo",
+    "variable": "Valor variável",
+    "currency": "Moeda",
+    "frequency": "Periodicidade",
+    "amount": "Valor por período, sem desconto",
+    "discount": "Desconto por período",
+    "optional": "Opcional",
+    "promoUntil": "Desconto válido até"
+  },
+  "priceChange": {
+    "from": "Novo preço válido a partir de",
+    "hint": "As faturas de períodos anteriores continuam a ser comparadas com o preço que tinham.",
+    "lastPrice": " Último preço desde {{date}}: usar essa data corrige-o.",
+    "confirmPast": "Confirmo que este preço muda as comparações de períodos passados desde essa data"
   }
 }
