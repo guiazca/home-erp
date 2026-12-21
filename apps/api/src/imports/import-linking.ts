@@ -97,7 +97,7 @@ export async function linkRecord(
     posting.transaction.date > window.lte
   ) {
     throw new BadRequestException(
-      { message: "Não é possível ligar a linha a esse movimento: as datas estão a mais de 5 dias uma da outra.", messageCode: 'IMPORT_LINK_DATES_TOO_FAR' },
+      { messageCode: 'IMPORT_LINK_DATES_TOO_FAR' },
     );
   }
   // The same number in another currency is not the same money.
@@ -109,7 +109,7 @@ export async function linkRecord(
     posting.currency.toUpperCase() !== lineCurrency
   ) {
     throw new BadRequestException(
-      { message: `Não é possível ligar com moedas diferentes: a linha está em ${lineCurrency}, a conta em ${accountCurrency} e o movimento em ${posting.currency}.`, messageCode: 'IMPORT_LINK_CURRENCY_MISMATCH', messageParams: { lineCurrency, accountCurrency, postingCurrency: posting.currency } },
+      { messageCode: 'IMPORT_LINK_CURRENCY_MISMATCH', messageParams: { lineCurrency, accountCurrency, postingCurrency: posting.currency } },
     );
   }
 

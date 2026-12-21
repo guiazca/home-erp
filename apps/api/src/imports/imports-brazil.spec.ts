@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ImportsService } from './imports.service';
 import { reasonText } from './reason';
+import { refusalMessage } from '../http/error-catalog';
 
 // Entirely synthetic statement.
 const BB = [
@@ -46,6 +47,15 @@ const input = (content: string) => ({
   mapping: WRONG_MAPPING,
 });
 
+async function refusalAsync(call: () => Promise<unknown>): Promise<string> {
+  try {
+    await call();
+  } catch (e) {
+    return refusalMessage(e as { message: string; getResponse?: () => unknown });
+  }
+  throw new Error('expected a refusal');
+}
+
 describe('ImportsService.createBatch with Brazilian statements', () => {
   it('detects the bank, ignores the sent mapping and stores only movements', async () => {
     const { service, created } = build('BRL');
@@ -57,7 +67,7 @@ describe('ImportsService.createBatch with Brazilian statements', () => {
 
   it('refuses a statement in reais for an account in euros, storing nothing', async () => {
     const { service, created } = build('EUR');
-    await expect(service.createBatch('h1', input(BB))).rejects.toThrow(/moedas diferentes nunca se somam/);
+    expect(await refusalAsync(() => service.createBatch('h1', input(BB)))).toMatch(/moedas diferentes nunca se somam/);
     expect(created).toHaveLength(0);
   });
 

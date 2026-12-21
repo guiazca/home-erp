@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { describe, it, expect } from 'vitest';
+import { refusalMessage } from '../http/error-catalog';
 import {
   detectDelimiter,
   fingerprint,
@@ -12,6 +13,15 @@ import {
   normalizeRows,
 } from './csv-parser';
 import { reasonText } from './reason';
+
+function refusalSync(call: () => unknown): string {
+  try {
+    call();
+  } catch (e) {
+    return refusalMessage(e as { message: string; getResponse?: () => unknown });
+  }
+  throw new Error('expected a refusal');
+}
 
 describe('csv-parser', () => {
   describe('parseCsv', () => {
@@ -313,7 +323,7 @@ describe('swallowed movements and hostile headers (REM-004 review)', () => {
     const text = (n: number) => `${Array<string>(n).fill('a').join(';')}\n1;2`;
     expect(toRows(readCsv(text(200), ';')).rows).toHaveLength(1);
     expect(() => toRows(readCsv(text(201), ';'))).toThrow(BadRequestException);
-    expect(() => toRows(readCsv(text(201), ';'))).toThrow(/200 colunas/);
+    expect(refusalSync(() => toRows(readCsv(text(201), ';')))).toMatch(/200 colunas/);
   });
 
   it('numbers thousands of repeated names in linear time', () => {

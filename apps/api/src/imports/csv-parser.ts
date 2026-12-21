@@ -220,7 +220,7 @@ export function rowProblem(record: CsvRecord, columns: number): Reason | undefin
 export function assertColumnLimit(headers: string[]): void {
   if (headers.length > MAX_COLUMNS) {
     throw new BadRequestException(
-      { message: `O cabeçalho tem ${headers.length} colunas e o máximo são ${MAX_COLUMNS} colunas. Confirme o separador e o ficheiro.`, messageCode: 'IMPORT_TOO_MANY_COLUMNS', messageParams: { columns: headers.length, max: MAX_COLUMNS } },
+      { messageCode: 'IMPORT_TOO_MANY_COLUMNS', messageParams: { columns: headers.length, max: MAX_COLUMNS } },
     );
   }
 }
@@ -251,11 +251,11 @@ export function toRows(records: CsvRecord[]): { headers: string[]; rows: ParsedR
   return { headers, rows: rest.map((record) => toParsedRow(headers, record)), header };
 }
 
-/** Why the mapping cannot be applied to this header, or null. `message` is the Portuguese text; `code` its catalog key. */
+/** Why the mapping cannot be applied to this header, or null: a catalog key and its values. */
 export function columnProblem(
   headers: string[],
   mapping: ColumnMapping,
-): { code: string; message: string; messageParams: Record<string, string> } | null {
+): { code: string; messageParams: Record<string, string> } | null {
   const available = `Colunas disponíveis: ${headers.join(', ')}.`;
   const roles = ['date', 'description', 'amount', 'debit', 'credit', 'currency', 'externalId', 'reference'] as const;
   for (const role of roles) {
@@ -267,11 +267,7 @@ export function columnProblem(
     const matches = headers.filter((header) => header === column).length;
     if (matches === 0) return missing(role, available);
     if (matches > 1) {
-      return {
-        code: 'IMPORT_COLUMN_DUPLICATED',
-        message: `A coluna "${column}" aparece mais do que uma vez no cabeçalho: não se sabe qual ler. ${available}`,
-        messageParams: { column, available },
-      };
+      return { code: 'IMPORT_COLUMN_DUPLICATED', messageParams: { column, available } };
     }
   }
   return null;
@@ -280,7 +276,6 @@ export function columnProblem(
 function missing(role: string, available: string) {
   return {
     code: 'IMPORT_COLUMN_MISSING',
-    message: `A coluna indicada para "${role}" não existe no ficheiro. ${available}`,
     messageParams: { role, available },
   };
 }

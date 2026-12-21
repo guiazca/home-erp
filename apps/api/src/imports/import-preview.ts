@@ -350,9 +350,9 @@ export async function getPreview(
       account: { select: { id: true, name: true, currency: true } },
     },
   });
-  if (!batch) throw new NotFoundException({ message: "Importação não encontrada.", messageCode: 'IMPORT_NOT_FOUND' });
+  if (!batch) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
   if (!batch.accountId)
-    throw new BadRequestException({ message: "Importação sem conta associada.", messageCode: 'IMPORT_NO_ACCOUNT' });
+    throw new BadRequestException({ messageCode: 'IMPORT_NO_ACCOUNT' });
 
   const records = await ports.prisma.importedRecord.findMany({
     where: { batchId },

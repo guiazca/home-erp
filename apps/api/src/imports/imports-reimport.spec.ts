@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ImportsService } from './imports.service';
 import { reasonText } from './reason';
+import { refusalMessage } from '../http/error-catalog';
 
 const HOUSEHOLD = 'h1';
 const OTHER_HOUSEHOLD = 'h2';
@@ -40,6 +41,15 @@ function build(previousHousehold: string | null) {
 
 const input = { accountId: 'acc1', filename: 'x.csv', content: CSV, mapping: MAPPING };
 
+async function refusalAsync(call: () => Promise<unknown>): Promise<string> {
+  try {
+    await call();
+  } catch (e) {
+    return refusalMessage(e as { message: string; getResponse?: () => unknown });
+  }
+  throw new Error('expected a refusal');
+}
+
 describe('ImportsService.createBatch reimport detection', () => {
   it('warns when the same file hash was already imported for the account', async () => {
     const { service } = build(HOUSEHOLD);
@@ -50,7 +60,7 @@ describe('ImportsService.createBatch reimport detection', () => {
   it('refuses to import into an archived account', async () => {
     const { service, prisma } = build(null);
     prisma.financialAccount.findFirst.mockResolvedValueOnce({ id: 'acc1', currency: 'EUR', status: 'ARCHIVED' });
-    await expect(service.createBatch(HOUSEHOLD, input)).rejects.toThrow(/arquivada/);
+    expect(await refusalAsync(() => service.createBatch(HOUSEHOLD, input))).toMatch(/arquivada/);
   });
 
   it('does not warn when nothing matches', async () => {

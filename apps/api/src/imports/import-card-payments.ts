@@ -94,14 +94,14 @@ export async function importCardPayment(
     (!selection.statementId && !selection.allowExcess)
   ) {
     throw new BadRequestException(
-      { message: "Escolha a conta de onde saiu o pagamento e a fatura paga.", messageCode: 'IMPORT_CARD_PAYMENT_SOURCE_REQUIRED' },
+      { messageCode: 'IMPORT_CARD_PAYMENT_SOURCE_REQUIRED' },
     );
   }
   if (
     record.parsedCurrency &&
     record.parsedCurrency.toUpperCase() !== currency.toUpperCase()
   ) {
-    throw new BadRequestException({ message: "A moeda da linha não é a do cartão.", messageCode: 'IMPORT_CARD_LINE_CURRENCY_MISMATCH' });
+    throw new BadRequestException({ messageCode: 'IMPORT_CARD_LINE_CURRENCY_MISMATCH' });
   }
   const card = await ports.prisma.card.findFirst({
     where: { householdId, accountId },
@@ -109,7 +109,7 @@ export async function importCardPayment(
   });
   if (!card)
     throw new BadRequestException(
-      { message: "Esta conta de cartão não tem um cartão com faturas.", messageCode: 'IMPORT_CARD_ACCOUNT_WITHOUT_STATEMENTS' },
+      { messageCode: 'IMPORT_CARD_ACCOUNT_WITHOUT_STATEMENTS' },
     );
 
   // Lower case, as stored: another spelling of the same id would queue elsewhere.

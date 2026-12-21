@@ -39,7 +39,7 @@ export class AttachmentsService {
     const { bytes } = upload;
     if (bytes.length === 0) throw new BadRequestException({ messageCode: 'ATTACHMENT_EMPTY' });
     if (bytes.length > MAX_ATTACHMENT_BYTES) {
-      throw new PayloadTooLargeException({ message: `O ficheiro tem no máximo ${MAX_ATTACHMENT_BYTES / (1024 * 1024)} MB.`, messageCode: 'ATTACHMENT_TOO_LARGE', messageParams: { megabytes: MAX_ATTACHMENT_BYTES / (1024 * 1024) } });
+      throw new PayloadTooLargeException({ messageCode: 'ATTACHMENT_TOO_LARGE', messageParams: { megabytes: MAX_ATTACHMENT_BYTES / (1024 * 1024) } });
     }
     const detected = detectAttachmentType(bytes);
     if (!detected) throw new BadRequestException({ messageCode: 'ATTACHMENT_TYPE_NOT_ALLOWED' });

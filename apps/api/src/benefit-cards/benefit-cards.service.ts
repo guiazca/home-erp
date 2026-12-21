@@ -182,7 +182,7 @@ function mergeSettings(current: CardSettings, input: CardInput, currency: string
 
 function assertPositive(amount: string, label = 'O montante'): void {
   if (!toDecimal(amount).greaterThan(0)) {
-    throw new BadRequestException({ message: `${label} tem de ser maior do que zero.`, messageCode: 'BENEFIT_AMOUNT_NOT_POSITIVE', messageParams: { label } });
+    throw new BadRequestException({ messageCode: 'BENEFIT_AMOUNT_NOT_POSITIVE', messageParams: { label } });
   }
 }
 
@@ -762,7 +762,7 @@ export class BenefitCardsService {
           throw new BadRequestException({ messageCode: 'BENEFIT_OTHER_PAYMENT_KIND' });
         }
         if (account.currency !== card.currency) {
-          throw new BadRequestException({ message: `As duas partes do pagamento têm de ser em ${card.currency}.`, messageCode: 'BENEFIT_PAYMENT_CURRENCY', messageParams: { currency: card.currency } });
+          throw new BadRequestException({ messageCode: 'BENEFIT_PAYMENT_CURRENCY', messageParams: { currency: card.currency } });
         }
       }
       return {

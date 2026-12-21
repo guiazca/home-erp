@@ -168,10 +168,10 @@ export class ImportsService {
       where: { id: input.accountId, householdId },
       select: { id: true, currency: true, status: true, type: true },
     });
-    if (!account) throw new NotFoundException({ message: "Conta não encontrada.", messageCode: 'IMPORT_ACCOUNT_NOT_FOUND' });
+    if (!account) throw new NotFoundException({ messageCode: 'IMPORT_ACCOUNT_NOT_FOUND' });
     if (account.status !== "ACTIVE") {
       throw new BadRequestException(
-        { message: "A conta está arquivada e não aceita importações. Reative-a para continuar.", messageCode: 'IMPORT_ACCOUNT_ARCHIVED' },
+        { messageCode: 'IMPORT_ACCOUNT_ARCHIVED' },
       );
     }
 
@@ -182,7 +182,7 @@ export class ImportsService {
       MAX_PHYSICAL_LINES + 1
     ) {
       throw new BadRequestException(
-        { message: `Ficheiro demasiado grande: máximo de ${MAX_PHYSICAL_LINES} linhas.`, messageCode: 'IMPORT_FILE_TOO_MANY_LINES', messageParams: { max: MAX_PHYSICAL_LINES } },
+        { messageCode: 'IMPORT_FILE_TOO_MANY_LINES', messageParams: { max: MAX_PHYSICAL_LINES } },
       );
     }
 
@@ -202,19 +202,19 @@ export class ImportsService {
     }
 
     if (rows.length === 0) {
-      throw new BadRequestException({ message: "O ficheiro não contém linhas de dados.", messageCode: 'IMPORT_NO_DATA_ROWS' });
+      throw new BadRequestException({ messageCode: 'IMPORT_NO_DATA_ROWS' });
     }
     if (rows.length > 5000) {
       throw new BadRequestException(
-        { message: "Ficheiro demasiado grande: máximo de 5000 linhas por importação.", messageCode: 'IMPORT_FILE_TOO_MANY_ROWS' },
+        { messageCode: 'IMPORT_FILE_TOO_MANY_ROWS' },
       );
     }
 
     const problem = columnProblem(headers, mapping);
-    if (problem) throw new BadRequestException({ message: problem.message, messageCode: problem.code, messageParams: problem.messageParams });
+    if (problem) throw new BadRequestException({ messageCode: problem.code, messageParams: problem.messageParams });
     if (!mapping.amount && !mapping.debit && !mapping.credit) {
       throw new BadRequestException(
-        { message: "Indique a coluna de montante, ou as colunas de débito e crédito.", messageCode: 'IMPORT_AMOUNT_COLUMN_REQUIRED' },
+        { messageCode: 'IMPORT_AMOUNT_COLUMN_REQUIRED' },
       );
     }
 
@@ -222,7 +222,7 @@ export class ImportsService {
     // a silent conversion at 1:1.
     if (brazil && brazil.currency !== account.currency.toUpperCase()) {
       throw new BadRequestException(
-        { message: `Extrato em ${brazil.currency}, mas a conta está em ${account.currency}. Escolha uma conta em ${brazil.currency}: moedas diferentes nunca se somam.`, messageCode: 'IMPORT_STATEMENT_CURRENCY_MISMATCH', messageParams: { statementCurrency: brazil.currency, accountCurrency: account.currency } },
+        { messageCode: 'IMPORT_STATEMENT_CURRENCY_MISMATCH', messageParams: { statementCurrency: brazil.currency, accountCurrency: account.currency } },
       );
     }
 
@@ -235,7 +235,7 @@ export class ImportsService {
     }
     if (declared && declared !== account.currency.toUpperCase()) {
       throw new BadRequestException(
-        { message: `Extrato em ${declared.slice(0, 20)}, mas a conta está em ${account.currency}. Escolha uma conta na moeda do extrato: moedas diferentes nunca se somam.`, messageCode: 'IMPORT_STATEMENT_DECLARED_CURRENCY_MISMATCH', messageParams: { statementCurrency: declared.slice(0, 20), accountCurrency: account.currency } },
+        { messageCode: 'IMPORT_STATEMENT_DECLARED_CURRENCY_MISMATCH', messageParams: { statementCurrency: declared.slice(0, 20), accountCurrency: account.currency } },
       );
     }
 
@@ -470,24 +470,24 @@ export class ImportsService {
       where: { id: batchId, householdId },
       select: { id: true, accountId: true, status: true, createdAt: true },
     });
-    if (!batch) throw new NotFoundException({ message: "Importação não encontrada.", messageCode: 'IMPORT_NOT_FOUND' });
+    if (!batch) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
     if (!batch.accountId)
-      throw new BadRequestException({ message: "Importação sem conta associada.", messageCode: 'IMPORT_NO_ACCOUNT' });
+      throw new BadRequestException({ messageCode: 'IMPORT_NO_ACCOUNT' });
     // A conta pode ter sido arquivada depois da pré-visualização: recusa antes
     // de importar o que quer que seja, em vez de falhar a meio do lote.
     const target = await this.prisma.financialAccount.findFirst({
       where: { id: batch.accountId, householdId },
       select: { status: true, type: true, currency: true },
     });
-    if (!target) throw new NotFoundException({ message: "Conta não encontrada.", messageCode: 'IMPORT_ACCOUNT_NOT_FOUND' });
+    if (!target) throw new NotFoundException({ messageCode: 'IMPORT_ACCOUNT_NOT_FOUND' });
     const isBenefit = target.type === "MEAL_BENEFIT";
     if (target.status !== "ACTIVE") {
       throw new BadRequestException(
-        { message: "A conta está arquivada e não aceita importações. Reative-a para continuar.", messageCode: 'IMPORT_ACCOUNT_ARCHIVED' },
+        { messageCode: 'IMPORT_ACCOUNT_ARCHIVED' },
       );
     }
     if (batch.status === "CONFIRMED") {
-      throw new BadRequestException({ message: "Esta importação já foi confirmada.", messageCode: 'IMPORT_ALREADY_CONFIRMED' });
+      throw new BadRequestException({ messageCode: 'IMPORT_ALREADY_CONFIRMED' });
     }
 
     let imported = 0;
@@ -533,7 +533,7 @@ export class ImportsService {
             });
         };
         if (!record)
-          throw new NotFoundException({ message: "Linha não encontrada nesta importação.", messageCode: 'IMPORT_LINE_NOT_FOUND' });
+          throw new NotFoundException({ messageCode: 'IMPORT_LINE_NOT_FOUND' });
         if (record.isImported) {
           done(false);
           continue;
@@ -572,7 +572,7 @@ export class ImportsService {
         const isCardCredit = target.type === "CREDIT_CARD" && !isExpense;
         if (isCardCredit && !selection.cardLine) {
           throw new BadRequestException(
-            { message: "Indique se esta linha é um reembolso ou o pagamento de uma fatura.", messageCode: 'IMPORT_LINE_KIND_REQUIRED' },
+            { messageCode: 'IMPORT_LINE_KIND_REQUIRED' },
           );
         }
         if (isCardCredit && selection.cardLine === "PAYMENT") {
@@ -607,7 +607,7 @@ export class ImportsService {
           isBenefit && !isExpense ? selection.benefitKind : undefined;
         if (isBenefit && !isExpense && !benefitCredit) {
           throw new BadRequestException(
-            { message: "Indique se este valor é um carregamento ou um estorno.", messageCode: 'IMPORT_CREDIT_KIND_REQUIRED' },
+            { messageCode: 'IMPORT_CREDIT_KIND_REQUIRED' },
           );
         }
         if (
@@ -615,12 +615,12 @@ export class ImportsService {
           !selection.reversalOfTransactionId
         ) {
           throw new BadRequestException(
-            { message: "Escolha a compra que este estorno devolve.", messageCode: 'IMPORT_REFUND_PURCHASE_REQUIRED' },
+            { messageCode: 'IMPORT_REFUND_PURCHASE_REQUIRED' },
           );
         }
         if (!benefitCredit && !selection.categoryId) {
           throw new BadRequestException(
-            { message: "Escolha uma categoria para esta linha.", messageCode: 'IMPORT_CATEGORY_REQUIRED' },
+            { messageCode: 'IMPORT_CATEGORY_REQUIRED' },
           );
         }
         const currency = record.parsedCurrency ?? target.currency;
@@ -744,7 +744,7 @@ export class ImportsService {
 
           if (currency.toUpperCase() !== target.currency.toUpperCase()) {
             throw new BadRequestException(
-              { message: `A linha está em ${currency.toUpperCase()} e a conta em ${target.currency}.`, messageCode: 'IMPORT_LINE_ACCOUNT_CURRENCY_MISMATCH', messageParams: { lineCurrency: currency.toUpperCase(), accountCurrency: target.currency } },
+              { messageCode: 'IMPORT_LINE_ACCOUNT_CURRENCY_MISMATCH', messageParams: { lineCurrency: currency.toUpperCase(), accountCurrency: target.currency } },
             );
           }
           // Same rule as manual entry: money out takes a category of expense, money
@@ -755,7 +755,7 @@ export class ImportsService {
               select: { type: true },
             });
             if (!category)
-              throw new NotFoundException({ message: "Categoria não encontrada.", messageCode: 'IMPORT_CATEGORY_NOT_FOUND' });
+              throw new NotFoundException({ messageCode: 'IMPORT_CATEGORY_NOT_FOUND' });
             const expected = isExpense ? "EXPENSE" : "INCOME";
             if (category.type !== expected) {
               throw new BadRequestException(

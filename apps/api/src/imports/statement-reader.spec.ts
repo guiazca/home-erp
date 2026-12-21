@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ColumnMapping } from './csv-parser';
+import { refusalMessage } from '../http/error-catalog';
 import { ImportsService } from './imports.service';
 import { reasonText, type Reason } from './reason';
 
@@ -81,6 +82,24 @@ const BRH = 'Data;Histórico;Docto.;Crédito (R$);Débito (R$);Saldo (R$)';
 const MB = 'Data lançamento;Data valor;Descrição;Montante;Tipo;Saldo';
 const MB_MAP = { date: 'Data lançamento', description: 'Descrição', amount: 'Montante', dateFormat: 'DMY' as const };
 
+async function refusalAsync(call: () => Promise<unknown>): Promise<string> {
+  try {
+    await call();
+  } catch (e) {
+    return refusalMessage(e as { message: string; getResponse?: () => unknown });
+  }
+  throw new Error('expected a refusal');
+}
+
+async function refusalOf(call: Promise<unknown>): Promise<string> {
+  try {
+    await call;
+  } catch (e) {
+    return refusalMessage(e as { message: string; getResponse?: () => unknown });
+  }
+  throw new Error('expected a refusal');
+}
+
 describe('CSV structure (IMP-003, TRC-002, TRC-003, TRC-010, TRC-018, IMP-016, IMP-017, TRC-020)', () => {
   it('IMP-003/TRC-002: quotes inside an unquoted field are text, and no line is swallowed', async () => {
     const r = await load(`${H}\n2026-10-01;TV 55" EXEMPLO;-10.00\n2026-10-02;BB;-20.00\n2026-10-03;MONITOR 27" EXEMPLO;-30.00\n2026-10-04;DD;-40.00\n`);
@@ -139,18 +158,19 @@ describe('CSV structure (IMP-003, TRC-002, TRC-003, TRC-010, TRC-018, IMP-016, I
   });
 
   it('IMP-006: a repeated mapped column is refused', async () => {
-    await expect(load('date;description;amount;amount\n2026-10-01;X;-1.00;999.00')).rejects.toThrow(/mais do que uma vez/);
+    expect(await refusalOf(load('date;description;amount;amount\n2026-10-01;X;-1.00;999.00'))).toMatch(/mais do que uma vez/);
   });
 
   it('TRC-020: a mapped column that does not exist is refused, whatever its role', async () => {
     for (const role of ['currency', 'externalId', 'reference', 'debit', 'credit'] as const) {
-      await expect(load(`${H}\n2026-10-01;X;-1.00`, { [role]: 'nada' })).rejects.toThrow(/não existe no ficheiro/);
+      expect(await refusalOf(load(`${H}\n2026-10-01;X;-1.00`, { [role]: 'nada' }))).toMatch(/não existe no ficheiro/);
     }
   });
 
   it('IMP-016/BL-REM003-06: NUL and lone surrogates are a 400 with the line, storing nothing', async () => {
     for (const bad of ['A\u0000B', 'A\ud800B']) {
-      await expect(load(`${H}\n2026-10-01;${bad};-1.00`)).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/linha 2/) });
+      await expect(load(`${H}\n2026-10-01;${bad};-1.00`)).rejects.toMatchObject({ status: 400 });
+      expect(await refusalOf(load(`${H}\n2026-10-01;${bad};-1.00`))).toMatch(/linha 2/);
     }
     await expect(load(`${H}\n2026-10-01;A;-1.00`, { currency: 'a\u0000' })).rejects.toMatchObject({ status: 400 });
   });
@@ -166,7 +186,7 @@ describe('CSV structure (IMP-003, TRC-002, TRC-003, TRC-010, TRC-018, IMP-016, I
     const signs = await load(`${H}\n2026-10-01;A;${'-'.repeat(200_000)}1`);
     expect(good(signs)).toEqual([]);
     expect(Date.now() - started).toBeLessThan(2000);
-    await expect(load(`${H}\n2026-10-01;A;-1.00\n${'\n'.repeat(30_000)}`)).rejects.toThrow(/20000 linhas/);
+    expect(await refusalOf(load(`${H}\n2026-10-01;A;-1.00\n${'\n'.repeat(30_000)}`))).toMatch(/20000 linhas/);
   }, 120_000);
 
   it('IMP-017: the stored row keeps the original line, every column and the original headers', async () => {
@@ -233,7 +253,7 @@ describe('values and dates (IMP-005, IMP-006, TRC-016, IMP-019, IMP-015)', () =>
 
   it('IMP-015: a Millennium statement in another currency is refused whole', async () => {
     const file = `Moeda:;EUR\n\n${MB}\n02-10-2026;02-10-2026;COMPRA EXEMPLO;-3.29;Débito;996.71`;
-    await expect(load(file, MB_MAP, 'BRL')).rejects.toThrow(/EUR.*BRL/);
+    expect(await refusalAsync(() => load(file, MB_MAP, 'BRL'))).toMatch(/EUR.*BRL/);
     const same = await load(file, MB_MAP, 'EUR');
     expect(good(same)).toEqual([[4, '2026-10-02', '-3.29']]);
     expect(same.result.skippedLines.map((s) => s.lineNumber)).toEqual([1, 2, 3]);
