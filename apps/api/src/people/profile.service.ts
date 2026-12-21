@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import { canWrite } from '../auth/access-roles';
+import { supportedLocales } from '../http/error-catalog';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { isTimeZone } from '../shared/today';
@@ -8,7 +9,8 @@ import { isTimeZone } from '../shared/today';
 export const START_PAGES = [
   '/', '/atencao', '/calendario', '/transacoes', '/contas', '/beneficios', '/orcamento', '/relatorio', '/contratos',
 ] as const;
-export const LANGUAGES = ['pt-PT', 'pt-BR', 'en-GB'] as const;
+/** A preference for number and date formatting may only name a language the installation has (ADR-0048). */
+export const LANGUAGES = supportedLocales();
 
 export interface PreferencesInput {
   country?: string | null;

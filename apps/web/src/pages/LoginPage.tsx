@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { api, ApiError, type Me } from '../lib/api';
-import { Alert, Button } from '../ui';
+import { installationLocale, type PublicInstance } from '../lib/installation';
+import { Alert, Button, SelectField } from '../ui';
 
 /** `/#convite=<token>`: the fragment never reaches a server or its logs. */
 const inviteFromUrl = () => /^#convite=([A-Za-z0-9_-]{20,100})$/.exec(window.location.hash)?.[1] ?? null;
@@ -30,9 +31,11 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [householdName, setHouseholdName] = useState('');
-  const { data: pub } = useQuery<{ registrationOpen: boolean }>({
+  // Só usado no primeiro acesso (ADR-0048): a escolha do idioma da instalação.
+  const [installLanguage, setInstallLanguage] = useState(installationLocale);
+  const { data: pub } = useQuery<PublicInstance>({
     queryKey: ['instance-public'],
-    queryFn: () => api.get<{ registrationOpen: boolean }>('/instance/public'),
+    queryFn: () => api.get<PublicInstance>('/instance/public'),
     retry: false,
   });
   // Enquanto não se sabe, mostra a opção (o servidor decide e recusa se estiver fechado).
@@ -49,6 +52,7 @@ export function LoginPage() {
         displayName,
         householdName: inviteToken ? undefined : householdName || undefined,
         inviteToken: inviteToken ?? undefined,
+        language: pub?.firstAccess ? installLanguage : undefined,
       });
     },
     onSuccess: (data) => {
@@ -113,6 +117,20 @@ export function LoginPage() {
                   autoComplete="name"
                 />
               </div>
+              {pub?.firstAccess && (
+                <SelectField
+                  label={t('fields.installationLanguage')}
+                  value={installLanguage}
+                  onChange={setInstallLanguage}
+                  hint={t('installationLanguageHint')}
+                >
+                  {pub.supportedLanguages.map((code) => (
+                    <option key={code} value={code}>
+                      {t(`languageName.${code}`, { ns: 'common' })}
+                    </option>
+                  ))}
+                </SelectField>
+              )}
               <div className="field" hidden={Boolean(inviteToken)}>
                 <label htmlFor="householdName">{t('fields.householdName')}</label>
                 <input

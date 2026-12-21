@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Post, Req, Res, HttpCode } from '@nestjs/common';
-import { IsEmail, IsOptional, IsString, Length } from 'class-validator';
+import { IsEmail, IsOptional, IsString, Length, MaxLength } from 'class-validator';
 import type { Request, Response } from 'express';
 import { AuthService, type AuthenticatedContext } from './auth.service';
 import { AllowedForReadOnly, Auth, Public, SESSION_COOKIE } from './session.guard';
@@ -7,6 +7,7 @@ import { setSessionCookie } from './session-cookie';
 import { canWrite } from './access-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProfileService } from '../people/profile.service';
+import { activeLocale } from '../http/error-catalog';
 import { loadConfig } from '../config/env';
 import { IsCurrencyCode } from '../shared/validation';
 
@@ -35,6 +36,12 @@ export class RegisterDto {
   @IsString()
   @Length(20, 100)
   inviteToken?: string;
+
+  /** Idioma da instalação (ADR-0048), só no primeiro acesso. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(10)
+  language?: string;
 }
 
 export class LoginDto {
@@ -107,10 +114,17 @@ export class AuthController {
       }),
       this.prisma.household.findUniqueOrThrow({
         where: { id: auth.householdId },
-        select: { id: true, name: true, baseCurrency: true, timezone: true, locale: true },
+        select: { id: true, name: true, baseCurrency: true, timezone: true },
       }),
     ]);
     const preferences = await this.profile.preferences(auth.userId);
-    return { user, household, role: auth.role, readOnly: !canWrite(auth.role), preferences };
+    // Formatação pelo idioma da instalação, escolhido pelo administrador (ADR-0048).
+    return {
+      user,
+      household: { ...household, locale: activeLocale() },
+      role: auth.role,
+      readOnly: !canWrite(auth.role),
+      preferences,
+    };
   }
 }

@@ -5,6 +5,7 @@
   "MAINTENANCE_PHASE_DEFAULT": "Manutenção",
   "MAINTENANCE_PHASE_RECONNECTING": "A reiniciar as ligações",
   "DB_RECONNECT_TIMEOUT": "As ligações à base de dados não recuperaram a tempo.",
+  "ENV_APP_LOCALE_UNSUPPORTED": "APP_LOCALE indica um idioma sem catálogo completo. O único disponível é pt-PT.",
   "ENV_REQUIRED_MISSING": "Variável de ambiente obrigatória em falta: {{name}}. Copiar .env.example para .env.",
   "ENV_SESSION_SECRET_TOO_SHORT": "SESSION_SECRET tem de ter pelo menos 32 caracteres.",
   "ENV_SESSION_SECRET_EXAMPLE": "SESSION_SECRET de exemplo não pode ser usado em produção.",

@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, type InstanceInfo, type Me } from '../lib/api';
+import { applyInstallation } from '../lib/installation';
 import { canWrite } from '../lib/permissions';
-import { Alert, Badge, Button, EmptyState, Loading } from '../ui';
+import { Alert, Badge, Button, EmptyState, Loading, SelectField } from '../ui';
 
 /**
  * Configurações → Utilizadores. O cadastro público só pode ser alterado pelo
@@ -25,6 +27,17 @@ export function UsersSettingsPage({ me }: { me: Me }) {
     },
   });
   const error = toggle.error instanceof ApiError ? toggle.error.problem : null;
+  const [language, setLanguage] = useState<string | null>(null);
+  const changeLanguage = useMutation({
+    mutationFn: (next: string) => api.patch<InstanceInfo>('/instance/language', { language: next }),
+    onSuccess: (d) => {
+      // The screens that read the installation language follow it from the next request.
+      applyInstallation(d);
+      queryClient.setQueryData(['instance'], d);
+      setLanguage(null);
+    },
+  });
+  const languageError = changeLanguage.error instanceof ApiError ? changeLanguage.error.problem : null;
 
   return (
     <>
@@ -65,6 +78,34 @@ export function UsersSettingsPage({ me }: { me: Me }) {
           {!data.isInstanceAdmin && <p className="small negative flush">{t('users.registration.notInstanceAdmin')}</p>}
           {error && <Alert>{error.detail ?? error.title}</Alert>}
           <p className="small muted flush">{t('users.instanceNote')}</p>
+          {data.isInstanceAdmin && writable && (
+            <form
+              className="flush"
+              onSubmit={(e) => {
+                e.preventDefault();
+                changeLanguage.mutate(language ?? data.language);
+              }}
+            >
+              <SelectField
+                label={t('users.installationLanguage.label')}
+                value={language ?? data.language}
+                onChange={setLanguage}
+                hint={t('users.installationLanguage.hint')}
+              >
+                {data.supportedLanguages.map((code) => (
+                  <option key={code} value={code}>
+                    {t(`languageName.${code}`, { ns: 'common' })}
+                  </option>
+                ))}
+              </SelectField>
+              <p className="small muted flush">{t('users.installationLanguage.warning')}</p>
+              {languageError && <Alert>{languageError.detail ?? languageError.title}</Alert>}
+              {changeLanguage.isSuccess && <p className="small positive flush">{t('users.installationLanguage.saved')}</p>}
+              <Button type="submit" busy={changeLanguage.isPending} busyLabel={t('users.installationLanguage.pending')}>
+                {t('users.installationLanguage.submit')}
+              </Button>
+            </form>
+          )}
         </div>
       )}
     </>
