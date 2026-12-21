@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import fs from 'node:fs';
+import { textOrCode } from '../http/error-catalog';
 
 export interface MaintenanceState {
   since: string;
@@ -41,7 +42,7 @@ export class MaintenanceService implements OnModuleDestroy {
       const blockId = (raw as { jobId?: unknown }).jobId;
       value = {
         since: String(raw.since ?? ''),
-        phase: String(raw.phase ?? 'Manutenção'),
+        phase: String(raw.phase ?? textOrCode('MAINTENANCE_PHASE_DEFAULT')),
         ...(typeof blockId === 'string' ? { blockId } : {}),
       };
     } catch {
@@ -52,7 +53,7 @@ export class MaintenanceService implements OnModuleDestroy {
       this.wasActive = false;
       if (this.onCleared) {
         // Continua em manutenção até as ligações estarem refeitas: nenhum pedido apanha o pool a meio.
-        this.reconnecting = { since: new Date(now).toISOString(), phase: 'A reiniciar as ligações' };
+        this.reconnecting = { since: new Date(now).toISOString(), phase: textOrCode('MAINTENANCE_PHASE_RECONNECTING') };
         void this.onCleared()
           // Maintenance lifts anyway, so that the service is not stuck; the failure must be seen.
           .catch((error: unknown) => this.logger.error(JSON.stringify({ msg: 'maintenance_renewal_failed', error: (error as Error).message })))

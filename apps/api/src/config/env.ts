@@ -4,6 +4,7 @@
  * Uma variável em falta faz o processo falhar imediatamente, em vez de produzir
  * comportamento estranho a meio de um pedido. Fail-closed. Ver invariante I15.
  */
+import { textOrCode } from '../http/error-catalog';
 
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
@@ -28,9 +29,7 @@ export interface AppConfig {
 function required(name: string): string {
   const value = process.env[name];
   if (!value || value.trim() === '') {
-    throw new Error(
-      `Variável de ambiente obrigatória em falta: ${name}. Copiar .env.example para .env.`,
-    );
+    throw new Error(textOrCode('ENV_REQUIRED_MISSING', { name }));
   }
   return value;
 }
@@ -41,16 +40,16 @@ export function loadConfig(): AppConfig {
 
   const sessionSecret = required('SESSION_SECRET');
   if (sessionSecret.length < 32) {
-    throw new Error('SESSION_SECRET tem de ter pelo menos 32 caracteres.');
+    throw new Error(textOrCode('ENV_SESSION_SECRET_TOO_SHORT'));
   }
   if (isProduction && sessionSecret.includes('CHANGE_ME')) {
-    throw new Error('SESSION_SECRET de exemplo não pode ser usado em produção.');
+    throw new Error(textOrCode('ENV_SESSION_SECRET_EXAMPLE'));
   }
 
   // Token do endpoint de versão (opcional). Se existir, tem de ser forte.
   const systemInfoToken = process.env.SYSTEM_INFO_TOKEN?.trim();
   if (systemInfoToken && systemInfoToken.length < 32) {
-    throw new Error('SYSTEM_INFO_TOKEN tem de ter pelo menos 32 caracteres (ou ficar por definir para desativar o endpoint).');
+    throw new Error(textOrCode('ENV_SYSTEM_INFO_TOKEN_TOO_SHORT'));
   }
 
   return {
