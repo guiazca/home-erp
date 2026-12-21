@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, NotFoundException } from '@nestjs/common';
 import { refusalOf } from './refusal-text';
 import { connect, makeHousehold } from './helpers';
 import { newId } from '../../src/shared/id';
@@ -330,11 +330,12 @@ describe('card concurrency and history preservation at volume', () => {
       { name: 'Stale update', expectedUpdatedAt: v1.toISOString() }
     );
 
-    await expect(staleSave).rejects.toMatchObject({
-      response: expect.objectContaining({
-        statusCode: 409,
-        message: expect.stringContaining('alterada'),
-      }),
-    });
+    const refusal = (await staleSave.catch((error: unknown) => error)) as HttpException;
+    expect(refusal.getStatus()).toBe(409);
+    expect(refusal.getResponse()).toMatchObject({ messageCode: 'ACCOUNT_CHANGED_IN_OTHER_TAB' });
+    // The text comes from the errors catalog, the way a screen reads it.
+    await expect(await refusalOf(accounts.update(A.householdId, acc.id,
+      { name: 'Stale update', expectedUpdatedAt: v1.toISOString() }
+    ))).toMatch(/alterada noutro separador/);
   });
 });

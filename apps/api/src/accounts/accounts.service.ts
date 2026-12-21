@@ -288,7 +288,7 @@ export class AccountsService {
       const timeDiff = Math.abs(existing.updatedAt.getTime() - expectedDate.getTime());
       if (timeDiff > 1000) {
         throw new ConflictException(
-          'Esta conta foi alterada noutro separador ou dispositivo. Recarregue a página para ver as alterações.',
+          { messageCode: 'ACCOUNT_CHANGED_IN_OTHER_TAB' },
         );
       }
     }
@@ -393,7 +393,7 @@ export class AccountsService {
     }
     if (account.status !== from) {
       throw new BadRequestException(
-        to === 'ARCHIVED' ? 'Só uma conta ativa pode ser arquivada.' : 'Só uma conta arquivada pode ser reativada.',
+        to === 'ARCHIVED' ? { messageCode: 'ACCOUNT_ARCHIVE_ONLY_ACTIVE' } : { messageCode: 'ACCOUNT_REACTIVATE_ONLY_ARCHIVED' },
       );
     }
 

@@ -345,7 +345,7 @@ export class CardsService {
     const card = await this.findOne(householdId, id);
     if (card.status !== from) {
       throw new BadRequestException(
-        to === 'ARCHIVED' ? 'Só um cartão ativo pode ser arquivado.' : 'Só um cartão arquivado pode ser reativado.',
+        to === 'ARCHIVED' ? { messageCode: 'CARD_ARCHIVE_ONLY_ACTIVE' } : { messageCode: 'CARD_REACTIVATE_ONLY_ARCHIVED' },
       );
     }
 

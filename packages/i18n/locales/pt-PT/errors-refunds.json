@@ -15,5 +15,9 @@
   "REFUND_CREDIT_NOT_INCOME": "Só uma entrada registada como receita pode ser identificada como reembolso.",
   "REFUND_CREDIT_NOT_ACTIVE": "A entrada não está ativa.",
   "REFUND_CREDIT_SINGLE_AMOUNT": "A entrada tem de ter um único valor recebido numa conta.",
-  "REFUND_CREDIT_BEFORE_PURCHASE": "A devolução ({{creditDate}}) é anterior à compra «{{description}}» ({{purchaseDate}}): não a pode reembolsar."
+  "REFUND_CREDIT_BEFORE_PURCHASE": "A devolução ({{creditDate}}) é anterior à compra «{{description}}» ({{purchaseDate}}): não a pode reembolsar.",
+  "REFUND_TOTAL_EXCEEDS_CREDIT_REMAINING": "O total a associar ({{total}}) excede o que falta identificar deste crédito ({{remaining}}).",
+  "REFUND_CURRENCY_MISMATCH": "O crédito é em {{creditCurrency}} e a despesa em {{expenseCurrency}}: moedas diferentes não se misturam.",
+  "REFUND_CREDIT_ALREADY_LINKED": "Este crédito já está ligado a «{{description}}». Para mudar o valor, desfaça a ligação e crie-a de novo.",
+  "REFUND_AMOUNT_EXCEEDS_ELIGIBLE": "O valor excede o que ainda é elegível em «{{description}}» ({{eligible}})."
 }
