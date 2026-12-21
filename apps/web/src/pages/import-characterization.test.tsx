@@ -253,6 +253,15 @@ describe('import screen: preview step', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Importar 0 lançamentos' }).disabled).toBe(true);
   });
 
+  it('shows the verdict of each line as Portuguese text in the state column, never a catalog key', async () => {
+    await openPreviewWith(preview({ records: [record(1, 'NEW'), record(2, 'EXACT'), record(3, 'PROBABLE')] }));
+
+    expect(screen.getByText('Novo')).toBeTruthy();
+    expect(screen.getByText('Duplicado')).toBeTruthy();
+    expect(screen.getByText('Talvez duplicado')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('verdict.');
+  });
+
   it('pre-selects a new line with a suggested category and confirms it with that category', async () => {
     const calls = await openPreviewWith(preview({ records: [record(2, 'NEW', { duplicateReason: null })], summary: { total: 1, exactDuplicates: 0, probableDuplicates: 0, withErrors: 0, importable: 1 } }));
 

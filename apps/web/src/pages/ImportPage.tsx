@@ -827,7 +827,7 @@ export function ImportPage({ me }: { me: Me }) {
                         </td>
                         <td>
                           <span className={`badge ${verdict.className}`}>
-                            {verdict.label}
+                            {t(verdict.label)}
                           </span>
                         </td>
                         <td>
