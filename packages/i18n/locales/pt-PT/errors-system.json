@@ -1,5 +1,6 @@
 {
   "SYSTEM_TOKEN_INVALID": "Token inválido.",
+  "BUILD_VERSION_OUT_OF_CONTRACT": "Versão fora do contrato de releases: {{version}}",
   "MAINTENANCE_TITLE": "Em manutenção",
   "MAINTENANCE_DETAIL": "O sistema está em manutenção (restauro de backup). Tente novamente dentro de alguns minutos.",
   "MAINTENANCE_PHASE_DEFAULT": "Manutenção",
