@@ -13,9 +13,6 @@ import { CredentialThrottle, type Attempt } from './credential-throttle';
 export const DEFAULT_INVITE_DAYS = 7;
 export const MAX_INVITE_DAYS = 30;
 
-/** One message for unknown, used, revoked and expired: a token reveals nothing. */
-const INVALID = 'Este convite não é válido. Peça um novo a quem o convidou.';
-
 export const hashInvite = (token: string): string => sha256Hex(token);
 
 const usable = (now: Date) => ({ acceptedAt: null, revokedAt: null, expiresAt: { gt: now } });
@@ -91,9 +88,9 @@ export class InvitesService {
         select: { revokedAt: true },
       });
       if (linked) {
-        throw new BadRequestException(
-          linked.revokedAt ? 'O acesso dessa pessoa foi retirado: restaure-o em vez de a convidar de novo.' : 'Essa pessoa já tem acesso à aplicação.',
-        );
+        throw new BadRequestException({
+          messageCode: linked.revokedAt ? 'AUTH_PERSON_ACCESS_REVOKED_RESTORE' : 'AUTH_PERSON_ALREADY_HAS_ACCESS',
+        });
       }
     }
     const token = randomBytes(32).toString('base64url');
@@ -137,7 +134,7 @@ export class InvitesService {
       where: { tokenHash: hashInvite(token), ...usable(new Date()) },
       include: { household: { select: { name: true } }, person: { select: { displayName: true } } },
     });
-    if (!invite) throw new NotFoundException(INVALID);
+    if (!invite) throw new NotFoundException({ messageCode: 'AUTH_INVITE_INVALID' });
     await attempt.succeeded();
     return {
       householdName: invite.household.name,
@@ -157,7 +154,7 @@ export class InvitesService {
   async assertUsable(token: string, ipAddress?: string): Promise<Attempt> {
     const attempt = await this.throttle.begin(ipAddress, 'invite');
     const found = await this.prisma.householdInvite.count({ where: { tokenHash: hashInvite(token), ...usable(new Date()) } });
-    if (found === 0) throw new NotFoundException(INVALID);
+    if (found === 0) throw new NotFoundException({ messageCode: 'AUTH_INVITE_INVALID' });
     return attempt;
   }
 
@@ -169,12 +166,12 @@ export class InvitesService {
     const now = new Date();
     const tokenHash = hashInvite(token);
     const invite = await tx.householdInvite.findFirst({ where: { tokenHash, ...usable(now) } });
-    if (!invite || (invite.email !== null && invite.email !== email)) throw new NotFoundException(INVALID);
+    if (!invite || (invite.email !== null && invite.email !== email)) throw new NotFoundException({ messageCode: 'AUTH_INVITE_INVALID' });
     const { count } = await tx.householdInvite.updateMany({
       where: { id: invite.id, ...usable(now) },
       data: { acceptedAt: now, acceptedById: userId },
     });
-    if (count !== 1) throw new NotFoundException(INVALID);
+    if (count !== 1) throw new NotFoundException({ messageCode: 'AUTH_INVITE_INVALID' });
     await this.audit(tx, invite.householdId, 'invite.accepted', invite.id, userId);
     return { id: invite.id, householdId: invite.householdId, personId: invite.personId, role: invite.role };
   }

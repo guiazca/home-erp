@@ -8,8 +8,6 @@ import { CURRENT_HASH_VERSION, MIN_PASSWORD_LENGTH, hashPassword, verifyPassword
 import { hashResetToken, issueResetToken, lockResetsOf } from './password-reset';
 import { generateSessionToken } from './auth.service';
 
-const INVALID_LINK = 'Ligação de recuperação inválida, já usada ou expirada. Peça uma nova.';
-
 /** Change and recovery of passwords (ADR-0020). */
 @Injectable()
 export class PasswordService {
@@ -71,9 +69,7 @@ export class PasswordService {
       }
       if (member.revokedAt) throw new BadRequestException({ messageCode: 'AUTH_ACCESS_REVOKED' });
       if ((await tx.householdMembership.count({ where: { userId: member.userId, householdId: { not: actor.householdId } } })) > 0) {
-        throw new BadRequestException(
-          'Esta conta também pertence a outro agregado. A recuperação tem de ser feita pelo comando no servidor.',
-        );
+        throw new BadRequestException({ messageCode: 'AUTH_RECOVERY_ACCOUNT_SHARED' });
       }
       const { token, expiresAt } = await issueResetToken(tx, {
         userId: member.userId, householdId: actor.householdId, createdById: actor.userId,
@@ -90,7 +86,7 @@ export class PasswordService {
     // Cheap check first: an unknown link costs no password hashing.
     const found = await this.prisma.passwordResetToken.findUnique({ where: { tokenHash } });
     if (!found || found.usedAt || found.revokedAt || found.expiresAt <= new Date()) {
-      throw new NotFoundException(INVALID_LINK);
+      throw new NotFoundException({ messageCode: 'AUTH_RECOVERY_LINK_INVALID' });
     }
     await attempt.succeeded();
     const passwordHash = await hashPassword(newPassword);
@@ -103,7 +99,7 @@ export class PasswordService {
         where: { id: found.id, usedAt: null, revokedAt: null, expiresAt: { gt: now } },
         data: { usedAt: now },
       });
-      if (count !== 1) throw new NotFoundException(INVALID_LINK);
+      if (count !== 1) throw new NotFoundException({ messageCode: 'AUTH_RECOVERY_LINK_INVALID' });
       await tx.user.update({ where: { id: found.userId }, data: { passwordHash, hashVersion: CURRENT_HASH_VERSION } });
       await this.afterNewPassword(tx, found.userId);
       const householdId =

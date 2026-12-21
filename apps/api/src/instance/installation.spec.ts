@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from '../auth/auth.service';
 import { CredentialThrottle } from '../auth/credential-throttle';
+import { refusalMessage } from '../http/error-catalog';
 import type { PrismaService } from '../prisma/prisma.service';
 import { bootDecision, installationEvidence, INSTALLATION_MARKER, markInstallation } from './installation';
 import { InstanceService } from './instance.service';
@@ -88,7 +89,7 @@ describe('registration on an empty database, with the API already running', () =
     expect(await instance.publicRegistrationOpen()).toBe(false);
     const error = await auth.register(input, '10.0.0.1').catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ForbiddenException);
-    expect((error as Error).message).toMatch(/recuper/i);
+    expect(refusalMessage(error as Error)).toMatch(/recuper/i);
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
@@ -102,7 +103,7 @@ describe('registration on an empty database, with the API already running', () =
     const joined = vi.spyOn(auth as unknown as { joinByInvite: () => Promise<string> }, 'joinByInvite').mockResolvedValue('household');
     const error = await auth.register({ ...input, inviteToken: 'dummy-left-over-invite' }, '10.0.0.2').catch((e: unknown) => e);
     expect(error).toBeInstanceOf(ForbiddenException);
-    expect((error as Error).message).toMatch(/recuper/i);
+    expect(refusalMessage(error as Error)).toMatch(/recuper/i);
     expect(joined).not.toHaveBeenCalled();
     expect(tx.user.create).not.toHaveBeenCalled();
   });
