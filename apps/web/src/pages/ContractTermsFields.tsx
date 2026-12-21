@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { type ContractItem } from '../lib/contracts';
 import { amountRule } from '../lib/amount';
 import { DecimalInput } from '../ui';
@@ -17,22 +18,23 @@ type ContractTermsFieldsProps = {
 
 /** Dates, lock-in, notice, renewal, document, reference and state of the contract. */
 export function ContractTermsFields({ f, set, setF, stored, contract, lockPreset, setLockPreset, lockInUntil }: ContractTermsFieldsProps) {
+  const { t } = useTranslation('contractsTerms');
   return (
     <>
       <div className="field">
-        <label htmlFor="ct-tolerance">Diferença tolerada (sem alerta)</label>
+        <label htmlFor="ct-tolerance">{t('toleranceLabel')}</label>
         <DecimalInput id="ct-tolerance" value={f.toleranceAmount} onChange={(v) => setF({ ...f, toleranceAmount: v })} rule={amountRule(f.currency)} prefilled={stored.toleranceAmount} />
       </div>
       <div className="field">
-        <label htmlFor="ct-start">Início</label>
+        <label htmlFor="ct-start">{t('startLabel')}</label>
         <input id="ct-start" type="date" value={f.startDate} onChange={set('startDate')} required />
       </div>
       <div className="field">
-        <label htmlFor="ct-end">Fim</label>
+        <label htmlFor="ct-end">{t('endLabel')}</label>
         <input id="ct-end" type="date" value={f.endDate} onChange={set('endDate')} />
       </div>
       <div className="field">
-        <label htmlFor="ct-lock-preset">Fidelização</label>
+        <label htmlFor="ct-lock-preset">{t('lockPresetLabel')}</label>
         <select
           id="ct-lock-preset"
           value={lockPreset}
@@ -43,15 +45,15 @@ export function ContractTermsFields({ f, set, setF, stored, contract, lockPreset
             setLockPreset(next);
           }}
         >
-          <option value="NONE">Sem fidelização</option>
-          <option value="6">6 meses</option>
-          <option value="12">12 meses</option>
-          <option value="24">24 meses</option>
-          <option value="CUSTOM">Data personalizada</option>
+          <option value="NONE">{t('lockPresetNone')}</option>
+          <option value="6">{t('lockPreset6')}</option>
+          <option value="12">{t('lockPreset12')}</option>
+          <option value="24">{t('lockPreset24')}</option>
+          <option value="CUSTOM">{t('lockPresetCustom')}</option>
         </select>
       </div>
       <div className="field">
-        <label htmlFor="ct-lockin">Fim da fidelização</label>
+        <label htmlFor="ct-lockin">{t('lockInLabel')}</label>
         <input
           id="ct-lockin"
           type="date"
@@ -63,35 +65,33 @@ export function ContractTermsFields({ f, set, setF, stored, contract, lockPreset
           }}
         />
         {lockPreset !== 'CUSTOM' && lockPreset !== 'NONE' && lockInUntil === '' && (
-          <span className="small muted">Calculada a partir da data de início ao guardar.</span>
+          <span className="small muted">{t('lockInComputed')}</span>
         )}
       </div>
       <div className="field">
-        <label htmlFor="ct-notice">Pré-aviso (dias)</label>
-        <input id="ct-notice" type="number" inputMode="numeric" min={0} max={730} step={1} value={f.noticePeriodDays} onChange={set('noticePeriodDays')} placeholder="Opcional" />
+        <label htmlFor="ct-notice">{t('noticeLabel')}</label>
+        <input id="ct-notice" type="number" inputMode="numeric" min={0} max={730} step={1} value={f.noticePeriodDays} onChange={set('noticePeriodDays')} placeholder={t('noticePlaceholder')} />
       </div>
       <div className="field">
         <label htmlFor="ct-autorenew">
-          <input id="ct-autorenew" type="checkbox" checked={f.autoRenew} onChange={(e) => setF({ ...f, autoRenew: e.target.checked })} /> Renovação automática
+          <input id="ct-autorenew" type="checkbox" checked={f.autoRenew} onChange={(e) => setF({ ...f, autoRenew: e.target.checked })} /> {t('autoRenewLabel')}
         </label>
       </div>
       <div className="field">
-        <label htmlFor="ct-doc">Ligação ao documento</label>
-        <input id="ct-doc" type="url" value={f.documentUrl} onChange={set('documentUrl')} maxLength={2048} placeholder="https://… Opcional" />
-        <p className="small muted">
-          Link web para o documento onde está guardado (Paperless-ngx, NAS, etc.). O ficheiro não é copiado. Caminhos locais não abrem no browser.
-        </p>
+        <label htmlFor="ct-doc">{t('documentLabel')}</label>
+        <input id="ct-doc" type="url" value={f.documentUrl} onChange={set('documentUrl')} maxLength={2048} placeholder={t('documentPlaceholder')} />
+        <p className="small muted">{t('documentHint')}</p>
       </div>
       <div className="field">
-        <label htmlFor="ct-ref">Referência de cliente</label>
-        <input id="ct-ref" value={f.customerRef} onChange={set('customerRef')} maxLength={80} placeholder={contract?.customerRef ?? 'Opcional'} />
+        <label htmlFor="ct-ref">{t('customerRefLabel')}</label>
+        <input id="ct-ref" value={f.customerRef} onChange={set('customerRef')} maxLength={80} placeholder={contract?.customerRef ?? t('customerRefPlaceholder')} />
       </div>
       {contract && (
         <div className="field">
-          <label htmlFor="ct-active">Estado</label>
+          <label htmlFor="ct-active">{t('stateLabel')}</label>
           <select id="ct-active" value={f.isActive ? '1' : '0'} onChange={(e) => setF({ ...f, isActive: e.target.value === '1' })}>
-            <option value="1">Ativo</option>
-            <option value="0">Terminado</option>
+            <option value="1">{t('stateActive')}</option>
+            <option value="0">{t('stateTerminated')}</option>
           </select>
         </div>
       )}
