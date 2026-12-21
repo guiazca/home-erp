@@ -27,7 +27,7 @@ export class CreateExpenseDto {
   @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsUUID() cardId?: string;
   @IsUUID() categoryId!: string;
-  @Matches(MONEY, { message: 'amount tem de ser um decimal positivo em string' }) amount!: string;
+  @Matches(MONEY, { message: 'VALIDATION_AMOUNT_NOT_DECIMAL' }) amount!: string;
   @IsCurrencyCode() currency!: string;
   @IsCivilDate() date!: string;
   @IsString() @Length(1, 200) description!: string;
@@ -35,7 +35,7 @@ export class CreateExpenseDto {
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
   @IsOptional() @Matches(/^[A-Za-z0-9_-]{8,80}$/) idempotencyKey?: string;
   /** Compra em moeda estrangeira no cartão: valor e moeda originais (issue #2). */
-  @IsOptional() @Matches(MONEY, { message: 'originalAmount tem de ser um decimal positivo em string' }) originalAmount?: string;
+  @IsOptional() @Matches(MONEY, { message: 'VALIDATION_ORIGINAL_AMOUNT_NOT_DECIMAL' }) originalAmount?: string;
   @IsOptional() @IsCurrencyCode() originalCurrency?: string;
 }
 
@@ -70,7 +70,7 @@ export class CreateTransferDto {
 export class PayCardDto {
   @IsUUID() cardId!: string;
   @IsUUID() fromAccountId!: string;
-  @Matches(MONEY) @Matches(/[1-9]/, { message: 'amount tem de ser maior do que zero' }) amount!: string;
+  @Matches(MONEY) @Matches(/[1-9]/, { message: 'VALIDATION_AMOUNT_NOT_POSITIVE' }) amount!: string;
   @IsCivilDate() date!: string;
   @IsOptional() @IsUUID() statementId?: string;
   @IsOptional() @IsString() @Length(0, 1000) notes?: string;
@@ -81,7 +81,7 @@ export class PayCardDto {
   @IsOptional() @IsBoolean() separateMovement?: boolean;
   /** Required with allowExcess: without the limit, only the key stops a double submit. */
   @ValidateIf((o: PayCardDto, v) => o.allowExcess === true || v !== undefined)
-  @Matches(/^[A-Za-z0-9_-]{8,80}$/, { message: 'idempotencyKey é obrigatória para pagar a mais' })
+  @Matches(/^[A-Za-z0-9_-]{8,80}$/, { message: 'VALIDATION_IDEMPOTENCY_KEY_REQUIRED' })
   idempotencyKey?: string;
 }
 
@@ -94,7 +94,7 @@ export class CardPaymentCandidatesQuery {
 export class CardRefundDto {
   @IsUUID() cardId!: string;
   @IsUUID() categoryId!: string;
-  @Matches(MONEY, { message: 'amount tem de ser um decimal positivo em string' }) @Matches(/[1-9]/, { message: 'amount tem de ser maior do que zero' }) amount!: string;
+  @Matches(MONEY, { message: 'VALIDATION_AMOUNT_NOT_DECIMAL' }) @Matches(/[1-9]/, { message: 'VALIDATION_AMOUNT_NOT_POSITIVE' }) amount!: string;
   @IsCivilDate() date!: string;
   @IsString() @Length(1, 200) description!: string;
   @IsOptionalNotNull() @IsUUID() purchaseTransactionId?: string;

@@ -11,7 +11,7 @@ export class SetLimitDto {
   @IsCivilMonthOrDate() month!: string;
   @IsUUID() categoryId!: string;
   @IsCurrencyCode() currency!: string;
-  @Matches(/^\d{1,14}(\.\d{1,6})?$/, { message: 'plannedAmount tem de ser um decimal em string' })
+  @Matches(/^\d{1,14}(\.\d{1,6})?$/, { message: 'VALIDATION_PLANNED_AMOUNT_NOT_DECIMAL' })
   plannedAmount!: string;
 }
 

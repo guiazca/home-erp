@@ -21,7 +21,7 @@ import { IsOptionalNotNull } from '../shared/validation';
 
 export class AllocationDto {
   @IsUUID() expenseTransactionId!: string;
-  @Matches(/^\d{1,14}(\.\d{1,6})?$/, { message: 'amount tem de ser um decimal positivo em string' }) amount!: string;
+  @Matches(/^\d{1,14}(\.\d{1,6})?$/, { message: 'VALIDATION_AMOUNT_NOT_DECIMAL' }) amount!: string;
 }
 
 export class LinkRefundDto {

@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
+import { errorText } from './error-catalog';
 
 /**
  * Texto em português europeu para as mensagens por omissão do class-validator, por
@@ -69,7 +70,17 @@ function isDefaultMessage(property: string, constraint: string, message: string)
   );
 }
 
+/**
+ * A DTO may name its message by catalog key (e.g. VALIDATION_AMOUNT_NOT_DECIMAL): the
+ * text comes from the catalog, and the code travels with it (ADR-0036, opção B).
+ */
+function catalogCodeOf(message: string): string | null {
+  return /^[A-Z][A-Z0-9_]*$/.test(message) && errorText(message) !== undefined ? message : null;
+}
+
 function translate(property: string, constraint: string, message: string): string {
+  const code = catalogCodeOf(message);
+  if (code) return errorText(code)!;
   if (!isDefaultMessage(property, constraint, message)) return message;
   return DEFAULT_MESSAGES_PT[constraint] ?? FALLBACK_PT;
 }
@@ -79,6 +90,8 @@ function translate(property: string, constraint: string, message: string): strin
  * (texto escrito no DTO): nesse caso o texto de `errors` é o que se mostra.
  */
 function codeOf(property: string, constraint: string, message: string): string | null {
+  const code = catalogCodeOf(message);
+  if (code) return code;
   if (!isDefaultMessage(property, constraint, message)) return null;
   return CONSTRAINT_CODES[constraint] ?? 'VALIDATION_INVALID';
 }

@@ -1,0 +1,13 @@
+{
+  "VALIDATION_LAST_FOUR_DIGITS": "Os últimos 4 dígitos têm de ser exatamente 4 algarismos.",
+  "VALIDATION_OPENING_BALANCE_INVALID": "Indique o saldo inicial com até 14 dígitos inteiros e até 6 decimais.",
+  "VALIDATION_AMOUNT_NOT_DECIMAL": "Indique o valor como número decimal positivo, em texto.",
+  "VALIDATION_ORIGINAL_AMOUNT_NOT_DECIMAL": "Indique o valor original como número decimal positivo, em texto.",
+  "VALIDATION_AMOUNT_NOT_POSITIVE": "O valor tem de ser maior do que zero.",
+  "VALIDATION_IDEMPOTENCY_KEY_REQUIRED": "Para pagar a mais é obrigatória uma chave de idempotência.",
+  "VALIDATION_PLANNED_AMOUNT_NOT_DECIMAL": "Indique o valor planeado como número decimal, em texto.",
+  "VALIDATION_EMAIL_NOT_VALID": "Indique um endereço de email válido.",
+  "VALIDATION_PASSWORD_LENGTH": "A palavra-passe tem de ter entre 12 e 200 caracteres.",
+  "MONEY_NO_DECIMALS_ALLOWED": "{{field}}: {{currency}} não aceita casas decimais. O valor não é arredondado.",
+  "MONEY_MAX_DECIMALS": "{{field}}: {{currency}} aceita no máximo {{places}} casas decimais. O valor não é arredondado."
+}
