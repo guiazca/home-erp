@@ -15,5 +15,7 @@
   "INVESTMENT_FIELD_INDEXER_NOT_APPLICABLE": "O campo indexador só se aplica a renda fixa e Tesouro Direto.",
   "INVESTMENT_FIELD_RATE_NOTE_NOT_APPLICABLE": "O campo nota de taxa só se aplica a renda fixa e Tesouro Direto.",
   "INVESTMENT_ASSET_NOT_ACTIVE_FOR_ARCHIVE": "Só um ativo ativo pode ser arquivado.",
-  "INVESTMENT_ASSET_NOT_ARCHIVED_FOR_REACTIVATE": "Só um ativo arquivado pode ser reativado."
+  "INVESTMENT_ASSET_NOT_ARCHIVED_FOR_REACTIVATE": "Só um ativo arquivado pode ser reativado.",
+  "INVESTMENT_PORTFOLIO_NOT_ACTIVE_FOR_ARCHIVE": "Só uma carteira ativa pode ser arquivada.",
+  "INVESTMENT_PORTFOLIO_NOT_ARCHIVED_FOR_REACTIVATE": "Só uma carteira arquivada pode ser reativada."
 }
