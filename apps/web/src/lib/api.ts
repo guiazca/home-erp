@@ -1,3 +1,4 @@
+import i18next from '../i18n';
 import type { Reason } from './problem-text';
 
 /**
@@ -44,13 +45,12 @@ export class NetworkError extends Error {
 
 const BASE = '/api/v1';
 
-const STATUS_TITLES: Record<number, string> = {
-  504: 'Servidor indisponível',
-  503: 'Serviço em manutenção',
-  502: 'Gateway inválido',
-  500: 'Erro no servidor',
-  408: 'Tempo limite ultrapassado',
-};
+/** Title of a failed answer by status; `HTTP <status>` when the status has none. */
+function statusTitle(status: number): string {
+  return i18next.exists(`api.status.${status}`, { ns: 'labels' })
+    ? i18next.t(`api.status.${status}`, { ns: 'labels' })
+    : `HTTP ${status}`;
+}
 
 /**
  * Only a failure to reach the server or to read its answer is a network error.
@@ -64,7 +64,7 @@ async function reachingServer<R>(step: () => Promise<R>): Promise<R> {
       // The screen shows the same message whatever failed; the cause is kept for
       // the error object and for the console (#179), so a flaky failure can be explained.
       console.warn(`[api] pedido sem resposta: ${String(e)}`);
-      throw new NetworkError('Ligação perdida. Verifique a sua rede e tente novamente.', { cause: e });
+      throw new NetworkError(i18next.t('api.connectionLost', { ns: 'labels' }), { cause: e });
     }
     throw e;
   }
@@ -88,9 +88,9 @@ function problemOf(status: number, data: unknown): ProblemDetails {
   if (typeof data === 'object' && data !== null) return data as ProblemDetails;
   return {
     type: 'https://example.com/errors/network',
-    title: STATUS_TITLES[status] || `HTTP ${status}`,
+    title: statusTitle(status),
     status,
-    detail: 'A rede ou o servidor pode estar indisponível. Tente novamente.',
+    detail: i18next.t('NETWORK_UNAVAILABLE', { ns: 'errors' }),
     messageCode: 'NETWORK_UNAVAILABLE',
   };
 }

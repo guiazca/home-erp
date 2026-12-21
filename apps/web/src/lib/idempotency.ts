@@ -1,3 +1,5 @@
+import i18next from '../i18n';
+
 /**
  * Generate unique idempotency key for transaction creation.
  * Format: 8-80 chars, alphanumeric + hyphen + underscore
@@ -14,26 +16,27 @@ export function generateIdempotencyKey(): string {
  * Portuguese translations for common API error messages.
  */
 export function translateError(error: { status?: number; detail?: string; title?: string }): string {
-  if (!error) return 'Erro desconhecido';
+  const t = (key: string) => i18next.t(`saveErrors.${key}`, { ns: 'labels' });
+  if (!error) return t('unknown');
 
   const detail = error.detail?.toLowerCase() || '';
 
   // Specific error patterns
-  if (error.status === 409) return 'Esta chave já foi usada com dados diferentes. Revise o formulário.';
-  if (error.status === 408) return 'Tempo limite ultrapassado. Verifique a sua ligação e tente novamente.';
-  if (error.status === 504) return 'Servidor indisponível. Tente novamente em alguns momentos.';
-  if (error.status === 503) return 'Serviço em manutenção. Tente novamente em alguns momentos.';
-  if (error.status === 502) return 'Ligação perdida. Tente novamente.';
-  if (error.status === 500) return 'Erro no servidor. Tente novamente.';
+  if (error.status === 409) return t('keyReused');
+  if (error.status === 408) return t('timeout');
+  if (error.status === 504) return t('serverUnavailable');
+  if (error.status === 503) return t('maintenance');
+  if (error.status === 502) return t('connectionLost');
+  if (error.status === 500) return t('serverError');
 
-  if (detail.includes('negativo')) return 'O valor não pode ser negativo.';
-  if (detail.includes('categoria')) return 'A categoria escolhida não é válida para este tipo de movimento.';
-  if (detail.includes('moeda')) return 'A moeda não corresponde à da conta.';
-  if (detail.includes('fatura')) return 'Esta fatura tem uma situação que impede o pagamento.';
+  if (detail.includes('negativo')) return t('negative');
+  if (detail.includes('categoria')) return t('category');
+  if (detail.includes('moeda')) return t('currency');
+  if (detail.includes('fatura')) return t('invoice');
 
   // Default to detail or title
   if (error.detail) return error.detail;
   if (error.title) return error.title;
 
-  return 'Erro ao guardar. Tente novamente.';
+  return t('fallback');
 }

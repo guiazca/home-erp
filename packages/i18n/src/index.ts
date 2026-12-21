@@ -54,6 +54,8 @@ import errorsInbox from '../locales/pt-PT/errors-inbox.json';
 import errorsLedger from '../locales/pt-PT/errors-ledger.json';
 import investments from '../locales/pt-PT/investments.json';
 import cards from '../locales/pt-PT/cards.json';
+import shell from '../locales/pt-PT/shell.json';
+import labels from '../locales/pt-PT/labels.json';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
@@ -89,6 +91,8 @@ export const resources = {
     backup,
     benefits,
     contracts,
+    shell,
+    labels,
     errors: { ...errors, ...errorsBudgets, ...errorsCategorias, ...errorsProviders, ...errorsVisibility, ...errorsExchangeRates, ...errorsSystem, ...errorsInstance, ...errorsReports, ...errorsInbox, ...errorsLedger, ...errorsAttachments, ...errorsAuth, ...errorsBackup, ...errorsAccounts, ...errorsBenefitCards, ...errorsBills, ...errorsCards, ...errorsContracts, ...errorsDocuments, ...errorsInvestments, ...errorsPeople, ...errorsRecurring, ...errorsTransactions, ...errorsCalendar, ...errorsHealth, ...errorsImports, ...errorsRefunds, ...errorsTransfers, ...errorsValidation, ...errorsImportReasons, ...errorsHttp },
   },
 } as const;
