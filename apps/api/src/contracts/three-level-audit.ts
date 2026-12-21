@@ -1,3 +1,4 @@
+import { textOrCode } from '../http/error-catalog';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 
 /**
@@ -34,11 +35,11 @@ export interface ExpectedPrice {
 export function expectedPrice(terms: ContractTerms, date: string): ExpectedPrice {
   const none = (note: string) => ({ amount: null, discountApplied: null, note });
   if (terms.priceType === 'VARIABLE') {
-    return none('Contrato de valor variável: não há um valor contratado fixo para comparar.');
+    return none(textOrCode('CONTRACT_AUDIT_VARIABLE_VALUE'));
   }
-  if (!terms.contractedAmount) return none('O contrato não tem valor contratado registado.');
+  if (!terms.contractedAmount) return none(textOrCode('CONTRACT_AUDIT_NO_AMOUNT'));
   if (date < terms.startDate || (terms.endDate && date > terms.endDate)) {
-    return none(`A data ${date} está fora da vigência do contrato: não há valor contratado para comparar.`);
+    return none(textOrCode('CONTRACT_AUDIT_OUT_OF_TERM', { date }));
   }
   const full = toDecimal(terms.contractedAmount);
   if (!terms.discountAmount) return { amount: toMoneyString(full), discountApplied: null, note: null };
@@ -46,7 +47,11 @@ export function expectedPrice(terms: ContractTerms, date: string): ExpectedPrice
     return {
       amount: toMoneyString(full),
       discountApplied: null,
-      note: `O desconto de ${money(terms.discountAmount, terms.currency)} terminou a ${terms.discountEndsOn}: o valor esperado passou a ${money(toMoneyString(full), terms.currency)}.`,
+      note: textOrCode('CONTRACT_AUDIT_DISCOUNT_ENDED', {
+        discount: money(terms.discountAmount, terms.currency),
+        endsOn: terms.discountEndsOn,
+        amount: money(toMoneyString(full), terms.currency),
+      }),
     };
   }
   return {
@@ -101,7 +106,7 @@ export function auditThreeLevels(input: {
   const tolerance = toDecimal(terms?.toleranceAmount ?? '0');
   const price = terms
     ? expectedPrice(terms, input.referenceDate)
-    : { amount: null, discountApplied: null, note: 'Sem contrato associado.' };
+    : { amount: null, discountApplied: null, note: textOrCode('CONTRACT_AUDIT_NO_CONTRACT') };
   const debited = input.debits.length ? toMoneyString(add(...input.debits)) : null;
   const notes = price.note ? [price.note] : [];
   const findings: Finding[] = [];
@@ -119,7 +124,7 @@ export function auditThreeLevels(input: {
     comparisons += 1;
     const delta = beyond(price.amount, charged);
     if (delta) {
-      const verb = billTotal !== null ? 'faturado' : 'debitado';
+      const verb = textOrCode(billTotal !== null ? 'CONTRACT_AUDIT_VERB_BILLED' : 'CONTRACT_AUDIT_VERB_DEBITED');
       const up = delta.greaterThan(0);
       const lostDiscount =
         price.discountApplied !== null && up && delta.minus(price.discountApplied).abs().lessThanOrEqualTo(tolerance);
@@ -130,16 +135,25 @@ export function auditThreeLevels(input: {
         actual: toMoneyString(charged),
         delta: toMoneyString(delta),
         title: lostDiscount
-          ? 'Desconto contratado não aplicado'
-          : `Valor ${verb} ${up ? 'acima' : 'abaixo'} do contratado`,
-        explanation:
-          `Contratado ${money(price.amount, currency)}, ${verb} ${money(charged, currency)}: ` +
-          `diferença de ${money(delta.toString(), currency)}.` +
-          (lostDiscount
-            ? ` A diferença é igual ao desconto de ${money(price.discountApplied!, currency)}, que ainda devia aplicar-se` +
-              `${terms!.discountEndsOn ? ` (válido até ${terms!.discountEndsOn})` : ''}.`
-            : '') +
-          (price.note ? ` ${price.note}` : ''),
+          ? textOrCode('CONTRACT_AUDIT_TITLE_DISCOUNT_LOST')
+          : textOrCode(up ? 'CONTRACT_AUDIT_TITLE_ABOVE' : 'CONTRACT_AUDIT_TITLE_BELOW', { verb }),
+        explanation: [
+          textOrCode('CONTRACT_AUDIT_EXPLAIN_MISMATCH', {
+            expected: money(price.amount, currency),
+            verb,
+            actual: money(charged, currency),
+            delta: money(delta.toString(), currency),
+          }),
+          lostDiscount
+            ? textOrCode(terms!.discountEndsOn ? 'CONTRACT_AUDIT_LOST_DISCOUNT_UNTIL' : 'CONTRACT_AUDIT_LOST_DISCOUNT', {
+                discount: money(price.discountApplied!, currency),
+                until: terms!.discountEndsOn ?? '',
+              })
+            : null,
+          price.note,
+        ]
+          .filter((sentence): sentence is string => sentence !== null)
+          .join(' '),
       });
     }
   }
@@ -154,7 +168,7 @@ export function auditThreeLevels(input: {
       if (delta.isNegative() && !overdue) {
         // Paying in parts before the due date is normal: say it, do not alert.
         partial = true;
-        notes.push(`Faltam ${money(delta.abs().toString(), currency)} para o total da fatura; o prazo ainda não terminou.`);
+        notes.push(textOrCode('CONTRACT_AUDIT_PARTIAL_NOTE', { amount: money(delta.abs().toString(), currency) }));
       } else {
         findings.push({
           type: 'PAYMENT_MISMATCH',
@@ -162,10 +176,14 @@ export function auditThreeLevels(input: {
           expected: toMoneyString(billTotal),
           actual: debited,
           delta: toMoneyString(delta),
-          title: delta.greaterThan(0) ? 'Débito acima da fatura' : 'Fatura vencida paga só em parte',
-          explanation:
-            `Faturado ${money(billTotal, currency)}, debitado ${money(debited, currency)}: ` +
-            `diferença de ${money(delta.toString(), currency)}.`,
+          title: delta.greaterThan(0)
+            ? textOrCode('CONTRACT_AUDIT_TITLE_PAYMENT_ABOVE')
+            : textOrCode('CONTRACT_AUDIT_TITLE_PAID_PARTLY'),
+          explanation: textOrCode('CONTRACT_AUDIT_EXPLAIN_PAYMENT', {
+            billed: money(billTotal, currency),
+            debited: money(debited, currency),
+            delta: money(delta.toString(), currency),
+          }),
         });
       }
     }

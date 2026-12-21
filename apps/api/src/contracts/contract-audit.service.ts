@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { formatIso } from '../shared/dates';
+import { textOrCode } from '../http/error-catalog';
 import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { ACTIVE_ADJUSTMENTS, DEBIT_INCLUDE, activePayments, billStanding, grossAmount, returnedAmount, revokeStaleAdjustments, settlementOf, type DebitRow } from './bill-settlement';
 import { PRICE_VERSIONS, toTerms } from './contract-terms';
@@ -73,10 +74,8 @@ function addPendingSettlement(result: AuditResult, pending: string, billed: stri
     expected: billed,
     actual: toMoneyString(toDecimal(billed).minus(pending)),
     delta: toMoneyString(toDecimal(pending).negated()),
-    title: 'Regularização pendente',
-    explanation:
-      `Foram devolvidos ${amount} ${currency} desta fatura. Indique se o fornecedor reduziu a fatura ou se o valor ` +
-      'volta a estar em dívida. Até lá a fatura conta como estava e nenhuma dívida nova é assumida.',
+    title: textOrCode('CONTRACT_AUDIT_TITLE_SETTLEMENT_PENDING'),
+    explanation: textOrCode('CONTRACT_AUDIT_SETTLEMENT_PENDING', { amount, currency }),
   });
   if (result.status !== 'DIVERGENT') result.status = 'SETTLEMENT_PENDING';
 }
@@ -253,7 +252,7 @@ export class ContractAuditService {
           toleranceAmount: '0.000000',
           status: 'NOT_COMPARABLE',
           findings: [],
-          notes: ['Crédito do fornecedor: informativo. Não se compara com o contrato nem com débitos, e não é uma receita.'],
+          notes: [textOrCode('CONTRACT_AUDIT_CREDIT_NOTE')],
         };
         const closed = record
           ? await this.record(tx, householdId, credit, { key: `Bill:${billId}`, type: 'Bill', id: billId, billId, label: bill.provider.name, evidence: { billId } })
@@ -274,10 +273,15 @@ export class ContractAuditService {
       });
       if (toDecimal(standing.pending).greaterThan(0)) addPendingSettlement(result, standing.pending, standing.billed, bill.currency);
       if (toDecimal(standing.reduced).greaterThan(0)) {
-        result.notes.push(`O fornecedor reduziu a fatura em ${moneyText(toDecimal(standing.reduced), bill.currency)} (emitida por ${toDecimal(standing.billTotal).toFixed(2)}).`);
+        result.notes.push(
+          textOrCode('CONTRACT_AUDIT_REDUCED', {
+            amount: moneyText(toDecimal(standing.reduced), bill.currency),
+            billed: toDecimal(standing.billTotal).toFixed(2),
+          }),
+        );
       }
       if (toDecimal(standing.reopened).greaterThan(0)) {
-        result.notes.push(`${moneyText(toDecimal(standing.reopened), bill.currency)} foram devolvidos e voltam a estar em dívida.`);
+        result.notes.push(textOrCode('CONTRACT_AUDIT_REOPENED', { amount: moneyText(toDecimal(standing.reopened), bill.currency) }));
       }
       const alerts = record
         ? await this.record(tx, householdId, result, {
@@ -297,7 +301,10 @@ export class ContractAuditService {
       for (const d of debits) {
         if (toDecimal(d.unallocated).greaterThan(0)) {
           result.notes.push(
-            `Do débito de ${d.date} faltam atribuir ${moneyText(toDecimal(d.unallocated), bill.currency)} a uma fatura.`,
+            textOrCode('CONTRACT_AUDIT_UNALLOCATED', {
+              date: d.date,
+              amount: moneyText(toDecimal(d.unallocated), bill.currency),
+            }),
           );
         }
       }
