@@ -39,11 +39,10 @@ export function errorText(code: string, params: Record<string, string | number> 
 }
 
 /**
- * Catalog text of a code, with its values, or the code itself when the catalog has
- * none: a literal in the code would break ADR-0036, and a missing key must stay
- * visible in review.
+ * Catalog text of a code, or the code itself when the catalog has none: a literal in
+ * the code would break ADR-0036, and a missing key must stay visible in review.
  */
-export function textOrCode(code: string, params: Record<string, string | number> = {}): string {
+export function textOrCode(code: string, params?: Record<string, string | number>): string {
   return errorText(code, params) ?? code;
 }
 

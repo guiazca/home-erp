@@ -6,5 +6,14 @@
   "PORTFOLIO_NOT_FOUND": "Carteira não encontrada.",
   "PORTFOLIO_CHANGED_CONCURRENTLY": "A carteira foi alterada entretanto. Atualize e tente de novo.",
   "INVESTMENT_INSTITUTION_NOT_FOUND": "Instituição não encontrada.",
-  "PORTFOLIO_NAME_TAKEN": "Já existe uma carteira com esse nome."
+  "PORTFOLIO_NAME_TAKEN": "Já existe uma carteira com esse nome.",
+  "INVESTMENT_CODE_REQUIRED_LISTED": "Ações, FIIs e ETFs exigem o código (ticker).",
+  "INVESTMENT_CODE_FORMAT": "O código só admite letras e números (até 12 caracteres), sem espaços.",
+  "INVESTMENT_CODE_TOO_LONG": "O código tem no máximo 40 caracteres.",
+  "INVESTMENT_FIELD_ISSUER_NOT_APPLICABLE": "O campo emissor só se aplica a renda fixa e Tesouro Direto.",
+  "INVESTMENT_FIELD_MATURITY_NOT_APPLICABLE": "O campo vencimento só se aplica a renda fixa e Tesouro Direto.",
+  "INVESTMENT_FIELD_INDEXER_NOT_APPLICABLE": "O campo indexador só se aplica a renda fixa e Tesouro Direto.",
+  "INVESTMENT_FIELD_RATE_NOTE_NOT_APPLICABLE": "O campo nota de taxa só se aplica a renda fixa e Tesouro Direto.",
+  "INVESTMENT_ASSET_NOT_ACTIVE_FOR_ARCHIVE": "Só um ativo ativo pode ser arquivado.",
+  "INVESTMENT_ASSET_NOT_ARCHIVED_FOR_REACTIVATE": "Só um ativo arquivado pode ser reativado."
 }
