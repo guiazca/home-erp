@@ -24,7 +24,8 @@ T1–T7 e D-T1–D-T6 de referência. Nada aqui implementa ou aprova alteraçõe
 | [04-planeamento-storybook.md](04-planeamento-storybook.md) | Estado do Storybook, decisões D-S1 a D-S7, matriz de *stories*, relação com os testes e lotes S0 a S7 | Feito (14/12); Storybook local instalado em 19/12 ([ADR-0043](../decisions/ADR-0043-design-system-storybook-e-acessibilidade.md)); addon e CI por fazer |
 | [05-plano-de-implementacao.md](05-plano-de-implementacao.md) | Ordem global dos lotes L1 a L25 em cinco fases, decisões que os desbloqueiam, duplicações e riscos | Feito (15/12); nada iniciado |
 | [06-organizacao-no-monorepo.md](06-organizacao-no-monorepo.md) | Estrutura medida do monorepo, acoplamentos de `ui/`, critério de passagem a `packages/ui`, impacto em lint e CI, discrepâncias das ADR-0007 e ADR-0008, lotes M1 a M4 condicionais | Feito (16/12); nada iniciado |
-| [07-necessidades-por-modulo.md](07-necessidades-por-modulo.md) | Necessidades de componentes por módulo, candidatos a componente, padrões de filtros e de pesquisa | Feito (18 a 20/12); nada implementado |
+| [07-necessidades-por-modulo.md](07-necessidades-por-modulo.md) | Necessidades de componentes por módulo, candidatos a componente, padrões de filtros e de pesquisa | Feito (18 a 20/12); nada implementado. R4 (`DateField`, D-M2) em [08](08-reconciliacao-pos-19-12.md) |
+| [08-reconciliacao-pos-19-12.md](08-reconciliacao-pos-19-12.md) | Confronto dos documentos com o código após 19/12: afirmações desatualizadas, decisão pendente e números que não batem | Feito (21/12); correções por aplicar (R3, R5, R6) |
 
 A proposta de 26/11 continua a ser o documento de decisão. Este inventário
 **não a substitui**: o que lá está desatualizado está assinalado aqui.
@@ -49,8 +50,8 @@ no monorepo já tem uma proposta nesse plano.
 Não se decide nada nesta pasta sem o proprietário. Cada decisão tem um
 caminho próprio:
 
-1. **Storybook local: instalado (19/12, ADR-0043).** Por decidir: addon de acessibilidade (S5) e
-   entrada no CI (S7), cada um com aprovação própria. Mandato F-DS: só local, sem Chromatic, sem
+1. **Storybook local: instalado (19/12, ADR-0043), com CI condicionado (S7) feito.** Por decidir:
+   addon de acessibilidade (S5), com aprovação própria. Mandato F-DS: só local, sem Chromatic, sem
    alojamento externo.
 2. **Reabrir a escolha de MUI (ADR-0003).** Mandato F-DS. Se mudar, é um ADR novo
    que substitui a parte relevante.
