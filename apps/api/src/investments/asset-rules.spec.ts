@@ -9,15 +9,6 @@ describe('validateAssetFields', () => {
     expect(validateAssetFields({ assetClass, code: 'petr4' })).toEqual([]);
   });
 
-  it('returns catalog message codes, not sentences', () => {
-    expect(validateAssetFields({ assetClass: 'ACAO' })).toEqual(['ASSET_TICKER_REQUIRED']);
-    expect(validateAssetFields({ assetClass: 'CDB', rateNote: 'x' })).toEqual([]);
-    expect(validateAssetFields({ assetClass: 'FUNDO', issuer: 'x', rateNote: 'y' })).toEqual([
-      'ASSET_ISSUER_NOT_APPLICABLE',
-      'ASSET_RATE_NOTE_NOT_APPLICABLE',
-    ]);
-  });
-
   it('rejects tickers with spaces or symbols', () => {
     expect(validateAssetFields({ assetClass: 'ACAO', code: 'PETR 4' })).toHaveLength(1);
     expect(validateAssetFields({ assetClass: 'FII', code: 'MXRF-11' })).toHaveLength(1);

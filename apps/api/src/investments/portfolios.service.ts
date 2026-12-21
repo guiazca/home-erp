@@ -108,7 +108,8 @@ export class PortfoliosService {
     const portfolio = await this.findOne(householdId, id);
     if (portfolio.status !== from) {
       throw new BadRequestException({
-        messageCode: to === 'ARCHIVED' ? 'PORTFOLIO_ONLY_ACTIVE_ARCHIVABLE' : 'PORTFOLIO_ONLY_ARCHIVED_REACTIVABLE',
+        messageCode:
+          to === 'ARCHIVED' ? 'INVESTMENT_PORTFOLIO_NOT_ACTIVE_FOR_ARCHIVE' : 'INVESTMENT_PORTFOLIO_NOT_ARCHIVED_FOR_REACTIVATE',
       });
     }
     return this.prisma.$transaction(async (tx) => {

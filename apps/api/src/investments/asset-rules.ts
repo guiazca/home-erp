@@ -20,22 +20,33 @@ export interface AssetFields {
   rateNote?: string | null;
 }
 
-/** Devolve os códigos de mensagem dos erros (vazia = válido). Os textos vêm do catálogo. */
-export function validateAssetFields(f: AssetFields): string[] {
-  const errors: string[] = [];
+/** Uma regra violada: código do catálogo (ADR-0036) e valores para os seus campos. */
+export interface AssetRuleIssue {
+  code: string;
+  params?: Record<string, string | number>;
+}
+
+/** Devolve a lista de regras violadas (vazia = válido). */
+export function validateAssetFields(f: AssetFields): AssetRuleIssue[] {
+  const errors: AssetRuleIssue[] = [];
   const code = f.code?.trim();
   if (LISTED_CLASSES.includes(f.assetClass)) {
-    if (!code) errors.push('ASSET_TICKER_REQUIRED');
-    else if (!TICKER.test(code.toUpperCase())) errors.push('ASSET_TICKER_INVALID');
+    if (!code) errors.push({ code: 'INVESTMENT_CODE_REQUIRED_LISTED' });
+    else if (!TICKER.test(code.toUpperCase())) errors.push({ code: 'INVESTMENT_CODE_FORMAT' });
   } else if (code && code.length > 40) {
-    errors.push('ASSET_CODE_TOO_LONG');
+    errors.push({ code: 'INVESTMENT_CODE_TOO_LONG' });
   }
 
   if (!FIXED_INCOME_CLASSES.includes(f.assetClass)) {
-    if (f.issuer) errors.push('ASSET_ISSUER_NOT_APPLICABLE');
-    if (f.maturityDate) errors.push('ASSET_MATURITY_NOT_APPLICABLE');
-    if (f.indexer) errors.push('ASSET_INDEXER_NOT_APPLICABLE');
-    if (f.rateNote) errors.push('ASSET_RATE_NOTE_NOT_APPLICABLE');
+    const notApplicable = [
+      [f.issuer, 'INVESTMENT_FIELD_ISSUER_NOT_APPLICABLE'],
+      [f.maturityDate, 'INVESTMENT_FIELD_MATURITY_NOT_APPLICABLE'],
+      [f.indexer, 'INVESTMENT_FIELD_INDEXER_NOT_APPLICABLE'],
+      [f.rateNote, 'INVESTMENT_FIELD_RATE_NOTE_NOT_APPLICABLE'],
+    ] as const;
+    for (const [value, issue] of notApplicable) {
+      if (value) errors.push({ code: issue });
+    }
   }
   return errors;
 }

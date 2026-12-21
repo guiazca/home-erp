@@ -7,5 +7,13 @@
   "REFUND_LINK_NOT_FOUND": "Ligação não encontrada.",
   "REFUND_LINK_ALREADY_UNDONE": "Esta ligação já foi desfeita.",
   "REFUND_TRANSACTION_NOT_FOUND": "Transação não encontrada.",
-  "REFUND_ONLY_EXPENSE_INCOME": "Só despesas e receitas têm reembolsos."
+  "REFUND_ONLY_EXPENSE_INCOME": "Só despesas e receitas têm reembolsos.",
+  "REFUND_EXPENSE_NOT_EXPENSE": "Só uma despesa pode ser reembolsada.",
+  "REFUND_EXPENSE_NOT_ACTIVE": "A despesa não está ativa.",
+  "REFUND_REVERSAL_NOT_REFUNDABLE": "Um estorno não é uma despesa que se possa reembolsar.",
+  "REFUND_EXPENSE_SINGLE_CATEGORY": "Só se reembolsam despesas com uma única categoria e valor positivo.",
+  "REFUND_CREDIT_NOT_INCOME": "Só uma entrada registada como receita pode ser identificada como reembolso.",
+  "REFUND_CREDIT_NOT_ACTIVE": "A entrada não está ativa.",
+  "REFUND_CREDIT_SINGLE_AMOUNT": "A entrada tem de ter um único valor recebido numa conta.",
+  "REFUND_CREDIT_BEFORE_PURCHASE": "A devolução ({{creditDate}}) é anterior à compra «{{description}}» ({{purchaseDate}}): não a pode reembolsar."
 }

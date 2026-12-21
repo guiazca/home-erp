@@ -34,29 +34,29 @@ describe('leitor do QR fiscal português (#231)', () => {
 
   it('recusa um QR sem um campo obrigatório', () => {
     const r = parseQrFiscal(VALID.replace('*H:CSDF7T5H-0035', ''));
-    expect(r).toEqual({ ok: false, errors: [{ messageCode: 'DOCUMENT_QR_FIELD_MISSING', messageParams: { code: 'H' } }] });
+    expect(r).toEqual({ ok: false, errors: ['Falta o campo H.'] });
   });
 
   it('recusa um NIF com número errado de dígitos', () => {
     const r = parseQrFiscal(VALID.replace('A:123456789', 'A:12345'));
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors).toContainEqual({ messageCode: 'DOCUMENT_QR_ISSUER_NIF_INVALID' });
+    if (!r.ok) expect(r.errors).toContain('NIF do emitente (A) tem de ter 9 dígitos.');
   });
 
   it('recusa uma data impossível', () => {
     const r = parseQrFiscal(VALID.replace('F:20191231', 'F:20191332'));
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors).toContainEqual({ messageCode: 'DOCUMENT_QR_DATE_INVALID' });
+    if (!r.ok) expect(r.errors).toContain('Data do documento (F) tem de ser AAAAMMDD válida.');
   });
 
   it('recusa montantes sem duas casas decimais', () => {
     const r = parseQrFiscal(VALID.replace('O:98400.00', 'O:98400,00'));
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors).toContainEqual({ messageCode: 'DOCUMENT_QR_GROSS_TOTAL_INVALID' });
+    if (!r.ok) expect(r.errors).toContain('Total com impostos (O) tem de ter duas casas decimais.');
   });
 
   it('recusa um campo repetido e um QR vazio', () => {
     expect(parseQrFiscal(`${VALID}*E:A`)).toMatchObject({ ok: false });
-    expect(parseQrFiscal('   ')).toEqual({ ok: false, errors: [{ messageCode: 'DOCUMENT_QR_EMPTY' }] });
+    expect(parseQrFiscal('   ')).toEqual({ ok: false, errors: ['QR vazio.'] });
   });
 });

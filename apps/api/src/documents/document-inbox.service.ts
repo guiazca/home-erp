@@ -2,7 +2,6 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { errorText } from '../http/error-catalog';
 import { newId } from '../shared/id';
 import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { parseQrFiscal, type QrFiscal } from './qr-fiscal';
@@ -31,7 +30,7 @@ export class DocumentInboxService {
   /** Submete o texto de um QR. Um documento repetido devolve o registo existente. */
   async submitQr(householdId: string, actor: InboxActor, raw: string): Promise<InboxSubmission> {
     const parsed = parseQrFiscal(raw);
-    if (!parsed.ok) throw new BadRequestException(parsed.errors.map((e) => errorText(e.messageCode, e.messageParams) ?? e.messageCode));
+    if (!parsed.ok) throw new BadRequestException(parsed.errors);
 
     const contentHash = createHash('sha256').update(raw.trim()).digest('hex');
     const existing = await this.findByHash(householdId, contentHash);

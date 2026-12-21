@@ -2,13 +2,10 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { Prisma, type InvestmentAssetClass } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
-import { textOrCode } from '../http/error-catalog';
-import { normalizeCode, validateAssetFields } from './asset-rules';
+import { normalizeCode, validateAssetFields, type AssetRuleIssue } from './asset-rules';
+import { errorText } from '../http/error-catalog';
 
 const CURRENCY = 'BRL';
-
-/** Os erros de validação de um ativo vão numa só recusa, com os textos do catálogo. */
-const refusalText = (codes: string[]) => codes.map((code) => textOrCode(code)).join(' ');
 
 export interface CreateAssetInput {
   assetClass: InvestmentAssetClass;
@@ -53,7 +50,7 @@ export class AssetsService {
     const name = input.name.trim();
     if (!name) throw new BadRequestException({ messageCode: 'INVESTMENT_NAME_EMPTY' });
     const errors = validateAssetFields(input);
-    if (errors.length > 0) throw new BadRequestException(refusalText(errors));
+    if (errors.length > 0) throw new BadRequestException(issueText(errors));
 
     const id = newId();
     try {
@@ -97,7 +94,7 @@ export class AssetsService {
       rateNote: input.rateNote !== undefined ? input.rateNote : existing.rateNote,
     };
     const errors = validateAssetFields(merged);
-    if (errors.length > 0) throw new BadRequestException(refusalText(errors));
+    if (errors.length > 0) throw new BadRequestException(issueText(errors));
 
     const data: Prisma.InvestmentAssetUncheckedUpdateInput = {};
     if (input.name !== undefined) {
@@ -139,7 +136,7 @@ export class AssetsService {
     const asset = await this.findOne(householdId, id);
     if (asset.status !== from) {
       throw new BadRequestException({
-        messageCode: to === 'ARCHIVED' ? 'ASSET_ONLY_ACTIVE_ARCHIVABLE' : 'ASSET_ONLY_ARCHIVED_REACTIVABLE',
+        messageCode: to === 'ARCHIVED' ? 'INVESTMENT_ASSET_NOT_ACTIVE_FOR_ARCHIVE' : 'INVESTMENT_ASSET_NOT_ARCHIVED_FOR_REACTIVATE',
       });
     }
     return this.prisma.$transaction(async (tx) => {
@@ -162,4 +159,9 @@ export class AssetsService {
       data: { id: newId(), householdId, actorType: 'HUMAN', actorId, action, entityType: 'InvestmentAsset', entityId, changedFields },
     });
   }
+}
+
+/** The rule texts of a refusal, joined as the screen shows them. */
+function issueText(issues: AssetRuleIssue[]): string {
+  return issues.map((issue) => errorText(issue.code, issue.params) ?? issue.code).join(' ');
 }
