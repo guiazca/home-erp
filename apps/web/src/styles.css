@@ -1184,3 +1184,12 @@ button.link-button:hover:not(:disabled) {
   margin-top: 0;
 }
 
+
+/* Consumo por dia: espaçamentos que estavam em estilos inline (ADR-0036 #368). */
+.consumo-section {
+  margin-top: var(--space-6);
+}
+
+.consumo-subtitle {
+  margin-top: var(--space-4);
+}

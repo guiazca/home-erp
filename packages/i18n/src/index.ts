@@ -59,6 +59,8 @@ import labels from '../locales/pt-PT/labels.json';
 import refunds from '../locales/pt-PT/refunds.json';
 import imports from '../locales/pt-PT/imports.json';
 import transactions from '../locales/pt-PT/transactions.json';
+import contractsTerms from '../locales/pt-PT/contracts-terms.json';
+import consumption from '../locales/pt-PT/consumption.json';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
@@ -92,6 +94,8 @@ export const resources = {
     refunds,
     imports,
     transactions,
+    contractsTerms,
+    consumption,
     calendar,
     utilities,
     backup,

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, type ConsumptionBill, type ConsumptionSeries } from '../lib/api';
 import { formatDate, formatMoney } from '../lib/format';
 import { QueryState } from '../ui';
@@ -11,9 +12,6 @@ import { QueryState } from '../ui';
  * Os valores vêm da API; a interface só os formata e não calcula nenhum total.
  */
 
-const READING: Record<string, string> = { ACTUAL: 'Real', ESTIMATED: 'Estimada' };
-const readingLabel = (kind: string | null) => READING[kind ?? ''] ?? 'Desconhecida';
-
 /** Quantidade com separador decimal do locale, sem arredondar para além de 3 casas. */
 function quantity(value: string, locale: string): string {
   return Number(value).toLocaleString(locale, { maximumFractionDigits: 3, useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
@@ -24,6 +22,7 @@ function percent(value: string, locale: string): string {
 }
 
 export function ConsumptionPanel({ providerId, locale }: { providerId: string; locale: string }) {
+  const { t } = useTranslation('consumption');
   const series = useQuery<ConsumptionSeries>({
     queryKey: ['bill-consumption', providerId],
     queryFn: () => api.get<ConsumptionSeries>(`/bills/consumption/${providerId}`),
@@ -33,6 +32,9 @@ export function ConsumptionPanel({ providerId, locale }: { providerId: string; l
   const data = series.data;
   if (data.bills.length === 0) return null;
 
+  const readingLabel = (kind: string | null) =>
+    kind === 'ACTUAL' ? t('reading.actual') : kind === 'ESTIMATED' ? t('reading.estimated') : t('reading.unknown');
+
   const byId = new Map<string, ConsumptionBill>(data.bills.map((b) => [b.id, b]));
   const periodOf = (id: string) => {
     const b = byId.get(id);
@@ -40,16 +42,12 @@ export function ConsumptionPanel({ providerId, locale }: { providerId: string; l
   };
 
   return (
-    <section style={{ marginTop: 'var(--space-6)' }} aria-labelledby="consumption-title">
-      <h2 id="consumption-title">Consumo por dia</h2>
-      <p className="small muted">
-        Cada fatura é dividida pelos dias do seu período, para que períodos de comprimentos diferentes
-        se comparem. Uma variação só se conclui com duas leituras reais; leituras estimadas ou
-        desconhecidas mostram os números, sem conclusão.
-      </p>
+    <section className="consumo-section" aria-labelledby="consumption-title">
+      <h2 id="consumption-title">{t('title')}</h2>
+      <p className="small muted">{t('intro')}</p>
       {data.truncated && (
         <div className="alert alert--warning" role="status">
-          Mostram-se só as faturas mais antigas do limite de leitura. O histórico completo não couber aqui fica por ver.
+          {t('truncated')}
         </div>
       )}
 
@@ -57,21 +55,19 @@ export function ConsumptionPanel({ providerId, locale }: { providerId: string; l
         <table>
           <thead>
             <tr>
-              <th>Período</th>
-              <th className="num">Dias</th>
-              <th className="num">Consumo</th>
-              <th className="num">Consumo por dia</th>
-              <th>Leitura</th>
-              <th className="num">Impostos</th>
-              <th className="num">Preço líquido / unid.</th>
+              <th>{t('columns.period')}</th>
+              <th className="num">{t('columns.days')}</th>
+              <th className="num">{t('columns.consumption')}</th>
+              <th className="num">{t('columns.dailyConsumption')}</th>
+              <th>{t('columns.reading')}</th>
+              <th className="num">{t('columns.taxes')}</th>
+              <th className="num">{t('columns.unitPriceNet')}</th>
             </tr>
           </thead>
           <tbody>
             {data.bills.map((b) => (
               <tr key={b.id}>
-                <td>
-                  {formatDate(b.periodStart, locale)} → {formatDate(b.periodEnd, locale)}
-                </td>
+                <td>{t('periodRange', { start: formatDate(b.periodStart, locale), end: formatDate(b.periodEnd, locale) })}</td>
                 <td className="num">{b.periodDays}</td>
                 <td className="num">{b.consumption ? `${quantity(b.consumption, locale)} ${b.unit ?? ''}` : '—'}</td>
                 <td className="num">
@@ -94,14 +90,21 @@ export function ConsumptionPanel({ providerId, locale }: { providerId: string; l
 
       {data.comparisons.length > 0 && (
         <>
-          <h3 style={{ marginTop: 'var(--space-4)' }}>Variação do consumo por dia</h3>
+          <h3 className="consumo-subtitle">{t('dailyVariation.title')}</h3>
           <ul className="stack small">
             {data.comparisons.map((c) => (
               <li key={`${c.fromBillId}-${c.toBillId}`}>
-                {periodOf(c.fromBillId)} → {periodOf(c.toBillId)}:{' '}
                 {c.conclusive && c.dailyChangePercent !== null
-                  ? `${percent(c.dailyChangePercent, locale)} por dia`
-                  : c.reason}
+                  ? t('dailyVariation.conclusive', {
+                      from: periodOf(c.fromBillId),
+                      to: periodOf(c.toBillId),
+                      percent: percent(c.dailyChangePercent, locale),
+                    })
+                  : t('dailyVariation.inconclusive', {
+                      from: periodOf(c.fromBillId),
+                      to: periodOf(c.toBillId),
+                      reason: c.reason ?? '',
+                    })}
               </li>
             ))}
           </ul>
@@ -110,18 +113,18 @@ export function ConsumptionPanel({ providerId, locale }: { providerId: string; l
 
       {data.years.length > 0 && (
         <>
-          <h3 style={{ marginTop: 'var(--space-4)' }}>Totais por ano</h3>
+          <h3 className="consumo-subtitle">{t('yearly.title')}</h3>
           <div className="card table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Ano</th>
-                  <th>Unidade</th>
-                  <th className="num">Faturas</th>
-                  <th className="num">Dias cobertos</th>
-                  <th className="num">Consumo</th>
-                  <th className="num">Total</th>
-                  <th className="num">Reais / estimadas / desconhecidas</th>
+                  <th>{t('yearly.columns.year')}</th>
+                  <th>{t('yearly.columns.unit')}</th>
+                  <th className="num">{t('yearly.columns.bills')}</th>
+                  <th className="num">{t('yearly.columns.coveredDays')}</th>
+                  <th className="num">{t('yearly.columns.consumption')}</th>
+                  <th className="num">{t('yearly.columns.total')}</th>
+                  <th className="num">{t('yearly.columns.readings')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -132,7 +135,7 @@ export function ConsumptionPanel({ providerId, locale }: { providerId: string; l
                     <td className="num">{y.bills}</td>
                     <td className="num">
                       {y.coveredDays}
-                      {y.coveredDays < 365 && <span className="small muted"> (parcial)</span>}
+                      {y.coveredDays < 365 && <span className="small muted"> {t('yearly.partial')}</span>}
                     </td>
                     <td className="num">{y.consumption ? quantity(y.consumption, locale) : '—'}</td>
                     <td className="num">{formatMoney(y.amount, data.bills[0]?.currency ?? 'EUR', locale)}</td>
