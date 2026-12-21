@@ -30,18 +30,21 @@ export function purchaseDateOf(expense: { date: Date; installment: { plan: { pur
   return expense.installment?.plan.purchaseDate ?? expense.date;
 }
 
-/** Money cannot refund a purchase made after it arrived (C10). Same day is fine. */
-/** A refusal by catalog code and values (ADR-0036): the text lives in the errors catalog. */
-export interface RefundRefusal {
-  messageCode: string;
-  messageParams?: Record<string, string>;
+/** A refusal of the refund rules: catalog code and the values of its text (ADR-0036). */
+export interface Refusal {
+  code: string;
+  params?: Record<string, string | number>;
 }
 
-export function chronologyProblem(credit: { date: Date }, expense: Pick<AmountsRow, 'date' | 'installment' | 'description'>): RefundRefusal | null {
+/** Money cannot refund a purchase made after it arrived (C10). Same day is fine. */
+export function chronologyProblem(credit: { date: Date }, expense: Pick<AmountsRow, 'date' | 'installment' | 'description'>): Refusal | null {
   const bought = purchaseDateOf(expense);
   if (credit.date >= bought) return null;
   const iso = (d: Date) => d.toISOString().slice(0, 10);
-  return { messageCode: 'REFUND_CREDIT_BEFORE_PURCHASE', messageParams: { date: iso(credit.date), description: expense.description, purchaseDate: iso(bought) } };
+  return {
+    code: 'REFUND_CREDIT_BEFORE_PURCHASE',
+    params: { creditDate: iso(credit.date), description: expense.description, purchaseDate: iso(bought) },
+  };
 }
 
 export interface ExpenseAmounts {
@@ -56,13 +59,13 @@ export interface ExpenseAmounts {
 }
 
 /** Why a transaction cannot be refunded, or null when it can. */
-export function expenseProblem(t: AmountsRow): RefundRefusal | null {
-  if (t.kind !== 'EXPENSE') return { messageCode: 'REFUND_EXPENSE_NOT_REFUNDABLE_KIND' };
-  if (t.status === 'CANCELLED' || t.status === 'PLANNED') return { messageCode: 'REFUND_EXPENSE_NOT_ACTIVE' };
-  if (t.reversalOfId) return { messageCode: 'REFUND_REVERSAL_NOT_REFUNDABLE' };
+export function expenseProblem(t: AmountsRow): Refusal | null {
+  if (t.kind !== 'EXPENSE') return { code: 'REFUND_EXPENSE_NOT_EXPENSE' };
+  if (t.status === 'CANCELLED' || t.status === 'PLANNED') return { code: 'REFUND_EXPENSE_NOT_ACTIVE' };
+  if (t.reversalOfId) return { code: 'REFUND_REVERSAL_NOT_REFUNDABLE' };
   const category = t.postings.filter((p) => p.categoryId !== null);
   if (category.length !== 1 || !toDecimal(category[0]!.amount.toString()).greaterThan(0)) {
-    return { messageCode: 'REFUND_EXPENSE_NOT_SINGLE_CATEGORY' };
+    return { code: 'REFUND_EXPENSE_SINGLE_CATEGORY' };
   }
   return null;
 }
@@ -83,12 +86,12 @@ export interface CreditAmounts {
   remaining: Decimal;
 }
 
-export function creditProblem(t: AmountsRow): RefundRefusal | null {
-  if (t.kind !== 'INCOME') return { messageCode: 'REFUND_CREDIT_NOT_INCOME' };
-  if (t.status === 'CANCELLED' || t.status === 'PLANNED') return { messageCode: 'REFUND_CREDIT_NOT_ACTIVE' };
+export function creditProblem(t: AmountsRow): Refusal | null {
+  if (t.kind !== 'INCOME') return { code: 'REFUND_CREDIT_NOT_INCOME' };
+  if (t.status === 'CANCELLED' || t.status === 'PLANNED') return { code: 'REFUND_CREDIT_NOT_ACTIVE' };
   const money = t.postings.filter((p) => p.accountId !== null);
   if (money.length !== 1 || !toDecimal(money[0]!.amount.toString()).greaterThan(0)) {
-    return { messageCode: 'REFUND_CREDIT_NOT_SINGLE_RECEIVED' };
+    return { code: 'REFUND_CREDIT_SINGLE_AMOUNT' };
   }
   return null;
 }
@@ -100,6 +103,6 @@ export function creditAmounts(t: AmountsRow): CreditAmounts {
   return { currency: line.currency, received, linked, remaining: received.minus(linked) };
 }
 
-export function assertValid(problem: RefundRefusal | null): void {
-  if (problem) throw new BadRequestException(problem);
+export function assertValid(problem: Refusal | null): void {
+  if (problem) throw new BadRequestException({ messageCode: problem.code, messageParams: problem.params });
 }
