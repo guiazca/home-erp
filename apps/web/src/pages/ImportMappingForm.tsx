@@ -1,4 +1,5 @@
 import type { RefObject } from "react";
+import { useTranslation } from "react-i18next";
 import type { ColumnMapping } from "../lib/api";
 import { Alert } from "../ui";
 import type { StatementEncoding } from "./decode-statement";
@@ -31,6 +32,7 @@ export function ImportMappingForm({
   pending,
   onSubmit,
 }: MappingFormProps) {
+  const { t } = useTranslation("imports");
   return (
     <form
       className="card"
@@ -40,15 +42,15 @@ export function ImportMappingForm({
       }}
     >
       <h2 ref={headingRef} tabIndex={-1}>
-        2. Indicar o que é cada coluna
+        {t("mapping.title")}
       </h2>
       <p className="small muted" style={{ marginTop: 0 }}>
-        <strong>{filename}</strong> · {headers.length} colunas detetadas
+        <strong>{filename}</strong> · {t("mapping.detected", { n: headers.length })}
       </p>
 
       <div className="form-row">
         <div className="field">
-          <label htmlFor="map-date">Data</label>
+          <label htmlFor="map-date">{t("mapping.date")}</label>
           <select
             id="map-date"
             value={mapping.date}
@@ -57,7 +59,7 @@ export function ImportMappingForm({
             }
             required
           >
-            <option value="">Escolher…</option>
+            <option value="">{t("choose")}</option>
             {headers.map((h) => (
               <option key={h} value={h}>
                 {h}
@@ -67,7 +69,7 @@ export function ImportMappingForm({
         </div>
 
         <div className="field">
-          <label htmlFor="map-dateformat">Formato da data</label>
+          <label htmlFor="map-dateformat">{t("mapping.dateFormat")}</label>
           <select
             id="map-dateformat"
             value={mapping.dateFormat}
@@ -79,18 +81,17 @@ export function ImportMappingForm({
             }
             aria-describedby="map-dateformat-hint"
           >
-            <option value="DMY">Dia/Mês/Ano — 15/08/2026</option>
-            <option value="MDY">Mês/Dia/Ano — 08/15/2026</option>
-            <option value="ISO">Ano-Mês-Dia — 2026-08-15</option>
+            <option value="DMY">{t("mapping.dmy")}</option>
+            <option value="MDY">{t("mapping.mdy")}</option>
+            <option value="ISO">{t("mapping.iso")}</option>
           </select>
           <span id="map-dateformat-hint" className="small muted">
-            Tem de ser indicado: 03/04 é 3 de abril ou 4 de março consoante
-            o formato.
+            {t("mapping.dateFormatHint")}
           </span>
         </div>
 
         <div className="field">
-          <label htmlFor="map-desc">Descrição</label>
+          <label htmlFor="map-desc">{t("mapping.description")}</label>
           <select
             id="map-desc"
             value={mapping.description}
@@ -99,7 +100,7 @@ export function ImportMappingForm({
             }
             required
           >
-            <option value="">Escolher…</option>
+            <option value="">{t("choose")}</option>
             {headers.map((h) => (
               <option key={h} value={h}>
                 {h}
@@ -109,7 +110,7 @@ export function ImportMappingForm({
         </div>
 
         <div className="field">
-          <label htmlFor="map-decimal">Separador decimal</label>
+          <label htmlFor="map-decimal">{t("mapping.decimal")}</label>
           <select
             id="map-decimal"
             value={mapping.decimalSeparator}
@@ -121,8 +122,8 @@ export function ImportMappingForm({
               })
             }
           >
-            <option value=",">Vírgula — 1.234,56</option>
-            <option value=".">Ponto — 1,234.56</option>
+            <option value=",">{t("mapping.comma")}</option>
+            <option value=".">{t("mapping.dot")}</option>
           </select>
         </div>
       </div>
@@ -135,7 +136,7 @@ export function ImportMappingForm({
           marginBottom: "var(--space-3)",
         }}
       >
-        <legend className="small muted">Como vêm os valores</legend>
+        <legend className="small muted">{t("mapping.amountModes")}</legend>
         <div className="row" style={{ marginBottom: "var(--space-3)" }}>
           <label className="row small" style={{ gap: "var(--space-1)" }}>
             <input
@@ -145,7 +146,7 @@ export function ImportMappingForm({
               onChange={() => onAmountModeChange("split")}
               style={{ width: "auto" }}
             />
-            Colunas separadas de débito e crédito
+            {t("mapping.splitMode")}
           </label>
           <label className="row small" style={{ gap: "var(--space-1)" }}>
             <input
@@ -155,14 +156,14 @@ export function ImportMappingForm({
               onChange={() => onAmountModeChange("single")}
               style={{ width: "auto" }}
             />
-            Uma coluna com sinal
+            {t("mapping.singleMode")}
           </label>
         </div>
 
         <div className="form-row">
           {amountMode === "single" ? (
             <div className="field">
-              <label htmlFor="map-amount">Valor</label>
+              <label htmlFor="map-amount">{t("mapping.amount")}</label>
               <select
                 id="map-amount"
                 value={mapping.amount ?? ""}
@@ -171,7 +172,7 @@ export function ImportMappingForm({
                 }
                 required
               >
-                <option value="">Escolher…</option>
+                <option value="">{t("choose")}</option>
                 {headers.map((h) => (
                   <option key={h} value={h}>
                     {h}
@@ -182,7 +183,7 @@ export function ImportMappingForm({
           ) : (
             <>
               <div className="field">
-                <label htmlFor="map-debit">Débito (saídas)</label>
+                <label htmlFor="map-debit">{t("mapping.debit")}</label>
                 <select
                   id="map-debit"
                   value={mapping.debit ?? ""}
@@ -190,7 +191,7 @@ export function ImportMappingForm({
                     onMappingChange({ ...mapping, debit: e.target.value })
                   }
                 >
-                  <option value="">Nenhuma</option>
+                  <option value="">{t("none")}</option>
                   {headers.map((h) => (
                     <option key={h} value={h}>
                       {h}
@@ -199,7 +200,7 @@ export function ImportMappingForm({
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="map-credit">Crédito (entradas)</label>
+                <label htmlFor="map-credit">{t("mapping.credit")}</label>
                 <select
                   id="map-credit"
                   value={mapping.credit ?? ""}
@@ -207,7 +208,7 @@ export function ImportMappingForm({
                     onMappingChange({ ...mapping, credit: e.target.value })
                   }
                 >
-                  <option value="">Nenhuma</option>
+                  <option value="">{t("none")}</option>
                   {headers.map((h) => (
                     <option key={h} value={h}>
                       {h}
@@ -219,7 +220,7 @@ export function ImportMappingForm({
           )}
           <div className="field">
             <label htmlFor="map-extid">
-              Identificador do banco (opcional)
+              {t("mapping.externalId")}
             </label>
             <select
               id="map-extid"
@@ -229,7 +230,7 @@ export function ImportMappingForm({
               }
               aria-describedby="map-extid-hint"
             >
-              <option value="">Nenhuma</option>
+              <option value="">{t("none")}</option>
               {headers.map((h) => (
                 <option key={h} value={h}>
                   {h}
@@ -237,7 +238,7 @@ export function ImportMappingForm({
               ))}
             </select>
             <span id="map-extid-hint" className="small muted">
-              Se existir, é o sinal mais forte contra duplicados.
+              {t("mapping.externalIdHint")}
             </span>
           </div>
         </div>
@@ -245,11 +246,11 @@ export function ImportMappingForm({
 
       {encoding === "windows-1252" && (
         <Alert tone="warning">
-          Este ficheiro não é UTF-8: foi lido como Windows-1252. Confirme os acentos das descrições na pré-visualização antes de confirmar.
+          {t("encodingWarning")}
         </Alert>
       )}
       <button type="submit" disabled={pending}>
-        {pending ? "A analisar…" : "Analisar ficheiro"}
+        {pending ? t("analysing") : t("analyse")}
       </button>
     </form>
   );

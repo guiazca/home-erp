@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { PreviewRecord } from "../lib/api";
 import { formatDate, formatMoney } from "../lib/format";
 import type { BankPaymentChoice } from "./CardLineChoice";
@@ -19,26 +20,27 @@ export function LinkedMovementChoice({
   locale: string;
   onChange: (next: BankPaymentChoice) => void;
 }) {
+  const { t } = useTranslation("imports");
   const { movement } = candidate;
   return (
     <div className="stack">
       <span className="small">
-        Possível duplicado de um movimento já registado: {formatDate(movement.date, locale)} ·{" "}
+        {t("linked.possible")} {formatDate(movement.date, locale)} ·{" "}
         {movement.description} · {formatMoney(movement.amount, movement.currency, locale)}
       </span>
       {candidate.ambiguous && (
         <span className="small negative">
-          Há mais de um movimento igual à mesma distância: ligue só se for este.
+          {t("linked.ambiguous")}
         </span>
       )}
       <select
-        aria-label={`Movimento registado na linha ${line}`}
+        aria-label={t("linked.ariaLine", { line })}
         value={value}
         onChange={(e) => onChange(e.target.value as BankPaymentChoice)}
       >
-        <option value="">Ignorar (não importar)</option>
-        <option value="LINK">Ligar a este movimento</option>
-        <option value="SEPARATE">É outro movimento: importar</option>
+        <option value="">{t("linked.ignore")}</option>
+        <option value="LINK">{t("linked.link")}</option>
+        <option value="SEPARATE">{t("linked.separate")}</option>
       </select>
     </div>
   );
