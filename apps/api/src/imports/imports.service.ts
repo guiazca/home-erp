@@ -68,6 +68,7 @@ import {
 } from "./import-ledger-guards";
 import { linkRecord } from "./import-linking";
 import { refusalMessage } from "../http/error-catalog";
+import { reason, reasonOfRefusal, reasonText, storeReason, type Reason } from "./reason";
 import { cardPaymentsFrom, importCardPayment } from "./import-card-payments";
 import {
   buildPreview,
@@ -77,9 +78,7 @@ import {
   type PreviewRecord,
 } from "./import-preview";
 import {
-  EMPTY_DESCRIPTION,
   MAX_PHYSICAL_LINES,
-  UNREAD_LINE,
   assertStorableText,
   readStatement,
   ruleContent,
@@ -105,7 +104,10 @@ export type { DuplicateVerdict, PreviewLinkCandidate, PreviewRecord, StatementEn
 
 export interface ImportLineError {
   recordId: string;
+  /** The catalog text of the refusal, as the person reads it. */
   message: string;
+  /** The same refusal as a catalog code and its values. */
+  reason: Reason;
 }
 
 export interface ConfirmResult {
@@ -115,11 +117,9 @@ export interface ConfirmResult {
   /** Refused, with what the person can do about it. The batch stays open. */
   errors: ImportLineError[];
   /** Nothing left to do: the line had already been imported. */
-  skippedLines: Array<{ recordId: string; reason: string }>;
+  skippedLines: Array<{ recordId: string; reason: Reason }>;
 }
 
-const ALREADY_IMPORTED =
-  "Esta linha já foi importada, por este pedido ou por outro desta importação.";
 
 @Injectable()
 export class ImportsService {
@@ -153,7 +153,7 @@ export class ImportsService {
     headers: string[];
     records: PreviewRecord[];
     summary: unknown;
-    warnings: string[];
+    warnings: Reason[];
     /** Recognised bank layout, or null for generic/Millennium files. */
     detectedBank: { code: string; label: string } | null;
     /** Physical lines of the file. Each one is a record or one of `skippedLines`. */
@@ -195,9 +195,10 @@ export class ImportsService {
     const rows = brazil ? brazil.rows : generic!.rows;
     const mapping = brazil ? brazil.mapping : input.mapping;
     if (generic?.header?.error) {
-      throw new BadRequestException(
-        { messageCode: 'IMPORT_HEADER_UNREADABLE', messageParams: { line: generic.header.lineNumber, error: generic.header.error } },
-      );
+      throw new BadRequestException({
+        messageCode: 'IMPORT_HEADER_UNREADABLE',
+        messageParams: { line: generic.header.lineNumber, error: reasonText(generic.header.error) },
+      });
     }
 
     if (rows.length === 0) {
@@ -368,7 +369,7 @@ export class ImportsService {
       warnings: [
         ...(previous
           ? [
-              `Este ficheiro já foi carregado para esta conta em ${previous.createdAt.toISOString().slice(0, 10)}. Os movimentos repetidos são marcados como duplicados.`,
+              reason("IMPORT_WARNING_PREVIOUS_LOAD", { date: previous.createdAt.toISOString().slice(0, 10) }),
             ]
           : []),
         ...refusedLinesWarnings(skipped),
@@ -528,7 +529,7 @@ export class ImportsService {
           else
             skippedLines.push({
               recordId: selection.recordId,
-              reason: ALREADY_IMPORTED,
+              reason: reason("IMPORT_REASON_ALREADY_IMPORTED"),
             });
         };
         if (!record)
@@ -538,7 +539,7 @@ export class ImportsService {
           continue;
         }
         if (!record.parsedAmount || !record.parsedDate) {
-          throw new BadRequestException({ message: UNREAD_LINE, messageCode: 'IMPORT_LINE_UNREAD' });
+          throw new BadRequestException({ messageCode: 'IMPORT_LINE_UNREAD' });
         }
 
         if (selection.linkToTransactionId) {
@@ -560,7 +561,7 @@ export class ImportsService {
         // Besides its currency (refused below), the only error a line keeps date and value with.
         // A link above books nothing and never uses the description.
         if (!record.parsedDescription)
-          throw new BadRequestException({ message: EMPTY_DESCRIPTION, messageCode: 'IMPORT_LINE_EMPTY_DESCRIPTION' });
+          throw new BadRequestException({ messageCode: 'IMPORT_LINE_EMPTY_DESCRIPTION' });
 
         const amount = record.parsedAmount;
         const isExpense = amount.isNegative();
@@ -836,7 +837,7 @@ export class ImportsService {
               scoreDetail: {
                 source: "import",
                 importedRecordId: record.id,
-                reason: "Criado diretamente a partir do extrato bancário.",
+                reason: reason("IMPORT_REASON_CREATED_FROM_STATEMENT"),
               },
               isConfirmed: true,
               confirmedAt: new Date(),
@@ -850,15 +851,15 @@ export class ImportsService {
         done(claimed);
       } catch (error) {
         if (!(error instanceof HttpException)) throw error;
-        errors.push({ recordId: selection.recordId, message: refusalMessage(error) });
+        errors.push({ recordId: selection.recordId, message: refusalMessage(error), reason: reasonOfRefusal(error) });
       }
     }
 
     // Why each selection did not book is kept on the line (TRC-008). A line that
     // booked, or was linked, loses any reason an earlier confirmation stored.
     const failed = new Map<string, { refusal: "REFUSED" | "SKIPPED"; refusalReason: string }>();
-    for (const e of errors) failed.set(e.recordId, { refusal: "REFUSED", refusalReason: e.message });
-    for (const s of skippedLines) failed.set(s.recordId, { refusal: "SKIPPED", refusalReason: s.reason });
+    for (const e of errors) failed.set(e.recordId, { refusal: "REFUSED", refusalReason: storeReason(e.reason) });
+    for (const s of skippedLines) failed.set(s.recordId, { refusal: "SKIPPED", refusalReason: storeReason(s.reason) });
     const booked = ordered.map((s) => s.recordId).filter((id) => !failed.has(id));
     // Annotations only: each line's movement is already settled above, so no transaction is needed.
     if (booked.length > 0)

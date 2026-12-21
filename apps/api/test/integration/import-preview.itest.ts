@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { connect, makeHousehold } from './helpers';
 import { ImportsService } from '../../src/imports/imports.service';
+import type { Reason } from '../../src/imports/reason';
 
 const { prisma, ledger, accounts, cards, transactions } = connect();
 const blobs = new Map<string, Buffer>();
@@ -63,7 +64,7 @@ const upload = async () => {
     },
   });
 };
-const errorsOf = (records: Array<{ lineNumber: number; errors: string[] }>) =>
+const errorsOf = (records: Array<{ lineNumber: number; errors: Reason[] }>) =>
   records.map((r) => [r.lineNumber, r.errors]);
 
 describe('reading a preview again (IMP-018)', () => {

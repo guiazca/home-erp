@@ -33,7 +33,7 @@ const open = () => {
       },
     },
     'POST /imports/b-1/confirm': {
-      body: { imported: 0, skipped: 1, errors: [{ recordId: 'r2', message: 'Possível duplicado de movimento registado: movimento sintético.' }] },
+      body: { imported: 0, skipped: 1, errors: [{ recordId: 'r2', message: 'Possível duplicado de movimento registado: movimento sintético.', reason: { code: 'IMPORT_CARD_PAYMENT_RECORDED' } }] },
     },
   });
   const card = { id: 'b1', name: 'Refeição Teste', currency: 'EUR' } as BenefitCard;

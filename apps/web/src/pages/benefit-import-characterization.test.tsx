@@ -35,9 +35,9 @@ const RECORDS = [
     amount: '-12.000000',
     description: 'Repetida sintética',
     verdict: 'EXACT',
-    duplicateReason: 'Parece repetida.',
+    duplicateReason: { code: 'IMPORT_REASON_IDENTICAL_IMPORTED' },
   }),
-  record({ id: 'r4', lineNumber: 4, amount: '7.000000', description: 'Parecida sintética', verdict: 'PROBABLE', duplicateReason: 'Parece repetida.' }),
+  record({ id: 'r4', lineNumber: 4, amount: '7.000000', description: 'Parecida sintética', verdict: 'PROBABLE', duplicateReason: { code: 'IMPORT_REASON_SAME_AMOUNT_NEARBY' } }),
 ];
 
 const open = (routes: Record<string, unknown> = {}) => {
@@ -163,8 +163,8 @@ describe('benefit import: the result', () => {
     expect(screen.getByRole('list', { name: 'Linhas não importadas' })).toBeTruthy();
     const text = document.body.textContent ?? '';
     expect(text).toContain('Linha 1: Não importada: não disse se é um carregamento ou um estorno.');
-    expect(text).toContain('Linha 3: Não marcada: duplicado. Parece repetida.');
-    expect(text).toContain('Linha 4: Não marcada: possível duplicado. Parece repetida.');
+    expect(text).toContain('Linha 3: Não marcada: duplicado. Movimento idêntico já importado (mesma data, valor e descrição).');
+    expect(text).toContain('Linha 4: Não marcada: possível duplicado. Existe um movimento do mesmo valor nesta conta em ±3 dias.');
     expect(screen.getByRole('button', { name: 'Fechar' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Carregar o ficheiro de novo' })).toBeNull();
   });

@@ -1,5 +1,6 @@
 import { BadRequestException, } from "@nestjs/common";
 import type { ColumnMapping } from "./csv-parser";
+import { reason, type Reason } from "./reason";
 import {
 
   detectDelimiter,
@@ -127,30 +128,27 @@ export function assertStorableText(input: {
   }
 }
 
-export const UNREAD_LINE =
-  "A linha não foi lida do ficheiro e não pode ser importada.";
-export const EMPTY_DESCRIPTION = "Descrição vazia.";
-
 /** What was read again, completed with what the stored values alone prove. */
 export function storedLineErrors(
   line: NormalizedRecord,
   accountCurrency: string,
-  reread: string[],
-): string[] {
+  reread: Reason[],
+): Reason[] {
   const errors = [...reread];
-  if (!line.description && !errors.includes(EMPTY_DESCRIPTION))
-    errors.push(EMPTY_DESCRIPTION);
+  const hasEmptyDescription = errors.some((e) => e.code === "IMPORT_LINE_EMPTY_DESCRIPTION");
+  if (!line.description && !hasEmptyDescription)
+    errors.push(reason("IMPORT_LINE_EMPTY_DESCRIPTION"));
   if (
     errors.length === 0 &&
     line.currency &&
     line.currency.toUpperCase() !== accountCurrency.toUpperCase()
   ) {
     errors.push(
-      `Linha em ${line.currency}, mas a conta está em ${accountCurrency}: moedas diferentes nunca se somam.`,
+      reason("IMPORT_REASON_OTHER_CURRENCY_LINE", { currency: line.currency, accountCurrency }),
     );
   }
   if (errors.length === 0 && (!line.date || line.amount === null))
-    errors.push(UNREAD_LINE);
+    errors.push(reason("IMPORT_LINE_UNREAD"));
   return errors;
 }
 

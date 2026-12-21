@@ -1,5 +1,6 @@
 import type { ImportPreview } from "../lib/api";
 import { FileLines, type FileAccounting } from "./import-outcome";
+import { reasonText } from "../lib/problem-text";
 
 /** The top of step 3: the bank, the warnings, the file lines and the counters. */
 export function ImportPreviewSummary({ preview }: { preview: ImportPreview & FileAccounting }) {
@@ -14,8 +15,8 @@ export function ImportPreviewSummary({ preview }: { preview: ImportPreview & Fil
       )}
       {preview.warnings.length > 0 && (
         <div className="alert alert--warning" role="alert">
-          {preview.warnings.map((w) => (
-            <p key={w}>{w}</p>
+          {preview.warnings.map((w, i) => (
+            <p key={i}>{reasonText(w)}</p>
           ))}
         </div>
       )}

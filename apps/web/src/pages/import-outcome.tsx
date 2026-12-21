@@ -1,3 +1,5 @@
+import { reasonText, type Reason } from '../lib/problem-text';
+
 /**
  * What became of each line of an imported file: no line disappears silently.
  * Shared by the bank/card screen and the benefit card one.
@@ -7,7 +9,7 @@
 export interface SkippedFileLine {
   lineNumber: number;
   outcome: 'HEADER' | 'IGNORED' | 'REFUSED' | 'CONTINUATION';
-  reason: string;
+  reason: Reason;
   text: string;
 }
 
@@ -19,16 +21,16 @@ export interface FileAccounting {
 export interface ConfirmResponse {
   imported: number;
   skipped: number;
-  errors?: Array<{ recordId: string; message: string }>;
-  skippedLines?: Array<{ recordId: string; reason: string }>;
+  errors?: Array<{ recordId: string; message: string; reason: Reason }>;
+  skippedLines?: Array<{ recordId: string; reason: Reason }>;
 }
 
 interface Line {
   id: string;
   lineNumber: number;
   verdict: 'EXACT' | 'PROBABLE' | 'NEW';
-  duplicateReason: string | null;
-  errors: string[];
+  duplicateReason: Reason | null;
+  errors: Reason[];
 }
 
 export interface NotImported {
@@ -38,8 +40,8 @@ export interface NotImported {
 
 /** Why a line was left out of the request. `pending` is what the screen still needed to be told. */
 export function whyNotSent(line: Line, pending?: string): string {
-  if (line.errors.length > 0) return `Linha com erro: ${line.errors.join(' ')}`;
-  const why = line.duplicateReason ? ` ${line.duplicateReason}` : '';
+  if (line.errors.length > 0) return `Linha com erro: ${line.errors.map(reasonText).join(' ')}`;
+  const why = line.duplicateReason ? ` ${reasonText(line.duplicateReason)}` : '';
   if (line.verdict === 'EXACT') return `Não marcada: duplicado.${why}`;
   if (line.verdict === 'PROBABLE') return `Não marcada: possível duplicado.${why}`;
   return pending ?? 'Não marcada.';
@@ -56,12 +58,14 @@ export function notImportedLines<T extends Line>(
   fileLines: SkippedFileLine[] = [],
 ): NotImported[] {
   const refused = new Map((result.errors ?? []).map((e) => [e.recordId, `Recusada: ${e.message}`]));
-  const already = new Map((result.skippedLines ?? []).map((e) => [e.recordId, e.reason]));
+  const already = new Map((result.skippedLines ?? []).map((e) => [e.recordId, reasonText(e.reason)]));
   const fromRecords = records.flatMap((line): NotImported[] => {
     const reason = sentIds.has(line.id) ? (refused.get(line.id) ?? already.get(line.id)) : leftOut(line);
     return reason === undefined ? [] : [{ lineNumber: line.lineNumber, reason }];
   });
-  const fromFile = fileLines.filter((l) => l.outcome === 'REFUSED').map(({ lineNumber, reason }) => ({ lineNumber, reason }));
+  const fromFile = fileLines
+    .filter((l) => l.outcome === 'REFUSED')
+    .map(({ lineNumber, reason }) => ({ lineNumber, reason: reasonText(reason) }));
   return [...fromRecords, ...fromFile].sort((a, b) => a.lineNumber - b.lineNumber);
 }
 
@@ -85,7 +89,10 @@ export function FileLines({ physicalLines, skippedLines }: FileAccounting) {
       <p>
         {physicalLines} linhas no ficheiro; {skippedLines.length} não são registos:
       </p>
-      <LineList label="Linhas do ficheiro que não são registos" lines={skippedLines} />
+      <LineList
+        label="Linhas do ficheiro que não são registos"
+        lines={skippedLines.map((l) => ({ lineNumber: l.lineNumber, reason: reasonText(l.reason) }))}
+      />
     </div>
   );
 }

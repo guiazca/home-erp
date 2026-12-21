@@ -4,6 +4,7 @@ import { formatDate, formatMoney } from '../lib/format';
 import { SeparateMovementDeclaration, separateMovementFlag, type LineRefusals } from './separate-movement';
 import { NEW_CATEGORY } from './ImportCategoryForm';
 import { StaleDataAlert } from '../ui';
+import { reasonText } from '../lib/problem-text';
 
 /** What the person said about one positive line of a card statement. Empty kind = ignore it. */
 export interface CardChoice {
@@ -133,7 +134,7 @@ export function CardLineChoice({
       {record.cardCredit?.suggestion && (
         <span className="small muted">
           Sugestão: {record.cardCredit.suggestion.kind === 'PAYMENT' ? 'pagamento' : 'devolução'}.{' '}
-          {record.cardCredit.suggestion.reason}
+          {reasonText(record.cardCredit.suggestion.reason)}
         </span>
       )}
       {choice.kind === 'REFUND' && (

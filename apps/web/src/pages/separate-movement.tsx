@@ -22,13 +22,16 @@ export type RefusalKind = 'imported' | 'recorded';
 /** The refusals one line already received, by the declaration that answers each. */
 export type LineRefusals = Partial<Record<RefusalKind, string>>;
 
-/** How the server opens each refusal a declaration can answer. */
-export const refusalKind = (message: string): RefusalKind | null =>
-  message.startsWith('Possível duplicado de linha importada:')
-    ? 'imported'
-    : message.startsWith('Possível duplicado de movimento registado:')
-      ? 'recorded'
-      : null;
+/** How the server opens each refusal a declaration can answer, by its catalog code. */
+const REFUSAL_KIND = new Map<string, RefusalKind>([
+  ['IMPORT_CARD_PAYMENT_LINE_IMPORTED', 'imported'],
+  ['IMPORT_CARD_PAYMENT_RECORDED', 'recorded'],
+  ['IMPORT_CARD_PAYMENT_RECORDED_SINCE_PREVIEW', 'recorded'],
+  ['IMPORT_CARD_PAYMENT_EXPENSE_RECORDED', 'recorded'],
+  ['IMPORT_CARD_PAYMENT_EXPENSE_LIKE_PAYMENT', 'recorded'],
+  ['IMPORT_MOVEMENT_RECORDED_BEFORE_PREVIEW', 'recorded'],
+]);
+export const refusalKind = (code: string): RefusalKind | null => REFUSAL_KIND.get(code) ?? null;
 
 /** The same line when its file is loaded again: record ids change with every batch. */
 export const sameLineKey = (
