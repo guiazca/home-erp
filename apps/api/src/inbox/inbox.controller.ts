@@ -8,6 +8,7 @@ import { RecurringService } from '../recurring/recurring.service';
 import { ContractAuditService } from '../contracts/contract-audit.service';
 import { BenefitCardsService } from '../benefit-cards/benefit-cards.service';
 import { expiringBalanceCopy } from '../benefit-cards/benefit-expiry';
+import { textOrCode } from '../http/error-catalog';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import { hiddenAccountIds, seesEveryHolder, SHARED_ONLY_VIEW, type Viewer } from '../visibility/holder-visibility';
 import type { AuthenticatedContext } from '../auth/auth.service';
@@ -293,7 +294,10 @@ export class InboxService {
         validUntil: expiring.validUntil,
       });
       // Alertas criados antes deste texto têm a data em formato ISO no título: também contam como existentes.
-      const legacyTitle = `Saldo alimentação a expirar em ${expiring.validUntil}: ${expiring.cardName}`;
+      const legacyTitle = textOrCode('INBOX_BENEFIT_VALIDITY_LEGACY_TITLE', {
+        validUntil: expiring.validUntil,
+        cardName: expiring.cardName,
+      });
       const existing = await this.prisma.reviewItem.findFirst({
         where: {
           householdId,
@@ -373,8 +377,8 @@ export class InboxService {
             householdId,
             kind: 'UNCATEGORIZED',
             severity: 'LOW',
-            title: `Por categorizar: ${tx.description}`,
-            description: `Transação de ${formatIso(tx.date)} sem categoria.`,
+            title: textOrCode('INBOX_UNCATEGORIZED_TITLE', { description: tx.description }),
+            description: textOrCode('INBOX_UNCATEGORIZED_DESCRIPTION', { date: formatIso(tx.date) }),
             subjectType: 'Transaction',
             subjectId: tx.id,
           },
