@@ -6,6 +6,12 @@
     "reason": "Nome da categoria de sistema gravado na base de dados e procurado por nome (ADR-0017). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
   {
+    "file": "apps/api/src/contracts/debit-alerts.ts",
+    "line": 16,
+    "text": "Fechado automaticamente: a divergência deixou de se aplicar.",
+    "reason": "Valor gravado na base de dados em resolution pelos fechos antigos. A reabertura compara com ele (contract-audit.service.ts), por isso nunca se traduz nem se edita. Sai desta lista só depois de uma migração de dados."
+  },
+  {
     "file": "apps/api/src/auth/default-categories.ts",
     "line": 24,
     "text": "Prestação",

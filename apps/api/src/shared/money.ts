@@ -1,4 +1,5 @@
 import { Decimal } from 'decimal.js';
+import { textOrCode } from '../http/error-catalog';
 
 /**
  * Aritmética monetária.
@@ -39,7 +40,7 @@ export function toDecimal(value: MoneyInput): Decimal {
   if (value instanceof Decimal) return value;
   const d = new Decimal(value);
   if (!d.isFinite()) {
-    throw new Error(`Valor monetário inválido: ${String(value)}`);
+    throw new Error(textOrCode('MONEY_VALUE_INVALID', { value: String(value) }));
   }
   return d;
 }
@@ -120,7 +121,7 @@ export function splitIntoInstallments(
   currency: string,
 ): Decimal[] {
   if (!Number.isInteger(count) || count < 1) {
-    throw new Error(`Número de parcelas inválido: ${count}`);
+    throw new Error(textOrCode('INSTALLMENT_COUNT_INVALID', { count }));
   }
 
   const totalDec = roundToCurrency(total, currency);
@@ -133,8 +134,7 @@ export function splitIntoInstallments(
 
   if (totalMinor.lessThan(count)) {
     throw new Error(
-      `Não é possível dividir ${totalDec.toFixed(scale)} ${currency} em ${count} parcelas: ` +
-        'algumas ficariam a zero.',
+      textOrCode('INSTALLMENT_SPLIT_TOO_SMALL', { total: totalDec.toFixed(scale), currency, count }),
     );
   }
 
