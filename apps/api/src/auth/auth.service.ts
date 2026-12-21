@@ -52,10 +52,6 @@ export interface AuthenticatedContext {
   apiSubmitInbox?: boolean;
 }
 
-/** Neutral: it does not say who the administrator is. */
-const REGISTRATION_CLOSED = 'O registo de novos utilizadores está fechado. Peça ao administrador da instância.';
-const DATABASE_LOST = 'O registo está bloqueado: esta instalação já tinha dados e a base de dados está vazia. É preciso recuperá-la no servidor.';
-
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -68,11 +64,14 @@ export class AuthService {
     private readonly throttle: CredentialThrottle,
   ) {}
 
-  /** Why a registration without an invitation is refused now; null when it is not. */
+  /**
+   * Why a registration without an invitation is refused now, as the messageCode of the
+   * refusal; null when it is not. Neutral: it does not say who the administrator is.
+   */
   private async refusal(client: PrismaService): Promise<string | null> {
     const settings = await this.instance.settings(client);
-    if ((await client.user.count()) === 0) return (await this.instance.lostDatabase()) ? DATABASE_LOST : null;
-    return settings.registrationOpen ? null : REGISTRATION_CLOSED;
+    if ((await client.user.count()) === 0) return (await this.instance.lostDatabase()) ? 'AUTH_REGISTRATION_DATABASE_LOST' : null;
+    return settings.registrationOpen ? null : 'AUTH_REGISTRATION_CLOSED';
   }
 
   /**
@@ -108,7 +107,7 @@ export class AuthService {
       : await this.throttle.begin(ipAddress, 'register');
     // Refused before the expensive hash. Checked again inside the transaction.
     const refused = input.inviteToken ? null : await this.refusal(this.prisma);
-    if (refused) throw new ForbiddenException(refused);
+    if (refused) throw new ForbiddenException({ messageCode: refused });
 
     const passwordHash = await hashPassword(input.password);
     const userId = newId();
@@ -128,13 +127,13 @@ export class AuthService {
       }
       // Before the invitation too: one left over in an emptied database would let
       // its holder in, and registration would then read as open again.
-      if (firstUser && (await this.instance.lostDatabase())) throw new ForbiddenException(DATABASE_LOST);
+      if (firstUser && (await this.instance.lostDatabase())) throw new ForbiddenException({ messageCode: 'AUTH_REGISTRATION_DATABASE_LOST' });
       if (input.inviteToken) {
         householdId = await this.joinByInvite(tx, { ...input, inviteToken: input.inviteToken }, email, userId, passwordHash);
         return;
       }
       if (!firstUser && !settings.registrationOpen) {
-        throw new ForbiddenException(REGISTRATION_CLOSED);
+        throw new ForbiddenException({ messageCode: 'AUTH_REGISTRATION_CLOSED' });
       }
 
       // Numa aplicação familiar o registo é fechado; aqui é seguro ser
