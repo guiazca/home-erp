@@ -85,7 +85,7 @@ export class RefundsService {
     const total = add(...input.allocations.map((a) => a.amount));
     if (total.greaterThan(money.remaining)) {
       throw new BadRequestException(
-        `O total a associar (${moneyText(total, money.currency)}) excede o que falta identificar deste crédito (${moneyText(money.remaining, money.currency)}).`,
+        { messageCode: 'REFUND_TOTAL_EXCEEDS_CREDIT_REMAINING', messageParams: { total: moneyText(total, money.currency), remaining: moneyText(money.remaining, money.currency) } },
       );
     }
 
@@ -97,7 +97,7 @@ export class RefundsService {
       const amounts = expenseAmounts(expense);
       if (amounts.currency !== money.currency) {
         throw new BadRequestException(
-          `O crédito é em ${money.currency} e a despesa em ${amounts.currency}: moedas diferentes não se misturam.`,
+          { messageCode: 'REFUND_CURRENCY_MISMATCH', messageParams: { creditCurrency: money.currency, expenseCurrency: amounts.currency } },
         );
       }
       const already = await tx.refundLink.count({
@@ -105,7 +105,7 @@ export class RefundsService {
       });
       if (already > 0) {
         throw new ConflictException(
-          `Este crédito já está ligado a «${expense.description}». Para mudar o valor, desfaça a ligação e crie-a de novo.`,
+          { messageCode: 'REFUND_CREDIT_ALREADY_LINKED', messageParams: { description: expense.description } },
         );
       }
       if (typed) {
@@ -113,7 +113,7 @@ export class RefundsService {
       }
       if (toDecimal(allocation.amount).greaterThan(amounts.eligible)) {
         throw new BadRequestException(
-          `O valor excede o que ainda é elegível em «${expense.description}» (${moneyText(amounts.eligible, amounts.currency)}).`,
+          { messageCode: 'REFUND_AMOUNT_EXCEEDS_ELIGIBLE', messageParams: { description: expense.description, eligible: moneyText(amounts.eligible, amounts.currency) } },
         );
       }
       const id = newId();
