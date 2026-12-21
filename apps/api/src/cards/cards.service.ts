@@ -8,6 +8,7 @@ import { assertPerson } from '../people/assert-person';
 import { add, subtract, toDecimal, toMoneyString } from '../shared/money';
 import { formatIso, resolveStatementCycle, type StatementCycle } from '../shared/dates';
 import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
+import { textOrCode } from '../http/error-catalog';
 import { hiddenAccountIds, noHiddenPostings, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
 
 /** What putting one movement on the statement of its date would change, statement by statement. */
@@ -479,7 +480,7 @@ export class CardsService {
     const idByClosing = new Map(statements.map((s) => [s.closingDate.getTime(), s.id]));
     return cycles.map((cycle) => {
       const id = idByClosing.get(cycle.closingDate.getTime());
-      if (!id) throw new Error(`Fatura em falta para o fecho ${cycle.closingDate.toISOString()}.`);
+      if (!id) throw new Error(textOrCode('CARD_STATEMENT_MISSING_FOR_CLOSING', { closingDate: cycle.closingDate.toISOString() }));
       return id;
     });
   }
@@ -680,7 +681,7 @@ export class CardsService {
           transactionId,
           revision: revisions + 1,
           previousState: { cardStatementId: null },
-          reason: 'Associado a uma fatura do cartão',
+          reason: textOrCode('CARD_MOVEMENT_STATEMENT_AUDIT'),
           actorType: 'HUMAN',
           actorId,
         },

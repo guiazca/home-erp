@@ -42,5 +42,7 @@
   "TRANSACTION_MOVEMENT_CURRENCY_NOT_ACCOUNT_CURRENCY": "A moeda do movimento ({{currency}}) tem de ser a da conta ({{accountCurrency}}).",
   "TRANSACTION_CATEGORY_EXPENSE_TYPE_MISMATCH": "Uma despesa só pode ter uma categoria de despesa.",
   "TRANSACTION_CATEGORY_INCOME_TYPE_MISMATCH": "Uma receita só pode ter uma categoria de receita.",
-  "TRANSACTION_MOVEMENT_FORM_ALREADY_RECORDED": "Este formulário já registou um movimento com dados diferentes. Feche-o, confirme o histórico e registe de novo se for preciso."
+  "TRANSACTION_MOVEMENT_FORM_ALREADY_RECORDED": "Este formulário já registou um movimento com dados diferentes. Feche-o, confirme o histórico e registe de novo se for preciso.",
+  "TRANSACTION_PAYMENT_BANK_EXPENSE_DUPLICATE": "Já existe uma despesa nesta conta, em datas próximas ({{description}}). Associe-a a este pagamento ou confirme que é outro movimento.",
+  "TRANSACTION_PAYMENT_SEPARATE_MOVEMENT_AUDIT": "Pagamento declarado como movimento distinto de uma despesa da mesma conta."
 }
