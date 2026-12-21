@@ -1,3 +1,4 @@
+import { errorText } from '../http/error-catalog';
 import { addDays, formatIso, parseIso } from '../shared/dates';
 import { add, moneyText, subtract, toDecimal, type MoneyInput } from '../shared/money';
 
@@ -52,8 +53,12 @@ export function expiringBalanceCopy(input: {
   const [year, month, day] = input.validUntil.split('-');
   const date = `${day}/${month}/${year}`;
   return {
-    title: `Saldo alimentação a expirar em ${date}: ${input.cardName}`,
-    description: `Saldo de ${moneyText(input.amount, input.currency)} com validade até ${date}. Confirme se vai ser usado.`,
+    title: errorText('BENEFIT_VALIDITY_ALERT_TITLE', { date, cardName: input.cardName }) ?? 'BENEFIT_VALIDITY_ALERT_TITLE',
+    description:
+      errorText('BENEFIT_VALIDITY_ALERT_DESCRIPTION', {
+        amount: moneyText(input.amount, input.currency),
+        date,
+      }) ?? 'BENEFIT_VALIDITY_ALERT_DESCRIPTION',
   };
 }
 
