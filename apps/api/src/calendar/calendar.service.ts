@@ -154,7 +154,7 @@ export class CalendarService {
           title: `Fatura — ${s.card.name}`,
           detail:
             [
-              s.closingDate >= today ? 'Ciclo ainda aberto: o valor pode mudar.' : null,
+              s.closingDate >= today ? textOrCode('CALENDAR_STATEMENT_CYCLE_OPEN') : null,
               s.creditApplied.greaterThan(0) ? `Saldo a favor aplicado: ${moneyText(s.creditApplied, s.currency)}.` : null,
             ]
               .filter(Boolean)
@@ -695,7 +695,7 @@ export class CalendarService {
       const endDate = event.endDate && event.endDate < today ? event.endDate : today;
       if (event.endDate?.getTime() === endDate.getTime()) return;
       await tx.calendarEvent.update({ where: { id }, data: { endDate } });
-      await this.audit(tx, householdId, 'calendar.series_ended', id, actorId, `até ${formatIso(endDate)}`);
+      await this.audit(tx, householdId, 'calendar.series_ended', id, actorId, textOrCode('CALENDAR_SERIES_ENDED_UNTIL', { date: formatIso(endDate) }));
     });
   }
 
