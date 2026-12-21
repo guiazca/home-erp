@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 /**
  * What the person declares when a line looks like money already recorded. Each
  * statement has its own server flag, built only here, from words the screen
@@ -39,17 +41,6 @@ export const sameLineKey = (
   line: { lineNumber: number; date: string | null; amount: string | null; description: string | null },
 ): string => JSON.stringify([accountId, line.lineNumber, line.date, line.amount, line.description]);
 
-const DECLARATIONS: Record<RefusalKind, { label: string; text: string }> = {
-  imported: {
-    label: 'declaro que repete uma linha já importada e é outro movimento',
-    text: 'Declaro que esta linha repete uma já importada e é outro movimento.',
-  },
-  recorded: {
-    label: 'declaro que não é o movimento já registado',
-    text: 'Declaro que não é o pagamento, a despesa ou outro movimento já registado com este valor.',
-  },
-};
-
 export function SeparateMovementDeclaration({
   kind,
   line,
@@ -61,16 +52,17 @@ export function SeparateMovementDeclaration({
   checked: boolean;
   onChange: (next: boolean) => void;
 }) {
+  const { t } = useTranslation('imports');
   return (
     <label className="row small">
       <input
         type="checkbox"
         style={{ width: 'auto' }}
-        aria-label={`Linha ${line}: ${DECLARATIONS[kind].label}`}
+        aria-label={t('separate.ariaLabel', { line, label: t(`separate.${kind}.label`) })}
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
       />
-      {DECLARATIONS[kind].text} A declaração fica registada.
+      {t(`separate.${kind}.text`)} {t('separate.recordedNote')}
     </label>
   );
 }

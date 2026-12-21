@@ -1,0 +1,54 @@
+{
+  "title": "Reembolsos",
+  "close": "Fechar",
+  "stats": {
+    "received": "Recebido",
+    "identified": "Identificado como reembolso",
+    "identifiedHint": "Não conta como receita",
+    "unidentified": "Por identificar",
+    "unidentifiedHint": "Continua a contar como receita",
+    "gross": "Despesa bruta",
+    "reversed": "Estornos no cartão",
+    "refunded": "Reembolsos ligados",
+    "net": "Despesa líquida"
+  },
+  "noLinks": "Ainda não há ligações.",
+  "linksCaption": "Ligações de reembolso, incluindo as desfeitas",
+  "columns": {
+    "expense": "Despesa",
+    "receivedMoney": "Dinheiro recebido",
+    "amount": "Valor",
+    "state": "Estado",
+    "action": "Ação"
+  },
+  "beforePurchase": "A devolução é anterior à compra: reveja esta ligação.",
+  "active": "Ativa",
+  "undone": "Desfeita",
+  "undo": "Desfazer",
+  "undoAria": "Desfazer a ligação com {{description}}",
+  "identify": "Identificar como reembolso",
+  "expenseHint": "Para ligar um reembolso, abra a entrada de dinheiro e escolha «Identificar como reembolso».",
+  "undoDialog": {
+    "title": "Desfazer esta ligação?",
+    "confirm": "Desfazer ligação",
+    "reason": "Motivo",
+    "body": "O valor volta a contar como receita e a despesa «{{description}}» deixa de o abater. A ligação fica no histórico."
+  },
+  "distribution": {
+    "label": "Identificar como reembolso",
+    "intro": "Indique quanto deste dinheiro reembolsa cada despesa. Pode repartir por várias. Há <strong>{{unidentified}}</strong> por identificar; o que não indicar continua a contar como receita.",
+    "searchLabel": "Procurar despesa pela descrição",
+    "search": "Procurar",
+    "noCandidates": "Sem despesas candidatas na mesma moeda. Experimente procurar pela descrição.",
+    "candidateFigures": "{{date}} · bruto {{gross}} · elegível {{eligible}}",
+    "suggestedBy": "Sugerida por: {{reasons}}",
+    "amountFor": "Valor a associar a {{description}}",
+    "fillEligibleFor": "Preencher o elegível de {{description}}",
+    "fillEligible": "Preencher elegível",
+    "fillInstallments": "Preencher as {{total}} prestações",
+    "moreExpenses": "Há mais despesas: procure pela descrição.",
+    "note": "Nota (opcional)",
+    "associate": "Associar",
+    "cancel": "Cancelar"
+  }
+}

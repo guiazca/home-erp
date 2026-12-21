@@ -56,6 +56,8 @@ import investments from '../locales/pt-PT/investments.json';
 import cards from '../locales/pt-PT/cards.json';
 import shell from '../locales/pt-PT/shell.json';
 import labels from '../locales/pt-PT/labels.json';
+import refunds from '../locales/pt-PT/refunds.json';
+import imports from '../locales/pt-PT/imports.json';
 
 /**
  * The application's user-facing texts. Keys are stable English identifiers;
@@ -86,6 +88,8 @@ export const resources = {
     accounts,
     investments,
     cards,
+    refunds,
+    imports,
     calendar,
     utilities,
     backup,
