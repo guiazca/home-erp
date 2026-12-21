@@ -3,7 +3,7 @@
 **Estado:** Storybook local instalado (19/12/2026, [ADR-0043](../decisions/ADR-0043-design-system-storybook-e-acessibilidade.md)).
 `packages/ui` **não existe**, por decisão do ADR. A biblioteca vive em `apps/web/src/ui/`
 (extensão E3, 26/11/2026).
-**Última atualização:** 20/12/2026.
+**Última atualização:** 21/12/2026 (reconciliação com o código, [08](../design-system/08-reconciliacao-pos-19-12.md)).
 
 Este documento é o ponto de continuidade das execuções de planeamento. Cada área
 tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
@@ -17,7 +17,8 @@ tem o seu documento aprofundado; aqui fica o estado de cada uma e o que falta.
 | Organização no monorepo | Aprofundada (16/12/2026): medidos acoplamentos de `ui/`, ciclo de lint e CI; recomendação: manter em `apps/web` | [06](../design-system/06-organizacao-no-monorepo.md) | Decisões D-M1 a D-M5; lotes M1 a M4 só com segundo consumidor |
 | Padrões de documentação dos componentes | Feito (06/12/2026): contratos, estados, montantes, desvios G1–G9 | [02](../design-system/02-padroes-de-componente.md) | Decisões D-C1 a D-C4; lotes C1 a C7 |
 | Acessibilidade e testes dos componentes | Diagnóstico feito (10/12/2026); lotes A1 a A8 propostos, nenhum iniciado | [03](../design-system/03-acessibilidade-e-testes.md) | Decisões D-A1 a D-A5 |
-| Integração do Storybook | Instalado (19/12/2026): S0 a S4 e S6; S5 (addon) e S7 (CI) por fazer | [04](../design-system/04-planeamento-storybook.md) | Addon e CI só com aprovação própria |
+| Integração do Storybook | Instalado (19/12/2026): S0 a S4, S6 e S7 (CI condicionado) feitos; S5 (addon de acessibilidade) por fazer | [04](../design-system/04-planeamento-storybook.md) | Addon de acessibilidade só com aprovação própria |
+| Reconciliação documental | Medida em 21/12/2026: sete desvios entre documentos e código; um pedido ao proprietário (`DateField`, D-M2) | [08](../design-system/08-reconciliacao-pos-19-12.md) | Corrigir R1 a R3, R5 e R6; resposta a R4 |
 | Plano de implementação por lotes | Consolidado (15/12/2026): ordem global em cinco fases, duplicações e dependências | [05](../design-system/05-plano-de-implementacao.md) | Respostas do proprietário por blocos de decisões (secção 2 do 05); lote L1 sem decisão |
 | Necessidades por módulo, filtros e pesquisa | Medido (18 a 20/12/2026): mapa por módulo, padrão de filtros e campos de pesquisa | [07](../design-system/07-necessidades-por-modulo.md) | Decisões D-M1 a D-M4, D-F1 a D-F3; lote F1 só com resposta a D-F2 |
 
@@ -139,3 +140,15 @@ sem publicação externa, e com ADR quando a decisão for tomada.
   D-F2, e decisão D-F3 sobre o atraso. Sem alterações ao código.
   - Próxima área: sem resposta a D-F2, D-F3 ou D-M2, não há análise documental nova com valor
     imediato neste tema; a próxima execução confirma primeiro essas respostas.
+- **21/12/2026.** Reconciliação da documentação com o código ([08](../design-system/08-reconciliacao-pos-19-12.md)),
+  sobre `origin/main` `5157550`. Esta entrada corrige o registo de 19/12 sem o reescrever:
+  - R1: `DataTable` e `NavMenu` **já têm histórias** (`tabela-dados`, `menu-navegacao`). A frase
+    «não feito» de 19/12 estava desatualizada.
+  - R2: o CI do Storybook **está feito** (job `storybook` em `ci.yml`, condicionado). Só o addon de
+    acessibilidade (S5) está por fazer.
+  - R4: `DateField` está exportado em `ui/` sem decisão D-M2 registada. Pedido ao proprietário.
+  - Por corrigir (R3, R5, R6): índice, `ui/README.md` (19 exports, tabela com 14 linhas) e a frase
+    sobre iconografia (há um `<svg>` na marca `BrandLogo`).
+  - Número de histórias por confirmar: 41 no registo de 19/12, 72 exportações medidas hoje.
+  - Sem alterações ao código. Não foram executados testes nem o Storybook.
+  - Próxima área: aplicar as correções pendentes; depois, resposta a R4 e ao método de contagem.
