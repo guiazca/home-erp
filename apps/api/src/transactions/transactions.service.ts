@@ -77,16 +77,16 @@ export class TransactionsService {
     actorId?: string,
   ): Promise<{ id: string; cardStatementId?: string }> {
     if (!input.accountId && !input.cardId) {
-      throw new BadRequestException({ message: 'Indique uma conta ou um cartão.', messageCode: 'TRANSACTION_ACCOUNT_OR_CARD_REQUIRED' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_ACCOUNT_OR_CARD_REQUIRED' });
     }
     if (input.accountId && input.cardId) {
-      throw new BadRequestException({ message: 'Indique apenas uma conta ou um cartão, não ambos.', messageCode: 'TRANSACTION_ACCOUNT_AND_CARD_EXCLUSIVE' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_ACCOUNT_AND_CARD_EXCLUSIVE' });
     }
     assertCurrencyPrecision(input.amount, input.currency, 'amount');
 
     const original = this.originalOf(input);
     if (original && !input.cardId) {
-      throw new BadRequestException({ message: 'A moeda original só se indica em compras com cartão.', messageCode: 'TRANSACTION_ORIGINAL_CURRENCY_CARD_ONLY' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_ORIGINAL_CURRENCY_CARD_ONLY' });
     }
 
     // Check for idempotent replay BEFORE the main transaction
@@ -134,7 +134,7 @@ export class TransactionsService {
           where: { id: input.cardId, householdId },
           select: { accountId: true, currency: true },
         });
-        if (!card) throw new NotFoundException({ message: 'Cartão não encontrado.', messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
+        if (!card) throw new NotFoundException({ messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
         if (card.currency.toUpperCase() !== input.currency.toUpperCase()) {
           throw new BadRequestException(
             `A moeda da compra (${input.currency.toUpperCase()}) tem de ser a do cartão (${card.currency}).`,
@@ -276,7 +276,7 @@ export class TransactionsService {
       where: { id: input.cardId, householdId },
       select: { accountId: true, currency: true },
     });
-    if (!card) throw new NotFoundException({ message: 'Cartão não encontrado.', messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
+    if (!card) throw new NotFoundException({ messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
     // The column is unique across households: the prefix keeps keys independent.
     const key = `card-refund:${householdId}:${input.idempotencyKey}`;
 
@@ -318,11 +318,11 @@ export class TransactionsService {
             where: { id: input.purchaseTransactionId, householdId, postings: { some: { accountId: card.accountId } } },
             select: AMOUNTS_SELECT,
           });
-          if (!purchase || purchase.kind !== 'EXPENSE') throw new NotFoundException({ message: 'Compra não encontrada neste cartão.', messageCode: 'TRANSACTION_PURCHASE_NOT_ON_CARD' });
+          if (!purchase || purchase.kind !== 'EXPENSE') throw new NotFoundException({ messageCode: 'TRANSACTION_PURCHASE_NOT_ON_CARD' });
           // The link takes what the purchase can still receive; the rest stays unidentified.
           linkAmount = Prisma.Decimal.min(expenseAmounts(purchase).eligible, input.amount);
           if (!linkAmount.greaterThan(0)) {
-            throw new BadRequestException({ message: 'Esta compra já foi totalmente devolvida. Registe a devolução sem a associar.', messageCode: 'TRANSACTION_PURCHASE_FULLY_REFUNDED' });
+            throw new BadRequestException({ messageCode: 'TRANSACTION_PURCHASE_FULLY_REFUNDED' });
           }
         }
         const cardStatementId = await this.cards.resolveStatement(input.cardId, input.date, tx);
@@ -400,7 +400,7 @@ export class TransactionsService {
     actorId?: string,
   ): Promise<{ id: string }> {
     if (input.fromAccountId === input.toAccountId) {
-      throw new BadRequestException({ message: 'A conta de origem e a de destino têm de ser diferentes.', messageCode: 'TRANSACTION_TRANSFER_SAME_ACCOUNT' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_TRANSFER_SAME_ACCOUNT' });
     }
 
     // Compared uppercased: "EUR" and "eur" taken as two currencies moved the amount twice.
@@ -424,7 +424,7 @@ export class TransactionsService {
       );
     }
     if (input.exchangeRate && !toDecimal(input.exchangeRate).greaterThan(0)) {
-      throw new BadRequestException({ message: 'A taxa de câmbio tem de ser maior do que zero.', messageCode: 'TRANSACTION_EXCHANGE_RATE_NOT_POSITIVE' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_EXCHANGE_RATE_NOT_POSITIVE' });
     }
 
     // Check for idempotent replay BEFORE the main transaction. The expected lines come
@@ -461,7 +461,7 @@ export class TransactionsService {
     // da tarifa nunca saía da conta). Recusa-se; e a categoria tem de ser de despesa.
     if (input.feeAmount) {
       if (!input.feeCategoryId) {
-        throw new BadRequestException({ message: 'Indique a categoria da tarifa de transferência.', messageCode: 'TRANSACTION_FEE_CATEGORY_REQUIRED' });
+        throw new BadRequestException({ messageCode: 'TRANSACTION_FEE_CATEGORY_REQUIRED' });
       }
       await this.assertCategoryType(tx, householdId, input.feeCategoryId, 'EXPENSE');
     }
@@ -472,7 +472,7 @@ export class TransactionsService {
       (await this.cards.cardOfAccount(tx, householdId, input.fromAccountId)) !== null ||
       (await tx.financialAccount.count({ where: { id: input.fromAccountId, householdId, type: 'CREDIT_CARD' } })) > 0;
     if (fromCard) {
-      throw new BadRequestException({ message: 'Não é possível transferir a partir de um cartão de crédito. Os adiantamentos de dinheiro ainda não são suportados.', messageCode: 'TRANSACTION_TRANSFER_FROM_CREDIT_CARD' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_TRANSFER_FROM_CREDIT_CARD' });
     }
 
     // A transfer lowers a card debt without paying any statement (C9).
@@ -675,12 +675,12 @@ export class TransactionsService {
       where: { id: input.cardId, householdId },
       select: { accountId: true, currency: true, name: true },
     });
-    if (!card) throw new NotFoundException({ message: 'Cartão não encontrado.', messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
+    if (!card) throw new NotFoundException({ messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
     // O pagamento sai de uma conta na moeda do cartão.
     await this.assertAccountCurrency(tx, householdId, input.fromAccountId, card.currency);
     // Paid with money held: a card (this one or another) cannot settle a statement.
     const source = await tx.financialAccount.findFirst({ where: { id: input.fromAccountId, householdId, kind: 'ASSET' }, select: { id: true } });
-    if (!source) throw new BadRequestException({ message: 'O pagamento tem de sair de uma conta de ativo.', messageCode: 'TRANSACTION_PAYMENT_ASSET_ACCOUNT_REQUIRED' });
+    if (!source) throw new BadRequestException({ messageCode: 'TRANSACTION_PAYMENT_ASSET_ACCOUNT_REQUIRED' });
 
     // Locked before reading what is owed: two simultaneous payments must not
     // both fit in the same debt and exceed it together.
@@ -693,11 +693,11 @@ export class TransactionsService {
       await tx.$queryRaw`SELECT id FROM financial_accounts WHERE id = ${input.fromAccountId}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
       const matches = (await this.bankExpensesFor(tx, householdId, input.fromAccountId, input.amount, input.date)).map((p) => p.transaction);
       if (input.linkToTransactionId && input.separateMovement) {
-        throw new BadRequestException({ message: 'Escolha associar a despesa ou declarar outro movimento, não as duas coisas.', messageCode: 'TRANSACTION_PAYMENT_LINK_OR_OTHER' });
+        throw new BadRequestException({ messageCode: 'TRANSACTION_PAYMENT_LINK_OR_OTHER' });
       }
       if (input.linkToTransactionId) {
         bankExpense = matches.find((m) => m.id === input.linkToTransactionId) ?? null;
-        if (!bankExpense) throw new BadRequestException({ message: 'Essa despesa não existe nesta conta, com este valor e nesta data.', messageCode: 'TRANSACTION_PAYMENT_EXPENSE_NOT_MATCHED' });
+        if (!bankExpense) throw new BadRequestException({ messageCode: 'TRANSACTION_PAYMENT_EXPENSE_NOT_MATCHED' });
       } else if (matches.length > 0) {
         if (!input.separateMovement) {
           // The code lets the screen tell this refusal (FIN-016) from other 409s. No amount in the text:
@@ -720,7 +720,7 @@ export class TransactionsService {
     });
     const oldestOwing = statements.find((s) => statementOutstanding(s).greaterThan(0));
     const target = input.statementId ? statements.find((s) => s.id === input.statementId) : oldestOwing;
-    if (input.statementId && !target) throw new NotFoundException({ message: 'Fatura não encontrada.', messageCode: 'TRANSACTION_BILL_NOT_FOUND' });
+    if (input.statementId && !target) throw new NotFoundException({ messageCode: 'TRANSACTION_BILL_NOT_FOUND' });
     if (!target && !input.allowExcess) {
       throw new BadRequestException(
         'Este cartão não tem valor em dívida. Para um pagamento antecipado, confirme que o valor fica como saldo a favor.',
@@ -868,7 +868,7 @@ export class TransactionsService {
     actorId?: string,
   ): Promise<{ planId: string; installments: number }> {
     if (input.installmentCount < 1 || input.installmentCount > 120) {
-      throw new BadRequestException({ message: 'O número de parcelas tem de estar entre 1 e 120.', messageCode: 'TRANSACTION_INSTALMENTS_RANGE' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_INSTALMENTS_RANGE' });
     }
     assertCurrencyPrecision(input.totalAmount, input.currency, 'totalAmount');
     // The body allows null on optional fields: the same as leaving them out.
@@ -877,10 +877,10 @@ export class TransactionsService {
     }
     const total = toDecimal(input.totalAmount);
     const financedTotal = toDecimal(input.financedAmount ?? input.totalAmount);
-    if (!total.greaterThan(0)) throw new BadRequestException({ message: 'O valor total tem de ser maior do que zero.', messageCode: 'TRANSACTION_TOTAL_NOT_POSITIVE' });
+    if (!total.greaterThan(0)) throw new BadRequestException({ messageCode: 'TRANSACTION_TOTAL_NOT_POSITIVE' });
     // The difference to the purchase is the cost of financing it: never negative.
     if (financedTotal.lessThan(total)) {
-      throw new BadRequestException({ message: 'O valor financiado não pode ser inferior ao valor da compra.', messageCode: 'TRANSACTION_FINANCED_BELOW_PURCHASE' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_FINANCED_BELOW_PURCHASE' });
     }
     // Every installment is at least one minor unit of the currency.
     const smallest = new Prisma.Decimal(10).pow(-minorUnits(input.currency)).times(input.installmentCount);
@@ -892,7 +892,7 @@ export class TransactionsService {
     // The adjustment moves the first statement around the purchase, not before its month.
     const purchaseMonth = input.purchaseDate.toISOString().slice(0, 7);
     if (input.firstStatementMonth && input.firstStatementMonth < purchaseMonth) {
-      throw new BadRequestException({ message: 'A fatura da 1.ª parcela não pode ser de um mês anterior ao da compra.', messageCode: 'TRANSACTION_FIRST_INSTALMENT_BILL_TOO_EARLY' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_FIRST_INSTALMENT_BILL_TOO_EARLY' });
     }
 
     return this.prisma.$transaction(async (tx) => {
@@ -900,7 +900,7 @@ export class TransactionsService {
         where: { id: input.cardId, householdId },
         select: { accountId: true, closingDay: true, dueDay: true, currency: true },
       });
-      if (!card) throw new NotFoundException({ message: 'Cartão não encontrado.', messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
+      if (!card) throw new NotFoundException({ messageCode: 'TRANSACTION_CARD_NOT_FOUND' });
       if (card.currency.toUpperCase() !== input.currency.toUpperCase()) {
         throw new BadRequestException(
           `A moeda da compra (${input.currency.toUpperCase()}) tem de ser a do cartão (${card.currency}).`,
@@ -1022,7 +1022,7 @@ export class TransactionsService {
     const touched = await this.prisma.posting.count({
       where: { transactionId, transaction: { householdId }, accountId: { in: hidden } },
     });
-    if (touched > 0) throw new NotFoundException({ message: 'Movimento não encontrado.', messageCode: 'TRANSACTION_MOVEMENT_NOT_FOUND' });
+    if (touched > 0) throw new NotFoundException({ messageCode: 'TRANSACTION_MOVEMENT_NOT_FOUND' });
   }
 
   /** Contas usadas numa escrita (conta, cartão, origem, destino): todas visíveis (ADR-0046). */
@@ -1043,7 +1043,7 @@ export class TransactionsService {
     const ids = accountIds.filter((id): id is string => Boolean(id));
     if (ids.length === 0) return;
     const hidden = new Set(await hiddenAccountIds(this.prisma, householdId, viewer));
-    if (ids.some((id) => hidden.has(id))) throw new NotFoundException({ message: 'Conta não encontrada.', messageCode: 'TRANSACTION_ACCOUNT_NOT_FOUND' });
+    if (ids.some((id) => hidden.has(id))) throw new NotFoundException({ messageCode: 'TRANSACTION_ACCOUNT_NOT_FOUND' });
   }
 
   async list(
@@ -1241,7 +1241,7 @@ export class TransactionsService {
         where: { id, householdId },
         include: { postings: true },
       });
-      if (!existing) throw new NotFoundException({ message: 'Transação não encontrada.', messageCode: 'TRANSACTION_NOT_FOUND' });
+      if (!existing) throw new NotFoundException({ messageCode: 'TRANSACTION_NOT_FOUND' });
       return this.cancelInTx(tx, householdId, existing, reason, actorId);
     });
   }
@@ -1256,13 +1256,13 @@ export class TransactionsService {
   ) {
     const id = existing.id;
     if (existing.status === 'CANCELLED') {
-      throw new BadRequestException({ message: 'A transação já está cancelada.', messageCode: 'TRANSACTION_ALREADY_CANCELLED' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_ALREADY_CANCELLED' });
     }
     const activeReversals = await tx.transaction.count({
       where: { householdId, reversalOfId: id, status: { not: 'CANCELLED' } },
     });
     if (activeReversals > 0) {
-      throw new BadRequestException({ message: 'Esta compra tem estornos ativos. Anule primeiro os estornos.', messageCode: 'TRANSACTION_PURCHASE_HAS_REFUNDS' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_PURCHASE_HAS_REFUNDS' });
     }
     await releaseLinksForCancellation(tx, householdId, id, reason, actorId);
     const revisionCount = await tx.transactionRevision.count({ where: { transactionId: id } });
@@ -1348,7 +1348,7 @@ export class TransactionsService {
       where: { id: accountId, householdId },
       select: { currency: true },
     });
-    if (!account) throw new NotFoundException({ message: 'Conta não encontrada.', messageCode: 'TRANSACTION_ACCOUNT_NOT_FOUND' });
+    if (!account) throw new NotFoundException({ messageCode: 'TRANSACTION_ACCOUNT_NOT_FOUND' });
     if (account.currency.toUpperCase() !== currency.toUpperCase()) {
       throw new BadRequestException(
         `A moeda do movimento (${currency.toUpperCase()}) tem de ser a da conta (${account.currency}).`,
@@ -1367,7 +1367,7 @@ export class TransactionsService {
       where: { id: categoryId, householdId },
       select: { type: true },
     });
-    if (!category) throw new NotFoundException({ message: 'Categoria não encontrada.', messageCode: 'TRANSACTION_CATEGORY_NOT_FOUND' });
+    if (!category) throw new NotFoundException({ messageCode: 'TRANSACTION_CATEGORY_NOT_FOUND' });
     if (category.type !== type) {
       throw new BadRequestException(
         type === 'EXPENSE'
@@ -1419,18 +1419,18 @@ export class TransactionsService {
         postings: { select: { id: true, categoryId: true } },
       },
     });
-    if (!transaction) throw new NotFoundException({ message: 'Transação não encontrada.', messageCode: 'TRANSACTION_NOT_FOUND' });
+    if (!transaction) throw new NotFoundException({ messageCode: 'TRANSACTION_NOT_FOUND' });
     if (transaction.kind !== 'EXPENSE' && transaction.kind !== 'INCOME') {
-      throw new BadRequestException({ message: 'Só despesas e receitas têm categoria.', messageCode: 'TRANSACTION_CATEGORY_ONLY_EXPENSE_INCOME' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_ONLY_EXPENSE_INCOME' });
     }
     const posting = transaction.postings.find((p) => p.categoryId !== null);
-    if (!posting) throw new BadRequestException({ message: 'A transação não tem lançamento de categoria.', messageCode: 'TRANSACTION_CATEGORY_ENTRY_MISSING' });
+    if (!posting) throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_ENTRY_MISSING' });
 
     const category = await this.prisma.category.findFirst({
       where: { id: categoryId, householdId },
       select: { id: true, name: true, type: true },
     });
-    if (!category) throw new NotFoundException({ message: 'Categoria não encontrada.', messageCode: 'TRANSACTION_CATEGORY_NOT_FOUND' });
+    if (!category) throw new NotFoundException({ messageCode: 'TRANSACTION_CATEGORY_NOT_FOUND' });
     if (category.type !== transaction.kind) {
       throw new BadRequestException(
         transaction.kind === 'EXPENSE'
@@ -1458,7 +1458,7 @@ export class TransactionsService {
         },
       });
       if (linked > 0) {
-        throw new BadRequestException({ message: 'Não é possível mudar a categoria de uma compra estornada nem de um estorno.', messageCode: 'TRANSACTION_CATEGORY_LOCKED_REFUND' });
+        throw new BadRequestException({ messageCode: 'TRANSACTION_CATEGORY_LOCKED_REFUND' });
       }
       await tx.posting.update({ where: { id: posting.id }, data: { categoryId: category.id } });
       await tx.auditEvent.create({
@@ -1487,7 +1487,7 @@ export class TransactionsService {
         where: { id: transactionId, householdId },
         select: { responsiblePersonId: true },
       });
-      if (!found) throw new NotFoundException({ message: 'Transação não encontrada.', messageCode: 'TRANSACTION_NOT_FOUND' });
+      if (!found) throw new NotFoundException({ messageCode: 'TRANSACTION_NOT_FOUND' });
       if (personId) await assertPerson(tx, householdId, personId, found.responsiblePersonId);
       if (found.responsiblePersonId === personId) return { id: transactionId, changed: false };
       await tx.transaction.update({ where: { id: transactionId }, data: { responsiblePersonId: personId } });
@@ -1523,7 +1523,7 @@ export class TransactionsService {
         postings: { select: { categoryId: true } },
       },
     });
-    if (!transaction) throw new NotFoundException({ message: 'Transação não encontrada.', messageCode: 'TRANSACTION_NOT_FOUND' });
+    if (!transaction) throw new NotFoundException({ messageCode: 'TRANSACTION_NOT_FOUND' });
     const categoryId = transaction.postings.find((p) => p.categoryId !== null)?.categoryId ?? null;
     const pattern = proposePattern(transaction.description);
     if (!categoryId || !pattern) return { proposal: null };
@@ -1588,15 +1588,15 @@ export class TransactionsService {
   private originalOf(input: { amount: string; currency: string; originalAmount?: string; originalCurrency?: string }) {
     if (input.originalAmount === undefined && input.originalCurrency === undefined) return null;
     if (!input.originalAmount || !input.originalCurrency) {
-      throw new BadRequestException({ message: 'Indique o valor e a moeda originais, ou nenhum dos dois.', messageCode: 'TRANSACTION_ORIGINAL_AMOUNT_PAIR' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_ORIGINAL_AMOUNT_PAIR' });
     }
     const currency = input.originalCurrency.toUpperCase();
     if (currency === input.currency.toUpperCase()) {
-      throw new BadRequestException({ message: 'A moeda original tem de ser diferente da moeda do cartão.', messageCode: 'TRANSACTION_ORIGINAL_CURRENCY_SAME_AS_CARD' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_ORIGINAL_CURRENCY_SAME_AS_CARD' });
     }
     assertCurrencyPrecision(input.originalAmount, currency, 'originalAmount');
     if (!toDecimal(input.originalAmount).greaterThan(0)) {
-      throw new BadRequestException({ message: 'O valor original tem de ser positivo.', messageCode: 'TRANSACTION_ORIGINAL_AMOUNT_NOT_POSITIVE' });
+      throw new BadRequestException({ messageCode: 'TRANSACTION_ORIGINAL_AMOUNT_NOT_POSITIVE' });
     }
     return { amount: toMoneyString(input.originalAmount), currency };
   }

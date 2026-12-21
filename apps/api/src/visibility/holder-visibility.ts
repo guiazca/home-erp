@@ -83,7 +83,7 @@ export async function assertTransactionsVisible(
   const touched = await prisma.posting.count({
     where: { transactionId: { in: ids }, transaction: { householdId }, accountId: { in: hidden } },
   });
-  if (touched > 0) throw new NotFoundException({ message: 'Movimento não encontrado.', messageCode: 'VISIBILITY_MOVEMENT_NOT_FOUND' });
+  if (touched > 0) throw new NotFoundException({ messageCode: 'VISIBILITY_MOVEMENT_NOT_FOUND' });
 }
 
 /** Contas usadas por uma escrita (ex.: conta de uma recorrência) têm de ser visíveis. */
@@ -96,7 +96,7 @@ export async function assertAccountIdsVisible(
   const ids = accountIds.filter((id): id is string => Boolean(id));
   if (ids.length === 0) return;
   const hidden = new Set(await hiddenAccountIds(prisma, householdId, viewer));
-  if (ids.some((id) => hidden.has(id))) throw new NotFoundException({ message: 'Conta não encontrada.', messageCode: 'VISIBILITY_ACCOUNT_NOT_FOUND' });
+  if (ids.some((id) => hidden.has(id))) throw new NotFoundException({ messageCode: 'VISIBILITY_ACCOUNT_NOT_FOUND' });
 }
 
 /** Cláusula Prisma para registos ligados a uma conta opcional (ex.: lote de importação). */

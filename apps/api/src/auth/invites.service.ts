@@ -124,7 +124,7 @@ export class InvitesService {
         where: { id, householdId: actor.householdId, acceptedAt: null, revokedAt: null },
         data: { revokedAt: new Date() },
       });
-      if (count !== 1) throw new NotFoundException({ message: 'Convite pendente não encontrado.', messageCode: 'AUTH_INVITE_NOT_FOUND' });
+      if (count !== 1) throw new NotFoundException({ messageCode: 'AUTH_INVITE_NOT_FOUND' });
       await this.audit(tx, actor.householdId, 'invite.revoked', id, actor.userId);
     });
     return { id };
@@ -181,7 +181,7 @@ export class InvitesService {
 
   private async assertAdmin(userId: string) {
     if (!(await this.instance.isAdmin(userId))) {
-      throw new ForbiddenException({ message: 'Apenas o administrador da instância pode gerir convites.', messageCode: 'AUTH_INVITES_ADMIN_ONLY' });
+      throw new ForbiddenException({ messageCode: 'AUTH_INVITES_ADMIN_ONLY' });
     }
   }
 

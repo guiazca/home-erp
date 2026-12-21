@@ -31,7 +31,7 @@ export class PortfoliosService {
       where: { id, householdId },
       include: { institution: { select: { id: true, name: true } } },
     });
-    if (!portfolio) throw new NotFoundException({ message: 'Carteira não encontrada.', messageCode: 'PORTFOLIO_NOT_FOUND' });
+    if (!portfolio) throw new NotFoundException({ messageCode: 'PORTFOLIO_NOT_FOUND' });
     return portfolio;
   }
 
@@ -80,7 +80,7 @@ export class PortfoliosService {
       await this.prisma.$transaction(async (tx) => {
         // updateMany com householdId no WHERE: nunca altera uma carteira alheia.
         const { count } = await tx.investmentPortfolio.updateMany({ where: { id, householdId }, data });
-        if (count !== 1) throw new NotFoundException({ message: 'Carteira não encontrada.', messageCode: 'PORTFOLIO_NOT_FOUND' });
+        if (count !== 1) throw new NotFoundException({ messageCode: 'PORTFOLIO_NOT_FOUND' });
         await this.audit(tx, householdId, 'investment.portfolio.updated', id, changed, actorId);
       });
     } catch (e) {
@@ -114,7 +114,7 @@ export class PortfoliosService {
     return this.prisma.$transaction(async (tx) => {
       // Condição no WHERE: dois pedidos simultâneos não duplicam a auditoria.
       const { count } = await tx.investmentPortfolio.updateMany({ where: { id, householdId, status: from }, data: { status: to } });
-      if (count !== 1) throw new ConflictException({ message: 'A carteira foi alterada entretanto. Atualize e tente de novo.', messageCode: 'PORTFOLIO_CHANGED_CONCURRENTLY' });
+      if (count !== 1) throw new ConflictException({ messageCode: 'PORTFOLIO_CHANGED_CONCURRENTLY' });
       await this.audit(tx, householdId, action, id, ['status'], actorId);
       return { id, status: to };
     });
@@ -131,18 +131,18 @@ export class PortfoliosService {
 
   private cleanName(raw: string): string {
     const name = raw.trim();
-    if (!name) throw new BadRequestException({ message: 'O nome não pode estar vazio.', messageCode: 'INVESTMENT_NAME_EMPTY' });
+    if (!name) throw new BadRequestException({ messageCode: 'INVESTMENT_NAME_EMPTY' });
     return name;
   }
 
   private async assertInstitution(householdId: string, institutionId: string) {
     const found = await this.prisma.institution.findFirst({ where: { id: institutionId, householdId }, select: { id: true } });
-    if (!found) throw new NotFoundException({ message: 'Instituição não encontrada.', messageCode: 'INVESTMENT_INSTITUTION_NOT_FOUND' });
+    if (!found) throw new NotFoundException({ messageCode: 'INVESTMENT_INSTITUTION_NOT_FOUND' });
   }
 
   private translate(e: unknown): unknown {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-      return new ConflictException({ message: 'Já existe uma carteira com esse nome.', messageCode: 'PORTFOLIO_NAME_TAKEN' });
+      return new ConflictException({ messageCode: 'PORTFOLIO_NAME_TAKEN' });
     }
     return e;
   }

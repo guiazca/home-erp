@@ -136,7 +136,7 @@ export class AccountsService {
       where: { id, householdId, ...visibleAccountsWhere(viewer) },
       include: { institution: true },
     });
-    if (!account) throw new NotFoundException({ message: 'Conta não encontrada.', messageCode: 'ACCOUNT_NOT_FOUND' });
+    if (!account) throw new NotFoundException({ messageCode: 'ACCOUNT_NOT_FOUND' });
     return account;
   }
 
@@ -151,7 +151,7 @@ export class AccountsService {
       where: { id, householdId },
       include: { institution: true },
     });
-    if (!account) throw new NotFoundException({ message: 'Conta não encontrada.', messageCode: 'ACCOUNT_NOT_FOUND' });
+    if (!account) throw new NotFoundException({ messageCode: 'ACCOUNT_NOT_FOUND' });
     return account;
   }
 
@@ -196,7 +196,7 @@ export class AccountsService {
     // A credit card account only exists behind a card: alone it has no statements
     // and cannot be paid or edited.
     if (input.type === 'CREDIT_CARD') {
-      throw new BadRequestException({ message: 'Um cartão de crédito cria-se na página de cartões.', messageCode: 'ACCOUNT_CREDIT_CARD_CREATE_ON_CARDS_PAGE' });
+      throw new BadRequestException({ messageCode: 'ACCOUNT_CREDIT_CARD_CREATE_ON_CARDS_PAGE' });
     }
     // The body allows null here, which means the same as leaving it out.
     if (input.openingBalance) {
@@ -206,7 +206,7 @@ export class AccountsService {
       const institution = await this.prisma.institution.findFirst({
         where: { id: input.institutionId, householdId },
       });
-      if (!institution) throw new NotFoundException({ message: 'Instituição não encontrada.', messageCode: 'ACCOUNT_INSTITUTION_NOT_FOUND' });
+      if (!institution) throw new NotFoundException({ messageCode: 'ACCOUNT_INSTITUTION_NOT_FOUND' });
     }
 
     if (input.holderPersonId) await assertPerson(this.prisma, householdId, input.holderPersonId);
@@ -294,7 +294,7 @@ export class AccountsService {
     }
     // O cartão é editado pelo seu próprio módulo: o nome da conta acompanha-o.
     if (existing.type === 'CREDIT_CARD') {
-      throw new BadRequestException({ message: 'A conta de um cartão edita-se na página de cartões.', messageCode: 'ACCOUNT_CARD_EDIT_ON_CARDS_PAGE' });
+      throw new BadRequestException({ messageCode: 'ACCOUNT_CARD_EDIT_ON_CARDS_PAGE' });
     }
     if (input.holderPersonId) {
       await assertPerson(this.prisma, householdId, input.holderPersonId, existing.holderPersonId);
@@ -304,11 +304,11 @@ export class AccountsService {
         where: { id: input.institutionId, householdId },
         select: { id: true },
       });
-      if (!institution) throw new NotFoundException({ message: 'Instituição não encontrada.', messageCode: 'ACCOUNT_INSTITUTION_NOT_FOUND' });
+      if (!institution) throw new NotFoundException({ messageCode: 'ACCOUNT_INSTITUTION_NOT_FOUND' });
     }
 
     if (input.name !== undefined && !input.name.trim()) {
-      throw new BadRequestException({ message: 'O nome não pode estar vazio.', messageCode: 'ACCOUNT_NAME_EMPTY' });
+      throw new BadRequestException({ messageCode: 'ACCOUNT_NAME_EMPTY' });
     }
 
     if (input.openingBalance !== undefined) {
@@ -336,7 +336,7 @@ export class AccountsService {
         await tx.$queryRaw`SELECT id FROM financial_accounts WHERE id = ${id}::uuid AND "householdId" = ${householdId}::uuid FOR NO KEY UPDATE`;
         const movements = await tx.posting.count({ where: { accountId: id } });
         if (movements > 0) {
-          throw new BadRequestException({ message: 'O saldo inicial só se altera enquanto a conta não tem movimentos.', messageCode: 'ACCOUNT_OPENING_BALANCE_LOCKED' });
+          throw new BadRequestException({ messageCode: 'ACCOUNT_OPENING_BALANCE_LOCKED' });
         }
       }
       if (input.institutionName !== undefined) {
@@ -389,7 +389,7 @@ export class AccountsService {
   ) {
     const account = await this.findOne(householdId, id);
     if (account.type === 'CREDIT_CARD') {
-      throw new BadRequestException({ message: 'A conta de um cartão arquiva-se através do cartão.', messageCode: 'ACCOUNT_CARD_ARCHIVE_ON_CARD' });
+      throw new BadRequestException({ messageCode: 'ACCOUNT_CARD_ARCHIVE_ON_CARD' });
     }
     if (account.status !== from) {
       throw new BadRequestException(
@@ -403,7 +403,7 @@ export class AccountsService {
         where: { id, householdId, status: from },
         data: { status: to },
       });
-      if (count !== 1) throw new ConflictException({ message: 'A conta foi alterada entretanto. Atualize e tente de novo.', messageCode: 'ACCOUNT_CHANGED_CONCURRENTLY' });
+      if (count !== 1) throw new ConflictException({ messageCode: 'ACCOUNT_CHANGED_CONCURRENTLY' });
       await tx.auditEvent.create({
         data: {
           id: newId(),
