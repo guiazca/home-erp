@@ -102,5 +102,13 @@
     "notes": "Notas (opcional)",
     "endSeries": "Terminar a série",
     "endSeriesNote": "Mantém as datas já marcadas; deixa de mostrar as outras."
+  },
+  "discard": {
+    "button": "Descartar",
+    "ariaLabel": "Descartar a cobrança {{label}}",
+    "title": "Descartar esta cobrança?",
+    "confirm": "Descartar cobrança",
+    "reasonLabel": "Motivo (pelo menos 3 caracteres)",
+    "body": "Deixa de ser esperada ou de aparecer em falta. O motivo fica no histórico e nenhum movimento é registado. Não se pode desfazer."
   }
 }

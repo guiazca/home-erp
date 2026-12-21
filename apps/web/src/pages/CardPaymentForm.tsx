@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Account, type CardSummary, type Statement } from '../lib/api';
 import { FormCard, MoneyField, SelectField, StaleDataAlert, TextField, useIsDirty } from '../ui';
 import { formatDate, formatMoney, todayIso } from '../lib/format';
@@ -44,6 +45,7 @@ export function CardPaymentForm({
   onDone: () => void;
   onCancel?: () => void;
 }) {
+  const { t } = useTranslation('cards');
   const queryClient = useQueryClient();
   // One key per opened form: sending it twice pays once.
   const [idempotencyKey] = useState(newKey);
@@ -115,17 +117,17 @@ export function CardPaymentForm({
   const dirty = useIsDirty([fromAccountId, statementChoice, typed, allowExcess, date, bankChoice]);
   return (
     <FormCard dirty={dirty}
-      title={`Pagar o cartão ${card.name}`}
-      hint="O pagamento abate a dívida e a fatura. Não é uma nova despesa: a despesa aconteceu na compra."
-      submitLabel="Confirmar pagamento"
+      title={t('payment.title', { name: card.name })}
+      hint={t('payment.hint')}
+      submitLabel={t('payment.submit')}
       pending={pay.isPending}
       error={formError}
       onSubmit={() => pay.mutate()}
       onCancel={onCancel}
     >
       <div className="form-row">
-        <SelectField label="Pagar a partir de" value={fromAccountId} onChange={setFrom} required>
-          <option value="">Escolher…</option>
+        <SelectField label={t('payment.from')} value={fromAccountId} onChange={setFrom} required>
+          <option value="">{t('payment.choose')}</option>
           {sources.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name} ({a.currency})
@@ -133,7 +135,7 @@ export function CardPaymentForm({
           ))}
         </SelectField>
         <SelectField
-          label="Fatura"
+          label={t('payment.statement')}
           value={statementId}
           onChange={(id) => {
             setStatement(id);
@@ -142,34 +144,37 @@ export function CardPaymentForm({
         >
           {owing.map((s) => (
             <option key={s.id} value={s.id}>
-              Fecho {formatDate(s.closingDate, locale)} · em aberto {formatMoney(s.outstanding, s.currency, locale)}
+              {t('payment.statementOption', {
+                closing: formatDate(s.closingDate, locale),
+                outstanding: formatMoney(s.outstanding, s.currency, locale),
+              })}
             </option>
           ))}
           {/* "Nothing is owed" is only true once the server has answered. */}
           {owing.length === 0 && (
             <option value="">
               {statements.data
-                ? 'Nada em dívida: pagamento antecipado'
+                ? t('payment.noneOwing')
                 : statements.isError
-                  ? 'Faturas por carregar'
-                  : 'A carregar faturas…'}
+                  ? t('payment.statementsMissing')
+                  : t('payment.loadingStatements')}
             </option>
           )}
         </SelectField>
-        <MoneyField label={`Valor (${card.currency})`} hint="Pode pagar só uma parte." currency={card.currency} prefilled={prefilled} value={amount} onChange={setTyped} required />
-        <TextField label="Data do pagamento" type="date" value={date} onChange={setDate} required />
+        <MoneyField label={t('payment.amount', { currency: card.currency })} hint={t('payment.amountHint')} currency={card.currency} prefilled={prefilled} value={amount} onChange={setTyped} required />
+        <TextField label={t('payment.date')} type="date" value={date} onChange={setDate} required />
       </div>
       <label className="row small">
         <input type="checkbox" style={{ width: 'auto' }} checked={allowExcess} onChange={(e) => setAllowExcess(e.target.checked)} />
-        Aceito pagar a mais ou antecipadamente: o que a fatura não pedir fica como saldo a favor
+        {t('payment.allowExcess')}
       </label>
       {bankAlert && (
         <div className="alert alert--warning" role="alert">
           <p>
-            Já existe uma despesa de {formatMoney(apiAmount, card.currency, locale)} nesta conta, em datas próximas.
+            {t('payment.bankWarning', { amount: formatMoney(apiAmount, card.currency, locale) })}
             {(candidates.data ?? []).length > 0
-              ? ' Se é a saída deste pagamento, associe-a: fica cancelada e o pagamento passa a ser o único movimento. Não é automático.'
-              : ' Confirme se é outro movimento; o pagamento não associa nada automaticamente.'}
+              ? t('payment.bankCandidatesHint')
+              : t('payment.bankNoCandidatesHint')}
           </p>
           {candidates.data && candidates.isError && <StaleDataAlert />}
           {(candidates.data ?? []).map((c) => (
@@ -178,22 +183,22 @@ export function CardPaymentForm({
                 {formatDate(c.date, locale)} · {c.description}
               </span>
               <button type="button" onClick={() => setBankChoice({ kind: 'link', id: c.id })}>
-                Associar a esta despesa
+                {t('payment.linkExpense')}
               </button>
             </div>
           ))}
           <button type="button" onClick={() => setBankChoice({ kind: 'separate' })}>
-            É outro movimento
+            {t('payment.otherMovement')}
           </button>
         </div>
       )}
       {bankChoice !== null && (
         <p className="small" role="status">
           {bankChoice.kind === 'link'
-            ? 'A despesa escolhida será cancelada e substituída por este pagamento.'
-            : 'Será registado como um movimento distinto da despesa da conta.'}{' '}
+            ? t('payment.linkedChoice')
+            : t('payment.separateChoice')}{' '}
           <button type="button" onClick={() => setBankChoice(null)}>
-            Alterar
+            {t('payment.change')}
           </button>
         </p>
       )}
