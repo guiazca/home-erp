@@ -62,7 +62,7 @@ export class CreateBillDto {
 
 export class BillAdjustmentDto {
   @IsIn(['REDUCTION', 'REOPENED']) kind!: 'REDUCTION' | 'REOPENED';
-  @Matches(/^\d{1,14}(\.\d{1,6})?$/, { message: 'amount tem de ser um decimal positivo em string' }) amount!: string;
+  @Matches(/^\d{1,14}(\.\d{1,6})?$/, { message: 'VALIDATION_AMOUNT_NOT_DECIMAL' }) amount!: string;
   @IsOptionalNotNull() @IsString() @MaxLength(500) note?: string;
 }
 
