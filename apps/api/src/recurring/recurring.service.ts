@@ -12,6 +12,7 @@ import { closeMissingAlert } from './charge-alerts';
 import { chargeKey, loadSchedules } from './bill-substitution';
 import { toMoneyString } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
+import { textOrCode } from '../http/error-catalog';
 
 /** Charges kept ahead of today. */
 const OCCURRENCES_AHEAD = 6;
@@ -466,7 +467,7 @@ export class RecurringService {
         data: { status: 'DISMISSED', dismissedAt: new Date(), dismissedById: actorId, dismissReason: why },
       });
       if (count !== 1) throw new ConflictException({ messageCode: 'RECURRING_CHARGE_ALREADY_SETTLED' });
-      await closeMissingAlert(tx, householdId, chargeId, `Cobrança descartada: ${why}`);
+      await closeMissingAlert(tx, householdId, chargeId, textOrCode('RECURRING_ALERT_CHARGE_DISMISSED', { reason: why }));
       await tx.auditEvent.create({
         data: {
           id: newId(),
@@ -476,7 +477,11 @@ export class RecurringService {
           action: 'recurring.charge_dismissed',
           entityType: 'ExpectedCharge',
           entityId: chargeId,
-          reason: `${why} (vencimento ${formatIso(charge.dueDate)}, recorrência ${charge.ruleId})`,
+          reason: textOrCode('RECURRING_AUDIT_DISMISS_REASON', {
+            reason: why,
+            dueDate: formatIso(charge.dueDate),
+            ruleId: charge.ruleId,
+          }),
           changedFields: ['status'],
         },
       });
@@ -592,11 +597,12 @@ export class RecurringService {
             householdId,
             type: 'MISSING_CHARGE',
             severity: 'MEDIUM',
-            title: `${charge.rule.name} — cobrança esperada não apareceu`,
-            explanation:
-              `Era esperada uma cobrança de ${charge.rule.name} a ${formatIso(charge.dueDate)}. ` +
-              `Passaram ${charge.rule.toleranceDays} dias de tolerância e não foi encontrada ` +
-              'nenhuma transação correspondente.',
+            title: textOrCode('RECURRING_DISCREPANCY_MISSING_TITLE', { name: charge.rule.name }),
+            explanation: textOrCode('RECURRING_DISCREPANCY_MISSING_EXPLANATION', {
+              name: charge.rule.name,
+              dueDate: formatIso(charge.dueDate),
+              toleranceDays: charge.rule.toleranceDays,
+            }),
             evidence: {
               expectedChargeId: charge.id,
               ruleId: charge.ruleId,
@@ -617,8 +623,8 @@ export class RecurringService {
             householdId,
             kind: 'MISSING_CHARGE',
             severity: 'MEDIUM',
-            title: `${charge.rule.name} não chegou`,
-            description: `Esperada a ${formatIso(charge.dueDate)}.`,
+            title: textOrCode('RECURRING_REVIEW_MISSING_TITLE', { name: charge.rule.name }),
+            description: textOrCode('RECURRING_REVIEW_MISSING_DESCRIPTION', { dueDate: formatIso(charge.dueDate) }),
             financialImpact: charge.expectedAmount,
             currency: charge.currency,
             subjectType: 'ExpectedCharge',
@@ -664,7 +670,7 @@ export class RecurringService {
           data: { status: 'EXPECTED' },
         });
         if (count === 1) {
-          await closeMissingAlert(tx, householdId, charge.id, 'A fatura do contrato para este período está registada.');
+          await closeMissingAlert(tx, householdId, charge.id, textOrCode('RECURRING_ALERT_BILL_REGISTERED'));
         }
       });
     }
@@ -746,10 +752,13 @@ export class RecurringService {
               type: increased ? 'AMOUNT_INCREASE' : 'AMOUNT_DECREASE',
               severity: increased ? 'HIGH' : 'LOW',
               title: `${charge.rule.name} — valor ${increased ? 'acima' : 'abaixo'} do esperado`,
-              explanation:
-                `Esperado ${toMoneyString(charge.expectedAmount.toString())} ${charge.currency}, ` +
-                `cobrado ${toMoneyString(actual.toString())} ${charge.currency}. ` +
-                `Diferença de ${toMoneyString(delta.toString())} (${percent.toFixed(1)}%).`,
+              explanation: textOrCode('RECURRING_DISCREPANCY_VARIANCE_EXPLANATION', {
+                expected: toMoneyString(charge.expectedAmount.toString()),
+                actual: toMoneyString(actual.toString()),
+                currency: charge.currency,
+                delta: toMoneyString(delta.toString()),
+                percent: percent.toFixed(1),
+              }),
               evidence: {
                 expectedChargeId: chargeId,
                 transactionId,

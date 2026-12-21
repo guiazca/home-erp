@@ -14,5 +14,13 @@
   "RECURRING_SETTLE_ONLY_ACTIVE_EXPENSE_INCOME": "Só uma despesa ou receita ativa pode liquidar uma cobrança.",
   "RECURRING_TRANSACTION_ALREADY_LINKED": "Esta transação já está ligada a outra cobrança.",
   "RECURRING_CURRENCY_MISMATCH": "A recorrência tem de usar a moeda do contrato ({{currency}}).",
-  "RECURRING_TRANSACTION_CURRENCY": "A transação tem de ser em {{currency}}."
+  "RECURRING_TRANSACTION_CURRENCY": "A transação tem de ser em {{currency}}.",
+  "RECURRING_ALERT_CHARGE_DISMISSED": "Cobrança descartada: {{reason}}",
+  "RECURRING_AUDIT_DISMISS_REASON": "{{reason}} (vencimento {{dueDate}}, recorrência {{ruleId}})",
+  "RECURRING_DISCREPANCY_MISSING_TITLE": "{{name}} — cobrança esperada não apareceu",
+  "RECURRING_DISCREPANCY_MISSING_EXPLANATION": "Era esperada uma cobrança de {{name}} a {{dueDate}}. Passaram {{toleranceDays}} dias de tolerância e não foi encontrada nenhuma transação correspondente.",
+  "RECURRING_REVIEW_MISSING_TITLE": "{{name}} não chegou",
+  "RECURRING_REVIEW_MISSING_DESCRIPTION": "Esperada a {{dueDate}}.",
+  "RECURRING_ALERT_BILL_REGISTERED": "A fatura do contrato para este período está registada.",
+  "RECURRING_DISCREPANCY_VARIANCE_EXPLANATION": "Esperado {{expected}} {{currency}}, cobrado {{actual}} {{currency}}. Diferença de {{delta}} ({{percent}}%)."
 }
