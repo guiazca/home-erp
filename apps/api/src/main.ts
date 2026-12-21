@@ -11,11 +11,14 @@ import { sameOriginGuard } from './http/same-origin.middleware';
 import { rejectNulBytes } from './http/nul-byte.middleware';
 import { rejectExcessiveNesting } from './http/json-depth.middleware';
 import { loadConfig } from './config/env';
+import { setActiveLocale } from './http/error-catalog';
 import { loadBuildInfo } from './system/build-info';
 import { ALLOWED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from './attachments/attachment-types';
 
 async function bootstrap(): Promise<void> {
   const config = loadConfig();
+  // Textos de arranque no idioma de APP_LOCALE; InstanceService lê depois o da instalação (ADR-0048).
+  setActiveLocale(config.appLocale);
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: config.isProduction
       ? ['log', 'warn', 'error']

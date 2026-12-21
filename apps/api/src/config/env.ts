@@ -4,11 +4,16 @@
  * Uma variável em falta faz o processo falhar imediatamente, em vez de produzir
  * comportamento estranho a meio de um pedido. Fail-closed. Ver invariante I15.
  */
-import { textOrCode } from '../http/error-catalog';
+import { DEFAULT_LOCALE, isSupportedLocale, textOrCodeIn } from '../http/error-catalog';
 
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
   isProduction: boolean;
+  /**
+   * Idioma dos textos de arranque (antes de a base de dados ser lida). Não é o idioma da
+   * instalação, que vive na base de dados (ADR-0048). Mudar exige reinício.
+   */
+  appLocale: string;
   port: number;
   /** Interface de escuta. Omissão: loopback; em contentor, 0.0.0.0 (a rede Docker isola a API). */
   host: string;
@@ -26,10 +31,10 @@ export interface AppConfig {
   sessionIdleMs: number;
 }
 
-function required(name: string): string {
+function required(name: string, locale: string): string {
   const value = process.env[name];
   if (!value || value.trim() === '') {
-    throw new Error(textOrCode('ENV_REQUIRED_MISSING', { name }));
+    throw new Error(textOrCodeIn(locale, 'ENV_REQUIRED_MISSING', { name }));
   }
   return value;
 }
@@ -38,30 +43,38 @@ export function loadConfig(): AppConfig {
   const nodeEnv = (process.env.NODE_ENV ?? 'development') as AppConfig['nodeEnv'];
   const isProduction = nodeEnv === 'production';
 
-  const sessionSecret = required('SESSION_SECRET');
+  // Os textos de arranque usam APP_LOCALE quando é válido; sem ele, pt-PT. Inválido: falha no arranque.
+  const requestedLocale = process.env.APP_LOCALE?.trim() || DEFAULT_LOCALE;
+  if (!isSupportedLocale(requestedLocale)) {
+    throw new Error(textOrCodeIn(DEFAULT_LOCALE, 'ENV_APP_LOCALE_UNSUPPORTED', { value: requestedLocale }));
+  }
+  const appLocale = requestedLocale;
+
+  const sessionSecret = required('SESSION_SECRET', appLocale);
   if (sessionSecret.length < 32) {
-    throw new Error(textOrCode('ENV_SESSION_SECRET_TOO_SHORT'));
+    throw new Error(textOrCodeIn(appLocale, 'ENV_SESSION_SECRET_TOO_SHORT'));
   }
   if (isProduction && sessionSecret.includes('CHANGE_ME')) {
-    throw new Error(textOrCode('ENV_SESSION_SECRET_EXAMPLE'));
+    throw new Error(textOrCodeIn(appLocale, 'ENV_SESSION_SECRET_EXAMPLE'));
   }
 
   // Token do endpoint de versão (opcional). Se existir, tem de ser forte.
   const systemInfoToken = process.env.SYSTEM_INFO_TOKEN?.trim();
   if (systemInfoToken && systemInfoToken.length < 32) {
-    throw new Error(textOrCode('ENV_SYSTEM_INFO_TOKEN_TOO_SHORT'));
+    throw new Error(textOrCodeIn(appLocale, 'ENV_SYSTEM_INFO_TOKEN_TOO_SHORT'));
   }
 
   return {
     nodeEnv,
     isProduction,
+    appLocale,
     port: Number(process.env.API_PORT ?? 3333),
     host: process.env.API_HOST?.trim() || '127.0.0.1',
     cookieSecure: process.env.COOKIE_SECURE
       ? process.env.COOKIE_SECURE.trim().toLowerCase() === 'true'
       : isProduction,
     trustProxy: process.env.TRUST_PROXY?.trim() || 'loopback',
-    databaseUrl: required('DATABASE_URL'),
+    databaseUrl: required('DATABASE_URL', appLocale),
     sessionSecret,
     logLevel: (process.env.API_LOG_LEVEL ?? 'info') as AppConfig['logLevel'],
     corsOrigins: (process.env.CORS_ORIGINS ?? 'http://localhost:5173')

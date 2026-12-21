@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   UnauthorizedException,
   ConflictException,
@@ -6,6 +7,7 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { isSupportedLocale, setActiveLocale } from '../http/error-catalog';
 import { randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { InstanceService } from '../instance/instance.service';
@@ -85,12 +87,19 @@ export class AuthService {
     baseCurrency?: string;
     /** Join the inviting household instead of creating one; works with registration closed. */
     inviteToken?: string;
+    /** Idioma da instalação (ADR-0048): só no primeiro acesso, quando quem se cadastra é o administrador. */
+    language?: string;
   }, ipAddress?: string): Promise<{ userId: string; householdId: string }> {
     const email = input.email.trim().toLowerCase();
 
     if (input.password.length < MIN_PASSWORD_LENGTH) {
       throw new ConflictException({ messageCode: 'AUTH_PASSWORD_TOO_SHORT_LITERAL' });
     }
+    if (input.language !== undefined && !isSupportedLocale(input.language)) {
+      throw new BadRequestException({ messageCode: 'INSTANCE_LANGUAGE_UNSUPPORTED' });
+    }
+    // Set by the transaction only when this registration is the first access.
+    let chosenLanguage: string | undefined;
 
     // Counted before anything is awaited: with an invitation as a guess at a
     // token, without one so that addresses cannot be probed without limit.
@@ -114,6 +123,9 @@ export class AuthService {
       const settings = await this.instance.settings(tx);
       const userCount = await tx.user.count();
       const firstUser = userCount === 0;
+      if (input.language !== undefined && !firstUser) {
+        throw new BadRequestException({ messageCode: 'INSTANCE_LANGUAGE_ONLY_FIRST_ACCESS' });
+      }
       // Before the invitation too: one left over in an emptied database would let
       // its holder in, and registration would then read as open again.
       if (firstUser && (await this.instance.lostDatabase())) throw new ForbiddenException(DATABASE_LOST);
@@ -141,7 +153,11 @@ export class AuthService {
         },
       });
       // O primeiro utilizador é o administrador da instância (atribuído sob o lock).
-      if (firstUser) await tx.instanceSettings.update({ where: { id: 1 }, data: { adminUserId: userId } });
+      if (firstUser) {
+        const language = input.language ?? settings.language;
+        await tx.instanceSettings.update({ where: { id: 1 }, data: { adminUserId: userId, language } });
+        chosenLanguage = language;
+      }
 
       await tx.household.create({
         data: {
@@ -205,6 +221,8 @@ export class AuthService {
       if (!(error instanceof ConflictException)) await attempt.cancelled();
       throw error;
     }
+    // Only after the transaction commits: a failed first access leaves the language as it was.
+    if (chosenLanguage) setActiveLocale(chosenLanguage);
     // Creating an account releases only itself: it never clears earlier probes.
     if (input.inviteToken) await attempt.succeeded();
     else await attempt.cancelled();
