@@ -442,5 +442,29 @@
     "line": 29,
     "text": "Espaçamentos",
     "reason": "Só para o programador (não chega ao ecrã). Decisão do dono: textos de desenvolvimento ficam fora do catálogo."
+  },
+  {
+    "file": "apps/api/src/imports/brazil-banks.ts",
+    "line": 401,
+    "text": "Banco do Brasil",
+    "reason": "Nome de banco usado para reconhecer extratos, não é texto de interface. Decisão do dono (21/12/2026)."
+  },
+  {
+    "file": "apps/web/src/pages/import-detection.ts",
+    "line": 18,
+    "text": "Banco do Brasil",
+    "reason": "Nome de banco usado para reconhecer extratos, não é texto de interface. Decisão do dono (21/12/2026)."
+  },
+  {
+    "file": "apps/api/src/main.ts",
+    "line": 72,
+    "text": "API privada do Home ERP. Ver docs/architecture/03-api-strategy.md",
+    "reason": "Mensagem de arranque para o programador (descrição do Swagger), não é interface. Decisão do dono (21/12/2026)."
+  },
+  {
+    "file": "apps/api/src/prisma/prisma.service.ts",
+    "line": 25,
+    "text": "Ligado ao PostgreSQL",
+    "reason": "Mensagem de log para o programador, não é interface. Decisão do dono (21/12/2026)."
   }
 ]
