@@ -10,6 +10,7 @@ import { newId } from '../shared/id';
 import { idempotentWrite } from '../shared/idempotent-write';
 import { assertPerson } from '../people/assert-person';
 import { closeDebitAlerts } from '../contracts/debit-alerts';
+import { textOrCode } from '../http/error-catalog';
 import { releaseCharge } from '../recurring/charge-alerts';
 import { revokeStaleAdjustments } from '../contracts/bill-settlement';
 import { releaseLinksForCancellation } from '../refunds/refund-guards';
@@ -702,9 +703,8 @@ export class TransactionsService {
           // The code lets the screen tell this refusal (FIN-016) from other 409s. No amount in the text:
           // the screen formats it in the card's currency and locale.
           throw new ConflictException({
-            message:
-              `Já existe uma despesa nesta conta, em datas próximas (${matches[0]!.description}). ` +
-              'Associe-a a este pagamento ou confirme que é outro movimento.',
+            messageCode: 'TRANSACTION_PAYMENT_BANK_EXPENSE_DUPLICATE',
+            messageParams: { description: matches[0]!.description },
             code: 'CARD_PAYMENT_BANK_EXPENSE',
           });
         }
@@ -790,7 +790,7 @@ export class TransactionsService {
           action: 'card_payment.separate_movement_declared',
           entityType: 'Transaction',
           entityId: id,
-          reason: 'Pagamento declarado como movimento distinto de uma despesa da mesma conta.',
+          reason: textOrCode('TRANSACTION_PAYMENT_SEPARATE_MOVEMENT_AUDIT'),
         },
       });
     }

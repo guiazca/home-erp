@@ -6,6 +6,7 @@ import { newId } from '../shared/id';
 import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { assertTransactionsVisible, hiddenAccountIds, noHiddenPostings, type Viewer } from '../visibility/holder-visibility';
 import { formatIso } from '../shared/dates';
+import { textOrCode } from '../http/error-catalog';
 import {
   AMOUNTS_SELECT,
   assertValid,
@@ -130,7 +131,12 @@ export class RefundsService {
         },
       });
       await this.audit(tx, householdId, 'refund.linked', id, actorId,
-        `crédito ${credit.id}, despesa ${expense.id}, ${toMoneyString(allocation.amount)} ${amounts.currency}`, ['amount']);
+        textOrCode('REFUND_AUDIT_LINKED', {
+          creditId: credit.id,
+          expenseId: expense.id,
+          amount: toMoneyString(allocation.amount),
+          currency: amounts.currency,
+        }), ['amount']);
       created.push(id);
     }
     return {
@@ -173,7 +179,13 @@ export class RefundsService {
       if (updated.count !== 1) throw new BadRequestException({ messageCode: 'REFUND_LINK_ALREADY_UNDONE' });
       await revokeStaleAdjustments(tx, householdId, { transactionIds: [link.expenseTransactionId] }, actorId);
       await this.audit(tx, householdId, 'refund.unlinked', linkId, actorId,
-        `${why} (crédito ${link.creditTransactionId}, despesa ${link.expenseTransactionId}, ${toMoneyString(link.amount.toString())} ${link.currency})`, ['unlinkedAt']);
+        textOrCode('REFUND_AUDIT_UNLINKED', {
+          reason: why,
+          creditId: link.creditTransactionId,
+          expenseId: link.expenseTransactionId,
+          amount: toMoneyString(link.amount.toString()),
+          currency: link.currency,
+        }), ['unlinkedAt']);
       return { id: linkId, unlinked: true, creditTransactionId: link.creditTransactionId };
     });
   }
@@ -291,16 +303,16 @@ export class RefundsService {
         let score = 0;
         if (amounts.eligible.equals(money.remaining)) {
           score += 4;
-          reasons.push('mesmo valor');
+          reasons.push(textOrCode('REFUND_REASON_SAME_AMOUNT'));
         }
         if (credit.merchantId && row.merchantId === credit.merchantId) {
           score += 2;
-          reasons.push('mesmo estabelecimento');
+          reasons.push(textOrCode('REFUND_REASON_SAME_MERCHANT'));
         }
         const days = Math.abs(credit.date.getTime() - row.date.getTime()) / DAY_MS;
         if (days <= 45) {
           score += 1;
-          reasons.push('data próxima');
+          reasons.push(textOrCode('REFUND_REASON_CLOSE_DATE'));
         }
         return {
           score,
