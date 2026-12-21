@@ -9,6 +9,8 @@
  *   - Nada aqui depende da data real em que o código corre.
  */
 
+import { textOrCode } from '../http/error-catalog';
+
 export type CivilDate = { year: number; month: number; day: number };
 
 /** Cria uma data civil a partir de Y-M-D, em UTC, para persistir como `date`. */
@@ -30,7 +32,7 @@ export function formatIso(date: Date): string {
 
 export function parseIso(value: string): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) throw new Error(`Data inválida: ${value}`);
+  if (!match) throw new Error(textOrCode('DATE_INVALID', { value }));
   return civilDate(Number(match[1]), Number(match[2]), Number(match[3]));
 }
 
@@ -163,7 +165,7 @@ export function installmentCycles(
   let month: number;
   if (firstClosingMonth) {
     const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(firstClosingMonth);
-    if (!m) throw new Error(`Mês inválido: ${firstClosingMonth}`);
+    if (!m) throw new Error(textOrCode('MONTH_INVALID', { value: firstClosingMonth }));
     year = Number(m[1]);
     month = Number(m[2]);
   } else {
