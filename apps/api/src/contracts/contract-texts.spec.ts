@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { AUTO_RESOLUTION } from './debit-alerts';
 import { auditThreeLevels, expectedPrice, type ContractTerms } from './three-level-audit';
 
 /**
@@ -90,7 +89,4 @@ describe('contract audit texts', () => {
     expect(result.notes).toEqual(['Faltam 30.00 EUR para o total da fatura; o prazo ainda não terminou.']);
   });
 
-  it('keeps the closing text of automatically resolved alerts', () => {
-    expect(AUTO_RESOLUTION).toBe('Fechado automaticamente: a divergência deixou de se aplicar.');
-  });
 });

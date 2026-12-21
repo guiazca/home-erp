@@ -50,7 +50,7 @@
   "CONTRACT_AUDIT_REDUCED": "O fornecedor reduziu a fatura em {{amount}} (emitida por {{billed}}).",
   "CONTRACT_AUDIT_REOPENED": "{{amount}} foram devolvidos e voltam a estar em dívida.",
   "CONTRACT_AUDIT_UNALLOCATED": "Do débito de {{date}} faltam atribuir {{amount}} a uma fatura.",
-  "CONTRACT_AUDIT_AUTO_RESOLUTION": "Fechado automaticamente: a divergência deixou de se aplicar.",
+  "CONTRACT_AUTO_RESOLUTION": "Fechado automaticamente: a divergência deixou de se aplicar.",
   "CONTRACT_BILL_AUTO_REVOKED": "Anulada automaticamente: o valor devolvido deixou de cobrir esta decisão.",
   "CONTRACT_PRICE_VALID_FROM": "preço válido desde {{date}}"
 }

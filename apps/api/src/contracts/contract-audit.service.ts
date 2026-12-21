@@ -9,7 +9,7 @@ import { add, toDecimal, toMoneyString, moneyText } from '../shared/money';
 import { ACTIVE_ADJUSTMENTS, DEBIT_INCLUDE, activePayments, billStanding, grossAmount, returnedAmount, revokeStaleAdjustments, settlementOf, type DebitRow } from './bill-settlement';
 import { PRICE_VERSIONS, toTerms } from './contract-terms';
 import { todayIn } from '../shared/today';
-import { AUTO_RESOLUTION, closeDebitAlerts } from './debit-alerts';
+import { AUTO_RESOLUTION, closeDebitAlerts, isAutoResolution } from './debit-alerts';
 import { AUDIT_RULE, AUDIT_RULE_VERSION, auditThreeLevels, type AuditResult, type Finding } from './three-level-audit';
 import { assertCurrencyPrecision } from '../shared/money-input';
 
@@ -419,7 +419,7 @@ export class ContractAuditService {
       const signature = signatureOf(finding);
       const known = bySignature.get(signature);
       if (known) {
-        if (known.reviewItem?.status === 'RESOLVED' && known.reviewItem.resolution === AUTO_RESOLUTION) {
+        if (known.reviewItem?.status === 'RESOLVED' && isAutoResolution(known.reviewItem.resolution)) {
           await tx.reviewItem.update({
             where: { id: known.reviewItem.id },
             data: { status: 'OPEN', resolvedAt: null, resolution: null },

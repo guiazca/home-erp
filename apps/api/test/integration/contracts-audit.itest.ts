@@ -123,6 +123,31 @@ describe('contract × bill × bank', () => {
     expect(events).toHaveLength(5);
   });
 
+  it('reopens an alert closed automatically with the historical sentence stored before the code existed', async () => {
+    const S = await setup('CTR-HIST');
+    const bill = await S.bill('39.90');
+    const wrong = await S.debit('49.90', '2026-11-02');
+    const right = await S.debit('39.90', '2026-11-03');
+
+    await audit.linkPayment(S.householdId, bill, wrong);
+    expect((await audit.auditBill(S.householdId, bill, true)).alerts).toMatchObject({ created: 1 });
+    await audit.unlinkPayment(S.householdId, bill, wrong);
+    await audit.linkPayment(S.householdId, bill, right);
+    expect((await audit.auditBill(S.householdId, bill, true)).alerts).toMatchObject({ closed: 1 });
+
+    // Same closing as before the code: the row holds the sentence that is already in the database.
+    await prisma.reviewItem.updateMany({
+      where: { householdId: S.householdId },
+      data: { resolution: 'Fechado automaticamente: a divergência deixou de se aplicar.' },
+    });
+
+    await audit.unlinkPayment(S.householdId, bill, right);
+    await audit.linkPayment(S.householdId, bill, wrong);
+    expect((await audit.auditBill(S.householdId, bill, true)).alerts).toEqual({ created: 0, reopened: 1, closed: 0 });
+    expect(await S.openItems()).toHaveLength(1);
+    expect(await prisma.discrepancy.count({ where: { householdId: S.householdId } })).toBe(1);
+  });
+
   it('flags a supplier billing above the contract, also when the bank matches the bill', async () => {
     const S = await setup('CTR-SUPPLIER');
     const bill = await S.bill('47.99');
