@@ -9,6 +9,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { newId } from '../shared/id';
 import { loggableError } from '../prisma/loggable-error';
+import { textOrCode } from '../http/error-catalog';
 import { InstanceService } from '../instance/instance.service';
 
 export const BACKUP_NAME_RE = /^home-erp(-prerestore)?-\d{8}T\d{6}Z$/;
@@ -73,7 +74,7 @@ export class BackupService {
       throw new BadGatewayException({ messageCode: 'BACKUP_SERVICE_BAD_RESPONSE' });
     }
     if (!res.ok) {
-      const msg = (data as { message?: string } | null)?.message ?? 'O serviço de backup recusou o pedido.';
+      const msg = (data as { message?: string } | null)?.message ?? textOrCode('BACKUP_SERVICE_REFUSED');
       throw new HttpException(msg, res.status === 401 ? 502 : res.status);
     }
     return data as T;

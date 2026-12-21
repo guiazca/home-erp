@@ -1,3 +1,12 @@
 {
-  "SYSTEM_TOKEN_INVALID": "Token inválido."
+  "SYSTEM_TOKEN_INVALID": "Token inválido.",
+  "MAINTENANCE_TITLE": "Em manutenção",
+  "MAINTENANCE_DETAIL": "O sistema está em manutenção (restauro de backup). Tente novamente dentro de alguns minutos.",
+  "MAINTENANCE_PHASE_DEFAULT": "Manutenção",
+  "MAINTENANCE_PHASE_RECONNECTING": "A reiniciar as ligações",
+  "DB_RECONNECT_TIMEOUT": "As ligações à base de dados não recuperaram a tempo.",
+  "ENV_REQUIRED_MISSING": "Variável de ambiente obrigatória em falta: {{name}}. Copiar .env.example para .env.",
+  "ENV_SESSION_SECRET_TOO_SHORT": "SESSION_SECRET tem de ter pelo menos 32 caracteres.",
+  "ENV_SESSION_SECRET_EXAMPLE": "SESSION_SECRET de exemplo não pode ser usado em produção.",
+  "ENV_SYSTEM_INFO_TOKEN_TOO_SHORT": "SYSTEM_INFO_TOKEN tem de ter pelo menos 32 caracteres (ou ficar por definir para desativar o endpoint)."
 }

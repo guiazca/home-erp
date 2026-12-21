@@ -1,4 +1,5 @@
 import { ValidateBy, ValidateIf, type ValidationOptions } from 'class-validator';
+import { textOrCode } from '../http/error-catalog';
 
 /**
  * For PATCH fields that may be omitted but never cleared. `@IsOptional()` also
@@ -33,18 +34,29 @@ const currencies = new Set(Intl.supportedValuesOf('currency'));
 /** An ISO 4217 code that exists, in any case. */
 export const isCurrencyCode = (value: unknown): boolean => typeof value === 'string' && currencies.has(value.toUpperCase());
 
-function rule(name: string, check: (value: unknown) => boolean, message: string, options?: ValidationOptions): PropertyDecorator {
+/**
+ * The default message names the field and reads its text from the catalog
+ * (packages/i18n, ADR-0036). The HTTP layer translates validation messages by
+ * constraint, so this text is the fallback for any other consumer of class-validator.
+ */
+function rule(name: string, check: (value: unknown) => boolean, messageCode: string, options?: ValidationOptions): PropertyDecorator {
   return ValidateBy(
-    { name, validator: { validate: check, defaultMessage: (args) => `${args?.property ?? 'campo'} ${message}` } },
+    {
+      name,
+      validator: {
+        validate: check,
+        defaultMessage: (args) => textOrCode(messageCode, { field: args?.property ?? messageCode }),
+      },
+    },
     options,
   );
 }
 
 export const IsCivilDate = (options?: ValidationOptions): PropertyDecorator =>
-  rule('isCivilDate', isCivilDate, 'tem de ser uma data que exista, no formato AAAA-MM-DD, sem hora', options);
+  rule('isCivilDate', isCivilDate, 'VALIDATION_CIVIL_DATE', options);
 
 export const IsCivilMonthOrDate = (options?: ValidationOptions): PropertyDecorator =>
-  rule('isCivilMonthOrDate', isCivilMonthOrDate, 'tem de ser um mês (AAAA-MM) ou um dia que exista (AAAA-MM-DD)', options);
+  rule('isCivilMonthOrDate', isCivilMonthOrDate, 'VALIDATION_CIVIL_MONTH_OR_DATE', options);
 
 export const IsCurrencyCode = (options?: ValidationOptions): PropertyDecorator =>
-  rule('isCurrencyCode', isCurrencyCode, 'tem de ser um código de moeda ISO 4217 que exista', options);
+  rule('isCurrencyCode', isCurrencyCode, 'VALIDATION_CURRENCY_CODE', options);
