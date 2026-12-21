@@ -1,3 +1,4 @@
+import { textOrCode } from '../http/error-catalog';
 import { toDecimal, type MoneyInput } from '../shared/money';
 
 /**
@@ -62,7 +63,7 @@ const DAY_MS = 86_400_000;
 
 /** Dia civil como número de dias desde 1970-01-01. Exato: meia-noite UTC é múltiplo de 24h. */
 function dayNumber(iso: string): number {
-  if (!ISO_DAY.test(iso)) throw new Error(`Data inválida: ${iso}`);
+  if (!ISO_DAY.test(iso)) throw new Error(textOrCode('BENEFIT_DATE_INVALID', { value: iso }));
   const y = Number(iso.slice(0, 4));
   const m = Number(iso.slice(5, 7));
   const d = Number(iso.slice(8, 10));
@@ -70,7 +71,7 @@ function dayNumber(iso: string): number {
   const back = new Date(ms);
   // Rejeita datas inexistentes como 2026-02-30, que o Date normalizaria.
   if (back.getUTCFullYear() !== y || back.getUTCMonth() !== m - 1 || back.getUTCDate() !== d) {
-    throw new Error(`Data inválida: ${iso}`);
+    throw new Error(textOrCode('BENEFIT_DATE_INVALID', { value: iso }));
   }
   return ms / DAY_MS;
 }
@@ -85,7 +86,7 @@ export function matchTopUps(
   windowDays: number = TOP_UP_MATCH_WINDOW_DAYS,
 ): TopUpMatchResult[] {
   if (!Number.isInteger(windowDays) || windowDays < 0) {
-    throw new Error('A janela de conciliação tem de ser um número inteiro de dias, igual ou superior a zero.');
+    throw new Error(textOrCode('BENEFIT_MATCH_WINDOW_INVALID'));
   }
 
   return topUps.map((topUp) => {
