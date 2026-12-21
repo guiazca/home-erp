@@ -20,12 +20,12 @@ export class RevokeAccessDto {
 
 export class ChangePasswordDto {
   @IsString() @Length(1, 200) currentPassword!: string;
-  @IsString() @Length(12, 200, { message: 'a nova palavra-passe tem de ter entre 12 e 200 caracteres' }) newPassword!: string;
+  @IsString() @Length(12, 200, { message: 'VALIDATION_NEW_PASSWORD_LENGTH' }) newPassword!: string;
 }
 
 export class ResetPasswordDto {
   @IsString() @Length(20, 100) token!: string;
-  @IsString() @Length(12, 200, { message: 'a nova palavra-passe tem de ter entre 12 e 200 caracteres' }) newPassword!: string;
+  @IsString() @Length(12, 200, { message: 'VALIDATION_NEW_PASSWORD_LENGTH' }) newPassword!: string;
 }
 
 @Controller()

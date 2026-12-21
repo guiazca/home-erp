@@ -500,7 +500,7 @@ export class ContractAuditService {
       throw new BadRequestException({ messageCode: 'CONTRACT_DEBIT_ONLY_ACTIVE_EXPENSE' });
     }
     if (debitAmount(found, currency) === null) {
-      throw new BadRequestException({ message: `O débito tem de ser em ${currency}. Moedas diferentes não se comparam.`, messageCode: 'CONTRACT_AUDIT_DEBIT_CURRENCY', messageParams: { currency } });
+      throw new BadRequestException({ messageCode: 'CONTRACT_AUDIT_DEBIT_CURRENCY', messageParams: { currency } });
     }
     return found;
   }

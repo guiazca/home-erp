@@ -129,7 +129,6 @@ export class CategorizationService {
   private validate(matchType: string, pattern: string): void {
     if (!(MATCH_TYPES as readonly string[]).includes(matchType)) {
       throw new BadRequestException({
-        message: `Tipo de correspondência inválido. Use: ${MATCH_TYPES.join(', ')}.`,
         messageCode: 'CATEGORIZATION_MATCH_TYPE_INVALID',
         messageParams: { types: MATCH_TYPES.join(', ') },
       });

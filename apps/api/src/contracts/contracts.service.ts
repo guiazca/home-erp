@@ -414,10 +414,10 @@ export class ContractsService {
     const from = input.priceEffectiveFrom ?? (today > start ? today : start);
     const previous = latest ? formatIso(latest.effectiveFrom) : null;
     if (from < start && from !== previous) {
-      throw new BadRequestException({ message: `O preço não pode aplicar-se antes do início do contrato (${start}).`, messageCode: 'CONTRACT_PRICE_BEFORE_START', messageParams: { start } });
+      throw new BadRequestException({ messageCode: 'CONTRACT_PRICE_BEFORE_START', messageParams: { start } });
     }
     if (previous && from < previous) {
-      throw new BadRequestException({ message: `Já há um preço válido desde ${previous}: uma alteração não pode começar antes dele.`, messageCode: 'CONTRACT_PRICE_OVERLAP', messageParams: { previous } });
+      throw new BadRequestException({ messageCode: 'CONTRACT_PRICE_OVERLAP', messageParams: { previous } });
     }
     if (from < today && !input.confirmPastPrice) {
       throw new BadRequestException(

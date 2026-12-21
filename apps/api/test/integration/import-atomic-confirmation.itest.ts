@@ -6,6 +6,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { connect, makeHousehold } from './helpers';
+import { refusalText } from './refusal-text';
 import { ImportsService } from '../../src/imports/imports.service';
 import { newId } from '../../src/shared/id';
 
@@ -182,7 +183,7 @@ describe('confirmation atomicity (IMP-014)', () => {
 
     // Per service: "Esta importação já foi confirmada."
     expect(error).toBeDefined();
-    expect(error?.message).toContain('Esta importação já foi confirmada');
+    expect(refusalText(error)).toContain('Esta importação já foi confirmada');
 
     // === Verify no duplicates ===
     const finalTxCount = await W.transactionCount();

@@ -65,7 +65,7 @@ export class CalendarService {
     const { from, to } = query;
     if (to < from) throw new BadRequestException({ messageCode: 'CALENDAR_RANGE_INVERTED' });
     if (to.getTime() - from.getTime() > MAX_RANGE_DAYS * 86_400_000) {
-      throw new BadRequestException({ message: `O calendário mostra no máximo ${MAX_RANGE_DAYS} dias de cada vez.`, messageCode: 'CALENDAR_RANGE_TOO_LONG', messageParams: { days: MAX_RANGE_DAYS } });
+      throw new BadRequestException({ messageCode: 'CALENDAR_RANGE_TOO_LONG', messageParams: { days: MAX_RANGE_DAYS } });
     }
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },

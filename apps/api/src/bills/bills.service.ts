@@ -200,7 +200,7 @@ export class BillsService {
         throw new BadRequestException({ messageCode: 'BILL_CONTRACT_OTHER_PROVIDER' });
       }
       if (contract.currency !== input.currency.toUpperCase()) {
-        throw new BadRequestException({ message: `A moeda da fatura tem de ser a do contrato (${contract.currency}).`, messageCode: 'BILL_CURRENCY_MISMATCH', messageParams: { currency: contract.currency } });
+        throw new BadRequestException({ messageCode: 'BILL_CURRENCY_MISMATCH', messageParams: { currency: contract.currency } });
       }
     }
 

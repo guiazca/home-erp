@@ -127,7 +127,7 @@ export class PasswordService {
 
   private assertStrongEnough(password: string): void {
     if (password.length < MIN_PASSWORD_LENGTH) {
-      throw new BadRequestException({ message: `A palavra-passe tem de ter pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`, messageCode: 'AUTH_PASSWORD_TOO_SHORT', messageParams: { min: MIN_PASSWORD_LENGTH } });
+      throw new BadRequestException({ messageCode: 'AUTH_PASSWORD_TOO_SHORT', messageParams: { min: MIN_PASSWORD_LENGTH } });
     }
   }
 
