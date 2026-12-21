@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { textOrCode } from './error-catalog';
 
 /**
  * PostgreSQL cannot store a NUL byte in text, so one anywhere in a request ended
@@ -33,8 +34,8 @@ export function rejectNulBytes(req: Request, res: Response, next: NextFunction):
   if (!/%00/.test(req.originalUrl) && !hasNulByte(req.body) && !hasNulByte(req.query)) return next();
   res.status(400).type('application/problem+json').json({
     type: 'https://home-erp.local/problems/bad-request',
-    title: 'Pedido inválido',
+    title: textOrCode('PROBLEM_TITLE_BAD_REQUEST'),
     status: 400,
-    detail: 'O pedido contém um carácter que não pode ser guardado em texto (nulo ou incompleto).',
+    detail: textOrCode('NUL_BYTE_REFUSED'),
   });
 }

@@ -166,7 +166,8 @@ describe("credenciais", () => {
       .set("Origin", "https://atacante.example")
       .send({ email: owner.email, password: "senha-fake-123" })
       .expect(403);
-    expect(res.body.title).toBe("Forbidden");
+    expect(res.body.title).toBe("Sem permissão");
+    expect(res.body.detail).toBe("Pedido recusado: não vem do endereço do próprio ERP.");
   });
 });
 

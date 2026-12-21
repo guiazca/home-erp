@@ -1,32 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { ValidationError } from 'class-validator';
-import { errorText } from './error-catalog';
-
-/**
- * Texto em português europeu para as mensagens por omissão do class-validator, por
- * restrição (ADR-0036). Os DTOs sem mensagem própria não podem chegar ao utilizador em inglês.
- */
-const DEFAULT_MESSAGES_PT: Record<string, string> = {
-  whitelistValidation: 'Campo não reconhecido.',
-  isString: 'Tem de ser texto.',
-  isNotEmpty: 'Não pode estar vazio.',
-  isNumberString: 'Tem de ser um número válido.',
-  isInt: 'Tem de ser um número inteiro.',
-  isBoolean: 'Tem de ser verdadeiro ou falso.',
-  isEnum: 'Valor não permitido.',
-  isIn: 'Valor não permitido.',
-  isArray: 'Tem de ser uma lista.',
-  arrayMinSize: 'A lista tem poucos itens.',
-  arrayMaxSize: 'A lista tem demasiados itens.',
-  isUUID: 'Identificador inválido.',
-  isEmail: 'Email inválido.',
-  length: 'Tamanho inválido.',
-  minLength: 'Texto demasiado curto.',
-  maxLength: 'Texto demasiado longo.',
-  min: 'Valor abaixo do mínimo permitido.',
-  max: 'Valor acima do máximo permitido.',
-  matches: 'Formato inválido.',
-};
+import { errorText, textOrCode } from './error-catalog';
 
 /**
  * Código estável do catálogo `errors` (packages/i18n) para cada restrição. O
@@ -55,9 +29,6 @@ const CONSTRAINT_CODES: Record<string, string> = {
   matches: 'VALIDATION_MATCHES',
 };
 
-/** Usado quando a restrição não tem texto próprio: nunca se mostra a mensagem em inglês. */
-const FALLBACK_PT = 'Valor inválido.';
-
 /**
  * class-validator gera as mensagens por omissão a começar pelo nome do campo
  * («newPassword must be …»). Uma mensagem personalizada escrita pelo código não tem esse
@@ -82,7 +53,7 @@ function translate(property: string, constraint: string, message: string): strin
   const code = catalogCodeOf(message);
   if (code) return errorText(code)!;
   if (!isDefaultMessage(property, constraint, message)) return message;
-  return DEFAULT_MESSAGES_PT[constraint] ?? FALLBACK_PT;
+  return textOrCode(CONSTRAINT_CODES[constraint] ?? 'VALIDATION_INVALID');
 }
 
 /**
