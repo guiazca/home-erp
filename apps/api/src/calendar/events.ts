@@ -1,3 +1,4 @@
+import { Decimal } from 'decimal.js';
 import { addDays, formatIso, parseIso } from '../shared/dates';
 import { add, toDecimal, toMoneyString } from '../shared/money';
 
@@ -158,4 +159,82 @@ export function deadlineAlerts(events: CalendarEvent[], today: string, days: num
       daysLeft: Math.trunc((parseIso(e.date).getTime() - todayDate.getTime()) / 86_400_000),
       link: e.link,
     }));
+}
+
+/** One line of the twelve-month projection: a month, a currency, and who or what it belongs to. */
+export interface ProjectionRow {
+  /** YYYY-MM of the event date. */
+  month: string;
+  currency: string;
+  /** Person the events belong to; null for the household as a whole. */
+  personId: string | null;
+  /** Account or card the events belong to; null when their origin has none. */
+  accountId: string | null;
+  /** Every outgoing amount expected in the month, except cancelled and information lines. */
+  planned: string;
+  /** Part of `planned` still to pay: what is not yet settled. */
+  committed: string;
+  /** Outgoing amounts already paid in the month. */
+  realized: string;
+  /** Still-to-pay lines with no known figure. They are counted, never invented as zero. */
+  withoutAmount: number;
+  /** Lines whose amount is only a forecast, not yet confirmed by the source. */
+  forecastCount: number;
+}
+
+/**
+ * Commitments per month, currency, person and account (issue #2). Only lines that
+ * count in the total are read, so an installment inside its card statement is not
+ * counted twice, and each currency stays on its own line.
+ */
+export function projectionRows(events: CalendarEvent[]): ProjectionRow[] {
+  const rows = new Map<string, { row: ProjectionRow; planned: Decimal; committed: Decimal; realized: Decimal }>();
+  for (const e of events) {
+    if (e.direction !== 'OUT' || !e.countsInTotal || !e.currency) continue;
+    if (e.status === 'CANCELLED' || e.status === 'INFO') continue;
+    const month = e.date.slice(0, 7);
+    const personId = e.personId ?? null;
+    const accountId = e.accountId ?? null;
+    const key = [month, e.currency, personId ?? '', accountId ?? ''].join('|');
+    const entry = rows.get(key) ?? {
+      row: {
+        month,
+        currency: e.currency,
+        personId,
+        accountId,
+        planned: '0',
+        committed: '0',
+        realized: '0',
+        withoutAmount: 0,
+        forecastCount: 0,
+      },
+      planned: new Decimal(0),
+      committed: new Decimal(0),
+      realized: new Decimal(0),
+    };
+    if (e.amount !== null) entry.planned = entry.planned.plus(e.amount);
+    if (e.status === 'PAID') {
+      if (e.amount !== null) entry.realized = entry.realized.plus(e.amount);
+    } else if (e.outstanding === null) {
+      entry.row.withoutAmount += 1;
+    } else {
+      entry.committed = entry.committed.plus(e.outstanding);
+    }
+    if (e.status === 'FORECAST') entry.row.forecastCount += 1;
+    rows.set(key, entry);
+  }
+  return [...rows.values()]
+    .map(({ row, planned, committed, realized }) => ({
+      ...row,
+      planned: toMoneyString(planned),
+      committed: toMoneyString(committed),
+      realized: toMoneyString(realized),
+    }))
+    .sort(
+      (a, b) =>
+        a.month.localeCompare(b.month) ||
+        a.currency.localeCompare(b.currency) ||
+        (a.personId ?? '').localeCompare(b.personId ?? '') ||
+        (a.accountId ?? '').localeCompare(b.accountId ?? ''),
+    );
 }

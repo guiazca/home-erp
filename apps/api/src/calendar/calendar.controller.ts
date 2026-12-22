@@ -87,6 +87,13 @@ export class CalendarController {
     return this.calendar.events(householdId, { ...q, from: parseIso(q.from), to: parseIso(q.to) }, new Date(), auth);
   }
 
+  /** Twelve-month commitments by month, currency, person and account (issue #2). Reads only. */
+  @ApiReadOnlyAllowed()
+  @Get('projection')
+  projection(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() q: CalendarQueryDto) {
+    return this.calendar.projection(householdId, { ...q, from: parseIso(q.from), to: parseIso(q.to) }, new Date(), auth);
+  }
+
   @Get('alerts')
   alerts(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() q: CalendarAlertsQueryDto) {
     return this.calendar.deadlineAlerts(householdId, q.days ?? DEFAULT_ALERT_DAYS, auth);

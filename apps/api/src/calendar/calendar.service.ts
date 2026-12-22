@@ -13,6 +13,7 @@ import { todayIn } from '../shared/today';
 import { hiddenAccountIds, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
 import { occurrences, type Repeat } from './occurrences';
 import {
+  projectionRows,
   deadlineAlerts,
   noticeDeadline,
   paymentStatus,
@@ -108,6 +109,15 @@ export class CalendarService {
       events,
       totalsByCurrency: totalsByCurrency(events),
     };
+  }
+
+  /**
+   * Twelve-month projection of commitments (issue #2): the same events as the
+   * calendar, grouped by month, currency, person and account. Reads only.
+   */
+  async projection(householdId: string, query: CalendarQuery, now: Date, viewer: Viewer) {
+    const result = await this.events(householdId, query, now, viewer);
+    return { from: result.from, to: result.to, today: result.today, rows: projectionRows(result.events) };
   }
 
   /**
