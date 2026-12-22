@@ -37,6 +37,15 @@ interface ExportOptions {
   search?: string;
 }
 
+/** Applies the account, category and currency views in turn. Each one only narrows the movements. */
+function applyViewFilters(transactions: ReportTransaction[], filters: MonthlyReportFilters): ReportTransaction[] {
+  let result = transactions;
+  if (filters.accountId) result = restrictToAccount(result, filters.accountId);
+  if (filters.categoryId) result = restrictToCategory(result, filters.categoryId);
+  if (filters.currency) result = restrictToCurrency(result, filters.currency);
+  return result;
+}
+
 @Injectable()
 export class ReportsService {
   constructor(
@@ -182,10 +191,7 @@ export class ReportsService {
     });
     const all = await this.loadTransactions(householdId, startOfMonth(month), endOfMonth(month), viewer);
     // Views narrow the same movements; the ids come from the household's own rows, so a foreign id matches nothing.
-    let transactions = holderPersonId ? restrictToOwner(all, holderPersonId) : all;
-    if (filters.accountId) transactions = restrictToAccount(transactions, filters.accountId);
-    if (filters.categoryId) transactions = restrictToCategory(transactions, filters.categoryId);
-    if (filters.currency) transactions = restrictToCurrency(transactions, filters.currency);
+    const transactions = applyViewFilters(holderPersonId ? restrictToOwner(all, holderPersonId) : all, filters);
     // Optional EUR consolidation: only where a valid manual rate exists.
     const rates = await this.rates.forPeriod(householdId, startOfMonth(month), endOfMonth(month));
     const converted = applyReportingRates(transactions, rates, household.baseCurrency);
@@ -197,19 +203,20 @@ export class ReportsService {
   }
 
   /** CSV of the yearly consolidated report; same figures and policy as `annual`. */
-  async exportAnnualCsv(householdId: string, year: number, viewer: Viewer): Promise<string> {
-    return buildAnnualCsv(await this.annual(householdId, year, viewer));
+  async exportAnnualCsv(householdId: string, year: number, viewer: Viewer, filters: MonthlyReportFilters = {}): Promise<string> {
+    return buildAnnualCsv(await this.annual(householdId, year, viewer, filters));
   }
 
   /** Yearly report plus the previous year for comparison (one query over both years). */
-  async annual(householdId: string, year: number, viewer: Viewer) {
+  async annual(householdId: string, year: number, viewer: Viewer, filters: MonthlyReportFilters = {}) {
     const household = await this.prisma.household.findUniqueOrThrow({
       where: { id: householdId },
       select: { baseCurrency: true },
     });
     const from = civilDate(year - 1, 1, 1);
     const to = civilDate(year, 12, 31);
-    const loaded = await this.loadTransactions(householdId, from, to, viewer);
+    // The views narrow both years, so the comparison with the previous year uses the same movements.
+    const loaded = applyViewFilters(await this.loadTransactions(householdId, from, to, viewer), filters);
     // Same policy as the monthly report: convert only where a valid manual rate exists.
     const rates = await this.rates.forPeriod(householdId, from, to);
     const converted = applyReportingRates(loaded, rates, household.baseCurrency);
