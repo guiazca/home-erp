@@ -270,4 +270,37 @@ describe('ui components', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(screen.getByRole('list', { name: 'Dia a dia' })).toBeTruthy();
   });
+
+  it('NavMenu gives focus back to its toggle when Escape closes it from a link (UI-013)', () => {
+    render(withDataRouter(<NavMenu groups={[{ title: 'Dia a dia', links: [{ to: '/', label: 'Dashboard' }] }]} />));
+    const toggle = screen.getByRole('button', { name: 'Menu' });
+    fireEvent.click(toggle);
+    const link = screen.getByRole('link', { name: 'Dashboard' });
+    link.focus();
+    fireEvent.keyDown(link, { key: 'Escape' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    // The nav is hidden on narrow screens: focus left on its link would be lost.
+    expect(document.activeElement).toBe(toggle);
+  });
+
+  it('FormCard moves focus to the error alert when a submit fails (UI-013)', () => {
+    const { rerender } = render(
+      withDataRouter(
+        <FormCard title="Criar" onSubmit={vi.fn()}>
+          <span />
+        </FormCard>,
+      ),
+    );
+    const submit = screen.getByRole('button', { name: 'Guardar' });
+    submit.focus();
+    const error = new ApiError({ type: 'x', title: 'Pedido inválido', status: 400, detail: 'Campos inválidos.' }, 400);
+    rerender(
+      withDataRouter(
+        <FormCard title="Criar" onSubmit={vi.fn()} error={error}>
+          <span />
+        </FormCard>,
+      ),
+    );
+    expect(document.activeElement).toBe(screen.getByRole('alert'));
+  });
 });
