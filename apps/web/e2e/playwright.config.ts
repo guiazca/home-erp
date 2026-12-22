@@ -7,7 +7,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: '.',
   use: {
-    baseURL: process.env.STORYBOOK_URL ?? 'http://localhost:6006',
+    baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}`,
   },
   webServer: [
     {
