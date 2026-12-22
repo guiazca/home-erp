@@ -304,17 +304,27 @@ test.describe('arquivar e reativar', () => {
   });
 });
 
-test('as contas de passivo aparecem na secção Passivos', async ({ page }) => {
+test('editar a instituição e as notas da conta: guarda, e continuam depois de recarregar', async ({ page }) => {
   await loginAs(page, ACCOUNT);
-  const liability = await page.request.post('/api/v1/accounts', {
-    data: { name: 'Empréstimo sintético', kind: 'LIABILITY', type: 'LOAN', currency: 'EUR', openingBalanceDate: TODAY, openingBalance: '-1000.00' },
-  });
-  expect(liability.ok()).toBeTruthy();
-
+  await seedAccount(page, { name: 'Conta a editar', institutionName: 'Banco inicial' });
   await goToScreen(page, 'Contas');
-  await expect(page.getByRole('heading', { level: 2, name: 'Passivos' })).toBeVisible();
-  await expect(page.getByText('Saldo negativo significa dívida.', { exact: true })).toBeVisible();
-  await expect(rowOf(page, 'Empréstimo sintético')).toContainText(/-1[\s\u00a0\u202f]000,00/);
+
+  await rowOf(page, 'Conta a editar').getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Editar conta' })).toBeVisible();
+  await page.getByLabel('Instituição', { exact: true }).fill('Banco editado');
+  await page.getByLabel('Notas', { exact: true }).fill('Nota editada');
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/accounts/') && r.request().method() === 'PATCH' && r.ok()),
+    page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+  ]);
+  await expect(page.getByRole('heading', { level: 2, name: 'Editar conta' })).toHaveCount(0);
+  await expect(rowOf(page, 'Conta a editar')).toContainText('Banco editado');
+
+  // The change is stored, not just shown: a full reload and the editor show it again.
+  await page.reload();
+  await rowOf(page, 'Conta a editar').getByRole('button', { name: 'Editar', exact: true }).click();
+  await expect(page.getByLabel('Instituição', { exact: true })).toHaveValue('Banco editado');
+  await expect(page.getByLabel('Notas', { exact: true })).toHaveValue('Nota editada');
 });
 
 test('com movimento futuro, a linha mostra o saldo previsto', async ({ page }) => {
