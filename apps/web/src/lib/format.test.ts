@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatMoney, formatRate, isNegative, formatPercent } from './format';
+import { formatDate, formatMoney, formatQuantity, formatRate, isNegative, formatPercent } from './format';
 
 // O Intl usa espaços não separáveis; normalizam-se para comparar texto legível.
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
@@ -19,6 +19,25 @@ describe('formatMoney', () => {
 
   it('keeps the sign for negative amounts', () => {
     expect(plain(formatMoney('-12.30', 'EUR'))).toBe('-12,30 €');
+    expect(formatMoney('-1000.00', 'EUR')).toBe('-1\u00a0000,00\u00a0€');
+  });
+
+  it('uses one grouping character (no-break space) whatever the ICU version emits', () => {
+    // Some ICU builds group pt-PT with U+202F; the app must show the same character everywhere.
+    expect(formatMoney('1234567.8', 'EUR')).not.toMatch(/\u202f/);
+    expect(formatMoney('1234567.8', 'EUR')).toBe('1\u00a0234\u00a0567,80\u00a0€');
+  });
+
+  it('shows zero with its currency decimals and no sign', () => {
+    expect(formatMoney('0', 'EUR')).toBe('0,00\u00a0€');
+    expect(formatMoney('0.000000', 'JPY', 'en-US')).toBe('¥0');
+  });
+
+  it('keeps every digit of a large amount', () => {
+    expect(formatMoney('123456789012345.67', 'EUR')).toBe('123\u00a0456\u00a0789\u00a0012\u00a0345,67\u00a0€');
+    expect(formatMoney('-99999999999999.999', 'BHD', 'en-US')).toBe('-BHD\u00a099,999,999,999,999.999');
+    // Rounding to the currency's decimals is presentation: 6 stored places round up to 100 trillion.
+    expect(formatMoney('-99999999999999.999999', 'BHD', 'en-US')).toBe('-BHD\u00a0100,000,000,000,000.000');
   });
 
   it('uses zero decimals for JPY and three for KWD', () => {
@@ -57,6 +76,28 @@ describe('formatPercent (UI-031)', () => {
 
   it('um valor ilegível fica como veio', () => {
     expect(formatPercent('abc', 'pt-PT')).toBe('abc');
+  });
+
+  it('keeps every integer digit of a value beyond the safe range of `number`', () => {
+    // 12345678901234567 is above 2^53: `Number` would give ...569.
+    expect(plain(formatPercent('12345678901234567.00', 'en-GB'))).toBe('12,345,678,901,234,567.0%');
+  });
+
+  it('handles negative and zero percentages', () => {
+    expect(plain(formatPercent('-5.25', 'pt-PT'))).toMatch(/^-5,3\s?%$|^-5,2\s?%$/);
+    expect(plain(formatPercent('0', 'pt-PT'))).toMatch(/^0,0\s?%$/);
+  });
+});
+
+describe('formatQuantity', () => {
+  it('shows up to three decimals, grouped, without `number`', () => {
+    expect(plain(formatQuantity('1234.5678', 'pt-PT'))).toBe('1 234,568');
+    expect(plain(formatQuantity('12345678901234567.125', 'pt-PT'))).toBe('12 345 678 901 234 567,125');
+  });
+
+  it('keeps zero and small values exact', () => {
+    expect(formatQuantity('0', 'pt-PT')).toBe('0');
+    expect(plain(formatQuantity('0.001', 'pt-PT'))).toBe('0,001');
   });
 });
 

@@ -11,7 +11,43 @@ import { installationLocale } from './installation';
  *
  * Os montantes nunca passam por `number`, nem para apresentar: um valor grande
  * perderia cêntimos (ADR-0013). A leitura do que se escreve está em `amount.ts`.
+ *
+ * Regras de apresentação (todas as funções de número deste ficheiro):
+ * - Separador de milhares: espaço não separável (U+00A0). O ICU de alguns
+ *   ambientes usa U+202F; normaliza-se para que o mesmo texto seja igual em todo o lado.
+ * - Sinal negativo: colado ao número («-1 000,00 €»), como o ICU o escreve no locale.
+ * - Entrada: sempre texto decimal. O `Intl` formata a string como o decimal exato
+ *   que ela escreve (ECMA-402 2023), sem passar por `number`.
  */
+
+const NBSP = '\u00a0';
+const DECIMAL_TEXT = /^-?\d+(\.\d+)?$/;
+
+const normalizeSpaces = (text: string): string => text.replace(/\u202f/g, NBSP);
+
+// The ES2022 typings declare `format` for numbers only; the runtime takes exact decimal strings.
+const formatExactDecimal = (formatter: Intl.NumberFormat, decimal: string): string =>
+  (formatter.format as unknown as (value: string) => string)(decimal);
+
+/**
+ * Moves the decimal point of a decimal string by `places` (negative: left), as
+ * text. «12345678901234567.00» shifted by -2 is «123456789012345.6700»: no digit
+ * is ever rounded away, so it works beyond the range of `number`.
+ */
+export function shiftDecimal(decimal: string, places: number): string {
+  const sign = decimal.startsWith('-') ? '-' : '';
+  const [whole = '', fraction = ''] = decimal.replace(/^-/, '').split('.');
+  let digits = whole + fraction;
+  let point = whole.length + places;
+  if (point < 0) {
+    digits = '0'.repeat(-point) + digits;
+    point = 0;
+  }
+  digits = digits.padEnd(point, '0');
+  const integer = digits.slice(0, point) || '0';
+  const decimals = digits.slice(point);
+  return `${sign}${integer}${decimals ? `.${decimals}` : ''}`;
+}
 
 export function formatMoney(amount: string, currency: string, locale = installationLocale()): string {
   const digits = minorUnits(currency);
@@ -24,9 +60,7 @@ export function formatMoney(amount: string, currency: string, locale = installat
     maximumFractionDigits: digits,
     useGrouping: 'always',
   } as unknown as Intl.NumberFormatOptions);
-  // A string is formatted as the exact decimal it spells (ECMA-402 2023); the
-  // ES2022 typings still only declare numbers.
-  return (formatter.format as unknown as (value: string) => string)(amount);
+  return normalizeSpaces(formatExactDecimal(formatter, amount));
 }
 
 export function formatDate(iso: string, locale = installationLocale()): string {
@@ -47,11 +81,31 @@ export function formatDateShort(iso: string, locale = installationLocale()): str
   );
 }
 
+/**
+ * A decimal number of text in the reader's locale, with the grouping and
+ * decimal separator of that locale. Text in, text out: nothing becomes `number`.
+ * Text that is not a plain decimal is returned as it came.
+ */
+export function formatDecimal(decimal: string, locale = installationLocale(), options: Intl.NumberFormatOptions = {}): string {
+  const text = decimal.trim();
+  if (!DECIMAL_TEXT.test(text)) return decimal;
+  return normalizeSpaces(formatExactDecimal(new Intl.NumberFormat(locale, options), text));
+}
+
+/** A quantity (consumption, units) with up to three decimals; never rounded beyond them. */
+export function formatQuantity(value: string, locale = installationLocale()): string {
+  // `useGrouping: 'always'`: pt-PT alone leaves 4-digit numbers ungrouped (see formatMoney).
+  return formatDecimal(value, locale, { maximumFractionDigits: 3, useGrouping: 'always' } as unknown as Intl.NumberFormatOptions);
+}
+
 /** A percentage the API sends as a decimal string («110.00» means 110 %), in the reader's locale. */
 export function formatPercent(percent: string, locale = installationLocale()): string {
-  const value = Number(percent);
-  if (percent.trim() === '' || !Number.isFinite(value)) return percent;
-  return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value / 100);
+  const text = percent.trim();
+  if (!DECIMAL_TEXT.test(text)) return percent;
+  // The percent style multiplies by 100, so the fraction is the percentage moved two places left.
+  const fraction = shiftDecimal(text, -2);
+  const formatter = new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return normalizeSpaces(formatExactDecimal(formatter, fraction));
 }
 
 /**
