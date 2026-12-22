@@ -35,6 +35,7 @@ const routes = {
     body: { period: { from: '', to: '' }, cards: [], topUps: [], byCategory: [], spendingPower: [{ currency: 'EUR', money: '990.000000', benefits: '280.000000', total: '1270.000000' }] },
   },
   'GET /benefit-cards/c1/movements': { body: { movements: [] } },
+  'GET /benefit-cards/c1/top-up-matches': { body: { cardId: 'c1', currency: 'EUR', matches: [] } },
 };
 
 describe('BenefitCardsPage', () => {
@@ -53,6 +54,46 @@ describe('BenefitCardsPage', () => {
 
     expect(await screen.findByRole('table', { name: 'Poder de compra por moeda' })).toBeTruthy();
     expect(screen.getByText('Não é património líquido:')).toBeTruthy();
+  });
+
+  it('records a confirmed bank source for a top-up, without posting any transaction', async () => {
+    const movements = {
+      movements: [
+        {
+          transactionId: 't1', date: '2026-12-11', kind: 'BENEFIT_LOAD', status: 'CLEARED', description: 'Carregamento', category: null,
+          amount: '180.000000', balanceAfter: '180.000000', reversalOfId: null, reversibleAmount: '0.000000', otherPayments: [],
+        },
+      ],
+    };
+    const matches = {
+      cardId: 'c1',
+      currency: 'EUR',
+      matches: [
+        {
+          topUpId: 't1',
+          suggestions: [{ transactionId: 'b1', kind: 'SAME_LOAD_AS_TRANSFER', daysApart: 1, date: '2026-12-10', description: 'Carregamento próprio', decision: null }],
+        },
+      ],
+    };
+    const calls = mockApi({
+      ...routes,
+      'GET /benefit-cards/c1/movements': { body: movements },
+      'GET /benefit-cards/c1/top-up-matches': { body: matches },
+      'POST /benefit-cards/c1/top-up-links': { status: 201, body: { id: 'l1', status: 'CONFIRMED' } },
+    });
+    renderWithClient(<BenefitCardsPage me={ME} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Refeição A/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar origem' }));
+
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'POST' && c.path === '/benefit-cards/c1/top-up-links')?.body).toEqual({
+        topUpId: 't1',
+        bankTransactionId: 'b1',
+        decision: 'CONFIRMED',
+      }),
+    );
+    expect(calls.some((c) => c.method === 'POST' && c.path.startsWith('/transactions'))).toBe(false);
   });
 
   it('sends a top-up with a decimal string and keeps the same idempotency key on retry', async () => {
