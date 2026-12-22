@@ -319,25 +319,25 @@
   },
   {
     "file": "apps/api/src/imports/brazil-banks.ts",
-    "line": 29,
+    "line": 30,
     "text": "Descrição",
     "reason": "Cabeçalho de extrato usado para reconhecer o ficheiro: dado de entrada, não texto de ecrã."
   },
   {
     "file": "apps/api/src/imports/brazil-banks.ts",
-    "line": 29,
+    "line": 30,
     "text": "Referência",
     "reason": "Cabeçalho de extrato usado para reconhecer o ficheiro: dado de entrada, não texto de ecrã."
   },
   {
     "file": "apps/api/src/imports/brazil-banks.ts",
-    "line": 33,
+    "line": 34,
     "text": "Descrição",
     "reason": "Cabeçalho de extrato usado para reconhecer o ficheiro: dado de entrada, não texto de ecrã."
   },
   {
     "file": "apps/api/src/imports/brazil-banks.ts",
-    "line": 35,
+    "line": 36,
     "text": "Referência",
     "reason": "Cabeçalho de extrato usado para reconhecer o ficheiro: dado de entrada, não texto de ecrã."
   },
@@ -445,7 +445,7 @@
   },
   {
     "file": "apps/api/src/imports/brazil-banks.ts",
-    "line": 401,
+    "line": 403,
     "text": "Banco do Brasil",
     "reason": "Nome de banco usado para reconhecer extratos, não é texto de interface. Decisão do dono (21/12/2026)."
   },
