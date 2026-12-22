@@ -97,6 +97,7 @@ export function BackupPage({ me }: { me: Me }) {
       return api.put('/backup/config', {
         destinationId: destId,
         schedule: { kind, hour: h ?? 3, minute: m ?? 0, weekday },
+        // eslint-disable-next-line no-restricted-syntax -- número de cópias a manter, não é montante
         retention: { keepLast: Number(keepLast) },
       });
     },

@@ -31,7 +31,7 @@ describe('three-level audit', () => {
     expect(r.findings).toEqual([
       expect.objectContaining({ type: 'CONTRACT_MISMATCH', delta: '10.000000', severity: 'HIGH' }),
     ]);
-    expect(r.findings[0]!.explanation).toBe('Contratado 39.90 EUR, debitado 49.90 EUR: diferença de 10.00 EUR.');
+    expect(r.findings[0]!.explanation).toBe('Contratado 39,90 EUR, debitado 49,90 EUR: diferença de 10,00 EUR.');
   });
 
   it('supplier billed above contract and the bank matched the bill: one contract finding', () => {

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api, type Account, type Category, type PreviewRecord, type Statement } from '../lib/api';
-import { formatDate, formatMoney } from '../lib/format';
+import { formatDate, formatMoney, signOf } from '../lib/format';
 import { SeparateMovementDeclaration, separateMovementFlag, type LineRefusals } from './separate-movement';
 import { NEW_CATEGORY } from './ImportCategoryForm';
 import { StaleDataAlert } from '../ui';
@@ -204,7 +204,7 @@ export function CardLineChoice({
           >
             <option value="">Fatura paga…</option>
             {(statements.data ?? [])
-              .filter((s) => Number(s.outstanding) > 0)
+              .filter((s) => signOf(s.outstanding) > 0)
               .reverse()
               .map((s) => (
                 <option key={s.id} value={s.id}>

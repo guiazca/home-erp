@@ -10,7 +10,7 @@ import { addDays, formatIso, toCivil } from '../shared/dates';
 import { isCurrentPeriod, nextDueDates, samePeriod } from './due-dates';
 import { closeMissingAlert } from './charge-alerts';
 import { chargeKey, loadSchedules } from './bill-substitution';
-import { toMoneyString } from '../shared/money';
+import { moneyText, toMoneyString } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
 
 /** Charges kept ahead of today. */
@@ -774,7 +774,7 @@ export class RecurringService {
               kind: 'DISCREPANCY',
               severity: increased ? 'HIGH' : 'LOW',
               title: `${charge.rule.name} ${increased ? 'subiu' : 'desceu'} ${percent.abs().toFixed(0)}%`,
-              description: `Esperado ${charge.expectedAmount.toFixed(2)}, cobrado ${actual.toFixed(2)}.`,
+              description: `Esperado ${moneyText(charge.expectedAmount, charge.currency)}, cobrado ${moneyText(actual, charge.currency)}.`,
               financialImpact: delta.abs(),
               currency: charge.currency,
               subjectType: 'Transaction',

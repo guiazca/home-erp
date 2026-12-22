@@ -5,6 +5,7 @@ import {
   convert,
   minorUnits,
   moneyText,
+  percentText,
   roundToCurrency,
   splitIntoInstallments,
   subtract,
@@ -153,3 +154,27 @@ describe('moneyText (UI-030)', () => {
     expect(moneyText('70.000000')).toBe('70,00');
   });
 });
+
+describe('moneyText and percentText (server messages, UI-030 / one formatter)', () => {
+  it('uses the currency decimals, not always two', () => {
+    expect(moneyText('1.5', 'BHD')).toBe('1,500 BHD');
+    expect(moneyText('1500.4', 'JPY')).toBe('1\u00a0500 JPY');
+  });
+
+  it('groups thousands with a no-break space, as the web does', () => {
+    expect(moneyText('1500', 'EUR')).toBe('1\u00a0500,00 EUR');
+    expect(moneyText('-1234567.8', 'EUR')).toBe('-1\u00a0234\u00a0567,80 EUR');
+  });
+
+  it('never writes a decimal point, and keeps every digit of a large amount', () => {
+    expect(moneyText('12.5', 'EUR')).not.toContain('.');
+    expect(moneyText('123456789012345.67', 'EUR')).toBe('123\u00a0456\u00a0789\u00a0012\u00a0345,67 EUR');
+  });
+
+  it('writes a percentage with the decimal comma and the requested decimals', () => {
+    expect(percentText('12.345')).toBe('12,3');
+    expect(percentText('110')).toBe('110,0');
+    expect(percentText('7', 0)).toBe('7');
+  });
+});
+

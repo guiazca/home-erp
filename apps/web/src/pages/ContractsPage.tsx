@@ -277,6 +277,7 @@ function lockInShownFor(preset: LockPreset, contract: ContractItem | null, typed
 function lockInFieldsFor(preset: LockPreset, typed: string, empty: null | undefined) {
   if (preset === 'NONE') return { lockInUntil: empty };
   if (preset === 'CUSTOM') return { lockInUntil: typed || empty };
+  // eslint-disable-next-line no-restricted-syntax -- meses de fidelização, não é montante
   return { lockInMonths: Number(preset) };
 }
 
@@ -354,6 +355,7 @@ function ContractForm({
         endDate: f.endDate || empty,
         ...lockInFieldsFor(lockPreset, f.lockInUntil, empty),
         // Notice period in days: empty clears it on edit. Range checked by the API.
+        // eslint-disable-next-line no-restricted-syntax -- dias de aviso, não é montante
         noticePeriodDays: f.noticePeriodDays === '' ? empty : Number(f.noticePeriodDays),
         autoRenew: f.autoRenew,
         documentUrl: f.documentUrl.trim() || empty,

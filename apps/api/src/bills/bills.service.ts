@@ -5,17 +5,12 @@ import { ACTIVE_ADJUSTMENTS, activePayments, billStanding, type Adjustment, type
 import { newId } from '../shared/id';
 import { cursorTake, pageSize, toCursorPage } from '../shared/cursor-page';
 import { formatIso } from '../shared/dates';
-import { add, moneyText, subtract, toDecimal, toFixedNoNegativeZero, toMoneyString, type MoneyInput } from '../shared/money';
+import { add, moneyText, percentText, subtract, toDecimal, toFixedNoNegativeZero, toMoneyString } from '../shared/money';
 import { assertCurrencyPrecision } from '../shared/money-input';
 import { compareDaily, normalizeBill, yearTotals, type DailyComparison, type NormalizedBill, type ReadingKind, type SeriesBill } from './consumption-series';
 
 /** Faturas lidas para o histórico de consumo de um fornecedor. Mais do que isto mostra-se como truncado. */
 export const CONSUMPTION_BILL_LIMIT = 500;
-
-/** Percentagem para texto em pt-PT: uma casa decimal, com vírgula. Só para mensagens. */
-function percentText(value: MoneyInput): string {
-  return toDecimal(value).toFixed(1).replace('.', ',');
-}
 
 /**
  * Faturas de consumo.

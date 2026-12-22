@@ -116,6 +116,17 @@ export function formatRate(rate: string): string {
   return trimmed ? `${whole},${trimmed}` : whole;
 }
 
+/**
+ * The sign of a decimal text: -1, 0 or 1. Missing or unreadable text is 0, so a
+ * blank amount never reads as negative. Use it instead of `Number(x) > 0`.
+ */
+export function signOf(decimal: string | null | undefined): -1 | 0 | 1 {
+  const text = decimal?.trim() ?? '';
+  if (!DECIMAL_TEXT.test(text)) return 0;
+  if (!/[1-9]/.test(text)) return 0;
+  return text.startsWith('-') ? -1 : 1;
+}
+
 export function isNegative(amount: string): boolean {
   return amount.trim().startsWith('-');
 }

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { api, type DashboardSummary, type Me } from '../lib/api';
-import { STATEMENT_STATUS_LABELS, formatDateShort, formatMoney, isNegative } from '../lib/format';
+import { STATEMENT_STATUS_LABELS, formatDateShort, formatMoney, isNegative, signOf } from '../lib/format';
 import { hasValue } from '../lib/refunds';
 import { Badge, QueryState } from '../ui';
 
@@ -213,17 +213,17 @@ export function DashboardPage({ me }: { me: Me }) {
                           {card.currentStatement ? formatMoney(card.currentStatement.total, card.currency, locale) : '—'}
                         </td>
                         <td className="num">
-                          {card.currentStatement && Number(card.currentStatement.creditApplied) > 0 && (
+                          {card.currentStatement && signOf(card.currentStatement.creditApplied) > 0 && (
                             <div className="small muted">
                               {t('cards.creditApplied', {
                                 amount: formatMoney(card.currentStatement.creditApplied, card.currency, locale),
                               })}
                             </div>
                           )}
-                          {Number(card.owed) > 0 ? (
+                          {signOf(card.owed) > 0 ? (
                             <>
                               {formatMoney(card.owed, card.currency, locale)}
-                              {Number(card.overdue) > 0 && (
+                              {signOf(card.overdue) > 0 && (
                                 <div className="small negative">
                                   {t('cards.overdue', {
                                     amount: formatMoney(card.overdue, card.currency, locale),

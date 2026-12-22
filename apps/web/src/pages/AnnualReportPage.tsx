@@ -13,6 +13,7 @@ import { Alert, EmptyState, Loading, StatCard, TextField } from '../ui';
 export function AnnualReportPage({ me }: { me: Me }) {
   const { t } = useTranslation('annualReport');
   const locale = me.household.locale;
+  // eslint-disable-next-line no-restricted-syntax -- ano civil, não é montante
   const [year, setYear] = useState(() => Number(todayIso().slice(0, 4)));
   // Free-text draft so intermediate values ("", "2", "202") can be typed; the report year
   // only changes once the draft is a valid year.
@@ -38,6 +39,7 @@ export function AnnualReportPage({ me }: { me: Me }) {
             value={draft}
             onChange={(value) => {
               setDraft(value);
+              // eslint-disable-next-line no-restricted-syntax -- valor de um campo de ano/inteiro, não é montante
               const n = Number(value);
               if (Number.isInteger(n) && n >= 2000 && n <= 2100) setYear(n);
             }}

@@ -207,6 +207,7 @@ export function CalendarPage({ me }: { me: Me }) {
                           {date && (
                             <>
                               <div className="calendar__day">
+                                {/* eslint-disable-next-line no-restricted-syntax -- dia do mês, não é montante */}
                                 <time dateTime={date}>{Number(date.slice(8))}</time>
                                 {date === today && <span className="visually-hidden"> {t('month.today')}</span>}
                               </div>

@@ -33,6 +33,7 @@ export function InstallmentForm({
         cardId,
         categoryId,
         totalAmount: toApiDecimal(totalAmount, amountRule(cardCurrency ?? defaultCurrency)),
+        // eslint-disable-next-line no-restricted-syntax -- número de prestações, não é montante
         installmentCount: Number(installmentCount),
         currency: cardCurrency ?? defaultCurrency,
         purchaseDate,

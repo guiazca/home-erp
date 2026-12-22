@@ -49,13 +49,29 @@ export function toMoneyString(value: MoneyInput): string {
   return toDecimal(value).toFixed(MONEY_SCALE);
 }
 
+// Thousands groups of digits, counted from the right. Matches the web's grouping.
+const THOUSANDS = /\B(?=(\d{3})+(?!\d))/g;
+
 /**
- * Montante para mensagens ao utilizador: vírgula decimal e duas casas, como no
- * resto da interface pt-PT (ex.: "42,30 EUR"). Nunca usar para persistir ou para a API.
+ * Montante para mensagens ao utilizador, como o web o mostra: vírgula decimal,
+ * as casas decimais da moeda (ISO 4217) e espaço não separável nos milhares
+ * (ex.: "1 500,00 EUR", "1,500 BHD"). Nunca usar para persistir ou para a API:
+ * a API e a persistência ficam em ponto (`toMoneyString`).
  */
 export function moneyText(value: MoneyInput, currency?: string): string {
-  const text = toDecimal(value).toFixed(2).replace('.', ',');
+  const fixed = toDecimal(value).toFixed(currency ? minorUnits(currency) : 2);
+  const negative = fixed.startsWith('-');
+  const [whole = '', fraction] = fixed.replace(/^-/, '').split('.');
+  const text = `${negative ? '-' : ''}${whole.replace(THOUSANDS, '\u00a0')}${fraction === undefined ? '' : `,${fraction}`}`;
   return currency ? `${text} ${currency}` : text;
+}
+
+/**
+ * Percentagem para mensagens: o número com a vírgula decimal, sem o símbolo
+ * (quem escreve põe o «%»). Texto em tudo, sem `number`.
+ */
+export function percentText(value: MoneyInput, decimals = 1): string {
+  return toDecimal(value).toFixed(decimals).replace('.', ',');
 }
 
 export function toRateString(value: MoneyInput): string {

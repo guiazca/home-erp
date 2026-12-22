@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api, ApiError, type Account, type CardSummary, type Me } from '../lib/api';
 import { StatusBadge } from '../lib/StatusBadge';
 import { PersonSelect } from '../lib/people';
-import { formatMoney } from '../lib/format';
+import { formatMoney, signOf } from '../lib/format';
 import { amountRule, toApiDecimal } from '../lib/amount';
 import { CardRefundForm, UnassignedMovements } from './CardTools';
 import { canWrite } from '../lib/permissions';
@@ -48,7 +48,9 @@ export function CardsPage({ me }: { me: Me }) {
       api.post('/cards', {
         name,
         currency,
+        // eslint-disable-next-line no-restricted-syntax -- dia do mês, não é montante
         closingDay: Number(closingDay),
+        // eslint-disable-next-line no-restricted-syntax -- dia do mês, não é montante
         dueDay: Number(dueDay),
         creditLimit: creditLimit ? toApiDecimal(creditLimit, amountRule(currency)) : undefined,
         paymentAccountId: paymentAccountId || undefined,
@@ -226,7 +228,7 @@ export function CardsPage({ me }: { me: Me }) {
                   <div className="stat__value negative">{formatMoney(card.currentDebt, card.currency, locale)}</div>
                   <div className="small muted">{t('stats.totalDebtHint')}</div>
                 </div>
-                {Number(card.creditBalance) > 0 && (
+                {signOf(card.creditBalance) > 0 && (
                   <div>
                     <div className="stat__label">{t('stats.creditBalance')}</div>
                     <div className="stat__value positive">{formatMoney(card.creditBalance, card.currency, locale)}</div>

@@ -66,7 +66,6 @@ const presentDebit = (t: DebitRow, currency: string) => ({
  * warning asks: lowered by the provider, or owed again (C7-C).
  */
 function addPendingSettlement(result: AuditResult, pending: string, billed: string, currency: string): void {
-  const amount = toDecimal(pending).toFixed(2);
   result.findings.push({
     type: 'SETTLEMENT_PENDING',
     severity: 'LOW',
@@ -75,7 +74,7 @@ function addPendingSettlement(result: AuditResult, pending: string, billed: stri
     delta: toMoneyString(toDecimal(pending).negated()),
     title: 'Regularização pendente',
     explanation:
-      `Foram devolvidos ${amount} ${currency} desta fatura. Indique se o fornecedor reduziu a fatura ou se o valor ` +
+      `Foram devolvidos ${moneyText(pending, currency)} desta fatura. Indique se o fornecedor reduziu a fatura ou se o valor ` +
       'volta a estar em dívida. Até lá a fatura conta como estava e nenhuma dívida nova é assumida.',
   });
   if (result.status !== 'DIVERGENT') result.status = 'SETTLEMENT_PENDING';
@@ -274,7 +273,7 @@ export class ContractAuditService {
       });
       if (toDecimal(standing.pending).greaterThan(0)) addPendingSettlement(result, standing.pending, standing.billed, bill.currency);
       if (toDecimal(standing.reduced).greaterThan(0)) {
-        result.notes.push(`O fornecedor reduziu a fatura em ${moneyText(toDecimal(standing.reduced), bill.currency)} (emitida por ${toDecimal(standing.billTotal).toFixed(2)}).`);
+        result.notes.push(`O fornecedor reduziu a fatura em ${moneyText(toDecimal(standing.reduced), bill.currency)} (emitida por ${moneyText(standing.billTotal, bill.currency)}).`);
       }
       if (toDecimal(standing.reopened).greaterThan(0)) {
         result.notes.push(`${moneyText(toDecimal(standing.reopened), bill.currency)} foram devolvidos e voltam a estar em dívida.`);
