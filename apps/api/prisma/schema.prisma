@@ -186,6 +186,13 @@ enum ReviewItemStatus {
   DISMISSED
 }
 
+enum ImportConfirmationState {
+  IDLE
+  RUNNING
+  DONE
+  FAILED
+}
+
 enum ImportStatus {
   UPLOADED
   PARSED
@@ -1213,6 +1220,16 @@ model ImportBatch {
   totalRecords     Int @default(0)
   duplicateRecords Int @default(0)
   importedRecords  Int @default(0)
+
+  /// Confirmação em segundo plano (#157): estado, progresso e resultado final,
+  /// consultáveis depois de o pedido HTTP expirar ou a página ser recarregada.
+  confirmationState     ImportConfirmationState @default(IDLE)
+  confirmationTotal     Int                     @default(0)
+  confirmationDone      Int                     @default(0)
+  confirmationStartedAt DateTime?               @db.Timestamptz(6)
+  confirmationError     String?
+  /// Resposta final da confirmação (a mesma forma que o pedido síncrono devolvia).
+  confirmationResult    Json?
 
   /// Mapeamento de colunas escolhido pelo utilizador, para reutilização.
   columnMapping Json?

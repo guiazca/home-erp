@@ -2,7 +2,16 @@ import { assertAccountIdsVisible, hiddenAccountIds, visibleByAccountField, type 
 import { CardsService } from '../cards/cards.service';
 import { TransactionsService } from '../transactions/transactions.service';
 import { type CardLineKind } from './card-lines';
-import { BadRequestException, HttpException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { logFailure } from '../shared/log-failure';
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
@@ -103,7 +112,7 @@ async function convertStatement(
 }
 
 @Injectable()
-export class ImportsService {
+export class ImportsService implements OnModuleInit {
   private readonly logger = new Logger(ImportsService.name);
 
   constructor(
@@ -362,6 +371,118 @@ export class ImportsService {
     return getPreview({ prisma: this.prisma, storage: this.storage }, householdId, batchId, viewer, filters);
   }
 
+  /** Progress is written every this many lines, not once per line. */
+  private static readonly PROGRESS_EVERY = 25;
+
+  /**
+   * Starts the confirmation in the background (#157). A long batch must not hold the
+   * HTTP request until the proxy gives up: the caller waits a while, then answers with
+   * the state, and the result stays readable afterwards. Only one run per batch: a
+   * second start while one runs is refused instead of racing it.
+   */
+  async startConfirm(
+    householdId: string,
+    batchId: string,
+    selections: Parameters<ImportsService['confirm']>[2],
+    actorId?: string,
+  ): Promise<{ run: Promise<ConfirmResult> }> {
+    const batch = await this.prisma.importBatch.findFirst({
+      where: { id: batchId, householdId },
+      select: { status: true },
+    });
+    if (!batch) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
+    if (batch.status === 'CONFIRMED') throw new BadRequestException({ messageCode: 'IMPORT_ALREADY_CONFIRMED' });
+    const claimed = await this.prisma.importBatch.updateMany({
+      where: { id: batchId, householdId, confirmationState: { not: 'RUNNING' } },
+      data: {
+        confirmationState: 'RUNNING',
+        confirmationTotal: selections.length,
+        confirmationDone: 0,
+        confirmationStartedAt: new Date(),
+        confirmationError: null,
+        confirmationResult: Prisma.DbNull,
+      },
+    });
+    if (claimed.count === 0) throw new ConflictException({ messageCode: 'IMPORT_CONFIRMATION_RUNNING' });
+    const run = this.confirmInBackground(householdId, batchId, selections, actorId);
+    // The caller decides whether to wait; a failure is stored on the batch either way.
+    run.catch(() => undefined);
+    return { run };
+  }
+
+  private async confirmInBackground(
+    householdId: string,
+    batchId: string,
+    selections: Parameters<ImportsService['confirm']>[2],
+    actorId?: string,
+  ): Promise<ConfirmResult> {
+    try {
+      const result = await this.confirm(householdId, batchId, selections, actorId, async (processed) => {
+        if (processed % ImportsService.PROGRESS_EVERY !== 0) return;
+        await this.prisma.importBatch.updateMany({
+          where: { id: batchId, householdId },
+          data: { confirmationDone: processed },
+        });
+      });
+      await this.prisma.importBatch.updateMany({
+        where: { id: batchId, householdId },
+        data: {
+          confirmationState: 'DONE',
+          confirmationDone: selections.length,
+          confirmationResult: result as unknown as Prisma.InputJsonValue,
+        },
+      });
+      return result;
+    } catch (error) {
+      const response = error instanceof HttpException ? (error.getResponse() as { messageCode?: unknown }) : null;
+      const code = typeof response?.messageCode === 'string' ? response.messageCode : 'IMPORT_CONFIRMATION_FAILED';
+      await this.prisma.importBatch
+        .updateMany({
+          where: { id: batchId, householdId },
+          data: { confirmationState: 'FAILED', confirmationError: code },
+        })
+        .catch(logFailure(this.logger, 'import confirmation failure not recorded'));
+      throw error;
+    }
+  }
+
+  /**
+   * A confirmation still marked as running when the process starts cannot be
+   * finished by anyone: mark it interrupted. Starting it again is safe, because
+   * lines already imported are skipped.
+   */
+  async onModuleInit(): Promise<void> {
+    await this.prisma.importBatch
+      .updateMany({
+        where: { confirmationState: 'RUNNING' },
+        data: { confirmationState: 'FAILED', confirmationError: 'IMPORT_CONFIRMATION_INTERRUPTED' },
+      })
+      .catch(logFailure(this.logger, 'interrupted import confirmations not marked'));
+  }
+
+  /** The state of the batch's confirmation, for whoever asks: after a reload too. */
+  async getConfirmation(householdId: string, batchId: string, viewer: Viewer) {
+    await this.assertBatchVisible(householdId, batchId, viewer);
+    const batch = await this.prisma.importBatch.findFirst({
+      where: { id: batchId, householdId },
+      select: {
+        confirmationState: true,
+        confirmationTotal: true,
+        confirmationDone: true,
+        confirmationError: true,
+        confirmationResult: true,
+      },
+    });
+    if (!batch) throw new NotFoundException({ messageCode: 'IMPORT_NOT_FOUND' });
+    return {
+      state: batch.confirmationState,
+      total: batch.confirmationTotal,
+      done: batch.confirmationDone,
+      error: batch.confirmationError,
+      result: batch.confirmationState === 'DONE' ? (batch.confirmationResult as ConfirmResult | null) : null,
+    };
+  }
+
   /**
    * Confirma a importação e cria as transações dos registos escolhidos.
    *
@@ -389,6 +510,8 @@ export class ImportsService {
       allowExcess?: boolean;
     }>,
     actorId?: string,
+    /** Called with how many selections are done, before each one (#157 progress). */
+    progress?: (processed: number) => Promise<void>,
   ): Promise<ConfirmResult> {
     const batch = await this.prisma.importBatch.findFirst({
       where: { id: batchId, householdId },
@@ -436,7 +559,8 @@ export class ImportsService {
       (a, b) => rank(a) - rank(b) || (lineNumbers.get(a.recordId) ?? 0) - (lineNumbers.get(b.recordId) ?? 0),
     );
 
-    for (const selection of ordered) {
+    for (const [processed, selection] of ordered.entries()) {
+      await progress?.(processed);
       try {
         const record = await this.prisma.importedRecord.findFirst({
           where: { id: selection.recordId, batchId },

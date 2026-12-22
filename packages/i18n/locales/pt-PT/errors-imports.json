@@ -53,5 +53,8 @@
   "IMPORT_PDF_LAYOUT_UNSUPPORTED": "A linha {{line}} do PDF não é um movimento com data, descrição e valor. Nada foi importado: exporte o extrato em OFX ou CSV.",
   "IMPORT_OFX_NO_TRANSACTIONS": "O ficheiro OFX não tem movimentos.",
   "IMPORT_FORMAT_MISMATCH": "O nome do ficheiro indica {{declared}}, mas o conteúdo é {{detected}}. Corrija o nome ou o ficheiro.",
-  "IMPORT_FORMAT_UNRECOGNISED": "O tipo deste ficheiro não é reconhecido. Use CSV, OFX ou PDF com texto."
+  "IMPORT_FORMAT_UNRECOGNISED": "O tipo deste ficheiro não é reconhecido. Use CSV, OFX ou PDF com texto.",
+  "IMPORT_CONFIRMATION_RUNNING": "Esta importação já está a ser confirmada. Aguarde o fim antes de repetir.",
+  "IMPORT_CONFIRMATION_INTERRUPTED": "A confirmação foi interrompida antes de terminar. Confirme outra vez: as linhas já importadas não são repetidas.",
+  "IMPORT_CONFIRMATION_FAILED": "A confirmação falhou. Confirme outra vez: as linhas já importadas não são repetidas."
 }

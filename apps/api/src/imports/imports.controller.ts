@@ -1,4 +1,5 @@
-import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Post, Query, Res } from '@nestjs/common';
+import type { Response } from 'express';
 import { IsArray, IsBoolean, IsInt, IsOptional, IsIn, IsString, IsUUID, Length, Max, Min, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ImportsService } from './imports.service';
@@ -76,6 +77,23 @@ export class ConfirmImportDto {
   selections!: SelectionDto[];
 }
 
+/** How long a confirmation request waits before answering with the state, well under the proxy's limit (#157). */
+export const CONFIRM_WAIT_MS = 20_000;
+
+export async function waitFor<T>(run: Promise<T>, ms: number): Promise<{ finished: true; result: T } | { finished: false }> {
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      run.then((result) => ({ finished: true as const, result })),
+      new Promise<{ finished: false }>((resolve) => {
+        timer = setTimeout(() => resolve({ finished: false }), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 @Controller('imports')
 export class ImportsController {
   private readonly logger = new Logger(ImportsController.name);
@@ -116,14 +134,28 @@ export class ImportsController {
     @Auth() auth: AuthenticatedContext,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ConfirmImportDto,
+    @Res({ passthrough: true }) res: Response,
   ) {
     await this.imports.assertBatchVisible(householdId, id, auth);
-    const result = await this.imports.confirm(householdId, id, dto.selections, auth.userId);
+    const { run } = await this.imports.startConfirm(householdId, id, dto.selections, auth.userId);
     // Imported benefit reversals change debits that may have paid a bill (C7-C).
+    // Re-audited when the confirmation ends, whether or not this request is still waiting.
     const reversed = dto.selections.flatMap((s) => (s.reversalOfTransactionId ? [s.reversalOfTransactionId] : []));
     if (reversed.length > 0) {
-      await this.audit.reauditAfterRefundChange(householdId, reversed).catch(logFailure(this.logger, 're-audit after import failed'));
+      run.then(
+        () => this.audit.reauditAfterRefundChange(householdId, reversed).catch(logFailure(this.logger, 're-audit after import failed')),
+        () => undefined,
+      );
     }
-    return result;
+    const outcome = await waitFor(run, CONFIRM_WAIT_MS);
+    if (outcome.finished) return outcome.result;
+    // Still running: answer before the proxy gives up. The state is read with GET .../confirmation.
+    res.status(202);
+    return this.imports.getConfirmation(householdId, id, auth);
+  }
+
+  @Get(':id/confirmation')
+  async confirmation(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.imports.getConfirmation(householdId, id, auth);
   }
 }
