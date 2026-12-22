@@ -4,14 +4,12 @@ import type { ReactNode } from 'react';
 export function Badge({
   tone = 'neutral',
   children,
-  'data-testid': testId,
 }: {
   tone?: 'neutral' | 'positive' | 'negative' | 'warning' | 'info';
   children: ReactNode;
-  'data-testid'?: string;
 }) {
   return (
-    <span className={`badge badge--${tone}`} data-testid={testId}>
+    <span className={`badge badge--${tone}`}>
       {children}
     </span>
   );

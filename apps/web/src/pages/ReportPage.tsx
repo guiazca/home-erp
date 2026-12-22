@@ -85,7 +85,7 @@ export function ReportPage({ me }: { me: Me }) {
               <div className="empty">{t('noMovements')}</div>
             ) : (
               report.byCurrency.map((c) => (
-                <div key={c.currency} data-testid={`currency-${c.currency}`} className="report-currency">
+                <div key={c.currency} className="report-currency">
                   <h3>{c.currency}</h3>
                   <div className="grid grid--stats">
                     <div>

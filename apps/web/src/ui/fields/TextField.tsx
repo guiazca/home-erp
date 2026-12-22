@@ -7,7 +7,6 @@ export type InputProps = Omit<ComponentProps<typeof Input>, 'id'> & {
   hint?: string;
   /** Validation message of this field, from the server (#153). */
   error?: string;
-  'data-testid'?: string;
 };
 
 export function TextField({ label, hint, error, invalid, ...rest }: InputProps) {

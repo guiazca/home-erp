@@ -20,7 +20,6 @@ const meta = {
     title: 'Nova conta de exemplo',
     onSubmit: noop,
     onCancel: noop,
-    'data-testid': 'formulario',
     children: <NomeControlado />,
   },
   // FormCard uses the unsaved-changes guard, which needs a data router.

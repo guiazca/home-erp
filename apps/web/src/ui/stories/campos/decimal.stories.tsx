@@ -15,7 +15,7 @@ function DecimalControlado(args: ComponentProps<typeof DecimalInput>) {
 const meta = {
   title: 'Campos/DecimalInput',
   component: DecimalInput,
-  args: { 'aria-label': 'Quantidade de exemplo', value: '2,5', onChange: noop, rule: amountRule('EUR'), 'data-testid': 'campo-decimal' },
+  args: { 'aria-label': 'Quantidade de exemplo', value: '2,5', onChange: noop, rule: amountRule('EUR') },
   render: (args) => <DecimalControlado {...args} />,
   tags: ['autodocs'],
   parameters: {

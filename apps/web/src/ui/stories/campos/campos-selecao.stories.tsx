@@ -19,7 +19,6 @@ const meta = {
     value: 'alimentacao',
     onChange: noop,
     hint: 'Categoria de exemplo',
-    'data-testid': 'campo-categoria',
     children: [
       <option key="a" value="alimentacao">Alimentação exemplo</option>,
       <option key="b" value="transporte">Transporte exemplo</option>,

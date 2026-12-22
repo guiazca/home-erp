@@ -4,7 +4,7 @@ import { Loading } from '../../index';
 const meta = {
   title: 'Feedback/Loading',
   component: Loading,
-  args: { 'data-testid': 'carregamento' },
+  args: {},
   tags: ['autodocs'],
   parameters: {
     docs: {

@@ -53,7 +53,9 @@ function renderPage() {
 
 /** O seletor de classe do formulário (não o filtro da lista, que também se chama «Classe»). */
 function assetClassField() {
-  return screen.getByTestId<HTMLSelectElement>('asset-class-field');
+  const form = screen.getByRole('heading', { level: 3, name: /Novo ativo|Editar ativo/ }).closest('form');
+  if (!form) throw new Error('formulário de ativo não encontrado');
+  return within(form).getByLabelText<HTMLSelectElement>('Classe', { exact: true });
 }
 
 describe('carteiras', () => {

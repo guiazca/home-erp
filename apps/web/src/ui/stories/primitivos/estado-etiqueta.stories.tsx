@@ -5,7 +5,7 @@ import { Badge } from '../../index';
 const meta = {
   title: 'Primitivos/Badge',
   component: Badge,
-  args: { children: 'Pago', 'data-testid': 'etiqueta-estado' },
+  args: { children: 'Pago' },
   tags: ['autodocs'],
   parameters: {
     docs: {

@@ -4,14 +4,12 @@ import type { ReactNode } from 'react';
 export function Alert({
   tone = 'error',
   children,
-  'data-testid': testId,
 }: {
   tone?: 'error' | 'warning' | 'info';
   children: ReactNode;
-  'data-testid'?: string;
 }) {
   return (
-    <div className={`alert alert--${tone}`} role={tone === 'error' ? 'alert' : 'status'} data-testid={testId}>
+    <div className={`alert alert--${tone}`} role={tone === 'error' ? 'alert' : 'status'}>
       {children}
     </div>
   );

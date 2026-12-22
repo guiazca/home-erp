@@ -80,8 +80,8 @@ describe('relatório mensal: moedas e categorias', () => {
     mockApi(routes());
     renderWithClient(<ReportPage me={ME} />);
 
-    const euros = (await screen.findByTestId('currency-EUR'));
-    const reais = screen.getByTestId('currency-BRL');
+    const euros = (await screen.findByRole('heading', { level: 3, name: 'EUR' })).parentElement as HTMLElement;
+    const reais = screen.getByRole('heading', { level: 3, name: 'BRL' }).parentElement as HTMLElement;
     expect(within(euros).getByText('Receitas')).toBeTruthy();
     expect(within(euros).getByRole('table', { name: 'Despesas por categoria em EUR' })).toBeTruthy();
     expect(within(reais).getByRole('table', { name: 'Despesas por categoria em BRL' })).toBeTruthy();
@@ -170,9 +170,9 @@ describe('relatório mensal: pessoas', () => {
     );
     renderWithClient(<ReportPage me={ME} />);
 
-    await screen.findByTestId('currency-EUR');
+    await screen.findByRole('heading', { level: 3, name: 'EUR' });
     fireEvent.change(screen.getByLabelText('Pessoa'), { target: { value: 'p1' } });
     await waitFor(() => expect(calls.some((c) => c.path.includes('holderPersonId=p1'))).toBe(true));
-    expect(screen.queryByTestId('currency-BRL')).toBeNull();
+    expect(screen.queryByRole('heading', { level: 3, name: 'BRL' })).toBeNull();
   });
 });

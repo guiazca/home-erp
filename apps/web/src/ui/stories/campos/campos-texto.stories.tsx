@@ -14,7 +14,7 @@ function CampoControlado(args: ComponentProps<typeof TextField>) {
 const meta = {
   title: 'Campos/TextField',
   component: TextField,
-  args: { label: 'Nome da conta', value: 'Conta exemplo', onChange: noop, 'data-testid': 'campo-nome' },
+  args: { label: 'Nome da conta', value: 'Conta exemplo', onChange: noop },
   render: (args) => <CampoControlado {...args} />,
   tags: ['autodocs'],
   parameters: {
