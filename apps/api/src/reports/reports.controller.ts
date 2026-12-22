@@ -5,13 +5,19 @@ import { ReportsService } from './reports.service';
 import { endOfMonth, startOfMonth } from '../shared/dates';
 import { Auth, HouseholdId } from '../auth/session.guard';
 import type { AuthenticatedContext } from '../auth/auth.service';
-import { IsCivilDate, IsCivilMonthOrDate } from '../shared/validation';
+import { IsCivilDate, IsCivilMonthOrDate, IsCurrencyCode } from '../shared/validation';
 
 export class MonthlyReportQuery {
   /** Any day of the wanted month. Defaults to the current month. */
   @IsOptional() @IsCivilMonthOrDate() month?: string;
   /** View filter: only movements of accounts owned by this membership. Never restricts access. */
   @IsOptional() @IsUUID() holderPersonId?: string;
+  /** View filter: only movements paid from this account or card. */
+  @IsOptional() @IsUUID() accountId?: string;
+  /** View filter: only movements reported under this category. */
+  @IsOptional() @IsUUID() categoryId?: string;
+  /** View filter: only movements in this original currency (never converted into it). */
+  @IsOptional() @IsCurrencyCode() currency?: string;
 }
 
 export class ExportQuery {
@@ -67,7 +73,11 @@ export class ReportsController {
 
   @Get('monthly')
   async monthly(@HouseholdId() householdId: string, @Auth() auth: AuthenticatedContext, @Query() query: MonthlyReportQuery) {
-    return this.reports.monthly(householdId, await this.monthOf(householdId, query.month), auth, query.holderPersonId);
+    return this.reports.monthly(householdId, await this.monthOf(householdId, query.month), auth, query.holderPersonId, {
+      accountId: query.accountId,
+      categoryId: query.categoryId,
+      currency: query.currency,
+    });
   }
 
   @Get('balances')
