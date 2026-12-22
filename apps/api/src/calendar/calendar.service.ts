@@ -13,6 +13,7 @@ import { todayIn } from '../shared/today';
 import { hiddenAccountIds, visibleCardsWhere, type Viewer } from '../visibility/holder-visibility';
 import { occurrences, type Repeat } from './occurrences';
 import {
+  projectionRows,
   deadlineAlerts,
   noticeDeadline,
   paymentStatus,
@@ -108,6 +109,15 @@ export class CalendarService {
       events,
       totalsByCurrency: totalsByCurrency(events),
     };
+  }
+
+  /**
+   * Twelve-month projection of commitments (issue #2): the same events as the
+   * calendar, grouped by month, currency, person and account. Reads only.
+   */
+  async projection(householdId: string, query: CalendarQuery, now: Date, viewer: Viewer) {
+    const result = await this.events(householdId, query, now, viewer);
+    return { from: result.from, to: result.to, today: result.today, rows: projectionRows(result.events) };
   }
 
   /**
@@ -280,6 +290,7 @@ export class CalendarService {
           currency: bill.currency,
           countsInTotal: false,
           personId: bill.contract?.responsiblePersonId ?? bill.contract?.holderPersonId ?? null,
+          contractId: bill.contractId ?? null,
           link: bill.contract ? '/contratos' : '/servicos',
         };
       }
@@ -312,6 +323,7 @@ export class CalendarService {
         currency: bill.currency,
         countsInTotal: true,
         personId: bill.contract?.responsiblePersonId ?? bill.contract?.holderPersonId ?? null,
+        contractId: bill.contractId ?? null,
         link: bill.contract ? '/contratos' : '/servicos',
       };
     });
@@ -366,6 +378,8 @@ export class CalendarService {
             countsInTotal: !viaCard && !viaBenefit,
             paidWithBenefit: viaBenefit || undefined,
             personId: rule.responsiblePersonId ?? rule.account?.holderPersonId ?? null,
+            categoryId: rule.categoryId ?? null,
+            contractId: rule.contractId ?? null,
             accountId: rule.accountId ?? null,
             link: '/recorrencias',
             expectedChargeId: charge && !paid && status !== 'CANCELLED' ? charge.id : undefined,
@@ -389,6 +403,7 @@ export class CalendarService {
         currency: c.currency,
         countsInTotal: false,
         personId: c.responsiblePersonId ?? c.holderPersonId,
+        contractId: c.id,
         link: '/contratos',
       };
       const dated = (
