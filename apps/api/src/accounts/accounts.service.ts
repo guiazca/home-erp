@@ -193,6 +193,9 @@ export class AccountsService {
     },
     actorId?: string,
   ) {
+    if (!input.name.trim()) {
+      throw new BadRequestException({ messageCode: 'ACCOUNT_NAME_EMPTY' });
+    }
     // A credit card account only exists behind a card: alone it has no statements
     // and cannot be paid or edited.
     if (input.type === 'CREDIT_CARD') {
