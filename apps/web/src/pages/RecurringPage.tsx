@@ -49,6 +49,8 @@ export function RecurringPage({ me }: { me: Me }) {
     void queryClient.invalidateQueries({ queryKey: ['recurring'] });
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     void queryClient.invalidateQueries({ queryKey: ['inbox-counts'] });
+    // Committed charges (rules, dismissals) are what the budget reserves.
+    void queryClient.invalidateQueries({ queryKey: ['budget'] });
   };
   const toggle = useMutation({
     mutationFn: (r: RecurringRule) => api.patch(`/recurring/${r.id}`, { isActive: !r.isActive }),

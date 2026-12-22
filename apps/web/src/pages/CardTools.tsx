@@ -26,6 +26,7 @@ function useCardRefresh(cardId: string) {
       ['transactions'],
       ['calendar'],
       ['report-monthly'],
+      ['budget'],
     ]) {
       void queryClient.invalidateQueries({ queryKey: key });
     }
