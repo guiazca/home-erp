@@ -53,13 +53,19 @@ componente fica para revisão num lote próprio.
 - **Histórias:** o registo de 19/12 (plano 16) diz **41 histórias**. Medido hoje: **72**
   exportações `export const` em `apps/web/src/ui/stories/**/*.stories.tsx`. A diferença
   pode vir de contar histórias ou de contar ficheiros, mas nenhum documento o explica.
-  Não se corrige o número sem perceber a contagem original; registado como pendente.
+  Medido a 22/12 com o mesmo método: 72 exportações, todas tipadas como `Story`, em 24
+  ficheiros, com um `Meta` por ficheiro. O clone desta execução é superficial (50 commits)
+  e não permite recontar a 19/12; o número 41 fica por confirmar, e o plano 16 não se
+  corrige sem essa contagem.
 
 ## 5. Próxima execução
 
-1. Aplicar R1 a R3 e R5 a R6 nos documentos (este lote, se o registo permitir; caso
-   contrário no seguinte). R4 espera resposta do proprietário.
-2. Confirmar o método de contagem das histórias (secção 4) e corrigir o número onde aparece.
+**Estado a 22/12:** R1, R2 e R3 já estavam corrigidos nos documentos 16 e no README da
+pasta. R6 foi corrigido no lote de 22/12 (documentos 01 e 17). Por aplicar: R5 (`ui/README.md`,
+dentro da aplicação, fica para um lote que possa tocar esse ficheiro); R4 espera resposta do
+proprietário; a contagem da secção 4 fica por confirmar com histórico completo.
+
+1. Responder a R4 (secção 3) e, com histórico completo, confirmar a contagem de histórias.
 3. Só depois, retomar o addon de acessibilidade (S5). É dependência estrutural: exige
    aprovação prévia do proprietário, e não entra sem ela.
 

@@ -25,7 +25,7 @@ T1–T7 e D-T1–D-T6 de referência. Nada aqui implementa ou aprova alteraçõe
 | [05-plano-de-implementacao.md](05-plano-de-implementacao.md) | Ordem global dos lotes L1 a L25 em cinco fases, decisões que os desbloqueiam, duplicações e riscos | Feito (15/12); nada iniciado |
 | [06-organizacao-no-monorepo.md](06-organizacao-no-monorepo.md) | Estrutura medida do monorepo, acoplamentos de `ui/`, critério de passagem a `packages/ui`, impacto em lint e CI, discrepâncias das ADR-0007 e ADR-0008, lotes M1 a M4 condicionais | Feito (16/12); nada iniciado |
 | [07-necessidades-por-modulo.md](07-necessidades-por-modulo.md) | Necessidades de componentes por módulo, candidatos a componente, padrões de filtros e de pesquisa | Feito (18 a 20/12); nada implementado. R4 (`DateField`, D-M2) em [08](08-reconciliacao-pos-19-12.md) |
-| [08-reconciliacao-pos-19-12.md](08-reconciliacao-pos-19-12.md) | Confronto dos documentos com o código após 19/12: afirmações desatualizadas, decisão pendente e números que não batem | Feito (21/12); correções por aplicar (R3, R5, R6) |
+| [08-reconciliacao-pos-19-12.md](08-reconciliacao-pos-19-12.md) | Confronto dos documentos com o código após 19/12: afirmações desatualizadas, decisão pendente e números que não batem | Feito (21/12); R1 a R3 e R6 corrigidos (22/12); R5 por aplicar; R4 e contagem de histórias pendentes |
 
 A proposta de 26/11 continua a ser o documento de decisão. Este inventário
 **não a substitui**: o que lá está desatualizado está assinalado aqui.
