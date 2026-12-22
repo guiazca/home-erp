@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
-import { loginAs } from './auth.helper';
+import { loginAs, registerAccount } from './auth.helper';
+import { goToScreen } from './navigation.helper';
 
 // Screen test: Família (FamilyPage, /familia).
 // Starts from an empty development database. The first user is created through
@@ -23,21 +24,10 @@ test.beforeAll(() => {
 });
 
 test('o administrador vê as pessoas, cria uma nova e vê os convites vazios', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await expect(page.getByText('Criar a sua casa', { exact: true })).toBeVisible();
-  await page.getByLabel('O seu nome').fill(ACCOUNT.name);
-  await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
-    page.getByRole('button', { name: 'Criar conta' }).click(),
-  ]);
-
-  await Promise.all([page.waitForResponse((r) => r.url().includes('/api/v1/people') && r.ok()), page.goto('/familia')]);
+  await registerAccount(page, ACCOUNT);
+  await goToScreen(page, 'Família');
   await expect(page.getByRole('heading', { level: 1, name: 'Família' })).toBeVisible();
+
   const people = page.getByRole('table', { name: 'Pessoas do agregado' });
   // The name cell also holds the «Eu» badge; the actions cell starts with «Editar», so anchor the start.
   await expect(people.getByRole('cell', { name: new RegExp(`^${ACCOUNT.name}`) })).toBeVisible();
@@ -67,7 +57,7 @@ test('uma falha ao carregar as pessoas é dita, não mostra uma tabela vazia', a
       body: JSON.stringify({ title: 'Erro', status: 500, detail: 'Falha fictícia do servidor.' }),
     }),
   );
-  await page.goto('/familia');
+  await goToScreen(page, 'Família');
   await expect(page.getByRole('alert').first()).toContainText('Falha fictícia do servidor.');
   await expect(page.getByRole('table', { name: 'Pessoas do agregado' })).toHaveCount(0);
 });

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { resetDevelopmentDatabase } from './reset-database';
-import { loginAs } from './auth.helper';
+import { loginAs, registerAccount } from './auth.helper';
+import { goToScreen } from './navigation.helper';
 
 // Screen test: Investimentos (InvestmentsPage).
 // Starts from an empty development database. The first user is created through
@@ -23,19 +24,8 @@ test.beforeAll(() => {
 });
 
 test('o utilizador cria uma carteira e vê-a na lista', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Criar', exact: true }).click();
-  await page.getByLabel('O seu nome').fill(ACCOUNT.name);
-  await page.getByLabel('Nome da casa (opcional)').fill(ACCOUNT.household);
-  await page.getByLabel('Email').fill(ACCOUNT.email);
-  await page.getByLabel('Palavra-passe').fill(ACCOUNT.password);
-  // Wait for the API to answer before leaving the page: navigating earlier cancels the request.
-  await Promise.all([
-    page.waitForResponse((r) => r.url().endsWith('/api/v1/auth/register') && r.ok()),
-    page.getByRole('button', { name: 'Criar conta' }).click(),
-  ]);
-
-  await page.goto('/investimentos');
+  await registerAccount(page, ACCOUNT);
+  await goToScreen(page, 'Investimentos');
   await expect(page.getByRole('heading', { level: 1, name: 'Investimentos' })).toBeVisible();
   await expect(page.getByText('Ainda não há carteiras.', { exact: true })).toBeVisible();
   await expect(page.getByText('Ainda não há ativos.', { exact: true })).toBeVisible();
@@ -50,6 +40,22 @@ test('o utilizador cria uma carteira e vê-a na lista', async ({ page }) => {
   await expect(page.getByText('Ainda não há carteiras.', { exact: true })).toHaveCount(0);
 });
 
+test('quem só pode ler não vê ações de criar carteira nem de criar ativo', async ({ page }) => {
+  // UI-only check: the server still refuses writes (ADR-0020). Only the readOnly flag of the real /auth/me answer changes.
+  await loginAs(page, ACCOUNT);
+  await page.route('**/api/v1/auth/me', async (route) => {
+    const response = await route.fetch();
+    const me = await response.json();
+    await route.fulfill({ response, json: { ...me, readOnly: true } });
+  });
+  // A full load asks for /auth/me again; the app would otherwise keep the answer it already has.
+  await page.goto('/');
+  await goToScreen(page, 'Investimentos');
+  await expect(page.getByRole('heading', { level: 1, name: 'Investimentos' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nova carteira', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Novo ativo', exact: true })).toHaveCount(0);
+});
+
 test('uma falha ao carregar as carteiras é dita, não mostra um ecrã vazio', async ({ page }) => {
   await loginAs(page, ACCOUNT);
   await page.route('**/api/v1/investments/portfolios', (route) =>
@@ -59,7 +65,7 @@ test('uma falha ao carregar as carteiras é dita, não mostra um ecrã vazio', a
       body: JSON.stringify({ title: 'Erro', status: 500, detail: 'Falha fictícia do servidor.' }),
     }),
   );
-  await page.goto('/investimentos');
+  await goToScreen(page, 'Investimentos');
   await expect(page.getByText('Falha fictícia do servidor.', { exact: true })).toBeVisible();
   await expect(page.getByText('Ainda não há carteiras.', { exact: true })).toHaveCount(0);
 });
