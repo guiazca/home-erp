@@ -138,6 +138,21 @@ describe('BKP-013: bases de restauro que nunca terminou', () => {
     expect(drops(r.sql())).toEqual([]);
   });
 
+  it('apaga também a base de um restauro com sufixo de colisão (-N), com T e Z maiúsculos', () => {
+    const collided = `${DB}_restore_${OLD}-2`;
+    const r = cleanup({ leftoverDbs: [collided] });
+    expect(r.status).toBe(0);
+    expect(r.sql().join('\n')).toContain(`DROP DATABASE IF EXISTS "${collided}" WITH (FORCE)`);
+  });
+
+  it('não apaga bases com a data em minúsculas (t/z) nem com data incompleta', () => {
+    const r = cleanup({
+      leftoverDbs: [`${DB}_restore_${OLD.toLowerCase()}`, `${DB}_restore_20261201T1200`, `${DB}_restore_20261201T120000Z-`],
+    });
+    expect(r.status).toBe(0);
+    expect(drops(r.sql())).toEqual([]);
+  });
+
   it('nunca apaga cópias _pre_restore, bases de outros nomes nem nomes fora do formato', () => {
     const r = cleanup({
       leftoverDbs: [`${DB}_pre_restore_${OLD}`, `${DB}_restore_manual`, `outra_restore_${OLD}`, `${DB}_restore_${OLD}_x`],
