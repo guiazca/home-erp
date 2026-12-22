@@ -32,6 +32,7 @@ export interface CalendarQuery {
   from: Date;
   to: Date;
   personId?: string;
+  accountId?: string;
   source?: Source;
   status?: Status;
   currency?: string;
@@ -93,6 +94,7 @@ export class CalendarService {
     const events = all
       .map(withTerminalStatusFlags)
       .filter((e) => !query.personId || e.personId === query.personId)
+      .filter((e) => !query.accountId || e.accountId === query.accountId)
       .filter((e) => !query.source || e.source === query.source)
       .filter((e) => !query.status || e.status === query.status)
       .filter((e) => !query.currency || e.currency === query.currency.toUpperCase())
@@ -132,7 +134,7 @@ export class CalendarService {
         card: { householdId, ...visibleCardsWhere(hidden) },
         OR: [{ dueDate: { gte: from, lte: to } }, { closingDate: { gte: from, lte: to } }],
       },
-      include: { card: { select: { name: true, account: { select: { holderPersonId: true } } } } },
+      include: { card: { select: { name: true, accountId: true, account: { select: { holderPersonId: true } } } } },
     });
     return statements.flatMap((s) => {
       const personId = s.card.account.holderPersonId;
@@ -166,6 +168,7 @@ export class CalendarService {
           currency: s.currency,
           countsInTotal: true,
           personId,
+          accountId: s.card.accountId,
           link: '/cartoes',
         });
       }
@@ -183,6 +186,7 @@ export class CalendarService {
           currency: s.currency,
           countsInTotal: false,
           personId,
+          accountId: s.card.accountId,
           link: '/cartoes',
         });
       }
@@ -203,7 +207,11 @@ export class CalendarService {
       },
       include: {
         plan: {
-          select: { description: true, installmentCount: true, card: { select: { account: { select: { holderPersonId: true } } } } },
+          select: {
+            description: true,
+            installmentCount: true,
+            card: { select: { accountId: true, account: { select: { holderPersonId: true } } } },
+          },
         },
         cardStatement: { select: { totalAmount: true, paidAmount: true, creditApplied: true } },
       },
@@ -226,6 +234,7 @@ export class CalendarService {
         // The statement already carries it: never a second cash outflow.
         countsInTotal: !inStatement,
         personId: i.plan.card?.account.holderPersonId ?? null,
+        accountId: i.plan.card?.accountId ?? null,
         link: '/cartoes',
       };
     });
@@ -357,6 +366,7 @@ export class CalendarService {
             countsInTotal: !viaCard && !viaBenefit,
             paidWithBenefit: viaBenefit || undefined,
             personId: rule.responsiblePersonId ?? rule.account?.holderPersonId ?? null,
+            accountId: rule.accountId ?? null,
             link: '/recorrencias',
             expectedChargeId: charge && !paid && status !== 'CANCELLED' ? charge.id : undefined,
           };
@@ -477,6 +487,7 @@ export class CalendarService {
             currency: card.currency,
             countsInTotal: false,
             personId: card.holderPersonId,
+            accountId: card.id,
             link: '/beneficios',
           },
         ];

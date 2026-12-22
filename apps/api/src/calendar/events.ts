@@ -35,6 +35,8 @@ export interface CalendarEvent {
   /** Paid from a meal benefit card: not bank money to pay (ADR-0017). */
   paidWithBenefit?: boolean;
   personId: string | null;
+  /** Financial account or card the event belongs to, when its origin has one. Manual events and contracts have none. */
+  accountId?: string | null;
   /** Route of the web application that shows the origin. */
   link: string;
   manual?: { eventId: string; nominalDate: string; recurring: boolean; kind: string };

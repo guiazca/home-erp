@@ -30,6 +30,7 @@ export class CalendarQueryDto {
   @IsCivilDate() from!: string;
   @IsCivilDate() to!: string;
   @IsOptional() @IsUUID() personId?: string;
+  @IsOptional() @IsUUID() accountId?: string;
   @IsOptional() @IsIn(SOURCES) source?: Source;
   @IsOptional() @IsIn(STATUSES) status?: Status;
   @IsOptional() @IsCurrencyCode() currency?: string;
