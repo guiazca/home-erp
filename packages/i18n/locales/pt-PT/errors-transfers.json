@@ -18,5 +18,12 @@
   "TRANSFER_ANALYSIS_PARTIAL_NOTE": "Análise parcial: há mais de {{limit}} movimentos neste período ou nas datas à volta dele, e nem todos foram analisados. Podem faltar pares, e a ambiguidade pode não estar completa.",
   "TRANSFER_CROSS_CURRENCY_NOTE": "Pares entre moedas diferentes só são propostos quando existe uma taxa de relatório registada (ecrã Câmbio); a taxa efetiva fica a implícita no par.",
   "TRANSFER_PAIR_REASON": "Emparelhadas como transferência ({{debitId}} / {{creditId}})",
-  "TRANSFER_DESCRIPTION": "Transferência: {{description}}"
+  "TRANSFER_DESCRIPTION": "Transferência: {{description}}",
+  "TRANSFER_PAIR_NOT_FOUND": "Esta transferência não foi criada por emparelhamento, ou o emparelhamento não existe.",
+  "TRANSFER_ALREADY_UNPAIRED": "Este emparelhamento já foi desfeito.",
+  "TRANSFER_UNPAIR_NOT_SUPPORTED": "Só se desfaz um emparelhamento entre contas bancárias, sem fatura de cartão, parcela, conta a pagar, cobrança prevista ou estorno.",
+  "TRANSFER_UNPAIR_STATE_UNKNOWN": "Não é possível repor o estado anterior destes movimentos. Nada foi alterado.",
+  "TRANSFER_FEE_OUT_OF_RANGE": "A tarifa tem de ser maior do que zero e menor do que o montante debitado.",
+  "TRANSFER_FEE_AMOUNT_REQUIRED": "Indique o montante da tarifa, ou retire a categoria.",
+  "TRANSFER_FEE_NOT_ON_CARD_PAYMENT": "Um pagamento de fatura de cartão não tem tarifa."
 }

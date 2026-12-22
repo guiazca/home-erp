@@ -46,3 +46,15 @@ export async function carryImportedLines(
     });
   }
 }
+
+/** Ids of the imported lines that stand for this movement, as the pairing needs to remember them. */
+export async function importedRecordIdsOf(tx: Prisma.TransactionClient, householdId: string, transactionId: string): Promise<string[]> {
+  const records = await tx.importedRecord.findMany({
+    where: {
+      batch: { householdId },
+      OR: [{ transaction: { is: { id: transactionId } } }, { link: { is: { transactionId } } }],
+    },
+    select: { id: true },
+  });
+  return records.map((r) => r.id);
+}
