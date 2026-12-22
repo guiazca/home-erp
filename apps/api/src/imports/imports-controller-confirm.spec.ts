@@ -35,9 +35,7 @@ describe('ImportsController.confirm (#157)', () => {
     const imports = {
       assertBatchVisible: vi.fn(() => Promise.resolve()),
       startConfirm: vi.fn(() => Promise.resolve({ run })),
-      getConfirmation: vi.fn(() =>
-        Promise.resolve({ state: 'RUNNING', total: 10, done: 4, error: null, result: null }),
-      ),
+      getConfirmation: vi.fn(() => Promise.resolve({ state: 'RUNNING', total: 10, done: 4, error: null, result: null })),
     };
     const audit = { reauditAfterRefundChange: vi.fn(() => Promise.resolve()) };
     const controller = new ImportsController(imports as never, audit as never);
