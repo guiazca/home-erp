@@ -32,14 +32,18 @@ export function FormCard({
   dirty?: boolean;
   /** Extra actions after the submit and cancel buttons, for example a secondary action of the form. */
   actions?: ReactNode;
-  /** Opened by the person from a trigger: the focus moves to the title, so the keyboard follows the form. */
+  /** Opened by the person from a trigger: the focus moves to the title, and back to the trigger when the form closes. */
   focusOnMount?: boolean;
 }) {
   const { t } = useTranslation('common');
   const titleId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
+  // Closing the form removes its focused button: the focus goes back to the trigger that opened it.
   useEffect(() => {
-    if (focusOnMount) heading.current?.focus();
+    if (!focusOnMount) return;
+    const opener = document.activeElement as HTMLElement | null;
+    heading.current?.focus();
+    return () => opener?.focus?.();
   }, [focusOnMount]);
   return (
     <>
