@@ -288,14 +288,7 @@ export function TransactionsPage({ me }: { me: Me }) {
                     <td className="muted" data-label={t('table.date')}>{formatDate(tx.date, locale)}</td>
                     <td className="cell-text" data-label={t('table.description')}>
                       {tx.description}
-                      {tx.installment && (
-                        <>
-                          {' '}
-                          <Badge tone="info">
-                            {tx.installment.sequence}/{tx.installment.total}
-                          </Badge>
-                        </>
-                      )}
+                      {/* The «(n/m)» number is already in the description: no second badge (QA 1.2, D3). */}
                       {tx.merchant && <div className="small muted">{tx.merchant}</div>}
                     </td>
                     <td data-label={t('table.category')} className={tx.kind === 'EXPENSE' || tx.kind === 'INCOME' ? '' : 'muted'}>
