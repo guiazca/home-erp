@@ -205,7 +205,7 @@
   },
   {
     "file": "apps/api/src/cli/api-token.ts",
-    "line": 118,
+    "line": 124,
     "text": "Guarde este token agora: não volta a ser mostrado.\n",
     "reason": "Operador da CLI (texto de terminal). Fica fora do catálogo por decisão do dono (21/12/2026)."
   },
