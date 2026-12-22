@@ -10,7 +10,9 @@
     "status": "Estado",
     "currency": "Moeda",
     "allCurrencies": "Todas",
-    "all": "Todos"
+    "all": "Todos",
+    "account": "Conta ou cartão",
+    "allAccounts": "Todas"
   },
   "totals": {
     "label": "Por pagar no mês {{currency}}",

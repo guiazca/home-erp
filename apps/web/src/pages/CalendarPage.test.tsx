@@ -64,6 +64,28 @@ describe('CalendarPage', () => {
   });
 });
 
+describe('filtering by account or card', () => {
+  it('asks the server for the events of the chosen account or card', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-26T12:00:00Z'));
+    const accounts = [{ id: 'a1', name: 'Cartão Ficticio', currency: 'EUR', status: 'ACTIVE', kind: 'LIABILITY', type: 'CREDIT_CARD' }];
+    const calls = mockApi({
+      'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
+      'GET /calendar?from=2025-12-21&to=2027-01-25': { body: response },
+      'GET /calendar?from=2026-11-01&to=2026-11-30&accountId=a1': { body: { ...response, events: [] } },
+      'GET /calendar?from=2025-12-21&to=2027-01-25&accountId=a1': { body: { ...response, events: [] } },
+      'GET /people': { body: [] },
+      'GET /accounts': { body: accounts },
+    });
+    renderWithClient(<CalendarPage me={ME} />);
+
+    await screen.findByRole('option', { name: 'Cartão Ficticio' });
+    fireEvent.change(screen.getByLabelText('Conta ou cartão'), { target: { value: 'a1' } });
+
+    await waitFor(() => expect(calls.some((c) => c.path.includes('accountId=a1'))).toBe(true));
+  });
+});
+
 describe('removing a manual event (#281)', () => {
   const routesFor = (extra: Record<string, unknown>) => ({
     'GET /calendar?from=2026-11-01&to=2026-11-30': { body: response },
