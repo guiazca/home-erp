@@ -29,5 +29,11 @@
   "unconvertedNotice": "{{count}} movimento(s) sem taxa de câmbio válida ficaram de fora deste resumo: {{items}}. Este total não é completo.",
   "unconvertedItem": "{{currency}} — receitas {{income}}, despesas {{expenses}}",
   "conversionsIntro": "Conversões com taxas manuais ({{policy}}):",
-  "rateLine": "1 {{from}} = {{rate}} {{to}} (de {{date}}; fonte: {{source}}; {{movements}} movimento(s))"
+  "rateLine": "1 {{from}} = {{rate}} {{to}} (de {{date}}; fonte: {{source}}; {{movements}} movimento(s))",
+  "account": "Conta ou cartão",
+  "allAccounts": "Todas",
+  "category": "Categoria",
+  "allCategories": "Todas",
+  "currency": "Moeda",
+  "allCurrencies": "Todas"
 }

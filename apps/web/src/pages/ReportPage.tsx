@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api, type BalanceReport, type Me, type MonthlyReport } from '../lib/api';
+import { api, type Account, type BalanceReport, type Category, type Me, type MonthlyReport } from '../lib/api';
 import { CategoryTable } from './CategoryTable';
 import { personName, usePeople } from '../lib/people';
 import { Alert, ErrorAlert, Loading, SelectField, TextField, problemMessage } from '../ui';
@@ -18,26 +18,33 @@ export function ReportPage({ me }: { me: Me }) {
   const locale = me.household.locale;
   const [month, setMonth] = useState(currentMonth());
   const [person, setPerson] = useState('');
+  const [account, setAccount] = useState('');
+  const [category, setCategory] = useState('');
+  const [currency, setCurrency] = useState('');
 
-  // Vista de todos (também alimenta a lista de pessoas do seletor).
   const people = usePeople();
-  const everyone = useQuery<MonthlyReport>({
-    queryKey: ['report-monthly', month],
-    queryFn: () => api.get<MonthlyReport>(`/reports/monthly?month=${month}-15`),
+  const accounts = useQuery<Account[]>({ queryKey: ['accounts'], queryFn: () => api.get<Account[]>('/accounts') });
+  const categories = useQuery<Category[]>({ queryKey: ['categories'], queryFn: () => api.get<Category[]>('/categories/flat') });
+  // One request per combination of views; without views it is the consolidated report.
+  const views = new URLSearchParams({ month: `${month}-15` });
+  if (person) views.set('holderPersonId', person);
+  if (account) views.set('accountId', account);
+  if (category) views.set('categoryId', category);
+  if (currency) views.set('currency', currency);
+  const monthly = useQuery<MonthlyReport>({
+    queryKey: ['report-monthly', month, person, account, category, currency],
+    queryFn: () => api.get<MonthlyReport>(`/reports/monthly?${views.toString()}`),
   });
-  const filtered = useQuery<MonthlyReport>({
-    queryKey: ['report-monthly', month, person],
-    queryFn: () => api.get<MonthlyReport>(`/reports/monthly?month=${month}-15&holderPersonId=${person}`),
-    enabled: person !== '',
-  });
+  // Currencies offered: the ones the household's accounts use, the base currency included.
+  const currencies = [...new Set([me.household.baseCurrency, ...(accounts.data ?? []).map((a) => a.currency)])].sort();
   const balances = useQuery<BalanceReport>({
     queryKey: ['report-balances', month, person],
     queryFn: () => api.get<BalanceReport>(`/reports/balances?month=${month}-15${person ? `&holderPersonId=${person}` : ''}`),
   });
   const nameOf = (personId: string | null) => personName(people.data, personId, t('sharedAccount'));
-  const report = person ? filtered.data : everyone.data;
-  const isLoading = person ? filtered.isLoading : everyone.isLoading;
-  const isError = person ? filtered.isError : everyone.isError;
+  const report = monthly.data;
+  const isLoading = monthly.isLoading;
+  const isError = monthly.isError;
 
   const money = (value: string) => formatMoney(value, report?.baseCurrency ?? me.household.baseCurrency, locale);
   // Everyone of the household: someone with only income, or only unconverted
@@ -64,6 +71,30 @@ export function ReportPage({ me }: { me: Me }) {
             </SelectField>
             {people.isError && <Alert>{`${t('peopleError')} ${problemMessage(people.error) ?? ''}`.trim()}</Alert>}
           </div>
+          <SelectField label={t('account')} value={account} onChange={setAccount}>
+            <option value="">{t('allAccounts')}</option>
+            {(accounts.data ?? []).map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField label={t('category')} value={category} onChange={setCategory}>
+            <option value="">{t('allCategories')}</option>
+            {(categories.data ?? []).map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.path}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField label={t('currency')} value={currency} onChange={setCurrency}>
+            <option value="">{t('allCurrencies')}</option>
+            {currencies.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </SelectField>
         </div>
       </div>
 

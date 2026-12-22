@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useFocusErrorAlert } from '../lib/focus-error';
 import { translateError } from '../lib/idempotency';
 import { Button, UnsavedChangesGuard } from '../ui';
 
@@ -23,10 +25,14 @@ export function FormShell({
   dirty?: boolean;
 }) {
   const { t } = useTranslation('forms');
+  const formRef = useRef<HTMLFormElement>(null);
+  const message = error ? translateError({ status: error.status, detail: error.detail, title: error.title }) : null;
+  useFocusErrorAlert(formRef, message, pending);
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
       <form
+        ref={formRef}
         className="card formulario-card"
         onSubmit={(e) => {
           e.preventDefault();

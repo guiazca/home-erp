@@ -1,6 +1,7 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ErrorAlert } from '../feedback/messages';
+import { useFocusErrorAlert } from '../../lib/focus-error';
+import { ErrorAlert, problemMessage } from '../feedback/messages';
 import { Button } from '../primitives/Button';
 import { UnsavedChangesGuard } from './UnsavedChangesGuard';
 
@@ -34,10 +35,13 @@ export function FormCard({
 }) {
   const { t } = useTranslation('common');
   const titleId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  useFocusErrorAlert(formRef, problemMessage(error, { inlineFields }), !!pending);
   return (
     <>
       <UnsavedChangesGuard dirty={dirty} />
       <form
+        ref={formRef}
         className="card form-card"
 
         aria-labelledby={titleId}

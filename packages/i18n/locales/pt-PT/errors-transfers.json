@@ -25,5 +25,6 @@
   "TRANSFER_UNPAIR_STATE_UNKNOWN": "Não é possível repor o estado anterior destes movimentos. Nada foi alterado.",
   "TRANSFER_FEE_OUT_OF_RANGE": "A tarifa tem de ser maior do que zero e menor do que o montante debitado.",
   "TRANSFER_FEE_AMOUNT_REQUIRED": "Indique o montante da tarifa, ou retire a categoria.",
-  "TRANSFER_FEE_NOT_ON_CARD_PAYMENT": "Um pagamento de fatura de cartão não tem tarifa."
+  "TRANSFER_FEE_NOT_ON_CARD_PAYMENT": "Um pagamento de fatura de cartão não tem tarifa.",
+  "TRANSFER_CROSS_CURRENCY_RATE_OFF": "A taxa implícita deste par está fora da tolerância face à taxa de relatório registada para o dia. Confirme os montantes ou registe a taxa correta no ecrã Câmbio."
 }
