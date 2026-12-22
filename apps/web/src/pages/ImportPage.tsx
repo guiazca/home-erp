@@ -87,7 +87,8 @@ export function ImportPage({ me }: { me: Me }) {
   const [filename, setFilename] = useState('');
   const [content, setContent] = useState('');
   // The original bytes as they were read, sent instead of the text (IMP-021).
-  const [original, setOriginal] = useState<{ base64: string; encoding: StatementEncoding } | null>(null);
+  // A PDF is binary and has no text encoding; the server reads its text (issue #282).
+  const [original, setOriginal] = useState<{ base64: string; encoding?: StatementEncoding } | null>(null);
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState<ColumnMapping>(DEFAULT_MAPPING);
   const [amountMode, setAmountMode] = useState<'single' | 'split'>('split');
@@ -364,6 +365,17 @@ export function ImportPage({ me }: { me: Me }) {
         refuse(t('page.readAsText'));
         return;
       }
+      // A PDF is binary: it is sent as its bytes, and the server reads its text (issue #282).
+      if (new TextDecoder('latin1').decode(new Uint8Array(reader.result, 0, Math.min(5, reader.result.byteLength))) === '%PDF-') {
+        setContent('');
+        setOriginal({ base64: toBase64(reader.result) });
+        setFilename(file.name);
+        setHintedBank('PDF');
+        setMapping(DEFAULT_MAPPING);
+        setAmountMode('split');
+        setStep('detected');
+        return;
+      }
       const statement = readStatement(reader.result);
       if (statement === null) {
         refuse(UNREADABLE_STATEMENT);
@@ -371,7 +383,8 @@ export function ImportPage({ me }: { me: Me }) {
       }
       const text = statement.text;
       const kept = { base64: toBase64(reader.result), encoding: statement.encoding };
-      const bank = hintBrazilBank(text);
+      // OFX is read on the server; here it is only recognised by its header, as banks are.
+      const bank = hintBrazilBank(text) ?? (/^OFXHEADER:|<OFX>/m.test(text.slice(0, 8192)) ? 'OFX' : null);
       if (bank) {
         setContent(text);
         setOriginal(kept);
@@ -539,6 +552,7 @@ export function ImportPage({ me }: { me: Me }) {
           encoding={original?.encoding}
           pending={analyse.isPending}
           onSubmit={submitAnalysis}
+          brazilian={hintedBank !== 'OFX' && hintedBank !== 'PDF'}
         />
       )}
 
