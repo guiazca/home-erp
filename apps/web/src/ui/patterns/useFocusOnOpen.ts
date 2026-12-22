@@ -13,5 +13,5 @@ export function useFocusOnOpen(target: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     target.current?.focus();
     return () => opener?.focus?.();
-  }, []);
+  }, [opener, target]);
 }

@@ -76,11 +76,6 @@ const openPreview = async (createStatus = 201) => {
 };
 
 const categorySelect = (n: number) => screen.getByLabelText<HTMLSelectElement>(`Categoria da linha ${n}`);
-const optionNames = (n: number) => Array.from(categorySelect(n).options).map((o) => o.textContent);
-const openNewCategory = (n: number) => {
-  fireEvent.click(screen.getByLabelText(`Importar linha ${n}`));
-  fireEvent.change(categorySelect(n), { target: { value: '__nova__' } });
-};
 
 describe('import: the inline category form takes the focus (UI-013)', () => {
   it('moves the focus to the parent category field when «Criar nova categoria…» opens it', async () => {
