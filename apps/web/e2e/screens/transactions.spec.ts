@@ -340,3 +340,32 @@ test('a lista pagina quando há mais de cem movimentos', async ({ page }) => {
   await page.getByRole('button', { name: '← Primeira página' }).click();
   await expect(page.getByRole('button', { name: '← Primeira página' })).toHaveCount(0);
 });
+
+test('uma compra com cartão em moeda estrangeira regista o valor faturado e o valor original à parte', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  const categories = await page.request.get('/api/v1/categories/flat');
+  const expense = (await categories.json()).find((c: { type: string; parentId: string | null }) => c.type === 'EXPENSE' && c.parentId);
+  expect(expense).toBeTruthy();
+  const card = await page.request.post('/api/v1/cards', {
+    data: { name: 'Cartão EUR sintético', currency: 'EUR', closingDay: 20, dueDay: 28 },
+  });
+  expect(card.ok()).toBeTruthy();
+  const cardId = ((await card.json()) as { id: string }).id;
+
+  await page.goto('/transacoes');
+  await page.getByRole('button', { name: 'Despesa', exact: true }).click();
+  await page.getByLabel('Descrição', { exact: true }).fill('Compra sintética no Brasil');
+  await page.getByLabel(/^Valor/).fill('18,5');
+  await page.getByLabel('Categoria', { exact: true }).selectOption(expense.id);
+  await page.getByLabel('Pago com', { exact: true }).selectOption(`card:${cardId}`);
+  await page.getByLabel('Valor original', { exact: true }).fill('100,5');
+  await page.getByLabel('Moeda original', { exact: true }).fill('BRL');
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/transactions/expense') && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+  ]);
+
+  // A lista mostra o valor faturado na moeda do cartão; o original não entra nos montantes.
+  await expect(page.getByText('Compra sintética no Brasil', { exact: true })).toBeVisible();
+  await expect(page.getByText(/18,50\s*€/).first()).toBeVisible();
+});

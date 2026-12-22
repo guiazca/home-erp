@@ -28,6 +28,9 @@ export function ExpenseForm({
   const [source, setSource] = useState('');
   const [date, setDate] = useState(todayIso());
   const [merchantName, setMerchantName] = useState('');
+  // Compra em moeda estrangeira com cartão (issue #2, ADR-0047): só informativa.
+  const [originalAmount, setOriginalAmount] = useState('');
+  const [originalCurrency, setOriginalCurrency] = useState('');
   const [idempotencyKey] = useState(() => generateIdempotencyKey());
   const [errorStatus, setErrorStatus] = useState<'idle' | 'pending' | 'error' | 'uncertain'>('idle');
 
@@ -36,9 +39,13 @@ export function ExpenseForm({
     ? cards.find((c) => c.id === source.slice(5))?.currency
     : accounts.find((a) => a.id === source)?.currency;
 
+  const isCard = source.startsWith('card:');
+  const originalCode = originalCurrency.trim().toUpperCase();
+  // Só informativo: o servidor recusa a moeda igual à do cartão e um valor sem moeda (ou o contrário).
+  const originalRule = amountRule(originalCode.length === 3 ? originalCode : 'EUR');
+
   const mutation = useMutation({
     mutationFn: () => {
-      const isCard = source.startsWith('card:');
       return api.post('/transactions/expense', {
         ...(isCard ? { cardId: source.slice(5) } : { accountId: source }),
         categoryId,
@@ -48,6 +55,8 @@ export function ExpenseForm({
         description,
         merchantName: merchantName || undefined,
         idempotencyKey,
+        ...(isCard && originalAmount.trim() !== '' ? { originalAmount: toApiDecimal(originalAmount, originalRule) } : {}),
+        ...(isCard && originalCode !== '' ? { originalCurrency: originalCode } : {}),
       });
     },
     onSuccess: () => {
@@ -63,7 +72,14 @@ export function ExpenseForm({
     },
   });
 
-  const dirty = amount !== '' || description !== '' || categoryId !== '' || source !== '' || merchantName !== '';
+  const dirty =
+    amount !== '' ||
+    description !== '' ||
+    categoryId !== '' ||
+    source !== '' ||
+    merchantName !== '' ||
+    originalAmount !== '' ||
+    originalCurrency !== '';
   return (
     <FormShell
       title={t('expense.title')}
@@ -136,6 +152,35 @@ export function ExpenseForm({
           <input id="e-merchant" value={merchantName} onChange={(e) => setMerchantName(e.target.value)} placeholder={t('optional')} />
         </div>
       </div>
+      {isCard && (
+        <div className="form-row">
+          <div className="field">
+            <label htmlFor="e-orig-currency">{t('expense.originalCurrency')}</label>
+            <input
+              id="e-orig-currency"
+              value={originalCurrency}
+              onChange={(e) => setOriginalCurrency(e.target.value)}
+              maxLength={3}
+              placeholder="BRL"
+              aria-describedby="e-orig-hint"
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="e-orig-amount">{t('expense.originalAmount')}</label>
+            <DecimalInput
+              id="e-orig-amount"
+              value={originalAmount}
+              onChange={setOriginalAmount}
+              rule={originalRule}
+              placeholder="0,00"
+              aria-describedby="e-orig-hint"
+            />
+          </div>
+          <p id="e-orig-hint" className="small muted">
+            {t('expense.originalHint')}
+          </p>
+        </div>
+      )}
     </FormShell>
   );
 }

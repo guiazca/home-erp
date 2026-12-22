@@ -129,6 +129,57 @@ describe('despesa', () => {
     });
     expect(body).not.toHaveProperty('accountId');
     expect(String(body.idempotencyKey)).toMatch(/^key-/);
+    expect(body).not.toHaveProperty('originalAmount');
+    expect(body).not.toHaveProperty('originalCurrency');
+  });
+
+  it('a compra em moeda estrangeira só se oferece com um cartão como origem', async () => {
+    mockApi(base);
+    renderPage();
+    await openForm('Despesa');
+
+    expect(screen.queryByLabelText('Valor original')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Pago com'), { target: { value: 'a-bank' } });
+    expect(screen.queryByLabelText('Valor original')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Pago com'), { target: { value: 'card:card1' } });
+    expect(screen.getByLabelText('Valor original')).toBeTruthy();
+    expect(screen.getByLabelText('Moeda original')).toBeTruthy();
+  });
+
+  it('a compra em moeda estrangeira envia o valor faturado na moeda do cartão e o valor original à parte', async () => {
+    const calls = mockApi({ ...base, 'POST /transactions/expense': { status: 201, body: {} } });
+    renderPage();
+    await openForm('Despesa');
+
+    fireEvent.change(screen.getByLabelText('Descrição'), { target: { value: 'Compra no Brasil fictícia' } });
+    fireEvent.change(screen.getByLabelText(/Valor/), { target: { value: '18,5' } });
+    fireEvent.change(screen.getByLabelText('Categoria'), { target: { value: 'exp-groc' } });
+    fireEvent.change(screen.getByLabelText('Pago com'), { target: { value: 'card:card1' } });
+    fireEvent.change(screen.getByLabelText('Valor original'), { target: { value: '100,5' } });
+    fireEvent.change(screen.getByLabelText('Moeda original'), { target: { value: 'brl' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true));
+    const body = calls.find((c) => c.method === 'POST')?.body as Record<string, unknown>;
+    expect(body).toMatchObject({
+      cardId: 'card1',
+      amount: '18.5',
+      currency: 'EUR',
+      originalAmount: '100.5',
+      originalCurrency: 'BRL',
+    });
+  });
+
+  it('a moeda original escrita em minúsculas segue em maiúsculas e o valor original usa as casas da sua moeda', async () => {
+    mockApi(base);
+    renderPage();
+    await openForm('Despesa');
+
+    fireEvent.change(screen.getByLabelText('Pago com'), { target: { value: 'card:card1' } });
+    fireEvent.change(screen.getByLabelText('Moeda original'), { target: { value: 'jpy' } });
+    fireEvent.change(screen.getByLabelText('Valor original'), { target: { value: '1,5' } });
+    // JPY não tem casas decimais: a vírgula é recusada, nunca arredondada.
+    expect(screen.getByLabelText('Valor original').getAttribute('aria-invalid')).toBe('true');
   });
 
   it('a etiqueta do valor segue a moeda da conta escolhida, nunca a moeda base por omissão', async () => {
