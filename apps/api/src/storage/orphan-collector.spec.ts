@@ -20,8 +20,9 @@ function fakeStorage(files: Record<string, StoredBlobInfo[]>) {
   return { storage, deleted, remove };
 }
 
-function fakePrisma(households: Record<string, string[]>, households_: string[]) {
+function fakePrisma(households: Record<string, string[]>, households_: string[], audit = fakeAudit()) {
   return {
+    auditEvent: audit.auditEvent,
     household: { findMany: vi.fn(() => Promise.resolve(households_.map((id) => ({ id })))) },
     fileObject: {
       findMany: vi.fn(({ where }: { where: { householdId: string } }) =>
@@ -30,6 +31,81 @@ function fakePrisma(households: Record<string, string[]>, households_: string[])
     },
   };
 }
+
+/** Records what was written, and in what order relative to the deletes. */
+function fakeAudit(fail = false) {
+  const rows: Array<{ householdId: string; actorType: string; action: string; entityType: string; entityId: string; reason: string }> = [];
+  const auditEvent = {
+    create: vi.fn(({ data }: { data: (typeof rows)[number] }) =>
+      fail ? Promise.reject(new Error("db down")) : (rows.push(data), Promise.resolve(data)),
+    ),
+  };
+  return { auditEvent, rows };
+}
+
+describe("OrphanCollector audit (#284)", () => {
+  it("writes one audit event per removed orphan, with no content, before deleting it", async () => {
+    const h = randomUUID();
+    const orphan = randomUUID();
+    const order: string[] = [];
+    const audit = fakeAudit();
+    audit.auditEvent.create.mockImplementation(({ data }: { data: (typeof audit.rows)[number] }) => {
+      order.push("audit");
+      audit.rows.push(data);
+      return Promise.resolve(data);
+    });
+    const { storage, remove } = fakeStorage({ [h]: [{ key: orphan, modifiedAt: OLD }] });
+    remove.mockImplementation(() => {
+      order.push("delete");
+      return Promise.resolve();
+    });
+    const prisma = fakePrisma({ [h]: [] }, [h], audit);
+    const collector = new OrphanCollector(prisma, storage, () => NOW, DAY);
+
+    const report = await collector.run();
+
+    expect(order).toEqual(["audit", "delete"]);
+    expect(audit.rows).toEqual([
+      expect.objectContaining({
+        householdId: h,
+        actorType: "SYSTEM",
+        action: "storage.orphan_removed",
+        entityType: "StoredBlob",
+        entityId: orphan,
+      }),
+    ]);
+    expect(JSON.stringify(audit.rows)).not.toMatch(/fatura|contrato|pdf/i);
+    expect(report).toEqual({ scanned: 1, deleted: 1, failed: 0 });
+  });
+
+  it("never deletes an orphan whose audit event could not be written", async () => {
+    const h = randomUUID();
+    const orphan = randomUUID();
+    const { storage, remove } = fakeStorage({ [h]: [{ key: orphan, modifiedAt: OLD }] });
+    const prisma = fakePrisma({ [h]: [] }, [h], fakeAudit(true));
+    const collector = new OrphanCollector(prisma, storage, () => NOW, DAY);
+
+    const report = await collector.run();
+
+    expect(remove).not.toHaveBeenCalled();
+    expect(report).toEqual({ scanned: 1, deleted: 0, failed: 1 });
+  });
+
+  it("keeps the audit event when the delete fails, so the next run audits it again", async () => {
+    const h = randomUUID();
+    const orphan = randomUUID();
+    const audit = fakeAudit();
+    const { storage, remove } = fakeStorage({ [h]: [{ key: orphan, modifiedAt: OLD }] });
+    remove.mockImplementationOnce(() => Promise.reject(new Error("disk busy")));
+    const prisma = fakePrisma({ [h]: [] }, [h], audit);
+    const collector = new OrphanCollector(prisma, storage, () => NOW, DAY);
+
+    const report = await collector.run();
+
+    expect(audit.rows).toHaveLength(1);
+    expect(report).toEqual({ scanned: 1, deleted: 0, failed: 1 });
+  });
+});
 
 describe("OrphanCollector (#132)", () => {
   it("deletes only the orphans of each household, using that household's references", async () => {

@@ -178,5 +178,17 @@
     "missingDeclaration": "Falta a declaração de outro movimento na linha {{lines}}.",
     "importCount": "Importar {{count}} linha(s)",
     "notSentNoKind": "Não importada: não disse se é um carregamento ou um estorno."
+  },
+  "topUpSources": {
+    "title": "Origem dos carregamentos",
+    "hint": "Transferências do banco que podem ter financiado um carregamento. Confirme só a que corresponde.",
+    "topUp": "Carregamento de {{amount}} em {{date}}",
+    "bank": "Transferência de {{date}}: {{description}}",
+    "sameLoad": "A transferência já carregou este cartão. Confirmar não remove o carregamento: se ele estiver duplicado, anule-o no histórico.",
+    "possibleSource": "Saída do banco com o mesmo valor. Confirme se foi a origem deste carregamento.",
+    "confirm": "Confirmar origem",
+    "reject": "Rejeitar",
+    "confirmed": "Confirmada",
+    "rejected": "Rejeitada"
   }
 }

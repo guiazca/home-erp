@@ -3,6 +3,7 @@ import { IsCivilDate, IsCurrencyCode, IsOptionalNotNull } from '../shared/valida
 import { Body, Controller, Get, Logger, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
 import {
+  IsIn,
   IsInt,
   IsObject,
   IsOptional,
@@ -42,6 +43,12 @@ export class UpdateBenefitCardDto {
   @IsOptionalNotNull() @Matches(SIGNED_MONEY) openingBalance?: string;
   @IsOptional() @ValidateIf(notNull) @Matches(MONEY) expectedTopUpAmount?: string | null;
   @IsOptional() @ValidateIf(notNull) @IsInt() @Min(1) @Max(31) expectedTopUpDay?: number | null;
+}
+
+export class TopUpLinkDto {
+  @IsUUID() topUpId!: string;
+  @IsUUID() bankTransactionId!: string;
+  @IsIn(['CONFIRMED', 'REJECTED']) decision!: 'CONFIRMED' | 'REJECTED';
 }
 
 export class CreateBenefitCardDto {
@@ -147,8 +154,25 @@ export class BenefitCardsController {
 
   /** Read-only suggestions linking top-ups to bank movements (issue #288). Never writes. */
   @Get(':id/top-up-matches')
-  topUpMatches(@HouseholdId() householdId: string, @Param('id', ParseUUIDPipe) id: string) {
-    return this.cards.topUpMatches(householdId, id);
+  async topUpMatches(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    await this.cards.assertVisibleCard(householdId, id, auth);
+    return this.cards.topUpMatches(householdId, id, auth);
+  }
+
+  /** A person confirms or rejects a suggested bank source for a top-up (issue #288). */
+  @Post(':id/top-up-links')
+  async decideTopUpLink(
+    @HouseholdId() householdId: string,
+    @Auth() auth: AuthenticatedContext,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: TopUpLinkDto,
+  ) {
+    await this.cards.assertVisibleCard(householdId, id, auth);
+    return this.cards.decideTopUpLink(householdId, id, dto, auth);
   }
 
   @Post(':id/top-ups')

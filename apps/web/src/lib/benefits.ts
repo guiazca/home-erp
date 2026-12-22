@@ -52,6 +52,22 @@ export interface BenefitMovement {
   otherPayments: Array<{ accountName: string; amount: string }>;
 }
 
+/** A bank movement that could be the source of a top-up (issue #288). Only a suggestion. */
+export interface TopUpSuggestion {
+  transactionId: string;
+  kind: 'SAME_LOAD_AS_TRANSFER' | 'POSSIBLE_BANK_SOURCE';
+  daysApart: number;
+  date: string | null;
+  description: string | null;
+  decision: 'CONFIRMED' | 'REJECTED' | null;
+}
+
+export interface TopUpMatchesData {
+  cardId: string;
+  currency: string;
+  matches: Array<{ topUpId: string; suggestions: TopUpSuggestion[] }>;
+}
+
 /**
  * Idempotency key for one filled-in form: a double click or a retry after a
  * network error cannot record the movement twice. `getRandomValues` (unlike

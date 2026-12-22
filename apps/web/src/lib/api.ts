@@ -388,6 +388,26 @@ export interface InboxItem {
     deltaPercent: string | null;
     detail: unknown;
   } | null;
+  /** Fornecedor, contrato, período, montantes e documentos de origem (issue #286). Nulo sem divergência. */
+  context: InboxContext | null;
+  /** Divergências do mesmo contrato e do mesmo tipo: uma pergunta para o grupo. Calculado no servidor. */
+  group: { key: string; size: number } | null;
+}
+
+export interface InboxContext {
+  provider: { id: string; name: string } | null;
+  contract: { id: string; name: string } | null;
+  period: { start: string; end: string } | null;
+  amounts: {
+    currency: string | null;
+    expected: string | null;
+    billed: string | null;
+    debited: string | null;
+    difference: string | null;
+  };
+  documents: Array<{ id: string; label: string; source: 'BILL' | 'TRANSACTION'; sourceId: string }>;
+  bill: { id: string } | null;
+  transaction: { id: string } | null;
 }
 
 export interface InboxCounts {

@@ -14,6 +14,7 @@ import { textOrCode } from '../http/error-catalog';
 import { releaseCharge } from '../recurring/charge-alerts';
 import { revokeStaleAdjustments } from '../contracts/bill-settlement';
 import { releaseLinksForCancellation } from '../refunds/refund-guards';
+import { snapshotOf } from './transaction-snapshot';
 import { firstMatchingRule, matchesRule, proposePattern } from '../categorization/rule-matcher';
 import { formatIso, installmentCycles } from '../shared/dates';
 import { add, negate, splitIntoInstallments, subtract, toMoneyString, minorUnits, toDecimal, moneyText } from '../shared/money';
@@ -1270,18 +1271,7 @@ export class TransactionsService {
         id: newId(),
         transactionId: id,
         revision: revisionCount + 1,
-        previousState: JSON.parse(
-          JSON.stringify({
-            status: existing.status,
-            description: existing.description,
-            postings: existing.postings.map((p) => ({
-              accountId: p.accountId,
-              categoryId: p.categoryId,
-              amount: p.amount.toString(),
-              currency: p.currency,
-            })),
-          }),
-        ) as Prisma.InputJsonValue,
+        previousState: snapshotOf(existing),
         reason,
         actorType: 'HUMAN',
         actorId,
