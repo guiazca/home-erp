@@ -6,7 +6,7 @@ import { AuthService } from '../../src/auth/auth.service';
 import { CredentialThrottle } from '../../src/auth/credential-throttle';
 import { InvitesService } from '../../src/auth/invites.service';
 import { InstanceService } from '../../src/instance/instance.service';
-import { issueApiToken, revokeApiTokens, MAX_API_TOKEN_DAYS } from '../../src/cli/api-token';
+import { issueApiToken, revokeApiTokens, runApiTokenCommand, MAX_API_TOKEN_DAYS } from '../../src/cli/api-token';
 import { hashToken } from '../../src/auth/auth.service';
 import { newId } from '../../src/shared/id';
 
@@ -123,5 +123,62 @@ describe('API read-only credential (ADR-0034)', () => {
     for (const days of [0, MAX_API_TOKEN_DAYS + 1, 1.5]) {
       await expect(await refusalOf(issueApiToken(prisma, active.email, days))).toContain('prazo');
     }
+  });
+});
+
+describe('linha de comandos da credencial (ADR-0034)', () => {
+  function capture() {
+    const out: string[] = [];
+    const err: string[] = [];
+    return { io: { out: (t: string) => out.push(t), err: (t: string) => err.push(t) }, out, err };
+  }
+
+  it('answers the usage message with exit code 2 for an unknown or incomplete command', async () => {
+    const c = capture();
+    expect(await runApiTokenCommand(prisma, ['fazer-nada'], c.io)).toBe(2);
+    expect(await runApiTokenCommand(prisma, ['issue'], c.io)).toBe(2);
+    expect(c.err.join('')).toContain('Uso: api-token.js');
+  });
+
+  it('prints the token once on stdout, with a 30-day default, and a warning on stderr', async () => {
+    const h = await makeHousehold(prisma, 'CliIssue');
+    const user = await makeUser(h.householdId, 'cli-issue');
+    const c = capture();
+    expect(await runApiTokenCommand(prisma, ['issue', user.email], c.io)).toBe(0);
+    const token = c.out.join('').trim();
+    expect(token.length).toBeGreaterThan(20);
+    expect(c.err.join('')).toContain('não volta a ser mostrado');
+    const context = await auth.validateSession(token);
+    expect(context).toMatchObject({ householdId: h.householdId, apiReadOnly: true });
+    const stored = await prisma.session.findFirstOrThrow({ where: { userId: user.userId, apiReadOnly: true } });
+    const days = (stored.expiresAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000);
+    expect(days).toBeGreaterThan(29);
+    expect(days).toBeLessThan(31);
+  });
+
+  it('refuses --inbox for a household role that cannot write, with exit code 1 and nothing issued', async () => {
+    const h = await makeHousehold(prisma, 'CliViewer');
+    const user = newId();
+    await prisma.user.create({
+      data: { id: user, email: `api-token-viewer-${user.slice(-8)}@example.test`, passwordHash: 'x', displayName: 'Sintético leitor', isActive: true },
+    });
+    await prisma.householdMembership.create({ data: { id: newId(), householdId: h.householdId, userId: user, role: 'VIEWER' } });
+    const email = (await prisma.user.findUniqueOrThrow({ where: { id: user } })).email;
+    const c = capture();
+    expect(await runApiTokenCommand(prisma, ['issue', email, '7', '--inbox'], c.io)).toBe(1);
+    expect(c.err.join('')).toContain('papel com escrita');
+    expect(await prisma.session.count({ where: { userId: user, apiReadOnly: true } })).toBe(0);
+  });
+
+  it('revokes the credentials of an account and reports how many, then reports an unknown email as an error', async () => {
+    const h = await makeHousehold(prisma, 'CliRevoke');
+    const user = await makeUser(h.householdId, 'cli-revoke');
+    await issueApiToken(prisma, user.email, 7);
+    const c = capture();
+    expect(await runApiTokenCommand(prisma, ['revoke', user.email], c.io)).toBe(0);
+    expect(c.out.join('')).toContain('Credenciais revogadas: 1.');
+
+    expect(await runApiTokenCommand(prisma, ['revoke', 'ninguem-aqui@example.test'], c.io)).toBe(1);
+    expect(c.err.join('')).toContain('Não há nenhuma conta com esse email');
   });
 });
