@@ -41,6 +41,7 @@
     "outstanding": "Em aberto",
     "status": "Estado",
     "creditApplied": "Saldo a favor usado: {{amount}}",
+    "totalDebt": "Dívida total: {{amount}}",
     "overdue_one": "Vencido: {{amount}} ({{count}} fatura)",
     "overdue_other": "Vencido: {{amount}} ({{count}} faturas)"
   }

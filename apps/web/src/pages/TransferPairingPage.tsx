@@ -53,6 +53,7 @@ export function TransferPairingPage({ me }: { me: Me }) {
         'cards',
         'statements',
         'calendar',
+        'budget',
       ]) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }

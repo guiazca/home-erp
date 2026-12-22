@@ -93,7 +93,7 @@ export function CardPaymentForm({
         idempotencyKey,
       }),
     onSuccess: () => {
-      for (const key of ['statements', 'cards', 'accounts', 'dashboard', 'transactions', 'calendar', 'report-balances']) {
+      for (const key of ['statements', 'cards', 'accounts', 'dashboard', 'transactions', 'calendar', 'report-balances', 'budget']) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
       onDone();

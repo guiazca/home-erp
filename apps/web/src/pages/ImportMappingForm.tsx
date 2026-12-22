@@ -16,6 +16,8 @@ type MappingFormProps = {
   onAmountModeChange: (mode: AmountMode) => void;
   encoding: StatementEncoding | undefined;
   pending: boolean;
+  /** Why the analysis cannot be sent yet (no account chosen), or null. */
+  accountMissing: string | null;
   onSubmit: () => void;
 };
 
@@ -30,6 +32,7 @@ export function ImportMappingForm({
   onAmountModeChange,
   encoding,
   pending,
+  accountMissing,
   onSubmit,
 }: MappingFormProps) {
   const { t } = useTranslation("imports");
@@ -249,7 +252,8 @@ export function ImportMappingForm({
           {t("encodingWarning")}
         </Alert>
       )}
-      <button type="submit" disabled={pending}>
+      {accountMissing && <Alert tone="warning">{accountMissing}</Alert>}
+      <button type="submit" disabled={pending || accountMissing !== null}>
         {pending ? t("analysing") : t("analyse")}
       </button>
     </form>

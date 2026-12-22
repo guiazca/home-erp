@@ -67,6 +67,7 @@
   },
   "page": {
     "title": "Importar extrato",
+    "accountRequired": "Escolha a conta do extrato.",
     "nothingSaved": "Nada é gravado antes de confirmar.",
     "restart": "Recomeçar",
     "readOnly": "Só pode consultar as importações anteriores.",

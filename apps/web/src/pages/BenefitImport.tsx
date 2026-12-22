@@ -129,7 +129,7 @@ export function BenefitImport({ me, card, movements, onClose }: { me: Me; card: 
         }
         return next;
       });
-      for (const key of ['benefit-cards', 'benefit-movements', 'benefit-report', 'dashboard', 'transactions', 'accounts', 'calendar']) {
+      for (const key of ['benefit-cards', 'benefit-movements', 'benefit-report', 'dashboard', 'transactions', 'accounts', 'calendar', 'budget']) {
         void queryClient.invalidateQueries({ queryKey: [key] });
       }
     },

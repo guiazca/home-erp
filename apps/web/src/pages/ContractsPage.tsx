@@ -31,7 +31,7 @@ import type { ContractDraft, LockPreset } from './contract-draft';
 function useRefresh() {
   const queryClient = useQueryClient();
   return () => {
-    for (const key of ['contracts', 'providers', 'contract-bills', 'contract-audit', 'contract-history', 'inbox', 'inbox-counts']) {
+    for (const key of ['contracts', 'providers', 'contract-bills', 'contract-audit', 'contract-history', 'inbox', 'inbox-counts', 'budget']) {
       void queryClient.invalidateQueries({ queryKey: [key] });
     }
   };

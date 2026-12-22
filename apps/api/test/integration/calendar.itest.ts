@@ -180,6 +180,24 @@ describe('manual events', () => {
     expect(await years()).toEqual([['2027-06-30', 'PAID']]);
   });
 
+  it('editing the date of a one-off event moves it without duplicating it, across the year end and into a short month', async () => {
+    const S = await setup('CAL-EDIT');
+    const { id } = await calendar.createManual(S.householdId, { title: 'IRS', kind: 'TAX', startDate: day('2026-12-31'), amount: '250.00', currency: 'EUR' });
+    const mine = (from: string, to: string) =>
+      read(S.householdId, from, to).then((r) => r.events.filter((e) => e.manual?.eventId === id));
+
+    await calendar.updateManual(S.householdId, id, { startDate: day('2027-01-01') });
+    expect(await mine('2026-12-01', '2026-12-31')).toEqual([]);
+    expect(await mine('2027-01-01', '2027-01-31')).toEqual([
+      expect.objectContaining({ date: '2027-01-01', status: 'FORECAST', currency: 'EUR', countsInTotal: true }),
+    ]);
+
+    await calendar.updateManual(S.householdId, id, { startDate: day('2027-02-28') });
+    expect((await mine('2027-01-01', '2027-02-28')).map((e) => e.date)).toEqual(['2027-02-28']);
+    expect(await prisma.calendarEvent.count({ where: { householdId: S.householdId } })).toBe(1);
+    expect(await prisma.transaction.count({ where: { householdId: S.householdId } })).toBe(0);
+  });
+
   it('an occurrence moved into the window from outside it is still shown, once', async () => {
     const S = await setup('CAL-MOVE');
     const { id } = await calendar.createManual(S.householdId, { title: 'Seguro', startDate: day('2027-03-01') });
