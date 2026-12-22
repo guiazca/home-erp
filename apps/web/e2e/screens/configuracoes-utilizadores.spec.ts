@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 
 // Screen test: Configurações → Utilizadores (UsersSettingsPage).

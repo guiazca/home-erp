@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './coverage.fixture';
 
 // Screen test: password recovery (ResetPasswordPage), opened from `/#recuperar=<token>`.
 // The API is stubbed with page.route: the token is only ever a synthetic string.

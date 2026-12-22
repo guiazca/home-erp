@@ -85,3 +85,6 @@ temp/
 
 # Build estático do Storybook (local, nunca publicado)
 /apps/web/storybook-static/
+
+# Cobertura do E2E de ecrãs (ficheiros brutos e resumo gerados)
+apps/web/coverage-e2e/

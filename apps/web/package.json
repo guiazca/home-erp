@@ -36,6 +36,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.7.0",
     "@vitest/coverage-v8": "4.1.12",
+    "ast-v8-to-istanbul": "1.1.1",
     "jsdom": "^31.3.0",
     "storybook": "11.0.7",
     "typescript": "^5.9.3",

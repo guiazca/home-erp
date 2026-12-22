@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs, registerAccount } from './auth.helper';
 import { goToScreen } from './navigation.helper';
@@ -227,4 +228,35 @@ test.describe('tabela e correções', () => {
     await expect(page.getByLabel('Fonte', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Registar taxa', exact: true })).toHaveCount(0);
   });
+});
+
+test('«Carregar mais» traz a página seguinte quando há mais de 50 taxas', async ({ page }) => {
+  await loginAs(page, ACCOUNT);
+  // 51 rates on 51 different days: the first page holds 50, the oldest rate is on the second.
+  const dayOffset = (days: number) => {
+    const date = new Date();
+    date.setUTCDate(date.getUTCDate() - days);
+    return date.toISOString().slice(0, 10);
+  };
+  for (let i = 0; i < 51; i += 1) {
+    await seedRate(page, { rate: '0.165', referenceDate: dayOffset(i), source: `Fonte paginada ${i}` });
+  }
+
+  // Earlier tests of this file may have left rates too: the total is read from the server.
+  const total = ((await (await page.request.get('/api/v1/exchange-rates?limit=200')).json()) as { items: unknown[] }).items.length;
+  expect(total).toBeGreaterThan(50);
+
+  await goToScreen(page, 'Câmbio');
+  const rows = page.getByRole('table').first().locator('tbody tr');
+  const more = page.getByRole('button', { name: 'Carregar mais', exact: true });
+  await expect(rows).toHaveCount(50);
+  await expect(page.getByRole('cell', { name: 'Fonte paginada 50', exact: true })).toHaveCount(0);
+
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/v1/exchange-rates?cursor=') && r.ok()),
+    more.click(),
+  ]);
+  await expect(rows).toHaveCount(total);
+  await expect(page.getByRole('cell', { name: 'Fonte paginada 50', exact: true })).toBeVisible();
+  await expect(more).toHaveCount(0);
 });

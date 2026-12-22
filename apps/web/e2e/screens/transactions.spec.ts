@@ -1,11 +1,16 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './coverage.fixture';
 import { resetDevelopmentDatabase } from './reset-database';
 import { loginAs } from './auth.helper';
+import { createAccount, findCategoryId, recordExpense } from './seed.helper';
 
-// Screen test: Transações (TransactionsPage), list section only.
+// Screen test: Transações (TransactionsPage).
 // Starts from an empty development database. The first user is created through
 // the app's own registration and is the household owner, so write buttons are shown.
-// Synthetic data only. Forms, cancellation and pagination are not covered here.
+// Synthetic data only. Covers the list, the search and kind filter, the export panel, the expense,
+// income and transfer forms (with their save, conflict and network-failure paths), the category change
+// with its rule proposal, cancellation and pagination. The installment form is covered by the cards screen.
+
 
 test.use({ baseURL: process.env.APP_URL ?? `http://127.0.0.1:${process.env.WEB_PORT ?? 5173}` });
 test.describe.configure({ mode: 'serial' });
@@ -103,6 +108,168 @@ test('uma falha ao carregar a lista é dita, não mostra «sem transações»', 
   await page.goto('/transacoes');
   await expect(page.getByRole('alert').filter({ hasText: 'Falha fictícia do servidor.' })).toBeVisible();
   await expect(page.getByText('Sem transações.', { exact: true })).toHaveCount(0);
+});
+
+/** Opens the expense form from the page buttons and waits for it to show. */
+async function openExpenseForm(page: Page) {
+  await page.goto('/transacoes');
+  await page.getByRole('button', { name: 'Despesa', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Nova despesa', exact: true })).toBeVisible();
+}
+
+/** The first expense category of the household that is not the given one. */
+async function anotherExpenseCategory(page: Page, notThisId: string): Promise<string> {
+  const categories = await page.request.get('/api/v1/categories/flat');
+  const found = ((await categories.json()) as { id: string; type: string; parentId: string | null }[]).find(
+    (c) => c.type === 'EXPENSE' && c.parentId && c.id !== notThisId,
+  );
+  expect(found).toBeTruthy();
+  return found!.id;
+}
+
+test('a despesa registada no formulário aparece na lista com o valor, a conta e a categoria', async ({ page }) => {
+  await registerAndLogin(page);
+  const accountId = await createAccount(page, 'Conta à vista sintética');
+  const groceries = await findCategoryId(page, 'Supermercado');
+
+  await openExpenseForm(page);
+  await page.getByLabel('Valor', { exact: true }).fill('12,50');
+  await page.getByLabel('Descrição', { exact: true }).fill('Compra sintética no formulário');
+  await page.getByLabel('Categoria', { exact: true }).selectOption(groceries);
+  await page.getByLabel('Pago com', { exact: true }).selectOption(accountId);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/transactions/expense') && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+  ]);
+
+  await expect(page.getByRole('heading', { level: 2, name: 'Nova despesa', exact: true })).toHaveCount(0);
+  const row = page.getByRole('row').filter({ hasText: 'Compra sintética no formulário' });
+  await expect(row).toContainText('Conta à vista sintética');
+  await expect(row).toContainText(/−\s*12,50\s*€/);
+  await expect(row.getByRole('combobox')).toHaveValue(groceries);
+});
+
+test('a receita registada no formulário entra na conta escolhida, com sinal positivo', async ({ page }) => {
+  await registerAndLogin(page);
+  const accountId = await createAccount(page, 'Conta de receitas sintética');
+  const salary = await findCategoryId(page, 'Salário');
+
+  await page.goto('/transacoes');
+  await page.getByRole('button', { name: 'Receita', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Nova receita', exact: true })).toBeVisible();
+  await page.getByLabel('Valor', { exact: true }).fill('1000,00');
+  await page.getByLabel('Descrição', { exact: true }).fill('Receita sintética no formulário');
+  await page.getByLabel('Categoria', { exact: true }).selectOption(salary);
+  await page.getByLabel('Conta', { exact: true }).selectOption(accountId);
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/transactions/income') && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+  ]);
+
+  await expect(page.getByRole('heading', { level: 2, name: 'Nova receita', exact: true })).toHaveCount(0);
+  const row = page.getByRole('row').filter({ hasText: 'Receita sintética no formulário' });
+  await expect(row).toContainText('Conta de receitas sintética');
+  await expect(row).toContainText(/\+\s*1[\s  ]000,00\s*€/);
+});
+
+test('uma transferência entre contas próprias aparece como transferência, sem ser receita nem despesa', async ({ page }) => {
+  await registerAndLogin(page);
+  const from = await createAccount(page, 'Conta origem sintética');
+  const to = await createAccount(page, 'Conta destino sintética');
+
+  await page.goto('/transacoes');
+  await page.getByRole('button', { name: 'Transferência', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Transferência entre contas', exact: true })).toBeVisible();
+  await expect(page.getByText('Uma transferência entre contas próprias não é receita nem despesa.', { exact: true })).toBeVisible();
+  await page.getByLabel('De', { exact: true }).selectOption(from);
+  await page.getByLabel('Para', { exact: true }).selectOption(to);
+  await page.getByLabel('Valor enviado (EUR)', { exact: true }).fill('100,00');
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/transactions/transfer') && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('button', { name: 'Guardar', exact: true }).click(),
+  ]);
+
+  await expect(page.getByRole('heading', { level: 2, name: 'Transferência entre contas', exact: true })).toHaveCount(0);
+  const row = page.getByRole('row').filter({ hasText: 'Transferência' }).first();
+  await expect(row).toContainText('Conta origem sintética → Conta destino sintética');
+  await expect(row.getByText('Transferência', { exact: true }).first()).toBeVisible();
+});
+
+test('uma resposta 409 ao guardar diz que o resultado é incerto e bloqueia o envio até rever', async ({ page }) => {
+  await registerAndLogin(page);
+  const accountId = await createAccount(page, 'Conta com conflito sintética');
+  const groceries = await findCategoryId(page, 'Supermercado');
+  await page.route('**/api/v1/transactions/expense', (route) =>
+    route.fulfill({
+      status: 409,
+      contentType: 'application/json',
+      body: JSON.stringify({ title: 'Conflito', status: 409, detail: 'Conflito fictício.' }),
+    }),
+  );
+
+  await openExpenseForm(page);
+  await page.getByLabel('Valor', { exact: true }).fill('7,00');
+  await page.getByLabel('Descrição', { exact: true }).fill('Despesa sintética em conflito');
+  await page.getByLabel('Categoria', { exact: true }).selectOption(groceries);
+  await page.getByLabel('Pago com', { exact: true }).selectOption(accountId);
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+
+  await expect(page.getByText('O resultado é incerto. Revise os dados e tente novamente, ou cancele para descartar.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Resultado incerto', exact: true })).toBeDisabled();
+  // The form stays open with the data: nothing was lost.
+  await expect(page.getByLabel('Descrição', { exact: true })).toHaveValue('Despesa sintética em conflito');
+  await page.unroute('**/api/v1/transactions/expense');
+});
+
+test('uma falha de rede ao guardar mantém o formulário com os dados', async ({ page }) => {
+  await registerAndLogin(page);
+  const accountId = await createAccount(page, 'Conta sem rede sintética');
+  const groceries = await findCategoryId(page, 'Supermercado');
+  await page.route('**/api/v1/transactions/expense', (route) => route.abort('failed'));
+
+  await openExpenseForm(page);
+  await page.getByLabel('Valor', { exact: true }).fill('3,00');
+  await page.getByLabel('Descrição', { exact: true }).fill('Despesa sintética sem rede');
+  await page.getByLabel('Categoria', { exact: true }).selectOption(groceries);
+  await page.getByLabel('Pago com', { exact: true }).selectOption(accountId);
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+
+  await expect(page.getByRole('alert').filter({ hasText: 'Erro:' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Nova despesa', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Descrição', { exact: true })).toHaveValue('Despesa sintética sem rede');
+  await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toBeEnabled();
+  await page.unroute('**/api/v1/transactions/expense');
+});
+
+test('trocar a categoria de uma despesa propõe uma regra, que se pode adiar ou criar', async ({ page }) => {
+  await registerAndLogin(page);
+  const groceries = await findCategoryId(page, 'Supermercado');
+  const accountId = await createAccount(page, 'Conta para categoria sintética');
+  await recordExpense(page, { accountId, categoryId: groceries, amount: '9.90', description: 'Movimento sintético para recategorizar' });
+  const other = await anotherExpenseCategory(page, groceries);
+
+  await page.goto('/transacoes');
+  const row = page.getByRole('row').filter({ hasText: 'Movimento sintético para recategorizar' });
+  await expect(row).toBeVisible();
+  await page.getByLabel('Categoria de Movimento sintético para recategorizar').selectOption(other);
+
+  const proposal = page.getByRole('status').filter({ hasText: 'Criar regra para o futuro?' });
+  await expect(proposal.getByRole('heading', { name: 'Criar regra para o futuro?' })).toBeVisible();
+  await expect(proposal.getByText('não serão alterados', { exact: false })).toBeVisible();
+
+  // «Agora não» closes the proposal and creates nothing.
+  await proposal.getByRole('button', { name: 'Agora não', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Criar regra para o futuro?' })).toHaveCount(0);
+  await expect(row.getByRole('combobox')).toHaveValue(other);
+
+  // A second change proposes again; «Criar regra» stores the rule and closes the proposal.
+  await page.getByLabel('Categoria de Movimento sintético para recategorizar').selectOption(groceries);
+  await expect(page.getByRole('heading', { name: 'Criar regra para o futuro?' })).toBeVisible();
+  await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith('/api/v1/categorization/rules') && r.request().method() === 'POST' && r.ok()),
+    page.getByRole('button', { name: 'Criar regra', exact: true }).click(),
+  ]);
+  await expect(page.getByRole('heading', { name: 'Criar regra para o futuro?' })).toHaveCount(0);
 });
 
 // Seeds one account and one expense category id through the API the pages use.
