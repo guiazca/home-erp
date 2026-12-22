@@ -50,8 +50,10 @@ export function statementBytes(input: { content?: string; contentBase64?: string
     if (input.content === undefined) throw new BadRequestException({ messageCode: 'IMPORT_CONTENT_REQUIRED' });
     return { bytes: Buffer.from(input.content, 'utf8'), content: input.content, encoding: null };
   }
-  if (!input.encoding) throw new BadRequestException({ messageCode: 'IMPORT_ENCODING_REQUIRED' });
   const bytes = Buffer.from(input.contentBase64, 'base64');
+  // A PDF is binary: it has no text encoding. Its text is read later (issue #282).
+  if (bytes.subarray(0, 5).toString('latin1') === '%PDF-') return { bytes, content: '', encoding: null };
+  if (!input.encoding) throw new BadRequestException({ messageCode: 'IMPORT_ENCODING_REQUIRED' });
   const first = bytes[0];
   const second = bytes[1];
   if ((first === 0xff && second === 0xfe) || (first === 0xfe && second === 0xff))

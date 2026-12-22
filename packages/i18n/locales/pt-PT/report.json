@@ -71,5 +71,11 @@
     "transfersSimple": " Transferências aparecem numa só linha, com a conta e o valor de destino em colunas próprias.",
     "ledgerHint": " Cada transação aparece duas vezes (conta e categoria), como num razão.",
     "download": "Descarregar CSV"
-  }
+  },
+  "account": "Conta ou cartão",
+  "allAccounts": "Todas",
+  "category": "Categoria",
+  "allCategories": "Todas",
+  "currency": "Moeda",
+  "allCurrencies": "Todas"
 }

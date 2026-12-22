@@ -105,22 +105,20 @@ function payingLines(tx: ReportTransaction, currency: string): ReportPosting[] {
 }
 
 /**
- * Person view. A movement paid by one account is kept whole when that account
- * belongs to the person. A mixed payment is reduced to the share the person's
- * accounts paid, so the same expense is never counted in two person views.
+ * Keeps the movements paid by the postings `paidBy` selects. A movement paid
+ * wholly by them is kept whole; a mixed payment is reduced to their share, so the
+ * same expense is never counted in two views. A fee belongs to who paid it.
  */
-export function restrictToOwner(transactions: ReportTransaction[], personId: string): ReportTransaction[] {
-  const mine = (p: ReportPosting) => p.accountId !== null && p.accountOwnerId === personId;
+function restrictToPayer(transactions: ReportTransaction[], paidBy: (p: ReportPosting) => boolean): ReportTransaction[] {
   return transactions.flatMap((tx) => {
-    if (!tx.postings.some(mine)) return [];
+    if (!tx.postings.some(paidBy)) return [];
     const category = tx.postings.find((p) => p.categoryId !== null);
-    // A fee belongs to who paid it: the side money left from, in the fee's currency.
     if (countsAsExpense(tx)) {
-      return tx.postings.some((p) => mine(p) && p.currency === category!.currency && toDecimal(p.amount).isNegative()) ? [tx] : [];
+      return tx.postings.some((p) => paidBy(p) && p.currency === category!.currency && toDecimal(p.amount).isNegative()) ? [tx] : [];
     }
     if (tx.kind !== 'EXPENSE' || !category) return [tx];
     const lines = payingLines(tx, category.currency);
-    const own = lines.filter(mine);
+    const own = lines.filter(paidBy);
     if (lines.length <= 1 || own.length === lines.length) return [tx];
     const amount = negate(add(...own.map((p) => p.amount)).toString());
     const ratio = amount.dividedBy(toDecimal(category.amount));
@@ -131,6 +129,35 @@ export function restrictToOwner(transactions: ReportTransaction[], personId: str
     };
     return [{ ...tx, postings: [...own, scaled] }];
   });
+}
+
+/**
+ * Person view: movements paid from accounts owned by that membership.
+ * Joint accounts (no owner) belong to nobody here.
+ */
+export function restrictToOwner(transactions: ReportTransaction[], personId: string): ReportTransaction[] {
+  return restrictToPayer(transactions, (p) => p.accountId !== null && p.accountOwnerId === personId);
+}
+
+/** Account view: movements paid from one account or card (a mixed payment keeps that share). */
+export function restrictToAccount(transactions: ReportTransaction[], accountId: string): ReportTransaction[] {
+  return restrictToPayer(transactions, (p) => p.accountId === accountId);
+}
+
+/** The category line a movement is reported by: the first one carrying a category. */
+const reportedLine = (tx: ReportTransaction) => tx.postings.find((p) => p.categoryId !== null);
+
+/** Category view: movements whose reported category is `categoryId`. */
+export function restrictToCategory(transactions: ReportTransaction[], categoryId: string): ReportTransaction[] {
+  return transactions.filter((tx) => reportedLine(tx)?.categoryId === categoryId);
+}
+
+/**
+ * Currency view: movements whose reported amount is in `currency`. Other
+ * currencies are left out, so the report never mixes them.
+ */
+export function restrictToCurrency(transactions: ReportTransaction[], currency: string): ReportTransaction[] {
+  return transactions.filter((tx) => reportedLine(tx)?.currency === currency);
 }
 
 /**

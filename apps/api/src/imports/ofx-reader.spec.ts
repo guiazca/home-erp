@@ -210,14 +210,11 @@ describe('checkStatementFile', () => {
     });
   });
 
-  it('refuses unreadable PDF bytes as unsupported until a text extractor is approved', () => {
-    // A PDF signature followed by bytes that are not a document.
+  it('accepts a PDF whose signature and extension agree; its text is read afterwards', () => {
+    // A PDF signature followed by bytes that are not a document: the gate only checks the type.
     const broken = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x00, 0xff, 0x00, 0x13]);
     expect(detectStatementFormat(broken)).toBe('pdf');
-    expect(checkStatementFile('ilegivel.pdf', broken)).toEqual({
-      ok: false,
-      code: 'IMPORT_PDF_NOT_SUPPORTED',
-    });
+    expect(checkStatementFile('extrato.pdf', broken)).toEqual({ ok: true, format: 'pdf' });
   });
 
   it('refuses binary content with no known format', () => {

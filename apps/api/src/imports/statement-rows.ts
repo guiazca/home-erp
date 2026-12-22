@@ -1,0 +1,85 @@
+import { BadRequestException } from '@nestjs/common';
+import type { ColumnMapping } from './csv-parser';
+import { readOfx } from './ofx-reader';
+import type { OfxStatement } from './ofx-reader';
+
+/**
+ * Turns an OFX or PDF statement into the CSV the importer already reads (issue #282).
+ * Nothing is guessed: a line that does not say exactly what is needed is refused with
+ * its number, and the rest of the file is not imported around it.
+ */
+
+/** Fixed layout of the CSV produced here. The importer reads it like any other file. */
+export const CONVERTED_MAPPING: ColumnMapping = {
+  date: 'date',
+  description: 'description',
+  amount: 'amount',
+  externalId: 'externalId',
+  dateFormat: 'ISO',
+  decimalSeparator: '.',
+};
+
+const HEADER = 'date;description;amount;externalId';
+
+/** A field with a separator, quote or line break is quoted, and its quotes doubled. */
+function field(value: string | null): string {
+  const text = value ?? '';
+  return /[";\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+/** OFX lines that are exceptions are written with an empty amount, so the importer refuses them. */
+export function ofxToCsv(statement: OfxStatement): string {
+  const rows = statement.lines.map((line) => {
+    const clean = line.problems.length === 0;
+    return [field(clean ? line.date : null), field(line.description), field(clean ? line.amount : null), field(line.externalId)].join(';');
+  });
+  return [HEADER, ...rows].join('\n');
+}
+
+/** Reads an OFX file. Its currency is returned so the caller can check it against the account. */
+export function readOfxStatement(text: string): OfxStatement {
+  const result = readOfx(text);
+  if (!result.ok) throw new BadRequestException({ messageCode: result.code });
+  return result.statement;
+}
+
+/**
+ * A PDF line that is a transaction: ISO date, description, signed amount with two
+ * places and a dot. Anything else (headers, totals, pages, multi-line entries) is
+ * not guessed at, and the whole file is refused so that nothing is lost silently.
+ */
+const PDF_TRANSACTION = /^(\d{4}-\d{2}-\d{2})\s+(.+?)\s+([+-]?\d+\.\d{2})$/;
+
+export function pdfTextToCsv(text: string): string {
+  const lines = text.split(/\r\n|\r|\n/);
+  const rows: string[] = [];
+  lines.forEach((raw, index) => {
+    const line = raw.trim();
+    if (line === '') return;
+    const match = PDF_TRANSACTION.exec(line);
+    if (!match) {
+      throw new BadRequestException({ messageCode: 'IMPORT_PDF_LAYOUT_UNSUPPORTED', messageParams: { line: index + 1 } });
+    }
+    const [, date, description, amount] = match;
+    rows.push([field(date!), field(description!), field(amount!), field(null)].join(';'));
+  });
+  if (rows.length === 0) throw new BadRequestException({ messageCode: 'IMPORT_PDF_NO_TEXT' });
+  return [HEADER, ...rows].join('\n');
+}
+
+/**
+ * Text of a PDF with a text layer. Scanned or damaged files have none, or cannot be
+ * read at all: both are refused, never OCR'd or guessed.
+ */
+export async function extractPdfText(bytes: Buffer): Promise<string> {
+  const { extractText } = await import('unpdf');
+  let text: string;
+  try {
+    const result = await extractText(new Uint8Array(bytes), { mergePages: true });
+    text = result.text;
+  } catch {
+    throw new BadRequestException({ messageCode: 'IMPORT_PDF_UNREADABLE' });
+  }
+  if (text.trim() === '') throw new BadRequestException({ messageCode: 'IMPORT_PDF_NO_TEXT' });
+  return text;
+}
