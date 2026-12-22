@@ -73,7 +73,7 @@ describe('PasswordService.change', () => {
     const failed = { succeeded: vi.fn() };
     t.throttle.begin.mockResolvedValueOnce(failed);
     await expect(
-      t.service.change(ACTOR, { currentPassword: 'not-the-password', newPassword: LONG }, '10.0.0.1'),
+      t.service.change(ACTOR, { currentPassword: 'fake-wrong-password', newPassword: LONG }, '10.0.0.1'),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(t.throttle.begin).toHaveBeenCalledWith('10.0.0.1', 'password|user-1');
     expect(failed.succeeded).not.toHaveBeenCalled();
