@@ -25,18 +25,27 @@ instalado em produção nem usado com dados reais.** Modelo e questões em abert
 
 Ecrã `/beneficios`. API `/api/v1/benefit-cards` (`GET`, `POST`, `PATCH /:id`,
 `POST /:id/archive|reactivate`, `GET /:id/movements`, `POST /:id/top-ups`,
-`POST /:id/purchases`, `POST /:id/purchases/:txId/reversals`, `GET /:id/top-up-matches`).
+`POST /:id/purchases`, `POST /:id/purchases/:txId/reversals`, `GET /:id/top-up-matches`, `POST /:id/top-up-links`).
 A anulação usa `DELETE /transactions/:id`.
 
-**Conciliação de carregamentos (issue #288, só leitura).** `GET /:id/top-up-matches`
-sugere, para cada carregamento, as transferências bancárias da mesma moeda, com o
-mesmo montante exato e até 3 dias de diferença (`TOP_UP_MATCH_WINDOW_DAYS`). Duas
-situações: `SAME_LOAD_AS_TRANSFER`, em que a transferência do banco já carregou o
-cartão (lançar também o carregamento contaria o saldo duas vezes), e
-`POSSIBLE_BANK_SOURCE`, saída bancária sem ligação ao cartão. Não liga nem escreve
-nada. Um carregamento do empregador sem movimento bancário devolve lista vazia, o
-caso normal. A ligação persistida e a confirmação por uma pessoa ficam por fazer:
-precisam de decisão sobre o modelo de ligação antes de se implementar.
+**Conciliação de carregamentos (issue #288).** `GET /:id/top-up-matches` sugere, para
+cada carregamento, as transferências bancárias da mesma moeda, com o mesmo montante
+exato e até 3 dias de diferença (`TOP_UP_MATCH_WINDOW_DAYS`). Duas situações:
+`SAME_LOAD_AS_TRANSFER`, em que a transferência do banco já carregou o cartão
+(lançar também o carregamento contaria o saldo duas vezes), e
+`POSSIBLE_BANK_SOURCE`, saída bancária sem ligação ao cartão. Só mostra movimentos
+das contas que o utilizador pode ver ([ADR-0046](../decisions/ADR-0046-visibilidade-contas-cartoes-por-titular.md)).
+Um carregamento do empregador sem movimento bancário devolve lista vazia, o caso normal.
+
+**Decisão de uma pessoa.** `POST /:id/top-up-links` com `{ topUpId, bankTransactionId,
+decision: CONFIRMED | REJECTED }` regista a origem escolhida na tabela
+`benefit_top_up_links`. Só aceita um par que as sugestões atuais produzam. Não cria,
+altera nem apaga transações e não muda saldos. Repetir a mesma decisão não duplica.
+Um carregamento e uma transferência têm no máximo uma ligação confirmada; para
+mudar, rejeite primeiro. Cada decisão gera um evento de auditoria
+(`benefit_top_up_link.confirmed|rejected`). Se a transferência já carregou o cartão,
+o carregamento duplicado continua a contar até ser anulado pelo fluxo normal de
+anulação: a ligação só o assinala.
 
 ## Casos de aceitação da issue #24
 
